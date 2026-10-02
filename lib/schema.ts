@@ -1,0 +1,325 @@
+import type { Post } from "@/lib/blog";
+import { blog, home, products, services, site, socials, type Faq, type Product, type Service } from "@/lib/content";
+
+const abs = (path: string) => new URL(path, site.url).toString();
+
+export const LANGUAGE = "en-AU";
+export const ORG_ID = abs("/#organization");
+export const SITE_ID = abs("/#website");
+export const FOUNDER_ID = abs("/about#founder");
+const BLOG_ID = abs("/blog#blog");
+const AU = { "@type": "Country", name: "Australia" };
+
+type Crumb = { name: string; path: string };
+type PageType = "WebPage" | "AboutPage" | "ContactPage" | "CollectionPage" | "ItemPage" | "FAQPage";
+
+const founder = {
+  "@type": "Person",
+  "@id": FOUNDER_ID,
+  name: site.founder.name,
+  jobTitle: site.founder.role,
+  url: FOUNDER_ID,
+  worksFor: { "@id": ORG_ID },
+};
+
+export function siteSchema() {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": ORG_ID,
+        name: site.brand,
+        alternateName: "Spectrum Web Collective",
+        url: abs("/"),
+        logo: { "@type": "ImageObject", "@id": abs("/#logo"), url: abs("/logo-512.png"), width: 512, height: 512, caption: site.brand },
+        image: { "@id": abs("/#logo") },
+        slogan: site.tagline,
+        description: home.about.answer,
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: "Sydney",
+          addressRegion: "NSW",
+          addressCountry: "AU",
+        },
+        areaServed: AU,
+        knowsAbout: [
+          "Software engineering",
+          "Artificial intelligence",
+          "AI agents",
+          "Agentic workflows",
+          "Web3",
+          "Solana",
+          "Next.js",
+          "three.js",
+          "Technical recruiting",
+        ],
+        email: site.email,
+        contactPoint: {
+          "@type": "ContactPoint",
+          contactType: "sales",
+          email: site.email,
+          url: abs("/contact"),
+          areaServed: "AU",
+          availableLanguage: ["en"],
+        },
+        founder: { "@id": FOUNDER_ID },
+        sameAs: socials.map((s) => s.href),
+        makesOffer: services.items.map((s) => ({
+          "@type": "Offer",
+          itemOffered: {
+            "@type": "Service",
+            "@id": abs(`/services/${s.id}#service`),
+            name: s.name,
+            serviceType: s.headline,
+            url: abs(`/services/${s.id}`),
+          },
+        })),
+      },
+      founder,
+      {
+        "@type": "WebSite",
+        "@id": SITE_ID,
+        url: abs("/"),
+        name: site.brand,
+        alternateName: "Spectrum Web Collective",
+        description: site.meta.description,
+        inLanguage: LANGUAGE,
+        publisher: { "@id": ORG_ID },
+      },
+    ],
+  };
+}
+
+function crumbs(items: Crumb[]) {
+  return {
+    "@type": "BreadcrumbList",
+    "@id": `${abs(items[items.length - 1].path)}#breadcrumb`,
+    itemListElement: [{ name: "Home", path: "/" }, ...items].map((c, n) => ({
+      "@type": "ListItem",
+      position: n + 1,
+      name: c.name,
+      item: abs(c.path),
+    })),
+  };
+}
+
+function webPage(type: PageType, path: string, name: string, description: string, extra: Record<string, unknown> = {}) {
+  return {
+    "@type": type,
+    "@id": `${abs(path)}#webpage`,
+    url: abs(path),
+    name,
+    description,
+    inLanguage: LANGUAGE,
+    isPartOf: { "@id": SITE_ID },
+    ...extra,
+  };
+}
+
+function faqNode(path: string, items: Faq[]) {
+  return {
+    "@type": "FAQPage",
+    "@id": `${abs(path)}#faq`,
+    url: abs(path),
+    inLanguage: LANGUAGE,
+    isPartOf: { "@id": SITE_ID },
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: { "@type": "Answer", text: item.a },
+    })),
+  };
+}
+
+const graph = (...nodes: object[]) => ({ "@context": "https://schema.org", "@graph": nodes });
+
+export function pageSchema(opts: { type?: PageType; path: string; name: string; description: string; trail: Crumb[]; extra?: Record<string, unknown> }) {
+  const page = webPage(opts.type ?? "WebPage", opts.path, opts.name, opts.description, {
+    breadcrumb: { "@id": `${abs(opts.path)}#breadcrumb` },
+    ...opts.extra,
+  });
+  return graph(page, crumbs(opts.trail));
+}
+
+export function homeSchema() {
+  return graph(
+    webPage("WebPage", "/", site.meta.title, site.meta.description, { about: { "@id": ORG_ID } }),
+    faqNode("/", home.faq.items),
+    {
+      "@type": "ItemList",
+      "@id": abs("/#products"),
+      name: `Products built by ${site.brand}`,
+      itemListElement: products.items.map((p, n) => ({
+        "@type": "ListItem",
+        position: n + 1,
+        name: p.name,
+        url: abs(`/products/${p.slug}`),
+      })),
+    },
+  );
+}
+
+export function servicesSchema() {
+  const path = "/services";
+  return graph(
+    webPage("CollectionPage", path, services.seo.title, services.seo.description, {
+      breadcrumb: { "@id": `${abs(path)}#breadcrumb` },
+      mainEntity: {
+        "@type": "ItemList",
+        itemListElement: services.items.map((s, n) => ({ "@type": "ListItem", position: n + 1, name: s.name, url: abs(`/services/${s.id}`) })),
+      },
+    }),
+    crumbs([{ name: "Services", path }]),
+  );
+}
+
+export function serviceSchema(service: Service) {
+  const path = `/services/${service.id}`;
+  return graph(
+    webPage("WebPage", path, service.seo.title, service.seo.description, {
+      breadcrumb: { "@id": `${abs(path)}#breadcrumb` },
+      mainEntity: { "@id": `${abs(path)}#service` },
+    }),
+    {
+      "@type": "Service",
+      "@id": `${abs(path)}#service`,
+      name: service.name,
+      alternateName: service.headline,
+      serviceType: service.headline,
+      category: service.category,
+      description: service.definition,
+      url: abs(path),
+      provider: { "@id": ORG_ID },
+      areaServed: AU,
+      audience: { "@type": "BusinessAudience", audienceType: service.audience },
+    },
+    faqNode(path, service.faq),
+    crumbs([
+      { name: "Services", path: "/services" },
+      { name: service.name, path },
+    ]),
+  );
+}
+
+export function productsSchema() {
+  const path = "/products";
+  return graph(
+    webPage("CollectionPage", path, products.seo.title, products.seo.description, {
+      breadcrumb: { "@id": `${abs(path)}#breadcrumb` },
+      mainEntity: {
+        "@type": "ItemList",
+        itemListElement: products.items.map((p, n) => ({ "@type": "ListItem", position: n + 1, name: p.name, url: abs(`/products/${p.slug}`) })),
+      },
+    }),
+    crumbs([{ name: "Products", path }]),
+  );
+}
+
+export function productSchema(product: Product) {
+  const path = `/products/${product.slug}`;
+  return graph(
+    webPage("ItemPage", path, product.seo.title, product.seo.description, {
+      breadcrumb: { "@id": `${abs(path)}#breadcrumb` },
+      mainEntity: { "@id": `${abs(path)}#app` },
+    }),
+    {
+      "@type": "SoftwareApplication",
+      "@id": `${abs(path)}#app`,
+      name: product.name,
+      url: product.url,
+      sameAs: [abs(path)],
+      applicationCategory: product.appCategory,
+      operatingSystem: "Web",
+      description: product.definition,
+      featureList: product.highlights,
+      creator: { "@id": ORG_ID },
+      publisher: { "@id": ORG_ID },
+    },
+    faqNode(path, product.faq),
+    crumbs([
+      { name: "Products", path: "/products" },
+      { name: product.name, path },
+    ]),
+  );
+}
+
+const byline = (author: string) =>
+  author === site.founder.name
+    ? { "@type": "Person", "@id": FOUNDER_ID, name: site.founder.name, jobTitle: site.founder.role, url: FOUNDER_ID }
+    : author === site.brand
+      ? { "@type": "Organization", "@id": ORG_ID, name: site.brand, url: abs("/") }
+      : { "@type": "Person", name: author };
+
+export function blogSchema(posts: Post[]) {
+  const path = "/blog";
+  return graph(
+    {
+      "@type": "Blog",
+      "@id": BLOG_ID,
+      url: abs(path),
+      name: `${site.brand} — ${blog.title}`,
+      description: blog.seo.description,
+      inLanguage: LANGUAGE,
+      publisher: { "@id": ORG_ID },
+      isPartOf: { "@id": SITE_ID },
+      blogPost: posts.map((p) => ({ "@id": `${abs(`/blog/${p.slug}`)}#post` })),
+    },
+    crumbs([{ name: "Blog", path }]),
+  );
+}
+
+export function postSchema(post: Post) {
+  const path = `/blog/${post.slug}`;
+  const url = abs(path);
+  return graph(
+    {
+      "@type": "BlogPosting",
+      "@id": `${url}#post`,
+      headline: post.title,
+      description: post.seoDescription,
+      url,
+      mainEntityOfPage: url,
+      image: { "@type": "ImageObject", url: `${url}/opengraph-image`, width: 1200, height: 630 },
+      datePublished: post.published,
+      dateModified: post.modified,
+      inLanguage: LANGUAGE,
+      keywords: post.tags.join(", "),
+      author: byline(post.author),
+      publisher: { "@id": ORG_ID },
+      isPartOf: { "@id": BLOG_ID },
+      breadcrumb: { "@id": `${url}#breadcrumb` },
+    },
+    crumbs([
+      { name: "Blog", path: "/blog" },
+      { name: post.title, path },
+    ]),
+  );
+}
+
+export function guideSchema(guide: Post) {
+  const path = `/guides/${guide.slug}`;
+  const url = abs(path);
+  return graph(
+    {
+      "@type": "Article",
+      "@id": `${url}#article`,
+      headline: guide.title,
+      description: guide.seoDescription,
+      url,
+      mainEntityOfPage: url,
+      image: { "@type": "ImageObject", url: `${url}/opengraph-image`, width: 1200, height: 630 },
+      datePublished: guide.published,
+      dateModified: guide.modified,
+      inLanguage: LANGUAGE,
+      keywords: guide.tags.join(", "),
+      author: byline(guide.author),
+      publisher: { "@id": ORG_ID },
+      breadcrumb: { "@id": `${url}#breadcrumb` },
+    },
+    crumbs([
+      { name: "Guides", path: "/guides" },
+      { name: guide.title, path },
+    ]),
+  );
+}

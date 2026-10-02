@@ -1,0 +1,117 @@
+import fs from "node:fs";
+import path from "node:path";
+import matter from "gray-matter";
+import { Marked } from "marked";
+import { site } from "@/lib/content";
+
+const DIR = path.join(process.cwd(), "content", "blog");
+const WORDS_PER_MINUTE = 220;
+
+export type PostSection = { id: string; title: string; html: string };
+
+export type Post = {
+  slug: string;
+  title: string;
+  description: string;
+  seoTitle: string;
+  seoDescription: string;
+  date: string;
+  published: string;
+  modified: string;
+  author: string;
+  tags: string[];
+  minutes: number;
+  intro: string;
+  sections: PostSection[];
+};
+
+const markdown = new Marked({
+  gfm: true,
+  renderer: {
+    link({ href, title, tokens }) {
+      const text = this.parser.parseInline(tokens);
+      const safe = href.replace(/"/g, "&quot;");
+      const external = /^https?:\/\//.test(href);
+      const attrs = external ? ' target="_blank" rel="noopener noreferrer"' : "";
+      return `<a href="${safe}"${title ? ` title="${title.replace(/"/g, "&quot;")}"` : ""}${attrs}>${text}</a>`;
+    },
+  },
+});
+
+const toHtml = (source: string) => markdown.parse(source, { async: false }).trim();
+
+const slugify = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+
+function splitSections(body: string) {
+  const parts: { title: string; lines: string[] }[] = [{ title: "", lines: [] }];
+  let fenced = false;
+  for (const line of body.split("\n")) {
+    if (/^\s*```/.test(line)) fenced = !fenced;
+    const heading = fenced ? null : line.match(/^##\s+(.+?)\s*#*\s*$/);
+    if (heading) parts.push({ title: heading[1], lines: [] });
+    else parts[parts.length - 1].lines.push(line);
+  }
+  return parts;
+}
+
+function toDate(value: unknown) {
+  if (value instanceof Date) return value.toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
+  return String(value ?? "").slice(0, 10);
+}
+
+function toStamp(value: unknown) {
+  if (value instanceof Date) return value.toISOString();
+  const parsed = new Date(String(value ?? ""));
+  return Number.isNaN(parsed.getTime()) ? String(value ?? "") : parsed.toISOString();
+}
+
+function read(file: string, dir: string = DIR): { post: Post; draft: boolean } {
+  const { data, content } = matter(fs.readFileSync(path.join(dir, file), "utf8"));
+  const [lead, ...rest] = splitSections(content);
+  const words = content.split(/\s+/).filter(Boolean).length;
+  const post: Post = {
+    slug: file.replace(/\.md$/, ""),
+    title: String(data.title ?? file),
+    description: String(data.description ?? ""),
+    seoTitle: String(data.seo_title ?? data.title ?? file),
+    seoDescription: String(data.seo_description ?? data.description ?? ""),
+    date: toDate(data.date),
+    published: toStamp(data.date),
+    modified: toStamp(data.updated ?? data.date),
+    author: String(data.author ?? site.brand),
+    tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
+    minutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)),
+    intro: toHtml(lead.lines.join("\n")),
+    sections: rest.map((s) => ({ id: slugify(s.title), title: s.title, html: toHtml(s.lines.join("\n")) })),
+  };
+  return { post, draft: Boolean(data.draft) };
+}
+
+export function readCollection(dir: string): Post[] {
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith(".md") && !f.startsWith("_"))
+    .map((f) => read(f, dir))
+    .filter((entry) => !entry.draft)
+    .map((entry) => entry.post)
+    .sort((a, b) => b.published.localeCompare(a.published));
+}
+
+export function getPosts(): Post[] {
+  return readCollection(DIR);
+}
+
+export function getPost(slug: string) {
+  return getPosts().find((p) => p.slug === slug);
+}
+
+export function formatDate(date: string) {
+  const d = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return date;
+  return d.toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+}

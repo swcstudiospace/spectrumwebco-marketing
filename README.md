@@ -1,0 +1,146 @@
+# Spectrum Web Co — marketing site
+
+Next.js 16 (App Router) + [anime.js v4.5](https://animejs.com/documentation/) + three.js marketing site for the Spectrum Web Co Software Engineering Collective (Sydney, Australia). Typefaces via `next/font`: Anybody for headlines, DM Sans for body and UI, Space Mono for labels and buttons. A cyberpunk neon layer (purple-only glow, scanlines, glitch titles, chamfered buttons and cards, neon floor grid for dark scenes) lives in `app/cyber.css` on top of `app/globals.css`; the 3D rigs pick up neon edges and a scanner ring from `lib/rigs/scanner.ts`. `lib/motion/live.ts` makes every stage interactive with anime.js: the squares spring away from the cursor, a targeting reticle locks onto labelled parts, the rig leans toward the pointer, and a click or tap fires a shockwave ping from that point on the floor.
+
+## Run it
+
+```bash
+npm install
+npm run dev      # http://localhost:3000
+npm run build && npm start
+npm run lint
+```
+
+## Environment
+
+Copy `.env.example` to `.env.local`.
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | Canonical URL for metadata, sitemap and robots. Defaults to `https://www.spectrumweb.co`. |
+| `CONTACT_WEBHOOK_URL` | Contact form posts JSON here (Slack/Discord/Zapier/n8n/etc). Takes priority. |
+| `RESEND_API_KEY`, `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL` | Alternative: send contact form submissions as email through Resend. |
+
+With neither configured, `/api/contact` answers `503 not_configured` and the form tells the visitor to reach out on X instead.
+
+## Structure
+
+```
+app/                     routes (/, /services, /services/[slug], /products, /products/[slug], /about, /blog, /blog/[slug], /blog/rss.xml, /contact, /privacy, /terms, /api/contact)
+content/blog/            blog posts as Markdown files
+components/              server components (EngineStage, Spine, Cube, Hud, header/footer) + MotionRuntime (client)
+lib/content.ts           every word of site copy, in one place
+lib/blog.ts              reads, parses and renders the Markdown posts
+lib/engine/              the home page SWC Engine (parts, scene presets, viewport, palette)
+lib/rigs/                one 3D object ("rig") per page, built on a shared kit, plus pure state tables
+lib/iso.ts               isometric projection used by the no-WebGL fallback
+lib/motion/              anime.js runtime (vanilla, driven by data attributes)
+```
+
+## Writing a blog post
+
+Add a Markdown file to `content/blog/`. The file name is the URL: `content/blog/my-post.md` becomes `/blog/my-post`.
+
+```md
+---
+title: What changed in AI this month
+description: One or two sentences for the post card, search results and link previews.
+date: 2026-10-14
+updated: 2026-10-20
+author: Ove Govender
+seo_title: Optional title for search results (about 60 characters)
+seo_description: Optional search-result description (120–155 characters)
+tags:
+  - AI
+  - Agents
+draft: false
+---
+
+Opening paragraph (shown as the introduction chapter).
+
+## First section
+
+Each `##` heading becomes its own chapter and turns one page of the book.
+```
+
+- Newest posts come first on `/blog`; the newest one is featured.
+- `draft: true`, or a file name starting with `_`, keeps a post off the site.
+- Normal Markdown works inside sections: lists, links, `###` sub-headings, quotes, code and images (put images in `public/`).
+- New posts are added to the sitemap and the RSS feed at `/blog/rss.xml` automatically.
+
+## The scroll motif
+
+Every page is a **spine**: a sticky stage holding a 3D object, with chapters scrolling over it. Each chapter names a state (`data-scene`), and one `createTimeline` synced with `onScroll({ sync })` moves the object from state to state through anime.js's Three.js adapter (`animejs/adapters/three`) — camera rig, part poses, material opacity/colour, glow, spinners and 27 instanced units via `getInstances`.
+
+Each page has its own rig, all built from the same CAD kit (white/lavender bodies, violet trim, dark edge lines, a glowing crystal, 27 violet units):
+
+| Page | Rig | Idea |
+| --- | --- | --- |
+| Home | `engine` | The SWC Engine: chassis, crystal core, three service rotors, four product bays |
+| Services | `hub` | A mast with three service nacelles (Social Narratives drawn as a planned wireframe) |
+| Ship a Product | `launch` | Launch pad, gantry, three-stage rocket, an orbit of four product satellites |
+| Recruiting | `sorter` | Hopper, conveyor, scorecard scanner, shortlist tray and a placement seat |
+| Social Narratives | `mast` | Planned broadcast mast with four format dishes fed by Desk Lanes and Auctioning |
+| Products | `carousel` | A turret presenting miniature versions of each product |
+| KanbanOS | `kanban` | Three-lane board, human merge gate, graph-of-thought, 15-agent swarm, substrate |
+| ClippyOS | `reels` | Film reels, cutter, command screen, four network ports, inbox, sign-off stamp, vault |
+| Desk Lanes | `stadium` | Twelve lanes on an arc, the #1 seat crown, the price ladder, a source scanner |
+| Auctioning | `circuit` | BI race circuit: grid, start lights, P1–P10 timing tower, pit fuel, telemetry lift, podium |
+| About | `constellation` | Sydney HQ core on a map of Australia, Web3 chain + AI graph, team pods, product bays |
+| Contact | `dish` | A signal dish receiving and sending messages |
+| Legal / 404 | `vault` | A ledger vault that opens onto its plates |
+| Blog | `library` | A revolving library stack with a rolling ladder, card index and the latest post pulled from the shelf |
+| Blog posts | `book` | A book engine on a geared lectern: one page turns for every section you scroll through |
+
+- `components/EngineStage.tsx`, `components/Spine.tsx` — stage markup (canvas host, labels, readout, HUD steps) and chapter building blocks. `SpinePage` takes a `rig`.
+- `lib/rigs/kit.ts` — shared geometry helpers (`part`, `box`, `cyl`, `rod`, `plinth`, `cartridge`, `beacon`, `ripple`, `units`) and formation helpers.
+- `lib/rigs/<rig>.ts` — each rig's geometry, anchors for labels, unit formations and idle loops.
+- `lib/rigs/states/<rig>.ts` — each rig's scroll states (camera, part poses, formation, labels, dark/blueprint/ghost). Page chapters reference these keys and read `isDark()` for their card style.
+- `lib/rigs/registry.ts`, `lib/rigs/meta.ts` — rig lookup plus the stage readout title, spec strip and mobile framing.
+- `lib/motion/spine.ts` — builds the scroll timeline from a page's states, dark/light stage flips, labels projected from 3D anchors, the load-in assembly and idle loops.
+- `lib/motion/reveal.ts` — scroll-synced text: headings rise word by word out of a blur, blocks blur/fade in as they enter and blur/fade out as they leave.
+- `lib/motion/hud.ts` — fixed chapter ruler with `scrambleText` chapter names and scroll percentage.
+
+To add a page: build a rig with `createKit()`, write its state table, register both, and pass `rig="..."` to `SpinePage` with chapter `scene` keys from the table.
+
+Everything respects `prefers-reduced-motion` (the object renders one still frame and text stays put). Without WebGL the stage falls back to a server-rendered isometric core. The canvas renders only while its page section is in view, and resizing rebuilds through `createScope().refresh()`.
+
+## Members, meetings, newsletter and email
+
+Everything below is wired up; each feature switches on as soon as its environment variables exist in Vercel (Project → Settings → Environment Variables). Until then the site degrades gracefully (sign-in methods show "Soon", bookings are stored and emailed as requests, newsletter sign-ups are stored).
+
+### Database (Supabase)
+
+- Project: `recruitment-desk` (`ljeashttbqcbveukutvy`, Sydney). Site tables are prefixed `site_` in `public`; public writes go through `site_*` RPC functions that require `SITE_SERVER_SECRET` (only its SHA-256 lives in `site_config`).
+- `pg_cron` job `site-meetings-dispatch` runs every minute and pings `/api/meetings/dispatch` only when a booked call is about to start.
+- Already set in Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SITE_SERVER_SECRET`, `CONTACT_TO_EMAIL`, `EMAIL_FROM`.
+
+### Sign-in (Supabase Auth → Authentication)
+
+1. URL configuration: Site URL `https://www.spectrumweb.co`; redirect URLs `https://www.spectrumweb.co/auth/callback`, `https://www.spectrumweb.co/auth/confirm`.
+2. Providers: Google (Google Cloud OAuth client), X / Twitter OAuth 2.0 (X developer app), Phone (Twilio or another SMS provider), Web3 wallet (Solana and/or Ethereum). Email magic link is already on.
+3. SMTP: Authentication → Emails → SMTP settings → use Resend (`smtp.resend.com`, port 465, user `resend`, password = Resend API key, sender `ove@spectrumweb.co`) so magic links reach everyone.
+4. Email templates: paste `supabase/templates/magic-link.html`, `confirm-signup.html` and `change-email.html`.
+
+### Email (Resend)
+
+Verify `spectrumweb.co` in Resend, then add `RESEND_API_KEY`. Templates live in `emails/` (React Email); preview them with `npx tsx scripts/render-emails.tsx` → `emails-preview/`.
+
+### Meetings (Google Meet + Tavus)
+
+1. Google Cloud: enable Google Calendar API and Google Meet REST API; create an OAuth client; run `GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… node scripts/google-token.mjs` and sign in as the calendar owner; add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` (and `GOOGLE_CALENDAR_ID` if not `primary`). Block time in that calendar to close booking slots.
+2. Tavus: create or pick a face (replica), then run `TAVUS_API_KEY=… TAVUS_FACE_ID=… node scripts/tavus-pal.mjs` to create the host PAL; add `TAVUS_API_KEY`, `TAVUS_PAL_ID` (and optionally `TAVUS_FACE_ID`).
+3. Flow: `/book` → `/api/meetings` stores the booking, creates a Calendar event with a Meet link (open access), emails the visitor and Ove. "Start now" dispatches the Tavus host immediately; scheduled calls are dispatched a minute before start by the Supabase cron. Tavus posts transcripts to `/api/tavus/webhook`, which emails Ove the recap.
+
+### Private repos
+
+Members request access from `/account` with their GitHub username; requests land in `site_repo_requests` and Ove gets an email. Grant access in the `swcstudiospace` GitHub organisation, then set the request's `status` to `granted`.
+
+## Search and answer engines
+
+- Every page builds its title, description, canonical, Open Graph and X tags from `pageMetadata()` in `lib/seo.ts`; page copy for search lives in the `seo` fields in `lib/content.ts`.
+- Share images are generated per route by the `opengraph-image.tsx` files using `lib/og.tsx` and the fonts in `assets/fonts/`.
+- Structured data comes from `lib/schema.ts` (Organization, founder, WebSite on every page; page-level WebPage, Service, SoftwareApplication, FAQPage, BlogPosting, Article and BreadcrumbList).
+- `/sitemap.xml` carries real `lastmod` dates: bump `site.updated` in `lib/content.ts` when page copy changes, and `updated:` in a post's front matter when you revise it.
+- Search Console and Bing Webmaster Tools: set `GOOGLE_SITE_VERIFICATION` / `BING_SITE_VERIFICATION` on Vercel (or verify by DNS).
+- After a deploy that adds or changes pages, run `node scripts/indexnow.mjs` to notify Bing and other IndexNow engines.

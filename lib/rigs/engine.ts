@@ -1,0 +1,83 @@
+import { animate, stagger } from "animejs";
+import type { Object3D } from "three";
+import { buildEngine } from "@/lib/engine/parts";
+import { unitsFor, type Scene } from "@/lib/engine/scenes";
+import type { Formation, Rig } from "@/lib/rigs/kit";
+import { CUBE_IDLE, applyPose } from "@/lib/rigs/kit";
+import { engineState } from "@/lib/rigs/states/engine";
+import type { PartPose, Unit } from "@/lib/rigs/types";
+
+const FORMATIONS = ["ring", "offers", "lattice", "cadence", "ship", "halo", "shortlist", "orbit", "board", "stack", "race", "lanes", "bento"];
+
+export function buildEngineRig(): Rig {
+  const e = buildEngine();
+  const parts: Record<string, Object3D> = {
+    chassis: e.chassisMount,
+    core: e.coreMount,
+    crown: e.crownMount,
+    units: e.swarmGroup,
+  };
+  e.rotors.forEach((r, n) => (parts[`rotor${n}`] = r.mount));
+  e.pistons.forEach((p, n) => (parts[`slide${n}`] = p.slide));
+  e.cartridges.forEach((c, n) => (parts[`bay${n}`] = c.body));
+
+  const home = engineState("home-core");
+  const base: Record<string, Required<PartPose>> = {};
+  for (const name of Object.keys(parts)) {
+    base[name] = { x: 0, y: 0, z: 0, rotateX: 0, rotateY: 0, rotateZ: 0, scale: 1, ...(home.parts?.[name] ?? {}) };
+    if (name.startsWith("bay")) base[name].x = 0;
+    applyPose(parts[name], base[name]);
+  }
+
+  const anchors: Record<string, Object3D> = {};
+  e.rotors.forEach((r, n) => (anchors[`rotor-${n}`] = r.anchor));
+  e.cartridges.forEach((c, n) => (anchors[`bay-${n}`] = c.anchor));
+
+  const cache = new Map<string, Unit[]>();
+  const pick = (scene: Scene, step: number) => {
+    const key = `${scene.name}|${scene.formation}|${scene.cam.rot}|${scene.crownY}|${step}`;
+    let list = cache.get(key);
+    if (!list) {
+      list = unitsFor(scene, step);
+      cache.set(key, list);
+    }
+    return list;
+  };
+  const formations: Record<string, Formation> = {};
+  for (const f of FORMATIONS) formations[`engine:${f}`] = (n, step, s) => pick(s.extra as Scene, step)[n];
+
+  const moving: Record<string, { frames: number; reach: number }> = {
+    "engine:cadence": { frames: 12, reach: 1 },
+    "engine:ship": { frames: 4, reach: 1 },
+    "engine:race": { frames: 4, reach: 1 },
+    "engine:halo": { frames: 4, reach: 0.35 },
+    "engine:orbit": { frames: 4, reach: 0.35 },
+    "engine:ring": { frames: 4, reach: 0.35 },
+    "engine:stack": { frames: 4, reach: 0.35 },
+    "engine:bento": { frames: 4, reach: 1 },
+  };
+
+  return {
+    root: e.root,
+    materials: e.materials,
+    grid: e.grid,
+    shadow: e.shadow,
+    swarm: e.swarm,
+    light: e.coreLight,
+    parts,
+    base,
+    spinners: { boost0: e.rotors[0].boost, boost1: e.rotors[1].boost, boost2: e.rotors[2].boost },
+    anchors,
+    intro: [e.crownMount.children[0], ...e.rotors.map((r) => r.boost), ...e.pistons.map((p) => p.arm)],
+    formations,
+    moving,
+    unitIdle: CUBE_IDLE,
+    idle: [
+      () => e.rotors.forEach((r, n) => animate(r.spin, { rotateY: n % 2 ? -360 : 360, duration: 9000 + n * 3500, ease: "linear", loop: true })),
+      () => animate(e.pistons.map((p) => p.head), { y: [1.66, 1.96], duration: 620, ease: "inOut(2)", loop: true, alternate: true, delay: stagger(105) }),
+      () => animate(e.crystal, { rotateY: 360, duration: 16000, ease: "linear", loop: true }),
+    ],
+    extraMaterials: [],
+    dispose: e.dispose,
+  };
+}

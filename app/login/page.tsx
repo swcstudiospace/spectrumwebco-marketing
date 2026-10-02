@@ -1,0 +1,84 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { SignIn } from "@/components/auth/SignIn";
+import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
+import { authMethods } from "@/lib/auth-methods";
+import { auth } from "@/lib/content";
+import { safeNext } from "@/lib/http";
+import { pageMetadata } from "@/lib/seo";
+import { isDark } from "@/lib/rigs/states";
+import { currentUser } from "@/lib/supabase/server";
+
+export const metadata = pageMetadata({ title: auth.title, description: auth.intro, path: "/login", noindex: true });
+
+const labels = [
+  { key: "gate", text: "Access gate" },
+  { key: "key-0", text: "Google" },
+  { key: "key-1", text: "X" },
+  { key: "key-2", text: "Email link" },
+  { key: "key-3", text: "Mobile code" },
+  { key: "key-4", text: "Wallet" },
+  { key: "flaps", text: "Access granted" },
+  { key: "shield", text: "Protected session" },
+  { key: "safe", text: "No passwords stored" },
+];
+
+export default async function LoginPage(props: PageProps<"/login">) {
+  const params = await props.searchParams;
+  const next = safeNext(typeof params.next === "string" ? params.next : null);
+  const user = await currentUser();
+  if (user) redirect(next);
+  const methods = await authMethods();
+
+  return (
+    <SpinePage rig="gate" mode="Access gate" labels={labels} label={auth.title}>
+      <IntroChapter scene="hero" chapter={auth.eyebrow} eyebrow={auth.eyebrow} title={auth.title}>
+        <p className="lede" data-hero-item>
+          {auth.intro}
+        </p>
+      </IntroChapter>
+
+      <Chapter scene="signin" chapter="Sign in" wide>
+        <p className="eyebrow" data-reveal>
+          {auth.signin.eyebrow}
+        </p>
+        <h2 className="chapter__title" data-split>
+          {auth.signin.title}
+        </h2>
+        <SignIn next={next} methods={methods} error={Boolean(params.error)} />
+      </Chapter>
+
+      <Chapter scene="unlock" chapter={auth.unlock.eyebrow} dark={isDark("gate", "unlock")}>
+        <p className="eyebrow" data-reveal>
+          {auth.unlock.eyebrow}
+        </p>
+        <h2 className="chapter__title" data-split>
+          {auth.unlock.title}
+        </h2>
+        <ul className="ticks ticks--spaced" data-reveal>
+          {auth.unlock.points.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+      </Chapter>
+
+      <Chapter scene="safety" chapter={auth.safety.eyebrow} dark={isDark("gate", "safety")}>
+        <p className="eyebrow" data-reveal>
+          {auth.safety.eyebrow}
+        </p>
+        <h2 className="chapter__title" data-split>
+          {auth.safety.title}
+        </h2>
+        <p className="body-copy" data-reveal>
+          {auth.safety.body}
+        </p>
+        <p className="back-link" data-reveal>
+          <Link href="/privacy" className="text-link">
+            Read the Privacy Policy
+          </Link>
+        </p>
+      </Chapter>
+      <Outro scene="safety" />
+    </SpinePage>
+  );
+}

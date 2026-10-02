@@ -1,0 +1,56 @@
+import { getPosts } from "@/lib/blog";
+import { home, products, services, site, socials } from "@/lib/content";
+import { getGuides } from "@/lib/guides";
+
+export const dynamic = "force-static";
+
+const abs = (path: string) => new URL(path, site.url).toString();
+
+export function GET() {
+  const lines = [
+    `# ${site.brand}`,
+    "",
+    `> ${home.about.answer}`,
+    "",
+    ...home.about.facts.map((fact) => `- ${fact}`),
+    `- Founder: ${site.founder.name}, ${site.founder.role} (${abs("/about#founder")})`,
+    "",
+    "## Services",
+    "",
+    ...services.items.map((s) => `- [${s.name} — ${s.headline}](${abs(`/services/${s.id}`)}): ${s.status}. ${s.definition}`),
+    "",
+    `## ${home.build.eyebrow}`,
+    "",
+    ...home.build.items.map((item) => `- ${item.title}: ${item.line}`),
+    "",
+    "## Products",
+    "",
+    ...products.items.map((p) => `- [${p.name}](${abs(`/products/${p.slug}`)}) (${p.url}): ${p.category}. ${p.definition}`),
+    "",
+    "## Blog",
+    "",
+    ...getPosts().map((post) => `- [${post.title}](${abs(`/blog/${post.slug}`)}): ${post.description}`),
+    "",
+    "## Guides (members only)",
+    "",
+    ...getGuides().map((g) => `- [${g.title}](${abs(`/guides/${g.slug}`)}): ${g.description}`),
+    `- Sign up or log in: ${abs("/login")} (Google, X, email magic link, mobile number code, or a Solana/Ethereum wallet)`,
+    "",
+    "## Book a meeting",
+    "",
+    `- [Book an intro call](${abs("/book")}): a 30-minute Google Meet hosted by an AI video agent (powered by Tavus); the transcript goes to ${site.founder.name}, who follows up personally.`,
+    `- [Newsletter](${abs("/newsletter")}): AI updates, trends and shipping notes, roughly monthly, double opt-in.`,
+    "",
+    "## FAQ",
+    "",
+    ...home.faq.items.flatMap((item) => [`### ${item.q}`, "", item.a, ""]),
+    ...[...services.items, ...products.items].flatMap((x) => [`## ${x.name} FAQ`, "", ...x.faq.flatMap((item) => [`### ${item.q}`, "", item.a, ""])]),
+    "## Contact",
+    "",
+    `- [Talk to us](${abs("/contact")}) — reply by email or phone call, your choice`,
+    `- Email: ${site.email}`,
+    ...socials.map((x) => `- [${x.label} ${x.handle}](${x.href})`),
+    "",
+  ];
+  return new Response(lines.join("\n"), { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+}

@@ -1,0 +1,27 @@
+import type { RigName } from "@/lib/rigs/types";
+
+export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: number }> = {
+  engine: { title: "SWC Engine", spec: ["27 units", "3 service rotors", "4 product bays", "1 collective"] },
+  hub: { title: "Service Hub", spec: ["1 mast", "3 service nacelles", "2 live · 1 planned", "27 units"], span: 1.1 },
+  launch: { title: "Launch Complex", spec: ["1 pad", "3 stages", "4 satellites", "monthly cadence"] },
+  sorter: { title: "Talent Sorter", spec: ["1 hopper", "1 scanner", "5 shortlisted", "1 seat filled"], span: 1.7 },
+  mast: { title: "Broadcast Mast", spec: ["4 formats", "2 proof feeds", "planned", "27 stories"] },
+  carousel: { title: "Product Turret", spec: ["4 products", "1 spindle", "live", "built in-house"], span: 1.2 },
+  kanban: { title: "Delivery Board", spec: ["3 lanes", "1 merge gate", "15 agents", "1 substrate"], span: 1.9 },
+  reels: { title: "Clip Machine", spec: ["2 reels", "1 cutter", "4 networks", "1 vault"], span: 1.9 },
+  stadium: { title: "Lane Stadium", spec: ["12 lanes", "1 #1 seat", "+$5 raises", "verified links"], span: 1.35 },
+  circuit: { title: "BI Circuit", spec: ["27 cars", "P1–P10", "Solana fuel", "race weekends"], span: 1.7 },
+  constellation: { title: "Sydney Node", spec: ["Sydney HQ", "national reach", "Web3 + AI", "4 products"], span: 1.35 },
+  dish: { title: "Signal Dish", spec: ["1 dish", "1 inbox", "human reply", "@spectrumwebco"] },
+  vault: { title: "Ledger Vault", spec: ["1 door", "6 plates", "plain terms", "on file"] },
+  library: { title: "Library Engine", spec: ["1 revolving stack", "8 bays · 5 shelves", "1 card index", "AI updates"], span: 1.1 },
+  book: { title: "Book Engine", spec: ["8 turning pages", "2 drive gears", "1 reading lamp", "markdown in"], span: 1.2 },
+  scales: { title: "Treaty Scales", spec: ["2 pans", "1 beam", "fair terms", "NSW law"], span: 1.1 },
+  cipher: { title: "Cipher Lock", spec: ["4 rings", "1 key", "Sydney region", "no ad cookies"] },
+  lighthouse: { title: "Guide Lighthouse", spec: ["1 lamp", "2 beams", "members only", "markdown in"] },
+  astrolabe: { title: "Guide Astrolabe", spec: ["3 gimbals", "1 needle", "step by step", "locked"] },
+  gate: { title: "Access Gate", spec: ["5 keys", "1 gate", "Google · X", "wallet"], span: 1.1 },
+  console: { title: "Member Console", spec: ["1 deck", "3 screens", "private repos", "guides"] },
+  booth: { title: "Holo Booth", spec: ["1 AI host", "Google Meet", "30 min", "Sydney time"], span: 1.15 },
+  press: { title: "Dispatch Press", spec: ["2 rollers", "1 press", "double opt-in", "monthly"], span: 1.4 },
+};

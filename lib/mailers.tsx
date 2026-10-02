@@ -1,0 +1,77 @@
+import AccountWelcome, { subject as accountWelcomeSubject } from "@/emails/AccountWelcome";
+import ContactNotification, { subject as contactNotificationSubject, type ContactNotificationProps } from "@/emails/ContactNotification";
+import ContactReceived, { subject as contactReceivedSubject } from "@/emails/ContactReceived";
+import MeetingConfirmed, { subject as meetingConfirmedSubject, type MeetingConfirmedProps } from "@/emails/MeetingConfirmed";
+import MeetingNotification, { subject as meetingNotificationSubject, type MeetingNotificationProps } from "@/emails/MeetingNotification";
+import MeetingRecap, { subject as meetingRecapSubject, type MeetingRecapProps } from "@/emails/MeetingRecap";
+import NewsletterConfirm, { subject as newsletterConfirmSubject } from "@/emails/NewsletterConfirm";
+import NewsletterWelcome, { subject as newsletterWelcomeSubject } from "@/emails/NewsletterWelcome";
+import RepoAccessReceived, { subject as repoAccessReceivedSubject } from "@/emails/RepoAccessReceived";
+import RepoAccessRequested, { subject as repoAccessRequestedSubject } from "@/emails/RepoAccessRequested";
+import { ownerEmail, sendEmail } from "@/lib/email";
+
+export function mailWelcome(to: string, name?: string) {
+  return sendEmail({ to, subject: accountWelcomeSubject, react: <AccountWelcome name={name} /> });
+}
+
+export async function mailContact(props: ContactNotificationProps) {
+  const [owner, sender] = await Promise.all([
+    sendEmail({ to: ownerEmail(), subject: contactNotificationSubject(props), react: <ContactNotification {...props} />, replyTo: props.email }),
+    sendEmail({
+      to: props.email,
+      subject: contactReceivedSubject,
+      react: <ContactReceived name={props.name} preferred={props.preferred} phone={props.phone} need={props.need} />,
+    }),
+  ]);
+  return owner || sender;
+}
+
+function listHeaders(unsubscribeUrl: string) {
+  return { "List-Unsubscribe": `<${unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
+}
+
+export function mailNewsletterConfirm(to: string, confirmUrl: string) {
+  return sendEmail({ to, subject: newsletterConfirmSubject, react: <NewsletterConfirm confirmUrl={confirmUrl} /> });
+}
+
+export function mailNewsletterWelcome(to: string, unsubscribeUrl: string) {
+  return sendEmail({
+    to,
+    subject: newsletterWelcomeSubject,
+    react: <NewsletterWelcome unsubscribeUrl={unsubscribeUrl} />,
+    headers: listHeaders(unsubscribeUrl),
+  });
+}
+
+export async function mailMeeting(visitor: MeetingConfirmedProps & { email: string }, owner: MeetingNotificationProps) {
+  const jobs = [
+    sendEmail({ to: ownerEmail(), subject: meetingNotificationSubject(owner), react: <MeetingNotification {...owner} />, replyTo: owner.email }),
+  ];
+  if (visitor.meetUrl) {
+    jobs.push(
+      sendEmail({
+        to: visitor.email,
+        subject: meetingConfirmedSubject(visitor),
+        react: <MeetingConfirmed name={visitor.name} when={visitor.when} timezone={visitor.timezone} meetUrl={visitor.meetUrl} mode={visitor.mode} topic={visitor.topic} />,
+      }),
+    );
+  }
+  return Promise.all(jobs);
+}
+
+export function mailMeetingRecap(props: MeetingRecapProps) {
+  return sendEmail({ to: ownerEmail(), subject: meetingRecapSubject(props), react: <MeetingRecap {...props} />, replyTo: props.email });
+}
+
+export function mailRepoAccess(email: string | undefined, githubUsername: string, note?: string) {
+  const jobs = [
+    sendEmail({
+      to: ownerEmail(),
+      subject: repoAccessRequestedSubject({ githubUsername }),
+      react: <RepoAccessRequested email={email ?? "no email on account"} githubUsername={githubUsername} note={note} />,
+      replyTo: email,
+    }),
+  ];
+  if (email) jobs.push(sendEmail({ to: email, subject: repoAccessReceivedSubject, react: <RepoAccessReceived githubUsername={githubUsername} /> }));
+  return Promise.all(jobs);
+}

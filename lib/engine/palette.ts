@@ -1,0 +1,16 @@
+export const ink = {
+  paper: "#ffffff",
+  night: "#12082b",
+  body: "#f6f3ff",
+  panel: "#e4dafe",
+  metal: "#b9a9ea",
+  violet: "#7137ea",
+  deep: "#3a1784",
+  crystal: "#c9b8fc",
+  glow: "#8b5cf6",
+  edge: "#2c1668",
+  edgeNight: "#cbb9ff",
+  edgeNeon: "#c29bff",
+  neon: "#9b5cff",
+  grid: "#9b5cff",
+};

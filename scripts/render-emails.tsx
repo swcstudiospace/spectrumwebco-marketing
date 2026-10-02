@@ -1,0 +1,309 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { render } from "@react-email/components";
+import type { ReactElement } from "react";
+import {
+  AccountWelcome,
+  ChangeEmail,
+  ConfirmSignup,
+  ContactNotification,
+  ContactReceived,
+  MagicLink,
+  MeetingConfirmed,
+  MeetingNotification,
+  MeetingRecap,
+  NewsletterConfirm,
+  NewsletterIssue,
+  NewsletterWelcome,
+  RepoAccessReceived,
+  RepoAccessRequested,
+  accountWelcomeSubject,
+  changeEmailSubject,
+  confirmSignupSubject,
+  contactNotificationSubject,
+  contactReceivedSubject,
+  magicLinkSubject,
+  meetingConfirmedSubject,
+  meetingNotificationSubject,
+  meetingRecapSubject,
+  newsletterConfirmSubject,
+  newsletterIssueSubject,
+  newsletterWelcomeSubject,
+  repoAccessReceivedSubject,
+  repoAccessRequestedSubject,
+} from "../emails";
+
+type Preview = { name: string; subject: string; element: ReactElement };
+
+const root = process.cwd();
+const previewDir = path.join(root, "emails-preview");
+const supabaseDir = path.join(root, "supabase", "templates");
+const unsubscribeUrl = "https://www.spectrumweb.co/newsletter/unsubscribe?token=sample-token";
+
+const contact = {
+  name: "Priya Raman",
+  email: "priya@harbourlogistics.com.au",
+  phone: "+61 412 345 678",
+  preferred: "call" as const,
+  need: "Ship a Product",
+  message:
+    "We've got a half-built dispatch tool that uses an LLM to triage delivery exceptions. It works in demos but falls over with real data.\n\nKeen to talk about getting it production-ready over the next quarter.",
+};
+
+const meeting = {
+  name: "Jordan Lee",
+  email: "jordan@northshorehealth.com.au",
+  phone: "+61 400 111 222",
+  company: "North Shore Health",
+  topic: "AI intake assistant for a clinic network",
+  notes: "We run six clinics across Sydney and want to cut admin time on patient intake.",
+  when: "Thursday 9 October, 10:30 am",
+  timezone: "Australia/Sydney",
+  meetUrl: "https://meet.google.com/abc-defg-hij",
+};
+
+const transcript = [
+  {
+    role: "assistant" as const,
+    content: "Hi Jordan, thanks for joining. I'm the AI host for Spectrum Web Co. What are you hoping to build?",
+  },
+  {
+    role: "user" as const,
+    content:
+      "We run six clinics and intake is still mostly paper forms and phone calls. I'd like an assistant that handles bookings and pre-visit questions.",
+  },
+  {
+    role: "assistant" as const,
+    content: "Got it. Which systems would it need to work with, and who would use it day to day?",
+  },
+  {
+    role: "user" as const,
+    content:
+      "Our practice management software has an API. Front-desk staff would review anything the assistant can't resolve.",
+  },
+  { role: "assistant" as const, content: "Thanks. What would a good outcome look like three months from now?" },
+  {
+    role: "user" as const,
+    content: "Front desk spending half the time on intake, and patients getting answers after hours.",
+  },
+  {
+    role: "assistant" as const,
+    content: "That's clear. I'll pass these notes to Ove, and he'll follow up with you personally.",
+  },
+];
+
+const previews: Preview[] = [
+  {
+    name: "ContactReceived",
+    subject: contactReceivedSubject,
+    element: (
+      <ContactReceived name={contact.name} preferred={contact.preferred} phone={contact.phone} need={contact.need} />
+    ),
+  },
+  {
+    name: "ContactReceivedEmail",
+    subject: contactReceivedSubject,
+    element: <ContactReceived preferred="email" need="Recruiting & Talent Placement" />,
+  },
+  {
+    name: "ContactNotification",
+    subject: contactNotificationSubject(contact),
+    element: <ContactNotification {...contact} />,
+  },
+  {
+    name: "NewsletterConfirm",
+    subject: newsletterConfirmSubject,
+    element: <NewsletterConfirm confirmUrl="https://www.spectrumweb.co/newsletter/confirm?token=sample-token" />,
+  },
+  {
+    name: "NewsletterWelcome",
+    subject: newsletterWelcomeSubject,
+    element: <NewsletterWelcome unsubscribeUrl={unsubscribeUrl} />,
+  },
+  {
+    name: "NewsletterIssue",
+    subject: newsletterIssueSubject({ title: "Agents that ship, and the ones that don't" }),
+    element: (
+      <NewsletterIssue
+        title="Agents that ship, and the ones that don't"
+        intro="This month: what separates a coding agent demo from one you'd trust in production, plus notes from the products we've been shipping."
+        items={[
+          {
+            title: "The boring parts of production AI",
+            summary:
+              "Evals, fallbacks and observability are where most agent projects succeed or stall. Here's the checklist we use.",
+            url: "https://www.spectrumweb.co/blog",
+          },
+          {
+            title: "Shipping notes: KanbanOS",
+            summary: "What changed when we let a planning chat orchestrate CLI coding agents on a Kanban board.",
+            url: "https://www.spectrumweb.co/products",
+          },
+          {
+            title: "Web3 without the hype",
+            summary:
+              "Where on-chain components genuinely earn their place in a product, and where a database does the job better.",
+            url: "https://www.spectrumweb.co/blog",
+          },
+        ]}
+        unsubscribeUrl={unsubscribeUrl}
+      />
+    ),
+  },
+  {
+    name: "MeetingConfirmed",
+    subject: meetingConfirmedSubject({ mode: "scheduled", when: meeting.when }),
+    element: (
+      <MeetingConfirmed
+        name={meeting.name}
+        when={meeting.when}
+        timezone={meeting.timezone}
+        meetUrl={meeting.meetUrl}
+        mode="scheduled"
+        topic={meeting.topic}
+      />
+    ),
+  },
+  {
+    name: "MeetingConfirmedNow",
+    subject: meetingConfirmedSubject({ mode: "now", when: "Wednesday 1 October, 2:15 pm" }),
+    element: (
+      <MeetingConfirmed
+        name={meeting.name}
+        when="Wednesday 1 October, 2:15 pm"
+        timezone={meeting.timezone}
+        meetUrl={meeting.meetUrl}
+        mode="now"
+        topic={meeting.topic}
+      />
+    ),
+  },
+  {
+    name: "MeetingNotification",
+    subject: meetingNotificationSubject({ name: meeting.name, when: meeting.when, mode: "scheduled" }),
+    element: <MeetingNotification {...meeting} mode="scheduled" />,
+  },
+  {
+    name: "MeetingRecap",
+    subject: meetingRecapSubject(meeting),
+    element: (
+      <MeetingRecap
+        name={meeting.name}
+        email={meeting.email}
+        topic={meeting.topic}
+        when={meeting.when}
+        transcript={transcript}
+      />
+    ),
+  },
+  {
+    name: "RepoAccessRequested",
+    subject: repoAccessRequestedSubject({ githubUsername: "priyaraman" }),
+    element: (
+      <RepoAccessRequested
+        email="priya@harbourlogistics.com.au"
+        githubUsername="priyaraman"
+        note="Working through the agent orchestration guide and would love to see the reference implementation."
+      />
+    ),
+  },
+  {
+    name: "RepoAccessReceived",
+    subject: repoAccessReceivedSubject,
+    element: <RepoAccessReceived githubUsername="priyaraman" />,
+  },
+  {
+    name: "AccountWelcome",
+    subject: accountWelcomeSubject,
+    element: <AccountWelcome name="Priya Raman" />,
+  },
+];
+
+const placeholders = {
+  confirmationUrl: ["https://supabase.placeholder/confirmation-url", "{{ .ConfirmationURL }}"],
+  token: ["SUPABASE_TOKEN", "{{ .Token }}"],
+  email: ["supabase-current@placeholder.email", "{{ .Email }}"],
+  newEmail: ["supabase-new@placeholder.email", "{{ .NewEmail }}"],
+} as const;
+
+const supabaseSamples: Record<string, string> = {
+  "{{ .ConfirmationURL }}": "https://www.spectrumweb.co/auth/confirm?token_hash=sample&type=email",
+  "{{ .Token }}": "482915",
+  "{{ .Email }}": "priya@harbourlogistics.com.au",
+  "{{ .NewEmail }}": "priya.raman@harbourlogistics.com.au",
+};
+
+const fillPlaceholders = (html: string) =>
+  Object.values(placeholders).reduce((output, [sentinel, token]) => output.split(sentinel).join(token), html);
+
+const supabaseTemplates: Preview[] = [
+  {
+    name: "magic-link",
+    subject: magicLinkSubject,
+    element: <MagicLink confirmationUrl={placeholders.confirmationUrl[0]} token={placeholders.token[0]} />,
+  },
+  {
+    name: "confirm-signup",
+    subject: confirmSignupSubject,
+    element: <ConfirmSignup confirmationUrl={placeholders.confirmationUrl[0]} />,
+  },
+  {
+    name: "change-email",
+    subject: changeEmailSubject,
+    element: (
+      <ChangeEmail
+        confirmationUrl={placeholders.confirmationUrl[0]}
+        email={placeholders.email[0]}
+        newEmail={placeholders.newEmail[0]}
+      />
+    ),
+  },
+];
+
+const escapeHtml = (value: string) =>
+  value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+async function main() {
+  await mkdir(previewDir, { recursive: true });
+  await mkdir(supabaseDir, { recursive: true });
+
+  const index: { file: string; name: string; subject: string }[] = [];
+
+  for (const preview of previews) {
+    const html = await render(preview.element);
+    const file = `${preview.name}.html`;
+    await writeFile(path.join(previewDir, file), html, "utf8");
+    index.push({ file, name: preview.name, subject: preview.subject });
+    console.log(`emails-preview/${file}`);
+  }
+
+  for (const template of supabaseTemplates) {
+    const html = fillPlaceholders(await render(template.element));
+    const leftovers = Object.values(placeholders).filter(([sentinel]) => html.includes(sentinel));
+    if (leftovers.length > 0) throw new Error(`Unreplaced placeholders in ${template.name}`);
+    const file = `${template.name}.html`;
+    await writeFile(path.join(supabaseDir, file), html, "utf8");
+    const previewHtml = Object.entries(supabaseSamples).reduce(
+      (output, [token, sample]) => output.split(token).join(sample),
+      html,
+    );
+    await writeFile(path.join(previewDir, `supabase-${file}`), previewHtml, "utf8");
+    index.push({ file: `supabase-${file}`, name: `Supabase: ${template.name}`, subject: template.subject });
+    console.log(`supabase/templates/${file}`);
+  }
+
+  const list = index
+    .map(
+      (entry) =>
+        `<li><a href="${entry.file}">${escapeHtml(entry.name)}</a><span>${escapeHtml(entry.subject)}</span></li>`,
+    )
+    .join("");
+  const indexHtml = `<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Email previews — Spectrum Web Co</title><style>body{margin:0;padding:48px 20px;background:#f7f4ff;color:#1a0f33;font:16px/1.6 "DM Sans",Arial,sans-serif}main{max-width:720px;margin:0 auto}h1{font:700 28px/1.2 Arial,sans-serif;letter-spacing:-0.03em;margin:0 0 24px}ul{list-style:none;margin:0;padding:0;border-top:1px solid #ebe5f7}li{padding:14px 0;border-bottom:1px solid #ebe5f7;display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between}a{color:#5b21b6;font:700 13px/1.6 "Courier New",monospace;text-transform:uppercase;letter-spacing:0.08em}span{color:#4a3d6b;font-size:14px}</style></head><body><main><h1>Email previews</h1><ul>${list}</ul></main></body></html>`;
+  await writeFile(path.join(previewDir, "index.html"), indexHtml, "utf8");
+  console.log("emails-preview/index.html");
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

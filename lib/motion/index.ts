@@ -1,0 +1,156 @@
+import { createScope, type Scope } from "animejs";
+import { setupContact } from "@/lib/motion/contact";
+import { qs, qsa } from "@/lib/motion/dom";
+import { setupGate } from "@/lib/motion/gate";
+import { setupHero } from "@/lib/motion/hero";
+import { setupFaq } from "@/lib/motion/faq";
+import { setupForms } from "@/lib/motion/forms";
+import { setupHud } from "@/lib/motion/hud";
+import { setupIdle } from "@/lib/motion/idle";
+import { setupLogo } from "@/lib/motion/logo";
+import { closeNav, setupNav } from "@/lib/motion/nav";
+import { setupPointer } from "@/lib/motion/pointer";
+import { setupSpine } from "@/lib/motion/spine";
+import { setupReveals } from "@/lib/motion/reveal";
+import { reveal, setupTransition } from "@/lib/motion/transition";
+
+const INTENT = ["wheel", "touchstart", "touchmove", "keydown", "pointerdown", "mousedown"];
+
+function whenIdle(start: () => () => void) {
+  let stop: (() => void) | null = null;
+  let cancelled = false;
+  const run = () => {
+    if (!cancelled) stop = start();
+  };
+  const idle = "requestIdleCallback" in window ? window.requestIdleCallback(run, { timeout: 300 }) : 0;
+  const timer = idle ? 0 : window.setTimeout(run, 50);
+  return () => {
+    cancelled = true;
+    if (idle) window.cancelIdleCallback(idle);
+    if (timer) window.clearTimeout(timer);
+    stop?.();
+  };
+}
+
+export function pinTop(window_ = 1800) {
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  if (window.location.hash) return () => {};
+  const top = () => {
+    if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  };
+  top();
+  let done = false;
+  let raf = 0;
+  const started = performance.now();
+  const release = () => {
+    if (done) return;
+    done = true;
+    cancelAnimationFrame(raf);
+    INTENT.forEach((type) => window.removeEventListener(type, release));
+    window.removeEventListener("scroll", onScroll);
+  };
+  const onScroll = () => {
+    if (!done) top();
+  };
+  const tick = () => {
+    if (done) return;
+    if (performance.now() - started > window_) return release();
+    top();
+    raf = requestAnimationFrame(tick);
+  };
+  INTENT.forEach((type) => window.addEventListener(type, release, { passive: true }));
+  window.addEventListener("scroll", onScroll, { passive: true });
+  raf = requestAnimationFrame(tick);
+  return release;
+}
+
+export function initChrome() {
+  let release = () => {};
+  const onPageShow = (e: PageTransitionEvent) => {
+    if (!e.persisted) return;
+    release();
+    release = pinTop();
+  };
+  const onClick = (e: MouseEvent) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = (e.target as HTMLElement).closest("a");
+    if (!link || link.target === "_blank" || !link.href) return;
+    const url = new URL(link.href, window.location.href);
+    if (url.origin !== window.location.origin || url.hash) return;
+    const same = url.pathname.replace(/\/$/, "") === window.location.pathname.replace(/\/$/, "");
+    if (same) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  };
+  window.addEventListener("pageshow", onPageShow);
+  document.addEventListener("click", onClick);
+  const nav = setupNav();
+  const logo = setupLogo();
+  const idle = setupIdle();
+  const veil = setupTransition();
+  const pointer = setupPointer();
+  const footer = document.querySelector(".site-footer");
+  const footerForms = footer ? setupForms(footer) : () => {};
+  const footerGate = setupGate(footer ? [footer] : []);
+  return () => {
+    footerGate();
+    pointer();
+    veil();
+    idle();
+    logo();
+    footerForms();
+    release();
+    window.removeEventListener("pageshow", onPageShow);
+    document.removeEventListener("click", onClick);
+    nav();
+  };
+}
+
+export function initPage(root: HTMLElement) {
+  closeNav();
+  reveal();
+  const cleanups: (() => void)[] = [pinTop()];
+  const scope: Scope = createScope({
+    root,
+    mediaQueries: {
+      reduce: "(prefers-reduced-motion: reduce)",
+      compact: "(max-width: 899px)",
+    },
+  }).add((self) => {
+    const reduce = Boolean(self?.matches.reduce);
+    const spine = qs(root, "[data-spine]");
+    if (spine) qs(spine, "[data-stage]")?.classList.add("is-engine");
+    const local = [
+      setupReveals(root, reduce),
+      spine && self ? whenIdle(() => self.execute(() => setupSpine(spine, reduce))) : () => {},
+      setupHero(root, reduce),
+      setupHud(root, reduce),
+      setupFaq(root, reduce),
+    ];
+    document.documentElement.classList.add("motion-ready");
+    return () => local.forEach((fn) => fn());
+  });
+
+  cleanups.push(setupContact(root), setupForms(root), setupGate(qsa(root, ".chapter, .final, .signup, .latest")));
+
+  let width = window.innerWidth;
+  let height = window.innerHeight;
+  let timer = 0;
+  const onResize = () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      const dw = Math.abs(window.innerWidth - width);
+      const dh = Math.abs(window.innerHeight - height);
+      if (dw < 2 && dh < 140) return;
+      width = window.innerWidth;
+      height = window.innerHeight;
+      scope.refresh();
+    }, 220);
+  };
+  window.addEventListener("resize", onResize);
+
+  return () => {
+    window.clearTimeout(timer);
+    window.removeEventListener("resize", onResize);
+    cleanups.forEach((fn) => fn());
+    scope.revert();
+  };
+}

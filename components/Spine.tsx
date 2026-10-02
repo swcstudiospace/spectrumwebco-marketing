@@ -1,0 +1,74 @@
+import type { ReactNode } from "react";
+import { EngineStage, type StageLabel } from "@/components/EngineStage";
+import type { RigName } from "@/lib/rigs/types";
+
+type SpinePageProps = {
+  rig: RigName;
+  mode: string;
+  labels?: StageLabel[];
+  label: string;
+  children: ReactNode;
+  after?: ReactNode;
+};
+
+export function SpinePage({ rig, mode, labels, label, children, after }: SpinePageProps) {
+  return (
+    <main id="main" className="page-spine">
+      <section className="spine" data-spine aria-label={label}>
+        <EngineStage rig={rig} labels={labels} mode={mode} />
+        <div className="spine__chapters">{children}</div>
+      </section>
+      {after}
+    </main>
+  );
+}
+
+type IntroChapterProps = {
+  scene: string;
+  chapter: string;
+  eyebrow: string;
+  title: string;
+  children?: ReactNode;
+};
+
+export function IntroChapter({ scene, chapter, eyebrow, title, children }: IntroChapterProps) {
+  return (
+    <article className="chapter chapter--hero chapter--intro" data-scene={scene} data-chapter={chapter}>
+      <div className="chapter__inner" data-fx="out">
+        <p className="eyebrow" data-hero-item>
+          {eyebrow}
+        </p>
+        <h1 className="hero__title" data-hero-title data-glitch={title}>
+          {title}
+        </h1>
+        {children}
+      </div>
+      <div className="scroll-cue" aria-hidden="true" data-hero-item data-nosnippet>
+        <span className="scroll-cue__line" />
+        <span data-ph="Scroll to run the engine" />
+      </div>
+    </article>
+  );
+}
+
+export type ChapterProps = {
+  scene: string;
+  chapter: string;
+  id?: string;
+  dark?: boolean;
+  wide?: boolean;
+  children: ReactNode;
+};
+
+export function Chapter({ scene, chapter, id, dark, wide, children }: ChapterProps) {
+  const classes = ["chapter", dark ? "chapter--dark" : "", wide ? "chapter--wide" : ""].filter(Boolean).join(" ");
+  return (
+    <article id={id} className={classes} data-scene={scene} data-chapter={chapter}>
+      <div className="chapter__inner">{children}</div>
+    </article>
+  );
+}
+
+export function Outro({ scene }: { scene: string }) {
+  return <div className="chapter chapter--outro" data-scene={scene} aria-hidden="true" />;
+}

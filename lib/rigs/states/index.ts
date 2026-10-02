@@ -1,0 +1,60 @@
+import { bookStates } from "@/lib/rigs/states/book";
+import { carouselStates } from "@/lib/rigs/states/carousel";
+import { circuitStates } from "@/lib/rigs/states/circuit";
+import { constellationStates } from "@/lib/rigs/states/constellation";
+import { dishStates } from "@/lib/rigs/states/dish";
+import { engineState } from "@/lib/rigs/states/engine";
+import { hubStates } from "@/lib/rigs/states/hub";
+import { kanbanStates } from "@/lib/rigs/states/kanban";
+import { launchStates } from "@/lib/rigs/states/launch";
+import { libraryStates } from "@/lib/rigs/states/library";
+import { mastStates } from "@/lib/rigs/states/mast";
+import { reelsStates } from "@/lib/rigs/states/reels";
+import { sorterStates } from "@/lib/rigs/states/sorter";
+import { stadiumStates } from "@/lib/rigs/states/stadium";
+import { scalesStates } from "@/lib/rigs/states/scales";
+import { cipherStates } from "@/lib/rigs/states/cipher";
+import { lighthouseStates } from "@/lib/rigs/states/lighthouse";
+import { astrolabeStates } from "@/lib/rigs/states/astrolabe";
+import { gateStates } from "@/lib/rigs/states/gate";
+import { consoleStates } from "@/lib/rigs/states/console";
+import { boothStates } from "@/lib/rigs/states/booth";
+import { pressStates } from "@/lib/rigs/states/press";
+import type { StateTable } from "@/lib/rigs/states/util";
+import { vaultStates } from "@/lib/rigs/states/vault";
+import type { RigName, RigState } from "@/lib/rigs/types";
+
+const tables: Record<Exclude<RigName, "engine">, StateTable> = {
+  hub: hubStates,
+  launch: launchStates,
+  sorter: sorterStates,
+  mast: mastStates,
+  carousel: carouselStates,
+  kanban: kanbanStates,
+  reels: reelsStates,
+  stadium: stadiumStates,
+  circuit: circuitStates,
+  constellation: constellationStates,
+  dish: dishStates,
+  vault: vaultStates,
+  library: libraryStates,
+  book: bookStates,
+  scales: scalesStates,
+  cipher: cipherStates,
+  lighthouse: lighthouseStates,
+  astrolabe: astrolabeStates,
+  gate: gateStates,
+  console: consoleStates,
+  booth: boothStates,
+  press: pressStates,
+};
+
+export function stateFor(rig: RigName, key: string): RigState {
+  if (rig === "engine") return engineState(key);
+  const table = tables[rig] ?? tables.hub;
+  return table[key] ?? table.hero;
+}
+
+export function isDark(rig: RigName, key: string) {
+  return Boolean(stateFor(rig, key).dark);
+}

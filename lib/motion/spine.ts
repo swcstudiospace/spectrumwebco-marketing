@@ -1,0 +1,424 @@
+import { animate, createTimeline, createTimer, eases, onScroll, scrambleText, stagger, utils, type Timeline, type Timer } from "animejs";
+import "animejs/adapters/three";
+import type { Object3D } from "three";
+import { ink } from "@/lib/engine/palette";
+import { UNIT_COUNT } from "@/lib/engine/parts";
+import { createViewport, type Viewport } from "@/lib/engine/viewport";
+import { applyPose, unitWriter, type Rig } from "@/lib/rigs/kit";
+import { rigMeta } from "@/lib/rigs/meta";
+import { setupLive, type Live } from "@/lib/motion/live";
+import { buildRig } from "@/lib/rigs/registry";
+import { createScanner, type Scanner } from "@/lib/rigs/scanner";
+import { stateFor } from "@/lib/rigs/states";
+import type { RigName, RigState, Unit } from "@/lib/rigs/types";
+import { clamp, offsetWithin, pad, qs, qsa } from "@/lib/motion/dom";
+
+const PAPER = "#ffffff";
+const NIGHT = "#12082b";
+const INK = "#1a0f33";
+const MOON = "#f1ecff";
+
+function lookSteps(rig: Rig, s: RigState): [object, Record<string, number | string>][] {
+  const m = rig.materials;
+  const edge = s.dark ? ink.edgeNeon : ink.edge;
+  const edgeOpacity = s.blueprint ? 1 : s.dark ? 0.82 : 0.62;
+  const solids = s.blueprint ? 0.05 : 1;
+  return [
+    [[m.body, m.panel, m.metal, m.violet, m.deep], { opacity: solids }],
+    [m.violet, { emissiveIntensity: s.dark ? 0.7 : 0.12 }],
+    [m.unit, { emissiveIntensity: s.dark ? 1.15 : 0.3 }],
+    [m.glass, { opacity: s.blueprint ? 0 : 0.14 }],
+    [m.crystal, { opacity: s.blueprint ? 0.35 : 1, emissiveIntensity: s.glow ?? 1.1 }],
+    [rig.grid, { opacity: s.blueprint ? 0.5 : s.dark ? 0.24 : 0 }],
+    [rig.shadow, { opacity: s.blueprint ? 0.08 : 0.5 }],
+    [m.edge, { color: edge, opacity: edgeOpacity }],
+    [m.ghostSolid, { opacity: s.ghost ? 0.04 : solids }],
+    [m.ghostEdge, { color: s.ghost ? (s.dark ? ink.edgeNight : ink.violet) : edge, opacity: s.ghost ? 1 : edgeOpacity }],
+  ];
+}
+
+type PoseSegment = { t0: number; t1: number; from: Record<string, number>; to: Record<string, number> };
+
+function samplePose(track: PoseSegment[], time: number, out: Record<string, number>) {
+  let seg: PoseSegment | null = null;
+  for (let i = track.length - 1; i >= 0; i--) {
+    if (track[i].t0 <= time) {
+      seg = track[i];
+      break;
+    }
+  }
+  if (!seg) return false;
+  const p = easeUnits(Math.min(1, Math.max(0, (time - seg.t0) / Math.max(1, seg.t1 - seg.t0))));
+  for (const key in seg.to) {
+    const from = seg.from[key] ?? seg.to[key];
+    out[key] = from + (seg.to[key] - from) * p;
+  }
+  return true;
+}
+
+function poseSteps(rig: Rig, s: RigState) {
+  return Object.keys(rig.parts).map((name) => ({
+    target: rig.parts[name],
+    params: { ...rig.base[name], ...(s.parts?.[name] ?? {}) } as Record<string, number>,
+  }));
+}
+
+type Segment = { t0: number; t1: number; points: Unit[]; ease: (t: number) => number };
+
+const KEYS = ["x", "y", "z", "rotateX", "rotateY", "rotateZ", "scale"] as const;
+const easeUnits = eases.inOut(3);
+const linear = (t: number) => t;
+
+function sample(track: Segment[], time: number, base: Unit, out: Unit) {
+  let seg: Segment | null = null;
+  for (let i = track.length - 1; i >= 0; i--) {
+    if (track[i].t0 <= time) {
+      seg = track[i];
+      break;
+    }
+  }
+  if (!seg) {
+    for (const k of KEYS) out[k] = base[k] ?? 1;
+    return;
+  }
+  const p = Math.min(1, Math.max(0, (time - seg.t0) / Math.max(1, seg.t1 - seg.t0)));
+  const last = seg.points.length - 1;
+  const k = seg.ease(p) * last;
+  const i = Math.min(last - 1, Math.floor(k));
+  const f = k - i;
+  const a = seg.points[i];
+  const b = seg.points[i + 1];
+  for (const key of KEYS) {
+    const from = a[key] ?? 1;
+    out[key] = from + ((b[key] ?? 1) - from) * f;
+  }
+}
+
+function unitsOf(rig: Rig, s: RigState, step = 0): Unit[] | null {
+  const f = s.formation ? rig.formations[s.formation] : undefined;
+  if (!f) return null;
+  return Array.from({ length: UNIT_COUNT }, (_, n) => ({ scale: 1, ...f(n, step, s) }));
+}
+
+export function setupSpine(spine: HTMLElement, reduce: boolean) {
+  const stage = qs(spine, "[data-stage]");
+  const chapters = qsa(spine, "[data-scene]");
+  if (!stage || !chapters.length) return () => {};
+
+  const rigName = (stage.dataset.rig ?? "engine") as RigName;
+  const host = qs(stage, "[data-engine]");
+  const header = qs(document, "[data-header]");
+  const steps = qs(stage, "[data-stage-steps]");
+  const scrubs = qsa(stage, "[data-scrub]");
+  const scrubFills = qsa(stage, "[data-scrub-fill]");
+  const nameEl = qs(stage, "[data-formation-name]");
+  const telemetry = qs(stage, "[data-telemetry]");
+  const labels = qsa(stage, "[data-stage-label]");
+  const states = chapters.map((el) => stateFor(rigName, el.dataset.scene ?? "hero"));
+
+  if (labels.length) utils.set(labels, { opacity: 0 });
+  if (steps) utils.set(steps, { opacity: 0 });
+
+  const vp: Viewport | null = host ? createViewport(host, { fov: 24 }) : null;
+  const rig: Rig | null = vp ? buildRig(rigName) : null;
+  const scanner: Scanner | null = rig && !reduce ? createScanner(rig) : null;
+  if (vp && rig) {
+    vp.scene.add(rig.root);
+    stage.classList.add("is-engine");
+  } else {
+    stage.classList.remove("is-engine");
+  }
+
+  let dark: boolean | null = null;
+  const setDark = (next: boolean) => {
+    if (next === dark) return;
+    dark = next;
+    header?.toggleAttribute("data-dark", next);
+    spine.toggleAttribute("data-dark", next);
+  };
+
+  const first = states[0];
+  if (first.dark) {
+    utils.set(stage, { backgroundColor: NIGHT, color: MOON });
+    utils.set(spine, { color: MOON });
+  }
+  if (nameEl) nameEl.textContent = first.name;
+
+  const anchors = labels.map((l) => (rig ? rig.anchors[l.dataset.stageLabel ?? ""] ?? null : null));
+  const labelsFor = (s: RigState) => labels.filter((l) => (s.labels ?? []).includes(l.dataset.stageLabel ?? ""));
+
+  const aspect = vp ? vp.width() / vp.height() : 1.4;
+  const span = rigMeta[rigName]?.span ?? 1;
+  const zoom = aspect < 1.05 ? 1 + (1.05 - aspect) * 0.95 * span : 1;
+  const instances: Unit[] = rig?.swarm
+    ? Array.from({ length: UNIT_COUNT }, () => ({ x: 0, y: -50, z: 0, rotateX: 0, rotateY: 0, rotateZ: 0, scale: 0.0001 }))
+    : [];
+  const writeUnits = rig?.swarm ? unitWriter(rig.swarm, rig.unitIdle) : null;
+  let loop: Timer | null = null;
+  let startUnits: Unit[] | null = null;
+  let timeline: Timeline | null = null;
+  const tracks: Segment[][] = instances.map(() => []);
+  const poseTracks: { mount: Object3D; track: PoseSegment[]; pose: Record<string, number> }[] = [];
+  const pop = instances.map(() => ({ s: 1 }));
+
+  if (vp && rig) {
+    utils.set(vp.orbit, { rotateY: first.cam.rot, y: first.cam.y });
+    utils.set(vp.pitch, { rotateX: first.cam.pitch });
+    utils.set(vp.camera, { z: first.cam.dist * zoom });
+    poseSteps(rig, first).forEach(({ target, params }) => utils.set(target, params));
+    lookSteps(rig, first).forEach(([target, params]) => utils.set(target, params));
+    if (rig.light) utils.set(rig.light, { intensity: first.light ?? 7 });
+    startUnits = unitsOf(rig, first);
+    const start = startUnits;
+    if (start) instances.forEach((u, n) => Object.assign(u, start[n]));
+  }
+  labelsFor(first).forEach((l) => utils.set(l, { opacity: 1 }));
+
+  let frame = 0;
+  let ready = false;
+  let disposed = false;
+  let lastDraw = 0;
+  let live: Live | null = null;
+  const draw = () => {
+    if (!vp || !ready) return;
+    const now = performance.now();
+    if (lastDraw) vp.adapt(now - lastDraw);
+    lastDraw = now;
+    live?.frame();
+    if (timeline) {
+      const time = timeline.currentTime;
+      for (const p of poseTracks) if (samplePose(p.track, time, p.pose)) applyPose(p.mount, p.pose);
+    }
+    if (timeline && startUnits) {
+      const time = timeline.currentTime;
+      for (let n = 0; n < instances.length; n++) {
+        sample(tracks[n], time, startUnits[n], instances[n]);
+        instances[n].scale = (instances[n].scale ?? 1) * pop[n].s;
+      }
+    }
+    if (writeUnits) writeUnits(instances, reduce || !loop ? 0 : loop.currentTime / 1000, reduce ? 0 : 1, live?.offsets);
+    vp.render();
+    for (let n = 0; n < labels.length; n++) {
+      const label = labels[n];
+      const anchor = anchors[n];
+      if (!anchor) continue;
+      const p = vp.project(anchor);
+      label.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, calc(-100% - 10px))`;
+    }
+    frame++;
+    if (telemetry && frame % 6 === 0 && !live?.busy()) {
+      const rot = ((((vp.orbit.rotation.y * 180) / Math.PI) % 360) + 360) % 360;
+      const pitch = (vp.pitch.rotation.x * 180) / Math.PI;
+      telemetry.textContent = `orbit ${pad(Math.round(rot), 3)}° · pitch ${pitch < 0 ? "−" : "+"}${pad(Math.abs(Math.round(pitch)), 2)}° · dist ${vp.camera.position.z.toFixed(1)}`;
+    }
+  };
+
+  const cleanup = () => {
+    disposed = true;
+    header?.removeAttribute("data-dark");
+    spine.removeAttribute("data-dark");
+    stage.classList.remove("is-engine");
+    live?.dispose();
+    scanner?.dispose();
+    rig?.dispose();
+    vp?.dispose();
+  };
+
+  if (reduce) {
+    vp?.prepare().then(() => {
+      if (disposed) return;
+      ready = true;
+      draw();
+    });
+    const observer = new ResizeObserver(() => draw());
+    if (host) observer.observe(host);
+    setDark(Boolean(first.dark));
+    return () => {
+      observer.disconnect();
+      cleanup();
+    };
+  }
+
+  const vh = window.innerHeight;
+  const total = Math.max(1, spine.offsetHeight - vh);
+  const offsets = chapters.map((el) => offsetWithin(el, spine));
+  const heights = chapters.map((el) => el.offsetHeight);
+
+  setDark(Boolean(first.dark));
+  chapters.forEach((el, c) => utils.set(el, { color: states[Math.max(0, c - 1)].dark ? MOON : INK }));
+
+  let current = 0;
+  const setName = (index: number) => {
+    if (index === current || !nameEl) return;
+    current = index;
+    animate(nameEl, {
+      innerHTML: scrambleText({ text: states[index].name, chars: "uppercase", cursor: true }),
+      duration: 520,
+    });
+  };
+
+  const tl: Timeline = createTimeline({
+    defaults: { ease: "inOut(3)" },
+    autoplay: onScroll({
+      target: spine,
+      enter: "top top",
+      leave: "bottom bottom",
+      sync: 0.6,
+      onUpdate: (self) => {
+        const t = self.progress * total;
+        let index = 0;
+        let tone = 0;
+        for (let n = 0; n < offsets.length; n++) {
+          if (offsets[n] - vh * 0.5 <= t) index = n;
+          if (offsets[n] - vh * 0.52 <= t) tone = n;
+        }
+        setName(index);
+        setDark(Boolean(states[tone].dark));
+      },
+    }),
+  });
+
+  tl.add({ duration: total }, 0);
+  timeline = tl;
+  if (rig) poseSteps(rig, first).forEach(({ target, params }) => poseTracks.push({ mount: target, track: [], pose: { ...params } }));
+  const poseCursor = poseTracks.map((p) => ({ ...p.pose }));
+  const cursor: Unit[] = instances.map((u, n) => ({ ...(startUnits?.[n] ?? u) }));
+
+  let orbitRot = first.cam.rot;
+  const spun: Record<string, number> = {};
+
+  for (let c = 1; c < states.length; c++) {
+    const next = states[c];
+    const prev = states[c - 1];
+    const o = offsets[c];
+    const start = clamp(o - vh * 0.95, 0, total - 2);
+    const end = clamp(o - vh * 0.2, start + 1, total);
+    const span = end - start;
+    const nextStart = c + 1 < states.length ? clamp(offsets[c + 1] - vh * 0.95, end + 1, total) : total;
+    const hold = nextStart - end;
+
+    if (rig && vp) {
+      let rot = next.cam.rot;
+      while (rot - orbitRot > 180) rot -= 360;
+      while (rot - orbitRot < -180) rot += 360;
+      if (next.lap) while (rot <= orbitRot + 90) rot += 360;
+      tl.add(vp.orbit, { rotateY: rot, y: next.cam.y, duration: span, ease: "inOut(2)" }, start);
+      tl.add(vp.pitch, { rotateX: next.cam.pitch, duration: span, ease: "inOut(2)" }, start);
+      tl.add(vp.camera, { z: next.cam.dist * zoom, duration: span, ease: "inOut(2)" }, start);
+      orbitRot = rot;
+
+      poseSteps(rig, next).forEach(({ params }, n) => {
+        const t0 = start + (span * 0.3 * ((n * 5) % 11)) / 10;
+        poseTracks[n].track.push({ t0, t1: t0 + span * 0.62, from: poseCursor[n], to: params });
+        poseCursor[n] = params;
+      });
+      lookSteps(rig, next).forEach(([target, params]) => {
+        tl.add(target, { ...params, duration: span * 0.55, ease: "inOut(2)" }, start + span * 0.15);
+      });
+      if (rig.light) tl.add(rig.light, { intensity: next.light ?? 7, duration: span * 0.6 }, start + span * 0.3);
+
+      const target = unitsOf(rig, next);
+      if (target) {
+        instances.forEach((_, n) => {
+          const t0 = start + span * 0.38 * (((n * 7) % UNIT_COUNT) / (UNIT_COUNT - 1));
+          const to = { ...cursor[n], ...target[n] };
+          tracks[n].push({ t0, t1: t0 + span * 0.62, points: [cursor[n], to], ease: easeUnits });
+          cursor[n] = to;
+        });
+      }
+
+      if (hold > 40) {
+        const move = next.formation ? rig.moving[next.formation] : undefined;
+        if (move && target) {
+          const series = Array.from({ length: move.frames }, (_, s) => unitsOf(rig, next, ((s + 1) / move.frames) * move.reach) as Unit[]);
+          instances.forEach((_, n) => {
+            const from = cursor[n];
+            const points = [from, ...series.map((f) => ({ ...from, x: f[n].x, y: f[n].y, z: f[n].z, rotateX: f[n].rotateX, rotateY: f[n].rotateY }))];
+            tracks[n].push({ t0: end, t1: end + hold, points, ease: linear });
+            cursor[n] = points[points.length - 1];
+          });
+        }
+        for (const [name, degrees] of Object.entries(next.spin ?? {})) {
+          const spinner = rig.spinners[name];
+          if (!spinner) continue;
+          spun[name] = (spun[name] ?? 0) + degrees;
+          tl.add(spinner, { rotateY: spun[name], duration: hold, ease: "linear" }, end);
+        }
+        orbitRot += next.formation?.includes("cadence") || next.formation?.includes("race") ? 30 : 12;
+        tl.add(vp.orbit, { rotateY: orbitRot, duration: hold, ease: "linear" }, end);
+      }
+    }
+
+    if (Boolean(next.dark) !== Boolean(prev.dark)) {
+      const at = clamp(o - vh * 0.62, 0, total - 2);
+      const len = vh * 0.2;
+      const through = chapters.filter((_, k) => offsets[k] + heights[k] > at && offsets[k] < at + len + vh);
+      tl.add(stage, { backgroundColor: next.dark ? NIGHT : PAPER, color: next.dark ? MOON : INK, duration: len, ease: "inOut(2)" }, at);
+      if (through.length) tl.add(through, { color: next.dark ? MOON : INK, duration: len, ease: "inOut(2)" }, at);
+    }
+
+    const nextLabels = next.labels ?? [];
+    const prevLabels = prev.labels ?? [];
+    const leaving = labelsFor(prev).filter((l) => !nextLabels.includes(l.dataset.stageLabel ?? ""));
+    const arriving = labelsFor(next).filter((l) => !prevLabels.includes(l.dataset.stageLabel ?? ""));
+    if (leaving.length) tl.add(leaving, { opacity: 0, duration: vh * 0.1 }, start);
+    if (arriving.length) tl.add(arriving, { opacity: 1, duration: vh * 0.12, delay: stagger(Math.min(vh * 0.04, (vh * 0.16) / arriving.length)) }, end - vh * 0.16);
+  }
+
+  const stepChapters = chapters.map((el, c) => ({ el, c })).filter(({ el }) => el.dataset.step !== undefined);
+  if (steps && stepChapters.length) {
+    const firstStep = stepChapters[0].c;
+    const lastStep = stepChapters[stepChapters.length - 1].c;
+    tl.add(steps, { opacity: 1, duration: vh * 0.2 }, clamp(offsets[firstStep] - vh * 0.4, 0, total - 1));
+    tl.add(steps, { opacity: 0, duration: vh * 0.15 }, clamp(offsets[lastStep] + heights[lastStep] - vh * 0.9, 0, total - 1));
+    stepChapters.forEach(({ el, c }) => {
+      const s = Number(el.dataset.step);
+      const from = clamp(offsets[c] - vh * 0.5, 0, total - 1);
+      const to = clamp(offsets[c] + heights[c] - vh * 0.5, from + 1, total);
+      if (scrubFills[s]) tl.add(scrubFills[s], { scaleX: [0, 1], duration: to - from, ease: "linear" }, from);
+      if (scrubs[s]) {
+        tl.add(scrubs[s], { opacity: [0.38, 1], duration: vh * 0.1, ease: "linear" }, from);
+        if (c !== lastStep) tl.add(scrubs[s], { opacity: 0.38, duration: vh * 0.1, ease: "linear" }, to);
+      }
+    });
+  }
+
+  if (vp && rig) {
+    const renderLoop = createTimer({ onUpdate: draw });
+    loop = renderLoop;
+    onScroll({
+      target: spine,
+      onEnter: () => renderLoop.play(),
+      onLeave: () => renderLoop.pause(),
+    });
+
+    live = setupLive(stage, vp, rig, instances, labels, anchors, telemetry);
+
+    utils.set(vp.dolly, { z: 12 });
+    if (rig.intro.length) utils.set(rig.intro, { y: 5 });
+    if (instances.length) pop.forEach((p) => (p.s = 0.0001));
+
+    rig.idle.forEach((fn) => fn());
+    scanner?.start();
+
+    const viewport = vp;
+    const built = rig;
+    viewport
+      .prepare()
+      .then(() => new Promise((resolve) => requestAnimationFrame(resolve)))
+      .then(() => {
+        if (disposed) return;
+        ready = true;
+        const intro = createTimeline({ defaults: { ease: "out(4)" } }).add(viewport.dolly, { z: 0, duration: 2200, ease: "out(3)" }, 0);
+        if (built.intro.length) {
+          intro.add(built.intro, { y: 0, duration: 1200, ease: "outBack(1.25)", delay: stagger(90) }, 250);
+        }
+        if (instances.length) {
+          pop.forEach((p, n) => intro.add(p, { s: 1, duration: 700, ease: "outBack(2)" }, 1200 + n * 28));
+        }
+        draw();
+      });
+  }
+
+  return cleanup;
+}
