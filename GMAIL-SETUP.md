@@ -39,7 +39,7 @@ OAuth consent clicks, API enablement, and secret entry.
    token minted this way is production-valid. Do NOT use the app's
    `/auth/callback` (Supabase Auth) as the Google redirect — nothing captures
    the `?code=` there.
-3. Pull the prod credentials into a private temp file outside the repo (`PROD_ENV=$(mktemp /tmp/swc-prod.XXXXXX); chmod 600 "$PROD_ENV"; vercel env pull "$PROD_ENV" --environment=production` — exposes them without dashboard copy-paste and keeps them out of Next.js autoloading; `mktemp` + `chmod 600` so the path is unpredictable and readable only by you, even on a shared machine), then for a Web client temporarily
+3. Pull the prod credentials into a private temp file outside the repo (`PROD_ENV=$(mktemp /tmp/swc-prod.XXXXXX) && chmod 600 "$PROD_ENV" && vercel env pull "$PROD_ENV" --environment=production --yes` — exposes them without dashboard copy-paste and keeps them out of Next.js autoloading; `mktemp` + `chmod 600` so the path is unpredictable and readable only by you even on a shared machine; the `&&` chain stops if temp-file creation fails so secrets never fall back to a repo `.env.local`; `--yes` authorizes overwriting the just-created temp file non-interactively), then for a Web client temporarily
    add `http://localhost:5178` to Authorized redirect URIs in Google Cloud →
    Credentials → that same prod client; for a Desktop client nothing to register
    (loopback redirect works as-is).
