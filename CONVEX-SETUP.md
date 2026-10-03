@@ -13,7 +13,13 @@ npx convex dev
 `npx convex dev` creates the project, generates `convex/_generated/`,
 and prompts for a deployment name. Keep the defaults.
 
-## 2. Vercel env vars
+Deploy keys are per deployment, not per project. In the Convex
+dashboard, switch the environment picker (top-left) to **Production**
+first — a key minted while viewing Preview only works for preview
+deployments, which is why a preview-only key is rejected for
+production. Then Settings → Deploy Key → generate, and store it as
+`CONVEX_DEPLOY_KEY` on the matching Vercel environment (Production
+key → Production env, Preview key → Preview env).
 
 Set on the project (Production + Preview as needed):
 

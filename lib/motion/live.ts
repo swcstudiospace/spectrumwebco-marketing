@@ -1,16 +1,20 @@
 import { animate, createAnimatable, scrambleText, spring, utils, type AnimatableObject } from "animejs";
 import {
+  AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
   CircleGeometry,
-  CylinderGeometry,
+  Color,
   DoubleSide,
   Mesh,
   MeshBasicMaterial,
   Plane,
+  Points,
+  PointsMaterial,
   Raycaster,
   RingGeometry,
   Vector2,
   Vector3,
-  type BufferGeometry,
   type Object3D,
 } from "three";
 import { ink } from "@/lib/engine/palette";
@@ -73,8 +77,8 @@ export function setupLive(
   if (hover) stage.classList.add("is-live");
 
   const geometries: BufferGeometry[] = [];
-  const materials: MeshBasicMaterial[] = [];
-  const meshes: Mesh[] = [];
+  const materials: (MeshBasicMaterial | PointsMaterial)[] = [];
+  const meshes: (Mesh | Points)[] = [];
   const make = (geometry: BufferGeometry, flat: boolean) => {
     const material = glow();
     const mesh = new Mesh(geometry, material);
@@ -87,14 +91,153 @@ export function setupLive(
   };
   const ringGeometry = new RingGeometry(0.965, 1, 112);
   const discGeometry = new CircleGeometry(1, 48);
-  const beamGeometry = new CylinderGeometry(0.03, 0.03, 1, 10, 1, true);
-  beamGeometry.translate(0, 0.5, 0);
-  geometries.push(ringGeometry, discGeometry, beamGeometry);
+  geometries.push(ringGeometry, discGeometry);
   const rings = Array.from({ length: RINGS }, () => make(ringGeometry, true));
   const discs = Array.from({ length: 2 }, () => make(discGeometry, true));
-  const beams = Array.from({ length: 2 }, () => make(beamGeometry, false));
   let ringTurn = 0;
   let fxTurn = 0;
+
+  // Pooled fireworks bursts: one THREE.Points per burst sharing a single
+  // PointsMaterial program, preallocated buffers, integrated in frame() —
+  // no timers, no new loops, zero per-frame allocation.
+  // The reduce path renders a single still frame and never calls setupLive
+  // (see spine.ts), so gate the trigger: reduced motion degrades to rings/disc.
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const BURSTS = 2;
+  const SPARKS = 140;
+  const BURST_LIFE = 1.15;
+  const BURST_DAMP = 1.4;
+  const BURST_GRAVITY = 2.0;
+  const sparkA = new Color(ink.neon);
+  const sparkB = new Color(ink.crystal);
+  const sparkC = new Color(ink.paper);
+  const sparkMix = new Color();
+  type Burst = {
+    points: Points;
+    material: PointsMaterial;
+    positions: Float32Array;
+    velocities: Float32Array;
+    attr: BufferAttribute;
+    age: number;
+    active: boolean;
+  };
+  const bursts: Burst[] = Array.from({ length: BURSTS }, () => {
+    const positions = new Float32Array(SPARKS * 3);
+    const velocities = new Float32Array(SPARKS * 3);
+    const colors = new Float32Array(SPARKS * 3);
+    for (let i = 0; i < SPARKS; i++) {
+      const t = Math.random();
+      if (t < 0.45) sparkMix.copy(sparkA).lerp(sparkB, t / 0.45);
+      else sparkMix.copy(sparkB).lerp(sparkC, (t - 0.45) / 0.55);
+      colors[i * 3] = sparkMix.r;
+      colors[i * 3 + 1] = sparkMix.g;
+      colors[i * 3 + 2] = sparkMix.b;
+    }
+    const geometry = new BufferGeometry();
+    const attr = new BufferAttribute(positions, 3);
+    geometry.setAttribute("position", attr);
+    geometry.setAttribute("color", new BufferAttribute(colors, 3));
+    const material = new PointsMaterial({
+      size: 0.07,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      sizeAttenuation: true,
+    });
+    const points = new Points(geometry, material);
+    points.visible = false;
+    points.frustumCulled = false;
+    rig.root.add(points);
+    geometries.push(geometry);
+    materials.push(material);
+    meshes.push(points);
+    return { points, material, positions, velocities, attr, age: BURST_LIFE, active: false };
+  });
+  let burstTurn = 0;
+  let lastFx = 0;
+
+  const fireBurst = (cx: number, cz: number) => {
+    const b = bursts[burstTurn++ % BURSTS];
+    const pos = b.positions;
+    const vel = b.velocities;
+    for (let i = 0; i < SPARKS; i++) {
+      const j = i * 3;
+      pos[j] = 0;
+      pos[j + 1] = 0;
+      pos[j + 2] = 0;
+      let dx = Math.random() * 2 - 1;
+      let dy = Math.random() * 2 - 1;
+      let dz = Math.random() * 2 - 1;
+      const len = Math.hypot(dx, dy, dz) || 1;
+      dx /= len;
+      dy /= len;
+      dz /= len;
+      dy = Math.abs(dy) * 0.9 + 0.35;
+      const core = i % 5 < 2;
+      const speed = floorRadius * (core ? 1.5 + Math.random() * 1.3 : 0.5 + Math.random() * 0.9);
+      vel[j] = dx * speed;
+      vel[j + 1] = dy * speed;
+      vel[j + 2] = dz * speed;
+    }
+    b.attr.needsUpdate = true;
+    b.points.position.set(cx, 0.1, cz);
+    b.age = 0;
+    b.active = true;
+    b.points.visible = true;
+    animate(b.material, {
+      opacity: [0.65, 0],
+      duration: BURST_LIFE * 1000,
+      ease: "out(2)",
+      onComplete: () => {
+        b.active = false;
+        b.points.visible = false;
+      },
+    });
+  };
+
+  const stepBursts = () => {
+    if (!bursts[0].active && !bursts[1].active) {
+      lastFx = 0;
+      return;
+    }
+    const now = performance.now();
+    const dt = lastFx ? Math.min(0.05, (now - lastFx) / 1000) : 0.016;
+    lastFx = now;
+    const damp = Math.exp(-BURST_DAMP * dt);
+    const fall = BURST_GRAVITY * dt;
+    for (const b of bursts) {
+      if (!b.active) continue;
+      b.age += dt;
+      if (b.age >= BURST_LIFE) {
+        b.active = false;
+        b.points.visible = false;
+        continue;
+      }
+      const p = b.positions;
+      const v = b.velocities;
+      for (let i = 0; i < SPARKS; i++) {
+        const j = i * 3;
+        const vx = v[j] * damp;
+        let vy = v[j + 1] * damp - fall;
+        const vz = v[j + 2] * damp;
+        v[j] = vx;
+        v[j + 1] = vy;
+        v[j + 2] = vz;
+        p[j] += vx * dt;
+        let y = p[j + 1] + vy * dt;
+        if (y < -0.08) {
+          y = -0.08;
+          vy = 0;
+          v[j + 1] = 0;
+        }
+        p[j + 1] = y;
+        p[j + 2] += vz * dt;
+      }
+      b.attr.needsUpdate = true;
+    }
+  };
 
   const raycaster = new Raycaster();
   const ndc = new Vector2();
@@ -157,17 +300,14 @@ export function setupLive(
       });
     }
 
-    const disc = discs[fxTurn % 2];
+    const disc = discs[fxTurn++ % 2];
     disc.mesh.visible = true;
     disc.mesh.position.set(cx, 0.02, cz);
     animate(disc.mesh.scale, { x: [0.2, 1.1], y: [0.2, 1.1], duration: 700, ease: "out(3)" });
     animate(disc.material, { opacity: [0.35, 0], duration: 700, ease: "out(2)", onComplete: () => (disc.mesh.visible = false) });
 
-    const beam = beams[fxTurn++ % 2];
-    beam.mesh.visible = true;
-    beam.mesh.position.set(cx, 0, cz);
-    animate(beam.mesh.scale, { y: [0.01, 7], x: [1, 0.2], z: [1, 0.2], duration: 520, ease: "out(4)" });
-    animate(beam.material, { opacity: [1, 0], duration: 680, delay: 140, ease: "in(2)", onComplete: () => (beam.mesh.visible = false) });
+    // Fireworks burst fires here in place of the old vertical beam.
+    if (!reduceMotion) fireBurst(cx, cz);
 
     const dist = instances.map((u) => Math.hypot(u.x - cx, u.z - cz));
     animate(hop, {
@@ -322,6 +462,7 @@ export function setupLive(
 
   const frame = () => {
     tick++;
+    stepBursts();
     if (hover && (inside || dirty)) {
       dirty = false;
       if (inside) {
