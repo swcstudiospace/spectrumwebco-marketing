@@ -69,6 +69,7 @@ export const brand = {
   url: "https://www.spectrumweb.co",
   domain: "spectrumweb.co",
   logo: "https://www.spectrumweb.co/email/logo.png",
+  email: "ove@spectrumweb.co",
   location: "Sydney, Australia",
   signature: {
     name: "Ove Govender",

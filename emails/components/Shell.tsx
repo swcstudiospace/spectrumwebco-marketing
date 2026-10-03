@@ -210,6 +210,28 @@ export default function Shell({ preview, eyebrow, children, unsubscribeUrl }: Sh
                       </Text>
                       <Text
                         style={{
+                          margin: "6px 0 0",
+                          fontFamily: fonts.mono,
+                          fontSize: "11px",
+                          lineHeight: "16px",
+                          letterSpacing: "0.06em",
+                          color: colors.muted,
+                        }}
+                      >
+                        <Link
+                          href={`mailto:${brand.email}`}
+                          style={{
+                            color: colors.violet700,
+                            textDecoration: "underline",
+                            textDecorationColor: colors.violet300,
+                            textUnderlineOffset: "3px",
+                          }}
+                        >
+                          {brand.email}
+                        </Link>
+                      </Text>
+                      <Text
+                        style={{
                           margin: "18px 0 0",
                           paddingTop: "16px",
                           borderTop: `1px solid ${colors.line}`,
