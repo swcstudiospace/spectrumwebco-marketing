@@ -27,12 +27,12 @@ OAuth consent clicks, API enablement, and secret entry.
 
 ## 2. Mint a refresh token with the Gmail scope
 
-1. In `scripts/google-token.mjs`, add the Gmail scope(s) from step 1.3 to the
-   `scopes` array.
-2. Run `node scripts/google-token.mjs` locally with `GOOGLE_CLIENT_ID` and
-   `GOOGLE_CLIENT_SECRET` set, sign in as `ove@spectrumweb.co`, and copy the
-   printed `GOOGLE_REFRESH_TOKEN` (the old token lacks the Gmail scope, so this
-   re-consent is required even though a calendar token already exists).
+The site's Google connect flow requests the Calendar, Meet, and Gmail scopes
+together. Signed in as the owner, open
+`https://www.spectrumweb.co/api/auth/google/start` on production, approve as
+`ove@spectrumweb.co`, and copy the shown `GOOGLE_REFRESH_TOKEN`. (A token
+minted before the Gmail scope existed lacks it, so this re-consent run is
+required once even though a calendar token already works.)
 
 ## 3. Vercel env vars (Dashboard → project → Settings → Environment Variables)
 

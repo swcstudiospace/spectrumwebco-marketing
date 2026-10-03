@@ -1,3 +1,46 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { site } from "@/lib/content";
+
+export const GOOGLE_OAUTH_PATH = "/api/auth/google/callback";
+export const googleOAuthRedirectUri = () => `${site.url}${GOOGLE_OAUTH_PATH}`;
+export const GOOGLE_OAUTH_SCOPES = [
+  "https://www.googleapis.com/auth/calendar.events",
+  "https://www.googleapis.com/auth/calendar.freebusy",
+  "https://www.googleapis.com/auth/meetings.space.settings",
+  "https://www.googleapis.com/auth/gmail.readonly",
+];
+
+const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
+
+export function signOAuthState(secret: string, now = Date.now()) {
+  const ts = String(now);
+  const mac = createHmac("sha256", secret).update(`google-oauth:${ts}`).digest("hex");
+  return `${ts}.${mac}`;
+}
+
+export function verifyOAuthState(secret: string, state: string, now = Date.now()) {
+  const [ts, mac] = state.split(".");
+  const issued = Number(ts);
+  if (!ts || !mac || !Number.isFinite(issued) || Math.abs(now - issued) > OAUTH_STATE_TTL_MS) return false;
+  const expected = createHmac("sha256", secret).update(`google-oauth:${ts}`).digest("hex");
+  if (mac.length !== expected.length) return false;
+  return timingSafeEqual(Buffer.from(mac, "utf8"), Buffer.from(expected, "utf8"));
+}
+
+export function googleAuthUrl(clientId: string, state: string) {
+  const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  url.search = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: googleOAuthRedirectUri(),
+    response_type: "code",
+    access_type: "offline",
+    prompt: "consent",
+    scope: GOOGLE_OAUTH_SCOPES.join(" "),
+    state,
+  }).toString();
+  return url.toString();
+}
+
 type Token = { value: string; expires: number };
 
 let cached: Token | null = null;
