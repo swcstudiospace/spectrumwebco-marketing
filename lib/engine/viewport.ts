@@ -47,10 +47,9 @@ export function createViewport(host: HTMLElement, options: { fov?: number; dista
     return null;
   }
   renderer.debug.checkShaderErrors = false;
-  const compact = window.matchMedia("(max-width: 899px), (pointer: coarse)").matches;
   const device = window.devicePixelRatio || 1;
-  const maxRatio = Math.min(device, compact ? 1.25 : 1.5);
-  const minRatio = Math.min(maxRatio, compact ? 0.75 : 1);
+  const maxRatio = Math.min(device, 2);
+  const minRatio = Math.min(maxRatio, 1);
   let ratio = maxRatio;
   let average = 16;
   let changedAt = 0;
