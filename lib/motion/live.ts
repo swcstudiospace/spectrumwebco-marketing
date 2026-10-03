@@ -103,11 +103,15 @@ export function setupLive(
   // The reduce path renders a single still frame and never calls setupLive
   // (see spine.ts), so gate the trigger: reduced motion degrades to rings/disc.
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const BURSTS = 2;
-  const SPARKS = 210;
-  const BURST_LIFE = 1.35;
+  const BURSTS = 3;
+  const SPARKS = 240;
+  const BURST_LIFE = 1.7;
   const BURST_DAMP = 1.4;
   const BURST_GRAVITY = 2.0;
+  const SHELL_DELAY = 380;
+  const SHELL_APEX = 7.5;
+  let alive = true;
+  const timers = new Set<number>();
   const sparkViolet = new Color(ink.violet);
   const sparkGlow = new Color(ink.glow);
   const sparkNeon = new Color(ink.neon);
@@ -160,7 +164,7 @@ export function setupLive(
   let burstTurn = 0;
   let lastFx = 0;
 
-  const fireBurst = (cx: number, cz: number) => {
+  const fireBurst = (cx: number, cy: number, cz: number, shell: boolean) => {
     const b = bursts[burstTurn++ % BURSTS];
     const pos = b.positions;
     const vel = b.velocities;
@@ -172,19 +176,23 @@ export function setupLive(
       let dx = Math.random() * 2 - 1;
       let dy = Math.random() * 2 - 1;
       let dz = Math.random() * 2 - 1;
+      if (!shell) {
+        dx *= 0.35;
+        dz *= 0.35;
+        dy = Math.abs(dy);
+      }
       const len = Math.hypot(dx, dy, dz) || 1;
       dx /= len;
       dy /= len;
       dz /= len;
-      dy = Math.abs(dy) * 0.9 + 0.35;
-      const core = i % 5 < 2;
-      const speed = floorRadius * (core ? 1.7 + Math.random() * 1.4 : 0.6 + Math.random() * 1.0);
+      const speed = shell ? floorRadius * (1.0 + Math.random() * 2.0) : floorRadius * (2.4 + Math.random() * 1.6);
+      if (!shell) dy += 0.8;
       vel[j] = dx * speed;
       vel[j + 1] = dy * speed;
       vel[j + 2] = dz * speed;
     }
     b.attr.needsUpdate = true;
-    b.points.position.set(cx, 0.1, cz);
+    b.points.position.set(cx, cy, cz);
     b.age = 0;
     b.active = true;
     b.points.visible = true;
@@ -200,7 +208,7 @@ export function setupLive(
   };
 
   const stepBursts = () => {
-    if (!bursts[0].active && !bursts[1].active) {
+    if (bursts.every((b) => !b.active)) {
       lastFx = 0;
       return;
     }
@@ -308,8 +316,16 @@ export function setupLive(
     animate(disc.mesh.scale, { x: [0.2, 1.1], y: [0.2, 1.1], duration: 700, ease: "out(3)" });
     animate(disc.material, { opacity: [0.5, 0], duration: 700, ease: "out(2)", onComplete: () => (disc.mesh.visible = false) });
 
-    // Fireworks burst fires here in place of the old vertical beam.
-    if (!reduceMotion) fireBurst(cx, cz);
+    // Launch a tight ground fountain now, then bloom a shell high above
+    // the rig so sparks arc down over it like real fireworks.
+    if (!reduceMotion) {
+      fireBurst(cx, 0.1, cz, false);
+      const id = window.setTimeout(() => {
+        timers.delete(id);
+        if (alive) fireBurst(cx, SHELL_APEX, cz, true);
+      }, SHELL_DELAY);
+      timers.add(id);
+    }
 
     const dist = instances.map((u) => Math.hypot(u.x - cx, u.z - cz));
     animate(hop, {
@@ -323,10 +339,10 @@ export function setupLive(
 
     const crystal = rig.materials.crystal;
     const glowBase = crystal.emissiveIntensity;
-    animate(crystal, { emissiveIntensity: [glowBase + 2.6, glowBase], duration: 1100, ease: "out(3)" });
+    animate(crystal, { emissiveIntensity: [glowBase + 2.6, glowBase], duration: 1600, ease: "out(3)" });
     if (rig.light) {
       const lightBase = rig.light.intensity;
-      animate(rig.light, { intensity: [lightBase + 16, lightBase], duration: 1100, ease: "out(3)" });
+      animate(rig.light, { intensity: [lightBase + 16, lightBase], duration: 1600, ease: "out(3)" });
     }
 
     if (telemetry) {
@@ -511,6 +527,9 @@ export function setupLive(
     frame,
     busy: () => performance.now() < busyUntil,
     dispose: () => {
+      alive = false;
+      timers.forEach((id) => window.clearTimeout(id));
+      timers.clear();
       if (welcome) window.clearTimeout(welcome);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("resize", forget);
