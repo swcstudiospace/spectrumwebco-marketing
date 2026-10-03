@@ -30,18 +30,33 @@ OAuth consent clicks, API enablement, and secret entry.
 1. In `scripts/google-token.mjs`, confirm `https://www.googleapis.com/auth/gmail.readonly`
    is already present in the `scopes` array — no re-edit needed; only add
    further scopes (e.g. `.../auth/gmail.modify`) if step 1.3 calls for them.
-2. Run `node scripts/google-token.mjs` locally with `GOOGLE_CLIENT_ID` and
-   `GOOGLE_CLIENT_SECRET` set, sign in as `ove@spectrumweb.co`, and copy the
-   printed `GOOGLE_REFRESH_TOKEN` (the old token lacks the Gmail scope, so this
-   re-consent is required even though a calendar token already exists).
-3. Testing-mode expiry: if the OAuth consent screen stays in Testing mode the
+2. Mint with the PRODUCTION OAuth client — if no Google OAuth client exists yet,
+   create one in the same Cloud project first (Credentials → Create Credentials
+   → OAuth client ID) and keep its id + secret; they land in Vercel via the §3
+   table. The runtime never does an OAuth redirect (`lib/google.ts` and
+   `lib/gmail.ts` use the `refresh_token` grant server-side), and a refresh token
+   is bound to client + user + scopes, not to a redirect URI or environment, so a
+   token minted this way is production-valid. Do NOT use the app's
+   `/auth/callback` (Supabase Auth) as the Google redirect — nothing captures
+   the `?code=` there.
+3. Pull the prod credentials into a private temp file outside the repo (`PROD_ENV=$(mktemp /tmp/swc-prod.XXXXXX) && chmod 600 "$PROD_ENV" && vercel env pull "$PROD_ENV" --environment=production --yes` — exposes them without dashboard copy-paste and keeps them out of Next.js autoloading; `mktemp` + `chmod 600` so the path is unpredictable and readable only by you even on a shared machine; the `&&` chain stops if temp-file creation fails so secrets never fall back to a repo `.env.local`; `--yes` authorizes overwriting the just-created temp file non-interactively), then for a Web client temporarily
+   add `http://localhost:5178` to Authorized redirect URIs in Google Cloud →
+   Credentials → that same prod client; for a Desktop client nothing to register
+   (loopback redirect works as-is).
+4. Load the temp file (`set -a; source "$PROD_ENV"; set +a`, or export
+   `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` by hand — plain node does not read
+   the file), then run `node scripts/google-token.mjs` locally, sign in as `ove@spectrumweb.co`,
+   and copy the printed `GOOGLE_REFRESH_TOKEN` (re-consent is required even though
+   a calendar token already exists — the old token lacks the Gmail scope). Remove
+   `http://localhost:5178` from the client's redirect URIs after, and delete the temp file (`rm -f "$PROD_ENV"` — it holds every Production secret and must not linger on disk or be committed).
+5. Testing-mode expiry: if the OAuth consent screen stays in Testing mode the
    refresh token expires after 7 days, so re-mint weekly and each time update
    `GOOGLE_REFRESH_TOKEN` in Vercel (Production, and Preview if enabled) then
    redeploy — otherwise production keeps serving the expired token and Calendar
    + Gmail fail. If `spectrumweb.co` is a Google Workspace domain, switch the
    consent screen to Internal instead (no expiry, no verification); otherwise
    publish the app and complete verification for a durable token.
-4. No refresh token: if the minter prints `No refresh token returned`, inspect the
+6. No refresh token: if the minter prints `No refresh token returned`, inspect the
    printed token response in the terminal — if it carries an `error` field, fix that
    first (client id/secret, redirect URI); if it succeeded but has no `refresh_token`,
    re-run `node scripts/google-token.mjs` once for a clean consent (minter forces
