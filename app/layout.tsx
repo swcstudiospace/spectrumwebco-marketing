@@ -5,6 +5,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { MotionRuntime } from "@/components/MotionRuntime";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { site } from "@/lib/content";
 import { siteSchema } from "@/lib/schema";
 import "./globals.css";
@@ -98,6 +99,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Hud />
         <div className="veil" data-veil aria-hidden="true" />
         <MotionRuntime />
+        <SpeedInsights />
       </body>
     </html>
   );
