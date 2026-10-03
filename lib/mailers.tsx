@@ -5,6 +5,7 @@ import MeetingConfirmed, { subject as meetingConfirmedSubject, type MeetingConfi
 import MeetingNotification, { subject as meetingNotificationSubject, type MeetingNotificationProps } from "@/emails/MeetingNotification";
 import MeetingRecap, { subject as meetingRecapSubject, type MeetingRecapProps } from "@/emails/MeetingRecap";
 import NewsletterConfirm, { subject as newsletterConfirmSubject } from "@/emails/NewsletterConfirm";
+import NewsletterIssue, { subject as newsletterIssueSubject, type NewsletterIssueProps } from "@/emails/NewsletterIssue";
 import NewsletterWelcome, { subject as newsletterWelcomeSubject } from "@/emails/NewsletterWelcome";
 import RepoAccessReceived, { subject as repoAccessReceivedSubject } from "@/emails/RepoAccessReceived";
 import RepoAccessRequested, { subject as repoAccessRequestedSubject } from "@/emails/RepoAccessRequested";
@@ -41,6 +42,15 @@ export function mailNewsletterWelcome(to: string, unsubscribeUrl: string) {
     subject: newsletterWelcomeSubject,
     react: <NewsletterWelcome unsubscribeUrl={unsubscribeUrl} />,
     headers: listHeaders(unsubscribeUrl),
+  });
+}
+
+export function mailNewsletterIssue(to: string, props: NewsletterIssueProps) {
+  return sendEmail({
+    to,
+    subject: newsletterIssueSubject({ title: props.title }),
+    react: <NewsletterIssue {...props} />,
+    headers: listHeaders(props.unsubscribeUrl),
   });
 }
 
