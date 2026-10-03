@@ -3,7 +3,8 @@ import http from "node:http";
 const id = process.env.GOOGLE_CLIENT_ID;
 const secret = process.env.GOOGLE_CLIENT_SECRET;
 if (!id || !secret) {
-  console.error("Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (a Desktop or Web OAuth client with http://localhost:5178 allowed), then run: node scripts/google-token.mjs");
+  console.error("Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to the PRODUCTION OAuth client's id + secret (the same pair stored in Vercel), then run: node scripts/google-token.mjs");
+  console.error("That same client needs http://localhost:5178 in Authorized redirect URIs — add it temporarily for the mint and remove it after. The minted refresh token is bound to client + user + scopes, not to localhost, so it is production-valid.");
   process.exit(1);
 }
 
