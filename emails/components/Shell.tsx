@@ -13,7 +13,7 @@ export type ShellProps = {
 const fontFaceCss = webFonts
   .map(
     (font) =>
-      `@font-face { font-family: '${font.family}'; font-style: normal; font-weight: ${font.weight}; mso-font-alt: '${font.msoAlt}'; src: url(${font.url}) format('woff2'); }`,
+      `@font-face { font-family: '${font.family}'; font-style: normal; font-weight: ${font.weight}; mso-font-alt: '${font.msoAlt}'; src: url(${font.url}) format('${font.format}'); }`,
   )
   .join("\n");
 
