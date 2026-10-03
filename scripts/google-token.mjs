@@ -12,6 +12,7 @@ const scopes = [
   "https://www.googleapis.com/auth/calendar.events",
   "https://www.googleapis.com/auth/calendar.freebusy",
   "https://www.googleapis.com/auth/meetings.space.settings",
+  "https://www.googleapis.com/auth/gmail.readonly",
 ];
 const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
 url.search = new URLSearchParams({
