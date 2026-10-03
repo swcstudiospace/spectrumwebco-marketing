@@ -1,14 +1,36 @@
 "use client";
 
-import { ConvexProvider, ConvexReactClient } from "convex/react";
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import type { ConvexReactClient } from "convex/react";
 
+// The Convex client module loads after hydration so it never competes with
+// first paint; server output is identical either way (children render
+// unwrapped until the client arrives, and the provider renders no DOM).
+// Note: the first component to call useQuery/useMutation must handle the
+// brief unprovided window (none exists yet — intake runs server-side).
 export function ConvexClientProvider({ children }: { children: ReactNode }) {
-  const client = useMemo(() => {
-    const url = process.env.NEXT_PUBLIC_CONVEX_URL ?? "";
-    if (!url) return null;
-    return new ConvexReactClient(url);
-  }, []);
-  if (!client) return <>{children}</>;
-  return <ConvexProvider client={client}>{children}</ConvexProvider>;
+  const url = process.env.NEXT_PUBLIC_CONVEX_URL ?? "";
+  const [ready, setReady] = useState<{ Provider: ComponentType<{ client: ConvexReactClient; children: ReactNode }>; client: ConvexReactClient } | null>(null);
+
+  useEffect(() => {
+    if (!url) return;
+    let live = true;
+    import("convex/react")
+      .then((m) => {
+        if (!live) return;
+        try {
+          setReady({ Provider: m.ConvexProvider, client: new m.ConvexReactClient(url) });
+        } catch {
+          // Unconfigured or unreachable Convex never breaks the page.
+        }
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [url]);
+
+  if (!ready) return <>{children}</>;
+  const { Provider, client } = ready;
+  return <Provider client={client}>{children}</Provider>;
 }

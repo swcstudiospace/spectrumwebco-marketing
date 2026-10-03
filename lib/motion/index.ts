@@ -117,7 +117,6 @@ export function initPage(root: HTMLElement) {
   }).add((self) => {
     const reduce = Boolean(self?.matches.reduce);
     const spine = qs(root, "[data-spine]");
-    if (spine) qs(spine, "[data-stage]")?.classList.add("is-engine");
     const local = [
       setupReveals(root, reduce),
       spine && self ? whenIdle(() => self.execute(() => setupSpine(spine, reduce))) : () => {},
