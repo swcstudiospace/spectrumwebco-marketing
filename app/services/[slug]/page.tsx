@@ -102,7 +102,7 @@ export default async function ServicePage(props: PageProps<"/services/[slug]">) 
         <p className="offer__get-label offer__get-label--spaced" data-reveal>
           {service.getLabel}
         </p>
-        <ul className="ticks ticks--spaced" data-reveal>
+        <ul className="tick-blocks" data-reveal>
           {service.get.map((g) => (
             <li key={g}>{g}</li>
           ))}
@@ -126,7 +126,7 @@ export default async function ServicePage(props: PageProps<"/services/[slug]">) 
             {section.body}
           </p>
           {section.points ? (
-            <ul className="ticks ticks--spaced" data-reveal>
+            <ul className="tick-blocks" data-reveal>
               {section.points.map((point) => (
                 <li key={point}>{point}</li>
               ))}
@@ -155,7 +155,7 @@ export default async function ServicePage(props: PageProps<"/services/[slug]">) 
         <p className="statement" data-reveal>
           {service.audience}
         </p>
-        <ul className="ticks ticks--spaced" data-reveal>
+        <ul className="tick-blocks" data-reveal>
           {service.audienceList.map((a) => (
             <li key={a}>{a}</li>
           ))}

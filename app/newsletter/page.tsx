@@ -50,7 +50,7 @@ export default async function NewsletterPage(props: PageProps<"/newsletter">) {
         <h2 className="chapter__title" data-split>
           {newsletterPage.issue.title}
         </h2>
-        <ul className="ticks ticks--spaced" data-reveal>
+        <ul className="tick-blocks" data-reveal>
           {newsletterPage.issue.points.map((p) => (
             <li key={p}>{p}</li>
           ))}

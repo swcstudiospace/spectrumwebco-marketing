@@ -62,7 +62,7 @@ export default function BookPage() {
         <p className="body-copy" data-reveal>
           {booking.host.body}
         </p>
-        <ul className="ticks ticks--spaced" data-reveal>
+        <ul className="tick-blocks" data-reveal>
           {booking.host.points.map((p) => (
             <li key={p}>{p}</li>
           ))}
@@ -76,7 +76,7 @@ export default function BookPage() {
         <h2 className="chapter__title" data-split>
           Five minutes of prep.
         </h2>
-        <ul className="ticks ticks--spaced" data-reveal>
+        <ul className="tick-blocks" data-reveal>
           {prepare.map((p) => (
             <li key={p}>{p}</li>
           ))}

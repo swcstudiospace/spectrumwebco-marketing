@@ -1128,6 +1128,18 @@ textarea {
   background: linear-gradient(135deg, var(--violet-300), var(--violet-500));
 }
 
+.chapter--dark .tick-blocks {
+  border-top-color: rgb(255 255 255 / 0.12);
+}
+
+.chapter--dark .tick-blocks li {
+  border-bottom-color: rgb(255 255 255 / 0.12);
+}
+
+.chapter--dark .tick-blocks li::before {
+  color: var(--violet-300);
+}
+
 .chapter--dark .note {
   border-color: rgb(203 185 255 / 0.4);
   background: rgb(255 255 255 / 0.06);
@@ -1482,6 +1494,38 @@ textarea {
   background: linear-gradient(135deg, var(--violet-400), var(--violet-700));
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
   transform: translateY(1px);
+}
+
+.tick-blocks {
+  display: grid;
+  margin-top: 26px;
+  list-style: none;
+  counter-reset: tick;
+  border-top: 1px solid var(--line);
+}
+
+.tick-blocks li {
+  counter-increment: tick;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 18px;
+  align-items: baseline;
+  padding: 15px 4px;
+  border-bottom: 1px solid var(--line);
+  font-size: clamp(16px, 1.5vw, 20px);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+
+.tick-blocks li::before {
+  content: counter(tick, decimal-leading-zero);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--violet-500);
 }
 
 .note {

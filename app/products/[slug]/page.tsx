@@ -130,7 +130,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
         <p className="statement" data-reveal>
           {product.about}
         </p>
-        <ul className="ticks ticks--spaced" data-reveal>
+        <ul className="tick-blocks" data-reveal>
           {product.highlights.map((h) => (
             <li key={h}>{h}</li>
           ))}
@@ -154,7 +154,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
             {section.body}
           </p>
           {section.points ? (
-            <ul className="ticks ticks--spaced" data-reveal>
+            <ul className="tick-blocks" data-reveal>
               {section.points.map((point) => (
                 <li key={point}>{point}</li>
               ))}
@@ -170,7 +170,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
         <p className="statement" data-reveal>
           {product.audience}
         </p>
-        <ul className="ticks ticks--spaced" data-reveal>
+        <ul className="tick-blocks" data-reveal>
           {product.audienceList.map((a) => (
             <li key={a}>{a}</li>
           ))}

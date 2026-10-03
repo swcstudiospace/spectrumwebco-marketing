@@ -64,7 +64,7 @@ export default function BlogPage() {
         <p className="body-copy" data-reveal>
           {blog.topics.body}
         </p>
-        <ul className="ticks ticks--spaced" data-reveal>
+        <ul className="tick-blocks" data-reveal>
           {blog.topics.items.map((item) => (
             <li key={item}>{item}</li>
           ))}

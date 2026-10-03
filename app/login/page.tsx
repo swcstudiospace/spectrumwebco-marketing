@@ -55,7 +55,7 @@ export default async function LoginPage(props: PageProps<"/login">) {
         <h2 className="chapter__title" data-split>
           {auth.unlock.title}
         </h2>
-        <ul className="ticks ticks--spaced" data-reveal>
+        <ul className="tick-blocks" data-reveal>
           {auth.unlock.points.map((p) => (
             <li key={p}>{p}</li>
           ))}
