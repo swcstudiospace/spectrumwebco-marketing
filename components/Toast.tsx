@@ -1,0 +1,60 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+type ToastTone = "ok" | "error";
+
+type ToastItem = {
+  id: number;
+  tone: ToastTone;
+  message: string;
+};
+
+type ToastDetail = {
+  tone?: ToastTone;
+  message?: string;
+};
+
+const DISMISS_MS = 4000;
+const MAX_VISIBLE = 4;
+
+export function Toast() {
+  const [items, setItems] = useState<ToastItem[]>([]);
+  const idRef = useRef(0);
+
+  const dismiss = useCallback((id: number) => {
+    setItems((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  useEffect(() => {
+    const onToast = (event: Event) => {
+      const detail = (event as CustomEvent<ToastDetail>).detail;
+      if (!detail || typeof detail.message !== "string" || detail.message.trim() === "") return;
+      const tone: ToastTone = detail.tone === "error" ? "error" : "ok";
+      idRef.current += 1;
+      const id = idRef.current;
+      setItems((prev) => [...prev.slice(-(MAX_VISIBLE - 1)), { id, tone, message: detail.message as string }]);
+      window.setTimeout(() => dismiss(id), DISMISS_MS);
+    };
+    window.addEventListener("swc:toast", onToast);
+    return () => window.removeEventListener("swc:toast", onToast);
+  }, [dismiss]);
+
+  if (items.length === 0) return null;
+
+  return (
+    <div className="swc-toasts" aria-live="polite">
+      {items.map((item) => (
+        <div key={item.id} className="swc-toast" data-tone={item.tone} role="status">
+          <span className="swc-toast__dot" aria-hidden="true" />
+          <p className="swc-toast__message">{item.message}</p>
+          <button type="button" className="swc-toast__close" onClick={() => dismiss(item.id)} aria-label="Dismiss notification">
+            <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+              <path d="M2 2l8 8M10 2l-8 8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}

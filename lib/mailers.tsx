@@ -8,6 +8,7 @@ import NewsletterConfirm, { subject as newsletterConfirmSubject } from "@/emails
 import NewsletterWelcome, { subject as newsletterWelcomeSubject } from "@/emails/NewsletterWelcome";
 import RepoAccessReceived, { subject as repoAccessReceivedSubject } from "@/emails/RepoAccessReceived";
 import RepoAccessRequested, { subject as repoAccessRequestedSubject } from "@/emails/RepoAccessRequested";
+import PasswordReset, { subject as passwordResetSubject } from "@/emails/auth/PasswordReset";
 import { ownerEmail, sendEmail } from "@/lib/email";
 
 export function mailWelcome(to: string, name?: string) {
@@ -74,4 +75,8 @@ export function mailRepoAccess(email: string | undefined, githubUsername: string
   ];
   if (email) jobs.push(sendEmail({ to: email, subject: repoAccessReceivedSubject, react: <RepoAccessReceived githubUsername={githubUsername} /> }));
   return Promise.all(jobs);
+}
+
+export function mailPasswordRecovery(to: string, actionLink: string) {
+  return sendEmail({ to, subject: passwordResetSubject, react: <PasswordReset actionLink={actionLink} /> });
 }

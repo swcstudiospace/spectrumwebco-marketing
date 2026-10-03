@@ -1,3 +1,4 @@
+import { recordIntake } from "@/lib/convex/server";
 import { newsletterPage } from "@/lib/content";
 import { EMAIL, origin, readBody, reply, text } from "@/lib/http";
 import { subscribe } from "@/lib/newsletter";
@@ -15,7 +16,9 @@ export async function POST(request: Request) {
   if (!EMAIL.test(email)) return reply({ ok: false, message: newsletterPage.states.failed }, 422);
   if (!dbReady()) return reply({ ok: false, message: newsletterPage.states.failed }, 503);
   try {
-    const status = await subscribe(email, text(body.source, 40) || "site", origin(request));
+    const source = text(body.source, 40) || "site";
+    const status = await subscribe(email, source, origin(request));
+    recordIntake("newsletter", { email, source, status });
     return reply({ ok: true, status, message: newsletterPage.states[status] });
   } catch {
     return reply({ ok: false, message: newsletterPage.states.failed }, 500);

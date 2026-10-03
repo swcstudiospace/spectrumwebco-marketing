@@ -9,12 +9,22 @@ function bind(form: HTMLFormElement) {
   const label = button ? qs(button, ".btn__label") : null;
   const idle = label?.textContent ?? "";
 
+  const notify = (text: string, state: "sent" | "failed") => {
+    if (!text) return;
+    window.dispatchEvent(
+      new CustomEvent("swc:toast", {
+        detail: { tone: state === "sent" ? "ok" : "error", message: text },
+      }),
+    );
+  };
+
   const show = (text: string, state: "sent" | "failed") => {
+    notify(text, state);
     if (!status) return;
     status.dataset.state = state;
     status.textContent = text;
     animate(status, { opacity: [0, 1], y: [8, 0], duration: 500, ease: "out(3)" });
-  };
+   };
 
   const onSubmit = async (e: SubmitEvent) => {
     e.preventDefault();

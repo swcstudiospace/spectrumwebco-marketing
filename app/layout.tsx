@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { Anybody, DM_Sans, Space_Mono } from "next/font/google";
+import { ConvexClientProvider } from "@/components/ConvexProvider";
 import { Hud } from "@/components/Hud";
 import { JsonLd } from "@/components/JsonLd";
 import { MotionRuntime } from "@/components/MotionRuntime";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { Toast } from "@/components/Toast";
 import { site } from "@/lib/content";
 import { siteSchema } from "@/lib/schema";
 import "./globals.css";
@@ -89,17 +91,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: motionFlag }} />
       </head>
       <body>
-        <JsonLd data={siteSchema()} />
-        <a className="skip-link" href="#main">
-          Skip to content
-        </a>
-        <SiteHeader />
-        {children}
-        <SiteFooter />
-        <Hud />
-        <div className="veil" data-veil aria-hidden="true" />
-        <MotionRuntime />
-        <SpeedInsights />
+        <ConvexClientProvider>
+          <JsonLd data={siteSchema()} />
+          <a className="skip-link" href="#main">
+            Skip to content
+          </a>
+          <SiteHeader />
+          {children}
+          <SiteFooter />
+          <Hud />
+          <div className="veil" data-veil aria-hidden="true" />
+          <MotionRuntime />
+          <SpeedInsights />
+          <Toast />
+        </ConvexClientProvider>
       </body>
     </html>
   );

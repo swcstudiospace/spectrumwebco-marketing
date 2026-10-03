@@ -24,6 +24,8 @@ export { default as MagicLink, subject as magicLinkSubject } from "./auth/MagicL
 export type { MagicLinkProps } from "./auth/MagicLink";
 export { default as ConfirmSignup, subject as confirmSignupSubject } from "./auth/ConfirmSignup";
 export type { ConfirmSignupProps } from "./auth/ConfirmSignup";
+export { default as PasswordReset, subject as passwordResetSubject } from "./auth/PasswordReset";
+export type { PasswordResetProps } from "./auth/PasswordReset";
 export { default as ChangeEmail, subject as changeEmailSubject } from "./auth/ChangeEmail";
 export type { ChangeEmailProps } from "./auth/ChangeEmail";
 export { default as Shell } from "./components/Shell";

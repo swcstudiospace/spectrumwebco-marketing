@@ -1,3 +1,4 @@
+import { recordIntake } from "@/lib/convex/server";
 import { contact } from "@/lib/content";
 import { EMAIL, PHONE, readBody, text } from "@/lib/http";
 import { mailContact } from "@/lib/mailers";
@@ -69,7 +70,7 @@ export async function POST(request: Request) {
     mailContact({ name: payload.name || undefined, email: payload.email, phone: payload.phone || undefined, preferred: payload.preferred, need: needLabel, message: payload.message }),
     forward(payload, needLabel),
   ]);
-
   if (!stored && !mailed && !forwarded) return Response.json({ ok: false, error: "not_delivered" }, { status: 503 });
+  recordIntake("contact", { ...payload, needLabel });
   return Response.json({ ok: true });
 }

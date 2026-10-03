@@ -6,7 +6,7 @@ import type { AuthMethods } from "@/lib/auth-methods";
 import { auth } from "@/lib/content";
 import { browserSupabase } from "@/lib/supabase/browser";
 
-type Panel = "email" | "phone" | "wallet" | null;
+type Panel = "email" | "phone" | "wallet" | "recovery" | null;
 type Status = { text: string; tone: "ok" | "error" } | null;
 type Chain = "solana" | "ethereum";
 
@@ -38,6 +38,13 @@ function Emblem({ name }: { name: string }) {
 
 function unavailable(message?: string) {
   return /not enabled|disabled|unsupported|provider/i.test(message ?? "");
+}
+
+const RECOVERY_BODY = "Enter the email on your account and we'll send you a recovery link to get back in. No password needed.";
+const RECOVERY_SENT = "Check your inbox — we've sent you a recovery link.";
+
+function toast(tone: "ok" | "error", message: string) {
+  window.dispatchEvent(new CustomEvent("swc:toast", { detail: { tone, message } }));
 }
 
 export function SignIn({ next, methods, error }: { next: string; methods: AuthMethods; error?: boolean }) {
@@ -72,6 +79,28 @@ export function SignIn({ next, methods, error }: { next: string; methods: AuthMe
     setBusy(false);
     if (err) fail(err.message);
     else setStatus({ text: auth.states.emailSent, tone: "ok" });
+  };
+
+  const requestRecovery = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const email = String(new FormData(e.currentTarget).get("recovery-email") ?? "").trim();
+    if (!email) return;
+    begin();
+    try {
+      const res = await fetch("/api/auth/recovery", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      if (!res.ok) throw new Error("recovery failed");
+      setBusy(false);
+      setStatus({ text: RECOVERY_SENT, tone: "ok" });
+      toast("ok", RECOVERY_SENT);
+    } catch {
+      setBusy(false);
+      setStatus({ text: auth.states.failed, tone: "error" });
+      toast("error", auth.states.failed);
+    }
   };
 
   const sendCode = async (e: FormEvent<HTMLFormElement>) => {
@@ -211,6 +240,36 @@ export function SignIn({ next, methods, error }: { next: string; methods: AuthMe
             <span className="btn__label">{auth.methods.ethereum}</span>
           </button>
         </div>
+      ) : null}
+
+      <button
+        type="button"
+        className="auth__trouble text-link"
+        onClick={() => setPanel(panel === "recovery" ? null : "recovery")}
+        aria-expanded={panel === "recovery"}
+      >
+        Trouble signing in?
+      </button>
+
+      {panel === "recovery" ? (
+        <form className="auth__panel" onSubmit={requestRecovery}>
+          <p className="auth__hint">{RECOVERY_BODY}</p>
+          <label className="field" htmlFor="auth-recovery-email">
+            <span className="field__label">{auth.fields.email}</span>
+            <input
+              id="auth-recovery-email"
+              className="field__input"
+              type="email"
+              name="recovery-email"
+              autoComplete="email"
+              required
+              maxLength={200}
+            />
+          </label>
+          <button type="submit" className="btn btn--primary" disabled={busy}>
+            <span className="btn__label">Send recovery link</span>
+          </button>
+        </form>
       ) : null}
 
       <p className={status ? `auth__status auth__status--${status.tone}` : "auth__status"} role="status" aria-live="polite">
