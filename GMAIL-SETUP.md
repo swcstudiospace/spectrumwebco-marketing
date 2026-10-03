@@ -41,13 +41,12 @@ OAuth consent clicks, API enablement, and secret entry.
    + Gmail fail. If `spectrumweb.co` is a Google Workspace domain, switch the
    consent screen to Internal instead (no expiry, no verification); otherwise
    publish the app and complete verification for a durable token.
-4. No refresh token: if the minter prints `No refresh token returned`, check the
-   terminal error JSON from the token endpoint first, then re-run
-   `node scripts/google-token.mjs` once for a clean consent — the minter already
-   forces `prompt=consent` and `access_type=offline`, so a fresh consent
-   returns one. Only as a last resort revoke the old grant (Google account →
-   Third-party access); revocation immediately breaks the live Calendar/Gmail
-   integration until the new token is stored and redeployed.
+4. No refresh token: if the minter prints `No refresh token returned`, inspect the
+   printed token response in the terminal — if it carries an `error` field, fix that
+   first (client id/secret, redirect URI); if it succeeded but has no `refresh_token`,
+   re-run `node scripts/google-token.mjs` once for a clean consent (minter forces
+   `prompt=consent` + `access_type=offline`). Only as a last resort revoke the old grant
+   (Google account → Third-party access); revocation immediately breaks the live Calendar/Gmail integration until the new token is stored and redeployed.
 
 ## 3. Vercel env vars (Dashboard → project → Settings → Environment Variables)
 
