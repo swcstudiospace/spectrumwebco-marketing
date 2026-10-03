@@ -759,6 +759,7 @@
 
 .bento__title {
   transition: font-size 0.45s var(--ease-out), color 0.2s;
+  font-family: var(--font-display);
   font-size: clamp(15.5px, 1.2vw, 18px);
   font-weight: 650;
   line-height: 1.3;

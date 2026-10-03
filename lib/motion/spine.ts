@@ -7,7 +7,7 @@ import { createViewport, type Viewport } from "@/lib/engine/viewport";
 import { applyPose, unitWriter, type Rig } from "@/lib/rigs/kit";
 import { rigMeta } from "@/lib/rigs/meta";
 import { setupLive, type Live } from "@/lib/motion/live";
-import { buildRig } from "@/lib/rigs/registry";
+import { loadRig } from "@/lib/rigs/registry";
 import { createScanner, type Scanner } from "@/lib/rigs/scanner";
 import { stateFor } from "@/lib/rigs/states";
 import type { RigName, RigState, Unit } from "@/lib/rigs/types";
@@ -105,7 +105,24 @@ export function setupSpine(spine: HTMLElement, reduce: boolean) {
   const chapters = qsa(spine, "[data-scene]");
   if (!stage || !chapters.length) return () => {};
 
+  // The rig builder arrives as its own chunk; a failed load (or a
+  // navigation before it lands) leaves the CSS stage untouched.
   const rigName = (stage.dataset.rig ?? "engine") as RigName;
+  let stop: (() => void) | null = null;
+  let cancelled = false;
+  loadRig(rigName).then(
+    (loaded) => {
+      if (!cancelled) stop = startEngine(spine, stage, chapters, rigName, reduce, loaded);
+    },
+    () => {},
+  );
+  return () => {
+    cancelled = true;
+    stop?.();
+  };
+}
+
+function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLElement[], rigName: RigName, reduce: boolean, loaded: Rig) {
   const host = qs(stage, "[data-engine]");
   const header = qs(document, "[data-header]");
   const steps = qs(stage, "[data-stage-steps]");
@@ -120,14 +137,11 @@ export function setupSpine(spine: HTMLElement, reduce: boolean) {
   if (steps) utils.set(steps, { opacity: 0 });
 
   const vp: Viewport | null = host ? createViewport(host, { fov: 24 }) : null;
-  const rig: Rig | null = vp ? buildRig(rigName) : null;
+  const rig: Rig | null = vp ? loaded : null;
   const scanner: Scanner | null = rig && !reduce ? createScanner(rig) : null;
-  if (vp && rig) {
-    vp.scene.add(rig.root);
-    stage.classList.add("is-engine");
-  } else {
-    stage.classList.remove("is-engine");
-  }
+  // is-engine flips on first draw (see both ready paths below) so the CSS
+  // stage stays visible until WebGL actually has a frame to show.
+  if (vp && rig) vp.scene.add(rig.root);
 
   let dark: boolean | null = null;
   const setDark = (next: boolean) => {
@@ -228,6 +242,7 @@ export function setupSpine(spine: HTMLElement, reduce: boolean) {
     vp?.prepare().then(() => {
       if (disposed) return;
       ready = true;
+      if (vp && rig) stage.classList.add("is-engine");
       draw();
     });
     const observer = new ResizeObserver(() => draw());
@@ -409,6 +424,7 @@ export function setupSpine(spine: HTMLElement, reduce: boolean) {
       .then(() => {
         if (disposed) return;
         ready = true;
+        stage.classList.add("is-engine");
         const intro = createTimeline({ defaults: { ease: "out(4)" } }).add(viewport.dolly, { z: 0, duration: 2200, ease: "out(3)" }, 0);
         if (built.intro.length) {
           intro.add(built.intro, { y: 0, duration: 1200, ease: "outBack(1.25)", delay: stagger(90) }, 250);

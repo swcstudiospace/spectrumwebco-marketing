@@ -104,13 +104,14 @@ export function setupLive(
   // (see spine.ts), so gate the trigger: reduced motion degrades to rings/disc.
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const BURSTS = 2;
-  const SPARKS = 140;
-  const BURST_LIFE = 1.15;
+  const SPARKS = 210;
+  const BURST_LIFE = 1.35;
   const BURST_DAMP = 1.4;
   const BURST_GRAVITY = 2.0;
-  const sparkA = new Color(ink.neon);
-  const sparkB = new Color(ink.crystal);
-  const sparkC = new Color(ink.paper);
+  const sparkViolet = new Color(ink.violet);
+  const sparkGlow = new Color(ink.glow);
+  const sparkNeon = new Color(ink.neon);
+  const sparkPaper = new Color(ink.paper);
   const sparkMix = new Color();
   type Burst = {
     points: Points;
@@ -127,8 +128,9 @@ export function setupLive(
     const colors = new Float32Array(SPARKS * 3);
     for (let i = 0; i < SPARKS; i++) {
       const t = Math.random();
-      if (t < 0.45) sparkMix.copy(sparkA).lerp(sparkB, t / 0.45);
-      else sparkMix.copy(sparkB).lerp(sparkC, (t - 0.45) / 0.55);
+      if (t < 0.3) sparkMix.copy(sparkViolet).lerp(sparkGlow, t / 0.3);
+      else if (t < 0.7) sparkMix.copy(sparkGlow).lerp(sparkNeon, (t - 0.3) / 0.4);
+      else sparkMix.copy(sparkNeon).lerp(sparkPaper, (t - 0.7) / 0.3);
       colors[i * 3] = sparkMix.r;
       colors[i * 3 + 1] = sparkMix.g;
       colors[i * 3 + 2] = sparkMix.b;
@@ -138,7 +140,7 @@ export function setupLive(
     geometry.setAttribute("position", attr);
     geometry.setAttribute("color", new BufferAttribute(colors, 3));
     const material = new PointsMaterial({
-      size: 0.07,
+      size: 0.095,
       vertexColors: true,
       transparent: true,
       opacity: 0,
@@ -176,7 +178,7 @@ export function setupLive(
       dz /= len;
       dy = Math.abs(dy) * 0.9 + 0.35;
       const core = i % 5 < 2;
-      const speed = floorRadius * (core ? 1.5 + Math.random() * 1.3 : 0.5 + Math.random() * 0.9);
+      const speed = floorRadius * (core ? 1.7 + Math.random() * 1.4 : 0.6 + Math.random() * 1.0);
       vel[j] = dx * speed;
       vel[j + 1] = dy * speed;
       vel[j + 2] = dz * speed;
@@ -187,7 +189,7 @@ export function setupLive(
     b.active = true;
     b.points.visible = true;
     animate(b.material, {
-      opacity: [0.65, 0],
+      opacity: [0.95, 0],
       duration: BURST_LIFE * 1000,
       ease: "out(2)",
       onComplete: () => {
@@ -304,7 +306,7 @@ export function setupLive(
     disc.mesh.visible = true;
     disc.mesh.position.set(cx, 0.02, cz);
     animate(disc.mesh.scale, { x: [0.2, 1.1], y: [0.2, 1.1], duration: 700, ease: "out(3)" });
-    animate(disc.material, { opacity: [0.35, 0], duration: 700, ease: "out(2)", onComplete: () => (disc.mesh.visible = false) });
+    animate(disc.material, { opacity: [0.5, 0], duration: 700, ease: "out(2)", onComplete: () => (disc.mesh.visible = false) });
 
     // Fireworks burst fires here in place of the old vertical beam.
     if (!reduceMotion) fireBurst(cx, cz);
@@ -495,6 +497,10 @@ export function setupLive(
     vp.drift.rotation.x = utils.degToRad(aim.rx);
   };
 
+  // Touch devices never see the hover reticle hint, so announce the tap
+  // interaction with one welcome burst once the engine is live.
+  const welcome = !hover && !reduceMotion ? window.setTimeout(() => ping(0, 0), 1400) : 0;
+
   window.addEventListener("pointermove", onMove, { passive: true });
   window.addEventListener("resize", forget);
   document.documentElement.addEventListener("pointerleave", onLeave);
@@ -505,6 +511,7 @@ export function setupLive(
     frame,
     busy: () => performance.now() < busyUntil,
     dispose: () => {
+      if (welcome) window.clearTimeout(welcome);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("resize", forget);
       document.documentElement.removeEventListener("pointerleave", onLeave);

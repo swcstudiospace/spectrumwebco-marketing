@@ -1,4 +1,5 @@
 import { account } from "@/lib/content";
+import { recordIntake } from "@/lib/convex/server";
 import { readBody, reply, text } from "@/lib/http";
 import { mailRepoAccess } from "@/lib/mailers";
 import { serverSupabase } from "@/lib/supabase/server";
@@ -23,5 +24,6 @@ export async function POST(request: Request) {
   if (error) return reply({ ok: false, message: account.repos.failed }, 500);
   await supabase.from("site_profiles").update({ github_username: github, updated_at: new Date().toISOString() }).eq("id", user.id);
   await mailRepoAccess(user.email ?? undefined, github, note || undefined);
+  recordIntake("repo-access", { userId: user.id, github });
   return reply({ ok: true, message: account.repos.sent, redirect: "/account#repos" });
 }
