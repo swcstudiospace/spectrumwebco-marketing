@@ -30,17 +30,22 @@ OAuth consent clicks, API enablement, and secret entry.
 1. In `scripts/google-token.mjs`, confirm `https://www.googleapis.com/auth/gmail.readonly`
    is already present in the `scopes` array — no re-edit needed; only add
    further scopes (e.g. `.../auth/gmail.modify`) if step 1.3 calls for them.
-2. Mint with the PRODUCTION OAuth client (the one whose id + secret are already
-   in Vercel) — the runtime never does an OAuth redirect (`lib/google.ts` and
+2. Mint with the PRODUCTION OAuth client — if no Google OAuth client exists yet,
+   create one in the same Cloud project first (Credentials → Create Credentials
+   → OAuth client ID) and keep its id + secret; they land in Vercel via the §3
+   table. The runtime never does an OAuth redirect (`lib/google.ts` and
    `lib/gmail.ts` use the `refresh_token` grant server-side), and a refresh token
    is bound to client + user + scopes, not to a redirect URI or environment, so a
    token minted this way is production-valid. Do NOT use the app's
    `/auth/callback` (Supabase Auth) as the Google redirect — nothing captures
    the `?code=` there.
-3. Pull the prod credentials locally (`vercel env pull` exposes them without
-   dashboard copy-paste), then in Google Cloud → Credentials → that same prod
-   client, temporarily add `http://localhost:5178` to Authorized redirect URIs.
-4. Run `node scripts/google-token.mjs` locally, sign in as `ove@spectrumweb.co`,
+3. Pull the prod credentials locally (run `vercel env pull .env.production.local --environment=production` — exposes them without dashboard copy-paste), then for a Web client temporarily
+   add `http://localhost:5178` to Authorized redirect URIs in Google Cloud →
+   Credentials → that same prod client; for a Desktop client nothing to register
+   (loopback redirect works as-is).
+4. Load the pulled file (`set -a; source .env.production.local; set +a`, or export
+   `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` by hand — plain node does not read
+   the file), then run `node scripts/google-token.mjs` locally, sign in as `ove@spectrumweb.co`,
    and copy the printed `GOOGLE_REFRESH_TOKEN` (re-consent is required even though
    a calendar token already exists — the old token lacks the Gmail scope). Remove
    `http://localhost:5178` from the client's redirect URIs after.
