@@ -39,16 +39,16 @@ OAuth consent clicks, API enablement, and secret entry.
    token minted this way is production-valid. Do NOT use the app's
    `/auth/callback` (Supabase Auth) as the Google redirect — nothing captures
    the `?code=` there.
-3. Pull the prod credentials locally (run `vercel env pull .env.production.local --environment=production` — exposes them without dashboard copy-paste), then for a Web client temporarily
+3. Pull the prod credentials into a temp file outside the repo (run `vercel env pull /tmp/swc-prod.env --environment=production` — exposes them without dashboard copy-paste and keeps them out of Next.js autoloading), then for a Web client temporarily
    add `http://localhost:5178` to Authorized redirect URIs in Google Cloud →
    Credentials → that same prod client; for a Desktop client nothing to register
    (loopback redirect works as-is).
-4. Load the pulled file (`set -a; source .env.production.local; set +a`, or export
+4. Load the temp file (`set -a; source /tmp/swc-prod.env; set +a`, or export
    `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` by hand — plain node does not read
    the file), then run `node scripts/google-token.mjs` locally, sign in as `ove@spectrumweb.co`,
    and copy the printed `GOOGLE_REFRESH_TOKEN` (re-consent is required even though
    a calendar token already exists — the old token lacks the Gmail scope). Remove
-   `http://localhost:5178` from the client's redirect URIs after.
+   `http://localhost:5178` from the client's redirect URIs after, and delete the temp file (`rm /tmp/swc-prod.env` — it holds every Production secret and must not linger on disk or be committed).
 5. Testing-mode expiry: if the OAuth consent screen stays in Testing mode the
    refresh token expires after 7 days, so re-mint weekly and each time update
    `GOOGLE_REFRESH_TOKEN` in Vercel (Production, and Preview if enabled) then
