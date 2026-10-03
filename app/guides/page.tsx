@@ -89,7 +89,7 @@ export default async function GuidesPage() {
         <p className="body-copy" data-reveal>
           {guidesCopy.access.body}
         </p>
-        <ul className="ticks ticks--spaced" data-reveal>
+        <ul className="tick-blocks" data-reveal>
           {guidesCopy.access.points.map((p) => (
             <li key={p}>{p}</li>
           ))}

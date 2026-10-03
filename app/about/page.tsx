@@ -53,7 +53,7 @@ export default function AboutPage() {
             {c.body}
           </p>
           {"points" in c && c.points ? (
-            <ul className="ticks ticks--spaced" data-reveal>
+            <ul className="tick-blocks" data-reveal>
               {c.points.map((point) => (
                 <li key={point}>{point}</li>
               ))}

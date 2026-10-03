@@ -62,7 +62,7 @@ export default function HomePage() {
               <p className="lede" data-reveal>
                 {about.answer}
               </p>
-              <ul className="ticks ticks--spaced" data-reveal>
+              <ul className="tick-blocks" data-reveal>
                 {about.facts.map((fact) => (
                   <li key={fact}>{fact}</li>
                 ))}
@@ -166,7 +166,7 @@ export default function HomePage() {
               <p className="lede" data-reveal>
                 {who.line}
               </p>
-              <ul className="ticks ticks--spaced" data-reveal>
+              <ul className="tick-blocks" data-reveal>
                 {who.items.map((item) => (
                   <li key={item}>{item}</li>
                 ))}
