@@ -27,12 +27,26 @@ OAuth consent clicks, API enablement, and secret entry.
 
 ## 2. Mint a refresh token with the Gmail scope
 
-1. In `scripts/google-token.mjs`, add the Gmail scope(s) from step 1.3 to the
-   `scopes` array.
+1. In `scripts/google-token.mjs`, confirm `https://www.googleapis.com/auth/gmail.readonly`
+   is already present in the `scopes` array — no re-edit needed; only add
+   further scopes (e.g. `.../auth/gmail.modify`) if step 1.3 calls for them.
 2. Run `node scripts/google-token.mjs` locally with `GOOGLE_CLIENT_ID` and
    `GOOGLE_CLIENT_SECRET` set, sign in as `ove@spectrumweb.co`, and copy the
    printed `GOOGLE_REFRESH_TOKEN` (the old token lacks the Gmail scope, so this
    re-consent is required even though a calendar token already exists).
+3. Testing-mode expiry: if the OAuth consent screen stays in Testing mode the
+   refresh token expires after 7 days, so re-mint weekly and each time update
+   `GOOGLE_REFRESH_TOKEN` in Vercel (Production, and Preview if enabled) then
+   redeploy — otherwise production keeps serving the expired token and Calendar
+   + Gmail fail. If `spectrumweb.co` is a Google Workspace domain, switch the
+   consent screen to Internal instead (no expiry, no verification); otherwise
+   publish the app and complete verification for a durable token.
+4. No refresh token: if the minter prints `No refresh token returned`, inspect the
+   printed token response in the terminal — if it carries an `error` field, fix that
+   first (client id/secret, redirect URI); if it succeeded but has no `refresh_token`,
+   re-run `node scripts/google-token.mjs` once for a clean consent (minter forces
+   `prompt=consent` + `access_type=offline`). Only as a last resort revoke the old grant
+   (Google account → Third-party access); revocation immediately breaks the live Calendar/Gmail integration until the new token is stored and redeployed.
 
 ## 3. Vercel env vars (Dashboard → project → Settings → Environment Variables)
 
