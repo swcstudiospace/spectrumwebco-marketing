@@ -140,7 +140,8 @@ export function initPage(root: HTMLElement) {
     if (isEntry && spine && !reduce) {
       onReveal(() => {
         if (!heroAlive) return;
-        stopHero = self ? self.execute(() => setupHero(root, false)) : setupHero(root, false);
+        const red = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        stopHero = self && !red ? self.execute(() => setupHero(root, false)) : setupHero(root, red);
       });
     } else {
       stopHero = setupHero(root, reduce);

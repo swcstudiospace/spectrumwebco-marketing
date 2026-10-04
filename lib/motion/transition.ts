@@ -125,7 +125,8 @@ export function setupTransition() {
     if (!e.persisted || !self.covered) return;
     self.covered = false;
     entryHold = false;
-    revealCbs.length = 0;
+    const cbs = revealCbs.splice(0);
+    cbs.forEach((fn) => fn());
     window.clearTimeout(self.guard);
     self.anim?.cancel();
     self.anim = null;
