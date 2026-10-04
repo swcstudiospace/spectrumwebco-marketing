@@ -148,11 +148,12 @@ export async function POST(request: Request) {
     console.error("meeting mail failed", { hop: "mail", state, eventId, sent: mailed });
   }
 
+  // 202 = accepted but link not persisted; dispatch/operator recovery via logged eventId + owner mail.
   return reply({
     ok: true,
     status: state,
     meetUrl,
     when,
     message: !updateOk && meetUrl ? booking.states.pending : (meetUrl ? (mode === "now" ? booking.states.joinNow : booking.confirm.title) : booking.states.pending),
-  });
+  }, !updateOk ? 202 : 200);
 }
