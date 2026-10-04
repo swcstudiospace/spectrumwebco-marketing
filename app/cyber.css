@@ -833,10 +833,17 @@ body::after {
   position: fixed;
   inset: 0;
   z-index: 50;
-  visibility: hidden;
+  visibility: visible;
   pointer-events: none;
   background: linear-gradient(180deg, var(--night), var(--ink));
-  transform: translateY(100%);
+  transform: translateY(0%);
+  animation: veil-fallback 0s linear 4s forwards;
+}
+
+@keyframes veil-fallback {
+  to {
+    visibility: hidden;
+  }
 }
 
 .veil::before,

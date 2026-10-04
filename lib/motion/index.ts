@@ -12,7 +12,7 @@ import { closeNav, setupNav } from "@/lib/motion/nav";
 import { setupPointer } from "@/lib/motion/pointer";
 import { setupSpine } from "@/lib/motion/spine";
 import { setupReveals } from "@/lib/motion/reveal";
-import { reveal, setupTransition } from "@/lib/motion/transition";
+import { enterCover, reveal, setupTransition, takeEntry } from "@/lib/motion/transition";
 
 const INTENT = ["wheel", "touchstart", "touchmove", "keydown", "pointerdown", "mousedown"];
 
@@ -106,7 +106,13 @@ export function initChrome() {
 
 export function initPage(root: HTMLElement) {
   closeNav();
-  reveal();
+  if (takeEntry()) {
+    enterCover();
+    if (!qs(root, "[data-spine]")) reveal(); // non-3D page: immediate exit travel, same motion, short hold
+    // spine pages: entry hold lifts on the engineReady signal or the GUARD_MS timeout
+  } else {
+    reveal(); // swap path unchanged
+  }
   const cleanups: (() => void)[] = [pinTop()];
   const scope: Scope = createScope({
     root,

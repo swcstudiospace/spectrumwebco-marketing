@@ -18,7 +18,7 @@ function play(el: HTMLElement, from: string, to: string, duration: number) {
   return el.animate([{ transform: `translateY(${from})` }, { transform: `translateY(${to})` }], { duration, easing: EASE, fill: "forwards" });
 }
 
-function cover() {
+export function cover() {
   if (!veil || veil.covered) return;
   veil.covered = true;
   veil.anim?.cancel();
@@ -26,6 +26,33 @@ function cover() {
   veil.anim = play(veil.el, "100%", "0%", COVER_MS);
   window.clearTimeout(veil.guard);
   veil.guard = window.setTimeout(reveal, GUARD_MS);
+}
+
+export function enterCover() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!veil) {
+    const el = qs(document, "[data-veil]");
+    if (!el) return;
+    veil = { el, covered: false, anim: null, guard: 0 };
+  }
+  if (veil.covered) return;
+  veil.covered = true;
+  veil.anim?.cancel();
+  veil.anim = null;
+  veil.el.style.visibility = "visible";
+  window.clearTimeout(veil.guard);
+  veil.guard = window.setTimeout(reveal, GUARD_MS);
+}
+
+export function engineReady() {
+  reveal();
+}
+
+let entryTaken = false;
+export function takeEntry() {
+  if (entryTaken) return false;
+  entryTaken = true;
+  return true;
 }
 
 export function reveal() {
@@ -62,7 +89,7 @@ function internal(link: HTMLAnchorElement) {
 export function setupTransition() {
   const el = qs(document, "[data-veil]");
   if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {};
-  const self: Veil = { el, covered: false, anim: null, guard: 0 };
+  const self: Veil = veil && veil.el === el ? veil : { el, covered: false, anim: null, guard: 0 };
   veil = self;
 
   const onClick = (e: MouseEvent) => {
