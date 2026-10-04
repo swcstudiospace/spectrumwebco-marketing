@@ -113,10 +113,21 @@ registration — not a Supabase flag, not code.
    open the SAME OAuth client whose ID/secret is pasted in Supabase (step 2)
    → **Authorized redirect URIs** → add
    `https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/callback` (Supabase performs the
-   provider exchange there) and save. Until this exact URI is registered,
+   provider exchange there) and save. This MUST be a **Web application**
+   OAuth client: Supabase sign-in requires registering the callback as an
+   Authorized redirect URI, and Desktop clients have no redirect-URI field so
+   they can never satisfy this step (a Desktop client is fine for the
+   Calendar/Gmail minter in §2, not for sign-in) — if only a Desktop client
+   exists, create a separate Web-application client for sign-in and use its
+   ID/secret in Supabase. Until this exact URI is registered,
    Google rejects the request with `Access blocked: This app's request is
    invalid` even while `external.google` is `true`. This step cannot be
    skipped or done Supabase-side — there is no other place to fix that error.
+   Registering the callback alone is not enough while the consent screen is
+   still in Testing mode: publish the app (see the §1 Testing-mode note), or
+   add every intended sign-in user as a tester — `ove@spectrumweb.co` alone
+   only covers the owner, and any other visitor stays blocked with an access
+   error.
 2. **Supabase provider flag (the greyed-out "Soon" cause).** `authMethods()`
    in `lib/auth-methods.ts` reads
    `GET https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings` and maps `external.google` to
@@ -136,11 +147,15 @@ registration — not a Supabase flag, not code.
    (`oauth()` / `callback()` in `SignIn`) where `callback()` is
    `` `${origin}/auth/callback` `` — the app routes `app/auth/callback/route.ts`,
    `app/auth/confirm/route.ts`, and `app/auth/signout/route.ts` all exist.
-3. **Supabase-side callback URL needs no change.** In Supabase Dashboard →
+3. **Supabase redirect allowlist: register every sign-in origin.** In Supabase Dashboard →
    **Authentication → URL Configuration**, keep Site URL
-   `https://www.spectrumweb.co` and Redirect URLs
-   `https://www.spectrumweb.co/auth/callback` (and `/auth/confirm`) — that
-   default is correct as-is. The provider callback is Supabase-owned
+   `https://www.spectrumweb.co` and register Redirect URLs
+   `https://www.spectrumweb.co/auth/callback` and
+   `https://www.spectrumweb.co/auth/confirm` — plus `<preview-origin>/auth/callback`
+   (and `/auth/confirm`) for EVERY origin sign-in runs from, including any
+   preview deployments, because `callback()` in `SignIn` builds
+   `` `${origin}/auth/callback` `` from the browser's actual origin and an
+   unlisted origin is rejected. The provider callback is Supabase-owned
    (`https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/callback`); it only gets
    registered at Google (step 1), never edited in Supabase.
    Never register `spectrumweb.co/api/auth/google/callback` — grep over the repo
@@ -153,8 +168,12 @@ registration — not a Supabase flag, not code.
    "ethereum"` (per the installed `@supabase/supabase-js` `2.117.2`). What
    remains is dashboard config only — Supabase Dashboard →
    **Authentication → Providers → X** (OAuth 2.0 client ID/secret), →
-   **Providers → Phone** (+ Twilio SID/token/sender), → **Providers → Web3**
-   (Solana/Ethereum toggles). Verify each with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"` and inspect the `external` flags (`x`/`twitter`, `phone`, `web3*`).
+   **Providers → Web3**
+   (Solana/Ethereum toggles) — and a lit wallet key alone does not prove wallet
+   sign-in is ready: `authMethods()` in `lib/auth-methods.ts` returns
+   `wallet: web3Known ? web3 : true`, so with no `web3*` keys in settings the
+   flag defaults `true`; confirm a Web3 provider toggle is actually on in the
+   dashboard. Verify each with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"` and inspect the `external` flags (`x`/`twitter`, `phone`, `web3*`).
 5. **`GOOGLE_REFRESH_TOKEN` (§2) is unrelated to user sign-in.** It is the
    service OAuth grant for server-side Calendar/Gmail access (`lib/google.ts`,
    `lib/gmail.ts` use the `refresh_token` grant; GMAIL-SETUP §2 mints it via

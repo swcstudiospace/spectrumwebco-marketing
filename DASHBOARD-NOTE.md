@@ -79,10 +79,20 @@ mandatory step 1 below, not a flag or code issue.
   Google Cloud Console → **APIs & Services → Credentials** → open the SAME
   OAuth client whose ID/secret is pasted in Supabase → **Authorized redirect
   URIs** → add `https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/callback` (Supabase
-  performs the provider exchange there) and save. Until this exact URI is
+  performs the provider exchange there) and save. This MUST be a **Web
+  application** OAuth client: Supabase sign-in requires registering the
+  callback as an Authorized redirect URI, and Desktop clients have no
+  redirect-URI field so they can never satisfy this step (a Desktop client is
+  fine for the Calendar/Gmail minter per GMAIL-SETUP §2, not for sign-in) —
+  if only a Desktop client exists, create a separate Web-application client
+  for sign-in and use its ID/secret in Supabase. Until this exact URI is
   registered, Google rejects the request with `Access blocked: This app's
   request is invalid` even while `external.google` is `true`. Merged PRs #8/#9
   covered only the Calendar/Gmail service OAuth, not user sign-in.
+  Registering the callback alone is not enough while the consent screen is
+  still in Testing mode: publish the app (see the GMAIL-SETUP §1 Testing-mode
+  note), or add every intended sign-in user as a tester — `ove@spectrumweb.co`
+  alone only covers the owner, and any other visitor stays blocked.
   Click-path for the provider flag itself: Supabase Dashboard → select the
   project → **Authentication → Providers → Google → Enable**, paste the Google
   Cloud OAuth client ID/secret, save. A greyed-out Google key means
@@ -103,12 +113,19 @@ mandatory step 1 below, not a flag or code issue.
   (per the installed `@supabase/supabase-js` `2.117.2`) in `SignIn`.
   Click-path: Supabase Dashboard → **Authentication → Providers → Web3**
   (Solana/Ethereum toggles); users still need a browser wallet installed
-  (`noWallet` message covers the missing case). Verify with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"`: `methods.wallet` follows the `web3*` flags.
+  (`noWallet` message covers the missing case). Verify with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"`: `methods.wallet` follows the `web3*` flags when those keys are present (otherwise it defaults `true`).
+  Note: a lit wallet key alone does not prove wallet sign-in is ready —
+  `authMethods()` returns `wallet: web3Known ? web3 : true`, so with no `web3*`
+  keys in settings the flag defaults `true`; confirm a Web3 provider toggle is
+  actually on in the dashboard before trusting the key state.
 
 Also confirm **Authentication → URL Configuration**: Site URL = production
-origin (`https://www.spectrumweb.co`), plus Redirect URLs covering
-`<origin>/auth/callback` (and `/auth/confirm`, plus preview deployments if
-used) — that default needs no change. The provider callback is Supabase-owned
+origin (`https://www.spectrumweb.co`), plus Redirect URLs registering
+`<origin>/auth/callback` and `<origin>/auth/confirm` for EVERY origin sign-in
+runs from — production plus any preview deployments — because `callback()` in
+`SignIn` builds `` `${origin}/auth/callback` `` from the browser's actual
+origin and an unlisted origin is rejected; add each preview origin when it is
+used. The provider callback is Supabase-owned
 (`https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/callback`); it only gets
 registered on the Google/X OAuth clients as an Authorized redirect URI —
 never `spectrumweb.co/api/auth/google/callback` (does not exist).
