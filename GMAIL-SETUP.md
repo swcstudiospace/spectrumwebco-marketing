@@ -114,8 +114,7 @@ do NOT re-mint tokens or change code; it is a Supabase Dashboard provider flag:
    (catch / non-OK response falls back to email-only, so Google stays grey even
    with the provider on). Rule out those two before touching the dashboard:
    (a) verify `NEXT_PUBLIC_SUPABASE_URL` (+ publishable key) are present in the
-   deployed env; (b) `curl GET <supabaseUrl>/auth/v1/settings` with the `apikey`
-   header (same call `authMethods()` makes) and inspect `external.google`.
+   deployed env; (b) `curl -s -H "apikey: <anon-key>" "<supabaseUrl>/auth/v1/settings"` (find `<supabaseUrl>`/anon-key in Supabase Dashboard → Project Settings → API or Vercel env; same call `authMethods()` makes) and inspect `external.google`.
    Click-path when the flag really is off: Supabase Dashboard → select the
    project → **Authentication → Providers → Google → Enable**, paste the Google
    Cloud OAuth client ID/secret, save. Sign-in uses
@@ -136,8 +135,7 @@ do NOT re-mint tokens or change code; it is a Supabase Dashboard provider flag:
    `lib/gmail.ts` use the `refresh_token` grant; GMAIL-SETUP §2 mints it via
    `scripts/google-token.mjs`). It does not enable, disable, or fix the Google
    sign-in button.
-4. **Verify.** `curl GET <supabaseUrl>/auth/v1/settings` with the `apikey` header
-   (same call `authMethods()` makes); `external.google: true` means the
+4. **Verify.** `curl -s -H "apikey: <anon-key>" "<supabaseUrl>/auth/v1/settings"` (find `<supabaseUrl>`/anon-key in Supabase Dashboard → Project Settings → API or Vercel env; same call `authMethods()` makes); `external.google: true` means the
    dashboard provider is on and the sign-in key lights up, `false` means it is
    still off — unless every key is grey (missing Supabase env, `!supabaseReady`
    → `NONE`) or only email is lit (settings fetch failing, email-only

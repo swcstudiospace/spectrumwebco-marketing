@@ -100,10 +100,13 @@ export function setupLive(
   // Pooled fireworks bursts: one THREE.Points per burst sharing a single
   // PointsMaterial program, preallocated buffers, integrated in frame() —
   // no timers, no new loops, zero per-frame allocation.
+  // Sized at 8 so two full rapid pings (4 slots each: fountain + trail + 2
+  // shells, each living BURST_LIFE 2.3s) overlap with zero steals; a third
+  // ping inside the window falls back to round-robin steal-oldest.
   // The reduce path renders a single still frame and never calls setupLive
   // (see spine.ts), so gate the trigger: reduced motion degrades to rings/disc.
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const BURSTS = 6;
+  const BURSTS = 8;
   const SPARKS = 240;
   const BURST_LIFE = 2.3;
   const BURST_DAMP = 1.2;
