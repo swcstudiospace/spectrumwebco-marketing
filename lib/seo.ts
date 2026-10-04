@@ -23,14 +23,17 @@ export function fullTitle(title: string, absolute = false) {
 
 export function pageMetadata({ title, description, path, type = "website", absolute, noindex, published, modified, authors, tags }: PageSeo): Metadata {
   const social = title;
+  const canonical = new URL(path, site.url).toString();
   return {
     title: fullTitle(title, absolute) === title ? { absolute: title } : title,
     description,
-    alternates: { canonical: path, types: { "application/rss+xml": "/blog/rss.xml" } },
+    alternates: { canonical, types: { "application/rss+xml": "/blog/rss.xml" } },
+    ...(authors?.length ? { authors: authors.map((name) => ({ name })) } : {}),
+    ...(tags?.length ? { keywords: tags } : {}),
     robots: noindex ? { index: false, follow: true } : undefined,
     openGraph: {
       type,
-      url: path,
+      url: canonical,
       siteName: site.brand,
       locale: "en_AU",
       title: social,

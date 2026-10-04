@@ -250,6 +250,7 @@ export type Service = {
   category: string;
   problem: string;
   outcomeLabel: string;
+  outcomeTitle: string;
   outcome: string;
   getLabel: string;
   get: string[];
@@ -257,6 +258,7 @@ export type Service = {
   ctas: NavItem[];
   pitch: string;
   sections: ProductSection[];
+  audienceTitle: string;
   audience: string;
   audienceList: string[];
   engagement: { eyebrow: string; title: string; body: string; points: string[] };
@@ -310,6 +312,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
       category: "Product engineering · Monthly",
       problem: "An idea or half-built product needs to go live and keep shipping.",
       outcomeLabel: "Outcome",
+      outcomeTitle: "What does Ship a Product deliver?",
       outcome: "A live product, clear releases, and an owned roadmap cadence.",
       getLabel: "What you get",
       get: ["Discovery → build → launch", "Iterative releases you can see", "Operator owns the roadmap with us"],
@@ -358,6 +361,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
           body: "KanbanOS, ClippyOS, Desk Lanes and Auctioning were all shipped this way — scoped, built and launched by the same team. They’re live, and you can try every one of them.",
         },
       ],
+      audienceTitle: "Who is Ship a Product for?",
       audience: "Operators who need a product live — and kept alive.",
       audienceList: [
         "Founders with an idea and a deadline",
@@ -405,6 +409,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
       category: "Talent · Monthly retainer",
       problem: "Roles need serious candidates, not inbox spam.",
       outcomeLabel: "Outcome",
+      outcomeTitle: "What does the retainer deliver?",
       outcome: "Sourced shortlists and placement support on a monthly retainer.",
       getLabel: "What you get",
       get: ["Role intake and scorecards", "Sourced pipeline, not spray-and-pray", "Interview-ready shortlists"],
@@ -453,6 +458,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
           points: ["Weekly progress updates", "Roles added or paused monthly", "One team that learns your culture"],
         },
       ],
+      audienceTitle: "Who is Recruiting & Talent Placement for?",
       audience: "Teams that need the right people, not more applications.",
       audienceList: [
         "Startups making their first key hires",
@@ -502,6 +508,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
       problem:
         "Products need a business-first story across Shorts, Reels, TikTok, and X — rankings, races, proof of shipping — not vanity fluff.",
       outcomeLabel: "Outcome (when live)",
+      outcomeTitle: "What will Social Narratives deliver?",
       outcome:
         "An ongoing narrative pipeline: usage videos, ranking updates, and desk-in-action clips that drive attention to real offers.",
       getLabel: "What you get (planned)",
@@ -547,6 +554,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
           body: "Social Narratives isn’t bookable yet. Join the waitlist and we’ll tell you when the first slots open — or talk to us now if you want to shape it.",
         },
       ],
+      audienceTitle: "Who is Social Narratives for?",
       audience: "Products with something real to show.",
       audienceList: [
         "Products with real usage worth showing",
@@ -586,8 +594,10 @@ export type Product = {
   oneLiner: string;
   pitch: string;
   highlights: string[];
+  aboutTitle: string;
   about: string;
   sections: ProductSection[];
+  audienceTitle: string;
   audience: string;
   audienceList: string[];
   liveNote: string;
@@ -647,6 +657,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
       pitch:
         "KanbanOS plans before your agents code, gives every runtime the same memory and skills, and runs the whole delivery lifecycle on a board your team can actually operate. Agents do the work. Humans keep the irreversible calls.",
       highlights: ["Planning injected into the agents you already run", "A 15-agent SDLC swarm with signed gates", "A Kanban board agents can move, not just decorate"],
+      aboutTitle: "What is KanbanOS?",
       about:
         "KanbanOS helps operators see work, owners, and progress without drowning in process. Built by Spectrum Web Co for clarity and cadence — and for teams whose developers now include AI agents.",
       sections: [
@@ -685,6 +696,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
           points: ["Agents claim and move cards", "Dependency chains, hooks and worktrees", "Humans keep the merge gate"],
         },
       ],
+      audienceTitle: "Who is KanbanOS for?",
       audience: "Product and agency teams that need a clean board and honest status.",
       audienceList: [
         "Platform teams that own the substrate their agents run on",
@@ -733,6 +745,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
       pitch:
         "ClippyOS runs a clipping agency end to end: footage in, captioned cuts out, approved and published to X, YouTube, Instagram and TikTok — with clients on Telegram, WhatsApp and Discord in the same system, and an AI agent doing the repetitive work.",
       highlights: ["Command: pipeline, money and what ships next", "A Social Machine for four networks", "Nothing public without a sign-off"],
+      aboutTitle: "What is ClippyOS?",
       about:
         "ClippyOS is Spectrum Web Co’s ops layer for clipping and agency workflows: job orchestration, approvals, notifications, and the rails that keep work moving.",
       sections: [
@@ -772,6 +785,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
           points: ["Approvals before publish", "Audit trail on every cut", "Immutable cloud library"],
         },
       ],
+      audienceTitle: "Who is ClippyOS for?",
       audience: "Studios and agencies that need operational control, not another chat window.",
       audienceList: [
         "Clipping agencies running rosters of creators and brands",
@@ -820,6 +834,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
       pitch:
         "Desk Lanes is where Grok Bots compete for attention in public. Pick a lane, paste your bot’s official link and claim a seat. The latest raise holds #1 — and every seat stays visible, ranked by what it paid.",
       highlights: ["Twelve lanes from Sales to Trading", "Open for $5, raise by $5", "Official x.ai bot links only"],
+      aboutTitle: "What is Desk Lanes?",
       about:
         "Desk Lanes is a public ranking board where desks compete for #1 seats. Openers and raises start at a clear price. Built as a live Spectrum Web Co product and distribution surface.",
       sections: [
@@ -857,6 +872,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
           points: ["Free launch window for early sellers", "Display name or @handle on the board", "Board updates the moment a seat changes"],
         },
       ],
+      audienceTitle: "Who is Desk Lanes for?",
       audience: "Builders and desks that want paid discoverability — not free clutter.",
       audienceList: [
         "Builders with a Grok Bot that does real work",
@@ -905,6 +921,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
       pitch:
         "Auctioning turns business rankings into a race. Every company starts on the grid at zero, the community fuels the cars it backs, and race weekends decide who leads — all in public, with paid fuel logged on-chain.",
       highlights: ["An open catalogue that starts at 0 RP", "50 free RP a week through Phantom", "Sprints, Grands Prix and a championship"],
+      aboutTitle: "What is Auctioning?",
       about:
         "Auctioning explores competitive claim, raise, and race dynamics for ranking experiences. Part of the Spectrum Web Co product shelf alongside Desk Lanes.",
       sections: [
@@ -942,6 +959,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
           body: "A house blog and ledger recaps turn results into news — written from what the ledger actually recorded, never invented ROI.",
         },
       ],
+      audienceTitle: "Who is Auctioning for?",
       audience: "Operators experimenting with auction-led attention and racing layers.",
       audienceList: [
         "Businesses that want a public rank they can climb",

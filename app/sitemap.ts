@@ -3,29 +3,45 @@ import { getPosts } from "@/lib/blog";
 import { products, services, site } from "@/lib/content";
 import { getGuides } from "@/lib/guides";
 
+type Entry = {
+  path: string;
+  modified: string;
+  changeFrequency: "weekly" | "monthly" | "yearly";
+  priority: number;
+};
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const posts = getPosts();
   const guides = getGuides();
-  const latest = (items: { modified: string }[]) => items.map((i) => i.modified).sort().pop() ?? site.updated;
-  const pages: [string, string][] = [
-    ["/", site.updated],
-    ["/services", site.updated],
-    ["/products", site.updated],
-    ["/about", site.updated],
-    ["/blog", latest(posts)],
-    ["/guides", latest(guides)],
-    ["/book", site.updated],
-    ["/newsletter", site.updated],
-    ["/contact", site.updated],
-    ["/privacy", site.updated],
-    ["/terms", site.updated],
-    ...services.items.map((s): [string, string] => [`/services/${s.id}`, site.updated]),
-    ...products.items.map((p): [string, string] => [`/products/${p.slug}`, site.updated]),
-    ...posts.map((p): [string, string] => [`/blog/${p.slug}`, p.modified]),
-    ...guides.map((g): [string, string] => [`/guides/${g.slug}`, g.modified]),
+  const blogModified = posts.map((i) => i.modified).sort().pop() ?? site.updated;
+  const guidesModified = guides.map((i) => i.modified).sort().pop() ?? site.updated;
+  const pages: Entry[] = [
+    { path: "/", modified: site.updated, changeFrequency: "weekly", priority: 1 },
+    { path: "/services", modified: site.updated, changeFrequency: "weekly", priority: 0.9 },
+    { path: "/products", modified: site.updated, changeFrequency: "weekly", priority: 0.9 },
+    { path: "/about", modified: site.updated, changeFrequency: "monthly", priority: 0.6 },
+    { path: "/blog", modified: blogModified, changeFrequency: "weekly", priority: 0.9 },
+    { path: "/guides", modified: guidesModified, changeFrequency: "weekly", priority: 0.9 },
+    { path: "/book", modified: site.updated, changeFrequency: "monthly", priority: 0.6 },
+    { path: "/newsletter", modified: site.updated, changeFrequency: "monthly", priority: 0.5 },
+    { path: "/contact", modified: site.updated, changeFrequency: "monthly", priority: 0.6 },
+    { path: "/privacy", modified: site.updated, changeFrequency: "yearly", priority: 0.3 },
+    { path: "/terms", modified: site.updated, changeFrequency: "yearly", priority: 0.3 },
+    ...services.items.map(
+      (s): Entry => ({ path: `/services/${s.id}`, modified: site.updated, changeFrequency: "monthly", priority: 0.8 }),
+    ),
+    ...products.items.map(
+      (p): Entry => ({ path: `/products/${p.slug}`, modified: site.updated, changeFrequency: "monthly", priority: 0.8 }),
+    ),
+    ...posts.map((p): Entry => ({ path: `/blog/${p.slug}`, modified: p.modified, changeFrequency: "monthly", priority: 0.7 })),
+    ...guides.map(
+      (g): Entry => ({ path: `/guides/${g.slug}`, modified: g.modified, changeFrequency: "monthly", priority: 0.7 }),
+    ),
   ];
-  return pages.map(([path, modified]) => ({
+  return pages.map(({ path, modified, changeFrequency, priority }) => ({
     url: new URL(path, site.url).toString(),
     lastModified: new Date(modified),
+    changeFrequency,
+    priority,
   }));
 }

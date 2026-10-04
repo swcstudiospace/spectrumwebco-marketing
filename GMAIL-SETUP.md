@@ -95,3 +95,40 @@ that transport. Human steps:
 2. Trigger the route manually with the bearer token; expect `{ok:true, stored:n}`.
 3. Vercel Dashboard → **Crons** shows `/api/gmail/inbound` on a 15-minute schedule.
 4. First real unseen mail in the inbox appears in the Convex `inboundEmails` table.
+
+## 6. Google sign-in button greyed out ("Soon") — troubleshooting (user sign-in, NOT this integration)
+
+This section is about the site's Google **sign-in** button. It is unrelated
+to the Calendar/Gmail service OAuth in §1–§3 above — merged PRs #8/#9 covered
+only that service OAuth. If the sign-in key renders greyed-out with "Soon",
+do NOT re-mint tokens or change code; it is a Supabase Dashboard provider flag:
+
+1. **Greyed-out Google = enable the provider in the dashboard, not a code/PR
+   issue.** `lib/auth-methods.ts:7-22` reads `GET <supabaseUrl>/auth/v1/settings`
+   and maps `external.google` to `methods.google`; `components/auth/SignIn.tsx:177-184`
+   renders any method with `on: false` as `disabled` + "Soon". So
+   `methods.google === false` (provider off) is the expected greyed-out state.
+   Click-path: Supabase Dashboard → select the project → **Authentication →
+   Providers → Google → Enable**, paste the Google Cloud OAuth client ID/secret,
+   save. Sign-in uses `signInWithOAuth({ provider: "google", ... redirectTo:
+   callback() })` (`components/auth/SignIn.tsx:57,66`) where `callback()` is
+   `` `${origin}/auth/callback` `` — the app routes `app/auth/callback/route.ts`,
+   `app/auth/confirm/route.ts`, and `app/auth/signout/route.ts` all exist.
+2. **Redirect URIs to register.** (i) In the Google Cloud OAuth client →
+   **Credentials → Authorized redirect URIs**, register the Supabase project
+   callback `https://<ref>.supabase.co/auth/v1/callback` (Supabase performs the
+   provider exchange there). (ii) In Supabase Dashboard → **Authentication → URL
+   Configuration**, set Site URL `https://www.spectrumweb.co` and add Redirect
+   URLs `https://www.spectrumweb.co/auth/callback` (and `/auth/confirm`).
+   Never register `spectrumweb.co/api/auth/google/callback` — grep over the repo
+   confirms no `/api/auth/google/callback` route exists anywhere.
+3. **`GOOGLE_REFRESH_TOKEN` (§2) is unrelated to user sign-in.** It is the
+   service OAuth grant for server-side Calendar/Gmail access (`lib/google.ts`,
+   `lib/gmail.ts` use the `refresh_token` grant; GMAIL-SETUP §2 mints it via
+   `scripts/google-token.mjs`). It does not enable, disable, or fix the Google
+   sign-in button.
+4. **Verify.** `GET <supabaseUrl>/auth/v1/settings` with the `apikey` header
+   (same call as `lib/auth-methods.ts:10`); `external.google: true` means the
+   dashboard provider is on and the sign-in key lights up, `false` means it is
+   still off. No redeploy needed — the result is revalidated every 300 s
+   (`lib/auth-methods.ts:10`).

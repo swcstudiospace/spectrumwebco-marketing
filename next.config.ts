@@ -1,8 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   experimental: {
     inlineCss: true,
+    optimizePackageImports: ["animejs", "three"],
   },
   outputFileTracingIncludes: {
     "/**": ["./assets/fonts/**"],

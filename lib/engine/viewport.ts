@@ -23,6 +23,7 @@ export type Viewport = {
   dolly: Group;
   width: () => number;
   height: () => number;
+  visible: () => boolean;
   render: () => void;
   prepare: () => Promise<void>;
   adapt: (frameMs: number) => void;
@@ -101,6 +102,11 @@ export function createViewport(host: HTMLElement, options: { fov?: number; dista
   resize();
   const observer = new ResizeObserver(resize);
   observer.observe(host);
+  let inView = true;
+  const seen = new IntersectionObserver((entries) => {
+    inView = entries[entries.length - 1]?.isIntersecting ?? inView;
+  });
+  seen.observe(host);
 
   const tmp = new Vector3();
   return {
@@ -114,7 +120,11 @@ export function createViewport(host: HTMLElement, options: { fov?: number; dista
     dolly,
     width: () => w,
     height: () => h,
-    render: () => renderer.render(scene, camera),
+    visible: () => inView && !document.hidden,
+    render: () => {
+      if (!inView || document.hidden) return;
+      renderer.render(scene, camera);
+    },
     prepare: () =>
       renderer.compileAsync(scene, camera).then(() => {
         const culled: Object3D[] = [];
@@ -128,6 +138,7 @@ export function createViewport(host: HTMLElement, options: { fov?: number; dista
         culled.forEach((o) => (o.frustumCulled = true));
       }),
     adapt: (frameMs) => {
+      if (!inView || document.hidden) return;
       if (frameMs <= 0 || frameMs > 250 || changes >= MAX_CHANGES) return;
       sampled += 1;
       if (sampled < settle) return;
@@ -152,6 +163,7 @@ export function createViewport(host: HTMLElement, options: { fov?: number; dista
       return { x: (tmp.x * 0.5 + 0.5) * w, y: (-tmp.y * 0.5 + 0.5) * h, front: tmp.z < 1 };
     },
     dispose: () => {
+      seen.disconnect();
       observer.disconnect();
       renderer.dispose();
       renderer.forceContextLoss();

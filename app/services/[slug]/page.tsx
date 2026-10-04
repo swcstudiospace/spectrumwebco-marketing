@@ -96,6 +96,9 @@ export default async function ServicePage(props: PageProps<"/services/[slug]">) 
         <p className="eyebrow" data-reveal>
           {service.outcomeLabel}
         </p>
+        <h2 className="chapter__title" data-split>
+          {service.outcomeTitle}
+        </h2>
         <p className="statement" data-reveal>
           {service.outcome}
         </p>
@@ -152,6 +155,9 @@ export default async function ServicePage(props: PageProps<"/services/[slug]">) 
         <p className="eyebrow" data-reveal>
           Who it’s for
         </p>
+        <h2 className="chapter__title" data-split>
+          {service.audienceTitle}
+        </h2>
         <p className="statement" data-reveal>
           {service.audience}
         </p>
