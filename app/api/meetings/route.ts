@@ -119,7 +119,14 @@ export async function POST(request: Request) {
     await rpc("site_meeting_update", update);
   } catch {
     try {
-      await rpc("site_meeting_update", update);
+      // Race-safe retry: resend only the idempotent URL fields, omitting
+      // `status` so site_meeting_update keeps the current status via
+      // coalesce(p->>'status', status) — this retry provably cannot regress
+      // a concurrently advanced terminal status (e.g. webhook `completed`).
+      await rpc("site_meeting_update", {
+        p_id: id,
+        p: { meet_url: meetUrl || null, calendar_event_id: eventId || null, tavus_conversation_id: conversation || null },
+      });
     } catch (err) {
       state = meetUrl ? state : "requested";
       console.error("meeting db update failed", {
