@@ -2,6 +2,7 @@ import { animate, createAnimatable, scrambleText, spring, utils, type Animatable
 import {
   BufferGeometry,
   CircleGeometry,
+  Color,
   DoubleSide,
   Mesh,
   MeshBasicMaterial,
@@ -93,11 +94,51 @@ export function setupLive(
   let fxTurn = 0;
 
   // Click feedback is cube-local: the units near the click light up (see
-  // the crystal/light flash in ping()), vibrate on x/z and spin a quarter
-  // turn. No particle systems — one code path, identical on every page.
-  // The reduce path renders a single still frame and never calls setupLive
-  // (see spine.ts).
+  // the crystal/unit/light flash in ping()), vibrate on x/z and spin a
+  // quarter turn. No particle systems — one code path, identical on every
+  // page. The reduce path renders a single still frame and never calls
+  // setupLive (see spine.ts).
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Single-active cube glow: the clicked cube (nearest instance to the
+  // click point) keeps a lighter-purple tint until it is clicked again
+  // or another cube takes it. Implemented with per-instance colors on
+  // the shared unit material — white is neutral, so untouched cubes
+  // render exactly as before.
+  const unitGlowColor = new Color(ink.crystal);
+  const unitClearColor = new Color(0xffffff);
+  const glowTmp = new Color();
+  // Per-cube glow blend eased in frame(): selections only flip targets,
+  // so rapid transfers retarget mid-flight and always stay smooth —
+  // nothing can snap or strand. Absolute timestamps drive a 200ms
+  // ease-in-out, so lag never stretches the transition.
+  const glowLevel = new Float32Array(instances.length);
+  const glowTarget = new Float32Array(instances.length);
+  const glowFrom = new Float32Array(instances.length);
+  const glowStart = new Float64Array(instances.length);
+  let glowDirty = false;
+  let activeCube = -1;
+  if (swarm) {
+    for (let n = 0; n < instances.length; n++) swarm.setColorAt(n, unitClearColor);
+    if (swarm.instanceColor) swarm.instanceColor.needsUpdate = true;
+    // Instance colors only tint the diffuse surface, which reads as a
+    // darkening — not a glow, especially in dark scenes. Lift the
+    // selected cube with real emissive instead: white (unselected)
+    // adds nothing, anything else adds lighter-purple emissive.
+    rig.materials.unit.onBeforeCompile = (shader) => {
+      shader.uniforms.uSelectGlow = { value: new Color(ink.crystal) };
+      shader.fragmentShader = `uniform vec3 uSelectGlow;\n${shader.fragmentShader.replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+#ifdef USE_INSTANCING_COLOR
+  totalEmissiveRadiance += uSelectGlow * ((1.0 - dot(vColor, vec3(0.3333))) * 6.0);
+#endif`,
+      )}`;
+    };
+    // Recompile so the instance-color attribute and the emissive patch
+    // are picked up even if a frame already rendered with this material.
+    rig.materials.unit.needsUpdate = true;
+  }
 
   const raycaster = new Raycaster();
   const ndc = new Vector2();
@@ -139,7 +180,29 @@ export function setupLive(
     dirty = true;
   };
 
-  const ping = (cx: number, cz: number) => {
+  // Raycast-picked cube takes the glow; re-clicking the glowing cube
+  // clears it, and clicking empty floor clears too. Only targets flip
+  // here — frame() eases the blends, so transfers never snap.
+  const selectCube = (pick: number) => {
+    if (!swarm || !swarm.instanceColor) return;
+    const prev = activeCube;
+    activeCube = pick < 0 || pick === prev ? -1 : pick;
+    if (prev === activeCube) return;
+    const now = performance.now();
+    if (prev >= 0) {
+      glowFrom[prev] = glowLevel[prev];
+      glowStart[prev] = now;
+      glowTarget[prev] = 0;
+    }
+    if (activeCube >= 0) {
+      glowFrom[activeCube] = glowLevel[activeCube];
+      glowStart[activeCube] = now;
+      glowTarget[activeCube] = 1;
+    }
+    glowDirty = true;
+  };
+
+  const ping = (cx: number, cz: number, pick: number) => {
     const now = performance.now();
     busyUntil = now + 1900;
     const reach = floorRadius * 1.25;
@@ -166,29 +229,32 @@ export function setupLive(
     animate(disc.mesh.scale, { x: [0.2, 1.1], y: [0.2, 1.1], duration: 700, ease: "out(3)" });
     animate(disc.material, { opacity: [0.5, 0], duration: 700, ease: "out(2)", onComplete: () => (disc.mesh.visible = false) });
 
-    // Cubes near the click vibrate on x/z with a decaying shake, then
-    // settle, while every unit spins one quarter turn. Shake strength
-    // falls off with distance so the click feels local.
+    // Cubes near the click wobble on x/z with a decaying shake at 1.5x
+    // amplitude, then settle, while every unit spins one quarter turn.
+    // Shake strength falls off with distance and the reaction wave
+    // travels outward from the click point at ~0.85x speed, so the click
+    // feels local.
     const dist = instances.map((u) => Math.hypot(u.x - cx, u.z - cz));
     const prox = dist.map((d) => Math.max(0, 1 - d / reach));
     animate(kick, {
       x: [
-        { to: (_?: unknown, n = 0) => 0.12 * prox[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => -0.09 * prox[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => 0.06 * prox[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => -0.03 * prox[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => 0.18 * prox[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => -0.135 * prox[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => 0.09 * prox[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => -0.045 * prox[n], duration: 55 },
         { to: 0, duration: 90, ease: "out(2)" },
       ],
       z: [
-        { to: (_?: unknown, n = 0) => -0.1 * prox[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => 0.08 * prox[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => -0.05 * prox[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => 0.025 * prox[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => -0.15 * prox[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => 0.12 * prox[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => -0.075 * prox[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => 0.0375 * prox[n], duration: 55 },
         { to: 0, duration: 90, ease: "out(2)" },
       ],
       r: { to: "+=90", duration: 650, ease: "out(3)" },
-      delay: (_?: unknown, n = 0) => dist[n] * 150,
+      delay: (_?: unknown, n = 0) => dist[n] * 176.5,
     });
+    selectCube(pick);
 
     const crystal = rig.materials.crystal;
     const glowBase = crystal.emissiveIntensity;
@@ -207,6 +273,9 @@ export function setupLive(
   };
 
   const onClick = (e: MouseEvent) => {
+    // A real tap makes the welcome hint pointless — and must win over
+    // it, so a cube tapped before the timeout keeps its glow.
+    if (welcome) window.clearTimeout(welcome);
     const target = e.target instanceof Element ? e.target : null;
     if (target?.closest(BLOCK)) return;
     const r = vp.canvas.getBoundingClientRect();
@@ -214,13 +283,27 @@ export function setupLive(
     const y = e.clientY - r.top;
     let cx = 0;
     let cz = 0;
-    if (x >= 0 && y >= 0 && x <= r.width && y <= r.height && aimRay(x, y).intersectPlane(floor, hit)) {
-      const len = Math.hypot(hit.x, hit.z);
-      const k = len > floorRadius ? floorRadius / len : 1;
-      cx = hit.x * k;
-      cz = hit.z * k;
+    let pick = -1;
+    if (x >= 0 && y >= 0 && x <= r.width && y <= r.height) {
+      const ray = aimRay(x, y);
+      if (swarm) {
+        const hits = raycaster.intersectObject(swarm, false);
+        if (hits.length > 0) pick = hits[0].instanceId ?? -1;
+      }
+      if (ray.intersectPlane(floor, hit)) {
+        const len = Math.hypot(hit.x, hit.z);
+        const k = len > floorRadius ? floorRadius / len : 1;
+        cx = hit.x * k;
+        cz = hit.z * k;
+      }
     }
-    ping(cx, cz);
+    if (pick >= 0 && pick < instances.length) {
+      // Center the wobble wave on the picked cube itself, not on the
+      // floor point behind it, so glow and wobble stay together.
+      cx = instances[pick].x;
+      cz = instances[pick].z;
+    }
+    ping(cx, cz, pick);
   };
 
   const release = () => {
@@ -361,13 +444,30 @@ export function setupLive(
       o.s = push[n].s;
       o.r = kick[n].r;
     }
+    if (glowDirty && swarm && swarm.instanceColor) {
+      const now = performance.now();
+      let moving = false;
+      for (let n = 0; n < glowLevel.length; n++) {
+        const t = glowTarget[n];
+        if (glowLevel[n] === t) continue;
+        const raw = (now - glowStart[n]) / 200;
+        const k = raw >= 1 ? 1 : raw <= 0 ? 0 : raw < 0.5 ? 2 * raw * raw : 1 - ((-2 * raw + 2) * (-2 * raw + 2)) / 2;
+        const next = glowFrom[n] + (t - glowFrom[n]) * k;
+        glowLevel[n] = k >= 1 ? t : next;
+        swarm.setColorAt(n, glowTmp.copy(unitClearColor).lerp(unitGlowColor, glowLevel[n]));
+        if (k < 1) moving = true;
+      }
+      swarm.instanceColor.needsUpdate = true;
+      glowDirty = moving;
+    }
     vp.drift.rotation.y = utils.degToRad(sway.ry + aim.ry);
     vp.drift.rotation.x = utils.degToRad(aim.rx);
   };
 
   // Touch devices never see the hover reticle hint, so announce the tap
-  // interaction with one welcome ping once the engine is live.
-  const welcome = !hover && !reduceMotion ? window.setTimeout(() => ping(0, 0), 1400) : 0;
+  // interaction with one welcome ping once the engine is live. It picks
+  // no cube — the first real tap should select, not deselect.
+  const welcome = !hover && !reduceMotion ? window.setTimeout(() => ping(0, 0, -1), 1400) : 0;
 
   window.addEventListener("pointermove", onMove, { passive: true });
   window.addEventListener("resize", forget);
