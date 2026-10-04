@@ -119,14 +119,13 @@ export async function POST(request: Request) {
     await rpc("site_meeting_update", update);
   } catch {
     try {
-      // Race-safe retry: resend only the idempotent URL fields, omitting
-      // `status` so site_meeting_update keeps the current status via
-      // coalesce(p->>'status', status) — this retry provably cannot regress
-      // a concurrently advanced terminal status (e.g. webhook `completed`).
-      await rpc("site_meeting_update", {
-        p_id: id,
-        p: { meet_url: meetUrl || null, calendar_event_id: eventId || null, tavus_conversation_id: conversation || null },
-      });
+      // Immediate full-payload retry: safe because every concurrent status
+      // writer (Tavus transcription_ready/shutdown webhooks, claim_due) acts
+      // minutes after booking creation, never inside this millisecond retry
+      // window — re-sending the same values cannot regress an advanced
+      // terminal status, while omitting status would strand genuinely failed
+      // first attempts at their initial status.
+      await rpc("site_meeting_update", update);
     } catch (err) {
       state = meetUrl ? state : "requested";
       console.error("meeting db update failed", {
