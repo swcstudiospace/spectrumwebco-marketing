@@ -110,11 +110,13 @@ export function setupLive(
   const glowTmp = new Color();
   // Per-cube glow blend eased in frame(): selections only flip targets,
   // so rapid transfers retarget mid-flight and always stay smooth —
-  // nothing can snap or strand.
+  // nothing can snap or strand. Absolute timestamps drive a 200ms
+  // ease-in-out, so lag never stretches the transition.
   const glowLevel = new Float32Array(instances.length);
   const glowTarget = new Float32Array(instances.length);
+  const glowFrom = new Float32Array(instances.length);
+  const glowStart = new Float64Array(instances.length);
   let glowDirty = false;
-  let glowLast = 0;
   let activeCube = -1;
   if (swarm) {
     for (let n = 0; n < instances.length; n++) swarm.setColorAt(n, unitClearColor);
@@ -186,8 +188,17 @@ export function setupLive(
     const prev = activeCube;
     activeCube = pick < 0 || pick === prev ? -1 : pick;
     if (prev === activeCube) return;
-    if (prev >= 0) glowTarget[prev] = 0;
-    if (activeCube >= 0) glowTarget[activeCube] = 1;
+    const now = performance.now();
+    if (prev >= 0) {
+      glowFrom[prev] = glowLevel[prev];
+      glowStart[prev] = now;
+      glowTarget[prev] = 0;
+    }
+    if (activeCube >= 0) {
+      glowFrom[activeCube] = glowLevel[activeCube];
+      glowStart[activeCube] = now;
+      glowTarget[activeCube] = 1;
+    }
     glowDirty = true;
   };
 
@@ -435,23 +446,19 @@ export function setupLive(
     }
     if (glowDirty && swarm && swarm.instanceColor) {
       const now = performance.now();
-      const dt = glowLast ? Math.min(0.05, (now - glowLast) / 1000) : 0.016;
-      glowLast = now;
-      const step = dt / 0.2;
       let moving = false;
       for (let n = 0; n < glowLevel.length; n++) {
         const t = glowTarget[n];
-        const v = glowLevel[n];
-        if (v === t) continue;
-        const next = v + Math.sign(t - v) * step;
-        const clamped = t > v ? Math.min(next, t) : Math.max(next, t);
-        glowLevel[n] = clamped;
-        swarm.setColorAt(n, glowTmp.copy(unitClearColor).lerp(unitGlowColor, clamped));
-        if (clamped !== t) moving = true;
+        if (glowLevel[n] === t) continue;
+        const raw = (now - glowStart[n]) / 200;
+        const k = raw >= 1 ? 1 : raw <= 0 ? 0 : raw < 0.5 ? 2 * raw * raw : 1 - ((-2 * raw + 2) * (-2 * raw + 2)) / 2;
+        const next = glowFrom[n] + (t - glowFrom[n]) * k;
+        glowLevel[n] = k >= 1 ? t : next;
+        swarm.setColorAt(n, glowTmp.copy(unitClearColor).lerp(unitGlowColor, glowLevel[n]));
+        if (k < 1) moving = true;
       }
       swarm.instanceColor.needsUpdate = true;
       glowDirty = moving;
-      if (!moving) glowLast = 0;
     }
     vp.drift.rotation.y = utils.degToRad(sway.ry + aim.ry);
     vp.drift.rotation.x = utils.degToRad(aim.rx);
