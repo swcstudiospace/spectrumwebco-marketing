@@ -208,7 +208,7 @@ export const home = {
       },
       {
         q: "What happens on an intro call?",
-        a: "Book a 30-minute Google Meet — or start one straight away. Our Tavus-powered AI host joins on time and captures your brief. Calls are transcribed, founder Ove Govender reads every one, and follows up personally within one business day.",
+        a: "Book a 30-minute Google Meet — or start one straight away. Our Tavus-powered AI host joins on time and captures your brief. Calls are transcribed (video isn’t recorded), founder Ove Govender reads every one, and follows up personally, usually within one business day.",
       },
       {
         q: "What do members get?",
