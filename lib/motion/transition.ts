@@ -13,6 +13,8 @@ type Veil = {
 };
 
 let veil: Veil | null = null;
+let entryHold = false;
+const revealCbs: Array<() => void> = [];
 
 function play(el: HTMLElement, from: string, to: string, duration: number) {
   return el.animate([{ transform: `translateY(${from})` }, { transform: `translateY(${to})` }], { duration, easing: EASE, fill: "forwards" });
@@ -20,9 +22,13 @@ function play(el: HTMLElement, from: string, to: string, duration: number) {
 
 export function cover() {
   if (!veil || veil.covered) return;
+  veil.el.style.animation = "none";
   veil.covered = true;
+  entryHold = false;
   veil.anim?.cancel();
   veil.el.style.visibility = "visible";
+  // Block mouse input while covered (no inert: focus starts at body, hold ≤2.6s, inert risks keyboard-dead page on failure).
+  veil.el.style.pointerEvents = "auto";
   veil.anim = play(veil.el, "100%", "0%", COVER_MS);
   window.clearTimeout(veil.guard);
   veil.guard = window.setTimeout(reveal, GUARD_MS);
@@ -35,16 +41,21 @@ export function enterCover() {
     if (!el) return;
     veil = { el, covered: false, anim: null, guard: 0 };
   }
+  veil.el.style.animation = "none";
   if (veil.covered) return;
   veil.covered = true;
+  entryHold = true;
   veil.anim?.cancel();
   veil.anim = null;
   veil.el.style.visibility = "visible";
+  // Block mouse input while covered (no inert: focus starts at body, hold ≤2.6s, inert risks keyboard-dead page on failure).
+  veil.el.style.pointerEvents = "auto";
   window.clearTimeout(veil.guard);
   veil.guard = window.setTimeout(reveal, GUARD_MS);
 }
 
 export function engineReady() {
+  if (!entryHold) return;
   reveal();
 }
 
@@ -55,9 +66,19 @@ export function takeEntry() {
   return true;
 }
 
+export function onReveal(cb: () => void) {
+  const v = veil;
+  if (!v || !v.covered) {
+    cb();
+    return;
+  }
+  revealCbs.push(cb);
+}
+
 export function reveal() {
   const current = veil;
   if (!current || !current.covered) return;
+  entryHold = false;
   current.covered = false;
   window.clearTimeout(current.guard);
   const entering = current.anim;
@@ -66,11 +87,14 @@ export function reveal() {
     current.anim?.cancel();
     const out = play(current.el, "0%", "-100%", REVEAL_MS);
     current.anim = out;
+    const cbs = revealCbs.splice(0);
+    cbs.forEach((fn) => fn());
     out.onfinish = () => {
       if (current.anim !== out) return;
       out.cancel();
       current.anim = null;
       current.el.style.visibility = "hidden";
+      current.el.style.pointerEvents = "none";
     };
   };
   if (entering && entering.playState === "running") entering.finished.then(run, run);
@@ -100,10 +124,13 @@ export function setupTransition() {
   const onShow = (e: PageTransitionEvent) => {
     if (!e.persisted || !self.covered) return;
     self.covered = false;
+    entryHold = false;
+    revealCbs.length = 0;
     window.clearTimeout(self.guard);
     self.anim?.cancel();
     self.anim = null;
     el.style.visibility = "hidden";
+    el.style.pointerEvents = "none";
   };
 
   document.addEventListener("click", onClick, true);
@@ -114,6 +141,9 @@ export function setupTransition() {
     window.clearTimeout(self.guard);
     self.anim?.cancel();
     el.style.visibility = "hidden";
+    el.style.pointerEvents = "none";
+    entryHold = false;
+    revealCbs.length = 0;
     if (veil === self) veil = null;
   };
 }
