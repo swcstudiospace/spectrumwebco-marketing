@@ -76,10 +76,12 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
           body.setAttribute("tabindex", "0");
           body.setAttribute("role", "region");
           body.setAttribute("aria-label", label);
+          body.classList.add("is-scrollable");
         } else if (!scrollable && labelled) {
           body.removeAttribute("tabindex");
           body.removeAttribute("role");
           body.removeAttribute("aria-label");
+          body.classList.remove("is-scrollable");
         }
       };
       const watch = () => {
@@ -131,6 +133,18 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
       settle();
       return;
     }
+    // Pin the non-open cells out of flow so the solo `display: none` (applied
+    // in settle) cannot vanish them on the click frame: they fade in place as
+    // an overlay while the grid height stays pinned by `minHeight`.
+    if (getComputedStyle(b.grid).position === "static") b.grid.style.position = "relative";
+    const gridBox = b.grid.getBoundingClientRect();
+    b.cells.filter((c) => c !== cell).forEach((c) => {
+      const r = c.getBoundingClientRect();
+      c.style.position = "absolute";
+      c.style.left = `${r.left - gridBox.left}px`;
+      c.style.top = `${r.top - gridBox.top}px`;
+      c.style.width = `${r.width}px`;
+    });
     // Start the morph on the same frame as the click: settle measures
     // `first` synchronously, and the others tween touches only composited
     // transform/opacity so it causes no layout shift. The body chain
@@ -145,6 +159,8 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
       ease: "in(2)",
       delay: stagger(35),
       onComplete: () => {
+        b.cells.forEach((c) => clear(c, "position", "left", "top", "width"));
+        clear(b.grid, "position");
         others.forEach((o) => clear(o, "opacity", "transform"));
         if (!body) b.busy = false;
       },
@@ -167,6 +183,8 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
       b.grid.classList.remove("bento--solo");
       clear(card, "min-height", "max-height");
       clear(b.grid, "min-height");
+      b.cells.forEach((c) => clear(c, "position", "left", "top", "width"));
+      clear(b.grid, "position");
       b.ro?.disconnect();
       b.ro = null;
       if (body) {
@@ -174,6 +192,7 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
         body.removeAttribute("tabindex");
         body.removeAttribute("role");
         body.removeAttribute("aria-label");
+        body.classList.remove("is-scrollable");
       }
       b.open = null;
 

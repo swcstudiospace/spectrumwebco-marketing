@@ -776,6 +776,7 @@
 }
 
 .bento__a {
+  position: relative;
   overflow: hidden;
   padding: 0 18px;
   scrollbar-width: none;
@@ -784,6 +785,17 @@
 
 .bento__a::-webkit-scrollbar {
   display: none;
+}
+
+.bento__a.is-scrollable::after {
+  content: "";
+  display: block;
+  position: sticky;
+  bottom: 0;
+  height: 28px;
+  margin-top: -28px;
+  background: linear-gradient(transparent, rgb(255 255 255 / 0.95));
+  pointer-events: none;
 }
 
 .bento__a p {

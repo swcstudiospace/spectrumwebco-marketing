@@ -284,6 +284,7 @@ export function setupLive(
     let cx = 0;
     let cz = 0;
     let pick = -1;
+    let floored = false;
     if (x >= 0 && y >= 0 && x <= r.width && y <= r.height) {
       const ray = aimRay(x, y);
       if (swarm) {
@@ -291,13 +292,15 @@ export function setupLive(
         if (hits.length > 0) pick = hits[0].instanceId ?? -1;
       }
       if (ray.intersectPlane(floor, hit)) {
+        floored = true;
         const len = Math.hypot(hit.x, hit.z);
         const k = len > floorRadius ? floorRadius / len : 1;
         cx = hit.x * k;
         cz = hit.z * k;
       }
-      if (pick < 0) {
-        const reach = floorRadius * 1.25;
+      if (pick < 0 && floored) {
+        // Cubes are 0.24 units wide, so 0.9 covers ~4 cube-widths of tap slop.
+        const GLOW_PICK_REACH = 0.9;
         let best = -1;
         let bestD = Infinity;
         for (let n = 0; n < instances.length; n++) {
@@ -307,7 +310,7 @@ export function setupLive(
             best = n;
           }
         }
-        if (best >= 0 && bestD <= reach) pick = best;
+        if (best >= 0 && bestD <= GLOW_PICK_REACH) pick = best;
       }
     }
     if (pick >= 0 && pick < instances.length) {
