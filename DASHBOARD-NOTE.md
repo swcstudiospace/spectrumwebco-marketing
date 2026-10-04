@@ -63,7 +63,7 @@ app routes `app/auth/callback/route.ts`, `app/auth/confirm/route.ts`, and
 non-dashboard causes of a grey key: missing Supabase env vars (`!supabaseReady`
 → `NONE`, every key grey) and a failing settings fetch (catch / non-OK →
 email-only, Google stays grey with the provider on). Rule them out by verifying
-the Supabase env is present and running `curl -s -H "apikey: <anon-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"` (find the publishable key in Supabase Dashboard → Project Settings → API or Vercel env; same call `authMethods()` makes), inspecting
+the Supabase env is present and running `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"` (find the publishable key in Supabase Dashboard → Project Settings → API or Vercel env; same call `authMethods()` makes), inspecting
 `external.google`.
 
 - **Google (greyed-out "Soon" = provider off here, not a code/PR issue).**
@@ -89,7 +89,7 @@ never `spectrumweb.co/api/auth/google/callback` (does not exist).
 
 `GOOGLE_REFRESH_TOKEN` (service OAuth for Calendar/Gmail, GMAIL-SETUP §2) is
 unrelated to user sign-in — it never enables or fixes the Google key. Verify
-any provider flag with `curl -s -H "apikey: <anon-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"` (find the publishable key in Supabase Dashboard → Project Settings → API or Vercel env; same call `authMethods()` makes): `external.google: true/false` is the source of truth.
+any provider flag with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"` (find the publishable key in Supabase Dashboard → Project Settings → API or Vercel env; same call `authMethods()` makes): `external.google: true/false` is the source of truth.
 
 ## 4. Fully branded path (done — active wherever the service key exists)
 
