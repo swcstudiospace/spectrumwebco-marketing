@@ -40,6 +40,7 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
   const open = (b: Bento, cell: HTMLElement) => {
     const card = cardOf(cell);
     const body = bodyOf(cell);
+    const summary = qs(cell, "summary");
     const others = b.cells.filter((c) => c !== cell).map(cardOf);
     b.busy = true;
     b.open = cell;
@@ -53,22 +54,39 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
       card.classList.add("is-open");
       cell.classList.add("is-solo");
       b.grid.classList.add("bento--solo");
+      // Pin the open card to the grid's pre-open size: the answer can
+      // never stretch the grid and shift the page. Anything taller than
+      // the leftover room scrolls inside the answer instead.
       card.style.minHeight = `${area}px`;
+      card.style.maxHeight = `${area}px`;
+      const headroom = () => Math.max(0, area - (summary?.offsetHeight ?? 0));
 
       if (reduce || !body) {
+        if (body) {
+          body.style.maxHeight = `${headroom()}px`;
+          body.style.overflowY = "auto";
+        }
         b.busy = false;
         return;
       }
-      morph(card, first, 560, () => {
-        b.busy = false;
-      });
-      animate(body, {
-        height: [0, body.scrollHeight],
-        opacity: [0, 1],
-        duration: 520,
-        delay: 260,
-        ease: "out(3)",
-        onComplete: () => clear(body, "height"),
+      // Expand only after the morph lands: measuring scrollHeight
+      // mid-morph (while the card width is still animating) reflows the
+      // text, and the card snaps to a wrong height when the tween clears.
+      morph(card, first, 500, () => {
+        const room = headroom();
+        body.style.maxHeight = `${room}px`;
+        const target = Math.min(body.scrollHeight, room);
+        animate(body, {
+          height: [0, target],
+          opacity: [0, 1],
+          duration: 400,
+          ease: "out(3)",
+          onComplete: () => {
+            if (body.scrollHeight > room) body.style.overflowY = "auto";
+            clear(body, "height");
+            b.busy = false;
+          },
+        });
       });
     };
 
@@ -101,8 +119,9 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
       card.classList.remove("is-open");
       cell.classList.remove("is-solo");
       b.grid.classList.remove("bento--solo");
-      clear(card, "min-height");
+      clear(card, "min-height", "max-height");
       clear(b.grid, "min-height");
+      if (body) clear(body, "max-height", "overflow-y");
       b.open = null;
 
       if (reduce) {
