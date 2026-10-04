@@ -52,18 +52,44 @@ delivered by Resend:
 All five methods were checked against the installed `@supabase/supabase-js`
 (`2.117.2`): provider `"x"` is valid, `verifyOtp({ type: "sms" })` is correct,
 magic-link / OAuth / Web3 call shapes match. No code fixes were needed. What
-remains is dashboard config — enable each under **Authentication → Providers**
-(or it renders "Soon" / the `unavailable` message by design):
+remains is dashboard config. Evidence: `authMethods()` in `lib/auth-methods.ts` reads
+`GET <supabaseUrl>/auth/v1/settings` and maps `external.*` flags to methods;
+the `keys` array in `SignIn` renders any method with `on: false` as
+`disabled` + "Soon", and OAuth posts `redirectTo: callback()` where `callback()`
+is `` `${origin}/auth/callback` `` (`oauth()` / `callback()` in `SignIn`); the
+app routes `app/auth/callback/route.ts`, `app/auth/confirm/route.ts`, and
+`app/auth/signout/route.ts` all exist, while grep confirms there is NO
+`/api/auth/google/callback` route anywhere — never register one. Note two
+non-dashboard causes of a grey key: missing Supabase env vars (`!supabaseReady`
+→ `NONE`, every key grey) and a failing settings fetch (catch / non-OK →
+email-only, Google stays grey with the provider on). Rule them out by verifying
+the Supabase env is present and running `curl -s -H "apikey: <anon-key>" "<supabaseUrl>/auth/v1/settings"` (find `<supabaseUrl>`/anon-key in Supabase Dashboard → Project Settings → API or Vercel env; same call `authMethods()` makes), inspecting
+`external.google`.
 
-- **Google / X (Twitter)**: enable each OAuth provider, add client ID/secret.
+- **Google (greyed-out "Soon" = provider off here, not a code/PR issue).**
+  Merged PRs #8/#9 covered only the Calendar/Gmail service OAuth, not user
+  sign-in. Click-path: Supabase Dashboard → select the project →
+  **Authentication → Providers → Google → Enable**, paste the Google Cloud
+  OAuth client ID/secret, save. A greyed-out Google key means
+  `methods.google === false`, i.e. the dashboard flag is off.
+- **X (Twitter)**: same path under **Authentication → Providers → X/Twitter**
+  (OAuth 2.0 app client ID/secret); `methods.x` is `external.x || external.twitter`
+  (the `x` mapping in `authMethods()`).
 - **Email (magic link)**: on by default; brand the "Magic Link" template as in §1.
 - **Phone (SMS)**: enable Phone provider + Twilio credentials; set SMS template.
 - **Wallet (Solana/Ethereum)**: enable the Web3 providers; users still need a
   browser wallet installed (`noWallet` message covers the missing case).
 
 Also confirm **Authentication → URL Configuration**: Site URL = production
-origin, plus Redirect URLs covering `<origin>/auth/callback` (and preview
-deployments if used).
+origin (`https://www.spectrumweb.co`), plus Redirect URLs covering
+`<origin>/auth/callback` (and `/auth/confirm`, plus preview deployments if
+used). On the Google/X OAuth clients register the Supabase project callback
+`https://<ref>.supabase.co/auth/v1/callback` as an Authorized redirect URI —
+never `spectrumweb.co/api/auth/google/callback` (does not exist).
+
+`GOOGLE_REFRESH_TOKEN` (service OAuth for Calendar/Gmail, GMAIL-SETUP §2) is
+unrelated to user sign-in — it never enables or fixes the Google key. Verify
+any provider flag with `curl -s -H "apikey: <anon-key>" "<supabaseUrl>/auth/v1/settings"` (find `<supabaseUrl>`/anon-key in Supabase Dashboard → Project Settings → API or Vercel env; same call `authMethods()` makes): `external.google: true/false` is the source of truth.
 
 ## 4. Fully branded path (done — active wherever the service key exists)
 

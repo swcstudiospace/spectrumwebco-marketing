@@ -127,6 +127,9 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
         <p className="eyebrow" data-reveal>
           About
         </p>
+        <h2 className="chapter__title" data-split>
+          {product.aboutTitle}
+        </h2>
         <p className="statement" data-reveal>
           {product.about}
         </p>
@@ -167,6 +170,9 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
         <p className="eyebrow" data-reveal>
           Who it’s for
         </p>
+        <h2 className="chapter__title" data-split>
+          {product.audienceTitle}
+        </h2>
         <p className="statement" data-reveal>
           {product.audience}
         </p>

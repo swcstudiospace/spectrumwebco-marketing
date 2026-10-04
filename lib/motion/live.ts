@@ -100,15 +100,21 @@ export function setupLive(
   // Pooled fireworks bursts: one THREE.Points per burst sharing a single
   // PointsMaterial program, preallocated buffers, integrated in frame() —
   // no timers, no new loops, zero per-frame allocation.
+  // Sized at 8 so two full rapid pings (4 slots each: fountain + trail + 2
+  // shells, each living BURST_LIFE 2.3s) overlap with zero steals; a third
+  // ping inside the window falls back to round-robin steal-oldest.
   // The reduce path renders a single still frame and never calls setupLive
   // (see spine.ts), so gate the trigger: reduced motion degrades to rings/disc.
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const BURSTS = 3;
+  const BURSTS = 8;
   const SPARKS = 240;
-  const BURST_LIFE = 1.7;
-  const BURST_DAMP = 1.4;
-  const BURST_GRAVITY = 2.0;
-  const SHELL_DELAY = 380;
+  const BURST_LIFE = 2.3;
+  const BURST_DAMP = 1.2;
+  const BURST_GRAVITY = 2.8;
+  const SHELL_DELAY = 220;
+  const SHELL_STAGGER = 130;
+  const SHELL_LIFT = 0.8;
+  const TRAIL_DELAY = 70;
   const SHELL_APEX = 7.5;
   let alive = true;
   const timers = new Set<number>();
@@ -122,7 +128,9 @@ export function setupLive(
     material: PointsMaterial;
     positions: Float32Array;
     velocities: Float32Array;
+    colors: Float32Array;
     attr: BufferAttribute;
+    colorAttr: BufferAttribute;
     age: number;
     active: boolean;
   };
@@ -141,8 +149,9 @@ export function setupLive(
     }
     const geometry = new BufferGeometry();
     const attr = new BufferAttribute(positions, 3);
+    const colorAttr = new BufferAttribute(colors, 3);
     geometry.setAttribute("position", attr);
-    geometry.setAttribute("color", new BufferAttribute(colors, 3));
+    geometry.setAttribute("color", colorAttr);
     const material = new PointsMaterial({
       size: 0.095,
       vertexColors: true,
@@ -159,13 +168,51 @@ export function setupLive(
     geometries.push(geometry);
     materials.push(material);
     meshes.push(points);
-    return { points, material, positions, velocities, attr, age: BURST_LIFE, active: false };
+    return { points, material, positions, velocities, colors, attr, colorAttr, age: BURST_LIFE, active: false };
   });
   let burstTurn = 0;
   let lastFx = 0;
 
-  const fireBurst = (cx: number, cy: number, cz: number, shell: boolean) => {
+  const palette = [sparkViolet, sparkGlow, sparkNeon, sparkPaper];
+  let tintTurn = 0;
+
+  // Rewrite the burst's existing color buffer (no new buffers) so each
+  // shell blooms in a different hue pair. Fountains/trails repaint the
+  // base gradient so reused slots never show stale shell hues.
+  const tintBurst = (b: Burst) => {
+    const s0 = tintTurn++ % palette.length;
+    const c = b.colors;
+    for (let i = 0; i < SPARKS; i++) {
+      const t = Math.random();
+      if (t < 0.5) sparkMix.copy(palette[s0]).lerp(palette[(s0 + 1) % palette.length], t * 2);
+      else sparkMix.copy(palette[(s0 + 2) % palette.length]).lerp(palette[(s0 + 3) % palette.length], (t - 0.5) * 2);
+      c[i * 3] = sparkMix.r;
+      c[i * 3 + 1] = sparkMix.g;
+      c[i * 3 + 2] = sparkMix.b;
+    }
+    b.colorAttr.needsUpdate = true;
+  };
+
+  const paintBase = (b: Burst) => {
+    const c = b.colors;
+    for (let i = 0; i < SPARKS; i++) {
+      const t = Math.random();
+      if (t < 0.3) sparkMix.copy(sparkViolet).lerp(sparkGlow, t / 0.3);
+      else if (t < 0.7) sparkMix.copy(sparkGlow).lerp(sparkNeon, (t - 0.3) / 0.4);
+      else sparkMix.copy(sparkNeon).lerp(sparkPaper, (t - 0.7) / 0.3);
+      c[i * 3] = sparkMix.r;
+      c[i * 3 + 1] = sparkMix.g;
+      c[i * 3 + 2] = sparkMix.b;
+    }
+    b.colorAttr.needsUpdate = true;
+  };
+
+  type BurstKind = "fountain" | "trail" | "shell";
+
+  const fireBurst = (cx: number, cy: number, cz: number, kind: BurstKind) => {
     const b = bursts[burstTurn++ % BURSTS];
+    const shell = kind === "shell";
+    const trail = kind === "trail";
     const pos = b.positions;
     const vel = b.velocities;
     for (let i = 0; i < SPARKS; i++) {
@@ -176,21 +223,36 @@ export function setupLive(
       let dx = Math.random() * 2 - 1;
       let dy = Math.random() * 2 - 1;
       let dz = Math.random() * 2 - 1;
-      if (!shell) {
-        dx *= 0.35;
-        dz *= 0.35;
+      if (trail) {
+        dx *= 0.12;
+        dz *= 0.12;
+        dy = Math.abs(dy) * 0.5 + 1;
+      } else if (!shell) {
+        dx *= 0.22;
+        dz *= 0.22;
         dy = Math.abs(dy);
       }
       const len = Math.hypot(dx, dy, dz) || 1;
       dx /= len;
       dy /= len;
       dz /= len;
-      const speed = shell ? floorRadius * (1.0 + Math.random() * 2.0) : floorRadius * (2.4 + Math.random() * 1.6);
-      if (!shell) dy += 0.8;
+      let speed: number;
+      if (shell) {
+        const band = Math.random();
+        speed = band < 0.55 ? floorRadius * (1.8 + Math.random() * 1.6) : floorRadius * (0.5 + Math.random() * 0.8);
+      } else if (trail) {
+        speed = floorRadius * (3.4 + Math.random() * 1.4);
+      } else {
+        speed = floorRadius * (3.0 + Math.random() * 1.8);
+      }
+      if (shell) dy += 0.15;
+      else dy += trail ? 1.4 : 1.2;
       vel[j] = dx * speed;
       vel[j + 1] = dy * speed;
       vel[j + 2] = dz * speed;
     }
+    if (shell) tintBurst(b);
+    else paintBase(b);
     b.attr.needsUpdate = true;
     b.points.position.set(cx, cy, cz);
     b.age = 0;
@@ -316,15 +378,21 @@ export function setupLive(
     animate(disc.mesh.scale, { x: [0.2, 1.1], y: [0.2, 1.1], duration: 700, ease: "out(3)" });
     animate(disc.material, { opacity: [0.5, 0], duration: 700, ease: "out(2)", onComplete: () => (disc.mesh.visible = false) });
 
-    // Launch a tight ground fountain now, then bloom a shell high above
-    // the rig so sparks arc down over it like real fireworks.
+    // Snappy launch: tight ground fountain now, a fast ascending trail
+    // right behind it, then two staggered multi-hue shells overhead so
+    // sparks arc down over the rig like real fireworks.
     if (!reduceMotion) {
-      fireBurst(cx, 0.1, cz, false);
-      const id = window.setTimeout(() => {
-        timers.delete(id);
-        if (alive) fireBurst(cx, SHELL_APEX, cz, true);
-      }, SHELL_DELAY);
-      timers.add(id);
+      fireBurst(cx, 0.1, cz, "fountain");
+      const later = (delay: number, fn: () => void) => {
+        const id = window.setTimeout(() => {
+          timers.delete(id);
+          if (alive) fn();
+        }, delay);
+        timers.add(id);
+      };
+      later(TRAIL_DELAY, () => fireBurst(cx, 0.1, cz, "trail"));
+      later(SHELL_DELAY, () => fireBurst(cx, SHELL_APEX, cz, "shell"));
+      later(SHELL_DELAY + SHELL_STAGGER, () => fireBurst(cx + 0.6, SHELL_APEX + SHELL_LIFT, cz - 0.4, "shell"));
     }
 
     const dist = instances.map((u) => Math.hypot(u.x - cx, u.z - cz));

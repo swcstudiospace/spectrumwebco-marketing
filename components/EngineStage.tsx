@@ -57,7 +57,7 @@ export function EngineStage({ rig = "engine", labels = [], steps, mode, spec }: 
         </div>
       </div>
       {steps ? (
-        <div className="stage__steps" data-stage-steps>
+        <div className="stage__steps" data-stage-steps style={{ contentVisibility: "auto", containIntrinsicSize: "auto 120px" }}>
           {steps.map((title, n) => (
             <div key={title} className="scrub" data-scrub={n}>
               <span className="scrub__num" data-ph={String(n + 1).padStart(2, "0")} />
@@ -74,7 +74,7 @@ export function EngineStage({ rig = "engine", labels = [], steps, mode, spec }: 
         <span className="stage__readout-value" data-formation-name data-ph={mode} />
         <span className="stage__readout-meta" data-telemetry data-ph="orbit · pitch · dist" />
       </div>
-      <div className="stage__spec">
+      <div className="stage__spec" style={{ contentVisibility: "auto", containIntrinsicSize: "auto 40px" }}>
         {(spec ?? meta.spec).map((s) => (
           <span key={s} data-text={s} />
         ))}

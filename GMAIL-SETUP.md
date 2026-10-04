@@ -95,3 +95,49 @@ that transport. Human steps:
 2. Trigger the route manually with the bearer token; expect `{ok:true, stored:n}`.
 3. Vercel Dashboard → **Crons** shows `/api/gmail/inbound` on a 15-minute schedule.
 4. First real unseen mail in the inbox appears in the Convex `inboundEmails` table.
+
+## 6. Google sign-in button greyed out ("Soon") — troubleshooting (user sign-in, NOT this integration)
+
+This section is about the site's Google **sign-in** button. It is unrelated
+to the Calendar/Gmail service OAuth in §1–§3 above — merged PRs #8/#9 covered
+only that service OAuth. If the sign-in key renders greyed-out with "Soon",
+do NOT re-mint tokens or change code; it is a Supabase Dashboard provider flag:
+
+1. **Greyed-out Google is usually the dashboard provider flag — but not always
+   a code/PR issue either way.** `authMethods()` in `lib/auth-methods.ts` reads
+   `GET <supabaseUrl>/auth/v1/settings` and maps `external.google` to
+   `methods.google`; the `keys` array in `SignIn` renders any method with
+   `on: false` as `disabled` + "Soon". So `methods.google === false` (provider
+   off) is the expected greyed-out state — but `authMethods()` also yields
+   `false` when Supabase env vars are missing (`!supabaseReady` returns `NONE`,
+   every key greyed out, not just Google) or when the settings fetch fails
+   (catch / non-OK response falls back to email-only, so Google stays grey even
+   with the provider on). Rule out those two before touching the dashboard:
+   (a) verify `NEXT_PUBLIC_SUPABASE_URL` (+ publishable key) are present in the
+   deployed env; (b) `curl -s -H "apikey: <anon-key>" "<supabaseUrl>/auth/v1/settings"` (find `<supabaseUrl>`/anon-key in Supabase Dashboard → Project Settings → API or Vercel env; same call `authMethods()` makes) and inspect `external.google`.
+   Click-path when the flag really is off: Supabase Dashboard → select the
+   project → **Authentication → Providers → Google → Enable**, paste the Google
+   Cloud OAuth client ID/secret, save. Sign-in uses
+   `signInWithOAuth({ provider: "google", ... redirectTo: callback() })`
+   (`oauth()` / `callback()` in `SignIn`) where `callback()` is
+   `` `${origin}/auth/callback` `` — the app routes `app/auth/callback/route.ts`,
+   `app/auth/confirm/route.ts`, and `app/auth/signout/route.ts` all exist.
+2. **Redirect URIs to register.** (i) In the Google Cloud OAuth client →
+   **Credentials → Authorized redirect URIs**, register the Supabase project
+   callback `https://<ref>.supabase.co/auth/v1/callback` (Supabase performs the
+   provider exchange there). (ii) In Supabase Dashboard → **Authentication → URL
+   Configuration**, set Site URL `https://www.spectrumweb.co` and add Redirect
+   URLs `https://www.spectrumweb.co/auth/callback` (and `/auth/confirm`).
+   Never register `spectrumweb.co/api/auth/google/callback` — grep over the repo
+   confirms no `/api/auth/google/callback` route exists anywhere.
+3. **`GOOGLE_REFRESH_TOKEN` (§2) is unrelated to user sign-in.** It is the
+   service OAuth grant for server-side Calendar/Gmail access (`lib/google.ts`,
+   `lib/gmail.ts` use the `refresh_token` grant; GMAIL-SETUP §2 mints it via
+   `scripts/google-token.mjs`). It does not enable, disable, or fix the Google
+   sign-in button.
+4. **Verify.** `curl -s -H "apikey: <anon-key>" "<supabaseUrl>/auth/v1/settings"` (find `<supabaseUrl>`/anon-key in Supabase Dashboard → Project Settings → API or Vercel env; same call `authMethods()` makes); `external.google: true` means the
+   dashboard provider is on and the sign-in key lights up, `false` means it is
+   still off — unless every key is grey (missing Supabase env, `!supabaseReady`
+   → `NONE`) or only email is lit (settings fetch failing, email-only
+   fallback). No redeploy needed for a dashboard flag flip — the result is
+   revalidated every 300 s (`authMethods()` passes `revalidate: 300`).
