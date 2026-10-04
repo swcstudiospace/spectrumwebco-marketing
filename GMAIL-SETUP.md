@@ -105,7 +105,7 @@ do NOT re-mint tokens or change code; it is a Supabase Dashboard provider flag:
 
 1. **Greyed-out Google is usually the dashboard provider flag — but not always
    a code/PR issue either way.** `authMethods()` in `lib/auth-methods.ts` reads
-   `GET <supabaseUrl>/auth/v1/settings` and maps `external.google` to
+   `GET https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings` and maps `external.google` to
    `methods.google`; the `keys` array in `SignIn` renders any method with
    `on: false` as `disabled` + "Soon". So `methods.google === false` (provider
    off) is the expected greyed-out state — but `authMethods()` also yields
@@ -114,7 +114,7 @@ do NOT re-mint tokens or change code; it is a Supabase Dashboard provider flag:
    (catch / non-OK response falls back to email-only, so Google stays grey even
    with the provider on). Rule out those two before touching the dashboard:
    (a) verify `NEXT_PUBLIC_SUPABASE_URL` (+ publishable key) are present in the
-   deployed env; (b) `curl -s -H "apikey: <anon-key>" "<supabaseUrl>/auth/v1/settings"` (find `<supabaseUrl>`/anon-key in Supabase Dashboard → Project Settings → API or Vercel env; same call `authMethods()` makes) and inspect `external.google`.
+   deployed env; (b) `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"` (find the publishable key in Supabase Dashboard → Project Settings → API or Vercel env; same call `authMethods()` makes) and inspect `external.google`.
    Click-path when the flag really is off: Supabase Dashboard → select the
    project → **Authentication → Providers → Google → Enable**, paste the Google
    Cloud OAuth client ID/secret, save. Sign-in uses
@@ -124,7 +124,7 @@ do NOT re-mint tokens or change code; it is a Supabase Dashboard provider flag:
    `app/auth/confirm/route.ts`, and `app/auth/signout/route.ts` all exist.
 2. **Redirect URIs to register.** (i) In the Google Cloud OAuth client →
    **Credentials → Authorized redirect URIs**, register the Supabase project
-   callback `https://<ref>.supabase.co/auth/v1/callback` (Supabase performs the
+   callback `https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/callback` (Supabase performs the
    provider exchange there). (ii) In Supabase Dashboard → **Authentication → URL
    Configuration**, set Site URL `https://www.spectrumweb.co` and add Redirect
    URLs `https://www.spectrumweb.co/auth/callback` (and `/auth/confirm`).
@@ -135,7 +135,7 @@ do NOT re-mint tokens or change code; it is a Supabase Dashboard provider flag:
    `lib/gmail.ts` use the `refresh_token` grant; GMAIL-SETUP §2 mints it via
    `scripts/google-token.mjs`). It does not enable, disable, or fix the Google
    sign-in button.
-4. **Verify.** `curl -s -H "apikey: <anon-key>" "<supabaseUrl>/auth/v1/settings"` (find `<supabaseUrl>`/anon-key in Supabase Dashboard → Project Settings → API or Vercel env; same call `authMethods()` makes); `external.google: true` means the
+4. **Verify.** `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"` (find the publishable key in Supabase Dashboard → Project Settings → API or Vercel env; same call `authMethods()` makes); `external.google: true` means the
    dashboard provider is on and the sign-in key lights up, `false` means it is
    still off — unless every key is grey (missing Supabase env, `!supabaseReady`
    → `NONE`) or only email is lit (settings fetch failing, email-only
