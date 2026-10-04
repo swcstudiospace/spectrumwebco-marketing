@@ -28,7 +28,7 @@ export function pageMetadata({ title, description, path, type = "website", absol
     title: fullTitle(title, absolute) === title ? { absolute: title } : title,
     description,
     alternates: { canonical, types: { "application/rss+xml": "/blog/rss.xml" } },
-    ...(authors?.length ? { authors: authors.map((name) => ({ name })) } : {}),
+    ...(authors?.length ? { authors: authors.map((name) => (name === site.founder.name ? { name, url: "/about#founder" } : { name })) } : {}),
     ...(tags?.length ? { keywords: tags } : {}),
     robots: noindex ? { index: false, follow: true } : undefined,
     openGraph: {

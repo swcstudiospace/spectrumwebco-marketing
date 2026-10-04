@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { consumePendingToasts } from "@/components/ToastLazy";
 
 type ToastTone = "ok" | "error";
 
@@ -37,6 +38,9 @@ export function Toast() {
       window.setTimeout(() => dismiss(id), DISMISS_MS);
     };
     window.addEventListener("swc:toast", onToast);
+    for (const detail of consumePendingToasts()) {
+      onToast(new CustomEvent("swc:toast", { detail }));
+    }
     return () => window.removeEventListener("swc:toast", onToast);
   }, [dismiss]);
 

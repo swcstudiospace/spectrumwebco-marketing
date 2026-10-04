@@ -52,14 +52,20 @@ delivered by Resend:
 All five methods were checked against the installed `@supabase/supabase-js`
 (`2.117.2`): provider `"x"` is valid, `verifyOtp({ type: "sms" })` is correct,
 magic-link / OAuth / Web3 call shapes match. No code fixes were needed. What
-remains is dashboard config. Evidence: `lib/auth-methods.ts:7-22` reads
+remains is dashboard config. Evidence: `authMethods()` in `lib/auth-methods.ts` reads
 `GET <supabaseUrl>/auth/v1/settings` and maps `external.*` flags to methods;
-`components/auth/SignIn.tsx:160-184` renders any method with `on: false` as
+the `keys` array in `SignIn` renders any method with `on: false` as
 `disabled` + "Soon", and OAuth posts `redirectTo: callback()` where `callback()`
-is `` `${origin}/auth/callback` `` (`components/auth/SignIn.tsx:57,66`); the
+is `` `${origin}/auth/callback` `` (`oauth()` / `callback()` in `SignIn`); the
 app routes `app/auth/callback/route.ts`, `app/auth/confirm/route.ts`, and
 `app/auth/signout/route.ts` all exist, while grep confirms there is NO
-`/api/auth/google/callback` route anywhere — never register one.
+`/api/auth/google/callback` route anywhere — never register one. Note two
+non-dashboard causes of a grey key: missing Supabase env vars (`!supabaseReady`
+→ `NONE`, every key grey) and a failing settings fetch (catch / non-OK →
+email-only, Google stays grey with the provider on). Rule them out by verifying
+the Supabase env is present and running `curl GET <supabaseUrl>/auth/v1/settings`
+with the `apikey` header (same call `authMethods()` makes), inspecting
+`external.google`.
 
 - **Google (greyed-out "Soon" = provider off here, not a code/PR issue).**
   Merged PRs #8/#9 covered only the Calendar/Gmail service OAuth, not user
@@ -69,7 +75,7 @@ app routes `app/auth/callback/route.ts`, `app/auth/confirm/route.ts`, and
   `methods.google === false`, i.e. the dashboard flag is off.
 - **X (Twitter)**: same path under **Authentication → Providers → X/Twitter**
   (OAuth 2.0 app client ID/secret); `methods.x` is `external.x || external.twitter`
-  (`lib/auth-methods.ts:18`).
+  (the `x` mapping in `authMethods()`).
 - **Email (magic link)**: on by default; brand the "Magic Link" template as in §1.
 - **Phone (SMS)**: enable Phone provider + Twilio credentials; set SMS template.
 - **Wallet (Solana/Ethereum)**: enable the Web3 providers; users still need a
@@ -84,8 +90,8 @@ never `spectrumweb.co/api/auth/google/callback` (does not exist).
 
 `GOOGLE_REFRESH_TOKEN` (service OAuth for Calendar/Gmail, GMAIL-SETUP §2) is
 unrelated to user sign-in — it never enables or fixes the Google key. Verify
-any provider flag with `GET <supabaseUrl>/auth/v1/settings` (same call as
-`lib/auth-methods.ts:10`): `external.google: true/false` is the source of truth.
+any provider flag with `curl GET <supabaseUrl>/auth/v1/settings` with the `apikey`
+header (same call `authMethods()` makes): `external.google: true/false` is the source of truth.
 
 ## 4. Fully branded path (done — active wherever the service key exists)
 

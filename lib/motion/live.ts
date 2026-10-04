@@ -103,7 +103,7 @@ export function setupLive(
   // The reduce path renders a single still frame and never calls setupLive
   // (see spine.ts), so gate the trigger: reduced motion degrades to rings/disc.
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const BURSTS = 4;
+  const BURSTS = 6;
   const SPARKS = 240;
   const BURST_LIFE = 2.3;
   const BURST_DAMP = 1.2;
@@ -174,7 +174,8 @@ export function setupLive(
   let tintTurn = 0;
 
   // Rewrite the burst's existing color buffer (no new buffers) so each
-  // shell blooms in a different hue pair. Fountains keep the base gradient.
+  // shell blooms in a different hue pair. Fountains/trails repaint the
+  // base gradient so reused slots never show stale shell hues.
   const tintBurst = (b: Burst) => {
     const s0 = tintTurn++ % palette.length;
     const c = b.colors;
@@ -182,6 +183,20 @@ export function setupLive(
       const t = Math.random();
       if (t < 0.5) sparkMix.copy(palette[s0]).lerp(palette[(s0 + 1) % palette.length], t * 2);
       else sparkMix.copy(palette[(s0 + 2) % palette.length]).lerp(palette[(s0 + 3) % palette.length], (t - 0.5) * 2);
+      c[i * 3] = sparkMix.r;
+      c[i * 3 + 1] = sparkMix.g;
+      c[i * 3 + 2] = sparkMix.b;
+    }
+    b.colorAttr.needsUpdate = true;
+  };
+
+  const paintBase = (b: Burst) => {
+    const c = b.colors;
+    for (let i = 0; i < SPARKS; i++) {
+      const t = Math.random();
+      if (t < 0.3) sparkMix.copy(sparkViolet).lerp(sparkGlow, t / 0.3);
+      else if (t < 0.7) sparkMix.copy(sparkGlow).lerp(sparkNeon, (t - 0.3) / 0.4);
+      else sparkMix.copy(sparkNeon).lerp(sparkPaper, (t - 0.7) / 0.3);
       c[i * 3] = sparkMix.r;
       c[i * 3 + 1] = sparkMix.g;
       c[i * 3 + 2] = sparkMix.b;
@@ -234,6 +249,7 @@ export function setupLive(
       vel[j + 2] = dz * speed;
     }
     if (shell) tintBurst(b);
+    else paintBase(b);
     b.attr.needsUpdate = true;
     b.points.position.set(cx, cy, cz);
     b.age = 0;

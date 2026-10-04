@@ -30,17 +30,18 @@ function detectInjectedWallets(announced: AnnounceDetail[]): InjectedWallet[] {
   const w = window as unknown as Record<string, unknown>;
   const out: InjectedWallet[] = [];
   const seen = new Set<unknown>();
-  const pushEvm = (p: unknown, fallback: string) => {
+  const pushEvm = (p: unknown, fallback: string, announcedName?: string) => {
     if (!p || typeof p !== "object" || seen.has(p)) return;
     seen.add(p);
-    out.push({ id: `evm-${out.length}`, label: evmName(p as Record<string, unknown>, fallback), chain: "ethereum", provider: p });
+    const name = announcedName || undefined;
+    out.push({ id: `evm-${out.length}`, label: name ? name : evmName(p as Record<string, unknown>, fallback), chain: "ethereum", provider: p });
   };
   const eth = w.ethereum as (Record<string, unknown> & { providers?: unknown[] }) | undefined;
   if (eth) {
     if (Array.isArray(eth.providers) && eth.providers.length > 0) eth.providers.forEach((p, n) => pushEvm(p, `Ethereum wallet ${n + 1}`));
     else pushEvm(eth, "Ethereum wallet");
   }
-  for (const a of announced) pushEvm(a.provider, a.info.name || "Ethereum wallet");
+  for (const a of announced) pushEvm(a.provider, a.info.name || "Ethereum wallet", a.info.name || undefined);
   const pushSol = (p: unknown, label: string) => {
     if (!p || typeof p !== "object" || seen.has(p)) return;
     seen.add(p);
@@ -313,12 +314,16 @@ export function SignIn({ next, methods, error }: { next: string; methods: AuthMe
               <span className="btn__label">{item.label}</span>
             </button>
           ))}
-          <button type="button" className="btn btn--secondary" onClick={() => wallet("solana")} disabled={busy}>
-            <span className="btn__label">{auth.methods.solana}</span>
-          </button>
-          <button type="button" className="btn btn--secondary" onClick={() => wallet("ethereum")} disabled={busy}>
-            <span className="btn__label">{auth.methods.ethereum}</span>
-          </button>
+          {wallets.some((item) => item.chain === "solana") ? null : (
+            <button type="button" className="btn btn--secondary" onClick={() => wallet("solana")} disabled={busy}>
+              <span className="btn__label">{auth.methods.solana}</span>
+            </button>
+          )}
+          {wallets.some((item) => item.chain === "ethereum") ? null : (
+            <button type="button" className="btn btn--secondary" onClick={() => wallet("ethereum")} disabled={busy}>
+              <span className="btn__label">{auth.methods.ethereum}</span>
+            </button>
+          )}
         </div>
       ) : null}
 

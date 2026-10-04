@@ -103,9 +103,12 @@ export function createViewport(host: HTMLElement, options: { fov?: number; dista
   const observer = new ResizeObserver(resize);
   observer.observe(host);
   let inView = true;
-  const seen = new IntersectionObserver((entries) => {
-    inView = entries[entries.length - 1]?.isIntersecting ?? inView;
-  });
+  const seen: IntersectionObserver =
+    "IntersectionObserver" in window
+      ? new IntersectionObserver((entries) => {
+          inView = entries[entries.length - 1]?.isIntersecting ?? inView;
+        })
+      : ({ observe: () => {}, disconnect: () => {} } as unknown as IntersectionObserver);
   seen.observe(host);
 
   const tmp = new Vector3();

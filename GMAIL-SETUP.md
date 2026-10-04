@@ -103,15 +103,24 @@ to the Calendar/Gmail service OAuth in §1–§3 above — merged PRs #8/#9 cove
 only that service OAuth. If the sign-in key renders greyed-out with "Soon",
 do NOT re-mint tokens or change code; it is a Supabase Dashboard provider flag:
 
-1. **Greyed-out Google = enable the provider in the dashboard, not a code/PR
-   issue.** `lib/auth-methods.ts:7-22` reads `GET <supabaseUrl>/auth/v1/settings`
-   and maps `external.google` to `methods.google`; `components/auth/SignIn.tsx:177-184`
-   renders any method with `on: false` as `disabled` + "Soon". So
-   `methods.google === false` (provider off) is the expected greyed-out state.
-   Click-path: Supabase Dashboard → select the project → **Authentication →
-   Providers → Google → Enable**, paste the Google Cloud OAuth client ID/secret,
-   save. Sign-in uses `signInWithOAuth({ provider: "google", ... redirectTo:
-   callback() })` (`components/auth/SignIn.tsx:57,66`) where `callback()` is
+1. **Greyed-out Google is usually the dashboard provider flag — but not always
+   a code/PR issue either way.** `authMethods()` in `lib/auth-methods.ts` reads
+   `GET <supabaseUrl>/auth/v1/settings` and maps `external.google` to
+   `methods.google`; the `keys` array in `SignIn` renders any method with
+   `on: false` as `disabled` + "Soon". So `methods.google === false` (provider
+   off) is the expected greyed-out state — but `authMethods()` also yields
+   `false` when Supabase env vars are missing (`!supabaseReady` returns `NONE`,
+   every key greyed out, not just Google) or when the settings fetch fails
+   (catch / non-OK response falls back to email-only, so Google stays grey even
+   with the provider on). Rule out those two before touching the dashboard:
+   (a) verify `NEXT_PUBLIC_SUPABASE_URL` (+ publishable key) are present in the
+   deployed env; (b) `curl GET <supabaseUrl>/auth/v1/settings` with the `apikey`
+   header (same call `authMethods()` makes) and inspect `external.google`.
+   Click-path when the flag really is off: Supabase Dashboard → select the
+   project → **Authentication → Providers → Google → Enable**, paste the Google
+   Cloud OAuth client ID/secret, save. Sign-in uses
+   `signInWithOAuth({ provider: "google", ... redirectTo: callback() })`
+   (`oauth()` / `callback()` in `SignIn`) where `callback()` is
    `` `${origin}/auth/callback` `` — the app routes `app/auth/callback/route.ts`,
    `app/auth/confirm/route.ts`, and `app/auth/signout/route.ts` all exist.
 2. **Redirect URIs to register.** (i) In the Google Cloud OAuth client →
@@ -127,8 +136,10 @@ do NOT re-mint tokens or change code; it is a Supabase Dashboard provider flag:
    `lib/gmail.ts` use the `refresh_token` grant; GMAIL-SETUP §2 mints it via
    `scripts/google-token.mjs`). It does not enable, disable, or fix the Google
    sign-in button.
-4. **Verify.** `GET <supabaseUrl>/auth/v1/settings` with the `apikey` header
-   (same call as `lib/auth-methods.ts:10`); `external.google: true` means the
+4. **Verify.** `curl GET <supabaseUrl>/auth/v1/settings` with the `apikey` header
+   (same call `authMethods()` makes); `external.google: true` means the
    dashboard provider is on and the sign-in key lights up, `false` means it is
-   still off. No redeploy needed — the result is revalidated every 300 s
-   (`lib/auth-methods.ts:10`).
+   still off — unless every key is grey (missing Supabase env, `!supabaseReady`
+   → `NONE`) or only email is lit (settings fetch failing, email-only
+   fallback). No redeploy needed for a dashboard flag flip — the result is
+   revalidated every 300 s (`authMethods()` passes `revalidate: 300`).
