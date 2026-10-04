@@ -112,7 +112,9 @@ mandatory step 1 below, not a flag or code issue.
   buttons call `signInWithWeb3` with `chain: "solana"` / `chain: "ethereum"`
   (per the installed `@supabase/supabase-js` `2.117.2`) in `SignIn`.
   Click-path: Supabase Dashboard → **Authentication → Providers → Web3**
-  (Solana/Ethereum toggles); users still need a browser wallet installed
+  (enable the Solana AND Ethereum toggles individually — the panel offers both
+  chains, so a user picking the disabled one hits a sign-in failure even with
+  the key lit); users still need a browser wallet installed
   (`noWallet` message covers the missing case). Verify with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"`: `methods.wallet` follows the `web3*` flags when those keys are present (otherwise it defaults `true`).
   Note: a lit wallet key alone does not prove wallet sign-in is ready —
   `authMethods()` returns `wallet: web3Known ? web3 : true`, so with no `web3*`
