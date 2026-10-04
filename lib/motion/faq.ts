@@ -6,6 +6,7 @@ type Bento = {
   cells: HTMLElement[];
   open: HTMLElement | null;
   busy: boolean;
+  ro: ResizeObserver | null;
 };
 
 const cardOf = (cell: HTMLElement) => qs<HTMLDetailsElement>(cell, "details[data-faq]") as HTMLDetailsElement;
@@ -19,7 +20,7 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
   const grids = qsa(root, "[data-bento]");
   if (!grids.length) return () => {};
 
-  const bentos: Bento[] = grids.map((grid) => ({ grid, cells: qsa(grid, "[data-bento-cell]"), open: null, busy: false }));
+  const bentos: Bento[] = grids.map((grid) => ({ grid, cells: qsa(grid, "[data-bento-cell]"), open: null, busy: false, ro: null }));
 
   const morph = (card: HTMLElement, first: DOMRect, duration: number, done: () => void) => {
     const last = card.getBoundingClientRect();
@@ -40,6 +41,7 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
   const open = (b: Bento, cell: HTMLElement) => {
     const card = cardOf(cell);
     const body = bodyOf(cell);
+    const summary = qs(cell, "summary");
     const others = b.cells.filter((c) => c !== cell).map(cardOf);
     b.busy = true;
     b.open = cell;
@@ -53,22 +55,75 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
       card.classList.add("is-open");
       cell.classList.add("is-solo");
       b.grid.classList.add("bento--solo");
+      // Pin the open card to the grid's pre-open size: the answer can
+      // never stretch the grid and shift the page. Anything taller than
+      // the leftover room scrolls inside the answer instead.
       card.style.minHeight = `${area}px`;
+      card.style.maxHeight = `${area}px`;
+      const headroom = () => Math.max(0, area - (summary?.offsetHeight ?? 0));
+      const label = (summary?.textContent ?? "Answer").trim() || "Answer";
+      // Keep the fit live after fonts load or the viewport resizes: the
+      // card stays pinned, the scroll fallback keeps working, and the
+      // answer is keyboard-focusable only while it actually scrolls.
+      const refit = () => {
+        if (!body || b.open !== cell) return;
+        const capped = `${headroom()}px`;
+        if (body.style.maxHeight !== capped) body.style.maxHeight = capped;
+        if (b.busy) return;
+        const scrollable = body.scrollHeight > body.clientHeight;
+        const labelled = body.hasAttribute("tabindex");
+        if (scrollable && !labelled) {
+          body.setAttribute("tabindex", "0");
+          body.setAttribute("role", "region");
+          body.setAttribute("aria-label", label);
+        } else if (!scrollable && labelled) {
+          body.removeAttribute("tabindex");
+          body.removeAttribute("role");
+          body.removeAttribute("aria-label");
+        }
+      };
+      const watch = () => {
+        b.ro?.disconnect();
+        const ro = new ResizeObserver(refit);
+        ro.observe(card);
+        b.ro = ro;
+      };
 
       if (reduce || !body) {
+        if (body) {
+          body.style.maxHeight = `${headroom()}px`;
+          body.style.overflowY = "auto";
+        }
         b.busy = false;
+        if (body) {
+          watch();
+          refit();
+        }
         return;
       }
-      morph(card, first, 560, () => {
-        b.busy = false;
-      });
-      animate(body, {
-        height: [0, body.scrollHeight],
-        opacity: [0, 1],
-        duration: 520,
-        delay: 260,
-        ease: "out(3)",
-        onComplete: () => clear(body, "height"),
+      // Expand only after the morph lands: measuring scrollHeight
+      // mid-morph (while the card width is still animating) reflows the
+      // text, and the card snaps to a wrong height when the tween clears.
+      morph(card, first, 500, () => {
+        const room = headroom();
+        body.style.maxHeight = `${room}px`;
+        const target = Math.min(body.scrollHeight, room);
+        animate(body, {
+          height: [0, target],
+          opacity: [0, 1],
+          duration: 400,
+          ease: "out(3)",
+          onComplete: () => {
+            // Navigation may have torn the page down mid-animation: never
+            // create an observer on a detached tree.
+            if (torn) return;
+            body.style.overflowY = "auto";
+            clear(body, "height");
+            b.busy = false;
+            watch();
+            refit();
+          },
+        });
       });
     };
 
@@ -101,8 +156,16 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
       card.classList.remove("is-open");
       cell.classList.remove("is-solo");
       b.grid.classList.remove("bento--solo");
-      clear(card, "min-height");
+      clear(card, "min-height", "max-height");
       clear(b.grid, "min-height");
+      b.ro?.disconnect();
+      b.ro = null;
+      if (body) {
+        clear(body, "max-height", "overflow-y");
+        body.removeAttribute("tabindex");
+        body.removeAttribute("role");
+        body.removeAttribute("aria-label");
+      }
       b.open = null;
 
       if (reduce) {
@@ -141,6 +204,7 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
   };
 
   const offs: (() => void)[] = [];
+  let torn = false;
 
   bentos.forEach((b) => {
     b.cells.forEach((cell) => {
@@ -175,7 +239,9 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
   document.addEventListener("keydown", onKey);
 
   return () => {
+    torn = true;
     offs.forEach((fn) => fn());
+    bentos.forEach((b) => b.ro?.disconnect());
     document.removeEventListener("pointerdown", onPointer);
     document.removeEventListener("keydown", onKey);
   };
