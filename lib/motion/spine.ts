@@ -11,6 +11,7 @@ import { loadRig } from "@/lib/rigs/registry";
 import { createScanner, type Scanner } from "@/lib/rigs/scanner";
 import { stateFor } from "@/lib/rigs/states";
 import type { RigName, RigState, Unit } from "@/lib/rigs/types";
+import { engineReady } from "@/lib/motion/transition";
 import { clamp, offsetWithin, pad, qs, qsa } from "@/lib/motion/dom";
 
 const PAPER = "#ffffff";
@@ -114,7 +115,9 @@ export function setupSpine(spine: HTMLElement, reduce: boolean) {
     (loaded) => {
       if (!cancelled) stop = startEngine(spine, stage, chapters, rigName, reduce, loaded);
     },
-    () => {},
+    () => {
+      engineReady();
+    },
   );
   return () => {
     cancelled = true;
@@ -239,11 +242,13 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   };
 
   if (reduce) {
+    if (!vp || !rig) engineReady();
     vp?.prepare().then(() => {
       if (disposed) return;
       ready = true;
       if (vp && rig) stage.classList.add("is-engine");
       draw();
+      engineReady();
     });
     const observer = new ResizeObserver(() => draw());
     if (host) observer.observe(host);
@@ -433,7 +438,10 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
           pop.forEach((p, n) => intro.add(p, { s: 1, duration: 700, ease: "outBack(2)" }, 1200 + n * 28));
         }
         draw();
+        engineReady();
       });
+  } else {
+    engineReady();
   }
 
   return cleanup;

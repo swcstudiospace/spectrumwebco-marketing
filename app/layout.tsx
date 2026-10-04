@@ -67,6 +67,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en-AU" className={anybody.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: motionFlag }} />
+        <noscript>
+          <style>{".veil{display:none}"}</style>
+        </noscript>
       </head>
       <body>
         <ConvexClientProvider>

@@ -12,7 +12,7 @@ import { closeNav, setupNav } from "@/lib/motion/nav";
 import { setupPointer } from "@/lib/motion/pointer";
 import { setupSpine } from "@/lib/motion/spine";
 import { setupReveals } from "@/lib/motion/reveal";
-import { reveal, setupTransition } from "@/lib/motion/transition";
+import { enterCover, onReveal, reveal, setupTransition, takeEntry } from "@/lib/motion/transition";
 
 const INTENT = ["wheel", "touchstart", "touchmove", "keydown", "pointerdown", "mousedown"];
 
@@ -106,8 +106,22 @@ export function initChrome() {
 
 export function initPage(root: HTMLElement) {
   closeNav();
-  reveal();
+  const spineEl = qs(root, "[data-spine]");
+  const isEntry = takeEntry();
+  if (isEntry) {
+    enterCover();
+    if (!spineEl) reveal(); // non-3D page: immediate exit travel, same motion, short hold
+    // spine pages: entry hold lifts on the engineReady signal or the GUARD_MS timeout
+  } else {
+    reveal(); // swap path unchanged
+  }
   const cleanups: (() => void)[] = [pinTop()];
+  let stopHero: (() => void) | null = null;
+  let heroAlive = true;
+  cleanups.push(() => {
+    heroAlive = false;
+    stopHero?.();
+  });
   const scope: Scope = createScope({
     root,
     mediaQueries: {
@@ -116,14 +130,22 @@ export function initPage(root: HTMLElement) {
     },
   }).add((self) => {
     const reduce = Boolean(self?.matches.reduce);
-    const spine = qs(root, "[data-spine]");
+    const spine = spineEl;
     const local = [
       setupReveals(root, reduce),
       spine && self ? whenIdle(() => self.execute(() => setupSpine(spine, reduce))) : () => {},
-      setupHero(root, reduce),
       setupHud(root, reduce),
       setupFaq(root, reduce),
     ];
+    if (isEntry && spine && !reduce) {
+      onReveal(() => {
+        if (!heroAlive) return;
+        const red = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        stopHero = self && !red ? self.execute(() => setupHero(root, false)) : setupHero(root, red);
+      });
+    } else {
+      stopHero = setupHero(root, reduce);
+    }
     document.documentElement.classList.add("motion-ready");
     return () => local.forEach((fn) => fn());
   });
