@@ -1187,6 +1187,7 @@ export const auth = {
     working: "One moment…",
     emailSent: "Check your inbox — we’ve sent you a sign-in link.",
     codeSent: "We’ve texted you a code.",
+    phoneFormat: "Enter your number in international format, starting with + and your country code.",
     verify: "Verify code",
     noWallet: "No wallet found in this browser. Install a Solana or Ethereum wallet and try again.",
     failed: "That didn’t work. Try again or pick another method.",

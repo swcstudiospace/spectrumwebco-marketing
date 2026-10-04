@@ -79,9 +79,17 @@ export async function POST(request: Request) {
       });
       meetUrl = event.meetUrl;
       eventId = event.id;
-    } catch {
+    } catch (err) {
       meetUrl = "";
+      console.error("meeting calendar failed", {
+        hop: "calendar",
+        state: "requested",
+        eventId: "",
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
+  } else {
+    console.warn("meeting calendar skipped: not configured", { hop: "calendar", state: "requested", eventId: "" });
   }
 
   let state = meetUrl ? "scheduled" : "requested";
@@ -92,31 +100,60 @@ export async function POST(request: Request) {
         await joinMeeting({ meetingUrl: meetUrl, name, company, topic: need.label, notes, callbackUrl: `${base}/api/tavus/webhook?key=${webhookKey()}` })
       ).id;
       state = "live";
-    } catch {
+    } catch (err) {
       state = "scheduled";
+      console.error("meeting tavus failed", {
+        hop: "tavus",
+        state,
+        eventId,
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   }
 
+  const update = {
+    p_id: id,
+    p: { meet_url: meetUrl || null, calendar_event_id: eventId || null, tavus_conversation_id: conversation || null, status: state },
+  };
+  let updateOk = true;
   try {
-    await rpc("site_meeting_update", {
-      p_id: id,
-      p: { meet_url: meetUrl || null, calendar_event_id: eventId || null, tavus_conversation_id: conversation || null, status: state },
-    });
+    await rpc("site_meeting_update", update);
   } catch {
-    state = meetUrl ? state : "requested";
+    try {
+      // Immediate full-payload retry: safe because every concurrent status
+      // writer (Tavus transcription_ready/shutdown webhooks, claim_due) acts
+      // minutes after booking creation, never inside this millisecond retry
+      // window — re-sending the same values cannot regress an advanced
+      // terminal status, while omitting status would strand genuinely failed
+      // first attempts at their initial status.
+      await rpc("site_meeting_update", update);
+    } catch (err) {
+      updateOk = false;
+      state = meetUrl ? state : "requested";
+      console.error("meeting db update failed", {
+        hop: "db-update",
+        state,
+        eventId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
   }
 
   const when = mode === "now" ? "Now" : whenLabel(start, zone);
-  await mailMeeting(
+  const mailed = await mailMeeting(
     { name, email, when, timezone: zone, meetUrl, mode, topic: need.label },
     { name, email, phone: phone || undefined, company: company || undefined, topic: need.label, notes: notes || undefined, when: mode === "now" ? `Now (${whenLabel(start, ZONE)})` : whenLabel(start, ZONE), meetUrl: meetUrl || undefined, mode },
   );
+  if (mailed.some((sent) => !sent)) {
+    console.error("meeting mail failed", { hop: "mail", state, eventId, sent: mailed });
+  }
 
+  // 202 = accepted but link not persisted; dispatch/operator recovery via logged eventId + owner mail.
   return reply({
     ok: true,
     status: state,
     meetUrl,
     when,
-    message: meetUrl ? (mode === "now" ? booking.states.joinNow : booking.confirm.title) : booking.states.pending,
-  });
+    message: !updateOk && meetUrl ? booking.states.pending : (meetUrl ? (mode === "now" ? booking.states.joinNow : booking.confirm.title) : booking.states.pending),
+  }, !updateOk ? 202 : 200);
 }
