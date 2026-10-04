@@ -163,12 +163,14 @@ export function SignIn({ next, methods, error }: { next: string; methods: AuthMe
     }
   };
 
+  const e164 = (v: string) => { const n = v.replace(/[\s\-().]/g, ""); return /^\+[1-9]\d{7,14}$/.test(n) ? n : ""; };
+
   const sendCode = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const value = phone.replace(/[^\d+]/g, "");
-    if (value.length < 8) return;
+    const to = e164(phone);
+    if (!to) { setBusy(false); fail(undefined); return; }
     begin();
-    const { error: err } = await browserSupabase().auth.signInWithOtp({ phone: value });
+    const { error: err } = await browserSupabase().auth.signInWithOtp({ phone: to });
     setBusy(false);
     if (err) {
       fail(err.message);
@@ -183,7 +185,9 @@ export function SignIn({ next, methods, error }: { next: string; methods: AuthMe
     const token = String(new FormData(e.currentTarget).get("code") ?? "").trim();
     if (!token) return;
     begin();
-    const { error: err } = await browserSupabase().auth.verifyOtp({ phone: phone.replace(/[^\d+]/g, ""), token, type: "sms" });
+    const to = e164(phone);
+    if (!to) { setBusy(false); fail(undefined); return; }
+    const { error: err } = await browserSupabase().auth.verifyOtp({ phone: to, token, type: "sms" });
     if (err) {
       setBusy(false);
       fail(err.message);

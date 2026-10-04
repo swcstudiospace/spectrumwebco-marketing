@@ -18,7 +18,8 @@ export async function authMethods(): Promise<AuthMethods> {
       x: Boolean(ext.x || ext.twitter),
       email: ext.email !== false,
       phone: Boolean(ext.phone),
-      wallet: web3Known ? web3 : true,
+      // Unknown Web3 settings state must render as unavailable ("Soon") rather than lit-but-failing; when the dashboard Web3 toggles are on, settings expose `web3*` keys and the flag is exact.
+      wallet: web3Known ? web3 : false,
     };
   } catch {
     return { ...NONE, email: true };

@@ -90,6 +90,9 @@ export async function createMeetEvent(input: {
     await new Promise((r) => setTimeout(r, 700));
     event = await google<CalendarEvent>(`${base}/${event.id}`);
   }
+  if (!event.hangoutLink) {
+    console.error("meeting calendar failed: no meet link", { hop: "calendar", eventId: event.id });
+  }
   const code = event.conferenceData?.conferenceId;
   if (code) await openSpace(code);
   return { id: event.id, meetUrl: event.hangoutLink ?? "" };

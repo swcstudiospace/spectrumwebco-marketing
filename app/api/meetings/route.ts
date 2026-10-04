@@ -79,9 +79,17 @@ export async function POST(request: Request) {
       });
       meetUrl = event.meetUrl;
       eventId = event.id;
-    } catch {
+    } catch (err) {
       meetUrl = "";
+      console.error("meeting calendar failed", {
+        hop: "calendar",
+        state: "requested",
+        eventId: "",
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
+  } else {
+    console.error("meeting calendar skipped: not configured", { hop: "calendar", state: "requested", eventId: "" });
   }
 
   let state = meetUrl ? "scheduled" : "requested";
@@ -92,8 +100,14 @@ export async function POST(request: Request) {
         await joinMeeting({ meetingUrl: meetUrl, name, company, topic: need.label, notes, callbackUrl: `${base}/api/tavus/webhook?key=${webhookKey()}` })
       ).id;
       state = "live";
-    } catch {
+    } catch (err) {
       state = "scheduled";
+      console.error("meeting tavus failed", {
+        hop: "tavus",
+        state,
+        eventId,
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   }
 
@@ -102,15 +116,24 @@ export async function POST(request: Request) {
       p_id: id,
       p: { meet_url: meetUrl || null, calendar_event_id: eventId || null, tavus_conversation_id: conversation || null, status: state },
     });
-  } catch {
+  } catch (err) {
     state = meetUrl ? state : "requested";
+    console.error("meeting db update failed", {
+      hop: "db-update",
+      state,
+      eventId,
+      error: err instanceof Error ? err.message : String(err),
+    });
   }
 
   const when = mode === "now" ? "Now" : whenLabel(start, zone);
-  await mailMeeting(
+  const mailed = await mailMeeting(
     { name, email, when, timezone: zone, meetUrl, mode, topic: need.label },
     { name, email, phone: phone || undefined, company: company || undefined, topic: need.label, notes: notes || undefined, when: mode === "now" ? `Now (${whenLabel(start, ZONE)})` : whenLabel(start, ZONE), meetUrl: meetUrl || undefined, mode },
   );
+  if (mailed.some((sent) => !sent)) {
+    console.error("meeting mail failed", { hop: "mail", state, eventId, sent: mailed });
+  }
 
   return reply({
     ok: true,
