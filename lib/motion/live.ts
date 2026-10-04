@@ -2,6 +2,7 @@ import { animate, createAnimatable, scrambleText, spring, utils, type Animatable
 import {
   BufferGeometry,
   CircleGeometry,
+  Color,
   DoubleSide,
   Mesh,
   MeshBasicMaterial,
@@ -93,11 +94,19 @@ export function setupLive(
   let fxTurn = 0;
 
   // Click feedback is cube-local: the units near the click light up (see
-  // the crystal/light flash in ping()), vibrate on x/z and spin a quarter
-  // turn. No particle systems — one code path, identical on every page.
-  // The reduce path renders a single still frame and never calls setupLive
-  // (see spine.ts).
+  // the crystal/unit/light flash in ping()), vibrate on x/z and spin a
+  // quarter turn. No particle systems — one code path, identical on every
+  // page. The reduce path renders a single still frame and never calls
+  // setupLive (see spine.ts).
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // The cubes (swarm InstancedMesh) share the unit material. Clicks tint
+  // its emissive to the site's lighter purple and ease it back — the base
+  // color is captured once since scenes only ever retune intensity (see
+  // spine.ts), never color.
+  const unitMat = rig.materials.unit;
+  const unitBaseColor = unitMat.emissive.clone();
+  const unitGlowColor = new Color(ink.crystal);
 
   const raycaster = new Raycaster();
   const ndc = new Vector2();
@@ -166,33 +175,43 @@ export function setupLive(
     animate(disc.mesh.scale, { x: [0.2, 1.1], y: [0.2, 1.1], duration: 700, ease: "out(3)" });
     animate(disc.material, { opacity: [0.5, 0], duration: 700, ease: "out(2)", onComplete: () => (disc.mesh.visible = false) });
 
-    // Cubes near the click vibrate on x/z with a decaying shake, then
+    // Cubes near the click wobble on x/z with a decaying shake, then
     // settle, while every unit spins one quarter turn. Shake strength
-    // falls off with distance so the click feels local.
+    // falls off with distance and the reaction wave travels outward from
+    // the click point, so the click feels local.
     const dist = instances.map((u) => Math.hypot(u.x - cx, u.z - cz));
     const prox = dist.map((d) => Math.max(0, 1 - d / reach));
     animate(kick, {
       x: [
-        { to: (_?: unknown, n = 0) => 0.12 * prox[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => -0.09 * prox[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => 0.06 * prox[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => -0.03 * prox[n], duration: 55 },
-        { to: 0, duration: 90, ease: "out(2)" },
+        { to: (_?: unknown, n = 0) => 0.22 * prox[n], duration: 70 },
+        { to: (_?: unknown, n = 0) => -0.17 * prox[n], duration: 70 },
+        { to: (_?: unknown, n = 0) => 0.11 * prox[n], duration: 70 },
+        { to: (_?: unknown, n = 0) => -0.055 * prox[n], duration: 70 },
+        { to: 0, duration: 120, ease: "out(2)" },
       ],
       z: [
-        { to: (_?: unknown, n = 0) => -0.1 * prox[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => 0.08 * prox[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => -0.05 * prox[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => 0.025 * prox[n], duration: 55 },
-        { to: 0, duration: 90, ease: "out(2)" },
+        { to: (_?: unknown, n = 0) => -0.19 * prox[n], duration: 70 },
+        { to: (_?: unknown, n = 0) => 0.15 * prox[n], duration: 70 },
+        { to: (_?: unknown, n = 0) => -0.09 * prox[n], duration: 70 },
+        { to: (_?: unknown, n = 0) => 0.045 * prox[n], duration: 70 },
+        { to: 0, duration: 120, ease: "out(2)" },
       ],
       r: { to: "+=90", duration: 650, ease: "out(3)" },
-      delay: (_?: unknown, n = 0) => dist[n] * 150,
+      delay: (_?: unknown, n = 0) => dist[n] * 200,
     });
 
     const crystal = rig.materials.crystal;
     const glowBase = crystal.emissiveIntensity;
     animate(crystal, { emissiveIntensity: [glowBase + 2.6, glowBase], duration: 1600, ease: "out(3)" });
+    const unitBase = unitMat.emissiveIntensity;
+    animate(unitMat, { emissiveIntensity: [unitBase + 2.2, unitBase], duration: 1600, ease: "out(3)" });
+    animate(unitMat.emissive, {
+      r: [unitGlowColor.r, unitBaseColor.r],
+      g: [unitGlowColor.g, unitBaseColor.g],
+      b: [unitGlowColor.b, unitBaseColor.b],
+      duration: 1600,
+      ease: "out(3)",
+    });
     if (rig.light) {
       const lightBase = rig.light.intensity;
       animate(rig.light, { intensity: [lightBase + 16, lightBase], duration: 1600, ease: "out(3)" });
