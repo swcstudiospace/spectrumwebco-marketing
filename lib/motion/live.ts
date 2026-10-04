@@ -107,13 +107,14 @@ export function setupLive(
   // render exactly as before.
   const unitGlowColor = new Color(ink.crystal);
   const unitClearColor = new Color(0xffffff);
-  const glowFrom = new Color();
-  const glowTo = new Color();
   const glowTmp = new Color();
-  const glowMix = { t: 1 };
-  let glowToken = 0;
-  let glowPrev = -1;
-  let glowPick = -1;
+  // Per-cube glow blend eased in frame(): selections only flip targets,
+  // so rapid transfers retarget mid-flight and always stay smooth —
+  // nothing can snap or strand.
+  const glowLevel = new Float32Array(instances.length);
+  const glowTarget = new Float32Array(instances.length);
+  let glowDirty = false;
+  let glowLast = 0;
   let activeCube = -1;
   if (swarm) {
     for (let n = 0; n < instances.length; n++) swarm.setColorAt(n, unitClearColor);
@@ -178,37 +179,16 @@ export function setupLive(
   };
 
   // Raycast-picked cube takes the glow; re-clicking the glowing cube
-  // clears it, and clicking empty floor clears too. Any in-flight
-  // transition is settled instantly first, so rapid transfers never
-  // strand a cube half-tinted; stale tweens also no-op via the token.
+  // clears it, and clicking empty floor clears too. Only targets flip
+  // here — frame() eases the blends, so transfers never snap.
   const selectCube = (pick: number) => {
     if (!swarm || !swarm.instanceColor) return;
-    if (glowPrev >= 0) swarm.setColorAt(glowPrev, unitClearColor);
-    if (glowPick >= 0) swarm.setColorAt(glowPick, unitGlowColor);
-    glowPrev = -1;
-    glowPick = -1;
     const prev = activeCube;
-    const cur = pick < 0 || pick === prev ? -1 : pick;
-    activeCube = cur;
-    if (prev >= 0) swarm.getColorAt(prev, glowFrom);
-    if (cur >= 0) swarm.getColorAt(cur, glowTo);
-    swarm.instanceColor.needsUpdate = true;
-    if (prev < 0 && cur < 0) return;
-    glowPrev = prev;
-    glowPick = cur;
-    const myToken = ++glowToken;
-    glowMix.t = 0;
-    animate(glowMix, {
-      t: [0, 1],
-      duration: 200,
-      ease: "inOut(2)",
-      onUpdate: () => {
-        if (!swarm || myToken !== glowToken) return;
-        if (prev >= 0) swarm.setColorAt(prev, glowTmp.copy(glowFrom).lerp(unitClearColor, glowMix.t));
-        if (cur >= 0) swarm.setColorAt(cur, glowTmp.copy(glowTo).lerp(unitGlowColor, glowMix.t));
-        if (swarm.instanceColor) swarm.instanceColor.needsUpdate = true;
-      },
-    });
+    activeCube = pick < 0 || pick === prev ? -1 : pick;
+    if (prev === activeCube) return;
+    if (prev >= 0) glowTarget[prev] = 0;
+    if (activeCube >= 0) glowTarget[activeCube] = 1;
+    glowDirty = true;
   };
 
   const ping = (cx: number, cz: number, pick: number) => {
@@ -282,6 +262,9 @@ export function setupLive(
   };
 
   const onClick = (e: MouseEvent) => {
+    // A real tap makes the welcome hint pointless — and must win over
+    // it, so a cube tapped before the timeout keeps its glow.
+    if (welcome) window.clearTimeout(welcome);
     const target = e.target instanceof Element ? e.target : null;
     if (target?.closest(BLOCK)) return;
     const r = vp.canvas.getBoundingClientRect();
@@ -302,6 +285,12 @@ export function setupLive(
         cx = hit.x * k;
         cz = hit.z * k;
       }
+    }
+    if (pick >= 0 && pick < instances.length) {
+      // Center the wobble wave on the picked cube itself, not on the
+      // floor point behind it, so glow and wobble stay together.
+      cx = instances[pick].x;
+      cz = instances[pick].z;
     }
     ping(cx, cz, pick);
   };
@@ -443,6 +432,26 @@ export function setupLive(
       o.z = push[n].z + kick[n].z;
       o.s = push[n].s;
       o.r = kick[n].r;
+    }
+    if (glowDirty && swarm && swarm.instanceColor) {
+      const now = performance.now();
+      const dt = glowLast ? Math.min(0.05, (now - glowLast) / 1000) : 0.016;
+      glowLast = now;
+      const step = dt / 0.2;
+      let moving = false;
+      for (let n = 0; n < glowLevel.length; n++) {
+        const t = glowTarget[n];
+        const v = glowLevel[n];
+        if (v === t) continue;
+        const next = v + Math.sign(t - v) * step;
+        const clamped = t > v ? Math.min(next, t) : Math.max(next, t);
+        glowLevel[n] = clamped;
+        swarm.setColorAt(n, glowTmp.copy(unitClearColor).lerp(unitGlowColor, clamped));
+        if (clamped !== t) moving = true;
+      }
+      swarm.instanceColor.needsUpdate = true;
+      glowDirty = moving;
+      if (!moving) glowLast = 0;
     }
     vp.drift.rotation.y = utils.degToRad(sway.ry + aim.ry);
     vp.drift.rotation.x = utils.degToRad(aim.rx);
