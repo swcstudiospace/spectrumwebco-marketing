@@ -96,15 +96,29 @@ that transport. Human steps:
 3. Vercel Dashboard → **Crons** shows `/api/gmail/inbound` on a 15-minute schedule.
 4. First real unseen mail in the inbox appears in the Convex `inboundEmails` table.
 
-## 6. Google sign-in button greyed out ("Soon") — troubleshooting (user sign-in, NOT this integration)
+## 6. Google sign-in fails ("Access blocked...") or button greyed out ("Soon") — troubleshooting (user sign-in, NOT this integration)
 
 This section is about the site's Google **sign-in** button. It is unrelated
 to the Calendar/Gmail service OAuth in §1–§3 above — merged PRs #8/#9 covered
-only that service OAuth. If the sign-in key renders greyed-out with "Soon",
-do NOT re-mint tokens or change code; it is a Supabase Dashboard provider flag:
+only that service OAuth.
 
-1. **Greyed-out Google is usually the dashboard provider flag — but not always
-   a code/PR issue either way.** `authMethods()` in `lib/auth-methods.ts` reads
+User facts (2026-10-04): Supabase settings shows `external.google: true`, yet
+login still fails with the Google-side error `Access blocked: This app's
+request is invalid`, and no callback was ever registered on the Google Cloud
+OAuth client. That combination is the missing Google-side redirect
+registration — not a Supabase flag, not code.
+
+1. **MANDATORY step 1 — register the Supabase callback on the Google OAuth
+   client.** In Google Cloud Console → **APIs & Services → Credentials** →
+   open the SAME OAuth client whose ID/secret is pasted in Supabase (step 2)
+   → **Authorized redirect URIs** → add
+   `https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/callback` (Supabase performs the
+   provider exchange there) and save. Until this exact URI is registered,
+   Google rejects the request with `Access blocked: This app's request is
+   invalid` even while `external.google` is `true`. This step cannot be
+   skipped or done Supabase-side — there is no other place to fix that error.
+2. **Supabase provider flag (the greyed-out "Soon" cause).** `authMethods()`
+   in `lib/auth-methods.ts` reads
    `GET https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings` and maps `external.google` to
    `methods.google`; the `keys` array in `SignIn` renders any method with
    `on: false` as `disabled` + "Soon". So `methods.google === false` (provider
@@ -122,20 +136,31 @@ do NOT re-mint tokens or change code; it is a Supabase Dashboard provider flag:
    (`oauth()` / `callback()` in `SignIn`) where `callback()` is
    `` `${origin}/auth/callback` `` — the app routes `app/auth/callback/route.ts`,
    `app/auth/confirm/route.ts`, and `app/auth/signout/route.ts` all exist.
-2. **Redirect URIs to register.** (i) In the Google Cloud OAuth client →
-   **Credentials → Authorized redirect URIs**, register the Supabase project
-   callback `https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/callback` (Supabase performs the
-   provider exchange there). (ii) In Supabase Dashboard → **Authentication → URL
-   Configuration**, set Site URL `https://www.spectrumweb.co` and add Redirect
-   URLs `https://www.spectrumweb.co/auth/callback` (and `/auth/confirm`).
+3. **Supabase-side callback URL needs no change.** In Supabase Dashboard →
+   **Authentication → URL Configuration**, keep Site URL
+   `https://www.spectrumweb.co` and Redirect URLs
+   `https://www.spectrumweb.co/auth/callback` (and `/auth/confirm`) — that
+   default is correct as-is. The provider callback is Supabase-owned
+   (`https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/callback`); it only gets
+   registered at Google (step 1), never edited in Supabase.
    Never register `spectrumweb.co/api/auth/google/callback` — grep over the repo
    confirms no `/api/auth/google/callback` route exists anywhere.
-3. **`GOOGLE_REFRESH_TOKEN` (§2) is unrelated to user sign-in.** It is the
+4. **X / SMS / Web3 need no custom provider code either.** All three already
+   flow through Supabase Auth in `components/auth/SignIn.tsx`: the X key calls
+   `oauth("x")` → `signInWithOAuth({ provider: "x", ... })`, the phone panels
+   call `signInWithOtp({ phone })` / `verifyOtp({ ..., type: "sms" })`, and the
+   wallet buttons call `signInWithWeb3` with `chain: "solana"` / `chain:
+   "ethereum"` (per the installed `@supabase/supabase-js` `2.117.2`). What
+   remains is dashboard config only — Supabase Dashboard →
+   **Authentication → Providers → X** (OAuth 2.0 client ID/secret), →
+   **Providers → Phone** (+ Twilio SID/token/sender), → **Providers → Web3**
+   (Solana/Ethereum toggles). Verify each with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"` and inspect the `external` flags (`x`/`twitter`, `phone`, `web3*`).
+5. **`GOOGLE_REFRESH_TOKEN` (§2) is unrelated to user sign-in.** It is the
    service OAuth grant for server-side Calendar/Gmail access (`lib/google.ts`,
    `lib/gmail.ts` use the `refresh_token` grant; GMAIL-SETUP §2 mints it via
    `scripts/google-token.mjs`). It does not enable, disable, or fix the Google
    sign-in button.
-4. **Verify.** `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"` (find the publishable key in Supabase Dashboard → Project Settings → API or Vercel env; same call `authMethods()` makes); `external.google: true` means the
+6. **Verify.** `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"` (find the publishable key in Supabase Dashboard → Project Settings → API or Vercel env; same call `authMethods()` makes); `external.google: true` means the
    dashboard provider is on and the sign-in key lights up, `false` means it is
    still off — unless every key is grey (missing Supabase env, `!supabaseReady`
    → `NONE`) or only email is lit (settings fetch failing, email-only

@@ -130,7 +130,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
         <h2 className="chapter__title" data-split>
           {product.aboutTitle}
         </h2>
-        <p className="statement" data-reveal>
+        <p className="chapter__sub" data-reveal>
           {product.about}
         </p>
         <ul className="tick-blocks" data-reveal>
@@ -173,7 +173,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
         <h2 className="chapter__title" data-split>
           {product.audienceTitle}
         </h2>
-        <p className="statement" data-reveal>
+        <p className="chapter__sub" data-reveal>
           {product.audience}
         </p>
         <ul className="tick-blocks" data-reveal>

@@ -50,9 +50,12 @@ delivered by Resend:
 ## 3. Login-method audit — dashboard-only gaps (NOT code bugs, do not fix in code)
 
 All five methods were checked against the installed `@supabase/supabase-js`
-(`2.117.2`): provider `"x"` is valid, `verifyOtp({ type: "sms" })` is correct,
-magic-link / OAuth / Web3 call shapes match. No code fixes were needed. What
-remains is dashboard config. Evidence: `authMethods()` in `lib/auth-methods.ts` reads
+(`2.117.2`): the X key calls `oauth("x")` → `signInWithOAuth({ provider: "x",
+... })`, the phone panels call `signInWithOtp({ phone })` /
+`verifyOtp({ ..., type: "sms" })`, the wallet buttons call `signInWithWeb3`
+with `chain: "solana"` / `chain: "ethereum"`, and the magic-link / OAuth call
+shapes match. No code fixes were needed. What remains is dashboard config.
+Evidence: `authMethods()` in `lib/auth-methods.ts` reads
 `GET https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings` and maps `external.*` flags to methods;
 the `keys` array in `SignIn` renders any method with `on: false` as
 `disabled` + "Soon", and OAuth posts `redirectTo: callback()` where `callback()`
@@ -66,25 +69,48 @@ email-only, Google stays grey with the provider on). Rule them out by verifying
 the Supabase env is present and running `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"` (find the publishable key in Supabase Dashboard → Project Settings → API or Vercel env; same call `authMethods()` makes), inspecting
 `external.google`.
 
-- **Google (greyed-out "Soon" = provider off here, not a code/PR issue).**
-  Merged PRs #8/#9 covered only the Calendar/Gmail service OAuth, not user
-  sign-in. Click-path: Supabase Dashboard → select the project →
-  **Authentication → Providers → Google → Enable**, paste the Google Cloud
-  OAuth client ID/secret, save. A greyed-out Google key means
+User facts (2026-10-04): Supabase settings already shows `external.google:
+true`, yet Google login still fails with `Access blocked: This app's request
+is invalid`, and no callback was ever registered on the Google Cloud OAuth
+client. That combination is the missing Google-side redirect registration —
+mandatory step 1 below, not a flag or code issue.
+
+- **Google — MANDATORY step 1: register the Supabase callback at Google.**
+  Google Cloud Console → **APIs & Services → Credentials** → open the SAME
+  OAuth client whose ID/secret is pasted in Supabase → **Authorized redirect
+  URIs** → add `https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/callback` (Supabase
+  performs the provider exchange there) and save. Until this exact URI is
+  registered, Google rejects the request with `Access blocked: This app's
+  request is invalid` even while `external.google` is `true`. Merged PRs #8/#9
+  covered only the Calendar/Gmail service OAuth, not user sign-in.
+  Click-path for the provider flag itself: Supabase Dashboard → select the
+  project → **Authentication → Providers → Google → Enable**, paste the Google
+  Cloud OAuth client ID/secret, save. A greyed-out Google key means
   `methods.google === false`, i.e. the dashboard flag is off.
-- **X (Twitter)**: same path under **Authentication → Providers → X/Twitter**
-  (OAuth 2.0 app client ID/secret); `methods.x` is `external.x || external.twitter`
+- **X (Twitter)**: no custom provider code needed — the X key calls
+  `oauth("x")` → `signInWithOAuth` in `SignIn`. Click-path: Supabase Dashboard
+  → **Authentication → Providers → X/Twitter** (OAuth 2.0 app client
+  ID/secret); register `https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/callback` as an
+  Authorized redirect URI on the X app too. Verify with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"`: `methods.x` is `external.x || external.twitter`
   (the `x` mapping in `authMethods()`).
 - **Email (magic link)**: on by default; brand the "Magic Link" template as in §1.
-- **Phone (SMS)**: enable Phone provider + Twilio credentials; set SMS template.
-- **Wallet (Solana/Ethereum)**: enable the Web3 providers; users still need a
-  browser wallet installed (`noWallet` message covers the missing case).
+- **Phone (SMS)**: no custom provider code needed — the phone panels call
+  `signInWithOtp({ phone })` / `verifyOtp({ ..., type: "sms" })` in `SignIn`.
+  Click-path: Supabase Dashboard → **Authentication → Providers → Phone**
+  (enable + Twilio SID/token/sender); set the SMS template. Verify with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"`: `methods.phone` is `external.phone`.
+- **Wallet (Solana/Ethereum)**: no custom provider code needed — the wallet
+  buttons call `signInWithWeb3` with `chain: "solana"` / `chain: "ethereum"`
+  (per the installed `@supabase/supabase-js` `2.117.2`) in `SignIn`.
+  Click-path: Supabase Dashboard → **Authentication → Providers → Web3**
+  (Solana/Ethereum toggles); users still need a browser wallet installed
+  (`noWallet` message covers the missing case). Verify with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"`: `methods.wallet` follows the `web3*` flags.
 
 Also confirm **Authentication → URL Configuration**: Site URL = production
 origin (`https://www.spectrumweb.co`), plus Redirect URLs covering
 `<origin>/auth/callback` (and `/auth/confirm`, plus preview deployments if
-used). On the Google/X OAuth clients register the Supabase project callback
-`https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/callback` as an Authorized redirect URI —
+used) — that default needs no change. The provider callback is Supabase-owned
+(`https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/callback`); it only gets
+registered on the Google/X OAuth clients as an Authorized redirect URI —
 never `spectrumweb.co/api/auth/google/callback` (does not exist).
 
 `GOOGLE_REFRESH_TOKEN` (service OAuth for Calendar/Gmail, GMAIL-SETUP §2) is

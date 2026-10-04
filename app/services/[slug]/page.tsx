@@ -99,7 +99,7 @@ export default async function ServicePage(props: PageProps<"/services/[slug]">) 
         <h2 className="chapter__title" data-split>
           {service.outcomeTitle}
         </h2>
-        <p className="statement" data-reveal>
+        <p className="chapter__sub" data-reveal>
           {service.outcome}
         </p>
         <p className="offer__get-label offer__get-label--spaced" data-reveal>
@@ -158,7 +158,7 @@ export default async function ServicePage(props: PageProps<"/services/[slug]">) 
         <h2 className="chapter__title" data-split>
           {service.audienceTitle}
         </h2>
-        <p className="statement" data-reveal>
+        <p className="chapter__sub" data-reveal>
           {service.audience}
         </p>
         <ul className="tick-blocks" data-reveal>
