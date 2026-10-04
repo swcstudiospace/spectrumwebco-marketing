@@ -151,8 +151,8 @@ export const home = {
   },
   who: {
     eyebrow: "Who we work with",
-    title: "Teams that need something to actually ship.",
-    line: "Headquartered in Sydney, working with teams right across Australia.",
+    title: "Who is Spectrum Web Co for?",
+    line: "Spectrum Web Co works with founders, teams and businesses across Australia that need AI or Web3 software to actually ship — new ideas, stalled builds, teams adding AI, and companies hiring engineers and operators.",
     items: [
       "Founders with an idea and a deadline",
       "Teams with a half-built product that stalled",
@@ -172,51 +172,51 @@ export const home = {
     items: [
       {
         q: "What does Spectrum Web Co do?",
-        a: "Spectrum Web Co is a Software Engineering Collective that designs, builds and launches AI and Web3 software. We sell three monthly services: Ship a Product, Recruiting & Talent Placement, and Social Narratives, which is launching soon.",
+        a: "Spectrum Web Co is a Software Engineering Collective based in Sydney, Australia, that designs, builds and launches AI and Web3 software for teams across Australia. We sell the work as three monthly services: Ship a Product for product development, Recruiting & Talent Placement for hiring engineers and operators, and Social Narratives for short-form video, which is launching soon. Every engagement is tied to a shipped outcome, not a pile of hours.",
       },
       {
         q: "Where is Spectrum Web Co based?",
-        a: "We’re headquartered in Sydney, Australia, and work with teams right across Australia.",
+        a: "Spectrum Web Co is headquartered in Sydney, Australia, and works with founders, startups and businesses right across Australia. Discovery calls, monthly planning and releases all run remotely, so teams in Melbourne, Brisbane, Perth or regional Australia get the same service as teams in Sydney. If you prefer to meet in person, working sessions can be arranged in Sydney.",
       },
       {
         q: "What kind of software do you build?",
-        a: "AI agents and agentic workflows, AI features and automations, Web3 and Solana-native products, and modern web apps, dashboards and internal tools built with Next.js and three.js.",
+        a: "We build AI agents and agentic workflows, AI features and automations, Web3 and Solana-native products, and modern web apps, dashboards and internal tools. Our stack is the same one our own products run on: Next.js and three.js for the web, AI agent tooling for autonomous operations, and Solana when the product needs a ledger. If your brief mixes several of these — for example an AI feature inside a Web3 product — that is exactly what Ship a Product exists for.",
       },
       {
         q: "How do your monthly services work?",
-        a: "Every engagement starts with a conversation and a written monthly scope. Each month we plan together, ship work you can see and adjust the scope as the product earns it.",
+        a: "Every engagement starts with a conversation and a written monthly scope, so you know what the month buys before it begins. Each month we plan together, ship work you can see — live releases, sourced shortlists or published stories, depending on the service — and then adjust the scope as the product earns it. There is no lock-in beyond the month: scale the scope up, down or sideways as priorities change.",
       },
       {
         q: "How much does it cost?",
-        a: "It depends on what needs to ship. We don’t publish price lists — tell us what you need built or who you need to hire, and we’ll reply with a clear monthly scope.",
+        a: "It depends on what needs to ship. Spectrum Web Co doesn’t publish price lists, because a stalled build, a first product and a hiring retainer are genuinely different engagements. Tell us what you need built or who you need to hire through the contact page or a 30-minute intro call, and we’ll reply with a clear written monthly scope — what’s included, what ships, and what it costs.",
       },
       {
         q: "Can you take over a half-built product?",
-        a: "Yes. Ship a Product is built for new ideas and stalled builds alike: we scope the first shippable slice, finish it, launch it on a real domain and keep releasing every month.",
+        a: "Yes — taking over stalled builds is one of the main reasons teams call Spectrum Web Co. Through Ship a Product, we review what exists, agree the first shippable slice with you, finish it, launch it on a real domain, and keep releasing every month after that. You keep ownership of the code, the accounts and the documentation throughout.",
       },
       {
         q: "Do you help teams hire?",
-        a: "Yes. Recruiting & Talent Placement runs role intake, scorecards, targeted sourcing and interview-ready shortlists on a monthly retainer — for engineering, product, operations and growth roles, including Web3 and AI talent.",
+        a: "Yes. Recruiting & Talent Placement is our monthly recruitment retainer: we run role intake, scorecards, targeted sourcing and interview-ready shortlists for engineering, product, operations and growth roles, including AI and Web3 talent. Your team interviews fewer, better candidates while we handle outreach, scheduling, references and offer support until the seat is filled.",
       },
       {
         q: "Who owns the code you write?",
-        a: "You do. When we launch, you keep ownership of the code, the accounts and the documentation.",
+        a: "You do — full stop. When Spectrum Web Co builds your product, you keep ownership of the code, the accounts and the documentation from day one. We handle deployment, monitoring and handover inside the monthly service, but there is no platform lock-in and no hostage code: if you ever take the build in-house or elsewhere, everything goes with you.",
       },
       {
         q: "What products has Spectrum Web Co built?",
-        a: "KanbanOS, ClippyOS, Desk Lanes and Auctioning. All four are live, and they were scoped, built and launched by the same team that works with clients.",
+        a: "Spectrum Web Co has built four live products: KanbanOS, an agentic software-delivery platform; ClippyOS, an operating system for clipping agencies; Desk Lanes, a pay-to-rank board for Grok Bots; and Auctioning, play-to-rank business racing on Solana. All four are live on real domains, and they were scoped, built and launched by the same Sydney team that works with clients — they’re the proof behind our services.",
       },
       {
         q: "What happens on an intro call?",
-        a: "You book a 30-minute Google Meet — or start one straight away. Our AI video agent, powered by Tavus, hosts the call and asks about what you’re building or hiring for. The call is transcribed, and Ove reads it and follows up personally, usually within one business day.",
+        a: "You book a 30-minute Google Meet — or start one straight away from the booking page. Our AI video agent, powered by Tavus, hosts the call: it joins on time, asks about what you’re building or hiring for, and captures the detail. The call is transcribed (video isn’t recorded), founder Ove Govender reads every transcript, and follows up personally — usually within one business day — with next steps or a written monthly scope.",
       },
       {
         q: "What do members get?",
-        a: "A free account unlocks our members-only guides and lets you request access to private repositories. You can sign up with Google, X, an email link, your mobile number or a crypto wallet.",
+        a: "A free Spectrum Web Co account unlocks our members-only guides on scoping, building and shipping AI and Web3 software, and lets you request access to private repositories in our GitHub organisation. Sign-up takes seconds with no passwords: use Google, X, an email magic link, your mobile number, or a Solana or Ethereum wallet. Members can also opt into the newsletter for AI updates and shipping notes.",
       },
       {
         q: "How do we get started?",
-        a: "Book a meeting, send us a message through the contact page — and tell us whether you’d prefer a reply by email or a call — or reach us on X at @spectrumwebco. We’ll reply with a clear monthly scope.",
+        a: "Three ways: book a 30-minute intro call on Google Meet, send us a message through the contact page — telling us whether you’d prefer a reply by email or a call — or reach us on X at @spectrumwebco. Whichever you choose, we’ll reply with a clear written monthly scope for your build or hire. Most engagements start with a conversation and can kick off within days, not months.",
       },
     ],
   },
@@ -289,23 +289,23 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
       faq: [
         {
           q: "Can you take over a half-built product?",
-          a: "Yes. Ship a Product is built for new ideas and stalled builds alike: we scope the first shippable slice, finish it, launch it on a real domain and keep releasing every month.",
+          a: "Yes. Ship a Product is built for new ideas and stalled builds alike. We start by reviewing your existing code, docs and infrastructure, then agree the first shippable slice — the smallest release that proves value. We finish it, launch it on a real domain with monitoring from day one, and keep shipping visible releases every month. You own the code, accounts and documentation throughout.",
         },
         {
           q: "What do you build with?",
-          a: "Modern web on Next.js and three.js, AI features, agents and automations, and Solana-native products when the product needs a ledger — the same stack we ship our own products on.",
+          a: "We build with the same stack our own products run on: Next.js and three.js for modern web apps, dashboards and real-time surfaces; AI features, agents and automations for products that need intelligence; and Solana-native development when the product needs a ledger. Because we ship KanbanOS, ClippyOS, Desk Lanes and Auctioning on this stack, your build inherits patterns we’ve already proven in production.",
         },
         {
           q: "Who owns the code?",
-          a: "You do. We handle deployment, monitoring and the hand-over, and you keep ownership of the code, the accounts and the documentation.",
+          a: "You do. With Ship a Product, you own the code, the accounts and the documentation from the first month. We handle deployment, domains, monitoring and handover as part of the monthly service, and we document as we build — so if you ever take the product in-house or to another team, the whole build goes with you. No lock-in, no hostages.",
         },
         {
           q: "How is Ship a Product priced?",
-          a: "Every engagement starts with a conversation and a written monthly scope. We don’t publish price lists — tell us what needs to ship and we’ll reply with what a month looks like.",
+          a: "Ship a Product runs as a monthly service with a written scope, and every engagement starts with a conversation — we don’t publish price lists because a rescue, a first build and an ongoing release rhythm cost genuinely different amounts. Tell us what needs to ship through the contact page or a 30-minute intro call, and we’ll reply with what a month looks like: what’s included, what ships, and what it costs.",
         },
         {
           q: "Do you work with teams outside Sydney?",
-          a: "Yes. We’re headquartered in Sydney and work with teams right across Australia.",
+          a: "Yes. Spectrum Web Co is headquartered in Sydney, Australia, and Ship a Product serves teams right across Australia. Discovery, monthly planning, demos and releases all run remotely, so a team in Melbourne, Brisbane, Perth or regional Australia gets exactly the same service. If you’re Sydney-based and prefer a face-to-face kickoff, that can be arranged.",
         },
       ],
       status: "Booking conversations",
@@ -313,7 +313,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
       problem: "An idea or half-built product needs to go live and keep shipping.",
       outcomeLabel: "Outcome",
       outcomeTitle: "What does Ship a Product deliver?",
-      outcome: "A live product, clear releases, and an owned roadmap cadence.",
+      outcome: "Ship a Product delivers a live product on a real domain, visible releases every month, and a roadmap you steer.",
       getLabel: "What you get",
       get: ["Discovery → build → launch", "Iterative releases you can see", "Operator owns the roadmap with us"],
       ctas: [{ label: "Talk about shipping", href: "/contact?interest=ship" }],
@@ -362,7 +362,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
         },
       ],
       audienceTitle: "Who is Ship a Product for?",
-      audience: "Operators who need a product live — and kept alive.",
+      audience: "Ship a Product is for founders, teams and businesses that need software live — new ideas, stalled builds, internal tools, and AI or Web3 additions to existing products.",
       audienceList: [
         "Founders with an idea and a deadline",
         "Teams with a half-built product that stalled",
@@ -390,19 +390,19 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
       faq: [
         {
           q: "Which roles do you recruit for?",
-          a: "Engineering, product, operations and growth roles, including AI and Web3 talent — from a startup’s first key hires to scale-ups hiring engineers and operators.",
+          a: "We recruit for engineering, product, operations and growth roles — from a startup’s first key hires to scale-ups building out engineering and operations teams. That includes hard-to-fill AI and Web3 talent: agent engineers, ML practitioners, Solana developers and technical operators. If your role sits outside these bands, ask anyway — the intake session will tell us quickly whether we’re the right team for the search.",
         },
         {
           q: "How does the monthly retainer work?",
-          a: "The retainer keeps us working your roles every week with clear progress updates. You can add, swap or pause roles month to month.",
+          a: "The retainer keeps us working your roles every week: sourcing, screening, outreach and shortlists move continuously instead of racing other agencies for a placement fee. You get clear weekly progress updates, and you can add, swap or pause roles month to month as hiring priorities change. Most clients start with intake for their hardest role and expand from the first shortlist.",
         },
         {
           q: "What does a shortlist include?",
-          a: "Screened candidates with notes against the scorecard: why they fit, where the risks are and what to probe in interview. We book the interviews for you.",
+          a: "A shortlist is a small set of screened candidates with written notes against your scorecard: why each person fits, where the risks are, and what to probe in interview. Every candidate has been screened against the bar we agreed in intake — never CV piles or keyword matches. We also book the interviews for you, so your loop runs on rails from first call to final round.",
         },
         {
           q: "Do you stay involved after the shortlist?",
-          a: "Yes. We stay involved through interviews, references and the offer, keeping candidates warm and the process moving until the seat is filled.",
+          a: "Yes — we stay involved through interviews, references and the offer. We brief candidates before each round, gather honest feedback after, keep warm candidates warm, and help shape offers that close. The process keeps moving until the seat is filled, and if a search stalls we’ll tell you what the market is saying and adjust the scorecard or strategy with you.",
         },
       ],
       status: "Booking conversations",
@@ -410,7 +410,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
       problem: "Roles need serious candidates, not inbox spam.",
       outcomeLabel: "Outcome",
       outcomeTitle: "What does the retainer deliver?",
-      outcome: "Sourced shortlists and placement support on a monthly retainer.",
+      outcome: "Recruiting & Talent Placement delivers interview-ready shortlists of screened candidates every month — intake, sourcing, scheduling and offer support included.",
       getLabel: "What you get",
       get: ["Role intake and scorecards", "Sourced pipeline, not spray-and-pray", "Interview-ready shortlists"],
       ctas: [{ label: "Talk about hiring", href: "/contact?interest=recruiting" }],
@@ -459,7 +459,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
         },
       ],
       audienceTitle: "Who is Recruiting & Talent Placement for?",
-      audience: "Teams that need the right people, not more applications.",
+      audience: "Recruiting & Talent Placement is for startups, scale-ups and hiring managers that need the right people — engineering, product, operations and growth roles, including AI and Web3 talent.",
       audienceList: [
         "Startups making their first key hires",
         "Scale-ups hiring engineers and operators",
@@ -487,19 +487,19 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
       faq: [
         {
           q: "Can I book Social Narratives now?",
-          a: "Not yet. We’re proving it on our own products first. Join the waitlist through the contact form and we’ll tell you when the first slots open.",
+          a: "Not yet. Social Narratives is still in development: we’re proving the formats on our own products first, so every story points at something real before we sell a single slot. Join the waitlist through the contact page by choosing “Social Narratives interest” — tell us about your product and we’ll contact you when the first bookable slots open.",
         },
         {
           q: "Which platforms will it cover?",
-          a: "YouTube Shorts, Instagram Reels, TikTok and X, with scripts and cuts made for each platform on a weekly publishing rhythm.",
+          a: "Social Narratives is planned to cover YouTube Shorts, Instagram Reels, TikTok and X, with scripts and cuts made for each platform rather than one video cross-posted everywhere. Publishing runs on a weekly rhythm, so your product builds a steady drumbeat of proof instead of occasional spikes. Platform mix can flex toward wherever your buyers actually watch.",
         },
         {
           q: "What kind of videos?",
-          a: "Usage walkthroughs, ranking and race updates, and desk-in-action clips — formats that show a product working instead of talking about it.",
+          a: "Three formats, all business-first: usage walkthroughs that show the product working, ranking and race updates drawn from live boards and leaderboards, and desk-in-action clips that put real operations on screen. Every format is designed to point viewers at a real offer — a seat, a board, a release — instead of chasing vanity views with nothing behind them.",
         },
         {
           q: "Why launch it on your own products first?",
-          a: "Every story has to point at something real. Desk Lanes and Auctioning create the rankings and races these stories are made from, so we can prove the format before selling it.",
+          a: "Because every story has to point at something real. Desk Lanes creates public rankings and Auctioning creates race weekends — exactly the moving moments short-form stories are made from. Proving the pipeline on our own products means the service launches with formats, cadence and pricing tested in public, not theorised in a deck. Waitlist members will see the proof before they pay for it.",
         },
       ],
       badge: "Coming soon",
@@ -510,7 +510,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
       outcomeLabel: "Outcome (when live)",
       outcomeTitle: "What will Social Narratives deliver?",
       outcome:
-        "An ongoing narrative pipeline: usage videos, ranking updates, and desk-in-action clips that drive attention to real offers.",
+        "Social Narratives will deliver an ongoing pipeline of usage videos, ranking updates and desk-in-action clips that point attention at real offers.",
       getLabel: "What you get (planned)",
       get: ["Narrative system, not one-off posts", "Multi-platform shorts", "Tied to real product proof"],
       note: "Launching after we prove it on our own products. Not bookable yet.",
@@ -555,7 +555,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
         },
       ],
       audienceTitle: "Who is Social Narratives for?",
-      audience: "Products with something real to show.",
+      audience: "Social Narratives is for products with something real to show — live usage, public boards and shipped releases worth turning into short-form stories.",
       audienceList: [
         "Products with real usage worth showing",
         "Businesses on public boards and leaderboards",
@@ -635,19 +635,19 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
       faq: [
         {
           q: "Which coding agents does KanbanOS work with?",
-          a: "The agents your team already runs — Claude Code, Grok Build, Hermes and more. Agent Substrate is MCP and ACP native, so every runtime shares the same memory, skills and ledger.",
+          a: "KanbanOS works with the AI coding agents your team already runs — including Claude Code, Grok Build, Hermes and more. Its Agent Substrate layer is MCP and ACP native, so every runtime shares the same memory, skills and ledger no matter which agent wrote the brief. New runtimes plug into the same substrate instead of starting from a blank session every time.",
         },
         {
           q: "Do humans stay in control?",
-          a: "Yes. Every handoff in the 15-agent swarm is a signed, fail-closed gate, and humans approve merges, releases and anything else that can’t be undone.",
+          a: "Yes. Every handoff in the KanbanOS 15-agent swarm is a signed, fail-closed gate: if a verification step fails or an agent is unsure, work stops instead of proceeding on a guess. Humans approve merges, releases and anything else that can’t be undone, and the board shows exactly what agents claimed versus what passed review.",
         },
         {
           q: "Does it replace Linear or Notion?",
-          a: "It works alongside them. Every request gets one Graph ID that follows the work across the KanbanOS board, Linear and Notion.",
+          a: "No — KanbanOS works alongside the trackers you already use. Every request gets one Graph ID that follows the work across the KanbanOS board, Linear and Notion, so status stays consistent everywhere instead of drifting between tools. Teams keep their existing rituals; KanbanOS adds the planning, substrate and agent execution underneath.",
         },
         {
           q: "How do I get access?",
-          a: "Early access is open at kanbanos.app. Teams join as each layer of the OS comes online.",
+          a: "Early access to KanbanOS is open now at kanbanos.app. Teams join as each layer of the OS comes online — planning injection first, then the shared substrate, the agent swarm and the board. Joining early means your team’s workflow shapes what ships next, and Spectrum Web Co onboards each team directly.",
         },
       ],
       tag: "Live",
@@ -697,7 +697,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
         },
       ],
       audienceTitle: "Who is KanbanOS for?",
-      audience: "Product and agency teams that need a clean board and honest status.",
+      audience: "KanbanOS is for product and engineering teams that run AI coding agents and need plans, shared context and gated delivery on one board they control.",
       audienceList: [
         "Platform teams that own the substrate their agents run on",
         "Product and engineering leads turning intent into visible, gated delivery",
@@ -723,19 +723,19 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
       faq: [
         {
           q: "Which networks does ClippyOS publish to?",
-          a: "X, YouTube, Instagram and TikTok, from a Social Machine inside the OS that you can hibernate so logins and windows stay warm for next time.",
+          a: "ClippyOS publishes to X, YouTube, Instagram and TikTok from a Social Machine inside the OS — a persistent machine that holds your logins and windows, so you can hibernate it between sessions instead of rebuilding browser profiles. Scheduling and publishing run from the same Command screen as the pipeline and the money, not a separate tool.",
         },
         {
           q: "How do clients talk to the studio?",
-          a: "Through Telegram, WhatsApp and Discord threads that sit next to the work, with status updates against production stages.",
+          a: "Clients talk to the studio through Telegram, WhatsApp and Discord threads that sit inside ClippyOS, right next to the work they refer to. Briefs, revisions and approvals live beside the pipeline stages they affect, and clients get status updates against production stages — no more decisions lost in scattered group chats someone has to copy into a brief.",
         },
         {
           q: "Can a clip go public without approval?",
-          a: "No. Every cut needs a sign-off before it goes public, and each one keeps an audit trail brands can trust.",
+          a: "No. In ClippyOS every cut needs an explicit client sign-off before it can be published, and each approval keeps an audit trail showing who signed what and when. Brands and creators get proof that nothing shipped unsigned, and studios get a paper trail that settles “we never approved that” disputes before they start.",
         },
         {
           q: "Where are clips stored?",
-          a: "In immutable, globally reachable cloud storage — never on a machine’s disk — with optional pinning on publish.",
+          a: "Every clip in ClippyOS lands in immutable, globally reachable cloud storage — never on an editor’s machine disk — so footage, cuts and finals survive hardware failures and team changes. Storage is content-addressed with optional pinning on publish, which means links stay valid and any version can be retrieved exactly as it shipped.",
         },
       ],
       tag: "Live",
@@ -786,7 +786,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
         },
       ],
       audienceTitle: "Who is ClippyOS for?",
-      audience: "Studios and agencies that need operational control, not another chat window.",
+      audience: "ClippyOS is for clipping agencies, producers and social teams that run clip pipelines, client approvals and multi-network publishing from one system.",
       audienceList: [
         "Clipping agencies running rosters of creators and brands",
         "Producers who want pipeline and money on one screen",
@@ -812,19 +812,19 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
       faq: [
         {
           q: "How does a seat work?",
-          a: "Pick a lane, paste your bot’s official share link and pay the current price. An empty lane opens for $5, every raise adds $5, and #1 holds until someone raises again.",
+          a: "Pick one of twelve lanes, paste your Grok Bot’s official share link, and pay the current price for the seat. An empty lane opens for $5, every raise adds $5, and the latest raise holds the #1 seat until someone raises again. Every paid seat stays visible on the board at its price, so buyers see the whole ladder — not just the winner.",
         },
         {
           q: "Which bots can be listed?",
-          a: "Only official x.ai and grok.x.ai share links, and a seat appears only after payment is confirmed.",
+          a: "Only bots with official x.ai or grok.x.ai share links can take a seat on Desk Lanes — screenshots, clones and unofficial copies don’t make the board. A seat appears only after payment is confirmed, and discovery links straight out to the bot itself: Desk Lanes never hosts bots, it ranks them.",
         },
         {
           q: "What are the twelve lanes?",
-          a: "Sales, Recruiting, Engineering, Marketing, Operations, Content, Support, Research, Agency, Trading, Personal and Other.",
+          a: "The twelve Desk Lanes are Sales, Recruiting, Engineering, Marketing, Operations, Content, Support, Research, Agency, Trading, Personal and Other. Each lane has one #1 seat up for grabs, so builders compete inside their category instead of against the whole board. If your bot doesn’t fit the eleven named lanes, Other is a lane with the same rules.",
         },
         {
           q: "Do lower seats stay visible?",
-          a: "Yes. Every paid seat stays on the board at its price, so the whole ladder is visible — not just the winner.",
+          a: "Yes. Every paid seat on Desk Lanes stays on the board at the price it paid, ranked below the current #1. That visible ladder is the point: buyers can see who’s competing in a lane, sellers keep their presence even when outbid, and every raise becomes a public moment worth talking about.",
         },
       ],
       tag: "Live",
@@ -873,7 +873,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
         },
       ],
       audienceTitle: "Who is Desk Lanes for?",
-      audience: "Builders and desks that want paid discoverability — not free clutter.",
+      audience: "Desk Lanes is for Grok Bot builders and desks that want paid discoverability — a public seat with a public price, not free clutter.",
       audienceList: [
         "Builders with a Grok Bot that does real work",
         "Desks competing for a category",
@@ -899,19 +899,19 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
       faq: [
         {
           q: "Do I need a wallet to watch?",
-          a: "No. The catalogue is public and you don’t log in to see who’s leading. A Phantom wallet is only needed to add fuel.",
+          a: "No. The Auctioning catalogue is fully public — anyone can see the grid, the rankings and who’s leading without logging in or connecting anything. A Phantom wallet is only needed when you want to add fuel: claiming weekly community RP or buying paid fuel both happen through your own wallet, on Solana.",
         },
         {
           q: "What is RP?",
-          a: "RP is the fuel. Connect Phantom to claim 50 community RP every week; it isn’t money and never cashes out. Paid fuel is optional: $1 buys 1 RP, signed on-chain on Solana.",
+          a: "RP (race points) is the fuel of Auctioning. Connect a Phantom wallet to claim 50 free community RP every week and vote for the businesses you back — community RP isn’t money and never cashes out. Paid fuel is optional: $1 buys 1 RP, signed on-chain on Solana, so every paid vote leaves a public, verifiable record on the ledger.",
         },
         {
           q: "How do race weekends work?",
-          a: "Sprints, Grands Prix and a championship run like a Formula One weekend. Points go to P1 through P10, sprints score the podium and the fastest pace earns a bonus.",
+          a: "Auctioning race weekends run like a Formula One weekend: Sprints, Grands Prix and a season championship, shown on a live calendar rail. Championship points go to P1 through P10, sprints score the podium, and the fastest pace earns a bonus — scored separately from RP, so race craft and community fuel are two different games on the same grid.",
         },
         {
           q: "Can my business join the grid?",
-          a: "Yes. Any business can join with a URL, and everyone starts at zero RP.",
+          a: "Yes — any business can join the Auctioning grid with a URL, and everyone starts at zero RP with no inherited rank. The first fuel your backers add writes your first position, and race weekends decide where you finish. Listing takes minutes; climbing the board takes a community willing to fuel the car.",
         },
       ],
       tag: "Live",
@@ -960,7 +960,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
         },
       ],
       audienceTitle: "Who is Auctioning for?",
-      audience: "Operators experimenting with auction-led attention and racing layers.",
+      audience: "Auctioning is for businesses and communities that want a public rank decided by weekly fuel and race weekends, with paid fuel logged on-chain on Solana.",
       audienceList: [
         "Businesses that want a public rank they can climb",
         "Communities that want a weekly vote with real consequences",

@@ -20,9 +20,9 @@
   --gutter: clamp(20px, 4vw, 56px);
   --max: 1360px;
   --header-h: 64px;
-  --font-display: var(--font-anybody), var(--font-dm-sans), system-ui, sans-serif;
-  --font-sans: var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: var(--font-space-mono), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-display: var(--font-anybody), system-ui, sans-serif;
+  --font-sans: var(--font-anybody), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-anybody), system-ui, sans-serif;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 

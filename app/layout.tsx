@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { ToastLazy } from "@/components/ToastLazy";
-import { Anybody, DM_Sans, Space_Mono } from "next/font/google";
+import { Anybody } from "next/font/google";
 import { ConvexClientProvider } from "@/components/ConvexProvider";
 import { Hud } from "@/components/Hud";
 import { JsonLd } from "@/components/JsonLd";
@@ -18,20 +18,6 @@ const anybody = Anybody({
   variable: "--font-anybody",
   subsets: ["latin"],
   display: "swap",
-});
-
-const dmSans = DM_Sans({
-  variable: "--font-dm-sans",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const spaceMono = Space_Mono({
-  variable: "--font-space-mono",
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  display: "swap",
-  preload: false,
 });
 
 const verification = {
@@ -78,7 +64,7 @@ const motionFlag = `try{if("scrollRestoration" in history){history.scrollRestora
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-AU" className={`${anybody.variable} ${dmSans.variable} ${spaceMono.variable}`} suppressHydrationWarning>
+    <html lang="en-AU" className={anybody.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: motionFlag }} />
       </head>
