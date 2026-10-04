@@ -89,7 +89,7 @@ export async function POST(request: Request) {
       });
     }
   } else {
-    console.error("meeting calendar skipped: not configured", { hop: "calendar", state: "requested", eventId: "" });
+    console.warn("meeting calendar skipped: not configured", { hop: "calendar", state: "requested", eventId: "" });
   }
 
   let state = meetUrl ? "scheduled" : "requested";
@@ -111,19 +111,24 @@ export async function POST(request: Request) {
     }
   }
 
+  const update = {
+    p_id: id,
+    p: { meet_url: meetUrl || null, calendar_event_id: eventId || null, tavus_conversation_id: conversation || null, status: state },
+  };
   try {
-    await rpc("site_meeting_update", {
-      p_id: id,
-      p: { meet_url: meetUrl || null, calendar_event_id: eventId || null, tavus_conversation_id: conversation || null, status: state },
-    });
-  } catch (err) {
-    state = meetUrl ? state : "requested";
-    console.error("meeting db update failed", {
-      hop: "db-update",
-      state,
-      eventId,
-      error: err instanceof Error ? err.message : String(err),
-    });
+    await rpc("site_meeting_update", update);
+  } catch {
+    try {
+      await rpc("site_meeting_update", update);
+    } catch (err) {
+      state = meetUrl ? state : "requested";
+      console.error("meeting db update failed", {
+        hop: "db-update",
+        state,
+        eventId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
   }
 
   const when = mode === "now" ? "Now" : whenLabel(start, zone);

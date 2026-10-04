@@ -115,11 +115,11 @@ mandatory step 1 below, not a flag or code issue.
   (enable the Solana AND Ethereum toggles individually — the panel offers both
   chains, so a user picking the disabled one hits a sign-in failure even with
   the key lit); users still need a browser wallet installed
-  (`noWallet` message covers the missing case). Verify with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"`: `methods.wallet` follows the `web3*` flags when those keys are present (otherwise it defaults `true`).
-  Note: a lit wallet key alone does not prove wallet sign-in is ready —
-  `authMethods()` returns `wallet: web3Known ? web3 : true`, so with no `web3*`
-  keys in settings the flag defaults `true`; confirm a Web3 provider toggle is
-  actually on in the dashboard before trusting the key state.
+  (`noWallet` message covers the missing case). Verify with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"`: `methods.wallet` follows the `web3*` flags when those keys are present (otherwise it renders unavailable ("Soon") — `false`).
+  Note: the flag is exact only when the dashboard Web3 toggles expose `web3*`
+  keys in settings — `authMethods()` returns `wallet: web3Known ? web3 : false`, so with no `web3*`
+  keys in settings the wallet key stays "Soon"; confirm a Web3 provider toggle is
+  actually on in the dashboard rather than trusting a lit key.
 
 Also confirm **Authentication → URL Configuration**: Site URL = production
 origin (`https://www.spectrumweb.co`), plus Redirect URLs registering

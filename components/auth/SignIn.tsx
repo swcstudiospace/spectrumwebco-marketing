@@ -168,7 +168,7 @@ export function SignIn({ next, methods, error }: { next: string; methods: AuthMe
   const sendCode = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const to = e164(phone);
-    if (!to) { setBusy(false); fail(undefined); return; }
+    if (!to) { setBusy(false); setStatus({ text: auth.states.phoneFormat, tone: "error" }); return; }
     begin();
     const { error: err } = await browserSupabase().auth.signInWithOtp({ phone: to });
     setBusy(false);

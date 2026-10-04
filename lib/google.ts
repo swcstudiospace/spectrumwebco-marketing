@@ -19,7 +19,18 @@ async function accessToken() {
       grant_type: "refresh_token",
     }),
   });
-  if (!res.ok) throw new Error("google_token");
+  if (!res.ok) {
+    let suffix = "";
+    try {
+      const body = (await res.json()) as { error?: unknown; error_description?: unknown };
+      const code = typeof body.error === "string" ? body.error : "";
+      const desc = typeof body.error_description === "string" ? body.error_description : "";
+      const detail = [code, desc].filter(Boolean).join(": ");
+      if (detail) suffix = `:${detail}`;
+    } catch {
+    }
+    throw new Error(`google_token${suffix}`);
+  }
   const data = (await res.json()) as { access_token: string; expires_in: number };
   cached = { value: data.access_token, expires: Date.now() + data.expires_in * 1000 };
   return cached.value;

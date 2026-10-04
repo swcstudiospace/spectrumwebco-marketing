@@ -171,11 +171,11 @@ registration — not a Supabase flag, not code.
    **Providers → Phone** (enable + Twilio SID/token/sender; set the SMS
    template), → **Providers → Web3** (Solana AND Ethereum toggles — enable
    each chain offered, since the wallet panel offers both and a user picking
-   the disabled chain hits a sign-in failure) — and a lit wallet key alone
-   does not prove wallet sign-in is ready: `authMethods()` in
-   `lib/auth-methods.ts` returns `wallet: web3Known ? web3 : true`, so with
-   no `web3*` keys in settings the flag defaults `true`; confirm a Web3
-   provider toggle is actually on in the dashboard. Verify each with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"` and inspect the `external` flags (`x`/`twitter`, `phone`, `web3*`).
+   the disabled chain hits a sign-in failure) — unknown Web3 settings state
+   renders the wallet key unavailable ("Soon"): `authMethods()` in
+   `lib/auth-methods.ts` returns `wallet: web3Known ? web3 : false`, so the flag is exact
+   only when the dashboard Web3 toggles expose `web3*` keys in settings; confirm a Web3
+   provider toggle is actually on in the dashboard rather than trusting a lit key. Verify each with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"` and inspect the `external` flags (`x`/`twitter`, `phone`, `web3*`).
 5. **`GOOGLE_REFRESH_TOKEN` (§2) is unrelated to user sign-in.** It is the
    service OAuth grant for server-side Calendar/Gmail access (`lib/google.ts`,
    `lib/gmail.ts` use the `refresh_token` grant; GMAIL-SETUP §2 mints it via
