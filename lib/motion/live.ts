@@ -100,13 +100,26 @@ export function setupLive(
   // setupLive (see spine.ts).
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // The cubes (swarm InstancedMesh) share the unit material. Clicks tint
-  // its emissive to the site's lighter purple and ease it back — the base
-  // color is captured once since scenes only ever retune intensity (see
-  // spine.ts), never color.
-  const unitMat = rig.materials.unit;
-  const unitBaseColor = unitMat.emissive.clone();
+  // Single-active cube glow: the clicked cube (nearest instance to the
+  // click point) keeps a lighter-purple tint until it is clicked again
+  // or another cube takes it. Implemented with per-instance colors on
+  // the shared unit material — white is neutral, so untouched cubes
+  // render exactly as before.
   const unitGlowColor = new Color(ink.crystal);
+  const unitClearColor = new Color(0xffffff);
+  const glowFrom = new Color();
+  const glowTo = new Color();
+  const glowTmp = new Color();
+  const glowMix = { t: 1 };
+  let glowToken = 0;
+  let activeCube = -1;
+  if (swarm) {
+    for (let n = 0; n < instances.length; n++) swarm.setColorAt(n, unitClearColor);
+    if (swarm.instanceColor) swarm.instanceColor.needsUpdate = true;
+    // Recompile so the instance-color attribute is picked up even if a
+    // frame already rendered with this material.
+    rig.materials.unit.needsUpdate = true;
+  }
 
   const raycaster = new Raycaster();
   const ndc = new Vector2();
@@ -148,6 +161,32 @@ export function setupLive(
     dirty = true;
   };
 
+  // Nearest instance to the click takes the glow; re-clicking the
+  // glowing cube clears it. Stale tweens no-op via the token so rapid
+  // clicks always settle on the latest pick.
+  const selectCube = (dist: number[]) => {
+    if (!swarm || !swarm.instanceColor) return;
+    let pick = 0;
+    for (let n = 1; n < dist.length; n++) if (dist[n] < dist[pick]) pick = n;
+    const prev = activeCube;
+    activeCube = pick === prev ? -1 : pick;
+    const myToken = ++glowToken;
+    if (prev >= 0) swarm.getColorAt(prev, glowFrom);
+    if (activeCube >= 0) swarm.getColorAt(activeCube, glowTo);
+    glowMix.t = 0;
+    animate(glowMix, {
+      t: [0, 1],
+      duration: 200,
+      ease: "inOut(2)",
+      onUpdate: () => {
+        if (!swarm || myToken !== glowToken) return;
+        if (prev >= 0) swarm.setColorAt(prev, glowTmp.copy(glowFrom).lerp(unitClearColor, glowMix.t));
+        if (activeCube >= 0) swarm.setColorAt(activeCube, glowTmp.copy(glowTo).lerp(unitGlowColor, glowMix.t));
+        if (swarm.instanceColor) swarm.instanceColor.needsUpdate = true;
+      },
+    });
+  };
+
   const ping = (cx: number, cz: number) => {
     const now = performance.now();
     busyUntil = now + 1900;
@@ -175,43 +214,36 @@ export function setupLive(
     animate(disc.mesh.scale, { x: [0.2, 1.1], y: [0.2, 1.1], duration: 700, ease: "out(3)" });
     animate(disc.material, { opacity: [0.5, 0], duration: 700, ease: "out(2)", onComplete: () => (disc.mesh.visible = false) });
 
-    // Cubes near the click wobble on x/z with a decaying shake, then
-    // settle, while every unit spins one quarter turn. Shake strength
-    // falls off with distance and the reaction wave travels outward from
-    // the click point, so the click feels local.
+    // Cubes near the click wobble on x/z with a decaying shake at 1.5x
+    // amplitude, then settle, while every unit spins one quarter turn.
+    // Shake strength falls off with distance and the reaction wave
+    // travels outward from the click point at ~0.85x speed, so the click
+    // feels local.
     const dist = instances.map((u) => Math.hypot(u.x - cx, u.z - cz));
     const prox = dist.map((d) => Math.max(0, 1 - d / reach));
     animate(kick, {
       x: [
-        { to: (_?: unknown, n = 0) => 0.22 * prox[n], duration: 70 },
-        { to: (_?: unknown, n = 0) => -0.17 * prox[n], duration: 70 },
-        { to: (_?: unknown, n = 0) => 0.11 * prox[n], duration: 70 },
-        { to: (_?: unknown, n = 0) => -0.055 * prox[n], duration: 70 },
-        { to: 0, duration: 120, ease: "out(2)" },
+        { to: (_?: unknown, n = 0) => 0.18 * prox[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => -0.135 * prox[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => 0.09 * prox[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => -0.045 * prox[n], duration: 55 },
+        { to: 0, duration: 90, ease: "out(2)" },
       ],
       z: [
-        { to: (_?: unknown, n = 0) => -0.19 * prox[n], duration: 70 },
-        { to: (_?: unknown, n = 0) => 0.15 * prox[n], duration: 70 },
-        { to: (_?: unknown, n = 0) => -0.09 * prox[n], duration: 70 },
-        { to: (_?: unknown, n = 0) => 0.045 * prox[n], duration: 70 },
-        { to: 0, duration: 120, ease: "out(2)" },
+        { to: (_?: unknown, n = 0) => -0.15 * prox[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => 0.12 * prox[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => -0.075 * prox[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => 0.0375 * prox[n], duration: 55 },
+        { to: 0, duration: 90, ease: "out(2)" },
       ],
       r: { to: "+=90", duration: 650, ease: "out(3)" },
-      delay: (_?: unknown, n = 0) => dist[n] * 200,
+      delay: (_?: unknown, n = 0) => dist[n] * 176.5,
     });
+    selectCube(dist);
 
     const crystal = rig.materials.crystal;
     const glowBase = crystal.emissiveIntensity;
     animate(crystal, { emissiveIntensity: [glowBase + 2.6, glowBase], duration: 1600, ease: "out(3)" });
-    const unitBase = unitMat.emissiveIntensity;
-    animate(unitMat, { emissiveIntensity: [unitBase + 2.2, unitBase], duration: 1600, ease: "out(3)" });
-    animate(unitMat.emissive, {
-      r: [unitGlowColor.r, unitBaseColor.r],
-      g: [unitGlowColor.g, unitBaseColor.g],
-      b: [unitGlowColor.b, unitBaseColor.b],
-      duration: 1600,
-      ease: "out(3)",
-    });
     if (rig.light) {
       const lightBase = rig.light.intensity;
       animate(rig.light, { intensity: [lightBase + 16, lightBase], duration: 1600, ease: "out(3)" });
