@@ -114,6 +114,9 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
           duration: 400,
           ease: "out(3)",
           onComplete: () => {
+            // Navigation may have torn the page down mid-animation: never
+            // create an observer on a detached tree.
+            if (torn) return;
             body.style.overflowY = "auto";
             clear(body, "height");
             b.busy = false;
@@ -201,6 +204,7 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
   };
 
   const offs: (() => void)[] = [];
+  let torn = false;
 
   bentos.forEach((b) => {
     b.cells.forEach((cell) => {
@@ -235,6 +239,7 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
   document.addEventListener("keydown", onKey);
 
   return () => {
+    torn = true;
     offs.forEach((fn) => fn());
     bentos.forEach((b) => b.ro?.disconnect());
     document.removeEventListener("pointerdown", onPointer);
