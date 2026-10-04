@@ -4,14 +4,15 @@ import {
   CircleGeometry,
   Color,
   DoubleSide,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
+  Object3D,
   Plane,
   Raycaster,
   RingGeometry,
   Vector2,
   Vector3,
-  type Object3D,
 } from "three";
 import { ink } from "@/lib/engine/palette";
 import type { Viewport } from "@/lib/engine/viewport";
@@ -145,6 +146,8 @@ export function setupLive(
   const floor = new Plane(new Vector3(0, 1, 0), 0);
   const hit = new Vector3();
   const point = new Vector3();
+  const pickMatrix = new Matrix4();
+  const pickProbe = new Object3D();
   const near = new Vector3();
 
   let px = 0;
@@ -284,7 +287,6 @@ export function setupLive(
     let cx = 0;
     let cz = 0;
     let pick = -1;
-    let floored = false;
     if (x >= 0 && y >= 0 && x <= r.width && y <= r.height) {
       const ray = aimRay(x, y);
       if (swarm) {
@@ -292,25 +294,33 @@ export function setupLive(
         if (hits.length > 0) pick = hits[0].instanceId ?? -1;
       }
       if (ray.intersectPlane(floor, hit)) {
-        floored = true;
         const len = Math.hypot(hit.x, hit.z);
         const k = len > floorRadius ? floorRadius / len : 1;
         cx = hit.x * k;
         cz = hit.z * k;
       }
-      if (pick < 0 && floored) {
-        // Cubes are 0.24 units wide, so 0.9 covers ~4 cube-widths of tap slop.
-        const GLOW_PICK_REACH = 0.9;
+      if (pick < 0 && swarm) {
+        // Comfortable touch slop, camera-distance independent.
+        const TAP_SLOP_PX = 56;
         let best = -1;
         let bestD = Infinity;
+        // project() needs an Object3D: reuse one probe parented to the
+        // scene (identity transform) so its world position is exactly the
+        // cube world position derived from the swarm matrices below.
+        vp.scene.add(pickProbe);
         for (let n = 0; n < instances.length; n++) {
-          const d = Math.hypot(instances[n].x - cx, instances[n].z - cz);
+          swarm.getMatrixAt(n, pickMatrix);
+          pickProbe.position.setFromMatrixPosition(pickMatrix).applyMatrix4(swarm.matrixWorld);
+          const p = vp.project(pickProbe);
+          if (!p.front) continue;
+          const d = Math.hypot(p.x - x, p.y - y);
           if (d < bestD) {
             bestD = d;
             best = n;
           }
         }
-        if (best >= 0 && bestD <= GLOW_PICK_REACH) pick = best;
+        vp.scene.remove(pickProbe);
+        if (best >= 0 && bestD <= TAP_SLOP_PX) pick = best;
       }
     }
     if (pick >= 0 && pick < instances.length) {

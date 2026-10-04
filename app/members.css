@@ -795,6 +795,11 @@
   height: 28px;
   background: linear-gradient(transparent, rgb(255 255 255 / 0.95));
   pointer-events: none;
+  transition: opacity 0.25s;
+}
+
+.bento__a.is-scrollable.is-end::after {
+  opacity: 0;
 }
 
 .bento__a p {

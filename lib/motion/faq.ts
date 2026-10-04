@@ -7,6 +7,7 @@ type Bento = {
   open: HTMLElement | null;
   busy: boolean;
   ro: ResizeObserver | null;
+  onScroll?: () => void;
 };
 
 const cardOf = (cell: HTMLElement) => qs<HTMLDetailsElement>(cell, "details[data-faq]") as HTMLDetailsElement;
@@ -46,9 +47,9 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
     b.busy = true;
     b.open = cell;
 
-    const settle = () => {
-      const first = card.getBoundingClientRect();
-      const area = b.grid.offsetHeight;
+    const settle = (pre?: { first: DOMRect; area: number }) => {
+      const first = pre?.first ?? card.getBoundingClientRect();
+      const area = pre?.area ?? b.grid.offsetHeight;
       b.grid.style.minHeight = `${area}px`;
       if (body && !reduce) body.style.height = "0px";
       card.open = true;
@@ -82,13 +83,22 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
           body.removeAttribute("role");
           body.removeAttribute("aria-label");
           body.classList.remove("is-scrollable");
+          body.classList.remove("is-end");
         }
       };
       const watch = () => {
         b.ro?.disconnect();
+        b.onScroll?.();
+        b.onScroll = undefined;
         const ro = new ResizeObserver(refit);
         ro.observe(card);
         b.ro = ro;
+        if (body) {
+          const onScroll = () => body.classList.toggle("is-end", body.scrollHeight - body.scrollTop - body.clientHeight <= 2);
+          body.addEventListener("scroll", onScroll, { passive: true });
+          onScroll();
+          b.onScroll = () => body.removeEventListener("scroll", onScroll);
+        }
       };
 
       if (reduce || !body) {
@@ -133,6 +143,8 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
       settle();
       return;
     }
+    const preFirst = card.getBoundingClientRect();
+    const preArea = b.grid.offsetHeight;
     // Pin the non-open cells out of flow so the solo `display: none` (applied
     // in settle) cannot vanish them on the click frame: they fade in place as
     // an overlay while the grid height stays pinned by `minHeight`.
@@ -145,12 +157,12 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
       c.style.top = `${r.top - gridBox.top}px`;
       c.style.width = `${r.width}px`;
     });
-    // Start the morph on the same frame as the click: settle measures
-    // `first` synchronously, and the others tween touches only composited
+    // Start the morph on the same frame as the click: settle reuses the
+    // pre-pin `first`/area, and the others tween touches only composited
     // transform/opacity so it causes no layout shift. The body chain
     // (delay + expand) outlasts the fade, so it owns `busy`; the degenerate
     // no-body card re-arms the guard around the fade instead.
-    settle();
+    settle({ first: preFirst, area: preArea });
     if (!body) b.busy = true;
     animate(others, {
       opacity: [1, 0],
@@ -187,12 +199,15 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
       clear(b.grid, "position");
       b.ro?.disconnect();
       b.ro = null;
+      b.onScroll?.();
+      b.onScroll = undefined;
       if (body) {
         clear(body, "max-height", "overflow-y");
         body.removeAttribute("tabindex");
         body.removeAttribute("role");
         body.removeAttribute("aria-label");
         body.classList.remove("is-scrollable");
+        body.classList.remove("is-end");
       }
       b.open = null;
 
@@ -268,7 +283,11 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
   return () => {
     torn = true;
     offs.forEach((fn) => fn());
-    bentos.forEach((b) => b.ro?.disconnect());
+    bentos.forEach((b) => {
+      b.ro?.disconnect();
+      b.onScroll?.();
+      b.onScroll = undefined;
+    });
     document.removeEventListener("pointerdown", onPointer);
     document.removeEventListener("keydown", onKey);
   };
