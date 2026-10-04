@@ -101,29 +101,29 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
         }
         return;
       }
-      // Expand only after the morph lands: measuring scrollHeight
-      // mid-morph (while the card width is still animating) reflows the
-      // text, and the card snaps to a wrong height when the tween clears.
-      morph(card, first, 500, () => {
-        const room = headroom();
-        body.style.maxHeight = `${room}px`;
-        const target = Math.min(body.scrollHeight, room);
-        animate(body, {
-          height: [0, target],
-          opacity: [0, 1],
-          duration: 400,
-          ease: "out(3)",
-          onComplete: () => {
-            // Navigation may have torn the page down mid-animation: never
-            // create an observer on a detached tree.
-            if (torn) return;
-            body.style.overflowY = "auto";
-            clear(body, "height");
-            b.busy = false;
-            watch();
-            refit();
-          },
-        });
+      // The card is pinned and measured synchronously above, so the answer
+      // target is already the final-width size: expand on a short delay
+      // overlapping the morph tail instead of waiting for it to land.
+      const room = headroom();
+      body.style.maxHeight = `${room}px`;
+      const target = Math.min(body.scrollHeight, room);
+      morph(card, first, 370, () => {});
+      animate(body, {
+        height: [0, target],
+        opacity: [0, 1],
+        duration: 310,
+        delay: 210,
+        ease: "out(3)",
+        onComplete: () => {
+          // Navigation may have torn the page down mid-animation: never
+          // create an observer on a detached tree.
+          if (torn) return;
+          body.style.overflowY = "auto";
+          clear(body, "height");
+          b.busy = false;
+          watch();
+          refit();
+        },
       });
     };
 
@@ -131,14 +131,23 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
       settle();
       return;
     }
+    // Start the morph on the same frame as the click: settle measures
+    // `first` synchronously, and the others tween touches only composited
+    // transform/opacity so it causes no layout shift. The body chain
+    // (delay + expand) outlasts the fade, so it owns `busy`; the degenerate
+    // no-body card re-arms the guard around the fade instead.
+    settle();
+    if (!body) b.busy = true;
     animate(others, {
       opacity: [1, 0],
       scale: [1, 0.92],
-      filter: ["blur(0px)", "blur(8px)"],
       duration: 260,
       ease: "in(2)",
       delay: stagger(35),
-      onComplete: settle,
+      onComplete: () => {
+        others.forEach((o) => clear(o, "opacity", "transform"));
+        if (!body) b.busy = false;
+      },
     });
   };
 
@@ -169,7 +178,7 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
       b.open = null;
 
       if (reduce) {
-        others.forEach((o) => clear(o, "opacity", "transform", "filter"));
+        others.forEach((o) => clear(o, "opacity", "transform"));
         b.busy = false;
         return;
       }
@@ -179,11 +188,10 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
       animate(others, {
         opacity: [0, 1],
         scale: [0.92, 1],
-        filter: ["blur(8px)", "blur(0px)"],
         duration: 420,
         ease: "out(3)",
         delay: stagger(45, { start: 160 }),
-        onComplete: () => others.forEach((o) => clear(o, "opacity", "transform", "filter")),
+        onComplete: () => others.forEach((o) => clear(o, "opacity", "transform")),
       });
     };
 
@@ -194,7 +202,7 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
     animate(body, {
       height: [body.offsetHeight, 0],
       opacity: [1, 0],
-      duration: 240,
+      duration: 200,
       ease: "in(2)",
       onComplete: () => {
         restore();

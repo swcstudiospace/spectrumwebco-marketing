@@ -778,6 +778,12 @@
 .bento__a {
   overflow: hidden;
   padding: 0 18px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.bento__a::-webkit-scrollbar {
+  display: none;
 }
 
 .bento__a p {

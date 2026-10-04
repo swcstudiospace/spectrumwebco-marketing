@@ -296,6 +296,19 @@ export function setupLive(
         cx = hit.x * k;
         cz = hit.z * k;
       }
+      if (pick < 0) {
+        const reach = floorRadius * 1.25;
+        let best = -1;
+        let bestD = Infinity;
+        for (let n = 0; n < instances.length; n++) {
+          const d = Math.hypot(instances[n].x - cx, instances[n].z - cz);
+          if (d < bestD) {
+            bestD = d;
+            best = n;
+          }
+        }
+        if (best >= 0 && bestD <= reach) pick = best;
+      }
     }
     if (pick >= 0 && pick < instances.length) {
       // Center the wobble wave on the picked cube itself, not on the
