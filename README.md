@@ -117,7 +117,7 @@ Everything below is wired up; each feature switches on as soon as its environmen
 
 ### Sign-in (Supabase Auth → Authentication)
 
-1. URL configuration (Supabase Dashboard → Authentication → URL Configuration): Site URL `https://www.spectrumweb.co`; redirect URLs `https://www.spectrumweb.co/auth/callback`, `https://www.spectrumweb.co/auth/confirm`. Also add `https://<ref>.supabase.co/auth/v1/callback` as an Authorized redirect URI on the Google/X OAuth clients — never `spectrumweb.co/api/auth/google/callback` (no such route exists).
+1. URL configuration (Supabase Dashboard → Authentication → URL Configuration): Site URL `https://www.spectrumweb.co`; redirect URLs `https://www.spectrumweb.co/auth/callback`, `https://www.spectrumweb.co/auth/confirm`. Also add `https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/callback` as an Authorized redirect URI on the Google/X OAuth clients — never `spectrumweb.co/api/auth/google/callback` (no such route exists).
 2. Providers (Supabase Dashboard → Authentication → Providers): enable Google (Google Cloud OAuth client), X / Twitter OAuth 2.0 (X developer app), Phone (Twilio or another SMS provider), Web3 wallet (Solana and/or Ethereum). Email magic link is already on. A greyed-out "Soon" key means the provider is off here, not a code bug (`lib/auth-methods.ts` reads `GET /auth/v1/settings` `external.*`); `GOOGLE_REFRESH_TOKEN` (Meetings below) is service OAuth and unrelated to sign-in.
 3. SMTP: Authentication → Emails → SMTP settings → use Resend (`smtp.resend.com`, port 465, user `resend`, password = Resend API key, sender `ove@spectrumweb.co`) so magic links reach everyone.
 4. Email templates: paste `supabase/templates/magic-link.html`, `confirm-signup.html` and `change-email.html`.
