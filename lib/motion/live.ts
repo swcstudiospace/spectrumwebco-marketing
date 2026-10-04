@@ -309,6 +309,7 @@ export function setupLive(
         // cube world position derived from the swarm matrices below.
         vp.scene.add(pickProbe);
         for (let n = 0; n < instances.length; n++) {
+          if ((instances[n].scale ?? 1) <= 0.05) continue;
           swarm.getMatrixAt(n, pickMatrix);
           pickProbe.position.setFromMatrixPosition(pickMatrix).applyMatrix4(swarm.matrixWorld);
           const p = vp.project(pickProbe);

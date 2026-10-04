@@ -66,11 +66,16 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
       // Keep the fit live after fonts load or the viewport resizes: the
       // card stays pinned, the scroll fallback keeps working, and the
       // answer is keyboard-focusable only while it actually scrolls.
+      const checkEnd = () => {
+        if (!body) return;
+        body.classList.toggle("is-end", body.scrollHeight - body.scrollTop - body.clientHeight <= 2);
+      };
       const refit = () => {
         if (!body || b.open !== cell) return;
         const capped = `${headroom()}px`;
         if (body.style.maxHeight !== capped) body.style.maxHeight = capped;
         if (b.busy) return;
+        checkEnd();
         const scrollable = body.scrollHeight > body.clientHeight;
         const labelled = body.hasAttribute("tabindex");
         if (scrollable && !labelled) {
@@ -94,7 +99,7 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
         ro.observe(card);
         b.ro = ro;
         if (body) {
-          const onScroll = () => body.classList.toggle("is-end", body.scrollHeight - body.scrollTop - body.clientHeight <= 2);
+          const onScroll = () => checkEnd();
           body.addEventListener("scroll", onScroll, { passive: true });
           onScroll();
           b.onScroll = () => body.removeEventListener("scroll", onScroll);
