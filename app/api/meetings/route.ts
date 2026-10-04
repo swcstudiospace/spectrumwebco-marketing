@@ -115,6 +115,7 @@ export async function POST(request: Request) {
     p_id: id,
     p: { meet_url: meetUrl || null, calendar_event_id: eventId || null, tavus_conversation_id: conversation || null, status: state },
   };
+  let updateOk = true;
   try {
     await rpc("site_meeting_update", update);
   } catch {
@@ -127,6 +128,7 @@ export async function POST(request: Request) {
       // first attempts at their initial status.
       await rpc("site_meeting_update", update);
     } catch (err) {
+      updateOk = false;
       state = meetUrl ? state : "requested";
       console.error("meeting db update failed", {
         hop: "db-update",
@@ -151,6 +153,6 @@ export async function POST(request: Request) {
     status: state,
     meetUrl,
     when,
-    message: meetUrl ? (mode === "now" ? booking.states.joinNow : booking.confirm.title) : booking.states.pending,
+    message: !updateOk && meetUrl ? booking.states.pending : (meetUrl ? (mode === "now" ? booking.states.joinNow : booking.confirm.title) : booking.states.pending),
   });
 }
