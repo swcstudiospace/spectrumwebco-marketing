@@ -778,6 +778,28 @@
 .bento__a {
   overflow: hidden;
   padding: 0 18px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.bento__a::-webkit-scrollbar {
+  display: none;
+}
+
+.bento__a.is-scrollable::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 18px;
+  right: 18px;
+  height: 28px;
+  background: linear-gradient(transparent, rgb(255 255 255 / 0.95));
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+
+.bento__a.is-scrollable.is-end::after {
+  opacity: 0;
 }
 
 .bento__a p {

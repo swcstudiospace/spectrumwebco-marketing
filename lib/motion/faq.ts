@@ -7,6 +7,7 @@ type Bento = {
   open: HTMLElement | null;
   busy: boolean;
   ro: ResizeObserver | null;
+  onScroll?: () => void;
 };
 
 const cardOf = (cell: HTMLElement) => qs<HTMLDetailsElement>(cell, "details[data-faq]") as HTMLDetailsElement;
@@ -46,9 +47,9 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
     b.busy = true;
     b.open = cell;
 
-    const settle = () => {
-      const first = card.getBoundingClientRect();
-      const area = b.grid.offsetHeight;
+    const settle = (pre?: { first: DOMRect; area: number }) => {
+      const first = pre?.first ?? card.getBoundingClientRect();
+      const area = pre?.area ?? b.grid.offsetHeight;
       b.grid.style.minHeight = `${area}px`;
       if (body && !reduce) body.style.height = "0px";
       card.open = true;
@@ -65,28 +66,44 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
       // Keep the fit live after fonts load or the viewport resizes: the
       // card stays pinned, the scroll fallback keeps working, and the
       // answer is keyboard-focusable only while it actually scrolls.
+      const checkEnd = () => {
+        if (!body) return;
+        body.classList.toggle("is-end", body.scrollHeight - body.scrollTop - body.clientHeight <= 2);
+      };
       const refit = () => {
         if (!body || b.open !== cell) return;
         const capped = `${headroom()}px`;
         if (body.style.maxHeight !== capped) body.style.maxHeight = capped;
         if (b.busy) return;
+        checkEnd();
         const scrollable = body.scrollHeight > body.clientHeight;
         const labelled = body.hasAttribute("tabindex");
         if (scrollable && !labelled) {
           body.setAttribute("tabindex", "0");
           body.setAttribute("role", "region");
           body.setAttribute("aria-label", label);
+          body.classList.add("is-scrollable");
         } else if (!scrollable && labelled) {
           body.removeAttribute("tabindex");
           body.removeAttribute("role");
           body.removeAttribute("aria-label");
+          body.classList.remove("is-scrollable");
+          body.classList.remove("is-end");
         }
       };
       const watch = () => {
         b.ro?.disconnect();
+        b.onScroll?.();
+        b.onScroll = undefined;
         const ro = new ResizeObserver(refit);
         ro.observe(card);
         b.ro = ro;
+        if (body) {
+          const onScroll = () => checkEnd();
+          body.addEventListener("scroll", onScroll, { passive: true });
+          onScroll();
+          b.onScroll = () => body.removeEventListener("scroll", onScroll);
+        }
       };
 
       if (reduce || !body) {
@@ -101,29 +118,29 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
         }
         return;
       }
-      // Expand only after the morph lands: measuring scrollHeight
-      // mid-morph (while the card width is still animating) reflows the
-      // text, and the card snaps to a wrong height when the tween clears.
-      morph(card, first, 500, () => {
-        const room = headroom();
-        body.style.maxHeight = `${room}px`;
-        const target = Math.min(body.scrollHeight, room);
-        animate(body, {
-          height: [0, target],
-          opacity: [0, 1],
-          duration: 400,
-          ease: "out(3)",
-          onComplete: () => {
-            // Navigation may have torn the page down mid-animation: never
-            // create an observer on a detached tree.
-            if (torn) return;
-            body.style.overflowY = "auto";
-            clear(body, "height");
-            b.busy = false;
-            watch();
-            refit();
-          },
-        });
+      // The card is pinned and measured synchronously above, so the answer
+      // target is already the final-width size: expand on a short delay
+      // overlapping the morph tail instead of waiting for it to land.
+      const room = headroom();
+      body.style.maxHeight = `${room}px`;
+      const target = Math.min(body.scrollHeight, room);
+      morph(card, first, 370, () => {});
+      animate(body, {
+        height: [0, target],
+        opacity: [0, 1],
+        duration: 310,
+        delay: 210,
+        ease: "out(3)",
+        onComplete: () => {
+          // Navigation may have torn the page down mid-animation: never
+          // create an observer on a detached tree.
+          if (torn) return;
+          body.style.overflowY = "auto";
+          clear(body, "height");
+          b.busy = false;
+          watch();
+          refit();
+        },
       });
     };
 
@@ -131,14 +148,39 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
       settle();
       return;
     }
+    const preFirst = card.getBoundingClientRect();
+    const preArea = b.grid.offsetHeight;
+    // Pin the non-open cells out of flow so the solo `display: none` (applied
+    // in settle) cannot vanish them on the click frame: they fade in place as
+    // an overlay while the grid height stays pinned by `minHeight`.
+    if (getComputedStyle(b.grid).position === "static") b.grid.style.position = "relative";
+    const gridBox = b.grid.getBoundingClientRect();
+    b.cells.filter((c) => c !== cell).forEach((c) => {
+      const r = c.getBoundingClientRect();
+      c.style.position = "absolute";
+      c.style.left = `${r.left - gridBox.left}px`;
+      c.style.top = `${r.top - gridBox.top}px`;
+      c.style.width = `${r.width}px`;
+    });
+    // Start the morph on the same frame as the click: settle reuses the
+    // pre-pin `first`/area, and the others tween touches only composited
+    // transform/opacity so it causes no layout shift. The body chain
+    // (delay + expand) outlasts the fade, so it owns `busy`; the degenerate
+    // no-body card re-arms the guard around the fade instead.
+    settle({ first: preFirst, area: preArea });
+    if (!body) b.busy = true;
     animate(others, {
       opacity: [1, 0],
       scale: [1, 0.92],
-      filter: ["blur(0px)", "blur(8px)"],
       duration: 260,
       ease: "in(2)",
       delay: stagger(35),
-      onComplete: settle,
+      onComplete: () => {
+        b.cells.forEach((c) => clear(c, "position", "left", "top", "width"));
+        clear(b.grid, "position");
+        others.forEach((o) => clear(o, "opacity", "transform"));
+        if (!body) b.busy = false;
+      },
     });
   };
 
@@ -158,18 +200,24 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
       b.grid.classList.remove("bento--solo");
       clear(card, "min-height", "max-height");
       clear(b.grid, "min-height");
+      b.cells.forEach((c) => clear(c, "position", "left", "top", "width"));
+      clear(b.grid, "position");
       b.ro?.disconnect();
       b.ro = null;
+      b.onScroll?.();
+      b.onScroll = undefined;
       if (body) {
         clear(body, "max-height", "overflow-y");
         body.removeAttribute("tabindex");
         body.removeAttribute("role");
         body.removeAttribute("aria-label");
+        body.classList.remove("is-scrollable");
+        body.classList.remove("is-end");
       }
       b.open = null;
 
       if (reduce) {
-        others.forEach((o) => clear(o, "opacity", "transform", "filter"));
+        others.forEach((o) => clear(o, "opacity", "transform"));
         b.busy = false;
         return;
       }
@@ -179,11 +227,10 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
       animate(others, {
         opacity: [0, 1],
         scale: [0.92, 1],
-        filter: ["blur(8px)", "blur(0px)"],
         duration: 420,
         ease: "out(3)",
         delay: stagger(45, { start: 160 }),
-        onComplete: () => others.forEach((o) => clear(o, "opacity", "transform", "filter")),
+        onComplete: () => others.forEach((o) => clear(o, "opacity", "transform")),
       });
     };
 
@@ -194,7 +241,7 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
     animate(body, {
       height: [body.offsetHeight, 0],
       opacity: [1, 0],
-      duration: 240,
+      duration: 200,
       ease: "in(2)",
       onComplete: () => {
         restore();
@@ -241,7 +288,11 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
   return () => {
     torn = true;
     offs.forEach((fn) => fn());
-    bentos.forEach((b) => b.ro?.disconnect());
+    bentos.forEach((b) => {
+      b.ro?.disconnect();
+      b.onScroll?.();
+      b.onScroll = undefined;
+    });
     document.removeEventListener("pointerdown", onPointer);
     document.removeEventListener("keydown", onKey);
   };

@@ -4,14 +4,15 @@ import {
   CircleGeometry,
   Color,
   DoubleSide,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
+  Object3D,
   Plane,
   Raycaster,
   RingGeometry,
   Vector2,
   Vector3,
-  type Object3D,
 } from "three";
 import { ink } from "@/lib/engine/palette";
 import type { Viewport } from "@/lib/engine/viewport";
@@ -145,6 +146,8 @@ export function setupLive(
   const floor = new Plane(new Vector3(0, 1, 0), 0);
   const hit = new Vector3();
   const point = new Vector3();
+  const pickMatrix = new Matrix4();
+  const pickProbe = new Object3D();
   const near = new Vector3();
 
   let px = 0;
@@ -295,6 +298,30 @@ export function setupLive(
         const k = len > floorRadius ? floorRadius / len : 1;
         cx = hit.x * k;
         cz = hit.z * k;
+      }
+      if (pick < 0 && swarm) {
+        // Comfortable touch slop, camera-distance independent.
+        const TAP_SLOP_PX = 56;
+        let best = -1;
+        let bestD = Infinity;
+        // project() needs an Object3D: reuse one probe parented to the
+        // scene (identity transform) so its world position is exactly the
+        // cube world position derived from the swarm matrices below.
+        vp.scene.add(pickProbe);
+        for (let n = 0; n < instances.length; n++) {
+          if ((instances[n].scale ?? 1) <= 0.05) continue;
+          swarm.getMatrixAt(n, pickMatrix);
+          pickProbe.position.setFromMatrixPosition(pickMatrix).applyMatrix4(swarm.matrixWorld);
+          const p = vp.project(pickProbe);
+          if (!p.front) continue;
+          const d = Math.hypot(p.x - x, p.y - y);
+          if (d < bestD) {
+            bestD = d;
+            best = n;
+          }
+        }
+        vp.scene.remove(pickProbe);
+        if (best >= 0 && bestD <= TAP_SLOP_PX) pick = best;
       }
     }
     if (pick >= 0 && pick < instances.length) {
