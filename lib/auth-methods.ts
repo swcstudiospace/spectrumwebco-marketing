@@ -3,24 +3,46 @@ import { supabaseKey, supabaseReady, supabaseUrl } from "@/lib/supabase/config";
 export type AuthMethods = { google: boolean; x: boolean; email: boolean; phone: boolean; wallet: boolean };
 
 const NONE: AuthMethods = { google: false, x: false, email: false, phone: false, wallet: false };
+const CACHE = { next: { revalidate: 300 } };
+
+async function providerLive(provider: string) {
+  try {
+    const res = await fetch(`${supabaseUrl}/auth/v1/authorize?provider=${provider}`, { headers: { apikey: supabaseKey }, redirect: "manual", ...CACHE });
+    return res.status >= 300 && res.status < 400;
+  } catch {
+    return false;
+  }
+}
+
+async function web3Live() {
+  try {
+    const res = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=web3`, {
+      method: "POST",
+      headers: { apikey: supabaseKey, "content-type": "application/json" },
+      body: JSON.stringify({ chain: "solana", message: "probe", signature: "probe" }),
+      ...CACHE,
+    });
+    const data = (await res.json().catch(() => ({}))) as { msg?: string; error_code?: string };
+    const text = `${data.error_code ?? ""} ${data.msg ?? ""}`.toLowerCase();
+    return res.status === 400 && !/disabled|not enabled|unsupported/.test(text);
+  } catch {
+    return false;
+  }
+}
 
 export async function authMethods(): Promise<AuthMethods> {
   if (!supabaseReady) return NONE;
   try {
-    const res = await fetch(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabaseKey }, next: { revalidate: 300 } });
+    const res = await fetch(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabaseKey }, ...CACHE });
     if (!res.ok) return { ...NONE, email: true };
     const data = (await res.json()) as { external?: Record<string, boolean> };
     const ext = data.external ?? {};
-    const web3 = Object.entries(ext).some(([k, v]) => k.startsWith("web3") && v);
-    const web3Known = Object.keys(ext).some((k) => k.startsWith("web3"));
-    return {
-      google: Boolean(ext.google),
-      x: Boolean(ext.x || ext.twitter),
-      email: ext.email !== false,
-      phone: Boolean(ext.phone),
-      // Unknown Web3 settings state must render as unavailable ("Soon") rather than lit-but-failing; when the dashboard Web3 toggles are on, settings expose `web3*` keys and the flag is exact.
-      wallet: web3Known ? web3 : false,
-    };
+    const web3Keys = Object.keys(ext).filter((k) => k.startsWith("web3"));
+    const [x, wallet] = await Promise.all([
+      "x" in ext || ext.twitter ? Boolean(ext.x || ext.twitter) : providerLive("x"),
+      web3Keys.length ? web3Keys.some((k) => ext[k]) : web3Live(),
+    ]);
+    return { google: Boolean(ext.google), x, email: ext.email !== false, phone: Boolean(ext.phone), wallet };
   } catch {
     return { ...NONE, email: true };
   }
