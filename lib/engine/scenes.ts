@@ -2,7 +2,7 @@ import { ROTOR_Y, UNIT_COUNT, ringPoint } from "@/lib/engine/parts";
 
 export type Cam = { rot: number; pitch: number; dist: number; y: number };
 export type Bay = { y: number; z: number; s: number };
-export type UnitsFormation = "ring" | "offers" | "lattice" | "cadence" | "ship" | "halo" | "shortlist" | "orbit" | "board" | "stack" | "race" | "lanes" | "bento";
+export type UnitsFormation = "ring" | "offers" | "lattice" | "cadence" | "ship" | "halo" | "shortlist" | "orbit" | "board" | "stack" | "race" | "lanes" | "bento" | "helix" | "vortex" | "armillary";
 export type Unit = { x: number; y: number; z: number; rotateX: number; rotateY: number; rotateZ: number };
 
 export type Scene = {
@@ -115,7 +115,7 @@ const presets: Record<string, (arg: number) => Scene> = {
   "home-shelf": () =>
     scene({ name: "Product bays", cam: { rot: 292, pitch: -22, dist: 20.5, y: 2.95 }, glow: 1.3, light: 8, bays: docked(), formation: "halo", labels: bayLabels }),
   "home-faq-0": () =>
-    scene({ name: "Question bank", cam: { rot: 316, pitch: -12, dist: 24.5, y: 3.1 }, glow: 1.5, light: 9, formation: "bento", labels: [] }),
+    scene({ name: "Question bank", cam: { rot: 316, pitch: -12, dist: 24.5, y: 3.1 }, glow: 1.5, light: 9, formation: "helix", labels: [] }),
   "home-faq-1": () =>
     scene({
       name: "Answer grid",
@@ -125,10 +125,10 @@ const presets: Record<string, (arg: number) => Scene> = {
       light: 13,
       boost: 180,
       crownY: 0.6,
-      formation: "bento",
+      formation: "vortex",
     }),
   "home-faq-2": () =>
-    scene({ name: "Resolved", cam: { rot: 356, pitch: -15, dist: 25, y: 3.2 }, glow: 1.8, light: 10, formation: "bento", rotorY: [1.6, 2.6, 3.6] }),
+    scene({ name: "Resolved", cam: { rot: 356, pitch: -15, dist: 25, y: 3.2 }, glow: 1.8, light: 10, formation: "armillary", rotorY: [1.6, 2.6, 3.6] }),
   "home-outro": () => scene({ name: "Assembled", cam: { rot: 32, pitch: -16, dist: 20.5, y: 2.55 }, lap: true }),
 };
 
@@ -319,6 +319,51 @@ export function unitsFor(s: Scene, step = 0): Unit[] {
           rotateX: 0,
           rotateY: rot,
           rotateZ: 0,
+        };
+      }
+      case "helix": {
+        const strand = n % 2;
+        const t = Math.floor(n / 2) / 13;
+        const a = t * Math.PI * 2.6 + strand * Math.PI + step * Math.PI * 2;
+        const r = 3.1 + Math.sin(t * Math.PI) * 0.5;
+        return {
+          x: Math.sin(a) * r,
+          y: 0.6 + t * 5.4,
+          z: Math.cos(a) * r,
+          rotateX: 20 + t * 40,
+          rotateY: (a * 180) / Math.PI,
+          rotateZ: strand ? 14 : -14,
+        };
+      }
+      case "vortex": {
+        const t = (((n / UNIT_COUNT + step) % 1) + 1) % 1;
+        const a = n * 2.4 + t * 5.2;
+        const r = 0.8 + t * t * 3.2;
+        return {
+          x: Math.sin(a) * r,
+          y: 6.2 - t * 5.6,
+          z: Math.cos(a) * r,
+          rotateX: t * 300,
+          rotateY: (a * 180) / Math.PI,
+          rotateZ: t * 120,
+        };
+      }
+      case "armillary": {
+        const g = n % 3;
+        const k = Math.floor(n / 3);
+        const a = (k / 9) * Math.PI * 2 + step * Math.PI * 2 * (g % 2 ? -1 : 1) + g * 0.7;
+        const tilt = rad(28 + g * 26);
+        const yaw = rad(g * 60 + rot);
+        const lx = Math.sin(a) * 3.3;
+        const ly = Math.cos(a) * 3.3 * Math.sin(tilt);
+        const lz = Math.cos(a) * 3.3 * Math.cos(tilt);
+        return {
+          x: lx * Math.cos(yaw) + lz * Math.sin(yaw),
+          y: 3.1 + ly,
+          z: -lx * Math.sin(yaw) + lz * Math.cos(yaw),
+          rotateX: 25,
+          rotateY: (a * 180) / Math.PI,
+          rotateZ: 10,
         };
       }
       case "orbit": {

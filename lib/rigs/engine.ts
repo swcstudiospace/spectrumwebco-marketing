@@ -7,7 +7,7 @@ import { CUBE_IDLE, applyPose } from "@/lib/rigs/kit";
 import { engineState } from "@/lib/rigs/states/engine";
 import type { PartPose, Unit } from "@/lib/rigs/types";
 
-const FORMATIONS = ["ring", "offers", "lattice", "cadence", "ship", "halo", "shortlist", "orbit", "board", "stack", "race", "lanes", "bento"];
+const FORMATIONS = ["ring", "offers", "lattice", "cadence", "ship", "halo", "shortlist", "orbit", "board", "stack", "race", "lanes", "bento", "helix", "vortex", "armillary"];
 
 export function buildEngineRig(): Rig {
   const e = buildEngine();
@@ -55,6 +55,9 @@ export function buildEngineRig(): Rig {
     "engine:ring": { frames: 4, reach: 0.35 },
     "engine:stack": { frames: 4, reach: 0.35 },
     "engine:bento": { frames: 4, reach: 1 },
+    "engine:helix": { frames: 8, reach: 0.5 },
+    "engine:vortex": { frames: 12, reach: 1 },
+    "engine:armillary": { frames: 12, reach: 0.5 },
   };
 
   return {

@@ -117,6 +117,12 @@ export function setupLive(
   const glowTarget = new Float32Array(instances.length);
   const glowFrom = new Float32Array(instances.length);
   const glowStart = new Float64Array(instances.length);
+  const flashFrom = new Float32Array(instances.length);
+  const flashAmp = new Float32Array(instances.length);
+  const flashStart = new Float64Array(instances.length).fill(-1e9);
+  const shown = new Float32Array(instances.length);
+  let flashUntil = 0;
+  let flashLive = false;
   let glowDirty = false;
   let activeCube = -1;
   if (swarm) {
@@ -205,6 +211,16 @@ export function setupLive(
     glowDirty = true;
   };
 
+  const FLASH_RISE = 90;
+  const FLASH_FALL = 1400;
+  const flashAt = (n: number, now: number) => {
+    const t = now - flashStart[n];
+    if (t < 0) return flashFrom[n];
+    if (t < FLASH_RISE) return flashFrom[n] + (flashAmp[n] - flashFrom[n]) * (t / FLASH_RISE);
+    const f = 1 - (t - FLASH_RISE) / FLASH_FALL;
+    return f <= 0 ? 0 : flashAmp[n] * f * f;
+  };
+
   const ping = (cx: number, cz: number, pick: number) => {
     const now = performance.now();
     busyUntil = now + 1900;
@@ -239,24 +255,32 @@ export function setupLive(
     // feels local.
     const dist = instances.map((u) => Math.hypot(u.x - cx, u.z - cz));
     const prox = dist.map((d) => Math.max(0, 1 - d / reach));
+    const shake = prox.map((p) => 0.3 + 0.7 * p);
     animate(kick, {
       x: [
-        { to: (_?: unknown, n = 0) => 0.18 * prox[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => -0.135 * prox[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => 0.09 * prox[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => -0.045 * prox[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => 0.18 * shake[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => -0.135 * shake[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => 0.09 * shake[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => -0.045 * shake[n], duration: 55 },
         { to: 0, duration: 90, ease: "out(2)" },
       ],
       z: [
-        { to: (_?: unknown, n = 0) => -0.15 * prox[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => 0.12 * prox[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => -0.075 * prox[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => 0.0375 * prox[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => -0.15 * shake[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => 0.12 * shake[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => -0.075 * shake[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => 0.0375 * shake[n], duration: 55 },
         { to: 0, duration: 90, ease: "out(2)" },
       ],
       r: { to: "+=90", duration: 650, ease: "out(3)" },
-      delay: (_?: unknown, n = 0) => dist[n] * 176.5,
+      delay: (_?: unknown, n = 0) => dist[n] * 70,
     });
+    for (let n = 0; n < instances.length; n++) {
+      if ((instances[n].scale ?? 1) <= 0.05) continue;
+      flashFrom[n] = flashAt(n, now);
+      flashAmp[n] = Math.max(flashFrom[n], 0.7 + 0.3 * prox[n]);
+      flashStart[n] = now + dist[n] * 70;
+    }
+    flashUntil = now + FLASH_RISE + FLASH_FALL + reach * 70 + 60;
     selectCube(pick);
 
     const crystal = rig.materials.crystal;
@@ -471,21 +495,29 @@ export function setupLive(
       o.s = push[n].s;
       o.r = kick[n].r;
     }
-    if (glowDirty && swarm && swarm.instanceColor) {
+    const flashing = performance.now() < flashUntil;
+    if ((glowDirty || flashing || flashLive) && swarm && swarm.instanceColor) {
       const now = performance.now();
       let moving = false;
+      let changed = false;
       for (let n = 0; n < glowLevel.length; n++) {
         const t = glowTarget[n];
-        if (glowLevel[n] === t) continue;
-        const raw = (now - glowStart[n]) / 200;
-        const k = raw >= 1 ? 1 : raw <= 0 ? 0 : raw < 0.5 ? 2 * raw * raw : 1 - ((-2 * raw + 2) * (-2 * raw + 2)) / 2;
-        const next = glowFrom[n] + (t - glowFrom[n]) * k;
-        glowLevel[n] = k >= 1 ? t : next;
-        swarm.setColorAt(n, glowTmp.copy(unitClearColor).lerp(unitGlowColor, glowLevel[n]));
-        if (k < 1) moving = true;
+        if (glowLevel[n] !== t) {
+          const raw = (now - glowStart[n]) / 200;
+          const k = raw >= 1 ? 1 : raw <= 0 ? 0 : raw < 0.5 ? 2 * raw * raw : 1 - ((-2 * raw + 2) * (-2 * raw + 2)) / 2;
+          glowLevel[n] = k >= 1 ? t : glowFrom[n] + (t - glowFrom[n]) * k;
+          if (k < 1) moving = true;
+        }
+        const level = Math.max(glowLevel[n], flashing || flashLive ? flashAt(n, now) : 0);
+        if (Math.abs(level - shown[n]) > 0.002 || (level === 0 && shown[n] !== 0)) {
+          shown[n] = level;
+          swarm.setColorAt(n, glowTmp.copy(unitClearColor).lerp(unitGlowColor, level));
+          changed = true;
+        }
       }
-      swarm.instanceColor.needsUpdate = true;
+      if (changed) swarm.instanceColor.needsUpdate = true;
       glowDirty = moving;
+      flashLive = flashing;
     }
     vp.drift.rotation.y = utils.degToRad(sway.ry + aim.ry);
     vp.drift.rotation.x = utils.degToRad(aim.rx);
