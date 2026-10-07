@@ -18,7 +18,7 @@ function ask(question, hidden) {
     rl.question(question, (answer) => {
       rl.close();
       if (hidden) process.stdout.write("\n");
-      resolve(answer.trim());
+      resolve(answer.replace(/[^\x21-\x7e]/g, ""));
     });
   });
 }
@@ -29,6 +29,7 @@ if (!id || !secret) {
   console.error("Client ID and secret are both required.");
   process.exit(1);
 }
+console.log(`Client ID ends ...${id.slice(-24)}; secret is ${secret.length} characters and starts with "${secret.slice(0, 7)}" (Google secrets are usually 35 characters starting with GOCSPX-).`);
 
 const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
 url.search = new URLSearchParams({
@@ -45,6 +46,7 @@ const server = http.createServer(async (req, res) => {
   const error = params.get("error");
   const code = params.get("code");
   if (error) {
+    res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
     res.end(`Google returned an error: ${error}. See the terminal.`);
     console.error(`\nGoogle returned an error: ${error}`);
     server.close();
@@ -58,7 +60,9 @@ const server = http.createServer(async (req, res) => {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ code, client_id: id, client_secret: secret, redirect_uri: redirect, grant_type: "authorization_code" }),
-  }).then((r) => r.json());
+  })
+    .then((r) => r.json())
+    .catch((e) => ({ error: "network", error_description: String(e) }));
   if (token.refresh_token) {
     res.end("Done. Copy the refresh token from your terminal.");
     console.log("\nGOOGLE_REFRESH_TOKEN=" + token.refresh_token);
@@ -66,6 +70,9 @@ const server = http.createServer(async (req, res) => {
   } else {
     res.end("No refresh token returned. See the terminal.");
     console.error("\nNo refresh token returned:", token);
+    if (token.error === "invalid_client") {
+      console.error("Hint: invalid_client means the client secret does not belong to that client ID. Copy both from the same OAuth client in Google Cloud > Credentials and retry.");
+    }
   }
   server.close();
 });
@@ -77,6 +84,7 @@ server.on("error", (e) => {
 
 server.listen(PORT, () => {
   console.log("\nOpening Google. Sign in as the calendar owner (ove@spectrumweb.co).");
+  console.log(`Web OAuth clients must list ${redirect} under Authorized redirect URIs; Desktop clients need nothing extra.`);
   console.log("If the browser does not open, paste this URL:\n\n" + url + "\n");
   exec(`open "${url.toString()}"`, () => {});
 });

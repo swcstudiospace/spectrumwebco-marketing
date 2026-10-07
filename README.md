@@ -112,7 +112,7 @@ Everything below is wired up; each feature switches on as soon as its environmen
 ### Database (Supabase)
 
 - Project: `ClippyOS` (`xpfoidcvbwmpbwodjvqb`). Site tables are prefixed `site_` in `public`; public writes go through `site_*` RPC functions that require `SITE_SERVER_SECRET` (only its SHA-256 lives in `site_config`).
-- `pg_cron` job `site-meetings-dispatch` runs every minute and pings `/api/meetings/dispatch` only when a booked call is about to start.
+- The `pg_cron` job `site-meetings-dispatch` is retired: meetings run on Convex (see Meetings below) and `/api/meetings/dispatch` has been removed, so unschedule the job.
 - Already set in Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SITE_SERVER_SECRET`, `CONTACT_TO_EMAIL`, `EMAIL_FROM`.
 
 ### Sign-in (Supabase Auth → Authentication)

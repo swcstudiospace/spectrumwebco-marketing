@@ -1,16 +1,13 @@
-import { timingSafeEqual } from "node:crypto";
 import { site } from "@/lib/content";
 import { mailMeetingIssue, mailMeetingLink } from "@/lib/mailers";
 import { getMeeting } from "@/lib/meetings";
 import { whenLabel, ZONE } from "@/lib/slots";
-import { webhookKey } from "@/lib/tavus";
+import { sameKey, siteKey } from "@/lib/tavus";
 
 export const dynamic = "force-dynamic";
 
 function authorised(request: Request) {
-  const key = request.headers.get("x-site-key") ?? "";
-  const expected = webhookKey();
-  return key.length === expected.length && timingSafeEqual(Buffer.from(key), Buffer.from(expected));
+  return sameKey(request.headers.get("x-site-key") ?? "", siteKey("notify"));
 }
 
 export async function POST(request: Request) {
@@ -21,7 +18,7 @@ export async function POST(request: Request) {
   if (!meeting) return Response.json({ ok: false }, { status: 404 });
 
   const start = new Date(meeting.startsAt);
-  const when = meeting.mode === "now" ? "Now" : whenLabel(start, meeting.timezone);
+  const when = whenLabel(start, meeting.timezone);
   if (body.kind === "confirmed" && meeting.meetUrl) {
     const sent = await mailMeetingLink({
       name: meeting.name,

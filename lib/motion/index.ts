@@ -126,7 +126,6 @@ export function initPage(root: HTMLElement) {
     root,
     mediaQueries: {
       reduce: "(prefers-reduced-motion: reduce)",
-      compact: "(max-width: 899px)",
     },
   }).add((self) => {
     const reduce = Boolean(self?.matches.reduce);

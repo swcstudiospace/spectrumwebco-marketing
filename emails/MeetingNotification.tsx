@@ -1,3 +1,4 @@
+import { AGENT } from "../convex/lib/site";
 import Shell from "./components/Shell";
 import {
   Actions,
@@ -27,7 +28,7 @@ export type MeetingNotificationProps = {
 
 export const subject = ({ name, when, mode, issue }: Pick<MeetingNotificationProps, "name" | "when" | "mode" | "issue">) =>
   issue
-    ? `Action needed: Griffen could not join ${name}'s intro call`
+    ? `Action needed: ${AGENT} could not join ${name}'s intro call`
     : mode === "now" ? `Live now: ${name} is joining an intro call` : `Intro call booked: ${name}, ${when}`;
 
 export default function MeetingNotification({
@@ -54,13 +55,13 @@ export default function MeetingNotification({
     >
       <Title>{live ? `${first} is joining an intro call now` : `${first} booked an intro call`}</Title>
       <Paragraph>
-        Griffen, our AI host, joins the Google Meet on its own and runs the call. You&apos;ll get the transcript as a
+        {AGENT}, our AI host, joins the Google Meet on its own and runs the call. You&apos;ll get the transcript as a
         recap once it wraps up.
       </Paragraph>
       {issue ? (
         <Panel label="Needs attention">
           <PanelText>
-            Griffen did not get into this call automatically: {issue}. Join the Meet yourself or reply to {first} to
+            {AGENT} did not get into this call automatically: {issue}. Join the Meet yourself or reply to {first} to
             rebook.
           </PanelText>
         </Panel>

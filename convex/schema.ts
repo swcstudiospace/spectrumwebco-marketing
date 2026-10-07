@@ -33,6 +33,7 @@ export default defineSchema({
     endsAt: v.number(),
     timezone: v.string(),
     siteUrl: v.string(),
+    ipHash: v.optional(v.string()),
     status: v.union(
       v.literal("requested"),
       v.literal("scheduled"),
@@ -51,10 +52,13 @@ export default defineSchema({
     provisionAttempts: v.number(),
     provisionTriedAt: v.optional(v.number()),
     joiningAt: v.optional(v.number()),
+    recapSentAt: v.optional(v.number()),
     lastError: v.string(),
     createdAt: v.number(),
   })
     .index("by_start", ["startsAt"])
     .index("by_status_start", ["status", "startsAt"])
-    .index("by_conversation", ["tavusConversationId"]),
+    .index("by_conversation", ["tavusConversationId"])
+    .index("by_email", ["email", "createdAt"])
+    .index("by_ip", ["ipHash", "createdAt"]),
 });

@@ -3,7 +3,6 @@ import {
   BufferGeometry,
   CircleGeometry,
   Color,
-  CanvasTexture,
   DoubleSide,
   Matrix4,
   Mesh,
@@ -12,8 +11,6 @@ import {
   Plane,
   Raycaster,
   RingGeometry,
-  Sprite,
-  SpriteMaterial,
   Vector2,
   Vector3,
 } from "three";
@@ -97,11 +94,10 @@ export function setupLive(
   let ringTurn = 0;
   let fxTurn = 0;
 
-  // Click feedback is cube-local: the units near the click light up (see
-  // the crystal/unit/light flash in ping()), vibrate on x/z and spin a
-  // quarter turn. No particle systems — one code path, identical on every
-  // page. The reduce path renders a single still frame and never calls
-  // setupLive (see spine.ts).
+  // Click feedback is cube-local: the units near the click glow, swell and
+  // settle (see ping()), vibrate on x/z and spin a quarter turn. Crystals
+  // and the rest of the rig are left alone. The reduce path renders a
+  // single still frame and never calls setupLive (see spine.ts).
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // Click glow is a quick genie-style pulse, not a lasting selection: the
@@ -136,39 +132,6 @@ export function setupLive(
     };
     rig.materials.unit.needsUpdate = true;
   }
-
-  // Crystals (the beacon and gems on every rig) glow on click without
-  // changing size: the crystal material's emissive surges and a soft
-  // halo sprite blooms around each crystal and fades back.
-  const haloTexture = (() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 128;
-    const ctx = canvas.getContext("2d");
-    if (ctx) {
-      const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-      g.addColorStop(0, "rgba(255,255,255,1)");
-      g.addColorStop(0.25, "rgba(255,255,255,0.7)");
-      g.addColorStop(0.6, "rgba(255,255,255,0.22)");
-      g.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 128, 128);
-    }
-    return new CanvasTexture(canvas);
-  })();
-  const haloMaterial = new SpriteMaterial({ map: haloTexture, color: ink.glow, transparent: true, opacity: 0, depthTest: false, depthWrite: false });
-  const halos: Sprite[] = [];
-  rig.root.traverse((o) => {
-    const mesh = o as Mesh;
-    if (mesh.isMesh && mesh.material === rig.materials.crystal && mesh.geometry.type === "OctahedronGeometry" && mesh.parent) {
-      const radius = (mesh.geometry as { parameters?: { radius?: number } }).parameters?.radius ?? 0.3;
-      const halo = new Sprite(haloMaterial);
-      halo.position.copy(mesh.position);
-      halo.scale.setScalar(radius * Math.max(mesh.scale.x, mesh.scale.y, mesh.scale.z) * 2.7);
-      halo.renderOrder = 10;
-      mesh.parent.add(halo);
-      halos.push(halo);
-    }
-  });
 
   const raycaster = new Raycaster();
   const ndc = new Vector2();
@@ -214,6 +177,8 @@ export function setupLive(
 
   const FLASH_RISE = 170;
   const FLASH_FALL = 900;
+  const WAVE_MS = 65;
+  const SWELL = 0.5;
   const smooth = (x: number) => x * x * (3 - 2 * x);
   const flashAt = (n: number, now: number) => {
     const t = now - flashStart[n];
@@ -250,11 +215,10 @@ export function setupLive(
     animate(disc.mesh.scale, { x: [0.2, 1.1], y: [0.2, 1.1], duration: 700, ease: "out(3)" });
     animate(disc.material, { opacity: [0.5, 0], duration: 700, ease: "out(2)", onComplete: () => (disc.mesh.visible = false) });
 
-    // Cubes near the click wobble on x/z with a decaying shake at 1.5x
-    // amplitude, then settle, while every unit spins one quarter turn.
-    // Shake strength falls off with distance and the reaction wave
-    // travels outward from the click point at ~0.85x speed, so the click
-    // feels local.
+    // Genie pulse: cubes near the click glow and swell fast, then shrink
+    // back with a soft elastic settle, while every unit wobbles on x/z and
+    // spins a quarter turn. Strength falls off with distance and glow and
+    // swell share one outward wave, so the click feels local.
     const dist = instances.map((u) => Math.hypot(u.x - cx, u.z - cz));
     const prox = dist.map((d) => Math.max(0, 1 - d / reach));
     const shake = prox.map((p) => 0.3 + 0.7 * p);
@@ -274,45 +238,19 @@ export function setupLive(
         { to: 0, duration: 90, ease: "out(2)" },
       ],
       s: [
-        { to: (_?: unknown, n = 0) => 0.62 * shake[n], duration: FLASH_RISE, ease: "outBack(2.2)" },
+        { to: (_?: unknown, n = 0) => SWELL * shake[n], duration: FLASH_RISE, ease: "outBack(2.2)" },
         { to: 0, duration: FLASH_FALL, ease: "outElastic(1, 0.7)" },
       ],
       r: { to: "+=90", duration: 650, ease: "out(3)" },
-      delay: (_?: unknown, n = 0) => dist[n] * 70,
+      delay: (_?: unknown, n = 0) => dist[n] * WAVE_MS,
     });
     for (let n = 0; n < instances.length; n++) {
       if ((instances[n].scale ?? 1) <= 0.05) continue;
       flashFrom[n] = flashAt(n, now);
       flashAmp[n] = Math.max(flashFrom[n], 0.85 + 0.15 * prox[n]);
-      flashStart[n] = now + dist[n] * 60;
+      flashStart[n] = now + dist[n] * WAVE_MS;
     }
-    flashUntil = now + FLASH_RISE + FLASH_FALL + reach * 60 + 60;
-
-    const crystal = rig.materials.crystal;
-    const glowBase = crystal.emissiveIntensity;
-    animate(crystal, {
-      emissiveIntensity: [
-        { to: glowBase + 6, duration: FLASH_RISE, ease: "out(2)" },
-        { to: glowBase, duration: FLASH_FALL, ease: "inOut(2)" },
-      ],
-    });
-    if (halos.length) {
-      animate(haloMaterial, {
-        opacity: [
-          { to: 0.8, duration: FLASH_RISE, ease: "out(2)" },
-          { to: 0, duration: FLASH_FALL + 300, ease: "inOut(2)" },
-        ],
-      });
-    }
-    if (rig.light) {
-      const lightBase = rig.light.intensity;
-      animate(rig.light, {
-        intensity: [
-          { to: lightBase + 18, duration: FLASH_RISE, ease: "out(2)" },
-          { to: lightBase, duration: FLASH_FALL, ease: "inOut(2)" },
-        ],
-      });
-    }
+    flashUntil = now + FLASH_RISE + FLASH_FALL + reach * WAVE_MS + 60;
 
     if (telemetry) {
       animate(telemetry, {
@@ -323,8 +261,7 @@ export function setupLive(
   };
 
   const onClick = (e: MouseEvent) => {
-    // A real tap makes the welcome hint pointless — and must win over
-    // it, so a cube tapped before the timeout keeps its glow.
+    // A real tap makes the welcome hint pointless.
     if (welcome) window.clearTimeout(welcome);
     const target = e.target instanceof Element ? e.target : null;
     if (target?.closest(BLOCK)) return;
@@ -372,8 +309,8 @@ export function setupLive(
       }
     }
     if (pick >= 0 && pick < instances.length) {
-      // Center the wobble wave on the picked cube itself, not on the
-      // floor point behind it, so glow and wobble stay together.
+      // Center the wave on the picked cube itself, not on the floor point
+      // behind it, so the tapped cube reacts first.
       cx = instances[pick].x;
       cz = instances[pick].z;
     }
@@ -540,8 +477,7 @@ export function setupLive(
   };
 
   // Touch devices never see the hover reticle hint, so announce the tap
-  // interaction with one welcome ping once the engine is live. It picks
-  // no cube — the first real tap should select, not deselect.
+  // interaction with one welcome ping once the engine is live.
   const welcome = !hover && !reduceMotion ? window.setTimeout(() => ping(0, 0), 1400) : 0;
 
   window.addEventListener("pointermove", onMove, { passive: true });
@@ -570,9 +506,6 @@ export function setupLive(
       meshes.forEach((m) => rig.root.remove(m));
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
-      haloTexture.dispose();
-      haloMaterial.dispose();
-      halos.forEach((h) => h.parent?.remove(h));
       vp.drift.rotation.set(0, 0, 0);
     },
   };

@@ -1,3 +1,4 @@
+import { AGENT } from "../convex/lib/site";
 import Shell from "./components/Shell";
 import {
   Actions,
@@ -23,41 +24,46 @@ export type MeetingConfirmedProps = {
 
 export const subject = ({ mode, when }: Pick<MeetingConfirmedProps, "mode" | "when">) =>
   mode === "now"
-    ? "Your intro call with Spectrum Web Co is ready to join"
+    ? "Your intro call with Spectrum Web Co is starting now"
     : `Confirmed: your intro call with Spectrum Web Co, ${when}`;
 
 export default function MeetingConfirmed({ name, when, timezone, meetUrl, mode, topic }: MeetingConfirmedProps) {
   const first = firstName(name) ?? name;
   const live = mode === "now";
+  const open = live && Boolean(meetUrl);
 
   return (
     <Shell
       preview={
-        live
+        open
           ? "The room is open. Join the Google Meet whenever you're ready."
-          : meetUrl
-            ? `You're booked in for ${when} (${timezone}). Here's your Google Meet link.`
-            : `You're booked in for ${when} (${timezone}). Your Meet link follows shortly.`
+          : live
+            ? "Your call room is being set up. Your Google Meet link follows in a few minutes."
+            : meetUrl
+              ? `You're booked in for ${when} (${timezone}). Here's your Google Meet link.`
+              : `You're booked in for ${when} (${timezone}). Your Meet link follows shortly.`
       }
       eyebrow={live ? "Live — Intro call" : "Booked — Intro call"}
     >
-      <Title>{live ? `The room is open, ${first}.` : `You're booked in, ${first}.`}</Title>
+      <Title>{open ? `The room is open, ${first}.` : live ? `Your call is being set up, ${first}.` : `You're booked in, ${first}.`}</Title>
       <Lede>
-        {live
+        {open
           ? "Your intro call is ready. Join the Google Meet whenever you're set."
-          : "Your intro call with Spectrum Web Co is confirmed. The details are below."}
+          : live
+            ? "We're setting up your Google Meet room now. The link follows by email in a few minutes."
+            : "Your intro call with Spectrum Web Co is confirmed. The details are below."}
       </Lede>
       <Details
         rows={[
           { label: "When", value: live ? `Now — ${when} (${timezone})` : `${when} (${timezone})` },
           { label: "Where", value: meetUrl ? "Google Meet" : "Google Meet (link to follow)" },
           { label: "Topic", value: topic },
-          { label: "Host", value: "Griffen, our AI host" },
+          { label: "Host", value: `${AGENT}, our AI host` },
         ]}
       />
       <Panel label="How the call works">
         <PanelText>
-          Your intro call is hosted by Griffen, our AI video host (powered by Tavus), in Google Meet. Griffen joins the room by itself and will ask about what
+          Your intro call is hosted by {AGENT}, our AI video host (powered by Tavus), in Google Meet. {AGENT} joins the room by itself and will ask about what
           you&apos;re building and what a good outcome looks like. The call is transcribed, and the notes go to Ove, who
           follows up with you personally.
         </PanelText>
@@ -69,6 +75,11 @@ export default function MeetingConfirmed({ name, when, timezone, meetUrl, mode, 
           </Actions>
           <FallbackUrl href={meetUrl} />
         </>
+      ) : live ? (
+        <Paragraph>
+          Your Google Meet link is still being created. We&apos;ll email it to you in a few minutes, and {AGENT} joins as
+          soon as the room is ready.
+        </Paragraph>
       ) : (
         <Paragraph>
           Your Google Meet link is still being created. We&apos;ll email it to you as soon as it&apos;s ready, well ahead

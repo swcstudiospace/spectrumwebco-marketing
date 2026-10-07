@@ -76,6 +76,8 @@ type CalendarEvent = {
   conferenceData?: { conferenceId?: string };
 };
 
+const conflict = (err: unknown) => err instanceof Error && err.message.startsWith("google_409");
+
 async function openSpace(code: string) {
   try {
     const space = await google<{ name: string }>(`https://meet.googleapis.com/v2/spaces/${code}`);
@@ -90,6 +92,7 @@ async function openSpace(code: string) {
 }
 
 export async function createMeetEvent(input: {
+  eventId: string;
   requestId: string;
   summary: string;
   description: string;
@@ -98,20 +101,34 @@ export async function createMeetEvent(input: {
   attendees: string[];
 }) {
   const base = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId())}/events`;
-  let event = await google<CalendarEvent>(`${base}?conferenceDataVersion=1&sendUpdates=all`, {
-    method: "POST",
-    body: JSON.stringify({
-      summary: input.summary,
-      description: input.description,
-      start: { dateTime: new Date(input.start).toISOString() },
-      end: { dateTime: new Date(input.end).toISOString() },
-      attendees: input.attendees.map((email) => ({ email })),
-      transparency: "transparent",
-      guestsCanModify: false,
-      guestsCanInviteOthers: false,
-      conferenceData: { createRequest: { requestId: input.requestId, conferenceSolutionKey: { type: "hangoutsMeet" } } },
-    }),
-  });
+  const createRequest = { requestId: input.requestId, conferenceSolutionKey: { type: "hangoutsMeet" } };
+  let event: CalendarEvent;
+  try {
+    event = await google<CalendarEvent>(`${base}?conferenceDataVersion=1&sendUpdates=all`, {
+      method: "POST",
+      body: JSON.stringify({
+        id: input.eventId,
+        summary: input.summary,
+        description: input.description,
+        start: { dateTime: new Date(input.start).toISOString() },
+        end: { dateTime: new Date(input.end).toISOString() },
+        attendees: input.attendees.map((email) => ({ email })),
+        transparency: "transparent",
+        guestsCanModify: false,
+        guestsCanInviteOthers: false,
+        conferenceData: { createRequest },
+      }),
+    });
+  } catch (err) {
+    if (!conflict(err)) throw err;
+    event = await google<CalendarEvent>(`${base}/${input.eventId}`);
+    if (!event.hangoutLink && !event.conferenceData) {
+      event = await google<CalendarEvent>(`${base}/${input.eventId}?conferenceDataVersion=1&sendUpdates=none`, {
+        method: "PATCH",
+        body: JSON.stringify({ conferenceData: { createRequest } }),
+      });
+    }
+  }
   for (let n = 0; n < 5 && !event.hangoutLink; n++) {
     await new Promise((r) => setTimeout(r, 800));
     event = await google<CalendarEvent>(`${base}/${event.id}`);

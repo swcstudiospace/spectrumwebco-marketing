@@ -1,16 +1,23 @@
+import { AGENT } from "@/convex/lib/site";
 import { booking, contact, site } from "@/lib/content";
 import { convexCall, ConvexUnavailable } from "@/lib/convex/server";
 import { EMAIL, PHONE, origin, readBody, reply, text } from "@/lib/http";
 import { icsInvite } from "@/lib/ics";
 import { mailMeeting } from "@/lib/mailers";
-import { bookingStatus, openSlots, serverSecret } from "@/lib/meetings";
+import { bookingStatus, clientHash, openSlots, serverSecret } from "@/lib/meetings";
 import { SLOT_MINUTES, ZONE, validZone, whenLabel } from "@/lib/slots";
 
 export const dynamic = "force-dynamic";
 
 type Booked =
-  | { ok: false; reason: string }
+  | { ok: false; reason: "slot_taken" | "rate_limited" | "busy" }
   | { ok: true; id: string; status: string; meetUrl: string; error: string };
+
+const notice = {
+  rate_limited: "You’ve booked a few calls already today. Reply to your confirmation email or send us a message and we’ll find a time.",
+  busy: `${AGENT} is on other calls right now. Pick a time and he’ll join you then.`,
+  unavailable: "Starting a call right now isn’t available at the moment. Pick a time instead.",
+};
 
 export async function POST(request: Request) {
   let body: Record<string, unknown>;
@@ -37,7 +44,7 @@ export async function POST(request: Request) {
 
   const status = await bookingStatus();
   if (!status.db) return reply({ ok: false, message: booking.states.failed }, 503);
-  if (mode === "now" && !status.now) return reply({ ok: false, message: booking.states.failed }, 409);
+  if (mode === "now" && !status.now) return reply({ ok: false, reason: "unavailable", message: notice.unavailable }, 503);
 
   let start = new Date();
   if (mode === "scheduled") {
@@ -49,6 +56,7 @@ export async function POST(request: Request) {
   }
   const end = new Date(start.getTime() + SLOT_MINUTES * 60000);
   const base = origin(request);
+  const ipHash = clientHash(request);
 
   let result: Booked;
   try {
@@ -65,6 +73,7 @@ export async function POST(request: Request) {
       endsAt: end.getTime(),
       timezone: zone,
       siteUrl: base,
+      ...(ipHash ? { ipHash } : {}),
     });
   } catch (err) {
     console.error("meeting book failed", {
@@ -74,10 +83,14 @@ export async function POST(request: Request) {
     });
     return reply({ ok: false, message: booking.states.failed }, 500);
   }
-  if (!result.ok) return reply({ ok: false, message: booking.states.taken }, 409);
+  if (!result.ok) {
+    if (result.reason === "rate_limited") return reply({ ok: false, reason: result.reason, message: notice.rate_limited }, 429);
+    if (result.reason === "busy") return reply({ ok: false, reason: result.reason, message: notice.busy }, 503);
+    return reply({ ok: false, reason: result.reason, message: booking.states.taken }, 409);
+  }
 
   const meetUrl = result.meetUrl;
-  const when = mode === "now" ? "Now" : whenLabel(start, zone);
+  const when = whenLabel(start, zone);
   if (result.error) console.error("meeting needs attention", { hop: "convex", id: result.id, state: result.status, error: result.error });
 
   const mailed = await mailMeeting(
@@ -96,7 +109,7 @@ export async function POST(request: Request) {
           start,
           end,
           summary: `Intro call with ${site.brand}`,
-          description: `Topic: ${need.label}. Hosted by Griffen, our AI video host. Your Google Meet link follows by email.`,
+          description: `Topic: ${need.label}. Hosted by ${AGENT}, our AI video host. Your Google Meet link follows by email.`,
           organizer: site.email,
         }),
       },
@@ -108,7 +121,7 @@ export async function POST(request: Request) {
       company: company || undefined,
       topic: need.label,
       notes: notes || undefined,
-      when: mode === "now" ? `Now (${whenLabel(start, ZONE)})` : whenLabel(start, ZONE),
+      when: whenLabel(start, ZONE),
       meetUrl: meetUrl || undefined,
       mode,
       issue: result.error && !meetUrl ? result.error : undefined,

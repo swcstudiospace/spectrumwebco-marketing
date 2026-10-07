@@ -2,9 +2,9 @@ import type { Faq } from "@/lib/content";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export function FaqBento({ items, name, start = 0, stack }: { items: Faq[]; name: string; start?: number; stack?: boolean }) {
+export function FaqBento({ items, name, start = 0 }: { items: Faq[]; name: string; start?: number }) {
   return (
-    <div className={stack ? "bento bento--stack" : "bento"} data-bento>
+    <div className="bento" data-bento>
       {items.map((item, n) => (
         <div key={item.q} className={`bento__cell bento__cell--${n}`} data-bento-cell data-reveal>
           <details className="bento__item" name={name} data-faq>

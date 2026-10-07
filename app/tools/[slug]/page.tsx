@@ -39,9 +39,10 @@ export default async function ToolPage(props: PageProps<"/tools/[slug]">) {
   const scene = (id: string) => `${focus}.${id}`;
   const labels = tool.labels;
   const num = String(index + 1).padStart(2, "0");
+  const repoPath = tool.url ? `${new URL(tool.url).host}${new URL(tool.url).pathname}` : "";
 
   return (
-    <SpinePage rig="tools" mode="Toolbench" labels={labels} label={`${tool.name} by Spectrum Web Co`}>
+    <SpinePage rig="tools" mode={`${tool.name} station`} labels={labels} label={`${tool.name} by Spectrum Web Co`}>
       <JsonLd data={toolSchema(tool)} />
       <IntroChapter scene={focus} chapter={tool.name} eyebrow={`Tools / ${num} · ${tool.category}`} title={tool.name}>
         <p className="status" data-hero-item>
@@ -144,7 +145,7 @@ export default async function ToolPage(props: PageProps<"/tools/[slug]">) {
         </p>
         {tool.url ? (
           <a className="live-link" href={tool.url} target="_blank" rel="noopener noreferrer" data-reveal>
-            <span className="live-link__host">github.com/swcstudiospace</span>
+            <span className="live-link__host">{repoPath}</span>
             <span className="live-link__cta">{tool.primaryCta} ↗</span>
           </a>
         ) : (

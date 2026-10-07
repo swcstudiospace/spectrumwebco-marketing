@@ -712,6 +712,10 @@
   color: var(--ink);
 }
 
+.booking__title:focus {
+  outline: none;
+}
+
 .booking__when {
   font-family: var(--font-mono);
   font-size: 14px;
@@ -759,8 +763,7 @@
   grid-column: span 6;
 }
 
-.bento--stack .bento__cell,
-.bento--solo .bento__cell.is-solo {
+.bento__cell.is-solo {
   grid-column: 1 / -1;
 }
 
@@ -791,11 +794,6 @@
 .bento__cell.is-solo .bento__a p {
   max-width: 62ch;
   font-size: 16px;
-}
-
-.bento--stack .bento__q {
-  min-height: 0;
-  align-items: center;
 }
 
 .bento__item::before,

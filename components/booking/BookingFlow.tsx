@@ -1,10 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { AGENT } from "@/convex/lib/site";
 import { booking, contact } from "@/lib/content";
 
 type Slots = { slots: string[]; now: boolean; live: boolean };
 type Result = { status: string; meetUrl: string; when: string; message: string; mode: "now" | "scheduled"; email: string };
+
+const [consentLead, consentTail = ""] = booking.consent.includes("Privacy Policy")
+  ? booking.consent.split("Privacy Policy")
+  : [`${booking.consent} `];
 
 const dayKey = (iso: string) => {
   const d = new Date(iso);
@@ -19,6 +24,7 @@ export function BookingFlow() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Result | null>(null);
+  const doneRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     let alive = true;
@@ -34,6 +40,16 @@ export function BookingFlow() {
       alive = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (result) doneRef.current?.focus();
+  }, [result]);
+
+  const refresh = () =>
+    fetch("/api/meetings/slots", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((fresh: Slots) => setData(fresh))
+      .catch(() => null);
 
   const days = useMemo(() => {
     const groups = new Map<string, string[]>();
@@ -64,15 +80,15 @@ export function BookingFlow() {
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ ...form, mode, starts_at: slot, timezone: zone, consent: form.consent ? "yes" : "" }),
       });
-      const json = (await res.json().catch(() => ({}))) as Partial<Result> & { ok?: boolean };
+      const json = (await res.json().catch(() => ({}))) as Partial<Result> & { ok?: boolean; reason?: string };
       if (!res.ok || json.ok === false) {
         setError(json.message ?? booking.states.failed);
-        if (res.status === 409) {
+        if (json.reason === "busy" || json.reason === "unavailable") {
+          setMode("scheduled");
+          refresh();
+        } else if (res.status === 409) {
           setSlot("");
-          fetch("/api/meetings/slots", { cache: "no-store" })
-            .then((r) => r.json())
-            .then((fresh: Slots) => setData(fresh))
-            .catch(() => null);
+          refresh();
         }
         return;
       }
@@ -96,7 +112,7 @@ export function BookingFlow() {
     return (
       <div className="booking booking--done" data-reveal>
         <p className="eyebrow">{booking.confirm.eyebrow}</p>
-        <h3 className="booking__title">{result.meetUrl ? (live ? booking.states.joinNow : booking.confirm.title) : booking.states.pending}</h3>
+        <h3 ref={doneRef} tabIndex={-1} className="booking__title">{result.meetUrl ? (live ? booking.states.joinNow : booking.confirm.title) : booking.states.pending}</h3>
         {result.meetUrl && !live ? <p className="booking__when">{result.when}</p> : null}
         {result.meetUrl ? (
           <p className="body-copy">
@@ -164,12 +180,12 @@ export function BookingFlow() {
 
         <fieldset className="booking__cell booking__cell--mode">
           <legend className="booking__legend">{booking.slot.eyebrow}</legend>
-          <div className="booking__modes" role="radiogroup" aria-label={booking.slot.title}>
-            <button type="button" role="radio" aria-checked={mode === "now"} className={mode === "now" ? "booking__mode is-on" : "booking__mode"} onClick={() => setMode("now")} disabled={!data?.now}>
+          <div className="booking__modes" role="group" aria-label={booking.slot.title}>
+            <button type="button" aria-pressed={mode === "now"} className={mode === "now" ? "booking__mode is-on" : "booking__mode"} onClick={() => setMode("now")} disabled={!data?.now}>
               <span className="booking__mode-title">{booking.slot.now}</span>
               <span className="booking__mode-note">{data?.now ? booking.slot.nowNote : "Available once live booking is switched on"}</span>
             </button>
-            <button type="button" role="radio" aria-checked={mode === "scheduled"} className={mode === "scheduled" ? "booking__mode is-on" : "booking__mode"} onClick={() => setMode("scheduled")}>
+            <button type="button" aria-pressed={mode === "scheduled"} className={mode === "scheduled" ? "booking__mode is-on" : "booking__mode"} onClick={() => setMode("scheduled")}>
               <span className="booking__mode-title">{booking.slot.later}</span>
               <span className="booking__mode-note">30 minutes · Google Meet</span>
             </button>
@@ -184,14 +200,14 @@ export function BookingFlow() {
                 <p className="booking__hint">{booking.slot.loading}</p>
               ) : days.length ? (
                 <>
-                  <div className="booking__days" role="tablist">
+                  <div className="booking__days" role="group" aria-label="Day">
                     {days.map(([k, list]) => (
-                      <button key={k} type="button" role="tab" aria-selected={day === k} className={day === k ? "booking__day is-on" : "booking__day"} onClick={() => setDay(k)}>
+                      <button key={k} type="button" aria-pressed={day === k} className={day === k ? "booking__day is-on" : "booking__day"} onClick={() => setDay(k)}>
                         {dayLabel(list[0])}
                       </button>
                     ))}
                   </div>
-                  <div className="booking__times">
+                  <div className="booking__times" role="group" aria-label="Time">
                     {(days.find(([k]) => k === day)?.[1] ?? []).map((s) => (
                       <button key={s} type="button" className={slot === s ? "booking__time is-on" : "booking__time"} onClick={() => setSlot(s)} aria-pressed={slot === s}>
                         {timeLabel(s)}
@@ -216,12 +232,18 @@ export function BookingFlow() {
             <p className="booking__summary-value">
               {mode === "now" ? "Right now" : slot ? `${dayLabel(slot)} · ${timeLabel(slot)}` : "Choose a time above"}
             </p>
-            <p className="booking__hint">Hosted by Griffen, our AI host. He joins the Google Meet on his own.</p>
+            <p className="booking__hint">Hosted by {AGENT}, our AI host. He joins the Google Meet on his own.</p>
           </div>
           <div className="booking__send">
             <label className="booking__consent" htmlFor="book-consent">
               <input id="book-consent" type="checkbox" name="consent" required />
-              <span>{booking.consent}</span>
+              <span>
+                {consentLead}
+                <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-link">
+                  Privacy Policy
+                </a>
+                {consentTail}
+              </span>
             </label>
             <label className="field field--trap" aria-hidden="true">
               <span>Website</span>

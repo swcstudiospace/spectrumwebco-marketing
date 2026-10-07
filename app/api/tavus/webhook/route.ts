@@ -1,9 +1,8 @@
-import { timingSafeEqual } from "node:crypto";
 import { convexCall } from "@/lib/convex/server";
 import { mailMeetingRecap } from "@/lib/mailers";
 import { serverSecret, type Meeting } from "@/lib/meetings";
 import { whenLabel, ZONE } from "@/lib/slots";
-import { webhookKey } from "@/lib/tavus";
+import { legacyTavusKey, sameKey, siteKey } from "@/lib/tavus";
 
 export const dynamic = "force-dynamic";
 
@@ -12,8 +11,7 @@ type Callback = { conversation_id?: string; event_type?: string; properties?: { 
 
 function authorised(request: Request) {
   const key = new URL(request.url).searchParams.get("key") ?? "";
-  const expected = webhookKey();
-  return key.length === expected.length && timingSafeEqual(Buffer.from(key), Buffer.from(expected));
+  return sameKey(key, siteKey("tavus")) || sameKey(key, legacyTavusKey());
 }
 
 export async function POST(request: Request) {
@@ -43,13 +41,22 @@ export async function POST(request: Request) {
 
   if (out?.recap && !out.duplicate) {
     const m = out.meeting;
-    await mailMeetingRecap({
+    const sent = await mailMeetingRecap({
       name: m.name,
       email: m.email,
       topic: m.topic,
       when: whenLabel(new Date(m.startsAt), ZONE),
       transcript: m.transcript ?? [],
     });
+    if (!sent) {
+      console.error("tavus webhook failed", { hop: "mail", id: m._id });
+      return Response.json({ ok: false }, { status: 500 });
+    }
+    try {
+      await convexCall("mutation", "meetings:markRecapSent", { secret: serverSecret(), id: m._id });
+    } catch (err) {
+      console.error("tavus webhook failed", { hop: "convex", id: m._id, error: err instanceof Error ? err.message : String(err) });
+    }
   }
   return Response.json({ ok: true });
 }

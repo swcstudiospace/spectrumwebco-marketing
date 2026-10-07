@@ -24,7 +24,7 @@ export type RigName =
   | "press"
   | "tools";
 
-export type Cam = { rot: number; pitch: number; dist: number; y: number };
+export type Cam = { rot: number; pitch: number; dist: number; y: number; x?: number; z?: number };
 
 export type PartPose = Partial<Record<"x" | "y" | "z" | "rotateX" | "rotateY" | "rotateZ" | "scale", number>>;
 

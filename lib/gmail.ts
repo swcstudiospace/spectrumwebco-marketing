@@ -43,7 +43,7 @@ async function gmail<T>(path: string, init: RequestInit = {}) {
 export type GmailRef = { id: string; threadId: string };
 
 export async function listUnread(input: { query?: string; max?: number } = {}): Promise<GmailRef[]> {
-  const q = input.query ?? "is:unseen in:inbox";
+  const q = input.query ?? "is:unread in:inbox";
   const params = new URLSearchParams({ q, maxResults: String(input.max ?? 25) });
   const data = await gmail<{ messages?: GmailRef[] }>(`/messages?${params}`);
   return data.messages ?? [];
@@ -56,6 +56,8 @@ export type GmailMessage = {
   subject: string;
   snippet: string;
   receivedAt: string;
+  rfcMessageId: string;
+  references: string;
 };
 
 type MessageFull = {
@@ -68,7 +70,7 @@ type MessageFull = {
 
 export async function getMessage(id: string): Promise<GmailMessage> {
   const data = await gmail<MessageFull>(
-    `/messages/${encodeURIComponent(id)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`,
+    `/messages/${encodeURIComponent(id)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date&metadataHeaders=Message-ID&metadataHeaders=References`,
   );
   const byName: Record<string, string> = {};
   for (const h of data.payload?.headers ?? []) byName[h.name.toLowerCase()] = h.value;
@@ -82,10 +84,12 @@ export async function getMessage(id: string): Promise<GmailMessage> {
     subject: byName["subject"] ?? "",
     snippet: data.snippet ?? "",
     receivedAt,
+    rfcMessageId: byName["message-id"] ?? "",
+    references: byName["references"] ?? "",
   };
 }
 
-export async function sendReply(input: { to: string; subject: string; html: string; threadId?: string }) {
+export async function sendReply(input: { to: string; subject: string; html: string; inReplyTo?: string; references?: string }) {
   // Same Resend transport conventions as lib/email.ts (endpoint, bearer, from
   // fallback) but with a caller-rendered html body so replies don't need a
   // react-email component; threading is preserved via headers.
@@ -102,7 +106,9 @@ export async function sendReply(input: { to: string; subject: string; html: stri
         subject: input.subject,
         html: input.html,
         reply_to: ownerEmail(),
-        headers: input.threadId ? { "X-Gmail-Thread-Id": input.threadId } : undefined,
+        headers: input.inReplyTo
+          ? { "In-Reply-To": input.inReplyTo, References: [input.references, input.inReplyTo].filter(Boolean).join(" ") }
+          : undefined,
       }),
     });
     return res.ok;

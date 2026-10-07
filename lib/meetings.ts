@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { convexCall, convexReady } from "@/lib/convex/server";
 import { candidateSlots, overlaps, SLOT_MINUTES } from "@/lib/slots";
 
@@ -22,6 +23,11 @@ export type Meeting = {
 };
 
 export const serverSecret = () => process.env.SITE_SERVER_SECRET ?? "";
+
+export function clientHash(request: Request) {
+  const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
+  return ip && serverSecret() ? createHash("sha256").update(`${serverSecret()}:${ip}`).digest("hex") : "";
+}
 
 export async function bookingStatus() {
   if (!convexReady()) return { db: false, calendar: false, tavus: false, now: false };

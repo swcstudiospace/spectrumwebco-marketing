@@ -1363,7 +1363,6 @@ export type Tool = {
   url?: string;
   primaryCta: string;
   secondaryCta: NavItem;
-  facts: string[];
   labels: { key: string; text: string }[];
   license?: { name: string; url: string };
   version?: string;
@@ -1450,7 +1449,6 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       primaryCta: "View on GitHub",
       url: "https://github.com/swcstudiospace/agent-swarm",
       secondaryCta: { label: "Talk to us about building with agents", href: "/contact?interest=ship" },
-      facts: ["15 agents", "Fail-closed gates", "Runs on Agent Substrate"],
       labels: [{ key: "orchestrator", text: "A01 Orchestrator" }, { key: "drones", text: "14 specialist agents" }],
       partOf: "kanbanos",
     },
@@ -1460,24 +1458,28 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       focus: "substrate",
       repo: "",
       definition:
-        "Agent Substrate is the shared layer under every coding agent: runtime, memory, skills and a ledger that all runtimes read and write, MCP and ACP native. Built by Spectrum Web Co in Sydney and currently in build.",
+        "Agent Substrate is the shared layer under every coding agent: durable memory, synced skills and tools, sandboxed runtimes and a ledger that every agent reads and writes, MCP and ACP native. Built by Spectrum Web Co in Sydney and currently in build.",
       seo: {
         title: "Agent Substrate: Shared Agent Memory",
         description:
-          "Agent Substrate gives every coding agent the same runtime, memory, skills and ledger, MCP and ACP native. In build at Spectrum Web Co.",
+          "Agent Substrate gives every coding agent shared durable memory, synced skills and tools, sandboxed runtimes and a ledger. MCP and ACP native. In build.",
       },
       faq: [
         {
           q: "What is Agent Substrate?",
-          a: "A shared layer beneath your coding agents. It holds memory, skills and a ledger so a plan written for one runtime is understood by all of them.",
+          a: "A shared layer beneath your coding agents. It keeps a durable memory of what every agent has worked on, syncs skills, tools and subagents across sessions, and records work in a ledger, so a plan written for one runtime is understood by all of them.",
         },
         {
           q: "Which agents does it support?",
-          a: "Any runtime that speaks MCP or ACP, including Claude Code, Grok Build and Hermes.",
+          a: "Any runtime that speaks MCP or ACP. We run it with Claude Code, Grok Build, Hermes Agent, Omp and Muse Code.",
         },
         {
           q: "Is it available yet?",
-          a: "It is in build. Agent Swarm and KanbanOS already run on it, and we are preparing a wider release.",
+          a: "It is in build. Agent Swarm already runs on it and it is the shared layer inside KanbanOS. We are preparing a wider release.",
+        },
+        {
+          q: "How is each agent kept safe?",
+          a: "Every agent runs in its own sandbox. They share memory and skills through the substrate, not through each other’s files or shells.",
         },
         {
           q: "Why a ledger?",
@@ -1487,10 +1489,10 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       tag: "In build",
       status: "build",
       category: "AI · Agent infrastructure",
-      blurb: "Runtime, memory, skills and a ledger shared by every agent you run.",
+      blurb: "Durable memory, synced skills, sandboxed runtimes and a ledger shared by every agent you run.",
       pitch:
-        "Agent Substrate is where context lives so it stops dying with the session. Every runtime reads the same memory and skills, and every claim is written to a ledger the whole team can trust.",
-      highlights: ["Shared runtime, memory, skills and ledger", "MCP and ACP native", "Claims and dispatch across parallel lanes"],
+        "Agent Substrate is where context lives so it stops dying with the session. Any agent can see what the others have been working on, every runtime gets the same skills, and every claim is written to a ledger the whole team can trust.",
+      highlights: ["Durable memory shared by every agent", "Skills, tools and subagents synced across sessions", "Sandboxed runtimes, MCP and ACP native"],
       aboutTitle: "What is Agent Substrate?",
       about:
         "Most teams now run agents in several terminals, each with its own memory. Agent Substrate is the layer beneath them, so context, skills and progress are shared instead of rebuilt every session.",
@@ -1502,14 +1504,15 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
           points: ["One memory across runtimes", "Reusable skills", "Protocol native, not a wrapper"],
         },
         {
-          eyebrow: "The ledger",
-          title: "Claims, dispatch and proof.",
-          body: "Work is claimed and dispatched through a ledger, so parallel lanes stay independent and every result is attributable.",
+          eyebrow: "Sandboxes and ledger",
+          title: "Isolated runs, shared proof.",
+          body: "Each agent works in its own sandbox. Work is claimed and dispatched through a ledger, so parallel lanes stay independent and every result is attributable.",
+          points: ["One sandbox per agent", "Claims and dispatch across parallel lanes", "An audit trail outside any terminal"],
         },
         {
           eyebrow: "Status",
           title: "In build, already in use.",
-          body: "Agent Swarm and KanbanOS run on Agent Substrate today. We will publish more as the layers are ready to release.",
+          body: "Agent Swarm runs on Agent Substrate today, and it is the shared layer inside KanbanOS. We will publish more as each layer is ready to release.",
         },
       ],
       audienceTitle: "For teams outgrowing one terminal.",
@@ -1517,8 +1520,7 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       audienceList: ["Teams on multiple agent runtimes", "Anyone building agent workflows", "Operators who need an audit trail"],
       primaryCta: "Ask about early access",
       secondaryCta: { label: "Ask about early access", href: "/contact?interest=ship" },
-      facts: ["MCP + ACP", "Shared memory", "In build"],
-      labels: [{ key: "substrate", text: "Agent Substrate" }, { key: "runtime", text: "Runtime" }, { key: "memory", text: "Shared memory" }, { key: "skills", text: "Skills" }, { key: "claims", text: "Claims & dispatch" }, { key: "ledger", text: "Ledger" }],
+      labels: [{ key: "substrate", text: "Agent Substrate" }, { key: "runtime", text: "Runtime" }, { key: "memory", text: "Shared memory" }, { key: "skills", text: "Skills" }, { key: "sandbox", text: "Sandboxing" }, { key: "ledger", text: "Ledger" }],
       partOf: "kanbanos",
     },
     {
@@ -1585,7 +1587,6 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       primaryCta: "View on GitHub",
       url: "https://github.com/swcstudiospace/omes-bot",
       secondaryCta: { label: "Talk to us about building with agents", href: "/contact?interest=ship" },
-      facts: ["Python", "Hermes + oh-my-pi", "Skills · tools · prompts"],
       labels: [{ key: "harness", text: "Hermes runtime · oh-my-pi harness" }, { key: "desk", text: "Skills · tools · prompts" }],
     },
     {
@@ -1661,7 +1662,6 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       primaryCta: "View on GitHub",
       url: "https://github.com/swcstudiospace/claude-ultrathink",
       secondaryCta: { label: "Talk to us about building with agents", href: "/contact?interest=ship" },
-      facts: ["AGPL-3.0-or-later", "Bun 1.2+", "5 agent hosts"],
       labels: [{ key: "spec", text: "XML spec" }, { key: "graph", text: "Graph of thought" }],
       license: { name: "AGPL-3.0-or-later", url: "https://www.gnu.org/licenses/agpl-3.0.html" },
       version: "0.3.0",

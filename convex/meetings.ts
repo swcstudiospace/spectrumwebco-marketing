@@ -2,7 +2,8 @@ import { makeFunctionReference } from "convex/server";
 import { v, type GenericId } from "convex/values";
 import { action, internalAction, internalMutation, internalQuery, mutation, query, type ActionCtx } from "./lib/fn";
 import { busyTimes, createMeetEvent, googleReady } from "./lib/google";
-import { AGENT, BRAND, webhookKey } from "./lib/site";
+import { hexId, siteKey } from "./lib/keys";
+import { AGENT, BRAND } from "./lib/site";
 import { joinMeeting, tavusReady } from "./lib/tavus";
 
 type Id = GenericId<"meetings">;
@@ -11,13 +12,23 @@ export const LEAD_MS = 60_000;
 export const RETRY_MS = 30_000;
 export const MAX_JOIN_ATTEMPTS = 4;
 export const MAX_PROVISION_ATTEMPTS = 12;
+export const MAX_LIVE = 3;
+export const EMAIL_LIMIT = 3;
+export const IP_LIMIT = 5;
+const DAY_MS = 24 * 3_600_000;
 const ACTIVE = ["requested", "scheduled", "joining", "live"] as const;
+const isActive = (status: string) => (ACTIVE as readonly string[]).includes(status);
 
 const ref = {
   get: makeFunctionReference<"query", { id: Id }, MeetingDoc | null>("meetings:getInternal"),
-  create: makeFunctionReference<"mutation", CreateArgs, { ok: true; id: Id } | { ok: false; reason: "slot_taken" }>("meetings:create"),
+  create: makeFunctionReference<
+    "mutation",
+    CreateArgs,
+    { ok: true; id: Id; existing?: boolean } | { ok: false; reason: "slot_taken" | "rate_limited" | "busy" }
+  >("meetings:create"),
   patch: makeFunctionReference<"mutation", { id: Id; fields: Patch }, null>("meetings:patch"),
   claim: makeFunctionReference<"mutation", { id: Id }, MeetingDoc | null>("meetings:claimSummon"),
+  fail: makeFunctionReference<"mutation", { id: Id; error: string }, boolean>("meetings:failSummon"),
   finish: makeFunctionReference<"mutation", { id: Id; conversationId?: string; error?: string }, { retry: boolean }>("meetings:finishSummon"),
   taken: makeFunctionReference<"query", { from: number; to: number }, { start: number; end: number }[]>("meetings:takenInternal"),
   summon: makeFunctionReference<"action", { id: Id }, string>("meetings:summon"),
@@ -39,6 +50,7 @@ type MeetingDoc = {
   endsAt: number;
   timezone: string;
   siteUrl: string;
+  ipHash?: string;
   status: "requested" | "scheduled" | "joining" | "live" | "completed" | "failed";
   meetUrl?: string;
   calendarEventId?: string;
@@ -48,6 +60,7 @@ type MeetingDoc = {
   provisionAttempts: number;
   provisionTriedAt?: number;
   joiningAt?: number;
+  recapSentAt?: number;
   lastError: string;
   createdAt: number;
 };
@@ -64,6 +77,7 @@ type CreateArgs = {
   endsAt: number;
   timezone: string;
   siteUrl: string;
+  ipHash?: string;
 };
 
 type Patch = Partial<
@@ -108,7 +122,7 @@ export const takenInternal = internalQuery({
       .withIndex("by_start", (q) => q.gte("startsAt", args.from - 24 * 3_600_000).lt("startsAt", args.to))
       .collect();
     return rows
-      .filter((m) => (ACTIVE as readonly string[]).includes(m.status) && m.endsAt > args.from)
+      .filter((m) => isActive(m.status) && m.endsAt > args.from)
       .map((m) => ({ start: m.startsAt, end: m.endsAt }));
   },
 });
@@ -145,16 +159,48 @@ export const create = internalMutation({
     endsAt: v.number(),
     timezone: v.string(),
     siteUrl: v.string(),
+    ipHash: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    if (args.mode === "scheduled") {
-      const near = await ctx.db
+    const now = Date.now();
+    const mine = await ctx.db
+      .query("meetings")
+      .withIndex("by_email", (q) => q.eq("email", args.email).gt("createdAt", now - DAY_MS))
+      .collect();
+    const near =
+      args.mode === "scheduled"
+        ? await ctx.db
+            .query("meetings")
+            .withIndex("by_start", (q) => q.gte("startsAt", args.startsAt - DAY_MS).lt("startsAt", args.endsAt))
+            .collect()
+        : [];
+    const same =
+      args.mode === "scheduled"
+        ? near.find((m) => m.email === args.email && m.mode === "scheduled" && m.startsAt === args.startsAt && isActive(m.status))
+        : mine.find((m) => m.mode === "now" && isActive(m.status) && m.endsAt > now);
+    if (same) return { ok: true as const, id: same._id, existing: true };
+    if (mine.length >= EMAIL_LIMIT) return { ok: false as const, reason: "rate_limited" as const };
+    const ipHash = args.ipHash;
+    if (ipHash) {
+      const fromIp = await ctx.db
         .query("meetings")
-        .withIndex("by_start", (q) => q.gte("startsAt", args.startsAt - 24 * 3_600_000).lt("startsAt", args.endsAt))
+        .withIndex("by_ip", (q) => q.eq("ipHash", ipHash).gt("createdAt", now - DAY_MS))
+        .take(IP_LIMIT);
+      if (fromIp.length >= IP_LIMIT) return { ok: false as const, reason: "rate_limited" as const };
+    }
+    if (args.mode === "now") {
+      const current = await ctx.db
+        .query("meetings")
+        .withIndex("by_start", (q) => q.gte("startsAt", now - 2 * 3_600_000).lte("startsAt", now + 2 * LEAD_MS))
         .collect();
-      const clash = near.some(
-        (m) => m.mode === "scheduled" && (ACTIVE as readonly string[]).includes(m.status) && m.startsAt < args.endsAt && m.endsAt > args.startsAt,
+      const inCall = current.filter(
+        (m) =>
+          m.endsAt > now &&
+          (m.status === "joining" || m.status === "live" || (m.mode === "now" && (m.status === "requested" || m.status === "scheduled"))),
       );
+      if (inCall.length >= MAX_LIVE) return { ok: false as const, reason: "busy" as const };
+    } else {
+      const clash = near.some((m) => m.mode === "scheduled" && isActive(m.status) && m.startsAt < args.endsAt && m.endsAt > args.startsAt);
       if (clash) return { ok: false as const, reason: "slot_taken" as const };
     }
     const id = await ctx.db.insert("meetings", {
@@ -163,7 +209,7 @@ export const create = internalMutation({
       attempts: 0,
       provisionAttempts: 0,
       lastError: "",
-      createdAt: Date.now(),
+      createdAt: now,
     });
     return { ok: true as const, id };
   },
@@ -197,6 +243,7 @@ export const claimSummon = internalMutation({
     const m = await ctx.db.get(args.id);
     const now = Date.now();
     if (!m || m.status !== "scheduled" || !m.meetUrl || m.tavusConversationId || now >= m.endsAt) return null;
+    if (m.attempts > 0 && m.joiningAt && now - m.joiningAt < RETRY_MS) return null;
     await ctx.db.patch(args.id, { status: "joining", joiningAt: now, attempts: m.attempts + 1 });
     return { ...m, status: "joining" as const, attempts: m.attempts + 1 };
   },
@@ -217,7 +264,19 @@ export const finishSummon = internalMutation({
   },
 });
 
+export const failSummon = internalMutation({
+  args: { id: v.id("meetings"), error: v.string() },
+  handler: async (ctx, args) => {
+    const m = await ctx.db.get(args.id);
+    if (!m || m.status !== "scheduled") return false;
+    await ctx.db.patch(args.id, { status: "failed", lastError: args.error });
+    await ctx.scheduler.runAfter(0, ref.notify, { id: args.id, kind: "failed" });
+    return true;
+  },
+});
+
 async function summonMeeting(ctx: ActionCtx, id: Id): Promise<"joined" | "skipped" | "failed"> {
+  if (!tavusReady()) return (await ctx.runMutation(ref.fail, { id, error: "tavus_not_configured" })) ? "failed" : "skipped";
   const meeting = await ctx.runMutation(ref.claim, { id });
   if (!meeting || !meeting.meetUrl) return "skipped";
   const base = (process.env.SITE_URL || meeting.siteUrl).replace(/\/$/, "");
@@ -228,7 +287,7 @@ async function summonMeeting(ctx: ActionCtx, id: Id): Promise<"joined" | "skippe
       company: meeting.company,
       topic: meeting.topic,
       notes: meeting.notes,
-      callbackUrl: `${base}/api/tavus/webhook?key=${await webhookKey()}`,
+      callbackUrl: `${base}/api/tavus/webhook?key=${await siteKey("tavus")}`,
       maxSeconds: Math.max(600, Math.min(3600, Math.round((meeting.endsAt - Math.max(Date.now(), meeting.startsAt)) / 1000) + 300)),
     });
     await ctx.runMutation(ref.finish, { id, conversationId: conversation.id });
@@ -259,18 +318,16 @@ async function provisionMeeting(ctx: ActionCtx, id: Id) {
   }
   try {
     const event = await createMeetEvent({
+      eventId: hexId(id),
       requestId: `${id}-${meeting.provisionAttempts}`,
       summary: `Intro call — ${meeting.name}${meeting.company ? ` (${meeting.company})` : ""} × ${BRAND}`,
       description: [
         `Topic: ${meeting.topic}`,
-        meeting.notes ? `Notes: ${meeting.notes}` : "",
         "",
         `This intro call is hosted by ${AGENT}, our AI video agent (powered by Tavus), in Google Meet. The conversation is transcribed and shared with Ove at ${BRAND}, who follows up personally. Video isn’t recorded.`,
         "",
         `Privacy: ${(process.env.SITE_URL || meeting.siteUrl).replace(/\/$/, "")}/privacy`,
-      ]
-        .filter((line, n, all) => line || all[n - 1])
-        .join("\n"),
+      ].join("\n"),
       start: meeting.startsAt,
       end: meeting.endsAt,
       attendees: [meeting.email],
@@ -334,6 +391,7 @@ export const book = action({
     endsAt: v.number(),
     timezone: v.string(),
     siteUrl: v.string(),
+    ipHash: v.optional(v.string()),
   },
   handler: async (ctx, { secret, ...rest }) => {
     guard(secret);
@@ -361,7 +419,7 @@ export const notify = internalAction({
     try {
       const res = await fetch(`${base}/api/meetings/notify`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-site-key": await webhookKey() },
+        headers: { "Content-Type": "application/json", "x-site-key": await siteKey("notify") },
         body: JSON.stringify({ id: args.id, kind: args.kind }),
       });
       if (!res.ok) console.error("meetings notify rejected", { id: args.id, status: res.status });
@@ -387,15 +445,24 @@ export const tavusEvent = mutation({
       .first();
     if (!meeting) return null;
     if (args.event === "application.transcription_ready") {
-      const duplicate = Boolean(meeting.transcript);
-      const transcript = args.transcript ?? [];
-      if (!duplicate) await ctx.db.patch(meeting._id, { transcript, status: "completed" });
-      return { duplicate, recap: true, meeting: { ...meeting, transcript: duplicate ? meeting.transcript : transcript, status: "completed" as const } };
+      const transcript = meeting.transcript ?? args.transcript ?? [];
+      if (!meeting.transcript) await ctx.db.patch(meeting._id, { transcript, status: "completed" });
+      return { duplicate: Boolean(meeting.recapSentAt), recap: true, meeting: { ...meeting, transcript, status: "completed" as const } };
     }
     if (args.event === "system.shutdown" && meeting.status === "live") {
       await ctx.db.patch(meeting._id, { status: "completed" });
     }
     return { duplicate: false, recap: false, meeting };
+  },
+});
+
+export const markRecapSent = mutation({
+  args: { secret: v.string(), id: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const id = ctx.db.normalizeId("meetings", args.id);
+    if (id) await ctx.db.patch(id, { recapSentAt: Date.now() });
+    return null;
   },
 });
 
@@ -412,6 +479,7 @@ export const sweep = internalMutation({
     for (const m of due) {
       if (m.endsAt + 15 * 60_000 < now) {
         await ctx.db.patch(m._id, { status: "failed", lastError: m.lastError || "missed_window" });
+        await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "failed" });
         continue;
       }
       if (m.meetUrl && !m.tavusConversationId) {
@@ -443,13 +511,5 @@ export const sweep = internalMutation({
       provisioned++;
     }
     return { summoned, provisioned };
-  },
-});
-
-export const sweepNow = action({
-  args: { secret: v.string() },
-  handler: async (ctx, args) => {
-    guard(args.secret);
-    return await ctx.runMutation(makeFunctionReference<"mutation", Record<string, never>, { summoned: number; provisioned: number }>("meetings:sweep"), {});
   },
 });
