@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getPosts } from "@/lib/blog";
-import { products, services, site } from "@/lib/content";
+import { products, services, site, tools } from "@/lib/content";
 import { getGuides } from "@/lib/guides";
 
 type Entry = {
@@ -19,6 +19,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/", modified: site.updated, changeFrequency: "weekly", priority: 1 },
     { path: "/services", modified: site.updated, changeFrequency: "weekly", priority: 0.9 },
     { path: "/products", modified: site.updated, changeFrequency: "weekly", priority: 0.9 },
+    { path: "/tools", modified: site.updated, changeFrequency: "weekly", priority: 0.9 },
     { path: "/about", modified: site.updated, changeFrequency: "monthly", priority: 0.6 },
     { path: "/blog", modified: blogModified, changeFrequency: "weekly", priority: 0.9 },
     { path: "/guides", modified: guidesModified, changeFrequency: "weekly", priority: 0.9 },
@@ -32,6 +33,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ),
     ...products.items.map(
       (p): Entry => ({ path: `/products/${p.slug}`, modified: site.updated, changeFrequency: "monthly", priority: 0.8 }),
+    ),
+    ...tools.items.map(
+      (t): Entry => ({ path: `/tools/${t.slug}`, modified: site.updated, changeFrequency: "monthly", priority: 0.8 }),
     ),
     ...posts.map((p): Entry => ({ path: `/blog/${p.slug}`, modified: p.modified, changeFrequency: "monthly", priority: 0.7 })),
     ...guides.map(

@@ -1,5 +1,5 @@
 import type { Post } from "@/lib/blog";
-import { blog, home, products, services, site, socials, type Faq, type Product, type Service } from "@/lib/content";
+import { blog, home, products, services, site, socials, tools, type Faq, type Product, type Service, type Tool } from "@/lib/content";
 
 const abs = (path: string) => new URL(path, site.url).toString();
 
@@ -157,6 +157,12 @@ export function homeSchema() {
         url: abs(`/products/${p.slug}`),
       })),
     },
+    {
+      "@type": "ItemList",
+      "@id": abs("/#tools"),
+      name: `Tools built by ${site.brand}`,
+      itemListElement: tools.items.map((t, n) => ({ "@type": "ListItem", position: n + 1, name: t.name, url: abs(`/tools/${t.slug}`) })),
+    },
   );
 }
 
@@ -242,6 +248,54 @@ export function productSchema(product: Product) {
     crumbs([
       { name: "Products", path: "/products" },
       { name: product.name, path },
+    ]),
+  );
+}
+
+export function toolsSchema() {
+  const path = "/tools";
+  return graph(
+    webPage("CollectionPage", path, tools.seo.title, tools.seo.description, {
+      breadcrumb: { "@id": `${abs(path)}#breadcrumb` },
+      mainEntity: {
+        "@type": "ItemList",
+        itemListElement: tools.items.map((t, n) => ({ "@type": "ListItem", position: n + 1, name: t.name, url: abs(`/tools/${t.slug}`) })),
+      },
+    }),
+    crumbs([{ name: "Tools", path }]),
+  );
+}
+
+export function toolSchema(tool: Tool) {
+  const path = `/tools/${tool.slug}`;
+  return graph(
+    webPage("ItemPage", path, tool.seo.title, tool.seo.description, {
+      breadcrumb: { "@id": `${abs(path)}#breadcrumb` },
+      mainEntity: { "@id": `${abs(path)}#app` },
+    }),
+    {
+      "@type": tool.repo ? ["SoftwareApplication", "SoftwareSourceCode"] : "SoftwareApplication",
+      "@id": `${abs(path)}#app`,
+      name: tool.name,
+      url: abs(path),
+      ...(tool.repo ? { sameAs: [tool.repo], codeRepository: tool.repo } : {}),
+      ...(tool.license ? { license: tool.license.url, isAccessibleForFree: true } : {}),
+      ...(tool.version ? { softwareVersion: tool.version } : {}),
+      ...(tool.partOf ? { isPartOf: { "@id": `${abs(`/products/${tool.partOf}`)}#app` } } : {}),
+      inLanguage: "en-AU",
+      keywords: [tool.name, tool.category, "AI coding agents", "agentic software engineering"],
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: "Linux, macOS",
+      description: tool.definition,
+      image: { "@type": "ImageObject", url: `${abs(path)}/opengraph-image`, width: 1200, height: 630 },
+      featureList: tool.highlights,
+      creator: { "@id": ORG_ID },
+      publisher: { "@id": ORG_ID },
+    },
+    faqNode(path, tool.faq),
+    crumbs([
+      { name: "Tools", path: "/tools" },
+      { name: tool.name, path },
     ]),
   );
 }

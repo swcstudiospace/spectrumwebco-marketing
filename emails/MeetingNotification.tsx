@@ -22,10 +22,13 @@ export type MeetingNotificationProps = {
   when: string;
   meetUrl?: string;
   mode: "now" | "scheduled";
+  issue?: string;
 };
 
-export const subject = ({ name, when, mode }: Pick<MeetingNotificationProps, "name" | "when" | "mode">) =>
-  mode === "now" ? `Live now: ${name} is joining an intro call` : `Intro call booked: ${name}, ${when}`;
+export const subject = ({ name, when, mode, issue }: Pick<MeetingNotificationProps, "name" | "when" | "mode" | "issue">) =>
+  issue
+    ? `Action needed: Griffen could not join ${name}'s intro call`
+    : mode === "now" ? `Live now: ${name} is joining an intro call` : `Intro call booked: ${name}, ${when}`;
 
 export default function MeetingNotification({
   name,
@@ -37,6 +40,7 @@ export default function MeetingNotification({
   when,
   meetUrl,
   mode,
+  issue,
 }: MeetingNotificationProps) {
   const first = firstName(name) ?? name;
   const live = mode === "now";
@@ -50,8 +54,17 @@ export default function MeetingNotification({
     >
       <Title>{live ? `${first} is joining an intro call now` : `${first} booked an intro call`}</Title>
       <Paragraph>
-        The AI host will run the call in Google Meet. You&apos;ll get the transcript as a recap once it wraps up.
+        Griffen, our AI host, joins the Google Meet on its own and runs the call. You&apos;ll get the transcript as a
+        recap once it wraps up.
       </Paragraph>
+      {issue ? (
+        <Panel label="Needs attention">
+          <PanelText>
+            Griffen did not get into this call automatically: {issue}. Join the Meet yourself or reply to {first} to
+            rebook.
+          </PanelText>
+        </Panel>
+      ) : null}
       <Details
         rows={[
           { label: "Name", value: name },

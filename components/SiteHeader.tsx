@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LockIcon } from "@/components/Lock";
+import { MemberLock, useSignedIn } from "@/components/MemberLock";
 import { Logo } from "@/components/Logo";
 import { nav, site } from "@/lib/content";
 
@@ -13,6 +13,7 @@ function isActive(pathname: string, href: string) {
 
 export function SiteHeader() {
   const pathname = usePathname() ?? "/";
+  const signedIn = useSignedIn();
   return (
     <header className="site-header" data-header>
       <div className="site-header__bar">
@@ -24,16 +25,11 @@ export function SiteHeader() {
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  className={item.locked ? "site-nav__link site-nav__link--locked" : "site-nav__link"}
+                  className={item.locked && !signedIn ? "site-nav__link site-nav__link--locked" : "site-nav__link"}
                   aria-current={isActive(pathname, item.href) ? "page" : undefined}
                 >
                   {item.label}
-                  {item.locked ? (
-                    <>
-                      <LockIcon className="site-nav__lock" />
-                      <span className="visually-hidden"> (members only)</span>
-                    </>
-                  ) : null}
+                  {item.locked ? <MemberLock className="site-nav__lock" /> : null}
                 </Link>
               </li>
             ))}

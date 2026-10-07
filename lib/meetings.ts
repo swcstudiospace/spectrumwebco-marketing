@@ -1,38 +1,55 @@
-import { busyTimes, calendarReady } from "@/lib/google";
+import { convexCall, convexReady } from "@/lib/convex/server";
 import { candidateSlots, overlaps, SLOT_MINUTES } from "@/lib/slots";
-import { dbReady, rpcPublic } from "@/lib/supabase/rpc";
-import { tavusReady } from "@/lib/tavus";
+
+export type MeetingStatus = "requested" | "scheduled" | "joining" | "live" | "completed" | "failed";
 
 export type Meeting = {
-  id: string;
+  _id: string;
   name: string;
   email: string;
-  phone: string | null;
-  company: string | null;
-  topic: string | null;
-  notes: string | null;
+  phone?: string;
+  company?: string;
+  topic: string;
+  notes?: string;
   mode: "now" | "scheduled";
-  starts_at: string;
-  ends_at: string;
-  timezone: string | null;
-  meet_url: string | null;
-  tavus_conversation_id: string | null;
-  status: string;
+  startsAt: number;
+  endsAt: number;
+  timezone: string;
+  meetUrl?: string;
+  status: MeetingStatus;
+  lastError: string;
+  transcript?: { role: "user" | "assistant"; content: string }[];
 };
 
-export function bookingStatus() {
-  return { db: dbReady(), calendar: calendarReady(), tavus: tavusReady(), now: dbReady() && calendarReady() && tavusReady() };
+export const serverSecret = () => process.env.SITE_SERVER_SECRET ?? "";
+
+export async function bookingStatus() {
+  if (!convexReady()) return { db: false, calendar: false, tavus: false, now: false };
+  try {
+    const s = await convexCall<{ calendar: boolean; tavus: boolean }>("action", "meetings:status", { secret: serverSecret() });
+    return { db: true, calendar: s.calendar, tavus: s.tavus, now: s.calendar && s.tavus };
+  } catch (err) {
+    console.error("meetings status failed", err instanceof Error ? err.message : err);
+    return { db: false, calendar: false, tavus: false, now: false };
+  }
 }
 
 export async function openSlots() {
   const slots = candidateSlots();
-  if (!slots.length) return [];
+  if (!slots.length || !convexReady()) return [];
   const from = slots[0];
   const to = new Date(slots[slots.length - 1].getTime() + SLOT_MINUTES * 60000);
-  const [taken, busy] = await Promise.all([
-    dbReady() ? rpcPublic<{ starts_at: string; ends_at: string }[]>("site_meetings_taken", { p_from: from.toISOString(), p_to: to.toISOString() }).catch(() => []) : [],
-    busyTimes(from, to).catch(() => []),
-  ]);
-  const blocked = [...taken.map((t) => ({ start: t.starts_at, end: t.ends_at })), ...busy];
-  return slots.filter((s) => !overlaps(s, blocked));
+  const out = await convexCall<{ busy: { start: number; end: number }[] }>("action", "meetings:busy", {
+    secret: serverSecret(),
+    from: from.getTime(),
+    to: to.getTime(),
+  }).catch((err) => {
+    console.error("meetings busy failed", err instanceof Error ? err.message : err);
+    return { busy: [] as { start: number; end: number }[] };
+  });
+  return slots.filter((s) => !overlaps(s, out.busy.map((b) => ({ start: new Date(b.start), end: new Date(b.end) }))));
+}
+
+export async function getMeeting(id: string) {
+  return convexCall<Meeting | null>("query", "meetings:get", { secret: serverSecret(), id });
 }

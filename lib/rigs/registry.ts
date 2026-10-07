@@ -28,6 +28,7 @@ const loaders: Record<RigName, () => Promise<Rig>> = {
   console: () => import("@/lib/rigs/console").then((m) => m.buildConsoleRig()),
   booth: () => import("@/lib/rigs/booth").then((m) => m.buildBoothRig()),
   press: () => import("@/lib/rigs/press").then((m) => m.buildPressRig()),
+  tools: () => import("@/lib/rigs/tools").then((m) => m.buildToolsRig()),
 };
 
 export function loadRig(name: RigName): Promise<Rig> {

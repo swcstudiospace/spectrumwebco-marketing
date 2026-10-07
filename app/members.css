@@ -604,6 +604,97 @@
   accent-color: var(--violet-600);
 }
 
+.booking__bento {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+.booking__cell {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: clamp(16px, 1.8vw, 24px);
+  border: 1px solid var(--lilac-200);
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.97);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+
+.booking__cell:focus-within {
+  border-color: var(--neon);
+  box-shadow: 0 0 22px -8px rgb(var(--neon-rgb) / 0.55);
+}
+
+.booking__cell--who {
+  grid-column: span 4;
+}
+
+.booking__cell--topic {
+  grid-column: span 2;
+}
+
+.booking__cell--mode {
+  grid-column: span 2;
+}
+
+.booking__cell--time {
+  grid-column: span 4;
+}
+
+.booking__cell--time.is-idle {
+  align-content: center;
+}
+
+.booking__cell--send {
+  grid-column: span 6;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: center;
+  gap: clamp(16px, 3vw, 40px);
+  background: color-mix(in srgb, rgb(var(--neon-rgb)) 7%, white);
+}
+
+.booking__cell .booking__legend {
+  padding: 0;
+  margin-bottom: 0;
+}
+
+.booking__cell--mode .booking__modes {
+  grid-template-columns: 1fr;
+}
+
+.booking__summary {
+  display: grid;
+  gap: 4px;
+}
+
+.booking__summary-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--violet-600);
+}
+
+.booking__summary-value {
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.booking__send {
+  display: grid;
+  gap: 14px;
+}
+
 .booking--done {
   padding: clamp(20px, 2.4vw, 32px);
   border: 1px solid rgb(var(--neon-rgb) / 0.45);
@@ -632,8 +723,13 @@
   color: var(--ink);
 }
 
-.chapter--faq .chapter__inner {
+.chapter--faq .chapter__inner,
+.chapter--bento .chapter__inner {
   max-width: min(820px, 58vw);
+}
+
+.chapter--wide.chapter--bento .chapter__inner {
+  max-width: min(720px, 52vw);
 }
 
 .bento {
@@ -849,7 +945,25 @@
     grid-template-columns: 1fr;
   }
 
-  .chapter--faq .chapter__inner {
+  .booking__bento {
+    grid-template-columns: 1fr;
+  }
+
+  .booking__cell--who,
+  .booking__cell--topic,
+  .booking__cell--mode,
+  .booking__cell--time,
+  .booking__cell--send {
+    grid-column: auto;
+  }
+
+  .booking__cell--send {
+    grid-template-columns: 1fr;
+  }
+
+  .chapter--faq .chapter__inner,
+  .chapter--bento .chapter__inner,
+  .chapter--wide.chapter--bento .chapter__inner {
     max-width: none;
   }
 

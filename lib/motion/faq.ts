@@ -21,7 +21,23 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
   const grids = qsa(root, "[data-bento]");
   if (!grids.length) return () => {};
 
-  const bentos: Bento[] = grids.map((grid) => ({ grid, cells: qsa(grid, "[data-bento-cell]"), open: null, busy: false, ro: null }));
+  const sync = () => document.documentElement.toggleAttribute("data-faq-busy", bentos.some((x) => x.busy));
+  const bentos: Bento[] = grids.map((grid) => {
+    let busy = false;
+    return {
+      grid,
+      cells: qsa(grid, "[data-bento-cell]"),
+      open: null,
+      get busy() {
+        return busy;
+      },
+      set busy(value: boolean) {
+        busy = value;
+        sync();
+      },
+      ro: null,
+    };
+  });
 
   const morph = (card: HTMLElement, first: DOMRect, duration: number, done: () => void) => {
     const last = card.getBoundingClientRect();
@@ -46,6 +62,7 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
     const others = b.cells.filter((c) => c !== cell).map(cardOf);
     b.busy = true;
     b.open = cell;
+    b.grid.style.width = `${b.grid.offsetWidth}px`;
 
     const settle = (pre?: { first: DOMRect; area: number }) => {
       const first = pre?.first ?? card.getBoundingClientRect();
@@ -218,7 +235,7 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
 
       const finish = () => {
         b.cells.forEach((c) => clear(c, "position", "left", "top", "width", "z-index"));
-        clear(b.grid, "position", "min-height");
+        clear(b.grid, "position", "min-height", "width");
         b.busy = false;
       };
 
@@ -311,6 +328,7 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
 
   return () => {
     torn = true;
+    document.documentElement.removeAttribute("data-faq-busy");
     offs.forEach((fn) => fn());
     bentos.forEach((b) => {
       b.ro?.disconnect();

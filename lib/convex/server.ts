@@ -41,6 +41,27 @@ export async function runMutation(
   }
 }
 
+export class ConvexUnavailable extends Error {
+  constructor(message = "convex_unavailable") {
+    super(message);
+  }
+}
+
+type Kind = "query" | "mutation" | "action";
+
+// Strict variant for flows that must not silently no-op (meetings): throws
+// ConvexUnavailable when Convex is not configured and rethrows call failures.
+export async function convexCall<T>(kind: Kind, name: string, args: Record<string, unknown>): Promise<T> {
+  const client = convexClient();
+  if (!client) throw new ConvexUnavailable();
+  const ref = makeFunctionReference<Kind, Record<string, unknown>, T>(name);
+  if (kind === "query") return (await client.query(ref as never, args as never)) as T;
+  if (kind === "mutation") return (await client.mutation(ref as never, args as never)) as T;
+  return (await client.action(ref as never, args as never)) as T;
+}
+
+export const convexReady = () => Boolean(convexClient() && process.env.SITE_SERVER_SECRET);
+
 // Fire-and-forget: records intake without ever throwing or failing the caller.
 export function recordIntake(kind: IntakeKind, payload: unknown): void {
   try {

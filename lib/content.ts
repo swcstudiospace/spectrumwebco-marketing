@@ -40,6 +40,7 @@ export const nav: NavItem[] = [
   { label: "Home", href: "/" },
   { label: "Services", href: "/services" },
   { label: "Products", href: "/products" },
+  { label: "Tools", href: "/tools" },
   { label: "About", href: "/about" },
   { label: "Blog", href: "/blog" },
   { label: "Guides", href: "/guides", locked: true },
@@ -49,6 +50,7 @@ export const footer = {
   primary: [
     { label: "Services", href: "/services" },
     { label: "Products", href: "/products" },
+    { label: "Tools", href: "/tools" },
     { label: "About", href: "/about" },
     { label: "Blog", href: "/blog" },
     { label: "Talk to us", href: "/contact" },
@@ -1334,4 +1336,336 @@ export const blog = {
     share: "Share on X",
     next: "Next post",
   },
+};
+
+export type ToolSection = { eyebrow: string; title: string; body: string; points?: string[] };
+
+export type Tool = {
+  slug: string;
+  name: string;
+  focus: "swarm" | "substrate" | "omega" | "think";
+  repo: string;
+  definition: string;
+  seo: PageSeo;
+  faq: Faq[];
+  tag: string;
+  status: "open" | "build";
+  category: string;
+  blurb: string;
+  pitch: string;
+  highlights: string[];
+  aboutTitle: string;
+  about: string;
+  sections: ToolSection[];
+  audienceTitle: string;
+  audience: string;
+  audienceList: string[];
+  url?: string;
+  primaryCta: string;
+  secondaryCta: NavItem;
+  facts: string[];
+  labels: { key: string; text: string }[];
+  license?: { name: string; url: string };
+  version?: string;
+  partOf?: string;
+};
+
+export const tools: { title: string; headline: string; intro: string; seo: PageSeo; closing: { lead: string; link: NavItem }; items: Tool[] } = {
+  title: "Tools",
+  headline: "The tools behind our agents",
+  seo: {
+    title: "Agent Swarm, Substrate, Omega & Ultrathink",
+    description:
+      "Open tooling from Spectrum Web Co for AI coding agents: Agent Swarm, Agent Substrate, Omega (Omes Bot) and Ultrathink (claude-ultrathink).",
+  },
+  intro:
+    "The studio builds its own tools first. These four sit under our products: a swarm that runs the software lifecycle, a substrate every agent shares, a single-seat programming agent and a planner that thinks before an agent codes.",
+  closing: {
+    lead: "Want these wired into your team’s workflow?",
+    link: { label: "Talk to us about building with agents.", href: "/contact?interest=ship" },
+  },
+  items: [
+    {
+      slug: "agent-swarm",
+      name: "Agent Swarm",
+      focus: "swarm",
+      repo: "https://github.com/swcstudiospace/agent-swarm",
+      definition:
+        "Agent Swarm is a coordinated team of 15 specialised AI agents that plan, build, verify, ship and maintain production software, with fail-closed quality gates and a human escalation path. Built by Spectrum Web Co in Sydney.",
+      seo: {
+        title: "Agent Swarm: 15 AI Agents for the SDLC",
+        description:
+          "Agent Swarm coordinates 15 specialised agents across the software lifecycle with single-writer artifacts, fail-closed gates and bounded rework loops.",
+      },
+      faq: [
+        {
+          q: "What is Agent Swarm?",
+          a: "A hierarchy of 15 specialised agents. An orchestrator plans the work and delegates to requirements, design, engineering, QA, review, security, release, observability, maintenance and documentation roles.",
+        },
+        {
+          q: "How does it keep quality up?",
+          a: "Every artifact has a single writer and every handoff passes a fail-closed gate. Failed work is retried automatically up to twice, then handed to a human.",
+        },
+        {
+          q: "What does it run on?",
+          a: "Agent Substrate. Agents run as Claude Code subagents using a signed message protocol and a task state machine, and the repository includes dry-run simulation so you can see a plan before anything executes.",
+        },
+        {
+          q: "How much autonomy does it have?",
+          a: "Autonomy is set per run, from fully supervised to largely autonomous, and enforced by policy at runtime rather than by prompt alone.",
+        },
+      ],
+      tag: "Open source",
+      status: "open",
+      category: "AI · Agent orchestration",
+      blurb: "Fifteen specialised agents, one orchestrator, signed handoffs and gates that fail closed.",
+      pitch:
+        "Agent Swarm turns a business request into a shipped, reviewed and monitored change. Each agent owns one kind of artifact, each handoff is checked, and a human steps in the moment work stops converging.",
+      highlights: ["15 specialised agents under one orchestrator", "Single-writer artifacts and fail-closed gates", "Bounded rework loops before human escalation"],
+      aboutTitle: "What is Agent Swarm?",
+      about:
+        "Agent Swarm is the delivery team that KanbanOS runs. It covers the whole lifecycle, from requirements and design through backend, frontend and data work, to QA, code review, security, release and maintenance.",
+      sections: [
+        {
+          eyebrow: "The team",
+          title: "One orchestrator, fourteen specialists.",
+          body: "A01 plans and delegates. Specialists for requirements, design, engineering, QA, review, security, DevOps, release, observability, maintenance and documentation each own their own output, so nothing is written twice or lost between roles.",
+          points: ["Single-writer artifact ownership", "Parallel execution across lanes", "Correlation from request to release"],
+        },
+        {
+          eyebrow: "The gates",
+          title: "Uncertain work stops.",
+          body: "Handoffs are signed and every gate fails closed. If an agent cannot prove a result, the swarm retries within a fixed budget and then escalates to a person instead of guessing.",
+          points: ["Maximum of two automatic retries", "Signed swarm protocol messages", "Human merge and release approval"],
+        },
+        {
+          eyebrow: "Run it",
+          title: "Plan first, then execute.",
+          body: "Orchestration runs from the command line or through Claude Code, with dry-run simulation for planning and headless execution for real runs. State lives in a task state machine you can inspect.",
+        },
+      ],
+      audienceTitle: "Built for teams shipping with agents.",
+      audience: "For engineering teams that want parallel agents without losing review, traceability or control.",
+      audienceList: ["Teams already running coding agents", "Platform and DevEx groups", "Studios shipping several products at once"],
+      primaryCta: "View on GitHub",
+      url: "https://github.com/swcstudiospace/agent-swarm",
+      secondaryCta: { label: "Talk to us about building with agents", href: "/contact?interest=ship" },
+      facts: ["15 agents", "Fail-closed gates", "Runs on Agent Substrate"],
+      labels: [{ key: "orchestrator", text: "A01 Orchestrator" }, { key: "drones", text: "14 specialist agents" }],
+      partOf: "kanbanos",
+    },
+    {
+      slug: "agent-substrate",
+      name: "Agent Substrate",
+      focus: "substrate",
+      repo: "",
+      definition:
+        "Agent Substrate is the shared layer under every coding agent: runtime, memory, skills and a ledger that all runtimes read and write, MCP and ACP native. Built by Spectrum Web Co in Sydney and currently in build.",
+      seo: {
+        title: "Agent Substrate: Shared Agent Memory",
+        description:
+          "Agent Substrate gives every coding agent the same runtime, memory, skills and ledger, MCP and ACP native. In build at Spectrum Web Co.",
+      },
+      faq: [
+        {
+          q: "What is Agent Substrate?",
+          a: "A shared layer beneath your coding agents. It holds memory, skills and a ledger so a plan written for one runtime is understood by all of them.",
+        },
+        {
+          q: "Which agents does it support?",
+          a: "Any runtime that speaks MCP or ACP, including Claude Code, Grok Build and Hermes.",
+        },
+        {
+          q: "Is it available yet?",
+          a: "It is in build. Agent Swarm and KanbanOS already run on it, and we are preparing a wider release.",
+        },
+        {
+          q: "Why a ledger?",
+          a: "So claims, dispatch and results are recorded outside any one terminal session, and parallel agents never double-book the same work.",
+        },
+      ],
+      tag: "In build",
+      status: "build",
+      category: "AI · Agent infrastructure",
+      blurb: "Runtime, memory, skills and a ledger shared by every agent you run.",
+      pitch:
+        "Agent Substrate is where context lives so it stops dying with the session. Every runtime reads the same memory and skills, and every claim is written to a ledger the whole team can trust.",
+      highlights: ["Shared runtime, memory, skills and ledger", "MCP and ACP native", "Claims and dispatch across parallel lanes"],
+      aboutTitle: "What is Agent Substrate?",
+      about:
+        "Most teams now run agents in several terminals, each with its own memory. Agent Substrate is the layer beneath them, so context, skills and progress are shared instead of rebuilt every session.",
+      sections: [
+        {
+          eyebrow: "Shared context",
+          title: "Every runtime, the same memory.",
+          body: "Memory and skills sit in one place. A brief written for one agent is understood by all of them, and important context never lives only in a scrollback buffer.",
+          points: ["One memory across runtimes", "Reusable skills", "Protocol native, not a wrapper"],
+        },
+        {
+          eyebrow: "The ledger",
+          title: "Claims, dispatch and proof.",
+          body: "Work is claimed and dispatched through a ledger, so parallel lanes stay independent and every result is attributable.",
+        },
+        {
+          eyebrow: "Status",
+          title: "In build, already in use.",
+          body: "Agent Swarm and KanbanOS run on Agent Substrate today. We will publish more as the layers are ready to release.",
+        },
+      ],
+      audienceTitle: "For teams outgrowing one terminal.",
+      audience: "For teams running several agents who need shared memory, shared skills and an audit trail.",
+      audienceList: ["Teams on multiple agent runtimes", "Anyone building agent workflows", "Operators who need an audit trail"],
+      primaryCta: "Ask about early access",
+      secondaryCta: { label: "Ask about early access", href: "/contact?interest=ship" },
+      facts: ["MCP + ACP", "Shared memory", "In build"],
+      labels: [{ key: "substrate", text: "Agent Substrate" }, { key: "runtime", text: "Runtime" }, { key: "memory", text: "Shared memory" }, { key: "skills", text: "Skills" }, { key: "claims", text: "Claims & dispatch" }, { key: "ledger", text: "Ledger" }],
+      partOf: "kanbanos",
+    },
+    {
+      slug: "omega",
+      name: "Omega",
+      focus: "omega",
+      repo: "https://github.com/swcstudiospace/omes-bot",
+      definition:
+        "Omega, also known as Omes Bot, is a Python programming agent that unifies the Hermes Agent runtime and the oh-my-pi agent harness behind one interface. Built by Spectrum Web Co in Sydney.",
+      seo: {
+        title: "Omega (Omes Bot): Programming Agent",
+        description:
+          "Omega, also called Omes Bot, is a Python agent that unifies the Hermes Agent runtime and the oh-my-pi harness behind skills, tools and prompts.",
+      },
+      faq: [
+        {
+          q: "What is Omega?",
+          a: "A Python agent that brings the Hermes Agent runtime and the oh-my-pi harness together as one programming desk. The code and repository are named Omes Bot.",
+        },
+        {
+          q: "How do I use it?",
+          a: "You point the agent at a skills folder, a tool roster and a prompt folder, then give it programming tasks.",
+        },
+        {
+          q: "Where do upstream projects come from?",
+          a: "They are tracked and credited in the repository’s vendor notes, along with their licences.",
+        },
+        {
+          q: "Is it production ready?",
+          a: "It is in active development with no formal releases yet, so treat it as a working tool rather than a finished product.",
+        },
+      ],
+      tag: "Open source",
+      status: "open",
+      category: "AI · Programming agent",
+      blurb: "One programming desk that merges the Hermes runtime with the oh-my-pi harness.",
+      pitch:
+        "Omega gives you a single seat for agentic programming: your skills, your tools and your prompts, driven by a runtime and harness that no longer need to be wired together by hand.",
+      highlights: ["Hermes Agent runtime plus oh-my-pi harness", "Skills, tool roster and prompt folders", "Python, open on GitHub"],
+      aboutTitle: "What is Omega?",
+      about:
+        "Omega consolidates two agent projects into one interface so you configure a desk once, with skills, tools and prompts, instead of juggling separate setups.",
+      sections: [
+        {
+          eyebrow: "One desk",
+          title: "Two projects, one seat.",
+          body: "The Hermes Agent runtime and the oh-my-pi harness are combined behind a single programming interface, with upstream code credited and kept out of the runtime path.",
+          points: ["Single-seat design", "Upstream credit in the repo", "Modular Python codebase"],
+        },
+        {
+          eyebrow: "Configure",
+          title: "Skills, tools, prompts.",
+          body: "Point Omega at a skills folder, a tool roster and a prompt folder. The desk is defined by files you can read, version and share.",
+        },
+        {
+          eyebrow: "Status",
+          title: "Active development.",
+          body: "The roadmap is tracked in the repository. There are no formal releases yet, so expect change.",
+        },
+      ],
+      audienceTitle: "For developers who like one clean desk.",
+      audience: "For developers who want a configurable programming agent they can read end to end.",
+      audienceList: ["Python developers", "Hermes and oh-my-pi users", "Tinkerers who prefer files to dashboards"],
+      primaryCta: "View on GitHub",
+      url: "https://github.com/swcstudiospace/omes-bot",
+      secondaryCta: { label: "Talk to us about building with agents", href: "/contact?interest=ship" },
+      facts: ["Python", "Hermes + oh-my-pi", "Skills · tools · prompts"],
+      labels: [{ key: "harness", text: "Hermes runtime · oh-my-pi harness" }, { key: "desk", text: "Skills · tools · prompts" }],
+    },
+    {
+      slug: "ultrathink",
+      name: "Ultrathink",
+      focus: "think",
+      repo: "https://github.com/swcstudiospace/claude-ultrathink",
+      definition:
+        "Ultrathink (claude-ultrathink) is a planning plugin for coding agents. It turns a prompt into a structured spec and a graph-of-thought execution plan, and asks its clarifying questions, before the agent starts work. Built by Spectrum Web Co in Sydney.",
+      seo: {
+        title: "Ultrathink: Plan Before Agents Code",
+        description:
+          "Ultrathink (claude-ultrathink) rewrites prompts into specs with dependency graphs and parallel waves for Claude Code, Grok Build, Hermes Agent and more.",
+      },
+      faq: [
+        {
+          q: "What does Ultrathink do?",
+          a: "It intercepts your prompt, rewrites it into an XML spec with a dependency graph, drafts clarifying questions and lays out parallel execution waves, then hands the plan to your agent.",
+        },
+        {
+          q: "Which agents does it work with?",
+          a: "Claude Code, Grok Build, Hermes Agent, Muse Code and Omp.",
+        },
+        {
+          q: "Can I skip planning?",
+          a: "Yes. Use the quick command or the raw prefix to send a message straight through.",
+        },
+        {
+          q: "What does it cost?",
+          a: "The plugin is free software under AGPL-3.0-or-later. Each planned prompt makes eight to eleven headless model calls through your own configured engine, so plan for that usage.",
+        },
+        {
+          q: "What do I need to install it?",
+          a: "Bun 1.2 or newer and a supported planning engine such as the Claude CLI or Grok. You link the plugin into each host’s plugin directory.",
+        },
+      ],
+      tag: "Open source · v0.3.0",
+      status: "open",
+      category: "AI · Planning plugin",
+      blurb: "Plans, questions and parallel waves before your agent writes a line.",
+      pitch:
+        "Ultrathink gives coding agents a plan to work from. Prompts become specs, specs become a graph of tasks, and the questions get asked up front, optionally tracked in Linear and Notion.",
+      highlights: ["Prompt to XML spec and dependency graph", "Graph-of-thought parallel waves", "Ship flow with PR creation and review"],
+      aboutTitle: "What is Ultrathink?",
+      about:
+        "Ultrathink is the planning layer in KanbanOS, released as a plugin. It sits in front of the coding agent you already use and makes sure the work is understood before it is started.",
+      sections: [
+        {
+          eyebrow: "Plan",
+          title: "Every prompt becomes a brief.",
+          body: "Your request is rewritten into a structured spec with dependencies, then expanded into a graph of thought with waves that can run in parallel.",
+          points: ["XML specs", "Dependency graphs", "Parallel execution waves"],
+        },
+        {
+          eyebrow: "Ask",
+          title: "Questions first.",
+          body: "Open questions are drafted and put to you before work starts, so ambiguity is settled once instead of rediscovered halfway through a run.",
+        },
+        {
+          eyebrow: "Ship",
+          title: "From plan to merged PR.",
+          body: "An optional ship flow creates the pull request, runs a Greptile review and handles the merge. Linear and Notion integrations keep tasks in step.",
+        },
+        {
+          eyebrow: "Install",
+          title: "Link it into your agent.",
+          body: "Clone the repository and link it into each host’s plugin directory. Configuration lives in JSON files in your config folder, and a quick command skips planning when you do not need it.",
+        },
+      ],
+      audienceTitle: "For anyone who has watched an agent guess.",
+      audience: "For developers and teams who want agents to plan, ask and then execute.",
+      audienceList: ["Claude Code and Grok Build users", "Teams tracking work in Linear or Notion", "Anyone tired of rework from vague prompts"],
+      primaryCta: "View on GitHub",
+      url: "https://github.com/swcstudiospace/claude-ultrathink",
+      secondaryCta: { label: "Talk to us about building with agents", href: "/contact?interest=ship" },
+      facts: ["AGPL-3.0-or-later", "Bun 1.2+", "5 agent hosts"],
+      labels: [{ key: "spec", text: "XML spec" }, { key: "graph", text: "Graph of thought" }],
+      license: { name: "AGPL-3.0-or-later", url: "https://www.gnu.org/licenses/agpl-3.0.html" },
+      version: "0.3.0",
+      partOf: "kanbanos",
+    },
+  ],
 };

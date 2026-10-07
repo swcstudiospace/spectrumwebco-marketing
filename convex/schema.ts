@@ -20,4 +20,41 @@ export default defineSchema({
     snippet: v.optional(v.string()),
     receivedAt: v.number(),
   }).index("by_messageId", ["messageId"]),
+
+  meetings: defineTable({
+    name: v.string(),
+    email: v.string(),
+    phone: v.optional(v.string()),
+    company: v.optional(v.string()),
+    topic: v.string(),
+    notes: v.optional(v.string()),
+    mode: v.union(v.literal("now"), v.literal("scheduled")),
+    startsAt: v.number(),
+    endsAt: v.number(),
+    timezone: v.string(),
+    siteUrl: v.string(),
+    status: v.union(
+      v.literal("requested"),
+      v.literal("scheduled"),
+      v.literal("joining"),
+      v.literal("live"),
+      v.literal("completed"),
+      v.literal("failed"),
+    ),
+    meetUrl: v.optional(v.string()),
+    calendarEventId: v.optional(v.string()),
+    tavusConversationId: v.optional(v.string()),
+    transcript: v.optional(
+      v.array(v.object({ role: v.union(v.literal("user"), v.literal("assistant")), content: v.string() })),
+    ),
+    attempts: v.number(),
+    provisionAttempts: v.number(),
+    provisionTriedAt: v.optional(v.number()),
+    joiningAt: v.optional(v.number()),
+    lastError: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_start", ["startsAt"])
+    .index("by_status_start", ["status", "startsAt"])
+    .index("by_conversation", ["tavusConversationId"]),
 });

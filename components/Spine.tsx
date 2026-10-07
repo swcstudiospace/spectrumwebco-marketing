@@ -57,11 +57,12 @@ export type ChapterProps = {
   id?: string;
   dark?: boolean;
   wide?: boolean;
+  bento?: boolean;
   children: ReactNode;
 };
 
-export function Chapter({ scene, chapter, id, dark, wide, children }: ChapterProps) {
-  const classes = ["chapter", dark ? "chapter--dark" : "", wide ? "chapter--wide" : ""].filter(Boolean).join(" ");
+export function Chapter({ scene, chapter, id, dark, wide, bento, children }: ChapterProps) {
+  const classes = ["chapter", dark ? "chapter--dark" : "", wide ? "chapter--wide" : "", bento ? "chapter--bento" : ""].filter(Boolean).join(" ");
   return (
     <article id={id} className={classes} data-scene={scene} data-chapter={chapter}>
       <div className="chapter__inner">{children}</div>

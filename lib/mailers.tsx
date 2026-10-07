@@ -54,20 +54,29 @@ export function mailNewsletterIssue(to: string, props: NewsletterIssueProps) {
   });
 }
 
-export async function mailMeeting(visitor: MeetingConfirmedProps & { email: string }, owner: MeetingNotificationProps) {
-  const jobs = [
+export async function mailMeeting(
+  visitor: MeetingConfirmedProps & { email: string; ics?: { filename: string; content: string } },
+  owner: MeetingNotificationProps,
+) {
+  const { email, ics, ...props } = visitor;
+  return Promise.all([
     sendEmail({ to: ownerEmail(), subject: meetingNotificationSubject(owner), react: <MeetingNotification {...owner} />, replyTo: owner.email }),
-  ];
-  if (visitor.meetUrl) {
-    jobs.push(
-      sendEmail({
-        to: visitor.email,
-        subject: meetingConfirmedSubject(visitor),
-        react: <MeetingConfirmed name={visitor.name} when={visitor.when} timezone={visitor.timezone} meetUrl={visitor.meetUrl} mode={visitor.mode} topic={visitor.topic} />,
-      }),
-    );
-  }
-  return Promise.all(jobs);
+    sendEmail({
+      to: email,
+      subject: meetingConfirmedSubject(props),
+      react: <MeetingConfirmed {...props} />,
+      attachments: !props.meetUrl && ics ? [ics] : undefined,
+    }),
+  ]);
+}
+
+export function mailMeetingLink(visitor: MeetingConfirmedProps & { email: string }) {
+  const { email, ...props } = visitor;
+  return sendEmail({ to: email, subject: meetingConfirmedSubject(props), react: <MeetingConfirmed {...props} /> });
+}
+
+export function mailMeetingIssue(owner: MeetingNotificationProps) {
+  return sendEmail({ to: ownerEmail(), subject: meetingNotificationSubject(owner), react: <MeetingNotification {...owner} />, replyTo: owner.email });
 }
 
 export function mailMeetingRecap(props: MeetingRecapProps) {

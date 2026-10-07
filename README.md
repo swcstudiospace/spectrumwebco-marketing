@@ -128,11 +128,13 @@ Everything below is wired up; each feature switches on as soon as its environmen
 
 Verify `spectrumweb.co` in Resend, then add `RESEND_API_KEY`. Templates live in `emails/` (React Email); preview them with `npx tsx scripts/render-emails.tsx` → `emails-preview/`.
 
-### Meetings (Google Meet + Tavus)
+### Meetings (Google Meet + Griffen on Tavus, run by Convex)
 
-1. Google Cloud: enable Google Calendar API and Google Meet REST API; create an OAuth client; run `GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… node scripts/google-token.mjs` and sign in as the calendar owner; add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` (and `GOOGLE_CALENDAR_ID` if not `primary`). Block time in that calendar to close booking slots.
-2. Tavus: create or pick a face (replica), then run `TAVUS_API_KEY=… TAVUS_FACE_ID=… node scripts/tavus-pal.mjs` to create the host PAL; add `TAVUS_API_KEY`, `TAVUS_PAL_ID` (and optionally `TAVUS_FACE_ID`).
-3. Flow: `/book` → `/api/meetings` stores the booking, creates a Calendar event with a Meet link (open access), emails the visitor and Ove. "Start now" dispatches the Tavus host immediately; scheduled calls are dispatched a minute before start by the Supabase cron. Tavus posts transcripts to `/api/tavus/webhook`, which emails Ove the recap.
+Every intro call is hosted by Griffen, our Tavus AI host, who joins the Google Meet on his own. Convex owns the meeting data, the schedule and every Google/Tavus call (`convex/meetings.ts`, `convex/crons.ts`, `convex/lib/*`); Next.js stays thin (`/api/meetings*`, `/api/tavus/webhook`) and sends the emails through Resend.
+
+Flow: `/book` → `/api/meetings` → Convex `meetings:book` stores the booking, creates the Calendar event + Meet link (open access) and queues Griffen. "Start now" sends him in immediately; scheduled calls are queued with the Convex scheduler for one minute before start, backed by a once-a-minute `meetings:sweep` cron that retries stuck joins and Google hiccups. The visitor and Ove are always emailed (with an `.ics` attached when the Meet link isn't ready yet). Tavus posts transcripts to `/api/tavus/webhook`, which stores them in Convex and emails Ove the recap.
+
+Setup, environment variables and troubleshooting: see `MEETINGS-SETUP.md`. Tests: `npm test`.
 
 ### Private repos
 

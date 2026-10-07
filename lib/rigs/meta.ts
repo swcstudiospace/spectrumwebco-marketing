@@ -23,5 +23,6 @@ export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: nu
   gate: { title: "Access Gate", spec: ["5 keys", "1 gate", "Google · X", "wallet"], span: 1.1 },
   console: { title: "Member Console", spec: ["1 deck", "3 screens", "private repos", "guides"] },
   booth: { title: "Holo Booth", spec: ["1 AI host", "Google Meet", "30 min", "Sydney time"], span: 1.15 },
+  tools: { title: "Toolbench", spec: ["4 tools", "1 beacon", "open source", "agent-ready"], span: 1.7 },
   press: { title: "Dispatch Press", spec: ["2 rollers", "1 press", "double opt-in", "monthly"], span: 1.4 },
 };

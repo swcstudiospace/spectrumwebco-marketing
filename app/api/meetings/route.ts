@@ -1,12 +1,16 @@
-import { randomUUID } from "node:crypto";
-import { booking, contact } from "@/lib/content";
-import { createMeetEvent } from "@/lib/google";
+import { booking, contact, site } from "@/lib/content";
+import { convexCall, ConvexUnavailable } from "@/lib/convex/server";
 import { EMAIL, PHONE, origin, readBody, reply, text } from "@/lib/http";
+import { icsInvite } from "@/lib/ics";
 import { mailMeeting } from "@/lib/mailers";
-import { bookingStatus, openSlots } from "@/lib/meetings";
+import { bookingStatus, openSlots, serverSecret } from "@/lib/meetings";
 import { SLOT_MINUTES, ZONE, validZone, whenLabel } from "@/lib/slots";
-import { rpc, RpcError } from "@/lib/supabase/rpc";
-import { joinMeeting, webhookKey } from "@/lib/tavus";
+
+export const dynamic = "force-dynamic";
+
+type Booked =
+  | { ok: false; reason: string }
+  | { ok: true; id: string; status: string; meetUrl: string; error: string };
 
 export async function POST(request: Request) {
   let body: Record<string, unknown>;
@@ -31,7 +35,7 @@ export async function POST(request: Request) {
     return reply({ ok: false, message: booking.states.failed }, 422);
   }
 
-  const status = bookingStatus();
+  const status = await bookingStatus();
   if (!status.db) return reply({ ok: false, message: booking.states.failed }, 503);
   if (mode === "now" && !status.now) return reply({ ok: false, message: booking.states.failed }, 409);
 
@@ -44,116 +48,81 @@ export async function POST(request: Request) {
     }
   }
   const end = new Date(start.getTime() + SLOT_MINUTES * 60000);
+  const base = origin(request);
 
-  let id: string;
+  let result: Booked;
   try {
-    id = await rpc<string>("site_meeting_create", {
-      p: { name, email, phone, company, topic: need.label, notes, mode, starts_at: start.toISOString(), ends_at: end.toISOString(), timezone: zone },
+    result = await convexCall<Booked>("action", "meetings:book", {
+      secret: serverSecret(),
+      name,
+      email,
+      ...(phone ? { phone } : {}),
+      ...(company ? { company } : {}),
+      topic: need.label,
+      ...(notes ? { notes } : {}),
+      mode,
+      startsAt: start.getTime(),
+      endsAt: end.getTime(),
+      timezone: zone,
+      siteUrl: base,
     });
   } catch (err) {
-    const taken = err instanceof RpcError && /slot_taken/.test(err.message);
-    return reply({ ok: false, message: taken ? booking.states.taken : booking.states.failed }, taken ? 409 : 500);
+    console.error("meeting book failed", {
+      hop: "convex",
+      unavailable: err instanceof ConvexUnavailable,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return reply({ ok: false, message: booking.states.failed }, 500);
   }
+  if (!result.ok) return reply({ ok: false, message: booking.states.taken }, 409);
 
-  const base = origin(request);
-  let meetUrl = "";
-  let eventId = "";
-  if (status.calendar) {
-    try {
-      const event = await createMeetEvent({
-        requestId: randomUUID(),
-        summary: `Intro call — ${name}${company ? ` (${company})` : ""} × Spectrum Web Co`,
-        description: [
-          `Topic: ${need.label}`,
-          notes ? `Notes: ${notes}` : "",
-          "",
-          "This intro call is hosted by our AI video agent (powered by Tavus) in Google Meet. The conversation is transcribed and shared with Ove at Spectrum Web Co, who follows up personally. Video isn’t recorded.",
-          "",
-          `Privacy: ${base}/privacy`,
-        ]
-          .filter((line, n, all) => line || all[n - 1])
-          .join("\n"),
-        start,
-        end,
-        attendees: [email],
-      });
-      meetUrl = event.meetUrl;
-      eventId = event.id;
-    } catch (err) {
-      meetUrl = "";
-      console.error("meeting calendar failed", {
-        hop: "calendar",
-        state: "requested",
-        eventId: "",
-        error: err instanceof Error ? err.message : String(err),
-      });
-    }
-  } else {
-    console.warn("meeting calendar skipped: not configured", { hop: "calendar", state: "requested", eventId: "" });
-  }
-
-  let state = meetUrl ? "scheduled" : "requested";
-  let conversation = "";
-  if (mode === "now" && meetUrl) {
-    try {
-      conversation = (
-        await joinMeeting({ meetingUrl: meetUrl, name, company, topic: need.label, notes, callbackUrl: `${base}/api/tavus/webhook?key=${webhookKey()}` })
-      ).id;
-      state = "live";
-    } catch (err) {
-      state = "scheduled";
-      console.error("meeting tavus failed", {
-        hop: "tavus",
-        state,
-        eventId,
-        error: err instanceof Error ? err.message : String(err),
-      });
-    }
-  }
-
-  const update = {
-    p_id: id,
-    p: { meet_url: meetUrl || null, calendar_event_id: eventId || null, tavus_conversation_id: conversation || null, status: state },
-  };
-  let updateOk = true;
-  try {
-    await rpc("site_meeting_update", update);
-  } catch {
-    try {
-      // Immediate full-payload retry: safe because every concurrent status
-      // writer (Tavus transcription_ready/shutdown webhooks, claim_due) acts
-      // minutes after booking creation, never inside this millisecond retry
-      // window — re-sending the same values cannot regress an advanced
-      // terminal status, while omitting status would strand genuinely failed
-      // first attempts at their initial status.
-      await rpc("site_meeting_update", update);
-    } catch (err) {
-      updateOk = false;
-      state = meetUrl ? state : "requested";
-      console.error("meeting db update failed", {
-        hop: "db-update",
-        state,
-        eventId,
-        error: err instanceof Error ? err.message : String(err),
-      });
-    }
-  }
-
+  const meetUrl = result.meetUrl;
   const when = mode === "now" ? "Now" : whenLabel(start, zone);
+  if (result.error) console.error("meeting needs attention", { hop: "convex", id: result.id, state: result.status, error: result.error });
+
   const mailed = await mailMeeting(
-    { name, email, when, timezone: zone, meetUrl, mode, topic: need.label },
-    { name, email, phone: phone || undefined, company: company || undefined, topic: need.label, notes: notes || undefined, when: mode === "now" ? `Now (${whenLabel(start, ZONE)})` : whenLabel(start, ZONE), meetUrl: meetUrl || undefined, mode },
+    {
+      name,
+      email,
+      when,
+      timezone: zone,
+      meetUrl,
+      mode,
+      topic: need.label,
+      ics: {
+        filename: "intro-call.ics",
+        content: icsInvite({
+          uid: result.id,
+          start,
+          end,
+          summary: `Intro call with ${site.brand}`,
+          description: `Topic: ${need.label}. Hosted by Griffen, our AI video host. Your Google Meet link follows by email.`,
+          organizer: site.email,
+        }),
+      },
+    },
+    {
+      name,
+      email,
+      phone: phone || undefined,
+      company: company || undefined,
+      topic: need.label,
+      notes: notes || undefined,
+      when: mode === "now" ? `Now (${whenLabel(start, ZONE)})` : whenLabel(start, ZONE),
+      meetUrl: meetUrl || undefined,
+      mode,
+      issue: result.error && !meetUrl ? result.error : undefined,
+    },
   );
   if (mailed.some((sent) => !sent)) {
-    console.error("meeting mail failed", { hop: "mail", state, eventId, sent: mailed });
+    console.error("meeting mail failed", { hop: "mail", id: result.id, state: result.status, sent: mailed });
   }
 
-  // 202 = accepted but link not persisted; dispatch/operator recovery via logged eventId + owner mail.
   return reply({
     ok: true,
-    status: state,
+    status: result.status,
     meetUrl,
     when,
-    message: !updateOk && meetUrl ? booking.states.pending : (meetUrl ? (mode === "now" ? booking.states.joinNow : booking.confirm.title) : booking.states.pending),
-  }, !updateOk ? 202 : 200);
+    message: meetUrl ? (mode === "now" ? booking.states.joinNow : booking.confirm.title) : booking.states.pending,
+  });
 }

@@ -168,14 +168,14 @@ export default async function ServicePage(props: PageProps<"/services/[slug]">) 
         </ul>
       </Chapter>
 
-      <Chapter scene="audience" chapter="FAQ" dark={isDark(rig, "audience")}>
+      <Chapter scene="audience" chapter="FAQ" dark={isDark(rig, "audience")} bento>
         <p className="eyebrow" data-reveal>
           FAQ
         </p>
         <h2 className="chapter__title" data-split>
           {service.name}, answered.
         </h2>
-        <FaqBento items={service.faq} name={`faq-${service.id}`} stack />
+        <FaqBento items={service.faq} name={`faq-${service.id}`} />
       </Chapter>
 
       <Chapter scene="start" chapter={service.engagement.eyebrow} dark={isDark(rig, "start")}>

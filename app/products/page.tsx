@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
+import { ToolLinks } from "@/components/ToolLinks";
 import { Chapter, IntroChapter, SpinePage } from "@/components/Spine";
 import { products } from "@/lib/content";
 import { isDark } from "@/lib/rigs/states";
@@ -57,6 +58,7 @@ export default function ProductsPage() {
             {products.closing.link.label}
           </Link>
         </p>
+        <ToolLinks lead="Also from the studio:" />
       </Chapter>
     </SpinePage>
   );

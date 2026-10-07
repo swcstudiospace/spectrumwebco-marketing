@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LockIcon } from "@/components/Lock";
+import { MemberLink } from "@/components/MemberLock";
 import { LogoCube } from "@/components/Logo";
 import { NewsletterForm } from "@/components/NewsletterForm";
 import { footer, site, type NavItem } from "@/lib/content";
@@ -12,17 +12,10 @@ function FooterLink({ item }: { item: NavItem }) {
       </a>
     );
   }
-  return (
-    <Link href={item.href} className={item.locked ? "site-footer__locked" : undefined}>
-      {item.label}
-      {item.locked ? (
-        <>
-          <LockIcon className="site-footer__lock" />
-          <span className="visually-hidden"> (members only)</span>
-        </>
-      ) : null}
-    </Link>
-  );
+  if (item.locked) {
+    return <MemberLink href={item.href} label={item.label} lockedClassName="site-footer__locked" lockClassName="site-footer__lock" />;
+  }
+  return <Link href={item.href}>{item.label}</Link>;
 }
 
 export function SiteFooter() {

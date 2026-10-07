@@ -1,5 +1,5 @@
 // Gmail I/O for swc-site: poll ove@spectrumweb.co inbox, send replies via Resend.
-// Auth reuses the Google OAuth refresh-token flow from lib/google.ts (same env vars,
+// Auth reuses the Google OAuth refresh-token flow from the Google OAuth env vars (same env vars,
 // separate token cache). No new dependencies — plain fetch against the Gmail REST API.
 
 import { site } from "@/lib/content";

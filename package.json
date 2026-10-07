@@ -4,14 +4,17 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/build.mjs",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run",
+    "convex:env": "node scripts/convex-env.mjs"
   },
   "dependencies": {
     "@react-email/components": "^1.0.12",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.117.2",
+    "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
     "animejs": "^4.5.0",
     "convex": "^1.46.0",
@@ -23,13 +26,17 @@
     "three": "^0.186.1"
   },
   "devDependencies": {
-    "@types/node": "^20",
+    "@edge-runtime/vm": "^5.0.0",
+    "@types/node": "^24.19.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.186.0",
+    "convex-test": "^0.0.60",
     "eslint": "^9",
     "eslint-config-next": "16.3.6",
     "tsx": "^4.23.15",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite": "^8.3.3",
+    "vitest": "^5.0.3"
   }
 }

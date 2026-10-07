@@ -8,12 +8,13 @@ type Mail = {
   react: ReactElement;
   replyTo?: string;
   headers?: Record<string, string>;
+  attachments?: { filename: string; content: string }[];
 };
 
 export const ownerEmail = () => process.env.CONTACT_TO_EMAIL || site.email;
 export const emailReady = () => Boolean(process.env.RESEND_API_KEY);
 
-export async function sendEmail({ to, subject, react, replyTo, headers }: Mail) {
+export async function sendEmail({ to, subject, react, replyTo, headers, attachments }: Mail) {
   const key = process.env.RESEND_API_KEY;
   if (!key) return false;
   const from = process.env.EMAIL_FROM || `${site.brand} <${site.email}>`;
@@ -30,6 +31,9 @@ export async function sendEmail({ to, subject, react, replyTo, headers }: Mail) 
         text,
         reply_to: replyTo ?? ownerEmail(),
         headers,
+        ...(attachments?.length
+          ? { attachments: attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content).toString("base64") })) }
+          : {}),
       }),
     });
     return res.ok;

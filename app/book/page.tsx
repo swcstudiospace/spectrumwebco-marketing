@@ -88,7 +88,7 @@ export default function BookPage() {
         </p>
       </Chapter>
 
-      <Chapter scene="slot" id="book" chapter={booking.slot.eyebrow} wide dark={isDark("booth", "slot")}>
+      <Chapter scene="slot" id="book" chapter={booking.slot.eyebrow} wide bento dark={isDark("booth", "slot")}>
         <p className="eyebrow" data-reveal>
           {booking.slot.eyebrow}
         </p>

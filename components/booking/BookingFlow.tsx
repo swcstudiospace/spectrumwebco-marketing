@@ -118,107 +118,128 @@ export function BookingFlow() {
   }
 
   return (
-    <form className="booking form form--card" onSubmit={submit} data-reveal>
-      <fieldset className="booking__group">
-        <legend className="booking__legend">{booking.details.eyebrow}</legend>
-        <div className="form__row">
-          <label className="field" htmlFor="book-name">
-            <span className="field__label">{booking.fields.name}</span>
-            <input id="book-name" className="field__input" name="name" required minLength={2} maxLength={120} autoComplete="name" />
-          </label>
-          <label className="field" htmlFor="book-email">
-            <span className="field__label">{booking.fields.email}</span>
-            <input id="book-email" className="field__input" type="email" name="email" required maxLength={200} autoComplete="email" />
-          </label>
-        </div>
-        <div className="form__row">
-          <label className="field" htmlFor="book-company">
-            <span className="field__label">{booking.fields.company}</span>
-            <input id="book-company" className="field__input" name="company" maxLength={120} autoComplete="organization" />
-          </label>
-          <label className="field" htmlFor="book-phone">
-            <span className="field__label">{booking.fields.phone}</span>
-            <input id="book-phone" className="field__input" type="tel" name="phone" maxLength={40} autoComplete="tel" />
-          </label>
-        </div>
-        <label className="field" htmlFor="book-topic">
-          <span className="field__label">{booking.fields.topic}</span>
-          <select id="book-topic" className="field__input field__select" name="topic" defaultValue="ship">
-            {contact.needs.map((n) => (
-              <option key={n.value} value={n.value}>
-                {n.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field" htmlFor="book-notes">
-          <span className="field__label">{booking.fields.notes}</span>
-          <textarea id="book-notes" className="field__input field__textarea field__textarea--short" name="notes" rows={3} maxLength={2000} />
-        </label>
-      </fieldset>
-
-      <fieldset className="booking__group">
-        <legend className="booking__legend">{booking.slot.eyebrow}</legend>
-        <div className="booking__modes" role="radiogroup" aria-label={booking.slot.title}>
-          <button type="button" role="radio" aria-checked={mode === "now"} className={mode === "now" ? "booking__mode is-on" : "booking__mode"} onClick={() => setMode("now")} disabled={!data?.now}>
-            <span className="booking__mode-title">{booking.slot.now}</span>
-            <span className="booking__mode-note">{data?.now ? booking.slot.nowNote : "Available once live booking is switched on"}</span>
-          </button>
-          <button type="button" role="radio" aria-checked={mode === "scheduled"} className={mode === "scheduled" ? "booking__mode is-on" : "booking__mode"} onClick={() => setMode("scheduled")}>
-            <span className="booking__mode-title">{booking.slot.later}</span>
-            <span className="booking__mode-note">30 minutes · Google Meet</span>
-          </button>
-        </div>
-
-        {mode === "scheduled" ? (
-          <div className="booking__picker">
-            {!data ? (
-              <p className="booking__hint">{booking.slot.loading}</p>
-            ) : days.length ? (
-              <>
-                <div className="booking__days" role="tablist">
-                  {days.map(([k, list]) => (
-                    <button key={k} type="button" role="tab" aria-selected={day === k} className={day === k ? "booking__day is-on" : "booking__day"} onClick={() => setDay(k)}>
-                      {dayLabel(list[0])}
-                    </button>
-                  ))}
-                </div>
-                <div className="booking__times">
-                  {(days.find(([k]) => k === day)?.[1] ?? []).map((s) => (
-                    <button key={s} type="button" className={slot === s ? "booking__time is-on" : "booking__time"} onClick={() => setSlot(s)} aria-pressed={slot === s}>
-                      {timeLabel(s)}
-                    </button>
-                  ))}
-                </div>
-                <p className="booking__hint">{booking.slot.zone}</p>
-              </>
-            ) : (
-              <p className="booking__hint">{booking.slot.empty}</p>
-            )}
-            {data && !data.live ? <p className="booking__hint">{booking.offline}</p> : null}
+    <form className="booking booking--bento form" onSubmit={submit} data-reveal>
+      <div className="booking__bento">
+        <fieldset className="booking__cell booking__cell--who">
+          <legend className="booking__legend">{booking.details.eyebrow}</legend>
+          <div className="form__row">
+            <label className="field" htmlFor="book-name">
+              <span className="field__label">{booking.fields.name}</span>
+              <input id="book-name" className="field__input" name="name" required minLength={2} maxLength={120} autoComplete="name" />
+            </label>
+            <label className="field" htmlFor="book-email">
+              <span className="field__label">{booking.fields.email}</span>
+              <input id="book-email" className="field__input" type="email" name="email" required maxLength={200} autoComplete="email" />
+            </label>
           </div>
-        ) : null}
-      </fieldset>
+          <div className="form__row">
+            <label className="field" htmlFor="book-company">
+              <span className="field__label">{booking.fields.company}</span>
+              <input id="book-company" className="field__input" name="company" maxLength={120} autoComplete="organization" />
+            </label>
+            <label className="field" htmlFor="book-phone">
+              <span className="field__label">{booking.fields.phone}</span>
+              <input id="book-phone" className="field__input" type="tel" name="phone" maxLength={40} autoComplete="tel" />
+            </label>
+          </div>
+        </fieldset>
 
-      <label className="booking__consent" htmlFor="book-consent">
-        <input id="book-consent" type="checkbox" name="consent" required />
-        <span>{booking.consent}</span>
-      </label>
-      <label className="field field--trap" aria-hidden="true">
-        <span>Website</span>
-        <input type="text" name="website" tabIndex={-1} autoComplete="off" />
-      </label>
+        <fieldset className="booking__cell booking__cell--topic">
+          <legend className="booking__legend">What it’s about</legend>
+          <label className="field" htmlFor="book-topic">
+            <span className="field__label">{booking.fields.topic}</span>
+            <select id="book-topic" className="field__input field__select" name="topic" defaultValue="ship">
+              {contact.needs.map((n) => (
+                <option key={n.value} value={n.value}>
+                  {n.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field" htmlFor="book-notes">
+            <span className="field__label">{booking.fields.notes}</span>
+            <textarea id="book-notes" className="field__input field__textarea field__textarea--short" name="notes" rows={3} maxLength={2000} />
+          </label>
+        </fieldset>
 
-      <div className="form__foot">
-        <button type="submit" className="btn btn--primary" disabled={busy || (mode === "scheduled" && !slot)}>
-          <span className="btn__label">{busy ? booking.states.booking : mode === "now" ? booking.submit.now : booking.submit.later}</span>
-          <svg className="btn__arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-            <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-        <p className="form__status" data-state={error ? "failed" : undefined} role="status" aria-live="polite">
-          {error}
-        </p>
+        <fieldset className="booking__cell booking__cell--mode">
+          <legend className="booking__legend">{booking.slot.eyebrow}</legend>
+          <div className="booking__modes" role="radiogroup" aria-label={booking.slot.title}>
+            <button type="button" role="radio" aria-checked={mode === "now"} className={mode === "now" ? "booking__mode is-on" : "booking__mode"} onClick={() => setMode("now")} disabled={!data?.now}>
+              <span className="booking__mode-title">{booking.slot.now}</span>
+              <span className="booking__mode-note">{data?.now ? booking.slot.nowNote : "Available once live booking is switched on"}</span>
+            </button>
+            <button type="button" role="radio" aria-checked={mode === "scheduled"} className={mode === "scheduled" ? "booking__mode is-on" : "booking__mode"} onClick={() => setMode("scheduled")}>
+              <span className="booking__mode-title">{booking.slot.later}</span>
+              <span className="booking__mode-note">30 minutes · Google Meet</span>
+            </button>
+          </div>
+        </fieldset>
+
+        <fieldset className={mode === "scheduled" ? "booking__cell booking__cell--time" : "booking__cell booking__cell--time is-idle"}>
+          <legend className="booking__legend">{mode === "scheduled" ? "Pick a time" : "Straight in"}</legend>
+          {mode === "scheduled" ? (
+            <div className="booking__picker">
+              {!data ? (
+                <p className="booking__hint">{booking.slot.loading}</p>
+              ) : days.length ? (
+                <>
+                  <div className="booking__days" role="tablist">
+                    {days.map(([k, list]) => (
+                      <button key={k} type="button" role="tab" aria-selected={day === k} className={day === k ? "booking__day is-on" : "booking__day"} onClick={() => setDay(k)}>
+                        {dayLabel(list[0])}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="booking__times">
+                    {(days.find(([k]) => k === day)?.[1] ?? []).map((s) => (
+                      <button key={s} type="button" className={slot === s ? "booking__time is-on" : "booking__time"} onClick={() => setSlot(s)} aria-pressed={slot === s}>
+                        {timeLabel(s)}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="booking__hint">{booking.slot.zone}</p>
+                </>
+              ) : (
+                <p className="booking__hint">{booking.slot.empty}</p>
+              )}
+              {data && !data.live ? <p className="booking__hint">{booking.offline}</p> : null}
+            </div>
+          ) : (
+            <p className="booking__hint">{booking.slot.nowNote}</p>
+          )}
+        </fieldset>
+
+        <div className="booking__cell booking__cell--send">
+          <div className="booking__summary" aria-live="polite">
+            <p className="booking__summary-label">Your call</p>
+            <p className="booking__summary-value">
+              {mode === "now" ? "Right now" : slot ? `${dayLabel(slot)} · ${timeLabel(slot)}` : "Choose a time above"}
+            </p>
+            <p className="booking__hint">Hosted by Griffen, our AI host. He joins the Google Meet on his own.</p>
+          </div>
+          <div className="booking__send">
+            <label className="booking__consent" htmlFor="book-consent">
+              <input id="book-consent" type="checkbox" name="consent" required />
+              <span>{booking.consent}</span>
+            </label>
+            <label className="field field--trap" aria-hidden="true">
+              <span>Website</span>
+              <input type="text" name="website" tabIndex={-1} autoComplete="off" />
+            </label>
+            <div className="form__foot">
+              <button type="submit" className="btn btn--primary" disabled={busy || (mode === "scheduled" && !slot)}>
+                <span className="btn__label">{busy ? booking.states.booking : mode === "now" ? booking.submit.now : booking.submit.later}</span>
+                <svg className="btn__arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                  <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              <p className="form__status" data-state={error ? "failed" : undefined} role="status" aria-live="polite">
+                {error}
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
     </form>
   );

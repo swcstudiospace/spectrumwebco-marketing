@@ -6,6 +6,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { NewsletterForm } from "@/components/NewsletterForm";
 import { PostCard } from "@/components/PostCard";
 import { getPosts } from "@/lib/blog";
+import { ToolLinks } from "@/components/ToolLinks";
 import { home, products, site } from "@/lib/content";
 import { homeSchema } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
@@ -196,6 +197,7 @@ export default function HomePage() {
                   </li>
                 ))}
               </ul>
+              <ToolLinks />
               <div className="actions" data-reveal>
                 <ButtonLink href={proof.cta.href} variant="secondary">
                   {proof.cta.label}

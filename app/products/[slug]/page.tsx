@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ButtonLink";
 import type { StageLabel } from "@/components/EngineStage";
 import { FaqBento } from "@/components/FaqBento";
 import { JsonLd } from "@/components/JsonLd";
+import { ToolLinks } from "@/components/ToolLinks";
 import { Chapter, IntroChapter, SpinePage } from "@/components/Spine";
 import { products } from "@/lib/content";
 import { isDark } from "@/lib/rigs/states";
@@ -138,6 +139,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
             <li key={h}>{h}</li>
           ))}
         </ul>
+        {product.slug === "kanbanos" ? <ToolLinks lead="Built on our tools:" /> : null}
       </Chapter>
 
       {product.sections.map((section, k) => (
@@ -183,14 +185,14 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
         </ul>
       </Chapter>
 
-      <Chapter scene="audience" chapter="FAQ" dark={isDark(rig, "audience")}>
+      <Chapter scene="audience" chapter="FAQ" dark={isDark(rig, "audience")} bento>
         <p className="eyebrow" data-reveal>
           FAQ
         </p>
         <h2 className="chapter__title" data-split>
           {product.name}, answered.
         </h2>
-        <FaqBento items={product.faq} name={`faq-${product.slug}`} stack />
+        <FaqBento items={product.faq} name={`faq-${product.slug}`} />
       </Chapter>
 
       <Chapter scene="live" chapter="Live product" dark={isDark(rig, "live")}>

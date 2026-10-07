@@ -21,7 +21,8 @@ export type RigName =
   | "gate"
   | "console"
   | "booth"
-  | "press";
+  | "press"
+  | "tools";
 
 export type Cam = { rot: number; pitch: number; dist: number; y: number };
 

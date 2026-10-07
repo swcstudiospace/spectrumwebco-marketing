@@ -1,5 +1,5 @@
 import { getPosts } from "@/lib/blog";
-import { home, products, services, site, socials } from "@/lib/content";
+import { home, products, services, site, socials, tools } from "@/lib/content";
 import { getGuides } from "@/lib/guides";
 
 export const dynamic = "force-static";
@@ -27,6 +27,10 @@ export function GET() {
     "",
     ...products.items.map((p) => `- [${p.name}](${abs(`/products/${p.slug}`)}) (${p.url}): ${p.category}. ${p.definition}`),
     "",
+    "## Tools",
+    "",
+    ...tools.items.map((t) => `- [${t.name}](${abs(`/tools/${t.slug}`)})${t.repo ? ` (${t.repo})` : ""}: ${t.category}. ${t.definition}`),
+    "",
     "## Blog",
     "",
     ...getPosts().map((post) => `- [${post.title}](${abs(`/blog/${post.slug}`)}): ${post.description}`),
@@ -44,7 +48,7 @@ export function GET() {
     "## FAQ",
     "",
     ...home.faq.items.flatMap((item) => [`### ${item.q}`, "", item.a, ""]),
-    ...[...services.items, ...products.items].flatMap((x) => [`## ${x.name} FAQ`, "", ...x.faq.flatMap((item) => [`### ${item.q}`, "", item.a, ""])]),
+    ...[...services.items, ...products.items, ...tools.items].flatMap((x) => [`## ${x.name} FAQ`, "", ...x.faq.flatMap((item) => [`### ${item.q}`, "", item.a, ""])]),
     "## Contact",
     "",
     `- [Talk to us](${abs("/contact")}) — reply by email or phone call, your choice`,

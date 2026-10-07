@@ -3,6 +3,7 @@ import {
   BufferGeometry,
   CircleGeometry,
   Color,
+  CanvasTexture,
   DoubleSide,
   Matrix4,
   Mesh,
@@ -11,6 +12,8 @@ import {
   Plane,
   Raycaster,
   RingGeometry,
+  Sprite,
+  SpriteMaterial,
   Vector2,
   Vector3,
 } from "three";
@@ -55,7 +58,7 @@ export function setupLive(
 
   const push: Push[] = instances.map(() => ({ x: 0, y: 0, z: 0, s: 0 }));
   const wanted: Push[] = instances.map(() => ({ x: 0, y: 0, z: 0, s: 0 }));
-  const kick = instances.map(() => ({ x: 0, z: 0, r: 0 }));
+  const kick = instances.map(() => ({ x: 0, z: 0, r: 0, s: 0 }));
   const offsets: UnitOffset[] = instances.map(() => ({ x: 0, y: 0, z: 0, s: 0, r: 0 }));
   const springs: AnimatableObject[] = push.map((p) =>
     createAnimatable(p, { x: 0, y: 0, z: 0, s: 0, ease: spring({ bounce: 0.5, duration: 620 }) }),
@@ -101,37 +104,26 @@ export function setupLive(
   // setupLive (see spine.ts).
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Single-active cube glow: the clicked cube (nearest instance to the
-  // click point) keeps a lighter-purple tint until it is clicked again
-  // or another cube takes it. Implemented with per-instance colors on
-  // the shared unit material — white is neutral, so untouched cubes
-  // render exactly as before.
+  // Click glow is a quick genie-style pulse, not a lasting selection: the
+  // units flash lighter purple through per-instance colors on the shared
+  // unit material (white is neutral, so untouched cubes render exactly as
+  // before), then fall back to normal.
   const unitGlowColor = new Color(ink.crystal);
   const unitClearColor = new Color(0xffffff);
   const glowTmp = new Color();
-  // Per-cube glow blend eased in frame(): selections only flip targets,
-  // so rapid transfers retarget mid-flight and always stay smooth —
-  // nothing can snap or strand. Absolute timestamps drive a 200ms
-  // ease-in-out, so lag never stretches the transition.
-  const glowLevel = new Float32Array(instances.length);
-  const glowTarget = new Float32Array(instances.length);
-  const glowFrom = new Float32Array(instances.length);
-  const glowStart = new Float64Array(instances.length);
   const flashFrom = new Float32Array(instances.length);
   const flashAmp = new Float32Array(instances.length);
   const flashStart = new Float64Array(instances.length).fill(-1e9);
   const shown = new Float32Array(instances.length);
   let flashUntil = 0;
   let flashLive = false;
-  let glowDirty = false;
-  let activeCube = -1;
   if (swarm) {
     for (let n = 0; n < instances.length; n++) swarm.setColorAt(n, unitClearColor);
     if (swarm.instanceColor) swarm.instanceColor.needsUpdate = true;
     // Instance colors only tint the diffuse surface, which reads as a
-    // darkening — not a glow, especially in dark scenes. Lift the
-    // selected cube with real emissive instead: white (unselected)
-    // adds nothing, anything else adds lighter-purple emissive.
+    // darkening — not a glow, especially in dark scenes. Lift the flash
+    // with real emissive instead: white adds nothing, anything else adds
+    // lighter-purple emissive.
     rig.materials.unit.onBeforeCompile = (shader) => {
       shader.uniforms.uSelectGlow = { value: new Color(ink.crystal) };
       shader.fragmentShader = `uniform vec3 uSelectGlow;\n${shader.fragmentShader.replace(
@@ -142,10 +134,41 @@ export function setupLive(
 #endif`,
       )}`;
     };
-    // Recompile so the instance-color attribute and the emissive patch
-    // are picked up even if a frame already rendered with this material.
     rig.materials.unit.needsUpdate = true;
   }
+
+  // Crystals (the beacon and gems on every rig) glow on click without
+  // changing size: the crystal material's emissive surges and a soft
+  // halo sprite blooms around each crystal and fades back.
+  const haloTexture = (() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+      g.addColorStop(0, "rgba(255,255,255,1)");
+      g.addColorStop(0.25, "rgba(255,255,255,0.7)");
+      g.addColorStop(0.6, "rgba(255,255,255,0.22)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+    }
+    return new CanvasTexture(canvas);
+  })();
+  const haloMaterial = new SpriteMaterial({ map: haloTexture, color: ink.glow, transparent: true, opacity: 0, depthTest: false, depthWrite: false });
+  const halos: Sprite[] = [];
+  rig.root.traverse((o) => {
+    const mesh = o as Mesh;
+    if (mesh.isMesh && mesh.material === rig.materials.crystal && mesh.geometry.type === "OctahedronGeometry" && mesh.parent) {
+      const radius = (mesh.geometry as { parameters?: { radius?: number } }).parameters?.radius ?? 0.3;
+      const halo = new Sprite(haloMaterial);
+      halo.position.copy(mesh.position);
+      halo.scale.setScalar(radius * Math.max(mesh.scale.x, mesh.scale.y, mesh.scale.z) * 5.5);
+      halo.renderOrder = 10;
+      mesh.parent.add(halo);
+      halos.push(halo);
+    }
+  });
 
   const raycaster = new Raycaster();
   const ndc = new Vector2();
@@ -189,30 +212,8 @@ export function setupLive(
     dirty = true;
   };
 
-  // Raycast-picked cube takes the glow; re-clicking the glowing cube
-  // clears it, and clicking empty floor clears too. Only targets flip
-  // here — frame() eases the blends, so transfers never snap.
-  const selectCube = (pick: number) => {
-    if (!swarm || !swarm.instanceColor) return;
-    const prev = activeCube;
-    activeCube = pick < 0 || pick === prev ? -1 : pick;
-    if (prev === activeCube) return;
-    const now = performance.now();
-    if (prev >= 0) {
-      glowFrom[prev] = glowLevel[prev];
-      glowStart[prev] = now;
-      glowTarget[prev] = 0;
-    }
-    if (activeCube >= 0) {
-      glowFrom[activeCube] = glowLevel[activeCube];
-      glowStart[activeCube] = now;
-      glowTarget[activeCube] = 1;
-    }
-    glowDirty = true;
-  };
-
-  const FLASH_RISE = 750;
-  const FLASH_FALL = 2000;
+  const FLASH_RISE = 170;
+  const FLASH_FALL = 900;
   const smooth = (x: number) => x * x * (3 - 2 * x);
   const flashAt = (n: number, now: number) => {
     const t = now - flashStart[n];
@@ -222,9 +223,9 @@ export function setupLive(
     return f <= 0 ? 0 : flashAmp[n] * smooth(f);
   };
 
-  const ping = (cx: number, cz: number, pick: number) => {
+  const ping = (cx: number, cz: number) => {
     const now = performance.now();
-    busyUntil = now + 1900;
+    busyUntil = now + 1300;
     const reach = floorRadius * 1.25;
 
     for (let k = 0; k < 2; k++) {
@@ -272,6 +273,10 @@ export function setupLive(
         { to: (_?: unknown, n = 0) => 0.0375 * shake[n], duration: 55 },
         { to: 0, duration: 90, ease: "out(2)" },
       ],
+      s: [
+        { to: (_?: unknown, n = 0) => 0.62 * shake[n], duration: FLASH_RISE, ease: "outBack(2.2)" },
+        { to: 0, duration: FLASH_FALL, ease: "outElastic(1, 0.7)" },
+      ],
       r: { to: "+=90", duration: 650, ease: "out(3)" },
       delay: (_?: unknown, n = 0) => dist[n] * 70,
     });
@@ -282,21 +287,28 @@ export function setupLive(
       flashStart[n] = now + dist[n] * 60;
     }
     flashUntil = now + FLASH_RISE + FLASH_FALL + reach * 60 + 60;
-    selectCube(pick);
 
     const crystal = rig.materials.crystal;
     const glowBase = crystal.emissiveIntensity;
     animate(crystal, {
       emissiveIntensity: [
-        { to: glowBase + 2.6, duration: FLASH_RISE, ease: "inOut(2)" },
+        { to: glowBase + 6, duration: FLASH_RISE, ease: "out(2)" },
         { to: glowBase, duration: FLASH_FALL, ease: "inOut(2)" },
       ],
     });
+    if (halos.length) {
+      animate(haloMaterial, {
+        opacity: [
+          { to: 0.9, duration: FLASH_RISE, ease: "out(2)" },
+          { to: 0, duration: FLASH_FALL + 300, ease: "inOut(2)" },
+        ],
+      });
+    }
     if (rig.light) {
       const lightBase = rig.light.intensity;
       animate(rig.light, {
         intensity: [
-          { to: lightBase + 16, duration: FLASH_RISE, ease: "inOut(2)" },
+          { to: lightBase + 18, duration: FLASH_RISE, ease: "out(2)" },
           { to: lightBase, duration: FLASH_FALL, ease: "inOut(2)" },
         ],
       });
@@ -365,7 +377,7 @@ export function setupLive(
       cx = instances[pick].x;
       cz = instances[pick].z;
     }
-    ping(cx, cz, pick);
+    ping(cx, cz);
   };
 
   const release = () => {
@@ -503,31 +515,22 @@ export function setupLive(
       o.x = push[n].x + kick[n].x;
       o.y = push[n].y;
       o.z = push[n].z + kick[n].z;
-      o.s = push[n].s;
+      o.s = push[n].s + kick[n].s;
       o.r = kick[n].r;
     }
     const flashing = performance.now() < flashUntil;
-    if ((glowDirty || flashing || flashLive) && swarm && swarm.instanceColor) {
+    if ((flashing || flashLive) && swarm && swarm.instanceColor) {
       const now = performance.now();
-      let moving = false;
       let changed = false;
-      for (let n = 0; n < glowLevel.length; n++) {
-        const t = glowTarget[n];
-        if (glowLevel[n] !== t) {
-          const raw = (now - glowStart[n]) / 700;
-          const k = raw >= 1 ? 1 : raw <= 0 ? 0 : raw < 0.5 ? 2 * raw * raw : 1 - ((-2 * raw + 2) * (-2 * raw + 2)) / 2;
-          glowLevel[n] = k >= 1 ? t : glowFrom[n] + (t - glowFrom[n]) * k;
-          if (k < 1) moving = true;
-        }
-        const level = Math.max(glowLevel[n], flashing || flashLive ? flashAt(n, now) : 0);
+      for (let n = 0; n < shown.length; n++) {
+        const level = flashAt(n, now);
         if (Math.abs(level - shown[n]) > 0.002 || (level === 0 && shown[n] !== 0)) {
           shown[n] = level;
-          swarm.setColorAt(n, glowTmp.copy(unitClearColor).lerp(unitGlowColor, level));
+          swarm.setColorAt(n, glowTmp.copy(unitClearColor).lerp(unitGlowColor, Math.min(1, level)));
           changed = true;
         }
       }
       if (changed) swarm.instanceColor.needsUpdate = true;
-      glowDirty = moving;
       flashLive = flashing;
     }
     vp.drift.rotation.y = utils.degToRad(sway.ry + aim.ry);
@@ -537,7 +540,7 @@ export function setupLive(
   // Touch devices never see the hover reticle hint, so announce the tap
   // interaction with one welcome ping once the engine is live. It picks
   // no cube — the first real tap should select, not deselect.
-  const welcome = !hover && !reduceMotion ? window.setTimeout(() => ping(0, 0, -1), 1400) : 0;
+  const welcome = !hover && !reduceMotion ? window.setTimeout(() => ping(0, 0), 1400) : 0;
 
   window.addEventListener("pointermove", onMove, { passive: true });
   window.addEventListener("resize", forget);
@@ -564,6 +567,9 @@ export function setupLive(
       meshes.forEach((m) => rig.root.remove(m));
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
+      haloTexture.dispose();
+      haloMaterial.dispose();
+      halos.forEach((h) => h.parent?.remove(h));
       vp.drift.rotation.set(0, 0, 0);
     },
   };
