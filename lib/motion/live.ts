@@ -211,14 +211,15 @@ export function setupLive(
     glowDirty = true;
   };
 
-  const FLASH_RISE = 90;
-  const FLASH_FALL = 1400;
+  const FLASH_RISE = 750;
+  const FLASH_FALL = 2000;
+  const smooth = (x: number) => x * x * (3 - 2 * x);
   const flashAt = (n: number, now: number) => {
     const t = now - flashStart[n];
     if (t < 0) return flashFrom[n];
-    if (t < FLASH_RISE) return flashFrom[n] + (flashAmp[n] - flashFrom[n]) * (t / FLASH_RISE);
+    if (t < FLASH_RISE) return flashFrom[n] + (flashAmp[n] - flashFrom[n]) * smooth(t / FLASH_RISE);
     const f = 1 - (t - FLASH_RISE) / FLASH_FALL;
-    return f <= 0 ? 0 : flashAmp[n] * f * f;
+    return f <= 0 ? 0 : flashAmp[n] * smooth(f);
   };
 
   const ping = (cx: number, cz: number, pick: number) => {
@@ -277,18 +278,28 @@ export function setupLive(
     for (let n = 0; n < instances.length; n++) {
       if ((instances[n].scale ?? 1) <= 0.05) continue;
       flashFrom[n] = flashAt(n, now);
-      flashAmp[n] = Math.max(flashFrom[n], 0.7 + 0.3 * prox[n]);
-      flashStart[n] = now + dist[n] * 70;
+      flashAmp[n] = Math.max(flashFrom[n], 0.85 + 0.15 * prox[n]);
+      flashStart[n] = now + dist[n] * 60;
     }
-    flashUntil = now + FLASH_RISE + FLASH_FALL + reach * 70 + 60;
+    flashUntil = now + FLASH_RISE + FLASH_FALL + reach * 60 + 60;
     selectCube(pick);
 
     const crystal = rig.materials.crystal;
     const glowBase = crystal.emissiveIntensity;
-    animate(crystal, { emissiveIntensity: [glowBase + 2.6, glowBase], duration: 1600, ease: "out(3)" });
+    animate(crystal, {
+      emissiveIntensity: [
+        { to: glowBase + 2.6, duration: FLASH_RISE, ease: "inOut(2)" },
+        { to: glowBase, duration: FLASH_FALL, ease: "inOut(2)" },
+      ],
+    });
     if (rig.light) {
       const lightBase = rig.light.intensity;
-      animate(rig.light, { intensity: [lightBase + 16, lightBase], duration: 1600, ease: "out(3)" });
+      animate(rig.light, {
+        intensity: [
+          { to: lightBase + 16, duration: FLASH_RISE, ease: "inOut(2)" },
+          { to: lightBase, duration: FLASH_FALL, ease: "inOut(2)" },
+        ],
+      });
     }
 
     if (telemetry) {
@@ -503,7 +514,7 @@ export function setupLive(
       for (let n = 0; n < glowLevel.length; n++) {
         const t = glowTarget[n];
         if (glowLevel[n] !== t) {
-          const raw = (now - glowStart[n]) / 200;
+          const raw = (now - glowStart[n]) / 700;
           const k = raw >= 1 ? 1 : raw <= 0 ? 0 : raw < 0.5 ? 2 * raw * raw : 1 - ((-2 * raw + 2) * (-2 * raw + 2)) / 2;
           glowLevel[n] = k >= 1 ? t : glowFrom[n] + (t - glowFrom[n]) * k;
           if (k < 1) moving = true;
