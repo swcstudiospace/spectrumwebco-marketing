@@ -2,7 +2,7 @@ import type { Rig } from "@/lib/rigs/kit";
 import type { RigName } from "@/lib/rigs/types";
 
 // Per-rig dynamic imports: each page loads only its own rig builder instead
-// of all twenty-four. The bundler emits one chunk per rig plus the shared
+// of all of them. The bundler emits one chunk per rig plus the shared
 // engine core; a failed load leaves the CSS stage in place (see setupSpine).
 const loaders: Record<RigName, () => Promise<Rig>> = {
   engine: () => import("@/lib/rigs/engine").then((m) => m.buildEngineRig()),
@@ -29,6 +29,10 @@ const loaders: Record<RigName, () => Promise<Rig>> = {
   booth: () => import("@/lib/rigs/booth").then((m) => m.buildBoothRig()),
   press: () => import("@/lib/rigs/press").then((m) => m.buildPressRig()),
   tools: () => import("@/lib/rigs/tools").then((m) => m.buildToolsRig()),
+  hive: () => import("@/lib/rigs/hive").then((m) => m.buildHiveRig()),
+  reactor: () => import("@/lib/rigs/reactor").then((m) => m.buildReactorRig()),
+  omega: () => import("@/lib/rigs/omega").then((m) => m.buildOmegaRig()),
+  prism: () => import("@/lib/rigs/prism").then((m) => m.buildPrismRig()),
 };
 
 export function loadRig(name: RigName): Promise<Rig> {

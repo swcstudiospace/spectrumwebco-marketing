@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ButtonLink } from "@/components/ButtonLink";
+import type { StageLabel } from "@/components/EngineStage";
 import { FaqBento } from "@/components/FaqBento";
 import { JsonLd } from "@/components/JsonLd";
 import { Chapter, IntroChapter, SpinePage } from "@/components/Spine";
 import { tools } from "@/lib/content";
 import { isDark } from "@/lib/rigs/states";
+import type { RigName } from "@/lib/rigs/types";
 import { toolSchema } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
 
@@ -19,6 +21,56 @@ export function generateStaticParams() {
 function find(slug: string) {
   return tools.items.find((t) => t.slug === slug);
 }
+
+const rigs: Record<string, { rig: RigName; mode: string; labels: StageLabel[] }> = {
+  "agent-swarm": {
+    rig: "hive",
+    mode: "Swarm hive",
+    labels: [
+      { key: "orchestrator", text: "A01 Orchestrator" },
+      { key: "bays", text: "14 specialist agents" },
+      { key: "gate", text: "Fail-closed gate" },
+      { key: "human", text: "Human escalation" },
+      { key: "release", text: "Release" },
+    ],
+  },
+  "agent-substrate": {
+    rig: "reactor",
+    mode: "Substrate reactor",
+    labels: [
+      { key: "core", text: "Agent Substrate" },
+      { key: "memory", text: "Durable memory" },
+      { key: "skills", text: "Synced skills" },
+      { key: "sandbox", text: "Sandboxed runtimes" },
+      { key: "ledger", text: "Ledger" },
+      { key: "protocols", text: "MCP · ACP" },
+    ],
+  },
+  omega: {
+    rig: "omega",
+    mode: "Omega gate",
+    labels: [
+      { key: "arch", text: "Omega" },
+      { key: "runtime", text: "Hermes Agent runtime" },
+      { key: "harness", text: "oh-my-pi harness" },
+      { key: "skills", text: "Skills" },
+      { key: "tools", text: "Tools" },
+      { key: "prompts", text: "Prompts" },
+      { key: "seat", text: "Single seat" },
+    ],
+  },
+  ultrathink: {
+    rig: "prism",
+    mode: "Planning prism",
+    labels: [
+      { key: "prompt", text: "Your prompt" },
+      { key: "prism", text: "XML spec" },
+      { key: "questions", text: "Clarifying questions" },
+      { key: "graph", text: "Graph of thought" },
+      { key: "ship", text: "Ship · PR · review" },
+    ],
+  },
+};
 
 export async function generateMetadata(props: PageProps<"/tools/[slug]">): Promise<Metadata> {
   const { slug } = await props.params;
@@ -35,16 +87,14 @@ export default async function ToolPage(props: PageProps<"/tools/[slug]">) {
   const index = tools.items.indexOf(tool);
   const next = tools.items[(index + 1) % tools.items.length];
   const nextIndex = (index + 1) % tools.items.length;
-  const focus = tool.focus;
-  const scene = (id: string) => `${focus}.${id}`;
-  const labels = tool.labels;
+  const { rig, mode, labels } = rigs[tool.slug];
   const num = String(index + 1).padStart(2, "0");
   const repoPath = tool.url ? `${new URL(tool.url).host}${new URL(tool.url).pathname}` : "";
 
   return (
-    <SpinePage rig="tools" mode={`${tool.name} station`} labels={labels} label={`${tool.name} by Spectrum Web Co`}>
+    <SpinePage rig={rig} mode={mode} labels={labels} label={`${tool.name} by Spectrum Web Co`}>
       <JsonLd data={toolSchema(tool)} />
-      <IntroChapter scene={focus} chapter={tool.name} eyebrow={`Tools / ${num} · ${tool.category}`} title={tool.name}>
+      <IntroChapter scene="hero" chapter={tool.name} eyebrow={`Tools / ${num} · ${tool.category}`} title={tool.name}>
         <p className="status" data-hero-item>
           <span className="status__dot" aria-hidden="true" />
           Status: {tool.tag}
@@ -71,7 +121,7 @@ export default async function ToolPage(props: PageProps<"/tools/[slug]">) {
         </div>
       </IntroChapter>
 
-      <Chapter scene={scene("about")} chapter="About" dark={isDark("tools", scene("about"))}>
+      <Chapter scene="about" chapter="About" dark={isDark(rig, "about")}>
         <p className="eyebrow" data-reveal>
           About
         </p>
@@ -89,9 +139,9 @@ export default async function ToolPage(props: PageProps<"/tools/[slug]">) {
       </Chapter>
 
       {tool.sections.map((section, k) => {
-        const id = scene(`s${k}`);
+        const id = `s${k}`;
         return (
-          <Chapter key={section.title} scene={id} chapter={section.eyebrow} dark={isDark("tools", id)}>
+          <Chapter key={section.title} scene={id} chapter={section.eyebrow} dark={isDark(rig, id)}>
             <p className="eyebrow" data-reveal>
               {String(k + 1).padStart(2, "0")} — {section.eyebrow}
             </p>
@@ -112,7 +162,7 @@ export default async function ToolPage(props: PageProps<"/tools/[slug]">) {
         );
       })}
 
-      <Chapter scene={scene("who")} chapter="Who it’s for" dark={isDark("tools", scene("who"))}>
+      <Chapter scene="who" chapter="Who it’s for" dark={isDark(rig, "who")}>
         <p className="eyebrow" data-reveal>
           Who it’s for
         </p>
@@ -129,7 +179,7 @@ export default async function ToolPage(props: PageProps<"/tools/[slug]">) {
         </ul>
       </Chapter>
 
-      <Chapter scene={scene("faq")} chapter="FAQ" dark={isDark("tools", scene("faq"))} bento>
+      <Chapter scene="faq" chapter="FAQ" dark={isDark(rig, "faq")} bento>
         <p className="eyebrow" data-reveal>
           FAQ
         </p>
@@ -139,7 +189,7 @@ export default async function ToolPage(props: PageProps<"/tools/[slug]">) {
         <FaqBento items={tool.faq} name={`faq-${tool.slug}`} />
       </Chapter>
 
-      <Chapter scene={scene("get")} chapter={tool.url ? "Open source" : "Early access"} dark={isDark("tools", scene("get"))}>
+      <Chapter scene="get" chapter={tool.url ? "Open source" : "Early access"} dark={isDark(rig, "get")}>
         <p className="eyebrow" data-reveal>
           {tool.url ? "Open source" : "Early access"}
         </p>
@@ -150,7 +200,7 @@ export default async function ToolPage(props: PageProps<"/tools/[slug]">) {
           </a>
         ) : (
           <p className="body-copy" data-reveal>
-            Agent Substrate is in build. Tell us what you are running and we will be in touch when your layer is ready.
+            Agent Substrate is in build and early access is by request. Tell us which coding agents your team runs.
           </p>
         )}
         <div className="actions" data-reveal>
@@ -160,7 +210,7 @@ export default async function ToolPage(props: PageProps<"/tools/[slug]">) {
         </div>
       </Chapter>
 
-      <Chapter scene="hero" chapter="Next tool" dark={isDark("tools", "hero")}>
+      <Chapter scene="next" chapter="Next tool" dark={isDark(rig, "next")}>
         <p className="eyebrow" data-reveal>
           Next on the bench
         </p>

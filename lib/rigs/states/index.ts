@@ -20,6 +20,10 @@ import { gateStates } from "@/lib/rigs/states/gate";
 import { consoleStates } from "@/lib/rigs/states/console";
 import { boothStates } from "@/lib/rigs/states/booth";
 import { toolsStates } from "@/lib/rigs/states/tools";
+import { hiveStates } from "@/lib/rigs/states/hive";
+import { reactorStates } from "@/lib/rigs/states/reactor";
+import { omegaStates } from "@/lib/rigs/states/omega";
+import { prismStates } from "@/lib/rigs/states/prism";
 import { pressStates } from "@/lib/rigs/states/press";
 import type { StateTable } from "@/lib/rigs/states/util";
 import { vaultStates } from "@/lib/rigs/states/vault";
@@ -49,6 +53,10 @@ const tables: Record<Exclude<RigName, "engine">, StateTable> = {
   booth: boothStates,
   press: pressStates,
   tools: toolsStates,
+  hive: hiveStates,
+  reactor: reactorStates,
+  omega: omegaStates,
+  prism: prismStates,
 };
 
 export function stateFor(rig: RigName, key: string): RigState {

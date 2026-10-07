@@ -192,7 +192,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   const pop = instances.map(() => ({ s: 1 }));
 
   if (vp && rig) {
-    utils.set(vp.orbit, { rotateY: first.cam.rot, x: first.cam.x ?? 0, y: first.cam.y, z: first.cam.z ?? 0 });
+    utils.set(vp.orbit, { rotateY: first.cam.rot, y: first.cam.y });
     utils.set(vp.pitch, { rotateX: first.cam.pitch });
     utils.set(vp.camera, { z: first.cam.dist * zoom });
     poseSteps(rig, first).forEach(({ target, params }) => utils.set(target, params));
@@ -335,7 +335,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
       while (rot - orbitRot > 180) rot -= 360;
       while (rot - orbitRot < -180) rot += 360;
       if (next.lap) while (rot <= orbitRot + 90) rot += 360;
-      tl.add(vp.orbit, { rotateY: rot, x: next.cam.x ?? 0, y: next.cam.y, z: next.cam.z ?? 0, duration: span, ease: "inOut(2)" }, start);
+      tl.add(vp.orbit, { rotateY: rot, y: next.cam.y, duration: span, ease: "inOut(2)" }, start);
       tl.add(vp.pitch, { rotateX: next.cam.pitch, duration: span, ease: "inOut(2)" }, start);
       tl.add(vp.camera, { z: next.cam.dist * zoom, duration: span, ease: "inOut(2)" }, start);
       orbitRot = rot;

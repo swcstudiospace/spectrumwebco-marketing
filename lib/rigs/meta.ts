@@ -23,6 +23,10 @@ export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: nu
   gate: { title: "Access Gate", spec: ["5 keys", "1 gate", "Google · X", "wallet"], span: 1.1 },
   console: { title: "Member Console", spec: ["1 deck", "3 screens", "private repos", "guides"] },
   booth: { title: "Holo Booth", spec: ["1 AI host", "Google Meet", "30 min", "Sydney time"], span: 1.15 },
+  hive: { title: "Swarm Hive", spec: ["1 orchestrator", "14 specialist bays", "fail-closed gates", "human escalation"], span: 1.2 },
+  reactor: { title: "Substrate Reactor", spec: ["5 shared layers", "sandboxed cells", "1 ledger ring", "MCP + ACP"], span: 1.1 },
+  omega: { title: "Omega Gate", spec: ["1 seat", "Hermes runtime", "oh-my-pi harness", "skills · tools · prompts"], span: 1.2 },
+  prism: { title: "Planning Prism", spec: ["1 prompt in", "XML spec", "graph of thought", "parallel waves"], span: 1.3 },
   tools: { title: "Toolbench", spec: ["4 tools", "1 beacon", "open source", "agent-ready"], span: 1.7 },
   press: { title: "Dispatch Press", spec: ["2 rollers", "1 press", "double opt-in", "monthly"], span: 1.4 },
 };
