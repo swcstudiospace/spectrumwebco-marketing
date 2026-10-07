@@ -163,7 +163,7 @@ export function setupLive(
       const radius = (mesh.geometry as { parameters?: { radius?: number } }).parameters?.radius ?? 0.3;
       const halo = new Sprite(haloMaterial);
       halo.position.copy(mesh.position);
-      halo.scale.setScalar(radius * Math.max(mesh.scale.x, mesh.scale.y, mesh.scale.z) * 5.5);
+      halo.scale.setScalar(radius * Math.max(mesh.scale.x, mesh.scale.y, mesh.scale.z) * 2.7);
       halo.renderOrder = 10;
       mesh.parent.add(halo);
       halos.push(halo);
@@ -299,7 +299,7 @@ export function setupLive(
     if (halos.length) {
       animate(haloMaterial, {
         opacity: [
-          { to: 0.9, duration: FLASH_RISE, ease: "out(2)" },
+          { to: 0.8, duration: FLASH_RISE, ease: "out(2)" },
           { to: 0, duration: FLASH_FALL + 300, ease: "inOut(2)" },
         ],
       });
@@ -488,7 +488,9 @@ export function setupLive(
     }
   };
 
+  let disposed = false;
   const frame = () => {
+    if (disposed) return;
     tick++;
     if (hover && (inside || dirty)) {
       dirty = false;
@@ -552,6 +554,7 @@ export function setupLive(
     frame,
     busy: () => performance.now() < busyUntil,
     dispose: () => {
+      disposed = true;
       if (welcome) window.clearTimeout(welcome);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("resize", forget);
