@@ -168,27 +168,33 @@ export function unitsFor(s: Scene, step = 0): Unit[] {
       case "offers": {
         const g = Math.floor(n / 9);
         const k = n % 9;
-        const a = rad(rot - 78) + ((k % 3) - 1) * 0.16;
+        const dir = g % 2 ? -1 : 1;
+        const a = rad(rot - 78) + (k / 9) * Math.PI * 2 + step * Math.PI * 2 * dir;
+        const r = 2.5 + Math.sin(step * Math.PI * 2 + k * 0.7 + g) * 0.18;
         return {
-          x: Math.sin(a) * 2.5,
-          y: s.rotorY[g] + (Math.floor(k / 3) - 1) * 0.3,
-          z: Math.cos(a) * 2.5,
+          x: Math.sin(a) * r,
+          y: s.rotorY[g] + Math.sin(a * 2 + step * Math.PI * 2) * 0.16,
+          z: Math.cos(a) * r,
           rotateX: 0,
           rotateY: (a * 180) / Math.PI,
           rotateZ: 0,
         };
       }
       case "lattice": {
-        const a = rad(rot - 95);
+        const a = rad(rot - 95) - step * Math.PI * 0.9;
         const i = n % 3;
         const j = Math.floor(n / 3) % 3;
         const k = Math.floor(n / 9);
+        const breath = 0.55 + 0.4 * (0.5 - 0.5 * Math.cos(step * Math.PI * 4 + k * 0.9));
+        const spin = step * Math.PI + k * 0.35;
+        const lx = (i - 1) * breath;
+        const lz = (j - 1) * breath;
         return {
-          x: Math.sin(a) * 4.2 + (i - 1) * 0.5,
-          y: 0.35 + k * 0.5,
-          z: Math.cos(a) * 4.2 + (j - 1) * 0.5,
+          x: Math.sin(a) * 4.2 + lx * Math.cos(spin) + lz * Math.sin(spin),
+          y: 0.35 + k * (0.5 + 0.12 * Math.sin(step * Math.PI * 4)),
+          z: Math.cos(a) * 4.2 - lx * Math.sin(spin) + lz * Math.cos(spin),
           rotateX: 0,
-          rotateY: 0,
+          rotateY: (spin * 180) / Math.PI,
           rotateZ: 0,
         };
       }
@@ -214,19 +220,20 @@ export function unitsFor(s: Scene, step = 0): Unit[] {
         return { ...p, rotateX: 35, rotateY: n * 23 + step * 120, rotateZ: 17 };
       }
       case "shortlist": {
-        const a = rad(rot - 72);
+        const a = rad(rot - 72) + step * Math.PI * 0.7;
         const i = n % 9;
         const j = Math.floor(n / 9);
-        const picked = j === 2 && i >= 3 && i <= 5;
+        const scan = 4 + 4.4 * Math.sin(step * Math.PI * 2 + j * 0.9);
+        const near = Math.exp(-((i - scan) * (i - scan)) / 1.6);
         const tx = Math.cos(a);
         const tz = -Math.sin(a);
-        const r = picked ? 3.2 : 3.8;
+        const r = 3.8 - near * 0.6;
         return {
           x: Math.sin(a) * r + tx * (i - 4) * 0.38,
-          y: 0.35 + j * 0.38 + (picked ? 0.9 : 0),
+          y: 0.35 + j * 0.38 + near * 0.9,
           z: Math.cos(a) * r + tz * (i - 4) * 0.38,
-          rotateX: 0,
-          rotateY: (a * 180) / Math.PI,
+          rotateX: near * 40,
+          rotateY: (a * 180) / Math.PI + near * 90,
           rotateZ: 0,
         };
       }
@@ -247,16 +254,20 @@ export function unitsFor(s: Scene, step = 0): Unit[] {
         };
       }
       case "stack": {
-        const a = rad(rot + 76);
+        const a = rad(rot + 76) + step * Math.PI * 0.8;
         const i = n % 3;
         const j = Math.floor(n / 3) % 3;
         const k = Math.floor(n / 9);
+        const twist = step * Math.PI * 2 * (k % 2 ? -1 : 1);
+        const lx = (i - 1) * 0.42;
+        const lz = (j - 1) * 0.42;
+        const slide = Math.sin(step * Math.PI * 2 + k * 1.3) * 0.28;
         return {
-          x: Math.sin(a) * 3.7 + (i - 1) * 0.3,
-          y: 0.3 + k * 0.3 + step * 0.2,
-          z: Math.cos(a) * 3.7 + (j - 1) * 0.3,
+          x: Math.sin(a) * 3.7 + lx * Math.cos(twist) + lz * Math.sin(twist) + Math.cos(a) * slide,
+          y: 0.3 + k * 0.3 + Math.max(0, Math.sin(step * Math.PI * 2 + k * 1.3)) * 0.12,
+          z: Math.cos(a) * 3.7 - lx * Math.sin(twist) + lz * Math.cos(twist) - Math.sin(a) * slide,
           rotateX: 0,
-          rotateY: 45 + step * 90,
+          rotateY: 45 + (twist * 180) / Math.PI,
           rotateZ: 0,
         };
       }

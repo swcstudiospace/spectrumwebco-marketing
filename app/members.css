@@ -811,6 +811,7 @@
 
 .chapter--faq {
   min-height: 130vh;
+  overflow-anchor: none;
 }
 
 .signup {

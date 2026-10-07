@@ -194,14 +194,14 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
 
     const restore = () => {
       const first = card.getBoundingClientRect();
+      const area = b.grid.offsetHeight;
+      const title = qs(cell, ".bento__title");
+      if (title) title.style.transition = "none";
       card.open = false;
       card.classList.remove("is-open");
       cell.classList.remove("is-solo");
       b.grid.classList.remove("bento--solo");
       clear(card, "min-height", "max-height");
-      clear(b.grid, "min-height");
-      b.cells.forEach((c) => clear(c, "position", "left", "top", "width"));
-      clear(b.grid, "position");
       b.ro?.disconnect();
       b.ro = null;
       b.onScroll?.();
@@ -216,14 +216,38 @@ export function setupFaq(root: HTMLElement, reduce: boolean) {
       }
       b.open = null;
 
+      const finish = () => {
+        b.cells.forEach((c) => clear(c, "position", "left", "top", "width", "z-index"));
+        clear(b.grid, "position", "min-height");
+        b.busy = false;
+      };
+
       if (reduce) {
         others.forEach((o) => clear(o, "opacity", "transform"));
-        b.busy = false;
+        finish();
         return;
       }
-      morph(card, first, 480, () => {
-        b.busy = false;
+      // Freeze the grid at its open size, measure the final layout once, then
+      // lift every cell out of flow at its final spot. The morph and the
+      // sibling fade-in then run on composited properties only, so nothing
+      // reflows, the grid never grows, and the browser's scroll anchoring has
+      // nothing to chase.
+      b.grid.style.minHeight = `${area}px`;
+      if (getComputedStyle(b.grid).position === "static") b.grid.style.position = "relative";
+      const gridBox = b.grid.getBoundingClientRect();
+      const rects = b.cells.map((c) => c.getBoundingClientRect());
+      b.cells.forEach((c, i) => {
+        c.style.position = "absolute";
+        c.style.left = `${rects[i].left - gridBox.left}px`;
+        c.style.top = `${rects[i].top - gridBox.top}px`;
+        c.style.width = `${rects[i].width}px`;
       });
+      cell.style.zIndex = "2";
+      if (title) {
+        void title.offsetWidth;
+        clear(title, "transition");
+      }
+      morph(card, first, 480, finish);
       animate(others, {
         opacity: [0, 1],
         scale: [0.92, 1],

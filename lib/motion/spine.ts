@@ -101,6 +101,19 @@ function unitsOf(rig: Rig, s: RigState, step = 0): Unit[] | null {
   return Array.from({ length: UNIT_COUNT }, (_, n) => ({ scale: 1, ...f(n, step, s) }));
 }
 
+const AMBIENT = { frames: 8, reach: 1 };
+
+function breathe(u: Unit, n: number, step: number): Unit {
+  const t = step * Math.PI * 2;
+  return {
+    ...u,
+    x: u.x + Math.sin(t + n * 1.3) * 0.07,
+    y: u.y + Math.sin(t + n * 0.75) * 0.11,
+    z: u.z + Math.cos(t + n * 0.9) * 0.07,
+    rotateY: (u.rotateY ?? 0) + 90 * step * (n % 2 ? -1 : 1),
+  };
+}
+
 export function setupSpine(spine: HTMLElement, reduce: boolean) {
   const stage = qs(spine, "[data-stage]");
   const chapters = qsa(spine, "[data-scene]");
@@ -348,9 +361,14 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
       }
 
       if (hold > 40) {
-        const move = next.formation ? rig.moving[next.formation] : undefined;
+        const authored = next.formation ? rig.moving[next.formation] : undefined;
+        const move = authored ?? (next.formation ? AMBIENT : undefined);
         if (move && target) {
-          const series = Array.from({ length: move.frames }, (_, s) => unitsOf(rig, next, ((s + 1) / move.frames) * move.reach) as Unit[]);
+          const series = Array.from({ length: move.frames }, (_, s) => {
+            const step = ((s + 1) / move.frames) * move.reach;
+            const units = unitsOf(rig, next, step) as Unit[];
+            return authored ? units : units.map((u, n) => breathe(u, n, step));
+          });
           instances.forEach((_, n) => {
             const from = cursor[n];
             const points = [from, ...series.map((f) => ({ ...from, x: f[n].x, y: f[n].y, z: f[n].z, rotateX: f[n].rotateX, rotateY: f[n].rotateY }))];
