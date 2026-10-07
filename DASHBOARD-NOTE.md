@@ -7,36 +7,38 @@ local, never committed). The app now implements both paths: `POST
 /api/auth/recovery` mints a `recovery` link via `auth.admin.generateLink` and
 sends the branded `emails/auth/PasswordReset.tsx` template through Resend
 (`mailPasswordRecovery`) when the service key is configured, and falls back to
-`resetPasswordForEmail` (Supabase sends its own template) when it is absent.
-Either way the route replies `{ ok: true }` (no account enumeration).
+`resetPasswordForEmail` when it is absent. With the Supabase **Send Email hook**
+on (`AUTH-SETUP.md` §2), that fallback email also goes through
+`/api/auth/email-hook` and uses the same branded `PasswordReset` template, as
+does every other Supabase auth email. Either way the route replies
+`{ ok: true }` (no account enumeration).
 
-So the dashboard steps below (§1–§2) are the **fallback story**: they brand the
-Supabase-native email used wherever the service key is absent (local/dev). No
-secrets were added to the repo.
+So the dashboard steps below (§1–§2) only matter if the Send Email hook is
+turned off: they brand the Supabase-native email in that case. No secrets were
+added to the repo.
 
 Flow check, verified against repo: `/auth/callback` exchanges the `?code=` from
 the recovery link via `exchangeCodeForSession` (correct for this call), and
 `/auth/confirm` already passes any `type=` (including `recovery`) straight to
 `verifyOtp`, so no route changes were needed.
 
-## 1. Brand the recovery email (Supabase dashboard)
+## 1. Brand the recovery email (Supabase dashboard, hook-off fallback)
 
-1. Open Project → **Authentication → Email Templates → "Reset password"**
-   (labelled "Reset Password" / `recovery` in some versions).
+1. Open Project → **Authentication → Emails → Templates → "Reset password"**.
 2. Set **Subject** to: `Get back into your Spectrum Web Co account`
-3. Replace the body with brand copy, keeping the `{{ .ConfirmationURL }}` token:
-   - Heading: `Trouble signing in?`
-   - Lede: `Tap the button below to get back into your Spectrum Web Co account. No password needed.`
-   - Button → `{{ .ConfirmationURL }}`, label `Recover my account`
-   - Small print: `This link expires shortly and can only be used once. If you didn't ask for it, ignore this email — your account stays as it is.`
+3. Paste `supabase/templates/reset-password.html` (generated from
+   `emails/auth/PasswordReset.tsx` by `npx tsx scripts/render-emails.tsx`; it
+   keeps the `{{ .ConfirmationURL }}` token). The other 12 templates are listed
+   in `AUTH-SETUP.md` §3.
 4. Set the **Sender name** to `Spectrum Web Co` (same step as §2 if SMTP is on).
 5. Send yourself a test via the SignIn "Trouble signing in?" panel.
 
-## 2. Route Supabase mail through Resend (custom SMTP, optional but recommended)
+## 2. Route Supabase mail through Resend (custom SMTP, hook-off fallback)
 
-Without this, recovery mail leaves via Supabase's shared sender (worse
-deliverability, off-brand `from`). With it, the dashboard template above is
-delivered by Resend:
+While the Send Email hook is on, Supabase ignores SMTP for auth email. If the
+hook is ever off, mail without SMTP leaves via Supabase's shared sender
+(worse deliverability, off-brand `from`). With SMTP set, the dashboard
+templates are delivered by Resend:
 
 1. In **Resend**: verify the sending domain, create an API key (Email scope).
 2. In Supabase: Project → **Project Settings → Auth → SMTP Settings** (or
@@ -103,11 +105,14 @@ mandatory step 1 below, not a flag or code issue.
   ID/secret); register `https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/callback` as an
   Authorized redirect URI on the X app too. Verify with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"`: `methods.x` is `external.x || external.twitter`
   (the `x` mapping in `authMethods()`).
-- **Email (magic link)**: on by default; brand the "Magic Link" template as in §1.
+- **Email (magic link)**: on by default; branded by the Send Email hook
+  (`AUTH-SETUP.md` §2), with `supabase/templates/magic-link.html` as the
+  hook-off fallback.
 - **Phone (SMS)**: no custom provider code needed — the phone panels call
   `signInWithOtp({ phone })` / `verifyOtp({ ..., type: "sms" })` in `SignIn`.
   Click-path: Supabase Dashboard → **Authentication → Providers → Phone**
-  (enable + Twilio SID/token/sender); set the SMS template. Verify with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"`: `methods.phone` is `external.phone`.
+  (enable + Twilio SID/token/sender); set the SMS template (wording in
+  `AUTH-SETUP.md` §4). Verify with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"`: `methods.phone` is `external.phone`.
 - **Wallet (Solana/Ethereum)**: no custom provider code needed — the wallet
   buttons call `signInWithWeb3` with `chain: "solana"` / `chain: "ethereum"`
   (per the installed `@supabase/supabase-js` `2.117.2`) in `SignIn`.
@@ -123,8 +128,9 @@ mandatory step 1 below, not a flag or code issue.
 
 Also confirm **Authentication → URL Configuration**: Site URL = production
 origin (`https://www.spectrumweb.co`), plus Redirect URLs registering
-`<origin>/auth/callback` and `<origin>/auth/confirm` for EVERY origin sign-in
-runs from — production plus any preview deployments — because `callback()` in
+`<origin>/auth/callback` and `<origin>/auth/confirm` (plus
+`https://www.spectrumweb.co/**`, which the Web3 sign-in message's `/login` URI
+needs) for EVERY origin sign-in runs from — production plus any preview deployments — because `callback()` in
 `SignIn` builds `` `${origin}/auth/callback` `` from the browser's actual
 origin and an unlisted origin is rejected; add each preview origin when it is
 used. The provider callback is Supabase-owned
@@ -144,4 +150,4 @@ any provider flag with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcv
 `emails/auth/PasswordReset.tsx` (mirrors `MagicLink.tsx`) via the
 `mailPasswordRecovery` mailer through `sendEmail()`, and the SignIn
 "Trouble signing in?" panel posts to that route. Nothing further needed; §1–§2
-remain the fallback story for envs without the key.
+only matter if the Send Email hook is turned off.

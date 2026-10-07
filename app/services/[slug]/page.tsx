@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ButtonLink } from "@/components/ButtonLink";
 import type { StageLabel } from "@/components/EngineStage";
-import { FaqBento } from "@/components/FaqBento";
+import { FaqList } from "@/components/FaqList";
 import { JsonLd } from "@/components/JsonLd";
 import { Chapter, IntroChapter, SpinePage } from "@/components/Spine";
 import { products, services } from "@/lib/content";
@@ -168,14 +168,14 @@ export default async function ServicePage(props: PageProps<"/services/[slug]">) 
         </ul>
       </Chapter>
 
-      <Chapter scene="audience" chapter="FAQ" dark={isDark(rig, "audience")} bento>
+      <Chapter scene="audience" chapter="FAQ" dark={isDark(rig, "audience")} faq>
         <p className="eyebrow" data-reveal>
           FAQ
         </p>
         <h2 className="chapter__title" data-split>
           {service.name}, answered.
         </h2>
-        <FaqBento items={service.faq} name={`faq-${service.id}`} />
+        <FaqList items={service.faq} name={`faq-${service.id}`} />
       </Chapter>
 
       <Chapter scene="start" chapter={service.engagement.eyebrow} dark={isDark(rig, "start")}>

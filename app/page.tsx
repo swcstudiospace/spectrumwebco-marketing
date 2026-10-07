@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ButtonLink } from "@/components/ButtonLink";
 import { EngineStage, rotorLabels } from "@/components/EngineStage";
-import { FaqBento } from "@/components/FaqBento";
+import { FaqList } from "@/components/FaqList";
 import { JsonLd } from "@/components/JsonLd";
 import { NewsletterForm } from "@/components/NewsletterForm";
 import { PostCard } from "@/components/PostCard";
@@ -228,7 +228,7 @@ export default function HomePage() {
                     </p>
                   </>
                 ) : null}
-                <FaqBento items={group} name={`faq-${g}`} start={g * FAQ_PAGE} />
+                <FaqList items={group} name={`faq-${g}`} start={g * FAQ_PAGE} />
                 {g === faqGroups.length - 1 ? (
                   <div className="actions" data-reveal>
                     <ButtonLink href="/book">Book a meeting</ButtonLink>

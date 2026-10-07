@@ -55,7 +55,7 @@ export const reactorStates: StateTable = {
     glow: 2.4,
     light: 13,
     parts: core(LIFT, [], 0.4, { y: 0.12, z: 0.22 }),
-    spin: { ledger: 120, memory: 90 },
+    spin: { ledger: 240, memory: 90 },
     labels: ["sandbox", "ledger"],
   }),
   s2: st("MCP and ACP", [0, -12, 23, 2.5], {
@@ -104,7 +104,7 @@ export const reactorStates: StateTable = {
     glow: 1.1,
     light: 7,
     parts: core(C),
-    spin: { ledger: 45, memory: 90 },
+    spin: { ledger: 180, memory: 90 },
     labels: ["core"],
   }),
 };

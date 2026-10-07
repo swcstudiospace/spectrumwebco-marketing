@@ -20,12 +20,7 @@ export default function ChangeEmail({ confirmationUrl, email, newEmail }: Change
       <Lede>
         You asked to change the email on your Spectrum Web Co account to {newEmail}. Confirm below to make the switch.
       </Lede>
-      <Details
-        rows={[
-          { label: "Current", value: email },
-          { label: "New", value: newEmail },
-        ]}
-      />
+      <Details rows={[...(email ? [{ label: "Current", value: email }] : []), { label: "New", value: newEmail }]} />
       <Actions>
         <PrimaryButton href={confirmationUrl}>Confirm email change</PrimaryButton>
       </Actions>

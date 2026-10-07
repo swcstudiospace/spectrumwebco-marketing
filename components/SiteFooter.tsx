@@ -1,17 +1,11 @@
 import Link from "next/link";
+import { FooterIcon, SocialIcon } from "@/components/FooterIcons";
 import { MemberLink } from "@/components/MemberLock";
 import { LogoCube } from "@/components/Logo";
 import { NewsletterForm } from "@/components/NewsletterForm";
 import { footer, site, type NavItem } from "@/lib/content";
 
 function FooterLink({ item }: { item: NavItem }) {
-  if (item.href.startsWith("http")) {
-    return (
-      <a href={item.href} target="_blank" rel="noopener noreferrer">
-        {item.label}
-      </a>
-    );
-  }
   if (item.locked) {
     return <MemberLink href={item.href} label={item.label} lockedClassName="site-footer__locked" lockClassName="site-footer__lock" />;
   }
@@ -19,7 +13,6 @@ function FooterLink({ item }: { item: NavItem }) {
 }
 
 export function SiteFooter() {
-  const columns = [footer.primary, footer.members, footer.social, footer.legal];
   return (
     <footer className="site-footer">
       <div className="site-footer__inner">
@@ -39,20 +32,40 @@ export function SiteFooter() {
               <p className="site-footer__signup-title">{footer.newsletter.title}</p>
               <p className="site-footer__tagline">{footer.newsletter.line}</p>
               <NewsletterForm source="footer" compact />
+              <p className="site-footer__legal">
+                {footer.legal.map((item, n) => (
+                  <span key={item.href}>
+                    {n ? " & " : ""}
+                    <Link href={item.href}>{item.label}</Link>
+                  </span>
+                ))}
+              </p>
             </div>
           </div>
         </div>
-        <nav className="site-footer__cols" aria-label="Footer">
-          {columns.map((items, n) => (
-            <ul key={n} className="site-footer__list">
-              {items.map((item) => (
-                <li key={item.href}>
-                  <FooterLink item={item} />
-                </li>
-              ))}
-            </ul>
-          ))}
-        </nav>
+        <div className="site-footer__nav">
+          <nav className="site-footer__cols" aria-label="Footer">
+            {footer.columns.map((items, n) => (
+              <ul key={n} className="site-footer__list">
+                {items.map((item) => (
+                  <li key={item.href} className="site-footer__item">
+                    <FooterIcon name={item.icon} />
+                    <FooterLink item={item} />
+                  </li>
+                ))}
+              </ul>
+            ))}
+          </nav>
+          <ul className="site-footer__social" aria-label="Social">
+            {footer.social.map((s) => (
+              <li key={s.key}>
+                <a href={s.href} target="_blank" rel="noopener noreferrer" className="site-footer__social-link" aria-label={`${site.brand} on ${s.label}`}>
+                  <SocialIcon name={s.key} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
       <div className="site-footer__base">
         <span>

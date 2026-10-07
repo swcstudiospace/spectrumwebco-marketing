@@ -53,7 +53,13 @@ export const hiveStates: StateTable = {
     parts: { orbits: { scale: 1 } },
     labels: ["orchestrator", "bays"],
   }),
-  faq: st("Answered", [78, -26, 23, 2.3], { formation: "hive:team", glow: 1.3, light: 8, labels: ["bays", "release"] }),
+  faq: st("Answered", [78, -26, 23, 2.3], {
+    formation: "hive:team",
+    glow: 1.3,
+    light: 8,
+    spin: { lower: -STEP * 2, upper: STEP * 2, crown: 120 },
+    labels: ["bays", "release"],
+  }),
   get: st("Open source", [128, -10, 20.5, 2.9], {
     dark: true,
     formation: "hive:surge",
@@ -63,5 +69,11 @@ export const hiveStates: StateTable = {
     parts: links,
     labels: ["orchestrator"],
   }),
-  next: st("Swarm hive", [176, -28, 23.5, 2.3], { formation: "hive:rest", glow: 1.2, light: 8, labels: ["orchestrator", "human"] }),
+  next: st("Swarm hive", [176, -28, 23.5, 2.3], {
+    formation: "hive:rest",
+    glow: 1.2,
+    light: 8,
+    spin: { lower: STEP * 2, upper: -STEP * 2, crown: 120 },
+    labels: ["orchestrator", "human"],
+  }),
 };

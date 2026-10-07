@@ -47,21 +47,24 @@ export const nav: NavItem[] = [
 ];
 
 export const footer = {
-  primary: [
-    { label: "Services", href: "/services" },
-    { label: "Products", href: "/products" },
-    { label: "Tools", href: "/tools" },
-    { label: "About", href: "/about" },
-    { label: "Blog", href: "/blog" },
-    { label: "Talk to us", href: "/contact" },
-    { label: "Book a meeting", href: "/book" },
-  ] as NavItem[],
-  members: [
-    { label: "Guides", href: "/guides", locked: true },
-    { label: "Sign up / Log in", href: "/login" },
-    { label: "Newsletter", href: "/newsletter" },
-  ] as NavItem[],
-  social: socials.map((s) => ({ label: s.label, href: s.href })),
+  columns: [
+    [
+      { label: "Services", href: "/services", icon: "services" },
+      { label: "Products", href: "/products", icon: "products" },
+      { label: "Tools", href: "/tools", icon: "tools" },
+    ],
+    [
+      { label: "Blog", href: "/blog", icon: "blog" },
+      { label: "Guides", href: "/guides", icon: "guides", locked: true },
+      { label: "Newsletter", href: "/newsletter", icon: "newsletter" },
+    ],
+    [
+      { label: "Talk to Us", href: "/contact", icon: "contact" },
+      { label: "Book a Meeting", href: "/book", icon: "book" },
+      { label: "Log In", href: "/login", icon: "login" },
+    ],
+  ] as (NavItem & { icon: string })[][],
+  social: (["x", "instagram", "tiktok", "linkedin", "github"] as const).map((key) => ({ key, label: site.social[key].label, href: site.social[key].href })),
   legal: [
     { label: "Privacy", href: "/privacy" },
     { label: "Terms", href: "/terms" },
@@ -177,11 +180,11 @@ export const home = {
         a: "Spectrum Web Co is a Software Engineering Collective in Sydney, Australia, that designs, builds and launches AI and Web3 software for teams across the country. The work is sold as three monthly services: Ship a Product for product development, Recruiting & Talent Placement for hiring, and Social Narratives for short-form video, which is launching soon. Each engagement starts with a written monthly scope, and a small senior team owns what it ships, end to end. Spectrum Web Co also builds and runs four live products of its own, KanbanOS, ClippyOS, Desk Lanes and Auctioning, as proof of how it works.",
       },
       {
-        q: "Where is Spectrum Web Co based, and does it work outside Sydney?",
+        q: "Where is Spectrum Web Co based, and does it work remotely?",
         a: "Spectrum Web Co is headquartered in Sydney, Australia, and works with teams right across the country. Discovery, planning, demos and releases all run remotely, so teams in Melbourne, Brisbane, Perth and regional Australia get the same service as a team in Sydney. Intro calls are hosted in Google Meet, so you can join from any browser, and the booking page shows open times in your own timezone. If you would rather not book a call, the contact form lets you choose a reply by email or by phone, and you can also reach the team on X at @spectrumwebco.",
       },
       {
-        q: "What kind of AI and Web3 software does Spectrum Web Co build?",
+        q: "What AI and Web3 software does Spectrum Web Co build?",
         a: "Spectrum Web Co builds four kinds of software: AI agents and agentic workflows, AI features and automations, Web3 and Solana-native products, and modern web apps, dashboards and internal tools. Agentic systems are designed to plan, build and verify their own work while humans keep the irreversible calls. Automations add autonomous operations, assistants and pipelines to the products and teams you already run. On-chain products treat the ledger as the source of truth, and web surfaces are built on Next.js and three.js, including real-time interfaces. It is the same stack Spectrum Web Co’s own four products run on.",
       },
       {
@@ -189,7 +192,7 @@ export const home = {
         a: "Every Spectrum Web Co engagement runs as a monthly service with a written scope. It starts with a conversation, followed by a scope that states what is included, what ships and what it costs, and paid work begins only once that scope is agreed in writing. Each month the team plans with you, ships work you can see in short cycles, and adjusts the scope as the product earns it. One team owns delivery, and there is no lock-in beyond the current month, so the scope can scale up or down as priorities change.",
       },
       {
-        q: "How much does Spectrum Web Co charge for AI and Web3 development?",
+        q: "How much does Spectrum Web Co charge for AI and Web3 work?",
         a: "Spectrum Web Co does not publish a price list, because a product rescue, a first build, an ongoing release rhythm and a hiring retainer are different shapes of work. Instead, you describe what needs to ship or who you need to hire, and we reply with a written monthly scope that sets out what is included, what ships and what it costs. Nothing on the website, and nothing said by the AI host on an intro call, is a quote or an offer: pricing only ever comes in writing from a person at Spectrum Web Co. To get a number, send a short message or book a 30-minute intro call.",
       },
       {
@@ -197,7 +200,7 @@ export const home = {
         a: "Yes. Taking over stalled builds is one of the most common reasons teams engage Spectrum Web Co. The work starts with a review of what already exists, including the code, documentation and infrastructure, followed by agreement on the first shippable slice rather than a wishlist. That slice is finished, launched on a real domain with monitoring from day one, and followed by a monthly release cadence through the Ship a Product service. You keep ownership of the code, accounts and documentation throughout, so the whole build can move with you at any time.",
       },
       {
-        q: "Does Spectrum Web Co help companies hire engineers and operators?",
+        q: "Can Spectrum Web Co help us hire engineers and operators?",
         a: "Yes. Recruiting & Talent Placement is Spectrum Web Co’s monthly hiring retainer for engineering, product, operations and growth roles, including specialist AI and Web3 talent such as agent engineers, ML practitioners, Solana developers and technical operators. Each role starts with an intake session and a written scorecard, followed by targeted, personal sourcing and interview-ready shortlists with notes on fit and risk. The team stays involved through interviews, references and the offer. Roles can be added, swapped or paused month to month, with weekly progress updates throughout.",
       },
       {
@@ -298,7 +301,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
           a: "Ship a Product takes over a stalled build by reviewing what already exists before any new build starts. Spectrum Web Co reviews your existing code, documentation and infrastructure, then agrees the first shippable slice in a written scope instead of restarting from a wishlist. That slice is finished and launched on a real domain with monitoring from day one, then the product moves into a monthly release cadence. The code, accounts and documentation stay yours throughout, and stack and architecture choices are explained along the way, so the whole build can move with you at any time.",
         },
         {
-          q: "Which tech stack does Ship a Product use for AI and Web3 builds?",
+          q: "Which tech stack does Ship a Product build on?",
           a: "Ship a Product builds on the same stack Spectrum Web Co runs its own four products on. Web apps, dashboards and real-time product surfaces are built with Next.js and three.js. Where a product needs intelligence, the team adds AI features, agents and automations, designed so agents plan, build and verify their own work while humans keep the irreversible calls. Where a product needs a ledger, it is built Solana-native. Stack and architecture choices are explained during discovery, and you receive a written scope before any build starts, so your team knows why each choice was made, not just what was chosen.",
         },
         {
@@ -391,23 +394,23 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
       },
       faq: [
         {
-          q: "Which tech roles does Recruiting & Talent Placement recruit for?",
+          q: "Which roles does Recruiting & Talent Placement fill?",
           a: "Recruiting & Talent Placement covers engineering, product, operations and growth roles, from a startup’s first key hires to scale-up teams. That includes specialist AI and Web3 talent such as agent engineers, ML practitioners, Solana developers and technical operators. Every role starts with an intake session that defines the outcomes the hire must deliver and the skills that genuinely matter, written up as a scorecard every candidate is judged against. Tell us which roles are open and what great looks like, and the monthly retainer is scoped around them.",
         },
         {
-          q: "How does a monthly recruitment retainer work?",
+          q: "How does the Recruiting & Talent Placement retainer work?",
           a: "A Recruiting & Talent Placement retainer keeps Spectrum Web Co working your open roles every week under a written monthly scope, instead of racing other agencies for a fee. Each month covers sourcing, screening, outreach, shortlists and interview scheduling for the roles in scope, with clear weekly progress updates. Roles can be added, swapped or paused month to month as priorities change. One team works your roles throughout, so it learns your culture and the hiring bar set in each scorecard.",
         },
         {
-          q: "How are candidates screened and shortlisted?",
+          q: "How does Recruiting & Talent Placement screen candidates?",
           a: "Recruiting & Talent Placement screens every candidate against a written scorecard agreed at intake. The intake session turns the role into the outcomes the hire must deliver, the must-have skills and the signals to look for, plus an agreed interview loop, so everyone judges candidates against the same bar. Sourcing is targeted and personal, through communities, networks and direct outreach written for each person. The shortlist you receive is deliberately short, with notes on why each candidate fits, where the risks are and what to probe in interview, and the interviews are booked for you.",
         },
         {
-          q: "Does the recruiting service cover interviews, references and offers?",
+          q: "Does Recruiting & Talent Placement cover interviews and offers?",
           a: "Yes. Recruiting & Talent Placement stays involved after the shortlist, through interviews, references and the offer, until the seat is filled. Spectrum Web Co briefs candidates, gathers feedback, keeps pipelines warm and helps shape offers that close. That continuity matters because the strongest candidates can drift away while a slow process catches up, so one team keeps candidates warm and the process moving from shortlist to signed offer. Throughout, you receive clear weekly progress updates on every role in scope.",
         },
         {
-          q: "How quickly can a recruiting retainer start?",
+          q: "How fast can Recruiting & Talent Placement start?",
           a: "A Recruiting & Talent Placement retainer starts once the monthly scope is agreed. Tell us which roles are open and what great looks like, through the contact page or a 30-minute intro call, and Spectrum Web Co replies with a clear written monthly scope. The first piece of work is an intake session for the first role, which produces the scorecard every candidate is measured against. Sourcing starts from that scorecard, weekly pipeline updates follow, and roles can be added, swapped or paused month to month. Most engagements kick off within days of the scope being agreed.",
         },
       ],
@@ -500,11 +503,11 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
           a: "Social Narratives is planned to cover YouTube Shorts, Instagram Reels, TikTok and X. Each story will be scripted and cut per platform, made for that feed rather than cross-posted as one file. Publishing will run on a steady weekly rhythm designed to build consistent proof over time instead of chasing one-off spikes. The service is designed as a pipeline, the same way Spectrum Web Co ships software: find the moments worth telling, script them, cut them and publish them on schedule.",
         },
         {
-          q: "What kinds of short-form video will Social Narratives produce?",
+          q: "What short-form videos will Social Narratives produce?",
           a: "Social Narratives will produce three planned formats: usage walkthroughs that show a product doing its job, ranking and race updates when a leaderboard moves or a race finishes, and desk-in-action clips that show real work being done. Every format is tied to real product proof and points viewers at a real offer, such as a seat, a board or a release, never at vanity views. Stories are found in real product activity rather than invented, which is why the service suits products with live usage, public boards or shipped releases worth showing.",
         },
         {
-          q: "Why is Social Narratives launching on Spectrum Web Co’s own products first?",
+          q: "Why does Social Narratives start with in-house products?",
           a: "Social Narratives launches on Spectrum Web Co’s own products first because every story has to point at something real. Desk Lanes produces public rankings as Grok Bot builders raise for the #1 seat in each lane, and Auctioning produces races as communities fuel the businesses they back. Those rankings and races are exactly the moments the service is built to turn into short-form stories. Proving the pipeline on products the team runs itself means the formats, cadence and publishing system are tested before any client depends on them.",
         },
         {
@@ -644,11 +647,11 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
       },
       faq: [
         {
-          q: "How does KanbanOS work with Claude Code, Grok Build and Hermes Agent?",
+          q: "Which AI coding agents does KanbanOS work with?",
           a: "KanbanOS works with the AI coding agents your team already runs, including Claude Code, Grok Build and Hermes Agent, rather than replacing them. Ultrathink injects planning into each agent, so every request becomes a graph-of-thought brief before code is written. Agent Substrate, which is MCP and ACP native, gives every runtime the same memory, skills and ledger, so a brief written for one agent is understood by all of them. Agents then claim and move cards on the KanbanOS board, and work is dispatched across parallel lanes without two agents claiming the same task.",
         },
         {
-          q: "How does KanbanOS keep humans in control of AI coding agents?",
+          q: "How does KanbanOS keep humans in control of AI agents?",
           a: "KanbanOS keeps humans in control by placing gates where mistakes are expensive. Before work starts, planning raises human-in-the-loop questions so ambiguity is settled up front. During delivery, every handoff in the 15-agent SDLC swarm is a signed, fail-closed gate: uncertain work stops instead of guessing. At the end, humans keep the merge gate and approve releases and anything else that cannot be undone. Because the board is the operator surface, people can see work, owners and progress, including every card an agent has claimed and moved.",
         },
         {
@@ -656,7 +659,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
           a: "No. KanbanOS works alongside Linear and Notion rather than replacing them. Each request receives one Graph ID when it is planned, and that ID follows the work across the KanbanOS board, Linear and Notion, so status stays consistent wherever your team looks. Product and engineering leads keep their existing tracking and documentation habits while agents work from the same plan. On top of them, KanbanOS adds the agent layer: planning injected into coding agents, shared memory and skills across every runtime, and a gated delivery swarm, all on a board agents can actually move.",
         },
         {
-          q: "How does KanbanOS take a request from plan to merged pull request?",
+          q: "How does KanbanOS turn a request into a merged pull request?",
           a: "KanbanOS takes a request through four layers. Planning turns a plain ask into a graph-of-thought brief with clarifying questions and a Graph ID, and it fails open, so planning never blocks a run. Agent Substrate gives every agent the same context, skills and ledger. The 15-agent SDLC swarm then works the lifecycle from scoping to verification in parallel worktrees, with signed, fail-closed verdicts at each handoff. Finally, the ship loop opens a pull request and drives review until it passes, and a human approves the merge, with each stage visible as cards moving through dependency chains.",
         },
         {
@@ -740,7 +743,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
           a: "ClippyOS runs a clipping agency end to end from one system: footage is ingested, cut, captioned and rendered, every cut is routed for client sign-off, and approved clips are published to X, YouTube, Instagram and TikTok. A native Hermes Agent with MCP tools runs clipping playbooks with isolated skills, handling the repetitive work. Failed jobs, renders and agent runs sync straight to Linear, so engineering and operations share one queue instead of chasing errors across tools. Producers run the day from Command, which shows the pipeline by client and stage alongside retainers, costs and collections.",
         },
         {
-          q: "Which social networks does ClippyOS publish to, and how are logins handled?",
+          q: "Which social networks does ClippyOS publish to?",
           a: "ClippyOS publishes to X, YouTube, Instagram and TikTok through the Social Machine, a persistent machine inside the operating system. Your team opens all four networks from that machine, and when a session ends it hibernates rather than being destroyed, so logins and windows stay warm for next time. That replaces scattered browser profiles and shared password notes with one controlled place to publish from. Publishing is operated from Command, the same screen that shows the pipeline by client and stage, so the team can see what ships next.",
         },
         {
@@ -1425,15 +1428,15 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
           a: "Agent Swarm works as a hierarchy of 15 specialised AI agents that take a business request through the full software development lifecycle: plan, build, verify, ship and maintain. The A01 Orchestrator plans the work and delegates to specialists covering requirements, design, backend, frontend and data engineering, QA, code review, security, DevOps, release management, observability, maintenance and documentation. Independent tasks run in parallel, delegation happens autonomously within policy, and correlation tracking links every artifact back to the original business request, so any release can be traced to the reason it was built.",
         },
         {
-          q: "How does Agent Swarm stop unverified AI-generated code from shipping?",
+          q: "How does Agent Swarm stop unverified AI code from shipping?",
           a: "Agent Swarm stops unverified code with fail-closed quality gates. Every artifact has a single writer, so each one has exactly one accountable agent and is never overwritten by another. Every handoff is a signed message, and a gate opens only when the result can be proven; if it cannot, the work does not advance. Failed work enters a bounded rework loop of at most two automatic retries, after which it escalates to a human instead of looping or guessing. Dedicated code review and security agents are part of the swarm itself, not a separate step bolted on afterwards.",
         },
         {
-          q: "How much autonomy does Agent Swarm have, and where do humans approve?",
+          q: "How autonomous is Agent Swarm, and where do humans approve?",
           a: "Agent Swarm’s autonomy is set per run on five levels, L0 to L4, from fully supervised to largely autonomous, and the level is enforced by runtime policy rather than by prompt instructions an agent could ignore. Teams can start supervised, observe how the swarm behaves on their codebase and raise autonomy as trust is earned. Humans keep merge and release approval, and any work still failing after two automatic retries is escalated to a person. That gives engineering leaders a governance model they can explain to security, risk and audit stakeholders.",
         },
         {
-          q: "How does Agent Swarm integrate with Claude Code and existing developer tooling?",
+          q: "How does Agent Swarm integrate with Claude Code?",
           a: "Agent Swarm runs its agents as Claude Code subagents, each defined with XML-tagged prompts and backed by Python tools. Agents communicate through a signed message protocol, swarm.v1, and task state is held in a SQLite-backed state machine you can inspect at any point. Orchestration is driven from the command line with plan and run scripts, supporting dry-run simulation to preview a plan and headless execution for unattended runs. Agents can also be registered with Trae SOLO. The swarm runs on Agent Substrate and is the SDLC swarm inside KanbanOS.",
         },
         {
@@ -1499,11 +1502,11 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       },
       faq: [
         {
-          q: "How does Agent Substrate share memory between AI coding agents?",
+          q: "How does Agent Substrate share memory between AI agents?",
           a: "Agent Substrate gives every coding agent a durable, persistent memory that outlives any single session, so any agent can see what the others have worked on. Instead of each terminal holding its own context that disappears when the session closes, memory sits in one shared layer that every runtime reads and writes. A brief written for Claude Code is understood by Grok Build or Hermes Agent, and nothing important lives only in a scrollback buffer. Skills, tools, agents and subagents are synced the same way, so every session starts with the team’s current capabilities.",
         },
         {
-          q: "Which agent runtimes and protocols does Agent Substrate support?",
+          q: "Which runtimes and protocols does Agent Substrate support?",
           a: "Agent Substrate is built on two open protocols: MCP, the Model Context Protocol, and ACP, the Agent Client Protocol. Being protocol native rather than a wrapper means a runtime connects through interfaces it already speaks, instead of through custom glue written for each agent. Agent Substrate is used today with Claude Code, Grok Build, Hermes Agent, Omp and Muse Code, and Agent Swarm’s 15 agents run on it. Teams on several runtimes get one memory, one skill set and one ledger across all of them, rather than a separate setup for every tool.",
         },
         {
@@ -1587,7 +1590,7 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
           a: "Omega is in active development and has no formal releases yet, so it should be treated as a working tool rather than a finished product. The code is open on GitHub, the roadmap is tracked in the repository, and interfaces may change between commits. Teams evaluating it for serious work should pin a known commit, review changes before upgrading and keep the tool roster limited to what each task needs. That keeps an early-stage agent predictable while the project matures, and the repository is the place to follow its progress.",
         },
         {
-          q: "How does Omega credit upstream open-source code and licences?",
+          q: "How does Omega credit upstream open-source projects?",
           a: "Omega credits every upstream project it builds on in the repository’s vendor notes, together with the licences that apply to that code. The Hermes Agent runtime and the oh-my-pi harness are both upstream projects, and keeping their provenance explicit lets anyone auditing the codebase see where each part came from and under which terms. Upstream code is kept out of the runtime path, which keeps Omega’s own modules distinct from what it vendors. For organisations that run open-source licence reviews, the vendor notes are the place to start.",
         },
         {
@@ -1651,11 +1654,11 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       },
       faq: [
         {
-          q: "How does Ultrathink plan a prompt before the coding agent starts?",
+          q: "How does Ultrathink plan prompts before coding starts?",
           a: "Ultrathink intercepts your prompt through the host agent’s hooks before the coding agent acts on it. It rewrites the request into an XML spec with a dependency graph, expands that spec into a graph of thought organised into parallel execution waves, and drafts clarifying questions about anything ambiguous. The resulting plan is handed to your agent, so Claude Code or another host starts from a structured brief instead of a one-line instruction. Each planned prompt makes 8 to 11 headless model calls through the planning engine you configure.",
         },
         {
-          q: "Which coding agents and planning engines does Ultrathink support?",
+          q: "Which coding agents does Ultrathink support?",
           a: "Ultrathink supports five host agents: Claude Code, Grok Build, Hermes Agent, Muse Code and Omp. Planning runs through a supported planning engine you configure, such as the Claude CLI or Grok, and each planned prompt makes 8 to 11 headless model calls through that engine. Version 0.3.0, the first public release, is tested on Linux and macOS. Because the plugin is linked into each host’s plugin directory, one installation pattern covers every supported agent your team uses. Inside KanbanOS, Ultrathink is the planning layer.",
         },
         {
@@ -1667,7 +1670,7 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
           a: "Ultrathink is free software licensed under AGPL-3.0-or-later, so there is no licence fee for the plugin itself. The running cost is model usage: each planned prompt makes 8 to 11 headless model calls through your own configured planning engine. Budget for that on every planned prompt, and use /ultrathink-quick or the raw: prefix for trivial requests that do not need a plan. If you modify Ultrathink and offer it to others over a network, review the AGPL’s source-availability terms first.",
         },
         {
-          q: "How does Ultrathink connect to Linear, Notion and pull request review?",
+          q: "How does Ultrathink connect to Linear, Notion and PR review?",
           a: "Ultrathink can optionally sync planned tasks to Linear and Notion, so the plan your agent works from is visible in the trackers your team already uses. Its Ship flow then carries the work past the code: it automates pull request creation, runs a Greptile code review and handles the merge. Inside KanbanOS, Ultrathink is the planning layer, where one Graph ID follows each request across the board, Linear and Notion. Teams that do not need tracking or the Ship flow can leave both switched off and use Ultrathink purely for planning.",
         },
       ],

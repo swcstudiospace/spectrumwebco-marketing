@@ -1,7 +1,7 @@
 import { animate } from "animejs";
-import { CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, Group, Mesh, Shape, TorusGeometry, Vector3 } from "three";
+import { CatmullRomCurve3, ExtrudeGeometry, Group, Mesh, Shape, TorusGeometry, Vector3 } from "three";
 import { ink } from "@/lib/engine/palette";
-import { createKit, deg, frac, noise, path, rad, tilt, unit, type Kit, type Rig, type UnitIdle, type Vec } from "@/lib/rigs/kit";
+import { createKit, deg, frac, noise, path, rad, tilt, unit, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
 import { OMEGA } from "@/lib/rigs/states/omega";
 import type { RigState } from "@/lib/rigs/types";
 
@@ -18,8 +18,7 @@ const FOOT_Y = PED + HALF;
 const HC = FOOT_Y + RE - (R + RE) * Math.sin(END);
 const ELBOW_X = (R + RE) * Math.cos(END);
 const SPIN_Y = 1.72;
-const LANE = 0.36;
-const CHIP: UnitIdle = { spin: 0, tilt: 5, sway: 0, hover: 0.04 };
+const LANE = 0.45;
 
 function outline(reach: number): Vec[] {
   const pts: Vec[] = [];
@@ -34,6 +33,21 @@ function outline(reach: number): Vec[] {
   for (let i = 1; i <= 4; i++) pts.push([ELBOW_X + ((reach - ELBOW_X) * i) / 4, FOOT_Y, 0]);
   return pts;
 }
+
+function loop(points: Vec[]) {
+  const p = path([...points, points[0]]);
+  return (t: number) => p(frac(t));
+}
+
+function bend(a: Vec, b: Vec, c: Vec, t: number): Vec {
+  const u = 1 - t;
+  return [a[0] * u * u + 2 * b[0] * u * t + c[0] * t * t, a[1] * u * u + 2 * b[1] * u * t + c[1] * t * t, a[2] * u * u + 2 * b[2] * u * t + c[2] * t * t];
+}
+
+const ease = (t: number) => {
+  const c = Math.min(1, Math.max(0, t));
+  return c * c * (3 - 2 * c);
+};
 
 function rect(x0: number, x1: number, y0: number, y1: number) {
   const s = new Shape();
@@ -146,7 +160,7 @@ function engine(k: Kit, name: "runtime" | "harness", side: number) {
 }
 
 export function buildOmegaRig(): Rig {
-  const k = createKit({ floor: 4.4, unitGeometry: new CylinderGeometry(0.17, 0.17, 0.07, 6).rotateX(Math.PI / 2), unitIdle: CHIP });
+  const k = createKit({ floor: 4.4 });
   const { m } = k;
 
   const desk = k.part("desk");
@@ -241,7 +255,6 @@ export function buildOmegaRig(): Rig {
   k.units();
 
   const glyph = path(outline(1.95));
-  const lane = path(outline(EX));
   const onArch = (t: number, dz: number, s: RigState): Vec => {
     const p = glyph(t);
     return [p[0], p[1] + (s.parts?.arch?.y ?? 0), AZ + dz];
@@ -250,44 +263,56 @@ export function buildOmegaRig(): Rig {
     const pose = s.parts?.[OMEGA.carts[i]];
     return [pose?.x ?? OMEGA.bayX[i], pose?.y ?? OMEGA.cartY, pose?.z ?? OMEGA.bayZ];
   };
-  const stack = (n: number, s: RigState): Vec => {
-    const c = cartAt(Math.floor(n / 9), s);
-    return [c[0], c[1] + 0.25 + (n % 9) * 0.08, c[2]];
-  };
 
   k.formations["omega:halo"] = (n, step) => {
-    const a = (n / 27) * Math.PI * 2 + step * Math.PI;
+    const a = (n / 27) * Math.PI * 2 + step * Math.PI * 2;
     const p = tilt([Math.sin(a) * 3.25, Math.sin(a * 3) * 0.12, Math.cos(a) * 2.85], 10);
     return unit([p[0], 3.55 + p[1], AZ + p[2]], 0, deg(a), 0);
   };
-  k.moving["omega:halo"] = { frames: 10, reach: 1 };
+  k.moving["omega:halo"] = { frames: 24, reach: 1 };
 
-  k.formations["omega:glyph"] = (n, step, s) => {
-    const t = (n + 0.5) / 27;
-    const wave = Math.max(0, 1 - Math.abs(frac(t - step + 0.5) - 0.5) * 7);
-    return unit(onArch(t, 0.34 + wave * 0.32, s), 0, wave * 40, 0);
-  };
-  k.moving["omega:glyph"] = { frames: 8, reach: 1 };
+  const trace = outline(1.55).map((p): Vec => [p[0], p[1] + 0.12, p[2]]);
+  const over = (x: number): Vec[] => [
+    [x, FOOT_Y + 0.46, AZ + 0.36],
+    [x * 1.03, FOOT_Y + 0.63, AZ],
+    [x, FOOT_Y + 0.46, AZ - 0.36],
+  ];
+  const belt = loop([
+    ...trace.map((p): Vec => [p[0], p[1], AZ + 0.46]),
+    ...over(trace[trace.length - 1][0]),
+    ...trace
+      .slice()
+      .reverse()
+      .map((p): Vec => [p[0], p[1], AZ - 0.46]),
+    ...over(trace[0][0]).reverse(),
+  ]);
+  k.formations["omega:glyph"] = (n, step) => unit(belt(n / 27 + step * 0.3), 0, n * 17, 0, 0.9);
+  k.moving["omega:glyph"] = { frames: 32, reach: 1 };
 
-  k.formations["omega:conduit"] = (n, step) => {
-    const u = frac(Math.floor(n / 3) / 9 + (n % 3) * 0.012 + step * 0.5);
-    const front = u < 0.5;
-    const p = lane(front ? u * 2 : 2 - u * 2);
-    return unit([p[0], p[1], AZ + (front ? LANE : -LANE)], 0, 0, 0);
-  };
-  k.moving["omega:conduit"] = { frames: 16, reach: 1 };
+  const pipe = outline(EX).map((p): Vec => [p[0], p[1] + 0.12, p[2]]);
+  const conduit = loop([
+    ...pipe.map((p): Vec => [p[0], p[1], AZ + LANE]),
+    [EX + 0.14, FOOT_Y + 0.12, AZ + LANE],
+    [EX + 0.14, FOOT_Y + 0.12, AZ - LANE],
+    ...pipe
+      .slice()
+      .reverse()
+      .map((p): Vec => [p[0], p[1], AZ - LANE]),
+    [-EX - 0.14, FOOT_Y + 0.12, AZ - LANE],
+    [-EX - 0.14, FOOT_Y + 0.12, AZ + LANE],
+  ]);
+  k.formations["omega:conduit"] = (n, step) => unit(conduit(Math.floor(n / 3) / 9 + (n % 3) * 0.012 + step * 0.5), 0, 0, 0);
+  k.moving["omega:conduit"] = { frames: 32, reach: 1 };
 
   k.formations["omega:load"] = (n, step, s) => {
-    const j = n % 9;
-    const to = stack(n, s);
-    const t = Math.min(1, Math.max(0, (step * 0.62 + 0.4 - j * 0.07) / 0.24));
-    const e = t * t * (3 - 2 * t);
-    const lift = (1 - e) * (0.95 + noise(n, 3) * 0.12);
-    return unit([to[0], to[1] + lift, to[2] - (1 - e) * 0.18], -90 + (1 - e) * 90, (1 - e) * (noise(n, 5) - 0.5) * 40, 0);
+    const c = cartAt(Math.floor(n / 9), s);
+    const a = ((n % 9) / 9) * Math.PI * 2 + step * Math.PI * 3;
+    const r = 0.5 + Math.sin(a * 3) * 0.04;
+    return unit([c[0] + Math.sin(a) * r, c[1] + 0.93 + Math.cos(a) * r, c[2]], deg(a), 0, 0, 0.85);
   };
-  k.moving["omega:load"] = { frames: 10, reach: 1 };
+  k.moving["omega:load"] = { frames: 28, reach: 1 };
 
-  const loop = new CatmullRomCurve3(
+  const circuit = new CatmullRomCurve3(
     [
       [0, 1.22, OMEGA.consoleZ - 0.05],
       [0, 2.15, 1.0],
@@ -300,45 +325,52 @@ export function buildOmegaRig(): Rig {
     ].map((p) => new Vector3(p[0], p[1], p[2])),
     true,
   );
-  const run = path(loop.getSpacedPoints(72).map((p) => [p.x, p.y, p.z] as Vec));
+  const run = path(circuit.getSpacedPoints(72).map((p) => [p.x, p.y, p.z] as Vec));
   k.formations["omega:task"] = (n, step) => {
-    const p = run(frac(n / 27 + step * 0.5));
+    const p = run(frac(n / 27 + step * 0.7));
     return unit([p[0] + (n % 2 ? 0.13 : -0.13), p[1], p[2]], 0, 90, 0);
   };
-  k.moving["omega:task"] = { frames: 14, reach: 1 };
+  k.moving["omega:task"] = { frames: 32, reach: 1 };
 
   k.formations["omega:build"] = (n, step, s) => {
-    const t = (n + 0.5) / 27;
-    const p = onArch(t, 0.34, s);
-    if (n < 19) return unit(p, 0, 0, 0);
-    const d = ((n - 18) / 8) * (1 - step * 0.4);
-    return unit([p[0] + d * 0.35, p[1] + d * (0.8 + noise(n, 2) * 0.5), p[2] + d * 1.1], d * (noise(n, 4) - 0.5) * 120, d * 70, 0, 1 - d * 0.15);
+    const to = onArch((n + 0.5) / 27, 0.44, s);
+    const drift = step * Math.PI * 2;
+    const from: Vec = [
+      (noise(n, 2) - 0.5) * 4.2 + Math.sin(drift + n) * 0.22,
+      2.4 + noise(n, 3) * 2.6 + Math.cos(drift * 0.8 + n * 2) * 0.18,
+      0.9 + noise(n, 4) * 1.2,
+    ];
+    const e = ease((step * 1.35 - n / 27) / 0.35);
+    const mid: Vec = [(from[0] + to[0]) / 2, Math.max(from[1], to[1]) + 0.4, (from[2] + to[2]) / 2 + 0.3];
+    return unit(bend(from, mid, to, e), (1 - e) * (noise(n, 5) - 0.5) * 160, (1 - e) * 120, 0);
   };
-  k.moving["omega:build"] = { frames: 6, reach: 1 };
+  k.moving["omega:build"] = { frames: 48, reach: 1 };
 
   k.formations["omega:hud"] = (n, step) => {
     const panel = Math.floor(n / 9);
-    const a = rad((panel - 1) * 50);
+    const a = rad((panel - 1) * 120 + step * 240);
     const col = (n % 3) - 1;
     const row = Math.floor((n % 9) / 3) - 1;
-    const c: Vec = [Math.sin(a) * 1.58, 2.3 + Math.sin(step * Math.PI * 2 + panel * 2) * 0.05, OMEGA.seatZ - Math.cos(a) * 1.58];
+    const c: Vec = [Math.sin(a) * 1.58, 2.3 + Math.sin(step * Math.PI * 4 + panel * 2) * 0.08, OMEGA.seatZ - Math.cos(a) * 1.58];
     return unit([c[0] + Math.cos(a) * col * 0.31, c[1] + row * 0.31, c[2] + Math.sin(a) * col * 0.31], -6, -deg(a), 0, 0.8);
   };
-  k.moving["omega:hud"] = { frames: 6, reach: 1 };
+  k.moving["omega:hud"] = { frames: 24, reach: 1 };
 
   k.formations["omega:dock"] = (n, step, s) => {
-    const p = stack(n, s);
-    return unit([p[0], p[1] + Math.sin(step * Math.PI) * (n % 9) * 0.012, p[2]], -90, 0, 0);
+    const cart = Math.floor(n / 9);
+    const c = cartAt(cart, s);
+    const a = ((n % 9) / 9) * Math.PI * 2 + step * Math.PI * 4 * (cart % 2 ? -1 : 1);
+    return unit([c[0] + Math.sin(a) * 0.44, c[1] + 0.55 + Math.sin(a * 3 + step * Math.PI * 6) * 0.06, c[2] + Math.cos(a) * 0.3], 0, deg(a), 0, 0.82);
   };
-  k.moving["omega:dock"] = { frames: 4, reach: 1 };
+  k.moving["omega:dock"] = { frames: 32, reach: 1 };
 
   k.formations["omega:stream"] = (n, step) => {
-    const u = (Math.floor(n / 3) / 9) * 0.82 + step * 0.18;
-    const a = ((n % 3) / 3) * Math.PI * 2 + u * 4.4;
+    const u = Math.min(0.94, (Math.floor(n / 3) / 9) * 0.86 + step * 0.08);
+    const a = ((n % 3) / 3) * Math.PI * 2 + u * 4.4 + step * Math.PI * 2;
     const r = 0.32 + u * 1.3;
-    return unit([Math.sin(a) * r, HC + u * 0.5 + Math.cos(a) * r, AZ - 0.35 + u * 3.3], 0, 0, 0);
+    return unit([Math.sin(a) * r, HC + u * 0.5 + Math.cos(a) * r, AZ - 0.35 + u * 3.1], 0, deg(a), 0, 0.9);
   };
-  k.moving["omega:stream"] = { frames: 12, reach: 1 };
+  k.moving["omega:stream"] = { frames: 24, reach: 1 };
 
   k.idle.push(() => animate(crystal, { rotateY: 360, duration: 9000, ease: "linear", loop: true }));
 

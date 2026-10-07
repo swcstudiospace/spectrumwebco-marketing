@@ -86,6 +86,7 @@ export const brand = {
     blog: "https://www.spectrumweb.co/blog",
     guides: "https://www.spectrumweb.co/guides",
     account: "https://www.spectrumweb.co/account",
+    login: "https://www.spectrumweb.co/login",
     contact: "https://www.spectrumweb.co/contact",
     services: "https://www.spectrumweb.co/services",
     githubOrg: "https://github.com/swcstudiospace",

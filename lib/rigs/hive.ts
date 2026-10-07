@@ -16,7 +16,7 @@ import {
   type Object3D,
 } from "three";
 import { ink } from "@/lib/engine/palette";
-import { createKit, deg, path, rad, tilt, unit, yaw, type Kit, type Rig, type UnitIdle, type Vec } from "@/lib/rigs/kit";
+import { createKit, path, rad, tilt, unit, yaw, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
 import type { RigState } from "@/lib/rigs/types";
 
 const DECK = 0.46;
@@ -31,14 +31,13 @@ const LIP = 0.18;
 const RL = 2.14;
 const RU = 1.54;
 const RP = 3.0;
-const RIDE = DECK + 0.15;
+const RIDE = DECK + 0.26;
 const STEP = 360 / 7;
 const STAGES = [-100, -60, -20, 20, 56];
 const VERIFY = 20;
 const TRACK: [number, number] = [-108, 62];
 const DOCK = { a: 74, r: 4.0, top: 0.28 };
 const HUMAN = { a: -78, r: 4.0, deck: 1.9 };
-const TOKEN: UnitIdle = { spin: 30, tilt: 8, sway: 0, hover: 0.05 };
 
 type Bay = { a: number; r: number; y: number };
 
@@ -51,21 +50,38 @@ function at(a: number, r: number, y: number): Vec {
   return [Math.sin(rad(a)) * r, y, Math.cos(rad(a)) * r];
 }
 
-function lip(b: Bay, out = LIP / 2, turn = 0, lift = 0): Vec {
-  return at(b.a + turn, b.r + MOUTH + out, b.y + 0.15 + lift);
+function perch(b: Bay, turn = 0, lift = 0): Vec {
+  return at(b.a + turn, b.r + 0.08, b.y + APO * 2 + 0.24 + lift);
 }
 
 function slot(j: number): Vec {
   const k = j % 7;
   const [x, , z] = at(DOCK.a, DOCK.r, 0);
   const a = rad(k * 60 - 30);
-  const d = k === 0 ? 0 : 0.27;
-  return [x + Math.sin(a) * d, DOCK.top + 0.11 + Math.floor(j / 7) * 0.21, z + Math.cos(a) * d];
+  const d = k === 0 ? 0 : 0.3;
+  return [x + Math.sin(a) * d, DOCK.top + 0.24 + Math.floor(j / 7) * 0.27, z + Math.cos(a) * d];
+}
+
+function coil(j: number, step: number): Vec {
+  const [x, , z] = at(DOCK.a, DOCK.r, 0);
+  const a = rad(j * 95 + step * 720);
+  return [x + Math.sin(a) * 0.3, DOCK.top + 0.28 + j * 0.07, z + Math.cos(a) * 0.3];
 }
 
 function mix(a: Vec, b: Vec, t: number): Vec {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 }
+
+function bend(a: Vec, b: Vec, c: Vec, t: number): Vec {
+  const u = 1 - t;
+  return [a[0] * u * u + 2 * b[0] * u * t + c[0] * t * t, a[1] * u * u + 2 * b[1] * u * t + c[1] * t * t, a[2] * u * u + 2 * b[2] * u * t + c[2] * t * t];
+}
+
+const wave = (t: number) => 0.5 - 0.5 * Math.cos(t * Math.PI * 2);
+const ease = (t: number) => {
+  const c = Math.min(1, Math.max(0, t));
+  return c * c * (3 - 2 * c);
+};
 
 function hex(r: number, depth: number) {
   return new CylinderGeometry(r, r, depth, 6).rotateY(Math.PI / 6).rotateX(Math.PI / 2);
@@ -118,7 +134,7 @@ function bay(k: Kit, parent: Object3D, b: Bay, i: number, geo: Cells) {
 }
 
 export function buildHiveRig(): Rig {
-  const k = createKit({ floor: 4.4, unitGeometry: new CylinderGeometry(0.14, 0.14, 0.2, 6), unitIdle: TOKEN });
+  const k = createKit({ floor: 4.4 });
   const { m } = k;
 
   const deck = k.part("deck");
@@ -251,13 +267,11 @@ export function buildHiveRig(): Rig {
 
   const mid = mix(from, gang, 0.6);
   const exit: Vec[] = [
-    [mid[0], mid[1] + 0.16, mid[2]],
+    [mid[0], mid[1] + 0.3, mid[2]],
     [pad[0], DOCK.top + 0.55, pad[2]],
   ];
   const trackPts: Vec[] = [];
   for (let a = TRACK[0]; a <= TRACK[1] + 0.01; a += 4) trackPts.push(at(a, RP, RIDE));
-  const track = path(trackPts);
-  const intakeAt = (STAGES[0] - TRACK[0]) / (TRACK[1] - TRACK[0]);
   const run = trackPts.filter((p) => Math.atan2(p[0], p[2]) > rad(STAGES[0] + 2));
   const flows = Array.from({ length: 27 }, (_, n) => path([at(STAGES[0], RP, DECK + 1.25), at(STAGES[0], RP, RIDE), ...run, ...exit, slot(26 - n)]));
 
@@ -267,8 +281,8 @@ export function buildHiveRig(): Rig {
     at(-94, 1.4, 3.05),
     at(-82, 1.22, CROWN + 0.08),
     at(-70, 1.35, 3.1),
-    lip(BAYS[12]),
-    lip(BAYS[6]),
+    perch(BAYS[12]),
+    perch(BAYS[6]),
     at(-28, RP, RIDE),
     ...[-13, 2, 17, 32, 47, TRACK[1]].map((a) => at(a, RP, RIDE)),
     ...exit,
@@ -298,81 +312,102 @@ export function buildHiveRig(): Rig {
   k.formations["hive:work"] = (n, step) => {
     if (n < 10) {
       const b = BAYS[BUSY[n]];
-      return unit(lip(b), 0, b.a, 0);
+      return unit(perch(b, 0, 0.16 * wave(step * 2 + n * 0.17)), 0, b.a, 0, 0.9);
     }
     if (n < 12) {
-      const a = (n - 10) * 180 + 40 + step * 60;
-      return unit(at(a, 1.18, CROWN), 0, a, 0, 0.8);
+      const a = (n - 10) * 180 + 40 + step * 360;
+      return unit(at(a, 1.22, CROWN + 0.16), 0, a, 0, 0.8);
     }
-    if (n < 24) return unit(track(intakeAt + ((n - 12 + step) / 12) * (1 - intakeAt) * 0.96), 0, 0, 0);
-    return unit(slot(n - 24), 0, 0, 0);
+    if (n < 24) {
+      const a = STAGES[0] + ((n - 12) / 12) * (TRACK[1] - STAGES[0]) + step * 90;
+      return unit(at(a, RP, RIDE), 0, a, 0, 0.9);
+    }
+    return unit(coil(n - 24, step), 0, (n - 24) * 95 + step * 720, 0, 0.85);
   };
-  k.moving["hive:work"] = { frames: 8, reach: 1 };
+  k.moving["hive:work"] = { frames: 24, reach: 1 };
 
   k.formations["hive:loop"] = (n, step) => {
-    const a = STAGES[0] + (n / 27) * 360 + step * 40;
-    return unit(at(a, RP, RIDE), 0, a, 0);
+    const a = STAGES[0] + (n / 27) * 360 + step * 180;
+    return unit(at(a, RP, RIDE + 0.05 + Math.sin(rad(a * 3)) * 0.05), 0, a, 0, 0.9);
   };
-  k.moving["hive:loop"] = { frames: 8, reach: 1 };
+  k.moving["hive:loop"] = { frames: 24, reach: 1 };
 
   k.formations["hive:team"] = (n, step, s) => {
     if (n < 14) {
       const b = BAYS[n];
       const t = turn(s, n < 7 ? "lower" : "upper", step);
-      return unit(lip(b, LIP / 2, t), 0, b.a + t, 0);
+      return unit(perch(b, t), 0, b.a + t, 0, 0.9);
     }
-    const a = ((n - 14) / 13) * 360 + turn(s, "crown", step);
-    return unit(at(a, 1.18, CROWN + Math.sin(rad(a * 3)) * 0.06), 0, a, 0, 0.8);
+    const m = n - 14;
+    const b = BAYS[m];
+    const t = turn(s, m < 7 ? "lower" : "upper", step);
+    const w = 0.06 + 0.82 * wave(step * 1.5 + m / 13);
+    return unit(mix(at(b.a + t, 1.14, CROWN + 0.14), at(b.a + t, b.r + 0.02, b.y + APO * 2 + 0.56), w), 0, b.a + t, 0, 0.8);
   };
-  k.moving["hive:team"] = { frames: 8, reach: 1 };
+  k.moving["hive:team"] = { frames: 28, reach: 1 };
 
   k.formations["hive:held"] = (n, step, s) => {
     if (n < 14) {
-      const b = BAYS[n];
-      return unit(lip(b, LIP / 2 + 0.04, 0, 0.12), 0, b.a, 0, 0.86);
+      const a = (n / 14) * 360 + step * 180;
+      return unit(at(a, 2.55, 2.25 + Math.sin(rad(a * 2)) * 0.08), 0, a, 0, 0.86);
     }
-    if (n < 23) return unit(at(VERIFY - 8 - (n - 14) * 6.5, RP, RIDE), 0, 0, 0);
-    if (n < 25) {
-      const p = rad((n - 23) * 180 + step * 360);
-      return unit(at(VERIFY - 11 + deg((Math.sin(p) * 0.34) / RP), RP, DECK + 0.86 + Math.cos(p) * 0.34), 0, 0, 0, 0.86);
+    if (n < 23) {
+      const q = n - 14;
+      const a = VERIFY - 10 - q * 6 - (24 + q * 7) * Math.pow(1 - Math.min(1, step), 1.6);
+      return unit(at(a, RP, RIDE), 0, a, 0, 0.9);
     }
     const lift = s.parts?.console?.y ?? 0;
-    return unit(at(HUMAN.a + (n === 25 ? -5 : 5), HUMAN.r - 0.55, HUMAN.deck + 0.72 + lift), 0, HUMAN.a, 0, 0.9);
+    if (n < 25) {
+      const r = n - 23;
+      const gate = at(VERIFY - 5.5, RP + (r ? 0.13 : -0.13), RIDE);
+      if (step < 0.55) {
+        const hop = Math.abs(Math.sin((step / 0.55) * Math.PI * 2));
+        return unit([gate[0], gate[1] + hop * 0.6, gate[2]], 0, VERIFY, 0, 0.86);
+      }
+      const e = ease((step - 0.55) / 0.45);
+      const screen = at(HUMAN.a + (r ? 6 : -6), HUMAN.r - 0.72, HUMAN.deck + 0.5 + lift);
+      return unit(bend(gate, at(-30, 3.5, 2.6), screen, e), 0, VERIFY + (HUMAN.a - VERIFY) * e, 0, 0.86);
+    }
+    const a = (n - 25) * 180 + step * 360;
+    const [hx, , hz] = at(HUMAN.a, HUMAN.r, 0);
+    return unit([hx + Math.sin(rad(a)) * 0.5, HUMAN.deck + 0.95 + lift, hz + Math.cos(rad(a)) * 0.5], 0, a, 0, 0.86);
   };
-  k.moving["hive:held"] = { frames: 12, reach: 1 };
+  k.moving["hive:held"] = { frames: 28, reach: 1 };
 
-  k.formations["hive:flow"] = (n, step) => unit(flows[n](Math.min(1, (n / 27) * 0.9 + step * 0.35)), 0, 0, 0);
-  k.moving["hive:flow"] = { frames: 10, reach: 1 };
+  k.formations["hive:flow"] = (n, step) => unit(flows[n](Math.min(1, (n / 27) * 0.95 + step * 0.55)), 0, n * 13, 0, 0.88);
+  k.moving["hive:flow"] = { frames: 32, reach: 1 };
 
   k.formations["hive:trace"] = (n, step) => {
-    const p = curve.getPointAt(Math.min(1, (n + 0.4 + step * 0.9) / 27.4));
-    return unit([p.x, p.y, p.z], 0, n * 13, 0, 0.84);
+    const p = curve.getPointAt(Math.min(1, (n / 26) * 0.6 + step * 0.4));
+    return unit([p.x, p.y + 0.1, p.z], 0, n * 13, 0, 0.88);
   };
-  k.moving["hive:trace"] = { frames: 8, reach: 1 };
+  k.moving["hive:trace"] = { frames: 32, reach: 1 };
 
   k.formations["hive:teams"] = (n, step) => {
     const team = n % 3;
-    const a = Math.floor(n / 3) * 40 + team * 13 + step * (team % 2 ? -60 : 60);
+    const a = Math.floor(n / 3) * 40 + team * 13 + step * (team % 2 ? -200 : 200);
     const p = yaw(tilt(at(a, 2.05, 0), 24), team * 120 + 30);
-    return unit([p[0], 3.35 + p[1], p[2]], 0, a + team * 120, 0, 0.82);
+    return unit([p[0], 3.35 + p[1], p[2]], 0, a + team * 120, 0, 0.9);
   };
-  k.moving["hive:teams"] = { frames: 8, reach: 1 };
+  k.moving["hive:teams"] = { frames: 24, reach: 1 };
 
   k.formations["hive:surge"] = (n, step) => {
     const j = Math.floor(n / 3);
     const t = j / 8;
-    const a = (n % 3) * 120 + j * 34 + step * 150;
-    return unit(at(a, 2.75 - t * 1.95, 2.0 + t * 2.7), 0, a, 0, 0.95 - t * 0.35);
+    const a = (n % 3) * 120 + j * 34 + step * 240;
+    return unit(at(a, 2.75 - t * 1.95, 2.0 + t * 2.7 + Math.sin(rad(a * 2)) * 0.06), 0, a, 0, 0.95 - t * 0.3);
   };
-  k.moving["hive:surge"] = { frames: 10, reach: 1 };
+  k.moving["hive:surge"] = { frames: 24, reach: 1 };
 
-  k.formations["hive:rest"] = (n) => {
+  k.formations["hive:rest"] = (n, step, s) => {
     if (n < 14) {
       const b = BAYS[n];
-      return unit(lip(b), 0, b.a, 0);
+      const t = turn(s, n < 7 ? "lower" : "upper", step);
+      return unit(perch(b, t), 0, b.a + t, 0, 0.9);
     }
-    return unit(slot(n - 14), 0, 0, 0);
+    return unit(coil(n - 14, step), 0, (n - 14) * 95 + step * 720, 0, 0.85);
   };
+  k.moving["hive:rest"] = { frames: 24, reach: 1 };
 
   k.idle.push(
     () => animate(crystal, { rotateY: 360, duration: 9000, ease: "linear", loop: true }),

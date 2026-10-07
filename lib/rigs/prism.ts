@@ -1,7 +1,7 @@
 import { animate } from "animejs";
-import { BoxGeometry, CylinderGeometry, Group, Mesh, TorusGeometry, Vector3, type Material, type Object3D } from "three";
+import { BoxGeometry, CatmullRomCurve3, CylinderGeometry, Group, Mesh, TorusGeometry, Vector3, type Material, type Object3D } from "three";
 import { ink } from "@/lib/engine/palette";
-import { createKit, deg, noise, path, rad, unit, yaw, type Rig, type UnitIdle, type Vec } from "@/lib/rigs/kit";
+import { createKit, deg, frac, noise, path, rad, unit, yaw, type Rig, type Vec } from "@/lib/rigs/kit";
 import type { Unit } from "@/lib/rigs/types";
 
 const DECK = 0.38;
@@ -22,7 +22,7 @@ const GX = 3.2;
 const GTOP = 3.15;
 const RAIL_END = 3.44;
 const SX = 3.68;
-const RIDE = AXIS + 0.08;
+const RIDE = AXIS + 0.17;
 const HEAD: Vec = [HX, AXIS, 0];
 const BIN = 1.55;
 const DROP: Vec = [SX - 0.05, AXIS - 0.25, 0];
@@ -30,7 +30,7 @@ const RACK_Y = 4.5;
 const CARDS = [-1.45, -0.95, -0.45, 0.05];
 const SOCKETS = [-3.0, -1.5, 0, 1.5, 3.0];
 const SOCK_Z = 1.2;
-const LX = -0.66;
+const LX = -0.48;
 const SPEC: Vec = [-0.55, 3.75, 1.0];
 const LINES = [
   [0, 3],
@@ -44,9 +44,23 @@ const LINES = [
   [1, 3],
   [0, 2],
 ];
-const TILE: UnitIdle = { spin: 0, tilt: 5, sway: 9, hover: 0.05 };
+const TIERS = [3, 6, 12, 6];
+const BEND: Vec[] = [
+  [PX - 0.42, AXIS + 0.16, 0],
+  [PX, AXIS + 0.58, 0],
+  [PX + 0.42, AXIS + 0.16, 0],
+];
+const FEED: Vec[] = [
+  [HX - 0.4, AXIS, 0],
+  HEAD,
+  [HX + 0.22, RIDE, 0],
+];
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const ease = (t: number) => {
+  const c = clamp01(t);
+  return c * c * (3 - 2 * c);
+};
 
 function nodeAt(t: number, i: number): Vec {
   const a = rad(ANG[t][i]);
@@ -68,24 +82,41 @@ function edgesInto(t: number): [Vec, Vec][] {
   return [];
 }
 
-function dock(n: number) {
-  if (n < 3) return { t: 0, at: nodeAt(0, 0), slot: n, count: 3 };
-  const [t, from] = n < 9 ? [1, 3] : n < 21 ? [2, 9] : [3, 21];
-  const m = n - from;
-  return { t, at: nodeAt(t, m >> 1), slot: m & 1, count: 2 };
+function orbit(n: number, step: number): Vec {
+  const t = n < 3 ? 0 : n < 9 ? 1 : n < 21 ? 2 : 3;
+  const i = n - [0, 3, 9, 21][t];
+  const pulse = Math.sin((step * 2 - t * 0.25) * Math.PI * 2);
+  const r = (TR[t] || 0.36) + pulse * 0.08;
+  const a = (i / TIERS[t]) * Math.PI * 2 + step * Math.PI * 2 * (t % 2 ? -1 : 1) + t * 0.8;
+  return [TX[t] + (t ? 0.32 : -0.3) + Math.max(0, pulse) * 0.1, AXIS + Math.sin(a) * r, Math.cos(a) * r];
 }
 
-const NODES: Vec[] = ANG.flatMap((list, t) => list.map((_, i) => nodeAt(t, i)));
+function front(p: Vec): Vec {
+  return [p[0], p[1], p[2] + 0.22];
+}
+
+function trail(n: number): Vec[] {
+  const r = route(n).map(front);
+  const last = r[r.length - 1];
+  return [...r, [last[0] + 0.34, last[1], last[2]]];
+}
 
 function slot(j: number): Vec {
-  return [SX, BIN + 0.03 + Math.floor(j / 3) * 0.058, ((j % 3) - 1) * 0.3];
+  return [SX + 0.05 + ((j % 2) - 0.5) * 0.2, BIN + 0.22 + Math.floor(j / 6) * 0.22, ((Math.floor(j / 2) % 3) - 1) * 0.28];
 }
 
-function carry(p: Vec): Unit {
-  if (p[0] < PX - 0.02) return unit(p, 0, 0, deg(AIM), 0.4);
-  if (p[0] < HX - 0.1) return unit(p, 0, 0, 0, 0.78);
-  if (p[0] < RAIL_END + 0.02) return unit(p, 0, 0, 0, 0.8);
-  return unit(p, -90, 0, 0, 0.8);
+function carry(p: Vec, spin = 0): Unit {
+  return unit(p, 0, spin, 0, 0.85);
+}
+
+function bend(a: Vec, b: Vec, c: Vec, t: number): Vec {
+  const u = 1 - t;
+  return [a[0] * u * u + 2 * b[0] * u * t + c[0] * t * t, a[1] * u * u + 2 * b[1] * u * t + c[1] * t * t, a[2] * u * u + 2 * b[2] * u * t + c[2] * t * t];
+}
+
+function loop(points: Vec[]) {
+  const p = path([...points, points[0]]);
+  return (t: number) => p(frac(t));
 }
 
 function ray(parent: Object3D, from: Vec, to: Vec, thickness: number, material: Material) {
@@ -100,7 +131,7 @@ function ray(parent: Object3D, from: Vec, to: Vec, thickness: number, material: 
 }
 
 export function buildPrismRig(): Rig {
-  const k = createKit({ floor: 4.4, unitGeometry: new BoxGeometry(0.4, 0.3, 0.05), unitIdle: TILE });
+  const k = createKit({ floor: 4.4 });
   const { m } = k;
 
   const bench = k.part("bench");
@@ -255,19 +286,19 @@ export function buildPrismRig(): Rig {
   rail.add(k.box(RAIL_END - HX, 0.03, 0.18, m.violet, [(HX + RAIL_END) / 2, AXIS - 0.115, 0]));
   rail.add(k.box(0.3, 0.06, 0.3, m.deep, [HX, DECK + 0.03, 0]));
   rail.add(k.cyl(0.05, 0.06, AXIS - 0.3 - DECK, 8, m.metal, [HX, (AXIS - 0.3 + DECK) / 2, 0]));
-  const stator = k.torus(0.34, 0.025, m.metal, [RVX, AXIS - 0.06, 0], false);
+  const stator = k.torus(0.4, 0.025, m.metal, [RVX, AXIS + 0.1, 0], false);
   stator.rotation.y = Math.PI / 2;
   rail.add(stator);
   const reviewHolder = new Group();
-  reviewHolder.position.set(RVX, AXIS - 0.06, 0);
+  reviewHolder.position.set(RVX, AXIS + 0.1, 0);
   reviewHolder.rotation.z = -Math.PI / 2;
   rail.add(reviewHolder);
   const review = k.spinner("review", new Group());
   reviewHolder.add(review);
-  review.add(k.torus(0.26, 0.02, m.violet));
+  review.add(k.torus(0.32, 0.02, m.violet));
   for (let n = 0; n < 3; n++) {
     const a = (n / 3) * Math.PI * 2;
-    review.add(k.box(0.1, 0.08, 0.1, m.deep, [Math.sin(a) * 0.26, 0, Math.cos(a) * 0.26]));
+    review.add(k.box(0.1, 0.08, 0.1, m.deep, [Math.sin(a) * 0.32, 0, Math.cos(a) * 0.32]));
   }
   rail.add(k.box(0.44, 0.06, 0.44, m.deep, [SX, DECK + 0.03, 0]));
   rail.add(k.cyl(0.07, 0.09, BIN - 0.08 - DECK, 10, m.metal, [SX, (BIN - 0.08 + DECK) / 2, 0]));
@@ -297,18 +328,18 @@ export function buildPrismRig(): Rig {
 
   k.units();
 
-  const flows = Array.from({ length: 27 }, (_, n) => path([MOUTH, CORE, ...route(n), HEAD, [RAIL_END, RIDE, 0], DROP, slot(26 - n)]));
-  k.formations["prism:stream"] = (n, step) => carry(flows[n](Math.min(1, (n / 26) * 1.12 + step * 0.5)));
-  k.moving["prism:stream"] = { frames: 10, reach: 1 };
+  const flows = Array.from({ length: 27 }, (_, n) => path([MOUTH, ...BEND, [TX[0] - 0.4, AXIS, 0.22], ...trail(n), ...FEED, [RAIL_END, RIDE, 0], DROP, slot(26 - n)]));
+  k.formations["prism:stream"] = (n, step) => carry(flows[n](clamp01((n / 26) * 0.85 + step * 0.55)), n * 13);
+  k.moving["prism:stream"] = { frames: 32, reach: 1 };
 
   k.formations["prism:layer"] = (n, step) => {
     const inner = n < 9;
     const i = inner ? n : n - 9;
     const r = inner ? 0.62 : 1.16;
-    const a = (i / (inner ? 9 : 18)) * Math.PI * 2 + step * (inner ? 1.4 : -0.9);
-    return unit([LX, AXIS + Math.sin(a) * r, Math.cos(a) * r], 90 - deg(a), 90, 0, inner ? 0.62 : 0.8);
+    const a = (i / (inner ? 9 : 18)) * Math.PI * 2 + step * Math.PI * (inner ? 2 : -1.2);
+    return unit([LX, AXIS + Math.sin(a) * r, Math.cos(a) * r], 90 - deg(a), 90, 0, inner ? 0.8 : 0.95);
   };
-  k.moving["prism:layer"] = { frames: 8, reach: 1 };
+  k.moving["prism:layer"] = { frames: 24, reach: 1 };
 
   const specSlots = LINES.flatMap(([indent, len], row) =>
     Array.from({ length: len }, (_, c): Vec => {
@@ -316,70 +347,75 @@ export function buildPrismRig(): Rig {
       return [SPEC[0] + p[0], SPEC[1] + p[1], SPEC[2] + p[2]];
     }),
   );
-  const specLanes = specSlots.map((s) => path([MOUTH, CORE, [-0.6, AXIS + 0.4, 0.7], s]));
-  k.formations["prism:spec"] = (n, step) => {
-    const t = clamp01(2.0 - (n / 26) * 1.7 + step * 1.5);
-    const p = specLanes[n](t);
-    if (p[0] < PX) return unit(p, 0, 0, deg(AIM), 0.4);
-    return unit(p, 0, -24, 0, 0.5 + 0.22 * clamp01((t - 0.6) / 0.4));
-  };
-  k.moving["prism:spec"] = { frames: 10, reach: 1 };
+  const drop: Vec[] = [
+    [EX + 0.2, EY + 1.3, 0],
+    [MOUTH[0] + 0.3, MOUTH[1] + 0.55, 0],
+    [MOUTH[0] + 0.32, MOUTH[1] + 0.15, 0],
+  ];
+  const specLanes = specSlots.map((s) => path([...drop, ...BEND, [-0.6, AXIS + 0.4, 0.7], s]));
+  k.formations["prism:spec"] = (n, step) => unit(specLanes[n](clamp01(1.05 - (n / 26) * 1.05 + step * 1.05)), 0, -24, 0, 0.72);
+  k.moving["prism:spec"] = { frames: 28, reach: 1 };
 
+  const asks = CARDS.map((x, q) => {
+    const z = 0.3 + q * 0.2;
+    const lo: Vec = [PX + (q - 1.5) * 0.16, AXIS + 1.2, z];
+    const hi: Vec = [x, RACK_Y + 0.34, z];
+    const c: Vec = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, z];
+    const u: Vec = [(hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2, 0];
+    const len = Math.hypot(u[0], u[1]) || 1;
+    return { c, u, v: [(-u[1] / len) * 0.26, (u[0] / len) * 0.26] as const };
+  });
   k.formations["prism:ask"] = (n, step) => {
-    const row = Math.floor(n / 9);
-    const col = n % 9;
-    const a = -60 + col * 15;
-    const r = 1.5 + row * 0.42;
-    const flip = clamp01((step * 1.4 - col / 8 - row * 0.08) * 4);
-    return unit([PX + 0.5 + Math.sin(rad(a)) * r, AXIS - 0.55 + Math.cos(rad(a)) * r + flip * 0.08, 0.95 - row * 0.12], 0, flip * 180, a * (2 * flip - 1), 0.9 - row * 0.06);
+    const q = n % 4;
+    const { c, u, v } = asks[q];
+    const a = ((Math.floor(n / 4) / (q < 3 ? 7 : 6)) + step * 1.5) * Math.PI * 2;
+    return unit([c[0] + u[0] * Math.cos(a) + v[0] * Math.sin(a), c[1] + u[1] * Math.cos(a) + v[1] * Math.sin(a), c[2]], 0, deg(a), 0, 0.85);
   };
-  k.moving["prism:ask"] = { frames: 8, reach: 1 };
+  k.moving["prism:ask"] = { frames: 32, reach: 1 };
 
-  k.formations["prism:waves"] = (n, step) => {
-    const d = dock(n);
-    const a = (d.slot / d.count) * Math.PI * 2 + step * Math.PI * 2 * (d.t % 2 ? -1 : 1) + d.t * 0.8;
-    const pulse = Math.max(0, Math.sin(step * Math.PI * 4 - d.t * 1.2));
-    const r = 0.3 + pulse * 0.08;
-    return unit([d.at[0] + Math.sin(a) * r, d.at[1] + pulse * 0.1, d.at[2] + Math.cos(a) * r], 0, deg(a), 0, 0.7 + pulse * 0.16);
-  };
-  k.moving["prism:waves"] = { frames: 12, reach: 1 };
+  k.formations["prism:waves"] = (n, step) => unit(orbit(n, step), 0, n * 29 + step * 360, 0, 0.85);
+  k.moving["prism:waves"] = { frames: 32, reach: 1 };
 
   const ships = Array.from({ length: 27 }, (_, n) => {
-    const r = route(n);
-    return path([r[2], r[3], HEAD, [RVX, RIDE, 0], [GX, RIDE, 0], [RAIL_END, RIDE, 0], DROP, slot(n)]);
+    return path([...trail(n), ...FEED, [RVX, RIDE, 0], [GX, RIDE, 0], [RAIL_END, RIDE, 0], DROP, slot(n)]);
   });
-  k.formations["prism:ship"] = (n, step) => carry(ships[n](clamp01(1.25 - (n / 26) * 1.5 + step * 0.6)));
-  k.moving["prism:ship"] = { frames: 10, reach: 1 };
+  k.formations["prism:ship"] = (n, step) => carry(ships[n](clamp01(0.85 - (n / 26) * 0.85 + step * 0.75)), n * 13);
+  k.moving["prism:ship"] = { frames: 32, reach: 1 };
 
   k.formations["prism:guess"] = (n, step) => {
-    if (n >= 14) {
-      const p = NODES[n - 14];
-      return unit([p[0], p[1], p[2] + 0.2], 0, 0, 0, 0.66);
-    }
-    return unit(
-      [
-        EX + 0.3 + (noise(n, 2) - 0.5) * 2.2 + Math.sin(step * 9 + n) * 0.16,
-        3.1 + (noise(n, 3) - 0.5) * 2.0 + Math.cos(step * 7 + n * 2) * 0.14,
-        0.3 + (noise(n, 4) - 0.5) * 2.2,
-      ],
-      noise(n, 5) * 360 + step * 140,
-      noise(n, 6) * 360 + step * 220,
-      noise(n, 7) * 90,
-    );
+    const swirl = step * Math.PI * 2;
+    const cloud: Vec = [
+      EX + 0.3 + (noise(n, 2) - 0.5) * 1.8 + Math.sin(swirl * 1.5 + n) * 0.3,
+      3.7 + (noise(n, 3) - 0.5) * 1.2 + Math.cos(swirl * 1.2 + n * 2) * 0.3,
+      0.3 + (noise(n, 4) - 0.5) * 1.8 + Math.sin(swirl + n * 3) * 0.25,
+    ];
+    const to = orbit(n, step);
+    const e = ease((step * 1.5 - noise(n, 8) * 0.5) / 0.5);
+    const p = bend(cloud, [PX + 0.3, AXIS + 1.85, (cloud[2] + to[2]) * 0.3], to, e);
+    return unit(p, (1 - e) * (noise(n, 5) * 360 + step * 300), (1 - e) * noise(n, 6) * 360 + step * 200, 0, 0.85);
   };
-  k.moving["prism:guess"] = { frames: 6, reach: 1 };
+  k.moving["prism:guess"] = { frames: 48, reach: 1 };
 
-  const hostLanes = Array.from({ length: 27 }, (_, n) => {
-    const x = SOCKETS[n % 5];
-    const j = Math.floor(n / 5);
-    return path([CORE, [(x + PX) / 2, AXIS + 0.6, SOCK_Z / 2], [x, 1.3, SOCK_Z], [x, DECK + 0.1 + j * 0.1, SOCK_Z]]);
+  const hostLoops = SOCKETS.map((x, h) => {
+    const from: Vec = [PX + 0.25 + (h - 2) * 0.1, AXIS + 0.25, 0.75];
+    const mx = (from[0] + x) / 2;
+    const curve = new CatmullRomCurve3(
+      [from, [mx, AXIS + 0.6, 1.75], [x, DECK + 0.3, SOCK_Z], [mx, 1.2, 1.55]].map((p) => new Vector3(p[0], p[1], p[2])),
+      true,
+      "centripetal",
+    );
+    return loop(
+      curve
+        .getSpacedPoints(80)
+        .slice(0, -1)
+        .map((p): Vec => [p.x, p.y, p.z]),
+    );
   });
   k.formations["prism:hosts"] = (n, step) => {
-    const t = clamp01(1.3 - Math.floor(n / 5) * 0.3 + step * 0.9);
-    const flat = clamp01((t - 0.8) / 0.2);
-    return unit(hostLanes[n](t), -90 * flat, 0, 0, 0.7 + flat * 0.15);
+    const h = n % 5;
+    return unit(hostLoops[h](Math.floor(n / 5) / (h < 2 ? 6 : 5) + step * 0.8), 0, n * 23, 0, 0.85);
   };
-  k.moving["prism:hosts"] = { frames: 8, reach: 1 };
+  k.moving["prism:hosts"] = { frames: 32, reach: 1 };
 
   k.idle.push(
     () => animate(crystal, { rotateY: 360, duration: 12000, ease: "linear", loop: true }),

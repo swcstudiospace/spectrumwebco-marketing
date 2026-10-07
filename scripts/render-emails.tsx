@@ -8,6 +8,7 @@ import {
   ConfirmSignup,
   ContactNotification,
   ContactReceived,
+  Invite,
   MagicLink,
   MeetingConfirmed,
   MeetingNotification,
@@ -15,13 +16,17 @@ import {
   NewsletterConfirm,
   NewsletterIssue,
   NewsletterWelcome,
+  PasswordReset,
   RepoAccessReceived,
   RepoAccessRequested,
+  SecurityNotice,
+  VerificationCode,
   accountWelcomeSubject,
   changeEmailSubject,
   confirmSignupSubject,
   contactNotificationSubject,
   contactReceivedSubject,
+  inviteSubject,
   magicLinkSubject,
   meetingConfirmedSubject,
   meetingNotificationSubject,
@@ -29,9 +34,16 @@ import {
   newsletterConfirmSubject,
   newsletterIssueSubject,
   newsletterWelcomeSubject,
+  passwordResetSubject,
   repoAccessReceivedSubject,
   repoAccessRequestedSubject,
+  securityNoticeSubject,
+  securityNotices,
+  verificationCodeSubject,
+  type SecurityNoticeKind,
 } from "../emails";
+import { authEmailActionTypes, planAuthEmails } from "../lib/auth-email";
+import { authEmailElement } from "../lib/mailers";
 
 type Preview = { name: string; subject: string; element: ReactElement };
 
@@ -219,18 +231,63 @@ const previews: Preview[] = [
   },
 ];
 
+const authHookUser = {
+  id: "8484b834-f29e-4af2-bf42-80644d154f76",
+  email: "priya@harbourlogistics.com.au",
+  new_email: "priya.raman@harbourlogistics.com.au",
+  phone: "61412345678",
+};
+
+const authHookPreviews: Preview[] = authEmailActionTypes.flatMap((type) => {
+  const mails = planAuthEmails(
+    {
+      user: authHookUser,
+      email_data: {
+        token: "482915",
+        token_hash: "pkce_sample_token_hash",
+        redirect_to: "https://www.spectrumweb.co/auth/callback?next=%2Faccount",
+        email_action_type: type,
+        site_url: "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1",
+        token_new: type === "email_change" ? "730214" : "",
+        token_hash_new: type === "email_change" ? "pkce_sample_token_hash_current" : "",
+        old_email: "priya@oldmail.com",
+        old_phone: "61400111222",
+        provider: "google",
+        factor_type: "totp",
+      },
+    },
+    { appUrl: "https://www.spectrumweb.co", supabaseUrl: "https://xpfoidcvbwmpbwodjvqb.supabase.co" },
+  );
+  return mails.map((mail, index) => ({
+    name: `AuthHook-${type}${mails.length > 1 ? `-${index === 0 ? "current" : "new"}` : ""}`,
+    subject: mail.subject,
+    element: authEmailElement(mail),
+  }));
+});
+
 const placeholders = {
   confirmationUrl: ["https://supabase.placeholder/confirmation-url", "{{ .ConfirmationURL }}"],
   token: ["SUPABASE_TOKEN", "{{ .Token }}"],
   email: ["supabase-current@placeholder.email", "{{ .Email }}"],
   newEmail: ["supabase-new@placeholder.email", "{{ .NewEmail }}"],
+  oldEmail: ["supabase-old@placeholder.email", "{{ .OldEmail }}"],
+  phone: ["SUPABASE_PHONE", "{{ .Phone }}"],
+  oldPhone: ["SUPABASE_OLD_PHONE", "{{ .OldPhone }}"],
+  provider: ["SUPABASE_PROVIDER", "{{ .Provider }}"],
+  factorType: ["SUPABASE_FACTOR_TYPE", "{{ .FactorType }}"],
 } as const;
 
 const supabaseSamples: Record<string, string> = {
-  "{{ .ConfirmationURL }}": "https://www.spectrumweb.co/auth/confirm?token_hash=sample&type=email",
+  "{{ .ConfirmationURL }}":
+    "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/verify?token=sample&type=signup&redirect_to=https://www.spectrumweb.co/auth/callback",
   "{{ .Token }}": "482915",
   "{{ .Email }}": "priya@harbourlogistics.com.au",
   "{{ .NewEmail }}": "priya.raman@harbourlogistics.com.au",
+  "{{ .OldEmail }}": "priya@oldmail.com",
+  "{{ .Phone }}": "61412345678",
+  "{{ .OldPhone }}": "61400111222",
+  "{{ .Provider }}": "google",
+  "{{ .FactorType }}": "totp",
 };
 
 const fillPlaceholders = (html: string) =>
@@ -248,6 +305,11 @@ const supabaseTemplates: Preview[] = [
     element: <ConfirmSignup confirmationUrl={placeholders.confirmationUrl[0]} />,
   },
   {
+    name: "invite",
+    subject: inviteSubject,
+    element: <Invite confirmationUrl={placeholders.confirmationUrl[0]} />,
+  },
+  {
     name: "change-email",
     subject: changeEmailSubject,
     element: (
@@ -258,6 +320,31 @@ const supabaseTemplates: Preview[] = [
       />
     ),
   },
+  {
+    name: "reset-password",
+    subject: passwordResetSubject,
+    element: <PasswordReset actionLink={placeholders.confirmationUrl[0]} />,
+  },
+  {
+    name: "reauthentication",
+    subject: verificationCodeSubject,
+    element: <VerificationCode token={placeholders.token[0]} />,
+  },
+  ...(Object.keys(securityNotices) as SecurityNoticeKind[]).map((kind) => ({
+    name: kind.replace(/_/g, "-"),
+    subject: securityNoticeSubject({ kind }),
+    element: (
+      <SecurityNotice
+        kind={kind}
+        email={placeholders.email[0]}
+        oldEmail={placeholders.oldEmail[0]}
+        phone={placeholders.phone[0]}
+        oldPhone={placeholders.oldPhone[0]}
+        provider={placeholders.provider[0]}
+        factorType={placeholders.factorType[0]}
+      />
+    ),
+  })),
 ];
 
 const escapeHtml = (value: string) =>
@@ -269,7 +356,7 @@ async function main() {
 
   const index: { file: string; name: string; subject: string }[] = [];
 
-  for (const preview of previews) {
+  for (const preview of [...previews, ...authHookPreviews]) {
     const html = await render(preview.element);
     const file = `${preview.name}.html`;
     await writeFile(path.join(previewDir, file), html, "utf8");

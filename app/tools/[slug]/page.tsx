@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ButtonLink } from "@/components/ButtonLink";
 import type { StageLabel } from "@/components/EngineStage";
-import { FaqBento } from "@/components/FaqBento";
+import { FaqList } from "@/components/FaqList";
 import { JsonLd } from "@/components/JsonLd";
 import { Chapter, IntroChapter, SpinePage } from "@/components/Spine";
 import { tools } from "@/lib/content";
@@ -179,14 +179,14 @@ export default async function ToolPage(props: PageProps<"/tools/[slug]">) {
         </ul>
       </Chapter>
 
-      <Chapter scene="faq" chapter="FAQ" dark={isDark(rig, "faq")} bento>
+      <Chapter scene="faq" chapter="FAQ" dark={isDark(rig, "faq")} faq>
         <p className="eyebrow" data-reveal>
           FAQ
         </p>
         <h2 className="chapter__title" data-split>
           {tool.name}, answered.
         </h2>
-        <FaqBento items={tool.faq} name={`faq-${tool.slug}`} />
+        <FaqList items={tool.faq} name={`faq-${tool.slug}`} />
       </Chapter>
 
       <Chapter scene="get" chapter={tool.url ? "Open source" : "Early access"} dark={isDark(rig, "get")}>

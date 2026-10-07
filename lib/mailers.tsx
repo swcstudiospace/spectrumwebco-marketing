@@ -9,7 +9,14 @@ import NewsletterIssue, { subject as newsletterIssueSubject, type NewsletterIssu
 import NewsletterWelcome, { subject as newsletterWelcomeSubject } from "@/emails/NewsletterWelcome";
 import RepoAccessReceived, { subject as repoAccessReceivedSubject } from "@/emails/RepoAccessReceived";
 import RepoAccessRequested, { subject as repoAccessRequestedSubject } from "@/emails/RepoAccessRequested";
+import ChangeEmail from "@/emails/auth/ChangeEmail";
+import ConfirmSignup from "@/emails/auth/ConfirmSignup";
+import Invite from "@/emails/auth/Invite";
+import MagicLink from "@/emails/auth/MagicLink";
 import PasswordReset, { subject as passwordResetSubject } from "@/emails/auth/PasswordReset";
+import SecurityNotice from "@/emails/auth/SecurityNotice";
+import VerificationCode from "@/emails/auth/VerificationCode";
+import type { AuthEmail } from "@/lib/auth-email";
 import { ownerEmail, sendEmail } from "@/lib/email";
 
 export function mailWelcome(to: string, name?: string) {
@@ -98,4 +105,27 @@ export function mailRepoAccess(email: string | undefined, githubUsername: string
 
 export function mailPasswordRecovery(to: string, actionLink: string) {
   return sendEmail({ to, subject: passwordResetSubject, react: <PasswordReset actionLink={actionLink} /> });
+}
+
+export function authEmailElement(mail: AuthEmail) {
+  switch (mail.template) {
+    case "ConfirmSignup":
+      return <ConfirmSignup {...mail.props} />;
+    case "Invite":
+      return <Invite {...mail.props} />;
+    case "MagicLink":
+      return <MagicLink {...mail.props} />;
+    case "PasswordReset":
+      return <PasswordReset {...mail.props} />;
+    case "ChangeEmail":
+      return <ChangeEmail {...mail.props} />;
+    case "VerificationCode":
+      return <VerificationCode {...mail.props} />;
+    case "SecurityNotice":
+      return <SecurityNotice {...mail.props} />;
+  }
+}
+
+export function mailAuth(mail: AuthEmail) {
+  return sendEmail({ to: mail.to, subject: mail.subject, react: authEmailElement(mail) });
 }
