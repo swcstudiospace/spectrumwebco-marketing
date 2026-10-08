@@ -13,6 +13,8 @@ Everything in code is done and verified. These steps need accounts this repo doe
 - Tavus dashboard access for the Spectrum Web Co workspace: PAL Maker at https://maker.tavus.io (only needed at the end, to retire the old PAL) and the API key under the platform settings. The same key is already stored in Convex as `TAVUS_API_KEY`, so you can pull it from there instead of the dashboard (step 3).
 - Ming's Tavus face finished generating: `curl -H "x-api-key: $TAVUS_API_KEY" https://tavusapi.com/v2/faces/<Ming's face id>` shows `finetune_status: completed` (the earlier `status: completed` only means a watermarked preview). Until then, do not take real calls on the new PAL.
 
+If the face preview shows a square frame, that is the source photo, not a Tavus setting, and it cannot be changed on the existing face. Recreate the face from a 16:9-extended image (see MEETINGS-SETUP.md "Framing and background") before step 3, then use the new face id as `<Ming's face id>` everywhere below.
+
 Vercel Production is already set: `CONVEX_DEPLOY_KEY`, `NEXT_PUBLIC_CONVEX_URL`, `SITE_SERVER_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `CONTACT_TO_EMAIL`, `NEXT_PUBLIC_SITE_URL` (checked by name on 2026-10-08). Nothing to add there.
 
 ## 1. Deploy this branch to production

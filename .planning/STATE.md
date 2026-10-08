@@ -68,11 +68,13 @@ See PROJECT.md Key Decisions. Recent:
 - Create a new PAL from the script rather than patch pf4fee2148aa; the cutover is the TAVUS_PAL_ID swap
 - The host persona is Ming Chen (she/her); slugs, tag and usernames stay
 - Knowledge base grows to 21 documents: vendor landscape, mock meetings with build plans, probing how-tos
+- Face background: fixed at training; Phoenix-4.5 faces cannot use green screen and Meet has no compositing, so a non-square frame needs a face recreated from a 16:9-extended source photo (see .planning/tavus/REPORT.md)
 
 ### Pending Todos
 
 - Wait for Ming's face: once Tavus shows `finetune_status: completed` for the Phoenix-4.5 face generated from the consented photo, set Convex prod TAVUS_FACE_ID to its id. Then run .planning/phases/05-verification/05-USER-SETUP.md in order: deploy the branch, create the new meet PAL with a fresh TAVUS_CONFERENCING_USERNAME (no TAVUS_PAL_ID in the shell), run `node scripts/tavus-pal.mjs --check` until every row is ok, `npx convex env set --prod TAVUS_PAL_ID <new id>`, create the voice PAL with `--outbound` (own username, `--check --outbound`, TAVUS_OUTBOUND_PAL_ID), do the live "Start now" call (VER-04), then retire pf4fee2148aa in PAL Maker
 - Then /gsd-verify-work 3, 4, 5, 6 and 8 (or tell the agent "live steps done"), close the milestone (audit → complete → cleanup) and open the PR
+- Decide whether to recreate the Ming face from a widened (16:9) source image before the create; then run .planning/tavus/mutation-plan.md with TAVUS_API_KEY available
 
 ### Blockers/Concerns
 
