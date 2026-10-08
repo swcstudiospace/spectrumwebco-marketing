@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Meeting } from "./meetings";
+import { render } from "@react-email/components";
+import { createElement } from "react";
+import MeetingRecap from "../emails/MeetingRecap";
 import { hostSummary, keyExcerpts, parseRecap, readTavusEvent, recapEmail, type Turn } from "./recap";
 
 const filled = {
@@ -14,6 +17,8 @@ const filled = {
   decision_makers: "Priya and the COO",
   risks: "NOTFOUND",
   next_step: "Send a written monthly scope for hardening the prototype",
+  candidate_architecture: "Next.js front end on the existing TMS API, with a small queue for exception triage",
+  first_slice: "Harden the prototype exception feed against live TMS data",
   follow_up_questions: ["Which TMS do you run?", "  ", "Who owns the prototype code today?"],
 };
 
@@ -59,6 +64,8 @@ describe("parseRecap", () => {
       timeline: filled.timeline,
       decisionMakers: filled.decision_makers,
       nextStep: filled.next_step,
+      candidateArchitecture: filled.candidate_architecture,
+      firstSlice: filled.first_slice,
       questions: ["Which TMS do you run?", "Who owns the prototype code today?"],
     });
   });
@@ -163,5 +170,25 @@ describe("recapEmail", () => {
     expect(props.questions?.length).toBeGreaterThan(0);
     expect(props.fallbackReason).toBe("Tavus's post-call analysis failed (timeout)");
     expect(recapEmail(meeting).fallbackReason).toBe("Tavus's post-call analysis didn't arrive in time");
+  });
+});
+
+describe("MeetingRecap email", () => {
+  const html = (recap: Meeting["recap"]) => render(createElement(MeetingRecap, recapEmail({ ...meeting, recap })));
+
+  it("renders the draft architecture and first slice with the written-confirmation note", async () => {
+    const out = await html(parseRecap(filled) ?? undefined);
+    expect(out).toContain("Candidate architecture (draft)");
+    expect(out).toContain(filled.candidate_architecture);
+    expect(out).toContain("First slice (draft)");
+    expect(out).toContain(filled.first_slice);
+    expect(out).toContain("Ove confirms the architecture and scope in writing");
+  });
+
+  it("renders without the draft block when the fields are missing", async () => {
+    const out = await html({ summary: "Structured", who: "Priya" });
+    expect(out).toContain("Structured");
+    expect(out).not.toContain("Candidate architecture (draft)");
+    expect(out).not.toContain("First slice (draft)");
   });
 });

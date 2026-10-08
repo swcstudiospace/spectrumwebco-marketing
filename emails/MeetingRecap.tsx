@@ -138,6 +138,20 @@ export default function MeetingRecap({
               { label: "Next step", value: analysis.nextStep ?? NOT_DISCUSSED },
             ]}
           />
+          {analysis.candidateArchitecture || analysis.firstSlice ? (
+            <>
+              <Subheading>Draft proposal</Subheading>
+              <Details
+                rows={[
+                  { label: "Candidate architecture (draft)", value: analysis.candidateArchitecture ?? NOT_DISCUSSED },
+                  { label: "First slice (draft)", value: analysis.firstSlice ?? NOT_DISCUSSED },
+                ]}
+              />
+              <SmallPrint>
+                {AGENT}&apos;s draft from the call, not a commitment: Ove confirms the architecture and scope in writing.
+              </SmallPrint>
+            </>
+          ) : null}
           {followUps.length ? (
             <>
               <Subheading>Follow-up questions</Subheading>
