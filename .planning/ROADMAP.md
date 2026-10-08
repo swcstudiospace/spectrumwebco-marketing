@@ -19,6 +19,7 @@ Turn Tavus PAL pf4fee2148aa (face r2821874203e, Aimee Kim) into Spectrum Web Co'
 - [x] **Phase 7: Build Plans, Chapter Decks and Practice Transcripts** - lib/aimee-plans.ts BUILD_PLANS, /aimee/presentations/<slug>.pdf chapter decks, docs 07 and 10 (completed 2026-10-08)
 - [ ] **Phase 8: Consented Voice Follow-up** - convex/voice.ts startVoice, the voice-followup tool and the --outbound Voice Architect PAL profile
 - [ ] **Phase 9: New PAL Hardening** - Create-and-cut-over support for a fresh Tavus PAL: voice-room continuity, a read-only drift check, create-path guidance, tool auth tests, a wider banned-content guard, voice readiness and the cutover runbook
+- [ ] **Phase 10: Ming Chen Persona, Deployment Knowledge and Guardrails** - Rename the host to Ming Chen, add vendor-landscape knowledge, mock meetings paired with build plans, probing how-tos by customer type, new guardrails and edge cases, all ready to sync when the new face finishes
 
 ## Phase Details
 
@@ -176,10 +177,29 @@ Plans:
 Plans:
 - [ ] 09-01: Voice-room continuity, --check drift report, create-path guidance, tool auth matrix test, wider banned guard, voice readiness, cutover docs
 
+### Phase 10: Ming Chen Persona, Deployment Knowledge and Guardrails
+
+**Goal**: The new PAL ships as Ming Chen (she/her) with a knowledge base that also covers the biggest vendors a visitor already runs, five mock meetings each paired with the build plan they lead to, probing how-tos per customer type, and guardrails and edge cases for the situations a live deployment meets; everything is on the branch so one script run syncs it once the face is ready.
+**Depends on**: Phase 9
+**Requirements**: PAL2-01, DOC-01, DOC-02, DOC-03, DOC-04, GUARD-01, SYNC-01
+**Success Criteria** (what must be TRUE):
+  1. convex/lib/site.ts exports AGENT "Ming" and AGENT_SURNAME "Chen"; the PAL script, prompt, emails, site copy, draft card, intro-call guide, MEETINGS-SETUP.md and every docs/aimee document say Ming Chen (she/her); no "Aimee" or "Kim" remains in those surfaces except the historical blog post, fixture strings in tests and the internal slugs /aimee, docs/aimee, swc-aimee and spectrumweb-aimee.
+  2. docs/aimee/11-vendor-landscape-cloud-and-ai.md covers AWS, Microsoft Azure and Google Cloud service families and OpenAI, Anthropic, Google Gemini/Vertex AI, Azure OpenAI and Amazon Bedrock, each with what it offers in plain words, how Spectrum Web Co's default stack coexists with it, and a Sources list of official URLs; no prices, no comparisons or criticism, under ~1,500 words.
+  3. docs/aimee/12-vendor-landscape-business-saas.md covers Stripe, Shopify, Salesforce, HubSpot, Atlassian, Xero, Auth0/Okta and Twilio the same way.
+  4. Five mock meetings (docs/aimee/13- to 17-, one per BUILD_PLANS id) each hold a labelled practice transcript with Visitor:/Ming: turns and bracketed tool calls, followed by a Build plan section (outcome, users, current state, data and integrations, constraints, draft spoken, first slice, open questions, next step, what Ove confirms); lib/aimee-mock-meetings.test.ts parses them and asserts the plan id exists, Ming speaks the catalogue draft verbatim, the first slice matches, no line trips BANNED, hostSummary finds a playback and keyExcerpts yields at least three excerpt groups.
+  5. docs/aimee/18-how-to-probe-by-customer-type.md and 19-how-to-probe-by-customer-type-part-2.md describe ten customer types (founder with an idea, stalled or half-built product, non-technical operator wanting automation, technical team with a mandated stack, compliance-heavy enterprise buyer, agency or partner, Web3/Solana project, hiring manager, creator or brand for Social Narratives, product or tool user) with how they talk, the first three probes, signals, traps, the plan id or track they usually map to, and when to stop.
+  6. scripts/tavus-pal.mjs carries five new guardrails (english_only_call, no_vendor_claims, no_system_access, visitor_pitch_or_job_seeker, compliance_assurance_deferred) and docs/aimee/08 gains edge cases for another language, vendor pricing or limits, a job seeker or sales pitch, a request to log into their systems or share credentials on screen, compliance or data-residency assurance, someone joining mid-call, running out of time, a no-show or silence, and asking for Ove right now; docs/aimee/00 lists the matching may-nots; both dry runs still exit 0 under ~5,000 tokens.
+  7. docs/aimee/README.md lists every document, the prompt's knowledge sentence names the new groups, MEETINGS-SETUP.md and 05-USER-SETUP.md carry the new document count and Ming's name and face placeholder; npm test, lint and build pass.
+
+**Plans**: 1 plan
+
+Plans:
+- [ ] 10-01: Persona rename, vendor landscape, mock meetings with build plans and association test, probing how-tos, guardrails and edge cases, sync bookkeeping
+
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -192,3 +212,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 7. Build Plans, Chapter Decks and Practice Transcripts | 1/1 | Complete    | 2026-10-08 |
 | 8. Consented Voice Follow-up | 0/1 | Not started | - |
 | 9. New PAL Hardening | 0/1 | Not started | - |
+| 10. Ming Chen Persona, Deployment Knowledge and Guardrails | 0/1 | Not started | - |

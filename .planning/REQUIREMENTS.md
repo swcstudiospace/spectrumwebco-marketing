@@ -78,6 +78,16 @@
 - [ ] **HARD-06**: cleanBeat's BANNED regex also rejects currency words, 50k-style amounts, per-hour/day/week/month rates, number-prefixed months/hours/sprints/fortnights and "ballpark"; the plans catalogue still passes and lib/aimee-plans.test.ts uses the shared regex
 - [ ] **HARD-07**: meetings:status and bookingStatus report voice readiness; MEETINGS-SETUP.md and 05-USER-SETUP.md describe creating the new PAL with a fresh username, --check, the Convex cutover and retiring pf4fee2148aa
 
+### Ming Chen persona, deployment knowledge and guardrails
+
+- [ ] **PAL2-01**: The host persona is Ming Chen (she/her): AGENT "Ming" and AGENT_SURNAME "Chen" in convex/lib/site.ts drive the PAL name, prompt, emails, site copy and draft card; docs/aimee, MEETINGS-SETUP.md and the intro-call guide are rewritten; internal slugs (/aimee, docs/aimee, swc-aimee, spectrumweb-aimee) and the historical blog post stay
+- [ ] **DOC-01**: docs/aimee/11-vendor-landscape-cloud-and-ai.md describes AWS, Azure, Google Cloud and the OpenAI, Anthropic, Google Gemini/Vertex AI, Azure OpenAI and Amazon Bedrock offerings with coexistence notes and official sources; no prices or comparisons
+- [ ] **DOC-02**: docs/aimee/12-vendor-landscape-business-saas.md describes Stripe, Shopify, Salesforce, HubSpot, Atlassian, Xero, Auth0/Okta and Twilio the same way
+- [ ] **DOC-03**: Five mock meetings (docs/aimee/13- to 17-) pair a practice transcript with its build plan; lib/aimee-mock-meetings.test.ts proves the association against BUILD_PLANS, BANNED, hostSummary and keyExcerpts
+- [ ] **DOC-04**: docs/aimee/18- and 19-how-to-probe-by-customer-type cover ten customer types with probes, signals, traps, the plan id or track and when to stop
+- [ ] **GUARD-01**: Five new guardrails in scripts/tavus-pal.mjs and nine new edge cases in docs/aimee/08 with matching may-nots in docs/aimee/00; dry runs exit 0 under ~5,000 tokens
+- [ ] **SYNC-01**: README, prompt knowledge sentence, MEETINGS-SETUP.md and 05-USER-SETUP.md reflect the new documents, count, name and face placeholder; gates pass
+
 ## v2 Requirements
 
 ### Later
@@ -143,10 +153,17 @@
 | HARD-05 | Phase 9 | Pending |
 | HARD-06 | Phase 9 | Pending |
 | HARD-07 | Phase 9 | Pending |
+| PAL2-01 | Phase 10 | Pending |
+| DOC-01 | Phase 10 | Pending |
+| DOC-02 | Phase 10 | Pending |
+| DOC-03 | Phase 10 | Pending |
+| DOC-04 | Phase 10 | Pending |
+| GUARD-01 | Phase 10 | Pending |
+| SYNC-01 | Phase 10 | Pending |
 
 **Coverage:**
-- v1 requirements: 46 total
-- Mapped to phases: 46
+- v1 requirements: 53 total
+- Mapped to phases: 53
 - Unmapped: 0 ✓
 
 ---
