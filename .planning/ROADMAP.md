@@ -16,7 +16,7 @@ Turn Tavus PAL pf4fee2148aa (face r2821874203e, Aimee Kim) into Spectrum Web Co'
 - [ ] **Phase 4: App Wiring** - Convex context, recap fields, email, site copy, env, MEETINGS-SETUP.md
 - [ ] **Phase 5: Verification** - Tests, build, Tavus text-mode probes, preview deploy, human sign-off
 - [ ] **Phase 6: Mid-call Tools and Draft Card** - Seven allowlisted tool routes under app/api/tavus/tools/*, Convex draft storage and the token-addressed /meetings/[token] draft card
-- [ ] **Phase 7: Build Plans, Chapter Decks and Practice Transcripts** - lib/aimee-plans.ts BUILD_PLANS, /aimee/presentations/<slug>.pdf chapter decks, docs 07 and 10
+- [x] **Phase 7: Build Plans, Chapter Decks and Practice Transcripts** - lib/aimee-plans.ts BUILD_PLANS, /aimee/presentations/<slug>.pdf chapter decks, docs 07 and 10 (completed 2026-10-08)
 - [ ] **Phase 8: Consented Voice Follow-up** - convex/voice.ts startVoice, the voice-followup tool and the --outbound Voice Architect PAL profile
 
 ## Phase Details
@@ -134,10 +134,10 @@ Plans:
   4. scripts/tavus-pal.mjs derives the tool enums, CHAPTERS and the presentation-skill prompt from BUILD_PLANS; no hard-coded plan-id lists remain.
   5. Tests assert the catalogue and shapes are free of $, price, week, date and team-size text, and that /api/tavus/tools/build-plan returns the member-dashboard plan.
 
-**Plans**: 1 plan
+**Plans**: 1/1 plans complete
 
 Plans:
-- [ ] 07-01: BUILD_PLANS catalogue and helpers, /aimee/presentations/[slug] PDF route and decks, docs 07 and 10, PLAN_IDS derived in scripts/tavus-pal.mjs and convex/lib/draft.ts, tests
+- [x] 07-01: BUILD_PLANS catalogue and helpers, /aimee/presentations/[slug] PDF route and decks, docs 07 and 10, PLAN_IDS derived in scripts/tavus-pal.mjs and convex/lib/draft.ts, tests
 
 ### Phase 8: Consented Voice Follow-up
 
@@ -169,5 +169,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 4. App Wiring | 0/1 | Not started | - |
 | 5. Verification | 0/1 | Not started | - |
 | 6. Mid-call Tools and Draft Card | 0/1 | Not started | - |
-| 7. Build Plans, Chapter Decks and Practice Transcripts | 0/1 | Not started | - |
+| 7. Build Plans, Chapter Decks and Practice Transcripts | 1/1 | Complete    | 2026-10-08 |
 | 8. Consented Voice Follow-up | 0/1 | Not started | - |

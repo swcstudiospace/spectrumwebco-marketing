@@ -1,20 +1,20 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.0
-current_phase: 03
+current_phase: 3
 current_phase_name: PAL Provisioning
-status: planning
-stopped_at: Phase 2 complete, ready to plan Phase 03
-last_updated: "2026-10-08T18:35:55.636Z"
+status: verification_deferred_human
+stopped_at: Phases 1, 2 and 7 complete; phases 3, 4, 5, 6 and 8 verified in code and deferred on live steps (see 05-USER-SETUP.md)
+last_updated: "2026-10-08T18:57:09.611Z"
 last_activity: 2026-10-08
-last_activity_desc: Phase 2 complete, transitioned to Phase 03
-state_head: 1b5f66b11efae664daff8d8a51c08a7a195ccf31
+last_activity_desc: Phase 7 complete, transitioned to Phase 3
+state_head: bf169538c6e885b531456da2fd6e0a6314e0a02b
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 8
   completed_plans: 8
-  percent: 25
+  percent: 38
 ---
 
 # Project State
@@ -24,21 +24,21 @@ progress:
 See: .planning/PROJECT.md (updated 2026-10-08)
 
 **Core value:** Aimee runs a realistic, well-guarded intro call that leaves Ove with a qualified lead and a draft architecture, without ever quoting prices, dates or binding scope.
-**Current focus:** Reconcile planning artifacts to committed work, then verify phases 1-8
+**Current focus:** Live go-live steps in .planning/phases/05-verification/05-USER-SETUP.md, then /gsd-verify-work for phases 3, 4, 5, 6 and 8
 
 ## Current Position
 
-Phase: 03 of 8 (PAL Provisioning)
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-10-08 — Phase 2 complete, transitioned to Phase 03
+Phase: 3 of 8 (PAL Provisioning) — executed and code-verified; live run deferred
+Plan: 03-01 executed
+Status: Verification deferred (human)
+Last activity: 2026-10-08 — Phases 1-8 verified; 1, 2, 7 passed and completed; 3, 4, 5, 6, 8 human_needed and deferred
 
-Progress: [███░░░░░░░] 25% (nothing verified yet)
+Progress: [████░░░░░░] 38% (3 of 8 phases complete; 5 await live steps)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 2
+- Total plans completed: 3
 - Average duration: —
 - Total execution time: 0h
 
@@ -48,6 +48,7 @@ Progress: [███░░░░░░░] 25% (nothing verified yet)
 |-------|-------|-------|----------|
 | 1 | 1 | - | - |
 | 2 | 1 | - | - |
+| 7 | 1 | - | - |
 
 **Recent Trend:**
 - —
@@ -67,10 +68,8 @@ See PROJECT.md Key Decisions. Recent:
 
 ### Pending Todos
 
-- PAL Maker draft on pf4fee2148aa silently reverts pal_name/greeting/layers after MCP patches; apply or discard in the Maker, then run scripts/tavus-pal.mjs with secrets (attaches guardrails, documents, recap tool)
-- Set Convex prod env TAVUS_PAL_ID / TAVUS_FACE_ID
-- Push main to deploy production KB route, then recrawl documents
-- Live "Start now" call sign-off (VER-04)
+- Run .planning/phases/05-verification/05-USER-SETUP.md in order: deploy the branch, set Convex prod env (TAVUS_PAL_ID, TAVUS_FACE_ID, later TAVUS_OUTBOUND_PAL_ID), clear the PAL Maker draft, run scripts/tavus-pal.mjs for the meet and --outbound profiles, do the live "Start now" call (VER-04)
+- Then /gsd-verify-work 3, 4, 5, 6 and 8 (or tell the agent "live steps done"), close the milestone (audit → complete → cleanup) and open the PR
 
 ### Blockers/Concerns
 
@@ -83,12 +82,24 @@ None.
 - Secrets live in Convex env; never echo them
 - Untracked stale Supabase artefacts in the working tree are out of scope; do not commit or delete
 
+## Deferred Verification
+
+| Phase | State | Resume |
+|-------|-------|--------|
+| 3 | verification_deferred_human | /gsd-verify-work 3 |
+| 4 | verification_deferred_human | /gsd-verify-work 4 |
+| 5 | verification_deferred_human | /gsd-verify-work 5 |
+| 6 | verification_deferred_human | /gsd-verify-work 6 |
+| 8 | verification_deferred_human | /gsd-verify-work 8 |
+
+All five wait on the same live steps, listed in order in .planning/phases/05-verification/05-USER-SETUP.md. Their VERIFICATION.md reports already pass every code-level truth; the human_verification items are the live ones.
+
 ## Deferred Items
 
 None.
 
 ## Session Continuity
 
-Last session: 2026-10-08T14:00:00.000Z
-Stopped at: Phase 2 complete, ready to plan Phase 03
-Resume with: /gsd-autonomous
+Last session: 2026-10-08T19:00:00.000Z
+Stopped at: Autonomous run stopped with deferred human verification (phases 3, 4, 5, 6, 8); PR held until the live steps are done
+Resume with: 05-USER-SETUP.md, then /gsd-verify-work 3 (and 4, 5, 6, 8), then /gsd-autonomous
