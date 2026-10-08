@@ -146,7 +146,9 @@ export function buildGridRig(): Rig {
     const from: Vec = [(noise(n, 2) - 0.5) * 0.4, TOP + 0.5 + slot * 0.12, (noise(n, 3) - 0.5) * 0.4];
     const e = ease(frac(step * 1.4 - n / 27) / 0.55);
     const mid: Vec = [to[0] * 0.55, TOP + 0.9 + slot * 0.15, to[2] * 0.55];
-    const land: Vec = [to[0], to[1] + 0.45 + (slot % 2) * 0.28, to[2]];
+    const ring = (slot / 5) * Math.PI * 2 + bay * 0.7;
+    const spread = slot === 4 ? 0 : 0.22;
+    const land: Vec = [to[0] + Math.sin(ring) * spread, to[1] + 0.5 + slot * 0.1, to[2] + Math.cos(ring) * spread];
     return unit(bend(from, mid, land, e), (1 - e) * 200, e * 360, 0, 0.9);
   };
   k.moving["grid:spawn"] = { frames: 48, reach: 1 };
