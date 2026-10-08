@@ -4,13 +4,13 @@ milestone: v1.0
 current_phase: 3
 current_phase_name: PAL Provisioning
 status: verification_deferred_human
-stopped_at: Phases 1, 2 and 7 complete; phases 3, 4, 5, 6 and 8 verified in code and deferred on live steps (see 05-USER-SETUP.md)
+stopped_at: Phases 1, 2 and 7 complete; phases 3, 4, 5, 6, 8 and 9 verified in code and deferred on live steps (see 05-USER-SETUP.md)
 last_updated: "2026-10-08T18:57:09.611Z"
 last_activity: 2026-10-08
-last_activity_desc: Phase 7 complete, transitioned to Phase 3
+last_activity_desc: Phase 9 (new PAL hardening) executed and verified 7/7; deferred on live --check and voice call
 state_head: bf169538c6e885b531456da2fd6e0a6314e0a02b
 progress:
-  total_phases: 8
+  total_phases: 9
   completed_phases: 3
   total_plans: 8
   completed_plans: 8
@@ -28,12 +28,12 @@ See: .planning/PROJECT.md (updated 2026-10-08)
 
 ## Current Position
 
-Phase: 3 of 8 (PAL Provisioning) — executed and code-verified; live run deferred
+Phase: 3 of 9 (PAL Provisioning) — executed and code-verified; live run deferred (phase 9 executed too)
 Plan: 03-01 executed
 Status: Verification deferred (human)
-Last activity: 2026-10-08 — Phases 1-8 verified; 1, 2, 7 passed and completed; 3, 4, 5, 6, 8 human_needed and deferred
+Last activity: 2026-10-08 — Phases 1-9 verified; 1, 2, 7 passed and completed; 3, 4, 5, 6, 8, 9 human_needed and deferred
 
-Progress: [████░░░░░░] 38% (3 of 8 phases complete; 5 await live steps)
+Progress: [███░░░░░░░] 33% (3 of 9 phases complete; 6 await live steps)
 
 ## Performance Metrics
 
@@ -92,8 +92,9 @@ None.
 | 5 | verification_deferred_human | /gsd-verify-work 5 |
 | 6 | verification_deferred_human | /gsd-verify-work 6 |
 | 8 | verification_deferred_human | /gsd-verify-work 8 |
+| 9 | verification_deferred_human | /gsd-verify-work 9 |
 
-All five wait on the same live steps, listed in order in .planning/phases/05-verification/05-USER-SETUP.md. Their VERIFICATION.md reports already pass every code-level truth; the human_verification items are the live ones.
+All six wait on the same live steps, listed in order in .planning/phases/05-verification/05-USER-SETUP.md (create the new PAL, --check, Convex cutover, voice profile, live call). Their VERIFICATION.md reports already pass every code-level truth; the human_verification items are the live ones.
 
 ## Deferred Items
 
@@ -101,6 +102,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-10-08T19:00:00.000Z
-Stopped at: Autonomous run stopped with deferred human verification (phases 3, 4, 5, 6, 8); PR held until the live steps are done
-Resume with: 05-USER-SETUP.md, then /gsd-verify-work 3 (and 4, 5, 6, 8), then /gsd-autonomous
+Last session: 2026-10-08T20:00:00.000Z
+Stopped at: Autonomous run stopped with deferred human verification (phases 3, 4, 5, 6, 8, 9); PR held until the live steps are done
+Resume with: 05-USER-SETUP.md, then /gsd-verify-work 3 (and 4, 5, 6, 8, 9), then /gsd-autonomous
