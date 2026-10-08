@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { findMeetingByConversation } from "./lib/conversation";
 import {
   cleanBeat,
   isBeat,
@@ -17,11 +18,8 @@ function guard(secret: string) {
 }
 
 async function byConversation(ctx: QueryCtx | MutationCtx, conversationId: string) {
-  if (!conversationId) return null;
-  return ctx.db
-    .query("meetings")
-    .withIndex("by_conversation", (q) => q.eq("tavusConversationId", conversationId))
-    .first();
+  const found = await findMeetingByConversation(ctx, conversationId);
+  return found?.meeting ?? null;
 }
 
 function mergeDraft(current: DraftCard | undefined, patch: DraftCard): DraftCard {

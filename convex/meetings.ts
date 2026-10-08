@@ -3,10 +3,11 @@ import { v, type GenericId } from "convex/values";
 import { action, internalAction, internalMutation, internalQuery, mutation, query, type ActionCtx } from "./lib/fn";
 import { busyTimes, createMeetEvent, googleReady } from "./lib/google";
 import { hexId, siteKey } from "./lib/keys";
+import { findMeetingByConversation } from "./lib/conversation";
 import { fillFromDraft, type DraftCard } from "./lib/draft";
 import { RECAP_EVENT, recapFields, type Recap } from "./lib/recap";
 import { AGENT, BRAND } from "./lib/site";
-import { joinMeeting, tavusReady } from "./lib/tavus";
+import { joinMeeting, tavusReady, voiceReady } from "./lib/tavus";
 
 type Id = GenericId<"meetings">;
 
@@ -61,6 +62,8 @@ type MeetingDoc = {
   meetUrl?: string;
   calendarEventId?: string;
   tavusConversationId?: string;
+  voiceConversationId?: string;
+  voiceUrl?: string;
   cardToken?: string;
   draft?: DraftCard;
   transcript?: { role: "user" | "assistant"; content: string }[];
@@ -74,6 +77,10 @@ type MeetingDoc = {
   provisionTriedAt?: number;
   joiningAt?: number;
   recapSentAt?: number;
+  voiceTranscript?: { role: "user" | "assistant"; content: string }[];
+  voiceRecap?: Recap;
+  voiceRecapError?: string;
+  voiceRecapSentAt?: number;
   lastError: string;
   createdAt: number;
 };
@@ -129,7 +136,7 @@ export const status = action({
   args: { secret: v.string() },
   handler: async (_ctx, args) => {
     guard(args.secret);
-    return { calendar: googleReady(), tavus: tavusReady(), agent: AGENT };
+    return { calendar: googleReady(), tavus: tavusReady(), voice: voiceReady(), agent: AGENT };
   },
 });
 
@@ -469,11 +476,29 @@ export const tavusEvent = mutation({
   },
   handler: async (ctx, args) => {
     guard(args.secret);
-    const meeting = await ctx.db
-      .query("meetings")
-      .withIndex("by_conversation", (q) => q.eq("tavusConversationId", args.conversationId))
-      .first();
-    if (!meeting) return null;
+    const found = await findMeetingByConversation(ctx, args.conversationId);
+    if (!found) return null;
+    const { meeting, channel } = found;
+    if (channel === "voice") {
+      // The audio-only follow-up never touches the Meet transcript, recap or status.
+      const duplicate = Boolean(meeting.voiceRecapSentAt);
+      if (args.event === "application.transcription_ready") {
+        const voiceTranscript = meeting.voiceTranscript ?? args.transcript ?? [];
+        if (!meeting.voiceTranscript) await ctx.db.patch(meeting._id, { voiceTranscript });
+        return { duplicate, recap: !meeting.voiceRecapSentAt, channel, meeting: { ...meeting, voiceTranscript } };
+      }
+      if (args.event === RECAP_EVENT) {
+        const voiceRecap = meeting.voiceRecap ?? fillFromDraft(args.recap, meeting.draft);
+        const voiceRecapError = voiceRecap ? undefined : (meeting.voiceRecapError ?? args.recapError ?? "recap_empty");
+        const fields = {
+          ...(voiceRecap && !meeting.voiceRecap ? { voiceRecap } : {}),
+          ...(voiceRecapError && !meeting.voiceRecapError ? { voiceRecapError } : {}),
+        };
+        if (Object.keys(fields).length) await ctx.db.patch(meeting._id, fields);
+        return { duplicate, recap: Boolean(meeting.voiceTranscript) && !meeting.voiceRecapSentAt, channel, meeting: { ...meeting, ...fields } };
+      }
+      return { duplicate: false, recap: false, channel, meeting };
+    }
     const now = Date.now();
     const claimable = (m: { recapSentAt?: number; recapClaimedAt?: number }) => !m.recapSentAt && (m.recapClaimedAt ?? 0) <= now - RECAP_LEASE_MS;
     if (args.event === "application.transcription_ready") {
@@ -486,7 +511,7 @@ export const tavusEvent = mutation({
         ...(!meeting.transcript || send ? { recapDueAt: now + (analysed ? RECAP_RETRY_MS : RECAP_WAIT_MS) } : {}),
       };
       if (Object.keys(fields).length) await ctx.db.patch(meeting._id, fields);
-      return { duplicate: Boolean(meeting.recapSentAt), recap: send, meeting: { ...meeting, ...fields, transcript, status: "completed" as const } };
+      return { duplicate: Boolean(meeting.recapSentAt), recap: send, channel, meeting: { ...meeting, ...fields, transcript, status: "completed" as const } };
     }
     if (args.event === RECAP_EVENT) {
       const recap = meeting.recap ?? fillFromDraft(args.recap, meeting.draft);
@@ -498,12 +523,22 @@ export const tavusEvent = mutation({
         ...(send ? { recapClaimedAt: now, recapDueAt: now + RECAP_RETRY_MS } : {}),
       };
       if (Object.keys(fields).length) await ctx.db.patch(meeting._id, fields);
-      return { duplicate: Boolean(meeting.recapSentAt), recap: send, meeting: { ...meeting, ...fields } };
+      return { duplicate: Boolean(meeting.recapSentAt), recap: send, channel, meeting: { ...meeting, ...fields } };
     }
     if (args.event === "system.shutdown" && meeting.status === "live") {
       await ctx.db.patch(meeting._id, { status: "completed" });
     }
-    return { duplicate: false, recap: false, meeting };
+    return { duplicate: false, recap: false, channel, meeting };
+  },
+});
+
+export const markVoiceRecapSent = mutation({
+  args: { secret: v.string(), id: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const id = ctx.db.normalizeId("meetings", args.id);
+    if (id) await ctx.db.patch(id, { voiceRecapSentAt: Date.now() });
+    return null;
   },
 });
 

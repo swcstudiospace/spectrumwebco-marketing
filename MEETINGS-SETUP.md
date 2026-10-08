@@ -42,11 +42,11 @@ curl -H "x-api-key: $TAVUS_API_KEY" https://tavusapi.com/v2/faces/<face_id>
 Add `"auto_fix_training_image": true` only if Tavus rejects the photo; it lets Tavus adjust the image to fit. The preview is usable once `status` is `completed` (about a minute) but carries a watermark; wait until `finetune_status` is `completed` (a few hours) before taking real calls ([preview and status](https://docs.tavus.io/sections/faces/phoenix-45-preview-and-status)). The returned `face_id` is your `TAVUS_FACE_ID`.
 
 ### Tavus: Aimee's PAL
-`scripts/tavus-pal.mjs` creates the PAL, or updates it in place when `TAVUS_PAL_ID` is set. It builds everything from the repo, so rerun it whenever `lib/content.ts` (services, products, tools, FAQs, booking and contact facts) or the host's rules change:
+`scripts/tavus-pal.mjs` creates a PAL, or updates one in place when `TAVUS_PAL_ID` is set. It builds everything from the repo and is the single source of truth, so rerun it whenever `lib/content.ts` (services, products, tools, FAQs, booking and contact facts) or the host's rules change:
 
 - **System prompt** ([prompting guide](https://docs.tavus.io/sections/onboarding-guide/prompting-guide)): Aimee's identity, warm and sharp Australian business tone, the 30-minute call flow (greet, confirm agenda and time, discovery per need, qualification, play-back summary, next steps), discovery tracks for Ship a Product, Recruiting & Talent Placement, Social Narratives (coming soon), our products and our tools, the budget rule (a range only if the visitor volunteers one), hard rules (no prices, timelines, scope or commitments; honest AI disclosure; transcription notice; privacy; no legal or financial advice; escalation to Ove in writing, usually within one business day Sydney time; polite exit for off-topic or abusive callers), and a knowledge section generated from `lib/content.ts` at run time. Kept under Tavus's 5,000-token guideline; the script prints the size.
 - **PAL settings** ([Create PAL](https://docs.tavus.io/api-reference/pals/create-pal)): `default_face_id`, English only, spoken AI disclosure before every greeting, `tavus-gemma-4` LLM, STT hotwords for our names, patient turn-taking, Raven-1 perception with biometric emotion recognition limited.
-- **Meeting identity** ([Google Meet / Zoom / Teams](https://docs.tavus.io/sections/conversational-video-interface/pal/meetings)): Tavus only joins a `meeting_url` when the PAL has a conferencing username, so the script sets `spectrumweb-aimee@tavusinvite.com` and only accepts calendar invites from `ove@spectrumweb.co`.
+- **Meeting identity** ([Google Meet / Zoom / Teams](https://docs.tavus.io/sections/conversational-video-interface/pal/meetings)): Tavus only joins a `meeting_url` when the PAL has a conferencing username, so the script sets `<TAVUS_CONFERENCING_USERNAME>@tavusinvite.com` and only accepts calendar invites from `ove@spectrumweb.co`.
 - **Objectives** ([objectives](https://docs.tavus.io/sections/conversational-video-interface/pal/objectives)): confirm time, identify the need, branch to the matching discovery track, then goal, constraints and timeline, budget check, play-back and next steps.
 - **Guardrails** ([guardrails](https://docs.tavus.io/sections/conversational-video-interface/guardrails)), tagged `swc-aimee` and updated in place: no pricing or commitments, honest AI disclosure, no regulated advice, sensitive data, prompt integrity, abusive caller exit.
 - **Post-call recap action** ([post-call actions](https://docs.tavus.io/sections/conversational-video-interface/pal/post-call-tool)) `swc_intro_call_recap`, posting to `SITE_URL/api/tavus/webhook`. It authenticates with the same key derived from `SITE_SERVER_SECRET`, so run the script with the production secret and the canonical site URL (the one that serves `/api` without a redirect). Without `SITE_SERVER_SECRET` it skips the action and recaps use the excerpt fallback.
@@ -57,11 +57,17 @@ Preview the whole payload without calling Tavus:
 node scripts/tavus-pal.mjs --dry-run
 ```
 
-Create Aimee:
+Create Aimee (the primary path; a fresh PAL is reproducible from the script and checkable with `--check`):
 
 ```
-TAVUS_API_KEY=... TAVUS_FACE_ID=... SITE_URL=https://www.spectrumweb.co SITE_SERVER_SECRET=... node scripts/tavus-pal.mjs
-npx convex env set TAVUS_PAL_ID <printed pal id>
+TAVUS_API_KEY=... TAVUS_FACE_ID=r2821874203e SITE_URL=https://www.spectrumweb.co SITE_SERVER_SECRET=... TAVUS_CONFERENCING_USERNAME=spectrumweb-aimee-2 node scripts/tavus-pal.mjs
+```
+
+Leave `TAVUS_PAL_ID` unset for a create. `TAVUS_CONFERENCING_USERNAME` must be a username nobody holds on tavusinvite.com: the default `spectrumweb-aimee` belongs to the previous Aimee, `pf4fee2148aa`, so a replacement needs a fresh one such as `spectrumweb-aimee-2`. If the name is taken the script stops before creating anything with an error that names the username, says an existing PAL holds it (the previous Aimee, `pf4fee2148aa`, when you are creating her replacement) and suggests `TAVUS_CONFERENCING_USERNAME=<username>-2`. A successful create ends with `Created Aimee (meet).`, the `TAVUS_PAL_ID=<id>` line and two instructions:
+
+```
+Next: npx convex env set --prod TAVUS_PAL_ID <id>
+Then: node scripts/tavus-pal.mjs --check
 ```
 
 Update her later (same PAL id, so nothing changes in Convex; add `TAVUS_FACE_ID` to swap the face):
@@ -70,9 +76,19 @@ Update her later (same PAL id, so nothing changes in Convex; add `TAVUS_FACE_ID`
 TAVUS_API_KEY=... TAVUS_PAL_ID=... SITE_URL=https://www.spectrumweb.co SITE_SERVER_SECRET=... node scripts/tavus-pal.mjs
 ```
 
-A PAL made by the previous version of this script has no conferencing username, so it can't join Meet links: create Aimee as a new PAL (or update the old id) and point `TAVUS_PAL_ID` at it. Optional script variables: `TAVUS_CONFERENCING_USERNAME` (default `spectrumweb-aimee`; must be unique across tavusinvite.com), `TAVUS_INVITE_ALLOWLIST` (comma-separated emails or regexes, default `ove@spectrumweb.co`), `TAVUS_LLM_MODEL` (default `tavus-gemma-4`), `TAVUS_VOICE_ID` (a Tavus Voice that overrides the face's voice) and `TAVUS_FORCE=1` (overwrite unapplied PAL Maker edits; without it a PAL with pending Maker changes is left alone). Edits made in PAL Maker are overwritten on the next run, so make lasting changes in the script.
+Optional script variables: `TAVUS_CONFERENCING_USERNAME` (default `spectrumweb-aimee`; must be unique across tavusinvite.com, so each PAL, including the `--outbound` voice profile, needs its own), `TAVUS_INVITE_ALLOWLIST` (comma-separated emails or regexes, default `ove@spectrumweb.co`), `TAVUS_LLM_MODEL` (default `tavus-gemma-4`), `TAVUS_VOICE_ID` (a Tavus Voice that overrides the face's voice) and `TAVUS_FORCE=1` (overwrite unapplied PAL Maker edits; without it a PAL with pending Maker changes is left alone). Edits made in PAL Maker are overwritten on the next run, so make lasting changes in the script.
 
-Keep `TAVUS_API_KEY` and `TAVUS_PAL_ID` in Convex. `TAVUS_FACE_ID` in Convex is optional and overrides the PAL's face for every call. The current production values are `TAVUS_PAL_ID=pf4fee2148aa` and `TAVUS_FACE_ID=r2821874203e`.
+Keep `TAVUS_API_KEY` and `TAVUS_PAL_ID` in Convex. `TAVUS_FACE_ID` in Convex is optional and overrides the PAL's face for every call. In production the face stays `TAVUS_FACE_ID=r2821874203e`; `TAVUS_PAL_ID` is whatever the last create printed.
+
+### Checking the live PAL
+`node scripts/tavus-pal.mjs --check` (add `--outbound` for the voice profile) is read-only: it only GETs, never POSTs, PATCHes or DELETEs. It needs `TAVUS_API_KEY` and `TAVUS_PAL_ID` (or `TAVUS_OUTBOUND_PAL_ID` with `--outbound`), builds the expected PAL from the repo and prints one line per field: `ok  <field>`, `DRIFT  <field>: expected <x> | live <y>` or `?  <field> (not reported by the API)`, then a summary line, and exits 1 when any field drifted. It compares the name, system prompt (hash and length), greeting, disclosure settings, face, `swc-aimee` document tag, conferencing username and allowlist, objectives and guardrail names, the detached skills and the presentation skill. Run it after every script run and whenever PAL Maker was opened, because Maker drafts can silently revert fields the script set.
+
+### Cutting over to a new PAL
+1. Create the new PAL with the command above (`TAVUS_API_KEY`, `TAVUS_FACE_ID=r2821874203e`, `SITE_URL`, `SITE_SERVER_SECRET`, a fresh `TAVUS_CONFERENCING_USERNAME`, no `TAVUS_PAL_ID`).
+2. Run `node scripts/tavus-pal.mjs --check` with the printed id in `TAVUS_PAL_ID`; every row must be `ok`.
+3. Swap the production deployment: `npx convex env set --prod TAVUS_PAL_ID <new id>`. Bookings from that moment summon the new PAL; nothing else in Convex or Vercel changes. Do the same with `--outbound` and `TAVUS_OUTBOUND_PAL_ID` for the voice profile.
+4. Do a live "Start now" call from `/book` and confirm Aimee joins, answers from the knowledge base and the recap email arrives.
+5. Only then retire the old PAL `pf4fee2148aa`: delete it or rename it in PAL Maker. Until the live call passes it stays untouched, so a swap back is one `env set`.
 
 ### Aimee's knowledge base
 Aimee answers from a knowledge base, not from the open internet. The source documents live in `docs/aimee/` and the site serves them as Markdown at `https://www.spectrumweb.co/aimee/kb/<slug>.md`, with a JSON manifest of every document at `https://www.spectrumweb.co/aimee/kb`. `scripts/tavus-pal.mjs` registers each one as a Tavus document tagged `swc-aimee` and attaches the tag to the PAL, so after editing anything under `docs/aimee/` deploy the site and re-run `node scripts/tavus-pal.mjs` to recrawl. `--dry-run` prints the whole payload (PAL, objectives, guardrails, documents) without calling Tavus, and `--skip-documents` updates the PAL without touching the documents.
@@ -93,8 +109,9 @@ npx convex env set GOOGLE_CLIENT_ID ...
 npx convex env set GOOGLE_CLIENT_SECRET ...
 npx convex env set GOOGLE_REFRESH_TOKEN ...
 npx convex env set TAVUS_API_KEY ...
-npx convex env set TAVUS_PAL_ID pf4fee2148aa
+npx convex env set TAVUS_PAL_ID <id printed by the last create>
 npx convex env set TAVUS_FACE_ID r2821874203e
+npx convex env set TAVUS_OUTBOUND_PAL_ID <id printed by the last --outbound create>
 ```
 
 Or put them in a local file and run `npm run convex:env -- .env.meetings` (add `--prod` for the production deployment). `SITE_SERVER_SECRET` must be identical in Convex, Vercel and the PAL script run: it authenticates every Next.js → Convex call, and separate HMAC-SHA256 keys derived from it sign the Tavus webhook URL, the recap action and the Convex → Next.js notify call. The webhook still accepts the previous key format, so calls queued before an upgrade keep verifying. If you rotate it, rerun the PAL script so the recap action gets the new key.
@@ -141,4 +158,6 @@ Chapter PDFs, for a Tavus video room only, are `/aimee/presentations/video-intak
 
 ## Voice follow-up
 
-Set `TAVUS_OUTBOUND_PAL_ID` after `node scripts/tavus-pal.mjs --outbound`. A voice follow-up is a Tavus `audio_only` room for someone who already booked or asked to talk. It is not a phone-network call, and there are no cold calls. The Convex action `voice:startVoice` takes `{ secret, id }` for an existing meeting, creates that room, and stores `voiceUrl` and `voiceConversationId`. It does not dial the visitor's phone.
+Set `TAVUS_OUTBOUND_PAL_ID` after `node scripts/tavus-pal.mjs --outbound` (a create needs its own fresh `TAVUS_CONFERENCING_USERNAME`, for example `spectrumweb-aimee-voice`; then `--check --outbound`). A voice follow-up is a Tavus `audio_only` room for someone who already booked or asked to talk. It is not a phone-network call, and there are no cold calls. The Convex action `voice:startVoice` takes `{ secret, id }` for an existing meeting, creates that room, and stores `voiceUrl` and `voiceConversationId`. It does not dial the visitor's phone.
+
+The voice room posts to the same `/api/tavus/webhook`. Events are matched to the meeting by `voiceConversationId` (events from the Meet call still match by `conversationId`), and they never touch the Meet `transcript`, `recap` or `status`: the transcript is stored as `voiceTranscript` and the recap action's output as `voiceRecap` (or `voiceRecapError`). The first voice transcript sends one "Voice follow-up recap" email to Ove, which says it is the audio-only follow-up session rather than the intro call and includes the structured recap when it arrived before the transcript (otherwise the transcript excerpt). `voiceRecapSentAt` marks it sent, so Tavus retries and later events never resend it. `GET /api/meetings` status now also reports `voice`, true when both `TAVUS_API_KEY` and `TAVUS_OUTBOUND_PAL_ID` are set in Convex.

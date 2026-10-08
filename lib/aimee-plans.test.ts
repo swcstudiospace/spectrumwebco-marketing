@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { PLAN_IDS } from "@/convex/lib/draft";
+import { BANNED, PLAN_IDS } from "@/convex/lib/draft";
 import { BUILD_PLANS, compareShapes, lookupPlan, shapeSpoken } from "./aimee-plans";
-
-const BANNED = /\$|\bprice\b|\bweek\b|\b\d{4}-\d{2}-\d{2}\b|\bteam of\b|\b\d+\s*(people|engineers|weeks|days)\b/i;
 
 describe("lookupPlan", () => {
   it("returns the Supabase-plus-Convex draft", () => {

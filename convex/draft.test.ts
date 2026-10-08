@@ -41,6 +41,7 @@ async function seed() {
       siteUrl: "https://example.test",
       status: "live",
       tavusConversationId: "conv1",
+      voiceConversationId: "voice1",
       cardToken: TOKEN,
       voiceUrl: "https://tavus.daily.co/voice-room",
       attempts: 0,
@@ -73,6 +74,19 @@ describe("draft card", () => {
       ok: false,
       reason: "missing",
     });
+  });
+
+  it("captures beats and reads the card through the voice-room conversation id", async () => {
+    const t = await seed();
+    expect(await t.mutation(captureBeat, { secret: SECRET, conversationId: "voice1", beat: "goal", text: "Ship the intake" })).toEqual({
+      ok: true,
+      beat: "goal",
+      text: "Ship the intake",
+    });
+    const card = await t.query(readCard, { secret: SECRET, conversationId: "voice1" });
+    expect(card.draft).toMatchObject({ goal: "Ship the intake" });
+    expect(await t.query(readCard, { secret: SECRET, conversationId: "conv1" })).toMatchObject({ draft: { goal: "Ship the intake" } });
+    expect(await t.mutation(captureBeat, { secret: SECRET, conversationId: "", beat: "goal", text: "Hi" })).toEqual({ ok: false, reason: "missing" });
   });
 
   it("shows the card without email or phone", async () => {

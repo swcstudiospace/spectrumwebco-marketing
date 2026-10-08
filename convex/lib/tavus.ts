@@ -1,6 +1,7 @@
 import { AGENT, BRAND, FOUNDER } from "./site";
 
 export const tavusReady = () => Boolean(process.env.TAVUS_API_KEY && process.env.TAVUS_PAL_ID);
+export const voiceReady = () => Boolean(process.env.TAVUS_API_KEY && process.env.TAVUS_OUTBOUND_PAL_ID);
 
 export type Visit = {
   meetingUrl: string;

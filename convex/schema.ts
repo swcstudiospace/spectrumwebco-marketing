@@ -76,12 +76,19 @@ export default defineSchema({
     recapClaimedAt: v.optional(v.number()),
     recapAttempts: v.optional(v.number()),
     recapSentAt: v.optional(v.number()),
+    voiceTranscript: v.optional(
+      v.array(v.object({ role: v.union(v.literal("user"), v.literal("assistant")), content: v.string() })),
+    ),
+    voiceRecap: v.optional(recapFields),
+    voiceRecapError: v.optional(v.string()),
+    voiceRecapSentAt: v.optional(v.number()),
     lastError: v.string(),
     createdAt: v.number(),
   })
     .index("by_start", ["startsAt"])
     .index("by_status_start", ["status", "startsAt"])
     .index("by_conversation", ["tavusConversationId"])
+    .index("by_voice_conversation", ["voiceConversationId"])
     .index("by_card", ["cardToken"])
     .index("by_email", ["email", "createdAt"])
     .index("by_ip", ["ipHash", "createdAt"]),

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { Recap } from "@/convex/lib/recap";
 import { convexCall, convexReady } from "@/lib/convex/server";
 import { mailMeetingRecap } from "@/lib/mailers";
-import { recapEmail } from "@/lib/recap";
+import { recapEmail, voiceRecapEmail } from "@/lib/recap";
 import { candidateSlots, overlaps, SLOT_MINUTES } from "@/lib/slots";
 
 export type MeetingStatus = "requested" | "scheduled" | "joining" | "live" | "completed" | "failed";
@@ -41,6 +41,11 @@ export type Meeting = {
   recap?: Recap;
   recapError?: string;
   recapSentAt?: number;
+  voiceConversationId?: string;
+  voiceTranscript?: { role: "user" | "assistant"; content: string }[];
+  voiceRecap?: Recap;
+  voiceRecapError?: string;
+  voiceRecapSentAt?: number;
 };
 
 export const serverSecret = () => process.env.SITE_SERVER_SECRET ?? "";
@@ -51,13 +56,13 @@ export function clientHash(request: Request) {
 }
 
 export async function bookingStatus() {
-  if (!convexReady()) return { db: false, calendar: false, tavus: false, now: false };
+  if (!convexReady()) return { db: false, calendar: false, tavus: false, voice: false, now: false };
   try {
-    const s = await convexCall<{ calendar: boolean; tavus: boolean }>("action", "meetings:status", { secret: serverSecret() });
-    return { db: true, calendar: s.calendar, tavus: s.tavus, now: s.calendar && s.tavus };
+    const s = await convexCall<{ calendar: boolean; tavus: boolean; voice: boolean }>("action", "meetings:status", { secret: serverSecret() });
+    return { db: true, calendar: s.calendar, tavus: s.tavus, voice: s.voice, now: s.calendar && s.tavus };
   } catch (err) {
     console.error("meetings status failed", err instanceof Error ? err.message : err);
-    return { db: false, calendar: false, tavus: false, now: false };
+    return { db: false, calendar: false, tavus: false, voice: false, now: false };
   }
 }
 
@@ -81,16 +86,24 @@ export async function getMeeting(id: string) {
   return convexCall<Meeting | null>("query", "meetings:get", { secret: serverSecret(), id });
 }
 
-export async function sendRecap(meeting: Meeting) {
-  const sent = await mailMeetingRecap(recapEmail(meeting));
+async function deliverRecap(meeting: Meeting, channel: "meet" | "voice") {
+  const sent = await mailMeetingRecap(channel === "voice" ? voiceRecapEmail(meeting) : recapEmail(meeting));
   if (!sent) {
-    console.error("meeting recap failed", { hop: "mail", id: meeting._id });
+    console.error("meeting recap failed", { hop: "mail", id: meeting._id, channel });
     return false;
   }
   try {
-    await convexCall("mutation", "meetings:markRecapSent", { secret: serverSecret(), id: meeting._id });
+    await convexCall("mutation", channel === "voice" ? "meetings:markVoiceRecapSent" : "meetings:markRecapSent", {
+      secret: serverSecret(),
+      id: meeting._id,
+    });
   } catch (err) {
-    console.error("meeting recap failed", { hop: "convex", id: meeting._id, error: err instanceof Error ? err.message : String(err) });
+    console.error("meeting recap failed", { hop: "convex", id: meeting._id, channel, error: err instanceof Error ? err.message : String(err) });
   }
   return true;
 }
+
+export const sendRecap = (meeting: Meeting) => deliverRecap(meeting, "meet");
+
+// The audio-only follow-up gets its own one-shot recap; voiceRecapSentAt stops a second send.
+export const sendVoiceRecap = (meeting: Meeting) => deliverRecap(meeting, "voice");

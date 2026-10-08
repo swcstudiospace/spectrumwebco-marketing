@@ -199,8 +199,15 @@ function cardFrom(meeting: Meeting): MeetingRecapProps["card"] {
   return Object.values(card).some(Boolean) ? card : undefined;
 }
 
-export function recapEmail(meeting: Meeting): MeetingRecapProps {
-  const transcript = (meeting.transcript ?? []).filter((turn) => turn.content.trim().length > 0);
+type RecapSource = {
+  transcript?: Turn[];
+  recap?: Recap;
+  recapError?: string;
+  channel?: "voice";
+};
+
+function recapProps(meeting: Meeting, source: RecapSource): MeetingRecapProps {
+  const transcript = (source.transcript ?? []).filter((turn) => turn.content.trim().length > 0);
   const base = {
     name: meeting.name,
     email: meeting.email,
@@ -211,14 +218,29 @@ export function recapEmail(meeting: Meeting): MeetingRecapProps {
     when: whenLabel(new Date(meeting.startsAt), ZONE),
     transcript,
     card: cardFrom(meeting),
+    ...(source.channel ? { channel: source.channel } : {}),
   };
-  if (meeting.recap) return { ...base, analysis: meeting.recap };
+  if (source.recap) return { ...base, analysis: source.recap };
   const { excerpts, gaps } = keyExcerpts(transcript);
   return {
     ...base,
     excerpts,
     questions: gaps,
     hostSummary: hostSummary(transcript),
-    fallbackReason: fallbackReason(meeting.recapError),
+    fallbackReason: fallbackReason(source.recapError),
   };
+}
+
+export function recapEmail(meeting: Meeting): MeetingRecapProps {
+  return recapProps(meeting, { transcript: meeting.transcript, recap: meeting.recap, recapError: meeting.recapError });
+}
+
+// The audio-only follow-up room has its own transcript and analysis on the meeting.
+export function voiceRecapEmail(meeting: Meeting): MeetingRecapProps {
+  return recapProps(meeting, {
+    transcript: meeting.voiceTranscript,
+    recap: meeting.voiceRecap,
+    recapError: meeting.voiceRecapError,
+    channel: "voice",
+  });
 }

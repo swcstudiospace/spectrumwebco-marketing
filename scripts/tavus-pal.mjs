@@ -1,13 +1,15 @@
 import { tsImport } from "tsx/esm/api";
 
 const load = (path) => tsImport(path, import.meta.url);
-const [{ AGENT, BRAND, FOUNDER, FOUNDER_ROLE }, content, recapModule, { siteKey }, { BUILD_PLANS }] = await Promise.all([
-  load("../convex/lib/site.ts"),
-  load("../lib/content.ts"),
-  load("../convex/lib/recap.ts"),
-  load("../lib/tavus.ts"),
-  load("../lib/aimee-plans.ts"),
-]);
+const [{ AGENT, BRAND, FOUNDER, FOUNDER_ROLE }, content, recapModule, { siteKey }, { BUILD_PLANS }, { attachedSkills, diffPal, hasDrift }] =
+  await Promise.all([
+    load("../convex/lib/site.ts"),
+    load("../lib/content.ts"),
+    load("../convex/lib/recap.ts"),
+    load("../lib/tavus.ts"),
+    load("../lib/aimee-plans.ts"),
+    load("../lib/tavus-drift.ts"),
+  ]);
 const { site, home, services, products, tools, booking, contact } = content;
 const { RECAP_EVENT, RECAP_PARAMS, RECAP_QUESTIONS_PARAM, RECAP_TOOL } = recapModule;
 
@@ -17,6 +19,7 @@ const TAG = "swc-aimee";
 const DETACHED_SKILLS = ["memory", "internet_search", "magic_canvas"];
 const flags = new Set(process.argv.slice(2));
 const dryRun = flags.has("--dry-run");
+const check = flags.has("--check");
 const skipDocuments = flags.has("--skip-documents");
 const outbound = flags.has("--outbound");
 const env = (name, fallback = "") => (process.env[name] ?? "").trim() || fallback;
@@ -25,7 +28,8 @@ const apiKey = env("TAVUS_API_KEY");
 const palId = env(outbound ? "TAVUS_OUTBOUND_PAL_ID" : "TAVUS_PAL_ID");
 const faceId = env("TAVUS_FACE_ID");
 const siteUrl = env("SITE_URL", site.url).replace(/\/$/, "");
-const username = env("TAVUS_CONFERENCING_USERNAME", "spectrumweb-aimee").toLowerCase();
+// The meet and voice PALs each need their own conferencing identity; an explicit TAVUS_CONFERENCING_USERNAME still wins.
+const username = env("TAVUS_CONFERENCING_USERNAME", outbound ? "spectrumweb-aimee-voice" : "spectrumweb-aimee").toLowerCase();
 const allowlist = env("TAVUS_INVITE_ALLOWLIST", site.email)
   .split(",")
   .map((entry) => entry.trim())
@@ -37,16 +41,20 @@ const hookKey = siteKey("tavus");
 const PLAN_IDS = Object.keys(BUILD_PLANS);
 const founderFirst = FOUNDER.split(" ")[0];
 
-if (!dryRun && (!apiKey || (!outbound && !palId && !faceId))) {
+const usage = () =>
   console.error(
     [
       "Create:  TAVUS_API_KEY=... TAVUS_FACE_ID=... SITE_SERVER_SECRET=... node scripts/tavus-pal.mjs",
       "Update:  TAVUS_API_KEY=... TAVUS_PAL_ID=... SITE_SERVER_SECRET=... node scripts/tavus-pal.mjs",
       "Voice:   TAVUS_API_KEY=... TAVUS_OUTBOUND_PAL_ID=... node scripts/tavus-pal.mjs --outbound",
+      "Check:   TAVUS_API_KEY=... TAVUS_PAL_ID=... node scripts/tavus-pal.mjs --check [--outbound]  (read-only drift report, exits 1 on drift)",
       "Preview: node scripts/tavus-pal.mjs --dry-run [--outbound]",
       "Flags:   --skip-documents (don't upsert Knowledge documents from SITE_URL/aimee/kb)",
     ].join("\n"),
   );
+
+if (!dryRun && (!apiKey || (!outbound && !palId && !faceId))) {
+  usage();
   process.exit(1);
 }
 
@@ -587,6 +595,11 @@ if (dryRun) {
   process.exit(0);
 }
 
+if (check && (!apiKey || !palId)) {
+  usage();
+  process.exit(1);
+}
+
 async function api(method, path, body) {
   const res = await fetch(`${API}${path}`, {
     method,
@@ -739,16 +752,8 @@ async function attachPresentation(id, documentIds) {
   });
 }
 
-// GET /v2/pals/{id} returns `skills` as an object keyed by skill_id ({ memory: { config, attached_at, ... } }).
-// Skills are not part of the JSON Patch surface, so detach through DELETE /v2/pals/{id}/skills/{skill_id} instead.
-const attachedSkills = (current) => {
-  const skills = current?.skills;
-  if (Array.isArray(skills)) return skills.map((skill) => (typeof skill === "string" ? skill : skill?.skill_id)).filter(Boolean);
-  return skills && typeof skills === "object" ? Object.keys(skills) : [];
-};
-
 async function detachSkills(id, current) {
-  const attached = attachedSkills(current).filter((skill) => DETACHED_SKILLS.includes(skill));
+  const attached = (attachedSkills(current) ?? []).filter((skill) => DETACHED_SKILLS.includes(skill));
   for (const skill of attached) {
     await api("DELETE", `/v2/pals/${id}/skills/${skill}`);
   }
@@ -762,9 +767,12 @@ async function main() {
   const current = palId ? await api("GET", `/v2/pals/${palId}`) : null;
   const currentConferencing = current?.layers?.conferencing;
   if (currentConferencing?.username !== username) {
-    const check = await api("GET", `/v2/pals/check-username?username=${encodeURIComponent(username)}`);
-    if (check && check.available === false) {
-      throw new Error(`Conferencing username "${username}" is not available (${check.reason ?? "taken"}). Set TAVUS_CONFERENCING_USERNAME to another name.`);
+    const availability = await api("GET", `/v2/pals/check-username?username=${encodeURIComponent(username)}`);
+    if (availability && availability.available === false) {
+      throw new Error(
+        `Conferencing username "${username}" is already held by an existing PAL${current ? "" : ` (the previous ${AGENT}, pf4fee2148aa, when creating a replacement)`}` +
+          ` (${availability.reason ?? "taken"}). Set TAVUS_CONFERENCING_USERNAME=${username}-2 and rerun.`,
+      );
     }
   }
 
@@ -833,7 +841,69 @@ async function main() {
   console.log(extraIds.filter(Boolean).length ? `Meeting tools: ${extraIds.filter(Boolean).join(", ")}` : "Meeting tools: not configured");
   console.log(presentationIds.length ? `Presentations: ${presentationIds.join(", ")}` : "Presentation: not attached");
   console.log(`System prompt: about ${Math.round(systemPrompt.length / 4)} tokens.`);
-  if (!current) console.log(`Next: npx convex env set ${outbound ? "TAVUS_OUTBOUND_PAL_ID" : "TAVUS_PAL_ID"} ${id}`);
+  if (!current) {
+    console.log(`Next: npx convex env set --prod ${outbound ? "TAVUS_OUTBOUND_PAL_ID" : "TAVUS_PAL_ID"} ${id}`);
+    console.log(`Then: node scripts/tavus-pal.mjs --check${outbound ? " --outbound" : ""}`);
+  }
+}
+
+// Read-only drift report: compares the authored PAL with the live one and never writes to Tavus.
+async function checkDrift() {
+  const pal = await api("GET", `/v2/pals/${palId}`);
+  let objectiveNames = null;
+  if (typeof pal?.objectives_id === "string" && pal.objectives_id) {
+    try {
+      objectiveNames = list(await api("GET", `/v2/objectives/${pal.objectives_id}`))
+        .map((objective) => objective?.objective_name)
+        .filter(Boolean);
+    } catch (err) {
+      console.warn(`Objectives ${pal.objectives_id} not readable: ${err.message}`);
+    }
+  }
+  let guardrailNames = null;
+  if (Array.isArray(pal?.guardrail_ids)) {
+    try {
+      const ids = new Set(pal.guardrail_ids);
+      guardrailNames = list(await api("GET", `/v2/guardrails?legacy=false&limit=50&tags=${TAG}`))
+        .filter((guardrail) => ids.has(guardrail.uuid))
+        .map((guardrail) => guardrail.guardrail_name);
+    } catch (err) {
+      console.warn(`Guardrails not readable: ${err.message}`);
+    }
+  }
+  const expected = {
+    palName: authored.pal_name,
+    systemPrompt,
+    greeting,
+    disclosureType: authored.disclosure_type,
+    verbalDisclosure: authored.verbal_disclosure,
+    visualDisclosure: authored.visual_disclosure,
+    ...(faceId ? { defaultFaceId: faceId } : {}),
+    documentTag: TAG,
+    conferencing,
+    objectiveNames: objectives.map((objective) => objective.objective_name),
+    guardrailNames: guardrails.map((guardrail) => guardrail.guardrail_name),
+    detachedSkills: DETACHED_SKILLS,
+    presentation: CHAPTERS.length > 0,
+  };
+  const rows = diffPal(expected, { pal: pal ?? {}, objectiveNames, guardrailNames });
+  for (const row of rows) {
+    if (row.status === "ok") console.log(`ok  ${row.field}`);
+    else if (row.status === "drift") console.log(`DRIFT  ${row.field}: expected ${row.expected} | live ${row.live}`);
+    else console.log(`?  ${row.field} (${row.live})`);
+  }
+  const count = (status) => rows.filter((row) => row.status === status).length;
+  console.log(
+    `\n${outbound ? "voice" : "meet"} PAL ${palId} (${pal?.pal_name ?? "unnamed"}): ${count("drift")} drift, ${count("ok")} ok, ${count("unknown")} unknown`,
+  );
+  process.exit(hasDrift(rows) ? 1 : 0);
+}
+
+if (check) {
+  await checkDrift().catch((err) => {
+    console.error(err.message);
+    process.exit(1);
+  });
 }
 
 main().catch((err) => {

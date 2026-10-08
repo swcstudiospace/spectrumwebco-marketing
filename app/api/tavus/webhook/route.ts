@@ -1,5 +1,5 @@
 import { convexCall } from "@/lib/convex/server";
-import { sendRecap, serverSecret, type Meeting } from "@/lib/meetings";
+import { sendRecap, sendVoiceRecap, serverSecret, type Meeting } from "@/lib/meetings";
 import { readTavusEvent } from "@/lib/recap";
 import { legacyTavusKey, sameKey, siteKey } from "@/lib/tavus";
 
@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   const event = readTavusEvent(await request.json().catch(() => ({})));
   if (!event) return Response.json({ ok: true });
 
-  let out: { duplicate: boolean; recap: boolean; meeting: Meeting } | null;
+  let out: { duplicate: boolean; recap: boolean; channel: "meet" | "voice"; meeting: Meeting } | null;
   try {
     out = await convexCall("mutation", "meetings:tavusEvent", { secret: serverSecret(), ...event });
   } catch (err) {
@@ -23,9 +23,12 @@ export async function POST(request: Request) {
     return Response.json({ ok: false }, { status: 500 });
   }
 
-  if (out?.recap && !out.duplicate && !(await sendRecap(out.meeting))) {
-    console.error("tavus webhook failed", { hop: "mail", id: out.meeting._id });
-    return Response.json({ ok: false }, { status: 500 });
+  if (out?.recap && !out.duplicate) {
+    const sent = await (out.channel === "voice" ? sendVoiceRecap : sendRecap)(out.meeting);
+    if (!sent) {
+      console.error("tavus webhook failed", { hop: "mail", id: out.meeting._id, channel: out.channel });
+      return Response.json({ ok: false }, { status: 500 });
+    }
   }
   return Response.json({ ok: true });
 }

@@ -51,10 +51,13 @@ export type MeetingRecapProps = {
     splitB?: string;
     voiceUrl?: string;
   };
+  channel?: "voice";
 };
 
-export const subject = ({ name, topic }: Pick<MeetingRecapProps, "name" | "topic">) =>
-  `Intro call recap: ${name} — ${topic}`;
+export const subject = ({ name, topic, channel }: Pick<MeetingRecapProps, "name" | "topic" | "channel">) =>
+  `${channel === "voice" ? "Voice follow-up recap" : "Intro call recap"}: ${name} — ${topic}`;
+
+export const VOICE_NOTE = "This recap covers the audio-only follow-up session, not the intro call.";
 
 const NOT_DISCUSSED = "Not discussed";
 
@@ -92,24 +95,28 @@ export default function MeetingRecap({
   hostSummary,
   fallbackReason,
   card,
+  channel,
 }: MeetingRecapProps) {
   const first = firstName(name) ?? name;
   const turns = transcript.filter((turn) => turn.content.trim().length > 0);
   const visitorTurns = turns.filter((turn) => turn.role === "user").length;
-  const replyHref = `mailto:${email}?subject=${encodeURIComponent("Following up on your intro call")}`;
+  const voice = channel === "voice";
+  const session = voice ? "voice follow-up" : "intro call";
+  const replyHref = `mailto:${email}?subject=${encodeURIComponent(`Following up on your ${session}`)}`;
   const phoneHref = phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : undefined;
   const followUps = analysis ? (analysis.questions ?? []) : questions;
 
   return (
     <Shell
       preview={`${name}${company ? ` (${company})` : ""} · ${topic} · ${analysis?.summary ?? `${turns.length} messages transcribed`}`}
-      eyebrow="Recap — Intro call"
+      eyebrow={voice ? "Recap — Voice follow-up" : "Recap — Intro call"}
     >
-      <Title>Intro call recap: {first}</Title>
+      <Title>{`${voice ? "Voice follow-up recap" : "Intro call recap"}: ${first}`}</Title>
+      {voice ? <Paragraph>{VOICE_NOTE}</Paragraph> : null}
       <Paragraph>
         {analysis
-          ? `${AGENT} has wrapped up the call with ${first}. Below is a structured recap generated from the transcript, then the full transcript, ready for your personal follow-up.`
-          : `${AGENT} has wrapped up the call with ${first}. No AI summary came through for this one, so below are key excerpts matched automatically from what ${first} said, the gaps to cover, and the full transcript.`}
+          ? `${AGENT} has wrapped up the ${session} with ${first}. Below is a structured recap generated from the transcript, then the full transcript, ready for your personal follow-up.`
+          : `${AGENT} has wrapped up the ${session} with ${first}. No AI summary came through for this one, so below are key excerpts matched automatically from what ${first} said, the gaps to cover, and the full transcript.`}
       </Paragraph>
       <Details
         rows={[

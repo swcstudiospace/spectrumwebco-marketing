@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { Meeting } from "./meetings";
 import { render } from "@react-email/components";
 import { createElement } from "react";
-import MeetingRecap from "../emails/MeetingRecap";
-import { hostSummary, keyExcerpts, parseRecap, readTavusEvent, recapEmail, type Turn } from "./recap";
+import MeetingRecap, { subject, VOICE_NOTE } from "../emails/MeetingRecap";
+import { hostSummary, keyExcerpts, parseRecap, readTavusEvent, recapEmail, voiceRecapEmail, type Turn } from "./recap";
 
 const filled = {
   summary: "Priya runs a logistics firm and wants a stalled dispatch tool production-ready.",
@@ -170,6 +170,45 @@ describe("recapEmail", () => {
     expect(props.questions?.length).toBeGreaterThan(0);
     expect(props.fallbackReason).toBe("Tavus's post-call analysis failed (timeout)");
     expect(recapEmail(meeting).fallbackReason).toBe("Tavus's post-call analysis didn't arrive in time");
+  });
+});
+
+describe("voiceRecapEmail", () => {
+  const voiceTranscript: Turn[] = [
+    { role: "assistant", content: "This is a voice-only follow-up." },
+    { role: "user", content: "We need the dispatch tool to triage delivery exceptions for our staff." },
+  ];
+
+  it("builds from the voice transcript and recap, never the Meet ones", () => {
+    const props = voiceRecapEmail({
+      ...meeting,
+      recap: { summary: "Meet recap" },
+      voiceTranscript,
+      voiceRecap: { summary: "Voice recap" },
+    });
+    expect(props).toMatchObject({ channel: "voice", analysis: { summary: "Voice recap" }, transcript: voiceTranscript });
+    expect(props.excerpts).toBeUndefined();
+    expect(subject(props)).toBe("Voice follow-up recap: Priya Raman — Ship a Product");
+    expect(subject(recapEmail(meeting))).toBe("Intro call recap: Priya Raman — Ship a Product");
+    expect(recapEmail(meeting).channel).toBeUndefined();
+  });
+
+  it("falls back to voice excerpts with the voice error", () => {
+    const props = voiceRecapEmail({ ...meeting, recap: { summary: "Meet recap" }, voiceTranscript, voiceRecapError: "recap_timeout" });
+    expect(props.analysis).toBeUndefined();
+    expect(props.excerpts?.length).toBeGreaterThan(0);
+    expect(props.fallbackReason).toBe("Tavus's post-call analysis failed (timeout)");
+    expect(voiceRecapEmail({ ...meeting, voiceTranscript }).fallbackReason).toBe("Tavus's post-call analysis didn't arrive in time");
+  });
+
+  it("renders the audio-only follow-up line and title", async () => {
+    const out = await render(createElement(MeetingRecap, voiceRecapEmail({ ...meeting, voiceTranscript, voiceRecap: { summary: "Voice recap" } })));
+    expect(out).toContain(VOICE_NOTE);
+    expect(out).toContain("Voice follow-up recap: Priya");
+    expect(out).toContain("Voice recap");
+    const meet = await render(createElement(MeetingRecap, recapEmail({ ...meeting, recap: { summary: "Meet recap" } })));
+    expect(meet).not.toContain(VOICE_NOTE);
+    expect(meet).toContain("Intro call recap: Priya");
   });
 });
 

@@ -11,8 +11,23 @@ export type PaceCue = (typeof PACE_CUES)[number];
 
 export const TEXT_MAX = 400;
 
-export const BANNED =
-  /\$|\bprice\b|\brate\b|\bcost\b|\bweek\b|\b\d{4}-\d{2}-\d{2}\b|\bteam of\b|\b\d+\s*(people|engineers|weeks|days)\b/i;
+// Nothing stored for a meeting may carry a price, date, effort or team size. Classes, in order:
+// currency sign; whole words price/rate/cost/week/dollar(s)/aud/usd/bucks/ballpark; ISO dates; "team of";
+// counted people/engineers/weeks/days/months/hours/sprints/fortnights; 50k / 1.5m style amounts;
+// per hour/day/week/month/year. Counts and amounts accept digits or spelled numbers.
+const NUMBER = "(?:\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million)";
+export const BANNED = new RegExp(
+  [
+    "\\$",
+    "\\b(?:price|rate|cost|week|dollars?|aud|usd|bucks|ballpark)\\b",
+    "\\b\\d{4}-\\d{2}-\\d{2}\\b",
+    "\\bteam of\\b",
+    `\\b${NUMBER}\\s*(?:people|engineers|weeks|days|months?|hours?|sprints?|fortnights?)\\b`,
+    `\\b${NUMBER}\\s*[km]\\b`,
+    "\\bper\\s+(?:hour|day|week|month|year)\\b",
+  ].join("|"),
+  "i",
+);
 
 export type DraftCard = {
   goal?: string;

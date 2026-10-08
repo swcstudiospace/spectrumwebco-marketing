@@ -8,8 +8,30 @@ describe("cleanBeat", () => {
     expect(cleanBeat("about 4 weeks")).toEqual({ ok: false, reason: "blocked" });
   });
 
+  it("rejects spoken money, amounts, rates and effort", () => {
+    for (const line of [
+      "about fifty k",
+      "50k a month",
+      "two hundred dollars",
+      "AUD 5,000",
+      "per month",
+      "3 months",
+      "two sprints",
+      "a ballpark figure",
+    ]) {
+      expect(cleanBeat(line), line).toEqual({ ok: false, reason: "blocked" });
+    }
+  });
+
   it("keeps a plain beat", () => {
     expect(cleanBeat("  One recap inbox.  ")).toEqual({ ok: true, text: "One recap inbox." });
+    for (const line of [
+      "One role first, sign-in without passwords",
+      "The operator rates the job as done",
+      "Launch after the trade show",
+    ]) {
+      expect(cleanBeat(line), line).toEqual({ ok: true, text: line });
+    }
   });
 });
 
