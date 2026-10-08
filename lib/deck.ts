@@ -55,7 +55,8 @@ export const deck = {
       { when: "Oct 2026", what: "Agent Swarm, Ultrathink and Omega open-sourced. Omega Prime registered as a bounty worker on Superteam Earn. Daytona application." },
       { when: "Q4 2026", what: "Fleet Fund and Bounty Bots launch on Solana. Agent Substrate moves to Daytona (month 1)." },
       { when: "Q1 2027", what: "FacelessOS and DropShipOS launch. Agent Swarm and Omega verification run fully in parallel (month 4–6)." },
-      { when: "Q2 2027", what: "KanbanOS hosted for paying customers, one sandbox per card. ClippyOS GPU pipeline live (month 7–12)." },
+      { when: "Q2 2027", what: "KanbanOS hosted for paying customers, one sandbox per card (months 7–9)." },
+      { when: "Q3 2027", what: "ClippyOS and FacelessOS GPU pipelines live; joint case study with Daytona (months 10–12)." },
     ],
   },
   dapps: {
@@ -81,16 +82,16 @@ export const deck = {
   },
   demand: {
     title: "Sandbox demand, product by product.",
-    lead: "Our growth metric is sandboxes spawned per month. It is the one number every product above moves, and the one Daytona bills on.",
+    lead: "Our growth metric is sandboxes spawned per month. It is the one number every product above moves; sandbox-hours, billed per second, are the basis for our credit request.",
     rows: [
-      { product: "KanbanOS", unit: "1 sandbox per card · ~40 min", volume: "27 → 120 concurrent" },
-      { product: "Agent Swarm + Omega", unit: "15 agents per task wave · 1 verification sandbox per sub-issue", volume: "4 → 20 waves a day" },
-      { product: "Bounty Bots", unit: "1 isolated sandbox per bounty claim · untrusted code", volume: "0 → 300 claims a month" },
+      { product: "KanbanOS", unit: "1 sandbox per card · ~40 min · cards run around the clock", volume: "27 → 120 peak concurrent (~55 average)" },
+      { product: "Agent Swarm + Omega", unit: "15 agents per task wave (~40 min) · 1 verification sandbox per sub-issue (~20 min)", volume: "4 → 20 waves a day" },
+      { product: "Bounty Bots", unit: "1 isolated sandbox per bounty claim (~2 h) · untrusted code", volume: "0 → 300 claims a month" },
       { product: "Fleet Fund", unit: "1 signing sandbox per transaction · seconds", volume: "0 → 5,000 tx a month" },
-      { product: "Desk Lanes + Auctioning", unit: "1 runtime per ranked bot · devnet simulations", volume: "12 → 60 bots" },
-      { product: "FacelessOS", unit: "1 pipeline sandbox per channel per run · CPU then GPU", volume: "0 → 40 channels" },
-      { product: "DropShipOS", unit: "1 long-lived sandbox per store", volume: "0 → 25 stores" },
-      { product: "ClippyOS", unit: "1 CPU job per clip · 1 GPU job per render", volume: "0 → 8 GPUs concurrent" },
+      { product: "Desk Lanes + Auctioning", unit: "1 runtime per ranked bot (~1 h a day) · devnet race simulations on weekends", volume: "12 → 60 bots" },
+      { product: "FacelessOS", unit: "1 pipeline sandbox per channel per run (~30 min, 2 runs a day) · CPU then GPU", volume: "0 → 40 channels" },
+      { product: "DropShipOS", unit: "1 long-lived sandbox per store (~8 h a day)", volume: "0 → 25 stores" },
+      { product: "ClippyOS", unit: "1 CPU job per clip (~10 min) · 1 GPU job per render (~1 h) from month ten", volume: "0 → 8 GPUs average concurrent" },
     ],
     growth: [
       { quarter: "Q1", spawns: "30K", hours: "20K", concurrent: "27" },
@@ -98,7 +99,7 @@ export const deck = {
       { quarter: "Q3", spawns: "85K", hours: "58K", concurrent: "79" },
       { quarter: "Q4", spawns: "90K", hours: "56K", concurrent: "68 + 8 GPU" },
     ],
-    note: "Spawns and sandbox-hours are monthly averages for each quarter after acceptance. Concurrency is the average number of sandboxes alive at once.",
+    note: "Spawns and sandbox-hours are monthly averages for each quarter after acceptance. Concurrency is the average number of sandboxes alive at once; the product table shows peaks, and the quarterly averages are what the credit plan is priced on.",
   },
   plan: {
     title: "Twelve months, four phases, $100K.",
