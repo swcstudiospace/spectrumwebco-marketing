@@ -45,6 +45,7 @@ export const nav: NavItem[] = [
   { label: "Tools", href: "/tools" },
   { label: "About", href: "/about" },
   { label: "Blog", href: "/blog" },
+  { label: "News", href: "/news" },
   { label: "Guides", href: "/guides", locked: true },
 ];
 
@@ -57,6 +58,7 @@ export const footer = {
     ],
     [
       { label: "Blog", href: "/blog", icon: "blog" },
+      { label: "News", href: "/news", icon: "news" },
       { label: "Guides", href: "/guides", icon: "guides", locked: true },
       { label: "Newsletter", href: "/newsletter", icon: "newsletter" },
     ],
@@ -1366,6 +1368,121 @@ export const blog = {
     next: "Next post",
     faq: "FAQ",
     faqTitle: "Questions, answered.",
+  },
+};
+
+export const news = {
+  eyebrow: "News",
+  title: "AI, Tech and Web3 news, decoded for builders",
+  seo: {
+    title: "AI, Tech & Web3 News for Builders",
+    description:
+      "AI, tech and Web3 news from a Sydney Software Engineering Collective: model launches, agent tooling and on-chain shifts, sourced and explained for builders.",
+  },
+  intro:
+    "The launches, releases and shifts that matter in AI, tech and Web3 — reported briefly, sourced properly and read through the lens of a team that ships software every week.",
+  latest: "Top story",
+  archive: "More stories",
+  read: "Read the story",
+  empty: {
+    title: "The first stories are on the wire.",
+    body: "We’re lining up the first AI, tech and Web3 stories now. Follow @spectrumwebco on X to see each one the moment it publishes.",
+  },
+  desks: {
+    eyebrow: "The desks",
+    title: "Three beats. One question: does it change what you ship?",
+    body: "Every story is filed to one desk and judged on a single test — whether it changes how a software team plans, builds, secures or sells what it ships.",
+    items: [
+      {
+        name: "AI" as const,
+        line: "Model launches, agent frameworks, coding tools, pricing and policy — weighed against real delivery work, not benchmark charts alone.",
+      },
+      {
+        name: "Tech" as const,
+        line: "Platforms, cloud, developer tooling, security and the product moves that change how teams build and run software.",
+      },
+      {
+        name: "Web3" as const,
+        line: "Solana, Ethereum and the wider on-chain stack: protocol upgrades, wallets, stablecoins and where AI agents meet crypto rails.",
+      },
+    ],
+  },
+  standards: {
+    eyebrow: "How we report",
+    title: "Sourced, dated and corrected in the open.",
+    body: "Every story links to its primary sources — the announcement, the paper, the repository or the filing — and shows when it was published and last updated.",
+    items: [
+      "Primary sources first: official announcements, documentation, repositories and filings",
+      "A clear line between what happened and what we think it means",
+      "Publish and update dates on every story, with changes noted",
+      "Corrections made openly — email ove@spectrumweb.co",
+    ],
+  },
+  follow: {
+    eyebrow: "Follow the wire",
+    title: "Get every story on X first.",
+    body: "Every story is posted to @spectrumwebco on X as it publishes. Follow along there, or add the RSS feed to your reader.",
+    ctas: [
+      { label: "Follow on X", href: "https://x.com/spectrumwebco" },
+      { label: "RSS feed", href: "/news/rss.xml" },
+    ],
+  },
+  faq: {
+    eyebrow: "FAQ",
+    title: "Questions, answered.",
+    items: [
+      {
+        q: "What does Spectrum Web Co News cover?",
+        a: "Spectrum Web Co News covers artificial intelligence, technology and Web3, filed to three desks. The AI desk tracks model releases, AI agents, coding assistants, pricing and regulation. The Tech desk covers developer platforms, cloud infrastructure, security and the product launches that change how software is built. The Web3 desk follows Solana, Ethereum, wallets, stablecoins and the growing overlap between AI agents and on-chain payments. Every story is written for founders, CTOs, engineers and product leaders who need to know what changed and whether it matters to the software they ship.",
+      },
+      {
+        q: "How often is Spectrum Web Co News published?",
+        a: "Stories publish as news breaks rather than on a fixed schedule, so busy weeks in AI or crypto bring more coverage and quiet weeks bring less. Every story is posted to @spectrumwebco on X the moment it goes live and added to the News RSS feed at spectrumweb.co/news/rss.xml, so following either one means you never miss an update. Longer analysis and explainers live on the Spectrum Web Co blog.",
+      },
+      {
+        q: "Where does Spectrum Web Co News get its information?",
+        a: "Each story is built on primary sources: official company announcements, product documentation, research papers, open-source repositories, protocol improvement proposals and regulatory filings. Those sources are linked at the end of every article so you can verify the facts yourself. Commentary and opinion are kept separate from the facts, and when information changes after publication the story is updated and its modified date is changed to match.",
+      },
+      {
+        q: "How is the News section different from the Spectrum Web Co blog?",
+        a: "News is short, timely reporting on what just happened in AI, tech and Web3 — a launch, a release, a funding round or a policy change — with the key facts, the photos from the original post and links to the sources. The blog is longer-form writing: explainers, comparisons, opinion and notes from shipping our own products. If you want to know what changed today, read News; if you want to understand a topic in depth, read the blog.",
+      },
+      {
+        q: "How do I suggest a story or report a correction?",
+        a: "Send story tips and corrections to ove@spectrumweb.co, message @spectrumwebco on X, or use the Talk to Us form on the website. Include a link to the primary source wherever possible. Corrections are reviewed promptly, fixed in the article and reflected in the story’s updated date so readers can see that the facts changed.",
+      },
+      {
+        q: "Can Spectrum Web Co help my team act on the news?",
+        a: "Yes. Spectrum Web Co is a Sydney-based Software Engineering Collective that designs, builds and launches AI and Web3 software as monthly services. If a new model, agent framework or blockchain capability changes your roadmap, we can scope it, prototype it and ship it to production, place senior engineers in your team, or build the social narrative around your launch. Book an intro call or use the Talk to Us form to start the conversation.",
+      },
+    ],
+  },
+  article: {
+    back: "← All stories",
+    minutes: "min read",
+    updated: "Updated",
+    photo: "The photo",
+    photos: "Photos",
+    story: "The story",
+    post: "On X",
+    postTitle: "Join the conversation.",
+    postBody: "This story started as a post on X. Like it, repost it or reply with your take.",
+    sources: "Sources",
+    sourcesTitle: "Where this comes from.",
+    faq: "FAQ",
+    faqTitle: "Questions, answered.",
+    end: "That’s the story",
+    endTitle: "Building with what’s new?",
+    endBody: "Spectrum Web Co ships AI and Web3 products, places talent and builds social narratives as monthly services.",
+    share: "Share on X",
+    next: "Next story",
+    credit: "Image",
+    viewOnX: "View on X",
+    watchOnX: "Watch on X",
+    like: "Like",
+    repost: "Repost",
+    reply: "Reply",
+    quoting: "Quoting",
   },
 };
 

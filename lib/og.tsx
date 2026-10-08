@@ -33,6 +33,90 @@ function Cube({ size }: { size: number }) {
   );
 }
 
+const FONT_OPTIONS = async () => {
+  const [anybody, dmSans, mono, monoBold] = await fonts;
+  return [
+    { name: "Anybody", data: anybody, weight: 800 as const, style: "normal" as const },
+    { name: "DM Sans", data: dmSans, weight: 500 as const, style: "normal" as const },
+    { name: "Space Mono", data: mono, weight: 400 as const, style: "normal" as const },
+    { name: "Space Mono", data: monoBold, weight: 700 as const, style: "normal" as const },
+  ];
+};
+
+async function loadPhoto(src: string) {
+  try {
+    if (src.startsWith("/")) {
+      const bytes = await readFile(join(process.cwd(), "public", src));
+      const type = /\.png$/i.test(src) ? "image/png" : "image/jpeg";
+      return `data:${type};base64,${bytes.toString("base64")}`;
+    }
+    const res = await fetch(src, { signal: AbortSignal.timeout(6000) });
+    const type = res.headers.get("content-type") ?? "";
+    if (!res.ok || !/image\/(jpeg|png)/.test(type)) return null;
+    return `data:${type};base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
+const photoTitleSize = (title: string) => (title.length <= 40 ? 76 : title.length <= 70 ? 62 : 52);
+
+export async function photoOgImage({ eyebrow, title, line, photo }: OgCard & { photo: string | null }) {
+  const data = photo ? await loadPhoto(photo) : null;
+  if (!data) return ogImage({ eyebrow, title, line });
+  return new ImageResponse(
+    (
+      <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", backgroundColor: "#12082b", fontFamily: "DM Sans" }}>
+        <img src={data} width={1200} height={630} alt="" style={{ position: "absolute", left: 0, top: 0, width: 1200, height: 630, objectFit: "cover" }} />
+        <div
+          style={{
+            position: "absolute",
+            left: 0,
+            top: 0,
+            width: 1200,
+            height: 630,
+            display: "flex",
+            backgroundImage: "linear-gradient(180deg, rgba(18,8,43,0.6) 0%, rgba(18,8,43,0.18) 26%, rgba(18,8,43,0.5) 52%, rgba(18,8,43,0.96) 100%)",
+          }}
+        />
+        <div style={{ position: "absolute", left: 0, top: 0, width: 1200, height: 630, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "48px 64px 60px" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+              <Cube size={46} />
+              <span style={{ fontFamily: "Anybody", fontSize: 30, color: "#ffffff", letterSpacing: -0.5 }}>Spectrum Web Co</span>
+            </div>
+            <div
+              style={{
+                display: "flex",
+                padding: "10px 18px",
+                border: "2px solid rgba(195,174,252,0.8)",
+                backgroundColor: "rgba(113,55,234,0.55)",
+                boxShadow: `0 0 26px rgb(${NEON} / 0.8)`,
+                color: "#ffffff",
+                fontFamily: "Space Mono",
+                fontWeight: 700,
+                fontSize: 20,
+                letterSpacing: 2,
+                textTransform: "uppercase",
+              }}
+            >
+              {eyebrow}
+            </div>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", maxWidth: 1060 }}>
+            <div style={{ fontFamily: "Anybody", fontSize: photoTitleSize(title), lineHeight: 1.0, letterSpacing: -1.5, color: "#ffffff", textShadow: `0 0 30px rgb(${NEON} / 0.85)` }}>
+              {title}
+            </div>
+            {line ? <div style={{ marginTop: 20, fontFamily: "Space Mono", fontSize: 22, color: "#e0d5ff", letterSpacing: 1 }}>{line}</div> : null}
+          </div>
+        </div>
+        <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 10, display: "flex", backgroundImage: "linear-gradient(90deg, #c3aefc, #8b5cf6, #5b21b6)" }} />
+      </div>
+    ),
+    { ...OG_SIZE, fonts: await FONT_OPTIONS() },
+  );
+}
+
 export async function ogImage({ eyebrow, title, line }: OgCard) {
   const [anybody, dmSans, mono, monoBold] = await fonts;
   return new ImageResponse(

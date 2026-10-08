@@ -11,6 +11,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { site } from "@/lib/content";
 import { siteSchema } from "@/lib/schema";
+import { ROBOTS } from "@/lib/seo";
 import "./globals.css";
 import "./cyber.css";
 import "./members.css";
@@ -38,6 +39,7 @@ export const metadata: Metadata = {
   creator: site.brand,
   publisher: site.brand,
   category: "technology",
+  robots: ROBOTS,
   formatDetection: { telephone: false, address: false, email: false },
   verification,
   openGraph: {

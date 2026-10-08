@@ -26,7 +26,9 @@ export type RigName =
   | "hive"
   | "reactor"
   | "omega"
-  | "prism";
+  | "prism"
+  | "wire"
+  | "lens";
 
 export type Cam = { rot: number; pitch: number; dist: number; y: number };
 

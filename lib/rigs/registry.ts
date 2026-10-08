@@ -33,6 +33,8 @@ const loaders: Record<RigName, () => Promise<Rig>> = {
   reactor: () => import("@/lib/rigs/reactor").then((m) => m.buildReactorRig()),
   omega: () => import("@/lib/rigs/omega").then((m) => m.buildOmegaRig()),
   prism: () => import("@/lib/rigs/prism").then((m) => m.buildPrismRig()),
+  wire: () => import("@/lib/rigs/wire").then((m) => m.buildWireRig()),
+  lens: () => import("@/lib/rigs/lens").then((m) => m.buildLensRig()),
 };
 
 export function loadRig(name: RigName): Promise<Rig> {

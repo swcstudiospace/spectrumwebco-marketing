@@ -15,22 +15,25 @@ type PageSeo = {
   modified?: string;
   authors?: string[];
   tags?: string[];
+  feed?: string;
 };
 
 export function fullTitle(title: string, absolute = false) {
   return absolute || title.length + SUFFIX.length > MAX_TITLE ? title : `${title}${SUFFIX}`;
 }
 
-export function pageMetadata({ title, description, path, type = "website", absolute, noindex, published, modified, authors, tags }: PageSeo): Metadata {
+export const ROBOTS = { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } as const;
+
+export function pageMetadata({ title, description, path, type = "website", absolute, noindex, published, modified, authors, tags, feed = "/blog/rss.xml" }: PageSeo): Metadata {
   const social = title;
   const canonical = new URL(path, site.url).toString();
   return {
     title: fullTitle(title, absolute) === title ? { absolute: title } : title,
     description,
-    alternates: { canonical, types: { "application/rss+xml": "/blog/rss.xml" } },
+    alternates: { canonical, types: { "application/rss+xml": feed } },
     ...(authors?.length ? { authors: authors.map((name) => (name === site.founder.name ? { name, url: "/about#founder" } : { name })) } : {}),
     ...(tags?.length ? { keywords: tags } : {}),
-    robots: noindex ? { index: false, follow: true } : undefined,
+    robots: noindex ? { index: false, follow: true } : ROBOTS,
     openGraph: {
       type,
       url: canonical,

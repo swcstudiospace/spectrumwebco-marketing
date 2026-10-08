@@ -1,5 +1,7 @@
 import type { Post } from "@/lib/blog";
-import { blog, home, products, services, site, socials, tools, type Faq, type Product, type Service, type Tool } from "@/lib/content";
+import { blog, home, news, products, services, site, socials, tools, type Faq, type Product, type Service, type Tool } from "@/lib/content";
+import type { NewsImage, NewsItem } from "@/lib/news";
+import { xImage } from "@/lib/x-post";
 
 const abs = (path: string) => new URL(path, site.url).toString();
 
@@ -377,6 +379,67 @@ export function guideSchema(guide: Post) {
     crumbs([
       { name: "Guides", path: "/guides" },
       { name: guide.title, path },
+    ]),
+  );
+}
+
+const NEWS_PATH = "/news";
+
+const photoUrl = (src: string, size: "small" | "large") => (src.startsWith("/") ? abs(src) : xImage(src, size, "jpg"));
+
+const newsImage = (path: string, hero: NewsImage | null) => [
+  ...(hero ? [{ "@type": "ImageObject", url: photoUrl(hero.src, "large"), width: hero.width, height: hero.height, caption: hero.alt, creditText: hero.credit }] : []),
+  { "@type": "ImageObject", url: `${abs(path)}/opengraph-image`, width: 1200, height: 630 },
+];
+
+export function newsIndexSchema(stories: { item: NewsItem; hero: NewsImage | null }[]) {
+  return graph(
+    webPage("CollectionPage", NEWS_PATH, `${site.brand} — ${news.title}`, news.seo.description, {
+      breadcrumb: { "@id": `${abs(NEWS_PATH)}#breadcrumb` },
+      publisher: { "@id": ORG_ID },
+      about: ["Artificial intelligence", "Technology", "Web3"].map((name) => ({ "@type": "Thing", name })),
+      mainEntity: {
+        "@type": "ItemList",
+        itemListOrder: "https://schema.org/ItemListOrderDescending",
+        numberOfItems: stories.length,
+        itemListElement: stories.map(({ item }, n) => ({ "@type": "ListItem", position: n + 1, url: abs(`${NEWS_PATH}/${item.slug}`), name: item.title })),
+      },
+    }),
+    faqNode(NEWS_PATH, news.faq.items),
+    crumbs([{ name: "News", path: NEWS_PATH }]),
+  );
+}
+
+export function newsArticleSchema(item: NewsItem, hero: NewsImage | null) {
+  const path = `${NEWS_PATH}/${item.slug}`;
+  const url = abs(path);
+  return graph(
+    {
+      "@type": "NewsArticle",
+      "@id": `${url}#article`,
+      headline: item.title.slice(0, 110),
+      description: item.seoDescription || item.summary,
+      url,
+      mainEntityOfPage: { "@type": "WebPage", "@id": url, breadcrumb: { "@id": `${url}#breadcrumb` } },
+      image: newsImage(path, hero),
+      thumbnailUrl: hero ? photoUrl(hero.src, "small") : `${url}/opengraph-image`,
+      datePublished: item.published,
+      dateModified: item.modified,
+      inLanguage: LANGUAGE,
+      articleSection: item.category,
+      keywords: [item.category, ...item.tags].join(", "),
+      isAccessibleForFree: true,
+      author: byline(item.author),
+      publisher: { "@id": ORG_ID },
+      isPartOf: { "@id": `${abs(NEWS_PATH)}#webpage` },
+      ...(item.x ? { discussionUrl: item.x } : {}),
+      ...(item.sources.length ? { citation: item.sources.map((s) => ({ "@type": "CreativeWork", name: s.title, url: s.url })) } : {}),
+      speakable: { "@type": "SpeakableSpecification", cssSelector: [".hero__title", ".chapter--intro .lede"] },
+    },
+    ...(item.faq.length ? [faqNode(path, item.faq)] : []),
+    crumbs([
+      { name: "News", path: NEWS_PATH },
+      { name: item.title, path },
     ]),
   );
 }

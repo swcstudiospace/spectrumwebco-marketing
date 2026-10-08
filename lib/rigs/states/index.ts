@@ -25,6 +25,8 @@ import { reactorStates } from "@/lib/rigs/states/reactor";
 import { omegaStates } from "@/lib/rigs/states/omega";
 import { prismStates } from "@/lib/rigs/states/prism";
 import { pressStates } from "@/lib/rigs/states/press";
+import { wireStates } from "@/lib/rigs/states/wire";
+import { lensStates } from "@/lib/rigs/states/lens";
 import type { StateTable } from "@/lib/rigs/states/util";
 import { vaultStates } from "@/lib/rigs/states/vault";
 import type { RigName, RigState } from "@/lib/rigs/types";
@@ -57,6 +59,8 @@ const tables: Record<Exclude<RigName, "engine">, StateTable> = {
   reactor: reactorStates,
   omega: omegaStates,
   prism: prismStates,
+  wire: wireStates,
+  lens: lensStates,
 };
 
 export function stateFor(rig: RigName, key: string): RigState {

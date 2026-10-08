@@ -5,7 +5,7 @@ import { Marked } from "marked";
 import { site, type Faq } from "@/lib/content";
 
 const DIR = path.join(process.cwd(), "content", "blog");
-const WORDS_PER_MINUTE = 220;
+export const WORDS_PER_MINUTE = 220;
 
 export type PostSection = { id: string; title: string; html: string };
 
@@ -39,15 +39,15 @@ const markdown = new Marked({
   },
 });
 
-const toHtml = (source: string) => markdown.parse(source, { async: false }).trim();
+export const toHtml = (source: string) => markdown.parse(source, { async: false }).trim();
 
-const slugify = (text: string) =>
+export const slugify = (text: string) =>
   text
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
 
-function splitSections(body: string) {
+export function splitSections(body: string) {
   const parts: { title: string; lines: string[] }[] = [{ title: "", lines: [] }];
   let fenced = false;
   for (const line of body.split("\n")) {
@@ -59,18 +59,18 @@ function splitSections(body: string) {
   return parts;
 }
 
-function toDate(value: unknown) {
+export function toDate(value: unknown) {
   if (value instanceof Date) return value.toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
   return String(value ?? "").slice(0, 10);
 }
 
-function toStamp(value: unknown) {
+export function toStamp(value: unknown) {
   if (value instanceof Date) return value.toISOString();
   const parsed = new Date(String(value ?? ""));
   return Number.isNaN(parsed.getTime()) ? String(value ?? "") : parsed.toISOString();
 }
 
-function toFaq(value: unknown): Faq[] {
+export function toFaq(value: unknown): Faq[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((item) => {
     if (!item || typeof item !== "object") return [];

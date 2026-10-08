@@ -1,6 +1,7 @@
 import { getPosts } from "@/lib/blog";
-import { home, products, services, site, socials, tools } from "@/lib/content";
+import { home, news, products, services, site, socials, tools } from "@/lib/content";
 import { getGuides } from "@/lib/guides";
+import { getNews } from "@/lib/news";
 
 export const dynamic = "force-static";
 
@@ -35,6 +36,11 @@ export function GET() {
     "",
     ...getPosts().map((post) => `- [${post.title}](${abs(`/blog/${post.slug}`)}): ${post.description}`),
     "",
+    "## News",
+    "",
+    `- [${news.eyebrow}](${abs("/news")}): ${news.seo.description} RSS: ${abs("/news/rss.xml")}`,
+    ...getNews().map((item) => `- [${item.title}](${abs(`/news/${item.slug}`)}) (${item.category}, ${item.date})${item.summary ? `: ${item.summary}` : ""}${item.x ? ` — on X: ${item.x}` : ""}`),
+    "",
     "## Guides (members only)",
     "",
     ...getGuides().map((g) => `- [${g.title}](${abs(`/guides/${g.slug}`)}): ${g.description}`),
@@ -49,6 +55,9 @@ export function GET() {
     "",
     ...home.faq.items.flatMap((item) => [`### ${item.q}`, "", item.a, ""]),
     ...[...services.items, ...products.items, ...tools.items].flatMap((x) => [`## ${x.name} FAQ`, "", ...x.faq.flatMap((item) => [`### ${item.q}`, "", item.a, ""])]),
+    `## ${news.eyebrow} FAQ`,
+    "",
+    ...news.faq.items.flatMap((item) => [`### ${item.q}`, "", item.a, ""]),
     ...getPosts()
       .filter((post) => post.faq.length)
       .flatMap((post) => [`## ${post.title} FAQ`, "", `Source: ${abs(`/blog/${post.slug}`)}`, "", ...post.faq.flatMap((item) => [`### ${item.q}`, "", item.a, ""])]),
