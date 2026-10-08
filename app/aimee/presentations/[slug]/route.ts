@@ -15,8 +15,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   const { slug: raw } = await params;
   if (raw.includes("..") || raw.includes("/") || raw.includes("\\")) return notFound();
   const slug = raw.replace(/\.pdf$/, "");
-  const allowed = new Set(["how-we-build", "video-intake", "convex-and-supabase", "rag-assistant", "consented-voice"]);
-  if (!allowed.has(slug)) return notFound();
+  const presentations: Record<string, true> = {
+    "how-we-build": true,
+    "video-intake": true,
+    "convex-and-supabase": true,
+    "rag-assistant": true,
+    "consented-voice": true,
+  };
+  if (!presentations[slug]) return notFound();
   const file = path.resolve(DIR, `${slug}.pdf`);
   if (path.dirname(file) !== path.resolve(DIR)) return notFound();
   try {
