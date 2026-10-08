@@ -129,6 +129,7 @@ export function setupSpine(spine: HTMLElement, reduce: boolean) {
       if (!cancelled) stop = startEngine(spine, stage, chapters, rigName, reduce, loaded);
     },
     () => {
+      stage.classList.add("is-fallback");
       engineReady();
     },
   );
@@ -153,6 +154,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   if (steps) utils.set(steps, { opacity: 0 });
 
   const vp: Viewport | null = host ? createViewport(host, { fov: 24 }) : null;
+  if (!vp) stage.classList.add("is-fallback");
   const rig: Rig | null = vp ? loaded : null;
   const scanner: Scanner | null = rig && !reduce ? createScanner(rig) : null;
   // is-engine flips on first draw (see both ready paths below) so the CSS
@@ -256,13 +258,19 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
 
   if (reduce) {
     if (!vp || !rig) engineReady();
-    vp?.prepare().then(() => {
-      if (disposed) return;
-      ready = true;
-      if (vp && rig) stage.classList.add("is-engine");
-      draw();
-      engineReady();
-    });
+    vp
+      ?.prepare()
+      .then(() => {
+        if (disposed) return;
+        ready = true;
+        if (vp && rig) stage.classList.add("is-engine");
+        draw();
+        engineReady();
+      })
+      .catch(() => {
+        stage.classList.add("is-fallback");
+        engineReady();
+      });
     const observer = new ResizeObserver(() => draw());
     if (host) observer.observe(host);
     setDark(Boolean(first.dark));
@@ -456,6 +464,10 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
           pop.forEach((p, n) => intro.add(p, { s: 1, duration: 700, ease: "outBack(2)" }, 1200 + n * 28));
         }
         draw();
+        engineReady();
+      })
+      .catch(() => {
+        stage.classList.add("is-fallback");
         engineReady();
       });
   } else {
