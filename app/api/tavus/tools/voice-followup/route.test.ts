@@ -31,4 +31,21 @@ describe("POST /api/tavus/tools/voice-followup", () => {
     expect(body.url).toBeUndefined();
     expect(JSON.stringify(body)).not.toContain("http");
   });
+
+  it("says the card is missing when no meeting matches the conversation", async () => {
+    callTool.mockResolvedValue(null);
+    const res = await POST(call({ conversation_id: "unknown" }));
+    expect(await res.json()).toEqual({ ok: false, reason: "missing", say: SAY.missing });
+    expect(callTool).toHaveBeenCalledTimes(1);
+  });
+
+  it("says the link is already on the card without repeating the URL", async () => {
+    callTool.mockImplementation(async (kind) =>
+      kind === "query" ? { id: "meet1" } : { ok: true, url: "https://tavus.daily.co/secret-room", duplicate: true },
+    );
+    const res = await POST(call({ conversation_id: "conv1" }));
+    const body = await res.json();
+    expect(body).toEqual({ ok: true, duplicate: true, say: SAY.voiceDuplicate });
+    expect(JSON.stringify(body)).not.toContain("http");
+  });
 });
