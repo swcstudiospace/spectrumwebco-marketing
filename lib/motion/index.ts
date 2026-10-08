@@ -11,6 +11,7 @@ import { setupLogo } from "@/lib/motion/logo";
 import { closeNav, setupNav } from "@/lib/motion/nav";
 import { setupPointer } from "@/lib/motion/pointer";
 import { setupSpine } from "@/lib/motion/spine";
+import { setupSticky } from "@/lib/motion/sticky";
 import { setupReveals } from "@/lib/motion/reveal";
 import { enterCover, onReveal, reveal, setupTransition, takeEntry } from "@/lib/motion/transition";
 
@@ -133,6 +134,7 @@ export function initPage(root: HTMLElement) {
     const local = [
       setupReveals(root, reduce),
       spine && self ? whenIdle(() => self.execute(() => setupSpine(spine, reduce))) : () => {},
+      spine ? setupSticky(spine, reduce) : () => {},
       setupHud(root, reduce),
       setupFaq(root, reduce),
     ];

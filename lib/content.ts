@@ -59,7 +59,6 @@ export const footer = {
     [
       { label: "Blog", href: "/blog", icon: "blog" },
       { label: "News", href: "/news", icon: "news" },
-      { label: "Guides", href: "/guides", icon: "guides", locked: true },
       { label: "Newsletter", href: "/newsletter", icon: "newsletter" },
     ],
     [
