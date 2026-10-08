@@ -346,6 +346,7 @@ export function postSchema(post: Post) {
       isPartOf: { "@id": BLOG_ID },
       breadcrumb: { "@id": `${url}#breadcrumb` },
     },
+    ...(post.faq.length ? [faqNode(path, post.faq)] : []),
     crumbs([
       { name: "Blog", path: "/blog" },
       { name: post.title, path },

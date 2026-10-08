@@ -1,6 +1,6 @@
 import { site } from "@/lib/content";
 import { mailMeetingIssue, mailMeetingLink } from "@/lib/mailers";
-import { getMeeting } from "@/lib/meetings";
+import { getMeeting, sendRecap } from "@/lib/meetings";
 import { whenLabel, ZONE } from "@/lib/slots";
 import { sameKey, siteKey } from "@/lib/tavus";
 
@@ -13,9 +13,12 @@ function authorised(request: Request) {
 export async function POST(request: Request) {
   if (!authorised(request)) return new Response(null, { status: 401 });
   const body = (await request.json().catch(() => ({}))) as { id?: string; kind?: string };
-  if (!body.id || (body.kind !== "confirmed" && body.kind !== "failed")) return Response.json({ ok: false }, { status: 400 });
+  if (!body.id || (body.kind !== "confirmed" && body.kind !== "failed" && body.kind !== "recap")) {
+    return Response.json({ ok: false }, { status: 400 });
+  }
   const meeting = await getMeeting(body.id).catch(() => null);
   if (!meeting) return Response.json({ ok: false }, { status: 404 });
+  if (body.kind === "recap") return Response.json({ ok: meeting.recapSentAt ? true : await sendRecap(meeting) });
 
   const start = new Date(meeting.startsAt);
   const when = whenLabel(start, meeting.timezone);

@@ -1,11 +1,16 @@
 import { Column, Row, Section, Text } from "@react-email/components";
+import type { Recap } from "../convex/lib/recap";
+import { AGENT } from "../convex/lib/site";
 import Shell from "./components/Shell";
 import {
   Actions,
   Details,
   MultiLine,
+  Panel,
+  PanelText,
   Paragraph,
   PrimaryButton,
+  SmallPrint,
   Subheading,
   TextLink,
   Title,
@@ -18,34 +23,90 @@ export type MeetingRecapTurn = {
   content: string;
 };
 
+export type MeetingRecapExcerpt = {
+  label: string;
+  quotes: string[];
+};
+
 export type MeetingRecapProps = {
   name: string;
   email: string;
+  phone?: string;
+  company?: string;
   topic: string;
+  notes?: string;
   when: string;
   transcript: MeetingRecapTurn[];
+  analysis?: Recap;
+  excerpts?: MeetingRecapExcerpt[];
+  questions?: string[];
+  hostSummary?: string;
+  fallbackReason?: string;
 };
 
 export const subject = ({ name, topic }: Pick<MeetingRecapProps, "name" | "topic">) =>
   `Intro call recap: ${name} — ${topic}`;
 
-export default function MeetingRecap({ name, email, topic, when, transcript }: MeetingRecapProps) {
+const NOT_DISCUSSED = "Not discussed";
+
+function Numbered({ items }: { items: string[] }) {
+  return (
+    <Section style={{ margin: "0 0 28px" }}>
+      {items.map((item, index) => (
+        <Row key={index}>
+          <Column style={{ padding: "10px 0", borderBottom: `1px solid ${colors.line}` }}>
+            <Text style={{ ...styles.bodyText, margin: "0", fontSize: "15px", lineHeight: "1.6", color: colors.ink }}>
+              <span style={{ ...styles.monoLabel, fontWeight: 700, color: colors.violet600 }}>
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              &nbsp;&nbsp;{item}
+            </Text>
+          </Column>
+        </Row>
+      ))}
+    </Section>
+  );
+}
+
+export default function MeetingRecap({
+  name,
+  email,
+  phone,
+  company,
+  topic,
+  notes,
+  when,
+  transcript,
+  analysis,
+  excerpts = [],
+  questions = [],
+  hostSummary,
+  fallbackReason,
+}: MeetingRecapProps) {
   const first = firstName(name) ?? name;
   const turns = transcript.filter((turn) => turn.content.trim().length > 0);
   const visitorTurns = turns.filter((turn) => turn.role === "user").length;
   const replyHref = `mailto:${email}?subject=${encodeURIComponent("Following up on your intro call")}`;
+  const phoneHref = phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : undefined;
+  const followUps = analysis ? (analysis.questions ?? []) : questions;
 
   return (
-    <Shell preview={`${name} · ${topic} · ${turns.length} messages transcribed`} eyebrow="Recap — Intro call">
+    <Shell
+      preview={`${name}${company ? ` (${company})` : ""} · ${topic} · ${analysis?.summary ?? `${turns.length} messages transcribed`}`}
+      eyebrow="Recap — Intro call"
+    >
       <Title>Intro call recap: {first}</Title>
       <Paragraph>
-        The AI host has wrapped up the call with {first}. The full transcript is below, ready for your personal
-        follow-up.
+        {analysis
+          ? `${AGENT} has wrapped up the call with ${first}. Below is a structured recap generated from the transcript, then the full transcript, ready for your personal follow-up.`
+          : `${AGENT} has wrapped up the call with ${first}. No AI summary came through for this one, so below are key excerpts matched automatically from what ${first} said, the gaps to cover, and the full transcript.`}
       </Paragraph>
       <Details
         rows={[
           { label: "Visitor", value: name },
+          ...(company ? [{ label: "Company", value: company }] : []),
           { label: "Email", value: <TextLink href={`mailto:${email}`}>{email}</TextLink> },
+          ...(phone && phoneHref ? [{ label: "Phone", value: <TextLink href={phoneHref}>{phone}</TextLink> }] : []),
           { label: "Topic", value: topic },
           { label: "When", value: when },
           { label: "Transcript", value: `${turns.length} messages · ${visitorTurns} from ${first}` },
@@ -54,6 +115,81 @@ export default function MeetingRecap({ name, email, topic, when, transcript }: M
       <Actions>
         <PrimaryButton href={replyHref}>Follow up with {first}</PrimaryButton>
       </Actions>
+
+      {analysis ? (
+        <>
+          {analysis.summary ? (
+            <Panel label="In one line">
+              <PanelText>{analysis.summary}</PanelText>
+            </Panel>
+          ) : null}
+          <Subheading>Recap</Subheading>
+          <Details
+            rows={[
+              { label: "Who", value: analysis.who ?? NOT_DISCUSSED },
+              { label: "What they want", value: analysis.goals ?? NOT_DISCUSSED },
+              { label: "Users", value: analysis.users ?? NOT_DISCUSSED },
+              { label: "Current state", value: analysis.currentState ?? NOT_DISCUSSED },
+              { label: "Constraints", value: analysis.constraints ?? NOT_DISCUSSED },
+              { label: "Timeline", value: analysis.timeline ?? NOT_DISCUSSED },
+              { label: "Budget range", value: analysis.budget ?? "Not volunteered" },
+              { label: "Decision makers", value: analysis.decisionMakers ?? NOT_DISCUSSED },
+              { label: "Risks", value: analysis.risks ?? NOT_DISCUSSED },
+              { label: "Next step", value: analysis.nextStep ?? NOT_DISCUSSED },
+            ]}
+          />
+          {followUps.length ? (
+            <>
+              <Subheading>Follow-up questions</Subheading>
+              <Numbered items={followUps} />
+            </>
+          ) : null}
+          <SmallPrint>
+            Generated by Tavus from the transcript after the call ended. Budget is only ever what {first} volunteered;
+            nothing is estimated. Check anything important against the transcript before you reply.
+          </SmallPrint>
+        </>
+      ) : (
+        <>
+          <Panel label="No AI summary">
+            <PanelText>
+              {fallbackReason ?? "Tavus's post-call analysis wasn't available"}. The excerpts below are keyword matches
+              from {first}&apos;s own words, not a summary, so read the transcript before you reply.
+            </PanelText>
+          </Panel>
+          {hostSummary ? (
+            <Panel label={`${AGENT}'s summary on the call`} tone="white">
+              <PanelText>{hostSummary}</PanelText>
+            </Panel>
+          ) : null}
+          <Subheading>Key excerpts</Subheading>
+          {excerpts.length ? (
+            <Details
+              rows={excerpts.map((excerpt) => ({
+                label: excerpt.label,
+                value: <MultiLine text={excerpt.quotes.map((quote) => `“${quote}”`).join("\n")} />,
+              }))}
+            />
+          ) : (
+            <Paragraph>Nothing matched automatically. The transcript below has everything that was said.</Paragraph>
+          )}
+          {followUps.length ? (
+            <>
+              <Subheading>Gaps to cover in your follow-up</Subheading>
+              <Numbered items={followUps} />
+            </>
+          ) : null}
+        </>
+      )}
+
+      {notes?.trim() ? (
+        <Panel label="Their booking notes">
+          <PanelText>
+            <MultiLine text={notes.trim()} />
+          </PanelText>
+        </Panel>
+      ) : null}
+
       <Subheading>Transcript</Subheading>
       {turns.length === 0 ? (
         <Paragraph>No transcript was captured for this call.</Paragraph>
@@ -81,7 +217,7 @@ export default function MeetingRecap({ name, email, topic, when, transcript }: M
                       color: visitor ? colors.violet700 : colors.muted,
                     }}
                   >
-                    {visitor ? name : "AI host"}
+                    {visitor ? name : AGENT}
                     <span style={{ color: colors.violet300, fontWeight: 400 }}>
                       &nbsp;&nbsp;{String(index + 1).padStart(2, "0")}
                     </span>

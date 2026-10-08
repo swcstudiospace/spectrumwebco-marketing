@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
 import { Marked } from "marked";
-import { site } from "@/lib/content";
+import { site, type Faq } from "@/lib/content";
 
 const DIR = path.join(process.cwd(), "content", "blog");
 const WORDS_PER_MINUTE = 220;
@@ -23,6 +23,7 @@ export type Post = {
   minutes: number;
   intro: string;
   sections: PostSection[];
+  faq: Faq[];
 };
 
 const markdown = new Marked({
@@ -69,6 +70,17 @@ function toStamp(value: unknown) {
   return Number.isNaN(parsed.getTime()) ? String(value ?? "") : parsed.toISOString();
 }
 
+function toFaq(value: unknown): Faq[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const { q, a } = item as Record<string, unknown>;
+    const question = String(q ?? "").trim();
+    const answer = String(a ?? "").trim();
+    return question && answer ? [{ q: question, a: answer }] : [];
+  });
+}
+
 function read(file: string, dir: string = DIR): { post: Post; draft: boolean } {
   const { data, content } = matter(fs.readFileSync(path.join(dir, file), "utf8"));
   const [lead, ...rest] = splitSections(content);
@@ -81,12 +93,13 @@ function read(file: string, dir: string = DIR): { post: Post; draft: boolean } {
     seoDescription: String(data.seo_description ?? data.description ?? ""),
     date: toDate(data.date),
     published: toStamp(data.date),
-    modified: toStamp(data.updated ?? data.date),
+    modified: toStamp(data.modified ?? data.updated ?? data.date),
     author: String(data.author ?? site.brand),
     tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
     minutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)),
     intro: toHtml(lead.lines.join("\n")),
     sections: rest.map((s) => ({ id: slugify(s.title), title: s.title, html: toHtml(s.lines.join("\n")) })),
+    faq: toFaq(data.faq),
   };
   return { post, draft: Boolean(data.draft) };
 }

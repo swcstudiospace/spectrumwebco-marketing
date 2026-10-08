@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ButtonLink } from "@/components/ButtonLink";
+import { FaqList } from "@/components/FaqList";
 import { JsonLd } from "@/components/JsonLd";
 import { PostCard } from "@/components/PostCard";
 import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
@@ -47,9 +48,11 @@ export default async function PostPage(props: PageProps<"/blog/[slug]">) {
   const url = new URL(`/blog/${post.slug}`, site.url).toString();
   const share = `https://x.com/intent/post?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(url)}&via=spectrumwebco`;
   const scene = (k: number) => `s${Math.min(k, BOOK.sections - 1)}`;
+  const faqScene = scene(post.sections.length);
   const labels = [
     { key: "book", text: "Now reading" },
     ...post.sections.slice(0, BOOK.sections).map((section, k) => ({ key: `sec-${k}`, text: section.title })),
+    ...(post.faq.length && post.sections.length < BOOK.sections ? [{ key: `sec-${post.sections.length}`, text: blog.post.faq }] : []),
   ];
 
   return (
@@ -102,6 +105,18 @@ export default async function PostPage(props: PageProps<"/blog/[slug]">) {
           <div className="prose" data-prose dangerouslySetInnerHTML={{ __html: section.html }} />
         </Chapter>
       ))}
+
+      {post.faq.length ? (
+        <Chapter id="faq" scene={faqScene} chapter={blog.post.faq} dark={isDark("book", faqScene)} faq>
+          <p className="eyebrow" data-reveal>
+            {blog.post.faq}
+          </p>
+          <h2 className="chapter__title" data-split>
+            {blog.post.faqTitle}
+          </h2>
+          <FaqList items={post.faq} name={`faq-${post.slug}`} />
+        </Chapter>
+      ) : null}
 
       <Chapter scene="end" chapter={blog.post.end} dark={isDark("book", "end")}>
         <p className="eyebrow" data-reveal>

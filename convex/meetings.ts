@@ -3,6 +3,7 @@ import { v, type GenericId } from "convex/values";
 import { action, internalAction, internalMutation, internalQuery, mutation, query, type ActionCtx } from "./lib/fn";
 import { busyTimes, createMeetEvent, googleReady } from "./lib/google";
 import { hexId, siteKey } from "./lib/keys";
+import { RECAP_EVENT, recapFields, type Recap } from "./lib/recap";
 import { AGENT, BRAND } from "./lib/site";
 import { joinMeeting, tavusReady } from "./lib/tavus";
 
@@ -15,6 +16,10 @@ export const MAX_PROVISION_ATTEMPTS = 12;
 export const MAX_LIVE = 3;
 export const EMAIL_LIMIT = 3;
 export const IP_LIMIT = 5;
+export const RECAP_WAIT_MS = 10 * 60_000;
+export const RECAP_RETRY_MS = 10 * 60_000;
+export const RECAP_LEASE_MS = 90_000;
+export const MAX_RECAP_ATTEMPTS = 6;
 const DAY_MS = 24 * 3_600_000;
 const ACTIVE = ["requested", "scheduled", "joining", "live"] as const;
 const isActive = (status: string) => (ACTIVE as readonly string[]).includes(status);
@@ -33,7 +38,7 @@ const ref = {
   taken: makeFunctionReference<"query", { from: number; to: number }, { start: number; end: number }[]>("meetings:takenInternal"),
   summon: makeFunctionReference<"action", { id: Id }, string>("meetings:summon"),
   provision: makeFunctionReference<"action", { id: Id; notify: boolean }, null>("meetings:provision"),
-  notify: makeFunctionReference<"action", { id: Id; kind: "confirmed" | "failed" }, null>("meetings:notify"),
+  notify: makeFunctionReference<"action", { id: Id; kind: "confirmed" | "failed" | "recap" }, null>("meetings:notify"),
 };
 
 type MeetingDoc = {
@@ -56,6 +61,11 @@ type MeetingDoc = {
   calendarEventId?: string;
   tavusConversationId?: string;
   transcript?: { role: "user" | "assistant"; content: string }[];
+  recap?: Recap;
+  recapError?: string;
+  recapDueAt?: number;
+  recapClaimedAt?: number;
+  recapAttempts?: number;
   attempts: number;
   provisionAttempts: number;
   provisionTriedAt?: number;
@@ -287,6 +297,10 @@ async function summonMeeting(ctx: ActionCtx, id: Id): Promise<"joined" | "skippe
       company: meeting.company,
       topic: meeting.topic,
       notes: meeting.notes,
+      mode: meeting.mode,
+      startsAt: meeting.startsAt,
+      endsAt: meeting.endsAt,
+      timezone: meeting.timezone,
       callbackUrl: `${base}/api/tavus/webhook?key=${await siteKey("tavus")}`,
       maxSeconds: Math.max(600, Math.min(3600, Math.round((meeting.endsAt - Math.max(Date.now(), meeting.startsAt)) / 1000) + 300)),
     });
@@ -411,7 +425,7 @@ export const book = action({
 });
 
 export const notify = internalAction({
-  args: { id: v.id("meetings"), kind: v.union(v.literal("confirmed"), v.literal("failed")) },
+  args: { id: v.id("meetings"), kind: v.union(v.literal("confirmed"), v.literal("failed"), v.literal("recap")) },
   handler: async (ctx, args) => {
     const meeting = await ctx.runQuery(ref.get, { id: args.id });
     if (!meeting) return null;
@@ -436,6 +450,8 @@ export const tavusEvent = mutation({
     conversationId: v.string(),
     event: v.string(),
     transcript: v.optional(v.array(v.object({ role: v.union(v.literal("user"), v.literal("assistant")), content: v.string() }))),
+    recap: v.optional(recapFields),
+    recapError: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     guard(args.secret);
@@ -444,10 +460,31 @@ export const tavusEvent = mutation({
       .withIndex("by_conversation", (q) => q.eq("tavusConversationId", args.conversationId))
       .first();
     if (!meeting) return null;
+    const now = Date.now();
+    const claimable = (m: { recapSentAt?: number; recapClaimedAt?: number }) => !m.recapSentAt && (m.recapClaimedAt ?? 0) <= now - RECAP_LEASE_MS;
     if (args.event === "application.transcription_ready") {
       const transcript = meeting.transcript ?? args.transcript ?? [];
-      if (!meeting.transcript) await ctx.db.patch(meeting._id, { transcript, status: "completed" });
-      return { duplicate: Boolean(meeting.recapSentAt), recap: true, meeting: { ...meeting, transcript, status: "completed" as const } };
+      const analysed = Boolean(meeting.recap || meeting.recapError);
+      const send = analysed && claimable(meeting);
+      const fields = {
+        ...(meeting.transcript ? {} : { transcript, status: "completed" as const }),
+        ...(send ? { recapClaimedAt: now } : {}),
+        ...(!meeting.transcript || send ? { recapDueAt: now + (analysed ? RECAP_RETRY_MS : RECAP_WAIT_MS) } : {}),
+      };
+      if (Object.keys(fields).length) await ctx.db.patch(meeting._id, fields);
+      return { duplicate: Boolean(meeting.recapSentAt), recap: send, meeting: { ...meeting, ...fields, transcript, status: "completed" as const } };
+    }
+    if (args.event === RECAP_EVENT) {
+      const recap = meeting.recap ?? args.recap;
+      const recapError = recap ? undefined : (meeting.recapError ?? args.recapError ?? "recap_empty");
+      const send = Boolean(meeting.transcript) && claimable(meeting);
+      const fields = {
+        ...(recap && !meeting.recap ? { recap } : {}),
+        ...(recapError && !meeting.recapError ? { recapError } : {}),
+        ...(send ? { recapClaimedAt: now, recapDueAt: now + RECAP_RETRY_MS } : {}),
+      };
+      if (Object.keys(fields).length) await ctx.db.patch(meeting._id, fields);
+      return { duplicate: Boolean(meeting.recapSentAt), recap: send, meeting: { ...meeting, ...fields } };
     }
     if (args.event === "system.shutdown" && meeting.status === "live") {
       await ctx.db.patch(meeting._id, { status: "completed" });
@@ -499,6 +536,18 @@ export const sweep = internalMutation({
     for (const m of live) {
       if (m.endsAt + 45 * 60_000 < now) await ctx.db.patch(m._id, { status: "completed" });
     }
+    let recapped = 0;
+    const completed = await ctx.db
+      .query("meetings")
+      .withIndex("by_status_start", (q) => q.eq("status", "completed").gte("startsAt", now - 2 * DAY_MS))
+      .take(100);
+    for (const m of completed) {
+      if (!m.transcript || m.recapSentAt || !m.recapDueAt || m.recapDueAt > now) continue;
+      if ((m.recapAttempts ?? 0) >= MAX_RECAP_ATTEMPTS || (m.recapClaimedAt ?? 0) > now - RECAP_LEASE_MS) continue;
+      await ctx.db.patch(m._id, { recapClaimedAt: now, recapDueAt: now + RECAP_RETRY_MS, recapAttempts: (m.recapAttempts ?? 0) + 1 });
+      await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "recap" });
+      recapped++;
+    }
     const requested = await ctx.db.query("meetings").withIndex("by_status_start", (q) => q.eq("status", "requested")).take(50);
     for (const m of requested) {
       if (m.endsAt < now) {
@@ -510,6 +559,6 @@ export const sweep = internalMutation({
       await ctx.scheduler.runAfter(0, ref.provision, { id: m._id, notify: true });
       provisioned++;
     }
-    return { summoned, provisioned };
+    return { summoned, provisioned, recapped };
   },
 });

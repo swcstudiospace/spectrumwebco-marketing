@@ -1,0 +1,167 @@
+import { describe, expect, it } from "vitest";
+import type { Meeting } from "./meetings";
+import { hostSummary, keyExcerpts, parseRecap, readTavusEvent, recapEmail, type Turn } from "./recap";
+
+const filled = {
+  summary: "Priya runs a logistics firm and wants a stalled dispatch tool production-ready.",
+  who: "Priya Raman, CTO at Harbour Logistics",
+  goals: "Get the triage tool handling real delivery exceptions",
+  users: "Dispatch staff",
+  current_state: "Half-built prototype that works in demos",
+  constraints: "Must integrate with their TMS",
+  timeline: "Before peak season in November",
+  budget_range: "Not volunteered",
+  decision_makers: "Priya and the COO",
+  risks: "NOTFOUND",
+  next_step: "Send a written monthly scope for hardening the prototype",
+  follow_up_questions: ["Which TMS do you run?", "  ", "Who owns the prototype code today?"],
+};
+
+const transcript: Turn[] = [
+  { role: "assistant", content: "Hi Priya, great to meet you. What are you working on?" },
+  { role: "user", content: "We need a dispatch tool that triages delivery exceptions for our staff." },
+  { role: "user", content: "Right now it's a half-built prototype that only works in demos." },
+  { role: "user", content: "We want it live before peak season, so within three months." },
+  { role: "user", content: "My co-founder and I decide together." },
+  {
+    role: "assistant",
+    content:
+      "Just so I've got it right, you need the half-built triage tool production-ready before peak season, and you and your co-founder decide. Have I got that right?",
+  },
+  { role: "user", content: "Yes." },
+];
+
+const meeting: Meeting = {
+  _id: "m1",
+  name: "Priya Raman",
+  email: "priya@example.com",
+  company: "Harbour Logistics",
+  topic: "Ship a Product",
+  notes: "Dispatch tool",
+  mode: "scheduled",
+  startsAt: Date.UTC(2026, 9, 9, 0, 30),
+  endsAt: Date.UTC(2026, 9, 9, 1, 0),
+  timezone: "Australia/Sydney",
+  status: "completed",
+  lastError: "",
+  transcript,
+};
+
+describe("parseRecap", () => {
+  it("maps Tavus parameters to recap fields and drops empty markers", () => {
+    expect(parseRecap(filled)).toEqual({
+      summary: filled.summary,
+      who: filled.who,
+      goals: filled.goals,
+      users: filled.users,
+      currentState: filled.current_state,
+      constraints: filled.constraints,
+      timeline: filled.timeline,
+      decisionMakers: filled.decision_makers,
+      nextStep: filled.next_step,
+      questions: ["Which TMS do you run?", "Who owns the prototype code today?"],
+    });
+  });
+
+  it("splits questions sent as one string and caps lengths", () => {
+    const recap = parseRecap({ summary: "x".repeat(5000), follow_up_questions: "1. Who signs off? 2. What's the deadline?\n- Any budget range?" });
+    expect(recap?.summary).toHaveLength(1200);
+    expect(recap?.questions).toEqual(["Who signs off?", "What's the deadline?", "Any budget range?"]);
+  });
+
+  it("returns null when nothing useful came back", () => {
+    expect(parseRecap({ summary: "Not discussed", who: "", follow_up_questions: [] })).toBeNull();
+    expect(parseRecap(null)).toBeNull();
+    expect(parseRecap(["summary"])).toBeNull();
+  });
+});
+
+describe("readTavusEvent", () => {
+  it("ignores payloads without a conversation or event", () => {
+    expect(readTavusEvent({})).toBeNull();
+    expect(readTavusEvent("nope")).toBeNull();
+    expect(readTavusEvent({ conversation_id: "c1" })).toBeNull();
+  });
+
+  it("normalises the transcript", () => {
+    expect(
+      readTavusEvent({
+        conversation_id: "c1",
+        event_type: "application.transcription_ready",
+        properties: {
+          transcript: [
+            { role: "system", content: "prompt" },
+            { role: "assistant", content: "Hi", timestamp: 1 },
+            { role: "user", content: "" },
+            { role: "user", content: "Hello", participant_name: "Priya" },
+          ],
+        },
+      }),
+    ).toEqual({
+      conversationId: "c1",
+      event: "application.transcription_ready",
+      transcript: [
+        { role: "assistant", content: "Hi" },
+        { role: "user", content: "Hello" },
+      ],
+    });
+  });
+
+  it("reads the recap delivered by the post-call action", () => {
+    const event = readTavusEvent({ conversation_id: "c1", event_type: "spectrum.intro_call_recap", properties: { recap: filled } });
+    expect(event).toMatchObject({ conversationId: "c1", event: "spectrum.intro_call_recap", recap: { summary: filled.summary } });
+    expect(readTavusEvent({ conversation_id: "c1", event_type: "spectrum.intro_call_recap", properties: { recap: {} } })).toEqual({
+      conversationId: "c1",
+      event: "spectrum.intro_call_recap",
+      recapError: "recap_empty",
+    });
+  });
+
+  it("recovers the recap from the post-call action report, or records why it failed", () => {
+    const body = JSON.stringify({ conversation_id: "c1", event_type: "spectrum.intro_call_recap", properties: { recap: filled } });
+    const report = (status: string, requestBody?: string, tool = "swc_intro_call_recap") => ({
+      conversation_id: "c1",
+      event_type: "application.post_call_action_executed",
+      properties: { tool_name: tool, status, request: { body: requestBody } },
+    });
+    expect(readTavusEvent(report("error", body))).toMatchObject({ event: "spectrum.intro_call_recap", recap: { who: filled.who } });
+    expect(readTavusEvent(report("timeout"))).toEqual({ conversationId: "c1", event: "spectrum.intro_call_recap", recapError: "recap_timeout" });
+    expect(readTavusEvent(report("success", "{not json"))).toEqual({ conversationId: "c1", event: "application.post_call_action_executed" });
+    expect(readTavusEvent(report("error", body, "someone_else"))).toEqual({ conversationId: "c1", event: "application.post_call_action_executed" });
+  });
+});
+
+describe("fallback extraction", () => {
+  it("pulls key excerpts from what the visitor said and lists the gaps", () => {
+    const { excerpts, gaps } = keyExcerpts(transcript);
+    const labels = excerpts.map((excerpt) => excerpt.label);
+    expect(labels).toEqual(expect.arrayContaining(["What they want", "Current state", "Timeline", "Decision makers"]));
+    expect(labels).not.toContain("Budget range");
+    expect(excerpts.find((excerpt) => excerpt.label === "Decision makers")?.quotes).toEqual(["My co-founder and I decide together."]);
+    expect(gaps).toContain("Is there a budget range they're working within?");
+    expect(excerpts.flatMap((excerpt) => excerpt.quotes).join(" ")).not.toContain("great to meet you");
+  });
+
+  it("finds the host's playback summary", () => {
+    expect(hostSummary(transcript)).toMatch(/^Just so I've got it right/);
+    expect(hostSummary(transcript.slice(0, 2))).toBeUndefined();
+  });
+});
+
+describe("recapEmail", () => {
+  it("uses the Tavus analysis when there is one", () => {
+    const props = recapEmail({ ...meeting, recap: { summary: "Structured" } });
+    expect(props).toMatchObject({ name: "Priya Raman", company: "Harbour Logistics", analysis: { summary: "Structured" } });
+    expect(props.excerpts).toBeUndefined();
+    expect(props.when).toContain("October");
+  });
+
+  it("falls back to excerpts, gaps and a labelled reason", () => {
+    const props = recapEmail({ ...meeting, recapError: "recap_timeout" });
+    expect(props.analysis).toBeUndefined();
+    expect(props.excerpts?.length).toBeGreaterThan(0);
+    expect(props.questions?.length).toBeGreaterThan(0);
+    expect(props.fallbackReason).toBe("Tavus's post-call analysis failed (timeout)");
+    expect(recapEmail(meeting).fallbackReason).toBe("Tavus's post-call analysis didn't arrive in time");
+  });
+});

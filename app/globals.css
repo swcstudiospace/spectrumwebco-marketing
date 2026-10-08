@@ -2136,6 +2136,33 @@ textarea {
   border-top: 1px solid var(--line);
 }
 
+.prose table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.prose th,
+.prose td {
+  min-width: 140px;
+  padding: 10px 16px 10px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.prose th {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.chapter--dark .prose th {
+  color: inherit;
+}
+
 .prose img {
   max-width: 100%;
   border-radius: 16px;

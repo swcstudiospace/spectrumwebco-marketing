@@ -1,3 +1,5 @@
+import { AGENT } from "../convex/lib/site";
+
 export type NavItem = { label: string; href: string; locked?: boolean };
 
 export type Faq = { q: string; a: string };
@@ -14,7 +16,7 @@ export const site = {
     description:
       "Sydney Software Engineering Collective building AI and Web3 products for teams across Australia. Ship a product or hire talent as a monthly service.",
   },
-  updated: "2026-10-01",
+  updated: "2026-10-08",
   cta: {
     primary: { label: "Talk to us", href: "/contact" },
     secondary: { label: "See services", href: "/services" },
@@ -213,7 +215,7 @@ export const home = {
       },
       {
         q: "What happens on a Spectrum Web Co intro call?",
-        a: "A Spectrum Web Co intro call is a 30-minute Google Meet that you can book for later or start straight away. An AI video host powered by Tavus joins on time, asks about what you are building or who you need to hire, and captures the detail. The call is transcribed but video is not recorded, and the AI host never quotes prices or makes commitments. Founder Ove Govender reads every transcript and follows up personally, usually within one business day, with next steps and, where it fits, a written monthly scope.",
+        a: `A Spectrum Web Co intro call is a 30-minute Google Meet that you can book for later or start straight away. ${AGENT}, an AI video host powered by Tavus, joins on time, asks about what you are building or who you need to hire, and captures the detail. The call is transcribed but video is not recorded, and the AI host never quotes prices or makes commitments. Founder Ove Govender reads every transcript and follows up personally, usually within one business day, with next steps and, where it fits, a written monthly scope.`,
       },
       {
         q: "What does a free Spectrum Web Co member account include?",
@@ -1092,7 +1094,7 @@ export const contact = {
   book: {
     eyebrow: "Book a meeting",
     title: "Rather talk it through?",
-    body: "Book a 30-minute intro call on Google Meet — or start one right now. Our AI host takes the call, and Ove follows up personally.",
+    body: `Book a 30-minute intro call on Google Meet — or start one right now. ${AGENT}, our AI host, takes the call, and Ove follows up personally.`,
     cta: { label: "Book a meeting", href: "/book" },
   },
   follow: {
@@ -1110,11 +1112,11 @@ export const booking = {
       "Book a 30-minute intro call on Google Meet with Spectrum Web Co. Our AI host takes the brief, and founder Ove Govender follows up personally.",
   },
   intro:
-    "A 30-minute intro call on Google Meet, hosted by our AI video agent. Tell it what you’re building or who you need to hire — Ove reads every call and follows up personally.",
+    `A 30-minute intro call on Google Meet, hosted by ${AGENT}, our AI video agent. Tell her what you’re building or who you need to hire — Ove reads every call and follows up personally.`,
   host: {
     eyebrow: "Your host",
     title: "An AI host. A human follow-up.",
-    body: "Our AI video agent, powered by Tavus, joins the Google Meet on time, asks the right questions and captures the detail. It won’t quote prices or make commitments — scope comes from Ove, in writing.",
+    body: `${AGENT}, our AI video agent powered by Tavus, joins the Google Meet on time, asks the right questions and captures the detail. She won’t quote prices or make commitments — scope comes from Ove, in writing.`,
     points: [
       "Hosted in Google Meet — join from any browser",
       "Transcribed so nothing gets lost; video isn’t recorded",
@@ -1122,14 +1124,14 @@ export const booking = {
     ],
   },
   details: { eyebrow: "01 — You", title: "Tell us who’s calling." },
-  slot: { eyebrow: "02 — When", title: "Start now or pick a time.", now: "Start now", nowNote: "Our AI host joins in about a minute.", later: "Pick a time", zone: "Times are shown in your timezone. We’re based in Sydney.", empty: "No open times in the next two weeks — send us a message instead.", loading: "Finding open times…" },
+  slot: { eyebrow: "02 — When", title: "Start now or pick a time.", now: "Start now", nowNote: `${AGENT} joins in about a minute.`, later: "Pick a time", zone: "Times are shown in your timezone. We’re based in Sydney.", empty: "No open times in the next two weeks — send us a message instead.", loading: "Finding open times…" },
   confirm: { eyebrow: "03 — Confirmed", title: "You’re booked in." },
   next: {
     eyebrow: "What happens next",
     title: "Invite, call, follow-up.",
     points: [
       "A Google Calendar invite with the Meet link lands in your inbox",
-      "The AI host joins about a minute before your time",
+      `${AGENT}, our AI host, joins about a minute before your time`,
       "Ove reads the transcript and replies with next steps",
     ],
   },
@@ -1362,6 +1364,8 @@ export const blog = {
     endBody: "Spectrum Web Co ships products, places talent and builds social narratives as monthly services.",
     share: "Share on X",
     next: "Next post",
+    faq: "FAQ",
+    faqTitle: "Questions, answered.",
   },
 };
 

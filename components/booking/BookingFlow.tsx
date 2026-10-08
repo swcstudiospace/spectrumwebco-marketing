@@ -232,7 +232,7 @@ export function BookingFlow() {
             <p className="booking__summary-value">
               {mode === "now" ? "Right now" : slot ? `${dayLabel(slot)} · ${timeLabel(slot)}` : "Choose a time above"}
             </p>
-            <p className="booking__hint">Hosted by {AGENT}, our AI host. He joins the Google Meet on his own.</p>
+            <p className="booking__hint">Hosted by {AGENT}, our AI host. She joins the Google Meet on her own.</p>
           </div>
           <div className="booking__send">
             <label className="booking__consent" htmlFor="book-consent">

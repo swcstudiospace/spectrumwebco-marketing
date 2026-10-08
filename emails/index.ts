@@ -13,7 +13,7 @@ export type { MeetingConfirmedProps } from "./MeetingConfirmed";
 export { default as MeetingNotification, subject as meetingNotificationSubject } from "./MeetingNotification";
 export type { MeetingNotificationProps } from "./MeetingNotification";
 export { default as MeetingRecap, subject as meetingRecapSubject } from "./MeetingRecap";
-export type { MeetingRecapProps, MeetingRecapTurn } from "./MeetingRecap";
+export type { MeetingRecapExcerpt, MeetingRecapProps, MeetingRecapTurn } from "./MeetingRecap";
 export { default as RepoAccessRequested, subject as repoAccessRequestedSubject } from "./RepoAccessRequested";
 export type { RepoAccessRequestedProps } from "./RepoAccessRequested";
 export { default as RepoAccessReceived, subject as repoAccessReceivedSubject } from "./RepoAccessReceived";

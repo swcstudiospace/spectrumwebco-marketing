@@ -1,16 +1,17 @@
-# Meetings: Google Meet + Griffen (Tavus) on Convex
+# Meetings: Google Meet + Aimee (Tavus) on Convex
 
 ## How it works
 
 1. A visitor books at `/book`. Next.js (`/api/meetings`) validates the form and calls the Convex action `meetings:book`, authenticated with `SITE_SERVER_SECRET`.
-2. Convex stores the meeting, creates a Google Calendar event with a Meet link (Google emails the visitor an invite), opens the Meet space so Griffen can join without knocking, and queues Griffen. The Calendar event id is derived from the meeting id, so a retry reuses the same event instead of sending a second invite.
-3. "Start now": Griffen joins immediately. Scheduled: the Convex scheduler starts Griffen one minute before the call. The `meetings:sweep` cron (every minute) re-queues anything the scheduler missed, retries failed Tavus joins (4 attempts, at least 30 seconds apart), retries Calendar creation every 5 minutes (up to 12 times) and emails the visitor their link when it finally succeeds.
-4. Tavus calls `/api/tavus/webhook` when the transcript is ready. The transcript is stored on the meeting in Convex and Ove gets the recap email. If the email fails the webhook returns 500 so Tavus can retry; the recap is only marked sent (`recapSentAt`) after a successful send.
-5. If Griffen cannot join after all retries, Tavus is not configured, or the call time passes before he gets in, Ove gets an "Action needed" email.
+2. Convex stores the meeting, creates a Google Calendar event with a Meet link (Google emails the visitor an invite), opens the Meet space so Aimee can join without knocking, and queues Aimee. The Calendar event id is derived from the meeting id, so a retry reuses the same event instead of sending a second invite.
+3. "Start now": Aimee joins immediately. Scheduled: the Convex scheduler starts Aimee one minute before the call. The `meetings:sweep` cron (every minute) re-queues anything the scheduler missed, retries failed Tavus joins (4 attempts, at least 30 seconds apart), retries Calendar creation every 5 minutes (up to 12 times) and emails the visitor their link when it finally succeeds.
+4. Each join creates a Tavus conversation (`convex/lib/tavus.ts`) with the Meet link and a per-call briefing: the visitor's name and company, the need they picked, whether they pressed "Start now" or booked a time (with the time in their timezone), their booking notes fenced off as untrusted visitor text, and a greeting that uses their first name, gives the transcription notice and checks they still have the 30 minutes.
+5. After the call Tavus sends the transcript to `/api/tavus/webhook`, and the PAL's post-call action posts a structured recap (who, what they want, users, current state, constraints, timeline, budget range only if volunteered, decision makers, risks, next step, follow-up questions) to the same webhook. Ove's recap email goes out as soon as both have arrived. If the structured recap fails or hasn't arrived 10 minutes after the transcript, the sweep sends the recap anyway, clearly labelled, with key excerpts matched from the visitor's own words, the gaps to cover and the full transcript. A failed send is retried by the sweep every 10 minutes (6 tries), and the recap is only marked sent (`recapSentAt`) after a successful send.
+6. If Aimee cannot join after all retries, Tavus is not configured, or the call time passes before she gets in, Ove gets an "Action needed" email.
 
 Limits: 3 bookings per email and 5 per visitor IP in any 24 hours (the IP is stored only as a SHA-256 hash salted with `SITE_SERVER_SECRET`), and "Start now" is refused while 3 calls are already joining or live. Submitting the same booking twice returns the existing meeting.
 
-The host name (`AGENT` in `convex/lib/site.ts`) is the single source for the site, the emails and the Tavus briefing.
+The host name (`AGENT` in `convex/lib/site.ts`) is the single source for the site, the emails, the per-call briefing and the PAL script.
 
 Convex needs the Google and Tavus secrets (it makes those calls). Vercel needs `CONVEX_URL`/`NEXT_PUBLIC_CONVEX_URL`, `SITE_SERVER_SECRET` and `RESEND_API_KEY`.
 
@@ -23,9 +24,55 @@ Convex needs the Google and Tavus secrets (it makes those calls). Vercel needs `
    `GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... node scripts/google-token.mjs`
    (or run it without the variables and paste them when prompted). Scopes requested: `calendar.events`, `calendar.freebusy`, `meetings.space.settings`, `gmail.readonly`. An `invalid_client` error means the secret does not belong to that client ID.
 
-### Tavus
-1. Create or pick the face for Griffen, then run `TAVUS_API_KEY=... TAVUS_FACE_ID=... node scripts/tavus-pal.mjs` to create the host PAL.
-2. Keep `TAVUS_API_KEY` and `TAVUS_PAL_ID` (optionally `TAVUS_FACE_ID`).
+### Tavus: Aimee's face
+Aimee's face is trained from a single consented photo with Phoenix-4.5 ([Image to Face](https://docs.tavus.io/sections/faces/image-to-face-quickstart)). Keep the written consent from the person in the photo on file: Tavus requires you to hold the rights to the likeness.
+
+The photo must be a JPG or PNG of at least 512×512 (a 512×512 image is exactly the minimum, so use the original, uncompressed file), one adult, chest-up, centred, looking straight at the camera, even lighting, face fully visible ([Phoenix-4.5 image requirements](https://docs.tavus.io/sections/faces/phoenix-45-image-requirements)). A photo has no audio, so the face also needs a voice: a stock voice slug such as `anna`, `julia` or `ivy` (listen to the samples in PAL Maker first), or a Tavus Voice you trained from consented audio (`default_voice_id`).
+
+Easiest: in [PAL Maker](https://maker.tavus.io/dev/faces/create), create a face, upload the photo (it checks the requirements as you go), name it Aimee and pick the voice. Or with the API, from a public URL of the photo that stays valid for at least 24 hours (for example a presigned S3 link):
+
+```
+curl -X POST https://tavusapi.com/v2/faces \
+  -H "x-api-key: $TAVUS_API_KEY" -H "Content-Type: application/json" \
+  -d '{"face_name":"Aimee","model_name":"phoenix-4.5","train_image_url":"https://.../aimee.png","voice_name":"anna"}'
+
+curl -H "x-api-key: $TAVUS_API_KEY" https://tavusapi.com/v2/faces/<face_id>
+```
+
+Add `"auto_fix_training_image": true` only if Tavus rejects the photo; it lets Tavus adjust the image to fit. The preview is usable once `status` is `completed` (about a minute) but carries a watermark; wait until `finetune_status` is `completed` (a few hours) before taking real calls ([preview and status](https://docs.tavus.io/sections/faces/phoenix-45-preview-and-status)). The returned `face_id` is your `TAVUS_FACE_ID`.
+
+### Tavus: Aimee's PAL
+`scripts/tavus-pal.mjs` creates the PAL, or updates it in place when `TAVUS_PAL_ID` is set. It builds everything from the repo, so rerun it whenever `lib/content.ts` (services, products, tools, FAQs, booking and contact facts) or the host's rules change:
+
+- **System prompt** ([prompting guide](https://docs.tavus.io/sections/onboarding-guide/prompting-guide)): Aimee's identity, warm and sharp Australian business tone, the 30-minute call flow (greet, confirm agenda and time, discovery per need, qualification, play-back summary, next steps), discovery tracks for Ship a Product, Recruiting & Talent Placement, Social Narratives (coming soon), our products and our tools, the budget rule (a range only if the visitor volunteers one), hard rules (no prices, timelines, scope or commitments; honest AI disclosure; transcription notice; privacy; no legal or financial advice; escalation to Ove in writing, usually within one business day Sydney time; polite exit for off-topic or abusive callers), and a knowledge section generated from `lib/content.ts` at run time. Kept under Tavus's 5,000-token guideline; the script prints the size.
+- **PAL settings** ([Create PAL](https://docs.tavus.io/api-reference/pals/create-pal)): `default_face_id`, English only, spoken AI disclosure before every greeting, `tavus-gemma-4` LLM, STT hotwords for our names, patient turn-taking, Raven-1 perception with biometric emotion recognition limited.
+- **Meeting identity** ([Google Meet / Zoom / Teams](https://docs.tavus.io/sections/conversational-video-interface/pal/meetings)): Tavus only joins a `meeting_url` when the PAL has a conferencing username, so the script sets `spectrumweb-aimee@tavusinvite.com` and only accepts calendar invites from `ove@spectrumweb.co`.
+- **Objectives** ([objectives](https://docs.tavus.io/sections/conversational-video-interface/pal/objectives)): confirm time, identify the need, branch to the matching discovery track, then goal, constraints and timeline, budget check, play-back and next steps.
+- **Guardrails** ([guardrails](https://docs.tavus.io/sections/conversational-video-interface/guardrails)), tagged `swc-aimee` and updated in place: no pricing or commitments, honest AI disclosure, no regulated advice, sensitive data, prompt integrity, abusive caller exit.
+- **Post-call recap action** ([post-call actions](https://docs.tavus.io/sections/conversational-video-interface/pal/post-call-tool)) `swc_intro_call_recap`, posting to `SITE_URL/api/tavus/webhook`. It authenticates with the same key derived from `SITE_SERVER_SECRET`, so run the script with the production secret and the canonical site URL (the one that serves `/api` without a redirect). Without `SITE_SERVER_SECRET` it skips the action and recaps use the excerpt fallback.
+
+Preview the whole payload without calling Tavus:
+
+```
+node scripts/tavus-pal.mjs --dry-run
+```
+
+Create Aimee:
+
+```
+TAVUS_API_KEY=... TAVUS_FACE_ID=... SITE_URL=https://www.spectrumweb.co SITE_SERVER_SECRET=... node scripts/tavus-pal.mjs
+npx convex env set TAVUS_PAL_ID <printed pal id>
+```
+
+Update her later (same PAL id, so nothing changes in Convex; add `TAVUS_FACE_ID` to swap the face):
+
+```
+TAVUS_API_KEY=... TAVUS_PAL_ID=... SITE_URL=https://www.spectrumweb.co SITE_SERVER_SECRET=... node scripts/tavus-pal.mjs
+```
+
+A PAL made by the previous version of this script has no conferencing username, so it can't join Meet links: create Aimee as a new PAL (or update the old id) and point `TAVUS_PAL_ID` at it. Optional script variables: `TAVUS_CONFERENCING_USERNAME` (default `spectrumweb-aimee`; must be unique across tavusinvite.com), `TAVUS_INVITE_ALLOWLIST` (comma-separated emails or regexes, default `ove@spectrumweb.co`), `TAVUS_LLM_MODEL` (default `tavus-gemma-4`), `TAVUS_VOICE_ID` (a Tavus Voice that overrides the face's voice) and `TAVUS_FORCE=1` (overwrite unapplied PAL Maker edits; without it a PAL with pending Maker changes is left alone). Edits made in PAL Maker are overwritten on the next run, so make lasting changes in the script.
+
+Keep `TAVUS_API_KEY` and `TAVUS_PAL_ID` in Convex. `TAVUS_FACE_ID` in Convex is optional and overrides the PAL's face for every call.
 
 ### Convex environment (the important part)
 Set these in the Convex deployment, not only in Vercel:
@@ -40,7 +87,7 @@ npx convex env set TAVUS_API_KEY ...
 npx convex env set TAVUS_PAL_ID ...
 ```
 
-Or put them in a local file and run `npm run convex:env -- .env.meetings` (add `--prod` for the production deployment). `SITE_SERVER_SECRET` must be identical in Convex and Vercel: it authenticates every Next.js → Convex call, and separate HMAC-SHA256 keys derived from it sign the Tavus webhook URL and the Convex → Next.js notify call. The webhook still accepts the previous key format, so calls queued before an upgrade keep verifying.
+Or put them in a local file and run `npm run convex:env -- .env.meetings` (add `--prod` for the production deployment). `SITE_SERVER_SECRET` must be identical in Convex, Vercel and the PAL script run: it authenticates every Next.js → Convex call, and separate HMAC-SHA256 keys derived from it sign the Tavus webhook URL, the recap action and the Convex → Next.js notify call. The webhook still accepts the previous key format, so calls queued before an upgrade keep verifying. If you rotate it, rerun the PAL script so the recap action gets the new key.
 
 ### Deploying the Convex functions
 The Vercel build runs `scripts/build.mjs`: with `CONVEX_DEPLOY_KEY` set (Vercel, Production scope; create it in the Convex dashboard under Settings > Deploy Keys) it runs `npx convex deploy --cmd "next build"`, so functions, cron and the Convex URL ship with every deploy. Without the key it builds Next.js only. Locally, `npx convex dev` keeps functions in sync.
@@ -55,10 +102,12 @@ Look at the meeting row in the Convex dashboard (table `meetings`). `lastError` 
 | `google_token:invalid_grant...` | Refresh token expired/revoked (consent screen still in Testing, or the token was minted with a different client). Re-run `scripts/google-token.mjs`. |
 | `google_403:...` / `google_404:...` | API not enabled, wrong calendar id, or missing scope. |
 | `google_no_meet_link:<eventId>` | The event exists but Google had not attached a Meet link yet. The sweep retries on the same event. |
-| `meet_space_not_open` | The Meet REST API call failed; Griffen may be held in the lobby. Check the `meetings.space.settings` scope. |
+| `meet_space_not_open` | The Meet REST API call failed; Aimee may be held in the lobby. Check the `meetings.space.settings` scope. |
 | `never_provisioned` | Calendar creation never succeeded before the call ended. |
 | `tavus_not_configured` | `TAVUS_API_KEY` or `TAVUS_PAL_ID` missing in the Convex env. The meeting fails at join time and Ove is emailed. |
-| `tavus_4xx:...` | Tavus rejected the request (quota, bad PAL/face id, invalid meeting URL). |
-| `join_stalled`, `missed_window` | A join hung or the call time passed before Griffen got in. `missed_window` also emails Ove. |
+| `tavus_4xx:...` | Tavus rejected the request (quota, bad PAL/face id, invalid meeting URL, or a PAL without a conferencing username: rerun the PAL script). |
+| `join_stalled`, `missed_window` | A join hung or the call time passed before Aimee got in. `missed_window` also emails Ove. |
+
+Recaps: `recap` holds Tavus's structured recap. `recapError` says why it is missing (`recap_empty`, or `recap_error` / `recap_timeout` / `recap_skipped` from the post-call action), and `recapAttempts` counts sweep retries. A recap that keeps falling back usually means the action's key or URL is stale: rerun the PAL script with the current `SITE_SERVER_SECRET` and `SITE_URL`, and check the conversation's `application.post_call_action_executed` event in Tavus.
 
 The old Supabase `site_meeting_*` functions and the pg_cron job that called `/api/meetings/dispatch` are retired, and the dispatch route has been removed: unschedule the job. Existing rows in Supabase are not migrated.

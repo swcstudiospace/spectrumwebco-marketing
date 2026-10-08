@@ -63,7 +63,7 @@ export default function MeetingConfirmed({ name, when, timezone, meetUrl, mode, 
       />
       <Panel label="How the call works">
         <PanelText>
-          Your intro call is hosted by {AGENT}, our AI video host (powered by Tavus), in Google Meet. {AGENT} joins the room by itself and will ask about what
+          Your intro call is hosted by {AGENT}, our AI video host (powered by Tavus), in Google Meet. {AGENT} joins the room on her own and will ask about what
           you&apos;re building and what a good outcome looks like. The call is transcribed, and the notes go to Ove, who
           follows up with you personally.
         </PanelText>

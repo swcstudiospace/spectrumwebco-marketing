@@ -1,5 +1,8 @@
 import { createHash } from "node:crypto";
+import type { Recap } from "@/convex/lib/recap";
 import { convexCall, convexReady } from "@/lib/convex/server";
+import { mailMeetingRecap } from "@/lib/mailers";
+import { recapEmail } from "@/lib/recap";
 import { candidateSlots, overlaps, SLOT_MINUTES } from "@/lib/slots";
 
 export type MeetingStatus = "requested" | "scheduled" | "joining" | "live" | "completed" | "failed";
@@ -20,6 +23,9 @@ export type Meeting = {
   status: MeetingStatus;
   lastError: string;
   transcript?: { role: "user" | "assistant"; content: string }[];
+  recap?: Recap;
+  recapError?: string;
+  recapSentAt?: number;
 };
 
 export const serverSecret = () => process.env.SITE_SERVER_SECRET ?? "";
@@ -58,4 +64,18 @@ export async function openSlots() {
 
 export async function getMeeting(id: string) {
   return convexCall<Meeting | null>("query", "meetings:get", { secret: serverSecret(), id });
+}
+
+export async function sendRecap(meeting: Meeting) {
+  const sent = await mailMeetingRecap(recapEmail(meeting));
+  if (!sent) {
+    console.error("meeting recap failed", { hop: "mail", id: meeting._id });
+    return false;
+  }
+  try {
+    await convexCall("mutation", "meetings:markRecapSent", { secret: serverSecret(), id: meeting._id });
+  } catch (err) {
+    console.error("meeting recap failed", { hop: "convex", id: meeting._id, error: err instanceof Error ? err.message : String(err) });
+  }
+  return true;
 }

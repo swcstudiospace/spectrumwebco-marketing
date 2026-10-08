@@ -2,6 +2,7 @@
 title: Getting the most from your AI-hosted intro call
 description: What happens in a Spectrum Web Co intro call, how the AI host works, and how to prepare so the follow-up is useful.
 date: 2026-10-01T08:00:00+10:00
+updated: 2026-10-08T09:00:00+11:00
 author: Ove Govender
 seo_title: How to Prepare for an AI-Hosted Intro Call
 tags:
@@ -9,15 +10,15 @@ tags:
   - AI
 ---
 
-Our intro calls are hosted by an AI video agent in Google Meet. It's a fast way to get your context down in detail, any time that suits you — and Ove reads every call before following up personally. Here's how to make the most of it.
+Our intro calls are hosted by Aimee, our AI video agent, in Google Meet. It's a fast way to get your context down in detail, any time that suits you — and Ove reads every call before following up personally. Here's how to make the most of it.
 
 ## How the call works
 
-You book a 30-minute slot, or start a call straight away from the booking page. A Google Calendar invite with the Meet link arrives in your inbox. About a minute before your time, the AI host joins the call and waits for you.
+You book a 30-minute slot, or start a call straight away from the booking page. A Google Calendar invite with the Meet link arrives in your inbox. About a minute before your time, Aimee joins the call and waits for you. She greets you by your first name, mentions that the call is transcribed, and checks you still have the 30 minutes.
 
-The host is powered by Tavus, a third-party AI video provider. The conversation is transcribed so nothing gets lost, and the transcript is shared with Ove at Spectrum Web Co. Video isn't recorded, and you're welcome to keep your camera off.
+Aimee is powered by Tavus, a third-party AI video provider. She's an AI, not a person, and she'll say so whenever you ask. The conversation is transcribed so nothing gets lost, and the transcript is shared with Ove at Spectrum Web Co. Video isn't recorded, and you're welcome to keep your camera off.
 
-## What the host will ask
+## What Aimee will ask
 
 Expect questions like:
 
@@ -25,13 +26,15 @@ Expect questions like:
 - Who are the users, and what do they do today without it?
 - What's already built, and what's stalled?
 - What does a good outcome look like in the next month?
-- Are there deadlines, launches or budgets the timeline has to respect?
+- Are there deadlines or launches the timeline has to respect?
+- Who else is involved in the decision?
+- Is there a rough budget range you're working within? Share one only if you want to.
 
-You can steer the conversation — if something matters to you, say so early.
+Near the end she plays back what she heard, so you can correct anything before it reaches Ove. You can steer the conversation — if something matters to you, say so early.
 
-## What it won't do
+## What she won't do
 
-The AI host won't quote prices, agree to a scope or make commitments on our behalf. It can make mistakes, so treat anything it says as a starting point, not advice. Scope and pricing only ever come in writing from a person at Spectrum Web Co.
+Aimee won't quote prices or timelines, agree to a scope or make commitments on our behalf, and she won't give legal or financial advice. She can make mistakes, so treat anything she says as a starting point, not advice. Scope and pricing only ever come in writing from a person at Spectrum Web Co.
 
 ## Prepare in five minutes
 
@@ -44,4 +47,4 @@ If you'd rather share something privately, send it by replying to your confirmat
 
 ## After the call
 
-Ove reads the transcript and replies — usually within one business day, Sydney time — with next steps: a proposed first slice and monthly scope, a shortlist plan for a hire, or an honest note if we're not the right fit.
+Ove reads a recap of the call and the full transcript, then replies — usually within one business day, Sydney time — with next steps: a proposed first slice and monthly scope, a shortlist plan for a hire, or an honest note if we're not the right fit.

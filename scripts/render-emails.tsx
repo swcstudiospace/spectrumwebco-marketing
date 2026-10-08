@@ -44,6 +44,7 @@ import {
 } from "../emails";
 import { authEmailActionTypes, planAuthEmails } from "../lib/auth-email";
 import { authEmailElement } from "../lib/mailers";
+import { keyExcerpts } from "../lib/recap";
 
 type Preview = { name: string; subject: string; element: ReactElement };
 
@@ -77,7 +78,7 @@ const meeting = {
 const transcript = [
   {
     role: "assistant" as const,
-    content: "Hi Jordan, thanks for joining. I'm the AI host for Spectrum Web Co. What are you hoping to build?",
+    content: "Hi Jordan, thanks for joining. I'm Aimee, the AI host for Spectrum Web Co. What are you hoping to build?",
   },
   {
     role: "user" as const,
@@ -100,7 +101,7 @@ const transcript = [
   },
   {
     role: "assistant" as const,
-    content: "That's clear. I'll pass these notes to Ove, and he'll follow up with you personally.",
+    content: "That's clear. Ove reads the transcript and will follow up with you personally in writing.",
   },
 ];
 
@@ -202,9 +203,45 @@ const previews: Preview[] = [
       <MeetingRecap
         name={meeting.name}
         email={meeting.email}
+        phone={meeting.phone}
+        company={meeting.company}
+        topic={meeting.topic}
+        notes={meeting.notes}
+        when={meeting.when}
+        transcript={transcript}
+        analysis={{
+          summary: "Jordan runs six clinics and wants an AI intake assistant that handles bookings and pre-visit questions.",
+          who: "Jordan Lee, operations lead at North Shore Health, a network of six clinics across Sydney.",
+          goals: "Cut front-desk intake time in half and give patients answers after hours.",
+          users: "Patients booking and preparing for visits; front-desk staff review anything the assistant can't resolve.",
+          currentState: "Intake is mostly paper forms and phone calls. Their practice management software has an API.",
+          timeline: "Wants the first version live before the new year.",
+          decisionMakers: "Jordan and the clinic director, who signs off.",
+          risks: "Patient health information means privacy and compliance need care; integration depends on the practice management API.",
+          nextStep: "Send a written monthly scope for a first slice: bookings and pre-visit questions for one clinic.",
+          questions: [
+            "Which practice management system do you use, and can we see its API docs?",
+            "Which clinic would pilot the first slice?",
+            "What privacy or compliance reviews does a new patient-facing tool need to pass?",
+          ],
+        }}
+      />
+    ),
+  },
+  {
+    name: "MeetingRecapFallback",
+    subject: meetingRecapSubject(meeting),
+    element: (
+      <MeetingRecap
+        name={meeting.name}
+        email={meeting.email}
+        company={meeting.company}
         topic={meeting.topic}
         when={meeting.when}
         transcript={transcript}
+        excerpts={keyExcerpts(transcript).excerpts}
+        questions={keyExcerpts(transcript).gaps}
+        fallbackReason="Tavus's post-call analysis didn't arrive in time"
       />
     ),
   },

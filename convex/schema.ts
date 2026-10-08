@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { recapFields } from "./lib/recap";
 
 export default defineSchema({
   intakeEvents: defineTable({
@@ -52,6 +53,11 @@ export default defineSchema({
     provisionAttempts: v.number(),
     provisionTriedAt: v.optional(v.number()),
     joiningAt: v.optional(v.number()),
+    recap: v.optional(recapFields),
+    recapError: v.optional(v.string()),
+    recapDueAt: v.optional(v.number()),
+    recapClaimedAt: v.optional(v.number()),
+    recapAttempts: v.optional(v.number()),
     recapSentAt: v.optional(v.number()),
     lastError: v.string(),
     createdAt: v.number(),

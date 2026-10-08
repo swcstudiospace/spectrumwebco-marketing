@@ -15,7 +15,7 @@ type Booked =
 
 const notice = {
   rate_limited: "You’ve booked a few calls already today. Reply to your confirmation email or send us a message and we’ll find a time.",
-  busy: `${AGENT} is on other calls right now. Pick a time and he’ll join you then.`,
+  busy: `${AGENT} is on other calls right now. Pick a time and she’ll join you then.`,
   unavailable: "Starting a call right now isn’t available at the moment. Pick a time instead.",
 };
 

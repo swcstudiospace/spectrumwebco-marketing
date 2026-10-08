@@ -55,8 +55,8 @@ export default function MeetingNotification({
     >
       <Title>{live ? `${first} is joining an intro call now` : `${first} booked an intro call`}</Title>
       <Paragraph>
-        {AGENT}, our AI host, joins the Google Meet on its own and runs the call. You&apos;ll get the transcript as a
-        recap once it wraps up.
+        {AGENT}, our AI host, joins the Google Meet on her own and runs the call. You&apos;ll get a structured recap
+        and the full transcript once it wraps up.
       </Paragraph>
       {issue ? (
         <Panel label="Needs attention">

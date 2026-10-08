@@ -49,6 +49,9 @@ export function GET() {
     "",
     ...home.faq.items.flatMap((item) => [`### ${item.q}`, "", item.a, ""]),
     ...[...services.items, ...products.items, ...tools.items].flatMap((x) => [`## ${x.name} FAQ`, "", ...x.faq.flatMap((item) => [`### ${item.q}`, "", item.a, ""])]),
+    ...getPosts()
+      .filter((post) => post.faq.length)
+      .flatMap((post) => [`## ${post.title} FAQ`, "", `Source: ${abs(`/blog/${post.slug}`)}`, "", ...post.faq.flatMap((item) => [`### ${item.q}`, "", item.a, ""])]),
     "## Contact",
     "",
     `- [Talk to us](${abs("/contact")}) — reply by email or phone call, your choice`,
