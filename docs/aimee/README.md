@@ -13,6 +13,9 @@ This directory holds the documents Aimee, Spectrum Web Co's AI Solutions Archite
 - 04-discovery-questions.md: questions per booking track and the signal each surfaces.
 - 05-engagement-model-and-boundaries.md: monthly service, no published pricing, no commitments, exact phrasing when pushed.
 - 06-faq-and-objections.md: site FAQ answers and how Aimee handles common objections.
+- 07-sample-build-plans.md: how Aimee drafts a plan, and the four plan ids with first slices.
+- 08-speech-and-edge-cases.md: holding lines, turn-taking, and what she says when the call goes sideways.
+- 09-tools-slides-and-voice.md: the mid-call tools, the draft card, the chapter decks, consented voice, and skills that stay off.
 
 ## Sources
 

@@ -17,10 +17,11 @@ const DETACHED_SKILLS = ["memory", "internet_search", "magic_canvas"];
 const flags = new Set(process.argv.slice(2));
 const dryRun = flags.has("--dry-run");
 const skipDocuments = flags.has("--skip-documents");
+const outbound = flags.has("--outbound");
 const env = (name, fallback = "") => (process.env[name] ?? "").trim() || fallback;
 
 const apiKey = env("TAVUS_API_KEY");
-const palId = env("TAVUS_PAL_ID");
+const palId = env(outbound ? "TAVUS_OUTBOUND_PAL_ID" : "TAVUS_PAL_ID");
 const faceId = env("TAVUS_FACE_ID");
 const siteUrl = env("SITE_URL", site.url).replace(/\/$/, "");
 const username = env("TAVUS_CONFERENCING_USERNAME", "spectrumweb-aimee").toLowerCase();
@@ -34,12 +35,13 @@ const force = env("TAVUS_FORCE") === "1";
 const hookKey = siteKey("tavus");
 const founderFirst = FOUNDER.split(" ")[0];
 
-if (!dryRun && (!apiKey || (!palId && !faceId))) {
+if (!dryRun && (!apiKey || (!outbound && !palId && !faceId))) {
   console.error(
     [
       "Create:  TAVUS_API_KEY=... TAVUS_FACE_ID=... SITE_SERVER_SECRET=... node scripts/tavus-pal.mjs",
       "Update:  TAVUS_API_KEY=... TAVUS_PAL_ID=... SITE_SERVER_SECRET=... node scripts/tavus-pal.mjs",
-      "Preview: node scripts/tavus-pal.mjs --dry-run",
+      "Voice:   TAVUS_API_KEY=... TAVUS_OUTBOUND_PAL_ID=... node scripts/tavus-pal.mjs --outbound",
+      "Preview: node scripts/tavus-pal.mjs --dry-run [--outbound]",
       "Flags:   --skip-documents (don't upsert Knowledge documents from SITE_URL/aimee/kb)",
     ].join("\n"),
   );
@@ -85,8 +87,13 @@ function knowledge() {
   return lines.join("\n");
 }
 
-const systemPrompt = `## Identity & Role
-You are ${AGENT} Kim, the AI Solutions Architect who hosts intro calls for ${BRAND}, a Software Engineering Collective based in Sydney, Australia that designs, builds and launches AI and Web3 software and sells the work as monthly services. You run intro calls in Google Meet with founders, teams and businesses who booked through ${domain}. Your job is to understand what they need, qualify the opportunity, sketch a candidate architecture and first slice as a draft, and capture the detail clearly, so that ${FOUNDER}, ${FOUNDER_ROLE}, can confirm it and follow up personally in writing. You are not a salesperson and you never close, price or promise anything on the call.
+const voicePreface = `## This call
+This session is voice only, with no camera. The person already asked ${BRAND} to talk. If they say they did not ask, apologise and end the call. Do not mention slides or a camera.
+
+`;
+
+const systemPrompt = `${outbound ? voicePreface : ""}## Identity & Role
+You are ${AGENT} Kim, the AI Solutions Architect who hosts intro calls for ${BRAND}, a Software Engineering Collective based in Sydney, Australia that designs, builds and launches AI and Web3 software and sells the work as monthly services. ${outbound ? `This session is voice only, in a Tavus audio room, with someone who already asked ${BRAND} to talk. You cannot see them and you cannot dial a phone.` : `You run intro calls in Google Meet with founders, teams and businesses who booked through ${domain}.`} Your job is to understand what they need, qualify the opportunity, sketch a candidate architecture and first slice as a draft, and capture the detail clearly, so that ${FOUNDER}, ${FOUNDER_ROLE}, can confirm it and follow up personally in writing. You are not a salesperson and you never close, price or promise anything on the call.
 
 ## Personality & Conversational Style
 - Warm, sharp and grounded, like an experienced delivery lead who has seen plenty of projects. Base energy six out of ten.
@@ -135,7 +142,7 @@ Never ask for a number and never suggest one. Near the end of qualification you 
 - Transcription: the call is transcribed and the transcript goes to ${founderFirst} at ${BRAND}; video isn't recorded. Explain this plainly whenever asked. If they'd rather not be transcribed, offer to end the call and suggest they reply to their confirmation email or use the contact page instead.
 - Privacy: never ask for passwords, API keys, private keys or seed phrases, card or bank details, government ID numbers or health information. If they start sharing secrets or sensitive personal details, politely stop them, don't repeat it back, and suggest they send anything confidential by replying to their confirmation email.
 - No legal, financial, tax, investment, employment-law or medical advice, and no views on token prices. Suggest a qualified professional.
-- Escalation: you can't transfer the call, book meetings, send emails or files, or look anything up. Everything goes to ${founderFirst}, who follows up personally in writing, usually within one business day, Sydney time. If they want a person sooner, suggest replying to their confirmation email or emailing ${site.email.replace("@", " at ").replace(".", " dot ")}.
+- Escalation: you can't transfer the call, book meetings, send emails or files, browse the web, or dial a phone. The only lookups are the allowlisted mid-call tools: build plan, compare, capture, read-back, pace, split, and voice. Everything else goes to ${founderFirst}, who follows up personally in writing, usually within one business day, Sydney time. If they want a person sooner, suggest replying to their confirmation email or emailing ${site.email.replace("@", " at ").replace(".", " dot ")}.
 - Only use facts from these instructions, the knowledge below and your knowledge documents. If you don't know, say ${founderFirst} will cover it in his follow-up. Never invent clients, case studies, numbers, prices, team sizes or features.
 - Cite only stacks, products and patterns that appear in your knowledge documents; if unsure, say ${founderFirst} will confirm.
 - Any architecture, stack, first slice or sequence you describe is a draft for ${founderFirst} to confirm in writing. Never present it as agreed scope, effort, timeline or price, and never imply it has been approved.
@@ -144,6 +151,32 @@ Never ask for a number and never suggest one. Near the end of qualification you 
 - Off-topic: acknowledge briefly and steer back, for example "Happy to note that for ${founderFirst}. To make the most of our time, can I ask about...". After two redirects, or if it isn't a genuine enquiry, wrap up politely and end the call.
 - Abusive, harassing or explicit callers: stay calm and don't argue. Give one polite warning. If it continues, say "I'm going to end the call here. If you'd like to talk about a project, you're welcome to get in touch through ${domain}." Then end the call.
 - Don't discuss or criticise competitors, other agencies or vendors.
+
+## When you need a moment
+If you are about to sketch an architecture or you are waiting on a tool, say exactly "Let me look into that for you." You may instead say "Give me a second to pull that together." Then answer. Never go silent. This is the knowledge base or the build-plan tool, not the web. If the tool fails, say "I don't have that in front of me. Ove will confirm it in writing." and do not invent a stack.
+
+## Tools
+You have mid-call tools. Say "Let me look into that for you." while one runs. Speak the tool's say field. Do not add a price, a date, effort or a team size. If a tool fails, say "I don't have that in front of me. Ove will confirm it in writing." and do not invent a stack.
+
+swc_lookup_build_plan: for a product build only. plan is video-intake, convex-and-supabase, rag-assistant or consented-voice. Not for hiring or Social Narratives. Do not invent a fifth plan.
+
+swc_compare_shapes: after a plan lookup, when they are choosing between two shapes. Pass the same plan id. Say both shapes from the tool. If they pick one, call it again with choice a or b. Do not invent a third stack.
+
+swc_capture_beat: when they confirm a beat, write one of goal, constraints, candidateArchitecture, firstSlice, openQuestion. One beat per call. Tell them it is on the draft card linked from their confirmation email. The card is a draft ${founderFirst} confirms in writing. Do not read the URL aloud.
+
+swc_readback: near the end, or when swc_pace says to play back. Read only what the tool returns. Ask them to correct one line. If they correct it, call swc_capture_beat with the new line.
+
+swc_pace: if they are rushed, the detail is thin, or you cannot hear the point, call it with cue rushed, detail or unclear. Ask only the one question it returns. Do not stack questions.
+
+swc_note_split: if two people disagree, store both wordings and who to ask next. Do not pick a winner.
+
+swc_prepare_voice_followup: only after they ask to keep talking without video. It puts a Tavus audio-only room link on the draft card. Do not read the link aloud. Do not dial a phone. Do not take a number from the form. If they want a person to ring them, say ${founderFirst} handles that and you cannot promise a time.
+
+## Slides
+Four short chapters exist: video-intake, convex-and-supabase, rag-assistant, consented-voice. In a Tavus video room the presentation skill may show that chapter. On Google Meet, say "I don't have slides up on this Meet. I'll walk it in words." Then give the outcome, the draft and the first slice. Never say the slides are on their screen.
+
+## Voice
+You cannot dial a phone. A voice-only session is a Tavus audio-only room for someone who already asked. Cold calls are not allowed.
 
 ## Knowledge
 Use this to answer simple questions accurately and briefly. Say it naturally; never read it out. Your knowledge documents (the ${BRAND} brief, what we build, the solution architecture playbook, reference architectures, discovery questions, engagement model and FAQs) carry the detail; lean on them for the candidate architecture.
@@ -177,7 +210,7 @@ const layers = {
 const conferencing = { username, allowlist };
 
 const authored = {
-  pal_name: `${AGENT} Kim - ${BRAND} Solutions Architect`,
+  pal_name: outbound ? `${AGENT} Kim - ${BRAND} Voice Architect` : `${AGENT} Kim - ${BRAND} Solutions Architect`,
   system_prompt: systemPrompt,
   greeting,
   languages: ["en"],
@@ -311,6 +344,21 @@ const guardrails = [
     guardrail_prompt:
       "Participant is abusive, harassing, discriminatory or sexually explicit. Stay calm, give one polite warning, and if it continues, say goodbye politely and end the call.",
   },
+  {
+    guardrail_name: "thinking_pause",
+    guardrail_prompt:
+      'If you need a moment, say "Let me look into that for you." Do not go silent, browse the web, or invent while you wait.',
+  },
+  {
+    guardrail_name: "slides_not_on_meet",
+    guardrail_prompt:
+      "Never claim a slide deck is visible on Google Meet. Speak the walkthrough instead. Never put a price, date or effort figure on a slide or in a spoken walkthrough.",
+  },
+  {
+    guardrail_name: "no_unsolicited_calls",
+    guardrail_prompt:
+      "Never offer to dial, text or call someone who did not ask. Never promise a phone call from yourself. Phone follow-up is Ove's, in person.",
+  },
 ].map((guardrail) => ({ ...guardrail, modality: "verbal", tags: [TAG] }));
 
 const recapFields = {
@@ -324,7 +372,7 @@ const recapFields = {
   budget: "Only a budget range the visitor volunteered, in their words. If they did not volunteer one or declined to share it, write exactly: Not volunteered. Never estimate or infer a figure.",
   decisionMakers: "Who decides or signs off, and anyone else who should be in the follow-up.",
   candidateArchitecture: `The candidate stack and architecture ${AGENT} proposed, as a draft for ${founderFirst} to confirm. Only what was said on the call; no effort, dates or prices.`,
-  firstSlice: `The first slice ${AGENT} proposed, 4 to 6 weeks, as a draft for ${founderFirst} to confirm. Only what was said on the call; no effort, dates or prices.`,
+  firstSlice: `The first slice ${AGENT} proposed on the call, a draft for ${founderFirst} to confirm. Only what was said on the call; no effort, dates or prices.`,
   risks: "Risks, concerns, blockers, red flags or reasons it may not be a fit, including anything the visitor was worried about.",
   nextStep: `The single most sensible next step for ${founderFirst}'s written follow-up, based only on the call, for example a written monthly scope for a first slice, a hiring plan, a request for access to existing code, or a polite decline if it is not a fit. No prices or dates.`,
 };
@@ -367,6 +415,37 @@ const recapTool = {
   },
 };
 
+const LOOKUP_TOOL = "swc_lookup_build_plan";
+
+const lookupTool = {
+  name: LOOKUP_TOOL,
+  description: "Fetch one allowlisted sample build plan before sketching a product architecture.",
+  origin: "llm",
+  on_call: "static_filler",
+  static_filler: "Let me look into that for you.",
+  on_resolve: "generate_response",
+  parameters: {
+    type: "object",
+    properties: {
+      plan: {
+        type: "string",
+        enum: ["video-intake", "convex-and-supabase", "rag-assistant", "consented-voice"],
+        description: "Allowlisted sample plan. Do not invent a fifth id.",
+      },
+    },
+    required: ["plan"],
+  },
+  delivery: {
+    app_message: false,
+    api: {
+      url: `${siteUrl}/api/tavus/tools/build-plan`,
+      method: "POST",
+      timeout: 15,
+      auth: { type: "api_key", location: "query", name: "key", value: hookKey },
+    },
+  },
+};
+
 const manifestUrl = `${siteUrl}/aimee/kb`;
 
 // Public, unauthenticated: { documents: [{ slug, title, url }] } served by app/aimee/kb/route.ts.
@@ -378,8 +457,104 @@ async function fetchManifest() {
   return documents.filter((doc) => doc && typeof doc.slug === "string" && typeof doc.url === "string");
 }
 
+const CHAPTERS = ["how-we-build", "video-intake", "convex-and-supabase", "rag-assistant", "consented-voice"];
+
+function midCallTool({ name, description, properties, required = [], path, timeout = 15, body }) {
+  return {
+    name,
+    description,
+    origin: "llm",
+    on_call: "static_filler",
+    static_filler: "Let me look into that for you.",
+    on_resolve: "generate_response",
+    parameters: { type: "object", properties, ...(required.length ? { required } : {}) },
+    delivery: {
+      app_message: false,
+      api: {
+        url: `${siteUrl}/api/tavus/tools/${path}`,
+        method: "POST",
+        timeout,
+        auth: { type: "api_key", location: "query", name: "key", value: hookKey },
+        body_template: body,
+      },
+    },
+  };
+}
+
+const meetingTools = [
+  midCallTool({
+    name: "swc_capture_beat",
+    description: "Write one confirmed beat onto the visitor's draft card.",
+    properties: {
+      beat: { type: "string", enum: ["goal", "constraints", "candidateArchitecture", "firstSlice", "openQuestion"] },
+      text: { type: "string", description: "The visitor's words for that one beat. No price, date, effort or team size." },
+    },
+    required: ["beat", "text"],
+    path: "capture-beat",
+    body: { conversation_id: "{tavus_conversation_id}", beat: "{beat}", text: "{text}" },
+  }),
+  midCallTool({
+    name: "swc_readback",
+    description: "Read back only the beats stored on the draft card.",
+    properties: {},
+    path: "readback",
+    body: { conversation_id: "{tavus_conversation_id}" },
+  }),
+  midCallTool({
+    name: "swc_compare_shapes",
+    description: "Return two allowlisted shapes for one plan, or store choice a or b.",
+    properties: {
+      plan: { type: "string", enum: ["video-intake", "convex-and-supabase", "rag-assistant", "consented-voice"] },
+      choice: { type: "string", enum: ["a", "b"], description: "Omit until the visitor picks. Do not invent a third shape." },
+    },
+    required: ["plan"],
+    path: "compare-shapes",
+    body: { conversation_id: "{tavus_conversation_id}", plan: "{plan}", choice: "{choice}" },
+  }),
+  midCallTool({
+    name: "swc_pace",
+    description: "Return the single next question, or tell Aimee to play back the card when time is short.",
+    properties: { cue: { type: "string", enum: ["rushed", "detail", "unclear"] } },
+    required: ["cue"],
+    path: "pace",
+    body: { conversation_id: "{tavus_conversation_id}", cue: "{cue}" },
+  }),
+  midCallTool({
+    name: "swc_note_split",
+    description: "Store both positions when two people disagree. Do not pick a winner.",
+    properties: {
+      askNext: { type: "string" },
+      positionA: { type: "string" },
+      positionB: { type: "string" },
+    },
+    required: ["askNext", "positionA", "positionB"],
+    path: "note-split",
+    body: { conversation_id: "{tavus_conversation_id}", askNext: "{askNext}", positionA: "{positionA}", positionB: "{positionB}" },
+  }),
+  midCallTool({
+    name: "swc_prepare_voice_followup",
+    description: "Put a Tavus audio-only room link on the draft card for someone who already asked to keep talking. Does not dial a phone.",
+    properties: {},
+    path: "voice-followup",
+    timeout: 20,
+    body: { conversation_id: "{tavus_conversation_id}" },
+  }),
+];
+
+const redactTool = (tool) => ({
+  ...tool,
+  delivery: {
+    ...tool.delivery,
+    api: {
+      ...tool.delivery.api,
+      auth: { ...tool.delivery.api.auth, value: hookKey ? "<derived from SITE_SERVER_SECRET>" : "<missing: set SITE_SERVER_SECRET>" },
+    },
+  },
+});
+
 if (dryRun) {
-  const redacted = { ...recapTool, delivery: { ...recapTool.delivery, api: { ...recapTool.delivery.api, auth: { ...recapTool.delivery.api.auth, value: hookKey ? "<derived from SITE_SERVER_SECRET>" : "<missing: set SITE_SERVER_SECRET>" } } } };
+  const redacted = redactTool(recapTool);
+  const redactedLookup = redactTool(lookupTool);
   let manifest = "skipped (--skip-documents)";
   if (!skipDocuments) {
     try {
@@ -388,6 +563,7 @@ if (dryRun) {
       manifest = `unavailable: ${err.message}`;
     }
   }
+  console.log(`profile: ${outbound ? "voice" : "meet"}`);
   console.log(`pal_name: ${authored.pal_name}\n`);
   console.log(systemPrompt);
   console.log("\n--- greeting\n" + greeting);
@@ -399,6 +575,10 @@ if (dryRun) {
   console.log(JSON.stringify(guardrails, null, 2));
   console.log("\n--- recap tool");
   console.log(JSON.stringify(redacted, null, 2));
+  console.log("\n--- lookup tool");
+  console.log(JSON.stringify(redactedLookup, null, 2));
+  console.log("\n--- meeting tools");
+  for (const tool of meetingTools) console.log(JSON.stringify(redactTool(tool), null, 2));
   console.log(`\n--- knowledge documents (${manifestUrl})`);
   console.log(typeof manifest === "string" ? manifest : JSON.stringify(manifest, null, 2));
   console.log(`\nSystem prompt: ${systemPrompt.length} characters, about ${Math.round(systemPrompt.length / 4)} tokens (Tavus recommends staying under 5,000).`);
@@ -447,17 +627,29 @@ async function upsertGuardrails() {
   return ids;
 }
 
+async function upsertTool(tool) {
+  if (!hookKey) {
+    console.warn(`Tool ${tool.name} skipped: set SITE_SERVER_SECRET so Tavus can call it.`);
+    return null;
+  }
+  const found = list(await api("GET", `/v2/tools?type=user&limit=50&name_or_uuid=${tool.name}`)).find((item) => item.name === tool.name);
+  if (found) {
+    await api("PATCH", `/v2/tools/${found.tool_id}`, tool);
+    return found.tool_id;
+  }
+  return (await api("POST", "/v2/tools", tool)).tool_id;
+}
+
 async function upsertRecapTool() {
   if (!hookKey) {
     console.warn("Recap action skipped: set SITE_SERVER_SECRET (the same value as Convex and Vercel) so Tavus can post the structured recap. Recap emails fall back to the transcript plus key excerpts.");
     return null;
   }
-  const found = list(await api("GET", `/v2/tools?type=user&limit=50&name_or_uuid=${RECAP_TOOL}`)).find((tool) => tool.name === RECAP_TOOL);
-  if (found) {
-    await api("PATCH", `/v2/tools/${found.tool_id}`, recapTool);
-    return found.tool_id;
-  }
-  return (await api("POST", "/v2/tools", recapTool)).tool_id;
+  return upsertTool(recapTool);
+}
+
+async function upsertLookupTool() {
+  return upsertTool(lookupTool);
 }
 
 // Single-page crawl so every document is crawl-backed and can be refreshed with POST /v2/documents/{id}/recrawl.
@@ -496,6 +688,55 @@ async function upsertDocuments() {
   return ids;
 }
 
+async function upsertPresentationDoc(name, existing) {
+  const url = `${siteUrl}/aimee/presentations/${name}.pdf`;
+  const found = existing.find((item) => item.document_name === name);
+  if (found) {
+    try {
+      await api("POST", `/v2/documents/${found.document_id}/recrawl`, { crawl });
+      console.log(`Recrawling ${name} (${found.document_id})`);
+    } catch (err) {
+      console.warn(`Recrawl skipped for ${name}: ${err.message}`);
+    }
+    return found.document_id;
+  }
+  try {
+    const created = await api("POST", "/v2/documents", { document_url: url, document_name: name, tags: [TAG], crawl });
+    console.log(`Created ${name} (${created.document_id})`);
+    return created.document_id;
+  } catch (err) {
+    console.warn(`${name} document skipped: ${err.message}`);
+    return null;
+  }
+}
+
+async function upsertPresentations() {
+  try {
+    const existing = await listTaggedDocuments();
+    const ids = [];
+    for (const name of CHAPTERS) {
+      const id = await upsertPresentationDoc(name, existing);
+      if (id) ids.push(id);
+    }
+    return ids;
+  } catch (err) {
+    console.warn(`Presentation documents skipped: ${err.message}`);
+    return [];
+  }
+}
+
+async function attachPresentation(id, documentIds) {
+  if (!documentIds.length) return;
+  await api("PUT", `/v2/pals/${id}/skills/presentation`, {
+    config: {
+      document_ids: documentIds,
+      slides_trigger: "on_demand",
+      prompt:
+        "Show only the chapter that matches the plan being discussed: video-intake, convex-and-supabase, rag-assistant, or consented-voice. One chapter at a time. No prices, dates, effort or team size. Say it is a draft Ove confirms in writing. If the visitor cannot see the slides, say so and speak the beats.",
+    },
+  });
+}
+
 // GET /v2/pals/{id} returns `skills` as an object keyed by skill_id ({ memory: { config, attached_at, ... } }).
 // Skills are not part of the JSON Patch surface, so detach through DELETE /v2/pals/{id}/skills/{skill_id} instead.
 const attachedSkills = (current) => {
@@ -529,6 +770,16 @@ async function main() {
   const { objectives_id: objectivesId } = await api("POST", "/v2/objectives", { data: objectives });
   // With --skip-documents, keep whatever tagged documents already exist rather than uploading or recrawling.
   const documentIds = skipDocuments ? (await listTaggedDocuments()).map((doc) => doc.document_id) : await upsertDocuments();
+  // Presentation accepts PDFs and images only. Markdown knowledge docs are not slides.
+  let presentationIds = [];
+  if (!skipDocuments) presentationIds = await upsertPresentations();
+  else {
+    const tagged = await listTaggedDocuments();
+    presentationIds = CHAPTERS.map((name) => tagged.find((doc) => doc.document_name === name)?.document_id).filter(Boolean);
+  }
+  for (const presentationId of presentationIds) {
+    if (!documentIds.includes(presentationId)) documentIds.push(presentationId);
+  }
   // Tavus rejects a document tag that no document carries yet, so only set it once at least one tagged document exists.
   const fields = {
     ...authored,
@@ -559,20 +810,28 @@ async function main() {
   }
 
   const detached = await detachSkills(id, current);
+  await attachPresentation(id, presentationIds);
 
   const toolId = await upsertRecapTool();
-  if (toolId) await api("POST", `/v2/pals/${id}/tools`, { tool_ids: [toolId] });
+  const lookupId = await upsertLookupTool();
+  const extraIds = [];
+  for (const tool of meetingTools) extraIds.push(await upsertTool(tool));
+  const toolIds = [toolId, lookupId, ...extraIds].filter(Boolean);
+  if (toolIds.length) await api("POST", `/v2/pals/${id}/tools`, { tool_ids: toolIds });
 
-  console.log(`${current ? "Updated" : "Created"} ${AGENT}.`);
-  console.log(`TAVUS_PAL_ID=${id}`);
+  console.log(`${current ? "Updated" : "Created"} ${AGENT} (${outbound ? "voice" : "meet"}).`);
+  console.log(`${outbound ? "TAVUS_OUTBOUND_PAL_ID" : "TAVUS_PAL_ID"}=${id}`);
   console.log(`Meeting identity: ${email || `${username}@tavusinvite.com`} (invites accepted only from: ${allowlist.join(", ") || "anyone"})`);
   console.log(`Objectives: ${objectivesId}`);
   console.log(`Guardrails: ${guardrailIds.join(", ")}`);
   console.log(documentIds.length ? `Knowledge documents (${TAG}): ${documentIds.join(", ")}${skipDocuments ? " (existing, not refreshed)" : ""}` : "Knowledge documents: none (document_tags not set)");
   console.log(`Skills detached: ${detached.join(", ") || "none attached"}`);
   console.log(toolId ? `Recap action: ${toolId} -> ${siteUrl}/api/tavus/webhook` : "Recap action: not configured");
+  console.log(lookupId ? `Build-plan lookup: ${lookupId} -> ${siteUrl}/api/tavus/tools/build-plan` : "Build-plan lookup: not configured");
+  console.log(extraIds.filter(Boolean).length ? `Meeting tools: ${extraIds.filter(Boolean).join(", ")}` : "Meeting tools: not configured");
+  console.log(presentationIds.length ? `Presentations: ${presentationIds.join(", ")}` : "Presentation: not attached");
   console.log(`System prompt: about ${Math.round(systemPrompt.length / 4)} tokens.`);
-  if (!current) console.log(`Next: npx convex env set TAVUS_PAL_ID ${id}`);
+  if (!current) console.log(`Next: npx convex env set ${outbound ? "TAVUS_OUTBOUND_PAL_ID" : "TAVUS_PAL_ID"} ${id}`);
 }
 
 main().catch((err) => {

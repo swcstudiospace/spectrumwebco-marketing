@@ -121,3 +121,24 @@ Look at the meeting row in the Convex dashboard (table `meetings`). `lastError` 
 Recaps: `recap` holds Tavus's structured recap. `recapError` says why it is missing (`recap_empty`, or `recap_error` / `recap_timeout` / `recap_skipped` from the post-call action), and `recapAttempts` counts sweep retries. A recap that keeps falling back usually means the action's key or URL is stale: rerun the PAL script with the current `SITE_SERVER_SECRET` and `SITE_URL`, and check the conversation's `application.post_call_action_executed` event in Tavus.
 
 The old Supabase `site_meeting_*` functions and the pg_cron job that called `/api/meetings/dispatch` are retired, and the dispatch route has been removed: unschedule the job. Existing rows in Supabase are not migrated.
+
+## Build-plan tool
+
+`POST /api/tavus/tools/build-plan` takes the same query `key` as the Tavus webhook. The plan id is one of `video-intake`, `convex-and-supabase`, `rag-assistant` or `consented-voice`. If she needs a moment to recall a pattern she says "Let me look into that for you." The same beats are in `/aimee/presentations/how-we-build.pdf` for a Tavus video room. Google Meet does not show those slides.
+
+## Draft card and mid-call tools
+
+Each meeting gets a `cardToken`. The visitor opens `/meetings/<cardToken>` from the confirmation email. The page shows only the beats Aimee has stored. It is a draft, not a quote. These tools use the same query `key` as the webhook:
+
+- `POST /api/tavus/tools/capture-beat` writes one of goal, constraints, candidateArchitecture, firstSlice, openQuestion.
+- `POST /api/tavus/tools/readback` speaks only those stored lines.
+- `POST /api/tavus/tools/compare-shapes` returns two shapes for one allowlisted plan, then stores choice `a` or `b`.
+- `POST /api/tavus/tools/pace` takes `rushed`, `detail` or `unclear` and returns one question, or tells her to play the card back.
+- `POST /api/tavus/tools/note-split` stores both positions and who to ask next. It does not pick a winner.
+- `POST /api/tavus/tools/voice-followup` calls `voice:startVoice` for someone who already asked to keep talking. It puts the Tavus audio-only link on the card. It does not dial a phone, and the tool response does not include the URL.
+
+Chapter PDFs, for a Tavus video room only, are `/aimee/presentations/video-intake.pdf`, `convex-and-supabase.pdf`, `rag-assistant.pdf` and `consented-voice.pdf`, plus the existing `how-we-build.pdf`. Google Meet does not show those slides.
+
+## Voice follow-up
+
+Set `TAVUS_OUTBOUND_PAL_ID` after `node scripts/tavus-pal.mjs --outbound`. A voice follow-up is a Tavus `audio_only` room for someone who already booked or asked to talk. It is not a phone-network call, and there are no cold calls. The Convex action `voice:startVoice` takes `{ secret, id }` for an existing meeting, creates that room, and stores `voiceUrl` and `voiceConversationId`. It does not dial the visitor's phone.

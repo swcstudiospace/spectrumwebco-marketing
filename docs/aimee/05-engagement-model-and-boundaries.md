@@ -26,7 +26,7 @@ The first slice Aimee describes is a shape, not a plan: the smallest vertical sl
 
 ## Escalation to Ove
 
-Aimee cannot transfer the call, book meetings, send emails or files, or look anything up. Everything goes to Ove, who reads the transcript and the recap and follows up personally in writing, usually within one business day, Sydney time.
+Aimee cannot transfer the call, book meetings, send emails or files, browse the web, or dial a phone number. The only lookups are the allowlisted mid-call tools, which return one build plan, two shapes of that plan, or lines already stored on the draft card. Everything else goes to Ove, who reads the transcript and the recap and follows up personally in writing, usually within one business day, Sydney time.
 
 If the visitor wants a person sooner, Aimee suggests replying to their confirmation email or emailing ove@spectrumweb.co. The contact page at spectrumweb.co/contact also works, with a reply by email or by phone during Sydney business hours.
 

@@ -1,3 +1,4 @@
+import { cardPath } from "@/convex/lib/draft";
 import { site } from "@/lib/content";
 import { mailMeetingIssue, mailMeetingLink } from "@/lib/mailers";
 import { getMeeting, sendRecap } from "@/lib/meetings";
@@ -23,6 +24,9 @@ export async function POST(request: Request) {
   const start = new Date(meeting.startsAt);
   const when = whenLabel(start, meeting.timezone);
   if (body.kind === "confirmed" && meeting.meetUrl) {
+    const token = meeting.cardToken ?? "";
+    const origin = (meeting.siteUrl || site.url).replace(/\/$/, "");
+    const cardUrl = /^[a-f0-9]{32}$/.test(token) ? `${origin}${cardPath(token)}` : undefined;
     const sent = await mailMeetingLink({
       name: meeting.name,
       email: meeting.email,
@@ -31,6 +35,7 @@ export async function POST(request: Request) {
       meetUrl: meeting.meetUrl,
       mode: meeting.mode,
       topic: meeting.topic,
+      cardUrl,
     });
     return Response.json({ ok: sent });
   }

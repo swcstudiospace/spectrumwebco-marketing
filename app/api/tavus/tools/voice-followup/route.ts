@@ -1,0 +1,22 @@
+import { SAY } from "@/convex/lib/draft";
+import { authorised, loadTool, readToolBody, speak, toolSecret, unauthorised } from "@/lib/tavus-tool-body";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function POST(request: Request) {
+  if (!authorised(request)) return unauthorised();
+  const { conversationId } = readToolBody(await request.json().catch(() => null));
+  if (!conversationId) return speak({ ok: false, reason: "missing", say: SAY.missing });
+  const found = await loadTool<{ id: string } | null>("query", "draft:meetingForVoice", { secret: toolSecret(), conversationId });
+  if (!found.ok || !found.value) return speak({ ok: false, reason: "missing", say: SAY.missing });
+  const started = await loadTool<{ ok: true; url?: string; duplicate?: boolean } | { ok: false; reason?: string }>(
+    "action",
+    "voice:startVoice",
+    { secret: toolSecret(), id: found.value.id },
+  );
+  if (!started.ok) return speak({ ok: false, reason: "voice", say: SAY.voiceFailed });
+  if (!started.value.ok) return speak({ ok: false, reason: "missing", say: SAY.missing });
+  if (started.value.duplicate) return speak({ ok: true, duplicate: true, say: SAY.voiceDuplicate });
+  return speak({ ok: true, say: SAY.voiceReady });
+}

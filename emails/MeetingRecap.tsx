@@ -42,6 +42,15 @@ export type MeetingRecapProps = {
   questions?: string[];
   hostSummary?: string;
   fallbackReason?: string;
+  card?: {
+    candidateArchitecture?: string;
+    firstSlice?: string;
+    openQuestion?: string;
+    askNext?: string;
+    splitA?: string;
+    splitB?: string;
+    voiceUrl?: string;
+  };
 };
 
 export const subject = ({ name, topic }: Pick<MeetingRecapProps, "name" | "topic">) =>
@@ -82,6 +91,7 @@ export default function MeetingRecap({
   questions = [],
   hostSummary,
   fallbackReason,
+  card,
 }: MeetingRecapProps) {
   const first = firstName(name) ?? name;
   const turns = transcript.filter((turn) => turn.content.trim().length > 0);
@@ -195,6 +205,24 @@ export default function MeetingRecap({
           ) : null}
         </>
       )}
+
+      {card && (card.candidateArchitecture || card.firstSlice || card.openQuestion || card.askNext || card.splitA || card.splitB || card.voiceUrl) ? (
+        <>
+          <Subheading>Draft card</Subheading>
+          <Details
+            rows={[
+              ...(card.candidateArchitecture ? [{ label: "Candidate architecture", value: card.candidateArchitecture }] : []),
+              ...(card.firstSlice ? [{ label: "First slice", value: card.firstSlice }] : []),
+              ...(card.openQuestion ? [{ label: "Open question", value: card.openQuestion }] : []),
+              ...(card.askNext ? [{ label: "Ask next", value: card.askNext }] : []),
+              ...(card.splitA ? [{ label: "Position", value: card.splitA }] : []),
+              ...(card.splitB ? [{ label: "Other position", value: card.splitB }] : []),
+              ...(card.voiceUrl ? [{ label: "Voice room", value: <TextLink href={card.voiceUrl}>Voice room</TextLink> }] : []),
+            ]}
+          />
+          <SmallPrint>From the draft card Aimee kept during the call. Not a commitment. Not a phone call.</SmallPrint>
+        </>
+      ) : null}
 
       {notes?.trim() ? (
         <Panel label="Their booking notes">

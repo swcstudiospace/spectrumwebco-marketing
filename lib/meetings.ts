@@ -20,6 +20,21 @@ export type Meeting = {
   endsAt: number;
   timezone: string;
   meetUrl?: string;
+  siteUrl?: string;
+  cardToken?: string;
+  voiceUrl?: string;
+  draft?: {
+    goal?: string;
+    constraints?: string;
+    candidateArchitecture?: string;
+    firstSlice?: string;
+    openQuestion?: string;
+    planId?: string;
+    shapeChoice?: string;
+    askNext?: string;
+    splitA?: string;
+    splitB?: string;
+  };
   status: MeetingStatus;
   lastError: string;
   transcript?: { role: "user" | "assistant"; content: string }[];

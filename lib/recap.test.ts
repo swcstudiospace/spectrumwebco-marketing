@@ -185,6 +185,23 @@ describe("MeetingRecap email", () => {
     expect(out).toContain("Ove confirms the architecture and scope in writing");
   });
 
+  it("renders both positions from the draft card", async () => {
+    const out = await render(
+      createElement(
+        MeetingRecap,
+        recapEmail({
+          ...meeting,
+          draft: { askNext: "Sam", splitA: "Ship the form first", splitB: "Leave the calendar until Ove writes" },
+        }),
+      ),
+    );
+    expect(out).toContain("Ask next");
+    expect(out).toContain("Sam");
+    expect(out).toContain("Ship the form first");
+    expect(out).toContain("Leave the calendar until Ove writes");
+    expect(out).toContain("Not a commitment");
+  });
+
   it("renders without the draft block when the fields are missing", async () => {
     const out = await html({ summary: "Structured", who: "Priya" });
     expect(out).toContain("Structured");

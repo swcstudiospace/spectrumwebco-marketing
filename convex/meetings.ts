@@ -3,6 +3,7 @@ import { v, type GenericId } from "convex/values";
 import { action, internalAction, internalMutation, internalQuery, mutation, query, type ActionCtx } from "./lib/fn";
 import { busyTimes, createMeetEvent, googleReady } from "./lib/google";
 import { hexId, siteKey } from "./lib/keys";
+import { fillFromDraft, type DraftCard } from "./lib/draft";
 import { RECAP_EVENT, recapFields, type Recap } from "./lib/recap";
 import { AGENT, BRAND } from "./lib/site";
 import { joinMeeting, tavusReady } from "./lib/tavus";
@@ -60,6 +61,8 @@ type MeetingDoc = {
   meetUrl?: string;
   calendarEventId?: string;
   tavusConversationId?: string;
+  cardToken?: string;
+  draft?: DraftCard;
   transcript?: { role: "user" | "assistant"; content: string }[];
   recap?: Recap;
   recapError?: string;
@@ -105,6 +108,12 @@ const patchFields = v.object({
   provisionTriedAt: v.optional(v.number()),
   provisionAttempts: v.optional(v.number()),
 });
+
+function newToken() {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
 
 function guard(secret: string) {
   const expected = process.env.SITE_SERVER_SECRET ?? "";
@@ -188,7 +197,10 @@ export const create = internalMutation({
       args.mode === "scheduled"
         ? near.find((m) => m.email === args.email && m.mode === "scheduled" && m.startsAt === args.startsAt && isActive(m.status))
         : mine.find((m) => m.mode === "now" && isActive(m.status) && m.endsAt > now);
-    if (same) return { ok: true as const, id: same._id, existing: true };
+    if (same) {
+      if (!same.cardToken) await ctx.db.patch(same._id, { cardToken: newToken() });
+      return { ok: true as const, id: same._id, existing: true };
+    }
     if (mine.length >= EMAIL_LIMIT) return { ok: false as const, reason: "rate_limited" as const };
     const ipHash = args.ipHash;
     if (ipHash) {
@@ -215,6 +227,7 @@ export const create = internalMutation({
     }
     const id = await ctx.db.insert("meetings", {
       ...args,
+      cardToken: newToken(),
       status: "requested",
       attempts: 0,
       provisionAttempts: 0,
@@ -419,6 +432,7 @@ export const book = action({
       id: created.id as string,
       status: final?.status ?? "requested",
       meetUrl: final?.meetUrl ?? "",
+      cardToken: final?.cardToken ?? "",
       error: final?.lastError ?? "",
     };
   },
@@ -475,7 +489,7 @@ export const tavusEvent = mutation({
       return { duplicate: Boolean(meeting.recapSentAt), recap: send, meeting: { ...meeting, ...fields, transcript, status: "completed" as const } };
     }
     if (args.event === RECAP_EVENT) {
-      const recap = meeting.recap ?? args.recap;
+      const recap = meeting.recap ?? fillFromDraft(args.recap, meeting.draft);
       const recapError = recap ? undefined : (meeting.recapError ?? args.recapError ?? "recap_empty");
       const send = Boolean(meeting.transcript) && claimable(meeting);
       const fields = {

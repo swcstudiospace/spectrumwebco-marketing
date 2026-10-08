@@ -1,0 +1,138 @@
+import { v } from "convex/values";
+import {
+  cleanBeat,
+  isBeat,
+  isPlanId,
+  isShapeChoice,
+  type DraftCard,
+} from "./lib/draft";
+import { mutation, query, type MutationCtx, type QueryCtx } from "./lib/fn";
+
+function guard(secret: string) {
+  const expected = process.env.SITE_SERVER_SECRET ?? "";
+  if (!expected || secret.length !== expected.length) throw new Error("unauthorized");
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ secret.charCodeAt(i);
+  if (diff !== 0) throw new Error("unauthorized");
+}
+
+async function byConversation(ctx: QueryCtx | MutationCtx, conversationId: string) {
+  if (!conversationId) return null;
+  return ctx.db
+    .query("meetings")
+    .withIndex("by_conversation", (q) => q.eq("tavusConversationId", conversationId))
+    .first();
+}
+
+function mergeDraft(current: DraftCard | undefined, patch: DraftCard): DraftCard {
+  return { ...current, ...patch };
+}
+
+const PUBLIC_KEYS = [
+  "goal",
+  "constraints",
+  "candidateArchitecture",
+  "firstSlice",
+  "openQuestion",
+  "planId",
+  "shapeChoice",
+  "askNext",
+  "splitA",
+  "splitB",
+] as const;
+
+export const captureBeat = mutation({
+  args: { secret: v.string(), conversationId: v.string(), beat: v.string(), text: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const meeting = await byConversation(ctx, args.conversationId);
+    if (!meeting) return { ok: false as const, reason: "missing" as const };
+    if (!isBeat(args.beat)) return { ok: false as const, reason: "beat" as const };
+    const cleaned = cleanBeat(args.text);
+    if (!cleaned.ok) return { ok: false as const, reason: cleaned.reason };
+    await ctx.db.patch(meeting._id, { draft: mergeDraft(meeting.draft, { [args.beat]: cleaned.text }) });
+    return { ok: true as const, beat: args.beat, text: cleaned.text };
+  },
+});
+
+export const readCard = query({
+  args: { secret: v.string(), conversationId: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const meeting = await byConversation(ctx, args.conversationId);
+    if (!meeting) return { ok: false as const, reason: "missing" as const };
+    const draft: DraftCard = {};
+    for (const key of PUBLIC_KEYS) {
+      const value = meeting.draft?.[key];
+      if (value) draft[key] = value;
+    }
+    return { ok: true as const, endsAt: meeting.endsAt, draft };
+  },
+});
+
+export const chooseShape = mutation({
+  args: { secret: v.string(), conversationId: v.string(), planId: v.string(), choice: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    if (!isPlanId(args.planId)) return { ok: false as const, reason: "plan" as const };
+    if (!isShapeChoice(args.choice)) return { ok: false as const, reason: "choice" as const };
+    const meeting = await byConversation(ctx, args.conversationId);
+    if (!meeting) return { ok: false as const, reason: "missing" as const };
+    await ctx.db.patch(meeting._id, { draft: mergeDraft(meeting.draft, { planId: args.planId, shapeChoice: args.choice }) });
+    return { ok: true as const };
+  },
+});
+
+export const noteSplit = mutation({
+  args: {
+    secret: v.string(),
+    conversationId: v.string(),
+    askNext: v.string(),
+    positionA: v.string(),
+    positionB: v.string(),
+  },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const meeting = await byConversation(ctx, args.conversationId);
+    if (!meeting) return { ok: false as const, reason: "missing" as const };
+    const who = cleanBeat(args.askNext, 80);
+    const left = cleanBeat(args.positionA);
+    const right = cleanBeat(args.positionB);
+    if (!who.ok || !left.ok || !right.ok) {
+      const reason = [who, left, right].some((part) => !part.ok && part.reason === "blocked") ? "blocked" : "empty";
+      return { ok: false as const, reason };
+    }
+    await ctx.db.patch(meeting._id, {
+      draft: mergeDraft(meeting.draft, { askNext: who.text, splitA: left.text, splitB: right.text }),
+    });
+    return { ok: true as const };
+  },
+});
+
+export const meetingForVoice = query({
+  args: { secret: v.string(), conversationId: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const meeting = await byConversation(ctx, args.conversationId);
+    return meeting ? { id: meeting._id } : null;
+  },
+});
+
+export const publicCard = query({
+  args: { token: v.string() },
+  handler: async (ctx, args) => {
+    if (!/^[a-f0-9]{32}$/.test(args.token)) return null;
+    const meeting = await ctx.db
+      .query("meetings")
+      .withIndex("by_card", (q) => q.eq("cardToken", args.token))
+      .first();
+    if (!meeting) return null;
+    const card: Record<string, string> = {};
+    for (const key of PUBLIC_KEYS) {
+      const value = meeting.draft?.[key];
+      if (value) card[key] = value;
+    }
+    if (meeting.voiceUrl) card.voiceUrl = meeting.voiceUrl;
+    return card;
+  },
+});

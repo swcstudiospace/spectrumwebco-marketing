@@ -46,6 +46,23 @@ export default defineSchema({
     meetUrl: v.optional(v.string()),
     calendarEventId: v.optional(v.string()),
     tavusConversationId: v.optional(v.string()),
+    voiceConversationId: v.optional(v.string()),
+    voiceUrl: v.optional(v.string()),
+    cardToken: v.optional(v.string()),
+    draft: v.optional(
+      v.object({
+        goal: v.optional(v.string()),
+        constraints: v.optional(v.string()),
+        candidateArchitecture: v.optional(v.string()),
+        firstSlice: v.optional(v.string()),
+        openQuestion: v.optional(v.string()),
+        planId: v.optional(v.string()),
+        shapeChoice: v.optional(v.string()),
+        askNext: v.optional(v.string()),
+        splitA: v.optional(v.string()),
+        splitB: v.optional(v.string()),
+      }),
+    ),
     transcript: v.optional(
       v.array(v.object({ role: v.union(v.literal("user"), v.literal("assistant")), content: v.string() })),
     ),
@@ -65,6 +82,7 @@ export default defineSchema({
     .index("by_start", ["startsAt"])
     .index("by_status_start", ["status", "startsAt"])
     .index("by_conversation", ["tavusConversationId"])
+    .index("by_card", ["cardToken"])
     .index("by_email", ["email", "createdAt"])
     .index("by_ip", ["ipHash", "createdAt"]),
 });

@@ -7,10 +7,10 @@ import schema from "./schema";
 
 const modules = {
   "./_generated/api.js": async () => ({}),
-  ...import.meta.glob(["./meetings.ts", "./lib/*.ts", "./crons.ts"]),
+  ...import.meta.glob(["./meetings.ts", "./lib/*.ts", "./crons.ts", "./voice.ts"]),
 };
 
-type Booked = { ok: boolean; id: string; status: string; meetUrl: string; error: string; reason?: string };
+type Booked = { ok: boolean; id: string; status: string; meetUrl: string; error: string; reason?: string; cardToken?: string };
 type Doc = {
   status: string;
   lastError: string;
@@ -32,6 +32,11 @@ const markRecapSent = makeFunctionReference<"mutation", Record<string, unknown>,
 const get = makeFunctionReference<"query", Record<string, unknown>, Doc>("meetings:get");
 const sweep = makeFunctionReference<"mutation", Record<string, never>, { summoned: number; provisioned: number; recapped: number }>("meetings:sweep");
 const summon = makeFunctionReference<"action", Record<string, unknown>, string>("meetings:summon");
+const startVoice = makeFunctionReference<
+  "action",
+  Record<string, unknown>,
+  { ok: boolean; url?: string; reason?: string; duplicate?: boolean }
+>("voice:startVoice");
 
 const SECRET = "test-secret";
 const HOUR = 3_600_000;
@@ -86,7 +91,7 @@ function installFetch() {
           tavusFails--;
           return new Response("nope", { status: 500 });
         }
-        return Response.json({ conversation_id: "conv1" });
+        return Response.json({ conversation_id: "conv1", conversation_url: "https://tavus.daily.co/conv1" });
       }
       if (u.includes("/api/meetings/notify")) return Response.json({ ok: true });
       return new Response("unexpected", { status: 500 });
@@ -105,6 +110,7 @@ beforeEach(() => {
   process.env.TAVUS_API_KEY = "tavus-key";
   process.env.TAVUS_PAL_ID = "pal_1";
   delete process.env.SITE_URL;
+  delete process.env.TAVUS_OUTBOUND_PAL_ID;
   installFetch();
 });
 
@@ -125,6 +131,7 @@ describe("meetings", () => {
     const t = convexTest(schema, modules);
     const res = await t.action(book, input({ notes: "visit http://phish.example" }));
     expect(res).toMatchObject({ ok: true, status: "scheduled", meetUrl: "https://meet.google.com/abc-defg-hij" });
+    expect(res.cardToken).toMatch(/^[a-f0-9]{32}$/);
     const event = eventPosts()[0];
     expect(event?.url).toContain("sendUpdates=all");
     const sent = JSON.parse(String(event?.init?.body));
@@ -146,6 +153,8 @@ describe("meetings", () => {
     expect(body.conversational_context).toContain("You are the AI Solutions Architect for this call.");
     expect(body.conversational_context).toContain("frame both as a draft that Ove Govender will confirm in writing");
     expect(body.conversational_context).toContain("Never state a price, effort, dates, team size or binding scope");
+    expect(body.conversational_context).toContain('Let me look into that for you.');
+    expect(JSON.stringify(body)).not.toContain("audio_only");
     expect(body.conversational_context.indexOf("## Your role on this call")).toBeLessThan(body.conversational_context.indexOf("<visitor_form>"));
     expect(body.custom_greeting).toContain("the AI Solutions Architect at Spectrum Web Co");
     expect(body.custom_greeting).toMatch(/^Hi Ada, great to meet you\./);
@@ -404,5 +413,66 @@ describe("meetings", () => {
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     expect((await t.query(get, { secret: SECRET, id: res.id })).status).toBe("live");
     expect(tavusCalls()).toHaveLength(1);
+  });
+
+  it("fills a missing architecture from the draft card and leaves a spoken one alone", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, {
+        draft: {
+          candidateArchitecture: "Convex for the workflow",
+          firstSlice: "One form and one recap",
+          openQuestion: "Which calendar?",
+        },
+      });
+    });
+    await t.mutation(tavusEvent, {
+      secret: SECRET,
+      conversationId: "conv1",
+      event: "application.transcription_ready",
+      transcript: [{ role: "user", content: "Hello" }],
+    });
+    const arrived = await t.mutation(tavusEvent, {
+      secret: SECRET,
+      conversationId: "conv1",
+      event: "spectrum.intro_call_recap",
+      recap: { summary: "Ada wants an MVP.", questions: ["Who signs off?"] },
+    });
+    expect(arrived?.meeting.recap).toMatchObject({
+      summary: "Ada wants an MVP.",
+      candidateArchitecture: "Convex for the workflow",
+      firstSlice: "One form and one recap",
+      questions: ["Who signs off?", "Which calendar?"],
+    });
+    const again = await t.mutation(tavusEvent, {
+      secret: SECRET,
+      conversationId: "conv1",
+      event: "spectrum.intro_call_recap",
+      recap: { summary: "Echo", candidateArchitecture: "Other" },
+    });
+    expect(again?.meeting.recap).toMatchObject({ candidateArchitecture: "Convex for the workflow" });
+  });
+
+  it("starts a consented audio-only room and does not place a phone call", async () => {
+    process.env.TAVUS_OUTBOUND_PAL_ID = "pal_voice";
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, input());
+    const voice = await t.action(startVoice, { secret: SECRET, id: res.id });
+    expect(voice).toEqual({ ok: true, url: "https://tavus.daily.co/conv1" });
+    const body = tavusBody();
+    expect(body).toMatchObject({ pal_id: "pal_voice", audio_only: true });
+    expect(body.meeting_url).toBeUndefined();
+    expect(body.conversational_context).toContain("voice-only follow-up");
+    expect(body.conversational_context).toContain("not a call on the phone network");
+    expect(body.custom_greeting).toContain("I cannot see you");
+    expect(String(body.callback_url)).toContain("/api/tavus/webhook?key=");
+    const again = await t.action(startVoice, { secret: SECRET, id: res.id });
+    expect(again).toEqual({ ok: true, url: "https://tavus.daily.co/conv1", duplicate: true });
+    expect(tavusCalls()).toHaveLength(1);
+    await expect(t.action(startVoice, { secret: "wrong", id: res.id })).rejects.toThrow(/unauthorized/);
+    expect(await t.action(startVoice, { secret: SECRET, id: "missing" })).toEqual({ ok: false, reason: "missing" });
   });
 });

@@ -186,6 +186,19 @@ function fallbackReason(error?: string) {
   return `Tavus's post-call analysis failed (${error.replace(/^recap_/, "")})`;
 }
 
+function cardFrom(meeting: Meeting): MeetingRecapProps["card"] {
+  const card = {
+    candidateArchitecture: meeting.draft?.candidateArchitecture,
+    firstSlice: meeting.draft?.firstSlice,
+    openQuestion: meeting.draft?.openQuestion,
+    askNext: meeting.draft?.askNext,
+    splitA: meeting.draft?.splitA,
+    splitB: meeting.draft?.splitB,
+    voiceUrl: meeting.voiceUrl,
+  };
+  return Object.values(card).some(Boolean) ? card : undefined;
+}
+
 export function recapEmail(meeting: Meeting): MeetingRecapProps {
   const transcript = (meeting.transcript ?? []).filter((turn) => turn.content.trim().length > 0);
   const base = {
@@ -197,6 +210,7 @@ export function recapEmail(meeting: Meeting): MeetingRecapProps {
     notes: meeting.notes,
     when: whenLabel(new Date(meeting.startsAt), ZONE),
     transcript,
+    card: cardFrom(meeting),
   };
   if (meeting.recap) return { ...base, analysis: meeting.recap };
   const { excerpts, gaps } = keyExcerpts(transcript);
