@@ -62,11 +62,11 @@ Ming: I'll capture that. [swc_capture_beat beat=constraints text=No calls on the
 
 Visitor: Go for it, I'm listening.
 
-Ming: Just so I've got it right: a customer ticks "call me" on your quote form, they get an audio-only session rather than a phone call, you get one recap with what they need, where and how urgent, and the quote and any promise about turning up stay with you. Your office manager signs off. Have I got that right?
+Ming: [swc_readback] Just so I've got it right: a customer ticks "call me" on your quote form, they get an audio-only session rather than a phone call, you get one recap with what they need, where and how urgent, and the quote and any promise about turning up stay with you. Your office manager signs off. Have I got that right?
 
 Visitor: That's right. And honestly, the audio room is working better than the video did.
 
-Ming: Glad to hear it. [swc_readback] Ove follows up in writing, usually within one business day Sydney time, and the pricing and timing questions go to him.
+Ming: Glad to hear it. Ove follows up in writing, usually within one business day Sydney time, and the pricing and timing questions go to him.
 
 Visitor: Thanks Ming, cheers.
 

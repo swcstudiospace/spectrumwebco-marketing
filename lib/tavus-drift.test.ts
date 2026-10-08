@@ -12,6 +12,10 @@ const expected: PalExpectation = {
   defaultFaceId: "r2821874203e",
   documentTag: "swc-aimee",
   conferencing: { username: "spectrumweb-aimee-2", allowlist: ["hello@spectrumwebco.com.au"] },
+  layers: {
+    llm: { model: "tavus-gemma-4", speculative_inference: true, extra_body: { temperature: 0.6 } },
+    knowledge_base: { rag_n_chunks: 6, rag_score_threshold: 0.6 },
+  },
   objectiveNames: ["confirm_time", "identify_need", "recap"],
   guardrailNames: ["no_pricing_or_commitments", "architecture_is_draft"],
   detachedSkills: ["memory", "internet_search", "magic_canvas"],
@@ -31,7 +35,11 @@ const live = (): PalLive => ({
     document_tags: ["swc-aimee"],
     objectives_id: "o456",
     guardrail_ids: ["g1", "g2"],
-    layers: { conferencing: { username: "spectrumweb-aimee-2", allowlist: ["hello@spectrumwebco.com.au"] } },
+    layers: {
+      conferencing: { username: "spectrumweb-aimee-2", allowlist: ["hello@spectrumwebco.com.au"] },
+      llm: { model: "tavus-gemma-4", speculative_inference: true, extra_body: { temperature: 0.6, top_p: 1 }, max_tokens: 512 },
+      knowledge_base: { rag_n_chunks: 6, rag_score_threshold: 0.6, rag_strategy: "speed" },
+    },
     skills: { presentation: { attached_at: "2026-10-08" } },
   },
   objectiveNames: ["confirm_time", "identify_need", "recap"],
@@ -49,6 +57,8 @@ const FIELDS = [
   "document_tags",
   "conferencing.username",
   "conferencing.allowlist",
+  "layers.llm",
+  "layers.knowledge_base",
   "objectives_id",
   "objectives",
   "guardrails",
@@ -102,6 +112,42 @@ describe("diffPal", () => {
       expected: "confirm_time, identify_need, recap",
       live: "confirm_time, identify_need",
     });
+  });
+
+  it("flags a reset model or knowledge setting but not a server-side default beside the authored keys", () => {
+    const current = live();
+    expect(diffPal(expected, current).filter((row) => row.field.startsWith("layers.")).every((row) => row.status === "ok")).toBe(true);
+    (current.pal.layers as { llm: Record<string, unknown> }).llm.model = "tavus-llama-3";
+    (current.pal.layers as { knowledge_base: Record<string, unknown> }).knowledge_base.rag_score_threshold = 0.3;
+    const drift = diffPal(expected, current).filter((row) => row.status === "drift");
+    expect(drift).toEqual([
+      {
+        field: "layers.llm",
+        status: "drift",
+        expected: 'model="tavus-gemma-4", speculative_inference=true, extra_body={"temperature":0.6}',
+        live: 'model="tavus-llama-3", speculative_inference=true, extra_body={"temperature":0.6,"top_p":1}',
+      },
+      {
+        field: "layers.knowledge_base",
+        status: "drift",
+        expected: "rag_n_chunks=6, rag_score_threshold=0.6",
+        live: "rag_n_chunks=6, rag_score_threshold=0.3",
+      },
+    ]);
+    expect(hasDrift(diffPal(expected, current))).toBe(true);
+  });
+
+  it("marks a layer or an authored key the API left out unknown, never drift", () => {
+    const current = live();
+    delete (current.pal.layers as { knowledge_base?: unknown }).knowledge_base;
+    delete (current.pal.layers as { llm: Record<string, unknown> }).llm.speculative_inference;
+    const rows = diffPal(expected, current);
+    expect(rows.find((row) => row.field === "layers.knowledge_base")).toMatchObject({ status: "unknown", live: "not reported by the API" });
+    expect(rows.find((row) => row.field === "layers.llm")).toMatchObject({
+      status: "unknown",
+      live: 'model="tavus-gemma-4", speculative_inference=(missing), extra_body={"temperature":0.6,"top_p":1}',
+    });
+    expect(hasDrift(rows)).toBe(false);
   });
 
   it("flags a PAL Maker default skill that is still attached", () => {

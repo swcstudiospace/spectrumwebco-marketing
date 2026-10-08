@@ -68,18 +68,18 @@ Meeting tools: <six tool ids>
 Presentations: <six document ids>
 System prompt: about 4,6xx tokens.
 Next: npx convex env set --prod TAVUS_PAL_ID <new id>
-Then: node scripts/tavus-pal.mjs --check
+Then: TAVUS_PAL_ID=<new id> TAVUS_CONFERENCING_USERNAME=spectrumweb-aimee-2 node scripts/tavus-pal.mjs --check
 ```
 
 Above that you should see `Created <slug>` or `Recrawling <slug>` for the 21 documents and the 6 decks. `Recrawl skipped ... 409/429` means Tavus is still processing or you recrawled within the last hour; that is fine, re-run later. If the script stops with `Conferencing username "spectrumweb-aimee-2" ... an existing PAL holds it`, pick another name (it suggests `<username>-2`) and re-run; nothing was created. Any other error stops the script; fix the cause and re-run.
 
-- [ ] Check the new PAL (read-only, one line per field, exit code 1 on any `DRIFT` row):
+- [ ] Check the new PAL (read-only, one line per field, exit code 1 on any `DRIFT` row). `--check` compares the username it is given with the live one, so pass the same `TAVUS_CONFERENCING_USERNAME` as the create (the `Then:` line the create printed already has it; without it the script expects its default `spectrumweb-aimee` and reports `conferencing.username` drift on a correct PAL):
 
 ```bash
-TAVUS_PAL_ID=<new id> node scripts/tavus-pal.mjs --check
+TAVUS_PAL_ID=<new id> TAVUS_CONFERENCING_USERNAME=spectrumweb-aimee-2 node scripts/tavus-pal.mjs --check
 ```
 
-Expected: every row `ok` (a `?` row means the API did not report that field; it is not drift) and a summary line with 0 drift. Run `--check` again after every later script run and whenever PAL Maker was opened.
+Expected: every row `ok` (a `?` row means the API did not report that field; it is not drift) and a summary line with 0 drift. Run `--check` again, with the same username, after every later script run and whenever PAL Maker was opened.
 
 ## 4. Point Convex at the new PAL, then create the voice PAL
 
@@ -95,8 +95,9 @@ npx convex env get --prod TAVUS_PAL_ID    # prints the new id
 ```bash
 TAVUS_FACE_ID=<Ming's face id> TAVUS_CONFERENCING_USERNAME=spectrumweb-aimee-voice node scripts/tavus-pal.mjs --outbound
 # last lines: "Created Ming (voice)." then "TAVUS_OUTBOUND_PAL_ID=<id>",
-# "Next: npx convex env set --prod TAVUS_OUTBOUND_PAL_ID <id>" and "Then: node scripts/tavus-pal.mjs --check"
-TAVUS_OUTBOUND_PAL_ID=<id> node scripts/tavus-pal.mjs --check --outbound
+# "Next: npx convex env set --prod TAVUS_OUTBOUND_PAL_ID <id>" and
+# "Then: TAVUS_OUTBOUND_PAL_ID=<id> TAVUS_CONFERENCING_USERNAME=spectrumweb-aimee-voice node scripts/tavus-pal.mjs --check --outbound"
+TAVUS_OUTBOUND_PAL_ID=<id> TAVUS_CONFERENCING_USERNAME=spectrumweb-aimee-voice node scripts/tavus-pal.mjs --check --outbound
 npx convex env set --prod TAVUS_OUTBOUND_PAL_ID <id>
 ```
 
@@ -121,14 +122,21 @@ Expected: 27 documents with status `ready` (21 markdown + 6 PDFs). Documents sti
 - [ ] End the call. Within about ten minutes the recap email arrives at `CONTACT_TO_EMAIL` with a "Draft proposal" block showing "Candidate architecture (draft)" and "First slice (draft)".
 - [ ] Optional: open the voice room link from the card, say one line and leave. A second email, "Voice follow-up recap: <name> — <topic>", arrives once, saying it is the audio-only follow-up session; the meeting row gains `voiceTranscript` and `voiceRecapSentAt`.
 
-If Ming never joins or the recap is wrong, point Convex back at the old PAL (`npx convex env set --prod TAVUS_PAL_ID pf4fee2148aa`) while you fix the script; that is the whole rollback.
+If Ming never joins or the recap is wrong, point Convex back at the old PAL and its face while you fix the script; both are needed because `joinMeeting` sends `TAVUS_FACE_ID` as a face override on every call regardless of `TAVUS_PAL_ID`, so restoring the PAL alone would still use Ming's face:
+
+```bash
+npx convex env set --prod TAVUS_PAL_ID pf4fee2148aa
+npx convex env set --prod TAVUS_FACE_ID r2821874203e
+```
+
+That is the whole rollback; nothing in Tavus was deleted or changed.
 
 ## 6. Retire the old PAL
 
 Only after step 5 passed on the new PAL:
 
 - [ ] Open https://maker.tavus.io, find `pf4fee2148aa` (the previous Aimee Kim persona, face `r2821874203e`, conferencing username `spectrumweb-aimee`) and delete it, or rename it to something like "Aimee Kim (retired 2026-10)" if you want to keep it for a while. Nothing in Convex or the repo references it any more, so no other change is needed.
-- [ ] `npx convex env get --prod TAVUS_PAL_ID` still prints the new id, and `TAVUS_PAL_ID=<new id> node scripts/tavus-pal.mjs --check` still exits 0.
+- [ ] `npx convex env get --prod TAVUS_PAL_ID` still prints the new id, and `TAVUS_PAL_ID=<new id> TAVUS_CONFERENCING_USERNAME=spectrumweb-aimee-2 node scripts/tavus-pal.mjs --check` still exits 0.
 
 ## 7. Record it
 

@@ -48,4 +48,10 @@ describe("POST /api/tavus/tools/voice-followup", () => {
     expect(body).toEqual({ ok: true, duplicate: true, say: SAY.voiceDuplicate });
     expect(JSON.stringify(body)).not.toContain("http");
   });
+
+  it("says the room is on its way when another request already claimed it", async () => {
+    callTool.mockImplementation(async (kind) => (kind === "query" ? { id: "meet1" } : { ok: true, pending: true }));
+    const res = await POST(call({ conversation_id: "conv1" }));
+    expect(await res.json()).toEqual({ ok: true, pending: true, say: SAY.voicePending });
+  });
 });

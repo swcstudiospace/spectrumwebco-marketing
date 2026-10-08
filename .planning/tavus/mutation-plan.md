@@ -64,16 +64,16 @@ TAVUS_PAL_ID=<new id>
 Meeting identity: spectrumweb-aimee-2@tavusinvite.com (invites accepted only from: ove@spectrumweb.co)
 ...
 Next: npx convex env set --prod TAVUS_PAL_ID <new id>
-Then: node scripts/tavus-pal.mjs --check
+Then: TAVUS_PAL_ID=<new id> TAVUS_CONFERENCING_USERNAME=spectrumweb-aimee-2 node scripts/tavus-pal.mjs --check
 ```
 
 ### 4. Verify (read-only)
 
 ```sh
-TAVUS_PAL_ID=<new id> node scripts/tavus-pal.mjs --check
+TAVUS_PAL_ID=<new id> node scripts/tavus-pal.mjs --check     # TAVUS_CONFERENCING_USERNAME=spectrumweb-aimee-2 is still exported from step 3
 ```
 
-Every row must be `ok` and the exit code 0. Rows compared (`lib/tavus-drift.ts:84-108`): `pal_name`, `system_prompt` (fingerprint), `greeting`, `disclosure_type`, `default_face_id` (= `MING_FACE_ID`, only when `TAVUS_FACE_ID` is exported), `document_tags` contains `swc-aimee`, `conferencing.username`, `conferencing.allowlist`, `objectives_id`, `objectives`, `guardrails`, `skills.detached`, `skills.presentation`. Any `DRIFT` row: stop, do not cut over.
+Every row must be `ok` and the exit code 0. `--check` compares the username it is given with the live one, so it needs the same `TAVUS_CONFERENCING_USERNAME` as the create. Rows compared (`lib/tavus-drift.ts` `diffPal`): `pal_name`, `system_prompt` (fingerprint), `greeting`, `disclosure_type`, `default_face_id` (= `MING_FACE_ID`, only when `TAVUS_FACE_ID` is exported), `document_tags` contains `swc-aimee`, `conferencing.username`, `conferencing.allowlist`, the authored keys of `layers.llm`, `layers.stt`, `layers.knowledge_base`, `layers.conversational_flow` and `layers.perception`, `objectives_id`, `objectives`, `guardrails`, `skills.detached`, `skills.presentation`. Any `DRIFT` row: stop, do not cut over.
 
 ### 5. Cutover
 
@@ -88,7 +88,7 @@ Voice profile (audio-only follow-ups, `convex/lib/tavus.ts:143`):
 
 ```sh
 TAVUS_CONFERENCING_USERNAME=spectrumweb-aimee-voice-2 node scripts/tavus-pal.mjs --outbound   # create; or set TAVUS_OUTBOUND_PAL_ID to update in place
-TAVUS_OUTBOUND_PAL_ID=<voice id> node scripts/tavus-pal.mjs --check --outbound
+TAVUS_OUTBOUND_PAL_ID=<voice id> TAVUS_CONFERENCING_USERNAME=spectrumweb-aimee-voice-2 node scripts/tavus-pal.mjs --check --outbound
 npx convex env set --prod TAVUS_OUTBOUND_PAL_ID <voice id>
 ```
 

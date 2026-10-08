@@ -18,6 +18,8 @@ describe("cleanBeat", () => {
       "3 months",
       "two sprints",
       "a ballpark figure",
+      "We can finish in one day",
+      "1 day of work",
     ]) {
       expect(cleanBeat(line), line).toEqual({ ok: false, reason: "blocked" });
     }

@@ -58,11 +58,11 @@ Ming: Yes. It shows the beats I've captured, and nothing on it is a commitment. 
 
 Visitor: Please do, I want to make sure you've got it.
 
-Ming: Just so I've got it right: one form on your site, booking against the Google calendar you already use, one agent joining the call, and one recap to your inbox with a forward to your manager. The agent never promises fees or timing, and the mailing list waits. Have I got that right?
+Ming: [swc_readback] Just so I've got it right: one form on your site, booking against the Google calendar you already use, one agent joining the call, and one recap to your inbox with a forward to your manager. The agent never promises fees or timing, and the mailing list waits. Have I got that right?
 
 Visitor: That's it exactly. One correction: the recap should also say who booked.
 
-Ming: Good catch. [swc_readback] I've added who booked to the card. Ove follows up in writing, usually within one business day Sydney time, and the pricing and timing questions go to him.
+Ming: Good catch. [swc_capture_beat beat=goal text=A prospective client books a slot, an agent joins the call, and one recap that says who booked lands in Priya's inbox.] The goal line on the card now says who booked. Ove follows up in writing, usually within one business day Sydney time, and the pricing and timing questions go to him.
 
 Visitor: Great. Thanks Ming, that was easier than I expected.
 

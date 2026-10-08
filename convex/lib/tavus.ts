@@ -69,9 +69,11 @@ export function callContext(visit: Brief) {
     visit.channel === "voice"
       ? `You are ${AGENT}, hosting a ${minutes}-minute voice-only follow-up for ${BRAND}. There is no camera, and this is not a call on the phone network.`
       : `You are ${AGENT}, hosting a ${minutes}-minute intro call for ${BRAND} in Google Meet.`,
-    visit.mode === "now"
-      ? "The visitor pressed \"Start now\" on the booking page and is joining right now, so confirm they still have the time before you dig in."
-      : `The visitor booked this call for ${slotLabel(visit.startsAt, visit.timezone)} (their timezone is ${visit.timezone}).`,
+    visit.channel === "voice"
+      ? "The visitor asked for this voice-only follow-up during their intro call and is joining right now, so confirm they still have the time before you dig in."
+      : visit.mode === "now"
+        ? "The visitor pressed \"Start now\" on the booking page and is joining right now, so confirm they still have the time before you dig in."
+        : `The visitor booked this call for ${slotLabel(visit.startsAt, visit.timezone)} (their timezone is ${visit.timezone}).`,
     `Need they picked from the fixed list on the booking form: ${visit.topic}. Run this discovery track: ${track(visit.topic).track}.`,
     `Use their first name, ${firstName(visit.name)}, now and then, not in every turn.`,
     "",

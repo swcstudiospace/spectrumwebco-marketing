@@ -33,9 +33,10 @@ const ROWS: { key: keyof Card; label: string }[] = [
   { key: "openQuestion", label: "Open question" },
 ];
 
-function shell(title: string, body: string) {
+function shell(title: string, body: string, retry = false) {
   return (
     <main style={{ maxWidth: 640, margin: "48px auto", padding: "0 24px", color: "#1a0f33", fontFamily: "inherit" }}>
+      {retry ? <RefreshDraft /> : null}
       <h1 style={{ fontSize: 32, lineHeight: 1.2, margin: "0 0 12px" }}>{title}</h1>
       <p style={{ margin: 0, lineHeight: 1.5 }}>{body}</p>
     </main>
@@ -49,7 +50,8 @@ export default async function DraftPage({ params }: { params: Promise<{ token: s
   try {
     card = await convexCall<Card | null>("query", "draft:publicCard", { token });
   } catch {
-    return shell("Draft notes", "Draft notes are not available just now.");
+    // A temporary Convex error must not freeze the page: keep refreshing so the notes appear once it recovers.
+    return shell("Draft notes", "Draft notes are not available just now. This page keeps trying.", true);
   }
   if (!card) return shell("Draft notes", "This draft link is not active.");
 

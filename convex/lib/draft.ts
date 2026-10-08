@@ -22,7 +22,7 @@ export const BANNED = new RegExp(
     "\\b(?:price|rate|cost|week|dollars?|aud|usd|bucks|ballpark)\\b",
     "\\b\\d{4}-\\d{2}-\\d{2}\\b",
     "\\bteam of\\b",
-    `\\b${NUMBER}\\s*(?:people|engineers|weeks|days|months?|hours?|sprints?|fortnights?)\\b`,
+    `\\b${NUMBER}\\s*(?:people|engineers|weeks?|days?|months?|hours?|sprints?|fortnights?)\\b`,
     `\\b${NUMBER}\\s*[km]\\b`,
     "\\bper\\s+(?:hour|day|week|month|year)\\b",
   ].join("|"),
@@ -55,6 +55,7 @@ export const SAY = {
   voiceDuplicate:
     "The voice room link is already on your draft card. I won't read it out. It's a Tavus audio room, not a phone call.",
   voiceFailed: "I can't open a voice room from here. A phone call stays with Ove, and I can't promise a time.",
+  voicePending: "I'm opening that voice room now. The link lands on your draft card in a moment, and I won't read it out. It's audio only, not a phone call.",
   compareIntro: "There are two drafts. I'll say both, and you can tell me which is closer. Ove still confirms it in writing.",
   compareChosen: "I'll put that one on the card as the closer draft. It's not agreed scope.",
   compareNone: "I don't have two shapes for that. I'll leave it for Ove.",

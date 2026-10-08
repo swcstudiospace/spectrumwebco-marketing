@@ -48,6 +48,9 @@ export default defineSchema({
     tavusConversationId: v.optional(v.string()),
     voiceConversationId: v.optional(v.string()),
     voiceUrl: v.optional(v.string()),
+    voiceClaimedAt: v.optional(v.number()),
+    voiceStartsAt: v.optional(v.number()),
+    voiceEndsAt: v.optional(v.number()),
     cardToken: v.optional(v.string()),
     draft: v.optional(
       v.object({
@@ -82,6 +85,7 @@ export default defineSchema({
     voiceRecap: v.optional(recapFields),
     voiceRecapError: v.optional(v.string()),
     voiceRecapSentAt: v.optional(v.number()),
+    voiceRecapClaimedAt: v.optional(v.number()),
     lastError: v.string(),
     createdAt: v.number(),
   })

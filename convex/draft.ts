@@ -57,14 +57,17 @@ export const readCard = query({
   args: { secret: v.string(), conversationId: v.string() },
   handler: async (ctx, args) => {
     guard(args.secret);
-    const meeting = await byConversation(ctx, args.conversationId);
-    if (!meeting) return { ok: false as const, reason: "missing" as const };
+    const found = await findMeetingByConversation(ctx, args.conversationId);
+    if (!found) return { ok: false as const, reason: "missing" as const };
+    const { meeting, channel } = found;
     const draft: DraftCard = {};
     for (const key of PUBLIC_KEYS) {
       const value = meeting.draft?.[key];
       if (value) draft[key] = value;
     }
-    return { ok: true as const, endsAt: meeting.endsAt, draft };
+    // The voice room runs on its own clock, so pace checks from that room must not use the intro call's end.
+    const endsAt = channel === "voice" ? (meeting.voiceEndsAt ?? meeting.endsAt) : meeting.endsAt;
+    return { ok: true as const, endsAt, draft };
   },
 });
 

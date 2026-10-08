@@ -64,6 +64,9 @@ type MeetingDoc = {
   tavusConversationId?: string;
   voiceConversationId?: string;
   voiceUrl?: string;
+  voiceClaimedAt?: number;
+  voiceStartsAt?: number;
+  voiceEndsAt?: number;
   cardToken?: string;
   draft?: DraftCard;
   transcript?: { role: "user" | "assistant"; content: string }[];
@@ -81,6 +84,7 @@ type MeetingDoc = {
   voiceRecap?: Recap;
   voiceRecapError?: string;
   voiceRecapSentAt?: number;
+  voiceRecapClaimedAt?: number;
   lastError: string;
   createdAt: number;
 };
@@ -480,22 +484,32 @@ export const tavusEvent = mutation({
     if (!found) return null;
     const { meeting, channel } = found;
     if (channel === "voice") {
-      // The audio-only follow-up never touches the Meet transcript, recap or status.
+      // The audio-only follow-up never touches the Meet transcript, recap or status. Like the Meet path, one callback
+      // claims the send for RECAP_LEASE_MS before the email goes out, so a transcript and a recap arriving together
+      // cannot both mail; a failed send is retried by Tavus once the lease has lapsed.
+      const now = Date.now();
       const duplicate = Boolean(meeting.voiceRecapSentAt);
+      const claimable = !duplicate && (meeting.voiceRecapClaimedAt ?? 0) <= now - RECAP_LEASE_MS;
       if (args.event === "application.transcription_ready") {
         const voiceTranscript = meeting.voiceTranscript ?? args.transcript ?? [];
-        if (!meeting.voiceTranscript) await ctx.db.patch(meeting._id, { voiceTranscript });
-        return { duplicate, recap: !meeting.voiceRecapSentAt, channel, meeting: { ...meeting, voiceTranscript } };
+        const fields = {
+          ...(meeting.voiceTranscript ? {} : { voiceTranscript }),
+          ...(claimable ? { voiceRecapClaimedAt: now } : {}),
+        };
+        if (Object.keys(fields).length) await ctx.db.patch(meeting._id, fields);
+        return { duplicate, recap: claimable, channel, meeting: { ...meeting, ...fields, voiceTranscript } };
       }
       if (args.event === RECAP_EVENT) {
         const voiceRecap = meeting.voiceRecap ?? fillFromDraft(args.recap, meeting.draft);
         const voiceRecapError = voiceRecap ? undefined : (meeting.voiceRecapError ?? args.recapError ?? "recap_empty");
+        const send = Boolean(meeting.voiceTranscript) && claimable;
         const fields = {
           ...(voiceRecap && !meeting.voiceRecap ? { voiceRecap } : {}),
           ...(voiceRecapError && !meeting.voiceRecapError ? { voiceRecapError } : {}),
+          ...(send ? { voiceRecapClaimedAt: now } : {}),
         };
         if (Object.keys(fields).length) await ctx.db.patch(meeting._id, fields);
-        return { duplicate, recap: Boolean(meeting.voiceTranscript) && !meeting.voiceRecapSentAt, channel, meeting: { ...meeting, ...fields } };
+        return { duplicate, recap: send, channel, meeting: { ...meeting, ...fields } };
       }
       return { duplicate: false, recap: false, channel, meeting };
     }

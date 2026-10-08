@@ -62,13 +62,13 @@ Ming: That's a fair concern, and I've kept it on the card as your position. Sign
 
 Visitor: Can you play it back? I want to make sure we're all saying the same thing.
 
-Ming: Just so I've got it right: one role, the operator; one screen, renewals, replacing the spreadsheet Sam babysits; one workflow, grant approval with the committee chair's recorded sign-off; the member list, history and approvals have to last; payments and email wait. Lee wants every role in; Sam wants one trusted screen. Have I got that right?
+Ming: [swc_readback] Just so I've got it right: one role, the operator; one screen, renewals, replacing the spreadsheet Sam babysits; one workflow, grant approval with the committee chair's recorded sign-off; the member list, history and approvals have to last; payments and email wait. Lee wants every role in; Sam wants one trusted screen. Have I got that right?
 
 Visitor: Yes, that's it. And Lee is fine with that as a first step, I think.
 
 Colleague: I am, as long as my position is on the record.
 
-Ming: It is. [swc_readback] Ove follows up in writing, usually within one business day Sydney time, and the pricing and timing questions go to him.
+Ming: It is. Ove follows up in writing, usually within one business day Sydney time, and the pricing and timing questions go to him.
 
 Visitor: Thanks Ming, appreciate it.
 

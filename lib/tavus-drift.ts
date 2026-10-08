@@ -14,6 +14,8 @@ export type PalExpectation = {
   defaultFaceId?: string;
   documentTag: string;
   conferencing: { username: string; allowlist: string[] };
+  /** Authored PAL layers other than conferencing (llm, stt, knowledge_base, ...); only the keys the script sets are compared. */
+  layers: Record<string, Record<string, unknown>>;
   objectiveNames: string[];
   guardrailNames: string[];
   /** Skills that must not be attached (PAL Maker defaults the script detaches). */
@@ -74,6 +76,43 @@ const text = (field: string, expected: string, live: unknown, render: (value: st
 const set = (field: string, expected: string[], live: unknown): DriftRow =>
   isStringList(live) ? compare(field, sameSet(expected, live), show(expected), show(live)) : unknown(field, show(expected));
 
+const json = (value: unknown) => JSON.stringify(value) ?? "undefined";
+// Long strings (the stt hotwords) are shown as a fingerprint, like the system prompt.
+const brief = (value: unknown) => (typeof value === "string" && value.length > 80 ? fingerprint(value) : json(value));
+const MISSING = "(missing)";
+
+// True when every authored value is present in the live value: nested objects are compared key by key so a
+// server-side default next to an authored key is not drift, arrays and primitives must match exactly.
+function covers(live: unknown, authored: unknown): boolean {
+  if (Array.isArray(authored)) return Array.isArray(live) && live.length === authored.length && authored.every((item, i) => covers(live[i], item));
+  if (authored && typeof authored === "object") {
+    if (!live || typeof live !== "object" || Array.isArray(live)) return false;
+    const current = live as Record<string, unknown>;
+    return Object.entries(authored).every(([key, value]) => key in current && covers(current[key], value));
+  }
+  return json(live) === json(authored);
+}
+
+const showLayer = (layer: Record<string, unknown>, keys: string[]) =>
+  keys.map((key) => `${key}=${key in layer ? brief(layer[key]) : MISSING}`).join(", ");
+
+// One row per authored layer. A layer the API did not return, or an authored key it left out, is unknown;
+// a key that is present with another value is drift. PAL Maker reverts show up here as a changed model or RAG setting.
+function layerRows(expected: PalExpectation["layers"], pal: Record<string, unknown>): DriftRow[] {
+  const live = (pal.layers && typeof pal.layers === "object" ? pal.layers : {}) as Record<string, unknown>;
+  return Object.entries(expected).map(([name, authored]) => {
+    const field = `layers.${name}`;
+    const keys = Object.keys(authored);
+    const current = live[name];
+    if (!current || typeof current !== "object") return unknown(field, showLayer(authored, keys));
+    const actual = current as Record<string, unknown>;
+    const drifted = keys.some((key) => key in actual && !covers(actual[key], authored[key]));
+    if (drifted) return compare(field, false, showLayer(authored, keys), showLayer(actual, keys));
+    const missing = keys.some((key) => !(key in actual));
+    return missing ? unknown(field, showLayer(authored, keys), showLayer(actual, keys)) : compare(field, true, showLayer(authored, keys), showLayer(actual, keys));
+  });
+}
+
 export function diffPal(expected: PalExpectation, live: PalLive): DriftRow[] {
   const pal = live.pal ?? {};
   const conferencing = ((pal.layers as { conferencing?: unknown } | undefined)?.conferencing ?? null) as Record<string, unknown> | null;
@@ -95,6 +134,7 @@ export function diffPal(expected: PalExpectation, live: PalLive): DriftRow[] {
       : unknown("document_tags", `contains ${expected.documentTag}`),
     text("conferencing.username", expected.conferencing.username, conferencing?.username),
     set("conferencing.allowlist", expected.conferencing.allowlist, conferencing?.allowlist),
+    ...layerRows(expected.layers, pal),
     "objectives_id" in pal
       ? compare("objectives_id", typeof pal.objectives_id === "string" && pal.objectives_id.length > 0, "present", String(pal.objectives_id || "(none)"))
       : unknown("objectives_id", "present"),

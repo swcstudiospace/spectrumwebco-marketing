@@ -29,7 +29,8 @@ const palId = env(outbound ? "TAVUS_OUTBOUND_PAL_ID" : "TAVUS_PAL_ID");
 const faceId = env("TAVUS_FACE_ID");
 const siteUrl = env("SITE_URL", site.url).replace(/\/$/, "");
 // The meet and voice PALs each need their own conferencing identity; an explicit TAVUS_CONFERENCING_USERNAME still wins.
-const username = env("TAVUS_CONFERENCING_USERNAME", outbound ? "spectrumweb-aimee-voice" : "spectrumweb-aimee").toLowerCase();
+const explicitUsername = env("TAVUS_CONFERENCING_USERNAME");
+const username = (explicitUsername || (outbound ? "spectrumweb-aimee-voice" : "spectrumweb-aimee")).toLowerCase();
 const allowlist = env("TAVUS_INVITE_ALLOWLIST", site.email)
   .split(",")
   .map((entry) => entry.trim())
@@ -863,8 +864,10 @@ async function main() {
   console.log(presentationIds.length ? `Presentations: ${presentationIds.join(", ")}` : "Presentation: not attached");
   console.log(`System prompt: about ${Math.round(systemPrompt.length / 4)} tokens.`);
   if (!current) {
-    console.log(`Next: npx convex env set --prod ${outbound ? "TAVUS_OUTBOUND_PAL_ID" : "TAVUS_PAL_ID"} ${id}`);
-    console.log(`Then: node scripts/tavus-pal.mjs --check${outbound ? " --outbound" : ""}`);
+    const idVar = outbound ? "TAVUS_OUTBOUND_PAL_ID" : "TAVUS_PAL_ID";
+    console.log(`Next: npx convex env set --prod ${idVar} ${id}`);
+    // --check compares the username it is given, so a username chosen for the create must be passed again.
+    console.log(`Then: ${idVar}=${id}${explicitUsername ? ` TAVUS_CONFERENCING_USERNAME=${username}` : ""} node scripts/tavus-pal.mjs --check${outbound ? " --outbound" : ""}`);
   }
 }
 
@@ -902,6 +905,7 @@ async function checkDrift() {
     ...(faceId ? { defaultFaceId: faceId } : {}),
     documentTag: TAG,
     conferencing,
+    layers,
     objectiveNames: objectives.map((objective) => objective.objective_name),
     guardrailNames: guardrails.map((guardrail) => guardrail.guardrail_name),
     detachedSkills: DETACHED_SKILLS,

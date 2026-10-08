@@ -40,7 +40,7 @@ const summon = makeFunctionReference<"action", Record<string, unknown>, string>(
 const startVoice = makeFunctionReference<
   "action",
   Record<string, unknown>,
-  { ok: boolean; url?: string; reason?: string; duplicate?: boolean }
+  { ok: boolean; url?: string; reason?: string; duplicate?: boolean; pending?: boolean }
 >("voice:startVoice");
 
 const SECRET = "test-secret";
@@ -461,24 +461,51 @@ describe("meetings", () => {
     expect(again?.meeting.recap).toMatchObject({ candidateArchitecture: "Convex for the workflow" });
   });
 
-  it("starts a consented audio-only room and does not place a phone call", async () => {
+  it("starts a consented audio-only room on its own clock and does not place a phone call", async () => {
     process.env.TAVUS_OUTBOUND_PAL_ID = "pal_voice";
     const t = convexTest(schema, modules);
     const res = await t.action(book, input());
+    const opened = Date.now();
     const voice = await t.action(startVoice, { secret: SECRET, id: res.id });
     expect(voice).toEqual({ ok: true, url: "https://tavus.daily.co/conv1" });
     const body = tavusBody();
-    expect(body).toMatchObject({ pal_id: "pal_voice", audio_only: true });
+    // Thirty minutes of slot plus the five-minute grace, capped to the hour: the room's clock, not the intro's.
+    expect(body).toMatchObject({ pal_id: "pal_voice", audio_only: true, properties: { max_call_duration: 2100 } });
     expect(body.meeting_url).toBeUndefined();
-    expect(body.conversational_context).toContain("voice-only follow-up");
+    expect(body.conversational_context).toContain("hosting a 35-minute voice-only follow-up");
+    expect(body.conversational_context).toContain("asked for this voice-only follow-up during their intro call and is joining right now");
+    expect(body.conversational_context).not.toContain("booked this call for");
     expect(body.conversational_context).toContain("not a call on the phone network");
     expect(body.custom_greeting).toContain("I cannot see you");
     expect(String(body.callback_url)).toContain("/api/tavus/webhook?key=");
+    const stored = await t.query(get, { secret: SECRET, id: res.id });
+    expect(stored).toMatchObject({ voiceConversationId: "conv1", voiceUrl: "https://tavus.daily.co/conv1", voiceStartsAt: opened, voiceEndsAt: opened + 2_100_000 });
+    expect(stored.voiceClaimedAt).toBeUndefined();
     const again = await t.action(startVoice, { secret: SECRET, id: res.id });
     expect(again).toEqual({ ok: true, url: "https://tavus.daily.co/conv1", duplicate: true });
     expect(tavusCalls()).toHaveLength(1);
     await expect(t.action(startVoice, { secret: "wrong", id: res.id })).rejects.toThrow(/unauthorized/);
     expect(await t.action(startVoice, { secret: SECRET, id: "missing" })).toEqual({ ok: false, reason: "missing" });
+  });
+
+  it("opens one room when voice requests overlap and frees the claim when Tavus fails", async () => {
+    process.env.TAVUS_OUTBOUND_PAL_ID = "pal_voice";
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, input());
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, { voiceClaimedAt: Date.now() });
+    });
+    expect(await t.action(startVoice, { secret: SECRET, id: res.id })).toEqual({ ok: true, pending: true });
+    expect(tavusCalls()).toHaveLength(0);
+
+    vi.setSystemTime(Date.now() + 91_000);
+    tavusFails = 1;
+    await expect(t.action(startVoice, { secret: SECRET, id: res.id })).rejects.toThrow(/tavus_500/);
+    expect((await t.query(get, { secret: SECRET, id: res.id })).voiceClaimedAt).toBeUndefined();
+    expect(await t.action(startVoice, { secret: SECRET, id: res.id })).toEqual({ ok: true, url: "https://tavus.daily.co/conv1" });
+    expect(tavusCalls()).toHaveLength(2);
   });
 
   it("reports voice readiness from the outbound PAL env", async () => {
@@ -488,7 +515,7 @@ describe("meetings", () => {
     expect(await t.action(status, { secret: SECRET })).toMatchObject({ tavus: true, voice: true });
   });
 
-  it("keeps voice-room events apart from the Meet transcript and sends one voice recap", async () => {
+  it("keeps voice-room events apart from the Meet transcript and claims one voice recap send", async () => {
     const t = convexTest(schema, modules);
     const res = await t.action(book, now());
     const meetTranscript = [{ role: "user", content: "Hello from the Meet call" }];
@@ -506,13 +533,16 @@ describe("meetings", () => {
     const first = await t.mutation(tavusEvent, { ...ready, transcript: voiceTranscript });
     expect(first).toMatchObject({ duplicate: false, recap: true, channel: "voice", meeting: { voiceTranscript, transcript: meetTranscript } });
     expect(first?.meeting.recap).toBeUndefined();
+    // The send is claimed: a retried transcript and a recap landing while the email goes out do not mail again.
     const retried = await t.mutation(tavusEvent, { ...ready, transcript: [{ role: "user", content: "Different" }] });
-    expect(retried).toMatchObject({ duplicate: false, recap: true, channel: "voice" });
+    expect(retried).toMatchObject({ duplicate: false, recap: false, channel: "voice" });
     expect(retried?.meeting.voiceTranscript).toEqual(voiceTranscript);
-
     const arrived = await t.mutation(tavusEvent, { ...analysed, recap: { summary: "Deeper dive" } });
-    expect(arrived).toMatchObject({ duplicate: false, recap: true, channel: "voice", meeting: { voiceRecap: { summary: "Deeper dive" } } });
-    expect(await t.mutation(tavusEvent, { ...analysed, recap: { summary: "Echo" } })).toMatchObject({ meeting: { voiceRecap: { summary: "Deeper dive" } } });
+    expect(arrived).toMatchObject({ duplicate: false, recap: false, channel: "voice", meeting: { voiceRecap: { summary: "Deeper dive" } } });
+
+    // Nothing marked it sent (the mail failed), so once the lease lapses the next event may send again.
+    vi.setSystemTime(Date.now() + 91_000);
+    expect(await t.mutation(tavusEvent, { ...analysed, recap: { summary: "Echo" } })).toMatchObject({ recap: true, meeting: { voiceRecap: { summary: "Deeper dive" } } });
 
     const stored = await t.query(get, { secret: SECRET, id: res.id });
     expect(stored).toMatchObject({ transcript: meetTranscript, voiceTranscript, voiceRecap: { summary: "Deeper dive" }, status: "completed" });
@@ -520,6 +550,7 @@ describe("meetings", () => {
     expect(stored.voiceRecapError).toBeUndefined();
 
     await t.mutation(markVoiceRecapSent, { secret: SECRET, id: res.id });
+    vi.setSystemTime(Date.now() + 91_000);
     expect(await t.mutation(tavusEvent, { ...ready, transcript: voiceTranscript })).toMatchObject({ duplicate: true, recap: false, channel: "voice" });
     expect(await t.mutation(tavusEvent, { ...analysed, recap: { summary: "Echo" } })).toMatchObject({ duplicate: true, recap: false, channel: "voice" });
     expect((await t.query(get, { secret: SECRET, id: res.id })).voiceRecapSentAt).toBeGreaterThan(0);

@@ -62,11 +62,11 @@ Ming: I'll capture that. [swc_capture_beat beat=constraints text=Customer data s
 
 Visitor: Go ahead, I want to check it before I write anything up.
 
-Ming: Just so I've got it right: a customer signs in and requests a report, the generation job runs where your operators can watch it finish or retry, accounts and history keep living somewhere durable, and the accounting API and storage stay as they are. The failures stopping is what the board needs to see. Have I got that right?
+Ming: [swc_readback] Just so I've got it right: a customer signs in and requests a report, the generation job runs where your operators can watch it finish or retry, accounts and history keep living somewhere durable, and the accounting API and storage stay as they are. The failures stopping is what the board needs to see. Have I got that right?
 
 Visitor: Yes, that's it. Add that the operators need to be able to retry it themselves, not call me.
 
-Ming: Added. [swc_readback] Ove follows up in writing, usually within one business day Sydney time, and the number and the timeline go to him.
+Ming: Added. [swc_capture_beat beat=goal text=A signed-in customer requests a report and an operator can see the generation job finish or retry it themselves.] The goal line on the card now says the operators retry it themselves. Ove follows up in writing, usually within one business day Sydney time, and the number and the timeline go to him.
 
 Visitor: Thanks Ming. I'll look out for his email.
 

@@ -13,9 +13,11 @@ const SECRET = "draft-test-secret";
 const captureBeat = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; reason?: string; text?: string }>(
   "draft:captureBeat",
 );
-const readCard = makeFunctionReference<"query", Record<string, unknown>, { ok: boolean; draft?: { goal?: string; constraints?: string } }>(
-  "draft:readCard",
-);
+const readCard = makeFunctionReference<
+  "query",
+  Record<string, unknown>,
+  { ok: boolean; endsAt?: number; draft?: { goal?: string; constraints?: string } }
+>("draft:readCard");
 const chooseShape = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; reason?: string }>("draft:chooseShape");
 const publicCard = makeFunctionReference<"query", { token: string }, Record<string, string> | null>("draft:publicCard");
 
@@ -86,6 +88,17 @@ describe("draft card", () => {
     const card = await t.query(readCard, { secret: SECRET, conversationId: "voice1" });
     expect(card.draft).toMatchObject({ goal: "Ship the intake" });
     expect(await t.query(readCard, { secret: SECRET, conversationId: "conv1" })).toMatchObject({ draft: { goal: "Ship the intake" } });
+    // Until the voice room has its own clock the intro's end is used; afterwards each conversation reports its own end.
+    const intro = (await t.query(readCard, { secret: SECRET, conversationId: "conv1" })).endsAt;
+    expect(card.endsAt).toBe(intro);
+    const voiceEndsAt = Date.now() + 10 * 60_000;
+    await t.run(async (ctx) => {
+      const meeting = await ctx.db.query("meetings").withIndex("by_card", (q) => q.eq("cardToken", TOKEN)).first();
+      if (!meeting) throw new Error("missing");
+      await ctx.db.patch(meeting._id, { voiceStartsAt: Date.now(), voiceEndsAt });
+    });
+    expect((await t.query(readCard, { secret: SECRET, conversationId: "voice1" })).endsAt).toBe(voiceEndsAt);
+    expect((await t.query(readCard, { secret: SECRET, conversationId: "conv1" })).endsAt).toBe(intro);
     expect(await t.mutation(captureBeat, { secret: SECRET, conversationId: "", beat: "goal", text: "Hi" })).toEqual({ ok: false, reason: "missing" });
   });
 
