@@ -4,16 +4,16 @@ verified: 2026-10-08T18:31:00Z
 status: passed
 score: 4/4 must-haves verified
 covered_files:
-  - lib/aimee-kb.ts
-  - app/aimee/kb/route.ts
+  - .planning/phases/02-public-kb-route/02-01-PLAN.md
+  - .planning/phases/02-public-kb-route/02-01-SUMMARY.md
   - app/aimee/kb/[slug]/route.ts
+  - app/aimee/kb/route.test.ts
+  - app/aimee/kb/route.ts
   - app/robots.ts
   - app/sitemap.ts
   - lib/aimee-kb.test.ts
-  - app/aimee/kb/route.test.ts
-  - .planning/phases/02-public-kb-route/02-01-PLAN.md
-  - .planning/phases/02-public-kb-route/02-01-SUMMARY.md
-covered_digest: "v1:sha256:bc1061a05ea308ce"
+  - lib/aimee-kb.ts
+covered_digest: "v3:sha256:7c2ea43604b70f15d9cafbf5a71fdbdac49ce5ca51b2024e66d45eb1c8aecc64"
 behavior_unverified: 0
 overrides_applied: 0
 ---

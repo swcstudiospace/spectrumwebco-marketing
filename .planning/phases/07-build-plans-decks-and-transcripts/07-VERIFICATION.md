@@ -6,26 +6,26 @@ score: 5/5 must-haves verified
 covered_files:
   - .planning/phases/07-build-plans-decks-and-transcripts/07-01-PLAN.md
   - .planning/phases/07-build-plans-decks-and-transcripts/07-01-SUMMARY.md
-  - lib/aimee-plans.ts
-  - lib/aimee-plans.test.ts
-  - convex/lib/draft.ts
-  - app/aimee/presentations/[slug]/route.ts
-  - app/aimee/presentations/[slug]/route.test.ts
-  - app/api/tavus/tools/build-plan/route.ts
-  - app/api/tavus/tools/build-plan/route.test.ts
-  - docs/aimee/07-sample-build-plans.md
-  - docs/aimee/10-sample-meeting-transcripts.md
-  - docs/aimee/09-tools-slides-and-voice.md
-  - docs/aimee/README.md
-  - docs/aimee/presentations/how-we-build.pdf
-  - docs/aimee/presentations/video-intake.pdf
-  - docs/aimee/presentations/convex-and-supabase.pdf
-  - docs/aimee/presentations/rag-assistant.pdf
-  - docs/aimee/presentations/consented-voice.pdf
-  - docs/aimee/presentations/member-dashboard.pdf
-  - scripts/tavus-pal.mjs
   - MEETINGS-SETUP.md
-covered_digest: "v3:sha256:b9cc5da6672e7a1dc378bf2a9822e6ba20d51bef3b08199a7c7ec615a8a46e73"
+  - app/aimee/presentations/[slug]/route.test.ts
+  - app/aimee/presentations/[slug]/route.ts
+  - app/api/tavus/tools/build-plan/route.test.ts
+  - app/api/tavus/tools/build-plan/route.ts
+  - convex/lib/draft.ts
+  - docs/aimee/07-sample-build-plans.md
+  - docs/aimee/09-tools-slides-and-voice.md
+  - docs/aimee/10-sample-meeting-transcripts.md
+  - docs/aimee/README.md
+  - docs/aimee/presentations/consented-voice.pdf
+  - docs/aimee/presentations/convex-and-supabase.pdf
+  - docs/aimee/presentations/how-we-build.pdf
+  - docs/aimee/presentations/member-dashboard.pdf
+  - docs/aimee/presentations/rag-assistant.pdf
+  - docs/aimee/presentations/video-intake.pdf
+  - lib/aimee-plans.test.ts
+  - lib/aimee-plans.ts
+  - scripts/tavus-pal.mjs
+covered_digest: "v3:sha256:ccfe0875f3b7a1a3960fe22bb69eb002bc3f1cfd708ebcaf9fb316bbb56fbee2"
 behavior_unverified: 0
 ---
 

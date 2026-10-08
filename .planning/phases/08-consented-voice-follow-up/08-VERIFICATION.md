@@ -1,9 +1,11 @@
 ---
 phase: 08-consented-voice-follow-up
-verified: 2026-10-08T18:35:00Z
-status: gaps_found
-score: 4/5 must-haves verified
+verified: 2026-10-08T19:00:00Z
+status: human_needed
+score: 5/5 must-haves verified
 covered_files:
+  - .planning/phases/08-consented-voice-follow-up/08-01-PLAN.md
+  - .planning/phases/08-consented-voice-follow-up/08-01-SUMMARY.md
   - MEETINGS-SETUP.md
   - app/api/tavus/tools/voice-followup/route.test.ts
   - app/api/tavus/tools/voice-followup/route.ts
@@ -17,18 +19,16 @@ covered_files:
   - docs/aimee/07-sample-build-plans.md
   - docs/aimee/09-tools-slides-and-voice.md
   - scripts/tavus-pal.mjs
-covered_digest: "v1:sha256:7dbca6c6044663c7fb834e14ef7e51abd7dd114b660fb42756c4ce036c0eab10"
+covered_digest: "v3:sha256:8fbfbd5096daf46b3bda05f404e0822136b67b054501e71bc9cd163e7ae356a2"
 behavior_unverified: 0
-gaps:
-  - truth: "Vitest covers the voice-followup route (missing meeting, duplicate, ready)."
-    status: partial
-    reason: "app/api/tavus/tools/voice-followup/route.test.ts has exactly one case (ready: no URL leak). The missing and duplicate outcomes are covered only at the action level in convex/meetings.test.ts; the route's SAY.missing / SAY.voiceDuplicate branches (route.ts lines 19-20) are never exercised through the handler."
-    artifacts:
-      - path: "app/api/tavus/tools/voice-followup/route.test.ts"
-        issue: "Single 'does not return the room URL' case; no missing-meeting or duplicate route cases"
-    missing:
-      - "Route test case: unknown conversation_id returns { ok: false, say: SAY.missing }"
-      - "Route test case: voice:startVoice returning duplicate:true returns { ok: true, duplicate: true, say: SAY.voiceDuplicate } with no URL"
+overrides_applied: 0
+re_verification:
+  previous_status: gaps_found
+  previous_score: 4/5
+  gaps_closed:
+    - "Vitest covers the voice-followup route (missing meeting, duplicate, ready)."
+  gaps_remaining: []
+  regressions: []
 human_verification:
   - test: "Provision the voice PAL and set the Convex env var"
     expected: "TAVUS_API_KEY=... TAVUS_OUTBOUND_PAL_ID=... node scripts/tavus-pal.mjs --outbound prints TAVUS_OUTBOUND_PAL_ID=<id>; npx convex env set TAVUS_OUTBOUND_PAL_ID <id> succeeds"
@@ -44,9 +44,9 @@ human_verification:
 # Phase 8: Consented Voice Follow-up Verification Report
 
 **Phase Goal:** A visitor who already booked or asked to keep talking can be given a Tavus audio-only room from the call, provisioned by a separate voice PAL profile; no phone-network dialling and no cold calls anywhere in code or docs.
-**Verified:** 2026-10-08T18:35:00Z
-**Status:** gaps_found
-**Re-verification:** No — initial verification
+**Verified:** 2026-10-08T19:00:00Z
+**Status:** human_needed
+**Re-verification:** Yes — after gap closure (commit 7db9301)
 
 ## Goal Achievement
 
@@ -54,63 +54,62 @@ human_verification:
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | convex/voice.ts startVoice creates an audio-only Tavus conversation for an existing meeting through startConsentedVoice, stores voiceUrl and voiceConversationId, and returns the existing url with duplicate:true on a second call. | ✓ VERIFIED | convex/voice.ts:50-76 — guard, meetings:get with `{ ok:false, reason:"missing" }`, `duplicate: true as const` early return (line 56), startConsentedVoice call, `voice:saveVoice` persist. convex/meetings.test.ts startVoice case passes (pal_id/audio_only body, duplicate:true with one Tavus call, unauthorized, missing) in the allowed targeted run: 2 files, 22 tests passed. |
-| 2 | /api/tavus/tools/voice-followup resolves the meeting by conversation id, calls voice:startVoice, and never puts the room URL in the tool response. | ✓ VERIFIED | route.ts:11 `draft:meetingForVoice`, :15 `voice:startVoice`, :18-21 say-only branches; `started.value.url` never passed to speak. Route test asserts `body.url` undefined and serialised body contains no "http" — passed in targeted run. |
-| 3 | scripts/tavus-pal.mjs --outbound builds the "Voice Architect" profile from TAVUS_OUTBOUND_PAL_ID with the voice preface, the same tools and the no_unsolicited_calls guardrail; --dry-run --outbound exits 0. | ✓ VERIFIED | Outbound dry run (allowed env) exit 0: `profile: voice`, `pal_name: Aimee Kim - Spectrum Web Co Voice Architect`, 8 `swc_*` tools, voicePreface present, `no_unsolicited_calls` guardrail (tavus-pal.mjs:360), `swc_prepare_voice_followup` path `voice-followup` (:536-540), ~4,638 tokens. |
-| 4 | MEETINGS-SETUP.md "Voice follow-up" and docs/aimee/09 state audio_only, not the phone network, no cold calls, phone follow-up stays with Ove. | ✓ VERIFIED | MEETINGS-SETUP.md:142 "## Voice follow-up" + "audio_only", "not a phone-network call", "there are no cold calls"; route bullet at :138 notes the response excludes the URL. docs/aimee/09:55 "## Outbound voice" + "It is not PSTN.", "Aimee does not make cold calls", "A real phone call stays with Ove Govender". docs/aimee/07 consented-voice plan (:75-87) repeats audio_only / not phone network / Ove Govender. |
-| 5 | Vitest covers the voice-followup route (missing meeting, duplicate, ready). | ✗ FAILED (partial) | route.test.ts contains ONE case only ("does not return the room URL" — the ready outcome). Missing (`SAY.missing`) and duplicate (`SAY.voiceDuplicate`) route branches are untested at the handler level; they are covered only at the action level in convex/meetings.test.ts (`{ ok:false, reason:"missing" }`, `duplicate: true`). See Gaps Summary. |
+| 1 | convex/voice.ts startVoice creates an audio-only Tavus conversation for an existing meeting through startConsentedVoice, stores voiceUrl and voiceConversationId, and returns the existing url with duplicate:true on a second call. | ✓ VERIFIED | convex/voice.ts:50-76 — guard, meetings:get with `{ ok:false, reason:"missing" }`, `duplicate: true as const` early return (line 56), startConsentedVoice call, `voice:saveVoice` persist. Regression-checked unchanged since prior pass. |
+| 2 | /api/tavus/tools/voice-followup resolves the meeting by conversation id, calls voice:startVoice, and never puts the room URL in the tool response. | ✓ VERIFIED | route.ts:11 `draft:meetingForVoice`, :15 `voice:startVoice`, say-only branches; `started.value.url` never passed to speak. Ready case asserts `body.url` undefined and serialised body contains no "http" — passed in this round's run. |
+| 3 | scripts/tavus-pal.mjs --outbound builds the "Voice Architect" profile from TAVUS_OUTBOUND_PAL_ID with the voice preface, the same tools and the no_unsolicited_calls guardrail; --dry-run --outbound exits 0. | ✓ VERIFIED | Regression-checked: `--outbound` flag (:21), TAVUS_OUTBOUND_PAL_ID (:25, :825, :836), voicePreface (:92-95, prepended :97), `Voice Architect` pal_name (:215), `no_unsolicited_calls` guardrail (:360-362, "Phone follow-up is Ove's"), `swc_prepare_voice_followup` path `voice-followup` (:540) with `conversation_id` body matching readToolBody, `profile: voice` log (:568). Prior round's outbound dry-run exited 0; script content unchanged in the gap-closure diff (only route.test.ts changed). |
+| 4 | MEETINGS-SETUP.md "Voice follow-up" and docs/aimee/09 state audio_only, not the phone network, no cold calls, phone follow-up stays with Ove. | ✓ VERIFIED | Regression-checked: MEETINGS-SETUP.md:138 (route excludes URL) + :144 ("audio_only room", "not a phone-network call", "no cold calls", `voice:startVoice` stores `voiceUrl`/`voiceConversationId`); docs/aimee/09:57 ("audio_only", "not PSTN") + :59 ("does not make cold calls", "Ove handles that") + :61 ("stays with Ove Govender"). Wording unchanged since prior pass. |
+| 5 | Vitest covers the voice-followup route (missing meeting, duplicate, ready). | ✓ VERIFIED | route.test.ts now has all three cases, each mapping to the exact handler branch in route.ts: ready → `{ ok:true, say:SAY.voiceReady }`, no "http" (route.ts:22); missing → convexCall null → `{ ok:false, reason:"missing", say:SAY.missing }`, one Convex call (route.ts:12-13); duplicate → startVoice `{ ok:true, duplicate:true }` → `{ ok:true, duplicate:true, say:SAY.voiceDuplicate }`, no "http" (route.ts:20). This round re-ran the single file: `npx vitest run app/api/tavus/tools/voice-followup/route.test.ts` → 1 file, 3 passed. |
 
-**Score:** 4/5 truths verified (0 present, behavior-unverified)
+**Score:** 5/5 truths verified (0 present, behavior-unverified)
 
 ### Required Artifacts
 
 | Artifact | Expected | Status | Details |
 |----------|----------|--------|---------|
-| `convex/voice.ts` | startVoice action + saveVoice mutation | ✓ EXISTS + SUBSTANTIVE | Exports both; guard, lookup, duplicate short-circuit, startConsentedVoice, saveVoice persist |
-| `convex/lib/tavus.ts` | startConsentedVoice, audio_only, outbound PAL | ✓ EXISTS + SUBSTANTIVE | `startConsentedVoice` (:141), `TAVUS_OUTBOUND_PAL_ID` (:142) with `outbound_pal_missing`, `audio_only: true` (:149), `voiceGreeting`, voice channel "not a call on the phone network" (:69), `enable_recording: false` (:158), callback_url |
-| `convex/schema.ts` | voiceConversationId + voiceUrl | ✓ EXISTS + SUBSTANTIVE | Both `v.optional(v.string())` (:49-50) |
-| `convex/draft.ts` | meetingForVoice + publicCard voiceUrl | ✓ EXISTS + SUBSTANTIVE | `meetingForVoice` query (:112); `if (meeting.voiceUrl) card.voiceUrl = meeting.voiceUrl;` (:135) |
-| `convex/lib/draft.ts` | SAY.voiceReady/Duplicate/Failed | ✓ EXISTS + SUBSTANTIVE | All three present (:38-42), each states audio-only/not-a-phone-call and link-on-card |
-| `app/api/tavus/tools/voice-followup/route.ts` | say-only tool handler | ✓ EXISTS + SUBSTANTIVE | Auth, readToolBody, meetingForVoice, startVoice, four say branches, no URL in response |
-| `app/api/tavus/tools/voice-followup/route.test.ts` | route coverage | ⚠️ PARTIAL | Exists and passes but covers ready only — see gap |
-| `convex/meetings.test.ts` | startVoice action coverage | ✓ EXISTS + SUBSTANTIVE | pal_id/audio_only body, callback_url, duplicate, unauthorized, missing (:460-476) |
-| `app/meetings/[token]/page.tsx` | Voice room section | ✓ EXISTS + SUBSTANTIVE | Voice room section with "Open the voice room" and "Audio only. Not a phone call." (:92-102) |
-| `scripts/tavus-pal.mjs` | --outbound profile | ✓ EXISTS + SUBSTANTIVE | `--outbound` flag, TAVUS_OUTBOUND_PAL_ID, voicePreface, Voice Architect pal_name, swc_prepare_voice_followup, no_unsolicited_calls |
-| `MEETINGS-SETUP.md` | Voice follow-up section | ✓ EXISTS + SUBSTANTIVE | "## Voice follow-up" + mid-call tools bullet |
-| `docs/aimee/09-tools-slides-and-voice.md` | Outbound voice section | ✓ EXISTS + SUBSTANTIVE | "## Outbound voice", audio_only, not PSTN, no cold calls |
-| `docs/aimee/07-sample-build-plans.md` | consented-voice plan | ✓ EXISTS + SUBSTANTIVE | Plan with audio_only, not phone network, Ove Govender |
+| `convex/voice.ts` | startVoice action + saveVoice mutation | ✓ VERIFIED | Exports both; guard, lookup, duplicate short-circuit, startConsentedVoice, saveVoice persist; wired (see Key Links) |
+| `convex/lib/tavus.ts` | startConsentedVoice, audio_only, outbound PAL | ✓ VERIFIED | `startConsentedVoice` (:141), `TAVUS_OUTBOUND_PAL_ID` (:142) with `outbound_pal_missing`, `audio_only: true`, voiceGreeting voice-only line, `enable_recording: false` |
+| `convex/schema.ts` | voiceConversationId + voiceUrl | ✓ VERIFIED | Both `v.optional(v.string())` (:49-50) |
+| `convex/draft.ts` | meetingForVoice + publicCard voiceUrl | ✓ VERIFIED | `meetingForVoice` query; `card.voiceUrl` set when meeting has voiceUrl — unchanged since prior pass |
+| `convex/lib/draft.ts` | SAY.voiceReady/Duplicate/Failed | ✓ VERIFIED | All three present; route.test.ts imports SAY from this module and all three branches pass |
+| `app/api/tavus/tools/voice-followup/route.ts` | say-only tool handler | ✓ VERIFIED | Auth, readToolBody, meetingForVoice, startVoice, say branches, no URL in response — unchanged; every branch now exercised |
+| `app/api/tavus/tools/voice-followup/route.test.ts` | route coverage (missing, duplicate, ready) | ✓ VERIFIED | Three cases, all passing in this round's single-file run (was 1 case → gap; now closed by 7db9301) |
+| `convex/meetings.test.ts` | startVoice action coverage | ✓ VERIFIED | pal_id/audio_only body, callback_url, duplicate, unauthorized, missing — unchanged since prior pass |
+| `app/meetings/[token]/page.tsx` | Voice room section | ✓ VERIFIED | Voice room section with "Open the voice room" and "Audio only. Not a phone call." — unchanged |
+| `scripts/tavus-pal.mjs` | --outbound profile | ✓ VERIFIED | Markers confirmed by grep this round (see truth 3) |
+| `MEETINGS-SETUP.md` | Voice follow-up section | ✓ VERIFIED | Markers confirmed by grep this round (see truth 4) |
+| `docs/aimee/09-tools-slides-and-voice.md` | Outbound voice section | ✓ VERIFIED | Markers confirmed by grep this round (see truth 4) |
+| `docs/aimee/07-sample-build-plans.md` | consented-voice plan | ✓ VERIFIED | Unchanged since prior pass |
 
-**Artifacts:** 12/13 verified (1 partial)
+**Artifacts:** 13/13 verified
 
 ### Key Link Verification
 
 | From | To | Via | Status | Details |
 |------|----|-----|--------|---------|
-| route.ts | convex/draft.ts | `draft:meetingForVoice` | ✓ WIRED | route.ts:11 |
-| route.ts | convex/voice.ts | `voice:startVoice` | ✓ WIRED | route.ts:15 |
-| convex/voice.ts | convex/lib/tavus.ts | `startConsentedVoice({...})` | ✓ WIRED | voice.ts:58, import :5 |
-| convex/lib/tavus.ts | tavusapi.com/v2/conversations | POST pal_id/audio_only/custom_greeting | ✓ WIRED | :144-158, `audio_only: true` present |
-| convex/voice.ts | convex/voice.ts | `voice:saveVoice` persist | ✓ WIRED | saveVoice internalMutation (:38-44) patches voiceConversationId + voiceUrl |
-| convex/draft.ts | page.tsx | `card.voiceUrl` render | ✓ WIRED | draft.ts:135 → page.tsx:92-102 |
-| tavus-pal.mjs | route.ts | swc_prepare_voice_followup path voice-followup | ✓ WIRED | Body `{ conversation_id: "{tavus_conversation_id}" }` matches readToolBody `conversation_id` |
+| route.ts | convex/draft.ts | `draft:meetingForVoice` | ✓ WIRED | route.ts:11 — exercised by all three route tests |
+| route.ts | convex/voice.ts | `voice:startVoice` | ✓ WIRED | route.ts:15 — exercised by ready + duplicate route tests |
+| convex/voice.ts | convex/lib/tavus.ts | `startConsentedVoice({...})` | ✓ WIRED | voice.ts:58, import :5 — unchanged |
+| convex/lib/tavus.ts | tavusapi.com/v2/conversations | POST pal_id/audio_only/custom_greeting | ✓ WIRED | `audio_only: true` present — unchanged |
+| convex/voice.ts | convex/voice.ts | `voice:saveVoice` persist | ✓ WIRED | saveVoice internalMutation patches voiceConversationId + voiceUrl — unchanged |
+| convex/draft.ts | page.tsx | `card.voiceUrl` render | ✓ WIRED | Unchanged since prior pass |
+| tavus-pal.mjs | route.ts | swc_prepare_voice_followup path voice-followup | ✓ WIRED | Body `conversation_id` matches readToolBody — unchanged |
 
 ### Data-Flow Trace (Level 4)
 
 | Artifact | Data Variable | Source | Produces Real Data | Status |
 |----------|---------------|--------|--------------------|--------|
-| voice.ts startVoice | conversation.url | startConsentedVoice → tavusapi POST | ✓ FLOWING | Returned url persisted via saveVoice, not hardcoded |
-| route.ts | say line | startVoice outcome → SAY.* mapping | ✓ FLOWING | No static URL; url deliberately excluded |
-| page.tsx Voice room | card.voiceUrl | publicCard → Convex meeting | ✓ FLOWING | Rendered only when set; no hollow prop |
+| voice.ts startVoice | conversation.url | startConsentedVoice → tavusapi POST | ✓ FLOWING | Unchanged; returned url persisted via saveVoice, not hardcoded |
+| route.ts | say line | startVoice outcome → SAY.* mapping | ✓ FLOWING | All three mappings now covered by route tests; url deliberately excluded in every case |
+| page.tsx Voice room | card.voiceUrl | publicCard → Convex meeting | ✓ FLOWING | Unchanged; rendered only when set |
 
 ### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
 |----------|---------|--------|--------|
-| voice tests pass | `npx vitest run app/api/tavus/tools/voice-followup convex/meetings.test.ts` | 2 files, 22 tests passed | ✓ PASS |
-| outbound profile builds | `node scripts/tavus-pal.mjs --dry-run --skip-documents --outbound` | exit 0, profile voice, Voice Architect, 8 swc tools, ~4,638 tokens | ✓ PASS |
-| Full suite / lint | orchestrator-gated (178 tests, lint clean) | cited as given, not re-run | — |
+| route tests pass (all 3) | `npx vitest run app/api/tavus/tools/voice-followup/route.test.ts` | 1 file, 3 passed | ✓ PASS |
+| Full suite / lint / build | per assignment: not run | — | ? SKIP (orchestrator-gated) |
 
-Step 7b note: no servers started, no state mutated, no network calls made — per assignment constraints.
+No servers started, no state mutated, no network calls made — per assignment constraints.
 
 ### Probe Execution
 
@@ -120,17 +119,20 @@ No phase-declared or conventional probes apply to this phase. Skipped.
 
 | Requirement | Source Plan | Description | Status | Evidence |
 |-------------|-------------|-------------|--------|----------|
-| VOICE-01 | 08-01-PLAN | Audio-only consented voice room for an existing meeting | ✓ SATISFIED | startVoice + startConsentedVoice + tests |
-| VOICE-02 | 08-01-PLAN | Say-only tool response; link via draft card | ✓ SATISFIED | Route + route test + publicCard + page section |
-| VOICE-03 | 08-01-PLAN | Separate Voice Architect PAL; no dialling/cold calls in code or docs | ✓ SATISFIED | --outbound profile + guardrail + docs sections |
+| VOICE-01 | 08-01-PLAN | Audio-only consented voice room for an existing meeting | ✓ SATISFIED | startVoice + startConsentedVoice + action tests (unchanged) |
+| VOICE-02 | 08-01-PLAN | Say-only tool response; link via draft card | ✓ SATISFIED | Route + three route tests + publicCard + page section |
+| VOICE-03 | 08-01-PLAN | Separate Voice Architect PAL; no dialling/cold calls in code or docs | ✓ SATISFIED | --outbound profile + guardrail + docs sections (unchanged) |
 
-No orphaned requirements found for Phase 8 beyond VOICE-01..03 (all claimed by 08-01-PLAN).
+No orphaned requirements for Phase 8 beyond VOICE-01..03 (all claimed by 08-01-PLAN).
 
 ### Anti-Patterns Found
 
 | File | Line | Pattern | Severity | Impact |
 |------|------|---------|----------|--------|
-| — | — | None found in phase files (no TODO/FIXME/placeholder/empty-return/console.log-only patterns) | — | — |
+| convex/voice.ts | 42 | `return null` | ℹ️ Info | saveVoice mutation contract — returns null after patch; not a stub |
+| convex/lib/tavus.ts | 26 | "coming soon" | ℹ️ Info | Pre-existing "Social Narratives (coming soon)" track label; unrelated copy, not a stub |
+
+No TODO/FIXME/XXX/TBD/HACK/PLACEHOLDER, no empty returns, no console.log-only handlers in phase files.
 
 ### Human Verification Required
 
@@ -140,16 +142,9 @@ No orphaned requirements found for Phase 8 beyond VOICE-01..03 (all claimed by 0
 
 ### Gaps Summary
 
-One gap, and it is a test-coverage gap — not a behaviour gap. Criterion 5 requires the **route** test to cover missing, duplicate and ready. What exists:
-
-- `route.test.ts`: **ready only** — one case asserting `{ ok: true, say: SAY.voiceReady }`, `body.url` undefined, no "http". This part passes.
-- `convex/meetings.test.ts`: **missing + duplicate at the action level** — `{ ok: false, reason: "missing" }` and `duplicate: true` with one Tavus call, plus unauthorized. This part passes.
-
-What is missing: the two route-handler branches that map those action outcomes to speech — `!found.value → SAY.missing` and `started.value.duplicate → SAY.voiceDuplicate` (route.ts:12, :20) — are never exercised through `POST`. The SUMMARY's own "Coverage note" concedes this split, but the roadmap criterion explicitly says "the voice-followup route (missing meeting, duplicate, ready)", so it is reported honestly as a partial truth. Fix: add two route test cases (unknown conversation_id → SAY.missing; startVoice returning duplicate → SAY.voiceDuplicate with no URL). Until then, status is `gaps_found`.
-
-All live-state criteria (PAL field on Tavus, Convex production env var, real call) are human verification items, not failures.
+No gaps. The prior gap (route test covered ready only) is closed: commit 7db9301 added the missing-meeting and duplicate route cases, and this round re-ran the single file (3 passed). Status is `human_needed` rather than `passed` solely because the three live-credential items above cannot be verified in this environment — they are human checks, not failures.
 
 ---
 
-_Verified: 2026-10-08T18:35:00Z_
-_Verifier: Claude (gsd-verifier, VerifyPhase8)_
+_Verified: 2026-10-08T19:00:00Z_
+_Verifier: Claude (gsd-verifier, ReverifyPhase8)_

@@ -4,14 +4,17 @@ verified: 2026-10-08T18:35:00Z
 status: human_needed
 score: 3/4 must-haves verified
 covered_files:
-  - convex/lib/recap.ts
-  - lib/recap.ts
-  - emails/MeetingRecap.tsx
-  - convex/lib/tavus.ts
-  - lib/content.ts
+  - .planning/phases/04-app-wiring/04-01-PLAN.md
+  - .planning/phases/04-app-wiring/04-01-SUMMARY.md
   - MEETINGS-SETUP.md
-  - lib/recap.test.ts
+  - convex/lib/recap.ts
+  - convex/lib/tavus.ts
   - convex/meetings.test.ts
+  - emails/MeetingRecap.tsx
+  - lib/content.ts
+  - lib/recap.test.ts
+  - lib/recap.ts
+covered_digest: "v3:sha256:147c0ce959147ce875509c6d0b4fea7fc31d61f48c971e36bb3553fdbd720b42"
 behavior_unverified: 0
 overrides_applied: 0
 human_verification:

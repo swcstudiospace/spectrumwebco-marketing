@@ -6,12 +6,12 @@ score: 1/4 must-haves verified
 covered_files:
   - .planning/phases/05-verification/05-01-PLAN.md
   - .planning/phases/05-verification/05-01-SUMMARY.md
-  - app/aimee/kb/route.ts
   - app/aimee/kb/[slug]/route.ts
+  - app/aimee/kb/route.ts
+  - convex/lib/recap.ts
   - lib/aimee-kb.ts
   - scripts/tavus-pal.mjs
-  - convex/lib/recap.ts
-covered_digest: "v1:sha256:706f0d9f4a2e2f995753f9c334e7f2b51b04b7be43173028d22934ae91644534"
+covered_digest: "v3:sha256:7e9bd0d21692765175e806e53c7b8ff5a39401a887817e720c65a78538e8e88a"
 behavior_unverified: 3
 overrides_applied: 0
 behavior_unverified_items:

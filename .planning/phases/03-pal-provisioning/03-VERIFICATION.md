@@ -4,10 +4,10 @@ verified: 2026-10-08T00:00:00Z
 status: human_needed
 score: 4/4 must-haves verified
 covered_files:
-  - scripts/tavus-pal.mjs
   - .planning/phases/03-pal-provisioning/03-01-PLAN.md
   - .planning/phases/03-pal-provisioning/03-01-SUMMARY.md
-covered_digest: "v1:unavailable-no-fingerprint-tool"
+  - scripts/tavus-pal.mjs
+covered_digest: "v3:sha256:59dd924a8783963b15bcae5df2e3bbe7370108737ca291f9fdb722a6d825099f"
 behavior_unverified: 0
 overrides_applied: 0
 human_verification:

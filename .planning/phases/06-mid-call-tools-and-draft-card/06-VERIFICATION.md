@@ -4,30 +4,32 @@ verified: 2026-10-08T18:35:00Z
 status: human_needed
 score: 6/6 must-haves verified
 covered_files:
-  - lib/tavus-tool-body.ts
-  - lib/tavus-tool-body.test.ts
+  - .planning/phases/06-mid-call-tools-and-draft-card/06-01-PLAN.md
+  - .planning/phases/06-mid-call-tools-and-draft-card/06-01-SUMMARY.md
+  - MEETINGS-SETUP.md
+  - app/api/meetings/notify/route.ts
+  - app/api/meetings/route.ts
   - app/api/tavus/tools/build-plan/route.ts
-  - app/api/tavus/tools/compare-shapes/route.ts
   - app/api/tavus/tools/capture-beat/route.ts
-  - app/api/tavus/tools/readback/route.ts
-  - app/api/tavus/tools/pace/route.ts
+  - app/api/tavus/tools/compare-shapes/route.ts
   - app/api/tavus/tools/note-split/route.ts
+  - app/api/tavus/tools/pace/route.ts
+  - app/api/tavus/tools/readback/route.ts
   - app/api/tavus/tools/voice-followup/route.ts
+  - app/meetings/[token]/page.tsx
+  - app/robots.ts
+  - components/draft/RefreshDraft.tsx
   - convex/draft.ts
   - convex/lib/draft.ts
-  - convex/schema.ts
   - convex/meetings.ts
-  - app/meetings/[token]/page.tsx
-  - components/draft/RefreshDraft.tsx
-  - app/api/meetings/route.ts
-  - app/api/meetings/notify/route.ts
-  - emails/MeetingConfirmed.tsx
-  - app/robots.ts
-  - scripts/tavus-pal.mjs
+  - convex/schema.ts
   - docs/aimee/08-speech-and-edge-cases.md
   - docs/aimee/09-tools-slides-and-voice.md
-  - MEETINGS-SETUP.md
-covered_digest: "unavailable (gsd-tools not on PATH in this environment)"
+  - emails/MeetingConfirmed.tsx
+  - lib/tavus-tool-body.test.ts
+  - lib/tavus-tool-body.ts
+  - scripts/tavus-pal.mjs
+covered_digest: "v3:sha256:fa1ae9195c55e6bef5f9040e4ec56efaa75be83a992f3a2b07cc910244c280b0"
 behavior_unverified: 0
 overrides_applied: 0
 human_verification:

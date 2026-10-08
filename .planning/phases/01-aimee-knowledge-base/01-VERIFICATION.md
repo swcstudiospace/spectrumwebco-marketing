@@ -4,6 +4,8 @@ verified: 2026-10-08T00:00:00Z
 status: passed
 score: 4/4 must-haves verified
 covered_files:
+  - .planning/phases/01-aimee-knowledge-base/01-01-PLAN.md
+  - .planning/phases/01-aimee-knowledge-base/01-01-SUMMARY.md
   - docs/aimee/00-aimee-brief.md
   - docs/aimee/01-what-we-build.md
   - docs/aimee/02-solution-architecture-playbook.md
@@ -12,8 +14,7 @@ covered_files:
   - docs/aimee/05-engagement-model-and-boundaries.md
   - docs/aimee/06-faq-and-objections.md
   - docs/aimee/README.md
-  - .planning/phases/01-aimee-knowledge-base/01-01-PLAN.md
-  - .planning/phases/01-aimee-knowledge-base/01-01-SUMMARY.md
+covered_digest: "v3:sha256:a9af331e2a041b98b4c945e891cf8a76844fdc35a1280f056b58174efcaafd93"
 behavior_unverified: 0
 overrides_applied: 0
 ---
