@@ -45,6 +45,12 @@ describe("POST /api/tavus/tools/build-plan", () => {
     expect(await res.json()).toEqual(BUILD_PLANS["convex-and-supabase"]);
   });
 
+  it("returns the member-dashboard plan", async () => {
+    const res = await POST(call({ plan: "member-dashboard" }, siteKey("tavus")));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(BUILD_PLANS["member-dashboard"]);
+  });
+
   it("reads plan from a Tavus arguments string", async () => {
     const res = await POST(
       call({ arguments: JSON.stringify({ plan: "convex-and-supabase" }) }, legacyTavusKey()),

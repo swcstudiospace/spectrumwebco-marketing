@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { BUILD_PLANS } from "@/lib/aimee-plans";
 import { GET } from "./route";
 
 function get(slug: string) {
@@ -13,7 +14,7 @@ describe("GET /aimee/presentations/[slug]", () => {
   });
 
   it("serves a chapter and the original deck", async () => {
-    for (const slug of ["video-intake", "video-intake.pdf", "how-we-build"]) {
+    for (const slug of [...Object.keys(BUILD_PLANS), "video-intake.pdf", "how-we-build"]) {
       const res = await get(slug);
       expect(res.status).toBe(200);
       expect(res.headers.get("content-type")).toContain("application/pdf");

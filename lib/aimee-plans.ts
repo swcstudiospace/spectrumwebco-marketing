@@ -110,6 +110,32 @@ export const BUILD_PLANS = {
       },
     ],
   },
+  "member-dashboard": {
+    id: "member-dashboard",
+    title: "Member dashboard",
+    spoken:
+      "As a first draft, I'd put the app on Next.js and Vercel, accounts and the records that have to last in Supabase, and live status in Convex. Sign-in would have no password.",
+    firstSlice: "The first slice is one role, one screen that replaces the spreadsheet, and one workflow with its approval step.",
+    openQuestions: [
+      "Which one screen would remove the most manual work?",
+      "What needs a recorded approval before it leaves the team?",
+    ],
+    boundaries: BOUNDARIES,
+    shapes: [
+      {
+        id: "a",
+        label: "Accounts and live status",
+        spoken:
+          "Next.js on Vercel for the app. Supabase for accounts and durable records. Convex for live status. One role and one screen.",
+      },
+      {
+        id: "b",
+        label: "One screen first",
+        spoken:
+          "A Next.js screen only. Ove confirms later whether accounts sit in Supabase and live status sits in Convex.",
+      },
+    ],
+  },
 } as const satisfies Record<string, BuildPlan>;
 
 export type PlanId = keyof typeof BUILD_PLANS;

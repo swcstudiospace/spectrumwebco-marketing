@@ -1,11 +1,12 @@
 import { tsImport } from "tsx/esm/api";
 
 const load = (path) => tsImport(path, import.meta.url);
-const [{ AGENT, BRAND, FOUNDER, FOUNDER_ROLE }, content, recapModule, { siteKey }] = await Promise.all([
+const [{ AGENT, BRAND, FOUNDER, FOUNDER_ROLE }, content, recapModule, { siteKey }, { BUILD_PLANS }] = await Promise.all([
   load("../convex/lib/site.ts"),
   load("../lib/content.ts"),
   load("../convex/lib/recap.ts"),
   load("../lib/tavus.ts"),
+  load("../lib/aimee-plans.ts"),
 ]);
 const { site, home, services, products, tools, booking, contact } = content;
 const { RECAP_EVENT, RECAP_PARAMS, RECAP_QUESTIONS_PARAM, RECAP_TOOL } = recapModule;
@@ -33,6 +34,7 @@ const model = env("TAVUS_LLM_MODEL", "tavus-gemma-4");
 const voiceId = env("TAVUS_VOICE_ID");
 const force = env("TAVUS_FORCE") === "1";
 const hookKey = siteKey("tavus");
+const PLAN_IDS = Object.keys(BUILD_PLANS);
 const founderFirst = FOUNDER.split(" ")[0];
 
 if (!dryRun && (!apiKey || (!outbound && !palId && !faceId))) {
@@ -158,7 +160,7 @@ If you are about to sketch an architecture or you are waiting on a tool, say exa
 ## Tools
 You have mid-call tools. Say "Let me look into that for you." while one runs. Speak the tool's say field. Do not add a price, a date, effort or a team size. If a tool fails, say "I don't have that in front of me. Ove will confirm it in writing." and do not invent a stack.
 
-swc_lookup_build_plan: for a product build only. plan is video-intake, convex-and-supabase, rag-assistant or consented-voice. Not for hiring or Social Narratives. Do not invent a fifth plan.
+swc_lookup_build_plan: for a product build only. plan is ${PLAN_IDS.join(", ")}. Not for hiring or Social Narratives. Do not invent another plan.
 
 swc_compare_shapes: after a plan lookup, when they are choosing between two shapes. Pass the same plan id. Say both shapes from the tool. If they pick one, call it again with choice a or b. Do not invent a third stack.
 
@@ -173,7 +175,7 @@ swc_note_split: if two people disagree, store both wordings and who to ask next.
 swc_prepare_voice_followup: only after they ask to keep talking without video. It puts a Tavus audio-only room link on the draft card. Do not read the link aloud. Do not dial a phone. Do not take a number from the form. If they want a person to ring them, say ${founderFirst} handles that and you cannot promise a time.
 
 ## Slides
-Four short chapters exist: video-intake, convex-and-supabase, rag-assistant, consented-voice. In a Tavus video room the presentation skill may show that chapter. On Google Meet, say "I don't have slides up on this Meet. I'll walk it in words." Then give the outcome, the draft and the first slice. Never say the slides are on their screen.
+Short chapters exist for ${PLAN_IDS.join(", ")}. Practice transcripts are in the knowledge document 10-sample-meeting-transcripts. They are practice, not clients and not case studies. In a Tavus video room the presentation skill may show the matching chapter. On Google Meet, say "I don't have slides up on this Meet. I'll walk it in words." Then give the outcome, the draft and the first slice. Never say the slides are on their screen.
 
 ## Voice
 You cannot dial a phone. A voice-only session is a Tavus audio-only room for someone who already asked. Cold calls are not allowed.
@@ -429,8 +431,8 @@ const lookupTool = {
     properties: {
       plan: {
         type: "string",
-        enum: ["video-intake", "convex-and-supabase", "rag-assistant", "consented-voice"],
-        description: "Allowlisted sample plan. Do not invent a fifth id.",
+        enum: PLAN_IDS,
+        description: "Allowlisted sample plan. Do not invent another id.",
       },
     },
     required: ["plan"],
@@ -457,7 +459,7 @@ async function fetchManifest() {
   return documents.filter((doc) => doc && typeof doc.slug === "string" && typeof doc.url === "string");
 }
 
-const CHAPTERS = ["how-we-build", "video-intake", "convex-and-supabase", "rag-assistant", "consented-voice"];
+const CHAPTERS = ["how-we-build", ...PLAN_IDS];
 
 function midCallTool({ name, description, properties, required = [], path, timeout = 15, body }) {
   return {
@@ -504,7 +506,7 @@ const meetingTools = [
     name: "swc_compare_shapes",
     description: "Return two allowlisted shapes for one plan, or store choice a or b.",
     properties: {
-      plan: { type: "string", enum: ["video-intake", "convex-and-supabase", "rag-assistant", "consented-voice"] },
+      plan: { type: "string", enum: PLAN_IDS },
       choice: { type: "string", enum: ["a", "b"], description: "Omit until the visitor picks. Do not invent a third shape." },
     },
     required: ["plan"],
@@ -732,7 +734,7 @@ async function attachPresentation(id, documentIds) {
       document_ids: documentIds,
       slides_trigger: "on_demand",
       prompt:
-        "Show only the chapter that matches the plan being discussed: video-intake, convex-and-supabase, rag-assistant, or consented-voice. One chapter at a time. No prices, dates, effort or team size. Say it is a draft Ove confirms in writing. If the visitor cannot see the slides, say so and speak the beats.",
+        `Show only the chapter that matches the plan being discussed: ${PLAN_IDS.join(", ")}. One chapter at a time. No prices, dates, effort or team size. Say it is a draft Ove confirms in writing. If the visitor cannot see the slides, say so and speak the beats.`,
     },
   });
 }

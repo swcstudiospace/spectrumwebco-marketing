@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { KB_HEADERS } from "@/lib/aimee-kb";
+import { BUILD_PLANS } from "@/lib/aimee-plans";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,13 +16,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   const { slug: raw } = await params;
   if (raw.includes("..") || raw.includes("/") || raw.includes("\\")) return notFound();
   const slug = raw.replace(/\.pdf$/, "");
-  const presentations: Record<string, true> = {
-    "how-we-build": true,
-    "video-intake": true,
-    "convex-and-supabase": true,
-    "rag-assistant": true,
-    "consented-voice": true,
-  };
+  const presentations: Record<string, true> = { "how-we-build": true };
+  for (const id of Object.keys(BUILD_PLANS)) presentations[id] = true;
   if (!presentations[slug]) return notFound();
   const file = path.resolve(DIR, `${slug}.pdf`);
   if (path.dirname(file) !== path.resolve(DIR)) return notFound();

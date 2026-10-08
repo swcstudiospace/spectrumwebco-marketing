@@ -124,7 +124,7 @@ The old Supabase `site_meeting_*` functions and the pg_cron job that called `/ap
 
 ## Build-plan tool
 
-`POST /api/tavus/tools/build-plan` takes the same query `key` as the Tavus webhook. The plan id is one of `video-intake`, `convex-and-supabase`, `rag-assistant` or `consented-voice`. If she needs a moment to recall a pattern she says "Let me look into that for you." The same beats are in `/aimee/presentations/how-we-build.pdf` for a Tavus video room. Google Meet does not show those slides.
+`POST /api/tavus/tools/build-plan` takes the same query `key` as the Tavus webhook. The plan id is one of `video-intake`, `convex-and-supabase`, `rag-assistant`, `consented-voice` or `member-dashboard`. If she needs a moment to recall a pattern she says "Let me look into that for you." The same beats are in `/aimee/presentations/how-we-build.pdf` for a Tavus video room. Google Meet does not show those slides. Practice transcripts for those ids are in `docs/aimee/10-sample-meeting-transcripts.md`. They are practice, not clients and not case studies.
 
 ## Draft card and mid-call tools
 
@@ -137,7 +137,7 @@ Each meeting gets a `cardToken`. The visitor opens `/meetings/<cardToken>` from 
 - `POST /api/tavus/tools/note-split` stores both positions and who to ask next. It does not pick a winner.
 - `POST /api/tavus/tools/voice-followup` calls `voice:startVoice` for someone who already asked to keep talking. It puts the Tavus audio-only link on the card. It does not dial a phone, and the tool response does not include the URL.
 
-Chapter PDFs, for a Tavus video room only, are `/aimee/presentations/video-intake.pdf`, `convex-and-supabase.pdf`, `rag-assistant.pdf` and `consented-voice.pdf`, plus the existing `how-we-build.pdf`. Google Meet does not show those slides.
+Chapter PDFs, for a Tavus video room only, are `/aimee/presentations/video-intake.pdf`, `convex-and-supabase.pdf`, `rag-assistant.pdf`, `consented-voice.pdf` and `member-dashboard.pdf`, plus the existing `how-we-build.pdf`. Google Meet does not show those slides.
 
 ## Voice follow-up
 
