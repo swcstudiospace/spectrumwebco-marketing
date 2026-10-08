@@ -2,7 +2,7 @@
 
 Every sign-in method on `/login` goes through Supabase Auth (project `xpfoidcvbwmpbwodjvqb`, named `ClippyOS`): Google and X via `signInWithOAuth`, email magic link via `signInWithOtp({ email })`, "Text me a code" via `signInWithOtp({ phone })` + `verifyOtp({ type: "sms" })`, and wallets via `signInWithWeb3` (Solana / Ethereum), all in `components/auth/SignIn.tsx`. Every auth email Supabase sends goes through our **Send Email hook** and leaves Resend as `Spectrum Web Co <ove@spectrumweb.co>` (or `EMAIL_FROM` if set) using the React Email templates in `emails/auth/`.
 
-The toggles and credentials below live in the Supabase, Vercel, Resend, X and Twilio dashboards. Code can't change them.
+The toggles and credentials below live in the Supabase, Vercel, Resend, X and Mobile Message dashboards. Code can't change them.
 
 ## How the hook works (for reference)
 
@@ -70,7 +70,12 @@ Regenerate the files and previews with `npx tsx scripts/render-emails.tsx` (prev
   - Callback URI `https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/callback`.
   - Website `https://www.spectrumweb.co`, Terms `https://www.spectrumweb.co/terms`, Privacy `https://www.spectrumweb.co/privacy`.
   - **Keys and tokens** → copy the OAuth 2.0 **Client ID** and **Client Secret** → paste them into Supabase → X / Twitter (OAuth 2.0) → Enable.
-- [ ] **Phone**: Enable → SMS provider **Twilio** (not Twilio Verify, which ignores the template) → Twilio Account SID, Auth Token, Message Service SID. SMS template, plain ASCII so it stays one segment: `Your Spectrum Web Co sign-in code is {{ .Code }}. It expires soon. Never share it with anyone.` SMS goes out through Twilio, not the email hook.
+- [ ] **Phone** ("Text me a code"): texts go out through our **Send SMS hook** (`app/api/auth/sms-hook`) and [Mobile Message](https://mobilemessage.com.au), an Australian ACMA-certified gateway (about 3.5c a text, no monthly fee), not Twilio. Australian mobiles only; the form accepts `0412 345 678`, `+61 412 345 678` or `61412345678`.
+  - Mobile Message → Settings → **API** → create an API key. Request the sender ID **SpectrumWeb** (alphanumeric sender IDs max out at 11 characters, so "Spectrum Web Co" won't fit). Since 1 July 2026 it must be on the ACMA SMS Sender ID Register (needs the ABN; Mobile Message can lodge it). Until it's approved, use a dedicated number as the sender instead.
+  - Vercel (Production): `MOBILE_MESSAGE_API_USERNAME`, `MOBILE_MESSAGE_API_PASSWORD`, optional `MOBILE_MESSAGE_SENDER` (defaults to `SpectrumWeb`), and `SEND_SMS_HOOK_SECRET`. Redeploy after adding them.
+  - Supabase → Authentication → **Hooks** → **Send SMS hook** → HTTPS → `https://www.spectrumweb.co/api/auth/sms-hook` → Generate secret → copy it into `SEND_SMS_HOOK_SECRET` → Create.
+  - Supabase → Sign In / Providers → **Phone** → Enable, SMS OTP expiry **300** seconds (the text says 5 minutes), OTP length **6**. The SMS template and Twilio fields are ignored while the hook is on.
+  - The text reads `482915 is your Spectrum Web Co sign-in code. It expires in 5 minutes. Never share it.` with a WebOTP line `@www.spectrumweb.co #482915` so Android Chrome and iOS can fill the code in automatically. Failures log as `auth sms hook failed { hop }` in Vercel.
 - [ ] **Web3 Wallet**: enable **Solana** and **Ethereum** separately; the wallet panel offers both. Consider the Web3 rate limit and CAPTCHA (wallet accounts have no email or phone).
 - [ ] **Email**: already on.
 
@@ -84,7 +89,7 @@ Regenerate the files and previews with `npx tsx scripts/render-emails.tsx` (prev
 curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"
 ```
 (The publishable key is in Supabase → Project Settings → API Keys, or Vercel `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; this is the same call `lib/auth-methods.ts` makes.)
-- [ ] `external.google`, `external.email` and `external.phone` are `true`, and `sms_provider` is `twilio`.
+- [ ] `external.google`, `external.email` and `external.phone` are `true`. (`sms_provider` may still say `twilio`; the Send SMS hook overrides it.)
 - [ ] X: `external.x` or `external.twitter` is `true`. As of 2026-10-08 the live response lists `twitter` but no `x` key and no `web3*` keys. If they're still missing after you enable X / Web3, those keys stay "Soon" on `/login` even though the providers work (`authMethods()` in `lib/auth-methods.ts`).
 - [ ] Request a magic link on `/login`. It should arrive from `Spectrum Web Co <ove@spectrumweb.co>` with the branded layout, and the button should open `https://www.spectrumweb.co/auth/confirm?...` and land on `/account`.
 - [ ] If it doesn't arrive: Vercel → Logs, filter `auth email hook`. `rejected { reason }` means a secret or clock problem; `failed { hop: "send" }` means Resend. Supabase → Logs → Auth shows the hook's HTTP status.

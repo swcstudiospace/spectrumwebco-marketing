@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { AuthMethods } from "@/lib/auth-methods";
 import { auth } from "@/lib/content";
+import { auMobile } from "@/lib/phone";
 import { browserSupabase } from "@/lib/supabase/browser";
 
 type Panel = "email" | "phone" | "wallet" | "recovery" | null;
@@ -163,7 +164,10 @@ export function SignIn({ next, methods, error }: { next: string; methods: AuthMe
     }
   };
 
-  const e164 = (v: string) => { const n = v.replace(/[\s\-().]/g, ""); return /^\+[1-9]\d{7,14}$/.test(n) ? n : ""; };
+  const e164 = (v: string) => {
+    const n = auMobile(v);
+    return n ? `+${n}` : "";
+  };
 
   const sendCode = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -290,7 +294,8 @@ export function SignIn({ next, methods, error }: { next: string; methods: AuthMe
                 type="tel"
                 name="phone"
                 autoComplete="tel"
-                placeholder="+61 4xx xxx xxx"
+                inputMode="tel"
+                placeholder="04xx xxx xxx"
                 required
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
