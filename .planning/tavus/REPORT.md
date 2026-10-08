@@ -78,6 +78,8 @@ The Tavus API MCP is not mounted in this session (only the read-only docs MCP `t
 3. **Confirm retiring `pf4fee2148aa`** (and face `r2821874203e`) only after the live Meet call on the new PAL passes: delete or rename in PAL Maker, or `DELETE /v2/pals/{pal_id}` (https://docs.tavus.io/api-reference/pals/delete-pal); or keep them one more cycle as the rollback target.
 4. Cutover timing: swap `TAVUS_PAL_ID` on the watermarked preview for an internal test only, and go to production after `finetune_status: completed` (recommended).
 
+Decisions already taken (2026-10-08): the persona swap is **create a new PAL**, not an in-place update of `pf4fee2148aa` (the user's choice, recorded in `.planning/PROJECT.md` Key Decisions; the same script generates both, so no field diff exists until the create runs); name references need no find/replace because the prompt is generated from `AGENT`/`AGENT_SURNAME` = Ming Chen; and the roadmap's live steps (face wait, create, `--check`, Convex cutover, live call) are **separate work** from this branch, so the branch ships ahead of them.
+
 ## (i) Acceptance criteria
 
 | AC | Criterion | Status | Note |
