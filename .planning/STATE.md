@@ -4,15 +4,15 @@ milestone: v1.0
 current_phase: 3
 current_phase_name: PAL Provisioning
 status: verification_deferred_human
-stopped_at: Phases 1, 2 and 7 complete; phases 3, 4, 5, 6, 8 and 9 verified in code and deferred on live steps (see 05-USER-SETUP.md)
+stopped_at: Phases 1, 2 and 7 complete; phases 3, 4, 5, 6, 8, 9 and 10 verified in code and deferred on live steps (see 05-USER-SETUP.md)
 last_updated: "2026-10-08T18:57:09.611Z"
 last_activity: 2026-10-08
-last_activity_desc: Phase 9 (new PAL hardening) executed and verified 7/7; deferred on live --check and voice call
+last_activity_desc: Phase 10 (Ming Chen persona, deployment knowledge, guardrails) executed and verified 7/7; deferred on the live sync once the face is ready
 state_head: bf169538c6e885b531456da2fd6e0a6314e0a02b
 progress:
-  total_phases: 9
+  total_phases: 10
   completed_phases: 3
-  total_plans: 9
+  total_plans: 10
   completed_plans: 8
   percent: 38
 ---
@@ -28,12 +28,12 @@ See: .planning/PROJECT.md (updated 2026-10-08)
 
 ## Current Position
 
-Phase: 3 of 9 (PAL Provisioning) — executed and code-verified; live run deferred (phase 9 executed too)
+Phase: 3 of 10 (PAL Provisioning) — executed and code-verified; live run deferred (phases 9 and 10 executed too)
 Plan: 03-01 executed
 Status: Verification deferred (human)
-Last activity: 2026-10-08 — Phases 1-9 verified; 1, 2, 7 passed and completed; 3, 4, 5, 6, 8, 9 human_needed and deferred
+Last activity: 2026-10-08 — Phases 1-10 verified; 1, 2, 7 passed and completed; 3, 4, 5, 6, 8, 9, 10 human_needed and deferred
 
-Progress: [███░░░░░░░] 33% (3 of 9 phases complete; 6 await live steps)
+Progress: [███░░░░░░░] 30% (3 of 10 phases complete; 7 await live steps)
 
 ## Performance Metrics
 
@@ -95,8 +95,9 @@ None.
 | 6 | verification_deferred_human | /gsd-verify-work 6 |
 | 8 | verification_deferred_human | /gsd-verify-work 8 |
 | 9 | verification_deferred_human | /gsd-verify-work 9 |
+| 10 | verification_deferred_human | /gsd-verify-work 10 |
 
-All six wait on the same live steps, listed in order in .planning/phases/05-verification/05-USER-SETUP.md (create the new PAL, --check, Convex cutover, voice profile, live call). Their VERIFICATION.md reports already pass every code-level truth; the human_verification items are the live ones.
+All seven wait on the same live steps, listed in order in .planning/phases/05-verification/05-USER-SETUP.md (wait for the Ming face, create the new PAL, --check, Convex cutover, voice profile, live call). Their VERIFICATION.md reports already pass every code-level truth; the human_verification items are the live ones.
 
 ## Deferred Items
 
@@ -104,6 +105,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-10-08T20:00:00.000Z
-Stopped at: Autonomous run stopped with deferred human verification (phases 3, 4, 5, 6, 8, 9); PR held until the live steps are done
-Resume with: 05-USER-SETUP.md, then /gsd-verify-work 3 (and 4, 5, 6, 8, 9), then /gsd-autonomous
+Last session: 2026-10-08T21:00:00.000Z
+Stopped at: Autonomous run stopped with deferred human verification (phases 3, 4, 5, 6, 8, 9, 10); PR held until the live steps are done
+Resume with: 05-USER-SETUP.md once the face is ready, then /gsd-verify-work 3 (and 4, 5, 6, 8, 9, 10), then /gsd-autonomous
