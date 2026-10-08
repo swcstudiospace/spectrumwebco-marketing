@@ -68,6 +68,16 @@
 - [x] **VOICE-02**: app/api/tavus/tools/voice-followup/route.ts calls voice:startVoice and never includes the room URL in the tool response; Vitest covers missing meeting, duplicate and ready
 - [x] **VOICE-03**: scripts/tavus-pal.mjs --outbound builds the "Voice Architect" profile from TAVUS_OUTBOUND_PAL_ID with the voice preface, the same tools and the no_unsolicited_calls guardrail; MEETINGS-SETUP.md and docs/aimee/09-tools-slides-and-voice.md state audio_only, no phone network, no cold calls
 
+### New PAL hardening
+
+- [ ] **HARD-01**: convex/schema.ts indexes voiceConversationId; a shared lookup resolves a conversation id through tavusConversationId then voiceConversationId, used by convex/draft.ts and meetings:tavusEvent, so mid-call tools work inside the audio-only room
+- [ ] **HARD-02**: Voice-conversation events are stored as voiceTranscript, voiceRecap and voiceRecapError without touching the Meet transcript or recap; the first voice transcript sends one "Voice follow-up recap" email and voiceRecapSentAt stops repeats
+- [ ] **HARD-03**: node scripts/tavus-pal.mjs --check (meet or --outbound) reports live-PAL drift against the script field by field, never writes, exits 1 on drift; comparison in lib/tavus-drift.ts with tests
+- [ ] **HARD-04**: Creating a PAL whose conferencing username is taken fails with a message naming the holder and suggesting TAVUS_CONFERENCING_USERNAME with a suffix; a create prints the Convex env line for the new id
+- [ ] **HARD-05**: One vitest file proves all seven tool routes reject a missing or wrong key with an empty 401 and accept siteKey("tavus") and legacyTavusKey()
+- [ ] **HARD-06**: cleanBeat's BANNED regex also rejects currency words, 50k-style amounts, per-hour/day/week/month rates, number-prefixed months/hours/sprints/fortnights and "ballpark"; the plans catalogue still passes and lib/aimee-plans.test.ts uses the shared regex
+- [ ] **HARD-07**: meetings:status and bookingStatus report voice readiness; MEETINGS-SETUP.md and 05-USER-SETUP.md describe creating the new PAL with a fresh username, --check, the Convex cutover and retiring pf4fee2148aa
+
 ## v2 Requirements
 
 ### Later
@@ -126,10 +136,17 @@
 | VOICE-01 | Phase 8 | Complete |
 | VOICE-02 | Phase 8 | Complete |
 | VOICE-03 | Phase 8 | Complete |
+| HARD-01 | Phase 9 | Pending |
+| HARD-02 | Phase 9 | Pending |
+| HARD-03 | Phase 9 | Pending |
+| HARD-04 | Phase 9 | Pending |
+| HARD-05 | Phase 9 | Pending |
+| HARD-06 | Phase 9 | Pending |
+| HARD-07 | Phase 9 | Pending |
 
 **Coverage:**
-- v1 requirements: 39 total
-- Mapped to phases: 39
+- v1 requirements: 46 total
+- Mapped to phases: 46
 - Unmapped: 0 ✓
 
 ---

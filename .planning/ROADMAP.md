@@ -18,6 +18,7 @@ Turn Tavus PAL pf4fee2148aa (face r2821874203e, Aimee Kim) into Spectrum Web Co'
 - [ ] **Phase 6: Mid-call Tools and Draft Card** - Seven allowlisted tool routes under app/api/tavus/tools/*, Convex draft storage and the token-addressed /meetings/[token] draft card
 - [x] **Phase 7: Build Plans, Chapter Decks and Practice Transcripts** - lib/aimee-plans.ts BUILD_PLANS, /aimee/presentations/<slug>.pdf chapter decks, docs 07 and 10 (completed 2026-10-08)
 - [ ] **Phase 8: Consented Voice Follow-up** - convex/voice.ts startVoice, the voice-followup tool and the --outbound Voice Architect PAL profile
+- [ ] **Phase 9: New PAL Hardening** - Create-and-cut-over support for a fresh Tavus PAL: voice-room continuity, a read-only drift check, create-path guidance, tool auth tests, a wider banned-content guard, voice readiness and the cutover runbook
 
 ## Phase Details
 
@@ -156,10 +157,29 @@ Plans:
 Plans:
 - [ ] 08-01: convex/voice.ts startVoice and startConsentedVoice, voice-followup tool route, --outbound Voice Architect profile in scripts/tavus-pal.mjs, MEETINGS-SETUP.md and docs 09 voice sections, tests
 
+### Phase 9: New PAL Hardening
+
+**Goal**: A fresh Tavus PAL can be created from the script and cut over safely: voice-room conversations resolve to their meeting and produce a labelled recap, live PAL drift from the script is detectable without a dashboard, the create path explains the conferencing-username collision, every tool route proves its key check, the banned-content guard catches currency and effort phrasing, booking status reports voice readiness, and the runbook describes the cutover from pf4fee2148aa.
+**Depends on**: Phase 8
+**Requirements**: HARD-01, HARD-02, HARD-03, HARD-04, HARD-05, HARD-06, HARD-07
+**Success Criteria** (what must be TRUE):
+  1. convex/schema.ts indexes voiceConversationId (by_voice_conversation); a shared lookup resolves a conversation id through tavusConversationId first and voiceConversationId second, and convex/draft.ts and meetings:tavusEvent both use it, so the seven mid-call tools work inside the audio-only room.
+  2. Events from a voice conversation are stored as voiceTranscript, voiceRecap and voiceRecapError on the meeting (never overwriting the Meet transcript or recap); the first voice transcript sends one "Voice follow-up recap" email to Ove with the structured recap when it has already arrived, and voiceRecapSentAt stops a second send.
+  3. node scripts/tavus-pal.mjs --check (also with --outbound) reads the live PAL and reports drift against the script for pal_name, system_prompt, greeting, disclosures, default_face_id, objectives_id presence and objective names, guardrail names, document_tags, conferencing username and allowlist, detached skills and the presentation skill; it never writes to Tavus, prints one line per field, and exits 1 on drift. The comparison lives in lib/tavus-drift.ts with vitest coverage.
+  4. Creating a PAL while the conferencing username is taken fails with a message naming the username, saying an existing PAL holds it, and showing TAVUS_CONFERENCING_USERNAME with a suggested suffix; after a create the script prints the Convex env line for TAVUS_PAL_ID (or TAVUS_OUTBOUND_PAL_ID).
+  5. One vitest file exercises all seven tool routes: missing key and wrong key return an empty 401, siteKey("tavus") and legacyTavusKey() are accepted.
+  6. cleanBeat rejects currency words (dollars, AUD, USD, bucks), amounts like 50k, "per hour/day/week/month", number-prefixed months, hours, sprints and fortnights, and "ballpark", while every BUILD_PLANS line and the plain beats still pass; lib/aimee-plans.test.ts uses the shared BANNED regex.
+  7. meetings:status reports voice: Boolean(TAVUS_API_KEY and TAVUS_OUTBOUND_PAL_ID) and bookingStatus surfaces it; MEETINGS-SETUP.md and 05-USER-SETUP.md describe creating the new PAL (fresh TAVUS_CONFERENCING_USERNAME, --check, Convex cutover, retiring pf4fee2148aa) instead of updating pf4fee2148aa in place.
+
+**Plans**: 1 plan
+
+Plans:
+- [ ] 09-01: Voice-room continuity, --check drift report, create-path guidance, tool auth matrix test, wider banned guard, voice readiness, cutover docs
+
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -171,3 +191,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 6. Mid-call Tools and Draft Card | 0/1 | Not started | - |
 | 7. Build Plans, Chapter Decks and Practice Transcripts | 1/1 | Complete    | 2026-10-08 |
 | 8. Consented Voice Follow-up | 0/1 | Not started | - |
+| 9. New PAL Hardening | 0/1 | Not started | - |
