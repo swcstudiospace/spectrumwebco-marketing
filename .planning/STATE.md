@@ -58,17 +58,18 @@ Progress: [████░░░░░░] 38% (3 of 8 phases complete; 5 await 
 ### Decisions
 
 See PROJECT.md Key Decisions. Recent:
-- Update PAL pf4fee2148aa in place, keep face r2821874203e
+- ~~Update PAL pf4fee2148aa in place~~ (superseded in Phase 9, see below); keep face r2821874203e
 - Aimee proposes a candidate architecture + first slice as a draft; no prices, dates or binding scope
 - Knowledge docs served from /aimee/kb on the site; repo is private
 - Detach memory, internet_search, magic_canvas skills
 - Mid-call tools answer with a spoken say line; the draft card is a draft, never a quote
 - Build-plan ids are single-sourced from lib/aimee-plans.ts BUILD_PLANS
 - Voice follow-up is a Tavus audio-only room for someone who already asked; no PSTN, no cold calls
+- Create a new PAL from the script rather than patch pf4fee2148aa; the cutover is the TAVUS_PAL_ID swap
 
 ### Pending Todos
 
-- Run .planning/phases/05-verification/05-USER-SETUP.md in order: deploy the branch, set Convex prod env (TAVUS_PAL_ID, TAVUS_FACE_ID, later TAVUS_OUTBOUND_PAL_ID), clear the PAL Maker draft, run scripts/tavus-pal.mjs for the meet and --outbound profiles, do the live "Start now" call (VER-04)
+- Run .planning/phases/05-verification/05-USER-SETUP.md in order: deploy the branch, set Convex prod TAVUS_FACE_ID, create the new meet PAL with a fresh TAVUS_CONFERENCING_USERNAME (no TAVUS_PAL_ID in the shell), run `node scripts/tavus-pal.mjs --check` until every row is ok, `npx convex env set --prod TAVUS_PAL_ID <new id>`, create the voice PAL with `--outbound` (own username, `--check --outbound`, TAVUS_OUTBOUND_PAL_ID), do the live "Start now" call (VER-04), then retire pf4fee2148aa in PAL Maker
 - Then /gsd-verify-work 3, 4, 5, 6 and 8 (or tell the agent "live steps done"), close the milestone (audit → complete → cleanup) and open the PR
 
 ### Blockers/Concerns

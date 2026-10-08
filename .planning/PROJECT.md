@@ -27,7 +27,7 @@ Aimee runs a realistic, well-guarded intro call that leaves Ove with a qualified
 ### Active
 
 - [ ] scripts/tavus-pal.mjs extended: SA identity and call-flow step, propose_architecture objective, architecture_is_draft guardrail, Tavus Knowledge documents tagged swc-aimee, skills detached, richer recap
-- [ ] PAL pf4fee2148aa updated in place with face r2821874203e; Convex env points at it
+- [ ] New PAL created from the script with face r2821874203e; Convex env points at it, pf4fee2148aa retired after the live call
 - [ ] Recap carries candidateArchitecture and firstSlice end to end (Convex, lib/recap, email)
 - [ ] Verified: tests, lint, build, dry-run, Tavus text-mode probes, preview deploy, human sign-off
 - [ ] Seven mid-call tool routes under app/api/tavus/tools/* answering with say lines, Convex draft storage and the /meetings/[token] draft card with a banned-content guard
@@ -61,7 +61,8 @@ Aimee runs a realistic, well-guarded intro call that leaves Ove with a qualified
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Update PAL pf4fee2148aa in place | Keeps the Aimee Kim face and the Convex TAVUS_PAL_ID wiring | — Pending |
+| Update PAL pf4fee2148aa in place | Keeps the Aimee Kim face and the Convex TAVUS_PAL_ID wiring | Superseded 2026-10-08: a new PAL is created from the script; cutover is the TAVUS_PAL_ID swap in Convex |
+| Create a new PAL instead of patching pf4fee2148aa | PAL Maker drafts silently reverted script fields; a fresh PAL is reproducible from the script and checkable with --check | Decided (Phase 9) |
 | Aimee proposes a candidate architecture + first slice, framed as a draft Ove confirms | Solutions Architect value without pricing/commitment risk | — Pending |
 | Knowledge docs served from spectrumweb.co /aimee/kb | Repo is private; Tavus crawls public HTTPS URLs; docs stay version-controlled | Implemented (Phase 2); production recrawl pending |
 | Detach memory/internet_search/magic_canvas | No UI surface in Meet; search undermines "only our knowledge"; privacy copy promises transcript-only | — Pending |
@@ -70,4 +71,4 @@ Aimee runs a realistic, well-guarded intro call that leaves Ove with a qualified
 | Voice follow-up is an audio-only Tavus room, no PSTN, no cold calls | Only someone who already booked or asked gets a room; phone follow-up stays with Ove | Implemented (Phase 8) |
 
 ---
-*Last updated: 2026-10-08 after Phase 2*
+*Last updated: 2026-10-08 after Phase 9 planning*
