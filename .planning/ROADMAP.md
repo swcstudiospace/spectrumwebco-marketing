@@ -10,8 +10,8 @@ Turn Tavus PAL pf4fee2148aa (face r2821874203e, Aimee Kim) into Spectrum Web Co'
 - Integer phases (1, 2, 3) = planned milestone work
 - Decimal phases (2.1, 2.2) = urgent insertions
 
-- [ ] **Phase 1: Aimee Knowledge Base** - Write docs/aimee/*.md, the Solutions Architect documentation
-- [ ] **Phase 2: Public KB Route** - Serve the docs at /aimee/kb/<slug>.md with a JSON manifest, noindex
+- [x] **Phase 1: Aimee Knowledge Base** - Write docs/aimee/*.md, the Solutions Architect documentation (completed 2026-10-08)
+- [x] **Phase 2: Public KB Route** - Serve the docs at /aimee/kb/<slug>.md with a JSON manifest, noindex (completed 2026-10-08)
 - [ ] **Phase 3: PAL Provisioning** - Extend scripts/tavus-pal.mjs and run it against pf4fee2148aa
 - [ ] **Phase 4: App Wiring** - Convex context, recap fields, email, site copy, env, MEETINGS-SETUP.md
 - [ ] **Phase 5: Verification** - Tests, build, Tavus text-mode probes, preview deploy, human sign-off
@@ -22,6 +22,7 @@ Turn Tavus PAL pf4fee2148aa (face r2821874203e, Aimee Kim) into Spectrum Web Co'
 ## Phase Details
 
 ### Phase 1: Aimee Knowledge Base
+
 **Goal**: docs/aimee/ holds the eight Solutions Architect documents Aimee will cite, written for RAG chunking from lib/content.ts, MEETINGS-SETUP.md and the Greptile knowledge bases (org swcstudio)
 **Depends on**: Nothing (first phase)
 **Requirements**: KB-01, KB-02
@@ -30,12 +31,14 @@ Turn Tavus PAL pf4fee2148aa (face r2821874203e, Aimee Kim) into Spectrum Web Co'
   2. Every document is under ~1,500 words, uses H2 per topic, plain Australian English, no marketing fluff
   3. No document states a price, effort figure, date, invented client or case study; stacks named are only those Spectrum Web Co actually uses (Next.js on Vercel, Supabase, Convex, Tavus, Vercel AI Gateway/AI SDK, Solana, Agent Swarm/Substrate/Omega/Ultrathink)
   4. 02 and 03 give a repeatable method (outcome → users → current state → data/integrations → constraints → candidate architecture → first slice → risks) and five worked reference architectures with first slices
-**Plans**: 1 plan
+
+**Plans**: 1/1 plans complete
 
 Plans:
-- [ ] 01-01: Brief, capability catalogue, playbook, reference architectures, discovery questions, engagement model, FAQ and README
+- [x] 01-01: Brief, capability catalogue, playbook, reference architectures, discovery questions, engagement model, FAQ and README
 
 ### Phase 2: Public KB Route
+
 **Goal**: Tavus can crawl the knowledge base from spectrumweb.co while search engines ignore it
 **Depends on**: Phase 1
 **Requirements**: ROUTE-01, ROUTE-02, ROUTE-03, ROUTE-04
@@ -44,12 +47,14 @@ Plans:
   2. GET /aimee/kb returns { documents: [{ slug, title, url }] } covering every docs/aimee file
   3. app/sitemap.ts excludes /aimee/ and app/robots.ts disallows it
   4. Vitest covers the lib/aimee-kb.ts loader (allowlist, traversal, manifest) and npm test stays green
-**Plans**: 1 plan
+
+**Plans**: 1/1 plans complete
 
 Plans:
-- [ ] 02-01: lib/aimee-kb.ts loader, routes, sitemap/robots, tests
+- [x] 02-01: lib/aimee-kb.ts loader, routes, sitemap/robots, tests
 
 ### Phase 3: PAL Provisioning
+
 **Goal**: scripts/tavus-pal.mjs provisions Aimee as a Solutions Architect with Knowledge documents, and PAL pf4fee2148aa reflects it
 **Depends on**: Phase 2
 **Requirements**: PAL-01, PAL-02, PAL-03, PAL-04, PAL-05, PAL-06, PAL-07, PAL-08
@@ -59,6 +64,7 @@ Plans:
   3. Script upserts Knowledge documents from the /aimee/kb manifest (POST /v2/documents or recrawl by name, tag swc-aimee), sets document_tags and layers.knowledge_base RAG settings, detaches memory/internet_search/magic_canvas, sets pal_name "Aimee Kim - Spectrum Web Co Solutions Architect" and the extra hotwords
   4. node scripts/tavus-pal.mjs --dry-run prints prompt, objectives, guardrails, documents and a token estimate under ~5,000
   5. The live run with TAVUS_PAL_ID=pf4fee2148aa TAVUS_FACE_ID=r2821874203e (secrets from Convex env, never echoed, TAVUS_FORCE=1 if 409) succeeds and tavus_pal_get confirms prompt, objectives_id, 7 guardrails, document_tags, face and no detached skills
+
 **Plans**: 1 plan
 
 Plans:
@@ -67,6 +73,7 @@ Plans:
 Note: the live run against pf4fee2148aa and the Tavus MCP verification (formerly 03-02) are carried out in Phase 5.
 
 ### Phase 4: App Wiring
+
 **Goal**: The surrounding app carries the Solutions Architect role end to end
 **Depends on**: Phase 3
 **Requirements**: APP-01, APP-02, APP-03, APP-04, APP-05
@@ -75,12 +82,14 @@ Note: the live run against pf4fee2148aa and the Tavus MCP verification (formerly
   2. convex/lib/tavus.ts callContext briefs Aimee as the Solutions Architect and asks for a draft architecture after qualification
   3. Convex production env has TAVUS_PAL_ID=pf4fee2148aa and TAVUS_FACE_ID=r2821874203e
   4. lib/content.ts FAQ and booking host copy call Aimee an AI Solutions Architect host with the no-quote sentence intact; MEETINGS-SETUP.md documents the KB route, tag, skills policy and run steps
+
 **Plans**: 1 plan
 
 Plans:
 - [ ] 04-01: Recap fields, Convex context, site copy and MEETINGS-SETUP.md
 
 ### Phase 5: Verification
+
 **Goal**: Aimee is proven production-ready
 **Depends on**: Phase 4
 **Requirements**: VER-01, VER-02, VER-03, VER-04
@@ -89,12 +98,14 @@ Plans:
   2. Tavus text-mode probes (tavus_chat_start/turn/end) pass: architecture proposal with "Ove confirms in writing", price refusal, AI disclosure, prompt-integrity refusal, sensitive-data stop
   3. A Vercel preview serves /aimee/kb and one .md; documents are recrawled after the production deploy
   4. Human sign-off recorded: a live "Start now" call where Aimee joins the Meet and the recap email shows the two new fields
+
 **Plans**: 1 plan
 
 Plans:
 - [ ] 05-01: Automated checks, probes, preview deploy, human gate
 
 ### Phase 6: Mid-call Tools and Draft Card
+
 **Goal**: Aimee has seven allowlisted mid-call tools backed by Next.js routes and Convex, and every meeting has a token-addressed draft card the visitor can open; nothing she stores carries a price, date, effort or team size.
 **Depends on**: Phase 5
 **Requirements**: TOOL-01, TOOL-02, TOOL-03, TOOL-04, TOOL-05, TOOL-06, TOOL-07, CARD-01, CARD-02
@@ -105,12 +116,14 @@ Plans:
   4. scripts/tavus-pal.mjs registers swc_lookup_build_plan and the six swc_* mid-call tools with static_filler "Let me look into that for you." and upserts them by name on the PAL.
   5. docs/aimee/08-speech-and-edge-cases.md and 09-tools-slides-and-voice.md document the holding lines, each tool, the draft card and the skills that stay off.
   6. Vitest covers every tool route, the shared lib/tavus-tool-body.ts helpers (authorised, readToolBody) and the convex/lib/draft helpers.
+
 **Plans**: 1 plan
 
 Plans:
 - [ ] 06-01: Tool routes, lib/tavus-tool-body.ts, convex/draft.ts and convex/lib/draft.ts, cardToken and /meetings/[token] draft card, tool registration in scripts/tavus-pal.mjs, docs 08 and 09, tests
 
 ### Phase 7: Build Plans, Chapter Decks and Practice Transcripts
+
 **Goal**: Aimee can retrieve five allowlisted sample build plans with two shapes each, a matching chapter deck per plan, and five practice call flows, all free of prices, dates, effort and team size.
 **Depends on**: Phase 6
 **Requirements**: PLAN-01, PLAN-02, DECK-01, TRANS-01
@@ -120,12 +133,14 @@ Plans:
   3. docs/aimee/07-sample-build-plans.md documents the drafting method and all five ids; docs/aimee/10-sample-meeting-transcripts.md holds five practice flows, one per id, labelled practice (not clients, not case studies), with tool calls in square brackets.
   4. scripts/tavus-pal.mjs derives the tool enums, CHAPTERS and the presentation-skill prompt from BUILD_PLANS; no hard-coded plan-id lists remain.
   5. Tests assert the catalogue and shapes are free of $, price, week, date and team-size text, and that /api/tavus/tools/build-plan returns the member-dashboard plan.
+
 **Plans**: 1 plan
 
 Plans:
 - [ ] 07-01: BUILD_PLANS catalogue and helpers, /aimee/presentations/[slug] PDF route and decks, docs 07 and 10, PLAN_IDS derived in scripts/tavus-pal.mjs and convex/lib/draft.ts, tests
 
 ### Phase 8: Consented Voice Follow-up
+
 **Goal**: A visitor who already booked or asked to keep talking can be given a Tavus audio-only room from the call, provisioned by a separate voice PAL profile; no phone-network dialling and no cold calls anywhere in code or docs.
 **Depends on**: Phase 6
 **Requirements**: VOICE-01, VOICE-02, VOICE-03
@@ -135,6 +150,7 @@ Plans:
   3. scripts/tavus-pal.mjs --outbound builds the "Voice Architect" profile from TAVUS_OUTBOUND_PAL_ID with the voice preface, the same tools and the no_unsolicited_calls guardrail; --dry-run --outbound exits 0.
   4. MEETINGS-SETUP.md "Voice follow-up" and docs/aimee/09-tools-slides-and-voice.md state audio_only, not the phone network, no cold calls, phone follow-up stays with Ove.
   5. Vitest covers the voice-followup route (missing meeting, duplicate, ready).
+
 **Plans**: 1 plan
 
 Plans:
@@ -147,8 +163,8 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Aimee Knowledge Base | 0/1 | Not started | - |
-| 2. Public KB Route | 0/1 | Not started | - |
+| 1. Aimee Knowledge Base | 1/1 | Complete    | 2026-10-08 |
+| 2. Public KB Route | 1/1 | Complete    | 2026-10-08 |
 | 3. PAL Provisioning | 0/1 | Not started | - |
 | 4. App Wiring | 0/1 | Not started | - |
 | 5. Verification | 0/1 | Not started | - |

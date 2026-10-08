@@ -21,11 +21,11 @@ Aimee runs a realistic, well-guarded intro call that leaves Ove with a qualified
 
 - ✓ Booking flow: Convex books a Meet, summons the PAL via POST /v2/conversations, webhook returns transcript and recap (origin/main, MEETINGS-SETUP.md)
 - ✓ scripts/tavus-pal.mjs provisions prompt, objectives, guardrails, recap tool and conferencing identity from lib/content.ts
+- ✓ Solutions Architect knowledge base in docs/aimee/*.md, written for RAG — Phase 1
+- ✓ Knowledge base served publicly at /aimee/kb/<slug>.md with a JSON manifest, noindex — Phase 2
 
 ### Active
 
-- [ ] Solutions Architect knowledge base in docs/aimee/*.md, written for RAG
-- [ ] Knowledge base served publicly at /aimee/kb/<slug>.md with a JSON manifest, noindex
 - [ ] scripts/tavus-pal.mjs extended: SA identity and call-flow step, propose_architecture objective, architecture_is_draft guardrail, Tavus Knowledge documents tagged swc-aimee, skills detached, richer recap
 - [ ] PAL pf4fee2148aa updated in place with face r2821874203e; Convex env points at it
 - [ ] Recap carries candidateArchitecture and firstSlice end to end (Convex, lib/recap, email)
@@ -63,11 +63,11 @@ Aimee runs a realistic, well-guarded intro call that leaves Ove with a qualified
 |----------|-----------|---------|
 | Update PAL pf4fee2148aa in place | Keeps the Aimee Kim face and the Convex TAVUS_PAL_ID wiring | — Pending |
 | Aimee proposes a candidate architecture + first slice, framed as a draft Ove confirms | Solutions Architect value without pricing/commitment risk | — Pending |
-| Knowledge docs served from spectrumweb.co /aimee/kb | Repo is private; Tavus crawls public HTTPS URLs; docs stay version-controlled | — Pending |
+| Knowledge docs served from spectrumweb.co /aimee/kb | Repo is private; Tavus crawls public HTTPS URLs; docs stay version-controlled | Implemented (Phase 2); production recrawl pending |
 | Detach memory/internet_search/magic_canvas | No UI surface in Meet; search undermines "only our knowledge"; privacy copy promises transcript-only | — Pending |
 | Mid-call tools return a spoken say line; the draft card is a draft, never a quote | Aimee must answer aloud within the call, and stored beats must never read as a commitment | Implemented (Phase 6) |
 | Build-plan ids single-sourced from lib/aimee-plans.ts BUILD_PLANS | convex/lib/draft.ts PLAN_IDS, tool enums, CHAPTERS and the presentation skill cannot drift from the catalogue | Implemented (Phase 7) |
 | Voice follow-up is an audio-only Tavus room, no PSTN, no cold calls | Only someone who already booked or asked gets a room; phone follow-up stays with Ove | Implemented (Phase 8) |
 
 ---
-*Last updated: 2026-10-08 after reconciling phases 6-8*
+*Last updated: 2026-10-08 after Phase 2*
