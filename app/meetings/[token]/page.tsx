@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { shapeSpoken } from "@/lib/aimee-plans";
 import { convexCall } from "@/lib/convex/server";
 import { RefreshDraft } from "@/components/draft/RefreshDraft";
+import { AGENT } from "@/convex/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -67,7 +68,7 @@ export default async function DraftPage({ params }: { params: Promise<{ token: s
       </p>
       <h1 style={{ fontSize: 36, lineHeight: 1.15, margin: "0 0 12px" }}>Draft notes from this intro call</h1>
       <p style={{ margin: "0 0 28px", lineHeight: 1.5 }}>This is a draft, not agreed scope. Ove confirms it in writing.</p>
-      {quiet ? <p>Aimee will add notes here during the call. Refresh if you don&apos;t see them yet.</p> : null}
+      {quiet ? <p>{AGENT} will add notes here during the call. Refresh if you don&apos;t see them yet.</p> : null}
       {rows.map((row) => (
         <section key={row.label} style={{ borderTop: "1px solid #ebe5f7", padding: "14px 0" }}>
           <h2 style={{ margin: "0 0 6px", fontSize: 13, letterSpacing: "0.06em", textTransform: "uppercase", color: "#7137ea" }}>{row.label}</h2>

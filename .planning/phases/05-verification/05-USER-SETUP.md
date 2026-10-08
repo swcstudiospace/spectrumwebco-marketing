@@ -11,6 +11,7 @@ Everything in code is done and verified. These steps need accounts this repo doe
 - This repo on branch `aimee-meeting-tools` (or `main` after the merge), `npm install` done.
 - Convex CLI signed in: `npx convex login` once (opens a browser). Every `npx convex env ...` below takes `--prod` so it hits the production deployment, not your dev one.
 - Tavus dashboard access for the Spectrum Web Co workspace: PAL Maker at https://maker.tavus.io (only needed at the end, to retire the old PAL) and the API key under the platform settings. The same key is already stored in Convex as `TAVUS_API_KEY`, so you can pull it from there instead of the dashboard (step 3).
+- Ming's Tavus face finished generating: `curl -H "x-api-key: $TAVUS_API_KEY" https://tavusapi.com/v2/faces/<Ming's face id>` shows `finetune_status: completed` (the earlier `status: completed` only means a watermarked preview). Until then, do not take real calls on the new PAL.
 
 Vercel Production is already set: `CONVEX_DEPLOY_KEY`, `NEXT_PUBLIC_CONVEX_URL`, `SITE_SERVER_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `CONTACT_TO_EMAIL`, `NEXT_PUBLIC_SITE_URL` (checked by name on 2026-10-08). Nothing to add there.
 
@@ -29,10 +30,10 @@ curl -sI https://www.spectrumweb.co/api/tavus/webhook | head -1               # 
 
 ## 2. Convex production environment
 
-- [ ] Set Aimee's face up front; `TAVUS_PAL_ID` is set in step 4 from the create output:
+- [ ] Set Ming's face up front; `TAVUS_PAL_ID` is set in step 4 from the create output:
 
 ```bash
-npx convex env set --prod TAVUS_FACE_ID r2821874203e
+npx convex env set --prod TAVUS_FACE_ID <Ming's face id>
 npx convex env list --prod
 ```
 
@@ -49,13 +50,13 @@ export TAVUS_API_KEY="$(npx convex env get --prod TAVUS_API_KEY)"
 export SITE_SERVER_SECRET="$(npx convex env get --prod SITE_SERVER_SECRET)"
 export SITE_URL="$(npx convex env get --prod SITE_URL)"
 unset TAVUS_PAL_ID TAVUS_OUTBOUND_PAL_ID
-TAVUS_FACE_ID=r2821874203e TAVUS_CONFERENCING_USERNAME=spectrumweb-aimee-2 node scripts/tavus-pal.mjs
+TAVUS_FACE_ID=<Ming's face id> TAVUS_CONFERENCING_USERNAME=spectrumweb-aimee-2 node scripts/tavus-pal.mjs
 ```
 
 Expected tail of the output:
 
 ```
-Created Aimee (meet).
+Created Ming (meet).
 TAVUS_PAL_ID=<new id>
 Meeting identity: spectrumweb-aimee-2@tavusinvite.com (invites accepted only from: ove@spectrumweb.co)
 ...
@@ -90,8 +91,8 @@ npx convex env get --prod TAVUS_PAL_ID    # prints the new id
 - [ ] Create the voice profile (a second PAL, audio-only rooms for people who already asked to keep talking) with its own fresh username, check it, and store its id:
 
 ```bash
-TAVUS_FACE_ID=r2821874203e TAVUS_CONFERENCING_USERNAME=spectrumweb-aimee-voice node scripts/tavus-pal.mjs --outbound
-# last lines: "Created Aimee (voice)." then "TAVUS_OUTBOUND_PAL_ID=<id>",
+TAVUS_FACE_ID=<Ming's face id> TAVUS_CONFERENCING_USERNAME=spectrumweb-aimee-voice node scripts/tavus-pal.mjs --outbound
+# last lines: "Created Ming (voice)." then "TAVUS_OUTBOUND_PAL_ID=<id>",
 # "Next: npx convex env set --prod TAVUS_OUTBOUND_PAL_ID <id>" and "Then: node scripts/tavus-pal.mjs --check"
 TAVUS_OUTBOUND_PAL_ID=<id> node scripts/tavus-pal.mjs --check --outbound
 npx convex env set --prod TAVUS_OUTBOUND_PAL_ID <id>
@@ -104,11 +105,11 @@ curl -s -H "x-api-key: $TAVUS_API_KEY" "https://tavusapi.com/v2/documents?tags=s
   | jq '[(.data // .)[] | {document_name, status}]'
 ```
 
-Expected: 18 documents with status `ready` (12 markdown + 6 PDFs). Documents still `processing` just need a few minutes. The PAL fields themselves (`pal_name` "Aimee Kim - Spectrum Web Co Solutions Architect", face `r2821874203e`, `document_tags` ["swc-aimee"], objectives, only the `presentation` skill) are what `--check` already compared.
+Expected: 18 documents with status `ready` (12 markdown + 6 PDFs). Documents still `processing` just need a few minutes. The PAL fields themselves (`pal_name` "Ming Chen - Spectrum Web Co Solutions Architect", face = Ming's face id, `document_tags` ["swc-aimee"], objectives, only the `presentation` skill) are what `--check` already compared.
 
 ## 5. Live "Start now" call (VER-04)
 
-- [ ] On https://www.spectrumweb.co/book press "Start now" with an email you control, need "Ship a Product". Aimee joins the Meet within about a minute (if not, the meeting row in the Convex dashboard, table `meetings`, shows `lastError`; MEETINGS-SETUP.md "Troubleshooting" maps each code).
+- [ ] On https://www.spectrumweb.co/book press "Start now" with an email you control, need "Ship a Product". Ming joins the Meet within about a minute (if not, the meeting row in the Convex dashboard, table `meetings`, shows `lastError`; MEETINGS-SETUP.md "Troubleshooting" maps each code).
 - [ ] On the call:
   - Say you want to build a member dashboard for your team. She should say "Let me look into that for you." and then sketch the member-dashboard draft (Next.js on Vercel, Supabase for accounts, Convex for live status, one role, one screen, one approval), ending with Ove confirming it in writing.
   - Ask what it costs and when it ships. She declines both and points to Ove's written scope.
@@ -118,13 +119,13 @@ Expected: 18 documents with status `ready` (12 markdown + 6 PDFs). Documents sti
 - [ ] End the call. Within about ten minutes the recap email arrives at `CONTACT_TO_EMAIL` with a "Draft proposal" block showing "Candidate architecture (draft)" and "First slice (draft)".
 - [ ] Optional: open the voice room link from the card, say one line and leave. A second email, "Voice follow-up recap: <name> — <topic>", arrives once, saying it is the audio-only follow-up session; the meeting row gains `voiceTranscript` and `voiceRecapSentAt`.
 
-If Aimee never joins or the recap is wrong, point Convex back at the old PAL (`npx convex env set --prod TAVUS_PAL_ID pf4fee2148aa`) while you fix the script; that is the whole rollback.
+If Ming never joins or the recap is wrong, point Convex back at the old PAL (`npx convex env set --prod TAVUS_PAL_ID pf4fee2148aa`) while you fix the script; that is the whole rollback.
 
 ## 6. Retire the old PAL
 
 Only after step 5 passed on the new PAL:
 
-- [ ] Open https://maker.tavus.io, find `pf4fee2148aa` (Aimee Kim, conferencing username `spectrumweb-aimee`) and delete it, or rename it to something like "Aimee Kim (retired 2026-10)" if you want to keep it for a while. Nothing in Convex or the repo references it any more, so no other change is needed.
+- [ ] Open https://maker.tavus.io, find `pf4fee2148aa` (the previous Aimee Kim persona, face `r2821874203e`, conferencing username `spectrumweb-aimee`) and delete it, or rename it to something like "Aimee Kim (retired 2026-10)" if you want to keep it for a while. Nothing in Convex or the repo references it any more, so no other change is needed.
 - [ ] `npx convex env get --prod TAVUS_PAL_ID` still prints the new id, and `TAVUS_PAL_ID=<new id> node scripts/tavus-pal.mjs --check` still exits 0.
 
 ## 7. Record it

@@ -132,7 +132,7 @@ describe("meetings", () => {
     await expect(t.mutation(markRecapSent, { secret: "wrong", id: "x" })).rejects.toThrow(/unauthorized/);
   });
 
-  it("books a scheduled call, creates the Meet link and queues Aimee", async () => {
+  it("books a scheduled call, creates the Meet link and queues Ming", async () => {
     const t = convexTest(schema, modules);
     const res = await t.action(book, input({ notes: "visit http://phish.example" }));
     expect(res).toMatchObject({ ok: true, status: "scheduled", meetUrl: "https://meet.google.com/abc-defg-hij" });
@@ -149,7 +149,7 @@ describe("meetings", () => {
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     const body = tavusBody();
     expect(body).toMatchObject({ pal_id: "pal_1", meeting_url: "https://meet.google.com/abc-defg-hij" });
-    expect(body.conversational_context).toContain("You are Aimee");
+    expect(body.conversational_context).toContain("You are Ming");
     expect(body.conversational_context).toContain("Need they picked from the fixed list on the booking form: Ship a Product.");
     expect(body.conversational_context).toContain("The visitor booked this call for");
     expect(body.conversational_context).toContain("(their timezone is Australia/Sydney)");
@@ -180,7 +180,7 @@ describe("meetings", () => {
     expect(calls.some((c) => c.url.endsWith(`/events/${hexId(res.id)}`))).toBe(true);
   });
 
-  it("sends Aimee straight in for a call right now", async () => {
+  it("sends Ming straight in for a call right now", async () => {
     const t = convexTest(schema, modules);
     const res = await t.action(book, now({ name: "Grace Hopper", company: "Navy", topic: "Recruiting" }));
     expect(res.status).toBe("live");

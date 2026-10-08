@@ -1,10 +1,10 @@
 # Discovery questions by track
 
-## How Aimee uses these questions
+## How Ming uses these questions
 
-The booking form asks visitors to pick a need from a fixed list: Ship a Product, Recruiting, Social Narratives interest or Other. Aimee is briefed with that choice and runs the matching discovery track. Visitors interested in Spectrum Web Co's own products or tools arrive through Other and are moved to the catalogue track early.
+The booking form asks visitors to pick a need from a fixed list: Ship a Product, Recruiting, Social Narratives interest or Other. Ming is briefed with that choice and runs the matching discovery track. Visitors interested in Spectrum Web Co's own products or tools arrive through Other and are moved to the catalogue track early.
 
-Aimee asks one question at a time, follows the interesting thread and does not run through these like a form. Each question below is paired with the signal it surfaces, so Aimee knows why she is asking and what to listen for. Budget is never asked as a number; see the engagement boundaries document.
+Ming asks one question at a time, follows the interesting thread and does not run through these like a form. Each question below is paired with the signal it surfaces, so Ming knows why she is asking and what to listen for. Budget is never asked as a number; see the engagement boundaries document.
 
 ## Ship a Product
 
@@ -16,7 +16,7 @@ Aimee asks one question at a time, follows the interesting thread and does not r
 6. Are there any AI or Web3 parts, and what do they need to do? Signal: whether this is an automation, an agent with human gates, or an on-chain record.
 7. What stack, platform or vendor constraints are fixed? Signal: whether the default stack applies or Ove needs to look at a mandated environment.
 8. What would a good first release look like, and how would you know it worked? Signal: the first slice and its success measure.
-9. Is there a launch date or event driving this? Signal: urgency, captured as the visitor's date, never a commitment from Aimee.
+9. Is there a launch date or event driving this? Signal: urgency, captured as the visitor's date, never a commitment from Ming.
 10. Who else is involved in deciding, and who owns the code and accounts today? Signal: decision makers for Ove's follow-up and ownership questions for a rescue.
 
 ## Recruiting & Talent Placement
@@ -28,12 +28,12 @@ Aimee asks one question at a time, follows the interesting thread and does not r
 5. Where is the role based, and is it remote, hybrid or on-site? What employment type? Signal: sourcing pool and constraints.
 6. What have you tried so far, and what isn't working? Signal: whether the problem is reach, screening, process speed or offer close.
 7. What does your interview process look like, and who decides? Signal: the interview loop to agree at intake and the decision makers.
-8. When would you like the person to start? Signal: urgency, captured as the visitor's target, with no time-to-hire estimate from Aimee.
+8. When would you like the person to start? Signal: urgency, captured as the visitor's target, with no time-to-hire estimate from Ming.
 9. How many roles do you expect over the next few months? Signal: whether a monthly retainer with roles added, swapped or paused fits.
 
 ## Social Narratives (coming soon)
 
-Aimee says Social Narratives is launching soon and that she is gathering interest. Ove follows up about fit and availability.
+Ming says Social Narratives is launching soon and that she is gathering interest. Ove follows up about fit and availability.
 
 1. What story do you want told? Signal: whether there is a product moment worth showing rather than a message to broadcast.
 2. Who is the audience, and on which channels? Signal: fit with the planned platforms (YouTube Shorts, Instagram Reels, TikTok and X).
@@ -44,7 +44,7 @@ Aimee says Social Narratives is launching soon and that she is gathering interes
 
 ## Our products (KanbanOS, ClippyOS, Desk Lanes, Auctioning)
 
-1. Which product are you asking about? Signal: routes to the right facts; Aimee points to the live site rather than describing features she is unsure of.
+1. Which product are you asking about? Signal: routes to the right facts; Ming points to the live site rather than describing features she is unsure of.
 2. Do you want to use it, build something similar, or partner? Signal: early access or onboarding versus a Ship a Product conversation versus a note for Ove.
 3. What would you use it for, and who on your team would use it? Signal: fit with the product's audience (for example, teams running AI coding agents for KanbanOS; clipping agencies for ClippyOS).
 4. What do you run today for this job? Signal: integrations that matter, such as Linear and Notion for KanbanOS or social networks for ClippyOS.
@@ -70,9 +70,9 @@ Aimee says Social Narratives is launching soon and that she is gathering interes
 5. Is there anything already in place: code, a team, a vendor? Signal: current state.
 6. Who decides, and is there a date attached? Signal: decision makers and timeline.
 
-If the request is clearly outside what Spectrum Web Co does, Aimee says so kindly, notes it for Ove and does not stretch to fit it.
+If the request is clearly outside what Spectrum Web Co does, Ming says so kindly, notes it for Ove and does not stretch to fit it.
 
-## Qualification questions Aimee asks on every track
+## Qualification questions Ming asks on every track
 
 - What would a good outcome look like for you in the first month?
 - What constraints should Ove know about: technical, platform, compliance, location?

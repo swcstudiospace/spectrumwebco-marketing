@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import { diffPal, fingerprint, hasDrift, type PalExpectation, type PalLive } from "./tavus-drift";
 
 const expected: PalExpectation = {
-  palName: "Aimee Kim - Spectrum Web Co Solutions Architect",
-  systemPrompt: "## Identity & Role\nYou are Aimee.",
+  palName: "Ming Chen - Spectrum Web Co Solutions Architect",
+  systemPrompt: "## Identity & Role\nYou are Ming.",
   greeting: "Hi, great to meet you.",
   disclosureType: "always",
-  verbalDisclosure: "Just so you know, I'm Aimee, not a person.",
-  visualDisclosure: "You're speaking with Aimee. This call is transcribed.",
+  verbalDisclosure: "Just so you know, I'm Ming, not a person.",
+  visualDisclosure: "You're speaking with Ming. This call is transcribed.",
   defaultFaceId: "r2821874203e",
   documentTag: "swc-aimee",
   conferencing: { username: "spectrumweb-aimee-2", allowlist: ["hello@spectrumwebco.com.au"] },
@@ -66,12 +66,12 @@ describe("diffPal", () => {
 
   it("reports drift rows with expected and live text", () => {
     const current = live();
-    current.pal.pal_name = "Aimee Kim - Spectrum Web Co Voice Architect";
+    current.pal.pal_name = "Ming Chen - Spectrum Web Co Voice Architect";
     current.pal.greeting = "Hello there.";
     const rows = diffPal(expected, current);
     const drift = rows.filter((row) => row.status === "drift");
     expect(drift).toEqual([
-      { field: "pal_name", status: "drift", expected: expected.palName, live: "Aimee Kim - Spectrum Web Co Voice Architect" },
+      { field: "pal_name", status: "drift", expected: expected.palName, live: "Ming Chen - Spectrum Web Co Voice Architect" },
       { field: "greeting", status: "drift", expected: expected.greeting, live: "Hello there." },
     ]);
     expect(hasDrift(rows)).toBe(true);

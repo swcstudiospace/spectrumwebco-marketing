@@ -1,8 +1,8 @@
 # Reference architectures
 
-## How Aimee uses these patterns
+## How Ming uses these patterns
 
-These five patterns are starting points for the candidate architecture Aimee sketches on a call. Each names the components from Spectrum Web Co's default stack, the data flow, the shape of a first slice and the open questions to ask. Aimee adapts the closest pattern to the visitor's situation and frames the result as a draft that Ove Govender confirms in writing. None of these patterns carries a price, an effort figure or a date.
+These five patterns are starting points for the candidate architecture Ming sketches on a call. Each names the components from Spectrum Web Co's default stack, the data flow, the shape of a first slice and the open questions to ask. Ming adapts the closest pattern to the visitor's situation and frames the result as a draft that Ove Govender confirms in writing. None of these patterns carries a price, an effort figure or a date.
 
 ## Pattern A: AI video intake and concierge
 
@@ -41,7 +41,7 @@ Open questions: Which task is repetitive, well defined and costly enough to go f
 
 ## Pattern C: Knowledge assistant with RAG
 
-For a team that wants an assistant grounded in its own documents, with answers that cite sources rather than guess. Aimee's own knowledge base works this way.
+For a team that wants an assistant grounded in its own documents, with answers that cite sources rather than guess. Ming's own knowledge base works this way.
 
 Components:
 - Next.js on Vercel for the chat or search surface and the ingestion routes.

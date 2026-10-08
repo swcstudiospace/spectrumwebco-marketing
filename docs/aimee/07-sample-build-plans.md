@@ -1,8 +1,8 @@
 # Sample build plans
 
-## How Aimee drafts a build plan
+## How Ming drafts a build plan
 
-Aimee uses this order when a visitor wants a product sketched on the call. She does not skip ahead to a stack.
+Ming uses this order when a visitor wants a product sketched on the call. She does not skip ahead to a stack.
 
 1. Outcome: the one job the product must do.
 2. Users: who uses it, and who must not.
@@ -76,7 +76,7 @@ Open questions: which document set is the source of truth, who may see it, and w
 
 Outcome: someone who already asked to talk joins one audio session, and Ove gets one recap.
 
-Users: that person, and Ove. Aimee does not dial anyone, and she does not place a call on the phone network.
+Users: that person, and Ove. Ming does not dial anyone, and she does not place a call on the phone network.
 
 Current state: they booked or asked. They do not need a phone call from Spectrum Web Co to start.
 
@@ -112,8 +112,8 @@ Open questions: which one screen would remove the most manual work, and what nee
 
 Hiring and Social Narratives skip the architecture sketch.
 
-A hiring conversation is about a role, a scorecard and how a retainer works. There is no stack to draw. Aimee does not map it onto video-intake, Convex, Supabase, a knowledge assistant or a member dashboard.
+A hiring conversation is about a role, a scorecard and how a retainer works. There is no stack to draw. Ming does not map it onto video-intake, Convex, Supabase, a knowledge assistant or a member dashboard.
 
-A Social Narratives conversation is about the product they already described wanting: stories, the audience, and what must stay accurate. Aimee does not force a build-plan id onto it.
+A Social Narratives conversation is about the product they already described wanting: stories, the audience, and what must stay accurate. Ming does not force a build-plan id onto it.
 
 If the visitor is exploring, comparing, or not yet describing a product, she stays in discovery. She does not invent a draft to fill the silence. Every draft she does give still ends the same way: Ove confirms the shape in writing.

@@ -227,7 +227,7 @@ export default function MeetingRecap({
               ...(card.voiceUrl ? [{ label: "Voice room", value: <TextLink href={card.voiceUrl}>Voice room</TextLink> }] : []),
             ]}
           />
-          <SmallPrint>From the draft card Aimee kept during the call. Not a commitment. Not a phone call.</SmallPrint>
+          <SmallPrint>From the draft card {AGENT} kept during the call. Not a commitment. Not a phone call.</SmallPrint>
         </>
       ) : null}
 

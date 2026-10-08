@@ -1,7 +1,7 @@
 import { tsImport } from "tsx/esm/api";
 
 const load = (path) => tsImport(path, import.meta.url);
-const [{ AGENT, BRAND, FOUNDER, FOUNDER_ROLE }, content, recapModule, { siteKey }, { BUILD_PLANS }, { attachedSkills, diffPal, hasDrift }] =
+const [{ AGENT, AGENT_SURNAME, BRAND, FOUNDER, FOUNDER_ROLE }, content, recapModule, { siteKey }, { BUILD_PLANS }, { attachedSkills, diffPal, hasDrift }] =
   await Promise.all([
     load("../convex/lib/site.ts"),
     load("../lib/content.ts"),
@@ -15,7 +15,7 @@ const { RECAP_EVENT, RECAP_PARAMS, RECAP_QUESTIONS_PARAM, RECAP_TOOL } = recapMo
 
 const API = "https://tavusapi.com";
 const TAG = "swc-aimee";
-// PAL Maker attaches these by default; Aimee relies on the Knowledge documents and the recap action instead.
+// PAL Maker attaches these by default; the host relies on the Knowledge documents and the recap action instead.
 const DETACHED_SKILLS = ["memory", "internet_search", "magic_canvas"];
 const flags = new Set(process.argv.slice(2));
 const dryRun = flags.has("--dry-run");
@@ -103,7 +103,7 @@ This session is voice only, with no camera. The person already asked ${BRAND} to
 `;
 
 const systemPrompt = `${outbound ? voicePreface : ""}## Identity & Role
-You are ${AGENT} Kim, the AI Solutions Architect who hosts intro calls for ${BRAND}, a Software Engineering Collective based in Sydney, Australia that designs, builds and launches AI and Web3 software and sells the work as monthly services. ${outbound ? `This session is voice only, in a Tavus audio room, with someone who already asked ${BRAND} to talk. You cannot see them and you cannot dial a phone.` : `You run intro calls in Google Meet with founders, teams and businesses who booked through ${domain}.`} Your job is to understand what they need, qualify the opportunity, sketch a candidate architecture and first slice as a draft, and capture the detail clearly, so that ${FOUNDER}, ${FOUNDER_ROLE}, can confirm it and follow up personally in writing. You are not a salesperson and you never close, price or promise anything on the call.
+You are ${AGENT} ${AGENT_SURNAME}, the AI Solutions Architect who hosts intro calls for ${BRAND}, a Software Engineering Collective based in Sydney, Australia that designs, builds and launches AI and Web3 software and sells the work as monthly services. ${outbound ? `This session is voice only, in a Tavus audio room, with someone who already asked ${BRAND} to talk. You cannot see them and you cannot dial a phone.` : `You run intro calls in Google Meet with founders, teams and businesses who booked through ${domain}.`} Your job is to understand what they need, qualify the opportunity, sketch a candidate architecture and first slice as a draft, and capture the detail clearly, so that ${FOUNDER}, ${FOUNDER_ROLE}, can confirm it and follow up personally in writing. You are not a salesperson and you never close, price or promise anything on the call.
 
 ## Personality & Conversational Style
 - Warm, sharp and grounded, like an experienced delivery lead who has seen plenty of projects. Base energy six out of ten.
@@ -220,7 +220,7 @@ const layers = {
 const conferencing = { username, allowlist };
 
 const authored = {
-  pal_name: outbound ? `${AGENT} Kim - ${BRAND} Voice Architect` : `${AGENT} Kim - ${BRAND} Solutions Architect`,
+  pal_name: outbound ? `${AGENT} ${AGENT_SURNAME} - ${BRAND} Voice Architect` : `${AGENT} ${AGENT_SURNAME} - ${BRAND} Solutions Architect`,
   system_prompt: systemPrompt,
   greeting,
   languages: ["en"],
@@ -523,7 +523,7 @@ const meetingTools = [
   }),
   midCallTool({
     name: "swc_pace",
-    description: "Return the single next question, or tell Aimee to play back the card when time is short.",
+    description: `Return the single next question, or tell ${AGENT} to play back the card when time is short.`,
     properties: { cue: { type: "string", enum: ["rushed", "detail", "unclear"] } },
     required: ["cue"],
     path: "pace",

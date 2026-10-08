@@ -10,15 +10,15 @@ tags:
   - AI
 ---
 
-Our intro calls are hosted by Aimee, our AI video agent, in Google Meet. It's a fast way to get your context down in detail, any time that suits you — and Ove reads every call before following up personally. Here's how to make the most of it.
+Our intro calls are hosted by Ming Chen, our AI video agent, in Google Meet. It's a fast way to get your context down in detail, any time that suits you — and Ove reads every call before following up personally. Here's how to make the most of it.
 
 ## How the call works
 
-You book a 30-minute slot, or start a call straight away from the booking page. A Google Calendar invite with the Meet link arrives in your inbox. About a minute before your time, Aimee joins the call and waits for you. She greets you by your first name, mentions that the call is transcribed, and checks you still have the 30 minutes.
+You book a 30-minute slot, or start a call straight away from the booking page. A Google Calendar invite with the Meet link arrives in your inbox. About a minute before your time, Ming joins the call and waits for you. She greets you by your first name, mentions that the call is transcribed, and checks you still have the 30 minutes.
 
-Aimee is powered by Tavus, a third-party AI video provider. She's an AI, not a person, and she'll say so whenever you ask. The conversation is transcribed so nothing gets lost, and the transcript is shared with Ove at Spectrum Web Co. Video isn't recorded, and you're welcome to keep your camera off.
+Ming is powered by Tavus, a third-party AI video provider. She's an AI, not a person, and she'll say so whenever you ask. The conversation is transcribed so nothing gets lost, and the transcript is shared with Ove at Spectrum Web Co. Video isn't recorded, and you're welcome to keep your camera off.
 
-## What Aimee will ask
+## What Ming will ask
 
 Expect questions like:
 
@@ -34,7 +34,7 @@ Near the end she plays back what she heard, so you can correct anything before i
 
 ## What she won't do
 
-Aimee won't quote prices or timelines, agree to a scope or make commitments on our behalf, and she won't give legal or financial advice. She can make mistakes, so treat anything she says as a starting point, not advice. Scope and pricing only ever come in writing from a person at Spectrum Web Co.
+Ming won't quote prices or timelines, agree to a scope or make commitments on our behalf, and she won't give legal or financial advice. She can make mistakes, so treat anything she says as a starting point, not advice. Scope and pricing only ever come in writing from a person at Spectrum Web Co.
 
 ## Prepare in five minutes
 

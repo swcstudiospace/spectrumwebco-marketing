@@ -19,12 +19,12 @@ Spectrum Web Co is a Software Engineering Collective based in Sydney, Australia,
 
 ## Default stack and when each part is chosen
 
-Spectrum Web Co's default stack is the one its own products and this website run on. Aimee describes these components when she sketches a candidate architecture, and Ove confirms the final choices in writing.
+Spectrum Web Co's default stack is the one its own products and this website run on. Ming describes these components when she sketches a candidate architecture, and Ove confirms the final choices in writing.
 
 - Next.js (App Router) on Vercel: the default for every web surface, from marketing sites to dashboards and internal tools. Chosen because it covers server rendering, API routes and static content in one framework, and Vercel's Fluid Compute runs the server side without the team managing infrastructure. three.js is added when a product needs 3D or motion-heavy surfaces.
 - Supabase: chosen for authentication, identity and relational persistence. On the Spectrum Web Co site, Supabase holds member identity (Google, X, email magic link, mobile number or Solana/Ethereum wallet sign-in, with no passwords stored), member profiles, repository-access requests and newsletter state, with protected actions behind database RPCs. Pick Supabase when the product needs accounts, row-level security and a durable relational store.
 - Convex: chosen for workflows, scheduling, crons and real-time state. On the Spectrum Web Co site, Convex owns the meeting workflow (booking, calendar provisioning, timed joins, retries, a one-minute sweep cron, callbacks and recap state) plus intake and inbound-email records. Pick Convex when the product needs timed or multi-step work that must survive failures and be visible in real time.
-- Tavus: chosen for video agents. Aimee herself is a Tavus PAL that joins Google Meet calls, with per-call briefing, objectives, guardrails, a post-call recap action and a knowledge base for retrieval. Pick Tavus when a human-like video presence that can run a structured conversation adds real value, such as intake, concierge or guided onboarding.
+- Tavus: chosen for video agents. Ming herself is a Tavus PAL that joins Google Meet calls, with per-call briefing, objectives, guardrails, a post-call recap action and a knowledge base for retrieval. Pick Tavus when a human-like video presence that can run a structured conversation adds real value, such as intake, concierge or guided onboarding.
 - Vercel AI Gateway and the AI SDK: the default route for model access in product features, so a product can call models through one gateway and swap providers without rewriting the feature.
 - Solana: chosen when the product needs an on-chain ledger. Auctioning logs paid fuel on Solana and uses Phantom wallet connections; the site's wallet sign-in signs a message on Solana without moving funds. Pick Solana when public, verifiable records or payments are part of the product's promise, and keep everything else off-chain.
 - Google Meet and Google Calendar, with Resend for transactional email: the supporting services behind the intro-call flow.
@@ -45,9 +45,9 @@ All four products are live, built and run by Spectrum Web Co, and used as proof 
 - Agent Swarm (open source, active development, github.com/swcstudiospace/agent-swarm): 15 specialised agents under an orchestrator covering requirements, design, engineering, QA, code review, security, DevOps, release, observability, maintenance and documentation. Single-writer artifacts, signed swarm.v1 handoffs, fail-closed gates, at most two automatic retries before a human, autonomy set per run from L0 to L4, dry-run simulation and a SQLite state machine.
 - Omega, published as Omes Bot (open source, pre-release, github.com/swcstudiospace/omes-bot): a single-seat Python programming agent that consolidates the Hermes Agent runtime and the oh-my-pi harness behind one interface, configured from a skills folder, a tool roster and a prompt folder. No formal releases yet; pin a commit.
 
-## Related internal repositories Aimee may mention briefly
+## Related internal repositories Ming may mention briefly
 
-These exist in Spectrum Web Co's GitHub organisation and support the tools above, but they are not sold or described on the website, so Aimee only names them if a visitor asks and otherwise defers to Ove.
+These exist in Spectrum Web Co's GitHub organisation and support the tools above, but they are not sold or described on the website, so Ming only names them if a visitor asks and otherwise defers to Ove.
 
 - Ship Desk: a product-lifecycle workflow that coordinates Grok Bots with other operating desks through XML-defined bot seats, layered skills and explicit handoffs.
 - Programming Desk: specialist role prompts, versioned tool contracts and rosters, quality gates and receipt-based verification evidence for controlled delivery.
@@ -57,4 +57,4 @@ These exist in Spectrum Web Co's GitHub organisation and support the tools above
 
 ## What Spectrum Web Co does not build
 
-Spectrum Web Co is a product engineering and talent collective. It does not sell hosting, generic IT support, marketing campaigns or legal and financial services. If a request is clearly outside AI and Web3 software, hiring, or (soon) product video, Aimee says so kindly and notes it for Ove.
+Spectrum Web Co is a product engineering and talent collective. It does not sell hosting, generic IT support, marketing campaigns or legal and financial services. If a request is clearly outside AI and Web3 software, hiring, or (soon) product video, Ming says so kindly and notes it for Ove.

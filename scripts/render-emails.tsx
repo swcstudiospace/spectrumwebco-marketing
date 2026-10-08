@@ -78,7 +78,7 @@ const meeting = {
 const transcript = [
   {
     role: "assistant" as const,
-    content: "Hi Jordan, thanks for joining. I'm Aimee, the AI host for Spectrum Web Co. What are you hoping to build?",
+    content: "Hi Jordan, thanks for joining. I'm Ming, the AI host for Spectrum Web Co. What are you hoping to build?",
   },
   {
     role: "user" as const,
