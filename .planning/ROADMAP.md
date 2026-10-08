@@ -1,4 +1,4 @@
-# Roadmap: Aimee Kim Solutions-Architect PAL
+# Roadmap: Ming Chen Solutions-Architect PAL (formerly Aimee Kim)
 
 ## Overview
 

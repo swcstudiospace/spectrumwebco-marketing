@@ -1,12 +1,12 @@
-# Aimee Kim: Solutions-Architect PAL on Tavus
+# Ming Chen: Solutions-Architect PAL on Tavus (formerly Aimee Kim)
 
 ## What This Is
 
-Spectrum Web Co's intro calls are hosted by Aimee, an AI video host on Tavus that joins a Google Meet booked through spectrumweb.co. This milestone turns the hand-built Tavus PAL `pf4fee2148aa` (face `r2821874203e`, Aimee Kim) into a production-grade Solutions Architect: she understands what Spectrum Web Co can build, maps a visitor's business problem to a candidate architecture and first slice, and captures a structured recap for Ove Govender to follow up in writing. She also has seven mid-call tools that write to a token-addressed draft card, five allowlisted sample build plans with chapter decks and practice transcripts, and a separate consented voice profile that opens an audio-only Tavus room for a visitor who already asked to keep talking.
+Spectrum Web Co's intro calls are hosted by Ming Chen, an AI video host on Tavus that joins a Google Meet booked through spectrumweb.co. This milestone turns the hand-built Tavus PAL `pf4fee2148aa` (face `r2821874203e`, Aimee Kim, the first persona) into a production-grade Solutions Architect, now a new PAL created from the script with Ming's face replacing it: she understands what Spectrum Web Co can build, maps a visitor's business problem to a candidate architecture and first slice, and captures a structured recap for Ove Govender to follow up in writing. She also has seven mid-call tools that write to a token-addressed draft card, five allowlisted sample build plans with chapter decks and practice transcripts, and a separate consented voice profile that opens an audio-only Tavus room for a visitor who already asked to keep talking.
 
 ## Core Value
 
-Aimee runs a realistic, well-guarded intro call that leaves Ove with a qualified lead and a draft architecture, without ever quoting prices, dates or binding scope.
+Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified lead and a draft architecture, without ever quoting prices, dates or binding scope.
 
 ## Business Context
 
@@ -27,12 +27,15 @@ Aimee runs a realistic, well-guarded intro call that leaves Ove with a qualified
 ### Active
 
 - [ ] scripts/tavus-pal.mjs extended: SA identity and call-flow step, propose_architecture objective, architecture_is_draft guardrail, Tavus Knowledge documents tagged swc-aimee, skills detached, richer recap
-- [ ] New PAL created from the script with face r2821874203e; Convex env points at it, pf4fee2148aa retired after the live call
+- [ ] New PAL created from the script with Ming's face (TAVUS_FACE_ID set once Tavus reports finetune_status completed); Convex env points at it, pf4fee2148aa retired after the live call
 - [ ] Recap carries candidateArchitecture and firstSlice end to end (Convex, lib/recap, email)
 - [ ] Verified: tests, lint, build, dry-run, Tavus text-mode probes, preview deploy, human sign-off
 - [ ] Seven mid-call tool routes under app/api/tavus/tools/* answering with say lines, Convex draft storage and the /meetings/[token] draft card with a banned-content guard
 - [ ] Five sample build plans in lib/aimee-plans.ts with two shapes each, chapter decks at /aimee/presentations/<slug>.pdf and practice transcripts in docs/aimee/10
 - [ ] Consented voice follow-up: convex/voice.ts startVoice audio-only room, voice-followup tool and the --outbound Voice Architect PAL profile
+- [ ] Phase 10: persona renamed to Ming Chen (she/her) across prompt, docs, emails and runbooks; internal slugs, tag and usernames unchanged
+- [ ] Phase 10: knowledge base grown to 21 documents (two vendor landscapes 11-12, five mock meetings 13-17 paired with BUILD_PLANS entries, two how-to-probe documents 18-19); lib/aimee-mock-meetings.test.ts proves each mock meeting matches its plan
+- [ ] Phase 10: five new guardrails (english_only_call, no_vendor_claims, no_system_access, visitor_pitch_or_job_seeker, compliance_assurance_deferred) making 15, and nine new edge cases in docs/aimee/08
 
 ### Out of Scope
 
@@ -63,12 +66,14 @@ Aimee runs a realistic, well-guarded intro call that leaves Ove with a qualified
 |----------|-----------|---------|
 | Update PAL pf4fee2148aa in place | Keeps the Aimee Kim face and the Convex TAVUS_PAL_ID wiring | Superseded 2026-10-08: a new PAL is created from the script; cutover is the TAVUS_PAL_ID swap in Convex |
 | Create a new PAL instead of patching pf4fee2148aa | PAL Maker drafts silently reverted script fields; a fresh PAL is reproducible from the script and checkable with --check | Decided (Phase 9) |
-| Aimee proposes a candidate architecture + first slice, framed as a draft Ove confirms | Solutions Architect value without pricing/commitment risk | — Pending |
+| Ming proposes a candidate architecture + first slice, framed as a draft Ove confirms | Solutions Architect value without pricing/commitment risk | — Pending |
 | Knowledge docs served from spectrumweb.co /aimee/kb | Repo is private; Tavus crawls public HTTPS URLs; docs stay version-controlled | Implemented (Phase 2); production recrawl pending |
 | Detach memory/internet_search/magic_canvas | No UI surface in Meet; search undermines "only our knowledge"; privacy copy promises transcript-only | — Pending |
-| Mid-call tools return a spoken say line; the draft card is a draft, never a quote | Aimee must answer aloud within the call, and stored beats must never read as a commitment | Implemented (Phase 6) |
+| Mid-call tools return a spoken say line; the draft card is a draft, never a quote | Ming must answer aloud within the call, and stored beats must never read as a commitment | Implemented (Phase 6) |
 | Build-plan ids single-sourced from lib/aimee-plans.ts BUILD_PLANS | convex/lib/draft.ts PLAN_IDS, tool enums, CHAPTERS and the presentation skill cannot drift from the catalogue | Implemented (Phase 7) |
 | Voice follow-up is an audio-only Tavus room, no PSTN, no cold calls | Only someone who already booked or asked gets a room; phone follow-up stays with Ove | Implemented (Phase 8) |
+| Persona is Ming Chen (she/her); internal slugs, tag and usernames unchanged | avoids URL and recrawl churn while the new face lands | Decided (Phase 10) |
+| Vendor landscape documents name offerings only, never prices or comparisons | hard rules forbid vendor claims; Ove confirms fit | Implemented (Phase 10) |
 
 ---
-*Last updated: 2026-10-08 after Phase 9 planning*
+*Last updated: 2026-10-08 after Phase 10*

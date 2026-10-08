@@ -23,7 +23,7 @@ The seven tool URLs, the knowledge documents and the chapter decks all live on t
 - [ ] Confirm the site serves the new files:
 
 ```bash
-curl -s https://www.spectrumweb.co/aimee/kb | jq '.documents | length'        # 12 (00-10 plus README)
+curl -s https://www.spectrumweb.co/aimee/kb | jq '.documents | length'        # 21 (00-19 plus README)
 curl -sI https://www.spectrumweb.co/aimee/presentations/member-dashboard.pdf | head -3   # HTTP/2 200, content-type: application/pdf
 curl -sI https://www.spectrumweb.co/api/tavus/webhook | head -1               # not a 301/308: this host is the one to use as SITE_URL
 ```
@@ -41,7 +41,7 @@ Expected in the list (names only): `TAVUS_API_KEY`, `TAVUS_PAL_ID` (still the ol
 
 ## 3. Create the new meet PAL
 
-The script is the single source of truth: it writes the prompt, objectives, the ten guardrails, uploads or recrawls the 12 knowledge documents and 6 decks, attaches the presentation skill, detaches memory / internet_search / magic_canvas, and registers the recap action, the build-plan lookup and the six mid-call tools. The old PAL `pf4fee2148aa` is not touched: there is no PAL Maker draft to clear, and `TAVUS_PAL_ID` must be unset in the shell so the script creates instead of updating.
+The script is the single source of truth: it writes the prompt, objectives, the 15 guardrails, uploads or recrawls the 21 knowledge documents and 6 decks, attaches the presentation skill, detaches memory / internet_search / magic_canvas, and registers the recap action, the build-plan lookup and the six mid-call tools. The old PAL `pf4fee2148aa` is not touched: there is no PAL Maker draft to clear, and `TAVUS_PAL_ID` must be unset in the shell so the script creates instead of updating.
 
 - [ ] Export the three secrets from Convex without printing them, then create the meet profile with a fresh conferencing username (`spectrumweb-aimee` belongs to `pf4fee2148aa`):
 
@@ -69,7 +69,7 @@ Next: npx convex env set --prod TAVUS_PAL_ID <new id>
 Then: node scripts/tavus-pal.mjs --check
 ```
 
-Above that you should see `Created <slug>` or `Recrawling <slug>` for the 12 documents and the 6 decks. `Recrawl skipped ... 409/429` means Tavus is still processing or you recrawled within the last hour; that is fine, re-run later. If the script stops with `Conferencing username "spectrumweb-aimee-2" ... an existing PAL holds it`, pick another name (it suggests `<username>-2`) and re-run; nothing was created. Any other error stops the script; fix the cause and re-run.
+Above that you should see `Created <slug>` or `Recrawling <slug>` for the 21 documents and the 6 decks. `Recrawl skipped ... 409/429` means Tavus is still processing or you recrawled within the last hour; that is fine, re-run later. If the script stops with `Conferencing username "spectrumweb-aimee-2" ... an existing PAL holds it`, pick another name (it suggests `<username>-2`) and re-run; nothing was created. Any other error stops the script; fix the cause and re-run.
 
 - [ ] Check the new PAL (read-only, one line per field, exit code 1 on any `DRIFT` row):
 
@@ -105,7 +105,7 @@ curl -s -H "x-api-key: $TAVUS_API_KEY" "https://tavusapi.com/v2/documents?tags=s
   | jq '[(.data // .)[] | {document_name, status}]'
 ```
 
-Expected: 18 documents with status `ready` (12 markdown + 6 PDFs). Documents still `processing` just need a few minutes. The PAL fields themselves (`pal_name` "Ming Chen - Spectrum Web Co Solutions Architect", face = Ming's face id, `document_tags` ["swc-aimee"], objectives, only the `presentation` skill) are what `--check` already compared.
+Expected: 27 documents with status `ready` (21 markdown + 6 PDFs). Documents still `processing` just need a few minutes. The PAL fields themselves (`pal_name` "Ming Chen - Spectrum Web Co Solutions Architect", face = Ming's face id, `document_tags` ["swc-aimee"], objectives, only the `presentation` skill) are what `--check` already compared.
 
 ## 5. Live "Start now" call (VER-04)
 

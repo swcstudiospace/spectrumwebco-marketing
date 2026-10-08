@@ -23,7 +23,7 @@ progress:
 
 See: .planning/PROJECT.md (updated 2026-10-08)
 
-**Core value:** Aimee runs a realistic, well-guarded intro call that leaves Ove with a qualified lead and a draft architecture, without ever quoting prices, dates or binding scope.
+**Core value:** Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified lead and a draft architecture, without ever quoting prices, dates or binding scope.
 **Current focus:** Live go-live steps in .planning/phases/05-verification/05-USER-SETUP.md, then /gsd-verify-work for phases 3, 4, 5, 6 and 8
 
 ## Current Position
@@ -58,18 +58,20 @@ Progress: [███░░░░░░░] 33% (3 of 9 phases complete; 6 await 
 ### Decisions
 
 See PROJECT.md Key Decisions. Recent:
-- ~~Update PAL pf4fee2148aa in place~~ (superseded in Phase 9, see below); keep face r2821874203e
-- Aimee proposes a candidate architecture + first slice as a draft; no prices, dates or binding scope
+- ~~Update PAL pf4fee2148aa in place~~ (superseded in Phase 9, see below); face r2821874203e belongs to the retired Aimee Kim persona
+- Ming proposes a candidate architecture + first slice as a draft; no prices, dates or binding scope
 - Knowledge docs served from /aimee/kb on the site; repo is private
 - Detach memory, internet_search, magic_canvas skills
 - Mid-call tools answer with a spoken say line; the draft card is a draft, never a quote
 - Build-plan ids are single-sourced from lib/aimee-plans.ts BUILD_PLANS
 - Voice follow-up is a Tavus audio-only room for someone who already asked; no PSTN, no cold calls
 - Create a new PAL from the script rather than patch pf4fee2148aa; the cutover is the TAVUS_PAL_ID swap
+- The host persona is Ming Chen (she/her); slugs, tag and usernames stay
+- Knowledge base grows to 21 documents: vendor landscape, mock meetings with build plans, probing how-tos
 
 ### Pending Todos
 
-- Run .planning/phases/05-verification/05-USER-SETUP.md in order: deploy the branch, set Convex prod TAVUS_FACE_ID, create the new meet PAL with a fresh TAVUS_CONFERENCING_USERNAME (no TAVUS_PAL_ID in the shell), run `node scripts/tavus-pal.mjs --check` until every row is ok, `npx convex env set --prod TAVUS_PAL_ID <new id>`, create the voice PAL with `--outbound` (own username, `--check --outbound`, TAVUS_OUTBOUND_PAL_ID), do the live "Start now" call (VER-04), then retire pf4fee2148aa in PAL Maker
+- Wait for Ming's face: once Tavus shows `finetune_status: completed` for the Phoenix-4.5 face generated from the consented photo, set Convex prod TAVUS_FACE_ID to its id. Then run .planning/phases/05-verification/05-USER-SETUP.md in order: deploy the branch, create the new meet PAL with a fresh TAVUS_CONFERENCING_USERNAME (no TAVUS_PAL_ID in the shell), run `node scripts/tavus-pal.mjs --check` until every row is ok, `npx convex env set --prod TAVUS_PAL_ID <new id>`, create the voice PAL with `--outbound` (own username, `--check --outbound`, TAVUS_OUTBOUND_PAL_ID), do the live "Start now" call (VER-04), then retire pf4fee2148aa in PAL Maker
 - Then /gsd-verify-work 3, 4, 5, 6 and 8 (or tell the agent "live steps done"), close the milestone (audit → complete → cleanup) and open the PR
 
 ### Blockers/Concerns
