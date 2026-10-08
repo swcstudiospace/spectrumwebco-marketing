@@ -1,3 +1,34 @@
+---
+phase: 02-public-kb-route
+plan: 01
+subsystem: api
+tags: [nextjs, route-handler, markdown, noindex, vitest, tavus]
+provides:
+  - "ROUTE-01: GET /aimee/kb/[slug].md serves text/markdown with Cache-Control public max-age=300 and X-Robots-Tag noindex; unknown and traversal slugs return a plain-text 404"
+  - "ROUTE-02: GET /aimee/kb returns { documents: [{ slug, title, url }] } for every docs/aimee file"
+  - "ROUTE-03: /aimee/ disallowed in app/robots.ts and filtered out of app/sitemap.ts"
+  - "ROUTE-04: Vitest covers the loader allowlist, traversal rejection, manifest completeness and both routes"
+affects: [03-pal-provisioning, scripts/tavus-pal.mjs upsertDocuments, tavus-knowledge-documents]
+actuals:
+  tokens: 2800
+  tasks: 3
+  commits: 2
+tech-stack:
+  added: []
+  patterns: [filesystem loader with slug regex allowlist and resolved-dirname check, shared KB_HEADERS constant across routes and 404s, lib/http origin() for absolute manifest urls]
+key-files:
+  created: [lib/aimee-kb.ts, lib/aimee-kb.test.ts, app/aimee/kb/route.ts, "app/aimee/kb/[slug]/route.ts", app/aimee/kb/route.test.ts]
+  modified: [app/robots.ts, app/sitemap.ts]
+key-decisions:
+  - "No caching in the loader so next dev always reads the latest docs"
+  - "README served as slug README; slug regex plus .. / \\ checks make encoded traversal impossible"
+  - "Tests use temp fixtures so they never depend on docs/aimee contents written concurrently by Phase 1"
+duration: unrecorded
+completed: 2026-10-08
+status: complete
+commits: [5c402ff, 01a2a5d]
+---
+
 # Phase 2 Summary: Public KB Route
 
 **Status**: Complete

@@ -43,6 +43,31 @@
 - [ ] **VER-03**: Vercel preview serves /aimee/kb and one .md; documents recrawled after production deploy
 - [ ] **VER-04**: Human sign-off: a live "Start now" call where Aimee joins the Meet and the recap email shows the two new fields
 
+### Mid-call tools and draft card
+
+- [x] **TOOL-01**: POST /api/tavus/tools/build-plan (app/api/tavus/tools/build-plan/route.ts) requires the Tavus query key and returns the allowlisted plan JSON or 404 unknown_plan
+- [x] **TOOL-02**: POST /api/tavus/tools/compare-shapes returns a spoken `say` line comparing the two shapes of a plan via lib/aimee-plans.ts compareShapes
+- [x] **TOOL-03**: POST /api/tavus/tools/capture-beat stores a cleaned beat on the meeting through convex/draft.ts and answers with a `say` line
+- [x] **TOOL-04**: POST /api/tavus/tools/readback reads the stored beats back as a `say` line
+- [x] **TOOL-05**: POST /api/tavus/tools/pace returns a `say` holding line for the current call stage
+- [x] **TOOL-06**: POST /api/tavus/tools/note-split records the chosen split position on the meeting and answers with a `say` line
+- [x] **TOOL-07**: POST /api/tavus/tools/voice-followup resolves the meeting by conversation id and starts the consented voice room without echoing the room URL
+- [x] **CARD-01**: Every booking creates a cardToken (convex/meetings.ts, returned by meetings:book) and /meetings/[token] (app/meetings/[token]/page.tsx) renders only stored beats, labelled a draft, not a quote
+- [x] **CARD-02**: convex/lib/draft.ts cleanBeat rejects price, rate, cost, week, date and team-size text and publicCard exposes only PUBLIC_KEYS plus voiceUrl
+
+### Build plans, decks and transcripts
+
+- [x] **PLAN-01**: lib/aimee-plans.ts BUILD_PLANS holds exactly video-intake, convex-and-supabase, rag-assistant, consented-voice and member-dashboard, each with two shapes, with lookupPlan, compareShapes and shapeSpoken helpers and tests that reject $, price, week, date and team-size text
+- [x] **PLAN-02**: Plan ids are single-sourced: convex/lib/draft.ts PLAN_IDS and the tool enums, CHAPTERS and presentation-skill prompt in scripts/tavus-pal.mjs derive from BUILD_PLANS
+- [x] **DECK-01**: GET /aimee/presentations/how-we-build.pdf and /aimee/presentations/<plan id>.pdf (app/aimee/presentations/[slug]/route.ts) serve docs/aimee/presentations/*.pdf as application/pdf with the KB cache and noindex headers; unknown or traversal slugs return 404
+- [x] **TRANS-01**: docs/aimee/07-sample-build-plans.md documents the drafting method and all five ids; docs/aimee/10-sample-meeting-transcripts.md holds five practice flows labelled practice, with tool calls in square brackets
+
+### Consented voice follow-up
+
+- [x] **VOICE-01**: convex/voice.ts startVoice creates an audio-only Tavus conversation for an existing meeting via startConsentedVoice in convex/lib/tavus.ts, stores voiceUrl and voiceConversationId, and returns the existing url with duplicate: true on repeat
+- [x] **VOICE-02**: app/api/tavus/tools/voice-followup/route.ts calls voice:startVoice and never includes the room URL in the tool response; Vitest covers missing meeting, duplicate and ready
+- [x] **VOICE-03**: scripts/tavus-pal.mjs --outbound builds the "Voice Architect" profile from TAVUS_OUTBOUND_PAL_ID with the voice preface, the same tools and the no_unsolicited_calls guardrail; MEETINGS-SETUP.md and docs/aimee/09-tools-slides-and-voice.md state audio_only, no phone network, no cold calls
+
 ## v2 Requirements
 
 ### Later
@@ -85,12 +110,28 @@
 | VER-02 | Phase 5 | Complete (5/5 probes) |
 | VER-03 | Phase 5 | Partial: preview verified; recrawl after prod deploy |
 | VER-04 | Phase 5 | Pending (human gate) |
+| TOOL-01 | Phase 6 | Complete |
+| TOOL-02 | Phase 6 | Complete |
+| TOOL-03 | Phase 6 | Complete |
+| TOOL-04 | Phase 6 | Complete |
+| TOOL-05 | Phase 6 | Complete |
+| TOOL-06 | Phase 6 | Complete |
+| TOOL-07 | Phase 6 | Complete |
+| CARD-01 | Phase 6 | Complete |
+| CARD-02 | Phase 6 | Complete |
+| PLAN-01 | Phase 7 | Complete |
+| PLAN-02 | Phase 7 | Complete |
+| DECK-01 | Phase 7 | Complete |
+| TRANS-01 | Phase 7 | Complete |
+| VOICE-01 | Phase 8 | Complete |
+| VOICE-02 | Phase 8 | Complete |
+| VOICE-03 | Phase 8 | Complete |
 
 **Coverage:**
-- v1 requirements: 23 total
-- Mapped to phases: 23
+- v1 requirements: 39 total
+- Mapped to phases: 39
 - Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-10-08*
-*Last updated: 2026-10-08 after Phase 5 verification*
+*Last updated: 2026-10-08 after reconciling phases 6-8*

@@ -1,3 +1,33 @@
+---
+phase: 03-pal-provisioning
+plan: 01
+subsystem: tavus-provisioning
+tags: [tavus, pal, knowledge-documents, rag, objectives, guardrails, cli]
+provides:
+  - "scripts/tavus-pal.mjs provisions Aimee as Solutions Architect: prompt step 5 candidate architecture, propose_architecture objective, architecture_is_draft guardrail, new pal_name and hotwords"
+  - "Knowledge document upsert from the /aimee/kb manifest (create or recrawl, tag swc-aimee) with document_tags and layers.knowledge_base RAG settings"
+  - "Detach of memory, internet_search and magic_canvas skills via DELETE /v2/pals/{id}/skills/{skill_id}"
+  - "--dry-run without TAVUS_API_KEY printing prompt, objectives, guardrails, documents and a token estimate"
+affects: [04-app-wiring, 05-verification, convex/lib/recap.ts]
+actuals:
+  tokens: 2500
+  tasks: 4
+  commits: 2
+tech-stack:
+  added: []
+  patterns: ["Manifest-driven document upsert keyed by document_name slug", "JSON Patch for PAL fields, per-layer merge for layers.knowledge_base, DELETE for skills", "snake_case fallback for recap params"]
+key-files:
+  created: []
+  modified: [scripts/tavus-pal.mjs]
+key-decisions:
+  - "Script extended, not rewritten; live run deferred (ROADMAP 03-02) to Phase 5's human gate"
+  - "document_tags patched only when at least one tagged document exists"
+  - "Inline knowledge() trimmed and FAQs dropped in favour of RAG documents to stay under the token budget"
+duration: 1h
+completed: 2026-10-08
+status: complete
+---
+
 # Phase 3, Plan 1: PAL provisioning script (summary)
 
 Scope: `scripts/tavus-pal.mjs` extended (not rewritten) to provision Aimee Kim as the Spectrum Web Co Solutions Architect. Script-only; no live run was performed in this plan. Commit `a8e9514`.

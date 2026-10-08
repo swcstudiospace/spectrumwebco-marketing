@@ -2,7 +2,7 @@
 
 ## What This Is
 
-Spectrum Web Co's intro calls are hosted by Aimee, an AI video host on Tavus that joins a Google Meet booked through spectrumweb.co. This milestone turns the hand-built Tavus PAL `pf4fee2148aa` (face `r2821874203e`, Aimee Kim) into a production-grade Solutions Architect: she understands what Spectrum Web Co can build, maps a visitor's business problem to a candidate architecture and first slice, and captures a structured recap for Ove Govender to follow up in writing.
+Spectrum Web Co's intro calls are hosted by Aimee, an AI video host on Tavus that joins a Google Meet booked through spectrumweb.co. This milestone turns the hand-built Tavus PAL `pf4fee2148aa` (face `r2821874203e`, Aimee Kim) into a production-grade Solutions Architect: she understands what Spectrum Web Co can build, maps a visitor's business problem to a candidate architecture and first slice, and captures a structured recap for Ove Govender to follow up in writing. She also has seven mid-call tools that write to a token-addressed draft card, five allowlisted sample build plans with chapter decks and practice transcripts, and a separate consented voice profile that opens an audio-only Tavus room for a visitor who already asked to keep talking.
 
 ## Core Value
 
@@ -30,6 +30,9 @@ Aimee runs a realistic, well-guarded intro call that leaves Ove with a qualified
 - [ ] PAL pf4fee2148aa updated in place with face r2821874203e; Convex env points at it
 - [ ] Recap carries candidateArchitecture and firstSlice end to end (Convex, lib/recap, email)
 - [ ] Verified: tests, lint, build, dry-run, Tavus text-mode probes, preview deploy, human sign-off
+- [ ] Seven mid-call tool routes under app/api/tavus/tools/* answering with say lines, Convex draft storage and the /meetings/[token] draft card with a banned-content guard
+- [ ] Five sample build plans in lib/aimee-plans.ts with two shapes each, chapter decks at /aimee/presentations/<slug>.pdf and practice transcripts in docs/aimee/10
+- [ ] Consented voice follow-up: convex/voice.ts startVoice audio-only room, voice-followup tool and the --outbound Voice Architect PAL profile
 
 ### Out of Scope
 
@@ -62,6 +65,9 @@ Aimee runs a realistic, well-guarded intro call that leaves Ove with a qualified
 | Aimee proposes a candidate architecture + first slice, framed as a draft Ove confirms | Solutions Architect value without pricing/commitment risk | — Pending |
 | Knowledge docs served from spectrumweb.co /aimee/kb | Repo is private; Tavus crawls public HTTPS URLs; docs stay version-controlled | — Pending |
 | Detach memory/internet_search/magic_canvas | No UI surface in Meet; search undermines "only our knowledge"; privacy copy promises transcript-only | — Pending |
+| Mid-call tools return a spoken say line; the draft card is a draft, never a quote | Aimee must answer aloud within the call, and stored beats must never read as a commitment | Implemented (Phase 6) |
+| Build-plan ids single-sourced from lib/aimee-plans.ts BUILD_PLANS | convex/lib/draft.ts PLAN_IDS, tool enums, CHAPTERS and the presentation skill cannot drift from the catalogue | Implemented (Phase 7) |
+| Voice follow-up is an audio-only Tavus room, no PSTN, no cold calls | Only someone who already booked or asked gets a room; phone follow-up stays with Ove | Implemented (Phase 8) |
 
 ---
-*Last updated: 2026-10-08 after project initialisation*
+*Last updated: 2026-10-08 after reconciling phases 6-8*

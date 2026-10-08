@@ -1,3 +1,37 @@
+---
+phase: 05-verification
+plan: 01
+subsystem: verification
+tags: [vitest, eslint, next-build, vercel-preview, tavus-mcp, tavus-pal, text-mode-probes]
+provides:
+  - Integrated checks on base commit 1cf49ab (npm test 142/142, lint clean, build with dynamic /aimee/kb routes, tavus-pal.mjs dry run exit 0)
+  - Vercel preview checks of /aimee/kb manifest, one .md document, cache/noindex headers and traversal 404s
+  - Live PAL pf4fee2148aa updated via Tavus MCP (objective set oc0275127289a, 7 verbal guardrails created, skills detached, system_prompt/objectives_id/default_face_id patched)
+  - Tavus text-mode probes 5/5 PASS (conversation c69892136cb7c44c)
+  - Recorded human gate: Maker draft apply + script run, Convex env, production deploy and recrawl, live Start-now call (VER-04)
+affects: [06-mid-call-tools-and-draft-card, 07-build-plans-decks-and-transcripts, 08-consented-voice-follow-up]
+actuals:
+  tokens: 5000
+  tasks: 5
+  commits: 1
+tech-stack:
+  added: []
+  patterns: [vercel curl through Deployment Protection, one tavus_patch_pal call per request, tavus_pal_get to confirm persistence]
+key-files:
+  created: [.planning/phases/05-verification/05-01-SUMMARY.md]
+  modified: [.planning/REQUIREMENTS.md, .planning/STATE.md]
+key-decisions:
+  - "No code changes: scripts/tavus-pal.mjs imports RECAP_PARAMS from convex/lib/recap.ts, so phases 1-4 already agree"
+  - "Crawl probe skipped: the preview is behind Vercel Authentication, so Tavus cannot fetch it; recrawl happens after the production deploy"
+  - "document_tags, knowledge documents and the recap tool deliberately not created via MCP (KB not on production; recap tool URL embeds a secret)"
+  - "PAL Maker silently reverts patched pal_name/greeting/layers; the user must apply or discard the Maker draft and re-run scripts/tavus-pal.mjs with secrets"
+  - "VER-03 recrawl and VER-04 live call are recorded as outstanding human steps, not claimed"
+duration: 60min
+completed: 2026-10-08
+status: complete
+commits: [eb4787f]
+---
+
 # Phase 5 summary: verification and live provisioning
 
 Date: 2026-10-08. Base commit verified: `1cf49ab` (phases 1–4 on `main`, not pushed). No code changes were needed; the four phases agree (`scripts/tavus-pal.mjs` imports `RECAP_PARAMS` from `convex/lib/recap.ts`, so the recap keys match).

@@ -1,3 +1,34 @@
+---
+phase: 01-aimee-knowledge-base
+plan: 01
+subsystem: docs
+tags: [tavus, knowledge-base, rag, markdown, solutions-architect]
+provides:
+  - "KB-01: docs/aimee/ holds 00-aimee-brief, 01-what-we-build, 02-solution-architecture-playbook, 03-reference-architectures, 04-discovery-questions, 05-engagement-model-and-boundaries, 06-faq-and-objections and README, one H1 plus H2 per topic, plain Australian English"
+  - "KB-02: no prices, effort figures, dates, invented clients, case studies or team sizes in any document"
+  - "Repeatable architecture method in 02 and five worked reference architectures with first slices in 03"
+affects: [02-public-kb-route, 03-pal-provisioning, tavus-knowledge-documents]
+actuals:
+  tokens: 15000
+  tasks: 3
+  commits: 2
+tech-stack:
+  added: []
+  patterns: [one H1 plus standalone H2 sections per document for RAG chunking, sources limited to lib/content.ts, MEETINGS-SETUP.md, convex/lib/tavus.ts, scripts/tavus-pal.mjs and Greptile knowledge bases]
+key-files:
+  created: [docs/aimee/00-aimee-brief.md, docs/aimee/01-what-we-build.md, docs/aimee/02-solution-architecture-playbook.md, docs/aimee/03-reference-architectures.md, docs/aimee/04-discovery-questions.md, docs/aimee/05-engagement-model-and-boundaries.md, docs/aimee/06-faq-and-objections.md, docs/aimee/README.md]
+  modified: []
+key-decisions:
+  - "The ROADMAP's 01-01/01-02 split was executed as a single plan and one commit (4e9dcbd)"
+  - "The brief's 4-6 week first-slice sizing was left out as an effort figure; docs say the size comes from Ove in writing"
+  - "Vercel AI Gateway/AI SDK described generically because the repo has no ai/@ai-sdk dependency"
+  - "Desk Lanes and Auctioning product price mechanics kept out of the engagement document"
+duration: unrecorded
+completed: 2026-10-08
+status: complete
+commits: [4e9dcbd, b0cefbf]
+---
+
 # Phase 1 summary: Aimee knowledge base
 
 ## Outcome

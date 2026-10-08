@@ -1,3 +1,33 @@
+---
+phase: 04-app-wiring
+plan: 01
+subsystem: meetings
+tags: [convex, recap, react-email, tavus, site-copy, docs]
+provides:
+  - "candidateArchitecture and firstSlice in convex/lib/recap.ts (RECAP_TEXT_KEYS, RECAP_PARAMS, recapFields), parsed by lib/recap.ts and rendered as the 'Draft proposal' block in emails/MeetingRecap.tsx"
+  - "convex/lib/tavus.ts callContext 'Your role on this call' Solutions Architect briefing and AI Solutions Architect greeting"
+  - "lib/content.ts FAQ, contact card, booking SEO, intro and host copy naming Aimee an AI Solutions Architect host with the no-quote sentence verbatim"
+  - "MEETINGS-SETUP.md sections: Aimee's knowledge base, Skills policy, Recap: draft architecture and first slice, env TAVUS_PAL_ID/TAVUS_FACE_ID"
+affects: [05-verification, scripts/tavus-pal.mjs, emails]
+actuals:
+  tokens: 1500
+  tasks: 4
+  commits: 2
+tech-stack:
+  added: []
+  patterns: ["Single recapFields validator reused by convex/schema.ts and meetings:tavusEvent", "parseRecap iterates RECAP_TEXT_KEYS so new fields need no parser change", "Email block rendered only when a field is present"]
+key-files:
+  created: []
+  modified: [convex/lib/recap.ts, lib/recap.ts, emails/MeetingRecap.tsx, convex/lib/tavus.ts, lib/content.ts, MEETINGS-SETUP.md, lib/recap.test.ts, convex/meetings.test.ts]
+key-decisions:
+  - "Recap fields added at the convex/lib/recap.ts source so schema, webhook mutation, parser and PAL script all pick them up"
+  - "No-quote and scope-from-Ove sentences in lib/content.ts kept verbatim; no 'AI Meetings' phrasing"
+  - "Convex production env (APP-03) left as a human step: no deployment auth on the executing machine"
+duration: 45min
+completed: 2026-10-08
+status: complete
+---
+
 # Phase 4: App wiring — Summary
 
 **Commit:** `69c2c72` — feat(meetings): brief Aimee as Solutions Architect and carry draft architecture into the recap
