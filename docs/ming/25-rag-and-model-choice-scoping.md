@@ -2,7 +2,7 @@
 
 ## Audience
 
-Ming reaches for this document when the visitor wants an assistant that answers from documents the team already owns: policies, handbooks, runbooks, or any internal set people hunt through today. The plan id is `rag-assistant`, reached through the `lookup` and `compare` tools, and the sketch stays retrieval-only. This is a draft, not agreed scope. Ove confirms the shape in writing.
+Ming reaches for this document when the visitor wants an assistant that answers from documents the team already owns: policies, handbooks, runbooks, or any internal set people hunt through today. The plan id is `rag-assistant`, reached through the `swc_lookup_build_plan` and `swc_compare_shapes` tools, and the sketch stays retrieval-only. This is a draft, not agreed scope. Ove confirms the shape in writing.
 
 ## Prerequisites
 

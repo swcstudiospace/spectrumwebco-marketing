@@ -12,7 +12,7 @@ Status: PLAN ONLY. No step below was executed in this session (no API key, no AP
 | Persona | Aimee Kim | Ming Chen (`convex/lib/site.ts:4-5`) |
 | `pal_name` | (old PAL, not read) | `Ming Chen - Spectrum Web Co Solutions Architect` |
 | Conferencing username | `spectrumweb-aimee` (held by `pf4fee2148aa`) | `spectrumweb-ming` |
-| Fields preserved | - | everything the script authors: system prompt, greeting, disclosures, 13 objectives, 22 guardrails net (15 existing + 8 new minus retired slides_not_on_meet), 11 tools, 21 documents + 6 decks (`swc-ming` tag), layers (llm, stt, knowledge_base, conversational_flow, perception, conferencing), attached capabilities, pronunciation dictionary, `x-site-key` tool auth. The same `scripts/tavus-pal.mjs` generates both the old and the new PAL, so no field is hand-copied. |
+| Fields preserved | - | everything the script authors: system prompt, greeting, disclosures, 13 objectives, 22 guardrails net (15 existing + 8 new minus retired slides_not_on_meet), 11 tools, 27 documents + 6 decks (`swc-ming` tag), layers (llm, stt, knowledge_base, conversational_flow, perception, conferencing), attached capabilities, pronunciation dictionary, `x-site-key` tool auth. The same `scripts/tavus-pal.mjs` generates both the old and the new PAL, so no field is hand-copied. |
 
 ## Sequence
 
@@ -21,7 +21,7 @@ Status: PLAN ONLY. No step below was executed in this session (no API key, no AP
 - `GET /v2/faces/MING_FACE_ID` (https://docs.tavus.io/api-reference/faces/get-face) shows `status: completed` (preview usable, watermarked) and ideally `finetune_status: completed` (tuned, no watermark), per https://docs.tavus.io/sections/faces/phoenix-45-preview-and-status. Taking real calls on a preview-only face puts the watermark on the Meet feed.
 - Decide the framing first (gate 7b): if the face is to be recreated from a widened/landscape source image, do that before this plan and use the second face's id as `MING_FACE_ID`. A face's background cannot be changed afterwards (PATCH face takes only `face_name` and `default_voice_id`, https://docs.tavus.io/api-reference/faces/update-face).
 - Written consent for the likeness is on file (https://docs.tavus.io/sections/faces/overview#platform-policies).
-- The site is deployed so `https://www.spectrumweb.co/ming/kb` serves the 21 documents (needed unless `--skip-documents`).
+- The site is deployed so `https://www.spectrumweb.co/ming/kb` serves the 27 documents (needed unless `--skip-documents`).
 
 ### 2. Environment (values never echoed)
 
@@ -53,7 +53,7 @@ Payload (quoted from `node scripts/tavus-pal.mjs --dry-run --skip-documents` wit
 - `document_tags`: `["swc-ming"]`
 - `layers.conferencing`: `{ "username": "spectrumweb-ming", "allowlist": ["ove@spectrumweb.co"] }` (the script default)
 - `layers.llm.model`: `tavus-gpt-5.6-terra` (override with `TAVUS_LLM_MODEL`); capabilities `presentation`, `magic_canvas`, `internet_search`, `memory` attached unless named in `TAVUS_SKILLS_OFF`; presentation `slides_trigger` `on_demand` (override with `TAVUS_SLIDES_TRIGGER`); all tools authed with the `x-site-key` header
-- objectives: 13; guardrails: 22 net (15 existing + 8 new minus retired slides_not_on_meet); documents: 21 + 6 decks; tools: 11; dictionary: "Spectrum Web Co terms"
+- objectives: 13; guardrails: 22 net (15 existing + 8 new minus retired slides_not_on_meet); documents: 27 + 6 decks; tools: 11; dictionary: "Spectrum Web Co terms"
 - system prompt: 19,487 characters (~4,872 tokens)
 
 Expected tail of the output (script lines 853-868):
@@ -73,7 +73,7 @@ Then: TAVUS_PAL_ID=<new id> TAVUS_CONFERENCING_USERNAME=spectrumweb-ming node sc
 TAVUS_PAL_ID=<new id> node scripts/tavus-pal.mjs --check     # TAVUS_CONFERENCING_USERNAME=spectrumweb-ming is still exported from step 3
 ```
 
-Every row must be `ok` and the exit code 0. `--check` compares the username it is given with the live one, so it needs the same `TAVUS_CONFERENCING_USERNAME` as the create. Rows compared (`lib/tavus-drift.ts` `diffPal`): `pal_name`, `system_prompt` (fingerprint), `greeting`, `disclosure_type`, `default_face_id` (= `MING_FACE_ID`, only when `TAVUS_FACE_ID` is exported), `document_tags` contains `swc-ming`, `conferencing.username` (`spectrumweb-ming`), `conferencing.allowlist`, the authored keys of `layers.llm`, `layers.stt`, `layers.knowledge_base`, `layers.conversational_flow` and `layers.perception`, `objectives_id`, `objectives`, `guardrails`, `tools` (eleven names), `skills.attached`, `tts.pronunciation_dictionary` ("Spectrum Web Co terms"), `documents` (27 ready under `/ming/kb`), `layers.mcp.connectors`. Any `DRIFT` row: stop, do not cut over.
+Every row must be `ok` and the exit code 0. `--check` compares the username it is given with the live one, so it needs the same `TAVUS_CONFERENCING_USERNAME` as the create. Rows compared (`lib/tavus-drift.ts` `diffPal`): `pal_name`, `system_prompt` (fingerprint), `greeting`, `disclosure_type`, `default_face_id` (= `MING_FACE_ID`, only when `TAVUS_FACE_ID` is exported), `document_tags` contains `swc-ming`, `conferencing.username` (`spectrumweb-ming`), `conferencing.allowlist`, the authored keys of `layers.llm`, `layers.stt`, `layers.knowledge_base`, `layers.conversational_flow` and `layers.perception`, `objectives_id`, `objectives`, `guardrails`, `tools` (eleven names), `skills.attached`, `tts.pronunciation_dictionary` ("Spectrum Web Co terms"), `documents` (33 ready under `/ming/kb`: 27 markdown + 6 PDFs), `layers.mcp.connectors`. Any `DRIFT` row: stop, do not cut over.
 
 Env flags (defaults in brackets): `TAVUS_LLM_MODEL` (`tavus-gpt-5.6-terra`), `TAVUS_SKILLS_OFF` (all attached), `TAVUS_SLIDES_TRIGGER` (`on_demand`), `TAVUS_MEMORY` (on; `off` omits `participant_tags`), `TAVUS_CONNECTORS` (none). Leave them unset unless a step says otherwise.
 

@@ -2,7 +2,7 @@
 
 ## Audience
 
-Ming reaches for this document when the visitor wants to hire: a hiring manager with an open role, a team to scale, or a first key hire. The track is Recruiting & Talent Placement, and the objectives are `discover_hiring`, `qualify`, and `budget_check` on a range the visitor volunteers only. This is a draft, not agreed scope. Ove confirms the shape in writing.
+Ming reaches for this document when the visitor wants to hire: a hiring manager with an open role, a team to scale, or a first key hire. The track is Recruiting & Talent Placement, and the objectives are `discover_hiring`, `qualify_goal`, `qualify_constraints`, and `budget_check` on a range the visitor volunteers only. This is a draft, not agreed scope. Ove confirms the shape in writing.
 
 ## Prerequisites
 

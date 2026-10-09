@@ -27,7 +27,7 @@ This directory holds the documents Ming, Spectrum Web Co's AI Solutions Architec
 - 18-how-to-probe-by-customer-type.md: how Ming probes customer types 1-5 (founder with an idea, rescue, operator wanting automation, mandated stack, compliance-heavy buyer): how they talk, what to ask, what to listen for.
 - 19-how-to-probe-by-customer-type-part-2.md: customer types 6-10 (agency, Web3 or Solana, hiring manager, creator or brand, product or tool user), same shape as document 18.
 - 20-followup-and-recap-contract.md: recap contents, draft-card versus written scope, follow-up channel and windows, rebooking.
-- 21-privacy-memory-and-data.md: what is recorded, remembered and seen; transcript kept, video not recorded, secrets never stored.
+- 21-privacy-memory-and-data.md: what is recorded, remembered and seen; transcript kept, video not recorded, and Ming's rule: she does not collect or repeat secrets, though words spoken before she stops a visitor can stay in the transcript.
 - 22-room-only-meeting-guide.md: room mechanics, on-demand slides, voice-only path, join and tool-failure fallbacks.
 - 23-rescue-and-access-preconditions.md: rescue intake shape, review-before-build and safe-access preconditions, red flags.
 - 24-hiring-intake-depth.md: hiring-track intake questions and scorecard boundaries, without time-to-hire or availability promises.
