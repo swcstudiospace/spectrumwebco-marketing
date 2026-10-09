@@ -29,8 +29,15 @@ export function toolText(value: unknown) {
 }
 
 export function authorised(request: Request) {
-  const key = new URL(request.url).searchParams.get("key") ?? "";
-  return sameKey(key, siteKey("tavus")) || sameKey(key, legacyTavusKey());
+  const url = new URL(request.url);
+  const header = request.headers.get("x-site-key") ?? "";
+  const query = url.searchParams.get("key") ?? "";
+  return (
+    sameKey(header, siteKey("tavus")) ||
+    sameKey(header, legacyTavusKey()) ||
+    sameKey(query, siteKey("tavus")) ||
+    sameKey(query, legacyTavusKey())
+  );
 }
 
 export function unauthorised() {

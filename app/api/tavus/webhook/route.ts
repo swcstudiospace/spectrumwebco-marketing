@@ -1,14 +1,10 @@
 import { convexCall } from "@/lib/convex/server";
 import { sendRecap, sendVoiceRecap, serverSecret, type Meeting } from "@/lib/meetings";
 import { readTavusEvent } from "@/lib/recap";
-import { legacyTavusKey, sameKey, siteKey } from "@/lib/tavus";
+import { authorised } from "@/lib/tavus-tool-body";
 
 export const dynamic = "force-dynamic";
-
-function authorised(request: Request) {
-  const key = new URL(request.url).searchParams.get("key") ?? "";
-  return sameKey(key, siteKey("tavus")) || sameKey(key, legacyTavusKey());
-}
+// Tavus authenticates with the x-site-key header or the key query; both are checked by the shared helper.
 
 export async function POST(request: Request) {
   if (!authorised(request)) return new Response(null, { status: 401 });

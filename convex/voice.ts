@@ -9,6 +9,7 @@ type Id = GenericId<"meetings">;
 type Meeting = {
   _id: Id;
   name: string;
+  email: string;
   company?: string;
   topic: string;
   notes?: string;
@@ -57,6 +58,7 @@ export const claimVoice = internalMutation({
       meeting: {
         _id: meeting._id,
         name: meeting.name,
+        email: meeting.email,
         company: meeting.company,
         topic: meeting.topic,
         notes: meeting.notes,
@@ -114,6 +116,7 @@ export const startVoice = action({
     try {
       conversation = await startConsentedVoice({
         name: meeting.name,
+        email: meeting.email,
         company: meeting.company,
         topic: meeting.topic,
         notes: meeting.notes,

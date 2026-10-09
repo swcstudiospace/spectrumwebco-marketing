@@ -40,6 +40,9 @@ export type DraftCard = {
   askNext?: string;
   splitA?: string;
   splitB?: string;
+  observedOnScreen?: string;
+  preferredContact?: string;
+  preferredTimes?: string;
 };
 
 export const SAY = {
@@ -60,7 +63,17 @@ export const SAY = {
   compareChosen: "I'll put that one on the card as the closer draft. It's not agreed scope.",
   compareNone: "I don't have two shapes for that. I'll leave it for Ove.",
   readbackEmpty: "Nothing's on the card yet. I'll keep going with one question.",
+  resourceSent: "I've emailed the deck and your draft card link. Ove confirms the plan in writing.",
+  resourceDuplicate: "I've already emailed that deck. Ove confirms it in writing.",
+  resourceFailed: "I couldn't send that deck from here. Ove will confirm it in writing.",
+  preferenceNoted: "I've noted how you'd like Ove to follow up. Ove confirms it in writing.",
+  screenKind: "What have you got on screen: a dashboard, code, a diagram or a document?",
+  screenObserved: (kind: string) => screenObserved(kind),
 } as const;
+
+export function screenObserved(kind: string) {
+  return `I can see your ${kind}; I've noted the current state on the card. Say the word if you'd rather I didn't.`;
+}
 
 const READBACK_TAIL = " Correct one line if I've got that wrong. This is a draft. Ove confirms it in writing.";
 
@@ -98,6 +111,10 @@ export function readbackSay(draft: DraftCard) {
     draft.candidateArchitecture ? `The draft stack is ${draft.candidateArchitecture}` : "",
     draft.firstSlice ? `The first slice is ${draft.firstSlice}` : "",
     draft.openQuestion ? `One open question is ${draft.openQuestion}` : "",
+    draft.observedOnScreen ? `On screen you showed ${draft.observedOnScreen}` : "",
+    draft.preferredContact || draft.preferredTimes
+      ? `You'd like Ove to follow up${draft.preferredContact ? ` by ${draft.preferredContact}` : ""}${draft.preferredTimes ? ` around ${draft.preferredTimes}` : ""}`
+      : "",
   ].filter(Boolean);
   if (!bits.length) return SAY.readbackEmpty;
   return `${bits.join(". ")}.${READBACK_TAIL}`;

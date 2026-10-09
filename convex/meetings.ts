@@ -85,6 +85,8 @@ type MeetingDoc = {
   voiceRecapError?: string;
   voiceRecapSentAt?: number;
   voiceRecapClaimedAt?: number;
+  resourcesSent?: string[];
+  perceptionAnalysis?: string;
   lastError: string;
   createdAt: number;
 };
@@ -318,6 +320,7 @@ async function summonMeeting(ctx: ActionCtx, id: Id): Promise<"joined" | "skippe
     const conversation = await joinMeeting({
       meetingUrl: meeting.meetUrl,
       name: meeting.name,
+      email: meeting.email,
       company: meeting.company,
       topic: meeting.topic,
       notes: meeting.notes,
@@ -477,6 +480,7 @@ export const tavusEvent = mutation({
     transcript: v.optional(v.array(v.object({ role: v.union(v.literal("user"), v.literal("assistant")), content: v.string() }))),
     recap: v.optional(recapFields),
     recapError: v.optional(v.string()),
+    perception: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     guard(args.secret);
@@ -538,6 +542,11 @@ export const tavusEvent = mutation({
       };
       if (Object.keys(fields).length) await ctx.db.patch(meeting._id, fields);
       return { duplicate: Boolean(meeting.recapSentAt), recap: send, channel, meeting: { ...meeting, ...fields } };
+    }
+    if (args.event === "application.perception_analysis" && args.perception) {
+      const perceptionAnalysis = meeting.perceptionAnalysis ?? args.perception;
+      if (!meeting.perceptionAnalysis) await ctx.db.patch(meeting._id, { perceptionAnalysis });
+      return { duplicate: false, recap: false, channel, meeting: { ...meeting, perceptionAnalysis } };
     }
     if (args.event === "system.shutdown" && meeting.status === "live") {
       await ctx.db.patch(meeting._id, { status: "completed" });

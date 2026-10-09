@@ -64,6 +64,9 @@ export default defineSchema({
         askNext: v.optional(v.string()),
         splitA: v.optional(v.string()),
         splitB: v.optional(v.string()),
+        observedOnScreen: v.optional(v.string()),
+        preferredContact: v.optional(v.string()),
+        preferredTimes: v.optional(v.string()),
       }),
     ),
     transcript: v.optional(
@@ -86,6 +89,8 @@ export default defineSchema({
     voiceRecapError: v.optional(v.string()),
     voiceRecapSentAt: v.optional(v.number()),
     voiceRecapClaimedAt: v.optional(v.number()),
+    resourcesSent: v.optional(v.array(v.string())),
+    perceptionAnalysis: v.optional(v.string()),
     lastError: v.string(),
     createdAt: v.number(),
   })

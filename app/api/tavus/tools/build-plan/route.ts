@@ -1,13 +1,9 @@
 import { lookupPlan } from "@/lib/ming-plans";
-import { legacyTavusKey, sameKey, siteKey } from "@/lib/tavus";
+import { authorised } from "@/lib/tavus-tool-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function authorised(request: Request) {
-  const key = new URL(request.url).searchParams.get("key") ?? "";
-  return sameKey(key, siteKey("tavus")) || sameKey(key, legacyTavusKey());
-}
+// Tavus authenticates with the x-site-key header or the key query; both are checked by the shared helper.
 
 function planId(body: unknown) {
   if (!body || typeof body !== "object") return "";

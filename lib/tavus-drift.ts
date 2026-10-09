@@ -18,10 +18,16 @@ export type PalExpectation = {
   layers: Record<string, Record<string, unknown>>;
   objectiveNames: string[];
   guardrailNames: string[];
-  /** Skills that must not be attached (PAL Maker defaults the script detaches). */
-  detachedSkills: string[];
-  /** Whether the presentation skill must be attached. */
-  presentation: boolean;
+  /** The eleven authored tool names (recap plus lookup plus nine meeting tools). */
+  toolNames: string[];
+  /** Skills the script attaches for the profile (honours TAVUS_SKILLS_OFF and the voice exclusions). */
+  attachedSkills: string[];
+  /** Name of the pronunciation dictionary the script upserts ("Spectrum Web Co terms"). */
+  dictionaryName: string;
+  /** Ready tagged documents expected under the tag (21 markdown plus 6 chapter PDFs). */
+  readyDocumentCount: number;
+  /** Connector ids from TAVUS_CONNECTORS (empty when unset). */
+  mcpConnectors: string[];
 };
 
 export type PalLive = {
@@ -31,6 +37,16 @@ export type PalLive = {
   objectiveNames: string[] | null;
   /** Names of the tagged guardrails whose uuid is in pal.guardrail_ids; null when the list could not be read. */
   guardrailNames: string[] | null;
+  /** Tool names from GET /v2/pals/{id}/tools; null when that call failed. */
+  liveToolNames: string[] | null;
+  /** Attached skill ids from the PAL payload (or GET /v2/pals/{id}/skills); null when neither reported them. */
+  liveAttachedSkills: string[] | null;
+  /** Name of the dictionary the live PAL points at; null when there is none or it could not be read. */
+  liveDictionaryName: string | null;
+  /** Tagged documents with status "ready"; null when the list could not be read. */
+  readyDocumentCount: number | null;
+  /** Connector ids from the live layers.mcp; null when the layer is absent or unreadable. */
+  liveMcpConnectors: string[] | null;
 };
 
 export type DriftStatus = "ok" | "drift" | "unknown";
@@ -63,6 +79,7 @@ const sameSet = (a: string[], b: string[]) => {
 const show = (values: string[]) => (values.length ? [...values].sort().join(", ") : "(none)");
 
 const unknown = (field: string, expected: string, live = UNREPORTED): DriftRow => ({ field, status: "unknown", expected, live });
+
 const compare = (field: string, same: boolean, expected: string, live: string): DriftRow => ({
   field,
   status: same ? "ok" : "drift",
@@ -116,8 +133,6 @@ function layerRows(expected: PalExpectation["layers"], pal: Record<string, unkno
 export function diffPal(expected: PalExpectation, live: PalLive): DriftRow[] {
   const pal = live.pal ?? {};
   const conferencing = ((pal.layers as { conferencing?: unknown } | undefined)?.conferencing ?? null) as Record<string, unknown> | null;
-  const skills = attachedSkills(pal);
-  const attachedDetached = skills ? skills.filter((skill) => expected.detachedSkills.includes(skill)) : [];
 
   const rows: DriftRow[] = [
     text("pal_name", expected.palName, pal.pal_name),
@@ -140,12 +155,13 @@ export function diffPal(expected: PalExpectation, live: PalLive): DriftRow[] {
       : unknown("objectives_id", "present"),
     set("objectives", expected.objectiveNames, live.objectiveNames),
     set("guardrails", expected.guardrailNames, live.guardrailNames),
-    skills
-      ? compare("skills.detached", attachedDetached.length === 0, `none of ${show(expected.detachedSkills)}`, attachedDetached.length ? `attached ${show(attachedDetached)}` : "none attached")
-      : unknown("skills.detached", `none of ${show(expected.detachedSkills)}`),
-    skills
-      ? compare("skills.presentation", !expected.presentation || skills.includes("presentation"), expected.presentation ? "attached" : "optional", skills.includes("presentation") ? "attached" : "not attached")
-      : unknown("skills.presentation", expected.presentation ? "attached" : "optional"),
+    set("tools", expected.toolNames, live.liveToolNames),
+    set("skills.attached", expected.attachedSkills, live.liveAttachedSkills),
+    text("tts.pronunciation_dictionary", expected.dictionaryName, live.liveDictionaryName),
+    typeof live.readyDocumentCount === "number"
+      ? compare("documents", live.readyDocumentCount === expected.readyDocumentCount, `${expected.readyDocumentCount} ready`, `${live.readyDocumentCount} ready`)
+      : unknown("documents", `${expected.readyDocumentCount} ready`),
+    set("layers.mcp.connectors", expected.mcpConnectors, live.liveMcpConnectors),
   ];
   return rows;
 }

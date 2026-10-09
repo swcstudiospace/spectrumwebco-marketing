@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanBeat, paceLine, readbackSay, SAY } from "./draft";
+import { cleanBeat, paceLine, readbackSay, SAY, screenObserved } from "./draft";
 
 describe("cleanBeat", () => {
   it("rejects an empty line and a price or a week count", () => {
@@ -46,6 +46,27 @@ describe("readbackSay", () => {
     expect(readbackSay({ goal: "Ship the intake" })).toBe(
       "The goal is Ship the intake. Correct one line if I've got that wrong. This is a draft. Ove confirms it in writing.",
     );
+  });
+
+  it("announces the new SAY lines without an address", () => {
+    for (const say of [SAY.resourceSent, SAY.resourceDuplicate, SAY.resourceFailed, SAY.preferenceNoted, SAY.screenKind]) {
+      expect(say).not.toContain("@");
+    }
+    expect(SAY.screenObserved("dashboard")).toContain("dashboard");
+    expect(SAY.screenObserved("code")).toContain("code");
+    expect(screenObserved("dashboard")).toContain("dashboard");
+  });
+
+  it("reads back the screen and follow-up bits only when set", () => {
+    expect(readbackSay({ goal: "Ship the intake" })).not.toContain("On screen you showed");
+    expect(readbackSay({ goal: "Ship the intake" })).not.toContain("follow up");
+    expect(readbackSay({ goal: "Ship it", observedOnScreen: "dashboard: revenue chart" })).toContain(
+      "On screen you showed dashboard: revenue chart",
+    );
+    expect(readbackSay({ preferredContact: "email", preferredTimes: "Tuesday afternoon" })).toContain(
+      "You'd like Ove to follow up by email around Tuesday afternoon",
+    );
+    expect(readbackSay({ preferredContact: "phone" })).toContain("You'd like Ove to follow up by phone");
   });
 });
 

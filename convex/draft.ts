@@ -37,6 +37,9 @@ const PUBLIC_KEYS = [
   "askNext",
   "splitA",
   "splitB",
+  "observedOnScreen",
+  "preferredContact",
+  "preferredTimes",
 ] as const;
 
 export const captureBeat = mutation({
@@ -106,6 +109,56 @@ export const noteSplit = mutation({
     await ctx.db.patch(meeting._id, {
       draft: mergeDraft(meeting.draft, { askNext: who.text, splitA: left.text, splitB: right.text }),
     });
+    return { ok: true as const };
+  },
+});
+
+export const contactForResource = query({
+  args: { secret: v.string(), conversationId: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const meeting = await byConversation(ctx, args.conversationId);
+    if (!meeting) return null;
+    return {
+      id: meeting._id,
+      name: meeting.name,
+      email: meeting.email,
+      cardToken: meeting.cardToken,
+      resourcesSent: meeting.resourcesSent ?? [],
+      siteUrl: meeting.siteUrl,
+    };
+  },
+});
+
+export const markResourceSent = mutation({
+  args: { secret: v.string(), conversationId: v.string(), plan: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const meeting = await byConversation(ctx, args.conversationId);
+    if (!meeting) return { ok: false as const, reason: "missing" as const };
+    await ctx.db.patch(meeting._id, { resourcesSent: [...(meeting.resourcesSent ?? []), args.plan] });
+    return { ok: true as const };
+  },
+});
+
+export const notePreference = mutation({
+  args: { secret: v.string(), conversationId: v.string(), channel: v.string(), windows: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const meeting = await byConversation(ctx, args.conversationId);
+    if (!meeting) return { ok: false as const, reason: "missing" as const };
+    await ctx.db.patch(meeting._id, { draft: mergeDraft(meeting.draft, { preferredContact: args.channel, preferredTimes: args.windows }) });
+    return { ok: true as const };
+  },
+});
+
+export const observeScreen = mutation({
+  args: { secret: v.string(), conversationId: v.string(), text: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const meeting = await byConversation(ctx, args.conversationId);
+    if (!meeting) return { ok: false as const, reason: "missing" as const };
+    await ctx.db.patch(meeting._id, { draft: mergeDraft(meeting.draft, { observedOnScreen: args.text }) });
     return { ok: true as const };
   },
 });

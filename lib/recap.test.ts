@@ -3,6 +3,7 @@ import type { Meeting } from "./meetings";
 import { render } from "@react-email/components";
 import { createElement } from "react";
 import MeetingRecap, { subject, VOICE_NOTE } from "../emails/MeetingRecap";
+import MeetingResource, { subject as resourceSubject } from "../emails/MeetingResource";
 import { hostSummary, keyExcerpts, parseRecap, readTavusEvent, recapEmail, voiceRecapEmail, type Turn } from "./recap";
 import { paceLine } from "../convex/lib/draft";
 
@@ -137,6 +138,19 @@ describe("readTavusEvent", () => {
     expect(readTavusEvent(report("success", "{not json"))).toEqual({ conversationId: "c1", event: "application.post_call_action_executed" });
     expect(readTavusEvent(report("error", body, "someone_else"))).toEqual({ conversationId: "c1", event: "application.post_call_action_executed" });
   });
+
+  it("maps perception analysis to its text and ignores canvas interactions", () => {
+    expect(
+      readTavusEvent({
+        conversation_id: "c1",
+        event_type: "application.perception_analysis",
+        properties: { analysis: "Priya shared a dashboard with live charts." },
+      }),
+    ).toEqual({ conversationId: "c1", event: "application.perception_analysis", perception: "Priya shared a dashboard with live charts." });
+    expect(
+      readTavusEvent({ conversation_id: "c1", event_type: "canvas.interaction", properties: { action: "open" } }),
+    ).toEqual({ conversationId: "c1", event: "canvas.interaction" });
+  });
 });
 
 describe("fallback extraction", () => {
@@ -256,5 +270,53 @@ describe("MeetingRecap email", () => {
     expect(out).toContain("Structured");
     expect(out).not.toContain("Candidate architecture (draft)");
     expect(out).not.toContain("First slice (draft)");
+  });
+});
+
+describe("MeetingResource email", () => {
+  it("links the deck and the card with the draft-not-commitment line", async () => {
+    const deckUrl = "https://example.test/ming/presentations/video-intake.pdf";
+    const cardUrl = "https://example.test/meetings/abababababababababababababababab";
+    expect(resourceSubject({ planTitle: "Video intake" })).toContain("Video intake");
+    const out = await render(
+      createElement(MeetingResource, { name: "Priya Raman", planTitle: "Video intake", deckUrl, cardUrl }),
+    );
+    expect(out).toContain(deckUrl);
+    expect(out).toContain(cardUrl);
+    expect(out).toContain("draft, not a commitment");
+  });
+});
+
+describe("MeetingRecap pipeline fields", () => {
+  const enriched: Meeting = {
+    ...meeting,
+    perceptionAnalysis: "Priya shared a dashboard with live delivery charts.",
+    draft: { observedOnScreen: "dashboard: live delivery charts", preferredContact: "email", preferredTimes: "Tuesday afternoon" },
+  };
+
+  it("passes perception, screen and follow-up fields from the meeting into the email props", () => {
+    expect(recapEmail(enriched)).toMatchObject({
+      perceptionAnalysis: "Priya shared a dashboard with live delivery charts.",
+      card: {
+        observedOnScreen: "dashboard: live delivery charts",
+        preferredContact: "email",
+        preferredTimes: "Tuesday afternoon",
+      },
+    });
+    expect(recapEmail(meeting).perceptionAnalysis).toBeUndefined();
+  });
+
+  it("renders What Ming noticed, Seen on screen and Follow-up only when present", async () => {
+    const full = await render(createElement(MeetingRecap, recapEmail(enriched)));
+    expect(full).toContain("What Ming noticed");
+    expect(full).toContain("Priya shared a dashboard with live delivery charts.");
+    expect(full).toContain("Seen on screen");
+    expect(full).toContain("dashboard: live delivery charts");
+    expect(full).toContain("Follow-up");
+    expect(full).toContain("by email Tuesday afternoon");
+    const bare = await render(createElement(MeetingRecap, recapEmail(meeting)));
+    expect(bare).not.toContain("What Ming noticed");
+    expect(bare).not.toContain("Seen on screen");
+    expect(bare).not.toContain("Follow-up");
   });
 });

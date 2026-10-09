@@ -42,6 +42,7 @@ export type MeetingRecapProps = {
   questions?: string[];
   hostSummary?: string;
   fallbackReason?: string;
+  perceptionAnalysis?: string;
   card?: {
     candidateArchitecture?: string;
     firstSlice?: string;
@@ -50,6 +51,9 @@ export type MeetingRecapProps = {
     splitA?: string;
     splitB?: string;
     voiceUrl?: string;
+    observedOnScreen?: string;
+    preferredContact?: string;
+    preferredTimes?: string;
   };
   channel?: "voice";
 };
@@ -94,6 +98,7 @@ export default function MeetingRecap({
   questions = [],
   hostSummary,
   fallbackReason,
+  perceptionAnalysis,
   card,
   channel,
 }: MeetingRecapProps) {
@@ -132,7 +137,14 @@ export default function MeetingRecap({
       <Actions>
         <PrimaryButton href={replyHref}>Follow up with {first}</PrimaryButton>
       </Actions>
-
+      {perceptionAnalysis?.trim() ? (
+        <>
+          <Subheading>What Ming noticed</Subheading>
+          <Panel label="From the room">
+            <PanelText>{perceptionAnalysis.trim()}</PanelText>
+          </Panel>
+        </>
+      ) : null}
       {analysis ? (
         <>
           {analysis.summary ? (
@@ -213,7 +225,7 @@ export default function MeetingRecap({
         </>
       )}
 
-      {card && (card.candidateArchitecture || card.firstSlice || card.openQuestion || card.askNext || card.splitA || card.splitB || card.voiceUrl) ? (
+      {card && (card.candidateArchitecture || card.firstSlice || card.openQuestion || card.askNext || card.splitA || card.splitB || card.voiceUrl || card.observedOnScreen || card.preferredContact || card.preferredTimes) ? (
         <>
           <Subheading>Draft card</Subheading>
           <Details
@@ -225,6 +237,15 @@ export default function MeetingRecap({
               ...(card.splitA ? [{ label: "Position", value: card.splitA }] : []),
               ...(card.splitB ? [{ label: "Other position", value: card.splitB }] : []),
               ...(card.voiceUrl ? [{ label: "Voice room", value: <TextLink href={card.voiceUrl}>Voice room</TextLink> }] : []),
+              ...(card.observedOnScreen ? [{ label: "Seen on screen", value: card.observedOnScreen }] : []),
+              ...(card.preferredContact || card.preferredTimes
+                ? [
+                    {
+                      label: "Follow-up",
+                      value: [card.preferredContact && `by ${card.preferredContact}`, card.preferredTimes].filter(Boolean).join(" "),
+                    },
+                  ]
+                : []),
             ]}
           />
           <SmallPrint>From the draft card {AGENT} kept during the call. Not a commitment. Not a phone call.</SmallPrint>

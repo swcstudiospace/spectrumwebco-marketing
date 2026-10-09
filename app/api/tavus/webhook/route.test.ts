@@ -35,6 +35,15 @@ function request(body: unknown, key?: string) {
   return new Request(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 }
 
+function requestHeader(body: unknown, key?: string) {
+  const url = new URL("https://www.spectrumweb.co/api/tavus/webhook");
+  return new Request(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...(key === undefined ? {} : { "x-site-key": key }) },
+    body: JSON.stringify(body),
+  });
+}
+
 const ready = (conversation_id: string) => ({
   conversation_id,
   event_type: "application.transcription_ready",
@@ -62,6 +71,19 @@ describe("POST /api/tavus/webhook", () => {
       expect(await res.text()).toBe("");
     }
     expect(call).not.toHaveBeenCalled();
+  });
+
+  it("accepts a header-authenticated request and still returns 401 for a missing key", async () => {
+    for (const req of [requestHeader(ready("conv1")), requestHeader(ready("conv1"), "nope")]) {
+      const res = await POST(req);
+      expect(res.status).toBe(401);
+      expect(await res.text()).toBe("");
+    }
+    call.mockResolvedValueOnce({ duplicate: false, recap: false, channel: "meet", meeting });
+    const res = await POST(requestHeader(ready("conv1"), siteKey("tavus")));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(call.mock.calls[0]?.slice(0, 2)).toEqual(["mutation", "meetings:tavusEvent"]);
   });
 
   it("sends the voice recap and marks the voice channel", async () => {

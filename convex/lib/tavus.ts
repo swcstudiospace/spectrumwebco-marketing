@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { AGENT, BRAND, FOUNDER } from "./site";
 
 export const tavusReady = () => Boolean(process.env.TAVUS_API_KEY && process.env.TAVUS_PAL_ID);
@@ -6,6 +7,7 @@ export const voiceReady = () => Boolean(process.env.TAVUS_API_KEY && process.env
 export type Visit = {
   meetingUrl: string;
   name: string;
+  email: string;
   company?: string;
   topic: string;
   notes?: string;
@@ -16,6 +18,10 @@ export type Visit = {
   callbackUrl: string;
   maxSeconds: number;
 };
+
+export function participantTag(email: string) {
+  return `swc-${createHash("sha256").update(email.trim().toLowerCase()).digest("hex").slice(0, 24)}`;
+}
 
 type Brief = Pick<Visit, "name" | "company" | "topic" | "notes" | "mode" | "startsAt" | "endsAt" | "timezone"> & {
   channel?: "meet" | "voice";
@@ -111,6 +117,7 @@ export async function joinMeeting(visit: Visit) {
     body: JSON.stringify({
       pal_id: process.env.TAVUS_PAL_ID,
       ...(process.env.TAVUS_FACE_ID ? { face_id: process.env.TAVUS_FACE_ID } : {}),
+      ...(process.env.TAVUS_MEMORY === "off" ? {} : { participant_tags: [participantTag(visit.email)] }),
       meeting_url: visit.meetingUrl,
       conversation_name: `Intro call — ${visitorText(visit.name, 120)}`.slice(0, 120),
       conversational_context: callContext(visit),
@@ -150,6 +157,7 @@ export async function startConsentedVoice(visit: Omit<Visit, "meetingUrl">) {
     body: JSON.stringify({
       pal_id: palId,
       audio_only: true,
+      ...(process.env.TAVUS_MEMORY === "off" ? {} : { participant_tags: [participantTag(visit.email)] }),
       conversation_name: `Voice follow-up — ${visitorText(visit.name, 120)}`.slice(0, 120),
       conversational_context: callContext({ ...visit, channel: "voice" }),
       custom_greeting: voiceGreeting(visit),

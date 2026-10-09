@@ -20,6 +20,18 @@ const readCard = makeFunctionReference<
 >("draft:readCard");
 const chooseShape = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; reason?: string }>("draft:chooseShape");
 const publicCard = makeFunctionReference<"query", { token: string }, Record<string, string> | null>("draft:publicCard");
+const contactForResource = makeFunctionReference<"query", Record<string, unknown>, Record<string, unknown> | null>(
+  "draft:contactForResource",
+);
+const markResourceSent = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; reason?: string }>(
+  "draft:markResourceSent",
+);
+const notePreference = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; reason?: string }>(
+  "draft:notePreference",
+);
+const observeScreen = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; reason?: string }>(
+  "draft:observeScreen",
+);
 
 const TOKEN = "ab".repeat(16);
 
@@ -124,5 +136,58 @@ describe("draft card", () => {
     await expect(t.mutation(captureBeat, { secret: "wrong", conversationId: "conv1", beat: "goal", text: "Hi" })).rejects.toThrow(
       /unauthorized/,
     );
+  });
+
+  it("returns the six-field contact shape or null", async () => {
+    const t = await seed();
+    expect(await t.query(contactForResource, { secret: SECRET, conversationId: "missing" })).toBeNull();
+    expect(await t.query(contactForResource, { secret: SECRET, conversationId: "conv1" })).toEqual({
+      id: expect.anything(),
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      cardToken: TOKEN,
+      resourcesSent: [],
+      siteUrl: "https://example.test",
+    });
+  });
+
+  it("appends the plan to resourcesSent without touching the draft", async () => {
+    const t = await seed();
+    expect(await t.mutation(markResourceSent, { secret: SECRET, conversationId: "conv1", plan: "video-intake" })).toEqual({ ok: true });
+    expect(await t.query(contactForResource, { secret: SECRET, conversationId: "conv1" })).toMatchObject({
+      resourcesSent: ["video-intake"],
+    });
+    expect(await t.query(publicCard, { token: TOKEN })).not.toMatchObject({ planId: "video-intake" });
+  });
+
+  it("stores the follow-up preference and leaves other draft keys intact", async () => {
+    const t = await seed();
+    await t.mutation(captureBeat, { secret: SECRET, conversationId: "conv1", beat: "goal", text: "Ship the intake" });
+    expect(
+      await t.mutation(notePreference, {
+        secret: SECRET,
+        conversationId: "conv1",
+        channel: "email",
+        windows: "Tuesday afternoon",
+      }),
+    ).toEqual({ ok: true });
+    expect(await t.query(publicCard, { token: TOKEN })).toMatchObject({
+      goal: "Ship the intake",
+      preferredContact: "email",
+      preferredTimes: "Tuesday afternoon",
+    });
+  });
+
+  it("stores the screen observation verbatim and exposes the new public keys", async () => {
+    const t = await seed();
+    expect(await t.mutation(observeScreen, { secret: SECRET, conversationId: "conv1", text: "dashboard: revenue chart" })).toEqual({
+      ok: true,
+    });
+    await t.mutation(notePreference, { secret: SECRET, conversationId: "conv1", channel: "phone", windows: "Thursday" });
+    expect(await t.query(publicCard, { token: TOKEN })).toMatchObject({
+      observedOnScreen: "dashboard: revenue chart",
+      preferredContact: "phone",
+      preferredTimes: "Thursday",
+    });
   });
 });

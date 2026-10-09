@@ -23,6 +23,9 @@ type Card = {
   splitA?: string;
   splitB?: string;
   voiceUrl?: string;
+  observedOnScreen?: string;
+  preferredContact?: string;
+  preferredTimes?: string;
 };
 
 const ROWS: { key: keyof Card; label: string }[] = [
@@ -60,7 +63,8 @@ export default async function DraftPage({ params }: { params: Promise<{ token: s
     const value = card?.[row.key];
     return typeof value === "string" && value ? [{ label: row.label, value }] : [];
   });
-  const quiet = rows.length === 0 && !shape && !card.splitA && !card.splitB && !card.voiceUrl;
+  const followUp = [card.preferredContact && `by ${card.preferredContact}`, card.preferredTimes].filter(Boolean).join(" ");
+  const quiet = rows.length === 0 && !shape && !card.splitA && !card.splitB && !card.voiceUrl && !card.observedOnScreen && !followUp;
 
   return (
     <main style={{ maxWidth: 640, margin: "48px auto", padding: "0 24px 64px", color: "#1a0f33" }}>
@@ -101,6 +105,18 @@ export default async function DraftPage({ params }: { params: Promise<{ token: s
             </a>
           </p>
           <p style={{ margin: 0 }}>Audio only. Not a phone call.</p>
+        </section>
+      ) : null}
+      {card.observedOnScreen ? (
+        <section style={{ borderTop: "1px solid #ebe5f7", padding: "14px 0" }}>
+          <h2 style={{ margin: "0 0 6px", fontSize: 13, letterSpacing: "0.06em", textTransform: "uppercase", color: "#7137ea" }}>Seen on screen</h2>
+          <p style={{ margin: 0, lineHeight: 1.5 }}>{card.observedOnScreen}</p>
+        </section>
+      ) : null}
+      {followUp ? (
+        <section style={{ borderTop: "1px solid #ebe5f7", padding: "14px 0" }}>
+          <h2 style={{ margin: "0 0 6px", fontSize: 13, letterSpacing: "0.06em", textTransform: "uppercase", color: "#7137ea" }}>Follow-up</h2>
+          <p style={{ margin: 0, lineHeight: 1.5 }}>{followUp}</p>
         </section>
       ) : null}
     </main>

@@ -4,6 +4,7 @@ import ContactReceived, { subject as contactReceivedSubject } from "@/emails/Con
 import MeetingConfirmed, { subject as meetingConfirmedSubject, type MeetingConfirmedProps } from "@/emails/MeetingConfirmed";
 import MeetingNotification, { subject as meetingNotificationSubject, type MeetingNotificationProps } from "@/emails/MeetingNotification";
 import MeetingRecap, { subject as meetingRecapSubject, type MeetingRecapProps } from "@/emails/MeetingRecap";
+import MeetingResource, { subject as meetingResourceSubject } from "@/emails/MeetingResource";
 import NewsletterConfirm, { subject as newsletterConfirmSubject } from "@/emails/NewsletterConfirm";
 import NewsletterIssue, { subject as newsletterIssueSubject, type NewsletterIssueProps } from "@/emails/NewsletterIssue";
 import NewsletterWelcome, { subject as newsletterWelcomeSubject } from "@/emails/NewsletterWelcome";
@@ -18,6 +19,7 @@ import SecurityNotice from "@/emails/auth/SecurityNotice";
 import VerificationCode from "@/emails/auth/VerificationCode";
 import type { AuthEmail } from "@/lib/auth-email";
 import { ownerEmail, sendEmail } from "@/lib/email";
+import { lookupPlan } from "@/lib/ming-plans";
 
 export function mailWelcome(to: string, name?: string) {
   return sendEmail({ to, subject: accountWelcomeSubject, react: <AccountWelcome name={name} /> });
@@ -80,6 +82,16 @@ export async function mailMeeting(
 export function mailMeetingLink(visitor: MeetingConfirmedProps & { email: string }) {
   const { email, ...props } = visitor;
   return sendEmail({ to: email, subject: meetingConfirmedSubject(props), react: <MeetingConfirmed {...props} /> });
+}
+
+export function mailResource(visitor: { name: string; email: string; planId: string; deckUrl: string; cardUrl?: string }) {
+  const plan = lookupPlan(visitor.planId);
+  const planTitle = plan?.title ?? visitor.planId;
+  return sendEmail({
+    to: visitor.email,
+    subject: meetingResourceSubject({ planTitle }),
+    react: <MeetingResource name={visitor.name} planTitle={planTitle} deckUrl={visitor.deckUrl} cardUrl={visitor.cardUrl} />,
+  });
 }
 
 export function mailMeetingIssue(owner: MeetingNotificationProps) {

@@ -355,6 +355,41 @@ describe("meetings", () => {
     expect(await t.mutation(tavusEvent, { secret: SECRET, conversationId: "missing", event: "system.shutdown" })).toBeNull();
   });
 
+  it("stores perception analysis on the meet channel and ignores it on the voice channel", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    const seen = await t.mutation(tavusEvent, {
+      secret: SECRET,
+      conversationId: "conv1",
+      event: "application.perception_analysis",
+      perception: "Ada shared a dashboard with live revenue charts.",
+    });
+    expect(seen).toMatchObject({
+      duplicate: false,
+      recap: false,
+      channel: "meet",
+      meeting: { perceptionAnalysis: "Ada shared a dashboard with live revenue charts." },
+    });
+    expect(await t.query(get, { secret: SECRET, id: res.id })).toMatchObject({
+      perceptionAnalysis: "Ada shared a dashboard with live revenue charts.",
+    });
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, { voiceConversationId: "voice1", voiceUrl: "https://tavus.daily.co/voice1" });
+    });
+    const heard = await t.mutation(tavusEvent, {
+      secret: SECRET,
+      conversationId: "voice1",
+      event: "application.perception_analysis",
+      perception: "Someone nodded.",
+    });
+    expect(heard).toMatchObject({ duplicate: false, recap: false, channel: "voice" });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).perceptionAnalysis).toBe(
+      "Ada shared a dashboard with live revenue charts.",
+    );
+  });
+
   it("sends the recap with the transcript when the analysis came first", async () => {
     const t = convexTest(schema, modules);
     await t.action(book, now());

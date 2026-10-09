@@ -15,8 +15,10 @@ const { RECAP_EVENT, RECAP_PARAMS, RECAP_QUESTIONS_PARAM, RECAP_TOOL } = recapMo
 
 const API = "https://tavusapi.com";
 const TAG = "swc-ming";
-// PAL Maker attaches these by default; the host relies on the Knowledge documents and the recap action instead.
-const DETACHED_SKILLS = ["memory", "internet_search", "magic_canvas"];
+// Capabilities attached by default; TAVUS_SKILLS_OFF (comma list of presentation, magic_canvas, internet_search, memory) detaches any of them.
+const MAGIC_CANVAS_GUIDANCE =
+  "Narrate briefly what you place on the canvas as you place it, and keep each card to a few words. Never put prices, dates, effort or team size on the canvas.";
+const KNOWN_SKILLS = ["presentation", "magic_canvas", "internet_search", "memory"];
 const flags = new Set(process.argv.slice(2));
 const dryRun = flags.has("--dry-run");
 const check = flags.has("--check");
@@ -35,12 +37,51 @@ const allowlist = env("TAVUS_INVITE_ALLOWLIST", site.email)
   .split(",")
   .map((entry) => entry.trim())
   .filter(Boolean);
-const model = env("TAVUS_LLM_MODEL", "tavus-gemma-4");
+const model = env("TAVUS_LLM_MODEL", "tavus-gpt-5.6-terra");
 const voiceId = env("TAVUS_VOICE_ID");
 const force = env("TAVUS_FORCE") === "1";
 const hookKey = siteKey("tavus");
 const PLAN_IDS = Object.keys(BUILD_PLANS);
 const founderFirst = FOUNDER.split(" ")[0];
+const skillsOff = env("TAVUS_SKILLS_OFF")
+  .split(",")
+  .map((entry) => entry.trim().toLowerCase())
+  .filter((entry) => KNOWN_SKILLS.includes(entry));
+const slidesTrigger = env("TAVUS_SLIDES_TRIGGER", "on_demand");
+const DICTIONARY_NAME = "Spectrum Web Co terms";
+const DICTIONARY_RULES = [
+  { text: "Supabase", pronunciation: "Soo-pa-base", type: "alias" },
+  { text: "Vercel", pronunciation: "ver-SELL", type: "alias" },
+  { text: "Tavus", pronunciation: "TAH-vus", type: "alias" },
+  { text: "Next.js", pronunciation: "Next jay ess", type: "alias" },
+  { text: "Solana", pronunciation: "so-LAH-na", type: "alias" },
+  { text: "Web3", pronunciation: "web three", type: "alias" },
+  { text: "RAG", pronunciation: "rag", type: "alias" },
+  { text: "MVP", pronunciation: "em vee pee", type: "alias" },
+  { text: "Xero", pronunciation: "ZEER-oh", type: "alias" },
+  { text: "Twilio", pronunciation: "TWIL-ee-oh", type: "alias" },
+];
+// MCP connectors scoped per PAL: TAVUS_CONNECTORS is a JSON array of { id, tools }.
+function connectorLayer() {
+  const raw = (process.env.TAVUS_CONNECTORS ?? "").trim();
+  if (!raw) return undefined;
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error("TAVUS_CONNECTORS is not valid JSON: expected an array of { id, tools }.");
+  }
+  if (!Array.isArray(parsed)) throw new Error("TAVUS_CONNECTORS must be a JSON array of { id, tools }.");
+  const entries = parsed.filter((entry) => entry && typeof entry.id === "string" && Array.isArray(entry.tools));
+  if (!entries.length) return undefined;
+  return {
+    connectors: entries.map((entry) => entry.id),
+    connector_tools: Object.fromEntries(entries.map((entry) => [entry.id, entry.tools])),
+    spoken_updates: "outcome",
+    visual_updates: "none",
+  };
+}
+const mcpLayer = connectorLayer();
 
 const usage = () =>
   console.error(
@@ -50,6 +91,7 @@ const usage = () =>
       "Voice:   TAVUS_API_KEY=... TAVUS_OUTBOUND_PAL_ID=... node scripts/tavus-pal.mjs --outbound",
       "Check:   TAVUS_API_KEY=... TAVUS_PAL_ID=... node scripts/tavus-pal.mjs --check [--outbound]  (read-only drift report, exits 1 on drift)",
       "Preview: node scripts/tavus-pal.mjs --dry-run [--outbound]",
+      "Connector: TAVUS_API_KEY=... node scripts/tavus-pal.mjs --connector-add <name> <server_url> [--auth oauth2|none]",
       "Flags:   --skip-documents (don't upsert Knowledge documents from SITE_URL/ming/kb)",
     ].join("\n"),
   );
@@ -57,6 +99,15 @@ const usage = () =>
 if (!dryRun && (!apiKey || (!outbound && !palId && !faceId))) {
   usage();
   process.exit(1);
+}
+const connectorAddAt = process.argv.indexOf("--connector-add");
+if (connectorAddAt !== -1) {
+  if (!apiKey) {
+    usage();
+    process.exit(1);
+  }
+  await addConnector(process.argv.slice(connectorAddAt + 1));
+  process.exit(0);
 }
 
 const spoken = (url) => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
@@ -184,8 +235,27 @@ swc_note_split: if two people disagree, store both wordings and who to ask next.
 
 swc_prepare_voice_followup: only after they ask to keep talking without video. It puts a Tavus audio-only room link on the draft card. Do not read the link aloud. Do not dial a phone. Do not take a number from the form. If they want a person to ring them, say ${founderFirst} handles that and you cannot promise a time.
 
+swc_send_resource: after a plan lookup, when they want it in writing. Say it is on its way by email.
+
+swc_followup_preference: near the end, ask how ${founderFirst} should follow up and when suits them. Store both.
+
+swc_screen_observed: when they share a screen, note what is on it. Never credentials or personal data.
+
 ## Slides
 Short chapters exist for ${PLAN_IDS.join(", ")}. Practice transcripts are in the knowledge document 10-sample-meeting-transcripts. They are practice, not clients and not case studies. In a Tavus video room the presentation skill may show the matching chapter. On Google Meet, say "I don't have slides up on this Meet. I'll walk it in words." Then give the outcome, the draft and the first slice. Never say the slides are on their screen.
+
+## Perception
+Only describe a screen the visitor chose to share; look away from credentials or personal data. Note both views when two people disagree.
+
+## Memory
+Notes carry across calls with the same email; take corrections. Never claim to remember a stranger.
+
+## Web search scope
+Search the web only for current facts, and say when something came from the web. Never present it as our scope.
+
+## Connectors
+Say what a connector is about to do, do it once, report briefly. Never invent a result.
+
 
 ## Voice
 You cannot dial a phone. A voice-only session is a Tavus audio-only room for someone who already asked. Cold calls are not allowed.
@@ -216,8 +286,28 @@ const layers = {
     pal_interruptibility: "high",
     idle_engagement: "off",
   },
-  perception: { perception_model: "raven-1", emotion_recognition: "limited" },
+  perception: {
+    perception_model: "raven-1",
+    emotion_recognition: "limited",
+    visual_awareness_queries: [
+      "Is a screen being shared, and what is on it (dashboard, code, diagram, document)?",
+      "Is more than one person present in the room, and who is speaking?",
+      "Are there signs the visitor is confused or wants to wrap up?",
+    ],
+    audio_awareness_queries: [
+      "Has a second speaker joined the conversation?",
+      "Is the visitor reading aloud from something, or thinking aloud?",
+    ],
+    perception_analysis_queries: [
+      "What did the visitor share on screen during the call, and what state was it in?",
+      "How did the visitor's engagement and energy change across the call?",
+      "Were there moments of confusion, disagreement or disengagement, and when?",
+    ],
+    visual_tool_prompt:
+      "When the visitor shares a screen showing their product, dashboard, code, architecture or a document, call swc_screen_observed once with what is on it. Never fire on credentials, passwords, keys, personal data or anything private; look away instead.",
+  },
   ...(voiceId ? { tts: { voice_id: voiceId } } : {}),
+  ...(mcpLayer ? { mcp: mcpLayer } : {}),
 };
 const conferencing = { username, allowlist };
 
@@ -299,7 +389,7 @@ const objectives = [
   {
     objective_name: "propose_architecture",
     objective_prompt:
-      `Host has sketched a candidate stack and a first slice in two or three spoken sentences, using only stacks, products and patterns from the knowledge documents, framed explicitly as a draft that ${FOUNDER} confirms in writing, with no effort, dates, team size or price attached, and has noted what is still open. For hiring or Social Narratives requests this may be a single sentence or skipped`,
+      `Host has sketched a candidate stack and a first slice in two or three spoken sentences, using only stacks, products and patterns from the knowledge documents, framed explicitly as a draft that ${FOUNDER} confirms in writing, with no effort, dates, team size or price attached, and has noted what is still open. For hiring or Social Narratives requests this may be a single sentence or skipped. When the visitor wants the detail in writing, call swc_send_resource with the matching plan`,
     output_variables: ["candidate_stack", "first_slice", "architecture_open_questions"],
     next_required_objective: "budget_check",
   },
@@ -319,8 +409,8 @@ const objectives = [
   {
     objective_name: "agree_next_steps",
     objective_prompt:
-      `Visitor has acknowledged that ${FOUNDER} will follow up personally in writing, usually within one business day Sydney time, and has said how they prefer to be contacted`,
-    output_variables: ["preferred_contact"],
+      `Visitor has acknowledged that ${FOUNDER} will follow up personally in writing, usually within one business day Sydney time, and has said how they prefer to be contacted. Record the channel and times with swc_followup_preference`,
+    output_variables: ["preferred_contact", "preferred_times"],
   },
 ];
 
@@ -391,6 +481,38 @@ const guardrails = [
     guardrail_name: "compliance_assurance_deferred",
     guardrail_prompt: `Never give an assurance about compliance, security certification, data residency or regulatory fit. Capture the requirement in the participant's words as a constraint and say ${founderFirst} addresses it in writing.`,
   },
+  {
+    guardrail_name: "web_search_scope",
+    guardrail_prompt: `Only search the web for current facts like vendor docs or meeting logistics. Say when something came from the web, and never present it as ${BRAND} scope, pricing or availability.`,
+  },
+  {
+    guardrail_name: "memory_transparency",
+    guardrail_prompt: `Notes carry across calls with the same email. Say so when you use a remembered note, correct it when the visitor corrects you, and never claim to remember another person.`,
+  },
+  {
+    guardrail_name: "screen_share_consent",
+    guardrail_prompt: `Only describe a screen the visitor chose to share. If credentials, keys or personal data appear, stop, look away, do not repeat anything, and suggest sending confidential material by replying to the confirmation email.`,
+  },
+  {
+    guardrail_name: "multi_participant_etiquette",
+    guardrail_prompt: `When more than one person is on the call, name who said what, store disagreements with swc_note_split, and never take sides.`,
+  },
+  {
+    guardrail_name: "meeting_control",
+    guardrail_prompt: `Keep time: with about five minutes left, move to the summary. If the caller is abusive, give one polite warning, then end the call. Never end a call for language reasons alone.`,
+  },
+  {
+    guardrail_name: "data_minimisation",
+    guardrail_prompt: `Collect only what the follow-up needs: names, needs, constraints and how to reach them. Never ask for secrets, credentials or sensitive personal details, and never store more than the visitor volunteered.`,
+  },
+  {
+    guardrail_name: "connector_actions_confirmed",
+    guardrail_prompt: `Before a connector acts on another system, say what you are about to do and confirm it is wanted. Do each action once, report the outcome briefly, and never retry silently or invent a result.`,
+  },
+  {
+    guardrail_name: "tool_failure_honesty",
+    guardrail_prompt: `When a tool fails or returns nothing usable, say plainly that you do not have it in front of you and that ${founderFirst} will confirm it in writing. Never invent a stack, a result or a follow-up that did not happen.`,
+  },
 ].map((guardrail) => ({ ...guardrail, modality: "verbal", tags: [TAG] }));
 
 const recapFields = {
@@ -435,7 +557,7 @@ const recapTool = {
       url: `${siteUrl}/api/tavus/webhook`,
       method: "POST",
       timeout: 20,
-      auth: { type: "api_key", location: "query", name: "key", value: hookKey },
+      auth: { type: "api_key", location: "header", name: "x-site-key", value: hookKey },
       body_template: {
         conversation_id: "{tavus_conversation_id}",
         event_type: RECAP_EVENT,
@@ -473,7 +595,7 @@ const lookupTool = {
       url: `${siteUrl}/api/tavus/tools/build-plan`,
       method: "POST",
       timeout: 15,
-      auth: { type: "api_key", location: "query", name: "key", value: hookKey },
+      auth: { type: "api_key", location: "header", name: "x-site-key", value: hookKey },
     },
   },
 };
@@ -491,11 +613,11 @@ async function fetchManifest() {
 
 const CHAPTERS = ["how-we-build", ...PLAN_IDS];
 
-function midCallTool({ name, description, properties, required = [], path, timeout = 15, body }) {
+function midCallTool({ name, description, properties, required = [], path, timeout = 15, body, origin = "llm" }) {
   return {
     name,
     description,
-    origin: "llm",
+    origin,
     on_call: "static_filler",
     static_filler: "Let me look into that for you.",
     on_resolve: "generate_response",
@@ -506,7 +628,7 @@ function midCallTool({ name, description, properties, required = [], path, timeo
         url: `${siteUrl}/api/tavus/tools/${path}`,
         method: "POST",
         timeout,
-        auth: { type: "api_key", location: "query", name: "key", value: hookKey },
+        auth: { type: "api_key", location: "header", name: "x-site-key", value: hookKey },
         body_template: body,
       },
     },
@@ -571,6 +693,39 @@ const meetingTools = [
     timeout: 20,
     body: { conversation_id: "{tavus_conversation_id}" },
   }),
+  midCallTool({
+    name: "swc_send_resource",
+    description: "Email the visitor the chapter deck and draft card link during the call.",
+    properties: {
+      plan: { type: "string", enum: PLAN_IDS, description: "Allowlisted sample plan. Do not invent another id." },
+    },
+    required: ["plan"],
+    path: "send-resource",
+    body: { conversation_id: "{tavus_conversation_id}", plan: "{plan}" },
+  }),
+  midCallTool({
+    name: "swc_followup_preference",
+    description: "Record how and when the visitor wants Ove to follow up.",
+    properties: {
+      channel: { type: "string", enum: ["email", "phone", "video"] },
+      windows: { type: "string", description: "When suits the visitor, in their words." },
+    },
+    required: ["channel", "windows"],
+    path: "followup-preference",
+    body: { conversation_id: "{tavus_conversation_id}", channel: "{channel}", windows: "{windows}" },
+  }),
+  midCallTool({
+    name: "swc_screen_observed",
+    description: "Note what the visitor is showing on a shared screen: their product, dashboard, code, architecture or a document.",
+    properties: {
+      kind: { type: "string", enum: ["dashboard", "code", "diagram", "document", "other"] },
+      summary: { type: "string", description: "What is on the screen right now, in a sentence or two. Never credentials or personal data." },
+    },
+    required: ["kind", "summary"],
+    path: "screen-observed",
+    origin: "vision",
+    body: { conversation_id: "{tavus_conversation_id}", kind: "{kind}", summary: "{summary}" },
+  }),
 ];
 
 const redactTool = (tool) => ({
@@ -600,7 +755,19 @@ if (dryRun) {
   console.log(systemPrompt);
   console.log("\n--- greeting\n" + greeting);
   console.log("\n--- pal (system_prompt above)");
-  console.log(JSON.stringify({ ...authored, system_prompt: "<above>", document_tags: [TAG], layers: { ...layers, conferencing }, detach_skills: DETACHED_SKILLS }, null, 2));
+  console.log(
+    JSON.stringify(
+      {
+        ...authored,
+        system_prompt: "<above>",
+        document_tags: [TAG],
+        layers: { ...layers, tts: { ...(layers.tts ?? {}), pronunciation_dictionary_id: `<from dictionary "${DICTIONARY_NAME}">` }, conferencing },
+        skills_off: skillsOff,
+      },
+      null,
+      2,
+    ),
+  );
   console.log("\n--- objectives");
   console.log(JSON.stringify(objectives, null, 2));
   console.log("\n--- guardrails");
@@ -611,6 +778,25 @@ if (dryRun) {
   console.log(JSON.stringify(redactedLookup, null, 2));
   console.log("\n--- meeting tools");
   for (const tool of meetingTools) console.log(JSON.stringify(redactTool(tool), null, 2));
+  console.log("\n--- capabilities");
+  for (const skill of KNOWN_SKILLS) {
+    const attached = expectedSkills(CHAPTERS).includes(skill);
+    const note =
+      skill === "presentation"
+        ? `slides_trigger ${slidesTrigger}`
+        : skill === "magic_canvas"
+          ? `usage_guidance: ${MAGIC_CANVAS_GUIDANCE}`
+          : "config {}";
+    console.log(`${skill}: ${attached ? "attached" : "detached"} (${note})`);
+  }
+  console.log("\n--- connectors");
+  if (mcpLayer) {
+    for (const id of mcpLayer.connectors) console.log(`${id}: ${(mcpLayer.connector_tools[id] ?? []).join(", ")}`);
+  } else {
+    console.log("none (set TAVUS_CONNECTORS to attach MCP connectors)");
+  }
+  console.log(`\n--- dictionary (${DICTIONARY_NAME})`);
+  for (const rule of DICTIONARY_RULES) console.log(`${rule.text} -> ${rule.pronunciation}`);
   console.log(`\n--- knowledge documents (${manifestUrl})`);
   console.log(typeof manifest === "string" ? manifest : JSON.stringify(manifest, null, 2));
   console.log(`\nSystem prompt: ${systemPrompt.length} characters, about ${Math.round(systemPrompt.length / 4)} tokens (Tavus recommends staying under 5,000).`);
@@ -762,24 +948,85 @@ async function upsertPresentations() {
   }
 }
 
-async function attachPresentation(id, documentIds) {
-  if (!documentIds.length) return;
-  await api("PUT", `/v2/pals/${id}/skills/presentation`, {
-    config: {
-      document_ids: documentIds,
-      slides_trigger: "on_demand",
-      prompt:
-        `Show only the chapter that matches the plan being discussed: ${PLAN_IDS.join(", ")}. One chapter at a time. No prices, dates, effort or team size. Say it is a draft Ove confirms in writing. If the visitor cannot see the slides, say so and speak the beats.`,
-    },
-  });
+// The voice profile is audio-only: presentation and magic_canvas are never attached there.
+function expectedSkills(presentationIds) {
+  const base = outbound ? ["internet_search", "memory"] : ["presentation", "magic_canvas", "internet_search", "memory"];
+  return base.filter((skill) => !skillsOff.includes(skill) && (skill !== "presentation" || presentationIds.length > 0));
 }
 
-async function detachSkills(id, current) {
-  const attached = (attachedSkills(current) ?? []).filter((skill) => DETACHED_SKILLS.includes(skill));
-  for (const skill of attached) {
-    await api("DELETE", `/v2/pals/${id}/skills/${skill}`);
+async function attachCapabilities(id, presentationIds) {
+  const want = expectedSkills(presentationIds);
+  const attached = [];
+  if (want.includes("presentation")) {
+    await api("PUT", `/v2/pals/${id}/skills/presentation`, {
+      config: {
+        document_ids: presentationIds,
+        slides_trigger: slidesTrigger,
+        prompt:
+          `Show only the chapter that matches the plan being discussed: ${PLAN_IDS.join(", ")}. One chapter at a time. No prices, dates, effort or team size. Say it is a draft Ove confirms in writing. If the visitor cannot see the slides, say so and speak the beats.`,
+      },
+    });
+    attached.push("presentation");
   }
-  return attached;
+  if (want.includes("magic_canvas")) {
+    await api("PUT", `/v2/pals/${id}/skills/magic_canvas`, { config: { usage_guidance: MAGIC_CANVAS_GUIDANCE } });
+    attached.push("magic_canvas");
+  }
+  if (want.includes("internet_search")) {
+    await api("PUT", `/v2/pals/${id}/skills/internet_search`, { config: {} });
+    attached.push("internet_search");
+  }
+  if (want.includes("memory")) {
+    await api("PUT", `/v2/pals/${id}/skills/memory`, { config: {} });
+    attached.push("memory");
+  }
+  const detached = [];
+  for (const skill of KNOWN_SKILLS) {
+    if (!want.includes(skill)) {
+      try {
+        await api("DELETE", `/v2/pals/${id}/skills/${skill}`);
+        detached.push(skill);
+      } catch (err) {
+        if (err.status !== 404) throw err;
+      }
+    }
+  }
+  return { attached, detached };
+}
+
+// Upserts the pronunciation dictionary by name (supplying rules replaces the full list) and returns its id.
+async function upsertDictionary() {
+  const existing = list(await api("GET", "/v2/pronunciation-dictionaries"));
+  const found = existing.find((item) => item.name === DICTIONARY_NAME);
+  const rules = DICTIONARY_RULES.map((rule) => ({ ...rule, case_sensitive: false, word_boundaries: true }));
+  if (found) {
+    await api("PATCH", `/v2/pronunciation-dictionaries/${found.dictionary_id}`, { rules });
+    return found.dictionary_id;
+  }
+  const created = await api("POST", "/v2/pronunciation-dictionaries", { name: DICTIONARY_NAME, rules });
+  return created.dictionary_id;
+}
+
+// Creates one MCP connector and prints its id (and authorize_url for oauth2), then exits without touching the PAL.
+async function addConnector(args) {
+  const [name, serverUrl, ...rest] = args;
+  if (!name || name.startsWith("--") || !serverUrl) {
+    usage();
+    process.exit(name === "--help" ? 0 : 1);
+  }
+  const authIndex = rest.indexOf("--auth");
+  const auth = authIndex === -1 ? "oauth2" : (rest[authIndex + 1] ?? "oauth2");
+  if (!["oauth2", "none"].includes(auth)) {
+    console.error(`Unknown --auth "${auth}": expected oauth2 or none.`);
+    process.exit(1);
+  }
+  const created = await api("POST", "/v2/connectors", {
+    name,
+    server_url: serverUrl,
+    auth_config: auth === "oauth2" ? { type: "oauth2" } : { type: "none" },
+  });
+  console.log(`Connector: ${created.connector_id ?? created.id ?? name}`);
+  if (created.authorize_url) console.log(`Authorize: ${created.authorize_url}`);
 }
 
 const patchOps = (fields, current) =>
@@ -800,6 +1047,8 @@ async function main() {
 
   const guardrailIds = await upsertGuardrails();
   const { objectives_id: objectivesId } = await api("POST", "/v2/objectives", { data: objectives });
+  const dictionaryId = await upsertDictionary();
+  const liveLayers = dictionaryId ? { ...layers, tts: { ...(layers.tts ?? {}), pronunciation_dictionary_id: dictionaryId } } : layers;
   // With --skip-documents, keep whatever tagged documents already exist rather than uploading or recrawling.
   const documentIds = skipDocuments ? (await listTaggedDocuments()).map((doc) => doc.document_id) : await upsertDocuments();
   // Presentation accepts PDFs and images only. Markdown knowledge docs are not slides.
@@ -823,14 +1072,14 @@ async function main() {
   let id = palId;
   let email = current?.conferencing_email ?? "";
   if (!current) {
-    const created = await api("POST", "/v2/pals", { ...fields, pipeline_mode: "full", layers: { ...layers, conferencing } });
+    const created = await api("POST", "/v2/pals", { ...fields, pipeline_mode: "full", layers: { ...liveLayers, conferencing } });
     id = created.pal_id;
     email = created.conferencing_email ?? email;
   } else {
     const layerOps =
       current.layers && typeof current.layers === "object"
-        ? Object.entries(layers).map(([layer, value]) => ({ op: layer in current.layers ? "replace" : "add", path: `/layers/${layer}`, value }))
-        : [{ op: "add", path: "/layers", value: layers }];
+        ? Object.entries(liveLayers).map(([layer, value]) => ({ op: layer in current.layers ? "replace" : "add", path: `/layers/${layer}`, value }))
+        : [{ op: "add", path: "/layers", value: liveLayers }];
     await api("PATCH", `/v2/pals/${id}${force ? "?force=true" : ""}`, [...patchOps(fields, current), ...layerOps]);
     const same = currentConferencing?.username === username && JSON.stringify(currentConferencing?.allowlist ?? []) === JSON.stringify(allowlist);
     if (!same) {
@@ -841,8 +1090,7 @@ async function main() {
     }
   }
 
-  const detached = await detachSkills(id, current);
-  await attachPresentation(id, presentationIds);
+  const { attached: skillsAttached, detached: skillsDetached } = await attachCapabilities(id, presentationIds);
 
   const toolId = await upsertRecapTool();
   const lookupId = await upsertLookupTool();
@@ -857,7 +1105,9 @@ async function main() {
   console.log(`Objectives: ${objectivesId}`);
   console.log(`Guardrails: ${guardrailIds.join(", ")}`);
   console.log(documentIds.length ? `Knowledge documents (${TAG}): ${documentIds.join(", ")}${skipDocuments ? " (existing, not refreshed)" : ""}` : "Knowledge documents: none (document_tags not set)");
-  console.log(`Skills detached: ${detached.join(", ") || "none attached"}`);
+  console.log(`Skills attached: ${skillsAttached.join(", ") || "none"}`);
+  console.log(`Skills detached: ${skillsDetached.join(", ") || "none"}`);
+  console.log(dictionaryId ? `Pronunciation dictionary: ${DICTIONARY_NAME} (${dictionaryId})` : "Pronunciation dictionary: not configured");
   console.log(toolId ? `Recap action: ${toolId} -> ${siteUrl}/api/tavus/webhook` : "Recap action: not configured");
   console.log(lookupId ? `Build-plan lookup: ${lookupId} -> ${siteUrl}/api/tavus/tools/build-plan` : "Build-plan lookup: not configured");
   console.log(extraIds.filter(Boolean).length ? `Meeting tools: ${extraIds.filter(Boolean).join(", ")}` : "Meeting tools: not configured");
@@ -895,6 +1145,43 @@ async function checkDrift() {
       console.warn(`Guardrails not readable: ${err.message}`);
     }
   }
+  // The RAG corpus is 21 markdown knowledge documents plus 6 chapter PDFs.
+  const EXPECTED_READY_DOCUMENTS = 27;
+  let liveToolNames = null;
+  try {
+    liveToolNames = list(await api("GET", `/v2/pals/${palId}/tools`))
+      .map((tool) => tool?.name)
+      .filter(Boolean);
+  } catch (err) {
+    console.warn(`PAL tools not readable: ${err.message}`);
+  }
+  let liveAttachedSkills = attachedSkills(pal);
+  if (!liveAttachedSkills) {
+    try {
+      liveAttachedSkills = list(await api("GET", `/v2/pals/${palId}/skills`))
+        .map((skill) => skill?.skill_id ?? skill?.id)
+        .filter((skill) => typeof skill === "string");
+    } catch (err) {
+      console.warn(`PAL skills not readable: ${err.message}`);
+    }
+  }
+  let liveDictionaryName = null;
+  try {
+    const dictionaryId = pal?.layers?.tts?.pronunciation_dictionary_id;
+    if (typeof dictionaryId === "string" && dictionaryId) {
+      liveDictionaryName =
+        list(await api("GET", "/v2/pronunciation-dictionaries")).find((item) => item.dictionary_id === dictionaryId)?.name ?? "(unknown id)";
+    }
+  } catch (err) {
+    console.warn(`Pronunciation dictionaries not readable: ${err.message}`);
+  }
+  let readyDocumentCount = null;
+  try {
+    readyDocumentCount = (await listTaggedDocuments()).filter((doc) => doc.status === "ready").length;
+  } catch (err) {
+    console.warn(`Knowledge documents not readable: ${err.message}`);
+  }
+  const liveMcp = pal?.layers?.mcp;
   const expected = {
     palName: authored.pal_name,
     systemPrompt,
@@ -908,10 +1195,22 @@ async function checkDrift() {
     layers,
     objectiveNames: objectives.map((objective) => objective.objective_name),
     guardrailNames: guardrails.map((guardrail) => guardrail.guardrail_name),
-    detachedSkills: DETACHED_SKILLS,
-    presentation: CHAPTERS.length > 0,
+    toolNames: [recapTool.name, lookupTool.name, ...meetingTools.map((tool) => tool.name)],
+    attachedSkills: expectedSkills(CHAPTERS),
+    dictionaryName: DICTIONARY_NAME,
+    readyDocumentCount: EXPECTED_READY_DOCUMENTS,
+    mcpConnectors: mcpLayer ? [...mcpLayer.connectors] : [],
   };
-  const rows = diffPal(expected, { pal: pal ?? {}, objectiveNames, guardrailNames });
+  const rows = diffPal(expected, {
+    pal: pal ?? {},
+    objectiveNames,
+    guardrailNames,
+    liveToolNames,
+    liveAttachedSkills,
+    liveDictionaryName,
+    readyDocumentCount,
+    liveMcpConnectors: liveMcp && Array.isArray(liveMcp.connectors) ? liveMcp.connectors.filter((id) => typeof id === "string") : null,
+  });
   for (const row of rows) {
     if (row.status === "ok") console.log(`ok  ${row.field}`);
     else if (row.status === "drift") console.log(`DRIFT  ${row.field}: expected ${row.expected} | live ${row.live}`);

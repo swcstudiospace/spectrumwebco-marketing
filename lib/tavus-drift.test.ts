@@ -2,6 +2,20 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { diffPal, fingerprint, hasDrift, type PalExpectation, type PalLive } from "./tavus-drift";
 
+const TOOL_NAMES = [
+  "swc_intro_call_recap",
+  "swc_lookup_build_plan",
+  "swc_capture_beat",
+  "swc_readback",
+  "swc_compare_shapes",
+  "swc_pace",
+  "swc_note_split",
+  "swc_prepare_voice_followup",
+  "swc_send_resource",
+  "swc_followup_preference",
+  "swc_screen_observed",
+];
+
 const expected: PalExpectation = {
   palName: "Ming Chen - Spectrum Web Co Solutions Architect",
   systemPrompt: "## Identity & Role\nYou are Ming.",
@@ -18,8 +32,11 @@ const expected: PalExpectation = {
   },
   objectiveNames: ["confirm_time", "identify_need", "recap"],
   guardrailNames: ["no_pricing_or_commitments", "architecture_is_draft"],
-  detachedSkills: ["memory", "internet_search", "magic_canvas"],
-  presentation: true,
+  toolNames: TOOL_NAMES,
+  attachedSkills: ["presentation", "magic_canvas", "internet_search", "memory"],
+  dictionaryName: "Spectrum Web Co terms",
+  readyDocumentCount: 27,
+  mcpConnectors: [],
 };
 
 const live = (): PalLive => ({
@@ -44,6 +61,11 @@ const live = (): PalLive => ({
   },
   objectiveNames: ["confirm_time", "identify_need", "recap"],
   guardrailNames: ["no_pricing_or_commitments", "architecture_is_draft"],
+  liveToolNames: [...TOOL_NAMES],
+  liveAttachedSkills: ["presentation", "magic_canvas", "internet_search", "memory"],
+  liveDictionaryName: "Spectrum Web Co terms",
+  readyDocumentCount: 27,
+  liveMcpConnectors: [],
 });
 
 const FIELDS = [
@@ -62,8 +84,11 @@ const FIELDS = [
   "objectives_id",
   "objectives",
   "guardrails",
-  "skills.detached",
-  "skills.presentation",
+  "tools",
+  "skills.attached",
+  "tts.pronunciation_dictionary",
+  "documents",
+  "layers.mcp.connectors",
 ];
 
 describe("diffPal", () => {
@@ -91,10 +116,28 @@ describe("diffPal", () => {
     const current = live();
     delete current.pal.verbal_disclosure;
     delete current.pal.objectives_id;
-    delete current.pal.skills;
-    const rows = diffPal(expected, { ...current, objectiveNames: null, guardrailNames: null });
+    const rows = diffPal(expected, {
+      ...current,
+      objectiveNames: null,
+      guardrailNames: null,
+      liveToolNames: null,
+      liveAttachedSkills: null,
+      liveDictionaryName: null,
+      readyDocumentCount: null,
+      liveMcpConnectors: null,
+    });
     const unknown = rows.filter((row) => row.status === "unknown").map((row) => row.field);
-    expect(unknown).toEqual(["verbal_disclosure", "objectives_id", "objectives", "guardrails", "skills.detached", "skills.presentation"]);
+    expect(unknown).toEqual([
+      "verbal_disclosure",
+      "objectives_id",
+      "objectives",
+      "guardrails",
+      "tools",
+      "skills.attached",
+      "tts.pronunciation_dictionary",
+      "documents",
+      "layers.mcp.connectors",
+    ]);
     expect(rows.find((row) => row.field === "verbal_disclosure")?.live).toBe("not reported by the API");
     expect(hasDrift(rows)).toBe(false);
   });
@@ -116,9 +159,11 @@ describe("diffPal", () => {
 
   it("flags a reset model or knowledge setting but not a server-side default beside the authored keys", () => {
     const current = live();
+    // Test-only: the fixture layers are known plain objects.
+    const layers = current.pal.layers as Record<string, Record<string, unknown>>;
     expect(diffPal(expected, current).filter((row) => row.field.startsWith("layers.")).every((row) => row.status === "ok")).toBe(true);
-    (current.pal.layers as { llm: Record<string, unknown> }).llm.model = "tavus-llama-3";
-    (current.pal.layers as { knowledge_base: Record<string, unknown> }).knowledge_base.rag_score_threshold = 0.3;
+    layers.llm.model = "tavus-llama-3";
+    layers.knowledge_base.rag_score_threshold = 0.3;
     const drift = diffPal(expected, current).filter((row) => row.status === "drift");
     expect(drift).toEqual([
       {
@@ -139,8 +184,10 @@ describe("diffPal", () => {
 
   it("marks a layer or an authored key the API left out unknown, never drift", () => {
     const current = live();
-    delete (current.pal.layers as { knowledge_base?: unknown }).knowledge_base;
-    delete (current.pal.layers as { llm: Record<string, unknown> }).llm.speculative_inference;
+    // Test-only: the fixture layers are known plain objects.
+    const layers = current.pal.layers as Record<string, Record<string, unknown>>;
+    delete layers.knowledge_base;
+    delete layers.llm.speculative_inference;
     const rows = diffPal(expected, current);
     expect(rows.find((row) => row.field === "layers.knowledge_base")).toMatchObject({ status: "unknown", live: "not reported by the API" });
     expect(rows.find((row) => row.field === "layers.llm")).toMatchObject({
@@ -150,22 +197,86 @@ describe("diffPal", () => {
     expect(hasDrift(rows)).toBe(false);
   });
 
-  it("flags a PAL Maker default skill that is still attached", () => {
+  it("flags a missing tool and an extra tool", () => {
     const current = live();
-    current.pal.skills = { presentation: {}, memory: { config: {} } };
-    const row = diffPal(expected, current).find((item) => item.field === "skills.detached");
-    expect(row).toMatchObject({ status: "drift", live: "attached memory" });
-    current.pal.skills = ["presentation", { skill_id: "internet_search" }];
-    expect(diffPal(expected, current).find((item) => item.field === "skills.detached")?.live).toBe("attached internet_search");
+    current.liveToolNames = TOOL_NAMES.filter((name) => name !== "swc_screen_observed");
+    const missing = diffPal(expected, current).find((item) => item.field === "tools");
+    expect(missing?.status).toBe("drift");
+    expect(missing?.live).not.toContain("swc_screen_observed");
+    current.liveToolNames = [...TOOL_NAMES, "swc_extra"];
+    const extra = diffPal(expected, current).find((item) => item.field === "tools");
+    expect(extra).toMatchObject({ status: "drift" });
+    expect(extra?.live).toContain("swc_extra");
+    expect(hasDrift(diffPal(expected, current))).toBe(true);
   });
 
-  it("flags a missing presentation skill", () => {
+  it("reports tools unknown when the tools call failed", () => {
+    const rows = diffPal(expected, { ...live(), liveToolNames: null });
+    expect(rows.find((row) => row.field === "tools")).toMatchObject({ status: "unknown", live: "not reported by the API" });
+    expect(hasDrift(rows)).toBe(false);
+  });
+
+  it("flags a missing or extra attached skill", () => {
     const current = live();
-    current.pal.skills = {};
-    const rows = diffPal(expected, current);
-    expect(rows.find((row) => row.field === "skills.presentation")).toMatchObject({ status: "drift", expected: "attached", live: "not attached" });
-    expect(rows.find((row) => row.field === "skills.detached")?.status).toBe("ok");
+    current.liveAttachedSkills = ["presentation", "internet_search", "memory"];
+    const missing = diffPal(expected, current).find((item) => item.field === "skills.attached");
+    expect(missing).toMatchObject({ status: "drift", live: "internet_search, memory, presentation" });
+    current.liveAttachedSkills = ["presentation", "magic_canvas", "internet_search", "memory", "custom_skill"];
+    expect(diffPal(expected, current).find((item) => item.field === "skills.attached")).toMatchObject({ status: "drift" });
+    expect(hasDrift(diffPal(expected, current))).toBe(true);
+  });
+
+  it("reports skills.attached unknown when neither the PAL nor the skills call reported them", () => {
+    const rows = diffPal(expected, { ...live(), liveAttachedSkills: null });
+    expect(rows.find((row) => row.field === "skills.attached")).toMatchObject({ status: "unknown", live: "not reported by the API" });
+    expect(hasDrift(rows)).toBe(false);
+  });
+
+  it("flags a dictionary pointing at another name", () => {
+    const rows = diffPal(expected, { ...live(), liveDictionaryName: "Other terms" });
+    expect(rows.find((row) => row.field === "tts.pronunciation_dictionary")).toMatchObject({
+      status: "drift",
+      expected: "Spectrum Web Co terms",
+      live: "Other terms",
+    });
     expect(hasDrift(rows)).toBe(true);
+  });
+
+  it("reports the dictionary unknown when the PAL has none or it could not be read", () => {
+    const rows = diffPal(expected, { ...live(), liveDictionaryName: null });
+    expect(rows.find((row) => row.field === "tts.pronunciation_dictionary")).toMatchObject({
+      status: "unknown",
+      expected: "Spectrum Web Co terms",
+      live: "not reported by the API",
+    });
+    expect(hasDrift(rows)).toBe(false);
+  });
+
+  it("flags a document count below the expected ready corpus", () => {
+    const rows = diffPal(expected, { ...live(), readyDocumentCount: 25 });
+    expect(rows.find((row) => row.field === "documents")).toMatchObject({ status: "drift", expected: "27 ready", live: "25 ready" });
+    expect(hasDrift(rows)).toBe(true);
+  });
+
+  it("reports documents unknown when the document list could not be read", () => {
+    const rows = diffPal(expected, { ...live(), readyDocumentCount: null });
+    expect(rows.find((row) => row.field === "documents")).toMatchObject({ status: "unknown", expected: "27 ready" });
+    expect(hasDrift(rows)).toBe(false);
+  });
+
+  it("flags connector drift only when the sets differ", () => {
+    const withConnector: PalExpectation = { ...expected, mcpConnectors: ["c8-test"] };
+    expect(diffPal(withConnector, live()).find((row) => row.field === "layers.mcp.connectors")).toMatchObject({
+      status: "drift",
+      expected: "c8-test",
+      live: "(none)",
+    });
+    const current = live();
+    current.liveMcpConnectors = ["c8-test"];
+    expect(diffPal(withConnector, current).find((row) => row.field === "layers.mcp.connectors")).toMatchObject({ status: "ok" });
+    expect(diffPal(expected, { ...live(), liveMcpConnectors: null }).find((row) => row.field === "layers.mcp.connectors")).toMatchObject({
+      status: "unknown",
+    });
   });
 
   it("shows the system prompt as a fingerprint instead of its text", () => {

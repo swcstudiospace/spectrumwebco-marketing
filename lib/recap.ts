@@ -18,6 +18,7 @@ export type TavusEvent = {
   transcript?: Turn[];
   recap?: Recap;
   recapError?: string;
+  perception?: string;
 };
 
 type Raw = {
@@ -26,6 +27,7 @@ type Raw = {
   properties?: {
     transcript?: unknown;
     recap?: unknown;
+    analysis?: unknown;
     tool_name?: unknown;
     status?: unknown;
     request?: { body?: unknown };
@@ -108,6 +110,12 @@ export function readTavusEvent(body: unknown): TavusEvent | null {
     return status === "success" ? { conversationId, event } : { conversationId, event: RECAP_EVENT, recapError: `recap_${status}` };
   }
 
+  if (event === "application.perception_analysis") {
+    const perception = typeof props.analysis === "string" ? props.analysis.trim().slice(0, 2000) : "";
+    return perception ? { conversationId, event, perception } : { conversationId, event };
+  }
+
+  if (event === "canvas.interaction") return { conversationId, event };
   return { conversationId, event };
 }
 
@@ -198,6 +206,9 @@ function cardFrom(meeting: Meeting): MeetingRecapProps["card"] {
     splitA: meeting.draft?.splitA,
     splitB: meeting.draft?.splitB,
     voiceUrl: meeting.voiceUrl,
+    observedOnScreen: meeting.draft?.observedOnScreen,
+    preferredContact: meeting.draft?.preferredContact,
+    preferredTimes: meeting.draft?.preferredTimes,
   };
   return Object.values(card).some(Boolean) ? card : undefined;
 }
@@ -221,6 +232,7 @@ function recapProps(meeting: Meeting, source: RecapSource): MeetingRecapProps {
     when: whenLabel(new Date(meeting.startsAt), ZONE),
     transcript,
     card: cardFrom(meeting),
+    perceptionAnalysis: meeting.perceptionAnalysis,
     ...(source.channel ? { channel: source.channel } : {}),
   };
   if (source.recap) return { ...base, analysis: source.recap };

@@ -34,7 +34,12 @@ export type Meeting = {
     askNext?: string;
     splitA?: string;
     splitB?: string;
+    observedOnScreen?: string;
+    preferredContact?: string;
+    preferredTimes?: string;
   };
+  perceptionAnalysis?: string;
+  resourcesSent?: string[];
   status: MeetingStatus;
   lastError: string;
   transcript?: { role: "user" | "assistant"; content: string }[];
