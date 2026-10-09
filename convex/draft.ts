@@ -135,9 +135,11 @@ export const contactForResource = query({
       id: meeting._id,
       name: meeting.name,
       email: meeting.email,
+      phone: meeting.phone,
       cardToken: meeting.cardToken,
       resourcesSent: meeting.resourcesSent ?? [],
       siteUrl: meeting.siteUrl,
+      draft: meeting.draft,
     };
   },
 });

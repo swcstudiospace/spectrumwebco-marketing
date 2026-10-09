@@ -4,6 +4,7 @@ import ContactReceived, { subject as contactReceivedSubject } from "@/emails/Con
 import MeetingConfirmed, { subject as meetingConfirmedSubject, type MeetingConfirmedProps } from "@/emails/MeetingConfirmed";
 import MeetingNotification, { subject as meetingNotificationSubject, type MeetingNotificationProps } from "@/emails/MeetingNotification";
 import MeetingRecap, { subject as meetingRecapSubject, type MeetingRecapProps } from "@/emails/MeetingRecap";
+import MeetingCardLink, { subject as meetingCardLinkSubject } from "@/emails/MeetingCardLink";
 import MeetingResource, { subject as meetingResourceSubject } from "@/emails/MeetingResource";
 import NewsletterConfirm, { subject as newsletterConfirmSubject } from "@/emails/NewsletterConfirm";
 import NewsletterIssue, { subject as newsletterIssueSubject, type NewsletterIssueProps } from "@/emails/NewsletterIssue";
@@ -18,8 +19,10 @@ import PasswordReset, { subject as passwordResetSubject } from "@/emails/auth/Pa
 import SecurityNotice from "@/emails/auth/SecurityNotice";
 import VerificationCode from "@/emails/auth/VerificationCode";
 import type { AuthEmail } from "@/lib/auth-email";
+import type { DraftCard } from "@/convex/lib/draft";
 import { ownerEmail, sendEmail } from "@/lib/email";
 import { lookupPlan } from "@/lib/ming-plans";
+import { renderBuildPlanPdf } from "@/lib/build-plan-pdf";
 
 export function mailWelcome(to: string, name?: string) {
   return sendEmail({ to, subject: accountWelcomeSubject, react: <AccountWelcome name={name} /> });
@@ -91,6 +94,60 @@ export function mailResource(visitor: { name: string; email: string; planId: str
     to: visitor.email,
     subject: meetingResourceSubject({ planTitle }),
     react: <MeetingResource name={visitor.name} planTitle={planTitle} deckUrl={visitor.deckUrl} cardUrl={visitor.cardUrl} />,
+  });
+}
+
+export function mailResourceOverview(visitor: { name: string; email: string; deckUrl: string; cardUrl?: string }) {
+  const planTitle = "How we build";
+  return sendEmail({
+    to: visitor.email,
+    subject: meetingResourceSubject({ planTitle }),
+    react: <MeetingResource name={visitor.name} planTitle={planTitle} deckUrl={visitor.deckUrl} cardUrl={visitor.cardUrl} />,
+  });
+}
+
+export function mailCardLink(visitor: { name: string; email: string; cardUrl: string }) {
+  return sendEmail({
+    to: visitor.email,
+    subject: meetingCardLinkSubject,
+    react: <MeetingCardLink name={visitor.name} cardUrl={visitor.cardUrl} />,
+  });
+}
+
+// Post-call build-plan PDF on the mailResource pattern: same MeetingResource
+// body and subject, plus a per-visitor PDF generated at send time from the
+// Convex draft card and the plan catalogue entry. The render refuses blocked
+// lines, so no dynamic PDF leaves here without a passing BANNED guard.
+export async function mailBuildPlanPdf(visitor: {
+  name: string;
+  email: string;
+  planId: string;
+  deckUrl: string;
+  draft?: DraftCard;
+  cardUrl?: string;
+}) {
+  const plan = lookupPlan(visitor.planId);
+  if (!plan) return false;
+  const planTitle = plan.title;
+  const pdf = await renderBuildPlanPdf({
+    name: visitor.name,
+    planTitle,
+    spoken: plan.spoken,
+    firstSlice: plan.firstSlice,
+    openQuestions: [...plan.openQuestions],
+    boundaries: plan.boundaries,
+    shapes: plan.shapes.map((shape) => ({ label: shape.label, spoken: shape.spoken })),
+    draft: visitor.draft,
+    cardUrl: visitor.cardUrl,
+  });
+  if (!pdf.ok) return false;
+  return sendEmail({
+    to: visitor.email,
+    subject: meetingResourceSubject({ planTitle }),
+    react: (
+      <MeetingResource name={visitor.name} planTitle={planTitle} deckUrl={visitor.deckUrl} cardUrl={visitor.cardUrl} />
+    ),
+    attachments: [{ filename: `${visitor.planId}-build-plan.pdf`, content: pdf.bytes.toString("latin1") }],
   });
 }
 

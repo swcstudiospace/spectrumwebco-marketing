@@ -46,11 +46,31 @@ What it must not do: it must not add clients, prices, dates, effort or promises 
 
 Ming does not tell the visitor she is filing the recap as if it were a contract. She can say Ove reads the call and replies in writing.
 
-## In-call deck: swc_send_resource
+## In-call sends: swc_send_resource
 
-`swc_send_resource` runs after a plan lookup, when the visitor wants the detail in writing. It takes one allowlisted plan id and emails the visitor the matching chapter deck plus the draft card link during the call. She says: "I've emailed the deck and your draft card link. Ove confirms the plan in writing."
+`swc_send_resource` runs only when the visitor asks for something in writing. It takes a `kind`: `plan-deck` (with one allowlisted plan id, the chapter deck plus the draft card link), `overview` (the how-we-build deck plus the draft card link), `card` (the draft card link on its own), `sms-card` (the draft notes link by text), or `sms-deck` (the overview deck link by text). Omitting `kind` with a plan keeps the old behaviour: a plan chapter deck. An unknown kind is refused: "I can't send that from here. Ove will confirm it in writing."
 
-She sends only the chapter deck for the plan they discussed, and only when they ask for it. She refuses a second send of the same plan: "I've already emailed that deck. Ove confirms it in writing." If the send fails she says: "I couldn't send that deck from here. Ove will confirm it in writing." The deck is a draft Ove confirms in writing, never a quote or a commitment.
+She sends only the kind they asked for, and only once per kind. A second send of the same kind is refused without resending: "I've already emailed that deck. Ove confirms it in writing." The deck and the notes are drafts Ove confirms in writing, never quotes or commitments. The tool never returns an email address or a phone number; it answers only ok, a reason, and the say line.
+
+## Text messages: express opt-in only
+
+SMS never goes out without a stored express opt-in for that Australian mobile: the number, when they consented, and which kinds (`card`, `deck`) they agreed to. Consent is recorded before any non-OTP text is sent. One-time sign-in codes are exempt; everything else needs the stored opt-in first.
+
+A text is refused when the number is not an Australian mobile, when no opt-in is stored, when the visitor texted STOP, during quiet hours (8pm to 8am Sydney time), when that kind already went out on the call, or when the call already used its text budget (two). Provider errors come back as speak lines, never as technical detail: "I couldn't text that from here. Ove will confirm it in writing."
+
+Every text ends with "Reply STOP to end." A STOP reply is stored against the number and future texts stay off until they opt in again.
+
+Ming never dials a number and never transfers a call. Voice stays in the Tavus audio room. If they want a person to ring them, she says Ove handles that, and she does not promise a time.
+
+## Brief amendment (needs owner sign-off)
+
+> The lines below are proposed brief and consent copy. They are NOT live until the owner signs them off verbatim.
+>
+> Pal brief, Tools section, after the `swc_send_resource` line: "`swc_send_resource`: after a plan lookup, when they want it in writing. Say it is on its way by email. New kinds need their ask: the overview deck, the draft notes link, or a link by text. Text only with a stored opt-in; never dial, never transfer."
+>
+> Pal brief, Voice section, append: "You cannot dial a phone or transfer a call. A link by text needs a stored express opt-in first."
+>
+> Express opt-in copy (read or shown before the first non-OTP text): "Can Ove text you links from this call on this number? Up to two texts per call, between 8am and 8pm Sydney time. Reply STOP to end texts at any time."
 
 ## Follow-up preference: swc_followup_preference
 
@@ -93,6 +113,19 @@ Four capabilities attach by default; `TAVUS_SKILLS_OFF` (a comma list of present
 `internet_search` is on for current facts only: vendor docs, meeting logistics, or looking up the visitor's business to prepare. She says when something came from the web, and she never presents it as Spectrum Web Co scope, pricing or availability. She does not look up competitors, news or prices live.
 
 `memory` is on: notes carry across calls booked with the same email address, keyed by a hashed participant tag the visitor's address never appears in. When she uses a remembered note she says so; when the visitor corrects it she accepts the correction and remembers the new line instead. She never claims to remember a stranger.
+
+## Whiteboard: Canvas-only (no shared panel)
+
+Decision: Canvas-only. There is no interactive shared whiteboard: no `Whiteboard.tsx`, no `tldraw` dependency, no whiteboard cue in `room-events.ts`, and no whiteboard snapshot in `convex/draft.ts`. Sketching stays on the Magic Canvas overlay inside Ming's own video track, and anything worth keeping reaches the draft card only as a screen note through `swc_screen_observed`.
+
+Criteria, in order:
+
+- Interactivity need: low. The call is a consultative draft-card call; a sparse sketch with spoken beats is enough, and nobody needs to co-draw.
+- Bundle cost: an interactive canvas library is a large dependency for a rarely-used panel, while the notes page already lazy-loads the Daily call client. Zero new dependencies.
+- Focus/z-order risk: a local canvas captures keyboard and pointer focus and risks covering the Daily room (video, call bar, transcript). The orbit layout keeps panels beside the stage in normal flow, never over it; Magic Canvas draws inside Ming's video track, so it cannot steal focus or cover call controls.
+- BANNED enforceability: freehand canvas text cannot be scanned before it is shown, so a shared panel could display a price, date, effort figure or team size no guard can retract. Canvas-only keeps every persisted word on the `cleanBeat` to `BANNED` path.
+
+BANNED covers canvas text: any canvas text that lands on the card arrives through `swc_screen_observed`, which refuses an empty or BANNED summary before anything is stored; the persisted `observedOnScreen` line is read back verbatim and never edited into a quote. The Magic Canvas overlay itself never carries prices, dates, effort or team size (see Capabilities above). The `swc_send_resource` kinds stay closed: a `whiteboard` kind is refused as unknown.
 
 ## Perception
 

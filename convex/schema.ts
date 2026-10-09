@@ -22,6 +22,15 @@ export default defineSchema({
     receivedAt: v.number(),
   }).index("by_messageId", ["messageId"]),
 
+  smsConsents: defineTable({
+    phone: v.string(),
+    consentedAt: v.number(),
+    kinds: v.array(v.string()),
+    stopped: v.boolean(),
+    stoppedAt: v.optional(v.number()),
+    updatedAt: v.number(),
+  }).index("by_phone", ["phone"]),
+
   meetings: defineTable({
     name: v.string(),
     email: v.string(),

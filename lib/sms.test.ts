@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { auMobile } from "./phone";
-import { DEFAULT_SENDER, SMS_ENDPOINT, sendSms, smsConfig, smsText } from "./sms";
+import { DEFAULT_SENDER, SMS_ENDPOINT, isGsm7, isStopMessage, sendSms, smsCardLinkText, smsConfig, smsDeckText, smsFitsBudget, smsQuietHours, smsSegments, smsText } from "./sms";
 
 const CONFIG = { username: "api-user", password: "api-pass", sender: "SpectrumWeb" };
 
@@ -61,5 +61,29 @@ describe("sendSms", () => {
     expect(await sendSms("61412345678", "hi", CONFIG)).toEqual({ ok: false, status: 401, reason: "Unauthorised" });
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("fetch failed")));
     expect(await sendSms("61412345678", "hi", CONFIG)).toEqual({ ok: false, status: 0, reason: "TypeError" });
+  });
+});
+
+describe("non-OTP templates", () => {
+  it("fits one GSM-7 segment with an opt-out line and no WebOTP line", () => {
+    const cardUrl = `https://example.test/meetings/${"ab".repeat(16)}`;
+    for (const text of [smsCardLinkText(cardUrl), smsDeckText("https://example.test/ming/presentations/how-we-build.pdf")]) {
+      expect(isGsm7(text)).toBe(true);
+      expect(smsSegments(text)).toBe(1);
+      expect(smsFitsBudget(text)).toBe(true);
+      expect(text).toContain("Reply STOP to end.");
+      expect(text).not.toContain("@");
+    }
+    expect(isGsm7("caf\u00e9 \u2615")).toBe(false);
+    expect(smsSegments("caf\u00e9")).toBe(null);
+    expect(isStopMessage("STOP")).toBe(true);
+    expect(isStopMessage(" stopall ")).toBe(true);
+    expect(isStopMessage("please stop now")).toBe(false);
+  });
+
+  it("holds quiet hours overnight in Sydney", () => {
+    expect(smsQuietHours(new Date("2026-10-09T03:00:00Z"))).toBe(false);
+    expect(smsQuietHours(new Date("2026-10-09T12:00:00Z"))).toBe(true);
+    expect(smsQuietHours(new Date("2026-10-08T20:30:00Z"))).toBe(true);
   });
 });

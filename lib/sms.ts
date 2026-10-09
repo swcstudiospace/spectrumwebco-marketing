@@ -16,6 +16,69 @@ export function smsText(otp: string) {
   return `${otp} is your Spectrum Web Co sign-in code. It expires in ${SMS_CODE_MINUTES} minutes. Never share it.\n\n@${HOST} #${otp}`;
 }
 
+export const SMS_SINGLE_SEGMENT = 160;
+export const SMS_CONCAT_SEGMENT = 153;
+export const SMS_MAX_CONCAT_SEGMENTS = 2;
+export const SMS_QUIET_START_HOUR = 20;
+export const SMS_QUIET_END_HOUR = 8;
+export const SMS_TIME_ZONE = "Australia/Sydney";
+export const SMS_MAX_PER_CALL = 2;
+
+const GSM_BASIC = "@£$¥èùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà";
+const GSM_EXTENDED = "^{}\\[~]|€";
+
+function septets(text: string): number | null {
+  let count = 0;
+  for (const char of text) {
+    if (GSM_BASIC.includes(char)) count += 1;
+    else if (GSM_EXTENDED.includes(char)) count += 2;
+    else return null;
+  }
+  return count;
+}
+
+export function isGsm7(text: string) {
+  return septets(text) !== null;
+}
+
+export function smsSegments(text: string) {
+  const count = septets(text);
+  if (count === null) return null;
+  if (count <= SMS_SINGLE_SEGMENT) return 1;
+  return 1 + Math.ceil((count - SMS_SINGLE_SEGMENT) / SMS_CONCAT_SEGMENT);
+}
+
+export function smsFitsBudget(text: string, segments = SMS_MAX_CONCAT_SEGMENTS) {
+  const count = smsSegments(text);
+  return count !== null && count <= segments;
+}
+
+export function smsCardLinkText(cardUrl: string) {
+  return `Spectrum Web Co draft notes: ${cardUrl} Reply STOP to end.`;
+}
+
+export function smsDeckText(deckUrl: string) {
+  return `Spectrum Web Co overview deck: ${deckUrl} Reply STOP to end.`;
+}
+
+export function smsQuietHours(now: Date = new Date()) {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-AU", { timeZone: SMS_TIME_ZONE, hour: "numeric", hour12: false }).format(now),
+  );
+  return hour >= SMS_QUIET_START_HOUR || hour < SMS_QUIET_END_HOUR;
+}
+
+const STOP_WORDS = ["stop", "stopall", "unsubscribe", "cancel", "end", "quit", "opt out", "optout", "remove"];
+
+export function isStopMessage(text: string) {
+  const normalised = text.trim().toLowerCase().replace(/\s+/g, " ");
+  return STOP_WORDS.some((word) => normalised === word || normalised.startsWith(`${word} `));
+}
+
+export function smsIdempotencyKey(kind: string, conversationId: string) {
+  return `swc-sms-${kind}-${conversationId}`;
+}
+
 export function smsConfig(env: Record<string, string | undefined> = process.env): SmsConfig | null {
   const username = env.MOBILE_MESSAGE_API_USERNAME?.trim();
   const password = env.MOBILE_MESSAGE_API_PASSWORD?.trim();
