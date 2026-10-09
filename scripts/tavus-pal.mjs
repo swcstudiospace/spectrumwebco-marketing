@@ -235,7 +235,7 @@ swc_note_split: if two people disagree, store both wordings and who to ask next.
 
 swc_prepare_voice_followup: only after they ask to keep talking without video. It puts a Tavus audio-only room link on the draft card. Do not read the link aloud. Do not dial a phone. Do not take a number from the form. If they want a person to ring them, say ${founderFirst} handles that and you cannot promise a time.
 
-swc_send_resource: after a plan lookup, when they want it in writing. Say it is on its way by email.
+swc_send_resource: when they want something in writing. Pass plan to email that chapter deck. Pass kind plan-pdf with the plan to email the build-plan PDF. Pass kind overview, card, sms-card or sms-deck only when they asked for that one. A text needs a stored opt-in. Say it is on its way. Do not invent a kind.
 
 swc_followup_preference: near the end, ask how ${founderFirst} should follow up and when suits them. Store both.
 
@@ -693,13 +693,18 @@ const meetingTools = [
   }),
   midCallTool({
     name: "swc_send_resource",
-    description: "Email the visitor the chapter deck and draft card link during the call.",
+    description: "Email or text something the visitor just asked for: a chapter deck, the overview, the draft card link, the build-plan PDF, or a text of the card or overview link.",
     properties: {
-      plan: { type: "string", enum: PLAN_IDS, description: "Allowlisted sample plan. Do not invent another id." },
+      plan: { type: "string", enum: PLAN_IDS, description: "Allowlisted sample plan. Required for plan-deck and plan-pdf. Do not invent another id." },
+      kind: {
+        type: "string",
+        enum: ["plan-deck", "overview", "card", "plan-pdf", "sms-card", "sms-deck"],
+        description: "What to send. Omit, with a plan, to email that chapter deck. Do not invent a kind.",
+      },
     },
-    required: ["plan"],
+    required: [],
     path: "send-resource",
-    body: { conversation_id: "{tavus_conversation_id}", plan: "{plan}" },
+    body: { conversation_id: "{tavus_conversation_id}", plan: "{plan}", kind: "{kind}" },
   }),
   midCallTool({
     name: "swc_followup_preference",
@@ -831,7 +836,7 @@ async function api(method, path, body) {
 const list = (data) => (Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : []);
 
 // Tavus caps concurrent crawls: a document create answers 429 "Too many crawls in progress" until earlier ones
-// finish. Creating 34 documents in one run trips it, so wait and retry instead of failing the whole run.
+// finish. Creating 35 documents in one run trips it, so wait and retry instead of failing the whole run.
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function createDocument(body, label) {
   for (let attempt = 1; ; attempt++) {
@@ -1161,8 +1166,8 @@ async function checkDrift() {
       console.warn(`Guardrails not readable: ${err.message}`);
     }
   }
-  // The RAG corpus is 28 markdown knowledge documents plus 6 chapter PDFs.
-  const EXPECTED_READY_DOCUMENTS = 34;
+  // The RAG corpus is 29 markdown knowledge documents plus 6 chapter PDFs.
+  const EXPECTED_READY_DOCUMENTS = 35;
   let liveToolNames = null;
   try {
     liveToolNames = list(await api("GET", `/v2/pals/${palId}/tools`))

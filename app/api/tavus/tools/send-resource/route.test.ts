@@ -100,6 +100,18 @@ describe("POST /api/tavus/tools/send-resource", () => {
     expect(callTool.mock.calls.some(([, name]) => name === "draft:markResourceSent")).toBe(true);
   });
 
+  it("treats an unresolved kind template as the chapter deck", async () => {
+    callTool.mockImplementation(async (_kind, name) => {
+      if (name === "draft:contactForResource") return contact;
+      return { ok: true };
+    });
+    const body = await (
+      await POST(call({ conversation_id: "conv1", plan: "video-intake", kind: "{kind}" }, siteKey("tavus")))
+    ).json();
+    expect(body).toEqual({ ok: true, say: SAY.resourceSent });
+    expect(mail).toHaveBeenCalledTimes(1);
+  });
+
   it("answers mail when the send fails", async () => {
     callTool.mockResolvedValueOnce(contact);
     mail.mockResolvedValueOnce(false);

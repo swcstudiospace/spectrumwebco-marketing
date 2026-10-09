@@ -52,8 +52,12 @@ function cardUrlFor(meeting: NonNullable<Contact>, origin: string) {
 export async function POST(request: Request) {
   if (!authorised(request)) return unauthorised();
   const { conversationId, args } = readToolBody(await request.json().catch(() => null));
-  const kind = toolText(args.kind) || (toolText(args.plan) ? "plan-deck" : "");
   const plan = toolText(args.plan);
+  const rawKind = toolText(args.kind).trim();
+  // An omitted kind is substituted by Tavus as the "{kind}" template. That is
+  // the chapter deck, same as a plan with no kind. Any other unknown kind stays
+  // unknown so a typo is refused.
+  const kind = !rawKind || (rawKind.startsWith("{") && rawKind.endsWith("}")) ? (plan ? "plan-deck" : "") : rawKind;
   if ((kind === "plan-deck" || kind === "plan-pdf" || kind === "pdf") && !isPlanId(plan)) {
     return speak({ ok: false, reason: "plan", say: SAY.compareNone });
   }

@@ -6,7 +6,9 @@ import { makeFunctionReference } from "convex/server";
 import type { DailyCall, DailyParticipant } from "@daily-co/daily-js";
 import { roomAccess, type JoinFailure, type JoinResult, type RoomInfo } from "@/convex/lib/room";
 import { AGENT } from "@/convex/lib/site";
+import { BrandFrame, GenDeck, ResourceBoard } from "@/components/draft/CallVisuals";
 import { OrbitPanels } from "@/components/draft/OrbitPanels";
+import { buildCallScene, type CallScene } from "@/lib/call-scene";
 import { applyDeckCue, CAMERA_CHAPTERS, chapterTitle, openChapter, reportChapterPick, slideView, type CameraDeck, type SlideScreen, type SlideView } from "@/lib/camera-deck";
 import { applyAppMessage, parseRoomMessage, type TranscriptLine } from "@/lib/room-events";
 
@@ -235,12 +237,18 @@ export function MingRoom({
   const [muted, setMuted] = useState(false);
   const [camOff, setCamOff] = useState(false);
   const [trackGen, setTrackGen] = useState(0);
+  const [ask, setAsk] = useState<AskMing | null>(null);
+  const [remote, setRemote] = useState<{ stamp: string; scene: CallScene } | null>(null);
   const sharing = screen !== "off";
+  const sceneStamp = `${activePlanId ?? ""}|${shapeChoice ?? ""}|${chapter?.slug ?? ""}`;
+  const localScene = session ? buildCallScene({ planId: activePlanId, shapeChoice, chapterSlug: chapter?.slug ?? null }) : null;
+  const scene = !session ? null : remote && remote.stamp === sceneStamp ? remote.scene : localScene;
   const callRef = useRef<DailyCall | null>(null);
   const mainVideoRef = useRef<HTMLVideoElement>(null);
   const pipVideoRef = useRef<HTMLVideoElement>(null);
   const voiceRef = useRef<HTMLAudioElement>(null);
   const lastAsk = useRef(0);
+  const sceneReq = useRef(0);
   const activePlanRef = useRef(activePlanId);
   const onShowChapterRef = useRef(onShowChapter);
   const onChapterRef = useRef(onChapter);
@@ -349,6 +357,7 @@ export function MingRoom({
       });
       room.on("error", fail);
       onAsk(ask);
+      setAsk(() => ask);
       onShowChapterRef.current(showChapter);
       await room.join({ url: session.url });
       syncView();
@@ -357,6 +366,7 @@ export function MingRoom({
     return () => {
       cancelled = true;
       onAsk(null);
+      setAsk(null);
       onShowChapterRef.current(null);
       setPalId(null);
       setScreen("off");
@@ -368,6 +378,29 @@ export function MingRoom({
       if (closing) void closing.destroy().catch(() => undefined);
     };
   }, [session, onAsk, showChapter]);
+
+  // The catalogue deck is instant. After the transcript settles, the gateway
+  // may reorder those same slides. A late reply for an older plan is ignored.
+  useEffect(() => {
+    if (!session) return;
+    const mine = ++sceneReq.current;
+    const stamp = sceneStamp;
+    const handle = setTimeout(() => {
+      const finals = lines.filter((line) => line.final).slice(-8).map((line) => ({ who: line.who, text: line.text }));
+      void fetch("/api/meetings/genui", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token, planId: activePlanId, chapterSlug: chapter?.slug ?? null, lines: finals }),
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((next: CallScene | null) => {
+          if (mine !== sceneReq.current || !next || !Array.isArray(next.slides) || next.slides.length === 0) return;
+          setRemote({ stamp, scene: next });
+        })
+        .catch(() => undefined);
+    }, 900);
+    return () => clearTimeout(handle);
+  }, [session, lines, activePlanId, shapeChoice, chapter, token, sceneStamp]);
 
   // Points the stage elements at Ming's current tracks. Runs whenever her seat,
   // her screen state, or her track generations change, so a restarted track
@@ -501,6 +534,8 @@ export function MingRoom({
                 Joining {AGENT}…
               </p>
             )}
+            <BrandFrame />
+            {scene && !narrow ? <GenDeck scene={scene} floating narrow={false} onAsk={ask} /> : null}
             <div
               style={{
                 position: "absolute",
@@ -527,8 +562,10 @@ export function MingRoom({
             </div>
           </div>
           <ChapterStage chapter={chapter} onPick={showChapter} onHide={() => setChapter(null)} />
+          {scene && narrow ? <GenDeck scene={scene} floating={false} narrow onAsk={ask} /> : null}
             </div>
             <aside aria-label={`Orbit panels beside ${AGENT}'s video`} style={narrow ? { minWidth: 0, width: "100%" } : { flex: "1 1 240px", minWidth: 240, maxWidth: 360 }}>
+              {scene ? <ResourceBoard items={scene.whiteboard} narrow={narrow} onAsk={ask} /> : null}
               <OrbitPanels chapterSlug={chapter?.slug ?? null} planId={activePlanId} shapeChoice={shapeChoice} onShowChapter={showChapter} />
             </aside>
           </div>
