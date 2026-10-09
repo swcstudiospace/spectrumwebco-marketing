@@ -37,6 +37,11 @@ describe("buildCallScene", () => {
       expect(shapes.shapes.map((shape) => shape.chosen)).toEqual([false, true]);
     }
     expect(scene.whiteboard.map((item) => item.id)).toContain("shape-a");
+    const withBeats = buildCallScene({
+      planId: "video-intake",
+      beats: { goal: "One recap lands", firstSlice: "One form and one room" },
+    });
+    expect(withBeats.whiteboard.map((item) => item.detail)).toEqual(expect.arrayContaining(["One recap lands", "One form and one room"]));
     expect(scene.whiteboard.map((item) => item.id)).toContain("boundary");
     expect(sceneIsSafe(scene)).toBe(true);
   });
