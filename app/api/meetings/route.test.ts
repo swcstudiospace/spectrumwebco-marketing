@@ -132,4 +132,16 @@ describe("POST /api/meetings sms opt-in", () => {
     expect(names()).toContain("meetings:book");
     expect(sms).not.toHaveBeenCalled();
   });
+
+  it("does not text a later unchecked booking even though invite consent is saved", async () => {
+    const first = await POST(request({ ...base, smsOptIn: true }));
+    expect(first.status).toBe(200);
+    expect(sms).toHaveBeenCalledTimes(1);
+    // A new meeting for the same number with the box unchecked: the stored
+    // consent alone must not text it — the checkbox gates every send.
+    const second = await POST(request({ ...base, smsOptIn: false }));
+    expect(second.status).toBe(200);
+    expect(await second.json()).toMatchObject({ ok: true });
+    expect(sms).toHaveBeenCalledTimes(1);
+  });
 });

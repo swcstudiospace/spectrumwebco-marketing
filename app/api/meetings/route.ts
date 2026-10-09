@@ -52,12 +52,21 @@ async function recordSmsInviteConsent(phone: string | undefined, optedIn: boolea
   }
 }
 
-// Best-effort booking invite after the email lands: an express opt-in for the
-// AU mobile gets the /meeting/ card link by text at confirmation. Never throws
-// and never blocks the email path; every log line carries the name only, never
-// the number.
-async function sendSmsInvite(meetingId: string, name: string, phone: string | undefined, cardUrl: string | undefined) {
+// Best-effort booking invite after the email lands: this booking's express
+// opt-in (the checkbox on THIS request) plus the stored invite consent for the
+// AU mobile earns the /meeting/ card link by text at confirmation. The
+// checkbox gates every send, so a later unchecked booking is never texted even
+// though consent is still on file. Never throws and never blocks the email
+// path; every log line carries the name only, never the number.
+async function sendSmsInvite(
+  meetingId: string,
+  name: string,
+  phone: string | undefined,
+  cardUrl: string | undefined,
+  optedIn: boolean,
+) {
   try {
+    if (!optedIn) return;
     if (!cardUrl) return;
     const to = auMobile(phone ?? "");
     if (!to) return;
@@ -215,7 +224,7 @@ export async function POST(request: Request) {
   // budget, config) before texting the /meeting/ card link. Neither step
   // ever changes this response.
   await recordSmsInviteConsent(phone, smsOptIn);
-  await sendSmsInvite(result.id, name, phone, cardUrl);
+  await sendSmsInvite(result.id, name, phone, cardUrl, smsOptIn);
 
   return reply({
     ok: true,
