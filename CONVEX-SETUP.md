@@ -92,10 +92,5 @@ Notes:
 
 - Never put `CONVEX_DEPLOY_KEY` in `.env.local`: `scripts/build.mjs` deploys whenever it is
   set, so a local build would push to that deployment.
-- The Vercel **Preview** `CONVEX_DEPLOY_KEY` (set 3 Oct) is a preview key, so Preview builds
-  push to throwaway preview deployments, never to Sydney production. Not verified: which region
-  those previews are created in. Check a preview deployment's region in the Convex dashboard
-  before relying on previews to represent production latency.
-- Vercel Functions run in `syd1` (`vercel.json` `regions`), next to Convex and Supabase. Tavus
-  does not document where its workers run, so if tool calls ever feel slow, measure the
-  Tavus-to-site leg first.
+- The Vercel **Preview** `CONVEX_DEPLOY_KEY` (set 3 Oct, not replaced in the Sydney cutover) is a preview key, so Preview builds push to preview deployments on this project, never to Sydney production. The `aimee-meeting-tools` preview is `clean-toad-847` in `aws-us-east-1`. The project's default production deployment is still Virginia `doting-goshawk-680`; Sydney `loyal-scorpion-703` is an extra production deployment (reference `sydney`, not the default). `npx convex deploy --prod` without the Sydney deploy key still targets Virginia. Dev (`coordinated-dolphin-490`) is also `aws-us-east-1`. A preview does not represent Sydney latency.
+- Vercel Functions run in `syd1` (`vercel.json` `regions`, and the project `serverlessFunctionRegion`). That landed in commit `06d9740` (09:51 UTC); production builds from then on are `syd1`. Preview deployments built earlier still run in `iad1` (latest is `aimee-meeting-tools`). The next preview of current `main` will run Vercel functions in `syd1`, while its Convex preview deployment stays in Virginia, as above. Tavus does not document where its workers run, so if tool calls ever feel slow, measure the Tavus-to-site leg first.
