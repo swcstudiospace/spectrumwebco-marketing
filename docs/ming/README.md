@@ -4,7 +4,7 @@
 
 This directory holds the documents Ming, Spectrum Web Co's AI Solutions Architect host on Tavus, cites during intro calls through Tavus Knowledge (RAG). Each file is plain Australian English, one H1 and an H2 per topic, written so that any H2 section makes sense on its own when retrieved as a chunk.
 
-## Documents (27)
+## Documents (28)
 
 - 00-ming-brief.md: who Ming is, what she may and may not do, disclosure and privacy rules.
 - 01-what-we-build.md: services, the default stack and when each part is chosen, Spectrum Web Co's products and tools.
@@ -32,9 +32,10 @@ This directory holds the documents Ming, Spectrum Web Co's AI Solutions Architec
 - 23-rescue-and-access-preconditions.md: rescue intake shape, review-before-build and safe-access preconditions, red flags.
 - 24-hiring-intake-depth.md: hiring-track intake questions and scorecard boundaries, without time-to-hire or availability promises.
 - 25-rag-and-model-choice-scoping.md: retrieval scoping for assistant builds, own-documents-only, cite-the-source, no data-changing first slices.
+- 26-meeting-invites.md: how an invite reaches the visitor: confirmation email and calendar attachment, SMS links under stored opt-in, the /meetings/&lt;cardToken&gt; address and one identity per meeting.
 - README.md: this index.
 
-Twenty-seven documents in all (00-25 plus this README). Mock meetings are practice only: not clients and not case studies.
+Twenty-eight documents in all (00-26 plus this README). Mock meetings are practice only: not clients and not case studies.
 
 ## Sources
 

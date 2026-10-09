@@ -74,3 +74,32 @@ export const recordStop = mutation({
     return { ok: true as const };
   },
 });
+
+// Booking-time invite idempotency: one invite text per meeting, ever.
+// inviteFor lets the notify route skip a repeat; recordInviteSms is
+// insert-if-absent so two racing confirms still collapse to one row.
+export const inviteFor = query({
+  args: { secret: v.string(), meetingId: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const found = await ctx.db
+      .query("smsInvites")
+      .withIndex("by_meeting", (q) => q.eq("meetingId", args.meetingId))
+      .first();
+    return found ? { meetingId: found.meetingId, phone: found.phone, sentAt: found.sentAt } : null;
+  },
+});
+
+export const recordInviteSms = mutation({
+  args: { secret: v.string(), meetingId: v.string(), phone: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const found = await ctx.db
+      .query("smsInvites")
+      .withIndex("by_meeting", (q) => q.eq("meetingId", args.meetingId))
+      .first();
+    if (found) return { ok: true as const, duplicate: true as const };
+    await ctx.db.insert("smsInvites", { meetingId: args.meetingId, phone: args.phone, sentAt: Date.now() });
+    return { ok: true as const, duplicate: false as const };
+  },
+});

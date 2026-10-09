@@ -61,6 +61,12 @@ export function smsDeckText(deckUrl: string) {
   return `Spectrum Web Co overview deck: ${deckUrl} Reply STOP to end.`;
 }
 
+// Booking-time invite: the room link by text at confirmation. No WebOTP line here;
+// the call site checks smsFitsBudget before sending so the text stays one segment.
+export function smsInviteText(name: string, meetingUrl: string) {
+  return `Hi ${name}, your Spectrum Web Co meeting room is ready: ${meetingUrl} Reply STOP to end.`;
+}
+
 export function smsQuietHours(now: Date = new Date()) {
   const hour = Number(
     new Intl.DateTimeFormat("en-AU", { timeZone: SMS_TIME_ZONE, hour: "numeric", hour12: false }).format(now),

@@ -11,6 +11,7 @@ import {
   Invite,
   MagicLink,
   MeetingConfirmed,
+  MeetingInvite,
   MeetingNotification,
   MeetingRecap,
   NewsletterConfirm,
@@ -29,6 +30,7 @@ import {
   inviteSubject,
   magicLinkSubject,
   meetingConfirmedSubject,
+  meetingInviteSubject,
   meetingNotificationSubject,
   meetingRecapSubject,
   newsletterConfirmSubject,
@@ -188,6 +190,17 @@ const previews: Preview[] = [
         roomUrl={meeting.roomUrl}
         mode="now"
         topic={meeting.topic}
+      />
+    ),
+  },
+  {
+    name: "MeetingInvite",
+    subject: meetingInviteSubject({ startsAt: meeting.when }),
+    element: (
+      <MeetingInvite
+        name={meeting.name}
+        meetingUrl="https://www.spectrumweb.co/meeting/sample-token"
+        startsAt={meeting.when}
       />
     ),
   },

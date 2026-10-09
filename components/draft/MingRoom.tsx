@@ -54,6 +54,23 @@ function when(ms?: number) {
   return new Intl.DateTimeFormat("en-AU", { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(new Date(ms));
 }
 
+// Mobile pass: inline styles cannot carry media queries, so one matchMedia listener drives the
+// narrow-viewport style switches below. It defaults to false, so server render and desktop
+// render exactly the styles they rendered before; only viewports at 640px or under switch over.
+const NARROW_QUERY = "(max-width: 640px)";
+
+function useNarrow() {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia(NARROW_QUERY);
+    const update = () => setNarrow(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return narrow;
+}
+
 function Notice({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section style={box}>
@@ -112,7 +129,7 @@ function Transcript({ lines }: { lines: TranscriptLine[] }) {
 
 type Session = { url: string; name: string; conversationId: string };
 
-const chip = (selected: boolean): CSSProperties => ({
+const chip = (selected: boolean, narrow = false): CSSProperties => ({
   fontSize: 12,
   padding: "6px 10px",
   borderRadius: 6,
@@ -121,6 +138,8 @@ const chip = (selected: boolean): CSSProperties => ({
   color: selected ? "#7137ea" : "#372c50",
   cursor: "pointer",
   fontWeight: selected ? 600 : 400,
+  // Touch target only on narrow viewports; desktop keeps the compact chip.
+  ...(narrow ? { fontSize: 13, padding: "10px 14px", minHeight: 44 } : {}),
 });
 
 // Points one media element at one Daily track, leaving it alone while nothing
@@ -152,21 +171,22 @@ const barBtn: CSSProperties = {
 };
 
 function ChapterStage({ chapter, onPick, onHide }: { chapter: CameraDeck | null; onPick: (slug: string) => void; onHide: () => void }) {
+  const narrow = useNarrow();
   return (
     <div style={{ marginTop: 12 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8 }}>
         <p style={{ ...eyebrow, margin: 0 }}>Chapter on this page</p>
         {chapter ? (
-          <button type="button" onClick={onHide} style={chip(false)}>
+          <button type="button" onClick={onHide} style={chip(false, narrow)}>
             Hide chapter
           </button>
         ) : null}
       </div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: narrow ? 8 : 6 }}>
         {CAMERA_CHAPTERS.map((item) => {
           const selected = chapter?.slug === item.slug;
           return (
-            <button key={item.slug} type="button" aria-pressed={selected} onClick={() => onPick(item.slug)} style={chip(selected)}>
+            <button key={item.slug} type="button" aria-pressed={selected} onClick={() => onPick(item.slug)} style={chip(selected, narrow)}>
               {item.title}
             </button>
           );
@@ -204,6 +224,7 @@ export function MingRoom({
   const info = useQuery(roomInfoRef, { token });
   const join = useAction(joinRoomRef);
   const now = useNow(20_000);
+  const narrow = useNarrow();
   const [session, setSession] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -406,6 +427,8 @@ export function MingRoom({
   }
 
   const transcript = lines.length ? <Transcript lines={lines} /> : null;
+  // Touch-sized call-bar buttons on narrow viewports; desktop keeps the compact bar.
+  const callBtn: CSSProperties = narrow ? { ...barBtn, minHeight: 44, padding: "10px 16px", fontSize: 13 } : barBtn;
 
   // A call in progress is never interrupted by the booking window closing around it.
   if (session) {
@@ -417,18 +440,19 @@ export function MingRoom({
             <button
               type="button"
               onClick={() => setSession(null)}
-              style={{ padding: "4px 10px", fontSize: 12, fontWeight: 600, color: "#7137ea", background: "#ffffff", border: "1px solid #7137ea", borderRadius: 6, cursor: "pointer" }}
+              style={{ padding: narrow ? "10px 14px" : "4px 10px", fontSize: narrow ? 13 : 12, fontWeight: 600, color: "#7137ea", background: "#ffffff", border: "1px solid #7137ea", borderRadius: 6, cursor: "pointer", minHeight: narrow ? 44 : undefined }}
             >
               Close the room
             </button>
           </div>
           {/* Orbit layout: the stage column (video, call bar, chapter) and the
-          panels column sit side by side in normal flow and wrap on narrow
-          screens, so the panels can never cover the video, the call bar, the
-          chapter stage, or the transcript below. */}
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-start" }}>
-            <div style={{ flex: "2 1 320px", minWidth: 0 }}>
-            <div style={{ position: "relative", height: 540, minHeight: 340, maxHeight: "78vh", borderRadius: 10, overflow: "hidden", background: "#0f0a1f" }}>
+          panels column sit side by side in normal flow and stack into a single
+          column on narrow screens, so the panels can never cover the video,
+          the call bar, the chapter stage, or the transcript below. */}
+          <div style={narrow ? { display: "flex", flexDirection: "column", gap: 12 } : { display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-start" }}>
+            <div style={narrow ? { minWidth: 0 } : { flex: "2 1 320px", minWidth: 0 }}>
+            {/* Stage capped at 540px on desktop, shrunk with min() toward the viewport width on narrow screens. */}
+            <div style={{ position: "relative", height: narrow ? "min(540px, 96vw)" : 540, minHeight: 340, maxHeight: "78vh", borderRadius: 10, overflow: "hidden", background: "#0f0a1f" }}>
             {palId ? (
               <>
                 <video
@@ -447,8 +471,8 @@ export function MingRoom({
                     style={{
                       position: "absolute",
                       right: 12,
-                      bottom: 64,
-                      width: 168,
+                      bottom: narrow ? 84 : 64,
+                      width: narrow ? 144 : 168,
                       aspectRatio: "16 / 9",
                       objectFit: "cover",
                       borderRadius: 8,
@@ -487,20 +511,20 @@ export function MingRoom({
                 background: "linear-gradient(180deg, transparent, rgba(15,10,31,0.8))",
               }}
             >
-              <button type="button" onClick={leave} style={barBtn}>
+              <button type="button" onClick={leave} style={callBtn}>
                 Leave
               </button>
-              <button type="button" onClick={toggleMute} aria-pressed={muted} style={{ ...barBtn, background: muted ? "#b42318" : barBtn.background }}>
+              <button type="button" onClick={toggleMute} aria-pressed={muted} style={{ ...callBtn, background: muted ? "#b42318" : barBtn.background }}>
                 {muted ? "Unmute" : "Mute"}
               </button>
-              <button type="button" onClick={toggleCam} aria-pressed={camOff} style={{ ...barBtn, background: camOff ? "#b42318" : barBtn.background }}>
+              <button type="button" onClick={toggleCam} aria-pressed={camOff} style={{ ...callBtn, background: camOff ? "#b42318" : barBtn.background }}>
                 {camOff ? "Camera on" : "Camera off"}
               </button>
             </div>
           </div>
           <ChapterStage chapter={chapter} onPick={showChapter} onHide={() => setChapter(null)} />
             </div>
-            <aside aria-label={`Orbit panels beside ${AGENT}'s video`} style={{ flex: "1 1 240px", minWidth: 240, maxWidth: 360 }}>
+            <aside aria-label={`Orbit panels beside ${AGENT}'s video`} style={narrow ? { minWidth: 0, width: "100%" } : { flex: "1 1 240px", minWidth: 240, maxWidth: 360 }}>
               <OrbitPanels chapterSlug={chapter?.slug ?? null} planId={activePlanId} shapeChoice={shapeChoice} onShowChapter={showChapter} />
             </aside>
           </div>
@@ -542,7 +566,7 @@ export function MingRoom({
           type="button"
           onClick={open}
           disabled={busy}
-          style={{ padding: "10px 18px", fontSize: 14, fontWeight: 600, color: "#ffffff", background: busy ? "#a58bea" : "#7137ea", border: 0, borderRadius: 8, cursor: busy ? "wait" : "pointer" }}
+          style={{ padding: "10px 18px", fontSize: 14, fontWeight: 600, color: "#ffffff", background: busy ? "#a58bea" : "#7137ea", border: 0, borderRadius: 8, cursor: busy ? "wait" : "pointer", minHeight: narrow ? 44 : undefined }}
         >
           {busy ? "Opening the room…" : access.state === "rejoin" ? `Rejoin ${AGENT}` : "Join in your browser"}
         </button>

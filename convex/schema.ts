@@ -31,6 +31,14 @@ export default defineSchema({
     updatedAt: v.number(),
   }).index("by_phone", ["phone"]),
 
+  // One row per booking-confirmation SMS invite, so a duplicate confirmed
+  // notification never sends the invite twice.
+  smsInvites: defineTable({
+    meetingId: v.string(),
+    phone: v.string(),
+    sentAt: v.number(),
+  }).index("by_meeting", ["meetingId"]),
+
   meetings: defineTable({
     name: v.string(),
     email: v.string(),
