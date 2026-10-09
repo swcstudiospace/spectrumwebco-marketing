@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ButtonLink";
 import { JsonLd } from "@/components/JsonLd";
@@ -8,7 +9,7 @@ import { isDark } from "@/lib/rigs/states";
 import { ORG_ID, pageSchema } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
 
-export const metadata = pageMetadata({ ...about.seo, path: "/about" });
+export const metadata: Metadata = pageMetadata({ ...about.seo, path: "/about" });
 
 const labels = [
   { key: "sydney", text: "Sydney HQ" },

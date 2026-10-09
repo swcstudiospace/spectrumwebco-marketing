@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { Chapter, IntroChapter, SpinePage } from "@/components/Spine";
@@ -9,7 +10,7 @@ import { pageMetadata } from "@/lib/seo";
 const title = "Documentation";
 const description = "Spectrum Web Co documentation for services, products, and tools.";
 
-export const metadata = pageMetadata({ title, description, path: "/docs" });
+export const metadata: Metadata = pageMetadata({ title, description, path: "/docs" });
 
 /** Greptile list_knowledge_bases + list_knowledge_base_documents, 2026-10-09. Paths are not links. */
 const knowledge = [
