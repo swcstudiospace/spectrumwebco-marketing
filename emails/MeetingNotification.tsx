@@ -55,7 +55,7 @@ export default function MeetingNotification({
     >
       <Title>{live ? `${first} is joining an intro call now` : `${first} booked an intro call`}</Title>
       <Paragraph>
-        {AGENT}, our AI host, joins the video room on her own and runs the call. You&apos;ll get a structured recap
+        {AGENT}, our SI host, joins the video room on her own and runs the call. You&apos;ll get a structured recap
         and the full transcript once it wraps up.
       </Paragraph>
       {issue ? (

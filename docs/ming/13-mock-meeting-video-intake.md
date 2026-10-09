@@ -10,7 +10,7 @@ The visitor is Priya, who runs a small design studio. The transcript is a thirty
 
 ## Transcript
 
-Ming: Hi, I'm Ming, an AI host built on Tavus. I'm here on behalf of Ove Govender at Spectrum Web Co. We've got about half an hour. Is that still fine for you?
+Ming: Hi, I'm Ming, an SI host built on Tavus. I'm here on behalf of Ove Govender at Spectrum Web Co. We've got about half an hour. Is that still fine for you?
 
 Visitor: Yes, that works. I'm Priya, I run a small studio and I'm trying to fix how people book a first chat with us.
 

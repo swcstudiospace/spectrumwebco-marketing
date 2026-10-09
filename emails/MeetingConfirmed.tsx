@@ -60,13 +60,13 @@ export default function MeetingConfirmed({ name, when, timezone, roomUrl, mode, 
           { label: "When", value: live ? `Now — ${when} (${timezone})` : `${when} (${timezone})` },
           { label: "Where", value: roomUrl ? "Video room (link below)" : "Video room (link to follow)" },
           { label: "Topic", value: topic },
-          { label: "Host", value: `${AGENT}, our AI host` },
+          { label: "Host", value: `${AGENT}, our SI host` },
           ...(cardUrl ? [{ label: "Draft notes", value: "Open during the call" }] : []),
         ]}
       />
       <Panel label="How the call works">
         <PanelText>
-          Your intro call is hosted by {AGENT}, our AI video host (powered by Tavus), in the embedded video room on this site. {AGENT} joins the room on her own and will ask about what
+          Your intro call is hosted by {AGENT}, our SI video host (powered by Tavus), in the embedded video room on this site. {AGENT} joins the room on her own and will ask about what
           you&apos;re building and what a good outcome looks like.
           {AGENT} can see your shared screen when you share it.
           She keeps notes between calls booked with the same email address.

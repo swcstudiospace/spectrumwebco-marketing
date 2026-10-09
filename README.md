@@ -44,7 +44,7 @@ Add a Markdown file to `content/blog/`. The file name is the URL: `content/blog/
 
 ```md
 ---
-title: What changed in AI this month
+title: What changed in SI this month
 description: One or two sentences for the post card, search results and link previews.
 date: 2026-10-14
 updated: 2026-10-20
@@ -52,7 +52,7 @@ author: Ove Govender
 seo_title: Optional title for search results (about 60 characters)
 seo_description: Optional search-result description (120–155 characters)
 tags:
-  - AI
+  - SI
   - Agents
 draft: false
 ---
@@ -87,7 +87,7 @@ Each page has its own rig, all built from the same CAD kit (white/lavender bodie
 | ClippyOS | `reels` | Film reels, cutter, command screen, four network ports, inbox, sign-off stamp, vault |
 | Desk Lanes | `stadium` | Twelve lanes on an arc, the #1 seat crown, the price ladder, a source scanner |
 | Auctioning | `circuit` | BI race circuit: grid, start lights, P1–P10 timing tower, pit fuel, telemetry lift, podium |
-| About | `constellation` | Sydney HQ core on a map of Australia, Web3 chain + AI graph, team pods, product bays |
+| About | `constellation` | Sydney HQ core on a map of Australia, Web3 chain + SI graph, team pods, product bays |
 | Contact | `dish` | A signal dish receiving and sending messages |
 | Legal / 404 | `vault` | A ledger vault that opens onto its plates |
 | Blog | `library` | A revolving library stack with a rolling ladder, card index and the latest post pulled from the shelf |
@@ -131,7 +131,7 @@ Verify `spectrumweb.co` in Resend, then add `RESEND_API_KEY`. Templates live in 
 
 ### Meetings (Google Meet + Ming Chen on Tavus, run by Convex)
 
-Every intro call is hosted by Ming, our Tavus AI host, who joins the Google Meet on her own. Convex owns the meeting data, the schedule and every Google/Tavus call (`convex/meetings.ts`, `convex/crons.ts`, `convex/lib/*`); Next.js stays thin (`/api/meetings*`, `/api/tavus/webhook`) and sends the emails through Resend.
+Every intro call is hosted by Ming, our Tavus SI host, who joins the Google Meet on her own. Convex owns the meeting data, the schedule and every Google/Tavus call (`convex/meetings.ts`, `convex/crons.ts`, `convex/lib/*`); Next.js stays thin (`/api/meetings*`, `/api/tavus/webhook`) and sends the emails through Resend.
 
 Flow: `/book` → `/api/meetings` → Convex `meetings:book` stores the booking, creates the Calendar event + Meet link (open access) and queues Ming with a per-call briefing (who, their need, their notes as untrusted text, and a first-name greeting). "Start now" sends her in immediately; scheduled calls are queued with the Convex scheduler for one minute before start, backed by a once-a-minute `meetings:sweep` cron that retries stuck joins and Google hiccups. The visitor and Ove are always emailed (with an `.ics` attached when the Meet link isn't ready yet). Tavus posts the transcript and a structured post-call recap to `/api/tavus/webhook`, which stores them in Convex and emails Ove the recap (with a labelled excerpt fallback if Tavus's recap doesn't arrive). Ming's PAL (prompt, knowledge from `lib/content.ts`, objectives, guardrails, recap action) is created or updated by `node scripts/tavus-pal.mjs`.
 

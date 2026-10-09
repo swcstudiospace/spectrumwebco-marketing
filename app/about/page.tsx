@@ -17,7 +17,7 @@ const labels = [
   { key: "melbourne", text: "Melbourne" },
   { key: "brisbane", text: "Brisbane" },
   { key: "chain", text: "Web3 · Solana" },
-  { key: "neural", text: "AI · agents" },
+  { key: "neural", text: "SI · agents" },
   { key: "team", text: "Small team" },
   ...products.items.map((p, n) => ({ key: `bay-${n}`, text: p.name })),
 ];

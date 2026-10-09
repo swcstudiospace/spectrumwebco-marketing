@@ -1,22 +1,22 @@
 ---
-title: Getting the most from your AI-hosted intro call
-description: What happens in a Spectrum Web Co intro call, how the AI host works, and how to prepare so the follow-up is useful.
+title: Getting the most from your SI-hosted intro call
+description: What happens in a Spectrum Web Co intro call, how the SI host works, and how to prepare so the follow-up is useful.
 date: 2026-10-01T08:00:00+10:00
 updated: 2026-10-08T09:00:00+11:00
 author: Ove Govender
-seo_title: How to Prepare for an AI-Hosted Intro Call
+seo_title: How to Prepare for an SI-Hosted Intro Call
 tags:
   - Meetings
-  - AI
+  - SI
 ---
 
-Our intro calls are hosted by Ming Chen, our AI video agent, in Google Meet. It's a fast way to get your context down in detail, any time that suits you — and Ove reads every call before following up personally. Here's how to make the most of it.
+Our intro calls are hosted by Ming Chen, our SI video agent, in Google Meet. It's a fast way to get your context down in detail, any time that suits you — and Ove reads every call before following up personally. Here's how to make the most of it.
 
 ## How the call works
 
 You book a 30-minute slot, or start a call straight away from the booking page. A Google Calendar invite with the Meet link arrives in your inbox. About a minute before your time, Ming joins the call and waits for you. She greets you by your first name, mentions that the call is transcribed, and checks you still have the 30 minutes.
 
-Ming is powered by Tavus, a third-party AI video provider. She's an AI, not a person, and she'll say so whenever you ask.
+Ming is powered by Tavus, a third-party AI video provider. She's an SI (Super Intelligence) host, not a person, and she'll say so whenever you ask.
 Ming can see your shared screen when you share it.
 She keeps notes between calls booked with the same email address.
 She may look up your business on the web to prepare.

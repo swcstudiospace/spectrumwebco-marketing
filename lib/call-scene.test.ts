@@ -66,7 +66,11 @@ describe("buildCallScene", () => {
     expect(chapter.whiteboard.find((item) => item.id === "chapter")?.detail).toBe("How we build");
     expect(chapter.slides.some((slide) => slide.kind === "case")).toBe(false);
     const shown = buildCallScene({ planId: "video-intake", studies: [study] });
-    expect(shown.slides.find((slide) => slide.kind === "case")).toMatchObject({ title: study.title });
+    expect(shown.slides.find((slide) => slide.kind === "case")).toMatchObject({ title: study.title, lines: [study.outcome, study.shape] });
+    const named = buildCallScene({ planId: "video-intake", studies: [{ ...study, client: "Approved display name", built: "A booking form that lands one recap." }] });
+    expect(named.slides.find((slide) => slide.kind === "case")).toMatchObject({
+      lines: ["Approved display name", "A booking form that lands one recap.", study.outcome, study.shape],
+    });
     expect(buildCallScene({ planId: "video-intake", studies: [{ ...study, consented: false }] }).slides.some((slide) => slide.kind === "case")).toBe(false);
   });
 

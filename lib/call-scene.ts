@@ -136,7 +136,10 @@ export function buildCallScene(input: CallSceneInput = {}): CallScene {
     });
   }
   const study = caseStudyForPlan(plan?.id ?? null, input.studies);
-  if (study) slides.push({ kind: "case", title: study.title, lines: [study.outcome, study.shape] });
+  if (study) {
+    const lines = [study.client, study.built, study.outcome, study.shape].filter((line): line is string => Boolean(line));
+    slides.push({ kind: "case", title: study.title, lines });
+  }
   const shown = whiteboard.slice(0, 16);
   const resources = shown.filter((item) => item.id !== "brand" && item.id !== "prompt");
   if ((plan || chapter) && resources.length) slides.push({ kind: "resources", title: "On the board", items: resources });

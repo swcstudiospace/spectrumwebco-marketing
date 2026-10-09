@@ -26,4 +26,14 @@ describe("case studies", () => {
   it("drops a study that carries a banned line", () => {
     expect(caseStudyForPlan("video-intake", [{ ...study, outcome: "The price was agreed on the call." }])).toBeNull();
   });
+
+  it("drops a study whose client or built line is banned", () => {
+    expect(caseStudyForPlan("video-intake", [{ ...study, client: "The price was agreed on the call." }])).toBeNull();
+    expect(caseStudyForPlan("video-intake", [{ ...study, built: "The price was agreed on the call." }])).toBeNull();
+  });
+
+  it("returns a consented study that names a client and what was built", () => {
+    const named: CaseStudy = { ...study, client: "Approved display name", built: "A booking form that lands one recap." };
+    expect(caseStudyForPlan("video-intake", [named])).toMatchObject({ id: "fixture", client: "Approved display name", built: "A booking form that lands one recap." });
+  });
 });

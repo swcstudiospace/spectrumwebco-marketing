@@ -12,9 +12,9 @@ export const site = {
   location: "Sydney, Australia",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.spectrumweb.co",
   meta: {
-    title: "Spectrum Web Co — AI & Web3 Software Engineering Collective, Sydney",
+    title: "Spectrum Web Co — SI & Web3 Software Engineering Collective, Sydney",
     description:
-      "Sydney Software Engineering Collective building AI and Web3 products for teams across Australia. Ship a product or hire talent as a monthly service.",
+      "Sydney Software Engineering Collective building SI and Web3 products for teams across Australia. Ship a product or hire talent as a monthly service.",
   },
   updated: "2026-10-08",
   cta: {
@@ -43,6 +43,7 @@ export const nav: NavItem[] = [
   { label: "Services", href: "/services" },
   { label: "Products", href: "/products" },
   { label: "Tools", href: "/tools" },
+  { label: "Docs", href: "/docs" },
   { label: "About", href: "/about" },
   { label: "Blog", href: "/blog" },
   { label: "News", href: "/news" },
@@ -58,6 +59,7 @@ export const footer = {
     ],
     [
       { label: "Blog", href: "/blog", icon: "blog" },
+      { label: "Docs", href: "/docs", icon: "guides" },
       { label: "News", href: "/news", icon: "news" },
       { label: "Newsletter", href: "/newsletter", icon: "newsletter" },
     ],
@@ -74,23 +76,23 @@ export const footer = {
   ] as NavItem[],
   newsletter: {
     title: "The newsletter",
-    line: "AI updates, trends and shipping notes. Roughly monthly.",
+    line: "SI (Super Intelligence) updates, trends and shipping notes. Roughly monthly.",
   },
 };
 
 export const home = {
   hero: {
-    title: "AI & Web3 Software Engineering Collective.",
-    sub: "A Sydney-based Software Engineering Collective building AI and Web3 products. We ship products, place talent and build social narratives — sold as monthly services.",
+    title: "SI (Super Intelligence) & Web3 Software Engineering Collective.",
+    sub: "A Sydney-based Software Engineering Collective building SI and Web3 products. We ship products, place talent and build social narratives — sold as monthly services.",
   },
   about: {
     eyebrow: "Who we are",
     title: "What is Spectrum Web Co?",
     answer:
-      "Spectrum Web Co is a Software Engineering Collective based in Sydney, Australia. We design, build and launch AI and Web3 software, and we sell the work as monthly services — so every engagement is tied to an outcome, not a pile of hours.",
+      "Spectrum Web Co is a Software Engineering Collective based in Sydney, Australia. We design, build and launch SI and Web3 software, and we sell the work as monthly services — so every engagement is tied to an outcome, not a pile of hours.",
     facts: [
       "Headquartered in Sydney, working with teams across Australia",
-      "Specialists in AI and Web3 software",
+      "Specialists in SI and Web3 software",
       "A small senior team that owns what it ships",
       "Four live products of our own: KanbanOS, ClippyOS, Desk Lanes and Auctioning",
     ],
@@ -118,15 +120,15 @@ export const home = {
   },
   build: {
     eyebrow: "What we build",
-    title: "AI, Web3 and modern web software.",
+    title: "SI, Web3 and modern web software.",
     line: "The same stack we ship our own products on.",
     items: [
       {
-        title: "AI agents and agentic workflows",
+        title: "SI agents and agentic workflows",
         line: "Agents that plan, build and verify their own work — with humans keeping the irreversible calls.",
       },
       {
-        title: "AI features and automations",
+        title: "SI features and automations",
         line: "Autonomous operations, assistants and pipelines added to the products and teams you already run.",
       },
       {
@@ -160,11 +162,11 @@ export const home = {
   who: {
     eyebrow: "Who we work with",
     title: "Who is Spectrum Web Co for?",
-    line: "Spectrum Web Co works with founders, teams and businesses across Australia that need AI or Web3 software to actually ship — new ideas, stalled builds, teams adding AI, and companies hiring engineers and operators.",
+    line: "Spectrum Web Co works with founders, teams and businesses across Australia that need SI or Web3 software to actually ship — new ideas, stalled builds, teams adding SI, and companies hiring engineers and operators.",
     items: [
       "Founders with an idea and a deadline",
       "Teams with a half-built product that stalled",
-      "Businesses adding AI or Web3 to an existing product",
+      "Businesses adding SI or Web3 to an existing product",
       "Startups and scale-ups hiring engineers and operators",
     ],
   },
@@ -180,23 +182,23 @@ export const home = {
     items: [
       {
         q: "What does Spectrum Web Co do?",
-        a: "Spectrum Web Co is a Software Engineering Collective in Sydney, Australia, that designs, builds and launches AI and Web3 software for teams across the country. The work is sold as three monthly services: Ship a Product for product development, Recruiting & Talent Placement for hiring, and Social Narratives for short-form video, which is launching soon. Each engagement starts with a written monthly scope, and a small senior team owns what it ships, end to end. Spectrum Web Co also builds and runs four live products of its own, KanbanOS, ClippyOS, Desk Lanes and Auctioning, as proof of how it works.",
+        a: "Spectrum Web Co is a Software Engineering Collective in Sydney, Australia, that designs, builds and launches SI and Web3 software for teams across the country. The work is sold as three monthly services: Ship a Product for product development, Recruiting & Talent Placement for hiring, and Social Narratives for short-form video, which is launching soon. Each engagement starts with a written monthly scope, and a small senior team owns what it ships, end to end. Spectrum Web Co also builds and runs four live products of its own, KanbanOS, ClippyOS, Desk Lanes and Auctioning, as proof of how it works.",
       },
       {
         q: "Where is Spectrum Web Co based, and does it work remotely?",
         a: "Spectrum Web Co is headquartered in Sydney, Australia, and works with teams right across the country. Discovery, planning, demos and releases all run remotely, so teams in Melbourne, Brisbane, Perth and regional Australia get the same service as a team in Sydney. Intro calls run in an embedded video room on this site, so you can join from any browser, and the booking page shows open times in your own timezone. If you would rather not book a call, the contact form lets you choose a reply by email or by phone, and you can also reach the team on X at @spectrumwebco.",
       },
       {
-        q: "What AI and Web3 software does Spectrum Web Co build?",
-        a: "Spectrum Web Co builds four kinds of software: AI agents and agentic workflows, AI features and automations, Web3 and Solana-native products, and modern web apps, dashboards and internal tools. Agentic systems are designed to plan, build and verify their own work while humans keep the irreversible calls. Automations add autonomous operations, assistants and pipelines to the products and teams you already run. On-chain products treat the ledger as the source of truth, and web surfaces are built on Next.js and three.js, including real-time interfaces. It is the same stack Spectrum Web Co’s own four products run on.",
+        q: "What SI and Web3 software does Spectrum Web Co build?",
+        a: "Spectrum Web Co builds four kinds of software: SI agents and agentic workflows, SI features and automations, Web3 and Solana-native products, and modern web apps, dashboards and internal tools. Agentic systems are designed to plan, build and verify their own work while humans keep the irreversible calls. Automations add autonomous operations, assistants and pipelines to the products and teams you already run. On-chain products treat the ledger as the source of truth, and web surfaces are built on Next.js and three.js, including real-time interfaces. It is the same stack Spectrum Web Co’s own four products run on.",
       },
       {
         q: "How do Spectrum Web Co’s monthly services work?",
         a: "Every Spectrum Web Co engagement runs as a monthly service with a written scope. It starts with a conversation, followed by a scope that states what is included, what ships and what it costs, and paid work begins only once that scope is agreed in writing. Each month the team plans with you, ships work you can see in short cycles, and adjusts the scope as the product earns it. One team owns delivery, and there is no lock-in beyond the current month, so the scope can scale up or down as priorities change.",
       },
       {
-        q: "How much does Spectrum Web Co charge for AI and Web3 work?",
-        a: "Spectrum Web Co does not publish a price list, because a product rescue, a first build, an ongoing release rhythm and a hiring retainer are different shapes of work. Instead, you describe what needs to ship or who you need to hire, and we reply with a written monthly scope that sets out what is included, what ships and what it costs. Nothing on the website, and nothing said by the AI host on an intro call, is a quote or an offer: pricing only ever comes in writing from a person at Spectrum Web Co. To get a number, send a short message or book a 30-minute intro call.",
+        q: "How much does Spectrum Web Co charge for SI and Web3 work?",
+        a: "Spectrum Web Co does not publish a price list, because a product rescue, a first build, an ongoing release rhythm and a hiring retainer are different shapes of work. Instead, you describe what needs to ship or who you need to hire, and we reply with a written monthly scope that sets out what is included, what ships and what it costs. Nothing on the website, and nothing said by the SI host on an intro call, is a quote or an offer: pricing only ever comes in writing from a person at Spectrum Web Co. To get a number, send a short message or book a 30-minute intro call.",
       },
       {
         q: "Can Spectrum Web Co rescue a stalled or half-built product?",
@@ -204,7 +206,7 @@ export const home = {
       },
       {
         q: "Can Spectrum Web Co help us hire engineers and operators?",
-        a: "Yes. Recruiting & Talent Placement is Spectrum Web Co’s monthly hiring retainer for engineering, product, operations and growth roles, including specialist AI and Web3 talent such as agent engineers, ML practitioners, Solana developers and technical operators. Each role starts with an intake session and a written scorecard, followed by targeted, personal sourcing and interview-ready shortlists with notes on fit and risk. The team stays involved through interviews, references and the offer. Roles can be added, swapped or paused month to month, with weekly progress updates throughout.",
+        a: "Yes. Recruiting & Talent Placement is Spectrum Web Co’s monthly hiring retainer for engineering, product, operations and growth roles, including specialist SI and Web3 talent such as agent engineers, ML practitioners, Solana developers and technical operators. Each role starts with an intake session and a written scorecard, followed by targeted, personal sourcing and interview-ready shortlists with notes on fit and risk. The team stays involved through interviews, references and the offer. Roles can be added, swapped or paused month to month, with weekly progress updates throughout.",
       },
       {
         q: "Who owns the code Spectrum Web Co writes?",
@@ -212,15 +214,15 @@ export const home = {
       },
       {
         q: "What products has Spectrum Web Co built and launched?",
-        a: "Spectrum Web Co has four live products. KanbanOS is an agentic software-delivery platform that plans work before AI coding agents start and runs delivery on a board humans control. ClippyOS is an operating system for clipping agencies, from raw footage through client sign-off to publishing. Desk Lanes is a public pay-to-rank board for Grok Bots, and Auctioning is a play-to-rank business racing game on Solana. All four were scoped, built and launched by the same team, using the same process Spectrum Web Co runs for clients, and each one is live for anyone to try.",
+        a: "Spectrum Web Co has four live products. KanbanOS is an agentic software-delivery platform that plans work before SI coding agents start and runs delivery on a board humans control. ClippyOS is an operating system for clipping agencies, from raw footage through client sign-off to publishing. Desk Lanes is a public pay-to-rank board for Grok Bots, and Auctioning is a play-to-rank business racing game on Solana. All four were scoped, built and launched by the same team, using the same process Spectrum Web Co runs for clients, and each one is live for anyone to try.",
       },
       {
         q: "What happens on a Spectrum Web Co intro call?",
-        a: `A Spectrum Web Co intro call is a 30-minute video call in an embedded room on this site that you can book for later or start straight away. ${AGENT}, an AI Solutions Architect host powered by Tavus, joins on time, asks about what you are building or who you need to hire, captures the detail and sketches a candidate architecture and first slice as a draft. The call is transcribed but video is not recorded, and the AI host never quotes prices or makes commitments. Founder Ove Govender reads every transcript and follows up personally, usually within one business day, with next steps and, where it fits, a written monthly scope.`,
+        a: `A Spectrum Web Co intro call is a 30-minute video call in an embedded room on this site that you can book for later or start straight away. ${AGENT}, an SI Solutions Architect host powered by Tavus, joins on time, asks about what you are building or who you need to hire, captures the detail and sketches a candidate architecture and first slice as a draft. The call is transcribed but video is not recorded, and the SI host never quotes prices or makes commitments. Founder Ove Govender reads every transcript and follows up personally, usually within one business day, with next steps and, where it fits, a written monthly scope.`,
       },
       {
         q: "What does a free Spectrum Web Co member account include?",
-        a: "A free Spectrum Web Co member account unlocks members-only guides on how the team scopes, builds and ships AI and Web3 software, and lets you request access to private repositories in the swcstudiospace GitHub organisation. Repository access is personal, approved request by request and can be revoked. Sign-up takes seconds with Google, X, an email magic link, a mobile number or a Solana or Ethereum wallet, with no passwords to manage. Wallet sign-in only signs a message: it cannot move funds, and Spectrum Web Co will never ask for a private key or seed phrase.",
+        a: "A free Spectrum Web Co member account unlocks members-only guides on how the team scopes, builds and ships SI and Web3 software, and lets you request access to private repositories in the swcstudiospace GitHub organisation. Repository access is personal, approved request by request and can be revoked. Sign-up takes seconds with Google, X, an email magic link, a mobile number or a Solana or Ethereum wallet, with no passwords to manage. Wallet sign-in only signs a message: it cannot move funds, and Spectrum Web Co will never ask for a private key or seed phrase.",
       },
       {
         q: "How do we start working with Spectrum Web Co?",
@@ -230,13 +232,13 @@ export const home = {
   },
   newsletter: {
     eyebrow: "Newsletter",
-    title: "AI updates, straight to your inbox.",
-    line: "What’s changing in AI and Web3 and what it means for teams that ship — roughly once a month. Double opt-in, and you can unsubscribe any time.",
+    title: "SI updates, straight to your inbox.",
+    line: "What’s changing in SI and Web3 and what it means for teams that ship — roughly once a month. Double opt-in, and you can unsubscribe any time.",
   },
   latest: {
     eyebrow: "From the blog",
-    title: "AI updates, trends and shipping notes.",
-    line: "What’s changing in AI and Web3, and what it means for teams that ship software.",
+    title: "SI updates, trends and shipping notes.",
+    line: "What’s changing in SI and Web3, and what it means for teams that ship software.",
     cta: { label: "Read the blog", href: "/blog" },
   },
   final: {
@@ -274,25 +276,25 @@ export type Service = {
 
 export const services: { title: string; headline: string; intro: string; seo: PageSeo; items: Service[] } = {
   title: "Services",
-  headline: "AI & Web3 development services",
+  headline: "SI & Web3 development services",
   intro:
     "Spectrum Web Co sells solved problems. Three monthly offers: two open for booking conversations, one launching after we prove it on our own products.",
   seo: {
-    title: "AI & Web3 Development Services, Sydney",
+    title: "SI & Web3 Development Services, Sydney",
     description:
-      "AI and Web3 development services from a Sydney software collective: ship a product, hire engineers and operators, and (soon) short-form video.",
+      "SI and Web3 development services from a Sydney software collective: ship a product, hire engineers and operators, and (soon) short-form video.",
   },
   items: [
     {
       id: "ship-a-product",
       name: "Ship a Product",
-      headline: "MVP & AI product development",
+      headline: "MVP & SI product development",
       definition:
-        "Ship a Product is a monthly product-development service from Spectrum Web Co, a Sydney Software Engineering Collective. We take new or stalled AI and Web3 products to launch, then keep releasing every month.",
+        "Ship a Product is a monthly product-development service from Spectrum Web Co, a Sydney Software Engineering Collective. We take new or stalled SI and Web3 products to launch, then keep releasing every month.",
       seo: {
-        title: "MVP & AI Product Development, Sydney",
+        title: "MVP & SI Product Development, Sydney",
         description:
-          "Monthly product development from a Sydney team. We scope, build and launch new or half-built AI and Web3 products, then keep shipping releases.",
+          "Monthly product development from a Sydney team. We scope, build and launch new or half-built SI and Web3 products, then keep shipping releases.",
       },
       faq: [
         {
@@ -305,7 +307,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
         },
         {
           q: "Which tech stack does Ship a Product build on?",
-          a: "Ship a Product builds on the same stack Spectrum Web Co runs its own four products on. Web apps, dashboards and real-time product surfaces are built with Next.js and three.js. Where a product needs intelligence, the team adds AI features, agents and automations, designed so agents plan, build and verify their own work while humans keep the irreversible calls. Where a product needs a ledger, it is built Solana-native. Stack and architecture choices are explained during discovery, and you receive a written scope before any build starts, so your team knows why each choice was made, not just what was chosen.",
+          a: "Ship a Product builds on the same stack Spectrum Web Co runs its own four products on. Web apps, dashboards and real-time product surfaces are built with Next.js and three.js. Where a product needs intelligence, the team adds SI features, agents and automations, designed so agents plan, build and verify their own work while humans keep the irreversible calls. Where a product needs a ledger, it is built Solana-native. Stack and architecture choices are explained during discovery, and you receive a written scope before any build starts, so your team knows why each choice was made, not just what was chosen.",
         },
         {
           q: "How is Ship a Product priced and contracted?",
@@ -345,8 +347,8 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
           beat: "board",
           eyebrow: "Build",
           title: "Modern stacks. Senior hands.",
-          body: "We build on the tools we use for our own products — modern web, AI and Web3 — and work in short, visible cycles so you can see progress every week instead of waiting for a big reveal.",
-          points: ["Web apps, dashboards and real-time surfaces", "AI features, agents and automations", "Solana-native when the product needs a ledger"],
+          body: "We build on the tools we use for our own products — modern web, SI and Web3 — and work in short, visible cycles so you can see progress every week instead of waiting for a big reveal.",
+          points: ["Web apps, dashboards and real-time surfaces", "SI features, agents and automations", "Solana-native when the product needs a ledger"],
         },
         {
           beat: "gate",
@@ -370,12 +372,12 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
         },
       ],
       audienceTitle: "Who is Ship a Product for?",
-      audience: "Ship a Product is for founders, teams and businesses that need software live — new ideas, stalled builds, internal tools, and AI or Web3 additions to existing products.",
+      audience: "Ship a Product is for founders, teams and businesses that need software live — new ideas, stalled builds, internal tools, and SI or Web3 additions to existing products.",
       audienceList: [
         "Founders with an idea and a deadline",
         "Teams with a half-built product that stalled",
         "Businesses that need an internal tool that actually ships",
-        "Companies adding AI or Web3 to an existing product",
+        "Companies adding SI or Web3 to an existing product",
       ],
       engagement: {
         eyebrow: "How it works",
@@ -387,18 +389,18 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
     {
       id: "recruiting",
       name: "Recruiting & Talent Placement",
-      headline: "AI & Web3 tech recruitment",
+      headline: "SI & Web3 tech recruitment",
       definition:
-        "Recruiting & Talent Placement is a monthly recruitment retainer from Spectrum Web Co in Sydney. We run role intake, targeted sourcing and interview-ready shortlists for engineering, product, operations and growth roles, including AI and Web3 talent.",
+        "Recruiting & Talent Placement is a monthly recruitment retainer from Spectrum Web Co in Sydney. We run role intake, targeted sourcing and interview-ready shortlists for engineering, product, operations and growth roles, including SI and Web3 talent.",
       seo: {
-        title: "AI & Web3 Tech Recruitment, Sydney",
+        title: "SI & Web3 Tech Recruitment, Sydney",
         description:
-          "Sourced shortlists for AI, Web3, engineering and product roles, run as a monthly retainer by a Sydney team. Interview fewer, better candidates.",
+          "Sourced shortlists for SI, Web3, engineering and product roles, run as a monthly retainer by a Sydney team. Interview fewer, better candidates.",
       },
       faq: [
         {
           q: "Which roles does Recruiting & Talent Placement fill?",
-          a: "Recruiting & Talent Placement covers engineering, product, operations and growth roles, from a startup’s first key hires to scale-up teams. That includes specialist AI and Web3 talent such as agent engineers, ML practitioners, Solana developers and technical operators. Every role starts with an intake session that defines the outcomes the hire must deliver and the skills that genuinely matter, written up as a scorecard every candidate is judged against. Tell us which roles are open and what great looks like, and the monthly retainer is scoped around them.",
+          a: "Recruiting & Talent Placement covers engineering, product, operations and growth roles, from a startup’s first key hires to scale-up teams. That includes specialist SI and Web3 talent such as agent engineers, ML practitioners, Solana developers and technical operators. Every role starts with an intake session that defines the outcomes the hire must deliver and the skills that genuinely matter, written up as a scorecard every candidate is judged against. Tell us which roles are open and what great looks like, and the monthly retainer is scoped around them.",
         },
         {
           q: "How does the Recruiting & Talent Placement retainer work?",
@@ -471,11 +473,11 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
         },
       ],
       audienceTitle: "Who is Recruiting & Talent Placement for?",
-      audience: "Recruiting & Talent Placement is for startups, scale-ups and hiring managers that need the right people — engineering, product, operations and growth roles, including AI and Web3 talent.",
+      audience: "Recruiting & Talent Placement is for startups, scale-ups and hiring managers that need the right people — engineering, product, operations and growth roles, including SI and Web3 talent.",
       audienceList: [
         "Startups making their first key hires",
         "Scale-ups hiring engineers and operators",
-        "Teams looking for Web3 and AI talent",
+        "Teams looking for Web3 and SI talent",
         "Hiring managers without time to screen",
       ],
       engagement: {
@@ -624,11 +626,11 @@ export type Product = {
 
 export const products: { title: string; headline: string; intro: string; seo: PageSeo; closing: { lead: string; link: NavItem }; items: Product[] } = {
   title: "Products",
-  headline: "AI & Web3 products we built",
+  headline: "SI & Web3 products we built",
   seo: {
     title: "KanbanOS, ClippyOS, Desk Lanes & Auctioning",
     description:
-      "Four live products from Spectrum Web Co: KanbanOS for AI coding agents, ClippyOS for clipping agencies, Desk Lanes for Grok Bots and Auctioning on Solana.",
+      "Four live products from Spectrum Web Co: KanbanOS for SI coding agents, ClippyOS for clipping agencies, Desk Lanes for Grok Bots and Auctioning on Solana.",
   },
   intro:
     "Built by the studio. Services stay primary; these are live (and shipping) products under Spectrum Web Co. Two run agentic operations, two turn attention into a ranked, public game — and the catalogue is still growing.",
@@ -641,20 +643,20 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
       slug: "kanbanos",
       name: "KanbanOS",
       definition:
-        "KanbanOS is an agentic software-delivery platform: it plans work before AI coding agents start, gives every agent the same memory and skills, and runs delivery on a kanban board your team controls. Built by Spectrum Web Co in Sydney.",
+        "KanbanOS is an agentic software-delivery platform: it plans work before SI coding agents start, gives every agent the same memory and skills, and runs delivery on a kanban board your team controls. Built by Spectrum Web Co in Sydney.",
       appCategory: "DeveloperApplication",
       seo: {
         title: "KanbanOS: Agentic SDLC Platform",
         description:
-          "KanbanOS plans work before your AI coding agents start, shares memory and skills across every runtime, and runs delivery on a board your team controls.",
+          "KanbanOS plans work before your SI coding agents start, shares memory and skills across every runtime, and runs delivery on a board your team controls.",
       },
       faq: [
         {
-          q: "Which AI coding agents does KanbanOS work with?",
-          a: "KanbanOS works with the AI coding agents your team already runs, including Claude Code, Grok Build and Hermes Agent, rather than replacing them. Ultrathink injects planning into each agent, so every request becomes a graph-of-thought brief before code is written. Agent Substrate, which is MCP and ACP native, gives every runtime the same memory, skills and ledger, so a brief written for one agent is understood by all of them. Agents then claim and move cards on the KanbanOS board, and work is dispatched across parallel lanes without two agents claiming the same task.",
+          q: "Which SI coding agents does KanbanOS work with?",
+          a: "KanbanOS works with the SI coding agents your team already runs, including Claude Code, Grok Build and Hermes Agent, rather than replacing them. Ultrathink injects planning into each agent, so every request becomes a graph-of-thought brief before code is written. Agent Substrate, which is MCP and ACP native, gives every runtime the same memory, skills and ledger, so a brief written for one agent is understood by all of them. Agents then claim and move cards on the KanbanOS board, and work is dispatched across parallel lanes without two agents claiming the same task.",
         },
         {
-          q: "How does KanbanOS keep humans in control of AI agents?",
+          q: "How does KanbanOS keep humans in control of SI agents?",
           a: "KanbanOS keeps humans in control by placing gates where mistakes are expensive. Before work starts, planning raises human-in-the-loop questions so ambiguity is settled up front. During delivery, every handoff in the 15-agent SDLC swarm is a signed, fail-closed gate: uncertain work stops instead of guessing. At the end, humans keep the merge gate and approve releases and anything else that cannot be undone. Because the board is the operator surface, people can see work, owners and progress, including every card an agent has claimed and moved.",
         },
         {
@@ -671,7 +673,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
         },
       ],
       tag: "Live",
-      category: "AI · Agentic SDLC",
+      category: "SI · Agentic SDLC",
       blurb: "The operating system for agentic software delivery — planning, one shared substrate, an SDLC swarm and a board humans can operate.",
       oneLiner: "A focused kanban and delivery surface for teams that ship.",
       pitch:
@@ -679,7 +681,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
       highlights: ["Planning injected into the agents you already run", "A 15-agent SDLC swarm with signed gates", "A Kanban board agents can move, not just decorate"],
       aboutTitle: "What is KanbanOS?",
       about:
-        "KanbanOS helps operators see work, owners, and progress without drowning in process. Built by Spectrum Web Co for clarity and cadence — and for teams whose developers now include AI agents.",
+        "KanbanOS helps operators see work, owners, and progress without drowning in process. Built by Spectrum Web Co for clarity and cadence — and for teams whose developers now include SI agents.",
       sections: [
         {
           beat: "swarm",
@@ -717,7 +719,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
         },
       ],
       audienceTitle: "Who is KanbanOS for?",
-      audience: "KanbanOS is for product and engineering teams that run AI coding agents and need plans, shared context and gated delivery on one board they control.",
+      audience: "KanbanOS is for product and engineering teams that run SI coding agents and need plans, shared context and gated delivery on one board they control.",
       audienceList: [
         "Platform teams that own the substrate their agents run on",
         "Product and engineering leads turning intent into visible, gated delivery",
@@ -763,11 +765,11 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
         },
       ],
       tag: "Live",
-      category: "AI · Creative operations",
+      category: "SI · Creative operations",
       blurb: "The autonomous operating system for clipping agencies — clip, approve, publish and liaise with clients from one place.",
       oneLiner: "Creative and agency ops — from jobs to approvals to publish.",
       pitch:
-        "ClippyOS runs a clipping agency end to end: footage in, captioned cuts out, approved and published to X, YouTube, Instagram and TikTok — with clients on Telegram, WhatsApp and Discord in the same system, and an AI agent doing the repetitive work.",
+        "ClippyOS runs a clipping agency end to end: footage in, captioned cuts out, approved and published to X, YouTube, Instagram and TikTok — with clients on Telegram, WhatsApp and Discord in the same system, and an SI (Super Intelligence) agent doing the repetitive work.",
       highlights: ["Command: pipeline, money and what ships next", "A Social Machine for four networks", "Nothing public without a sign-off"],
       aboutTitle: "What is ClippyOS?",
       about:
@@ -856,7 +858,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
         },
       ],
       tag: "Live",
-      category: "AI · Pay-to-rank",
+      category: "SI · Pay-to-rank",
       blurb: "A public pay-to-rank board for Grok Bots. Twelve lanes, one #1 seat each, and a price ladder anyone can read.",
       oneLiner: "Business intelligence pay-to-rank for Grok Bot attention.",
       pitch:
@@ -1013,7 +1015,7 @@ export const about = {
   seo: {
     title: "About Our Sydney Software Collective",
     description:
-      "Spectrum Web Co is a Sydney Software Engineering Collective founded by Ove Govender. We build AI and Web3 products and sell the work as monthly services.",
+      "Spectrum Web Co is a Sydney Software Engineering Collective founded by Ove Govender. We build SI and Web3 products and sell the work as monthly services.",
   },
   founder: {
     eyebrow: "Founder",
@@ -1030,11 +1032,11 @@ export const about = {
     },
     {
       key: "stack",
-      eyebrow: "Web3 & AI",
+      eyebrow: "Web3 & SI",
       title: "Modern by default.",
-      body: "We specialise in Web3 and AI software. That means agentic systems that plan, build and verify their own work, autonomous operations for creative teams, and on-chain products where the ledger is the source of truth.",
+      body: "We specialise in Web3 and SI (Super Intelligence) software. That means agentic systems that plan, build and verify their own work, autonomous operations for creative teams, and on-chain products where the ledger is the source of truth.",
       points: [
-        "AI — agent orchestration, autonomous operations, Grok and Hermes agent tooling",
+        "SI — agent orchestration, autonomous operations, Grok and Hermes agent tooling",
         "Web3 — Solana-native products, on-chain fuel and public ledgers",
         "Modern web — Next.js, three.js and real-time product surfaces",
       ],
@@ -1059,9 +1061,9 @@ export const about = {
 export const contact = {
   title: "Talk to us",
   seo: {
-    title: "Contact Sydney AI & Web3 Developers",
+    title: "Contact Sydney SI & Web3 Developers",
     description:
-      "Contact Spectrum Web Co in Sydney about an AI or Web3 build, a hire or Social Narratives. Choose a reply by email or phone, or book an intro call.",
+      "Contact Spectrum Web Co in Sydney about an SI or Web3 build, a hire or Social Narratives. Choose a reply by email or phone, or book an intro call.",
   },
   sub: "Tell us what you need. We’ll reply with a clear monthly scope. No pricing games on this page — just a conversation.",
   fields: {
@@ -1095,7 +1097,7 @@ export const contact = {
   book: {
     eyebrow: "Book a meeting",
     title: "Rather talk it through?",
-    body: `Book a 30-minute intro call in our embedded video room — or start one right now. ${AGENT}, our AI Solutions Architect host, takes the call, and Ove follows up personally.`,
+    body: `Book a 30-minute intro call in our embedded video room — or start one right now. ${AGENT}, our SI Solutions Architect host, takes the call, and Ove follows up personally.`,
     cta: { label: "Book a meeting", href: "/book" },
   },
   follow: {
@@ -1110,14 +1112,14 @@ export const booking = {
   seo: {
     title: "Book an Intro Call in Our Video Room",
     description:
-      "Book a 30-minute intro call in our embedded video room with Spectrum Web Co. Our AI Solutions Architect host takes the brief, and founder Ove Govender follows up personally.",
+      "Book a 30-minute intro call in our embedded video room with Spectrum Web Co. Our SI Solutions Architect host takes the brief, and founder Ove Govender follows up personally.",
   },
   intro:
-    `A 30-minute intro call in an embedded video room on this site, hosted by ${AGENT}, our AI Solutions Architect. Tell her what you’re building or who you need to hire — Ove reads every call and follows up personally.`,
+    `A 30-minute intro call in an embedded video room on this site, hosted by ${AGENT}, our SI Solutions Architect. Tell her what you’re building or who you need to hire — Ove reads every call and follows up personally.`,
   host: {
     eyebrow: "Your host",
-    title: "An AI Solutions Architect host. A human follow-up.",
-    body: `${AGENT}, our AI Solutions Architect powered by Tavus, joins the embedded video room on time, asks the right questions, captures the detail and sketches a candidate architecture and first slice as a draft. She can see your shared screen when you share it, keeps notes between calls booked with the same email address, may look up your business on the web to prepare, and can email you a chapter deck during the call. She won’t quote prices or make commitments — scope comes from Ove, in writing.`,
+    title: "An SI Solutions Architect host. A human follow-up.",
+    body: `${AGENT}, our SI Solutions Architect powered by Tavus, joins the embedded video room on time, asks the right questions, captures the detail and sketches a candidate architecture and first slice as a draft. She can see your shared screen when you share it, keeps notes between calls booked with the same email address, may look up your business on the web to prepare, and can email you a chapter deck during the call. She won’t quote prices or make commitments — scope comes from Ove, in writing.`,
     points: [
       "Hosted in an embedded video room — join from any browser",
       "Transcribed so nothing gets lost; video isn’t recorded",
@@ -1135,7 +1137,7 @@ export const booking = {
     title: "Room, call, follow-up.",
     points: [
       "Your video room link lands in your inbox with the confirmation email",
-      `${AGENT}, our AI host, joins about a minute before your time`,
+      `${AGENT}, our SI host, joins about a minute before your time`,
       "Ove reads the transcript and replies with next steps",
     ],
   },
@@ -1147,7 +1149,7 @@ export const booking = {
     topic: "What’s it about?",
     notes: "Anything we should know? (optional)",
   },
-  consent: "I understand the call is hosted by an AI video agent (powered by Tavus) and transcribed, and I agree to the Privacy Policy.",
+  consent: "I understand the call is hosted by an SI video agent (powered by Tavus) and transcribed, and I agree to the Privacy Policy.",
   submit: { now: "Start the call", later: "Book this time" },
   states: {
     booking: "Booking…",
@@ -1166,20 +1168,20 @@ export const booking = {
 export const newsletterPage = {
   eyebrow: "Newsletter",
   seo: {
-    title: "AI & Web3 Newsletter for Builders",
+    title: "SI & Web3 Newsletter for Builders",
     description:
-      "A roughly monthly email on AI and Web3 for teams that ship: new models, agentic delivery and notes from our own products. Double opt-in, no ads.",
+      "A roughly monthly email on SI and Web3 for teams that ship: new models, agentic delivery and notes from our own products. Double opt-in, no ads.",
   },
-  title: "AI updates, in your inbox.",
+  title: "SI updates, in your inbox.",
   intro:
-    "A short, roughly monthly email from the Spectrum Web Co collective: what changed in AI and Web3, what it means for teams that ship, and notes from our own products.",
+    "A short, roughly monthly email from the Spectrum Web Co collective: what changed in SI and Web3, what it means for teams that ship, and notes from our own products.",
   issue: {
     eyebrow: "What’s in it",
     title: "Signal, not hype.",
     points: [
       "New models and tooling — and what actually changes for builders",
       "Agentic software delivery: planning, guardrails and review",
-      "Where Web3 and AI meet",
+      "Where Web3 and SI meet",
       "Shipping notes from KanbanOS, ClippyOS, Desk Lanes and Auctioning",
     ],
   },
@@ -1237,9 +1239,9 @@ export const auth = {
     eyebrow: "What you unlock",
     title: "Guides and private repos.",
     points: [
-      "Members-only guides on how we scope, build and ship AI and Web3 software",
+      "Members-only guides on how we scope, build and ship SI and Web3 software",
       "Requests for access to private repositories in our GitHub organisation",
-      "Optional newsletter — AI updates, trends and shipping notes",
+      "Optional newsletter — SI updates, trends and shipping notes",
     ],
   },
   safety: {
@@ -1256,9 +1258,9 @@ export const account = {
   title: "Your console",
   signedInAs: "Signed in as",
   studio: {
-    eyebrow: "AI & Web3 Studio",
+    eyebrow: "SI & Web3 Studio",
     title: "Brainstorm and sketch tailored build plans.",
-    body: "Explore solutions for your business problems combining conversational AI (Tavus PAL), real-time sync (Convex), durable records (Supabase), and Solana Web3 primitives.",
+    body: "Explore solutions for your business problems combining conversational SI (Tavus PAL), real-time sync (Convex), durable records (Supabase), and Solana Web3 primitives.",
   },
   guides: {
     eyebrow: "Guides",
@@ -1279,7 +1281,7 @@ export const account = {
   },
   newsletter: {
     eyebrow: "Newsletter",
-    title: "AI updates, roughly monthly.",
+    title: "SI updates, roughly monthly.",
     on: "Subscribe me",
     off: "Unsubscribe me",
     subscribed: "You’re subscribed.",
@@ -1297,14 +1299,14 @@ export const account = {
 
 export const guidesCopy = {
   eyebrow: "Guides · Members only",
-  title: "Guides to shipping AI & Web3 software",
+  title: "Guides to shipping SI & Web3 software",
   seo: {
-    title: "Guides to Scoping & Shipping AI Software",
+    title: "Guides to Scoping & Shipping SI Software",
     description:
-      "Step-by-step guides from Spectrum Web Co on scoping, building and shipping AI and Web3 software. Free to read with a member account.",
+      "Step-by-step guides from Spectrum Web Co on scoping, building and shipping SI and Web3 software. Free to read with a member account.",
   },
   intro:
-    "Practical, step-by-step guides from the Spectrum Web Co collective on how we scope, build and ship AI and Web3 software. Free with a member account.",
+    "Practical, step-by-step guides from the Spectrum Web Co collective on how we scope, build and ship SI and Web3 software. Free with a member account.",
   locked: "Members only",
   featured: "Featured guide",
   all: "All guides",
@@ -1336,14 +1338,14 @@ export const guidesCopy = {
 
 export const blog = {
   eyebrow: "Blog",
-  title: "AI updates, trends and shipping notes",
+  title: "SI (Super Intelligence) updates, trends and shipping notes",
   seo: {
-    title: "AI Updates & Trends for Software Teams",
+    title: "SI Updates & Trends for Software Teams",
     description:
-      "AI updates, trends and shipping notes from a Sydney software collective: new models, agentic delivery and where Web3 meets AI, written for builders.",
+      "SI updates, trends and shipping notes from a Sydney software collective: new models, agentic delivery and where Web3 meets SI, written for builders.",
   },
   intro:
-    "What’s changing in AI — models, agents and developer tooling — and what it means for teams that ship. Written by the Spectrum Web Co collective in Sydney.",
+    "What’s changing in SI — models, agents and developer tooling — and what it means for teams that ship. Written by the Spectrum Web Co collective in Sydney.",
   latest: "Latest post",
   archive: "All posts",
   empty: "The first post is on its way. Follow @spectrumwebco on X to hear when it lands.",
@@ -1355,8 +1357,8 @@ export const blog = {
     items: [
       "New models and tooling, and what actually changes for builders",
       "Agentic software delivery: planning, guardrails and review",
-      "AI in creative and operations work",
-      "Where Web3 and AI meet",
+      "SI in creative and operations work",
+      "Where Web3 and SI meet",
       "Notes from shipping our own products",
     ],
   },
@@ -1384,20 +1386,20 @@ export const blog = {
 
 export const news = {
   eyebrow: "News",
-  title: "AI, Tech and Web3 news, decoded for builders",
+  title: "SI (Super Intelligence), Tech and Web3 news, decoded for builders",
   seo: {
-    title: "AI, Tech & Web3 News for Builders",
+    title: "SI, Tech & Web3 News for Builders",
     description:
-      "AI, tech and Web3 news from a Sydney Software Engineering Collective: model launches, agent tooling and on-chain shifts, sourced and explained for builders.",
+      "SI, tech and Web3 news from a Sydney Software Engineering Collective: model launches, agent tooling and on-chain shifts, sourced and explained for builders.",
   },
   intro:
-    "The launches, releases and shifts that matter in AI, tech and Web3 — reported briefly, sourced properly and read through the lens of a team that ships software every week.",
+    "The launches, releases and shifts that matter in SI, tech and Web3 — reported briefly, sourced properly and read through the lens of a team that ships software every week.",
   latest: "Top story",
   archive: "More stories",
   read: "Read the story",
   empty: {
     title: "The first stories are on the wire.",
-    body: "We’re lining up the first AI, tech and Web3 stories now. Follow @spectrumwebco on X to see each one the moment it publishes.",
+    body: "We’re lining up the first SI, tech and Web3 stories now. Follow @spectrumwebco on X to see each one the moment it publishes.",
   },
   desks: {
     eyebrow: "The desks",
@@ -1405,7 +1407,7 @@ export const news = {
     body: "Every story is filed to one desk and judged on a single test — whether it changes how a software team plans, builds, secures or sells what it ships.",
     items: [
       {
-        name: "AI" as const,
+        name: "SI" as const,
         line: "Model launches, agent frameworks, coding tools, pricing and policy — weighed against real delivery work, not benchmark charts alone.",
       },
       {
@@ -1414,7 +1416,7 @@ export const news = {
       },
       {
         name: "Web3" as const,
-        line: "Solana, Ethereum and the wider on-chain stack: protocol upgrades, wallets, stablecoins and where AI agents meet crypto rails.",
+        line: "Solana, Ethereum and the wider on-chain stack: protocol upgrades, wallets, stablecoins and where SI agents meet crypto rails.",
       },
     ],
   },
@@ -1444,11 +1446,11 @@ export const news = {
     items: [
       {
         q: "What does Spectrum Web Co News cover?",
-        a: "Spectrum Web Co News covers artificial intelligence, technology and Web3, filed to three desks. The AI desk tracks model releases, AI agents, coding assistants, pricing and regulation. The Tech desk covers developer platforms, cloud infrastructure, security and the product launches that change how software is built. The Web3 desk follows Solana, Ethereum, wallets, stablecoins and the growing overlap between AI agents and on-chain payments. Every story is written for founders, CTOs, engineers and product leaders who need to know what changed and whether it matters to the software they ship.",
+        a: "Spectrum Web Co News covers Super Intelligence, technology and Web3, filed to three desks. The SI desk tracks model releases, SI agents, coding assistants, pricing and regulation. The Tech desk covers developer platforms, cloud infrastructure, security and the product launches that change how software is built. The Web3 desk follows Solana, Ethereum, wallets, stablecoins and the growing overlap between SI agents and on-chain payments. Every story is written for founders, CTOs, engineers and product leaders who need to know what changed and whether it matters to the software they ship.",
       },
       {
         q: "How often is Spectrum Web Co News published?",
-        a: "Stories publish as news breaks rather than on a fixed schedule, so busy weeks in AI or crypto bring more coverage and quiet weeks bring less. Every story is posted to @spectrumwebco on X the moment it goes live and added to the News RSS feed at spectrumweb.co/news/rss.xml, so following either one means you never miss an update. Longer analysis and explainers live on the Spectrum Web Co blog.",
+        a: "Stories publish as news breaks rather than on a fixed schedule, so busy weeks in SI or crypto bring more coverage and quiet weeks bring less. Every story is posted to @spectrumwebco on X the moment it goes live and added to the News RSS feed at spectrumweb.co/news/rss.xml, so following either one means you never miss an update. Longer analysis and explainers live on the Spectrum Web Co blog.",
       },
       {
         q: "Where does Spectrum Web Co News get its information?",
@@ -1456,7 +1458,7 @@ export const news = {
       },
       {
         q: "How is the News section different from the Spectrum Web Co blog?",
-        a: "News is short, timely reporting on what just happened in AI, tech and Web3 — a launch, a release, a funding round or a policy change — with the key facts, the photos from the original post and links to the sources. The blog is longer-form writing: explainers, comparisons, opinion and notes from shipping our own products. If you want to know what changed today, read News; if you want to understand a topic in depth, read the blog.",
+        a: "News is short, timely reporting on what just happened in SI, tech and Web3 — a launch, a release, a funding round or a policy change — with the key facts, the photos from the original post and links to the sources. The blog is longer-form writing: explainers, comparisons, opinion and notes from shipping our own products. If you want to know what changed today, read News; if you want to understand a topic in depth, read the blog.",
       },
       {
         q: "How do I suggest a story or report a correction?",
@@ -1464,7 +1466,7 @@ export const news = {
       },
       {
         q: "Can Spectrum Web Co help my team act on the news?",
-        a: "Yes. Spectrum Web Co is a Sydney-based Software Engineering Collective that designs, builds and launches AI and Web3 software as monthly services. If a new model, agent framework or blockchain capability changes your roadmap, we can scope it, prototype it and ship it to production, place senior engineers in your team, or build the social narrative around your launch. Book an intro call or use the Talk to Us form to start the conversation.",
+        a: "Yes. Spectrum Web Co is a Sydney-based Software Engineering Collective that designs, builds and launches SI and Web3 software as monthly services. If a new model, agent framework or blockchain capability changes your roadmap, we can scope it, prototype it and ship it to production, place senior engineers in your team, or build the social narrative around your launch. Book an intro call or use the Talk to Us form to start the conversation.",
       },
     ],
   },
@@ -1484,7 +1486,7 @@ export const news = {
     faqTitle: "Questions, answered.",
     end: "That’s the story",
     endTitle: "Building with what’s new?",
-    endBody: "Spectrum Web Co ships AI and Web3 products, places talent and builds social narratives as monthly services.",
+    endBody: "Spectrum Web Co ships SI and Web3 products, places talent and builds social narratives as monthly services.",
     share: "Share on X",
     next: "Next story",
     credit: "Image",
@@ -1531,9 +1533,9 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
   title: "Tools",
   headline: "Tooling for agentic software engineering",
   seo: {
-    title: "Production Tooling for AI Coding Agents",
+    title: "Production Tooling for SI (Super Intelligence) Coding Agents",
     description:
-      "Agent Swarm, Agent Substrate, Omega and Ultrathink: Spectrum Web Co tooling that plans, coordinates and governs AI coding agents across the whole SDLC.",
+      "Agent Swarm, Agent Substrate, Omega and Ultrathink: Spectrum Web Co tooling that plans, coordinates and governs SI coding agents across the whole SDLC.",
   },
   intro:
     "Spectrum Web Co builds its own agent tooling first and runs it under its products. Four tools cover agentic software engineering end to end: Ultrathink plans before an agent codes, Agent Substrate gives every agent shared memory and a ledger, Agent Swarm runs the software lifecycle behind fail-closed gates, and Omega gives one developer a configurable programming desk.",
@@ -1548,19 +1550,19 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       focus: "swarm",
       repo: "https://github.com/swcstudiospace/agent-swarm",
       definition:
-        "Agent Swarm is an open-source multi-agent system that coordinates 15 specialised AI agents across the full software development lifecycle, from planning and build through verification, release and maintenance. An orchestrator delegates to specialists, every artifact has a single writer, quality gates fail closed and stalled work escalates to a human. Built by Spectrum Web Co in Sydney.",
+        "Agent Swarm is an open-source multi-agent system that coordinates 15 specialised SI agents across the full software development lifecycle, from planning and build through verification, release and maintenance. An orchestrator delegates to specialists, every artifact has a single writer, quality gates fail closed and stalled work escalates to a human. Built by Spectrum Web Co in Sydney.",
       seo: {
-        title: "Agent Swarm: 15 AI Agents Across the SDLC",
+        title: "Agent Swarm: 15 SI Agents Across the SDLC",
         description:
-          "Agent Swarm is an open-source multi-agent system: 15 AI coding agents run the SDLC with single-writer artifacts, fail-closed gates and human escalation.",
+          "Agent Swarm is an open-source multi-agent system: 15 SI coding agents run the SDLC with single-writer artifacts, fail-closed gates and human escalation.",
       },
       faq: [
         {
           q: "How does Agent Swarm work?",
-          a: "Agent Swarm works as a hierarchy of 15 specialised AI agents that take a business request through the full software development lifecycle: plan, build, verify, ship and maintain. The A01 Orchestrator plans the work and delegates to specialists covering requirements, design, backend, frontend and data engineering, QA, code review, security, DevOps, release management, observability, maintenance and documentation. Independent tasks run in parallel, delegation happens autonomously within policy, and correlation tracking links every artifact back to the original business request, so any release can be traced to the reason it was built.",
+          a: "Agent Swarm works as a hierarchy of 15 specialised SI agents that take a business request through the full software development lifecycle: plan, build, verify, ship and maintain. The A01 Orchestrator plans the work and delegates to specialists covering requirements, design, backend, frontend and data engineering, QA, code review, security, DevOps, release management, observability, maintenance and documentation. Independent tasks run in parallel, delegation happens autonomously within policy, and correlation tracking links every artifact back to the original business request, so any release can be traced to the reason it was built.",
         },
         {
-          q: "How does Agent Swarm stop unverified AI code from shipping?",
+          q: "How does Agent Swarm stop unverified SI code from shipping?",
           a: "Agent Swarm stops unverified code with fail-closed quality gates. Every artifact has a single writer, so each one has exactly one accountable agent and is never overwritten by another. Every handoff is a signed message, and a gate opens only when the result can be proven; if it cannot, the work does not advance. Failed work enters a bounded rework loop of at most two automatic retries, after which it escalates to a human instead of looping or guessing. Dedicated code review and security agents are part of the swarm itself, not a separate step bolted on afterwards.",
         },
         {
@@ -1578,8 +1580,8 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       ],
       tag: "Open source · Active development",
       status: "open",
-      category: "AI · Multi-agent orchestration",
-      blurb: "Fifteen specialised AI agents run the software lifecycle under one orchestrator, with signed handoffs, fail-closed gates and human escalation.",
+      category: "SI · Multi-agent orchestration",
+      blurb: "Fifteen specialised SI agents run the software lifecycle under one orchestrator, with signed handoffs, fail-closed gates and human escalation.",
       pitch:
         "Agent Swarm turns a business request into a planned, built, reviewed and released change, with every step traceable back to the request. Each agent owns one kind of artifact, each handoff is signed and checked, autonomy is capped by runtime policy, and a human steps in the moment work stops converging.",
       highlights: ["15 specialised agents under the A01 Orchestrator", "Single-writer artifacts and fail-closed gates", "Autonomy levels L0–L4 enforced at runtime"],
@@ -1613,8 +1615,8 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
         },
       ],
       audienceTitle: "Built for engineering teams that ship with agents.",
-      audience: "Agent Swarm is for engineering organisations that want parallel AI agents across the software lifecycle without giving up code review, traceability or human control over what ships.",
-      audienceList: ["Teams already running AI coding agents", "Platform and developer-experience teams", "Engineering leaders who need auditable agent governance", "Studios shipping several products at once"],
+      audience: "Agent Swarm is for engineering organisations that want parallel SI agents across the software lifecycle without giving up code review, traceability or human control over what ships.",
+      audienceList: ["Teams already running SI coding agents", "Platform and developer-experience teams", "Engineering leaders who need auditable agent governance", "Studios shipping several products at once"],
       primaryCta: "View the repo on GitHub",
       url: "https://github.com/swcstudiospace/agent-swarm",
       secondaryCta: { label: "Talk to us about agentic delivery", href: "/contact?interest=ship" },
@@ -1626,15 +1628,15 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       focus: "substrate",
       repo: "",
       definition:
-        "Agent Substrate is the shared layer under every AI coding agent a team runs: durable memory of what each agent has worked on, skills and tools synced across sessions, a sandbox per agent and a ledger for claims, dispatch and results, all over MCP and ACP. Built by Spectrum Web Co in Sydney and currently in build.",
+        "Agent Substrate is the shared layer under every SI (Super Intelligence) coding agent a team runs: durable memory of what each agent has worked on, skills and tools synced across sessions, a sandbox per agent and a ledger for claims, dispatch and results, all over MCP and ACP. Built by Spectrum Web Co in Sydney and currently in build.",
       seo: {
-        title: "Agent Substrate: Shared Memory for AI Agents",
+        title: "Agent Substrate: Shared Memory for SI Agents",
         description:
-          "Agent Substrate gives every AI coding agent shared durable memory, synced skills, a sandbox per agent and an auditable ledger over MCP and ACP. In build.",
+          "Agent Substrate gives every SI coding agent shared durable memory, synced skills, a sandbox per agent and an auditable ledger over MCP and ACP. In build.",
       },
       faq: [
         {
-          q: "How does Agent Substrate share memory between AI agents?",
+          q: "How does Agent Substrate share memory between SI agents?",
           a: "Agent Substrate gives every coding agent a durable, persistent memory that outlives any single session, so any agent can see what the others have worked on. Instead of each terminal holding its own context that disappears when the session closes, memory sits in one shared layer that every runtime reads and writes. A brief written for Claude Code is understood by Grok Build or Hermes Agent, and nothing important lives only in a scrollback buffer. Skills, tools, agents and subagents are synced the same way, so every session starts with the team’s current capabilities.",
         },
         {
@@ -1642,7 +1644,7 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
           a: "Agent Substrate is built on two open protocols: MCP, the Model Context Protocol, and ACP, the Agent Client Protocol. Being protocol native rather than a wrapper means a runtime connects through interfaces it already speaks, instead of through custom glue written for each agent. Agent Substrate is used today with Claude Code, Grok Build, Hermes Agent, Omp and Muse Code, and Agent Swarm’s 15 agents run on it. Teams on several runtimes get one memory, one skill set and one ledger across all of them, rather than a separate setup for every tool.",
         },
         {
-          q: "How does Agent Substrate sandbox each AI coding agent?",
+          q: "How does Agent Substrate sandbox each SI coding agent?",
           a: "Agent Substrate gives every agent its own sandbox, so agents run in isolation from one another while drawing on the same shared memory, skills and ledger. Sandboxing per agent is part of the substrate’s core design, alongside durable memory and skills synced across sessions. Work is claimed and dispatched through the ledger, which keeps parallel lanes independent and makes every result attributable to the agent that produced it. The result is a team that can run several agents in parallel with isolation between them and an audit trail of what each one did. Agent Substrate is currently in build, and early access is by request.",
         },
         {
@@ -1656,14 +1658,14 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       ],
       tag: "In build · Early access",
       status: "build",
-      category: "AI · Agent infrastructure",
+      category: "SI · Agent infrastructure",
       blurb: "Durable shared memory, synced skills, a sandbox per agent and a ledger every agent writes to, over MCP and ACP.",
       pitch:
         "Agent Substrate is where agent context lives, so it stops dying with the session. Every agent can see what the others have worked on, every runtime gets the same skills and tools, every agent runs in its own sandbox, and every claim, dispatch and result is written to a ledger the whole team can audit.",
       highlights: ["Durable memory shared by every agent", "Skills, tools and subagents synced across sessions", "A sandbox per agent, MCP and ACP native"],
       aboutTitle: "What is Agent Substrate?",
       about:
-        "Most teams now run AI coding agents in several terminals, each with its own memory and its own copy of the team’s skills. Agent Substrate is the shared layer beneath them, so context, capabilities and progress are held once and shared across every runtime, instead of rebuilt at the start of every session.",
+        "Most teams now run SI coding agents in several terminals, each with its own memory and its own copy of the team’s skills. Agent Substrate is the shared layer beneath them, so context, capabilities and progress are held once and shared across every runtime, instead of rebuilt at the start of every session.",
       sections: [
         {
           eyebrow: "Shared context",
@@ -1690,7 +1692,7 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
         },
       ],
       audienceTitle: "For teams outgrowing one terminal.",
-      audience: "Agent Substrate is for teams running several AI coding agents in parallel who need shared memory, shared skills, isolation between agents and an audit trail of who did what.",
+      audience: "Agent Substrate is for teams running several SI coding agents in parallel who need shared memory, shared skills, isolation between agents and an audit trail of who did what.",
       audienceList: ["Teams on multiple agent runtimes", "Platform teams building agent workflows", "Operators who need an auditable record of agent work", "Security teams that want isolation between agents"],
       primaryCta: "Request early access",
       secondaryCta: { label: "Talk to us about early access", href: "/contact?interest=ship" },
@@ -1732,7 +1734,7 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       ],
       tag: "Open source · Pre-release",
       status: "open",
-      category: "AI · Programming agent",
+      category: "SI · Programming agent",
       blurb: "One configurable programming desk that unifies the Hermes Agent runtime with the oh-my-pi harness.",
       pitch:
         "Omega gives a developer a single seat for agentic programming: your skills, your tools and your prompts, driven by a runtime and harness that no longer need to be wired together by hand. The whole desk is defined in files you can read, version and review.",
@@ -1778,11 +1780,11 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       focus: "think",
       repo: "https://github.com/swcstudiospace/claude-ultrathink",
       definition:
-        "Ultrathink is an open-source planning plugin for AI coding agents, published as claude-ultrathink, that rewrites each prompt into an XML spec with a dependency graph, builds a graph of thought with parallel execution waves and asks clarifying questions before the agent writes code. Built by Spectrum Web Co in Sydney.",
+        "Ultrathink is an open-source planning plugin for SI (Super Intelligence) coding agents, published as claude-ultrathink, that rewrites each prompt into an XML spec with a dependency graph, builds a graph of thought with parallel execution waves and asks clarifying questions before the agent writes code. Built by Spectrum Web Co in Sydney.",
       seo: {
-        title: "Ultrathink: Planning for AI Coding Agents",
+        title: "Ultrathink: Planning for SI Coding Agents",
         description:
-          "Ultrathink plans before AI coding agents code: XML specs, dependency graphs, parallel waves and clarifying questions for Claude Code, Grok Build and more.",
+          "Ultrathink plans before SI coding agents code: XML specs, dependency graphs, parallel waves and clarifying questions for Claude Code, Grok Build and more.",
       },
       faq: [
         {
@@ -1808,10 +1810,10 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       ],
       tag: "Open source · v0.3.0",
       status: "open",
-      category: "AI · Planning plugin",
+      category: "SI · Planning plugin",
       blurb: "Specs, dependency graphs, clarifying questions and parallel waves before your coding agent writes a line.",
       pitch:
-        "Ultrathink gives AI coding agents a plan to work from. Prompts become XML specs, specs become a graph of thought with parallel waves, and the clarifying questions are asked up front. An optional Ship flow takes the result through to a reviewed, merged pull request, with tasks tracked in Linear and Notion.",
+        "Ultrathink gives SI coding agents a plan to work from. Prompts become XML specs, specs become a graph of thought with parallel waves, and the clarifying questions are asked up front. An optional Ship flow takes the result through to a reviewed, merged pull request, with tasks tracked in Linear and Notion.",
       highlights: ["Prompt to XML spec and dependency graph", "Graph-of-thought parallel execution waves", "Ship flow: PR, Greptile review and merge"],
       aboutTitle: "What is Ultrathink?",
       about:
@@ -1841,7 +1843,7 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
         },
       ],
       audienceTitle: "For anyone who has watched an agent guess.",
-      audience: "Ultrathink is for developers and engineering teams who want AI coding agents to plan, ask and then execute, with the plan visible in the tools the team already uses.",
+      audience: "Ultrathink is for developers and engineering teams who want SI coding agents to plan, ask and then execute, with the plan visible in the tools the team already uses.",
       audienceList: ["Claude Code and Grok Build users", "Teams tracking work in Linear or Notion", "Leads who want pull requests reviewed before merge", "Anyone tired of rework from vague prompts"],
       primaryCta: "View the repo on GitHub",
       url: "https://github.com/swcstudiospace/claude-ultrathink",

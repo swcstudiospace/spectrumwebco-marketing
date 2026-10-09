@@ -11,6 +11,12 @@ export type CaseStudy = {
   title: string;
   outcome: string;
   shape: string;
+  /** Approved display name. Absent until a client agrees to be named. */
+  client?: string;
+  /** Public page for the story. Absent until one exists. */
+  url?: string;
+  /** One sentence of what was built. Absent until the story is written. */
+  built?: string;
 };
 
 export const CASE_STUDIES: readonly CaseStudy[] = [];
@@ -19,6 +25,7 @@ export function caseStudyForPlan(planId: string | null, studies: readonly CaseSt
   if (!planId) return null;
   const hit = studies.find((study) => study.consented && study.planIds.includes(planId));
   if (!hit) return null;
-  if ([hit.title, hit.outcome, hit.shape].some((line) => BANNED.test(line))) return null;
+  const lines = [hit.title, hit.outcome, hit.shape, hit.client, hit.url, hit.built].filter((line): line is string => typeof line === "string");
+  if (lines.some((line) => BANNED.test(line))) return null;
   return hit;
 }

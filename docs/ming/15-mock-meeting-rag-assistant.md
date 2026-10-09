@@ -10,7 +10,7 @@ The visitor is Hannah, who runs people operations at a mid-sized company. The tr
 
 ## Transcript
 
-Ming: Hi, I'm Ming, an AI host built on Tavus. I'm here on behalf of Ove Govender at Spectrum Web Co. We've got about half an hour. Is that still fine for you?
+Ming: Hi, I'm Ming, an SI host built on Tavus. I'm here on behalf of Ove Govender at Spectrum Web Co. We've got about half an hour. Is that still fine for you?
 
 Visitor: Yes, perfect. I'm Hannah, I run people operations, and I'm looking for a way to stop answering the same policy questions every day.
 

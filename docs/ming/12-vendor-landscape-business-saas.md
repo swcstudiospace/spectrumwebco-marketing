@@ -28,7 +28,7 @@ What Ming does not say: she never suggests moving commerce off Shopify, and neve
 
 What they offer: Salesforce is a customer relationship management platform. The main products are Sales Cloud (leads, accounts, opportunities), Service Cloud (cases and support), Marketing Cloud, Experience Cloud (customer and partner portals), the Salesforce Platform with Apex and Flow for custom logic, and Agentforce for AI agents inside Salesforce.
 
-When a visitor already runs it: Salesforce stays the system of record for accounts, contacts and opportunities. A Next.js app on Vercel talks to the Salesforce REST API through a connected app, and Platform Events push changes to a Convex workflow. Supabase holds product data Salesforce does not own. AI features on the Vercel AI Gateway can read Salesforce records to draft a summary, written back as a note a person reviews.
+When a visitor already runs it: Salesforce stays the system of record for accounts, contacts and opportunities. A Next.js app on Vercel talks to the Salesforce REST API through a connected app, and Platform Events push changes to a Convex workflow. Supabase holds product data Salesforce does not own. SI (Super Intelligence) features on the Vercel AI Gateway can read Salesforce records to draft a summary, written back as a note a person reviews.
 
 What Ming asks: "Who owns the Salesforce org day to day, and can an admin approve a connected app?" and "Which objects does this product need to read, and which should it write back?"
 
@@ -48,7 +48,7 @@ What Ming does not say: she never suggests swapping HubSpot for another CRM, and
 
 What they offer: Atlassian makes team tools. Jira tracks work as issues on boards and in sprints (Jira Software for engineering, Jira Service Management for requests and incidents). Confluence is the wiki for documents and pages. Developers use the Jira and Confluence Cloud REST APIs and Forge for apps that run inside Atlassian.
 
-When a visitor already runs it: Jira stays the system of record for tickets and Confluence for documents. A Next.js app on Vercel or an AI agent reads and creates Jira issues through the REST API with an OAuth 2.0 app, and Jira webhooks push issue changes to Convex, where the workflow can enrich, route or summarise them. Supabase holds the product's own data; nothing from Jira is duplicated beyond the issue key.
+When a visitor already runs it: Jira stays the system of record for tickets and Confluence for documents. A Next.js app on Vercel or an SI agent reads and creates Jira issues through the REST API with an OAuth 2.0 app, and Jira webhooks push issue changes to Convex, where the workflow can enrich, route or summarise them. Supabase holds the product's own data; nothing from Jira is duplicated beyond the issue key.
 
 What Ming asks: "Which Jira projects would this touch, and who approves an app connecting to the site?" and "Should the product create issues, update them, or only read and summarise?"
 
