@@ -619,9 +619,11 @@ function midCallTool({ name, description, properties, required = [], path, timeo
     name,
     description,
     origin,
-    on_call: "static_filler",
-    static_filler: "Let me look into that for you.",
-    on_resolve: "generate_response",
+    // Perception (vision/audio) tools must omit these: Tavus applies the only values it allows (null, null, fire_and_forget)
+    // and answers 400 "on_call must be null for vision tools" for anything else.
+    ...(origin === "llm"
+      ? { on_call: "static_filler", static_filler: "Let me look into that for you.", on_resolve: "generate_response" }
+      : {}),
     parameters: { type: "object", properties, ...(required.length ? { required } : {}) },
     delivery: {
       app_message: false,
