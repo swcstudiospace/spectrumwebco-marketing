@@ -6,7 +6,7 @@ Ming has eleven fixed mid-call tools. While one runs she says "Let me look into 
 
 Hiring and Social Narratives do not use the build-plan or compare tools. She does not force a plan id onto those calls.
 
-All eleven tools authenticate to the site with the `x-site-key` header, derived from `SITE_SERVER_SECRET`. The eight meeting tools are `swc_capture_beat`, `swc_readback`, `swc_compare_shapes`, `swc_pace`, `swc_note_split`, `swc_prepare_voice_followup`, `swc_send_resource`, `swc_followup_preference` and `swc_screen_observed`; the lookup pair is `swc_lookup_build_plan` and `swc_compare_shapes` sharing the plan id, and the post-call tool is `swc_intro_call_recap`.
+All eleven tools authenticate to the site with the `x-site-key` header, derived from `SITE_SERVER_SECRET`. The nine meeting tools are `swc_capture_beat`, `swc_readback`, `swc_compare_shapes`, `swc_pace`, `swc_note_split`, `swc_prepare_voice_followup`, `swc_send_resource`, `swc_followup_preference` and `swc_screen_observed`; `swc_lookup_build_plan` fetches a build plan by the same plan id `swc_compare_shapes` uses, and the post-call tool is `swc_intro_call_recap`.
 
 ## Build plan: swc_lookup_build_plan
 

@@ -20,10 +20,10 @@ Turn Tavus PAL pf4fee2148aa (face r2821874203e, Aimee Kim) into Spectrum Web Co'
 - [ ] **Phase 8: Consented Voice Follow-up** - convex/voice.ts startVoice, the voice-followup tool and the --outbound Voice Architect PAL profile
 - [ ] **Phase 9: New PAL Hardening** - Create-and-cut-over support for a fresh Tavus PAL: voice-room continuity, a read-only drift check, create-path guidance, tool auth tests, a wider banned-content guard, voice readiness and the cutover runbook
 - [ ] **Phase 10: Ming Chen Persona, Deployment Knowledge and Guardrails** - Rename the host to Ming Chen, add vendor-landscape knowledge, mock meetings paired with build plans, probing how-tos by customer type, new guardrails and edge cases, all ready to sync when the new face finishes
-- [ ] **Phase 11: Rename aimee to ming** - Move docs/aimee, app/aimee and lib/aimee-* to ming, repoint every importer, route, robots/sitemap rule, the Tavus tag, usernames and crawl URLs in the script, and the public prose, so nothing but history says Aimee
-- [ ] **Phase 12: Enterprise PAL Configuration** - scripts/tavus-pal.mjs authors the best-in-class PAL: stronger model, perception awareness queries and a vision tool, pronunciation dictionary, presentation, Magic Canvas, web search and memory capabilities behind env switches, MCP connectors with scoped tools, header-authenticated tools, three new tools, eight new guardrails, richer objectives, a wider --check
-- [ ] **Phase 13: Meeting Pipeline Wiring** - Convex and Next.js carry the new pipeline: memory participant tags, perception analysis in the recap, the send-resource, follow-up-preference and screen-observed tool routes with header auth, new draft fields on the card and recap, tests
-- [ ] **Phase 14: Documentation and Privacy Copy** - Knowledge docs, MEETINGS-SETUP.md, the runbook and the visitor-facing copy describe the enterprise PAL: capabilities, connectors, env switches, memory and perception honesty
+- [x] **Phase 11: Rename aimee to ming** - Move docs/aimee, app/aimee and lib/aimee-* to ming, repoint every importer, route, robots/sitemap rule, the Tavus tag, usernames and crawl URLs in the script, and the public prose, so nothing but history says Aimee (completed 2026-10-09)
+- [x] **Phase 12: Enterprise PAL Configuration** - scripts/tavus-pal.mjs authors the best-in-class PAL: stronger model, perception awareness queries and a vision tool, pronunciation dictionary, presentation, Magic Canvas, web search and memory capabilities behind env switches, MCP connectors with scoped tools, header-authenticated tools, three new tools, eight new guardrails, richer objectives, a wider --check (completed 2026-10-09)
+- [x] **Phase 13: Meeting Pipeline Wiring** - Convex and Next.js carry the new pipeline: memory participant tags, perception analysis in the recap, the send-resource, follow-up-preference and screen-observed tool routes with header auth, new draft fields on the card and recap, tests (completed 2026-10-09)
+- [x] **Phase 14: Documentation and Privacy Copy** - Knowledge docs, MEETINGS-SETUP.md, the runbook and the visitor-facing copy describe the enterprise PAL: capabilities, connectors, env switches, memory and perception honesty (completed 2026-10-09)
 - [ ] **Phase 15: Live Provisioning and Cutover** - Create Ming's PALs in the Spectrum Web Co workspace, link connectors, check drift, cut Convex over, run the live Meet tests and retire the old PAL
 
 ## Phase Details
@@ -212,10 +212,10 @@ Plans:
   3. MEETINGS-SETUP.md, .planning/phases/05-verification/05-USER-SETUP.md, .planning/tavus/mutation-plan.md, docs/ming/README.md, content/guides/ai-hosted-intro-call.md and content/blog/introducing-spectrum-web-co.md use the ming paths, tag and usernames and call the host Ming; MEETINGS-SETUP.md keeps one retirement note that the old PAL pf4fee2148aa holds `spectrumweb-aimee` and the `swc-aimee` documents, to be deleted after cutover.
   4. `git grep -n -i aimee -- ':!.planning'` returns only the `aimeecodes` product line in docs/ming/01-what-we-build.md and the MEETINGS-SETUP.md retirement note; npm run lint, npm test and npm run build pass.
 
-**Plans**: 1 plan
+**Plans**: 1/1 plans complete
 
 Plans:
-- [ ] 11-01: Move the folders and modules, repoint importers and routes, update the script contracts, docs and prose
+- [x] 11-01: Move the folders and modules, repoint importers and routes, update the script contracts, docs and prose
 
 ### Phase 12: Enterprise PAL Configuration
 
@@ -231,10 +231,10 @@ Plans:
   6. Eight new guardrails exist with these exact names: web_search_scope, memory_transparency, screen_share_consent, multi_participant_etiquette, meeting_control, data_minimisation, connector_actions_confirmed, tool_failure_honesty (23 total); objectives `propose_architecture` and `agree_next_steps` reference swc_send_resource and swc_followup_preference and `agree_next_steps` outputs preferred_contact and preferred_times; the system prompt gains short sections on what Ming can see and hear (with consent), memory, web search scope, connectors and the new tools; both dry runs exit 0 under 5,000 tokens.
   7. --dry-run prints capabilities, connectors and the dictionary; --check adds rows for attached tools (name set), skills.attached, pronunciation dictionary, documents (ready count) and layers.mcp.connectors, all backed by lib/tavus-drift.ts with tests; node --check passes.
 
-**Plans**: 1 plan
+**Plans**: 1/1 plans complete
 
 Plans:
-- [ ] 12-01: Layers, perception, dictionary, capabilities, connectors, tool auth and new tools, guardrails, objectives, prompt, dry-run and --check
+- [x] 12-01: Layers, perception, dictionary, capabilities, connectors, tool auth and new tools, guardrails, objectives, prompt, dry-run and --check
 
 ### Phase 13: Meeting Pipeline Wiring
 
@@ -248,10 +248,10 @@ Plans:
   4. The webhook parses `application.perception_analysis` (`properties.analysis`) into `{ event, perception }`, `meetings:tavusEvent` stores it as `perceptionAnalysis` on the meet channel, and emails/MeetingRecap.tsx renders a "What Ming noticed" block when present; lib/recap.test.ts covers the parse and the render.
   5. npm run lint, npm test and npm run build pass.
 
-**Plans**: 1 plan
+**Plans**: 1/1 plans complete
 
 Plans:
-- [ ] 13-01: Participant tags, draft and meeting fields, three tool routes with header auth, mailResource, perception analysis in the recap, tests
+- [x] 13-01: Participant tags, draft and meeting fields, three tool routes with header auth, mailResource, perception analysis in the recap, tests
 
 ### Phase 14: Documentation and Privacy Copy
 
@@ -264,10 +264,10 @@ Plans:
   3. emails/MeetingConfirmed.tsx, content/guides/ai-hosted-intro-call.md and lib/content.ts booking copy say that Ming can see a shared screen, keeps notes between calls with the same email and can email a deck during the call; no copy still promises transcript-only; the rendered email test passes.
   4. npm run lint, npm test and npm run build pass; both dry runs exit 0.
 
-**Plans**: 1 plan
+**Plans**: 1/1 plans complete
 
 Plans:
-- [ ] 14-01: Knowledge docs, setup guide, runbook, visitor copy
+- [x] 14-01: Knowledge docs, setup guide, runbook, visitor copy
 
 ### Phase 15: Live Provisioning and Cutover
 
@@ -302,8 +302,8 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 8. Consented Voice Follow-up | 0/1 | Not started | - |
 | 9. New PAL Hardening | 0/1 | Not started | - |
 | 10. Ming Chen Persona, Deployment Knowledge and Guardrails | 0/1 | Not started | - |
-| 11. Rename aimee to ming | 0/1 | Not started | - |
-| 12. Enterprise PAL Configuration | 0/1 | Not started | - |
-| 13. Meeting Pipeline Wiring | 0/1 | Not started | - |
-| 14. Documentation and Privacy Copy | 0/1 | Not started | - |
+| 11. Rename aimee to ming | 1/1 | Complete    | 2026-10-09 |
+| 12. Enterprise PAL Configuration | 1/1 | Complete    | 2026-10-09 |
+| 13. Meeting Pipeline Wiring | 1/1 | Complete    | 2026-10-09 |
+| 14. Documentation and Privacy Copy | 1/1 | Complete    | 2026-10-09 |
 | 15. Live Provisioning and Cutover | 0/1 | Not started | - |
