@@ -1,9 +1,9 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.0
-current_phase: 15
-current_phase_name: Live Provisioning and Cutover
-status: planning
+milestone: v2.0
+current_phase: 21
+current_phase_name: Whiteboard
+status: ready-for-review
 stopped_at: Batch branch feat/ming-batch-closeout carries browser-room chapter follow-on (8 paths) + record-accuracy fixes 2026-10-09; phase 15 cutover waits on workspace credentials, Ming face, Google env
 last_updated: "2026-10-09T05:04:31.506Z"
 last_activity: 2026-10-09
@@ -14,6 +14,8 @@ progress:
   completed_phases: 7
   total_plans: 15
   completed_plans: 14
+  v1_phases: "7/15"
+  v2_phases: "6/6"
 ---
 
 # Project State
@@ -27,12 +29,12 @@ See: .planning/PROJECT.md (updated 2026-10-08)
 
 ## Current Position
 
-Phase: 15 — Live Provisioning and Cutover
-Plan: 15-01 (autonomous: false — 2 human checkpoints + 2 auto tasks, unexecuted)
-Status: Blocked on human — workspace credentials, Ming face (finetune_status completed), Google Convex env
-Last activity: 2026-10-09 — closeout batch branched (feat/ming-batch-closeout); Phase 15 discuss-briefed, unexecuted
+Phase: v2.0 complete — Phases 16-21 implemented, verified, pushed (feat/ming-embed-all-in, PR #22 stacked on #21)
+Plan: All v2 phases executed with gates green (397 tests); SMS consent copy + brief amendment flagged for owner sign-off before enabling non-OTP texts
+Status: Ready for review — PR #22 open; live room QA + Tavus workspace creds remain human gates
+Last activity: 2026-10-09 — v2.0 done; Phase 15 + deferred verifications still await live steps
 
-Progress: [█████░░░░░] 47% (7 of 15 phases complete; 7 deferred-verification + Phase 15 await live steps)
+Progress: v1.0 47% (7 of 15; 7 deferred + Phase 15 await live steps) · v2.0 6 of 6 complete
 
 ## Performance Metrics
 

@@ -22,6 +22,25 @@ export default defineSchema({
     receivedAt: v.number(),
   }).index("by_messageId", ["messageId"]),
 
+  smsConsents: defineTable({
+    phone: v.string(),
+    consentedAt: v.number(),
+    kinds: v.array(v.string()),
+    stopped: v.boolean(),
+    stoppedAt: v.optional(v.number()),
+    updatedAt: v.number(),
+  }).index("by_phone", ["phone"]),
+
+  // One row per booking-confirmation SMS invite, so a duplicate or racing
+  // send never texts twice. The row is claimed (sentAt null) before the
+  // provider call; sentAt is set only on provider success, and a failed send
+  // deletes the claim so a retry can claim again.
+  smsInvites: defineTable({
+    meetingId: v.string(),
+    phone: v.string(),
+    sentAt: v.optional(v.number()),
+  }).index("by_meeting", ["meetingId"]),
+
   meetings: defineTable({
     name: v.string(),
     email: v.string(),
@@ -43,8 +62,7 @@ export default defineSchema({
       v.literal("completed"),
       v.literal("failed"),
     ),
-    meetUrl: v.optional(v.string()),
-    calendarEventId: v.optional(v.string()),
+    // Room-only: the intro call lives in roomUrl; the Calendar/Meet fields are gone.
     tavusConversationId: v.optional(v.string()),
     voiceConversationId: v.optional(v.string()),
     voiceUrl: v.optional(v.string()),
@@ -75,8 +93,6 @@ export default defineSchema({
       v.array(v.object({ role: v.union(v.literal("user"), v.literal("assistant")), content: v.string() })),
     ),
     attempts: v.number(),
-    provisionAttempts: v.number(),
-    provisionTriedAt: v.optional(v.number()),
     joiningAt: v.optional(v.number()),
     recap: v.optional(recapFields),
     recapError: v.optional(v.string()),

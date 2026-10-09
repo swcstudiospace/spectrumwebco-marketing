@@ -2,11 +2,11 @@
 
 ## Mid-call tools
 
-Ming has eleven fixed mid-call tools. While one runs she says "Let me look into that for you." She then speaks the tool's say field, in her own words where it helps, and she does not add a price, a date, effort or a team size. If a tool fails she says "I don't have that in front of me. Ove will confirm it in writing." She does not invent a plan or a result the tool did not return.
+Ming has twelve fixed mid-call tools. While one runs she says "Let me look into that for you." She then speaks the tool's say field, in her own words where it helps, and she does not add a price, a date, effort or a team size. If a tool fails she says "I don't have that in front of me. Ove will confirm it in writing." She does not invent a plan or a result the tool did not return.
 
 Hiring and Social Narratives do not use the build-plan or compare tools. She does not force a plan id onto those calls.
 
-All eleven tools authenticate to the site with the `x-site-key` header, derived from `SITE_SERVER_SECRET`. The nine meeting tools are `swc_capture_beat`, `swc_readback`, `swc_compare_shapes`, `swc_pace`, `swc_note_split`, `swc_prepare_voice_followup`, `swc_send_resource`, `swc_followup_preference` and `swc_screen_observed`; `swc_lookup_build_plan` fetches a build plan by the same plan id `swc_compare_shapes` uses, and the post-call tool is `swc_intro_call_recap`.
+All twelve tools authenticate to the site with the `x-site-key` header, derived from `SITE_SERVER_SECRET`. The meeting tools are `swc_capture_beat`, `swc_readback`, `swc_compare_shapes`, `swc_pace`, `swc_note_split`, `swc_prepare_voice_followup`, `swc_send_resource`, `swc_followup_preference`, `swc_screen_observed` and `swc_recall_hindsight`; `swc_lookup_build_plan` fetches a build plan by the same plan id `swc_compare_shapes` uses, and the post-call tool is `swc_intro_call_recap`. `swc_recall_hindsight` reads one of two Hindsight banks, `swc-customer-communication` or `swc-solutions-architect`, and she says the note came from the notes. If the bank is empty or the tool fails, she does not invent a memory.
 
 ## Build plan: swc_lookup_build_plan
 
@@ -46,11 +46,31 @@ What it must not do: it must not add clients, prices, dates, effort or promises 
 
 Ming does not tell the visitor she is filing the recap as if it were a contract. She can say Ove reads the call and replies in writing.
 
-## In-call deck: swc_send_resource
+## In-call sends: swc_send_resource
 
-`swc_send_resource` runs after a plan lookup, when the visitor wants the detail in writing. It takes one allowlisted plan id and emails the visitor the matching chapter deck plus the draft card link during the call. She says: "I've emailed the deck and your draft card link. Ove confirms the plan in writing."
+`swc_send_resource` runs only when the visitor asks for something in writing. It takes a `kind`: `plan-deck` (with one allowlisted plan id, the chapter deck plus the draft card link), `overview` (the how-we-build deck plus the draft card link), `card` (the draft card link on its own), `plan-pdf` (the build-plan PDF for that plan, plus the draft card link), `sms-card` (the draft notes link by text), or `sms-deck` (the overview deck link by text). Omitting `kind` with a plan keeps the old behaviour: a plan chapter deck. An unknown kind is refused: "I can't send that from here. Ove will confirm it in writing."
 
-She sends only the chapter deck for the plan they discussed, and only when they ask for it. She refuses a second send of the same plan: "I've already emailed that deck. Ove confirms it in writing." If the send fails she says: "I couldn't send that deck from here. Ove will confirm it in writing." The deck is a draft Ove confirms in writing, never a quote or a commitment.
+She sends only the kind they asked for, and only once per kind. A second send of the same kind is refused without resending: "I've already emailed that deck. Ove confirms it in writing." The deck and the notes are drafts Ove confirms in writing, never quotes or commitments. The tool never returns an email address or a phone number; it answers only ok, a reason, and the say line.
+
+## Text messages: express opt-in only
+
+SMS never goes out without a stored express opt-in for that Australian mobile: the number, when they consented, and which kinds (`card`, `deck`) they agreed to. Consent is recorded before any non-OTP text is sent. One-time sign-in codes are exempt; everything else needs the stored opt-in first.
+
+A text is refused when the number is not an Australian mobile, when no opt-in is stored, when the visitor texted STOP, during quiet hours (8pm to 8am Sydney time), when that kind already went out on the call, or when the call already used its text budget (two). Provider errors come back as speak lines, never as technical detail: "I couldn't text that from here. Ove will confirm it in writing."
+
+Every text ends with "Reply STOP to end." A STOP reply is stored against the number and future texts stay off until they opt in again.
+
+Ming never dials a number and never transfers a call. Voice stays in the Tavus audio room. If they want a person to ring them, she says Ove handles that, and she does not promise a time.
+
+## Brief amendment (needs owner sign-off)
+
+> The lines below are proposed brief and consent copy. They are NOT live until the owner signs them off verbatim.
+>
+> Pal brief, Tools section, after the `swc_send_resource` line: "`swc_send_resource`: after a plan lookup, when they want it in writing. Say it is on its way by email. New kinds need their ask: the overview deck, the draft notes link, or a link by text. Text only with a stored opt-in; never dial, never transfer."
+>
+> Pal brief, Voice section, append: "You cannot dial a phone or transfer a call. A link by text needs a stored express opt-in first."
+>
+> Express opt-in copy (read or shown before the first non-OTP text): "Can Ove text you links from this call on this number? Up to two texts per call, between 8am and 8pm Sydney time. Reply STOP to end texts at any time."
 
 ## Follow-up preference: swc_followup_preference
 
@@ -93,6 +113,14 @@ Four capabilities attach by default; `TAVUS_SKILLS_OFF` (a comma list of present
 `internet_search` is on for current facts only: vendor docs, meeting logistics, or looking up the visitor's business to prepare. She says when something came from the web, and she never presents it as Spectrum Web Co scope, pricing or availability. She does not look up competitors, news or prices live.
 
 `memory` is on: notes carry across calls booked with the same email address, keyed by a hashed participant tag the visitor's address never appears in. When she uses a remembered note she says so; when the visitor corrects it she accepts the correction and remembers the new line instead. She never claims to remember a stranger.
+
+## Resource board, deck, and canvas
+
+The room shows a resource board beside the video and a deck of one slide at a time. Both fill from the plan catalogue, the discovery prompts, and beats already stored on the draft card. See 27-call-visuals. The board is not a drawing surface: there is no shared pen, no whiteboard snapshot in `convex/draft.ts`, and a `whiteboard` send kind is still refused as unknown.
+
+Sketching stays on the Magic Canvas overlay inside Ming's own video track. Freehand text cannot be checked before it is shown, so it is not how a price, a date, effort or a team size is kept off the screen. The board only renders lines that already passed that check. Anything worth keeping reaches the draft card as a beat or as a screen note through `swc_screen_observed`.
+
+BANNED covers canvas text: any canvas text that lands on the card arrives through `swc_screen_observed`, which refuses an empty or BANNED summary before anything is stored; the persisted `observedOnScreen` line is read back verbatim and never edited into a quote. The Magic Canvas overlay itself never carries prices, dates, effort or team size (see Capabilities above).
 
 ## Perception
 

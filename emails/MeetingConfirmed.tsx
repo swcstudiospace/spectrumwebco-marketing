@@ -18,7 +18,7 @@ export type MeetingConfirmedProps = {
   name: string;
   when: string;
   timezone: string;
-  meetUrl?: string;
+  roomUrl?: string;
   mode: "now" | "scheduled";
   topic: string;
   cardUrl?: string;
@@ -29,44 +29,44 @@ export const subject = ({ mode, when }: Pick<MeetingConfirmedProps, "mode" | "wh
     ? "Your intro call with Spectrum Web Co is starting now"
     : `Confirmed: your intro call with Spectrum Web Co, ${when}`;
 
-export default function MeetingConfirmed({ name, when, timezone, meetUrl, mode, topic, cardUrl }: MeetingConfirmedProps) {
+export default function MeetingConfirmed({ name, when, timezone, roomUrl, mode, topic, cardUrl }: MeetingConfirmedProps) {
   const first = firstName(name) ?? name;
   const live = mode === "now";
-  const open = live && Boolean(meetUrl);
+  const open = live && Boolean(roomUrl);
 
   return (
     <Shell
       preview={
         open
-          ? "The room is open. Join the Google Meet whenever you're ready."
+          ? "The room is open. Join the video room whenever you're ready."
           : live
-            ? "Your call room is being set up. Your Google Meet link follows in a few minutes."
-            : meetUrl
-              ? `You're booked in for ${when} (${timezone}). Here's your Google Meet link.`
-              : `You're booked in for ${when} (${timezone}). Your Meet link follows shortly.`
+            ? "Your call room is being set up. Your video room link follows in a few minutes."
+            : roomUrl
+              ? `You're booked in for ${when} (${timezone}). Here's your video room link.`
+              : `You're booked in for ${when} (${timezone}). Your room link follows shortly.`
       }
       eyebrow={live ? "Live — Intro call" : "Booked — Intro call"}
     >
       <Title>{open ? `The room is open, ${first}.` : live ? `Your call is being set up, ${first}.` : `You're booked in, ${first}.`}</Title>
       <Lede>
         {open
-          ? "Your intro call is ready. Join the Google Meet whenever you're set."
+          ? "Your intro call is ready. Join the video room whenever you're set."
           : live
-            ? "We're setting up your Google Meet room now. The link follows by email in a few minutes."
+            ? "We're setting up your video room now. The link follows by email in a few minutes."
             : "Your intro call with Spectrum Web Co is confirmed. The details are below."}
       </Lede>
       <Details
         rows={[
           { label: "When", value: live ? `Now — ${when} (${timezone})` : `${when} (${timezone})` },
-          { label: "Where", value: meetUrl ? "Google Meet" : "Google Meet (link to follow)" },
+          { label: "Where", value: roomUrl ? "Video room (link below)" : "Video room (link to follow)" },
           { label: "Topic", value: topic },
-          { label: "Host", value: `${AGENT}, our AI host` },
+          { label: "Host", value: `${AGENT}, our SI host` },
           ...(cardUrl ? [{ label: "Draft notes", value: "Open during the call" }] : []),
         ]}
       />
       <Panel label="How the call works">
         <PanelText>
-          Your intro call is hosted by {AGENT}, our AI video host (powered by Tavus), in Google Meet. {AGENT} joins the room on her own and will ask about what
+          Your intro call is hosted by {AGENT}, our SI video host (powered by Tavus), in the embedded video room on this site. {AGENT} joins the room on her own and will ask about what
           you&apos;re building and what a good outcome looks like.
           {AGENT} can see your shared screen when you share it.
           She keeps notes between calls booked with the same email address.
@@ -75,21 +75,21 @@ export default function MeetingConfirmed({ name, when, timezone, meetUrl, mode, 
           Video is not recorded; the transcript goes to Ove at Spectrum Web Co, who follows up with you personally.
         </PanelText>
       </Panel>
-      {meetUrl ? (
+      {roomUrl ? (
         <>
           <Actions>
-            <PrimaryButton href={meetUrl}>Join Google Meet</PrimaryButton>
+            <PrimaryButton href={roomUrl}>Join the video room</PrimaryButton>
           </Actions>
-          <FallbackUrl href={meetUrl} />
+          <FallbackUrl href={roomUrl} />
         </>
       ) : live ? (
         <Paragraph>
-          Your Google Meet link is still being created. We&apos;ll email it to you in a few minutes, and {AGENT} joins as
+          Your video room link is still being created. We&apos;ll email it to you in a few minutes, and {AGENT} joins as
           soon as the room is ready.
         </Paragraph>
       ) : (
         <Paragraph>
-          Your Google Meet link is still being created. We&apos;ll email it to you as soon as it&apos;s ready, well ahead
+          Your video room link is still being created. We&apos;ll email it to you as soon as it&apos;s ready, well ahead
           of the call. A calendar file for the time is attached so it&apos;s already in your diary.
         </Paragraph>
       )}

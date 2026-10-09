@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyDeckCue, CAMERA_CHAPTERS, chapterSlug, openChapter, reportChapterPick } from "@/lib/camera-deck";
+import { applyDeckCue, CAMERA_CHAPTERS, chapterSlug, openChapter, reportChapterPick, slideView } from "@/lib/camera-deck";
 import { BUILD_PLANS } from "@/lib/ming-plans";
 
 describe("camera chapters", () => {
@@ -80,5 +80,50 @@ describe("reportChapterPick", () => {
     // to member-dashboard. With no manual pick, the notes follow the card.
     const picked: string | null = reportChapterPick("cue", "video-intake");
     expect(picked ?? "member-dashboard").toBe("member-dashboard");
+  });
+});
+
+describe("slideView", () => {
+  const seat = (over: Record<string, unknown> = {}) => ({
+    local: false,
+    tracks: { video: { state: "playable" }, audio: { state: "playable" }, screenVideo: { state: "off" } },
+    ...over,
+  });
+
+  it("picks the remote seat with playable video over the video-less helper", () => {
+    const view = slideView({ helper: seat({ tracks: { video: { state: "off" } } }), ming: seat() });
+    expect(view).toEqual({ palId: "ming", screen: "off", sharing: false });
+  });
+
+  it("falls back to the first remote seat when nobody has video yet", () => {
+    const view = slideView({ helper: seat({ tracks: {} }), soon: seat({ tracks: { video: { state: "loading" } } }) });
+    expect(view).toEqual({ palId: "helper", screen: "off", sharing: false });
+  });
+
+  it("reads loading and playable screen tracks as sharing, everything else as face-only", () => {
+    expect(slideView({ ming: seat({ tracks: { video: { state: "playable" }, screenVideo: { state: "loading" } } }) })).toEqual({
+      palId: "ming",
+      screen: "loading",
+      sharing: true,
+    });
+    expect(slideView({ ming: seat({ tracks: { video: { state: "playable" }, screenVideo: { state: "playable" } } }) })).toEqual({
+      palId: "ming",
+      screen: "playable",
+      sharing: true,
+    });
+    for (const state of ["off", "interrupted", "blocked", "sendable", "", 42, null]) {
+      expect(slideView({ ming: seat({ tracks: { video: { state: "playable" }, screenVideo: { state } } }) })).toEqual({
+        palId: "ming",
+        screen: "off",
+        sharing: false,
+      });
+    }
+    expect(slideView({ ming: seat({ tracks: { video: { state: "playable" } } }) }).sharing).toBe(false);
+  });
+
+  it("never throws on junk input, and skips the visitor seat", () => {
+    for (const junk of [null, undefined, "ming", 42, [], { me: seat({ local: true }) }, {}]) {
+      expect(slideView(junk)).toEqual({ palId: null, screen: "off", sharing: false });
+    }
   });
 });

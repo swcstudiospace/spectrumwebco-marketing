@@ -1,9 +1,10 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { site } from "@/lib/content";
 
-export function LogoMark({ className }: { className?: string }) {
+export function LogoMark({ className, style }: { className?: string; style?: CSSProperties }) {
   return (
-    <svg className={className} viewBox="0 0 32 34" aria-hidden="true" focusable="false">
+    <svg className={className} style={style} viewBox="0 0 32 34" aria-hidden="true" focusable="false">
       <polygon points="16,1 31,8.5 16,16 1,8.5" fill="var(--violet-300)" />
       <polygon points="1,8.5 16,16 16,33 1,25.5" fill="var(--violet-500)" />
       <polygon points="16,16 31,8.5 31,25.5 16,33" fill="var(--violet-700)" />

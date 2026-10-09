@@ -18,7 +18,7 @@ export type PalExpectation = {
   layers: Record<string, Record<string, unknown>>;
   objectiveNames: string[];
   guardrailNames: string[];
-  /** The eleven authored tool names (recap plus lookup plus nine meeting tools). */
+  /** Authored tool names (recap, lookup, and the meeting tools, including Hindsight recall). */
   toolNames: string[];
   /** Skills the script attaches for the profile (honours TAVUS_SKILLS_OFF and the voice exclusions). */
   attachedSkills: string[];

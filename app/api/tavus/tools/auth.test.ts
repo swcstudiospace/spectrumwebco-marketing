@@ -12,6 +12,7 @@ import { POST as followupPreference } from "./followup-preference/route";
 import { POST as noteSplit } from "./note-split/route";
 import { POST as pace } from "./pace/route";
 import { POST as readback } from "./readback/route";
+import { POST as recallHindsight } from "./recall-hindsight/route";
 import { POST as screenObserved } from "./screen-observed/route";
 import { POST as sendResource } from "./send-resource/route";
 import { POST as voiceFollowup } from "./voice-followup/route";
@@ -25,6 +26,7 @@ const routes: Array<[name: string, handler: Handler]> = [
   ["compare-shapes", compareShapes],
   ["capture-beat", captureBeat],
   ["readback", readback],
+  ["recall-hindsight", recallHindsight],
   ["pace", pace],
   ["note-split", noteSplit],
   ["voice-followup", voiceFollowup],

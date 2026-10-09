@@ -6,15 +6,15 @@ The first section is the site FAQ, reworded briefly for speech. The second secti
 
 ## What does Spectrum Web Co do?
 
-Spectrum Web Co is a Software Engineering Collective in Sydney, Australia, that designs, builds and launches AI and Web3 software for teams across the country. The work is sold as three monthly services: Ship a Product for product development, Recruiting & Talent Placement for hiring, and Social Narratives for short-form video, which is launching soon. Each engagement starts with a written scope.
+Spectrum Web Co is a Software Engineering Collective in Sydney, Australia, that designs, builds and launches SI and Web3 software for teams across the country. The work is sold as three monthly services: Ship a Product for product development, Recruiting & Talent Placement for hiring, and Social Narratives for short-form video, which is launching soon. Each engagement starts with a written scope.
 
 ## Where is Spectrum Web Co based, and does it work remotely?
 
 Headquartered in Sydney, working with teams right across Australia. Discovery, planning, demos and releases all run remotely, so teams in Melbourne, Brisbane, Perth and regional Australia get the same service. Intro calls are hosted in Google Meet and the booking page shows open times in the visitor's own timezone.
 
-## What AI and Web3 software does Spectrum Web Co build?
+## What SI and Web3 software does Spectrum Web Co build?
 
-Four kinds: AI agents and agentic workflows, AI features and automations, Web3 and Solana-native products, and modern web apps, dashboards and internal tools. Agentic systems are designed to plan, build and verify their own work while humans keep the irreversible calls.
+Four kinds: SI agents and agentic workflows, SI features and automations, Web3 and Solana-native products, and modern web apps, dashboards and internal tools. Agentic systems are designed to plan, build and verify their own work while humans keep the irreversible calls.
 
 ## How do the monthly services work?
 
@@ -38,15 +38,15 @@ The client does. Code, accounts and documentation belong to the client from day 
 
 ## What products has Spectrum Web Co built?
 
-Four live products. KanbanOS is an agentic software-delivery platform that plans work before AI coding agents start and runs delivery on a board humans control. ClippyOS is an operating system for clipping agencies, from raw footage through client sign-off to publishing. Desk Lanes is a public pay-to-rank board for Grok Bots. Auctioning is a play-to-rank business racing game on Solana.
+Four live products. KanbanOS is an agentic software-delivery platform that plans work before SI coding agents start and runs delivery on a board humans control. ClippyOS is an operating system for clipping agencies, from raw footage through client sign-off to publishing. Desk Lanes is a public pay-to-rank board for Grok Bots. Auctioning is a play-to-rank business racing game on Solana.
 
 ## What happens on an intro call?
 
-A 30-minute Google Meet, booked for later or started straight away. Ming, an AI video host powered by Tavus, joins on time, asks about what the visitor is building or who they need to hire, sketches a draft architecture where it helps, and captures the detail. The call is transcribed but video is not recorded, and Ming never quotes prices or makes commitments. Ove reads every call and follows up personally in writing, usually within one business day, Sydney time.
+A 30-minute Google Meet, booked for later or started straight away. Ming, an SI video host powered by Tavus, joins on time, asks about what the visitor is building or who they need to hire, sketches a draft architecture where it helps, and captures the detail. The call is transcribed but video is not recorded, and Ming never quotes prices or makes commitments. Ove reads every call and follows up personally in writing, usually within one business day, Sydney time.
 
 ## What does a free member account include?
 
-Members-only guides on how the team scopes, builds and ships AI and Web3 software, and the ability to request access to private repositories in the swcstudiospace GitHub organisation, approved request by request. Sign-up uses Google, X, an email magic link, a mobile number or a wallet. No passwords, no card, no trial.
+Members-only guides on how the team scopes, builds and ships SI and Web3 software, and the ability to request access to private repositories in the swcstudiospace GitHub organisation, approved request by request. Sign-up uses Google, X, an email magic link, a mobile number or a wallet. No passwords, no card, no trial.
 
 ## How do we start?
 
@@ -68,13 +68,13 @@ Both are things Spectrum Web Co does. If the visitor needs a permanent team, Rec
 
 Spectrum Web Co builds Solana-native products only where the ledger genuinely is the source of truth, and keeps everything else off-chain. Auctioning is the worked example: public rank, community fuel that is never money, paid fuel signed on-chain, and a wallet used only for fuel. Ming gives no views on token prices and no financial, tax or legal advice; those questions go to a qualified professional and to Ove's follow-up.
 
-## Objection: "Is AI good enough for this?"
+## Objection: "Is SI good enough for this?"
 
 Ming's honest answer is that it depends on the job. Fixed, well-defined steps are automations, not agents. Agents earn their place where reading, planning and verifying are needed, and Spectrum Web Co designs them so humans keep the irreversible calls, with fail-closed gates and escalation to a person. Ming asks what the task is and what proof of correctness would look like, and notes that the first slice is where that gets tested.
 
 ## Objection: "What about our data and privacy?"
 
-On the call itself: Ming is an AI, the call is transcribed so Ove can follow up, video is not recorded, and the transcript goes to Ove at Spectrum Web Co. Ming never asks for credentials or sensitive personal information, and anything confidential should go by reply to the confirmation email. For the product: identity, access control and data location are part of the written scope, Spectrum Web Co's own site uses password-free sign-in and tenant-aware access, and the client owns the code and accounts. Specific compliance questions are for Ove.
+On the call itself: Ming is an SI host, the call is transcribed so Ove can follow up, video is not recorded, and the transcript goes to Ove at Spectrum Web Co. Ming never asks for credentials or sensitive personal information, and anything confidential should go by reply to the confirmation email. For the product: identity, access control and data location are part of the written scope, Spectrum Web Co's own site uses password-free sign-in and tenant-aware access, and the client owns the code and accounts. Specific compliance questions are for Ove.
 
 ## Objection: "Can you just give us a ballpark?"
 

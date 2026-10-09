@@ -13,7 +13,7 @@ export default function NewsletterConfirm({ confirmUrl }: NewsletterConfirmProps
       <Title>Confirm your subscription</Title>
       <Lede>One click and you&apos;re on the list.</Lede>
       <Paragraph>
-        We send AI updates, trends and shipping notes from the collective, roughly once a month. Confirm below so we
+        We send SI (Super Intelligence) updates, trends and shipping notes from the collective, roughly once a month. Confirm below so we
         know it was really you who signed up.
       </Paragraph>
       <Actions>

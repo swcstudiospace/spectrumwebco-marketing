@@ -106,7 +106,7 @@ Jev is one launch, but it points at a shift we expect to continue: AI stacks are
 
 For teams that ship software, that's good news. The less of your product depends on parsing prose, the more of it you can test, monitor and trust. We'll keep tracking System One models here as they mature, including whether the calibration holds up outside launch-week demos.
 
-If you're working out where AI fits in your own product, [talk to us](/contact).
+If you're working out where SI fits in your own product, [talk to us](/contact).
 
 ## Sources
 

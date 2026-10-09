@@ -1,21 +1,18 @@
 import { makeFunctionReference } from "convex/server";
 import { v, type GenericId } from "convex/values";
 import { action, internalAction, internalMutation, internalQuery, mutation, query, type ActionCtx } from "./lib/fn";
-import { busyTimes, createMeetEvent, googleReady } from "./lib/google";
-import { hexId, siteKey } from "./lib/keys";
+import { siteKey } from "./lib/keys";
 import { findMeetingByConversation } from "./lib/conversation";
 import { fillFromDraft, type DraftCard } from "./lib/draft";
 import { RECAP_EVENT, recapFields, type Recap } from "./lib/recap";
-import { ROOM_LEASE_MS } from "./lib/room";
-import { AGENT, BRAND } from "./lib/site";
-import { joinMeeting, tavusReady, voiceReady } from "./lib/tavus";
+import { AGENT } from "./lib/site";
+import { startRoom, tavusReady, voiceReady } from "./lib/tavus";
 
 type Id = GenericId<"meetings">;
 
 export const LEAD_MS = 60_000;
 export const RETRY_MS = 30_000;
 export const MAX_JOIN_ATTEMPTS = 4;
-export const MAX_PROVISION_ATTEMPTS = 12;
 export const MAX_LIVE = 3;
 export const EMAIL_LIMIT = 3;
 export const IP_LIMIT = 5;
@@ -37,10 +34,9 @@ const ref = {
   patch: makeFunctionReference<"mutation", { id: Id; fields: Patch }, null>("meetings:patch"),
   claim: makeFunctionReference<"mutation", { id: Id }, MeetingDoc | null>("meetings:claimSummon"),
   fail: makeFunctionReference<"mutation", { id: Id; error: string }, boolean>("meetings:failSummon"),
-  finish: makeFunctionReference<"mutation", { id: Id; conversationId?: string; error?: string }, { retry: boolean }>("meetings:finishSummon"),
+  finish: makeFunctionReference<"mutation", { id: Id; conversationId?: string; roomUrl?: string; error?: string }, { retry: boolean }>("meetings:finishSummon"),
   taken: makeFunctionReference<"query", { from: number; to: number }, { start: number; end: number }[]>("meetings:takenInternal"),
   summon: makeFunctionReference<"action", { id: Id }, string>("meetings:summon"),
-  provision: makeFunctionReference<"action", { id: Id; notify: boolean }, null>("meetings:provision"),
   notify: makeFunctionReference<"action", { id: Id; kind: "confirmed" | "failed" | "recap" }, null>("meetings:notify"),
 };
 
@@ -60,8 +56,8 @@ type MeetingDoc = {
   siteUrl: string;
   ipHash?: string;
   status: "requested" | "scheduled" | "joining" | "live" | "completed" | "failed";
-  meetUrl?: string;
-  calendarEventId?: string;
+  // Room-only since the Meet fallback was removed: the intro call lives in the
+  // Tavus browser room (roomUrl), never on a Calendar event or Meet link.
   tavusConversationId?: string;
   voiceConversationId?: string;
   voiceUrl?: string;
@@ -79,8 +75,6 @@ type MeetingDoc = {
   recapClaimedAt?: number;
   recapAttempts?: number;
   attempts: number;
-  provisionAttempts: number;
-  provisionTriedAt?: number;
   joiningAt?: number;
   recapSentAt?: number;
   voiceTranscript?: { role: "user" | "assistant"; content: string }[];
@@ -109,20 +103,14 @@ type CreateArgs = {
   ipHash?: string;
 };
 
-type Patch = Partial<
-  Pick<MeetingDoc, "status" | "meetUrl" | "calendarEventId" | "tavusConversationId" | "lastError" | "provisionTriedAt" | "provisionAttempts">
->;
+type Patch = Partial<Pick<MeetingDoc, "status" | "tavusConversationId" | "lastError">>;
 
 const patchFields = v.object({
   status: v.optional(
     v.union(v.literal("requested"), v.literal("scheduled"), v.literal("joining"), v.literal("live"), v.literal("completed"), v.literal("failed")),
   ),
-  meetUrl: v.optional(v.string()),
-  calendarEventId: v.optional(v.string()),
   tavusConversationId: v.optional(v.string()),
   lastError: v.optional(v.string()),
-  provisionTriedAt: v.optional(v.number()),
-  provisionAttempts: v.optional(v.number()),
 });
 
 function newToken() {
@@ -145,7 +133,7 @@ export const status = action({
   args: { secret: v.string() },
   handler: async (_ctx, args) => {
     guard(args.secret);
-    return { calendar: googleReady(), tavus: tavusReady(), voice: voiceReady(), agent: AGENT };
+    return { tavus: tavusReady(), voice: voiceReady(), agent: AGENT };
   },
 });
 
@@ -166,18 +154,9 @@ export const busy = action({
   args: { secret: v.string(), from: v.number(), to: v.number() },
   handler: async (ctx, args) => {
     guard(args.secret);
+    // Room-only: no Calendar freebusy. GOOGLE_* creds now gate Gmail inbound only.
     const taken = await ctx.runQuery(ref.taken, { from: args.from, to: args.to });
-    let google: { start: number; end: number }[] = [];
-    let calendarError = "";
-    if (googleReady()) {
-      try {
-        google = await busyTimes(args.from, args.to);
-      } catch (err) {
-        calendarError = errorText(err);
-        console.error("meetings busy: google freebusy failed", calendarError);
-      }
-    }
-    return { busy: [...taken, ...google], calendar: googleReady(), calendarError };
+    return { busy: taken };
   },
 });
 
@@ -244,9 +223,8 @@ export const create = internalMutation({
     const id = await ctx.db.insert("meetings", {
       ...args,
       cardToken: newToken(),
-      status: "requested",
+      status: "scheduled",
       attempts: 0,
-      provisionAttempts: 0,
       lastError: "",
       createdAt: now,
     });
@@ -281,9 +259,7 @@ export const claimSummon = internalMutation({
   handler: async (ctx, args) => {
     const m = await ctx.db.get(args.id);
     const now = Date.now();
-    if (!m || m.status !== "scheduled" || !m.meetUrl || m.tavusConversationId || now >= m.endsAt) return null;
-    // The visitor chose the browser room (or is opening it right now): Ming must not also join the Meet.
-    if (m.roomUrl || (m.roomClaimedAt ?? 0) > now - ROOM_LEASE_MS) return null;
+    if (!m || m.status !== "scheduled" || m.tavusConversationId || now >= m.endsAt) return null;
     if (m.attempts > 0 && m.joiningAt && now - m.joiningAt < RETRY_MS) return null;
     await ctx.db.patch(args.id, { status: "joining", joiningAt: now, attempts: m.attempts + 1 });
     return { ...m, status: "joining" as const, attempts: m.attempts + 1 };
@@ -291,12 +267,17 @@ export const claimSummon = internalMutation({
 });
 
 export const finishSummon = internalMutation({
-  args: { id: v.id("meetings"), conversationId: v.optional(v.string()), error: v.optional(v.string()) },
+  args: { id: v.id("meetings"), conversationId: v.optional(v.string()), roomUrl: v.optional(v.string()), error: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const m = await ctx.db.get(args.id);
     if (!m) return { retry: false };
     if (args.conversationId) {
-      await ctx.db.patch(args.id, { status: "live", tavusConversationId: args.conversationId, lastError: "" });
+      await ctx.db.patch(args.id, {
+        status: "live",
+        tavusConversationId: args.conversationId,
+        ...(args.roomUrl ? { roomUrl: args.roomUrl } : {}),
+        lastError: "",
+      });
       return { retry: false };
     }
     const retry = m.attempts < MAX_JOIN_ATTEMPTS && Date.now() < m.endsAt - 2 * 60_000;
@@ -316,14 +297,16 @@ export const failSummon = internalMutation({
   },
 });
 
+// Room-only summon: Ming opens the Tavus browser room (via startRoom) instead of
+// joining a Meet. The room URL lands on the meeting so the draft-notes page rejoins
+// the same room; the transcript/recap/webhook pipeline is transport-agnostic.
 async function summonMeeting(ctx: ActionCtx, id: Id): Promise<"joined" | "skipped" | "failed"> {
   if (!tavusReady()) return (await ctx.runMutation(ref.fail, { id, error: "tavus_not_configured" })) ? "failed" : "skipped";
   const meeting = await ctx.runMutation(ref.claim, { id });
-  if (!meeting || !meeting.meetUrl) return "skipped";
+  if (!meeting) return "skipped";
   const base = (process.env.SITE_URL || meeting.siteUrl).replace(/\/$/, "");
   try {
-    const conversation = await joinMeeting({
-      meetingUrl: meeting.meetUrl,
+    const conversation = await startRoom({
       name: meeting.name,
       email: meeting.email,
       company: meeting.company,
@@ -336,7 +319,7 @@ async function summonMeeting(ctx: ActionCtx, id: Id): Promise<"joined" | "skippe
       callbackUrl: `${base}/api/tavus/webhook?key=${await siteKey("tavus")}`,
       maxSeconds: Math.max(600, Math.min(3600, Math.round((meeting.endsAt - Math.max(Date.now(), meeting.startsAt)) / 1000) + 300)),
     });
-    await ctx.runMutation(ref.finish, { id, conversationId: conversation.id });
+    await ctx.runMutation(ref.finish, { id, conversationId: conversation.id, roomUrl: conversation.url });
     return "joined";
   } catch (err) {
     const error = errorText(err);
@@ -353,51 +336,7 @@ export const summon = internalAction({
   handler: async (ctx, args) => summonMeeting(ctx, args.id),
 });
 
-async function provisionMeeting(ctx: ActionCtx, id: Id) {
-  const meeting = await ctx.runQuery(ref.get, { id });
-  if (!meeting) return null;
-  if (meeting.meetUrl) return meeting;
-  const tried = { provisionTriedAt: Date.now(), provisionAttempts: meeting.provisionAttempts + 1 };
-  if (!googleReady()) {
-    await ctx.runMutation(ref.patch, { id, fields: { ...tried, lastError: "calendar_not_configured" } });
-    return await ctx.runQuery(ref.get, { id });
-  }
-  try {
-    const event = await createMeetEvent({
-      eventId: hexId(id),
-      requestId: `${id}-${meeting.provisionAttempts}`,
-      summary: `Intro call — ${meeting.name}${meeting.company ? ` (${meeting.company})` : ""} × ${BRAND}`,
-      description: [
-        `Topic: ${meeting.topic}`,
-        "",
-        `This intro call is hosted by ${AGENT}, our AI video agent (powered by Tavus), in Google Meet. The conversation is transcribed and shared with Ove at ${BRAND}, who follows up personally. Video isn’t recorded.`,
-        "",
-        `Privacy: ${(process.env.SITE_URL || meeting.siteUrl).replace(/\/$/, "")}/privacy`,
-      ].join("\n"),
-      start: meeting.startsAt,
-      end: meeting.endsAt,
-      attendees: [meeting.email],
-    });
-    await ctx.runMutation(ref.patch, {
-      id,
-      fields: {
-        ...tried,
-        meetUrl: event.meetUrl,
-        calendarEventId: event.id,
-        status: "scheduled",
-        lastError: event.open ? "" : "meet_space_not_open",
-      },
-    });
-  } catch (err) {
-    const error = errorText(err);
-    console.error("meetings provision failed", { id, error });
-    await ctx.runMutation(ref.patch, { id, fields: { ...tried, lastError: error } });
-  }
-  return await ctx.runQuery(ref.get, { id });
-}
-
 async function arrange(ctx: ActionCtx, meeting: MeetingDoc) {
-  if (!meeting.meetUrl) return;
   if (!tavusReady()) {
     await ctx.runMutation(ref.patch, { id: meeting._id, fields: { lastError: "tavus_not_configured" } });
     return;
@@ -408,20 +347,6 @@ async function arrange(ctx: ActionCtx, meeting: MeetingDoc) {
   }
   await ctx.scheduler.runAt(Math.max(Date.now(), meeting.startsAt - LEAD_MS), ref.summon, { id: meeting._id });
 }
-
-export const provision = internalAction({
-  args: { id: v.id("meetings"), notify: v.boolean() },
-  handler: async (ctx, args) => {
-    const before = await ctx.runQuery(ref.get, { id: args.id });
-    if (!before || before.meetUrl || before.status !== "requested") return null;
-    const meeting = await provisionMeeting(ctx, args.id);
-    if (meeting?.meetUrl) {
-      await arrange(ctx, meeting);
-      if (args.notify) await ctx.runAction(ref.notify, { id: args.id, kind: "confirmed" });
-    }
-    return null;
-  },
-});
 
 export const book = action({
   args: {
@@ -443,14 +368,13 @@ export const book = action({
     guard(secret);
     const created = await ctx.runMutation(ref.create, rest);
     if (!created.ok) return { ok: false as const, reason: created.reason };
-    const meeting = await provisionMeeting(ctx, created.id);
-    if (meeting?.meetUrl) await arrange(ctx, meeting);
+    const meeting = await ctx.runQuery(ref.get, { id: created.id });
+    if (meeting) await arrange(ctx, meeting);
     const final = await ctx.runQuery(ref.get, { id: created.id });
     return {
       ok: true as const,
       id: created.id as string,
-      status: final?.status ?? "requested",
-      meetUrl: final?.meetUrl ?? "",
+      status: final?.status ?? "scheduled",
       cardToken: final?.cardToken ?? "",
       error: final?.lastError ?? "",
     };
@@ -493,7 +417,7 @@ export const tavusEvent = mutation({
     if (!found) return null;
     const { meeting, channel } = found;
     if (channel === "voice") {
-      // The audio-only follow-up never touches the Meet transcript, recap or status. Like the Meet path, one callback
+      // The audio-only follow-up never touches the intro transcript, recap or status. Like the intro path, one callback
       // claims the send for RECAP_LEASE_MS before the email goes out, so a transcript and a recap arriving together
       // cannot both mail; a failed send is retried by Tavus once the lease has lapsed.
       const now = Date.now();
@@ -598,7 +522,6 @@ export const sweep = internalMutation({
   handler: async (ctx) => {
     const now = Date.now();
     let summoned = 0;
-    let provisioned = 0;
     const due = await ctx.db
       .query("meetings")
       .withIndex("by_status_start", (q) => q.eq("status", "scheduled").lte("startsAt", now + LEAD_MS))
@@ -609,7 +532,9 @@ export const sweep = internalMutation({
         await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "failed" });
         continue;
       }
-      if (m.meetUrl && !m.tavusConversationId && !m.roomUrl) {
+      // Room-only: summon when no room exists yet. (Legacy "requested" rows from the
+      // Calendar era fail closed below instead of provisioning a Meet.)
+      if (!m.tavusConversationId && !m.roomUrl) {
         await ctx.scheduler.runAfter(0, ref.summon, { id: m._id });
         summoned++;
       }
@@ -638,17 +563,12 @@ export const sweep = internalMutation({
       await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "recap" });
       recapped++;
     }
+    // Legacy "requested" rows predate room-only booking (no Calendar step creates them
+    // anymore): fail them closed once the window passes instead of provisioning.
     const requested = await ctx.db.query("meetings").withIndex("by_status_start", (q) => q.eq("status", "requested")).take(50);
     for (const m of requested) {
-      if (m.endsAt < now) {
-        await ctx.db.patch(m._id, { status: "failed", lastError: m.lastError || "never_provisioned" });
-        continue;
-      }
-      if (m.provisionAttempts >= MAX_PROVISION_ATTEMPTS || (m.provisionTriedAt ?? 0) > now - 5 * 60_000 || m.createdAt > now - 2 * 60_000) continue;
-      await ctx.db.patch(m._id, { provisionTriedAt: now });
-      await ctx.scheduler.runAfter(0, ref.provision, { id: m._id, notify: true });
-      provisioned++;
+      if (m.endsAt < now) await ctx.db.patch(m._id, { status: "failed", lastError: m.lastError || "never_provisioned" });
     }
-    return { summoned, provisioned, recapped };
+    return { summoned, recapped };
   },
 });

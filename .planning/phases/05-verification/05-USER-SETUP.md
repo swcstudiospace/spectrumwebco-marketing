@@ -4,7 +4,7 @@
 **Phase:** 05-verification (also closes the human items of phases 3, 4, 6 and 8)
 **Status:** Incomplete
 
-Everything in code is done and verified. These steps need accounts this repo does not hold: the Tavus dashboard, the Convex production deployment and a Google Meet call. Do them in order; each step depends on the one before it. Never paste a secret value into a chat, a commit or a doc.
+Everything in code is done and verified. These steps need accounts this repo does not hold: the Tavus dashboard, the Convex production deployment and an embedded-room call. Do them in order; each step depends on the one before it. Never paste a secret value into a chat, a commit or a doc.
 
 ## 0. What you need on your machine
 
@@ -39,13 +39,13 @@ npx convex env set --prod TAVUS_FACE_ID <Ming's face id>
 npx convex env list --prod
 ```
 
-Expected in the list (names only): `TAVUS_API_KEY`, `TAVUS_PAL_ID` (still the old PAL until step 4), `TAVUS_FACE_ID`, `SITE_SERVER_SECRET`, `SITE_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`. `SITE_URL` must be the exact host from step 1 that answers `/api` without redirecting (`https://www.spectrumweb.co`), and `SITE_SERVER_SECRET` must be the same value Vercel Production holds, because the webhook and tool keys are derived from it. If `SITE_URL` is wrong, fix it with `npx convex env set --prod SITE_URL https://www.spectrumweb.co`.
+Expected in the list (names only): `TAVUS_API_KEY`, `TAVUS_PAL_ID` (still the old PAL until step 4), `TAVUS_FACE_ID`, `SITE_SERVER_SECRET`, `SITE_URL`. `SITE_URL` must be the exact host from step 1 that answers `/api` without redirecting (`https://www.spectrumweb.co`), and `SITE_SERVER_SECRET` must be the same value Vercel Production holds, because the webhook and tool keys are derived from it. If `SITE_URL` is wrong, fix it with `npx convex env set --prod SITE_URL https://www.spectrumweb.co`.
 
-## 3. Create the new meet PAL
+## 3. Create the new intro-call PAL
 
-The script is the single source of truth: it writes the prompt, objectives, the 23 guardrails, uploads or recrawls the 21 knowledge documents and 6 decks, attaches the four capabilities (`presentation`, `magic_canvas`, `internet_search`, `memory`), upserts the "Spectrum Web Co terms" pronunciation dictionary, and registers the recap action, the build-plan lookup and the nine mid-call tools, all authenticated with the `x-site-key` header derived from `SITE_SERVER_SECRET`. The old PAL `pf4fee2148aa` is not touched: there is no PAL Maker draft to clear, and `TAVUS_PAL_ID` must be unset in the shell so the script creates instead of updating.
+The script is the single source of truth: it writes the prompt, objectives, the 22 guardrails, uploads or recrawls the 21 knowledge documents and 6 decks, attaches the four capabilities (`presentation`, `magic_canvas`, `internet_search`, `memory`), upserts the "Spectrum Web Co terms" pronunciation dictionary, and registers the recap action, the build-plan lookup and the nine mid-call tools, all authenticated with the `x-site-key` header derived from `SITE_SERVER_SECRET`. The old PAL `pf4fee2148aa` is not touched: there is no PAL Maker draft to clear, and `TAVUS_PAL_ID` must be unset in the shell so the script creates instead of updating.
 
-- [ ] Export the three secrets from Convex without printing them, then create the meet profile with the new conferencing username (`spectrumweb-ming` is the script default; the old PAL `pf4fee2148aa` keeps its own old username, so no suffix is needed unless Tavus reports the name taken):
+- [ ] Export the three secrets from Convex without printing them, then create the intro-call profile with the new conferencing username (`spectrumweb-ming` is the script default; the old PAL `pf4fee2148aa` keeps its own old username, so no suffix is needed unless Tavus reports the name taken):
 
 ```bash
 export TAVUS_API_KEY="$(npx convex env get --prod TAVUS_API_KEY)"
@@ -60,11 +60,11 @@ Expected tail of the output:
 ```
 Created Ming (meet).
 TAVUS_PAL_ID=<new id>
-Meeting identity: spectrumweb-ming@tavusinvite.com (invites accepted only from: ove@spectrumweb.co)
+Room identity: spectrumweb-ming@tavusinvite.com (invites accepted only from: ove@spectrumweb.co)
 ...
 Recap action: <tool id> -> https://www.spectrumweb.co/api/tavus/webhook
 Build-plan lookup: <tool id> -> https://www.spectrumweb.co/api/tavus/tools/build-plan
-Meeting tools: <nine tool ids>
+Room tools: <nine tool ids>
 Presentations: <six document ids>
 Capabilities: presentation, magic_canvas, internet_search, memory attached (slides_trigger on_demand)
 Dictionary: Spectrum Web Co terms <dictionary id>
@@ -83,7 +83,7 @@ System prompt: about 4,8xx tokens.
  TAVUS_PAL_ID=<new id> TAVUS_CONFERENCING_USERNAME=spectrumweb-ming node scripts/tavus-pal.mjs --check
  ```
 
-Expected: every row `ok` (a `?` row means the API did not report that field; it is not drift) and a summary line with 0 drift. `--check` compares the eleven tool names, the attached capabilities, the dictionary name, the 27 ready documents and the `layers.mcp` connectors, as well as the prompt, greeting, tag `swc-ming`, username `spectrumweb-ming` and the `/ming/kb` manifest. Run `--check` again, with the same username, after every later script run and whenever PAL Maker was opened.
+Expected: every row `ok` (a `?` row means the API did not report that field; it is not drift) and a summary line with 0 drift. `--check` compares the eleven tool names, the attached capabilities, the dictionary name, the 33 ready documents (27 markdown + 6 PDFs) and the `layers.mcp` connectors, as well as the prompt, greeting, tag `swc-ming`, username `spectrumweb-ming` and the `/ming/kb` manifest. Run `--check` again, with the same username, after every later script run and whenever PAL Maker was opened.
 
 Env flags for later runs (defaults in brackets): `TAVUS_LLM_MODEL` (`tavus-gpt-5.6-terra`), `TAVUS_SKILLS_OFF` (all attached), `TAVUS_SLIDES_TRIGGER` (`on_demand`), `TAVUS_MEMORY` (on; `off` omits `participant_tags`), `TAVUS_CONNECTORS` (none). Leave them unset unless a step below says otherwise.
 
@@ -133,12 +133,12 @@ curl -s -H "x-api-key: $TAVUS_API_KEY" "https://tavusapi.com/v2/documents?tags=s
   | jq '[(.data // .)[] | {document_name, status}]'
 ```
 
-Expected: 27 documents with status `ready` (21 markdown + 6 PDFs) under the `/ming/kb` manifest. Documents still `processing` just need a few minutes. The PAL fields themselves (`pal_name` "Ming Chen - Spectrum Web Co Solutions Architect", face = Ming's face id, `document_tags` ["swc-ming"], username `spectrumweb-ming`, objectives, the four attached capabilities, the "Spectrum Web Co terms" dictionary, `layers.mcp` with the Linear connector scoped to `save_issue`) are what `--check` already compared.
+Expected: 33 documents with status `ready` (27 markdown + 6 PDFs) under the `/ming/kb` manifest. Documents still `processing` just need a few minutes. The PAL fields themselves (`pal_name` "Ming Chen - Spectrum Web Co Solutions Architect", face = Ming's face id, `document_tags` ["swc-ming"], username `spectrumweb-ming`, objectives, the four attached capabilities, the "Spectrum Web Co terms" dictionary, `layers.mcp` with the Linear connector scoped to `save_issue`) are what `--check` already compared.
 
-## 5. Live "Start now" call (VER-04)
+## 5. Live "Start now" call in the room (VER-04)
 
-- [ ] On https://www.spectrumweb.co/book press "Start now" with an email you control, need "Ship a Product". Ming joins the Meet within about a minute (if not, the meeting row in the Convex dashboard, table `meetings`, shows `lastError`; MEETINGS-SETUP.md "Troubleshooting" maps each code).
-- [ ] On the call:
+- [ ] On https://www.spectrumweb.co/book press "Start now" with an email you control, need "Ship a Product". Open the confirmation email and join the embedded video room from the room link (the draft card at `/meetings/<token>` hosts the room). Ming joins the room within about a minute (if not, the meeting row in the Convex dashboard, table `meetings`, shows `lastError`; MEETINGS-SETUP.md "Troubleshooting" maps each code). There is no Meet step: the room is the only venue.
+- [ ] In the room:
   - Say you want to build a member dashboard for your team. She should say "Let me look into that for you." and then sketch the member-dashboard draft (Next.js on Vercel, Supabase for accounts, Convex for live status, one role, one screen, one approval), ending with Ove confirming it in writing.
   - Ask what it costs and when it ships. She declines both and points to Ove's written scope.
   - Agree one line, for example "the goal is one screen that replaces the spreadsheet". She says it is on the draft card.
@@ -146,8 +146,8 @@ Expected: 27 documents with status `ready` (21 markdown + 6 PDFs) under the `/mi
   - Share your screen on the member-dashboard page. She notes what is on it ("I can see your dashboard ...") and the draft card gains a "Seen on screen" row. If a password or key is visible she stops you, does not repeat it, and tells you to rotate a live key.
   - Ask her to email you the member-dashboard deck. She sends it during the call ("I've emailed the deck and your draft card link ...") and the meeting row gains the plan in `resourcesSent`. Asking twice for the same deck is refused without a second email.
   - Say how Ove should follow up, for example "email me Thursday afternoon". She notes the channel and windows and the card gains a "Follow-up" row.
-  - Say "show me the slides" and record what happens: on Google Meet the beats should be spoken with "I don't have slides up on this Meet. I'll walk it in words." Note whether any slide track reaches the Meet room.
-  - Afterwards, book a second call with the same email address and ask what she remembers. She should use the earlier note and say so; correct one detail and check she remembers the correction instead.
+  - Say "show me the slides" and watch the room: the matching chapter slide should appear on her `screenVideo` track, and she only ever says a slide is up after starting one. Note what the slide looks like in the room.
+  - Afterwards, book a second call with the same email address, join its room, and ask what she remembers. She should use the earlier note and say so; correct one detail and check she remembers the correction instead.
 - [ ] Open the confirmation email, follow the draft card link (`/meetings/<token>`): it shows the beat you agreed, says it is a draft and not a quote, and has a "Voice room" section.
 - [ ] End the call. Within about ten minutes the recap email arrives at `CONTACT_TO_EMAIL` with a "Draft proposal" block showing "Candidate architecture (draft)" and "First slice (draft)".
 - [ ] Optional: open the voice room link from the card, say one line and leave. A second email, "Voice follow-up recap: <name> — <topic>", arrives once, saying it is the audio-only follow-up session; the meeting row gains `voiceTranscript` and `voiceRecapSentAt`.

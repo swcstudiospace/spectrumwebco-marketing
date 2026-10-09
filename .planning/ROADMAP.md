@@ -228,7 +228,7 @@ Plans:
   3. Capabilities are attached per profile unless listed in env TAVUS_SKILLS_OFF (comma list of presentation, magic_canvas, internet_search, memory): `presentation` with `slides_trigger` from env TAVUS_SLIDES_TRIGGER (default on_demand) and the six decks, `magic_canvas` with `usage_guidance` text, `internet_search`, `memory`; the voice profile never attaches presentation or magic_canvas; DETACHED_SKILLS is gone and anything in TAVUS_SKILLS_OFF is detached; --check reports `skills.attached` against the expected set.
   4. Env TAVUS_CONNECTORS (JSON array of `{ "id": "<connector id>", "tools": ["<tool name>"] }`) becomes `layers.mcp` = `{ connectors, connector_tools, spoken_updates: "outcome", visual_updates: "none" }` on create and patch; `node scripts/tavus-pal.mjs --connector-add <name> <server_url> [--auth oauth2|none]` POSTs /v2/connectors and prints the connector id and, for oauth2, the authorize_url, then exits without touching the PAL; --check compares `layers.mcp.connectors`.
   5. Every tool's `delivery.api.auth` is `{ type: "api_key", location: "header", name: "x-site-key", value: siteKey("tavus") }`; the recap post-call tool, the build-plan lookup and all mid-call tools use it; three new tools exist: `swc_send_resource` (`plan` enum PLAN_IDS → POST `${SITE_URL}/api/tavus/tools/send-resource`), `swc_followup_preference` (`channel` enum email/phone/video, `windows` string → `/api/tavus/tools/followup-preference`), `swc_screen_observed` (vision origin as above); the dry run prints eleven tools.
-  6. Eight new guardrails exist with these exact names: web_search_scope, memory_transparency, screen_share_consent, multi_participant_etiquette, meeting_control, data_minimisation, connector_actions_confirmed, tool_failure_honesty (23 total); objectives `propose_architecture` and `agree_next_steps` reference swc_send_resource and swc_followup_preference and `agree_next_steps` outputs preferred_contact and preferred_times; the system prompt gains short sections on what Ming can see and hear (with consent), memory, web search scope, connectors and the new tools; both dry runs exit 0 under 5,000 tokens.
+  6. Eight new guardrails exist with these exact names: web_search_scope, memory_transparency, screen_share_consent, multi_participant_etiquette, meeting_control, data_minimisation, connector_actions_confirmed, tool_failure_honesty (22 total net: the eight new ones bring 15 to 23, minus slides_not_on_meet, retired when the embedded room became the only venue); objectives `propose_architecture` and `agree_next_steps` reference swc_send_resource and swc_followup_preference and `agree_next_steps` outputs preferred_contact and preferred_times; the system prompt gains short sections on what Ming can see and hear (with consent), memory, web search scope, connectors and the new tools; both dry runs exit 0 under 5,000 tokens.
   7. --dry-run prints capabilities, connectors and the dictionary; --check adds rows for attached tools (name set), skills.attached, pronunciation dictionary, documents (ready count) and layers.mcp.connectors, all backed by lib/tavus-drift.ts with tests; node --check passes.
 
 **Plans**: 1/1 plans complete
@@ -271,14 +271,14 @@ Plans:
 
 ### Phase 15: Live Provisioning and Cutover
 
-**Goal**: Ming is live in the Spectrum Web Co Tavus workspace with everything phases 11-14 authored: both PALs created and drift-free, connectors linked, Convex cut over, the live Meet tests passed (perception, tools, memory on a second call, the presentation attempt) and the old PAL and swc-aimee documents retired.
+**Goal**: Ming is live in the Spectrum Web Co Tavus workspace with everything phases 11-14 authored: both PALs created and drift-free, connectors linked, Convex cut over, the live room tests passed (perception, tools, memory on a second call, the chapter on the room screen) and the old PAL pf4fee2148aa retired.
 **Depends on**: Phase 14
 **Requirements**: LIVE-01, LIVE-02, LIVE-03, LIVE-04
 **Success Criteria** (what must be TRUE):
   1. The Tavus MCP or TAVUS_API_KEY in the shell is scoped to the workspace that holds pf4fee2148aa and the Ming face; `node scripts/tavus-pal.mjs` (meet) and `--outbound` (voice) create the PALs and `--check` exits 0 for both.
   2. The connectors in TAVUS_CONNECTORS exist, show oauth_status linked, and are scoped to the listed tools.
-  3. Convex production has TAVUS_PAL_ID, TAVUS_OUTBOUND_PAL_ID, TAVUS_FACE_ID and the env switches set; a live Start-now call shows Ming joining, reading a shared screen, capturing beats, emailing a deck and recording a follow-up preference; a second call from the same email shows memory; the presentation attempt in Meet is recorded as working or not in MEETINGS-SETUP.md.
-  4. pf4fee2148aa and the swc-aimee documents are deleted or renamed as retired; MEETINGS-SETUP.md drops the retirement note.
+  3. Convex production has TAVUS_PAL_ID, TAVUS_OUTBOUND_PAL_ID, TAVUS_FACE_ID and the env switches set; a live Start-now call in the embedded room on /meetings/<token> shows Ming joining, reading a shared screen, capturing beats, emailing a deck and recording a follow-up preference; a second call from the same email shows memory; the chapter shown on the room screen is recorded in MEETINGS-SETUP.md (VER-04 room-only).
+  4. pf4fee2148aa and its tagged documents are deleted or renamed as retired; MEETINGS-SETUP.md drops the retirement note.
 
 **Plans**: 1 plan
 
@@ -306,4 +306,17 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 12. Enterprise PAL Configuration | 1/1 | Complete    | 2026-10-09 |
 | 13. Meeting Pipeline Wiring | 1/1 | Complete    | 2026-10-09 |
 | 14. Documentation and Privacy Copy | 1/1 | Complete    | 2026-10-09 |
-| 15. Live Provisioning and Cutover | 0/1 | Briefed 2026-10-09 — unexecuted (workspace creds + Meet call) | - |
+| 15. Live Provisioning and Cutover | 0/1 | Briefed 2026-10-09 — unexecuted (workspace creds + room call) | - |
+
+## Milestone v2.0: All-in Embedded Room (approved 2026-10-09)
+
+User decision: drop the Google Meet fallback entirely for a uniform experience. The embedded Tavus room on `/meetings/<token>` (Ming centered, overlays orbit, no background change) is the only venue. Consequence: Google credentials no longer gate anything; Phase 15 VER-04 is rewritten room-only by Phase 16. Case-study showcase stays OUT (banned until Ove supplies real consented stories + brief amendment).
+
+| Phase | Goal | Status |
+|-------|------|--------|
+| 16. Meet Removal | Room-only provision/summon/emails/docs/tests; VER-04 rewritten room-only | Complete 2026-10-09 |
+| 17. screenVideo Slide Track | Ming centered + PiP + ChapterStage fallback, zero new deps | Complete 2026-10-09 |
+| 18. Orbit Overlay Panels | GenUI-extend branded collapsible aria panels, no AI SDK | Complete 2026-10-09 |
+| 19. Realtime Send | New email kinds via mailResource pattern; SMS consent store + STOP + quiet hours (copy sign-off pending) | Complete 2026-10-09 |
+| 20. Post-call PDF Build Plan | @react-pdf/renderer + BANNED guard + draft-not-commitment line | Complete 2026-10-09 |
+| 21. Whiteboard | Canvas-only decision recorded, BANNED covers canvas text | Complete 2026-10-09 |

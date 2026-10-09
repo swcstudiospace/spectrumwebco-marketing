@@ -3,14 +3,16 @@ import { SAY } from "@/convex/lib/draft";
 import { siteKey } from "@/lib/tavus";
 
 vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
-vi.mock("@/lib/mailers", () => ({ mailResource: vi.fn() }));
+vi.mock("@/lib/mailers", () => ({ mailResource: vi.fn(), mailResourceOverview: vi.fn(), mailCardLink: vi.fn() }));
 
 import { convexCall } from "@/lib/convex/server";
-import { mailResource } from "@/lib/mailers";
+import { mailCardLink, mailResource, mailResourceOverview } from "@/lib/mailers";
 import { POST } from "./route";
 
 const callTool = vi.mocked(convexCall);
 const mail = vi.mocked(mailResource);
+const mailOverview = vi.mocked(mailResourceOverview);
+const mailCard = vi.mocked(mailCardLink);
 
 const TOKEN = "ab".repeat(16);
 const contact = {
@@ -33,6 +35,10 @@ beforeEach(() => {
   callTool.mockReset();
   mail.mockReset();
   mail.mockResolvedValue(true);
+  mailOverview.mockReset();
+  mailOverview.mockResolvedValue(true);
+  mailCard.mockReset();
+  mailCard.mockResolvedValue(true);
 });
 
 afterEach(() => {
@@ -94,6 +100,18 @@ describe("POST /api/tavus/tools/send-resource", () => {
     expect(callTool.mock.calls.some(([, name]) => name === "draft:markResourceSent")).toBe(true);
   });
 
+  it("treats an unresolved kind template as the chapter deck", async () => {
+    callTool.mockImplementation(async (_kind, name) => {
+      if (name === "draft:contactForResource") return contact;
+      return { ok: true };
+    });
+    const body = await (
+      await POST(call({ conversation_id: "conv1", plan: "video-intake", kind: "{kind}" }, siteKey("tavus")))
+    ).json();
+    expect(body).toEqual({ ok: true, say: SAY.resourceSent });
+    expect(mail).toHaveBeenCalledTimes(1);
+  });
+
   it("answers mail when the send fails", async () => {
     callTool.mockResolvedValueOnce(contact);
     mail.mockResolvedValueOnce(false);
@@ -102,5 +120,180 @@ describe("POST /api/tavus/tools/send-resource", () => {
     ).json();
     expect(body).toEqual({ ok: false, reason: "mail", say: SAY.resourceFailed });
     expect(JSON.stringify(body)).not.toContain("@");
+  });
+
+  it("refuses an unknown kind without touching Convex or mail", async () => {
+    const body = await (
+      await POST(call({ conversation_id: "conv1", kind: "carrier-pigeon" }, siteKey("tavus")))
+    ).json();
+    expect(body).toEqual({ ok: false, reason: "kind", say: SAY.sendUnknown });
+    expect(callTool).not.toHaveBeenCalled();
+    expect(mailOverview).not.toHaveBeenCalled();
+  });
+  it("refuses a whiteboard kind: no shared canvas is implemented", async () => {
+    const body = await (
+      await POST(call({ conversation_id: "conv1", kind: "whiteboard" }, siteKey("tavus")))
+    ).json();
+    expect(body).toEqual({ ok: false, reason: "kind", say: SAY.sendUnknown });
+    expect(callTool).not.toHaveBeenCalled();
+    expect(mail).not.toHaveBeenCalled();
+  });
+
+  it("emails the overview deck once, then refuses the duplicate without resending", async () => {
+    callTool.mockImplementation(async (_kind, name) => {
+      if (name === "draft:contactForResource") return contact;
+      return { ok: true };
+    });
+    const first = await (
+      await POST(call({ conversation_id: "conv1", kind: "overview" }, siteKey("tavus")))
+    ).json();
+    expect(first).toEqual({ ok: true, say: SAY.overviewSent });
+    expect(mailOverview).toHaveBeenCalledTimes(1);
+    expect(mailOverview.mock.calls[0][0].deckUrl.endsWith("/ming/presentations/how-we-build.pdf")).toBe(true);
+    expect(JSON.stringify(first)).not.toContain("@");
+
+    callTool.mockImplementation(async (_kind, name) => {
+      if (name === "draft:contactForResource") return { ...contact, resourcesSent: ["overview:how-we-build"] };
+      return { ok: true };
+    });
+    const second = await (
+      await POST(call({ conversation_id: "conv1", kind: "overview" }, siteKey("tavus")))
+    ).json();
+    expect(second).toEqual({ ok: true, duplicate: true, say: SAY.overviewDuplicate });
+    expect(mailOverview).toHaveBeenCalledTimes(1);
+  });
+
+  it("emails the draft notes link, and fails when no card link exists", async () => {
+    callTool.mockImplementation(async (_kind, name) => {
+      if (name === "draft:contactForResource") return contact;
+      return { ok: true };
+    });
+    const sent = await (
+      await POST(call({ conversation_id: "conv1", kind: "card" }, siteKey("tavus")))
+    ).json();
+    expect(sent).toEqual({ ok: true, say: SAY.cardSent });
+    expect(mailCard).toHaveBeenCalledTimes(1);
+    expect(mailCard.mock.calls[0][0].cardUrl).toContain("/meetings/");
+    expect(JSON.stringify(sent)).not.toContain("@");
+
+    callTool.mockReset();
+    callTool.mockImplementation(async (_kind, name) => {
+      if (name === "draft:contactForResource") return { ...contact, cardToken: undefined };
+      return { ok: true };
+    });
+    const missing = await (
+      await POST(call({ conversation_id: "conv1", kind: "card" }, siteKey("tavus")))
+    ).json();
+    expect(missing).toEqual({ ok: false, reason: "mail", say: SAY.cardFailed });
+    expect(mailCard).toHaveBeenCalledTimes(1);
+  });
+
+});
+
+describe("POST /api/tavus/tools/send-resource sms kinds", () => {
+  const smsContact = { ...contact, phone: "0412 345 678", resourcesSent: [] as string[] };
+  const consent = { phone: "61412345678", consentedAt: Date.now(), kinds: ["card", "deck"], stopped: false };
+
+  function mockSms(overrides: { contact?: typeof smsContact; consent?: typeof consent | null } = {}) {
+    callTool.mockImplementation(async (_kind, name) => {
+      if (name === "draft:contactForResource") return overrides.contact ?? smsContact;
+      if (name === "sms:consentFor") return overrides.consent !== undefined ? overrides.consent : consent;
+      return { ok: true };
+    });
+  }
+
+  function smsFetch() {
+    const fetcher = vi.fn().mockResolvedValue(
+      Response.json({ results: [{ to: "61412345678", status: "success", message_id: "sms-1" }] }),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    return fetcher;
+  }
+
+  beforeEach(() => {
+    vi.stubEnv("MOBILE_MESSAGE_API_USERNAME", "api-user");
+    vi.stubEnv("MOBILE_MESSAGE_API_PASSWORD", "api-pass");
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("refuses a non-Australian mobile without texting", async () => {
+    mockSms({ contact: { ...smsContact, phone: "+1 415 555 0123" } });
+    const fetcher = smsFetch();
+    const body = await (
+      await POST(call({ conversation_id: "conv1", kind: "sms-card" }, siteKey("tavus")))
+    ).json();
+    expect(body).toEqual({ ok: false, reason: "phone", say: SAY.smsNoPhone });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("refuses without a stored opt-in and never texts", async () => {
+    mockSms({ consent: null });
+    const fetcher = smsFetch();
+    const body = await (
+      await POST(call({ conversation_id: "conv1", kind: "sms-card" }, siteKey("tavus")))
+    ).json();
+    expect(body).toEqual({ ok: false, reason: "consent", say: SAY.smsConsent });
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(JSON.stringify(body)).not.toContain("61412345678");
+  });
+
+  it("respects STOP without texting", async () => {
+    mockSms({ consent: { ...consent, stopped: true } });
+    const fetcher = smsFetch();
+    const body = await (
+      await POST(call({ conversation_id: "conv1", kind: "sms-card" }, siteKey("tavus")))
+    ).json();
+    expect(body).toEqual({ ok: false, reason: "stopped", say: SAY.smsStopped });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("holds texts during quiet hours without texting", async () => {
+    mockSms();
+    const fetcher = smsFetch();
+    vi.setSystemTime(new Date("2026-10-09T12:00:00Z"));
+    const body = await (
+      await POST(call({ conversation_id: "conv1", kind: "sms-card" }, siteKey("tavus")))
+    ).json();
+    expect(body).toEqual({ ok: false, reason: "quiet", say: SAY.smsQuiet });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("texts the link once with a per-kind idempotency key, then refuses the duplicate", async () => {
+    mockSms();
+    const fetcher = smsFetch();
+    const first = await (
+      await POST(call({ conversation_id: "conv1", kind: "sms-card" }, siteKey("tavus")))
+    ).json();
+    expect(first).toEqual({ ok: true, say: SAY.smsSent });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher.mock.calls[0][1].headers["idempotency-key"]).toBe("swc-sms-sms-card-conv1");
+    expect(JSON.stringify(first)).not.toContain("61412345678");
+    const markedSms = callTool.mock.calls.some(([, name, args]) => {
+      if (name !== "draft:markResourceSent" || !args || typeof args !== "object" || !("plan" in args)) return false;
+      return args.plan === "sms:card";
+    });
+    expect(markedSms).toBe(true);
+
+    mockSms({ contact: { ...smsContact, resourcesSent: ["sms:card"] } });
+    const second = await (
+      await POST(call({ conversation_id: "conv1", kind: "sms-card" }, siteKey("tavus")))
+    ).json();
+    expect(second).toEqual({ ok: true, duplicate: true, say: SAY.smsDuplicate });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers provider failures with a speak line", async () => {
+    mockSms();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ results: [{ status: "error", error: "Invalid sender" }] })));
+    const body = await (
+      await POST(call({ conversation_id: "conv1", kind: "sms-deck" }, siteKey("tavus")))
+    ).json();
+    expect(body).toEqual({ ok: false, reason: "sms", say: SAY.smsFailed });
   });
 });

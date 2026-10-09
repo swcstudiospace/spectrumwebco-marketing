@@ -42,10 +42,28 @@ const heading: CSSProperties = { margin: "0 0 6px", fontSize: 13, letterSpacing:
 const rowBox: CSSProperties = { borderTop: "1px solid #ebe5f7", padding: "14px 0" };
 const label: CSSProperties = { margin: "0 0 8px", fontSize: 11, textTransform: "uppercase", letterSpacing: "0.06em", color: "#7137ea", fontWeight: 700 };
 
+// Mobile pass: inline styles cannot carry media queries, so one matchMedia listener drives the
+// narrow-viewport style switches below. It defaults to false, so server render and desktop
+// render exactly the styles they rendered before; only viewports at 640px or under switch over.
+const NARROW_QUERY = "(max-width: 640px)";
+
+function useNarrow() {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia(NARROW_QUERY);
+    const update = () => setNarrow(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return narrow;
+}
+
 // Only offered while a call is open: each button sends Ming a typed request, as if the visitor had said it. She then looks
 // the plan up (which loads it onto this page) or starts her presentation skill.
 function AskMingButtons({ plan, ask, showChapter }: { plan: BuildPlan; ask: AskMing; showChapter: ShowChapter | null }) {
   const [sent, setSent] = useState<"walk" | "slides" | null>(null);
+  const narrow = useNarrow();
   useEffect(() => {
     if (!sent) return;
     const id = setTimeout(() => setSent(null), 3000);
@@ -56,7 +74,7 @@ function AskMingButtons({ plan, ask, showChapter }: { plan: BuildPlan; ask: AskM
     showChapter?.(plan.id);
     if (ask(text)) setSent(which);
   };
-  const style: CSSProperties = { padding: "6px 12px", fontSize: 12, fontWeight: 600, color: "#7137ea", background: "#ffffff", border: "1px solid #7137ea", borderRadius: 6, cursor: "pointer" };
+  const style: CSSProperties = { padding: narrow ? "10px 14px" : "6px 12px", fontSize: narrow ? 13 : 12, fontWeight: 600, color: "#7137ea", background: "#ffffff", border: "1px solid #7137ea", borderRadius: 6, cursor: "pointer", minHeight: narrow ? 44 : undefined };
   return (
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "0 0 14px" }}>
       <button type="button" style={style} onClick={() => fire("walk", `Could you pull up the ${plan.title} build plan example and walk me through it?`)}>
@@ -71,6 +89,7 @@ function AskMingButtons({ plan, ask, showChapter }: { plan: BuildPlan; ask: AskM
 
 function PlanArchitecture({ plan, chosenShape, ask, showChapter }: { plan: BuildPlan; chosenShape?: string; ask: AskMing | null; showChapter: ShowChapter | null }) {
   const [showDeck, setShowDeck] = useState(false);
+  const narrow = useNarrow();
   const flow: readonly FlowStep[] = (PLAN_FLOWS as Record<string, readonly FlowStep[]>)[plan.id] ?? [];
   const pdf = `/ming/presentations/${plan.id}.pdf`;
 
@@ -95,7 +114,7 @@ function PlanArchitecture({ plan, chosenShape, ask, showChapter }: { plan: Build
           <button
             type="button"
             onClick={() => setShowDeck((open) => !open)}
-            style={{ padding: "6px 12px", fontSize: 12, fontWeight: 600, color: "#7137ea", background: showDeck ? "#ede5fc" : "#ffffff", border: "1px solid #7137ea", borderRadius: 6, cursor: "pointer" }}
+            style={{ padding: narrow ? "10px 14px" : "6px 12px", fontSize: narrow ? 13 : 12, fontWeight: 600, color: "#7137ea", background: showDeck ? "#ede5fc" : "#ffffff", border: "1px solid #7137ea", borderRadius: 6, cursor: "pointer", minHeight: narrow ? 44 : undefined }}
           >
             {showDeck ? "Hide chapter deck" : "View chapter deck"}
           </button>
@@ -103,7 +122,7 @@ function PlanArchitecture({ plan, chosenShape, ask, showChapter }: { plan: Build
             href={pdf}
             target="_blank"
             rel="noopener noreferrer"
-            style={{ padding: "6px 12px", fontSize: 12, fontWeight: 600, color: "#ffffff", background: "#7137ea", border: "1px solid #7137ea", borderRadius: 6, textDecoration: "none" }}
+            style={{ padding: narrow ? "10px 14px" : "6px 12px", fontSize: narrow ? 13 : 12, fontWeight: 600, color: "#ffffff", background: "#7137ea", border: "1px solid #7137ea", borderRadius: 6, textDecoration: "none", minHeight: narrow ? 44 : undefined, display: "inline-flex", alignItems: "center" }}
           >
             Open PDF ↗
           </a>
@@ -117,7 +136,7 @@ function PlanArchitecture({ plan, chosenShape, ask, showChapter }: { plan: Build
       {flow.length ? (
         <div style={{ margin: "16px 0" }}>
           <p style={label}>Dataflow</p>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: narrow ? "1fr" : "repeat(auto-fit, minmax(190px, 1fr))", gap: 10 }}>
             {flow.map((node) => (
               <div key={node.step} style={{ background: "#ffffff", padding: "10px 12px", borderRadius: 8, border: "1px solid #e6dff5", display: "flex", flexDirection: "column", gap: 4 }}>
                 <span style={{ fontSize: 10, fontWeight: 700, color: "#7137ea" }}>{node.step}</span>
@@ -131,7 +150,7 @@ function PlanArchitecture({ plan, chosenShape, ask, showChapter }: { plan: Build
 
       <div style={{ margin: "18px 0 12px" }}>
         <p style={label}>Two shapes it could take</p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 10 }}>
+        <div style={{ display: "grid", gridTemplateColumns: narrow ? "1fr" : "repeat(auto-fit, minmax(240px, 1fr))", gap: 10 }}>
           {plan.shapes.map((shape) => {
             const chosen = chosenShape === shape.id;
             return (
@@ -214,6 +233,7 @@ function LiveContent({
   onPick: (id: string) => void;
 }) {
   const activeId = picked ?? card.planId ?? null;
+  const narrow = useNarrow();
   const plan = activeId ? lookupPlan(activeId) : null;
   const rows = ROWS.flatMap((row) => {
     const value = card[row.key];
@@ -251,14 +271,15 @@ function LiveContent({
                 onClick={() => onPick(example.id)}
                 aria-pressed={selected}
                 style={{
-                  fontSize: 12,
-                  padding: "6px 10px",
+                  fontSize: narrow ? 13 : 12,
+                  padding: narrow ? "10px 14px" : "6px 10px",
                   borderRadius: 6,
                   border: selected ? "1.5px solid #7137ea" : "1px solid #e2d9f7",
                   background: selected ? "#f3eefa" : "#ffffff",
                   color: selected ? "#7137ea" : "#372c50",
                   cursor: "pointer",
                   fontWeight: selected ? 600 : 400,
+                  minHeight: narrow ? 44 : undefined,
                 }}
               >
                 {card.planId === example.id ? "● " : ""}
@@ -303,7 +324,7 @@ function LiveContent({
           <p style={{ margin: "0 0 8px" }}>
             <a
               href={card.voiceUrl}
-              style={{ display: "inline-block", padding: "8px 16px", background: "#7137ea", color: "#ffffff", borderRadius: 6, textDecoration: "none", fontWeight: 600 }}
+              style={{ display: "inline-block", padding: narrow ? "10px 16px" : "8px 16px", background: "#7137ea", color: "#ffffff", borderRadius: 6, textDecoration: "none", fontWeight: 600, minHeight: narrow ? 44 : undefined }}
             >
               Open the voice room ↗
             </a>
@@ -344,11 +365,16 @@ function LiveSubscriber({ token, initialCard }: { token: string; initialCard: Ca
   const onChapter = useCallback((slug: string) => {
     if (lookupPlan(slug)) setPicked(slug);
   }, []);
+  // Orbit panels follow the same pick as the notes: a manual pick wins, the
+  // card's plan otherwise. The shape marker only applies while the orbit
+  // follows the card's own plan, never a browsed one.
+  const activeId = picked ?? card.planId ?? null;
+  const shapeChoice = activeId != null && activeId === card.planId ? card.shapeChoice : undefined;
   return (
     <LiveContent
       card={card}
       isLive={liveCard !== undefined}
-      room={<MingRoom token={token} onAsk={register} onShowChapter={registerShow} onChapter={onChapter} activePlanId={picked ?? card.planId ?? null} />}
+      room={<MingRoom token={token} onAsk={register} onShowChapter={registerShow} onChapter={onChapter} activePlanId={activeId} shapeChoice={shapeChoice} />}
       ask={ask}
       showChapter={showChapter}
       picked={picked}

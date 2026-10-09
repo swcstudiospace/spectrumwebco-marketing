@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { callContext, joinMeeting, participantTag, startConsentedVoice, startRoom } from "./tavus";
+import { callContext, participantTag, startConsentedVoice, startRoom } from "./tavus";
 
 const visit = {
-  meetingUrl: "https://meet.google.com/abc",
   name: "Ove Hansen",
   email: "ove@example.com",
   topic: "Ship a Product",
@@ -48,23 +47,6 @@ describe("participantTag", () => {
     expect(a).toBe(b);
     expect(a).toMatch(/^swc-[0-9a-f]{24}$/);
     expect(a).not.toContain("@");
-  });
-});
-
-describe("joinMeeting", () => {
-  it("sends participant_tags by default", async () => {
-    const calls = installFetch();
-    await joinMeeting(visit);
-    const body = JSON.parse(String(calls[0]?.init?.body));
-    expect(body.participant_tags).toEqual([await participantTag(visit.email)]);
-  });
-
-  it("omits participant_tags when TAVUS_MEMORY is off", async () => {
-    process.env.TAVUS_MEMORY = "off";
-    const calls = installFetch();
-    await joinMeeting(visit);
-    const body = JSON.parse(String(calls[0]?.init?.body));
-    expect("participant_tags" in body).toBe(false);
   });
 });
 
@@ -150,20 +132,20 @@ describe("callContext channels", () => {
     timezone: visit.timezone,
   };
 
-  it("tells Ming a browser room has slides and live captions, and never says so for Meet", () => {
+  it("tells Ming the browser room has slides and live captions, with no Meet fallback", () => {
     const room = callContext({ ...brief, channel: "room" });
     expect(room).toContain("in a Tavus video room that the visitor opened in their browser");
-    expect(room).toContain("chose to meet you here in their browser instead of Google Meet");
+    expect(room).toContain("meeting you here in their browser right now");
     expect(room).toContain("a build plan you look up loads onto that page");
     expect(room).toContain("your presentation skill may also show a chapter slide");
     expect(room).toContain("only say a slide is up if you started one");
-    expect(room).not.toContain("in Google Meet");
+    expect(room).not.toContain("Google Meet");
     expect(room).not.toContain("do not claim slides are visible");
 
-    const meet = callContext(brief);
-    expect(meet).toContain("intro call for Spectrum Web Co in Google Meet.");
-    expect(meet).toContain("On Google Meet, do not claim slides are visible.");
-    expect(meet).not.toContain("presentation skill may also show a chapter slide");
+    const def = callContext(brief);
+    expect(def).toContain("intro call for Spectrum Web Co in a Tavus video room");
+    expect(def).toContain("your presentation skill may also show a chapter slide");
+    expect(def).not.toContain("Google Meet");
   });
 
   it("keeps the voice follow-up wording unchanged", () => {

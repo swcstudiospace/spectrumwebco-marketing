@@ -16,7 +16,7 @@ const PRESETS: ProblemPreset[] = [
   {
     id: "consult-intake",
     name: "Video Intake & Automated Consultation",
-    description: "Replace static lead capture forms with an interactive AI solutions architect (Tavus PAL) who consults visitors on Google Meet and delivers a verified recap.",
+    description: "Replace static lead capture forms with an interactive AI solutions architect (Tavus PAL) who consults visitors in an embedded video room on this site and delivers a verified recap.",
     recommendedPlan: "video-intake",
     defaultAi: ["tavus-video", "meeting-intake", "screen-perception"],
     defaultWeb3: [],
@@ -56,11 +56,11 @@ const PRESETS: ProblemPreset[] = [
 ];
 
 const AI_OPTIONS = [
-  { id: "tavus-video", label: "Tavus PAL Video (Ming Chen)", desc: "Conversational video agent on Google Meet & Daily WebRTC" },
+  { id: "tavus-video", label: "Tavus PAL Video (Ming Chen)", desc: "Conversational video agent in an embedded video room on this site" },
   { id: "tavus-voice", label: "Tavus Audio Agent", desc: "Low-latency consented voice session without phone network fees" },
   { id: "screen-perception", label: "Raven-1 Screen Perception", desc: "Real-time inspection of shared visitor code & architecture diagrams" },
   { id: "grounded-rag", label: "Grounded Knowledge RAG", desc: "Strict semantic search over allowlisted proprietary documentation" },
-  { id: "meeting-intake", label: "Convex Meeting Engine", desc: "Automated Google Calendar event creation, retry sweep & Resend recap" },
+  { id: "meeting-intake", label: "Convex Meeting Engine", desc: "Automated meeting workflow, retry sweep & Resend recap" },
 ];
 
 const WEB3_OPTIONS = [

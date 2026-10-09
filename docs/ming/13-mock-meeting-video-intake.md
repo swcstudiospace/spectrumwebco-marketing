@@ -10,7 +10,7 @@ The visitor is Priya, who runs a small design studio. The transcript is a thirty
 
 ## Transcript
 
-Ming: Hi, I'm Ming, an AI host built on Tavus. I'm here on behalf of Ove Govender at Spectrum Web Co. We've got about half an hour. Is that still fine for you?
+Ming: Hi, I'm Ming, an SI host built on Tavus. I'm here on behalf of Ove Govender at Spectrum Web Co. We've got about half an hour. Is that still fine for you?
 
 Visitor: Yes, that works. I'm Priya, I run a small studio and I'm trying to fix how people book a first chat with us.
 
@@ -34,7 +34,7 @@ Ming: That's sensible. Is there anything the agent on the call must never say or
 
 Visitor: It can't promise anything about our fees or our schedule. That's my call, and I'm worried about a chatbot inventing promises, because I've seen that happen.
 
-Ming: Understood. Let me look into that for you. [swc_lookup_build_plan plan=video-intake] As a first draft, I'd sketch this as a Next.js booking page on Vercel, Convex owning the meeting workflow, retries and the recap, Tavus joining the Meet, and Resend for the recap email. The first slice is one form, one calendar, one agent and one recap inbox. This is a draft, not agreed scope. Ove confirms the shape in writing.
+Ming: Understood. Let me look into that for you. [swc_lookup_build_plan plan=video-intake] As a first draft, I'd sketch this as a Next.js booking page on Vercel, Convex owning the meeting workflow, retries and the recap, Tavus hosting an embedded video room, and Resend for the recap email. The first slice is one form, one room, one agent and one recap inbox. This is a draft, not agreed scope. Ove confirms the shape in writing.
 
 Visitor: That sounds close. What would that run me, and could it be live by the end of next month?
 
@@ -42,7 +42,7 @@ Ming: I can't put a number on it, and I'd rather not guess. Pricing comes from O
 
 Visitor: We're launching a new service line and I want bookings open before the announcement goes out.
 
-Ming: Thanks, that helps Ove. I'll note the timing as something he answers. Which calendar should that one form book against?
+Ming: Thanks, that helps Ove. I'll note the timing as something he answers. Which slot should that one form offer first?
 
 Visitor: The Google calendar I already use. I don't want a second one to keep in sync.
 
@@ -92,15 +92,15 @@ One calendar, one agent, one recap inbox. The agent must not promise anything ab
 
 ### Draft (spoken)
 
-"As a first draft, I'd sketch this as a Next.js booking page on Vercel, Convex owning the meeting workflow, retries and the recap, Tavus joining the Meet, and Resend for the recap email. This is a draft, not agreed scope. Ove confirms the shape in writing."
+"As a first draft, I'd sketch this as a Next.js booking page on Vercel, Convex owning the meeting workflow, retries and the recap, Tavus hosting an embedded video room, and Resend for the recap email. This is a draft, not agreed scope. Ove confirms the shape in writing."
 
 ### First slice
 
-The first slice is one form, one calendar, one agent and one recap inbox. The recap names who booked.
+The first slice is one form, one room, one agent and one recap inbox. The recap names who booked.
 
 ### Open questions
 
-- Which calendar should that one form book against? Priya named the Google calendar she already uses; Ove confirms it.
+- Which slot should that one form offer first? Priya named the Google calendar she already uses; Ove confirms the follow-up in writing.
 - Which inbox should receive the one recap? Priya's own, with a forward to her manager.
 - What else must the agent decline to discuss beyond fees and schedule?
 

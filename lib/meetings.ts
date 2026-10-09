@@ -19,7 +19,7 @@ export type Meeting = {
   startsAt: number;
   endsAt: number;
   timezone: string;
-  meetUrl?: string;
+  roomUrl?: string;
   siteUrl?: string;
   cardToken?: string;
   voiceUrl?: string;
@@ -62,13 +62,14 @@ export function clientHash(request: Request) {
 }
 
 export async function bookingStatus() {
-  if (!convexReady()) return { db: false, calendar: false, tavus: false, voice: false, now: false };
+  if (!convexReady()) return { db: false, tavus: false, voice: false, now: false };
   try {
-    const s = await convexCall<{ calendar: boolean; tavus: boolean; voice: boolean }>("action", "meetings:status", { secret: serverSecret() });
-    return { db: true, calendar: s.calendar, tavus: s.tavus, voice: s.voice, now: s.calendar && s.tavus };
+    const s = await convexCall<{ tavus: boolean; voice: boolean }>("action", "meetings:status", { secret: serverSecret() });
+    // Room-only: starting a call right now needs the video room, nothing else.
+    return { db: true, tavus: s.tavus, voice: s.voice, now: s.tavus };
   } catch (err) {
     console.error("meetings status failed", err instanceof Error ? err.message : err);
-    return { db: false, calendar: false, tavus: false, voice: false, now: false };
+    return { db: false, tavus: false, voice: false, now: false };
   }
 }
 
@@ -105,7 +106,7 @@ async function deliverRecap(meeting: Meeting, channel: "meet" | "voice") {
   if (!sent) {
     console.error("meeting recap failed", { hop: "mail", id: meeting._id, channel });
     // Only Tavus's callback retry resends a voice recap, and it may come back inside the send lease, so hand back the
-    // claim this send held (and no newer one). The Meet recap keeps its claim: the sweep retries it after the lease.
+    // claim this send held (and no newer one). The intro recap keeps its claim: the sweep retries it after the lease.
     if (channel === "voice") await settle(meeting, channel, "meetings:releaseVoiceRecap", { claimedAt: meeting.voiceRecapClaimedAt ?? 0 });
     return false;
   }

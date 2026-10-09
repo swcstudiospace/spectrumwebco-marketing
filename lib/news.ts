@@ -7,7 +7,7 @@ import { getXPost, xPostId, type XPost } from "@/lib/x-post";
 
 const DIR = path.join(process.cwd(), "content", "news");
 
-export const NEWS_CATEGORIES = ["AI", "Tech", "Web3"] as const;
+export const NEWS_CATEGORIES = ["SI", "Tech", "Web3"] as const;
 
 export type NewsCategory = (typeof NEWS_CATEGORIES)[number];
 
@@ -59,7 +59,8 @@ const humanise = (slug: string) => slug.replace(/[-_]+/g, " ").replace(/^\w/, (c
 
 function toCategory(value: unknown): NewsCategory {
   const raw = String(value ?? "").trim().toLowerCase();
-  return NEWS_CATEGORIES.find((c) => c.toLowerCase() === raw) ?? "Tech";
+  const normalized = raw === "ai" ? "si" : raw;
+  return NEWS_CATEGORIES.find((c) => c.toLowerCase() === normalized) ?? "Tech";
 }
 
 function toImage(value: unknown, alt: unknown, credit: unknown, title: string): NewsImage | null {

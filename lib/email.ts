@@ -32,7 +32,7 @@ export async function sendEmail({ to, subject, react, replyTo, headers, attachme
         reply_to: replyTo ?? ownerEmail(),
         headers,
         ...(attachments?.length
-          ? { attachments: attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content).toString("base64") })) }
+          ? { attachments: attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content, "latin1").toString("base64") })) }
           : {}),
       }),
     });

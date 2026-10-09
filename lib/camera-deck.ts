@@ -86,3 +86,42 @@ export function reportChapterPick(origin: "manual" | "cue", slug: string | null)
   if (origin !== "manual" || !slug) return null;
   return chapterSlug(slug);
 }
+// --- Slide track (in-call presentation) ---------------------------------------
+// When Ming presents a slide, the deck is not a separate participant: it is a
+// `screenVideo` track on the same Daily participant as her face video. These
+// helpers decide which participant is Ming and whether she is sharing, without
+// touching the call object, so the room can render the slide large with her
+// face in picture-in-picture and fall back to her face otherwise. ChapterStage
+// stays the fallback under the video; nothing here changes the deck contract.
+
+// The screen track is lazy: `off` until she shares, then `loading` while the
+// first frame arrives and `playable` after. Anything else (interrupted,
+// blocked, missing) reads as face-only, never as sharing.
+export type SlideScreen = "off" | "loading" | "playable";
+export type SlideView = { palId: string | null; screen: SlideScreen; sharing: boolean };
+
+const NONE_VIEW: SlideView = { palId: null, screen: "off", sharing: false };
+
+const isObj = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value) && typeof value === "object" && !Array.isArray(value);
+
+// Ming is the remote participant with a playable face video. A Tavus room can
+// also hold a helper participant with no video that only sends app-messages,
+// so a playable track wins over the first remote seat, which is only the
+// fallback when nobody has video yet. Never throws on foreign shapes.
+export function slideView(participants: unknown): SlideView {
+  if (!isObj(participants)) return NONE_VIEW;
+  const remotes = Object.entries(participants).filter(
+    (entry): entry is [string, Record<string, unknown>] => isObj(entry[1]) && entry[1].local !== true,
+  );
+  if (remotes.length === 0) return NONE_VIEW;
+  const stateOf = (participant: Record<string, unknown>, key: string) => {
+    const tracks = isObj(participant.tracks) ? participant.tracks : null;
+    const state = tracks && isObj(tracks[key]) ? tracks[key].state : null;
+    return typeof state === "string" ? state : "off";
+  };
+  const pal = remotes.find(([, remote]) => stateOf(remote, "video") === "playable") ?? remotes[0];
+  const raw = stateOf(pal[1], "screenVideo");
+  const screen: SlideScreen = raw === "playable" || raw === "loading" ? raw : "off";
+  return { palId: pal[0], screen, sharing: screen !== "off" };
+}

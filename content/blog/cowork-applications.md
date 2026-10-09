@@ -133,7 +133,7 @@ Demos are designed to impress. Evaluate with your own work instead:
 
 The app that fits your systems and your governance usually beats the one with the best launch video.
 
-## How does Spectrum Web Co help teams adopt AI agents?
+## How does Spectrum Web Co help teams adopt SI agents?
 
 We build our own agent tooling first and run it under our own products, so we've learnt the hard parts first-hand. Our open-source [Ultrathink](/tools/ultrathink) plans work and asks clarifying questions before an agent starts. [Agent Substrate](/tools/agent-substrate) gives every agent shared memory, its own sandbox and an auditable ledger. [Agent Swarm](/tools/agent-swarm) runs the software lifecycle behind fail-closed gates with human escalation, and [Omega](/tools/omega) gives one developer a configurable programming desk. [KanbanOS](/products/kanbanos) brings them together on a board humans can operate.
 

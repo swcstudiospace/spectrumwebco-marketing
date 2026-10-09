@@ -1,0 +1,178 @@
+import { BANNED, cleanBeat } from "@/convex/lib/draft";
+import { chapterSlug as knownChapter, chapterTitle } from "@/lib/camera-deck";
+import { caseStudyForPlan, type CaseStudy } from "@/lib/case-studies";
+import { DISCOVERY_PROMPTS, nextPrompt, type DiscoveryBeats } from "@/lib/discovery-prompts";
+import { site } from "@/lib/content";
+import { lookupPlan } from "@/lib/ming-plans";
+
+// Longer names first so "Vercel AI Gateway" is not also counted as "Vercel".
+const STACK = ["Vercel AI Gateway", "Next.js", "Vercel", "Convex", "Supabase", "Tavus", "Resend"] as const;
+
+export const SCENE_KINDS = ["brand", "outcome", "architecture", "shapes", "questions", "resources", "case"] as const;
+export type SceneKind = (typeof SCENE_KINDS)[number];
+
+export type BoardItem = { id: string; label: string; detail: string };
+
+export type SceneSlide =
+  | { kind: "brand"; title: string; lines: string[] }
+  | { kind: "outcome"; title: string; lines: string[] }
+  | { kind: "architecture"; title: string; lines: string[]; nodes: string[] }
+  | { kind: "shapes"; title: string; shapes: { id: "a" | "b"; label: string; spoken: string; chosen: boolean }[] }
+  | { kind: "questions"; title: string; lines: string[]; live: string }
+  | { kind: "resources"; title: string; items: BoardItem[] }
+  | { kind: "case"; title: string; lines: string[] };
+
+export type CallScene = {
+  source: "catalogue" | "model";
+  planId: string | null;
+  slides: SceneSlide[];
+  whiteboard: BoardItem[];
+};
+
+export type CallSceneInput = {
+  planId?: string | null;
+  shapeChoice?: string;
+  chapterSlug?: string | null;
+  beats?: DiscoveryBeats & { openQuestion?: string };
+  studies?: readonly CaseStudy[];
+};
+
+const SAFE_BOUNDARY = "Draft only. Ove confirms the shape in writing.";
+
+export function stackNodes(spoken: string): string[] {
+  let rest = spoken;
+  const found: string[] = [];
+  for (const name of STACK) {
+    if (!rest.includes(name)) continue;
+    found.push(name);
+    rest = rest.replaceAll(name, "");
+  }
+  return found;
+}
+
+function kept(value: string | undefined): string | null {
+  if (!value) return null;
+  const cleaned = cleanBeat(value);
+  return cleaned.ok ? cleaned.text : null;
+}
+
+function board(items: BoardItem[], id: string, label: string, detail: string) {
+  if (!label || !detail) return;
+  if (BANNED.test(label) || BANNED.test(detail)) return;
+  items.push({ id, label, detail });
+}
+
+export function sceneStrings(scene: CallScene): string[] {
+  const out: string[] = [];
+  for (const slide of scene.slides) {
+    out.push(slide.title);
+    if (slide.kind === "shapes") {
+      for (const shape of slide.shapes) out.push(shape.label, shape.spoken);
+    } else if (slide.kind === "resources") {
+      for (const item of slide.items) out.push(item.label, item.detail);
+    } else if (slide.kind === "architecture") {
+      out.push(...slide.lines, ...slide.nodes);
+    } else if (slide.kind === "questions") {
+      out.push(slide.live, ...slide.lines);
+    } else {
+      out.push(...slide.lines);
+    }
+  }
+  for (const item of scene.whiteboard) out.push(item.label, item.detail);
+  return out;
+}
+
+export function sceneIsSafe(scene: CallScene): boolean {
+  return sceneStrings(scene).every((line) => !BANNED.test(line));
+}
+
+export function buildCallScene(input: CallSceneInput = {}): CallScene {
+  const plan = input.planId ? lookupPlan(input.planId) : null;
+  const chapter = knownChapter(input.chapterSlug);
+  const beats: DiscoveryBeats = {
+    goal: kept(input.beats?.goal) ?? undefined,
+    constraints: kept(input.beats?.constraints) ?? undefined,
+    candidateArchitecture: kept(input.beats?.candidateArchitecture) ?? undefined,
+    firstSlice: kept(input.beats?.firstSlice) ?? undefined,
+  };
+  const openQuestion = kept(input.beats?.openQuestion);
+  const live = nextPrompt(beats);
+  const questions = [live, ...DISCOVERY_PROMPTS.filter((prompt) => prompt !== live)];
+
+  const whiteboard: BoardItem[] = [];
+  board(whiteboard, "brand", site.brand, `${site.tagline}. ${site.location}.`);
+  board(whiteboard, "prompt", "Ask next", live);
+  if (plan) {
+    board(whiteboard, "plan", plan.title, plan.spoken);
+    board(whiteboard, "slice", "First slice", plan.firstSlice);
+    for (const shape of plan.shapes) board(whiteboard, `shape-${shape.id}`, `Shape ${shape.id.toUpperCase()}: ${shape.label}`, shape.spoken);
+    plan.openQuestions.forEach((question, index) => board(whiteboard, `q-${index}`, "Open question", question));
+    board(whiteboard, "boundary", "Boundary", SAFE_BOUNDARY);
+  }
+  if (chapter) board(whiteboard, "chapter", "Chapter", chapterTitle(chapter));
+  board(whiteboard, "beat-goal", "Goal", beats.goal ?? "");
+  board(whiteboard, "beat-constraints", "Constraints", beats.constraints ?? "");
+  board(whiteboard, "beat-architecture", "Draft stack", beats.candidateArchitecture ?? "");
+  board(whiteboard, "beat-slice", "First slice from the call", beats.firstSlice ?? "");
+  if (openQuestion) board(whiteboard, "beat-question", "Open question from the call", openQuestion);
+
+  const slides: SceneSlide[] = [
+    {
+      kind: "brand",
+      title: site.brand,
+      lines: [site.brand, site.tagline, site.location],
+    },
+    { kind: "questions", title: "Ask next", lines: questions, live },
+  ];
+  if (beats.goal) slides.push({ kind: "outcome", title: "What we heard", lines: [beats.goal] });
+  if (plan && !BANNED.test(plan.title) && !BANNED.test(plan.spoken) && plan.shapes.every((shape) => !BANNED.test(shape.label) && !BANNED.test(shape.spoken))) {
+    const lines = [plan.spoken, plan.firstSlice].filter((line) => !BANNED.test(line));
+    slides.push({ kind: "architecture", title: plan.title, lines, nodes: stackNodes(plan.spoken) });
+    const choice = input.shapeChoice === "a" || input.shapeChoice === "b" ? input.shapeChoice : "";
+    slides.push({
+      kind: "shapes",
+      title: "Two drafts",
+      shapes: plan.shapes.map((shape) => ({ id: shape.id, label: shape.label, spoken: shape.spoken, chosen: choice === shape.id })),
+    });
+  }
+  const study = caseStudyForPlan(plan?.id ?? null, input.studies);
+  if (study) {
+    const lines = [study.client, study.built, study.outcome, study.shape].filter((line): line is string => Boolean(line));
+    slides.push({ kind: "case", title: study.title, lines });
+  }
+  const shown = whiteboard.slice(0, 16);
+  const resources = shown.filter((item) => item.id !== "brand" && item.id !== "prompt");
+  if ((plan || chapter) && resources.length) slides.push({ kind: "resources", title: "On the board", items: resources });
+
+  return { source: "catalogue", planId: plan?.id ?? null, slides, whiteboard: shown };
+}
+
+export function applyEmphasis(scene: CallScene, emphasis: { order?: string[]; liveQuestion?: number }): CallScene {
+  const present = new Set(scene.slides.map((slide) => slide.kind));
+  const seen = new Set<string>();
+  const ordered: SceneSlide[] = [];
+  for (const kind of emphasis.order ?? []) {
+    if (!present.has(kind as SceneKind) || seen.has(kind)) continue;
+    const slide = scene.slides.find((item) => item.kind === kind);
+    if (!slide) continue;
+    ordered.push(slide);
+    seen.add(kind);
+  }
+  for (const slide of scene.slides) {
+    if (!seen.has(slide.kind)) ordered.push(slide);
+  }
+  let liveChanged = false;
+  const liveQuestion = emphasis.liveQuestion;
+  const slides = ordered.map((slide) => {
+    if (slide.kind !== "questions" || typeof liveQuestion !== "number" || !Number.isInteger(liveQuestion)) return slide;
+    if (liveQuestion < 0 || liveQuestion >= slide.lines.length) return slide;
+    const live = slide.lines[liveQuestion];
+    if (!live || live === slide.live) return slide;
+    liveChanged = true;
+    return { ...slide, live, lines: [live, ...slide.lines.filter((line) => line !== live)] };
+  });
+  const orderChanged = slides.some((slide, index) => slide.kind !== scene.slides[index]?.kind);
+  if (!orderChanged && !liveChanged) return scene;
+  const next: CallScene = { ...scene, source: "model", slides };
+  return sceneIsSafe(next) ? next : scene;
+}

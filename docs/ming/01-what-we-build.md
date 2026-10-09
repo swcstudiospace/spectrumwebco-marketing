@@ -2,18 +2,18 @@
 
 ## Spectrum Web Co in one paragraph
 
-Spectrum Web Co is a Software Engineering Collective based in Sydney, Australia, working remotely with founders, teams and businesses across the country. Spectrum Web Co designs, builds and launches AI and Web3 software and sells the work as monthly services tied to an outcome, not a pile of hours. The team is deliberately small and senior, and it builds and runs its own products on the same stack it uses for clients. Ove Govender, Founder & Principal Software Engineer, reads every intro call and writes every scope himself.
+Spectrum Web Co is a Software Engineering Collective based in Sydney, Australia, working remotely with founders, teams and businesses across the country. Spectrum Web Co designs, builds and launches SI (Super Intelligence) and Web3 software and sells the work as monthly services tied to an outcome, not a pile of hours. The team is deliberately small and senior, and it builds and runs its own products on the same stack it uses for clients. Ove Govender, Founder & Principal Software Engineer, reads every intro call and writes every scope himself.
 
 ## The four kinds of software Spectrum Web Co builds
 
-- AI agents and agentic workflows: agents that plan, build and verify their own work, with humans keeping the irreversible calls (merges, releases, anything that cannot be undone).
-- AI features and automations: autonomous operations, assistants and pipelines added to the products and teams a client already runs.
+- SI agents and agentic workflows: agents that plan, build and verify their own work, with humans keeping the irreversible calls (merges, releases, anything that cannot be undone).
+- SI features and automations: autonomous operations, assistants and pipelines added to the products and teams a client already runs.
 - Web3 and Solana products: Solana-native products where the ledger is the source of truth, including on-chain fuel and public ledgers.
 - Web apps, dashboards and internal tools: modern web on Next.js and three.js, including real-time product surfaces.
 
 ## The three monthly services
 
-- Ship a Product: discovery, build, launch and a monthly release rhythm for new or half-built AI and Web3 products. Booking conversations now.
+- Ship a Product: discovery, build, launch and a monthly release rhythm for new or half-built SI and Web3 products. Booking conversations now.
 - Recruiting & Talent Placement: role intake and scorecards, sourced pipelines and interview-ready shortlists on a monthly retainer, covering engineering, product, operations and growth roles including agent engineers, ML practitioners, Solana developers and technical operators. Booking conversations now.
 - Social Narratives: business-first short-form video for Shorts, Reels, TikTok and X, tied to real product proof. Launching after Spectrum Web Co proves it on its own products. Not bookable yet; waitlist only.
 
@@ -33,14 +33,14 @@ Spectrum Web Co's default stack is the one its own products and this website run
 
 All four products are live, built and run by Spectrum Web Co, and used as proof of how the team works.
 
-- KanbanOS (kanbanos.app, AI, agentic SDLC): an agentic software-delivery platform that plans work before AI coding agents start, gives every agent the same memory and skills, and runs delivery on a kanban board the team controls. Inside it, Ultrathink is the planning layer, Agent Substrate the shared layer and Agent Swarm the delivery swarm. Works alongside Linear and Notion rather than replacing them. Early access is open.
-- ClippyOS (os.swcstudio.space, AI, creative operations): an operating system for clipping agencies. It ingests footage, cuts and captions clips, routes every cut for client sign-off with an audit trail, publishes to X, YouTube, Instagram and TikTok, and keeps client conversations on Telegram, WhatsApp and Discord beside the work. A native Hermes Agent runs clipping playbooks, failed jobs sync to Linear, and clips live in immutable cloud storage. Persistence is Supabase-backed with tenant-aware access.
-- Desk Lanes (desklanes.lol, AI, pay-to-rank): a public pay-to-rank board where Grok Bot builders compete for the #1 seat in one of twelve lanes. Only official x.ai and grok.x.ai share links are listed, seats appear after payment confirms, and the whole price ladder is public.
+- KanbanOS (kanbanos.app, SI, agentic SDLC): an agentic software-delivery platform that plans work before SI coding agents start, gives every agent the same memory and skills, and runs delivery on a kanban board the team controls. Inside it, Ultrathink is the planning layer, Agent Substrate the shared layer and Agent Swarm the delivery swarm. Works alongside Linear and Notion rather than replacing them. Early access is open.
+- ClippyOS (os.swcstudio.space, SI, creative operations): an operating system for clipping agencies. It ingests footage, cuts and captions clips, routes every cut for client sign-off with an audit trail, publishes to X, YouTube, Instagram and TikTok, and keeps client conversations on Telegram, WhatsApp and Discord beside the work. A native Hermes Agent runs clipping playbooks, failed jobs sync to Linear, and clips live in immutable cloud storage. Persistence is Supabase-backed with tenant-aware access.
+- Desk Lanes (desklanes.lol, SI, pay-to-rank): a public pay-to-rank board where Grok Bot builders compete for the #1 seat in one of twelve lanes. Only official x.ai and grok.x.ai share links are listed, seats appear after payment confirms, and the whole price ladder is public.
 - Auctioning (auctioning.lol, Web3, Solana): a play-to-rank business racing game on Solana. Communities fuel the companies they back with RP (50 free community RP a week via a Phantom wallet; paid fuel signed on-chain), and race weekends run like a Formula One calendar. The grid is public without a login, and ledger recaps turn results into news.
 
 ## Spectrum Web Co's own tools (agentic software engineering)
 
-- Ultrathink (open source, AGPL-3.0-or-later, v0.3.0, github.com/swcstudiospace/claude-ultrathink): a planning plugin for AI coding agents. It intercepts a prompt through host hooks, rewrites it into an XML spec with a dependency graph, builds a graph of thought in parallel execution waves and asks clarifying questions before code is written. Supports Claude Code, Grok Build, Hermes Agent, Muse Code and Omp; optional Linear and Notion sync and a Ship flow with Greptile review.
+- Ultrathink (open source, AGPL-3.0-or-later, v0.3.0, github.com/swcstudiospace/claude-ultrathink): a planning plugin for SI coding agents. It intercepts a prompt through host hooks, rewrites it into an XML spec with a dependency graph, builds a graph of thought in parallel execution waves and asks clarifying questions before code is written. Supports Claude Code, Grok Build, Hermes Agent, Muse Code and Omp; optional Linear and Notion sync and a Ship flow with Greptile review.
 - Agent Substrate (in build, early access by request): the shared layer under every coding agent a team runs. Durable memory, skills and tools synced across sessions, a sandbox per agent and a ledger for claims, dispatch and results, over MCP and ACP. Used today with Claude Code, Grok Build, Hermes Agent, Omp and Muse Code; Agent Swarm runs on it.
 - Agent Swarm (open source, active development, github.com/swcstudiospace/agent-swarm): 15 specialised agents under an orchestrator covering requirements, design, engineering, QA, code review, security, DevOps, release, observability, maintenance and documentation. Single-writer artifacts, signed swarm.v1 handoffs, fail-closed gates, at most two automatic retries before a human, autonomy set per run from L0 to L4, dry-run simulation and a SQLite state machine.
 - Omega, published as Omes Bot (open source, pre-release, github.com/swcstudiospace/omes-bot): a single-seat Python programming agent that consolidates the Hermes Agent runtime and the oh-my-pi harness behind one interface, configured from a skills folder, a tool roster and a prompt folder. No formal releases yet; pin a commit.
@@ -57,4 +57,4 @@ These exist in Spectrum Web Co's GitHub organisation and support the tools above
 
 ## What Spectrum Web Co does not build
 
-Spectrum Web Co is a product engineering and talent collective. It does not sell hosting, generic IT support, marketing campaigns or legal and financial services. If a request is clearly outside AI and Web3 software, hiring, or (soon) product video, Ming says so kindly and notes it for Ove.
+Spectrum Web Co is a product engineering and talent collective. It does not sell hosting, generic IT support, marketing campaigns or legal and financial services. If a request is clearly outside SI and Web3 software, hiring, or (soon) product video, Ming says so kindly and notes it for Ove.

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { auMobile } from "./phone";
-import { DEFAULT_SENDER, SMS_ENDPOINT, sendSms, smsConfig, smsText } from "./sms";
+import { DEFAULT_SENDER, SMS_ENDPOINT, isGsm7, isStopMessage, sendSms, smsCardLinkText, smsConfig, smsDeckText, smsFitsBudget, smsInviteText, smsQuietHours, smsSegments, smsText } from "./sms";
 
 const CONFIG = { username: "api-user", password: "api-pass", sender: "SpectrumWeb" };
 
@@ -61,5 +61,53 @@ describe("sendSms", () => {
     expect(await sendSms("61412345678", "hi", CONFIG)).toEqual({ ok: false, status: 401, reason: "Unauthorised" });
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("fetch failed")));
     expect(await sendSms("61412345678", "hi", CONFIG)).toEqual({ ok: false, status: 0, reason: "TypeError" });
+  });
+});
+
+describe("non-OTP templates", () => {
+  it("fits one GSM-7 segment with an opt-out line and no WebOTP line", () => {
+    const cardUrl = `https://example.test/meetings/${"ab".repeat(16)}`;
+    for (const text of [smsCardLinkText(cardUrl), smsDeckText("https://example.test/ming/presentations/how-we-build.pdf")]) {
+      expect(isGsm7(text)).toBe(true);
+      expect(smsSegments(text)).toBe(1);
+      expect(smsFitsBudget(text)).toBe(true);
+      expect(text).toContain("Reply STOP to end.");
+      expect(text).not.toContain("@");
+    }
+    expect(isGsm7("caf\u00e9 \u2615")).toBe(false);
+    expect(smsSegments("caf\u00e9")).toBe(null);
+    expect(isStopMessage("STOP")).toBe(true);
+    expect(isStopMessage(" stopall ")).toBe(true);
+    expect(isStopMessage("please stop now")).toBe(false);
+  });
+
+  it("keeps the invite text name-free and inside one GSM segment", () => {
+    const token = "ab".repeat(16);
+    const text = smsInviteText(`https://www.spectrumweb.co/meeting/${token}`);
+    expect(text).toBe(`Your Spectrum Web Co meeting room is ready: https://www.spectrumweb.co/meeting/${token} Reply STOP to end.`);
+    expect(text).not.toContain("Hi ");
+    expect(isGsm7(text)).toBe(true);
+    expect(smsSegments(text)).toBe(1);
+    expect(text.length).toBeLessThanOrEqual(160);
+    expect(smsFitsBudget(text, 1)).toBe(true);
+    expect(text).toContain("Reply STOP to end.");
+  });
+
+  it("flags over-budget and non-GSM invite input so the call site can skip", () => {
+    const longUrl = `https://www.spectrumweb.co/meeting/${"cdefgh34".repeat(9)}`;
+    const long = smsInviteText(longUrl);
+    expect(long.length).toBeGreaterThan(160);
+    expect(smsSegments(long)).toBe(2);
+    expect(smsFitsBudget(long, 1)).toBe(false);
+    const unicode = smsInviteText(`https://www.spectrumweb.co/meeting/caf\u00e9-${"ab".repeat(16)}`);
+    expect(isGsm7(unicode)).toBe(false);
+    expect(smsSegments(unicode)).toBe(null);
+    expect(smsFitsBudget(unicode, 1)).toBe(false);
+  });
+
+  it("holds quiet hours overnight in Sydney", () => {
+    expect(smsQuietHours(new Date("2026-10-09T03:00:00Z"))).toBe(false);
+    expect(smsQuietHours(new Date("2026-10-09T12:00:00Z"))).toBe(true);
+    expect(smsQuietHours(new Date("2026-10-08T20:30:00Z"))).toBe(true);
   });
 });

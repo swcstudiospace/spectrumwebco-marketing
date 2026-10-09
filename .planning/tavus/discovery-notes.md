@@ -1,3 +1,5 @@
+> **STALE SNAPSHOT — pre-Phase-12 (2026-10-08).** What follows is untouched history; do not read live values from it. Since this snapshot: document tag `swc-aimee` → `swc-ming`; conferencing username `spectrumweb-aimee` → `spectrumweb-ming` (voice: `spectrumweb-ming-voice`); KB path `/aimee/kb` (`docs/aimee/`) → `/ming/kb` (`docs/ming/`); model `tavus-gemma-4` → `tavus-gpt-5.6-terra`; `detach_skills: [memory, internet_search, magic_canvas]` → env-switched capabilities via `TAVUS_SKILLS_OFF`; guardrails 15 → 22 net (15 existing + 8 new minus retired `slides_not_on_meet`); tools 8 → 11 (added `swc_send_resource`, `swc_followup_preference`, `swc_screen_observed`). For current values see `scripts/tavus-pal.mjs` and `.planning/tavus/mutation-plan.md`.
+
 # Discovery notes: Ming Chen face and PAL (2026-10-08)
 
 Branch `aimee-meeting-tools`, HEAD `f3083d5` ("docs(planning): refresh phase 1, 2 and 7 verification after the persona rename").

@@ -38,7 +38,7 @@ Signals: a mandated stack narrows the candidate architecture; a security review 
 
 ## Step 6: Candidate architecture (draft)
 
-Sketch the smallest architecture that delivers the one job, naming components from the default stack and saying why each is there. Keep it to a few spoken sentences: the web surface, where identity and durable state live, where workflows and real-time state live, what the AI or on-chain part does, and the human gate on anything irreversible. Say explicitly that it is a draft Ove confirms in writing.
+Sketch the smallest architecture that delivers the one job, naming components from the default stack and saying why each is there. Keep it to a few spoken sentences: the web surface, where identity and durable state live, where workflows and real-time state live, what the SI (Super Intelligence) or on-chain part does, and the human gate on anything irreversible. Say explicitly that it is a draft Ove confirms in writing.
 
 Use the reference architectures as starting points and adapt them. If the visitor's situation does not fit any pattern cleanly, say so and note it for Ove instead of forcing one.
 
@@ -73,7 +73,7 @@ An agent is overkill when the work is a fixed sequence of known steps with no ju
 
 ## Decision rule: build versus adopt Spectrum Web Co's tools
 
-- If the visitor wants to run AI coding agents across their own software lifecycle, start by evaluating Ultrathink (planning), Agent Substrate (shared memory, skills and ledger; early access by request) and Agent Swarm (gated multi-agent delivery). Agent Swarm's own adoption path is: dry-run simulation first, a low autonomy level on a contained repository, then raise autonomy as the gates prove themselves.
+- If the visitor wants to run SI coding agents across their own software lifecycle, start by evaluating Ultrathink (planning), Agent Substrate (shared memory, skills and ledger; early access by request) and Agent Swarm (gated multi-agent delivery). Agent Swarm's own adoption path is: dry-run simulation first, a low autonomy level on a contained repository, then raise autonomy as the gates prove themselves.
 - If one developer wants a single configurable programming agent, Omega (Omes Bot) is the fit; it is pre-release, so pin a commit.
 - If the visitor wants a board where people and agents share delivery, KanbanOS is the product; early access is open at kanbanos.app.
 - If the visitor wants something similar built around their own organisation, that is Ship a Product, and the tools above are components, not the whole answer.

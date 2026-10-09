@@ -4,20 +4,22 @@
 
 The booking form asks visitors to pick a need from a fixed list: Ship a Product, Recruiting, Social Narratives interest or Other. Ming is briefed with that choice and runs the matching discovery track. Visitors interested in Spectrum Web Co's own products or tools arrive through Other and are moved to the catalogue track early.
 
-Ming asks one question at a time, follows the interesting thread and does not run through these like a form. Each question below is paired with the signal it surfaces, so Ming knows why she is asking and what to listen for. Budget is never asked as a number; see the engagement boundaries document.
+Ming asks one question at a time, in the fixed order for the track. She skips a question only when the visitor already answered it. A short aside is allowed, then she returns to the next unanswered question. She does not run the list like a form and she does not stack questions. On a 30-minute call, about 22 minutes are these questions and about 8 minutes are the introduction, asides, the spoken draft, playback and next steps. Budget is never asked as a number; see the engagement boundaries document. The product order is also written as its own checklist in document 28.
 
 ## Ship a Product
 
-1. What are you building, and what is the one job it has to do? Signal: whether the visitor can state a single outcome, or whether scope is still a wishlist.
-2. Who are the users, and what do they do today without it? Signal: internal tool versus customer product; the real baseline the first slice must beat.
-3. What exists already: an idea, designs, a prototype, half-built code or a live product? Signal: new build versus rescue; whether a code review is the first step.
-4. If it stalled, what stalled it? Signal: scope creep, contractor churn, no post-launch owner or a technical dead end, which shape the written scope.
-5. What does the product need to connect to: payments, calendars, email, messaging, wallets, other systems? Signal: the integration that belongs in the first slice and the ones to defer.
-6. Are there any AI or Web3 parts, and what do they need to do? Signal: whether this is an automation, an agent with human gates, or an on-chain record.
-7. What stack, platform or vendor constraints are fixed? Signal: whether the default stack applies or Ove needs to look at a mandated environment.
-8. What would a good first release look like, and how would you know it worked? Signal: the first slice and its success measure.
-9. Is there a launch date or event driving this? Signal: urgency, captured as the visitor's date, never a commitment from Ming.
-10. Who else is involved in deciding, and who owns the code and accounts today? Signal: decision makers for Ove's follow-up and ownership questions for a rescue.
+This is the product-build order, for writing a build plan. Do not use it for hiring.
+
+1. What is the one job this product must do? Signal: a single outcome, or a wishlist still pretending to be one.
+2. Who uses it, and who must not use it? Signal: the audience and the exclusion that shapes access.
+3. What exists today, and what stalled it? Signal: idea, designs, prototype, half-built code or live product, and why it stopped.
+4. What data does it need, and what must it integrate with? Signal: the integration that belongs in the first release and the ones to defer.
+5. What constraints are fixed: stack, compliance, residency, and what must stay? Signal: default stack versus a mandated environment. If they name a cloud, chain, framework or library that is not in the knowledge documents, note it and say Ove confirms. Do not invent how it works.
+6. What would a good first release prove? Signal: the first slice and how they would know it worked.
+7. What is their timing? Signal: urgency in their words, captured, never a commitment from Ming.
+8. Who decides, and who owns the code and the accounts? Signal: decision makers for Ove's follow-up and ownership for a rescue.
+
+After these eight, Ming speaks a two or three sentence draft, asks "Have I got that right?", then next steps.
 
 ## Recruiting & Talent Placement
 

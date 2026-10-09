@@ -21,7 +21,7 @@ export type MeetingNotificationProps = {
   topic: string;
   notes?: string;
   when: string;
-  meetUrl?: string;
+  roomUrl?: string;
   mode: "now" | "scheduled";
   issue?: string;
 };
@@ -39,7 +39,7 @@ export default function MeetingNotification({
   topic,
   notes,
   when,
-  meetUrl,
+  roomUrl,
   mode,
   issue,
 }: MeetingNotificationProps) {
@@ -55,13 +55,13 @@ export default function MeetingNotification({
     >
       <Title>{live ? `${first} is joining an intro call now` : `${first} booked an intro call`}</Title>
       <Paragraph>
-        {AGENT}, our AI host, joins the Google Meet on her own and runs the call. You&apos;ll get a structured recap
+        {AGENT}, our SI host, joins the video room on her own and runs the call. You&apos;ll get a structured recap
         and the full transcript once it wraps up.
       </Paragraph>
       {issue ? (
         <Panel label="Needs attention">
           <PanelText>
-            {AGENT} did not get into this call automatically: {issue}. Join the Meet yourself or reply to {first} to
+            {AGENT} did not get into this call automatically: {issue}. Join the room yourself or reply to {first} to
             rebook.
           </PanelText>
         </Panel>
@@ -75,8 +75,8 @@ export default function MeetingNotification({
           { label: "Topic", value: topic },
           { label: "When", value: live ? `Now — ${when}` : when },
           { label: "Mode", value: live ? "Right now" : "Scheduled" },
-          ...(meetUrl
-            ? [{ label: "Meet", value: <TextLink href={meetUrl}>{meetUrl.replace(/^https?:\/\//, "")}</TextLink> }]
+          ...(roomUrl
+            ? [{ label: "Room", value: <TextLink href={roomUrl}>{roomUrl.replace(/^https?:\/\//, "")}</TextLink> }]
             : []),
         ]}
       />
@@ -87,9 +87,9 @@ export default function MeetingNotification({
           </PanelText>
         </Panel>
       ) : null}
-      {meetUrl ? (
+      {roomUrl ? (
         <Actions secondary={<TextLink href={replyHref}>Email {first}</TextLink>}>
-          <PrimaryButton href={meetUrl}>Open Google Meet</PrimaryButton>
+          <PrimaryButton href={roomUrl}>Open video room</PrimaryButton>
         </Actions>
       ) : (
         <Actions>

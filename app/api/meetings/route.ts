@@ -6,19 +6,101 @@ import { EMAIL, PHONE, origin, readBody, reply, text } from "@/lib/http";
 import { icsInvite } from "@/lib/ics";
 import { mailMeeting } from "@/lib/mailers";
 import { bookingStatus, clientHash, openSlots, serverSecret } from "@/lib/meetings";
+import { auMobile } from "@/lib/phone";
+import {
+  sendSms,
+  smsConfig,
+  smsFitsBudget,
+  smsIdempotencyKey,
+  smsInviteText,
+  smsQuietHours,
+} from "@/lib/sms";
 import { SLOT_MINUTES, ZONE, validZone, whenLabel } from "@/lib/slots";
 
 export const dynamic = "force-dynamic";
 
 type Booked =
   | { ok: false; reason: "slot_taken" | "rate_limited" | "busy" }
-  | { ok: true; id: string; status: string; meetUrl: string; cardToken?: string; error: string };
+  | { ok: true; id: string; status: string; roomUrl?: string; cardToken?: string; cardUrl?: string; error: string };
 
 const notice = {
   rate_limited: "You’ve booked a few calls already today. Reply to your confirmation email or send us a message and we’ll find a time.",
   busy: `${AGENT} is on other calls right now. Pick a time and she’ll join you then.`,
   unavailable: "Starting a call right now isn’t available at the moment. Pick a time instead.",
 };
+
+type Consent = { phone: string; consentedAt: number; kinds: string[]; stopped: boolean } | null;
+
+// Fresh express consent from the booking checkbox: an explicitly checked
+// opt-in for a valid AU mobile saves the "invite" kind (re-enabling a saved
+// STOP is deliberate — the visitor has just consented again). An unchecked
+// booking never writes anything here, so a saved STOP always survives a
+// re-booking. Best-effort: never throws and never blocks the booking; the
+// log line carries no number.
+async function recordSmsInviteConsent(phone: string | undefined, optedIn: boolean) {
+  if (!optedIn) return;
+  try {
+    const to = auMobile(phone ?? "");
+    if (!to) return;
+    await convexCall<{ ok: boolean }>("mutation", "sms:recordConsent", {
+      secret: serverSecret(),
+      phone: to,
+      kinds: ["invite"],
+    });
+  } catch (err) {
+    console.error("sms invite consent failed", { reason: err instanceof Error ? err.message : String(err) });
+  }
+}
+
+// Best-effort booking invite after the email lands: this booking's express
+// opt-in (the checkbox on THIS request) plus the stored invite consent for the
+// AU mobile earns the /meeting/ card link by text at confirmation. The
+// checkbox gates every send, so a later unchecked booking is never texted even
+// though consent is still on file. Never throws and never blocks the email
+// path; every log line carries the name only, never the number.
+async function sendSmsInvite(
+  meetingId: string,
+  name: string,
+  phone: string | undefined,
+  cardUrl: string | undefined,
+  optedIn: boolean,
+) {
+  try {
+    if (!optedIn) return;
+    if (!cardUrl) return;
+    const to = auMobile(phone ?? "");
+    if (!to) return;
+    const secret = serverSecret();
+    const consent = await convexCall<Consent>("query", "sms:consentFor", { secret, phone: to });
+    if (!consent || consent.stopped || !consent.kinds.includes("invite")) return;
+    if (smsQuietHours()) return;
+    const text = smsInviteText(cardUrl);
+    if (!smsFitsBudget(text, 1)) return;
+    const config = smsConfig();
+    if (!config) return;
+    // Claim first: insert-if-absent with sentAt unset, so a duplicate booking
+    // can never double-send even when two sends race. sentAt is set only on
+    // provider success; a failed send releases the claim so a retry works.
+    const claimed = await convexCall<{ ok: boolean; duplicate: boolean }>("mutation", "sms:recordInviteSms", {
+      secret,
+      meetingId,
+      phone: to,
+    });
+    if (!claimed.ok || claimed.duplicate) return;
+    const result = await sendSms(to, text, config, smsIdempotencyKey("invite", meetingId));
+    if (result.ok) {
+      await convexCall<{ ok: boolean }>("mutation", "sms:confirmInviteSms", { secret, meetingId });
+      console.log("sms invite sent", { name });
+    } else {
+      await convexCall<{ ok: boolean }>("mutation", "sms:releaseInviteSms", { secret, meetingId }).catch(() => undefined);
+      console.error("sms invite failed", { name, reason: result.reason });
+    }
+  } catch (err) {
+    console.error("sms invite failed", { name, reason: err instanceof Error ? err.message : String(err) });
+  }
+}
+
+
 
 export async function POST(request: Request) {
   let body: Record<string, unknown>;
@@ -38,6 +120,7 @@ export async function POST(request: Request) {
   const mode = text(body.mode, 20) === "now" ? "now" : "scheduled";
   const zone = validZone(text(body.timezone, 60)) ? text(body.timezone, 60) : ZONE;
   const consent = ["yes", "true", "on"].includes(text(body.consent, 10));
+  const smsOptIn = body.smsOptIn === true || ["yes", "true", "on"].includes(text(body.smsOptIn, 10));
 
   if (name.length < 2 || !EMAIL.test(email) || (phone && !PHONE.test(phone)) || !consent) {
     return reply({ ok: false, message: booking.states.failed }, 422);
@@ -90,7 +173,7 @@ export async function POST(request: Request) {
     return reply({ ok: false, reason: result.reason, message: booking.states.taken }, 409);
   }
 
-  const meetUrl = result.meetUrl;
+  const roomUrl = result.roomUrl;
   const when = whenLabel(start, zone);
   const cardUrl = result.cardToken && /^[a-f0-9]{32}$/.test(result.cardToken) ? `${base}${cardPath(result.cardToken)}` : undefined;
   if (result.error) console.error("meeting needs attention", { hop: "convex", id: result.id, state: result.status, error: result.error });
@@ -101,7 +184,7 @@ export async function POST(request: Request) {
       email,
       when,
       timezone: zone,
-      meetUrl,
+      roomUrl,
       mode,
       topic: need.label,
       cardUrl,
@@ -112,7 +195,7 @@ export async function POST(request: Request) {
           start,
           end,
           summary: `Intro call with ${site.brand}`,
-          description: `Topic: ${need.label}. Hosted by ${AGENT}, our AI video host. Your Google Meet link follows by email.${cardUrl ? ` Draft notes (not a quote): ${cardUrl}` : ""}`,
+          description: `Topic: ${need.label}. Hosted by ${AGENT}, our AI video host, in the embedded video room on this site.${cardUrl ? ` Join and follow the draft notes (not a quote): ${cardUrl}` : ""}`,
           organizer: site.email,
         }),
       },
@@ -125,20 +208,30 @@ export async function POST(request: Request) {
       topic: need.label,
       notes: notes || undefined,
       when: whenLabel(start, ZONE),
-      meetUrl: meetUrl || undefined,
+      roomUrl: roomUrl || undefined,
       mode,
-      issue: result.error && !meetUrl ? result.error : undefined,
+      issue: result.error && !roomUrl ? result.error : undefined,
     },
   );
   if (mailed.some((sent) => !sent)) {
     console.error("meeting mail failed", { hop: "mail", id: result.id, state: result.status, sent: mailed });
   }
 
+  // The booking checkbox is the fresh express consent: record it first —
+  // only when the box was explicitly checked, so an unchecked booking never
+  // writes and a saved STOP always survives a re-booking — then send the
+  // best-effort invite, which re-reads the gate (consent kind, quiet hours,
+  // budget, config) before texting the /meeting/ card link. Neither step
+  // ever changes this response.
+  await recordSmsInviteConsent(phone, smsOptIn);
+  await sendSmsInvite(result.id, name, phone, cardUrl, smsOptIn);
+
   return reply({
     ok: true,
     status: result.status,
-    meetUrl,
+    roomUrl,
+    cardUrl,
     when,
-    message: meetUrl ? (mode === "now" ? booking.states.joinNow : booking.confirm.title) : booking.states.pending,
+    message: cardUrl ? (mode === "now" ? booking.states.joinNow : booking.confirm.title) : booking.states.pending,
   });
 }

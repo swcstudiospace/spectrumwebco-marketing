@@ -48,7 +48,7 @@ export function siteSchema() {
         knowsAbout: [
           "Software engineering",
           "Artificial intelligence",
-          "AI agents",
+          "SI agents",
           "Agentic workflows",
           "Web3",
           "Solana",
@@ -285,7 +285,7 @@ export function toolSchema(tool: Tool) {
       ...(tool.version ? { softwareVersion: tool.version } : {}),
       ...(tool.partOf ? { isPartOf: { "@id": `${abs(`/products/${tool.partOf}`)}#app` } } : {}),
       inLanguage: "en-AU",
-      keywords: [tool.name, tool.category, "AI coding agents", "agentic software engineering"],
+      keywords: [tool.name, tool.category, "SI coding agents", "agentic software engineering"],
       applicationCategory: "DeveloperApplication",
       operatingSystem: "Linux, macOS",
       description: tool.definition,

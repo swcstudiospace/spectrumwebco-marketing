@@ -11,7 +11,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata({ ...booking.seo, path: "/book" });
 
 const labels = [
-  { key: "host", text: "AI host · Google Meet" },
+  { key: "host", text: "AI host · Embedded video room" },
   { key: "pad", text: "30-min intro call" },
   { key: "slots", text: "Pick a time" },
   { key: "mast", text: "Invite on its way" },

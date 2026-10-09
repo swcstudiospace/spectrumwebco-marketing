@@ -121,7 +121,7 @@ export default function MeetingRecap({
       <Paragraph>
         {analysis
           ? `${AGENT} has wrapped up the ${session} with ${first}. Below is a structured recap generated from the transcript, then the full transcript, ready for your personal follow-up.`
-          : `${AGENT} has wrapped up the ${session} with ${first}. No AI summary came through for this one, so below are key excerpts matched automatically from what ${first} said, the gaps to cover, and the full transcript.`}
+          : `${AGENT} has wrapped up the ${session} with ${first}. No summary came through for this one, so below are key excerpts matched automatically from what ${first} said, the gaps to cover, and the full transcript.`}
       </Paragraph>
       <Details
         rows={[
@@ -194,7 +194,7 @@ export default function MeetingRecap({
         </>
       ) : (
         <>
-          <Panel label="No AI summary">
+          <Panel label="No summary">
             <PanelText>
               {fallbackReason ?? "Tavus's post-call analysis wasn't available"}. The excerpts below are keyword matches
               from {first}&apos;s own words, not a summary, so read the transcript before you reply.

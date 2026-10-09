@@ -66,6 +66,24 @@ export const SAY = {
   resourceSent: "I've emailed the deck and your draft card link. Ove confirms the plan in writing.",
   resourceDuplicate: "I've already emailed that deck. Ove confirms it in writing.",
   resourceFailed: "I couldn't send that deck from here. Ove will confirm it in writing.",
+  overviewSent: "I've emailed the overview deck and your draft notes link. Ove confirms it in writing.",
+  overviewDuplicate: "I've already emailed that overview. Ove confirms it in writing.",
+  overviewFailed: "I couldn't send that overview from here. Ove will confirm it in writing.",
+  cardSent: "I've emailed your draft notes link. Ove confirms it in writing.",
+  cardDuplicate: "I've already emailed your draft notes link. Ove confirms it in writing.",
+  cardFailed: "I couldn't send your notes link from here. Ove will confirm it in writing.",
+  sendUnknown: "I can't send that from here. Ove will confirm it in writing.",
+  smsSent: "I've texted you the link. Ove confirms it in writing.",
+  smsDuplicate: "I've already texted you that link. Ove confirms it in writing.",
+  smsFailed: "I couldn't text that from here. Ove will confirm it in writing.",
+  smsConsent: "I can only text you if you've opted in to texts. Ove confirms it in writing.",
+  smsStopped: "You've opted out of texts, so I won't text you. Ove confirms it in writing.",
+  smsQuiet: "I can't text just now. Ove confirms it in writing.",
+  smsLimit: "I've already texted you on this call. Ove confirms it in writing.",
+  smsNoPhone: "I don't have an Australian mobile to text. Ove confirms it in writing.",
+  pdfSent: "I've emailed your build plan PDF and your draft card link. Ove confirms the plan in writing.",
+  pdfDuplicate: "I've already emailed that build plan PDF. Ove confirms it in writing.",
+  pdfFailed: "I couldn't send that build plan PDF from here. Ove will confirm it in writing.",
   preferenceNoted: "I've noted how you'd like Ove to follow up. Ove confirms it in writing.",
   screenKind: "What have you got on screen: a dashboard, code, a diagram or a document?",
   screenObserved: (kind: string) => screenObserved(kind),
@@ -158,4 +176,63 @@ export function fillFromDraft(recap: Recap | undefined, draft: DraftCard | undef
     }
   }
   return next;
+}
+
+// Post-call build-plan PDF. The PDF is generated per visitor at recap/send time
+// from the Convex draft card plus the plan catalogue entry. Every dynamic string
+// that lands in the PDF must pass the same BANNED guard as stored beats: no new
+// policy, just buildPlanPdfLines to collect the lines and isBuildPlanPdfBlocked
+// to refuse the render. The draft line below repeats on every PDF page.
+export const BUILD_PLAN_PDF_DRAFT_LINE =
+  "This build plan is a draft, not a commitment. Ove confirms the plan in writing.";
+
+export type BuildPlanPdfInput = {
+  name: string;
+  planTitle: string;
+  spoken: string;
+  firstSlice: string;
+  openQuestions: readonly string[];
+  boundaries: string;
+  shapes: readonly { label: string; spoken: string }[];
+  draft?: DraftCard;
+  cardUrl?: string;
+};
+
+export function buildPlanPdfLines(input: BuildPlanPdfInput): string[] {
+  const lines = [
+    input.name,
+    input.planTitle,
+    input.spoken,
+    input.firstSlice,
+    ...input.openQuestions,
+    input.boundaries,
+  ];
+  for (const shape of input.shapes) lines.push(shape.label, shape.spoken);
+  const draft = input.draft;
+  if (draft) {
+    const beats = [
+      draft.goal,
+      draft.constraints,
+      draft.candidateArchitecture,
+      draft.firstSlice,
+      draft.openQuestion,
+      draft.planId,
+      draft.shapeChoice,
+      draft.askNext,
+      draft.splitA,
+      draft.splitB,
+      draft.observedOnScreen,
+      draft.preferredContact,
+      draft.preferredTimes,
+    ];
+    for (const beat of beats) {
+      if (typeof beat === "string" && beat.length > 0) lines.push(beat);
+    }
+  }
+  if (input.cardUrl) lines.push(input.cardUrl);
+  return lines;
+}
+
+export function isBuildPlanPdfBlocked(lines: readonly string[]): boolean {
+  return lines.some((line) => BANNED.test(line));
 }

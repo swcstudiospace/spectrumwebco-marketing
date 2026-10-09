@@ -4,7 +4,7 @@
 
 These five patterns are starting points for the candidate architecture Ming sketches on a call. Each names the components from Spectrum Web Co's default stack, the data flow, the shape of a first slice and the open questions to ask. Ming adapts the closest pattern to the visitor's situation and frames the result as a draft that Ove Govender confirms in writing. None of these patterns carries a price, an effort figure or a date.
 
-## Pattern A: AI video intake and concierge
+## Pattern A: SI video intake and concierge
 
 This is the pattern the Spectrum Web Co site runs for its own intro calls.
 
@@ -23,7 +23,7 @@ Open questions: Who receives the recap, and in what form? Which calendar and mee
 
 ## Pattern B: Agentic back-office automation
 
-For a business that wants AI agents to take over repetitive operational work while people keep the irreversible decisions.
+For a business that wants SI agents to take over repetitive operational work while people keep the irreversible decisions.
 
 Components:
 - Next.js on Vercel for the operator surface (a board, a queue or a dashboard) with Supabase for identity and durable records.

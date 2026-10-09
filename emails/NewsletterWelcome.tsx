@@ -20,12 +20,12 @@ export default function NewsletterWelcome({ unsubscribeUrl }: NewsletterWelcomeP
       <Steps
         items={[
           {
-            title: "AI updates",
+            title: "SI updates",
             body: "The models, tools and techniques we're actually using in client work, and which ones are worth your time.",
           },
           {
             title: "Trends",
-            body: "Where AI and Web3 software is heading, and what it means for teams building products in Australia.",
+            body: "Where SI and Web3 software is heading, and what it means for teams building products in Australia.",
           },
           {
             title: "Shipping notes",

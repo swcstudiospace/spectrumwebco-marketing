@@ -2,9 +2,9 @@
 
 ## Purpose
 
-This directory holds the documents Ming, Spectrum Web Co's AI Solutions Architect host on Tavus, cites during intro calls through Tavus Knowledge (RAG). Each file is plain Australian English, one H1 and an H2 per topic, written so that any H2 section makes sense on its own when retrieved as a chunk.
+This directory holds the documents Ming, Spectrum Web Co's SI Solutions Architect (Super Intelligence) host on Tavus, cites during intro calls through Tavus Knowledge (RAG). Each file is plain Australian English, one H1 and an H2 per topic, written so that any H2 section makes sense on its own when retrieved as a chunk.
 
-## Documents (21)
+## Documents (32)
 
 - 00-ming-brief.md: who Ming is, what she may and may not do, disclosure and privacy rules.
 - 01-what-we-build.md: services, the default stack and when each part is chosen, Spectrum Web Co's products and tools.
@@ -26,9 +26,20 @@ This directory holds the documents Ming, Spectrum Web Co's AI Solutions Architec
 - 17-mock-meeting-member-dashboard.md: practice transcript paired with its build plan (member dashboard).
 - 18-how-to-probe-by-customer-type.md: how Ming probes customer types 1-5 (founder with an idea, rescue, operator wanting automation, mandated stack, compliance-heavy buyer): how they talk, what to ask, what to listen for.
 - 19-how-to-probe-by-customer-type-part-2.md: customer types 6-10 (agency, Web3 or Solana, hiring manager, creator or brand, product or tool user), same shape as document 18.
+- 20-followup-and-recap-contract.md: recap contents, draft-card versus written scope, follow-up channel and windows, rebooking.
+- 21-privacy-memory-and-data.md: what is recorded, remembered and seen; transcript kept, video not recorded, and Ming's rule: she does not collect or repeat secrets, though words spoken before she stops a visitor can stay in the transcript.
+- 22-room-only-meeting-guide.md: room mechanics, on-demand slides, voice-only path, join and tool-failure fallbacks.
+- 23-rescue-and-access-preconditions.md: rescue intake shape, review-before-build and safe-access preconditions, red flags.
+- 24-hiring-intake-depth.md: hiring-track intake questions and scorecard boundaries, without time-to-hire or availability promises.
+- 25-rag-and-model-choice-scoping.md: retrieval scoping for assistant builds, own-documents-only, cite-the-source, no data-changing first slices.
+- 26-meeting-invites.md: how an invite reaches the visitor: confirmation email and calendar attachment, SMS links under stored opt-in, the /meetings/&lt;cardToken&gt; address and one identity per meeting.
+- 27-call-visuals.md: the branded frame, the call deck, and the resource board. Every line comes from the plan catalogue, the discovery prompts, or a stored beat. Case studies render only from a consented catalogue, which ships empty.
+- 28-question-checklist.md: the ordered product-build checklist, the 22-minute question block and the 8-minute remainder, and how a short aside returns to the next unanswered question.
+- 29-products-services-tools.md: each service, product and tool with what it is, who it is for, the site path and the live address, drawn from the site catalogue.
+- 30-case-studies.md: the case-study catalogue ships empty. Practice transcripts are not case studies. Ming never invents a client. A later consented row may be spoken as client, title, outcome and shape only.
 - README.md: this index.
 
-Twenty-one documents in all (00-19 plus this README). Mock meetings are practice only: not clients and not case studies.
+Thirty-two documents in all (00-30 plus this README). Mock meetings are practice only: not clients and not case studies.
 
 ## Sources
 

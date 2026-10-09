@@ -5,9 +5,6 @@ import readline from "node:readline";
 const PORT = 5178;
 const redirect = `http://localhost:${PORT}`;
 const scopes = [
-  "https://www.googleapis.com/auth/calendar.events",
-  "https://www.googleapis.com/auth/calendar.freebusy",
-  "https://www.googleapis.com/auth/meetings.space.settings",
   "https://www.googleapis.com/auth/gmail.readonly",
 ];
 

@@ -11,6 +11,7 @@ import {
   Invite,
   MagicLink,
   MeetingConfirmed,
+  MeetingInvite,
   MeetingNotification,
   MeetingRecap,
   NewsletterConfirm,
@@ -29,6 +30,7 @@ import {
   inviteSubject,
   magicLinkSubject,
   meetingConfirmedSubject,
+  meetingInviteSubject,
   meetingNotificationSubject,
   meetingRecapSubject,
   newsletterConfirmSubject,
@@ -72,7 +74,7 @@ const meeting = {
   notes: "We run six clinics across Sydney and want to cut admin time on patient intake.",
   when: "Thursday 9 October, 10:30 am",
   timezone: "Australia/Sydney",
-  meetUrl: "https://meet.google.com/abc-defg-hij",
+  roomUrl: "https://tavus.daily.co/c1",
 };
 
 const transcript = [
@@ -171,7 +173,7 @@ const previews: Preview[] = [
         name={meeting.name}
         when={meeting.when}
         timezone={meeting.timezone}
-        meetUrl={meeting.meetUrl}
+        roomUrl={meeting.roomUrl}
         mode="scheduled"
         topic={meeting.topic}
       />
@@ -185,9 +187,20 @@ const previews: Preview[] = [
         name={meeting.name}
         when="Wednesday 1 October, 2:15 pm"
         timezone={meeting.timezone}
-        meetUrl={meeting.meetUrl}
+        roomUrl={meeting.roomUrl}
         mode="now"
         topic={meeting.topic}
+      />
+    ),
+  },
+  {
+    name: "MeetingInvite",
+    subject: meetingInviteSubject({ startsAt: meeting.when }),
+    element: (
+      <MeetingInvite
+        name={meeting.name}
+        meetingUrl="https://www.spectrumweb.co/meeting/sample-token"
+        startsAt={meeting.when}
       />
     ),
   },

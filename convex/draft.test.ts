@@ -60,7 +60,6 @@ async function seed() {
       cardToken: TOKEN,
       voiceUrl: "https://tavus.daily.co/voice-room",
       attempts: 0,
-      provisionAttempts: 0,
       lastError: "",
       createdAt: Date.now(),
     }),
@@ -155,13 +154,14 @@ describe("draft card", () => {
     });
   });
 
-  it("returns the six-field contact shape or null", async () => {
+  it("returns the seven-field contact shape or null", async () => {
     const t = await seed();
     expect(await t.query(contactForResource, { secret: SECRET, conversationId: "missing" })).toBeNull();
     expect(await t.query(contactForResource, { secret: SECRET, conversationId: "conv1" })).toEqual({
       id: expect.anything(),
       name: "Ada Lovelace",
       email: "ada@example.com",
+      phone: "0400000000",
       cardToken: TOKEN,
       resourcesSent: [],
       siteUrl: "https://example.test",
