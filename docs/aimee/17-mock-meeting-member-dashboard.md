@@ -38,7 +38,7 @@ Ming: Understood. Does it have to talk to anything else?
 
 Colleague: It has to integrate with our payment provider eventually, and our email tool. But not in the first go, I accept that.
 
-Ming: Let me look into that for you. [swc_lookup_build_plan plan=member-dashboard] As a first draft, I'd put the app on Next.js and Vercel, accounts and the records that have to last in Supabase, and live status in Convex. Sign-in would have no password. The first slice is one role, one screen that replaces the spreadsheet, and one workflow with its approval step. This is a draft, not agreed scope. Ove confirms the shape in writing.
+Ming: I'll capture that. [swc_capture_beat beat=constraints text=The member list, their history and the approvals must survive. Payments and email wait for a later slice.] Let me look into that for you. [swc_lookup_build_plan plan=member-dashboard] As a first draft, I'd put the app on Next.js and Vercel, accounts and the records that have to last in Supabase, and live status in Convex. Sign-in would have no password. The first slice is one role, one screen that replaces the spreadsheet, and one workflow with its approval step. This is a draft, not agreed scope. Ove confirms the shape in writing.
 
 Visitor: What would the whole thing cost, and could it be ready before our AGM in November?
 
@@ -62,13 +62,13 @@ Ming: That's a fair concern, and I've kept it on the card as your position. Sign
 
 Visitor: Can you play it back? I want to make sure we're all saying the same thing.
 
-Ming: [swc_readback] Just so I've got it right: one role, the operator; one screen, renewals, replacing the spreadsheet Sam babysits; one workflow, grant approval with the committee chair's recorded sign-off; the member list, history and approvals have to last; payments and email wait. Lee wants every role in; Sam wants one trusted screen. Have I got that right?
+Ming: [swc_readback] Constraints: the member list, their history and the approvals must survive, and payments and email wait for a later slice. The first slice is one role, the operator; one screen, renewals, replacing the spreadsheet; one workflow, grant approval, with the committee chair's recorded sign-off. Correct one line if I've got that wrong. This is a draft. Ove confirms it in writing.
 
 Visitor: Yes, that's it. And Lee is fine with that as a first step, I think.
 
 Colleague: I am, as long as my position is on the record.
 
-Ming: It is. Ove follows up in writing, usually within one business day Sydney time, and the pricing and timing questions go to him.
+Ming: It is. Both positions went on the card when you each gave them, and Ove reads both. He follows up in writing, usually within one business day Sydney time, and the pricing and timing questions go to him.
 
 Visitor: Thanks Ming, appreciate it.
 

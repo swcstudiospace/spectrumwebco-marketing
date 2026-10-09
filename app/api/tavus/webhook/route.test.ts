@@ -95,10 +95,19 @@ describe("POST /api/tavus/webhook", () => {
     expect(markCalls()).toEqual(["meetings:tavusEvent", "meetings:tavusEvent"]);
   });
 
-  it("answers 500 when the voice mail fails so Tavus retries", async () => {
-    call.mockResolvedValueOnce({ duplicate: false, recap: true, channel: "voice", meeting });
+  it("answers 500 when the voice mail fails and hands the send claim back so the Tavus retry can mail", async () => {
+    call.mockResolvedValueOnce({ duplicate: false, recap: true, channel: "voice", meeting }).mockResolvedValueOnce(null);
     mail.mockResolvedValueOnce(false);
     const res = await POST(request(ready("voice1"), siteKey("tavus")));
+    expect(res.status).toBe(500);
+    expect(markCalls()).toEqual(["meetings:tavusEvent", "meetings:releaseVoiceRecap"]);
+    expect(call.mock.calls[1]?.[2]).toMatchObject({ id: "m1" });
+  });
+
+  it("keeps the Meet claim when the Meet mail fails, leaving the retry to the sweep", async () => {
+    call.mockResolvedValueOnce({ duplicate: false, recap: true, channel: "meet", meeting });
+    mail.mockResolvedValueOnce(false);
+    const res = await POST(request(ready("conv1"), siteKey("tavus")));
     expect(res.status).toBe(500);
     expect(markCalls()).toEqual(["meetings:tavusEvent"]);
   });

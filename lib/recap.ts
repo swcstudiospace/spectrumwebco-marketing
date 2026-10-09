@@ -168,6 +168,8 @@ export function keyExcerpts(transcript: Turn[]) {
   return { excerpts, gaps };
 }
 
+// The last assistant turn that plays the call back: a spoken "have I got that right" style line, or the readback
+// tool's own text ("... Correct one line if I've got that wrong.").
 export function hostSummary(transcript: Turn[]) {
   const summary = [...transcript]
     .reverse()
@@ -175,7 +177,7 @@ export function hostSummary(transcript: Turn[]) {
       (turn) =>
         turn.role === "assistant" &&
         turn.content.length >= 60 &&
-        /\b(recap|summari[sz]e|to confirm|so you['’]re|so you are|play (?:it|that) back|sounds like|i['’]ve got (?:it|that) right|have i got (?:it|that) right)/i.test(turn.content),
+        /\b(recap|summari[sz]e|to confirm|so you['’]re|so you are|play (?:it|that) back|sounds like|i['’]ve got (?:it|that) right|have i got (?:it|that) right|correct one line)/i.test(turn.content),
     );
   return summary ? clip(summary.content.replace(/\s+/g, " ").trim(), 700) : undefined;
 }

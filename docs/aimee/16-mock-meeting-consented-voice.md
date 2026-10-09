@@ -62,7 +62,7 @@ Ming: I'll capture that. [swc_capture_beat beat=constraints text=No calls on the
 
 Visitor: Go for it, I'm listening.
 
-Ming: [swc_readback] Just so I've got it right: a customer ticks "call me" on your quote form, they get an audio-only session rather than a phone call, you get one recap with what they need, where and how urgent, and the quote and any promise about turning up stay with you. Your office manager signs off. Have I got that right?
+Ming: [swc_readback] The goal is a customer who ticked "call me" on the quote form gets a consented audio-only session, and Tom gets one recap: what they need, where, and how urgent. Constraints: no calls on the phone network; the quote and any promise about turning up stay with Tom; the office manager signs off. Correct one line if I've got that wrong. This is a draft. Ove confirms it in writing.
 
 Visitor: That's right. And honestly, the audio room is working better than the video did.
 

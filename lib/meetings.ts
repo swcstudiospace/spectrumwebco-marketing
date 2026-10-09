@@ -86,20 +86,24 @@ export async function getMeeting(id: string) {
   return convexCall<Meeting | null>("query", "meetings:get", { secret: serverSecret(), id });
 }
 
+async function settle(meeting: Meeting, channel: "meet" | "voice", name: string) {
+  try {
+    await convexCall("mutation", name, { secret: serverSecret(), id: meeting._id });
+  } catch (err) {
+    console.error("meeting recap failed", { hop: "convex", id: meeting._id, channel, error: err instanceof Error ? err.message : String(err) });
+  }
+}
+
 async function deliverRecap(meeting: Meeting, channel: "meet" | "voice") {
   const sent = await mailMeetingRecap(channel === "voice" ? voiceRecapEmail(meeting) : recapEmail(meeting));
   if (!sent) {
     console.error("meeting recap failed", { hop: "mail", id: meeting._id, channel });
+    // Only Tavus's callback retry resends a voice recap, and it may come back inside the send lease, so hand the claim
+    // back now. The Meet recap keeps its claim: the sweep retries it after the lease.
+    if (channel === "voice") await settle(meeting, channel, "meetings:releaseVoiceRecap");
     return false;
   }
-  try {
-    await convexCall("mutation", channel === "voice" ? "meetings:markVoiceRecapSent" : "meetings:markRecapSent", {
-      secret: serverSecret(),
-      id: meeting._id,
-    });
-  } catch (err) {
-    console.error("meeting recap failed", { hop: "convex", id: meeting._id, channel, error: err instanceof Error ? err.message : String(err) });
-  }
+  await settle(meeting, channel, channel === "voice" ? "meetings:markVoiceRecapSent" : "meetings:markRecapSent");
   return true;
 }
 

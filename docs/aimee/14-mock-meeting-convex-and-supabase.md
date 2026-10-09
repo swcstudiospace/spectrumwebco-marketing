@@ -62,7 +62,7 @@ Ming: I'll capture that. [swc_capture_beat beat=constraints text=Customer data s
 
 Visitor: Go ahead, I want to check it before I write anything up.
 
-Ming: [swc_readback] Just so I've got it right: a customer signs in and requests a report, the generation job runs where your operators can watch it finish or retry, accounts and history keep living somewhere durable, and the accounting API and storage stay as they are. The failures stopping is what the board needs to see. Have I got that right?
+Ming: [swc_readback] The goal is a signed-in customer requests a report and an operator can see the generation job finish or retry. Constraints: customer data stays in a vetted store, the existing Postgres accounts and report history must survive, and the accounting API and cloud storage stay as they are. Correct one line if I've got that wrong. This is a draft. Ove confirms it in writing.
 
 Visitor: Yes, that's it. Add that the operators need to be able to retry it themselves, not call me.
 

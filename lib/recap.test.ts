@@ -149,9 +149,14 @@ describe("fallback extraction", () => {
     expect(excerpts.flatMap((excerpt) => excerpt.quotes).join(" ")).not.toContain("great to meet you");
   });
 
-  it("finds the host's playback summary", () => {
+  it("finds the host's playback summary, spoken or read back from the card", () => {
     expect(hostSummary(transcript)).toMatch(/^Just so I've got it right/);
     expect(hostSummary(transcript.slice(0, 2))).toBeUndefined();
+    const readback: Turn = {
+      role: "assistant",
+      content: "The goal is one screen that replaces the spreadsheet. Correct one line if I've got that wrong. This is a draft. Ove confirms it in writing.",
+    };
+    expect(hostSummary([...transcript.slice(0, 2), readback])).toBe(readback.content);
   });
 });
 

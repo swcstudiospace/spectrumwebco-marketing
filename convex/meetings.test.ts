@@ -34,6 +34,7 @@ const status = makeFunctionReference<"action", Record<string, unknown>, unknown>
 const tavusEvent = makeFunctionReference<"mutation", Record<string, unknown>, TavusOut>("meetings:tavusEvent");
 const markRecapSent = makeFunctionReference<"mutation", Record<string, unknown>, null>("meetings:markRecapSent");
 const markVoiceRecapSent = makeFunctionReference<"mutation", Record<string, unknown>, null>("meetings:markVoiceRecapSent");
+const releaseVoiceRecap = makeFunctionReference<"mutation", Record<string, unknown>, null>("meetings:releaseVoiceRecap");
 const get = makeFunctionReference<"query", Record<string, unknown>, Doc>("meetings:get");
 const sweep = makeFunctionReference<"mutation", Record<string, never>, { summoned: number; provisioned: number; recapped: number }>("meetings:sweep");
 const summon = makeFunctionReference<"action", Record<string, unknown>, string>("meetings:summon");
@@ -540,7 +541,11 @@ describe("meetings", () => {
     const arrived = await t.mutation(tavusEvent, { ...analysed, recap: { summary: "Deeper dive" } });
     expect(arrived).toMatchObject({ duplicate: false, recap: false, channel: "voice", meeting: { voiceRecap: { summary: "Deeper dive" } } });
 
-    // Nothing marked it sent (the mail failed), so once the lease lapses the next event may send again.
+    // The mail failed and handed the claim back, so Tavus's early retry may send straight away...
+    await t.mutation(releaseVoiceRecap, { secret: SECRET, id: res.id });
+    expect(await t.mutation(tavusEvent, { ...ready, transcript: voiceTranscript })).toMatchObject({ duplicate: false, recap: true, channel: "voice" });
+    expect(await t.mutation(tavusEvent, { ...analysed, recap: { summary: "Echo" } })).toMatchObject({ recap: false });
+    // ...and a claim nobody settled lapses on its own after the lease.
     vi.setSystemTime(Date.now() + 91_000);
     expect(await t.mutation(tavusEvent, { ...analysed, recap: { summary: "Echo" } })).toMatchObject({ recap: true, meeting: { voiceRecap: { summary: "Deeper dive" } } });
 

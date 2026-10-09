@@ -58,7 +58,7 @@ Ming: Yes. It shows the beats I've captured, and nothing on it is a commitment. 
 
 Visitor: Please do, I want to make sure you've got it.
 
-Ming: [swc_readback] Just so I've got it right: one form on your site, booking against the Google calendar you already use, one agent joining the call, and one recap to your inbox with a forward to your manager. The agent never promises fees or timing, and the mailing list waits. Have I got that right?
+Ming: [swc_readback] The goal is a prospective client books a slot, an agent joins the call, and one recap lands in Priya's inbox. Constraints: the agent must not promise anything about fees or schedule, and the mailing list tool stays out of the first slice. Correct one line if I've got that wrong. This is a draft. Ove confirms it in writing.
 
 Visitor: That's it exactly. One correction: the recap should also say who booked.
 

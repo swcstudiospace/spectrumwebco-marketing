@@ -556,6 +556,17 @@ export const markVoiceRecapSent = mutation({
   },
 });
 
+// A failed voice recap email hands the send back, so Tavus's retry can mail even inside the lease.
+export const releaseVoiceRecap = mutation({
+  args: { secret: v.string(), id: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const id = ctx.db.normalizeId("meetings", args.id);
+    if (id) await ctx.db.patch(id, { voiceRecapClaimedAt: undefined });
+    return null;
+  },
+});
+
 export const markRecapSent = mutation({
   args: { secret: v.string(), id: v.string() },
   handler: async (ctx, args) => {

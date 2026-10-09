@@ -62,7 +62,7 @@ Ming: I'll capture the limits. [swc_capture_beat beat=constraints text=Staff onl
 
 Visitor: Yes please, I want to send this to my CEO today.
 
-Ming: [swc_readback] Just so I've got it right: staff ask a question, the assistant answers only from the policy folder you own, shows the document and the section, says so when it can't find it, never changes a file, and never touches the open web. Nothing that sounds like legal advice. Have I got that right?
+Ming: [swc_readback] Constraints: staff only, no contractors; no open web; never change a file; nothing that sounds like legal advice. The first slice is one policy folder, one question path that shows the document name and section, and a plain not-found answer that points to Hannah. Correct one line if I've got that wrong. This is a draft. Ove confirms it in writing.
 
 Visitor: That's exactly it. Add that it flags a document that looks out of date, so I know what to clean up.
 
