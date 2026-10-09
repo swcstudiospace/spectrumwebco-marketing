@@ -90,40 +90,40 @@
 
 ### Rename aimee to ming
 
-- [ ] **REN-01**: docs/aimee, app/aimee, lib/aimee-kb.ts, lib/aimee-plans.ts and their tests move to ming (docs/ming with 00-ming-brief.md, app/ming serving /ming/kb, /ming/kb/<slug>.md and /ming/presentations/<slug>.pdf, lib/ming-kb.ts, lib/ming-plans.ts); every importer uses the new specifiers; robots and sitemap protect /ming/
-- [ ] **REN-02**: scripts/tavus-pal.mjs uses the tag swc-ming, default usernames spectrumweb-ming and spectrumweb-ming-voice, and the /ming/kb manifest and /ming/presentations decks; lib/tavus-drift.test.ts fixtures follow; both dry runs exit 0 and print the new values
-- [ ] **REN-03**: MEETINGS-SETUP.md, 05-USER-SETUP.md, .planning/tavus/mutation-plan.md, docs/ming/README.md, content/guides/ai-hosted-intro-call.md and content/blog/introducing-spectrum-web-co.md use the ming paths, tag and usernames and call the host Ming; one retirement note keeps the old pf4fee2148aa identity (spectrumweb-aimee, swc-aimee)
-- [ ] **REN-04**: git grep -i aimee outside .planning matches only aimeecodes and the retirement note; lint, tests and build pass
+- [x] **REN-01**: docs/aimee, app/aimee, lib/aimee-kb.ts, lib/aimee-plans.ts and their tests move to ming (docs/ming with 00-ming-brief.md, app/ming serving /ming/kb, /ming/kb/<slug>.md and /ming/presentations/<slug>.pdf, lib/ming-kb.ts, lib/ming-plans.ts); every importer uses the new specifiers; robots and sitemap protect /ming/
+- [x] **REN-02**: scripts/tavus-pal.mjs uses the tag swc-ming, default usernames spectrumweb-ming and spectrumweb-ming-voice, and the /ming/kb manifest and /ming/presentations decks; lib/tavus-drift.test.ts fixtures follow; both dry runs exit 0 and print the new values
+- [x] **REN-03**: MEETINGS-SETUP.md, 05-USER-SETUP.md, .planning/tavus/mutation-plan.md, docs/ming/README.md, content/guides/ai-hosted-intro-call.md and content/blog/introducing-spectrum-web-co.md use the ming paths, tag and usernames and call the host Ming; one retirement note keeps the old pf4fee2148aa identity (spectrumweb-aimee, swc-aimee)
+- [x] **REN-04**: git grep -i aimee outside .planning matches only aimeecodes and the retirement note; lint, tests and build pass
 
 ### Enterprise PAL configuration
 
-- [ ] **CFG-01**: layers.llm.model defaults to tavus-gpt-5.6-terra (TAVUS_LLM_MODEL overrides)
-- [ ] **CFG-02**: layers.perception keeps raven-1 and limited emotion recognition and adds visual_awareness_queries, audio_awareness_queries, perception_analysis_queries and a visual_tool_prompt; a vision-origin tool swc_screen_observed delivers to /api/tavus/tools/screen-observed
-- [ ] **CFG-03**: A pronunciation dictionary "Spectrum Web Co terms" is upserted by name with alias rules and set as layers.tts.pronunciation_dictionary_id
-- [ ] **CFG-04**: presentation (TAVUS_SLIDES_TRIGGER), magic_canvas (usage_guidance), internet_search and memory are attached unless listed in TAVUS_SKILLS_OFF; the voice profile skips presentation and magic_canvas; DETACHED_SKILLS is removed; --check reports skills.attached
-- [ ] **CFG-05**: TAVUS_CONNECTORS JSON becomes layers.mcp (connectors, connector_tools, spoken_updates outcome, visual_updates none); --connector-add creates a connector and prints its id and authorize_url; --check compares connectors
-- [ ] **CFG-06**: Eight new guardrails: web_search_scope, memory_transparency, screen_share_consent, multi_participant_etiquette, meeting_control, data_minimisation, connector_actions_confirmed, tool_failure_honesty
-- [ ] **CFG-07**: All tools authenticate with the x-site-key header (api_key, location header); new tools swc_send_resource, swc_followup_preference and swc_screen_observed exist; the dry run prints eleven tools
-- [ ] **CFG-08**: propose_architecture and agree_next_steps reference the new tools; agree_next_steps outputs preferred_contact and preferred_times
-- [ ] **CFG-09**: The prompt has short sections on perception with consent, memory, web search scope, connectors and the new tools; both profiles stay under 5,000 tokens
-- [ ] **CFG-10**: --dry-run prints capabilities, connectors and the dictionary; --check adds rows for tools, skills.attached, the dictionary, documents and connectors with lib/tavus-drift.ts tests
+- [x] **CFG-01**: layers.llm.model defaults to tavus-gpt-5.6-terra (TAVUS_LLM_MODEL overrides)
+- [x] **CFG-02**: layers.perception keeps raven-1 and limited emotion recognition and adds visual_awareness_queries, audio_awareness_queries, perception_analysis_queries and a visual_tool_prompt; a vision-origin tool swc_screen_observed delivers to /api/tavus/tools/screen-observed
+- [x] **CFG-03**: A pronunciation dictionary "Spectrum Web Co terms" is upserted by name with alias rules and set as layers.tts.pronunciation_dictionary_id
+- [x] **CFG-04**: presentation (TAVUS_SLIDES_TRIGGER), magic_canvas (usage_guidance), internet_search and memory are attached unless listed in TAVUS_SKILLS_OFF; the voice profile skips presentation and magic_canvas; DETACHED_SKILLS is removed; --check reports skills.attached
+- [x] **CFG-05**: TAVUS_CONNECTORS JSON becomes layers.mcp (connectors, connector_tools, spoken_updates outcome, visual_updates none); --connector-add creates a connector and prints its id and authorize_url; --check compares connectors
+- [x] **CFG-06**: Eight new guardrails: web_search_scope, memory_transparency, screen_share_consent, multi_participant_etiquette, meeting_control, data_minimisation, connector_actions_confirmed, tool_failure_honesty
+- [x] **CFG-07**: All tools authenticate with the x-site-key header (api_key, location header); new tools swc_send_resource, swc_followup_preference and swc_screen_observed exist; the dry run prints eleven tools
+- [x] **CFG-08**: propose_architecture and agree_next_steps reference the new tools; agree_next_steps outputs preferred_contact and preferred_times
+- [x] **CFG-09**: The prompt has short sections on perception with consent, memory, web search scope, connectors and the new tools; both profiles stay under 5,000 tokens
+- [x] **CFG-10**: --dry-run prints capabilities, connectors and the dictionary; --check adds rows for tools, skills.attached, the dictionary, documents and connectors with lib/tavus-drift.ts tests
 
 ### Meeting pipeline wiring
 
-- [ ] **PIPE-01**: joinMeeting and startConsentedVoice send participant_tags ["swc-" + sha256(email)[0:24]] unless TAVUS_MEMORY is off
-- [ ] **PIPE-02**: Draft fields observedOnScreen, preferredContact, preferredTimes; meeting fields resourcesSent and perceptionAnalysis; card and readback show them
-- [ ] **PIPE-03**: Routes send-resource, followup-preference and screen-observed with tests; header auth accepted by every tool route, the build-plan route and the webhook; the auth matrix covers ten routes and the header
-- [ ] **PIPE-04**: application.perception_analysis is parsed, stored as perceptionAnalysis and rendered in the recap email as "What Ming noticed"
-- [ ] **PIPE-05**: mailResource emails the chapter deck and card link once per plan; the tool never returns the address
-- [ ] **PIPE-06**: lint, tests and build pass
+- [x] **PIPE-01**: joinMeeting and startConsentedVoice send participant_tags ["swc-" + sha256(email)[0:24]] unless TAVUS_MEMORY is off
+- [x] **PIPE-02**: Draft fields observedOnScreen, preferredContact, preferredTimes; meeting fields resourcesSent and perceptionAnalysis; card and readback show them
+- [x] **PIPE-03**: Routes send-resource, followup-preference and screen-observed with tests; header auth accepted by every tool route, the build-plan route and the webhook; the auth matrix covers ten routes and the header
+- [x] **PIPE-04**: application.perception_analysis is parsed, stored as perceptionAnalysis and rendered in the recap email as "What Ming noticed"
+- [x] **PIPE-05**: mailResource emails the chapter deck and card link once per plan; the tool never returns the address
+- [x] **PIPE-06**: lint, tests and build pass
 
 ### Documentation and privacy copy
 
-- [ ] **DOC-05**: docs/ming/09 documents the eleven tools, capabilities, perception and connectors
-- [ ] **DOC-06**: docs/ming/08 adds the five new edge cases; docs/ming/00 lists the may-nots; README lists every document
-- [ ] **DOC-07**: MEETINGS-SETUP.md explains layers, capabilities, env switches, connectors with a Linear example, the dictionary, header auth and Meet versus Tavus-room limits
-- [ ] **DOC-08**: 05-USER-SETUP.md and mutation-plan.md carry the new create sequence and live tests
-- [ ] **DOC-09**: MeetingConfirmed.tsx, the intro-call guide and booking copy tell visitors what Ming sees, remembers and sends; no transcript-only promise remains
+- [x] **DOC-05**: docs/ming/09 documents the eleven tools, capabilities, perception and connectors
+- [x] **DOC-06**: docs/ming/08 adds the five new edge cases; docs/ming/00 lists the may-nots; README lists every document
+- [x] **DOC-07**: MEETINGS-SETUP.md explains layers, capabilities, env switches, connectors with a Linear example, the dictionary, header auth and Meet versus Tavus-room limits
+- [x] **DOC-08**: 05-USER-SETUP.md and mutation-plan.md carry the new create sequence and live tests
+- [x] **DOC-09**: MeetingConfirmed.tsx, the intro-call guide and booking copy tell visitors what Ming sees, remembers and sends; no transcript-only promise remains
 
 ### Live provisioning and cutover
 
@@ -204,31 +204,31 @@
 | DOC-04 | Phase 10 | Pending |
 | GUARD-01 | Phase 10 | Pending |
 | SYNC-01 | Phase 10 | Pending |
-| REN-01 | Phase 11 | Pending |
-| REN-02 | Phase 11 | Pending |
-| REN-03 | Phase 11 | Pending |
-| REN-04 | Phase 11 | Pending |
-| CFG-01 | Phase 12 | Pending |
-| CFG-02 | Phase 12 | Pending |
-| CFG-03 | Phase 12 | Pending |
-| CFG-04 | Phase 12 | Pending |
-| CFG-05 | Phase 12 | Pending |
-| CFG-06 | Phase 12 | Pending |
-| CFG-07 | Phase 12 | Pending |
-| CFG-08 | Phase 12 | Pending |
-| CFG-09 | Phase 12 | Pending |
-| CFG-10 | Phase 12 | Pending |
-| PIPE-01 | Phase 13 | Pending |
-| PIPE-02 | Phase 13 | Pending |
-| PIPE-03 | Phase 13 | Pending |
-| PIPE-04 | Phase 13 | Pending |
-| PIPE-05 | Phase 13 | Pending |
-| PIPE-06 | Phase 13 | Pending |
-| DOC-05 | Phase 14 | Pending |
-| DOC-06 | Phase 14 | Pending |
-| DOC-07 | Phase 14 | Pending |
-| DOC-08 | Phase 14 | Pending |
-| DOC-09 | Phase 14 | Pending |
+| REN-01 | Phase 11 | Complete |
+| REN-02 | Phase 11 | Complete |
+| REN-03 | Phase 11 | Complete |
+| REN-04 | Phase 11 | Complete |
+| CFG-01 | Phase 12 | Complete |
+| CFG-02 | Phase 12 | Complete |
+| CFG-03 | Phase 12 | Complete |
+| CFG-04 | Phase 12 | Complete |
+| CFG-05 | Phase 12 | Complete |
+| CFG-06 | Phase 12 | Complete |
+| CFG-07 | Phase 12 | Complete |
+| CFG-08 | Phase 12 | Complete |
+| CFG-09 | Phase 12 | Complete |
+| CFG-10 | Phase 12 | Complete |
+| PIPE-01 | Phase 13 | Complete |
+| PIPE-02 | Phase 13 | Complete |
+| PIPE-03 | Phase 13 | Complete |
+| PIPE-04 | Phase 13 | Complete |
+| PIPE-05 | Phase 13 | Complete |
+| PIPE-06 | Phase 13 | Complete |
+| DOC-05 | Phase 14 | Complete |
+| DOC-06 | Phase 14 | Complete |
+| DOC-07 | Phase 14 | Complete |
+| DOC-08 | Phase 14 | Complete |
+| DOC-09 | Phase 14 | Complete |
 | LIVE-01 | Phase 15 | Pending |
 | LIVE-02 | Phase 15 | Pending |
 | LIVE-03 | Phase 15 | Pending |
