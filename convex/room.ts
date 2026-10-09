@@ -1,0 +1,167 @@
+import { makeFunctionReference } from "convex/server";
+import { v, type GenericId } from "convex/values";
+import { action, internalMutation, query, type ActionCtx, type QueryCtx } from "./lib/fn";
+import { siteKey } from "./lib/keys";
+import { heldOnMeet, ROOM_LEASE_MS, roomAccess, type JoinResult, type RoomFacts, type RoomInfo } from "./lib/room";
+import { startRoom, tavusReady } from "./lib/tavus";
+
+// The browser room: the visitor opens the draft-notes page (the card token is the only credential, like publicCard) and
+// meets Ming in a Tavus video room instead of Google Meet. It is the same intro call over a different transport, so the
+// conversation id lands in tavusConversationId and the webhook, transcript and recap pipeline are untouched.
+
+type Id = GenericId<"meetings">;
+
+const TOKEN = /^[a-f0-9]{32}$/;
+
+async function byToken(ctx: QueryCtx, token: string) {
+  if (!TOKEN.test(token)) return null;
+  return await ctx.db
+    .query("meetings")
+    .withIndex("by_card", (q) => q.eq("cardToken", token))
+    .first();
+}
+
+type Meeting = NonNullable<Awaited<ReturnType<typeof byToken>>>;
+
+const factsOf = (m: Meeting): RoomFacts => ({
+  status: m.status,
+  startsAt: m.startsAt,
+  endsAt: m.endsAt,
+  hasRoom: Boolean(m.roomUrl),
+  onMeet: heldOnMeet(m),
+});
+
+type Brief = {
+  _id: Id;
+  name: string;
+  email: string;
+  company?: string;
+  topic: string;
+  notes?: string;
+  mode: "now" | "scheduled";
+  startsAt: number;
+  endsAt: number;
+  timezone: string;
+  siteUrl: string;
+};
+
+type Claim =
+  | { state: "missing" }
+  | { state: "blocked"; reason: "early" | "on_meet" | "over"; opensAt?: number }
+  | { state: "open"; url: string }
+  | { state: "pending" }
+  | { state: "claimed"; meeting: Brief };
+
+const claimRoomRef = makeFunctionReference<"mutation", { token: string }, Claim>("room:claimRoom");
+const releaseRoomRef = makeFunctionReference<"mutation", { id: Id }, null>("room:releaseRoom");
+const saveRoomRef = makeFunctionReference<"mutation", { id: Id; conversationId: string; url: string }, null>("room:saveRoom");
+
+const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 300);
+
+// Mutations are serialised, so two overlapping clicks cannot both see an unclaimed meeting: the first claims it and
+// creates the room, the second is told the room is already on its way. The claim also stops the Meet summon (claimSummon).
+export const claimRoom = internalMutation({
+  args: { token: v.string() },
+  handler: async (ctx, args): Promise<Claim> => {
+    const meeting = await byToken(ctx, args.token);
+    if (!meeting) return { state: "missing" };
+    const now = Date.now();
+    const access = roomAccess(factsOf(meeting), now);
+    if (access.state === "rejoin" && meeting.roomUrl) return { state: "open", url: meeting.roomUrl };
+    if (access.state === "early") return { state: "blocked", reason: "early", opensAt: access.opensAt };
+    if (access.state === "on_meet") return { state: "blocked", reason: "on_meet" };
+    if (access.state !== "open") return { state: "blocked", reason: "over" };
+    if ((meeting.roomClaimedAt ?? 0) > now - ROOM_LEASE_MS) return { state: "pending" };
+    await ctx.db.patch(meeting._id, { roomClaimedAt: now });
+    return {
+      state: "claimed",
+      meeting: {
+        _id: meeting._id,
+        name: meeting.name,
+        email: meeting.email,
+        company: meeting.company,
+        topic: meeting.topic,
+        notes: meeting.notes,
+        mode: meeting.mode,
+        startsAt: meeting.startsAt,
+        endsAt: meeting.endsAt,
+        timezone: meeting.timezone,
+        siteUrl: meeting.siteUrl,
+      },
+    };
+  },
+});
+
+export const releaseRoom = internalMutation({
+  args: { id: v.id("meetings") },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.id, { roomClaimedAt: undefined });
+    return null;
+  },
+});
+
+export const saveRoom = internalMutation({
+  args: { id: v.id("meetings"), conversationId: v.string(), url: v.string() },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.id, {
+      tavusConversationId: args.conversationId,
+      roomUrl: args.url,
+      roomClaimedAt: undefined,
+      status: "live",
+      lastError: "",
+    });
+    return null;
+  },
+});
+
+export const joinRoom = action({
+  args: { token: v.string() },
+  handler: async (ctx: ActionCtx, args): Promise<JoinResult> => {
+    const claim = await ctx.runMutation(claimRoomRef, { token: args.token });
+    if (claim.state === "missing") return { ok: false, reason: "missing" };
+    if (claim.state === "blocked") return { ok: false, reason: claim.reason, ...(claim.opensAt ? { opensAt: claim.opensAt } : {}) };
+    if (claim.state === "open") return { ok: true, url: claim.url };
+    if (claim.state === "pending") return { ok: false, reason: "pending" };
+    const meeting = claim.meeting;
+    if (!tavusReady()) {
+      await ctx.runMutation(releaseRoomRef, { id: meeting._id });
+      return { ok: false, reason: "not_configured" };
+    }
+    const base = (process.env.SITE_URL || meeting.siteUrl).replace(/\/$/, "");
+    const seconds = Math.max(600, Math.min(3600, Math.round((meeting.endsAt - Math.max(Date.now(), meeting.startsAt)) / 1000) + 300));
+    let conversation: { id: string; url: string };
+    try {
+      conversation = await startRoom({
+        name: meeting.name,
+        email: meeting.email,
+        company: meeting.company,
+        topic: meeting.topic,
+        notes: meeting.notes,
+        mode: meeting.mode,
+        startsAt: meeting.startsAt,
+        endsAt: meeting.endsAt,
+        timezone: meeting.timezone,
+        callbackUrl: `${base}/api/tavus/webhook?key=${await siteKey("tavus")}`,
+        maxSeconds: seconds,
+      });
+    } catch (err) {
+      console.error("room start failed", { id: meeting._id, error: errorText(err) });
+      await ctx.runMutation(releaseRoomRef, { id: meeting._id });
+      return { ok: false, reason: "failed" };
+    }
+    // If this save throws, the claim lapses after ROOM_LEASE_MS and the unjoined room is closed by Tavus's absent timeout.
+    await ctx.runMutation(saveRoomRef, { id: meeting._id, conversationId: conversation.id, url: conversation.url });
+    return { ok: true, url: conversation.url };
+  },
+});
+
+// What the draft-notes page needs to decide whether to offer the button. The time window is applied on the page with the
+// same roomAccess rules, because a query does not re-run as the clock moves.
+export const roomInfo = query({
+  args: { token: v.string() },
+  handler: async (ctx, args): Promise<RoomInfo | null> => {
+    const meeting = await byToken(ctx, args.token);
+    if (!meeting) return null;
+    return { ...factsOf(meeting), ready: tavusReady() };
+  },
+});

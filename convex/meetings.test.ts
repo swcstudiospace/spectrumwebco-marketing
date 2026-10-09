@@ -7,7 +7,7 @@ import schema from "./schema";
 
 const modules = {
   "./_generated/api.js": async () => ({}),
-  ...import.meta.glob(["./meetings.ts", "./lib/*.ts", "./crons.ts", "./voice.ts"]),
+  ...import.meta.glob(["./meetings.ts", "./lib/*.ts", "./crons.ts", "./voice.ts", "./room.ts"]),
 };
 
 type Booked = { ok: boolean; id: string; status: string; meetUrl: string; error: string; reason?: string; cardToken?: string };
@@ -27,6 +27,8 @@ type Doc = {
   voiceRecapSentAt?: number;
   voiceRecapClaimedAt?: number;
   voiceClaimedAt?: number;
+  roomUrl?: string;
+  roomClaimedAt?: number;
 };
 type TavusOut = { duplicate: boolean; recap: boolean; channel: "meet" | "voice"; meeting: Doc } | null;
 
@@ -45,6 +47,13 @@ const startVoice = makeFunctionReference<
   Record<string, unknown>,
   { ok: boolean; url?: string; reason?: string; duplicate?: boolean; pending?: boolean }
 >("voice:startVoice");
+
+const joinRoom = makeFunctionReference<
+  "action",
+  { token: string },
+  { ok: boolean; url?: string; reason?: string; opensAt?: number }
+>("room:joinRoom");
+const roomInfo = makeFunctionReference<"query", { token: string }, Record<string, unknown> | null>("room:roomInfo");
 
 const SECRET = "test-secret";
 const HOUR = 3_600_000;
@@ -624,5 +633,132 @@ describe("meetings", () => {
     });
     expect(ready).toMatchObject({ duplicate: false, recap: true, channel: "voice", meeting: { status: "live", voiceRecapError: "recap_timeout" } });
     expect((await t.query(get, { secret: SECRET, id: res.id })).status).toBe("live");
+  });
+});
+
+describe("browser room", () => {
+  const FIVE_MIN = 5 * 60_000;
+  const URL1 = "https://tavus.daily.co/conv1";
+
+  it("opens a captioned room inside the window and keeps Ming out of the Meet", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    expect(res.status).toBe("scheduled");
+    const token = String(res.cardToken);
+
+    expect(await t.action(joinRoom, { token })).toEqual({ ok: true, url: URL1 });
+    const body = tavusBody();
+    expect(body).toMatchObject({ pal_id: "pal_1", properties: { enable_closed_captions: true, enable_recording: false } });
+    expect(body.meeting_url).toBeUndefined();
+    expect(JSON.stringify(body)).not.toContain("audio_only");
+    expect(body.conversational_context).toContain("in a Tavus video room that the visitor opened in their browser");
+    expect(body.conversational_context).toContain("your presentation skill may also show a chapter slide");
+    expect(body.conversational_context).not.toContain("do not claim slides are visible");
+    expect(body.callback_url).toBe(`https://example.test/api/tavus/webhook?key=${await siteKey("tavus")}`);
+    expect(body.participant_tags).toHaveLength(1);
+
+    const stored = await t.query(get, { secret: SECRET, id: res.id });
+    expect(stored).toMatchObject({ status: "live", tavusConversationId: "conv1", roomUrl: URL1 });
+    expect(stored.roomClaimedAt).toBeUndefined();
+
+    // The Meet summon that was queued for the start of the slot now finds the call taken.
+    expect(await t.action(summon, { id: res.id })).toBe("skipped");
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(tavusCalls()).toHaveLength(1);
+
+    // A page refresh asks again and gets the same room back, not a second conversation.
+    expect(await t.action(joinRoom, { token })).toEqual({ ok: true, url: URL1 });
+    expect(tavusCalls()).toHaveLength(1);
+  });
+
+  it("keeps the room shut before the window opens and once the slot is nearly over", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, input());
+    const token = String(res.cardToken);
+    const early = await t.action(joinRoom, { token });
+    expect(early).toMatchObject({ ok: false, reason: "early" });
+    expect(early.opensAt).toBe(Date.now() + WEEK - 10 * 60_000);
+    expect(tavusCalls()).toHaveLength(0);
+
+    vi.setSystemTime(Date.now() + WEEK + 29 * 60_000);
+    expect(await t.action(joinRoom, { token })).toEqual({ ok: false, reason: "over" });
+    expect(tavusCalls()).toHaveLength(0);
+  });
+
+  it("ignores tokens that are malformed or unknown", async () => {
+    const t = convexTest(schema, modules);
+    await t.action(book, at(FIVE_MIN));
+    expect(await t.action(joinRoom, { token: "nope" })).toEqual({ ok: false, reason: "missing" });
+    expect(await t.action(joinRoom, { token: "a".repeat(32) })).toEqual({ ok: false, reason: "missing" });
+    expect(await t.query(roomInfo, { token: "nope" })).toBeNull();
+    expect(tavusCalls()).toHaveLength(0);
+  });
+
+  it("will not open a second Ming when she is already in the Meet", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    expect(res.status).toBe("live");
+    expect(await t.action(joinRoom, { token: String(res.cardToken) })).toEqual({ ok: false, reason: "on_meet" });
+    expect(tavusCalls()).toHaveLength(1);
+  });
+
+  it("frees the claim when Tavus fails, treats a fresh claim as pending, and holds the Meet summon back meanwhile", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    const token = String(res.cardToken);
+
+    tavusFails = 1;
+    expect(await t.action(joinRoom, { token })).toEqual({ ok: false, reason: "failed" });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).roomClaimedAt).toBeUndefined();
+    expect(tavusCalls()).toHaveLength(1);
+
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, { roomClaimedAt: Date.now() });
+    });
+    expect(await t.action(joinRoom, { token })).toEqual({ ok: false, reason: "pending" });
+    expect(await t.action(summon, { id: res.id })).toBe("skipped");
+    expect(tavusCalls()).toHaveLength(1);
+
+    vi.setSystemTime(Date.now() + 91_000);
+    expect(await t.action(joinRoom, { token })).toEqual({ ok: true, url: URL1 });
+    expect(tavusCalls()).toHaveLength(2);
+  });
+
+  it("reports not_configured and frees the claim when no PAL is set", async () => {
+    delete process.env.TAVUS_PAL_ID;
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    const token = String(res.cardToken);
+    expect(await t.action(joinRoom, { token })).toEqual({ ok: false, reason: "not_configured" });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).roomClaimedAt).toBeUndefined();
+    expect(await t.query(roomInfo, { token })).toMatchObject({ ready: false });
+    expect(tavusCalls()).toHaveLength(0);
+  });
+
+  it("lets the visitor recover in the browser after the Meet join gave up", async () => {
+    tavusFails = 99;
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect((await t.query(get, { secret: SECRET, id: res.id })).status).toBe("failed");
+
+    tavusFails = 0;
+    expect(await t.action(joinRoom, { token: String(res.cardToken) })).toEqual({ ok: true, url: URL1 });
+    expect(await t.query(get, { secret: SECRET, id: res.id })).toMatchObject({ status: "live", roomUrl: URL1, lastError: "" });
+  });
+
+  it("reports the facts the page needs, and not the room URL", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    const token = String(res.cardToken);
+    const before = await t.query(roomInfo, { token });
+    expect(before).toMatchObject({ status: "scheduled", hasRoom: false, onMeet: false, ready: true });
+    expect(before?.startsAt).toBe(Date.now() + FIVE_MIN);
+    await t.action(joinRoom, { token });
+    const after = await t.query(roomInfo, { token });
+    expect(after).toMatchObject({ status: "live", hasRoom: true, onMeet: false });
+    expect(JSON.stringify(after)).not.toContain("daily.co");
   });
 });

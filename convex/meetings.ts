@@ -6,6 +6,7 @@ import { hexId, siteKey } from "./lib/keys";
 import { findMeetingByConversation } from "./lib/conversation";
 import { fillFromDraft, type DraftCard } from "./lib/draft";
 import { RECAP_EVENT, recapFields, type Recap } from "./lib/recap";
+import { ROOM_LEASE_MS } from "./lib/room";
 import { AGENT, BRAND } from "./lib/site";
 import { joinMeeting, tavusReady, voiceReady } from "./lib/tavus";
 
@@ -67,6 +68,8 @@ type MeetingDoc = {
   voiceClaimedAt?: number;
   voiceStartsAt?: number;
   voiceEndsAt?: number;
+  roomUrl?: string;
+  roomClaimedAt?: number;
   cardToken?: string;
   draft?: DraftCard;
   transcript?: { role: "user" | "assistant"; content: string }[];
@@ -279,6 +282,8 @@ export const claimSummon = internalMutation({
     const m = await ctx.db.get(args.id);
     const now = Date.now();
     if (!m || m.status !== "scheduled" || !m.meetUrl || m.tavusConversationId || now >= m.endsAt) return null;
+    // The visitor chose the browser room (or is opening it right now): Ming must not also join the Meet.
+    if (m.roomUrl || (m.roomClaimedAt ?? 0) > now - ROOM_LEASE_MS) return null;
     if (m.attempts > 0 && m.joiningAt && now - m.joiningAt < RETRY_MS) return null;
     await ctx.db.patch(args.id, { status: "joining", joiningAt: now, attempts: m.attempts + 1 });
     return { ...m, status: "joining" as const, attempts: m.attempts + 1 };
@@ -604,7 +609,7 @@ export const sweep = internalMutation({
         await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "failed" });
         continue;
       }
-      if (m.meetUrl && !m.tavusConversationId) {
+      if (m.meetUrl && !m.tavusConversationId && !m.roomUrl) {
         await ctx.scheduler.runAfter(0, ref.summon, { id: m._id });
         summoned++;
       }

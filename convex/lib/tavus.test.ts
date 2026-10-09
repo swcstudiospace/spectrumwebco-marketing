@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { joinMeeting, participantTag, startConsentedVoice } from "./tavus";
+import { callContext, joinMeeting, participantTag, startConsentedVoice, startRoom } from "./tavus";
 
 const visit = {
   meetingUrl: "https://meet.google.com/abc",
@@ -21,9 +21,14 @@ function installFetch() {
     vi.fn(async (url: string, init?: RequestInit) => {
       calls.push({ url, init });
       const voice = String(init?.body).includes("audio_only");
-      return new Response(JSON.stringify(voice ? { conversation_id: "v1", conversation_url: "https://tavus.daily.co/v1" } : { conversation_id: "c1" }), {
-        status: 200,
-      });
+      return new Response(
+        JSON.stringify(
+          voice
+            ? { conversation_id: "v1", conversation_url: "https://tavus.daily.co/v1" }
+            : { conversation_id: "c1", conversation_url: "https://tavus.daily.co/c1" },
+        ),
+        { status: 200 },
+      );
     }),
   );
   return calls;
@@ -89,5 +94,82 @@ describe("startConsentedVoice", () => {
     await startConsentedVoice(voice);
     const body = JSON.parse(String(calls[0]?.init?.body));
     expect("participant_tags" in body).toBe(false);
+  });
+});
+
+describe("startRoom", () => {
+  const room = {
+    name: visit.name,
+    email: visit.email,
+    topic: visit.topic,
+    mode: visit.mode,
+    startsAt: visit.startsAt,
+    endsAt: visit.endsAt,
+    timezone: visit.timezone,
+    callbackUrl: visit.callbackUrl,
+    maxSeconds: visit.maxSeconds,
+  };
+
+  it("creates the intro call without a meeting URL, with live captions on and nothing recorded", async () => {
+    const calls = installFetch();
+    expect(await startRoom(room)).toEqual({ id: "c1", url: "https://tavus.daily.co/c1" });
+    const body = JSON.parse(String(calls[0]?.init?.body));
+    expect(body).toMatchObject({
+      pal_id: "pal",
+      callback_url: visit.callbackUrl,
+      properties: { max_call_duration: 1800, enable_closed_captions: true, enable_recording: false, participant_absent_timeout: 300 },
+    });
+    expect(body.meeting_url).toBeUndefined();
+    expect(body.audio_only).toBeUndefined();
+    expect(body.participant_tags).toEqual([await participantTag(visit.email)]);
+    expect(body.conversation_name).toBe("Browser call — Ove Hansen");
+  });
+
+  it("omits participant_tags when TAVUS_MEMORY is off", async () => {
+    process.env.TAVUS_MEMORY = "off";
+    const calls = installFetch();
+    await startRoom(room);
+    expect("participant_tags" in JSON.parse(String(calls[0]?.init?.body))).toBe(false);
+  });
+
+  it("surfaces a Tavus failure and refuses a response with no room URL", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("nope", { status: 500 })));
+    await expect(startRoom(room)).rejects.toThrow(/^tavus_500:nope$/);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ conversation_id: "c1" }), { status: 200 })));
+    await expect(startRoom(room)).rejects.toThrow("tavus_no_room_url");
+  });
+});
+
+describe("callContext channels", () => {
+  const brief = {
+    name: visit.name,
+    topic: visit.topic,
+    mode: visit.mode,
+    startsAt: visit.startsAt,
+    endsAt: visit.endsAt,
+    timezone: visit.timezone,
+  };
+
+  it("tells Ming a browser room has slides and live captions, and never says so for Meet", () => {
+    const room = callContext({ ...brief, channel: "room" });
+    expect(room).toContain("in a Tavus video room that the visitor opened in their browser");
+    expect(room).toContain("chose to meet you here in their browser instead of Google Meet");
+    expect(room).toContain("a build plan you look up loads onto that page");
+    expect(room).toContain("your presentation skill may also show a chapter slide");
+    expect(room).toContain("only say a slide is up if you started one");
+    expect(room).not.toContain("in Google Meet");
+    expect(room).not.toContain("do not claim slides are visible");
+
+    const meet = callContext(brief);
+    expect(meet).toContain("intro call for Spectrum Web Co in Google Meet.");
+    expect(meet).toContain("On Google Meet, do not claim slides are visible.");
+    expect(meet).not.toContain("presentation skill may also show a chapter slide");
+  });
+
+  it("keeps the voice follow-up wording unchanged", () => {
+    const voice = callContext({ ...brief, channel: "voice" });
+    expect(voice).toContain("voice-only follow-up");
+    expect(voice).toContain("not a call on the phone network");
+    expect(voice).not.toContain("presentation skill may also show a chapter slide");
   });
 });

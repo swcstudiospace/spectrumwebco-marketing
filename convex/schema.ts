@@ -51,6 +51,8 @@ export default defineSchema({
     voiceClaimedAt: v.optional(v.number()),
     voiceStartsAt: v.optional(v.number()),
     voiceEndsAt: v.optional(v.number()),
+    roomUrl: v.optional(v.string()),
+    roomClaimedAt: v.optional(v.number()),
     cardToken: v.optional(v.string()),
     draft: v.optional(
       v.object({
