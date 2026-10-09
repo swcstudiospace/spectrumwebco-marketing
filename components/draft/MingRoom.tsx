@@ -471,7 +471,10 @@ export function MingRoom({
                     style={{
                       position: "absolute",
                       right: 12,
-                      bottom: narrow ? 84 : 64,
+                      // Narrow call bars can wrap to two 44px rows (~118px); keep
+                      // the PiP above the bar's worst-case height so Ming's video
+                      // is never covered while a slide is shared.
+                      bottom: narrow ? 132 : 64,
                       width: narrow ? 144 : 168,
                       aspectRatio: "16 / 9",
                       objectFit: "cover",

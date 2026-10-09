@@ -70,21 +70,7 @@ async function sendSmsInvite(meetingId: string, name: string, phone: string | un
   }
 }
 
-// Store the express booking opt-in before the invite gate reads it. Consent is
-// recorded only when a mobile number was given; failures never block the booking.
-async function recordSmsInviteConsent(phone: string | undefined) {
-  try {
-    const to = auMobile(phone ?? "");
-    if (!to) return;
-    await convexCall<{ ok: boolean }>("mutation", "sms:recordConsent", {
-      secret: serverSecret(),
-      phone: to,
-      kinds: ["invite"],
-    });
-  } catch {
-    return;
-  }
-}
+
 
 export async function POST(request: Request) {
   let body: Record<string, unknown>;
@@ -201,9 +187,10 @@ export async function POST(request: Request) {
   }
 
   // Best-effort text invite, only after the email path has run: the stored
-  // express opt-in plus the /meeting/ card link. Its outcome never changes
-  // this response.
-  await recordSmsInviteConsent(phone);
+  // express opt-in (given when Ming asks during a call) plus the /meeting/
+  // card link. The booking checkbox is not a text opt-in, so nothing is
+  // written here — a saved STOP always survives a re-booking. The outcome
+  // never changes this response.
   await sendSmsInvite(result.id, name, phone, cardUrl);
 
   return reply({
