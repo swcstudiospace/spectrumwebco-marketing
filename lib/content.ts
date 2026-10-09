@@ -216,7 +216,7 @@ export const home = {
       },
       {
         q: "What happens on a Spectrum Web Co intro call?",
-        a: `A Spectrum Web Co intro call is a 30-minute Google Meet that you can book for later or start straight away. ${AGENT}, an AI video host powered by Tavus, joins on time, asks about what you are building or who you need to hire, and captures the detail. The call is transcribed but video is not recorded, and the AI host never quotes prices or makes commitments. Founder Ove Govender reads every transcript and follows up personally, usually within one business day, with next steps and, where it fits, a written monthly scope.`,
+        a: `A Spectrum Web Co intro call is a 30-minute Google Meet that you can book for later or start straight away. ${AGENT}, an AI Solutions Architect host powered by Tavus, joins on time, asks about what you are building or who you need to hire, captures the detail and sketches a candidate architecture and first slice as a draft. The call is transcribed but video is not recorded, and the AI host never quotes prices or makes commitments. Founder Ove Govender reads every transcript and follows up personally, usually within one business day, with next steps and, where it fits, a written monthly scope.`,
       },
       {
         q: "What does a free Spectrum Web Co member account include?",
@@ -1095,7 +1095,7 @@ export const contact = {
   book: {
     eyebrow: "Book a meeting",
     title: "Rather talk it through?",
-    body: `Book a 30-minute intro call on Google Meet — or start one right now. ${AGENT}, our AI host, takes the call, and Ove follows up personally.`,
+    body: `Book a 30-minute intro call on Google Meet — or start one right now. ${AGENT}, our AI Solutions Architect host, takes the call, and Ove follows up personally.`,
     cta: { label: "Book a meeting", href: "/book" },
   },
   follow: {
@@ -1110,14 +1110,14 @@ export const booking = {
   seo: {
     title: "Book an Intro Call on Google Meet",
     description:
-      "Book a 30-minute intro call on Google Meet with Spectrum Web Co. Our AI host takes the brief, and founder Ove Govender follows up personally.",
+      "Book a 30-minute intro call on Google Meet with Spectrum Web Co. Our AI Solutions Architect host takes the brief, and founder Ove Govender follows up personally.",
   },
   intro:
-    `A 30-minute intro call on Google Meet, hosted by ${AGENT}, our AI video agent. Tell her what you’re building or who you need to hire — Ove reads every call and follows up personally.`,
+    `A 30-minute intro call on Google Meet, hosted by ${AGENT}, our AI Solutions Architect. Tell her what you’re building or who you need to hire — Ove reads every call and follows up personally.`,
   host: {
     eyebrow: "Your host",
-    title: "An AI host. A human follow-up.",
-    body: `${AGENT}, our AI video agent powered by Tavus, joins the Google Meet on time, asks the right questions and captures the detail. She won’t quote prices or make commitments — scope comes from Ove, in writing.`,
+    title: "An AI Solutions Architect host. A human follow-up.",
+    body: `${AGENT}, our AI Solutions Architect powered by Tavus, joins the Google Meet on time, asks the right questions, captures the detail and sketches a candidate architecture and first slice as a draft. She won’t quote prices or make commitments — scope comes from Ove, in writing.`,
     points: [
       "Hosted in Google Meet — join from any browser",
       "Transcribed so nothing gets lost; video isn’t recorded",

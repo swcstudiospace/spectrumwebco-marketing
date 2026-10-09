@@ -46,6 +46,26 @@ export default defineSchema({
     meetUrl: v.optional(v.string()),
     calendarEventId: v.optional(v.string()),
     tavusConversationId: v.optional(v.string()),
+    voiceConversationId: v.optional(v.string()),
+    voiceUrl: v.optional(v.string()),
+    voiceClaimedAt: v.optional(v.number()),
+    voiceStartsAt: v.optional(v.number()),
+    voiceEndsAt: v.optional(v.number()),
+    cardToken: v.optional(v.string()),
+    draft: v.optional(
+      v.object({
+        goal: v.optional(v.string()),
+        constraints: v.optional(v.string()),
+        candidateArchitecture: v.optional(v.string()),
+        firstSlice: v.optional(v.string()),
+        openQuestion: v.optional(v.string()),
+        planId: v.optional(v.string()),
+        shapeChoice: v.optional(v.string()),
+        askNext: v.optional(v.string()),
+        splitA: v.optional(v.string()),
+        splitB: v.optional(v.string()),
+      }),
+    ),
     transcript: v.optional(
       v.array(v.object({ role: v.union(v.literal("user"), v.literal("assistant")), content: v.string() })),
     ),
@@ -59,12 +79,21 @@ export default defineSchema({
     recapClaimedAt: v.optional(v.number()),
     recapAttempts: v.optional(v.number()),
     recapSentAt: v.optional(v.number()),
+    voiceTranscript: v.optional(
+      v.array(v.object({ role: v.union(v.literal("user"), v.literal("assistant")), content: v.string() })),
+    ),
+    voiceRecap: v.optional(recapFields),
+    voiceRecapError: v.optional(v.string()),
+    voiceRecapSentAt: v.optional(v.number()),
+    voiceRecapClaimedAt: v.optional(v.number()),
     lastError: v.string(),
     createdAt: v.number(),
   })
     .index("by_start", ["startsAt"])
     .index("by_status_start", ["status", "startsAt"])
     .index("by_conversation", ["tavusConversationId"])
+    .index("by_voice_conversation", ["voiceConversationId"])
+    .index("by_card", ["cardToken"])
     .index("by_email", ["email", "createdAt"])
     .index("by_ip", ["ipHash", "createdAt"]),
 });

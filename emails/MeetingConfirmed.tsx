@@ -9,6 +9,7 @@ import {
   PanelText,
   Paragraph,
   PrimaryButton,
+  TextLink,
   Title,
 } from "./components/ui";
 import { firstName } from "./theme";
@@ -20,6 +21,7 @@ export type MeetingConfirmedProps = {
   meetUrl?: string;
   mode: "now" | "scheduled";
   topic: string;
+  cardUrl?: string;
 };
 
 export const subject = ({ mode, when }: Pick<MeetingConfirmedProps, "mode" | "when">) =>
@@ -27,7 +29,7 @@ export const subject = ({ mode, when }: Pick<MeetingConfirmedProps, "mode" | "wh
     ? "Your intro call with Spectrum Web Co is starting now"
     : `Confirmed: your intro call with Spectrum Web Co, ${when}`;
 
-export default function MeetingConfirmed({ name, when, timezone, meetUrl, mode, topic }: MeetingConfirmedProps) {
+export default function MeetingConfirmed({ name, when, timezone, meetUrl, mode, topic, cardUrl }: MeetingConfirmedProps) {
   const first = firstName(name) ?? name;
   const live = mode === "now";
   const open = live && Boolean(meetUrl);
@@ -59,6 +61,7 @@ export default function MeetingConfirmed({ name, when, timezone, meetUrl, mode, 
           { label: "Where", value: meetUrl ? "Google Meet" : "Google Meet (link to follow)" },
           { label: "Topic", value: topic },
           { label: "Host", value: `${AGENT}, our AI host` },
+          ...(cardUrl ? [{ label: "Draft notes", value: "Open during the call" }] : []),
         ]}
       />
       <Panel label="How the call works">
@@ -86,6 +89,12 @@ export default function MeetingConfirmed({ name, when, timezone, meetUrl, mode, 
           of the call. A calendar file for the time is attached so it&apos;s already in your diary.
         </Paragraph>
       )}
+      {cardUrl ? (
+        <Paragraph>
+          Draft notes appear on this page during the call. They are a draft, not a quote or a commitment. Ove confirms
+          anything we might build in writing. <TextLink href={cardUrl}>Open draft notes</TextLink>
+        </Paragraph>
+      ) : null}
       <Paragraph>
         {live ? "Can't make it right now?" : "Need a different time?"} Just reply to this email and we&apos;ll
         reschedule. Rather speak with a person first? Say so in your reply and Ove will be in touch.

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Meeting } from "./meetings";
-import { hostSummary, keyExcerpts, parseRecap, readTavusEvent, recapEmail, type Turn } from "./recap";
+import { render } from "@react-email/components";
+import { createElement } from "react";
+import MeetingRecap, { subject, VOICE_NOTE } from "../emails/MeetingRecap";
+import { hostSummary, keyExcerpts, parseRecap, readTavusEvent, recapEmail, voiceRecapEmail, type Turn } from "./recap";
+import { paceLine } from "../convex/lib/draft";
 
 const filled = {
   summary: "Priya runs a logistics firm and wants a stalled dispatch tool production-ready.",
@@ -14,6 +18,8 @@ const filled = {
   decision_makers: "Priya and the COO",
   risks: "NOTFOUND",
   next_step: "Send a written monthly scope for hardening the prototype",
+  candidate_architecture: "Next.js front end on the existing TMS API, with a small queue for exception triage",
+  first_slice: "Harden the prototype exception feed against live TMS data",
   follow_up_questions: ["Which TMS do you run?", "  ", "Who owns the prototype code today?"],
 };
 
@@ -59,6 +65,8 @@ describe("parseRecap", () => {
       timeline: filled.timeline,
       decisionMakers: filled.decision_makers,
       nextStep: filled.next_step,
+      candidateArchitecture: filled.candidate_architecture,
+      firstSlice: filled.first_slice,
       questions: ["Which TMS do you run?", "Who owns the prototype code today?"],
     });
   });
@@ -142,9 +150,18 @@ describe("fallback extraction", () => {
     expect(excerpts.flatMap((excerpt) => excerpt.quotes).join(" ")).not.toContain("great to meet you");
   });
 
-  it("finds the host's playback summary", () => {
+  it("finds the host's playback summary, spoken or read back from the card, but not the pace holding line", () => {
     expect(hostSummary(transcript)).toMatch(/^Just so I've got it right/);
     expect(hostSummary(transcript.slice(0, 2))).toBeUndefined();
+    const readback: Turn = {
+      role: "assistant",
+      content: "The goal is one screen that replaces the spreadsheet. Correct one line if I've got that wrong. This is a draft. Ove confirms it in writing.",
+    };
+    expect(hostSummary([...transcript.slice(0, 2), readback])).toBe(readback.content);
+    // A rushed call that ends on the pace cue has promised a playback without giving one.
+    const holding: Turn = { role: "assistant", content: paceLine({ cue: "rushed", endsAt: 0, now: 0, draft: {} }).say };
+    expect(holding.content).toContain("correct one line");
+    expect(hostSummary([...transcript.slice(0, 2), holding])).toBeUndefined();
   });
 });
 
@@ -163,5 +180,81 @@ describe("recapEmail", () => {
     expect(props.questions?.length).toBeGreaterThan(0);
     expect(props.fallbackReason).toBe("Tavus's post-call analysis failed (timeout)");
     expect(recapEmail(meeting).fallbackReason).toBe("Tavus's post-call analysis didn't arrive in time");
+  });
+});
+
+describe("voiceRecapEmail", () => {
+  const voiceTranscript: Turn[] = [
+    { role: "assistant", content: "This is a voice-only follow-up." },
+    { role: "user", content: "We need the dispatch tool to triage delivery exceptions for our staff." },
+  ];
+
+  it("builds from the voice transcript and recap, never the Meet ones", () => {
+    const props = voiceRecapEmail({
+      ...meeting,
+      recap: { summary: "Meet recap" },
+      voiceTranscript,
+      voiceRecap: { summary: "Voice recap" },
+    });
+    expect(props).toMatchObject({ channel: "voice", analysis: { summary: "Voice recap" }, transcript: voiceTranscript });
+    expect(props.excerpts).toBeUndefined();
+    expect(subject(props)).toBe("Voice follow-up recap: Priya Raman — Ship a Product");
+    expect(subject(recapEmail(meeting))).toBe("Intro call recap: Priya Raman — Ship a Product");
+    expect(recapEmail(meeting).channel).toBeUndefined();
+  });
+
+  it("falls back to voice excerpts with the voice error", () => {
+    const props = voiceRecapEmail({ ...meeting, recap: { summary: "Meet recap" }, voiceTranscript, voiceRecapError: "recap_timeout" });
+    expect(props.analysis).toBeUndefined();
+    expect(props.excerpts?.length).toBeGreaterThan(0);
+    expect(props.fallbackReason).toBe("Tavus's post-call analysis failed (timeout)");
+    expect(voiceRecapEmail({ ...meeting, voiceTranscript }).fallbackReason).toBe("Tavus's post-call analysis didn't arrive in time");
+  });
+
+  it("renders the audio-only follow-up line and title", async () => {
+    const out = await render(createElement(MeetingRecap, voiceRecapEmail({ ...meeting, voiceTranscript, voiceRecap: { summary: "Voice recap" } })));
+    expect(out).toContain(VOICE_NOTE);
+    expect(out).toContain("Voice follow-up recap: Priya");
+    expect(out).toContain("Voice recap");
+    const meet = await render(createElement(MeetingRecap, recapEmail({ ...meeting, recap: { summary: "Meet recap" } })));
+    expect(meet).not.toContain(VOICE_NOTE);
+    expect(meet).toContain("Intro call recap: Priya");
+  });
+});
+
+describe("MeetingRecap email", () => {
+  const html = (recap: Meeting["recap"]) => render(createElement(MeetingRecap, recapEmail({ ...meeting, recap })));
+
+  it("renders the draft architecture and first slice with the written-confirmation note", async () => {
+    const out = await html(parseRecap(filled) ?? undefined);
+    expect(out).toContain("Candidate architecture (draft)");
+    expect(out).toContain(filled.candidate_architecture);
+    expect(out).toContain("First slice (draft)");
+    expect(out).toContain(filled.first_slice);
+    expect(out).toContain("Ove confirms the architecture and scope in writing");
+  });
+
+  it("renders both positions from the draft card", async () => {
+    const out = await render(
+      createElement(
+        MeetingRecap,
+        recapEmail({
+          ...meeting,
+          draft: { askNext: "Sam", splitA: "Ship the form first", splitB: "Leave the calendar until Ove writes" },
+        }),
+      ),
+    );
+    expect(out).toContain("Ask next");
+    expect(out).toContain("Sam");
+    expect(out).toContain("Ship the form first");
+    expect(out).toContain("Leave the calendar until Ove writes");
+    expect(out).toContain("Not a commitment");
+  });
+
+  it("renders without the draft block when the fields are missing", async () => {
+    const out = await html({ summary: "Structured", who: "Priya" });
+    expect(out).toContain("Structured");
+    expect(out).not.toContain("Candidate architecture (draft)");
+    expect(out).not.toContain("First slice (draft)");
   });
 });

@@ -1,3 +1,4 @@
+import { cardPath } from "@/convex/lib/draft";
 import { AGENT } from "@/convex/lib/site";
 import { booking, contact, site } from "@/lib/content";
 import { convexCall, ConvexUnavailable } from "@/lib/convex/server";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 type Booked =
   | { ok: false; reason: "slot_taken" | "rate_limited" | "busy" }
-  | { ok: true; id: string; status: string; meetUrl: string; error: string };
+  | { ok: true; id: string; status: string; meetUrl: string; cardToken?: string; error: string };
 
 const notice = {
   rate_limited: "You’ve booked a few calls already today. Reply to your confirmation email or send us a message and we’ll find a time.",
@@ -91,6 +92,7 @@ export async function POST(request: Request) {
 
   const meetUrl = result.meetUrl;
   const when = whenLabel(start, zone);
+  const cardUrl = result.cardToken && /^[a-f0-9]{32}$/.test(result.cardToken) ? `${base}${cardPath(result.cardToken)}` : undefined;
   if (result.error) console.error("meeting needs attention", { hop: "convex", id: result.id, state: result.status, error: result.error });
 
   const mailed = await mailMeeting(
@@ -102,6 +104,7 @@ export async function POST(request: Request) {
       meetUrl,
       mode,
       topic: need.label,
+      cardUrl,
       ics: {
         filename: "intro-call.ics",
         content: icsInvite({
@@ -109,7 +112,7 @@ export async function POST(request: Request) {
           start,
           end,
           summary: `Intro call with ${site.brand}`,
-          description: `Topic: ${need.label}. Hosted by ${AGENT}, our AI video host. Your Google Meet link follows by email.`,
+          description: `Topic: ${need.label}. Hosted by ${AGENT}, our AI video host. Your Google Meet link follows by email.${cardUrl ? ` Draft notes (not a quote): ${cardUrl}` : ""}`,
           organizer: site.email,
         }),
       },

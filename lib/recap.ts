@@ -168,6 +168,9 @@ export function keyExcerpts(transcript: Turn[]) {
   return { excerpts, gaps };
 }
 
+// The last assistant turn that plays the call back: a spoken "have I got that right" style line, or the readback
+// tool's own tail ("... Correct one line if I've got that wrong."). The pace holding line ("... you can correct one
+// line.") promises a playback without giving one, so only the full tail counts.
 export function hostSummary(transcript: Turn[]) {
   const summary = [...transcript]
     .reverse()
@@ -175,7 +178,7 @@ export function hostSummary(transcript: Turn[]) {
       (turn) =>
         turn.role === "assistant" &&
         turn.content.length >= 60 &&
-        /\b(recap|summari[sz]e|to confirm|so you['’]re|so you are|play (?:it|that) back|sounds like|i['’]ve got (?:it|that) right|have i got (?:it|that) right)/i.test(turn.content),
+        /\b(recap|summari[sz]e|to confirm|so you['’]re|so you are|play (?:it|that) back|sounds like|i['’]ve got (?:it|that) right|have i got (?:it|that) right|correct one line if i['’]ve got (?:it|that) wrong)/i.test(turn.content),
     );
   return summary ? clip(summary.content.replace(/\s+/g, " ").trim(), 700) : undefined;
 }
@@ -186,8 +189,28 @@ function fallbackReason(error?: string) {
   return `Tavus's post-call analysis failed (${error.replace(/^recap_/, "")})`;
 }
 
-export function recapEmail(meeting: Meeting): MeetingRecapProps {
-  const transcript = (meeting.transcript ?? []).filter((turn) => turn.content.trim().length > 0);
+function cardFrom(meeting: Meeting): MeetingRecapProps["card"] {
+  const card = {
+    candidateArchitecture: meeting.draft?.candidateArchitecture,
+    firstSlice: meeting.draft?.firstSlice,
+    openQuestion: meeting.draft?.openQuestion,
+    askNext: meeting.draft?.askNext,
+    splitA: meeting.draft?.splitA,
+    splitB: meeting.draft?.splitB,
+    voiceUrl: meeting.voiceUrl,
+  };
+  return Object.values(card).some(Boolean) ? card : undefined;
+}
+
+type RecapSource = {
+  transcript?: Turn[];
+  recap?: Recap;
+  recapError?: string;
+  channel?: "voice";
+};
+
+function recapProps(meeting: Meeting, source: RecapSource): MeetingRecapProps {
+  const transcript = (source.transcript ?? []).filter((turn) => turn.content.trim().length > 0);
   const base = {
     name: meeting.name,
     email: meeting.email,
@@ -197,14 +220,30 @@ export function recapEmail(meeting: Meeting): MeetingRecapProps {
     notes: meeting.notes,
     when: whenLabel(new Date(meeting.startsAt), ZONE),
     transcript,
+    card: cardFrom(meeting),
+    ...(source.channel ? { channel: source.channel } : {}),
   };
-  if (meeting.recap) return { ...base, analysis: meeting.recap };
+  if (source.recap) return { ...base, analysis: source.recap };
   const { excerpts, gaps } = keyExcerpts(transcript);
   return {
     ...base,
     excerpts,
     questions: gaps,
     hostSummary: hostSummary(transcript),
-    fallbackReason: fallbackReason(meeting.recapError),
+    fallbackReason: fallbackReason(source.recapError),
   };
+}
+
+export function recapEmail(meeting: Meeting): MeetingRecapProps {
+  return recapProps(meeting, { transcript: meeting.transcript, recap: meeting.recap, recapError: meeting.recapError });
+}
+
+// The audio-only follow-up room has its own transcript and analysis on the meeting.
+export function voiceRecapEmail(meeting: Meeting): MeetingRecapProps {
+  return recapProps(meeting, {
+    transcript: meeting.voiceTranscript,
+    recap: meeting.voiceRecap,
+    recapError: meeting.voiceRecapError,
+    channel: "voice",
+  });
 }

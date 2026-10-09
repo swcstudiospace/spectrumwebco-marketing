@@ -1,0 +1,53 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": "v1.0",
+  "phases": [
+    {
+      "number": "1",
+      "name": "Aimee Knowledge Base",
+      "status": "complete"
+    },
+    {
+      "number": "2",
+      "name": "Public KB Route",
+      "status": "complete"
+    },
+    {
+      "number": "3",
+      "name": "PAL Provisioning",
+      "status": "pending"
+    },
+    {
+      "number": "4",
+      "name": "App Wiring",
+      "status": "pending"
+    },
+    {
+      "number": "5",
+      "name": "Verification",
+      "status": "pending"
+    },
+    {
+      "number": "6",
+      "name": "Mid-call Tools and Draft Card",
+      "status": "pending"
+    },
+    {
+      "number": "7",
+      "name": "Build Plans, Chapter Decks and Practice Transcripts",
+      "status": "complete"
+    },
+    {
+      "number": "8",
+      "name": "Consented Voice Follow-up",
+      "status": "pending"
+    }
+  ],
+  "next": {
+    "command": "/gsd:progress --next",
+    "label": "Advance to the next step (plan phase 3)",
+    "reason": "Phase 3 of 8 — needs a plan"
+  },
+  "updated_at": "2026-10-08T18:57:09.621Z"
+}

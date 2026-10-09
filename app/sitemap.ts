@@ -61,11 +61,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       (g): Entry => ({ path: `/guides/${g.slug}`, modified: g.modified, changeFrequency: "monthly", priority: 0.7 }),
     ),
   ];
-  return pages.map(({ path, modified, changeFrequency, priority, images }) => ({
-    url: abs(path),
-    lastModified: new Date(modified),
-    changeFrequency,
-    priority,
-    ...(images ? { images } : {}),
-  }));
+  // The Ming Chen knowledge base under /aimee/ is for the Tavus crawler only and is never listed.
+  return pages
+    .filter(({ path }) => !path.startsWith("/aimee/"))
+    .map(({ path, modified, changeFrequency, priority, images }) => ({
+      url: abs(path),
+      lastModified: new Date(modified),
+      changeFrequency,
+      priority,
+      ...(images ? { images } : {}),
+    }));
 }

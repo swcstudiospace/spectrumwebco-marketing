@@ -1,0 +1,128 @@
+/// <reference types="vite/client" />
+import { convexTest } from "convex-test";
+import { makeFunctionReference } from "convex/server";
+import { beforeEach, describe, expect, it } from "vitest";
+import schema from "./schema";
+
+const modules = {
+  "./_generated/api.js": async () => ({}),
+  ...import.meta.glob(["./draft.ts", "./lib/*.ts"]),
+};
+
+const SECRET = "draft-test-secret";
+const captureBeat = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; reason?: string; text?: string }>(
+  "draft:captureBeat",
+);
+const readCard = makeFunctionReference<
+  "query",
+  Record<string, unknown>,
+  { ok: boolean; endsAt?: number; draft?: { goal?: string; constraints?: string } }
+>("draft:readCard");
+const chooseShape = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; reason?: string }>("draft:chooseShape");
+const publicCard = makeFunctionReference<"query", { token: string }, Record<string, string> | null>("draft:publicCard");
+
+const TOKEN = "ab".repeat(16);
+
+beforeEach(() => {
+  process.env.SITE_SERVER_SECRET = SECRET;
+});
+
+async function seed() {
+  const t = convexTest(schema, modules);
+  await t.run((ctx) =>
+    ctx.db.insert("meetings", {
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      phone: "0400000000",
+      topic: "Ship a Product",
+      notes: "secret notes",
+      mode: "scheduled",
+      startsAt: Date.now(),
+      endsAt: Date.now() + 30 * 60_000,
+      timezone: "Australia/Sydney",
+      siteUrl: "https://example.test",
+      status: "live",
+      tavusConversationId: "conv1",
+      voiceConversationId: "voice1",
+      cardToken: TOKEN,
+      voiceUrl: "https://tavus.daily.co/voice-room",
+      attempts: 0,
+      provisionAttempts: 0,
+      lastError: "",
+      createdAt: Date.now(),
+    }),
+  );
+  return t;
+}
+
+describe("draft card", () => {
+  it("merges beats and rejects a team size", async () => {
+    const t = await seed();
+    expect(await t.mutation(captureBeat, { secret: SECRET, conversationId: "conv1", beat: "goal", text: "Ship the intake" })).toEqual({
+      ok: true,
+      beat: "goal",
+      text: "Ship the intake",
+    });
+    expect(
+      await t.mutation(captureBeat, { secret: SECRET, conversationId: "conv1", beat: "constraints", text: "One calendar" }),
+    ).toMatchObject({ ok: true, text: "One calendar" });
+    const card = await t.query(readCard, { secret: SECRET, conversationId: "conv1" });
+    expect(card.draft).toMatchObject({ goal: "Ship the intake", constraints: "One calendar" });
+    expect(await t.mutation(captureBeat, { secret: SECRET, conversationId: "conv1", beat: "goal", text: "team of 4 engineers" })).toEqual({
+      ok: false,
+      reason: "blocked",
+    });
+    expect(await t.mutation(captureBeat, { secret: SECRET, conversationId: "missing", beat: "goal", text: "Hi" })).toEqual({
+      ok: false,
+      reason: "missing",
+    });
+  });
+
+  it("captures beats and reads the card through the voice-room conversation id", async () => {
+    const t = await seed();
+    expect(await t.mutation(captureBeat, { secret: SECRET, conversationId: "voice1", beat: "goal", text: "Ship the intake" })).toEqual({
+      ok: true,
+      beat: "goal",
+      text: "Ship the intake",
+    });
+    const card = await t.query(readCard, { secret: SECRET, conversationId: "voice1" });
+    expect(card.draft).toMatchObject({ goal: "Ship the intake" });
+    expect(await t.query(readCard, { secret: SECRET, conversationId: "conv1" })).toMatchObject({ draft: { goal: "Ship the intake" } });
+    // Until the voice room has its own clock the intro's end is used; afterwards each conversation reports its own end.
+    const intro = (await t.query(readCard, { secret: SECRET, conversationId: "conv1" })).endsAt;
+    expect(card.endsAt).toBe(intro);
+    const voiceEndsAt = Date.now() + 10 * 60_000;
+    await t.run(async (ctx) => {
+      const meeting = await ctx.db.query("meetings").withIndex("by_card", (q) => q.eq("cardToken", TOKEN)).first();
+      if (!meeting) throw new Error("missing");
+      await ctx.db.patch(meeting._id, { voiceStartsAt: Date.now(), voiceEndsAt });
+    });
+    expect((await t.query(readCard, { secret: SECRET, conversationId: "voice1" })).endsAt).toBe(voiceEndsAt);
+    expect((await t.query(readCard, { secret: SECRET, conversationId: "conv1" })).endsAt).toBe(intro);
+    expect(await t.mutation(captureBeat, { secret: SECRET, conversationId: "", beat: "goal", text: "Hi" })).toEqual({ ok: false, reason: "missing" });
+  });
+
+  it("shows the card without email or phone", async () => {
+    const t = await seed();
+    await t.mutation(captureBeat, { secret: SECRET, conversationId: "conv1", beat: "goal", text: "Ship the intake" });
+    const card = await t.query(publicCard, { token: TOKEN });
+    expect(card).toMatchObject({ goal: "Ship the intake", voiceUrl: "https://tavus.daily.co/voice-room" });
+    const raw = JSON.stringify(card);
+    expect(raw).not.toContain("ada@example.com");
+    expect(raw).not.toContain("0400000000");
+    expect(raw).not.toContain("secret notes");
+    expect(await t.query(publicCard, { token: "abc" })).toBeNull();
+    expect(await t.query(publicCard, { token: "" })).toBeNull();
+  });
+
+  it("stores shape a", async () => {
+    const t = await seed();
+    expect(await t.mutation(chooseShape, { secret: SECRET, conversationId: "conv1", planId: "video-intake", choice: "a" })).toEqual({
+      ok: true,
+    });
+    expect(await t.query(publicCard, { token: TOKEN })).toMatchObject({ planId: "video-intake", shapeChoice: "a" });
+    await expect(t.mutation(captureBeat, { secret: "wrong", conversationId: "conv1", beat: "goal", text: "Hi" })).rejects.toThrow(
+      /unauthorized/,
+    );
+  });
+});
