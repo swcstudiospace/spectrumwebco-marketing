@@ -75,19 +75,22 @@ See PROJECT.md Key Decisions. Recent:
 
 ### Pending Todos
 
-- Wait for Ming's face: once Tavus shows `finetune_status: completed` for the Phoenix-4.5 face generated from the consented photo, set Convex prod TAVUS_FACE_ID to its id. Then run .planning/phases/05-verification/05-USER-SETUP.md in order: deploy the branch, create the new meet PAL with a fresh TAVUS_CONFERENCING_USERNAME (no TAVUS_PAL_ID in the shell), run `node scripts/tavus-pal.mjs --check` until every row is ok, `npx convex env set --prod TAVUS_PAL_ID <new id>`, create the voice PAL with `--outbound` (own username, `--check --outbound`, TAVUS_OUTBOUND_PAL_ID), do the live "Start now" call (VER-04), then retire pf4fee2148aa in PAL Maker
+- Ming's face r16378524035 is set as Convex TAVUS_FACE_ID and the new meet PAL p3d4964b89c3 is created and synced (`--check`: all rows ok except the connectors). Run the rest of .planning/phases/05-verification/05-USER-SETUP.md: Google credentials, `TAVUS_PAL_ID`, the voice PAL, then the live call (VER-04), including whether the browser room shows captions and a presentation slide
 - Then /gsd-verify-work 3, 4, 5, 6 and 8 (or tell the agent "live steps done"), close the milestone (audit → complete → cleanup) and open the PR
 - Decide whether to recreate the Ming face from a widened (16:9) source image before the create; then run .planning/tavus/mutation-plan.md with TAVUS_API_KEY available
 
 ### Blockers/Concerns
 
-- Phase 15 live provisioning needs credentials scoped to the Spectrum Web Co Tavus workspace (the authenticated Tavus MCP cannot read pf4fee2148aa); user is re-authenticating from that workspace
+- Phase 15 now waits only on: Google credentials in the Sydney Convex deployment (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN; neither Convex deployment has them, so bookings get no Meet link), `npx convex env set --prod TAVUS_PAL_ID p3d4964b89c3`, the voice PAL (`--outbound`), the live call (VER-04), and retiring pf4fee2148aa (not readable with the current workspace key, so retire it where it lives)
+- Ming PAL p3d4964b89c3 carries Linear (`save_issue`), Notion (`notion-search`, `notion-fetch`) and Google Calendar (`list_events`, `suggest_time`) MCP connectors that the repo does not author (the only `--check` drift row). MEETINGS-SETUP.md designs `save_issue` only. Decide before go-live whether a public-facing PAL should keep Notion and Calendar read access
 
 ### Notes
 
 - Tavus MCP tavus_objective_list is broken (sort enum); use tavus_pal_get → objectives_id → tavus_objective_get
 - tavus_patch_pal rejects /languages, /disclosure_type, /verbal_disclosure, /guardrail_ids, /guardrail_tags; send one patch per request (concurrent patches clobber each other)
 - Secrets live in Convex env; never echo them
+- 2026-10-09: Convex production moved to Sydney (`loyal-scorpion-703`, ap-southeast-2; Virginia `doting-goshawk-680` left untouched for rollback). Vercel functions run in `syd1`. See CONVEX-SETUP.md "Region". The Vercel Preview CONVEX_DEPLOY_KEY still belongs to the old project
+- 2026-10-09: browser room added (`room:joinRoom`, convex/lib/room.ts): the visitor meets Ming in a Tavus room on /meetings/<token> with live captions; Ming never joins both Meet and the room. See MEETINGS-SETUP.md. Off until TAVUS_PAL_ID is set in Convex
 - Untracked stale Supabase artefacts in the working tree are out of scope; do not commit or delete
 
 ## Deferred Verification
