@@ -16,7 +16,12 @@ Our intro calls are hosted by Ming Chen, our AI video agent, in Google Meet. It'
 
 You book a 30-minute slot, or start a call straight away from the booking page. A Google Calendar invite with the Meet link arrives in your inbox. About a minute before your time, Ming joins the call and waits for you. She greets you by your first name, mentions that the call is transcribed, and checks you still have the 30 minutes.
 
-Ming is powered by Tavus, a third-party AI video provider. She's an AI, not a person, and she'll say so whenever you ask. The conversation is transcribed so nothing gets lost, and the transcript is shared with Ove at Spectrum Web Co. Video isn't recorded, and you're welcome to keep your camera off.
+Ming is powered by Tavus, a third-party AI video provider. She's an AI, not a person, and she'll say so whenever you ask.
+Ming can see your shared screen when you share it.
+She keeps notes between calls booked with the same email address.
+She may look up your business on the web to prepare.
+She can email you a chapter deck during the call.
+Video is not recorded; the transcript goes to Ove at Spectrum Web Co, so nothing gets lost, and you're welcome to keep your camera off.
 
 ## What Ming will ask
 

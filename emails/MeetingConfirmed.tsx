@@ -67,8 +67,12 @@ export default function MeetingConfirmed({ name, when, timezone, meetUrl, mode, 
       <Panel label="How the call works">
         <PanelText>
           Your intro call is hosted by {AGENT}, our AI video host (powered by Tavus), in Google Meet. {AGENT} joins the room on her own and will ask about what
-          you&apos;re building and what a good outcome looks like. The call is transcribed, and the notes go to Ove, who
-          follows up with you personally.
+          you&apos;re building and what a good outcome looks like.
+          {AGENT} can see your shared screen when you share it.
+          She keeps notes between calls booked with the same email address.
+          She may look up your business on the web to prepare.
+          She can email you a chapter deck during the call.
+          Video is not recorded; the transcript goes to Ove at Spectrum Web Co, who follows up with you personally.
         </PanelText>
       </Panel>
       {meetUrl ? (

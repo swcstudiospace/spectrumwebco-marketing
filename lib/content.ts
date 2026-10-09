@@ -1117,10 +1117,13 @@ export const booking = {
   host: {
     eyebrow: "Your host",
     title: "An AI Solutions Architect host. A human follow-up.",
-    body: `${AGENT}, our AI Solutions Architect powered by Tavus, joins the Google Meet on time, asks the right questions, captures the detail and sketches a candidate architecture and first slice as a draft. She won’t quote prices or make commitments — scope comes from Ove, in writing.`,
+    body: `${AGENT}, our AI Solutions Architect powered by Tavus, joins the Google Meet on time, asks the right questions, captures the detail and sketches a candidate architecture and first slice as a draft. She can see your shared screen when you share it, keeps notes between calls booked with the same email address, may look up your business on the web to prepare, and can email you a chapter deck during the call. She won’t quote prices or make commitments — scope comes from Ove, in writing.`,
     points: [
       "Hosted in Google Meet — join from any browser",
       "Transcribed so nothing gets lost; video isn’t recorded",
+      "Sees your shared screen when you share it",
+      "Keeps notes between calls booked with the same email address",
+      "Can email you a chapter deck during the call",
       "Ove follows up personally, usually within one business day",
     ],
   },

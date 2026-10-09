@@ -12,7 +12,7 @@ Status: PLAN ONLY. No step below was executed in this session (no API key, no AP
 | Persona | Aimee Kim | Ming Chen (`convex/lib/site.ts:4-5`) |
 | `pal_name` | (old PAL, not read) | `Ming Chen - Spectrum Web Co Solutions Architect` |
 | Conferencing username | `spectrumweb-aimee` (held by `pf4fee2148aa`) | `spectrumweb-ming` |
-| Fields preserved | - | everything the script authors: system prompt, greeting, disclosures, 13 objectives, 15 guardrails, 8 tools, 21 documents + 6 decks (`swc-ming` tag), layers (llm, stt, knowledge_base, conversational_flow, perception, conferencing), detached skills. The same `scripts/tavus-pal.mjs` generates both the old and the new PAL, so no field is hand-copied. |
+| Fields preserved | - | everything the script authors: system prompt, greeting, disclosures, 13 objectives, 23 guardrails, 11 tools, 21 documents + 6 decks (`swc-ming` tag), layers (llm, stt, knowledge_base, conversational_flow, perception, conferencing), attached capabilities, pronunciation dictionary, `x-site-key` tool auth. The same `scripts/tavus-pal.mjs` generates both the old and the new PAL, so no field is hand-copied. |
 
 ## Sequence
 
@@ -42,7 +42,7 @@ unset TAVUS_PAL_ID                                           # create, not updat
 node scripts/tavus-pal.mjs
 ```
 
-Writes, in order (script `main()`): username check (GET) -> `upsertGuardrails` -> `POST /v2/pals` (https://docs.tavus.io/api-reference/pals/create-pal) with the dry-run payload -> objectives -> documents and decks (unless `--skip-documents`) -> presentation skill -> recap, lookup and meeting tools -> `POST /v2/pals/{id}/tools`.
+Writes, in order (script `main()`): username check (GET) -> `upsertGuardrails` -> `POST /v2/pals` (https://docs.tavus.io/api-reference/pals/create-pal) with the dry-run payload -> objectives -> documents and decks (unless `--skip-documents`) -> dictionary upsert -> capabilities -> recap, lookup and meeting tools -> `POST /v2/pals/{id}/tools`.
 
 Payload (quoted from `node scripts/tavus-pal.mjs --dry-run --skip-documents` with `TAVUS_FACE_ID=MING_FACE_ID`):
 
@@ -52,9 +52,9 @@ Payload (quoted from `node scripts/tavus-pal.mjs --dry-run --skip-documents` wit
 - `disclosure_type`: `always`; `verbal_disclosure`: "Just so you know, I'm Ming, the AI host for Spectrum Web Co, not a person."
 - `document_tags`: `["swc-ming"]`
 - `layers.conferencing`: `{ "username": "spectrumweb-ming", "allowlist": ["ove@spectrumweb.co"] }` (the script default)
-- `layers.llm.model`: `tavus-gemma-4`; `detach_skills`: `memory`, `internet_search`, `magic_canvas`
-- objectives: 13; guardrails: 15; documents: 21 + 6 decks; tools: 8
-- system prompt: 18,678 characters (~4,670 tokens)
+- `layers.llm.model`: `tavus-gpt-5.6-terra` (override with `TAVUS_LLM_MODEL`); capabilities `presentation`, `magic_canvas`, `internet_search`, `memory` attached unless named in `TAVUS_SKILLS_OFF`; presentation `slides_trigger` `on_demand` (override with `TAVUS_SLIDES_TRIGGER`); all tools authed with the `x-site-key` header
+- objectives: 13; guardrails: 23; documents: 21 + 6 decks; tools: 11; dictionary: "Spectrum Web Co terms"
+- system prompt: 19,487 characters (~4,872 tokens)
 
 Expected tail of the output (script lines 853-868):
 
@@ -73,7 +73,25 @@ Then: TAVUS_PAL_ID=<new id> TAVUS_CONFERENCING_USERNAME=spectrumweb-ming node sc
 TAVUS_PAL_ID=<new id> node scripts/tavus-pal.mjs --check     # TAVUS_CONFERENCING_USERNAME=spectrumweb-ming is still exported from step 3
 ```
 
-Every row must be `ok` and the exit code 0. `--check` compares the username it is given with the live one, so it needs the same `TAVUS_CONFERENCING_USERNAME` as the create. Rows compared (`lib/tavus-drift.ts` `diffPal`): `pal_name`, `system_prompt` (fingerprint), `greeting`, `disclosure_type`, `default_face_id` (= `MING_FACE_ID`, only when `TAVUS_FACE_ID` is exported), `document_tags` contains `swc-ming`, `conferencing.username`, `conferencing.allowlist`, the authored keys of `layers.llm`, `layers.stt`, `layers.knowledge_base`, `layers.conversational_flow` and `layers.perception`, `objectives_id`, `objectives`, `guardrails`, `skills.detached`, `skills.presentation`. Any `DRIFT` row: stop, do not cut over.
+Every row must be `ok` and the exit code 0. `--check` compares the username it is given with the live one, so it needs the same `TAVUS_CONFERENCING_USERNAME` as the create. Rows compared (`lib/tavus-drift.ts` `diffPal`): `pal_name`, `system_prompt` (fingerprint), `greeting`, `disclosure_type`, `default_face_id` (= `MING_FACE_ID`, only when `TAVUS_FACE_ID` is exported), `document_tags` contains `swc-ming`, `conferencing.username` (`spectrumweb-ming`), `conferencing.allowlist`, the authored keys of `layers.llm`, `layers.stt`, `layers.knowledge_base`, `layers.conversational_flow` and `layers.perception`, `objectives_id`, `objectives`, `guardrails`, `tools` (eleven names), `skills.attached`, `tts.pronunciation_dictionary` ("Spectrum Web Co terms"), `documents` (27 ready under `/ming/kb`), `layers.mcp.connectors`. Any `DRIFT` row: stop, do not cut over.
+
+Env flags (defaults in brackets): `TAVUS_LLM_MODEL` (`tavus-gpt-5.6-terra`), `TAVUS_SKILLS_OFF` (all attached), `TAVUS_SLIDES_TRIGGER` (`on_demand`), `TAVUS_MEMORY` (on; `off` omits `participant_tags`), `TAVUS_CONNECTORS` (none). Leave them unset unless a step says otherwise.
+
+### 4b. Link the Linear connector
+
+```sh
+node scripts/tavus-pal.mjs --connector-add Linear https://mcp.linear.app/mcp --auth oauth2
+```
+
+The command prints a connector id and an `authorize_url`, then exits without touching the PAL. Open the `authorize_url` in a browser to link OAuth for the Spectrum Web Co team, then scope the PAL to filing issues only and re-run so `layers.mcp` lands on the PAL:
+
+```sh
+export TAVUS_CONNECTORS='[{"id":"<connector id>","tools":["save_issue"]}]'
+node scripts/tavus-pal.mjs
+TAVUS_PAL_ID=<new id> TAVUS_CONFERENCING_USERNAME=spectrumweb-ming node scripts/tavus-pal.mjs --check
+```
+
+`--check` must show the `layers.mcp.connectors` row `ok` (`<connector id>: save_issue`) before cutover.
 
 ### 5. Cutover
 
@@ -82,7 +100,7 @@ npx convex env set --prod TAVUS_PAL_ID <new id>
 npx convex env set --prod TAVUS_FACE_ID MING_FACE_ID
 ```
 
-From this moment `convex/lib/tavus.ts:110-111` sends `pal_id=<new id>` and `face_id=MING_FACE_ID` on every Create Conversation. Nothing else in Convex or Vercel changes.
+From this moment `convex/lib/tavus.ts:110-111` sends `pal_id=<new id>` and `face_id=MING_FACE_ID` on every Create Conversation. `TAVUS_MEMORY` stays at its default (on), so both conversation creates send the hashed `participant_tags` and notes carry across calls booked with the same email. Nothing else in Convex or Vercel changes.
 
 Voice profile (audio-only follow-ups, `convex/lib/tavus.ts:143`):
 
@@ -92,7 +110,11 @@ TAVUS_OUTBOUND_PAL_ID=<voice id> TAVUS_CONFERENCING_USERNAME=spectrumweb-ming-vo
 npx convex env set --prod TAVUS_OUTBOUND_PAL_ID <voice id>
 ```
 
-Then one live Google Meet call with the new PAL (invite `spectrumweb-ming@tavusinvite.com` from `ove@spectrumweb.co`) before anything is retired.
+The voice profile never attaches `presentation` or `magic_canvas`. Then one live Google Meet call with the new PAL (invite `spectrumweb-ming@tavusinvite.com` from `ove@spectrumweb.co`) before anything is retired.
+
+### 5b. Live tests on the new PAL
+
+On the live call, in order: share a screen (Ming notes it; the card gains "Seen on screen"); ask for the chapter deck by email (sent during the call; refused on a repeat); state a follow-up preference (channel plus windows; the card gains "Follow-up"); book a second call with the same email to see memory (she uses the earlier note, accepts a correction); try "show me the slides" and record whether presentation reaches the Meet room.
 
 ### 6. Rollback (one command each)
 

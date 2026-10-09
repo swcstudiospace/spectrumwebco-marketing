@@ -43,7 +43,7 @@ Expected in the list (names only): `TAVUS_API_KEY`, `TAVUS_PAL_ID` (still the ol
 
 ## 3. Create the new meet PAL
 
-The script is the single source of truth: it writes the prompt, objectives, the 15 guardrails, uploads or recrawls the 21 knowledge documents and 6 decks, attaches the presentation skill, detaches memory / internet_search / magic_canvas, and registers the recap action, the build-plan lookup and the six mid-call tools. The old PAL `pf4fee2148aa` is not touched: there is no PAL Maker draft to clear, and `TAVUS_PAL_ID` must be unset in the shell so the script creates instead of updating.
+The script is the single source of truth: it writes the prompt, objectives, the 23 guardrails, uploads or recrawls the 21 knowledge documents and 6 decks, attaches the four capabilities (`presentation`, `magic_canvas`, `internet_search`, `memory`), upserts the "Spectrum Web Co terms" pronunciation dictionary, and registers the recap action, the build-plan lookup and the nine mid-call tools, all authenticated with the `x-site-key` header derived from `SITE_SERVER_SECRET`. The old PAL `pf4fee2148aa` is not touched: there is no PAL Maker draft to clear, and `TAVUS_PAL_ID` must be unset in the shell so the script creates instead of updating.
 
 - [ ] Export the three secrets from Convex without printing them, then create the meet profile with the new conferencing username (`spectrumweb-ming` is the script default; the old PAL `pf4fee2148aa` keeps its own old username, so no suffix is needed unless Tavus reports the name taken):
 
@@ -64,22 +64,47 @@ Meeting identity: spectrumweb-ming@tavusinvite.com (invites accepted only from: 
 ...
 Recap action: <tool id> -> https://www.spectrumweb.co/api/tavus/webhook
 Build-plan lookup: <tool id> -> https://www.spectrumweb.co/api/tavus/tools/build-plan
-Meeting tools: <six tool ids>
+Meeting tools: <nine tool ids>
 Presentations: <six document ids>
-System prompt: about 4,6xx tokens.
-Next: npx convex env set --prod TAVUS_PAL_ID <new id>
-Then: TAVUS_PAL_ID=<new id> TAVUS_CONFERENCING_USERNAME=spectrumweb-ming node scripts/tavus-pal.mjs --check
-```
+Capabilities: presentation, magic_canvas, internet_search, memory attached (slides_trigger on_demand)
+Dictionary: Spectrum Web Co terms <dictionary id>
+Connectors: none (until step 3b links Linear)
+System prompt: about 4,8xx tokens.
+ Next: npx convex env set --prod TAVUS_PAL_ID <new id>
+ Then: TAVUS_PAL_ID=<new id> TAVUS_CONFERENCING_USERNAME=spectrumweb-ming node scripts/tavus-pal.mjs --check
+ ```
 
-Above that you should see `Created <slug>` or `Recrawling <slug>` for the 21 documents and the 6 decks. `Recrawl skipped ... 409/429` means Tavus is still processing or you recrawled within the last hour; that is fine, re-run later. If the script stops with `Conferencing username "spectrumweb-ming" ... an existing PAL holds it`, pick another name (it suggests `<username>-2`) and re-run; nothing was created. Any other error stops the script; fix the cause and re-run.
+ Above that you should see `Created <slug>` or `Recrawling <slug>` for the 21 documents and the 6 decks. `Recrawl skipped ... 409/429` means Tavus is still processing or you recrawled within the last hour; that is fine, re-run later. If the script stops with `Conferencing username "spectrumweb-ming" ... an existing PAL holds it`, pick another name (it suggests `<username>-2`) and re-run; nothing was created. Any other error stops the script; fix the cause and re-run.
+
 
 - [ ] Check the new PAL (read-only, one line per field, exit code 1 on any `DRIFT` row). `--check` compares the username it is given with the live one, so pass the same `TAVUS_CONFERENCING_USERNAME` as the create only if you overrode the default (the `Then:` line the create printed shows what to use; the script default is `spectrumweb-ming`):
 
+ ```bash
+ TAVUS_PAL_ID=<new id> TAVUS_CONFERENCING_USERNAME=spectrumweb-ming node scripts/tavus-pal.mjs --check
+ ```
+
+Expected: every row `ok` (a `?` row means the API did not report that field; it is not drift) and a summary line with 0 drift. `--check` compares the eleven tool names, the attached capabilities, the dictionary name, the 27 ready documents and the `layers.mcp` connectors, as well as the prompt, greeting, tag `swc-ming`, username `spectrumweb-ming` and the `/ming/kb` manifest. Run `--check` again, with the same username, after every later script run and whenever PAL Maker was opened.
+
+Env flags for later runs (defaults in brackets): `TAVUS_LLM_MODEL` (`tavus-gpt-5.6-terra`), `TAVUS_SKILLS_OFF` (all attached), `TAVUS_SLIDES_TRIGGER` (`on_demand`), `TAVUS_MEMORY` (on; `off` omits `participant_tags`), `TAVUS_CONNECTORS` (none). Leave them unset unless a step below says otherwise.
+
+## 3b. Link the Linear connector
+
+- [ ] Create the connector and open the authorisation URL it prints:
+
 ```bash
+node scripts/tavus-pal.mjs --connector-add Linear https://mcp.linear.app/mcp --auth oauth2
+```
+
+Expected: a connector id line and an `Authorize: <authorize_url>` line, then the script exits without touching the PAL. Open the `authorize_url` in a browser and link OAuth for the Spectrum Web Co team.
+- [ ] Scope the PAL to filing issues only, re-run the script so `layers.mcp` lands on the PAL, then check:
+
+```bash
+export TAVUS_CONNECTORS='[{"id":"<connector id>","tools":["save_issue"]}]'
+node scripts/tavus-pal.mjs
 TAVUS_PAL_ID=<new id> TAVUS_CONFERENCING_USERNAME=spectrumweb-ming node scripts/tavus-pal.mjs --check
 ```
 
-Expected: every row `ok` (a `?` row means the API did not report that field; it is not drift) and a summary line with 0 drift. Run `--check` again, with the same username, after every later script run and whenever PAL Maker was opened.
+Expected: `--check` shows the `layers.mcp.connectors` row `ok` with `<connector id>: save_issue`. Ming files Linear issues only after saying exactly what she will write and hearing yes; she never deletes.
 
 ## 4. Point Convex at the new PAL, then create the voice PAL
 
@@ -108,7 +133,7 @@ curl -s -H "x-api-key: $TAVUS_API_KEY" "https://tavusapi.com/v2/documents?tags=s
   | jq '[(.data // .)[] | {document_name, status}]'
 ```
 
-Expected: 27 documents with status `ready` (21 markdown + 6 PDFs). Documents still `processing` just need a few minutes. The PAL fields themselves (`pal_name` "Ming Chen - Spectrum Web Co Solutions Architect", face = Ming's face id, `document_tags` ["swc-ming"], objectives, only the `presentation` skill) are what `--check` already compared.
+Expected: 27 documents with status `ready` (21 markdown + 6 PDFs) under the `/ming/kb` manifest. Documents still `processing` just need a few minutes. The PAL fields themselves (`pal_name` "Ming Chen - Spectrum Web Co Solutions Architect", face = Ming's face id, `document_tags` ["swc-ming"], username `spectrumweb-ming`, objectives, the four attached capabilities, the "Spectrum Web Co terms" dictionary, `layers.mcp` with the Linear connector scoped to `save_issue`) are what `--check` already compared.
 
 ## 5. Live "Start now" call (VER-04)
 
@@ -118,6 +143,11 @@ Expected: 27 documents with status `ready` (21 markdown + 6 PDFs). Documents sti
   - Ask what it costs and when it ships. She declines both and points to Ove's written scope.
   - Agree one line, for example "the goal is one screen that replaces the spreadsheet". She says it is on the draft card.
   - Ask to keep talking without video. She says a voice room link is on the card and does not read it aloud.
+  - Share your screen on the member-dashboard page. She notes what is on it ("I can see your dashboard ...") and the draft card gains a "Seen on screen" row. If a password or key is visible she stops you, does not repeat it, and tells you to rotate a live key.
+  - Ask her to email you the member-dashboard deck. She sends it during the call ("I've emailed the deck and your draft card link ...") and the meeting row gains the plan in `resourcesSent`. Asking twice for the same deck is refused without a second email.
+  - Say how Ove should follow up, for example "email me Thursday afternoon". She notes the channel and windows and the card gains a "Follow-up" row.
+  - Say "show me the slides" and record what happens: on Google Meet the beats should be spoken with "I don't have slides up on this Meet. I'll walk it in words." Note whether any slide track reaches the Meet room.
+  - Afterwards, book a second call with the same email address and ask what she remembers. She should use the earlier note and say so; correct one detail and check she remembers the correction instead.
 - [ ] Open the confirmation email, follow the draft card link (`/meetings/<token>`): it shows the beat you agreed, says it is a draft and not a quote, and has a "Voice room" section.
 - [ ] End the call. Within about ten minutes the recap email arrives at `CONTACT_TO_EMAIL` with a "Draft proposal" block showing "Candidate architecture (draft)" and "First slice (draft)".
 - [ ] Optional: open the voice room link from the card, say one line and leave. A second email, "Voice follow-up recap: <name> — <topic>", arrives once, saying it is the audio-only follow-up session; the meeting row gains `voiceTranscript` and `voiceRecapSentAt`.
