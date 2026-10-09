@@ -1251,6 +1251,11 @@ export const account = {
   eyebrow: "Account",
   title: "Your console",
   signedInAs: "Signed in as",
+  studio: {
+    eyebrow: "AI & Web3 Studio",
+    title: "Brainstorm and sketch tailored build plans.",
+    body: "Explore solutions for your business problems combining conversational AI (Tavus PAL), real-time sync (Convex), durable records (Supabase), and Solana Web3 primitives.",
+  },
   guides: {
     eyebrow: "Guides",
     title: "Members-only guides.",
