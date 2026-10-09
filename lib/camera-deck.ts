@@ -78,3 +78,11 @@ export function applyDeckCue(
   if (!fallback) return undefined;
   return { slug: fallback, page };
 }
+
+// A manual chapter open (stage chip, Ask-Ming button) takes the notes pick;
+// an automatic tool cue only moves the stage and must never steal it.
+// Returns the picked plan id to report, or null when nothing should move.
+export function reportChapterPick(origin: "manual" | "cue", slug: string | null): string | null {
+  if (origin !== "manual" || !slug) return null;
+  return chapterSlug(slug);
+}

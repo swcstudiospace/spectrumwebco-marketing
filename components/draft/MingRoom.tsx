@@ -6,7 +6,7 @@ import { makeFunctionReference } from "convex/server";
 import type { DailyCall } from "@daily-co/daily-js";
 import { roomAccess, type JoinFailure, type JoinResult, type RoomInfo } from "@/convex/lib/room";
 import { AGENT } from "@/convex/lib/site";
-import { applyDeckCue, CAMERA_CHAPTERS, chapterTitle, openChapter, type CameraDeck } from "@/lib/camera-deck";
+import { applyDeckCue, CAMERA_CHAPTERS, chapterTitle, openChapter, reportChapterPick, type CameraDeck } from "@/lib/camera-deck";
 import { applyAppMessage, parseRoomMessage, type TranscriptLine } from "@/lib/room-events";
 
 // Sends one typed request to Ming over the call's data channel, as if the visitor had said it. False when there is no call
@@ -184,6 +184,10 @@ export function MingRoom({
   const activePlanRef = useRef(activePlanId);
   const onShowChapterRef = useRef(onShowChapter);
   const onChapterRef = useRef(onChapter);
+  const manualRef = useRef(false);
+  // Set only by the visitor-facing `showChapter` below. Automatic tool cues
+  // (applyDeckCue) move the stage without setting it, so they never steal
+  // the notes pick and a cleared stage never reports.
 
   useEffect(() => {
     activePlanRef.current = activePlanId;
@@ -193,11 +197,16 @@ export function MingRoom({
 
   const showChapter = useCallback<ShowChapter>((slug) => {
     const next = openChapter(slug);
-    if (next) setChapter(next);
+    if (next) {
+      manualRef.current = true;
+      setChapter(next);
+    }
   }, []);
 
   useEffect(() => {
-    if (chapter) onChapterRef.current(chapter.slug);
+    const slug = reportChapterPick(manualRef.current ? "manual" : "cue", chapter?.slug ?? null);
+    manualRef.current = false;
+    if (slug) onChapterRef.current(slug);
   }, [chapter]);
 
   // The Daily call lives exactly as long as `session`: opening a room sets it, leaving or closing clears it, and the

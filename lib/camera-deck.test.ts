@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyDeckCue, CAMERA_CHAPTERS, chapterSlug, openChapter } from "@/lib/camera-deck";
+import { applyDeckCue, CAMERA_CHAPTERS, chapterSlug, openChapter, reportChapterPick } from "@/lib/camera-deck";
 import { BUILD_PLANS } from "@/lib/ming-plans";
 
 describe("camera chapters", () => {
@@ -55,5 +55,30 @@ describe("applyDeckCue", () => {
     expect(applyDeckCue("canvas_show_page", { slug: "consented-voice", page: -3 }, null, null)?.page).toBe(1);
     expect(applyDeckCue("canvas_show_page", { slug: "consented-voice", page: 400 }, null, null)?.page).toBe(30);
     expect(applyDeckCue("canvas_show_page", { slug: "consented-voice", page_number: "2" }, null, null)?.page).toBe(2);
+  });
+});
+
+describe("reportChapterPick", () => {
+  it("reports manual opens of allowlisted chapters", () => {
+    expect(reportChapterPick("manual", "video-intake")).toBe("video-intake");
+    expect(reportChapterPick("manual", "Member-Dashboard.PDF")).toBe("member-dashboard");
+  });
+
+  it("never reports automatic tool cues, so a cue cannot steal the notes pick", () => {
+    expect(reportChapterPick("cue", "video-intake")).toBeNull();
+    expect(reportChapterPick("cue", "member-dashboard")).toBeNull();
+  });
+
+  it("reports nothing for a cleared stage or an unknown slug", () => {
+    expect(reportChapterPick("manual", null)).toBeNull();
+    expect(reportChapterPick("cue", null)).toBeNull();
+    expect(reportChapterPick("manual", "not-a-plan")).toBeNull();
+  });
+
+  it("leaves the notes on the server plan after a cue when the visitor never browsed", () => {
+    // Greptile P1: Ming cues video-intake, then draft:setPlan moves the card
+    // to member-dashboard. With no manual pick, the notes follow the card.
+    const picked: string | null = reportChapterPick("cue", "video-intake");
+    expect(picked ?? "member-dashboard").toBe("member-dashboard");
   });
 });

@@ -338,6 +338,9 @@ function LiveSubscriber({ token, initialCard }: { token: string; initialCard: Ca
   const [picked, setPicked] = useState<string | null>(null);
   const register = useCallback((next: AskMing | null) => setAsk(() => next), []);
   const registerShow = useCallback((next: ShowChapter | null) => setShowChapter(() => next), []);
+  // Manual picks only: MingRoom reports chapter opens from stage chips and
+  // Ask-Ming buttons here. Automatic tool cues move the stage without
+  // touching `picked`, so the notes keep following `card.planId`.
   const onChapter = useCallback((slug: string) => {
     if (lookupPlan(slug)) setPicked(slug);
   }, []);
