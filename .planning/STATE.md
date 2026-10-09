@@ -75,7 +75,7 @@ See PROJECT.md Key Decisions. Recent:
 
 ### Pending Todos
 
-- Ming's face r16378524035 is set as Convex TAVUS_FACE_ID and the new meet PAL p3d4964b89c3 is created and synced (`--check`: all rows ok except the connectors). Run the rest of .planning/phases/05-verification/05-USER-SETUP.md: Google credentials, `TAVUS_PAL_ID`, the voice PAL, then the live call (VER-04), including whether the browser room shows captions and a presentation slide
+- Ming's face r16378524035 is set as Convex TAVUS_FACE_ID and the new meet PAL p3d4964b89c3 is created and synced (`--check`: all rows ok except the connectors). Run the rest of .planning/phases/05-verification/05-USER-SETUP.md: Google credentials, `TAVUS_PAL_ID`, the voice PAL, then the live call (VER-04), including a visitor speaking in the browser room (only typed requests were tested), how the slide looks, and a phone browser
 - Then /gsd-verify-work 3, 4, 5, 6 and 8 (or tell the agent "live steps done"), close the milestone (audit → complete → cleanup) and open the PR
 - Decide whether to recreate the Ming face from a widened (16:9) source image before the create; then run .planning/tavus/mutation-plan.md with TAVUS_API_KEY available
 
@@ -89,8 +89,8 @@ See PROJECT.md Key Decisions. Recent:
 - Tavus MCP tavus_objective_list is broken (sort enum); use tavus_pal_get → objectives_id → tavus_objective_get
 - tavus_patch_pal rejects /languages, /disclosure_type, /verbal_disclosure, /guardrail_ids, /guardrail_tags; send one patch per request (concurrent patches clobber each other)
 - Secrets live in Convex env; never echo them
-- 2026-10-09: Convex production moved to Sydney (`loyal-scorpion-703`, ap-southeast-2; Virginia `doting-goshawk-680` left untouched for rollback). Vercel functions run in `syd1`. See CONVEX-SETUP.md "Region". The Vercel Preview CONVEX_DEPLOY_KEY still belongs to the old project
-- 2026-10-09: browser room added (`room:joinRoom`, convex/lib/room.ts): the visitor meets Ming in a Tavus room on /meetings/<token> with live captions; Ming never joins both Meet and the room. See MEETINGS-SETUP.md. Off until TAVUS_PAL_ID is set in Convex
+- 2026-10-09: Convex production moved to Sydney (`loyal-scorpion-703`, ap-southeast-2; Virginia `doting-goshawk-680` left untouched for rollback). Vercel functions run in `syd1`. See CONVEX-SETUP.md "Region". The Vercel Preview CONVEX_DEPLOY_KEY (3 Oct) is a preview key; which region its preview deployments use is unverified
+- 2026-10-09: browser room added (`room:joinRoom`, convex/lib/room.ts): the visitor meets Ming in a Tavus room on /meetings/<token> with live captions; Ming never joins both Meet and the room. Live transcript from Tavus utterance events (lib/room-events.ts, browser only, never stored), visitor name preset, and "Ask Ming" buttons on the plan examples; checked on the deployed page with a test booking. See MEETINGS-SETUP.md. Off until TAVUS_PAL_ID is set in Convex (it is unset now; a failed, detached test meeting row from the check remains in prod Convex)
 - Untracked stale Supabase artefacts in the working tree are out of scope; do not commit or delete
 
 ## Deferred Verification
