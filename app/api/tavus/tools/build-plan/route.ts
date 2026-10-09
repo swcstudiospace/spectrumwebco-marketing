@@ -1,26 +1,23 @@
 import { lookupPlan } from "@/lib/ming-plans";
-import { authorised } from "@/lib/tavus-tool-body";
+import { authorised, loadTool, readToolBody, toolSecret, toolText, unauthorised } from "@/lib/tavus-tool-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-// Tavus authenticates with the x-site-key header or the key query; both are checked by the shared helper.
-
-function planId(body: unknown) {
-  if (!body || typeof body !== "object") return "";
-  const record = body as { plan?: unknown; arguments?: unknown };
-  if (typeof record.plan === "string") return record.plan;
-  if (typeof record.arguments !== "string") return "";
-  try {
-    const inner = JSON.parse(record.arguments) as { plan?: unknown };
-    return typeof inner?.plan === "string" ? inner.plan : "";
-  } catch {
-    return "";
-  }
-}
 
 export async function POST(request: Request) {
-  if (!authorised(request)) return new Response(null, { status: 401 });
-  const plan = lookupPlan(planId(await request.json().catch(() => null)));
-  if (!plan) return Response.json({ error: "unknown_plan" }, { status: 404 });
-  return Response.json(plan);
+  if (!authorised(request)) return unauthorised();
+  const { conversationId, args } = readToolBody(await request.json().catch(() => null));
+  const plan = toolText(args.plan) || toolText(args.planId);
+  const data = lookupPlan(plan);
+  if (!data) return Response.json({ error: "unknown_plan" }, { status: 404 });
+
+  if (conversationId) {
+    await loadTool<{ ok: boolean }>("mutation", "draft:setPlan", {
+      secret: toolSecret(),
+      conversationId,
+      planId: plan,
+    });
+  }
+
+  return Response.json(data);
 }

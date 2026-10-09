@@ -19,6 +19,7 @@ const readCard = makeFunctionReference<
   { ok: boolean; endsAt?: number; draft?: { goal?: string; constraints?: string } }
 >("draft:readCard");
 const chooseShape = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; reason?: string }>("draft:chooseShape");
+const setPlan = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; reason?: string }>("draft:setPlan");
 const publicCard = makeFunctionReference<"query", { token: string }, Record<string, string> | null>("draft:publicCard");
 const contactForResource = makeFunctionReference<"query", Record<string, unknown>, Record<string, unknown> | null>(
   "draft:contactForResource",
@@ -136,6 +137,22 @@ describe("draft card", () => {
     await expect(t.mutation(captureBeat, { secret: "wrong", conversationId: "conv1", beat: "goal", text: "Hi" })).rejects.toThrow(
       /unauthorized/,
     );
+  });
+
+  it("stores planId via setPlan", async () => {
+    const t = await seed();
+    expect(await t.mutation(setPlan, { secret: SECRET, conversationId: "conv1", planId: "convex-and-supabase" })).toEqual({
+      ok: true,
+    });
+    expect(await t.query(publicCard, { token: TOKEN })).toMatchObject({ planId: "convex-and-supabase" });
+    expect(await t.mutation(setPlan, { secret: SECRET, conversationId: "conv1", planId: "invalid-plan" })).toEqual({
+      ok: false,
+      reason: "plan",
+    });
+    expect(await t.mutation(setPlan, { secret: SECRET, conversationId: "nonexistent", planId: "convex-and-supabase" })).toEqual({
+      ok: false,
+      reason: "missing",
+    });
   });
 
   it("returns the six-field contact shape or null", async () => {

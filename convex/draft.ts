@@ -74,6 +74,18 @@ export const readCard = query({
   },
 });
 
+export const setPlan = mutation({
+  args: { secret: v.string(), conversationId: v.string(), planId: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    if (!isPlanId(args.planId)) return { ok: false as const, reason: "plan" as const };
+    const meeting = await byConversation(ctx, args.conversationId);
+    if (!meeting) return { ok: false as const, reason: "missing" as const };
+    await ctx.db.patch(meeting._id, { draft: mergeDraft(meeting.draft, { planId: args.planId }) });
+    return { ok: true as const };
+  },
+});
+
 export const chooseShape = mutation({
   args: { secret: v.string(), conversationId: v.string(), planId: v.string(), choice: v.string() },
   handler: async (ctx, args) => {

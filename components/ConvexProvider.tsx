@@ -1,7 +1,13 @@
 "use client";
 
-import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import type { ConvexReactClient } from "convex/react";
+
+const ConvexReadyContext = createContext<boolean>(false);
+
+export function useConvexReady(): boolean {
+  return useContext(ConvexReadyContext);
+}
 
 // The Convex client module loads after hydration so it never competes with
 // first paint; server output is identical either way (children render
@@ -10,7 +16,10 @@ import type { ConvexReactClient } from "convex/react";
 // brief unprovided window (none exists yet — intake runs server-side).
 export function ConvexClientProvider({ children }: { children: ReactNode }) {
   const url = process.env.NEXT_PUBLIC_CONVEX_URL ?? "";
-  const [ready, setReady] = useState<{ Provider: ComponentType<{ client: ConvexReactClient; children: ReactNode }>; client: ConvexReactClient } | null>(null);
+  const [ready, setReady] = useState<{
+    Provider: ComponentType<{ client: ConvexReactClient; children: ReactNode }>;
+    client: ConvexReactClient;
+  } | null>(null);
 
   useEffect(() => {
     if (!url) return;
@@ -30,7 +39,13 @@ export function ConvexClientProvider({ children }: { children: ReactNode }) {
     };
   }, [url]);
 
-  if (!ready) return <>{children}</>;
+  if (!ready) {
+    return <ConvexReadyContext.Provider value={false}>{children}</ConvexReadyContext.Provider>;
+  }
   const { Provider, client } = ready;
-  return <Provider client={client}>{children}</Provider>;
+  return (
+    <Provider client={client}>
+      <ConvexReadyContext.Provider value={true}>{children}</ConvexReadyContext.Provider>
+    </Provider>
+  );
 }

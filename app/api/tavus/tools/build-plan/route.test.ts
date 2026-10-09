@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BUILD_PLANS } from "@/lib/ming-plans";
 import { legacyTavusKey, siteKey } from "@/lib/tavus";
+
+vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
+
+import { convexCall } from "@/lib/convex/server";
 import { POST } from "./route";
+
+const callTool = vi.mocked(convexCall);
 
 function call(body: unknown, key?: string) {
   const url = new URL("https://www.spectrumweb.co/api/tavus/tools/build-plan");
@@ -15,6 +21,7 @@ function call(body: unknown, key?: string) {
 
 beforeEach(() => {
   vi.stubEnv("SITE_SERVER_SECRET", "route-test-secret");
+  callTool.mockReset();
 });
 
 afterEach(() => {
@@ -37,18 +44,21 @@ describe("POST /api/tavus/tools/build-plan", () => {
     const missing = await POST(call({}, legacyTavusKey()));
     expect(missing.status).toBe(404);
     expect(await missing.json()).toEqual({ error: "unknown_plan" });
+    expect(callTool).not.toHaveBeenCalled();
   });
 
-  it("returns the convex-and-supabase plan", async () => {
+  it("returns the convex-and-supabase plan without conversationId", async () => {
     const res = await POST(call({ plan: "convex-and-supabase" }, siteKey("tavus")));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(BUILD_PLANS["convex-and-supabase"]);
+    expect(callTool).not.toHaveBeenCalled();
   });
 
   it("returns the member-dashboard plan", async () => {
     const res = await POST(call({ plan: "member-dashboard" }, siteKey("tavus")));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(BUILD_PLANS["member-dashboard"]);
+    expect(callTool).not.toHaveBeenCalled();
   });
 
   it("reads plan from a Tavus arguments string", async () => {
@@ -57,5 +67,23 @@ describe("POST /api/tavus/tools/build-plan", () => {
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(BUILD_PLANS["convex-and-supabase"]);
+    expect(callTool).not.toHaveBeenCalled();
+  });
+
+  it("persists plan to Convex when conversation_id is provided", async () => {
+    callTool.mockResolvedValueOnce({ ok: true });
+    const res = await POST(
+      call(
+        { conversation_id: "conv-123", plan: "convex-and-supabase" },
+        siteKey("tavus"),
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(BUILD_PLANS["convex-and-supabase"]);
+    expect(callTool).toHaveBeenCalledWith("mutation", "draft:setPlan", {
+      secret: "route-test-secret",
+      conversationId: "conv-123",
+      planId: "convex-and-supabase",
+    });
   });
 });
