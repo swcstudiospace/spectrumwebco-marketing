@@ -4,7 +4,7 @@
 
 This directory holds the documents Ming, Spectrum Web Co's AI Solutions Architect host on Tavus, cites during intro calls through Tavus Knowledge (RAG). Each file is plain Australian English, one H1 and an H2 per topic, written so that any H2 section makes sense on its own when retrieved as a chunk.
 
-## Documents (21)
+## Documents (27)
 
 - 00-ming-brief.md: who Ming is, what she may and may not do, disclosure and privacy rules.
 - 01-what-we-build.md: services, the default stack and when each part is chosen, Spectrum Web Co's products and tools.
@@ -26,9 +26,15 @@ This directory holds the documents Ming, Spectrum Web Co's AI Solutions Architec
 - 17-mock-meeting-member-dashboard.md: practice transcript paired with its build plan (member dashboard).
 - 18-how-to-probe-by-customer-type.md: how Ming probes customer types 1-5 (founder with an idea, rescue, operator wanting automation, mandated stack, compliance-heavy buyer): how they talk, what to ask, what to listen for.
 - 19-how-to-probe-by-customer-type-part-2.md: customer types 6-10 (agency, Web3 or Solana, hiring manager, creator or brand, product or tool user), same shape as document 18.
+- 20-followup-and-recap-contract.md: recap contents, draft-card versus written scope, follow-up channel and windows, rebooking.
+- 21-privacy-memory-and-data.md: what is recorded, remembered and seen; transcript kept, video not recorded, and Ming's rule: she does not collect or repeat secrets, though words spoken before she stops a visitor can stay in the transcript.
+- 22-room-only-meeting-guide.md: room mechanics, on-demand slides, voice-only path, join and tool-failure fallbacks.
+- 23-rescue-and-access-preconditions.md: rescue intake shape, review-before-build and safe-access preconditions, red flags.
+- 24-hiring-intake-depth.md: hiring-track intake questions and scorecard boundaries, without time-to-hire or availability promises.
+- 25-rag-and-model-choice-scoping.md: retrieval scoping for assistant builds, own-documents-only, cite-the-source, no data-changing first slices.
 - README.md: this index.
 
-Twenty-one documents in all (00-19 plus this README). Mock meetings are practice only: not clients and not case studies.
+Twenty-seven documents in all (00-25 plus this README). Mock meetings are practice only: not clients and not case studies.
 
 ## Sources
 

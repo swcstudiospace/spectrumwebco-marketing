@@ -83,7 +83,7 @@ System prompt: about 4,8xx tokens.
  TAVUS_PAL_ID=<new id> TAVUS_CONFERENCING_USERNAME=spectrumweb-ming node scripts/tavus-pal.mjs --check
  ```
 
-Expected: every row `ok` (a `?` row means the API did not report that field; it is not drift) and a summary line with 0 drift. `--check` compares the eleven tool names, the attached capabilities, the dictionary name, the 27 ready documents and the `layers.mcp` connectors, as well as the prompt, greeting, tag `swc-ming`, username `spectrumweb-ming` and the `/ming/kb` manifest. Run `--check` again, with the same username, after every later script run and whenever PAL Maker was opened.
+Expected: every row `ok` (a `?` row means the API did not report that field; it is not drift) and a summary line with 0 drift. `--check` compares the eleven tool names, the attached capabilities, the dictionary name, the 33 ready documents (27 markdown + 6 PDFs) and the `layers.mcp` connectors, as well as the prompt, greeting, tag `swc-ming`, username `spectrumweb-ming` and the `/ming/kb` manifest. Run `--check` again, with the same username, after every later script run and whenever PAL Maker was opened.
 
 Env flags for later runs (defaults in brackets): `TAVUS_LLM_MODEL` (`tavus-gpt-5.6-terra`), `TAVUS_SKILLS_OFF` (all attached), `TAVUS_SLIDES_TRIGGER` (`on_demand`), `TAVUS_MEMORY` (on; `off` omits `participant_tags`), `TAVUS_CONNECTORS` (none). Leave them unset unless a step below says otherwise.
 
@@ -133,7 +133,7 @@ curl -s -H "x-api-key: $TAVUS_API_KEY" "https://tavusapi.com/v2/documents?tags=s
   | jq '[(.data // .)[] | {document_name, status}]'
 ```
 
-Expected: 27 documents with status `ready` (21 markdown + 6 PDFs) under the `/ming/kb` manifest. Documents still `processing` just need a few minutes. The PAL fields themselves (`pal_name` "Ming Chen - Spectrum Web Co Solutions Architect", face = Ming's face id, `document_tags` ["swc-ming"], username `spectrumweb-ming`, objectives, the four attached capabilities, the "Spectrum Web Co terms" dictionary, `layers.mcp` with the Linear connector scoped to `save_issue`) are what `--check` already compared.
+Expected: 33 documents with status `ready` (27 markdown + 6 PDFs) under the `/ming/kb` manifest. Documents still `processing` just need a few minutes. The PAL fields themselves (`pal_name` "Ming Chen - Spectrum Web Co Solutions Architect", face = Ming's face id, `document_tags` ["swc-ming"], username `spectrumweb-ming`, objectives, the four attached capabilities, the "Spectrum Web Co terms" dictionary, `layers.mcp` with the Linear connector scoped to `save_issue`) are what `--check` already compared.
 
 ## 5. Live "Start now" call in the room (VER-04)
 
