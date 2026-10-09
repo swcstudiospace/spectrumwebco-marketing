@@ -1,16 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useAction, useQuery } from "convex/react";
 import { makeFunctionReference } from "convex/server";
 import type { DailyCall } from "@daily-co/daily-js";
 import { roomAccess, type JoinFailure, type JoinResult, type RoomInfo } from "@/convex/lib/room";
 import { AGENT } from "@/convex/lib/site";
-import { applyAppMessage, type TranscriptLine } from "@/lib/room-events";
+import { applyDeckCue, CAMERA_CHAPTERS, chapterTitle, openChapter, reportChapterPick, type CameraDeck } from "@/lib/camera-deck";
+import { applyAppMessage, parseRoomMessage, type TranscriptLine } from "@/lib/room-events";
 
 // Sends one typed request to Ming over the call's data channel, as if the visitor had said it. False when there is no call
 // or the visitor just asked something (so a double click cannot stack two requests).
 export type AskMing = (text: string) => boolean;
+
+// Opens one allowlisted chapter under the video. Registered only while a browser room is open.
+export type ShowChapter = (slug: string) => void;
 
 const roomInfoRef = makeFunctionReference<"query", { token: string }, RoomInfo | null>("room:roomInfo");
 const joinRoomRef = makeFunctionReference<"action", { token: string }, JoinResult>("room:joinRoom");
@@ -108,7 +112,65 @@ function Transcript({ lines }: { lines: TranscriptLine[] }) {
 
 type Session = { url: string; name: string; conversationId: string };
 
-export function MingRoom({ token, onAsk }: { token: string; onAsk: (ask: AskMing | null) => void }) {
+const chip = (selected: boolean): CSSProperties => ({
+  fontSize: 12,
+  padding: "6px 10px",
+  borderRadius: 6,
+  border: selected ? "1.5px solid #7137ea" : "1px solid #e2d9f7",
+  background: selected ? "#f3eefa" : "#ffffff",
+  color: selected ? "#7137ea" : "#372c50",
+  cursor: "pointer",
+  fontWeight: selected ? 600 : 400,
+});
+
+function ChapterStage({ chapter, onPick, onHide }: { chapter: CameraDeck | null; onPick: (slug: string) => void; onHide: () => void }) {
+  return (
+    <div style={{ marginTop: 12 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8 }}>
+        <p style={{ ...eyebrow, margin: 0 }}>Chapter on this page</p>
+        {chapter ? (
+          <button type="button" onClick={onHide} style={chip(false)}>
+            Hide chapter
+          </button>
+        ) : null}
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+        {CAMERA_CHAPTERS.map((item) => {
+          const selected = chapter?.slug === item.slug;
+          return (
+            <button key={item.slug} type="button" aria-pressed={selected} onClick={() => onPick(item.slug)} style={chip(selected)}>
+              {item.title}
+            </button>
+          );
+        })}
+      </div>
+      {chapter ? (
+        <iframe
+          key={`${chapter.slug}:${chapter.page}`}
+          src={`/ming/presentations/${chapter.slug}.pdf#page=${chapter.page}`}
+          title={`Chapter deck: ${chapterTitle(chapter.slug)}${chapter.page > 1 ? `, page ${chapter.page}` : ""}`}
+          style={{ width: "100%", height: 360, marginTop: 10, border: "1px solid #d4c8ef", borderRadius: 8, background: "#ffffff" }}
+        />
+      ) : (
+        <p style={{ ...fine, margin: "8px 0 0" }}>Pick a build plan to show its chapter here while you talk.</p>
+      )}
+    </div>
+  );
+}
+
+export function MingRoom({
+  token,
+  onAsk,
+  onShowChapter,
+  onChapter,
+  activePlanId,
+}: {
+  token: string;
+  onAsk: (ask: AskMing | null) => void;
+  onShowChapter: (show: ShowChapter | null) => void;
+  onChapter: (slug: string) => void;
+  activePlanId: string | null;
+}) {
   const info = useQuery(roomInfoRef, { token });
   const join = useAction(joinRoomRef);
   const now = useNow(20_000);
@@ -116,8 +178,36 @@ export function MingRoom({ token, onAsk }: { token: string; onAsk: (ask: AskMing
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [lines, setLines] = useState<TranscriptLine[]>([]);
+  const [chapter, setChapter] = useState<CameraDeck | null>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const lastAsk = useRef(0);
+  const activePlanRef = useRef(activePlanId);
+  const onShowChapterRef = useRef(onShowChapter);
+  const onChapterRef = useRef(onChapter);
+  const manualRef = useRef(false);
+  // Set only by the visitor-facing `showChapter` below. Automatic tool cues
+  // (applyDeckCue) move the stage without setting it, so they never steal
+  // the notes pick and a cleared stage never reports.
+
+  useEffect(() => {
+    activePlanRef.current = activePlanId;
+    onShowChapterRef.current = onShowChapter;
+    onChapterRef.current = onChapter;
+  }, [activePlanId, onShowChapter, onChapter]);
+
+  const showChapter = useCallback<ShowChapter>((slug) => {
+    const next = openChapter(slug);
+    if (next) {
+      manualRef.current = true;
+      setChapter(next);
+    }
+  }, []);
+
+  useEffect(() => {
+    const slug = reportChapterPick(manualRef.current ? "manual" : "cue", chapter?.slug ?? null);
+    manualRef.current = false;
+    if (slug) onChapterRef.current(slug);
+  }, [chapter]);
 
   // The Daily call lives exactly as long as `session`: opening a room sets it, leaving or closing clears it, and the
   // cleanup below tears the frame down however that happens (including the page unmounting mid-call).
@@ -159,23 +249,34 @@ export function MingRoom({ token, onAsk }: { token: string; onAsk: (ask: AskMing
         theme: { colors: { accent: "#7137ea", accentText: "#ffffff" } },
       });
       call = frame;
-      frame.on("app-message", (event) => setLines((current) => applyAppMessage(current, event)));
+      frame.on("app-message", (event) => {
+        setLines((current) => applyAppMessage(current, event));
+        const data = event && typeof event === "object" && "data" in event ? event.data : undefined;
+        const message = parseRoomMessage(data);
+        if (message.kind !== "tool_call") return;
+        setChapter((open) => {
+          const next = applyDeckCue(message.name, message.arguments, open, activePlanRef.current);
+          return next === undefined ? open : next;
+        });
+      });
       frame.on("left-meeting", () => {
         if (!cancelled) setSession(null);
       });
       frame.on("error", fail);
       onAsk(ask);
+      onShowChapterRef.current(showChapter);
       await frame.join({ url: session.url });
     })().catch(fail);
 
     return () => {
       cancelled = true;
       onAsk(null);
+      onShowChapterRef.current(null);
       const closing = call;
       call = null;
       if (closing) void closing.destroy().catch(() => undefined);
     };
-  }, [session, onAsk]);
+  }, [session, onAsk, showChapter]);
 
   async function open() {
     setBusy(true);
@@ -209,9 +310,10 @@ export function MingRoom({ token, onAsk }: { token: string; onAsk: (ask: AskMing
             </button>
           </div>
           <div ref={hostRef} style={{ height: 540, minHeight: 340, maxHeight: "78vh", borderRadius: 10, overflow: "hidden", background: "#0f0a1f" }} />
+          <ChapterStage chapter={chapter} onPick={showChapter} onHide={() => setChapter(null)} />
           <p style={fine}>
-            Ask {AGENT} for a build plan example, or use the buttons on any example below, and she can put a slide on her screen share. Use Leave in the call bar to end
-            your call. Closing the room here keeps this page open, and you can rejoin while the call is still running.
+            Pick a chapter under the video to put that build plan on this page. The buttons on an example do the same, and {AGENT} can share a slide inside the call. Use
+            Leave in the call bar to end your call. Closing the room here keeps this page open, and you can rejoin while the call is still running.
           </p>
         </section>
         {transcript}
@@ -248,8 +350,8 @@ export function MingRoom({ token, onAsk }: { token: string; onAsk: (ask: AskMing
         <p style={eyebrow}>Prefer your browser?</p>
         <h2 style={{ margin: "0 0 6px", fontSize: 20, lineHeight: 1.25, color: "#1a0f33" }}>Meet {AGENT} on this page</h2>
         <p style={{ margin: "0 0 14px", fontSize: 14, lineHeight: 1.5, color: "#372c50" }}>
-          Join a video room instead of Google Meet. Her words appear live under the video, she can put a build plan slide on her screen share when you ask, and her
-          notes fill in below as you talk.
+          Join a video room instead of Google Meet. Her words appear live under the video, a build plan chapter can sit on this page while you talk, and her notes fill
+          in below.
         </p>
         <button
           type="button"

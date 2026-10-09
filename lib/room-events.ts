@@ -24,7 +24,7 @@ export type TranscriptLine = {
 export type RoomMessage =
   | { kind: "utterance"; id: string; who: RoomSpeaker; text: string }
   | { kind: "streaming"; id: string; who: RoomSpeaker; text: string; index: number; final: boolean; interrupted: boolean }
-  | { kind: "tool_call"; name: string }
+  | { kind: "tool_call"; name: string; arguments: Record<string, unknown> | null }
   | { kind: "other" };
 
 // A call is at most an hour; this keeps a long one from growing the page without bound.
@@ -36,6 +36,18 @@ const OTHER: RoomMessage = { kind: "other" };
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 const str = (value: unknown) => (typeof value === "string" ? value : "");
 const num = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
+
+// Tavus sends tool arguments as a JSON string. An object is accepted too. Anything else is dropped, never thrown.
+function toolArguments(value: unknown): Record<string, unknown> | null {
+  if (isRecord(value)) return value;
+  if (typeof value !== "string" || !value.trim()) return null;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return isRecord(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
 export function speakerOf(role: unknown): RoomSpeaker | null {
   if (role === "user") return "visitor";
@@ -58,7 +70,8 @@ export function parseRoomMessage(payload: unknown): RoomMessage {
 
   if (event === "conversation.tool_call") {
     const name = str(props.name);
-    return name ? { kind: "tool_call", name } : OTHER;
+    // The transcript ignores tool calls. The arguments stay so the notes page can open the chapter she started.
+    return name ? { kind: "tool_call", name, arguments: toolArguments(props.arguments) } : OTHER;
   }
   if (event !== "conversation.utterance" && event !== "conversation.utterance.streaming") return OTHER;
 

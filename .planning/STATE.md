@@ -1,14 +1,14 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.0
-current_phase: 3
-current_phase_name: PAL Provisioning
+current_phase: 15
+current_phase_name: Live Provisioning and Cutover
 status: planning
-stopped_at: Phases 11-14 complete and verified 2026-10-09; phase 15 (live provisioning and cutover) waits on Spectrum Web Co Tavus workspace credentials
+stopped_at: Batch branch feat/ming-batch-closeout carries browser-room chapter follow-on (8 paths) + record-accuracy fixes 2026-10-09; phase 15 cutover waits on workspace credentials, Ming face, Google env
 last_updated: "2026-10-09T05:04:31.506Z"
 last_activity: 2026-10-09
-last_activity_desc: Phase 14 complete, transitioned to Phase 3
-state_head: e73c2cf885bc50e69b9fe5224ca2ada4770ef58f
+last_activity_desc: Milestone closeout batch branched; Phase 15 unexecuted (autonomous:false, 2 human checkpoints outstanding)
+state_head: a15c881fcb527da24c4dd102b88b26ba4c41260b
 progress:
   total_phases: 15
   completed_phases: 7
@@ -27,12 +27,12 @@ See: .planning/PROJECT.md (updated 2026-10-08)
 
 ## Current Position
 
-Phase: 3 — PAL Provisioning
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-10-09 — Phase 14 complete, transitioned to Phase 3
+Phase: 15 — Live Provisioning and Cutover
+Plan: 15-01 (autonomous: false — 2 human checkpoints + 2 auto tasks, unexecuted)
+Status: Blocked on human — workspace credentials, Ming face (finetune_status completed), Google Convex env
+Last activity: 2026-10-09 — closeout batch branched (feat/ming-batch-closeout); Phase 15 discuss-briefed, unexecuted
 
-Progress: [█████░░░░░] 47% (3 of 10 phases complete; 7 await live steps)
+Progress: [█████░░░░░] 47% (7 of 15 phases complete; 7 deferred-verification + Phase 15 await live steps)
 
 ## Performance Metrics
 
@@ -75,6 +75,8 @@ See PROJECT.md Key Decisions. Recent:
 
 ### Pending Todos
 
+- Closeout batch `feat/ming-batch-closeout` (browser-room chapters: 6 modified + lib/camera-deck.ts + lib/camera-deck.test.ts, plus STATE/ROADMAP accuracy): verify (npm test, lint, tsc, build, esbuild Convex check), merge to main BEFORE the Phase 15 production deploy so the live call grades it
+
 - Ming's face r16378524035 is set as Convex TAVUS_FACE_ID and the new meet PAL p3d4964b89c3 is created and synced (`--check`: all rows ok except the connectors). Run the rest of .planning/phases/05-verification/05-USER-SETUP.md: Google credentials, `TAVUS_PAL_ID`, the voice PAL, then the live call (VER-04), including a visitor speaking in the browser room (only typed requests were tested), how the slide looks, and a phone browser
 - Then /gsd-verify-work 3, 4, 5, 6 and 8 (or tell the agent "live steps done"), close the milestone (audit → complete → cleanup) and open the PR
 - Decide whether to recreate the Ming face from a widened (16:9) source image before the create; then run .planning/tavus/mutation-plan.md with TAVUS_API_KEY available
@@ -105,7 +107,7 @@ See PROJECT.md Key Decisions. Recent:
 | 9 | verification_deferred_human | /gsd-verify-work 9 |
 | 10 | verification_deferred_human | /gsd-verify-work 10 |
 
-All seven wait on the same live steps, listed in order in .planning/phases/05-verification/05-USER-SETUP.md (wait for the Ming face, create the new PAL, --check, Convex cutover, voice profile, live call). Their VERIFICATION.md reports already pass every code-level truth; the human_verification items are the live ones.
+All seven wait on the same live steps, listed in order in .planning/phases/05-verification/05-USER-SETUP.md (wait for the Ming face, create the new PAL, --check, Convex cutover, voice profile, live call). Their VERIFICATION.md reports already pass every code-level truth; the human_verification items are the live ones. Phase 15 is absent here because it is unexecuted (15-01 autonomous:false), not deferred.
 
 ## Deferred Items
 

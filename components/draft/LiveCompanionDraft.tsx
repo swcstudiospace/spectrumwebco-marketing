@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } 
 import { useQuery } from "convex/react";
 import { makeFunctionReference } from "convex/server";
 import { useConvexReady } from "@/components/ConvexProvider";
-import { MingRoom, type AskMing } from "@/components/draft/MingRoom";
+import { MingRoom, type AskMing, type ShowChapter } from "@/components/draft/MingRoom";
 import { AGENT } from "@/convex/lib/site";
 import { convexRegion } from "@/lib/convex/region";
 import { PLAN_FLOWS, type FlowStep } from "@/lib/ming-plan-flows";
@@ -44,7 +44,7 @@ const label: CSSProperties = { margin: "0 0 8px", fontSize: 11, textTransform: "
 
 // Only offered while a call is open: each button sends Ming a typed request, as if the visitor had said it. She then looks
 // the plan up (which loads it onto this page) or starts her presentation skill.
-function AskMingButtons({ plan, ask }: { plan: BuildPlan; ask: AskMing }) {
+function AskMingButtons({ plan, ask, showChapter }: { plan: BuildPlan; ask: AskMing; showChapter: ShowChapter | null }) {
   const [sent, setSent] = useState<"walk" | "slides" | null>(null);
   useEffect(() => {
     if (!sent) return;
@@ -53,6 +53,7 @@ function AskMingButtons({ plan, ask }: { plan: BuildPlan; ask: AskMing }) {
   }, [sent]);
 
   const fire = (which: "walk" | "slides", text: string) => {
+    showChapter?.(plan.id);
     if (ask(text)) setSent(which);
   };
   const style: CSSProperties = { padding: "6px 12px", fontSize: 12, fontWeight: 600, color: "#7137ea", background: "#ffffff", border: "1px solid #7137ea", borderRadius: 6, cursor: "pointer" };
@@ -68,7 +69,7 @@ function AskMingButtons({ plan, ask }: { plan: BuildPlan; ask: AskMing }) {
   );
 }
 
-function PlanArchitecture({ plan, chosenShape, ask }: { plan: BuildPlan; chosenShape?: string; ask: AskMing | null }) {
+function PlanArchitecture({ plan, chosenShape, ask, showChapter }: { plan: BuildPlan; chosenShape?: string; ask: AskMing | null; showChapter: ShowChapter | null }) {
   const [showDeck, setShowDeck] = useState(false);
   const flow: readonly FlowStep[] = (PLAN_FLOWS as Record<string, readonly FlowStep[]>)[plan.id] ?? [];
   const pdf = `/ming/presentations/${plan.id}.pdf`;
@@ -109,7 +110,7 @@ function PlanArchitecture({ plan, chosenShape, ask }: { plan: BuildPlan; chosenS
         </div>
       </div>
 
-      {ask ? <AskMingButtons plan={plan} ask={ask} /> : null}
+      {ask ? <AskMingButtons plan={plan} ask={ask} showChapter={showChapter} /> : null}
 
       <p style={{ margin: "0 0 16px", fontSize: 14, lineHeight: 1.5, color: "#372c50" }}>{plan.spoken}</p>
 
@@ -195,8 +196,23 @@ function LiveBanner({ isLive }: { isLive: boolean }) {
   );
 }
 
-function LiveContent({ card, isLive, room, ask }: { card: CardData; isLive: boolean; room: ReactNode; ask: AskMing | null }) {
-  const [picked, setPicked] = useState<string | null>(null);
+function LiveContent({
+  card,
+  isLive,
+  room,
+  ask,
+  showChapter,
+  picked,
+  onPick,
+}: {
+  card: CardData;
+  isLive: boolean;
+  room: ReactNode;
+  ask: AskMing | null;
+  showChapter: ShowChapter | null;
+  picked: string | null;
+  onPick: (id: string) => void;
+}) {
   const activeId = picked ?? card.planId ?? null;
   const plan = activeId ? lookupPlan(activeId) : null;
   const rows = ROWS.flatMap((row) => {
@@ -232,7 +248,7 @@ function LiveContent({ card, isLive, room, ask }: { card: CardData; isLive: bool
               <button
                 key={example.id}
                 type="button"
-                onClick={() => setPicked(example.id)}
+                onClick={() => onPick(example.id)}
                 aria-pressed={selected}
                 style={{
                   fontSize: 12,
@@ -253,7 +269,7 @@ function LiveContent({ card, isLive, room, ask }: { card: CardData; isLive: bool
         </div>
       </div>
 
-      {plan ? <PlanArchitecture plan={plan} chosenShape={card.planId === plan.id ? card.shapeChoice : undefined} ask={ask} /> : null}
+      {plan ? <PlanArchitecture plan={plan} chosenShape={card.planId === plan.id ? card.shapeChoice : undefined} ask={ask} showChapter={showChapter} /> : null}
 
       {rows.map((row) => (
         <section key={row.label} style={rowBox}>
@@ -318,13 +334,37 @@ function LiveSubscriber({ token, initialCard }: { token: string; initialCard: Ca
   const card = liveCard ?? initialCard;
   // The room registers a way to talk to Ming while a call is open; the plan examples use it to offer their buttons.
   const [ask, setAsk] = useState<AskMing | null>(null);
+  const [showChapter, setShowChapter] = useState<ShowChapter | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
   const register = useCallback((next: AskMing | null) => setAsk(() => next), []);
-  return <LiveContent card={card} isLive={liveCard !== undefined} room={<MingRoom token={token} onAsk={register} />} ask={ask} />;
+  const registerShow = useCallback((next: ShowChapter | null) => setShowChapter(() => next), []);
+  // Manual picks only: MingRoom reports chapter opens from stage chips and
+  // Ask-Ming buttons here. Automatic tool cues move the stage without
+  // touching `picked`, so the notes keep following `card.planId`.
+  const onChapter = useCallback((slug: string) => {
+    if (lookupPlan(slug)) setPicked(slug);
+  }, []);
+  return (
+    <LiveContent
+      card={card}
+      isLive={liveCard !== undefined}
+      room={<MingRoom token={token} onAsk={register} onShowChapter={registerShow} onChapter={onChapter} activePlanId={picked ?? card.planId ?? null} />}
+      ask={ask}
+      showChapter={showChapter}
+      picked={picked}
+      onPick={setPicked}
+    />
+  );
 }
 
 export function LiveCompanionDraft({ token, initialCard }: { token: string; initialCard: CardData }) {
   const ready = useConvexReady();
   // Server render, or no Convex client yet: show the stored card and no browser room (it needs the live client).
-  if (!ready) return <LiveContent card={initialCard} isLive={false} room={null} ask={null} />;
+  if (!ready) return <OfflineDraft card={initialCard} />;
   return <LiveSubscriber token={token} initialCard={initialCard} />;
+}
+
+function OfflineDraft({ card }: { card: CardData }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  return <LiveContent card={card} isLive={false} room={null} ask={null} showChapter={null} picked={picked} onPick={setPicked} />;
 }

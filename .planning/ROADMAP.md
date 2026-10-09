@@ -294,16 +294,16 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 |-------|----------------|--------|-----------|
 | 1. Aimee Knowledge Base | 1/1 | Complete    | 2026-10-08 |
 | 2. Public KB Route | 1/1 | Complete    | 2026-10-08 |
-| 3. PAL Provisioning | 0/1 | Not started | - |
-| 4. App Wiring | 0/1 | Not started | - |
-| 5. Verification | 0/1 | Not started | - |
-| 6. Mid-call Tools and Draft Card | 0/1 | Not started | - |
+| 3. PAL Provisioning | 0/1 | Code complete — verification deferred (human/live) | - |
+| 4. App Wiring | 0/1 | Code complete — verification deferred (human/live) | - |
+| 5. Verification | 0/1 | Code complete — verification deferred (human/live) | - |
+| 6. Mid-call Tools and Draft Card | 0/1 | Code complete — verification deferred (human/live) | - |
 | 7. Build Plans, Chapter Decks and Practice Transcripts | 1/1 | Complete    | 2026-10-08 |
-| 8. Consented Voice Follow-up | 0/1 | Not started | - |
-| 9. New PAL Hardening | 0/1 | Not started | - |
-| 10. Ming Chen Persona, Deployment Knowledge and Guardrails | 0/1 | Not started | - |
+| 8. Consented Voice Follow-up | 0/1 | Code complete — verification deferred (human/live) | - |
+| 9. New PAL Hardening | 0/1 | Code complete — verification deferred (human/live) | - |
+| 10. Ming Chen Persona, Deployment Knowledge and Guardrails | 0/1 | Code complete — verification deferred (human/live) | - |
 | 11. Rename aimee to ming | 1/1 | Complete    | 2026-10-09 |
 | 12. Enterprise PAL Configuration | 1/1 | Complete    | 2026-10-09 |
 | 13. Meeting Pipeline Wiring | 1/1 | Complete    | 2026-10-09 |
 | 14. Documentation and Privacy Copy | 1/1 | Complete    | 2026-10-09 |
-| 15. Live Provisioning and Cutover | 0/1 | Not started | - |
+| 15. Live Provisioning and Cutover | 0/1 | Briefed 2026-10-09 — unexecuted (workspace creds + Meet call) | - |
