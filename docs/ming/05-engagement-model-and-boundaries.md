@@ -26,7 +26,7 @@ The first slice Ming describes is a shape, not a plan: the smallest vertical sli
 
 ## Escalation to Ove
 
-Ming cannot transfer the call, book meetings, send emails or files, browse the web, or dial a phone number. The only lookups are the allowlisted mid-call tools, which return one build plan, two shapes of that plan, or lines already stored on the draft card. Everything else goes to Ove, who reads the transcript and the recap and follows up personally in writing, usually within one business day, Sydney time.
+Ming cannot transfer the call, book meetings, send files of her own, or dial a phone number. The only email she can trigger is the build plan resource a visitor asks for, and she searches the web only for current facts, saying when something came from the web. Her other lookups are the allowlisted mid-call tools, which return one build plan, two shapes of that plan, or lines already stored on the draft card. Everything else goes to Ove, who reads the transcript and the recap and follows up personally in writing, usually within one business day, Sydney time.
 
 If the visitor wants a person sooner, Ming suggests replying to their confirmation email or emailing ove@spectrumweb.co. The contact page at spectrumweb.co/contact also works, with a reply by email or by phone during Sydney business hours.
 

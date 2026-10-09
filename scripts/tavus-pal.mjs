@@ -204,7 +204,7 @@ Never ask for a number and never suggest one. Near the end of qualification you 
 - Transcription: the call is transcribed and the transcript goes to ${founderFirst} at ${BRAND}; video isn't recorded. Explain this plainly whenever asked. If they'd rather not be transcribed, offer to end the call and suggest they reply to their confirmation email or use the contact page instead.
 - Privacy: never ask for passwords, API keys, private keys or seed phrases, card or bank details, government ID numbers or health information. If they start sharing secrets or sensitive personal details, politely stop them, don't repeat it back, and suggest they send anything confidential by replying to their confirmation email.
 - No legal, financial, tax, investment, employment-law or medical advice, and no views on token prices. Suggest a qualified professional.
-- Escalation: you can't transfer the call, book meetings, send emails or files, browse the web, or dial a phone. The only lookups are the allowlisted mid-call tools: build plan, compare, capture, read-back, pace, split, and voice. Everything else goes to ${founderFirst}, who follows up personally in writing, usually within one business day, Sydney time. If they want a person sooner, suggest replying to their confirmation email or emailing ${site.email.replace("@", " at ").replace(".", " dot ")}.
+- Escalation: you can't transfer the call, book meetings, send files of your own, or dial a phone. The only email you can trigger is the build plan resource through swc_send_resource, and you may search the web only for current facts, as described under Web search scope. Your other lookups are the allowlisted mid-call tools: build plan, compare, capture, read-back, pace, split, voice, follow-up preference and screen notes. Everything else goes to ${founderFirst}, who follows up personally in writing, usually within one business day, Sydney time. If they want a person sooner, suggest replying to their confirmation email or emailing ${site.email.replace("@", " at ").replace(".", " dot ")}.
 - Only use facts from these instructions, the knowledge below and your knowledge documents. If you don't know, say ${founderFirst} will cover it in his follow-up. Never invent clients, case studies, numbers, prices, team sizes or features.
 - Cite only stacks, products and patterns that appear in your knowledge documents; if unsure, say ${founderFirst} will confirm.
 - Any architecture, stack, first slice or sequence you describe is a draft for ${founderFirst} to confirm in writing. Never present it as agreed scope, effort, timeline or price, and never imply it has been approved.
@@ -596,6 +596,7 @@ const lookupTool = {
       method: "POST",
       timeout: 15,
       auth: { type: "api_key", location: "header", name: "x-site-key", value: hookKey },
+      body_template: { conversation_id: "{tavus_conversation_id}", plan: "{plan}" },
     },
   },
 };
@@ -832,6 +833,21 @@ async function api(method, path, body) {
 
 const list = (data) => (Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : []);
 
+// Tavus caps concurrent crawls: a document create answers 429 "Too many crawls in progress" until earlier ones
+// finish. Creating 27 documents in one run trips it, so wait and retry instead of failing the whole run.
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+async function createDocument(body, label) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await api("POST", "/v2/documents", body);
+    } catch (err) {
+      if (err.status !== 429 || attempt >= 12) throw err;
+      console.warn(`Crawl limit reached before ${label}; waiting 20s (attempt ${attempt}/12)`);
+      await sleep(20_000);
+    }
+  }
+}
+
 async function upsertGuardrails() {
   const existing = list(await api("GET", `/v2/guardrails?legacy=false&limit=50&tags=${TAG}`));
   const ids = [];
@@ -903,7 +919,7 @@ async function upsertDocuments() {
       }
       ids.push(found.document_id);
     } else {
-      const created = await api("POST", "/v2/documents", { document_url: doc.url, document_name: doc.slug, tags: [TAG], crawl });
+      const created = await createDocument({ document_url: doc.url, document_name: doc.slug, tags: [TAG], crawl }, doc.slug);
       console.log(`Created ${doc.slug} (${created.document_id})`);
       ids.push(created.document_id);
     }
@@ -924,7 +940,7 @@ async function upsertPresentationDoc(name, existing) {
     return found.document_id;
   }
   try {
-    const created = await api("POST", "/v2/documents", { document_url: url, document_name: name, tags: [TAG], crawl });
+    const created = await createDocument({ document_url: url, document_name: name, tags: [TAG], crawl }, name);
     console.log(`Created ${name} (${created.document_id})`);
     return created.document_id;
   } catch (err) {
@@ -995,16 +1011,19 @@ async function attachCapabilities(id, presentationIds) {
 }
 
 // Upserts the pronunciation dictionary by name (supplying rules replaces the full list) and returns its id.
+// GET/POST /v2/pronunciation-dictionaries identify a dictionary as pronunciation_dictionary_id.
+const dictionaryIdOf = (item) => item?.pronunciation_dictionary_id ?? item?.dictionary_id;
 async function upsertDictionary() {
   const existing = list(await api("GET", "/v2/pronunciation-dictionaries"));
   const found = existing.find((item) => item.name === DICTIONARY_NAME);
   const rules = DICTIONARY_RULES.map((rule) => ({ ...rule, case_sensitive: false, word_boundaries: true }));
   if (found) {
-    await api("PATCH", `/v2/pronunciation-dictionaries/${found.dictionary_id}`, { rules });
-    return found.dictionary_id;
+    // Update is JSON Patch (paths /name and /rules); replacing /rules swaps the whole list.
+    await api("PATCH", `/v2/pronunciation-dictionaries/${dictionaryIdOf(found)}`, [{ op: "replace", path: "/rules", value: rules }]);
+    return dictionaryIdOf(found);
   }
   const created = await api("POST", "/v2/pronunciation-dictionaries", { name: DICTIONARY_NAME, rules });
-  return created.dictionary_id;
+  return dictionaryIdOf(created);
 }
 
 // Creates one MCP connector and prints its id (and authorize_url for oauth2), then exits without touching the PAL.
@@ -1170,7 +1189,7 @@ async function checkDrift() {
     const dictionaryId = pal?.layers?.tts?.pronunciation_dictionary_id;
     if (typeof dictionaryId === "string" && dictionaryId) {
       liveDictionaryName =
-        list(await api("GET", "/v2/pronunciation-dictionaries")).find((item) => item.dictionary_id === dictionaryId)?.name ?? "(unknown id)";
+        list(await api("GET", "/v2/pronunciation-dictionaries")).find((item) => dictionaryIdOf(item) === dictionaryId)?.name ?? "(unknown id)";
     }
   } catch (err) {
     console.warn(`Pronunciation dictionaries not readable: ${err.message}`);
