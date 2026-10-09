@@ -45,14 +45,14 @@ Expected in the list (names only): `TAVUS_API_KEY`, `TAVUS_PAL_ID` (still the ol
 
 The script is the single source of truth: it writes the prompt, objectives, the 15 guardrails, uploads or recrawls the 21 knowledge documents and 6 decks, attaches the presentation skill, detaches memory / internet_search / magic_canvas, and registers the recap action, the build-plan lookup and the six mid-call tools. The old PAL `pf4fee2148aa` is not touched: there is no PAL Maker draft to clear, and `TAVUS_PAL_ID` must be unset in the shell so the script creates instead of updating.
 
-- [ ] Export the three secrets from Convex without printing them, then create the meet profile with a fresh conferencing username (`spectrumweb-ming` belongs to `pf4fee2148aa`):
+- [ ] Export the three secrets from Convex without printing them, then create the meet profile with the new conferencing username (`spectrumweb-ming` is the script default; the old PAL `pf4fee2148aa` keeps its own old username, so no suffix is needed unless Tavus reports the name taken):
 
 ```bash
 export TAVUS_API_KEY="$(npx convex env get --prod TAVUS_API_KEY)"
 export SITE_SERVER_SECRET="$(npx convex env get --prod SITE_SERVER_SECRET)"
 export SITE_URL="$(npx convex env get --prod SITE_URL)"
 unset TAVUS_PAL_ID TAVUS_OUTBOUND_PAL_ID
-TAVUS_FACE_ID=<Ming's face id> TAVUS_CONFERENCING_USERNAME=spectrumweb-ming-2 node scripts/tavus-pal.mjs
+TAVUS_FACE_ID=<Ming's face id> TAVUS_CONFERENCING_USERNAME=spectrumweb-ming node scripts/tavus-pal.mjs
 ```
 
 Expected tail of the output:
@@ -60,7 +60,7 @@ Expected tail of the output:
 ```
 Created Ming (meet).
 TAVUS_PAL_ID=<new id>
-Meeting identity: spectrumweb-ming-2@tavusinvite.com (invites accepted only from: ove@spectrumweb.co)
+Meeting identity: spectrumweb-ming@tavusinvite.com (invites accepted only from: ove@spectrumweb.co)
 ...
 Recap action: <tool id> -> https://www.spectrumweb.co/api/tavus/webhook
 Build-plan lookup: <tool id> -> https://www.spectrumweb.co/api/tavus/tools/build-plan
@@ -68,15 +68,15 @@ Meeting tools: <six tool ids>
 Presentations: <six document ids>
 System prompt: about 4,6xx tokens.
 Next: npx convex env set --prod TAVUS_PAL_ID <new id>
-Then: TAVUS_PAL_ID=<new id> TAVUS_CONFERENCING_USERNAME=spectrumweb-ming-2 node scripts/tavus-pal.mjs --check
+Then: TAVUS_PAL_ID=<new id> TAVUS_CONFERENCING_USERNAME=spectrumweb-ming node scripts/tavus-pal.mjs --check
 ```
 
-Above that you should see `Created <slug>` or `Recrawling <slug>` for the 21 documents and the 6 decks. `Recrawl skipped ... 409/429` means Tavus is still processing or you recrawled within the last hour; that is fine, re-run later. If the script stops with `Conferencing username "spectrumweb-ming-2" ... an existing PAL holds it`, pick another name (it suggests `<username>-2`) and re-run; nothing was created. Any other error stops the script; fix the cause and re-run.
+Above that you should see `Created <slug>` or `Recrawling <slug>` for the 21 documents and the 6 decks. `Recrawl skipped ... 409/429` means Tavus is still processing or you recrawled within the last hour; that is fine, re-run later. If the script stops with `Conferencing username "spectrumweb-ming" ... an existing PAL holds it`, pick another name (it suggests `<username>-2`) and re-run; nothing was created. Any other error stops the script; fix the cause and re-run.
 
-- [ ] Check the new PAL (read-only, one line per field, exit code 1 on any `DRIFT` row). `--check` compares the username it is given with the live one, so pass the same `TAVUS_CONFERENCING_USERNAME` as the create (the `Then:` line the create printed already has it; without it the script expects its default `spectrumweb-ming` and reports `conferencing.username` drift on a correct PAL):
+- [ ] Check the new PAL (read-only, one line per field, exit code 1 on any `DRIFT` row). `--check` compares the username it is given with the live one, so pass the same `TAVUS_CONFERENCING_USERNAME` as the create only if you overrode the default (the `Then:` line the create printed shows what to use; the script default is `spectrumweb-ming`):
 
 ```bash
-TAVUS_PAL_ID=<new id> TAVUS_CONFERENCING_USERNAME=spectrumweb-ming-2 node scripts/tavus-pal.mjs --check
+TAVUS_PAL_ID=<new id> TAVUS_CONFERENCING_USERNAME=spectrumweb-ming node scripts/tavus-pal.mjs --check
 ```
 
 Expected: every row `ok` (a `?` row means the API did not report that field; it is not drift) and a summary line with 0 drift. Run `--check` again, with the same username, after every later script run and whenever PAL Maker was opened.
@@ -136,7 +136,7 @@ That is the whole rollback; nothing in Tavus was deleted or changed.
 Only after step 5 passed on the new PAL:
 
 - [ ] Open https://maker.tavus.io, find `pf4fee2148aa` (the previous Aimee Kim persona, face `r2821874203e`, conferencing username `spectrumweb-aimee`) and delete it, or rename it to something like "Aimee Kim (retired 2026-10)" if you want to keep it for a while. Nothing in Convex or the repo references it any more, so no other change is needed.
-- [ ] `npx convex env get --prod TAVUS_PAL_ID` still prints the new id, and `TAVUS_PAL_ID=<new id> TAVUS_CONFERENCING_USERNAME=spectrumweb-ming-2 node scripts/tavus-pal.mjs --check` still exits 0.
+- [ ] `npx convex env get --prod TAVUS_PAL_ID` still prints the new id, and `TAVUS_PAL_ID=<new id> TAVUS_CONFERENCING_USERNAME=spectrumweb-ming node scripts/tavus-pal.mjs --check` still exits 0.
 
 ## 7. Record it
 

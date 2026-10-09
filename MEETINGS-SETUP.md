@@ -62,10 +62,10 @@ node scripts/tavus-pal.mjs --dry-run
 Create Ming (the primary path; a fresh PAL is reproducible from the script and checkable with `--check`):
 
 ```
-TAVUS_API_KEY=... TAVUS_FACE_ID=<Ming's face id> SITE_URL=https://www.spectrumweb.co SITE_SERVER_SECRET=... TAVUS_CONFERENCING_USERNAME=spectrumweb-ming-2 node scripts/tavus-pal.mjs
+TAVUS_API_KEY=... TAVUS_FACE_ID=<Ming's face id> SITE_URL=https://www.spectrumweb.co SITE_SERVER_SECRET=... TAVUS_CONFERENCING_USERNAME=spectrumweb-ming node scripts/tavus-pal.mjs
 ```
 
-Leave `TAVUS_PAL_ID` unset for a create. `TAVUS_CONFERENCING_USERNAME` must be a username nobody holds on tavusinvite.com: the default `spectrumweb-ming` belongs to the previous PAL, `pf4fee2148aa`, so a replacement needs a fresh one such as `spectrumweb-ming-2`. If the name is taken the script stops before creating anything with an error that names the username, says an existing PAL holds it (the previous PAL, `pf4fee2148aa`, when you are creating its replacement) and suggests `TAVUS_CONFERENCING_USERNAME=<username>-2`. A successful create ends with `Created Ming (meet).`, the `TAVUS_PAL_ID=<id>` line and two instructions:
+Leave `TAVUS_PAL_ID` unset for a create. `TAVUS_CONFERENCING_USERNAME` must be a username nobody holds on tavusinvite.com: the default `spectrumweb-ming` is new and free; the previous PAL, `pf4fee2148aa`, keeps its old username, so no suffix is needed. A suffix such as `spectrumweb-ming-2` is only needed if Tavus reports the name taken. If the name is taken the script stops before creating anything with an error that names the username, says an existing PAL holds it (the previous PAL, `pf4fee2148aa`, when you are creating its replacement) and suggests `TAVUS_CONFERENCING_USERNAME=<username>-2`. A successful create ends with `Created Ming (meet).`, the `TAVUS_PAL_ID=<id>` line and two instructions:
 
 ```
 Next: npx convex env set --prod TAVUS_PAL_ID <id>
