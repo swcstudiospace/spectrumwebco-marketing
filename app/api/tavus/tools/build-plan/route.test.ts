@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BUILD_PLANS } from "@/lib/aimee-plans";
+import { BUILD_PLANS } from "@/lib/ming-plans";
 import { legacyTavusKey, siteKey } from "@/lib/tavus";
 import { POST } from "./route";
 

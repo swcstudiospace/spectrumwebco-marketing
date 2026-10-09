@@ -1,4 +1,4 @@
-import { lookupPlan } from "@/lib/aimee-plans";
+import { lookupPlan } from "@/lib/ming-plans";
 import { legacyTavusKey, sameKey, siteKey } from "@/lib/tavus";
 
 export const runtime = "nodejs";

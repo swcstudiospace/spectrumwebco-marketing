@@ -6,7 +6,7 @@ This directory holds the documents Ming, Spectrum Web Co's AI Solutions Architec
 
 ## Documents (21)
 
-- 00-aimee-brief.md: who Ming is, what she may and may not do, disclosure and privacy rules.
+- 00-ming-brief.md: who Ming is, what she may and may not do, disclosure and privacy rules.
 - 01-what-we-build.md: services, the default stack and when each part is chosen, Spectrum Web Co's products and tools.
 - 02-solution-architecture-playbook.md: the method Ming follows on a call and the decision rules she applies.
 - 03-reference-architectures.md: five worked patterns with components, data flow, first slice and open questions.
@@ -36,11 +36,11 @@ Everything here is drawn from lib/content.ts (the single source of truth for sit
 
 ## Tavus tag
 
-Knowledge documents, guardrails and objectives for Ming are tagged `swc-aimee` in Tavus so the provisioning script can find and update them in place.
+Knowledge documents, guardrails and objectives for Ming are tagged `swc-ming` in Tavus so the provisioning script can find and update them in place.
 
 ## Where these documents are served
 
-The site serves each file at https://www.spectrumweb.co/aimee/kb/<slug>.md (for example https://www.spectrumweb.co/aimee/kb/01-what-we-build.md), with a JSON manifest at /aimee/kb. The route is marked noindex and excluded from the sitemap.
+The site serves each file at https://www.spectrumweb.co/ming/kb/<slug>.md (for example https://www.spectrumweb.co/ming/kb/01-what-we-build.md), with a JSON manifest at /ming/kb. The route is marked noindex and excluded from the sitemap.
 
 ## After editing
 

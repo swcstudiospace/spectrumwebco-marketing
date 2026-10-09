@@ -20,6 +20,11 @@ Turn Tavus PAL pf4fee2148aa (face r2821874203e, Aimee Kim) into Spectrum Web Co'
 - [ ] **Phase 8: Consented Voice Follow-up** - convex/voice.ts startVoice, the voice-followup tool and the --outbound Voice Architect PAL profile
 - [ ] **Phase 9: New PAL Hardening** - Create-and-cut-over support for a fresh Tavus PAL: voice-room continuity, a read-only drift check, create-path guidance, tool auth tests, a wider banned-content guard, voice readiness and the cutover runbook
 - [ ] **Phase 10: Ming Chen Persona, Deployment Knowledge and Guardrails** - Rename the host to Ming Chen, add vendor-landscape knowledge, mock meetings paired with build plans, probing how-tos by customer type, new guardrails and edge cases, all ready to sync when the new face finishes
+- [ ] **Phase 11: Rename aimee to ming** - Move docs/aimee, app/aimee and lib/aimee-* to ming, repoint every importer, route, robots/sitemap rule, the Tavus tag, usernames and crawl URLs in the script, and the public prose, so nothing but history says Aimee
+- [ ] **Phase 12: Enterprise PAL Configuration** - scripts/tavus-pal.mjs authors the best-in-class PAL: stronger model, perception awareness queries and a vision tool, pronunciation dictionary, presentation, Magic Canvas, web search and memory capabilities behind env switches, MCP connectors with scoped tools, header-authenticated tools, three new tools, eight new guardrails, richer objectives, a wider --check
+- [ ] **Phase 13: Meeting Pipeline Wiring** - Convex and Next.js carry the new pipeline: memory participant tags, perception analysis in the recap, the send-resource, follow-up-preference and screen-observed tool routes with header auth, new draft fields on the card and recap, tests
+- [ ] **Phase 14: Documentation and Privacy Copy** - Knowledge docs, MEETINGS-SETUP.md, the runbook and the visitor-facing copy describe the enterprise PAL: capabilities, connectors, env switches, memory and perception honesty
+- [ ] **Phase 15: Live Provisioning and Cutover** - Create Ming's PALs in the Spectrum Web Co workspace, link connectors, check drift, cut Convex over, run the live Meet tests and retire the old PAL
 
 ## Phase Details
 
@@ -196,10 +201,94 @@ Plans:
 Plans:
 - [ ] 10-01: Persona rename, vendor landscape, mock meetings with build plans and association test, probing how-tos, guardrails and edge cases, sync bookkeeping
 
+### Phase 11: Rename aimee to ming
+
+**Goal**: The repository matches the persona: the knowledge base, routes, libraries, tests, provisioning script contracts (tag, usernames, crawl URLs), setup docs, runbook and public prose all say ming; only the planning history, the unrelated product name aimeecodes and the retirement note for the old PAL still say aimee.
+**Depends on**: Phase 10
+**Requirements**: REN-01, REN-02, REN-03, REN-04
+**Success Criteria** (what must be TRUE):
+  1. `docs/ming/` holds the 21 documents (00-ming-brief.md ... 19-, README.md) and `docs/ming/presentations/` the 6 PDFs; `docs/aimee/` and `app/aimee/` no longer exist; `app/ming/kb/route.ts`, `app/ming/kb/[slug]/route.ts` and `app/ming/presentations/[slug]/route.ts` serve `/ming/kb`, `/ming/kb/<slug>.md` and `/ming/presentations/<slug>.pdf` with the same headers and 404 behaviour; `lib/ming-kb.ts` (DEFAULT_KB_DIR docs/ming) and `lib/ming-plans.ts` replace the aimee modules and every importer (routes, tools, meetings page, tests, scripts/tavus-pal.mjs) uses the new specifiers; `app/robots.ts` disallows `/ming/` and `app/sitemap.ts` excludes `/ming/`.
+  2. scripts/tavus-pal.mjs uses TAG `swc-ming`, default conferencing usernames `spectrumweb-ming` (meet) and `spectrumweb-ming-voice` (voice), fetches `${SITE_URL}/ming/kb` and `${SITE_URL}/ming/presentations/<name>.pdf`, and its help, warnings and collision hint name the new values; lib/tavus-drift.test.ts fixtures follow; both dry runs exit 0 and print `swc-ming` and `spectrumweb-ming`.
+  3. MEETINGS-SETUP.md, .planning/phases/05-verification/05-USER-SETUP.md, .planning/tavus/mutation-plan.md, docs/ming/README.md, content/guides/ai-hosted-intro-call.md and content/blog/introducing-spectrum-web-co.md use the ming paths, tag and usernames and call the host Ming; MEETINGS-SETUP.md keeps one retirement note that the old PAL pf4fee2148aa holds `spectrumweb-aimee` and the `swc-aimee` documents, to be deleted after cutover.
+  4. `git grep -n -i aimee -- ':!.planning'` returns only the `aimeecodes` product line in docs/ming/01-what-we-build.md and the MEETINGS-SETUP.md retirement note; npm run lint, npm test and npm run build pass.
+
+**Plans**: 1 plan
+
+Plans:
+- [ ] 11-01: Move the folders and modules, repoint importers and routes, update the script contracts, docs and prose
+
+### Phase 12: Enterprise PAL Configuration
+
+**Goal**: scripts/tavus-pal.mjs, still the single source of truth, authors a production-grade PAL that uses everything Tavus offers for a meeting host: a stronger model, perception that watches for shared screens and extra participants, a pronunciation dictionary, the presentation, Magic Canvas, web search and memory capabilities (each switchable by env), MCP connectors with per-PAL tool scoping, header-authenticated tools including three new ones, eight new guardrails, objectives that use them, and a --check that sees all of it.
+**Depends on**: Phase 11
+**Requirements**: CFG-01, CFG-02, CFG-03, CFG-04, CFG-05, CFG-06, CFG-07, CFG-08, CFG-09, CFG-10
+**Success Criteria** (what must be TRUE):
+  1. `layers.llm.model` defaults to `tavus-gpt-5.6-terra` (env TAVUS_LLM_MODEL overrides); `layers.perception` keeps `raven-1` and `emotion_recognition: "limited"` and adds at least three `visual_awareness_queries` (screen shared and what is on it; more than one person present; signs of confusion or wanting to wrap up), at least two `audio_awareness_queries` (a second speaker; reading aloud vs thinking), three `perception_analysis_queries` and a `visual_tool_prompt`; a vision-origin tool `swc_screen_observed` (parameters `kind` enum dashboard/code/diagram/document/other and `summary` string) delivers to `${SITE_URL}/api/tavus/tools/screen-observed`.
+  2. The script upserts (by name) a pronunciation dictionary "Spectrum Web Co terms" with alias rules for Supabase, Vercel, Tavus, Next.js, Solana, Web3, RAG, MVP, Xero and Twilio and sets `layers.tts.pronunciation_dictionary_id` on the PAL; the dry run prints the rules; --check reports the dictionary row.
+  3. Capabilities are attached per profile unless listed in env TAVUS_SKILLS_OFF (comma list of presentation, magic_canvas, internet_search, memory): `presentation` with `slides_trigger` from env TAVUS_SLIDES_TRIGGER (default on_demand) and the six decks, `magic_canvas` with `usage_guidance` text, `internet_search`, `memory`; the voice profile never attaches presentation or magic_canvas; DETACHED_SKILLS is gone and anything in TAVUS_SKILLS_OFF is detached; --check reports `skills.attached` against the expected set.
+  4. Env TAVUS_CONNECTORS (JSON array of `{ "id": "<connector id>", "tools": ["<tool name>"] }`) becomes `layers.mcp` = `{ connectors, connector_tools, spoken_updates: "outcome", visual_updates: "none" }` on create and patch; `node scripts/tavus-pal.mjs --connector-add <name> <server_url> [--auth oauth2|none]` POSTs /v2/connectors and prints the connector id and, for oauth2, the authorize_url, then exits without touching the PAL; --check compares `layers.mcp.connectors`.
+  5. Every tool's `delivery.api.auth` is `{ type: "api_key", location: "header", name: "x-site-key", value: siteKey("tavus") }`; the recap post-call tool, the build-plan lookup and all mid-call tools use it; three new tools exist: `swc_send_resource` (`plan` enum PLAN_IDS → POST `${SITE_URL}/api/tavus/tools/send-resource`), `swc_followup_preference` (`channel` enum email/phone/video, `windows` string → `/api/tavus/tools/followup-preference`), `swc_screen_observed` (vision origin as above); the dry run prints eleven tools.
+  6. Eight new guardrails exist with these exact names: web_search_scope, memory_transparency, screen_share_consent, multi_participant_etiquette, meeting_control, data_minimisation, connector_actions_confirmed, tool_failure_honesty (23 total); objectives `propose_architecture` and `agree_next_steps` reference swc_send_resource and swc_followup_preference and `agree_next_steps` outputs preferred_contact and preferred_times; the system prompt gains short sections on what Ming can see and hear (with consent), memory, web search scope, connectors and the new tools; both dry runs exit 0 under 5,000 tokens.
+  7. --dry-run prints capabilities, connectors and the dictionary; --check adds rows for attached tools (name set), skills.attached, pronunciation dictionary, documents (ready count) and layers.mcp.connectors, all backed by lib/tavus-drift.ts with tests; node --check passes.
+
+**Plans**: 1 plan
+
+Plans:
+- [ ] 12-01: Layers, perception, dictionary, capabilities, connectors, tool auth and new tools, guardrails, objectives, prompt, dry-run and --check
+
+### Phase 13: Meeting Pipeline Wiring
+
+**Goal**: The app side of the pipeline carries the new PAL: conversations opt into memory with a stable participant tag, perception analysis lands in the recap, the three new tools have routes that store to the draft card and send email, header auth is accepted everywhere, and the card and recap show the new fields.
+**Depends on**: Phase 11
+**Requirements**: PIPE-01, PIPE-02, PIPE-03, PIPE-04, PIPE-05, PIPE-06
+**Success Criteria** (what must be TRUE):
+  1. `joinMeeting` and `startConsentedVoice` send `participant_tags: ["swc-" + first 24 hex of sha256(lowercased email)]` unless env TAVUS_MEMORY is "off"; the Convex tests assert the tag and its absence.
+  2. The draft gains `observedOnScreen`, `preferredContact` and `preferredTimes` (schema, DraftCard, PUBLIC_KEYS, readbackSay, the /meetings/[token] card rows); the meeting gains `resourcesSent` (string array) and `perceptionAnalysis` (string).
+  3. Routes `app/api/tavus/tools/send-resource/route.ts`, `followup-preference/route.ts` and `screen-observed/route.ts` exist with tests: send-resource emails the plan's chapter deck URL and the draft card link to the visitor via a new `mailResource` in lib/mailers.ts, refuses a second send of the same plan (say line), and never returns the email address; followup-preference stores channel and windows through `draft:notePreference`; screen-observed stores `observedOnScreen` through `draft:observeScreen` and answers with a say line that names the kind; lib/tavus-tool-body.ts `authorised` accepts the `x-site-key` header or the `key` query (both keys), as do the build-plan route and the webhook; app/api/tavus/tools/auth.test.ts covers all ten tool routes and the header.
+  4. The webhook parses `application.perception_analysis` (`properties.analysis`) into `{ event, perception }`, `meetings:tavusEvent` stores it as `perceptionAnalysis` on the meet channel, and emails/MeetingRecap.tsx renders a "What Ming noticed" block when present; lib/recap.test.ts covers the parse and the render.
+  5. npm run lint, npm test and npm run build pass.
+
+**Plans**: 1 plan
+
+Plans:
+- [ ] 13-01: Participant tags, draft and meeting fields, three tool routes with header auth, mailResource, perception analysis in the recap, tests
+
+### Phase 14: Documentation and Privacy Copy
+
+**Goal**: Everything an operator or visitor reads matches the enterprise PAL: the knowledge documents teach Ming the new tools, perception, memory, web search and connector rules; MEETINGS-SETUP.md and the runbook explain the capabilities, env switches, connector linking and the Meet limits; the confirmation email and the intro-call guide tell visitors honestly what Ming sees, remembers and sends.
+**Depends on**: Phase 12, Phase 13
+**Requirements**: DOC-05, DOC-06, DOC-07, DOC-08, DOC-09
+**Success Criteria** (what must be TRUE):
+  1. docs/ming/09-tools-slides-and-voice.md documents all eleven tools, the capabilities (presentation and Magic Canvas on a Tavus surface only, web search scope, memory with correction), perception (screens, extra participants, consent) and connectors (confirm before writing, never delete); docs/ming/08-speech-and-edge-cases.md adds edge cases for a screen share that shows secrets, several participants disagreeing, a request to write to an external system, a memory the visitor says is wrong, and a tool failure; docs/ming/00-ming-brief.md lists the matching may-nots; docs/ming/README.md lists every document.
+  2. MEETINGS-SETUP.md has sections for the model and perception layers, capabilities and TAVUS_SKILLS_OFF, TAVUS_SLIDES_TRIGGER, TAVUS_MEMORY, TAVUS_CONNECTORS and --connector-add with a Linear example (team Spectrum Web Co, save_issue scoped), the pronunciation dictionary, header tool auth, and what works in Google Meet versus a Tavus room; .planning/phases/05-verification/05-USER-SETUP.md and .planning/tavus/mutation-plan.md carry the new create sequence (tag swc-ming, username spectrumweb-ming, connector linking, env flags) and the live tests for perception, memory and the presentation attempt in Meet.
+  3. emails/MeetingConfirmed.tsx, content/guides/ai-hosted-intro-call.md and lib/content.ts booking copy say that Ming can see a shared screen, keeps notes between calls with the same email and can email a deck during the call; no copy still promises transcript-only; the rendered email test passes.
+  4. npm run lint, npm test and npm run build pass; both dry runs exit 0.
+
+**Plans**: 1 plan
+
+Plans:
+- [ ] 14-01: Knowledge docs, setup guide, runbook, visitor copy
+
+### Phase 15: Live Provisioning and Cutover
+
+**Goal**: Ming is live in the Spectrum Web Co Tavus workspace with everything phases 11-14 authored: both PALs created and drift-free, connectors linked, Convex cut over, the live Meet tests passed (perception, tools, memory on a second call, the presentation attempt) and the old PAL and swc-aimee documents retired.
+**Depends on**: Phase 14
+**Requirements**: LIVE-01, LIVE-02, LIVE-03, LIVE-04
+**Success Criteria** (what must be TRUE):
+  1. The Tavus MCP or TAVUS_API_KEY in the shell is scoped to the workspace that holds pf4fee2148aa and the Ming face; `node scripts/tavus-pal.mjs` (meet) and `--outbound` (voice) create the PALs and `--check` exits 0 for both.
+  2. The connectors in TAVUS_CONNECTORS exist, show oauth_status linked, and are scoped to the listed tools.
+  3. Convex production has TAVUS_PAL_ID, TAVUS_OUTBOUND_PAL_ID, TAVUS_FACE_ID and the env switches set; a live Start-now call shows Ming joining, reading a shared screen, capturing beats, emailing a deck and recording a follow-up preference; a second call from the same email shows memory; the presentation attempt in Meet is recorded as working or not in MEETINGS-SETUP.md.
+  4. pf4fee2148aa and the swc-aimee documents are deleted or renamed as retired; MEETINGS-SETUP.md drops the retirement note.
+
+**Plans**: 1 plan
+
+Plans:
+- [ ] 15-01: Workspace auth, create and check, connector linking, cutover, live tests, retirement
+
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 → 13 → 14 → 15 (12 and 13 may run in parallel after 11)
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -213,3 +302,8 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 8. Consented Voice Follow-up | 0/1 | Not started | - |
 | 9. New PAL Hardening | 0/1 | Not started | - |
 | 10. Ming Chen Persona, Deployment Knowledge and Guardrails | 0/1 | Not started | - |
+| 11. Rename aimee to ming | 0/1 | Not started | - |
+| 12. Enterprise PAL Configuration | 0/1 | Not started | - |
+| 13. Meeting Pipeline Wiring | 0/1 | Not started | - |
+| 14. Documentation and Privacy Copy | 0/1 | Not started | - |
+| 15. Live Provisioning and Cutover | 0/1 | Not started | - |

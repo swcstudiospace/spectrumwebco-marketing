@@ -1,12 +1,12 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { KB_HEADERS } from "@/lib/aimee-kb";
-import { BUILD_PLANS } from "@/lib/aimee-plans";
+import { KB_HEADERS } from "@/lib/ming-kb";
+import { BUILD_PLANS } from "@/lib/ming-plans";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const DIR = path.join(process.cwd(), "docs", "aimee", "presentations");
+const DIR = path.join(process.cwd(), "docs", "ming", "presentations");
 
 function notFound() {
   return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });

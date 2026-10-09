@@ -36,6 +36,11 @@ Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified 
 - [ ] Phase 10: persona renamed to Ming Chen (she/her) across prompt, docs, emails and runbooks; internal slugs, tag and usernames unchanged
 - [ ] Phase 10: knowledge base grown to 21 documents (two vendor landscapes 11-12, five mock meetings 13-17 paired with BUILD_PLANS entries, two how-to-probe documents 18-19); lib/aimee-mock-meetings.test.ts proves each mock meeting matches its plan
 - [ ] Phase 10: five new guardrails (english_only_call, no_vendor_claims, no_system_access, visitor_pitch_or_job_seeker, compliance_assurance_deferred) making 15, and nine new edge cases in docs/aimee/08
+- [ ] Phase 11: the repo says ming — docs/ming, app/ming (/ming/kb, /ming/presentations), lib/ming-kb, lib/ming-plans, tag swc-ming, usernames spectrumweb-ming and spectrumweb-ming-voice, public prose; the old PAL keeps its identity until retirement
+- [ ] Phase 12: enterprise PAL configuration from the script — tavus-gpt-5.6-terra, perception awareness queries and a vision tool, pronunciation dictionary, presentation / Magic Canvas / web search / memory behind TAVUS_SKILLS_OFF, MCP connectors via TAVUS_CONNECTORS and --connector-add, x-site-key header auth, three new tools, eight new guardrails, a wider --check
+- [ ] Phase 13: pipeline wiring — participant tags for memory, perception analysis in the recap, send-resource / followup-preference / screen-observed routes, new draft fields on the card
+- [ ] Phase 14: documentation and honest visitor copy for everything above
+- [ ] Phase 15: live provisioning in the Spectrum Web Co workspace, connector linking, cutover, live Meet tests, retirement of pf4fee2148aa
 
 ### Out of Scope
 
@@ -58,7 +63,7 @@ Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified 
 - **Tech stack**: Extend existing files (scripts/tavus-pal.mjs, convex/lib/tavus.ts, lib/recap.ts, emails/MeetingRecap.tsx) rather than rewriting — the script is the single source of truth and overwrites PAL Maker edits.
 - **Prompt budget**: System prompt must stay under ~5,000 tokens; depth goes into Knowledge documents, not the prompt.
 - **Compliance**: Keep honest AI disclosure, transcript notice, no regulated advice, sensitive-data stop, prompt-integrity and abusive-caller guardrails.
-- **Privacy**: Memory, internet_search and magic_canvas skills stay detached.
+- **Privacy**: Memory, web search and Magic Canvas are on by default from Phase 12, each switchable with TAVUS_SKILLS_OFF; every visitor-facing surface must say what Ming sees, remembers and sends (DOC-09), and the memory_transparency and screen_share_consent guardrails apply.
 
 ## Key Decisions
 
@@ -74,6 +79,12 @@ Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified 
 | Voice follow-up is an audio-only Tavus room, no PSTN, no cold calls | Only someone who already booked or asked gets a room; phone follow-up stays with Ove | Implemented (Phase 8) |
 | Persona is Ming Chen (she/her); internal slugs, tag and usernames unchanged | avoids URL and recrawl churn while the new face lands | Decided (Phase 10) |
 | Vendor landscape documents name offerings only, never prices or comparisons | hard rules forbid vendor claims; Ove confirms fit | Implemented (Phase 10) |
+| Rename every aimee slug, folder, tag, username and crawl URL to ming | The persona changed; a fresh PAL registers fresh documents and a fresh username, so there is no recrawl churn to avoid any more | Decided 2026-10-09 (Phase 11) |
+| Memory, web search and Magic Canvas attached by default, switchable with TAVUS_SKILLS_OFF | The user asked for everything Tavus offers for an engaging meeting; honesty is kept by copy and guardrails rather than by detaching | Decided 2026-10-09 (Phase 12); supersedes the detach decision |
+| Default model tavus-gpt-5.6-terra | Strongest tool adherence at acceptable latency for a tool-heavy host with 23 guardrails and 13 objectives; TAVUS_LLM_MODEL overrides | Decided 2026-10-09 (Phase 12) |
+| Tools authenticate with an x-site-key header, the webhook callback keeps its query key | Query-string keys leak into logs; Tavus callback_url has no header option | Decided 2026-10-09 (Phase 12/13) |
+| Connectors are configured from env, created with --connector-add, linked by the operator | OAuth linking needs a browser; scoping per PAL keeps the blast radius small | Decided 2026-10-09 (Phase 12) |
+| Slides in Google Meet are a live experiment, not a promise | Presentation publishes a screenVideo track in Tavus rooms; Meet behaviour is undocumented | Decided 2026-10-09 (Phase 15 records the result) |
 
 ---
-*Last updated: 2026-10-08 after Phase 10*
+*Last updated: 2026-10-09 after adding phases 11-15*

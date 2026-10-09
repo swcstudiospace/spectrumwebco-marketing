@@ -1,5 +1,5 @@
 import { SAY } from "@/convex/lib/draft";
-import { compareShapes, shapeSpoken } from "@/lib/aimee-plans";
+import { compareShapes, shapeSpoken } from "@/lib/ming-plans";
 import { authorised, loadTool, readToolBody, speak, toolSecret, toolText, unauthorised } from "@/lib/tavus-tool-body";
 
 export const runtime = "nodejs";

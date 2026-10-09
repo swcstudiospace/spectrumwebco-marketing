@@ -1,4 +1,4 @@
-import { KB_HEADERS, readDocument } from "@/lib/aimee-kb";
+import { KB_HEADERS, readDocument } from "@/lib/ming-kb";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

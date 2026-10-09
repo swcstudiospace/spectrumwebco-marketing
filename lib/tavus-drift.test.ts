@@ -10,8 +10,8 @@ const expected: PalExpectation = {
   verbalDisclosure: "Just so you know, I'm Ming, not a person.",
   visualDisclosure: "You're speaking with Ming. This call is transcribed.",
   defaultFaceId: "r2821874203e",
-  documentTag: "swc-aimee",
-  conferencing: { username: "spectrumweb-aimee-2", allowlist: ["hello@spectrumwebco.com.au"] },
+  documentTag: "swc-ming",
+  conferencing: { username: "spectrumweb-ming-2", allowlist: ["hello@spectrumwebco.com.au"] },
   layers: {
     llm: { model: "tavus-gemma-4", speculative_inference: true, extra_body: { temperature: 0.6 } },
     knowledge_base: { rag_n_chunks: 6, rag_score_threshold: 0.6 },
@@ -32,11 +32,11 @@ const live = (): PalLive => ({
     verbal_disclosure: expected.verbalDisclosure,
     visual_disclosure: expected.visualDisclosure,
     default_face_id: "r2821874203e",
-    document_tags: ["swc-aimee"],
+    document_tags: ["swc-ming"],
     objectives_id: "o456",
     guardrail_ids: ["g1", "g2"],
     layers: {
-      conferencing: { username: "spectrumweb-aimee-2", allowlist: ["hello@spectrumwebco.com.au"] },
+      conferencing: { username: "spectrumweb-ming-2", allowlist: ["hello@spectrumwebco.com.au"] },
       llm: { model: "tavus-gemma-4", speculative_inference: true, extra_body: { temperature: 0.6, top_p: 1 }, max_tokens: 512 },
       knowledge_base: { rag_n_chunks: 6, rag_score_threshold: 0.6, rag_strategy: "speed" },
     },
@@ -184,7 +184,7 @@ describe("diffPal", () => {
     current.pal.document_tags = ["other"];
     const withoutFace = { ...expected, defaultFaceId: undefined };
     const rows = diffPal(withoutFace, current);
-    expect(rows.find((row) => row.field === "document_tags")).toMatchObject({ status: "drift", expected: "contains swc-aimee", live: "other" });
+    expect(rows.find((row) => row.field === "document_tags")).toMatchObject({ status: "drift", expected: "contains swc-ming", live: "other" });
     expect(rows.find((row) => row.field === "default_face_id")?.status).toBe("unknown");
   });
 });

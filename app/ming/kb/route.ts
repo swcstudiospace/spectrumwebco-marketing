@@ -1,4 +1,4 @@
-import { KB_HEADERS, listDocuments } from "@/lib/aimee-kb";
+import { KB_HEADERS, listDocuments } from "@/lib/ming-kb";
 import { origin } from "@/lib/http";
 
 export async function GET(request: Request) {
@@ -6,7 +6,7 @@ export async function GET(request: Request) {
   const documents = (await listDocuments()).map(({ slug, title }) => ({
     slug,
     title,
-    url: new URL(`/aimee/kb/${slug}.md`, base).toString(),
+    url: new URL(`/ming/kb/${slug}.md`, base).toString(),
   }));
   return Response.json({ documents }, { headers: KB_HEADERS });
 }

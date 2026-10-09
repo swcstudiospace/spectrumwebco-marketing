@@ -7,14 +7,14 @@ const [{ AGENT, AGENT_SURNAME, BRAND, FOUNDER, FOUNDER_ROLE }, content, recapMod
     load("../lib/content.ts"),
     load("../convex/lib/recap.ts"),
     load("../lib/tavus.ts"),
-    load("../lib/aimee-plans.ts"),
+    load("../lib/ming-plans.ts"),
     load("../lib/tavus-drift.ts"),
   ]);
 const { site, home, services, products, tools, booking, contact } = content;
 const { RECAP_EVENT, RECAP_PARAMS, RECAP_QUESTIONS_PARAM, RECAP_TOOL } = recapModule;
 
 const API = "https://tavusapi.com";
-const TAG = "swc-aimee";
+const TAG = "swc-ming";
 // PAL Maker attaches these by default; the host relies on the Knowledge documents and the recap action instead.
 const DETACHED_SKILLS = ["memory", "internet_search", "magic_canvas"];
 const flags = new Set(process.argv.slice(2));
@@ -30,7 +30,7 @@ const faceId = env("TAVUS_FACE_ID");
 const siteUrl = env("SITE_URL", site.url).replace(/\/$/, "");
 // The meet and voice PALs each need their own conferencing identity; an explicit TAVUS_CONFERENCING_USERNAME still wins.
 const explicitUsername = env("TAVUS_CONFERENCING_USERNAME");
-const username = (explicitUsername || (outbound ? "spectrumweb-aimee-voice" : "spectrumweb-aimee")).toLowerCase();
+const username = (explicitUsername || (outbound ? "spectrumweb-ming-voice" : "spectrumweb-ming")).toLowerCase();
 const allowlist = env("TAVUS_INVITE_ALLOWLIST", site.email)
   .split(",")
   .map((entry) => entry.trim())
@@ -50,7 +50,7 @@ const usage = () =>
       "Voice:   TAVUS_API_KEY=... TAVUS_OUTBOUND_PAL_ID=... node scripts/tavus-pal.mjs --outbound",
       "Check:   TAVUS_API_KEY=... TAVUS_PAL_ID=... node scripts/tavus-pal.mjs --check [--outbound]  (read-only drift report, exits 1 on drift)",
       "Preview: node scripts/tavus-pal.mjs --dry-run [--outbound]",
-      "Flags:   --skip-documents (don't upsert Knowledge documents from SITE_URL/aimee/kb)",
+      "Flags:   --skip-documents (don't upsert Knowledge documents from SITE_URL/ming/kb)",
     ].join("\n"),
   );
 
@@ -208,7 +208,7 @@ const hotwords = [
 const layers = {
   llm: { model, speculative_inference: true, extra_body: { temperature: 0.6 } },
   stt: { stt_engine: "tavus-auto", hotwords },
-  // RAG over the swc-aimee Knowledge documents (see upsertDocuments). Merged per layer in main(), never clobbering other layers.
+  // RAG over the swc-ming Knowledge documents (see upsertDocuments). Merged per layer in main(), never clobbering other layers.
   knowledge_base: { rag_n_chunks: 6, rag_score_threshold: 0.6 },
   conversational_flow: {
     turn_detection_model: "sparrow-2",
@@ -478,9 +478,9 @@ const lookupTool = {
   },
 };
 
-const manifestUrl = `${siteUrl}/aimee/kb`;
+const manifestUrl = `${siteUrl}/ming/kb`;
 
-// Public, unauthenticated: { documents: [{ slug, title, url }] } served by app/aimee/kb/route.ts.
+// Public, unauthenticated: { documents: [{ slug, title, url }] } served by app/ming/kb/route.ts.
 async function fetchManifest() {
   const res = await fetch(manifestUrl, { headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error(`GET ${manifestUrl} -> ${res.status}`);
@@ -699,7 +699,7 @@ const listTaggedDocuments = async () => list(await api("GET", `/v2/documents?tag
 async function upsertDocuments() {
   const manifest = await fetchManifest();
   if (!manifest.length) {
-    console.warn(`No documents in ${manifestUrl}; deploy the site with docs/aimee first, or rerun with --skip-documents.`);
+    console.warn(`No documents in ${manifestUrl}; deploy the site with docs/ming first, or rerun with --skip-documents.`);
     return [];
   }
   const existing = await listTaggedDocuments();
@@ -726,7 +726,7 @@ async function upsertDocuments() {
 }
 
 async function upsertPresentationDoc(name, existing) {
-  const url = `${siteUrl}/aimee/presentations/${name}.pdf`;
+  const url = `${siteUrl}/ming/presentations/${name}.pdf`;
   const found = existing.find((item) => item.document_name === name);
   if (found) {
     try {

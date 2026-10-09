@@ -42,12 +42,47 @@
       "number": "8",
       "name": "Consented Voice Follow-up",
       "status": "pending"
+    },
+    {
+      "number": "9",
+      "name": "New PAL Hardening",
+      "status": "pending"
+    },
+    {
+      "number": "10",
+      "name": "Ming Chen Persona, Deployment Knowledge and Guardrails",
+      "status": "pending"
+    },
+    {
+      "number": "11",
+      "name": "Rename aimee to ming",
+      "status": "pending"
+    },
+    {
+      "number": "12",
+      "name": "Enterprise PAL Configuration",
+      "status": "pending"
+    },
+    {
+      "number": "13",
+      "name": "Meeting Pipeline Wiring",
+      "status": "pending"
+    },
+    {
+      "number": "14",
+      "name": "Documentation and Privacy Copy",
+      "status": "pending"
+    },
+    {
+      "number": "15",
+      "name": "Live Provisioning and Cutover",
+      "status": "pending"
     }
   ],
   "next": {
     "command": "/gsd:progress --next",
-    "label": "Advance to the next step (plan phase 3)",
-    "reason": "Phase 3 of 8 — needs a plan"
+    "label": "Advance to the next step",
+    "reason": "Phase 11 of 15 · executing"
   },
-  "updated_at": "2026-10-08T18:57:09.621Z"
+  "updated_at": "2026-10-09T03:37:20.646Z"
 }

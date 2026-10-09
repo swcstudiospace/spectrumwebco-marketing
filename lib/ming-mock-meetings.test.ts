@@ -2,10 +2,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { BANNED } from "@/convex/lib/draft";
-import { BUILD_PLANS } from "./aimee-plans";
+import { BUILD_PLANS } from "./ming-plans";
 import { hostSummary, keyExcerpts, type Turn } from "./recap";
 
-const DIR = path.join(process.cwd(), "docs", "aimee");
+const DIR = path.join(process.cwd(), "docs", "ming");
 const FILES = readdirSync(DIR)
   .filter((name) => /^1[3-7]-mock-meeting-.*\.md$/.test(name))
   .sort();

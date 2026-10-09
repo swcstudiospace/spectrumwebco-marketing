@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { shapeSpoken } from "@/lib/aimee-plans";
+import { shapeSpoken } from "@/lib/ming-plans";
 import { convexCall } from "@/lib/convex/server";
 import { RefreshDraft } from "@/components/draft/RefreshDraft";
 import { AGENT } from "@/convex/lib/site";

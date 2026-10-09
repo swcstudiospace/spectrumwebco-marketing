@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { BUILD_PLANS } from "@/lib/aimee-plans";
+import { BUILD_PLANS } from "@/lib/ming-plans";
 import { GET } from "./route";
 
 function get(slug: string) {
-  return GET(new Request("https://www.spectrumweb.co/aimee/presentations/" + slug), { params: Promise.resolve({ slug }) });
+  return GET(new Request("https://www.spectrumweb.co/ming/presentations/" + slug), { params: Promise.resolve({ slug }) });
 }
 
-describe("GET /aimee/presentations/[slug]", () => {
+describe("GET /ming/presentations/[slug]", () => {
   it("rejects traversal and unknown slugs", async () => {
     for (const slug of ["../package.json", "..%2F..%2Fpackage.json", "nope"]) {
       expect((await get(slug)).status).toBe(404);

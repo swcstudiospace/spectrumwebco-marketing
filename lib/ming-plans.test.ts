@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BANNED, PLAN_IDS } from "@/convex/lib/draft";
-import { BUILD_PLANS, compareShapes, lookupPlan, shapeSpoken } from "./aimee-plans";
+import { BUILD_PLANS, compareShapes, lookupPlan, shapeSpoken } from "./ming-plans";
 
 describe("lookupPlan", () => {
   it("returns the Supabase-plus-Convex draft", () => {

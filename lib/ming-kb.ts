@@ -3,7 +3,7 @@ import path from "node:path";
 
 export type KbDocument = { slug: string; title: string; file: string };
 
-export const DEFAULT_KB_DIR = path.join(process.cwd(), "docs", "aimee");
+export const DEFAULT_KB_DIR = path.join(process.cwd(), "docs", "ming");
 
 export const KB_HEADERS = {
   "Cache-Control": "public, max-age=300, s-maxage=300",
