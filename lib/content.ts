@@ -184,7 +184,7 @@ export const home = {
       },
       {
         q: "Where is Spectrum Web Co based, and does it work remotely?",
-        a: "Spectrum Web Co is headquartered in Sydney, Australia, and works with teams right across the country. Discovery, planning, demos and releases all run remotely, so teams in Melbourne, Brisbane, Perth and regional Australia get the same service as a team in Sydney. Intro calls are hosted in Google Meet, so you can join from any browser, and the booking page shows open times in your own timezone. If you would rather not book a call, the contact form lets you choose a reply by email or by phone, and you can also reach the team on X at @spectrumwebco.",
+        a: "Spectrum Web Co is headquartered in Sydney, Australia, and works with teams right across the country. Discovery, planning, demos and releases all run remotely, so teams in Melbourne, Brisbane, Perth and regional Australia get the same service as a team in Sydney. Intro calls run in an embedded video room on this site, so you can join from any browser, and the booking page shows open times in your own timezone. If you would rather not book a call, the contact form lets you choose a reply by email or by phone, and you can also reach the team on X at @spectrumwebco.",
       },
       {
         q: "What AI and Web3 software does Spectrum Web Co build?",
@@ -216,7 +216,7 @@ export const home = {
       },
       {
         q: "What happens on a Spectrum Web Co intro call?",
-        a: `A Spectrum Web Co intro call is a 30-minute Google Meet that you can book for later or start straight away. ${AGENT}, an AI Solutions Architect host powered by Tavus, joins on time, asks about what you are building or who you need to hire, captures the detail and sketches a candidate architecture and first slice as a draft. The call is transcribed but video is not recorded, and the AI host never quotes prices or makes commitments. Founder Ove Govender reads every transcript and follows up personally, usually within one business day, with next steps and, where it fits, a written monthly scope.`,
+        a: `A Spectrum Web Co intro call is a 30-minute video call in an embedded room on this site that you can book for later or start straight away. ${AGENT}, an AI Solutions Architect host powered by Tavus, joins on time, asks about what you are building or who you need to hire, captures the detail and sketches a candidate architecture and first slice as a draft. The call is transcribed but video is not recorded, and the AI host never quotes prices or makes commitments. Founder Ove Govender reads every transcript and follows up personally, usually within one business day, with next steps and, where it fits, a written monthly scope.`,
       },
       {
         q: "What does a free Spectrum Web Co member account include?",
@@ -1095,7 +1095,7 @@ export const contact = {
   book: {
     eyebrow: "Book a meeting",
     title: "Rather talk it through?",
-    body: `Book a 30-minute intro call on Google Meet — or start one right now. ${AGENT}, our AI Solutions Architect host, takes the call, and Ove follows up personally.`,
+    body: `Book a 30-minute intro call in our embedded video room — or start one right now. ${AGENT}, our AI Solutions Architect host, takes the call, and Ove follows up personally.`,
     cta: { label: "Book a meeting", href: "/book" },
   },
   follow: {
@@ -1108,18 +1108,18 @@ export const booking = {
   eyebrow: "Book a meeting",
   title: "Book an intro call",
   seo: {
-    title: "Book an Intro Call on Google Meet",
+    title: "Book an Intro Call in Our Video Room",
     description:
-      "Book a 30-minute intro call on Google Meet with Spectrum Web Co. Our AI Solutions Architect host takes the brief, and founder Ove Govender follows up personally.",
+      "Book a 30-minute intro call in our embedded video room with Spectrum Web Co. Our AI Solutions Architect host takes the brief, and founder Ove Govender follows up personally.",
   },
   intro:
-    `A 30-minute intro call on Google Meet, hosted by ${AGENT}, our AI Solutions Architect. Tell her what you’re building or who you need to hire — Ove reads every call and follows up personally.`,
+    `A 30-minute intro call in an embedded video room on this site, hosted by ${AGENT}, our AI Solutions Architect. Tell her what you’re building or who you need to hire — Ove reads every call and follows up personally.`,
   host: {
     eyebrow: "Your host",
     title: "An AI Solutions Architect host. A human follow-up.",
-    body: `${AGENT}, our AI Solutions Architect powered by Tavus, joins the Google Meet on time, asks the right questions, captures the detail and sketches a candidate architecture and first slice as a draft. She can see your shared screen when you share it, keeps notes between calls booked with the same email address, may look up your business on the web to prepare, and can email you a chapter deck during the call. She won’t quote prices or make commitments — scope comes from Ove, in writing.`,
+    body: `${AGENT}, our AI Solutions Architect powered by Tavus, joins the embedded video room on time, asks the right questions, captures the detail and sketches a candidate architecture and first slice as a draft. She can see your shared screen when you share it, keeps notes between calls booked with the same email address, may look up your business on the web to prepare, and can email you a chapter deck during the call. She won’t quote prices or make commitments — scope comes from Ove, in writing.`,
     points: [
-      "Hosted in Google Meet — join from any browser",
+      "Hosted in an embedded video room — join from any browser",
       "Transcribed so nothing gets lost; video isn’t recorded",
       "Sees your shared screen when you share it",
       "Keeps notes between calls booked with the same email address",
@@ -1132,9 +1132,9 @@ export const booking = {
   confirm: { eyebrow: "03 — Confirmed", title: "You’re booked in." },
   next: {
     eyebrow: "What happens next",
-    title: "Invite, call, follow-up.",
+    title: "Room, call, follow-up.",
     points: [
-      "A Google Calendar invite with the Meet link lands in your inbox",
+      "Your video room link lands in your inbox with the confirmation email",
       `${AGENT}, our AI host, joins about a minute before your time`,
       "Ove reads the transcript and replies with next steps",
     ],
@@ -1153,8 +1153,8 @@ export const booking = {
     booking: "Booking…",
     failed: "That didn’t go through. Try another time, or send us a message.",
     taken: "That time was just taken — pick another.",
-    joinNow: "Join Google Meet",
-    pending: "We’ve got your request and will email your Google Meet invite shortly.",
+    joinNow: "Join the video room",
+    pending: "We’ve got your request and will email your video room link shortly.",
   },
   offline: "Live booking is warming up — pick a time and we’ll confirm your invite by email.",
 };

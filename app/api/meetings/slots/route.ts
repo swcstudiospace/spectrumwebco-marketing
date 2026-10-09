@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const [status, slots] = await Promise.all([bookingStatus(), openSlots()]);
   return Response.json(
-    { slots: slots.map((s) => s.toISOString()), now: status.now, live: status.calendar, zone: ZONE },
+    { slots: slots.map((s) => s.toISOString()), now: status.now, live: status.tavus, zone: ZONE },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

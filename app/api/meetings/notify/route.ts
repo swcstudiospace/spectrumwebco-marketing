@@ -23,7 +23,7 @@ export async function POST(request: Request) {
 
   const start = new Date(meeting.startsAt);
   const when = whenLabel(start, meeting.timezone);
-  if (body.kind === "confirmed" && meeting.meetUrl) {
+  if (body.kind === "confirmed" && meeting.roomUrl) {
     const token = meeting.cardToken ?? "";
     const origin = (meeting.siteUrl || site.url).replace(/\/$/, "");
     const cardUrl = /^[a-f0-9]{32}$/.test(token) ? `${origin}${cardPath(token)}` : undefined;
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
       email: meeting.email,
       when,
       timezone: meeting.timezone,
-      meetUrl: meeting.meetUrl,
+      roomUrl: meeting.roomUrl,
       mode: meeting.mode,
       topic: meeting.topic,
       cardUrl,
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     topic: meeting.topic,
     notes: meeting.notes,
     when: whenLabel(start, ZONE),
-    meetUrl: meeting.meetUrl,
+    roomUrl: meeting.roomUrl,
     mode: meeting.mode,
     issue: meeting.lastError || `no response from the video agent at ${site.brand}`,
   });

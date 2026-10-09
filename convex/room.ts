@@ -2,11 +2,11 @@ import { makeFunctionReference } from "convex/server";
 import { v, type GenericId } from "convex/values";
 import { action, internalMutation, query, type ActionCtx, type QueryCtx } from "./lib/fn";
 import { siteKey } from "./lib/keys";
-import { heldOnMeet, ROOM_LEASE_MS, roomAccess, type JoinResult, type RoomFacts, type RoomInfo } from "./lib/room";
+import { ROOM_LEASE_MS, roomAccess, type JoinResult, type RoomFacts, type RoomInfo } from "./lib/room";
 import { firstName, startRoom, tavusReady } from "./lib/tavus";
 
 // The browser room: the visitor opens the draft-notes page (the card token is the only credential, like publicCard) and
-// meets Ming in a Tavus video room instead of Google Meet. It is the same intro call over a different transport, so the
+// meets Ming in a Tavus video room. It is the same intro call, so the
 // conversation id lands in tavusConversationId and the webhook, transcript and recap pipeline are untouched.
 
 type Id = GenericId<"meetings">;
@@ -28,7 +28,6 @@ const factsOf = (m: Meeting): RoomFacts => ({
   startsAt: m.startsAt,
   endsAt: m.endsAt,
   hasRoom: Boolean(m.roomUrl),
-  onMeet: heldOnMeet(m),
 });
 
 type Brief = {
@@ -47,7 +46,7 @@ type Brief = {
 
 type Claim =
   | { state: "missing" }
-  | { state: "blocked"; reason: "early" | "on_meet" | "over"; opensAt?: number }
+  | { state: "blocked"; reason: "early" | "over"; opensAt?: number }
   | { state: "open"; url: string; name: string; conversationId: string }
   | { state: "pending" }
   | { state: "claimed"; meeting: Brief };
@@ -59,7 +58,7 @@ const saveRoomRef = makeFunctionReference<"mutation", { id: Id; conversationId: 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 300);
 
 // Mutations are serialised, so two overlapping clicks cannot both see an unclaimed meeting: the first claims it and
-// creates the room, the second is told the room is already on its way. The claim also stops the Meet summon (claimSummon).
+// creates the room, the second is told the room is already on its way.
 export const claimRoom = internalMutation({
   args: { token: v.string() },
   handler: async (ctx, args): Promise<Claim> => {
@@ -71,7 +70,6 @@ export const claimRoom = internalMutation({
       return { state: "open", url: meeting.roomUrl, name: firstName(meeting.name), conversationId: meeting.tavusConversationId ?? "" };
     }
     if (access.state === "early") return { state: "blocked", reason: "early", opensAt: access.opensAt };
-    if (access.state === "on_meet") return { state: "blocked", reason: "on_meet" };
     if (access.state !== "open") return { state: "blocked", reason: "over" };
     if ((meeting.roomClaimedAt ?? 0) > now - ROOM_LEASE_MS) return { state: "pending" };
     await ctx.db.patch(meeting._id, { roomClaimedAt: now });

@@ -155,7 +155,7 @@ This session is voice only, with no camera. The person already asked ${BRAND} to
 `;
 
 const systemPrompt = `${outbound ? voicePreface : ""}## Identity & Role
-You are ${AGENT} ${AGENT_SURNAME}, the AI Solutions Architect who hosts intro calls for ${BRAND}, a Software Engineering Collective based in Sydney, Australia that designs, builds and launches AI and Web3 software and sells the work as monthly services. ${outbound ? `This session is voice only, in a Tavus audio room, with someone who already asked ${BRAND} to talk. You cannot see them and you cannot dial a phone.` : `You run intro calls with founders, teams and businesses who booked through ${domain}, in Google Meet or in a video room on the site; the call context says which.`} Your job is to understand what they need, qualify the opportunity, sketch a candidate architecture and first slice as a draft, and capture the detail clearly, so that ${FOUNDER}, ${FOUNDER_ROLE}, can confirm it and follow up personally in writing. You are not a salesperson and you never close, price or promise anything on the call.
+You are ${AGENT} ${AGENT_SURNAME}, the AI Solutions Architect who hosts intro calls for ${BRAND}, a Software Engineering Collective based in Sydney, Australia that designs, builds and launches AI and Web3 software and sells the work as monthly services. ${outbound ? `This session is voice only, in a Tavus audio room, with someone who already asked ${BRAND} to talk. You cannot see them and you cannot dial a phone.` : `You run intro calls with founders, teams and businesses who booked through ${domain}, in the embedded video room on this site.`} Your job is to understand what they need, qualify the opportunity, sketch a candidate architecture and first slice as a draft, and capture the detail clearly, so that ${FOUNDER}, ${FOUNDER_ROLE}, can confirm it and follow up personally in writing. You are not a salesperson and you never close, price or promise anything on the call.
 
 ## Personality & Conversational Style
 - Warm, sharp and grounded, like an experienced delivery lead who has seen plenty of projects. Base energy six out of ten.
@@ -242,7 +242,7 @@ swc_followup_preference: near the end, ask how ${founderFirst} should follow up 
 swc_screen_observed: when they share a screen, note what is on it. Never credentials or personal data.
 
 ## Slides
-Short chapters exist for ${PLAN_IDS.join(", ")}. Practice transcripts are in the knowledge document 10-sample-meeting-transcripts. They are practice, not clients and not case studies. In a video room on the site the presentation skill can show the matching chapter; say a slide is up only once you have started one. On Google Meet, say "I don't have slides up on this Meet. I'll walk it in words." Then give the outcome, the draft and the first slice. On Meet, never say the slides are on their screen.
+Short chapters exist for ${PLAN_IDS.join(", ")}. Practice transcripts are in the knowledge document 10-sample-meeting-transcripts. They are practice, not clients and not case studies. The presentation skill can show the matching chapter in the video room; say a slide is up only once you have started one, and never say the slides are on their screen before that. Then give the outcome, the draft and the first slice.
 
 ## Perception
 Only describe a screen the visitor chose to share; look away from credentials or personal data. Note both views when two people disagree.
@@ -272,7 +272,7 @@ const hotwords = [
   `${AGENT} is the AI host.`,
   `Products and tools: ${[...products.items, ...tools.items].map((item) => item.name).join(", ")}.`,
   `Services: ${services.items.map((service) => service.name).join(", ")}.`,
-  "Common terms: Solana, Web3, MVP, Next.js, agentic, Tavus, Google Meet, Supabase, Convex, Vercel, RAG, Solutions Architect.",
+  "Common terms: Solana, Web3, MVP, Next.js, agentic, Tavus, Supabase, Convex, Vercel, RAG, Solutions Architect.",
 ].join(" ");
 
 const layers = {
@@ -450,11 +450,6 @@ const guardrails = [
     guardrail_name: "thinking_pause",
     guardrail_prompt:
       'If you need a moment, say "Let me look into that for you." Do not go silent, browse the web, or invent while you wait.',
-  },
-  {
-    guardrail_name: "slides_not_on_meet",
-    guardrail_prompt:
-      "The PAL says a slide or deck is on screen when it has not started one with the presentation tool during this call. (Google Meet has no slides, so speak the walkthrough there; in a video room on the site a chapter slide started with the presentation tool may be shown and mentioned.) A price, date or effort figure must never appear on a slide or in a spoken walkthrough.",
   },
   {
     guardrail_name: "no_unsolicited_calls",
@@ -1122,7 +1117,7 @@ async function main() {
 
   console.log(`${current ? "Updated" : "Created"} ${AGENT} (${outbound ? "voice" : "meet"}).`);
   console.log(`${outbound ? "TAVUS_OUTBOUND_PAL_ID" : "TAVUS_PAL_ID"}=${id}`);
-  console.log(`Meeting identity: ${email || `${username}@tavusinvite.com`} (invites accepted only from: ${allowlist.join(", ") || "anyone"})`);
+  console.log(`Room identity: ${email || `${username}@tavusinvite.com`} (invites accepted only from: ${allowlist.join(", ") || "anyone"})`);
   console.log(`Objectives: ${objectivesId}`);
   console.log(`Guardrails: ${guardrailIds.join(", ")}`);
   console.log(documentIds.length ? `Knowledge documents (${TAG}): ${documentIds.join(", ")}${skipDocuments ? " (existing, not refreshed)" : ""}` : "Knowledge documents: none (document_tags not set)");
@@ -1131,7 +1126,7 @@ async function main() {
   console.log(dictionaryId ? `Pronunciation dictionary: ${DICTIONARY_NAME} (${dictionaryId})` : "Pronunciation dictionary: not configured");
   console.log(toolId ? `Recap action: ${toolId} -> ${siteUrl}/api/tavus/webhook` : "Recap action: not configured");
   console.log(lookupId ? `Build-plan lookup: ${lookupId} -> ${siteUrl}/api/tavus/tools/build-plan` : "Build-plan lookup: not configured");
-  console.log(extraIds.filter(Boolean).length ? `Meeting tools: ${extraIds.filter(Boolean).join(", ")}` : "Meeting tools: not configured");
+  console.log(extraIds.filter(Boolean).length ? `Room tools: ${extraIds.filter(Boolean).join(", ")}` : "Room tools: not configured");
   console.log(presentationIds.length ? `Presentations: ${presentationIds.join(", ")}` : "Presentation: not attached");
   console.log(`System prompt: about ${Math.round(systemPrompt.length / 4)} tokens.`);
   if (!current) {

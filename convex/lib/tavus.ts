@@ -4,7 +4,6 @@ export const tavusReady = () => Boolean(process.env.TAVUS_API_KEY && process.env
 export const voiceReady = () => Boolean(process.env.TAVUS_API_KEY && process.env.TAVUS_OUTBOUND_PAL_ID);
 
 export type Visit = {
-  meetingUrl: string;
   name: string;
   email: string;
   company?: string;
@@ -27,7 +26,7 @@ export async function participantTag(email: string) {
 }
 
 type Brief = Pick<Visit, "name" | "company" | "topic" | "notes" | "mode" | "startsAt" | "endsAt" | "timezone"> & {
-  channel?: "meet" | "voice" | "room";
+  channel?: "voice" | "room";
 };
 
 const TRACKS: Record<string, { phrase: string; track: string }> = {
@@ -53,43 +52,22 @@ export const firstName = (name: string) =>
 
 const callMinutes = (visit: Pick<Visit, "startsAt" | "endsAt">) => Math.max(15, Math.round((visit.endsAt - visit.startsAt) / 60_000) || 30);
 
-function slotLabel(at: number, zone: string) {
-  try {
-    return new Intl.DateTimeFormat("en-AU", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      hour: "numeric",
-      minute: "2-digit",
-      timeZone: zone,
-      timeZoneName: "short",
-    }).format(new Date(at));
-  } catch {
-    return new Date(at).toISOString();
-  }
-}
-
 export function callContext(visit: Brief) {
   const minutes = callMinutes(visit);
   const company = visitorText(visit.company, 120);
   const notes = visitorText(visit.notes, 2000);
   const voice = visit.channel === "voice";
-  const room = visit.channel === "room";
+  // Room-only: the intro call always lives in the Tavus video room the visitor opens
+  // in their browser. Only the voice follow-up branches.
   const opening = voice
     ? `You are ${AGENT}, hosting a ${minutes}-minute voice-only follow-up for ${BRAND}. There is no camera, and this is not a call on the phone network.`
-    : room
-      ? `You are ${AGENT}, hosting a ${minutes}-minute intro call for ${BRAND} in a Tavus video room that the visitor opened in their browser. They can see you, your slides and live captions of what is said.`
-      : `You are ${AGENT}, hosting a ${minutes}-minute intro call for ${BRAND} in Google Meet.`;
+    : `You are ${AGENT}, hosting a ${minutes}-minute intro call for ${BRAND} in a Tavus video room that the visitor opened in their browser. They can see you, your slides and live captions of what is said.`;
   const arrival = voice
     ? "The visitor asked for this voice-only follow-up during their intro call and is joining right now, so confirm they still have the time before you dig in."
-    : room
-      ? "The visitor chose to meet you here in their browser instead of Google Meet and is joining right now, so confirm they still have the time before you dig in."
-      : visit.mode === "now"
-        ? "The visitor pressed \"Start now\" on the booking page and is joining right now, so confirm they still have the time before you dig in."
-        : `The visitor booked this call for ${slotLabel(visit.startsAt, visit.timezone)} (their timezone is ${visit.timezone}).`;
-  const tools = room
-    ? "Mid-call tools write a draft card on the same page as your video, and a build plan you look up loads onto that page. In this room your presentation skill may also show a chapter slide on your screen share, but only say a slide is up if you started one. Live captions are on. Never read a long URL aloud. Never dial a phone."
-    : "Mid-call tools write a draft card the visitor opens from their confirmation email. On Google Meet, do not claim slides are visible. Say the notes are on that page. Never read a long URL aloud. Never dial a phone.";
+    : "The visitor is meeting you here in their browser right now, so confirm they still have the time before you dig in.";
+  const tools = voice
+    ? "Mid-call tools write a draft card the visitor opens from their confirmation email. Never read a long URL aloud. Never dial a phone."
+    : "Mid-call tools write a draft card on the same page as your video, and a build plan you look up loads onto that page. In this room your presentation skill may also show a chapter slide on your screen share, but only say a slide is up if you started one. Live captions are on. Never read a long URL aloud. Never dial a phone.";
   return [
     "## This call",
     opening,
@@ -124,44 +102,10 @@ export function greeting(visit: Brief) {
   ].join(" ");
 }
 
-export async function joinMeeting(visit: Visit) {
-  const res = await fetch("https://tavusapi.com/v2/conversations", {
-    method: "POST",
-    headers: { "x-api-key": process.env.TAVUS_API_KEY ?? "", "Content-Type": "application/json" },
-    body: JSON.stringify({
-      pal_id: process.env.TAVUS_PAL_ID,
-      ...(process.env.TAVUS_FACE_ID ? { face_id: process.env.TAVUS_FACE_ID } : {}),
-      ...(process.env.TAVUS_MEMORY === "off" ? {} : { participant_tags: [await participantTag(visit.email)] }),
-      meeting_url: visit.meetingUrl,
-      conversation_name: `Intro call — ${visitorText(visit.name, 120)}`.slice(0, 120),
-      conversational_context: callContext(visit),
-      custom_greeting: greeting(visit),
-      callback_url: visit.callbackUrl,
-      properties: {
-        max_call_duration: visit.maxSeconds,
-        participant_left_timeout: 60,
-        participant_absent_timeout: 600,
-        enable_recording: false,
-      },
-    }),
-  });
-  if (!res.ok) {
-    let detail = "";
-    try {
-      detail = (await res.text()).replace(/\s+/g, " ").slice(0, 160);
-    } catch {
-      detail = "";
-    }
-    throw new Error(`tavus_${res.status}${detail ? `:${detail}` : ""}`);
-  }
-  const data = (await res.json()) as { conversation_id: string };
-  return { id: data.conversation_id };
-}
-
-// The same intro call as joinMeeting, but in a Tavus video room the visitor opens in their browser. A room (unlike Meet)
-// carries Ming's slides and lets Tavus caption the call live, so enable_closed_captions is on. The room URL is returned to
-// the visitor's draft-notes page, never emailed or logged.
-export async function startRoom(visit: Omit<Visit, "meetingUrl">) {
+// The intro call lives in a Tavus video room the visitor opens in their browser. The room
+// carries Ming's slides and lets Tavus caption the call live, so enable_closed_captions is on.
+// The room URL is returned to the visitor's draft-notes page, never emailed or logged.
+export async function startRoom(visit: Visit) {
   const res = await fetch("https://tavusapi.com/v2/conversations", {
     method: "POST",
     headers: { "x-api-key": process.env.TAVUS_API_KEY ?? "", "Content-Type": "application/json" },
@@ -201,7 +145,7 @@ function voiceGreeting(visit: Brief) {
   return `Hi ${firstName(visit.name)}, this is ${AGENT}. This is a voice-only follow-up you asked for, and I cannot see you.`;
 }
 
-export async function startConsentedVoice(visit: Omit<Visit, "meetingUrl">) {
+export async function startConsentedVoice(visit: Visit) {
   const palId = process.env.TAVUS_OUTBOUND_PAL_ID;
   if (!palId) throw new Error("outbound_pal_missing");
   const res = await fetch("https://tavusapi.com/v2/conversations", {

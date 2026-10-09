@@ -18,23 +18,23 @@ export const BUILD_PLANS = {
     id: "video-intake",
     title: "Video intake",
     spoken:
-      "As a first draft, I'd sketch this as a Next.js booking page on Vercel, Convex owning the meeting workflow, retries and the recap, Tavus joining the Meet, and Resend for the recap email.",
-    firstSlice: "The first slice is one form, one calendar, one agent and one recap inbox.",
+      "As a first draft, I'd sketch this as a Next.js booking page on Vercel, Convex owning the meeting workflow, retries and the recap, Tavus hosting an embedded video room, and Resend for the recap email.",
+    firstSlice: "The first slice is one form, one room, one agent and one recap inbox.",
     openQuestions: [
-      "Which calendar should that one form book against?",
+      "Which slot should that one form offer first?",
       "Which inbox should receive the one recap?",
     ],
     boundaries: BOUNDARIES,
     shapes: [
       {
         id: "a",
-        label: "Meet intake",
-        spoken: "Next.js on Vercel for the form, Convex for the meeting workflow, Tavus joining Google Meet, and Resend for one recap.",
+        label: "Room intake",
+        spoken: "Next.js on Vercel for the form, Convex for the meeting workflow, Tavus hosting an embedded video room, and Resend for one recap.",
       },
       {
         id: "b",
         label: "Smaller form only",
-        spoken: "A Next.js form that stores the booking, and the agent and calendar stay for Ove to confirm. Smaller than the full intake.",
+        spoken: "A Next.js form that stores the booking, and the agent and room stay for Ove to confirm. Smaller than the full intake.",
       },
     ],
   },

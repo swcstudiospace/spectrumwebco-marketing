@@ -7,7 +7,7 @@ const base = {
   name: "Jordan Lee",
   when: "Thursday 9 October, 10:30 am",
   timezone: "Australia/Sydney",
-  meetUrl: "https://meet.google.com/abc-defg-hij",
+  roomUrl: "https://tavus.daily.co/c1",
   topic: "AI intake assistant for a clinic network",
 } as const;
 

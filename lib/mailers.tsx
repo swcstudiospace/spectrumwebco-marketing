@@ -74,7 +74,7 @@ export async function mailMeeting(
       to: email,
       subject: meetingConfirmedSubject(props),
       react: <MeetingConfirmed {...props} />,
-      attachments: !props.meetUrl && props.mode === "scheduled" && ics ? [ics] : undefined,
+      attachments: !props.roomUrl && props.mode === "scheduled" && ics ? [ics] : undefined,
     }),
   ]);
 }

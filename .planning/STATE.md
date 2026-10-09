@@ -27,12 +27,12 @@ See: .planning/PROJECT.md (updated 2026-10-08)
 
 ## Current Position
 
-Phase: 15 — Live Provisioning and Cutover
-Plan: 15-01 (autonomous: false — 2 human checkpoints + 2 auto tasks, unexecuted)
-Status: Blocked on human — workspace credentials, Ming face (finetune_status completed), Google Convex env
-Last activity: 2026-10-09 — closeout batch branched (feat/ming-batch-closeout); Phase 15 discuss-briefed, unexecuted
+Phase: 16 — Meet Removal (v2.0 all-in embedded room)
+Plan: To be planned (research: MeetRemovalScout + EmbedPathScout + OverlayBlocksScout complete)
+Status: Ready to execute — user approved dropping Meet fallback; Google creds no longer gate the flagship
+Last activity: 2026-10-09 — v2.0 phases 16-21 designed; branch feat/ming-embed-all-in next
 
-Progress: [█████░░░░░] 47% (7 of 15 phases complete; 7 deferred-verification + Phase 15 await live steps)
+Progress: v1.0 [█████░░░░░] 47% (7 of 15 complete; 7 deferred-verification + Phase 15 await live steps) · v2.0 0 of 6 phases
 
 ## Performance Metrics
 

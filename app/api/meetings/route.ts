@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 type Booked =
   | { ok: false; reason: "slot_taken" | "rate_limited" | "busy" }
-  | { ok: true; id: string; status: string; meetUrl: string; cardToken?: string; error: string };
+  | { ok: true; id: string; status: string; roomUrl?: string; cardToken?: string; cardUrl?: string; error: string };
 
 const notice = {
   rate_limited: "You’ve booked a few calls already today. Reply to your confirmation email or send us a message and we’ll find a time.",
@@ -90,7 +90,7 @@ export async function POST(request: Request) {
     return reply({ ok: false, reason: result.reason, message: booking.states.taken }, 409);
   }
 
-  const meetUrl = result.meetUrl;
+  const roomUrl = result.roomUrl;
   const when = whenLabel(start, zone);
   const cardUrl = result.cardToken && /^[a-f0-9]{32}$/.test(result.cardToken) ? `${base}${cardPath(result.cardToken)}` : undefined;
   if (result.error) console.error("meeting needs attention", { hop: "convex", id: result.id, state: result.status, error: result.error });
@@ -101,7 +101,7 @@ export async function POST(request: Request) {
       email,
       when,
       timezone: zone,
-      meetUrl,
+      roomUrl,
       mode,
       topic: need.label,
       cardUrl,
@@ -112,7 +112,7 @@ export async function POST(request: Request) {
           start,
           end,
           summary: `Intro call with ${site.brand}`,
-          description: `Topic: ${need.label}. Hosted by ${AGENT}, our AI video host. Your Google Meet link follows by email.${cardUrl ? ` Draft notes (not a quote): ${cardUrl}` : ""}`,
+          description: `Topic: ${need.label}. Hosted by ${AGENT}, our AI video host, in the embedded video room on this site.${cardUrl ? ` Join and follow the draft notes (not a quote): ${cardUrl}` : ""}`,
           organizer: site.email,
         }),
       },
@@ -125,9 +125,9 @@ export async function POST(request: Request) {
       topic: need.label,
       notes: notes || undefined,
       when: whenLabel(start, ZONE),
-      meetUrl: meetUrl || undefined,
+      roomUrl: roomUrl || undefined,
       mode,
-      issue: result.error && !meetUrl ? result.error : undefined,
+      issue: result.error && !roomUrl ? result.error : undefined,
     },
   );
   if (mailed.some((sent) => !sent)) {
@@ -137,8 +137,9 @@ export async function POST(request: Request) {
   return reply({
     ok: true,
     status: result.status,
-    meetUrl,
+    roomUrl,
+    cardUrl,
     when,
-    message: meetUrl ? (mode === "now" ? booking.states.joinNow : booking.confirm.title) : booking.states.pending,
+    message: cardUrl ? (mode === "now" ? booking.states.joinNow : booking.confirm.title) : booking.states.pending,
   });
 }

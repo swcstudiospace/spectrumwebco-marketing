@@ -307,3 +307,16 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 13. Meeting Pipeline Wiring | 1/1 | Complete    | 2026-10-09 |
 | 14. Documentation and Privacy Copy | 1/1 | Complete    | 2026-10-09 |
 | 15. Live Provisioning and Cutover | 0/1 | Briefed 2026-10-09 — unexecuted (workspace creds + Meet call) | - |
+
+## Milestone v2.0: All-in Embedded Room (approved 2026-10-09)
+
+User decision: drop the Google Meet fallback entirely for a uniform experience. The embedded Tavus room on `/meetings/<token>` (Ming centered, overlays orbit, no background change) is the only venue. Consequence: Google credentials no longer gate anything; Phase 15 VER-04 is rewritten room-only by Phase 16. Case-study showcase stays OUT (banned until Ove supplies real consented stories + brief amendment).
+
+| Phase | Goal | Status |
+|-------|------|--------|
+| 16. Meet Removal | Room-only provision/summon/emails/docs/tests; VER-04 rewritten room-only | Not started |
+| 17. screenVideo Slide Track | Ming centered + PiP + ChapterStage fallback, zero new deps | Not started |
+| 18. Orbit Overlay Panels | GenUI-extend branded collapsible aria panels, no AI SDK | Not started |
+| 19. Realtime Send | New email kinds via mailResource pattern; SMS consent store + STOP + quiet hours before any non-OTP text | Not started |
+| 20. Post-call PDF Build Plan | @react-pdf/renderer + BANNED guard + draft-not-commitment line | Not started |
+| 21. Whiteboard | Canvas-only vs tldraw decision + implementation, BANNED covers canvas text | Not started |

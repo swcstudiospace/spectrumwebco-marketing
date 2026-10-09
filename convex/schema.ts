@@ -43,8 +43,7 @@ export default defineSchema({
       v.literal("completed"),
       v.literal("failed"),
     ),
-    meetUrl: v.optional(v.string()),
-    calendarEventId: v.optional(v.string()),
+    // Room-only: the intro call lives in roomUrl; the Calendar/Meet fields are gone.
     tavusConversationId: v.optional(v.string()),
     voiceConversationId: v.optional(v.string()),
     voiceUrl: v.optional(v.string()),
@@ -75,8 +74,6 @@ export default defineSchema({
       v.array(v.object({ role: v.union(v.literal("user"), v.literal("assistant")), content: v.string() })),
     ),
     attempts: v.number(),
-    provisionAttempts: v.number(),
-    provisionTriedAt: v.optional(v.number()),
     joiningAt: v.optional(v.number()),
     recap: v.optional(recapFields),
     recapError: v.optional(v.string()),

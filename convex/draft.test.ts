@@ -60,7 +60,6 @@ async function seed() {
       cardToken: TOKEN,
       voiceUrl: "https://tavus.daily.co/voice-room",
       attempts: 0,
-      provisionAttempts: 0,
       lastError: "",
       createdAt: Date.now(),
     }),
