@@ -4,6 +4,7 @@ import { render } from "@react-email/components";
 import { createElement } from "react";
 import MeetingRecap, { subject, VOICE_NOTE } from "../emails/MeetingRecap";
 import { hostSummary, keyExcerpts, parseRecap, readTavusEvent, recapEmail, voiceRecapEmail, type Turn } from "./recap";
+import { paceLine } from "../convex/lib/draft";
 
 const filled = {
   summary: "Priya runs a logistics firm and wants a stalled dispatch tool production-ready.",
@@ -149,7 +150,7 @@ describe("fallback extraction", () => {
     expect(excerpts.flatMap((excerpt) => excerpt.quotes).join(" ")).not.toContain("great to meet you");
   });
 
-  it("finds the host's playback summary, spoken or read back from the card", () => {
+  it("finds the host's playback summary, spoken or read back from the card, but not the pace holding line", () => {
     expect(hostSummary(transcript)).toMatch(/^Just so I've got it right/);
     expect(hostSummary(transcript.slice(0, 2))).toBeUndefined();
     const readback: Turn = {
@@ -157,6 +158,10 @@ describe("fallback extraction", () => {
       content: "The goal is one screen that replaces the spreadsheet. Correct one line if I've got that wrong. This is a draft. Ove confirms it in writing.",
     };
     expect(hostSummary([...transcript.slice(0, 2), readback])).toBe(readback.content);
+    // A rushed call that ends on the pace cue has promised a playback without giving one.
+    const holding: Turn = { role: "assistant", content: paceLine({ cue: "rushed", endsAt: 0, now: 0, draft: {} }).say };
+    expect(holding.content).toContain("correct one line");
+    expect(hostSummary([...transcript.slice(0, 2), holding])).toBeUndefined();
   });
 });
 

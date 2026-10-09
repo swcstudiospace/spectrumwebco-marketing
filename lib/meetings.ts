@@ -46,6 +46,7 @@ export type Meeting = {
   voiceRecap?: Recap;
   voiceRecapError?: string;
   voiceRecapSentAt?: number;
+  voiceRecapClaimedAt?: number;
 };
 
 export const serverSecret = () => process.env.SITE_SERVER_SECRET ?? "";
@@ -86,9 +87,9 @@ export async function getMeeting(id: string) {
   return convexCall<Meeting | null>("query", "meetings:get", { secret: serverSecret(), id });
 }
 
-async function settle(meeting: Meeting, channel: "meet" | "voice", name: string) {
+async function settle(meeting: Meeting, channel: "meet" | "voice", name: string, args: Record<string, unknown> = {}) {
   try {
-    await convexCall("mutation", name, { secret: serverSecret(), id: meeting._id });
+    await convexCall("mutation", name, { secret: serverSecret(), id: meeting._id, ...args });
   } catch (err) {
     console.error("meeting recap failed", { hop: "convex", id: meeting._id, channel, error: err instanceof Error ? err.message : String(err) });
   }
@@ -98,9 +99,9 @@ async function deliverRecap(meeting: Meeting, channel: "meet" | "voice") {
   const sent = await mailMeetingRecap(channel === "voice" ? voiceRecapEmail(meeting) : recapEmail(meeting));
   if (!sent) {
     console.error("meeting recap failed", { hop: "mail", id: meeting._id, channel });
-    // Only Tavus's callback retry resends a voice recap, and it may come back inside the send lease, so hand the claim
-    // back now. The Meet recap keeps its claim: the sweep retries it after the lease.
-    if (channel === "voice") await settle(meeting, channel, "meetings:releaseVoiceRecap");
+    // Only Tavus's callback retry resends a voice recap, and it may come back inside the send lease, so hand back the
+    // claim this send held (and no newer one). The Meet recap keeps its claim: the sweep retries it after the lease.
+    if (channel === "voice") await settle(meeting, channel, "meetings:releaseVoiceRecap", { claimedAt: meeting.voiceRecapClaimedAt ?? 0 });
     return false;
   }
   await settle(meeting, channel, channel === "voice" ? "meetings:markVoiceRecapSent" : "meetings:markRecapSent");

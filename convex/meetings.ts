@@ -556,13 +556,15 @@ export const markVoiceRecapSent = mutation({
   },
 });
 
-// A failed voice recap email hands the send back, so Tavus's retry can mail even inside the lease.
+// A failed voice recap email hands the send back, so Tavus's retry can mail even inside the lease. Only the claim that
+// send held is cleared: a newer callback that claimed after the lease lapsed keeps its claim while its email goes out.
 export const releaseVoiceRecap = mutation({
-  args: { secret: v.string(), id: v.string() },
+  args: { secret: v.string(), id: v.string(), claimedAt: v.number() },
   handler: async (ctx, args) => {
     guard(args.secret);
     const id = ctx.db.normalizeId("meetings", args.id);
-    if (id) await ctx.db.patch(id, { voiceRecapClaimedAt: undefined });
+    const meeting = id ? await ctx.db.get(id) : null;
+    if (meeting && meeting.voiceRecapClaimedAt === args.claimedAt) await ctx.db.patch(meeting._id, { voiceRecapClaimedAt: undefined });
     return null;
   },
 });

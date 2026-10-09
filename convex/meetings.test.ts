@@ -25,6 +25,8 @@ type Doc = {
   voiceRecap?: Record<string, unknown>;
   voiceRecapError?: string;
   voiceRecapSentAt?: number;
+  voiceRecapClaimedAt?: number;
+  voiceClaimedAt?: number;
 };
 type TavusOut = { duplicate: boolean; recap: boolean; channel: "meet" | "voice"; meeting: Doc } | null;
 
@@ -541,8 +543,13 @@ describe("meetings", () => {
     const arrived = await t.mutation(tavusEvent, { ...analysed, recap: { summary: "Deeper dive" } });
     expect(arrived).toMatchObject({ duplicate: false, recap: false, channel: "voice", meeting: { voiceRecap: { summary: "Deeper dive" } } });
 
-    // The mail failed and handed the claim back, so Tavus's early retry may send straight away...
-    await t.mutation(releaseVoiceRecap, { secret: SECRET, id: res.id });
+    // A release with a stale claim time (an older send failing after a newer callback claimed) changes nothing...
+    const claimedAt = first?.meeting.voiceRecapClaimedAt ?? 0;
+    expect(claimedAt).toBeGreaterThan(0);
+    await t.mutation(releaseVoiceRecap, { secret: SECRET, id: res.id, claimedAt: claimedAt - 1 });
+    expect(await t.mutation(tavusEvent, { ...ready, transcript: voiceTranscript })).toMatchObject({ recap: false });
+    // ...while the failed send handing back its own claim lets Tavus's early retry send straight away...
+    await t.mutation(releaseVoiceRecap, { secret: SECRET, id: res.id, claimedAt });
     expect(await t.mutation(tavusEvent, { ...ready, transcript: voiceTranscript })).toMatchObject({ duplicate: false, recap: true, channel: "voice" });
     expect(await t.mutation(tavusEvent, { ...analysed, recap: { summary: "Echo" } })).toMatchObject({ recap: false });
     // ...and a claim nobody settled lapses on its own after the lease.
