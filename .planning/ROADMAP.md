@@ -314,9 +314,9 @@ User decision: drop the Google Meet fallback entirely for a uniform experience. 
 
 | Phase | Goal | Status |
 |-------|------|--------|
-| 16. Meet Removal | Room-only provision/summon/emails/docs/tests; VER-04 rewritten room-only | Not started |
-| 17. screenVideo Slide Track | Ming centered + PiP + ChapterStage fallback, zero new deps | Not started |
-| 18. Orbit Overlay Panels | GenUI-extend branded collapsible aria panels, no AI SDK | Not started |
-| 19. Realtime Send | New email kinds via mailResource pattern; SMS consent store + STOP + quiet hours before any non-OTP text | Not started |
-| 20. Post-call PDF Build Plan | @react-pdf/renderer + BANNED guard + draft-not-commitment line | Not started |
-| 21. Whiteboard | Canvas-only vs tldraw decision + implementation, BANNED covers canvas text | Not started |
+| 16. Meet Removal | Room-only provision/summon/emails/docs/tests; VER-04 rewritten room-only | Complete 2026-10-09 |
+| 17. screenVideo Slide Track | Ming centered + PiP + ChapterStage fallback, zero new deps | Complete 2026-10-09 |
+| 18. Orbit Overlay Panels | GenUI-extend branded collapsible aria panels, no AI SDK | Complete 2026-10-09 |
+| 19. Realtime Send | New email kinds via mailResource pattern; SMS consent store + STOP + quiet hours (copy sign-off pending) | Complete 2026-10-09 |
+| 20. Post-call PDF Build Plan | @react-pdf/renderer + BANNED guard + draft-not-commitment line | Complete 2026-10-09 |
+| 21. Whiteboard | Canvas-only decision recorded, BANNED covers canvas text | Complete 2026-10-09 |

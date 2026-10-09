@@ -27,12 +27,12 @@ See: .planning/PROJECT.md (updated 2026-10-08)
 
 ## Current Position
 
-Phase: 16 — Meet Removal (v2.0 all-in embedded room)
-Plan: To be planned (research: MeetRemovalScout + EmbedPathScout + OverlayBlocksScout complete)
-Status: Ready to execute — user approved dropping Meet fallback; Google creds no longer gate the flagship
-Last activity: 2026-10-09 — v2.0 phases 16-21 designed; branch feat/ming-embed-all-in next
+Phase: v2.0 complete — Phases 16-21 implemented, verified, pushed (feat/ming-embed-all-in, PR #22 stacked on #21)
+Plan: All v2 phases executed with gates green (397 tests); SMS consent copy + brief amendment flagged for owner sign-off before enabling non-OTP texts
+Status: Ready for review — PR #22 open; live room QA + Tavus workspace creds remain human gates
+Last activity: 2026-10-09 — v2.0 done; Phase 15 + deferred verifications still await live steps
 
-Progress: v1.0 [█████░░░░░] 47% (7 of 15 complete; 7 deferred-verification + Phase 15 await live steps) · v2.0 0 of 6 phases
+Progress: v1.0 47% (7 of 15; 7 deferred + Phase 15 await live steps) · v2.0 6 of 6 complete
 
 ## Performance Metrics
 
