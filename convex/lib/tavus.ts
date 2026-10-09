@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { AGENT, BRAND, FOUNDER } from "./site";
 
 export const tavusReady = () => Boolean(process.env.TAVUS_API_KEY && process.env.TAVUS_PAL_ID);
@@ -19,8 +18,12 @@ export type Visit = {
   maxSeconds: number;
 };
 
-export function participantTag(email: string) {
-  return `swc-${createHash("sha256").update(email.trim().toLowerCase()).digest("hex").slice(0, 24)}`;
+// Web Crypto, not node:crypto: this module is bundled for the default Convex runtime (meetings.ts and voice.ts
+// hold queries and mutations), which has SubtleCrypto but no Node APIs.
+export async function participantTag(email: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email.trim().toLowerCase()));
+  const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `swc-${hex.slice(0, 24)}`;
 }
 
 type Brief = Pick<Visit, "name" | "company" | "topic" | "notes" | "mode" | "startsAt" | "endsAt" | "timezone"> & {
@@ -117,7 +120,7 @@ export async function joinMeeting(visit: Visit) {
     body: JSON.stringify({
       pal_id: process.env.TAVUS_PAL_ID,
       ...(process.env.TAVUS_FACE_ID ? { face_id: process.env.TAVUS_FACE_ID } : {}),
-      ...(process.env.TAVUS_MEMORY === "off" ? {} : { participant_tags: [participantTag(visit.email)] }),
+      ...(process.env.TAVUS_MEMORY === "off" ? {} : { participant_tags: [await participantTag(visit.email)] }),
       meeting_url: visit.meetingUrl,
       conversation_name: `Intro call — ${visitorText(visit.name, 120)}`.slice(0, 120),
       conversational_context: callContext(visit),
@@ -157,7 +160,7 @@ export async function startConsentedVoice(visit: Omit<Visit, "meetingUrl">) {
     body: JSON.stringify({
       pal_id: palId,
       audio_only: true,
-      ...(process.env.TAVUS_MEMORY === "off" ? {} : { participant_tags: [participantTag(visit.email)] }),
+      ...(process.env.TAVUS_MEMORY === "off" ? {} : { participant_tags: [await participantTag(visit.email)] }),
       conversation_name: `Voice follow-up — ${visitorText(visit.name, 120)}`.slice(0, 120),
       conversational_context: callContext({ ...visit, channel: "voice" }),
       custom_greeting: voiceGreeting(visit),

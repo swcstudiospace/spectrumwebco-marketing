@@ -37,9 +37,9 @@ beforeEach(() => {
 });
 
 describe("participantTag", () => {
-  it("maps case and spacing variants to one tag with no address in it", () => {
-    const a = participantTag("Ove@Example.com");
-    const b = participantTag(" ove@example.com ");
+  it("maps case and spacing variants to one tag with no address in it", async () => {
+    const a = await participantTag("Ove@Example.com");
+    const b = await participantTag(" ove@example.com ");
     expect(a).toBe(b);
     expect(a).toMatch(/^swc-[0-9a-f]{24}$/);
     expect(a).not.toContain("@");
@@ -51,7 +51,7 @@ describe("joinMeeting", () => {
     const calls = installFetch();
     await joinMeeting(visit);
     const body = JSON.parse(String(calls[0]?.init?.body));
-    expect(body.participant_tags).toEqual([participantTag(visit.email)]);
+    expect(body.participant_tags).toEqual([await participantTag(visit.email)]);
   });
 
   it("omits participant_tags when TAVUS_MEMORY is off", async () => {
@@ -80,7 +80,7 @@ describe("startConsentedVoice", () => {
     const calls = installFetch();
     await startConsentedVoice(voice);
     const body = JSON.parse(String(calls[0]?.init?.body));
-    expect(body.participant_tags).toEqual([participantTag(visit.email)]);
+    expect(body.participant_tags).toEqual([await participantTag(visit.email)]);
   });
 
   it("omits participant_tags when TAVUS_MEMORY is off", async () => {
