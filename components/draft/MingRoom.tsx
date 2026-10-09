@@ -6,6 +6,7 @@ import { makeFunctionReference } from "convex/server";
 import type { DailyCall, DailyParticipant } from "@daily-co/daily-js";
 import { roomAccess, type JoinFailure, type JoinResult, type RoomInfo } from "@/convex/lib/room";
 import { AGENT } from "@/convex/lib/site";
+import { OrbitPanels } from "@/components/draft/OrbitPanels";
 import { applyDeckCue, CAMERA_CHAPTERS, chapterTitle, openChapter, reportChapterPick, slideView, type CameraDeck, type SlideScreen, type SlideView } from "@/lib/camera-deck";
 import { applyAppMessage, parseRoomMessage, type TranscriptLine } from "@/lib/room-events";
 
@@ -191,12 +192,14 @@ export function MingRoom({
   onShowChapter,
   onChapter,
   activePlanId,
+  shapeChoice,
 }: {
   token: string;
   onAsk: (ask: AskMing | null) => void;
   onShowChapter: (show: ShowChapter | null) => void;
   onChapter: (slug: string) => void;
   activePlanId: string | null;
+  shapeChoice?: string;
 }) {
   const info = useQuery(roomInfoRef, { token });
   const join = useAction(joinRoomRef);
@@ -419,7 +422,13 @@ export function MingRoom({
               Close the room
             </button>
           </div>
-          <div style={{ position: "relative", height: 540, minHeight: 340, maxHeight: "78vh", borderRadius: 10, overflow: "hidden", background: "#0f0a1f" }}>
+          {/* Orbit layout: the stage column (video, call bar, chapter) and the
+          panels column sit side by side in normal flow and wrap on narrow
+          screens, so the panels can never cover the video, the call bar, the
+          chapter stage, or the transcript below. */}
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-start" }}>
+            <div style={{ flex: "2 1 320px", minWidth: 0 }}>
+            <div style={{ position: "relative", height: 540, minHeight: 340, maxHeight: "78vh", borderRadius: 10, overflow: "hidden", background: "#0f0a1f" }}>
             {palId ? (
               <>
                 <video
@@ -490,6 +499,11 @@ export function MingRoom({
             </div>
           </div>
           <ChapterStage chapter={chapter} onPick={showChapter} onHide={() => setChapter(null)} />
+            </div>
+            <aside aria-label={`Orbit panels beside ${AGENT}'s video`} style={{ flex: "1 1 240px", minWidth: 240, maxWidth: 360 }}>
+              <OrbitPanels chapterSlug={chapter?.slug ?? null} planId={activePlanId} shapeChoice={shapeChoice} onShowChapter={showChapter} />
+            </aside>
+          </div>
           <p style={fine}>
             Pick a chapter under the video to put that build plan on this page. The buttons on an example do the same, and {AGENT} can share a slide inside the call. Use
             Leave in the call bar to end your call. Closing the room here keeps this page open, and you can rejoin while the call is still running.

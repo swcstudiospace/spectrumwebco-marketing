@@ -344,11 +344,16 @@ function LiveSubscriber({ token, initialCard }: { token: string; initialCard: Ca
   const onChapter = useCallback((slug: string) => {
     if (lookupPlan(slug)) setPicked(slug);
   }, []);
+  // Orbit panels follow the same pick as the notes: a manual pick wins, the
+  // card's plan otherwise. The shape marker only applies while the orbit
+  // follows the card's own plan, never a browsed one.
+  const activeId = picked ?? card.planId ?? null;
+  const shapeChoice = activeId != null && activeId === card.planId ? card.shapeChoice : undefined;
   return (
     <LiveContent
       card={card}
       isLive={liveCard !== undefined}
-      room={<MingRoom token={token} onAsk={register} onShowChapter={registerShow} onChapter={onChapter} activePlanId={picked ?? card.planId ?? null} />}
+      room={<MingRoom token={token} onAsk={register} onShowChapter={registerShow} onChapter={onChapter} activePlanId={activeId} shapeChoice={shapeChoice} />}
       ask={ask}
       showChapter={showChapter}
       picked={picked}
