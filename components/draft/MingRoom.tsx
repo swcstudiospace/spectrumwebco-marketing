@@ -505,6 +505,7 @@ export function MingRoom({
                 right: 0,
                 bottom: 0,
                 display: "flex",
+                flexWrap: narrow ? "wrap" : undefined,
                 gap: 8,
                 justifyContent: "center",
                 padding: "10px 10px 12px",

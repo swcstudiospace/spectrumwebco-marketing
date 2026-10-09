@@ -75,21 +75,11 @@ export const recordStop = mutation({
   },
 });
 
-// Booking-time invite idempotency: one invite text per meeting, ever.
-// inviteFor lets the notify route skip a repeat; recordInviteSms is
-// insert-if-absent so two racing confirms still collapse to one row.
-export const inviteFor = query({
-  args: { secret: v.string(), meetingId: v.string() },
-  handler: async (ctx, args) => {
-    guard(args.secret);
-    const found = await ctx.db
-      .query("smsInvites")
-      .withIndex("by_meeting", (q) => q.eq("meetingId", args.meetingId))
-      .first();
-    return found ? { meetingId: found.meetingId, phone: found.phone, sentAt: found.sentAt } : null;
-  },
-});
-
+// Booking-time invite claim-then-confirm: recordInviteSms inserts an
+// insert-if-absent claim row with sentAt unset before the provider call, so
+// two racing sends still collapse to one row. Only a provider success moves
+// to confirmInviteSms (sets sentAt); a failed send releases the claim by
+// deleting the row, so a retry can claim and send again.
 export const recordInviteSms = mutation({
   args: { secret: v.string(), meetingId: v.string(), phone: v.string() },
   handler: async (ctx, args) => {
@@ -99,7 +89,33 @@ export const recordInviteSms = mutation({
       .withIndex("by_meeting", (q) => q.eq("meetingId", args.meetingId))
       .first();
     if (found) return { ok: true as const, duplicate: true as const };
-    await ctx.db.insert("smsInvites", { meetingId: args.meetingId, phone: args.phone, sentAt: Date.now() });
+    await ctx.db.insert("smsInvites", { meetingId: args.meetingId, phone: args.phone });
     return { ok: true as const, duplicate: false as const };
+  },
+});
+
+export const confirmInviteSms = mutation({
+  args: { secret: v.string(), meetingId: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const found = await ctx.db
+      .query("smsInvites")
+      .withIndex("by_meeting", (q) => q.eq("meetingId", args.meetingId))
+      .first();
+    if (found && found.sentAt === undefined) await ctx.db.patch(found._id, { sentAt: Date.now() });
+    return { ok: true as const };
+  },
+});
+
+export const releaseInviteSms = mutation({
+  args: { secret: v.string(), meetingId: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const found = await ctx.db
+      .query("smsInvites")
+      .withIndex("by_meeting", (q) => q.eq("meetingId", args.meetingId))
+      .first();
+    if (found && found.sentAt === undefined) await ctx.db.delete(found._id);
+    return { ok: true as const };
   },
 });

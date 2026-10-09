@@ -2,6 +2,7 @@ import AccountWelcome, { subject as accountWelcomeSubject } from "@/emails/Accou
 import ContactNotification, { subject as contactNotificationSubject, type ContactNotificationProps } from "@/emails/ContactNotification";
 import ContactReceived, { subject as contactReceivedSubject } from "@/emails/ContactReceived";
 import MeetingConfirmed, { subject as meetingConfirmedSubject, type MeetingConfirmedProps } from "@/emails/MeetingConfirmed";
+import MeetingInvite, { subject as meetingInviteSubject } from "@/emails/MeetingInvite";
 import MeetingNotification, { subject as meetingNotificationSubject, type MeetingNotificationProps } from "@/emails/MeetingNotification";
 import MeetingRecap, { subject as meetingRecapSubject, type MeetingRecapProps } from "@/emails/MeetingRecap";
 import MeetingCardLink, { subject as meetingCardLinkSubject } from "@/emails/MeetingCardLink";
@@ -71,12 +72,16 @@ export async function mailMeeting(
   owner: MeetingNotificationProps,
 ) {
   const { email, ics, ...props } = visitor;
+  // The visitor email is the invitation: the /meeting/<token> card page button
+  // with the what-to-expect copy. Without a card URL there is no room link yet,
+  // so fall back to the confirmation copy ("your link follows shortly").
+  const meetingUrl = props.cardUrl;
   return Promise.all([
     sendEmail({ to: ownerEmail(), subject: meetingNotificationSubject(owner), react: <MeetingNotification {...owner} />, replyTo: owner.email }),
     sendEmail({
       to: email,
-      subject: meetingConfirmedSubject(props),
-      react: <MeetingConfirmed {...props} />,
+      subject: meetingUrl ? meetingInviteSubject({ startsAt: props.when }) : meetingConfirmedSubject(props),
+      react: meetingUrl ? <MeetingInvite name={props.name} meetingUrl={meetingUrl} startsAt={props.when} /> : <MeetingConfirmed {...props} />,
       attachments: !props.roomUrl && props.mode === "scheduled" && ics ? [ics] : undefined,
     }),
   ]);

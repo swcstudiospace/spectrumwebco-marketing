@@ -31,12 +31,14 @@ export default defineSchema({
     updatedAt: v.number(),
   }).index("by_phone", ["phone"]),
 
-  // One row per booking-confirmation SMS invite, so a duplicate confirmed
-  // notification never sends the invite twice.
+  // One row per booking-confirmation SMS invite, so a duplicate or racing
+  // send never texts twice. The row is claimed (sentAt null) before the
+  // provider call; sentAt is set only on provider success, and a failed send
+  // deletes the claim so a retry can claim again.
   smsInvites: defineTable({
     meetingId: v.string(),
     phone: v.string(),
-    sentAt: v.number(),
+    sentAt: v.optional(v.number()),
   }).index("by_meeting", ["meetingId"]),
 
   meetings: defineTable({

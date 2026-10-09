@@ -831,7 +831,7 @@ async function api(method, path, body) {
 const list = (data) => (Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : []);
 
 // Tavus caps concurrent crawls: a document create answers 429 "Too many crawls in progress" until earlier ones
-// finish. Creating 33 documents in one run trips it, so wait and retry instead of failing the whole run.
+// finish. Creating 34 documents in one run trips it, so wait and retry instead of failing the whole run.
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function createDocument(body, label) {
   for (let attempt = 1; ; attempt++) {
@@ -1161,8 +1161,8 @@ async function checkDrift() {
       console.warn(`Guardrails not readable: ${err.message}`);
     }
   }
-  // The RAG corpus is 27 markdown knowledge documents plus 6 chapter PDFs.
-  const EXPECTED_READY_DOCUMENTS = 33;
+  // The RAG corpus is 28 markdown knowledge documents plus 6 chapter PDFs.
+  const EXPECTED_READY_DOCUMENTS = 34;
   let liveToolNames = null;
   try {
     liveToolNames = list(await api("GET", `/v2/pals/${palId}/tools`))

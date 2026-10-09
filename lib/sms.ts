@@ -61,10 +61,11 @@ export function smsDeckText(deckUrl: string) {
   return `Spectrum Web Co overview deck: ${deckUrl} Reply STOP to end.`;
 }
 
-// Booking-time invite: the room link by text at confirmation. No WebOTP line here;
-// the call site checks smsFitsBudget before sending so the text stays one segment.
-export function smsInviteText(name: string, meetingUrl: string) {
-  return `Hi ${name}, your Spectrum Web Co meeting room is ready: ${meetingUrl} Reply STOP to end.`;
+// Booking-time invite: the room link by text at confirmation, fixed copy so a
+// name never lands in the text (keeps GSM-7 and the one-segment budget). No
+// WebOTP line here; the call site checks smsFitsBudget before sending.
+export function smsInviteText(meetingUrl: string) {
+  return `Your Spectrum Web Co meeting room is ready: ${meetingUrl} Reply STOP to end.`;
 }
 
 export function smsQuietHours(now: Date = new Date()) {

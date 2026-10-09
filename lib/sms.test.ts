@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { auMobile } from "./phone";
-import { DEFAULT_SENDER, SMS_ENDPOINT, isGsm7, isStopMessage, sendSms, smsCardLinkText, smsConfig, smsDeckText, smsFitsBudget, smsQuietHours, smsSegments, smsText } from "./sms";
+import { DEFAULT_SENDER, SMS_ENDPOINT, isGsm7, isStopMessage, sendSms, smsCardLinkText, smsConfig, smsDeckText, smsFitsBudget, smsInviteText, smsQuietHours, smsSegments, smsText } from "./sms";
 
 const CONFIG = { username: "api-user", password: "api-pass", sender: "SpectrumWeb" };
 
@@ -79,6 +79,30 @@ describe("non-OTP templates", () => {
     expect(isStopMessage("STOP")).toBe(true);
     expect(isStopMessage(" stopall ")).toBe(true);
     expect(isStopMessage("please stop now")).toBe(false);
+  });
+
+  it("keeps the invite text name-free and inside one GSM segment", () => {
+    const token = "ab".repeat(16);
+    const text = smsInviteText(`https://www.spectrumweb.co/meeting/${token}`);
+    expect(text).toBe(`Your Spectrum Web Co meeting room is ready: https://www.spectrumweb.co/meeting/${token} Reply STOP to end.`);
+    expect(text).not.toContain("Hi ");
+    expect(isGsm7(text)).toBe(true);
+    expect(smsSegments(text)).toBe(1);
+    expect(text.length).toBeLessThanOrEqual(160);
+    expect(smsFitsBudget(text, 1)).toBe(true);
+    expect(text).toContain("Reply STOP to end.");
+  });
+
+  it("flags over-budget and non-GSM invite input so the call site can skip", () => {
+    const longUrl = `https://www.spectrumweb.co/meeting/${"cdefgh34".repeat(9)}`;
+    const long = smsInviteText(longUrl);
+    expect(long.length).toBeGreaterThan(160);
+    expect(smsSegments(long)).toBe(2);
+    expect(smsFitsBudget(long, 1)).toBe(false);
+    const unicode = smsInviteText(`https://www.spectrumweb.co/meeting/caf\u00e9-${"ab".repeat(16)}`);
+    expect(isGsm7(unicode)).toBe(false);
+    expect(smsSegments(unicode)).toBe(null);
+    expect(smsFitsBudget(unicode, 1)).toBe(false);
   });
 
   it("holds quiet hours overnight in Sydney", () => {

@@ -13,6 +13,9 @@ const SECRET = "sms-test-secret";
 const consentFor = makeFunctionReference<"query", Record<string, unknown>, Record<string, unknown> | null>("sms:consentFor");
 const recordConsent = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean }>("sms:recordConsent");
 const recordStop = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean }>("sms:recordStop");
+const recordInviteSms = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; duplicate: boolean }>("sms:recordInviteSms");
+const confirmInviteSms = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean }>("sms:confirmInviteSms");
+const releaseInviteSms = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean }>("sms:releaseInviteSms");
 
 beforeEach(() => {
   process.env.SITE_SERVER_SECRET = SECRET;
@@ -45,5 +48,48 @@ describe("sms express opt-in", () => {
     const t = convexTest(schema, modules);
     expect(await t.mutation(recordStop, { secret: SECRET, phone: "61499999999" })).toEqual({ ok: true });
     expect(await t.query(consentFor, { secret: SECRET, phone: "61499999999" })).toMatchObject({ stopped: true, kinds: [] });
+  });
+});
+
+describe("sms invite claim-then-confirm", () => {
+  it("claims once per meeting so a racing second claim never double-sends", async () => {
+    const t = convexTest(schema, modules);
+    expect(await t.mutation(recordInviteSms, { secret: SECRET, meetingId: "m1", phone: "61412345678" })).toEqual({
+      ok: true,
+      duplicate: false,
+    });
+    expect(await t.mutation(recordInviteSms, { secret: SECRET, meetingId: "m1", phone: "61412345678" })).toEqual({
+      ok: true,
+      duplicate: true,
+    });
+  });
+
+  it("releases an unconfirmed claim so a failed send stays retryable", async () => {
+    const t = convexTest(schema, modules);
+    expect(await t.mutation(recordInviteSms, { secret: SECRET, meetingId: "m2", phone: "61412345678" })).toEqual({
+      ok: true,
+      duplicate: false,
+    });
+    expect(await t.mutation(releaseInviteSms, { secret: SECRET, meetingId: "m2" })).toEqual({ ok: true });
+    // The claim is gone: a retry claims and sends again.
+    expect(await t.mutation(recordInviteSms, { secret: SECRET, meetingId: "m2", phone: "61412345678" })).toEqual({
+      ok: true,
+      duplicate: false,
+    });
+  });
+
+  it("keeps a confirmed claim sticky even after release", async () => {
+    const t = convexTest(schema, modules);
+    expect(await t.mutation(recordInviteSms, { secret: SECRET, meetingId: "m3", phone: "61412345678" })).toEqual({
+      ok: true,
+      duplicate: false,
+    });
+    expect(await t.mutation(confirmInviteSms, { secret: SECRET, meetingId: "m3" })).toEqual({ ok: true });
+    // sentAt is set, so release must not delete the row: the invite stays sent.
+    expect(await t.mutation(releaseInviteSms, { secret: SECRET, meetingId: "m3" })).toEqual({ ok: true });
+    expect(await t.mutation(recordInviteSms, { secret: SECRET, meetingId: "m3", phone: "61412345678" })).toEqual({
+      ok: true,
+      duplicate: true,
+    });
   });
 });

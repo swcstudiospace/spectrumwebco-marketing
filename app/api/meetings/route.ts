@@ -6,6 +6,15 @@ import { EMAIL, PHONE, origin, readBody, reply, text } from "@/lib/http";
 import { icsInvite } from "@/lib/ics";
 import { mailMeeting } from "@/lib/mailers";
 import { bookingStatus, clientHash, openSlots, serverSecret } from "@/lib/meetings";
+import { auMobile } from "@/lib/phone";
+import {
+  sendSms,
+  smsConfig,
+  smsFitsBudget,
+  smsIdempotencyKey,
+  smsInviteText,
+  smsQuietHours,
+} from "@/lib/sms";
 import { SLOT_MINUTES, ZONE, validZone, whenLabel } from "@/lib/slots";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +28,63 @@ const notice = {
   busy: `${AGENT} is on other calls right now. Pick a time and she’ll join you then.`,
   unavailable: "Starting a call right now isn’t available at the moment. Pick a time instead.",
 };
+
+type Consent = { phone: string; consentedAt: number; kinds: string[]; stopped: boolean } | null;
+
+// Best-effort booking invite after the email lands: an express opt-in for the
+// AU mobile gets the /meeting/ card link by text at confirmation. Never throws
+// and never blocks the email path; every log line carries the name only, never
+// the number.
+async function sendSmsInvite(meetingId: string, name: string, phone: string | undefined, cardUrl: string | undefined) {
+  try {
+    if (!cardUrl) return;
+    const to = auMobile(phone ?? "");
+    if (!to) return;
+    const secret = serverSecret();
+    const consent = await convexCall<Consent>("query", "sms:consentFor", { secret, phone: to });
+    if (!consent || consent.stopped || !consent.kinds.includes("invite")) return;
+    if (smsQuietHours()) return;
+    const text = smsInviteText(cardUrl);
+    if (!smsFitsBudget(text, 1)) return;
+    const config = smsConfig();
+    if (!config) return;
+    // Claim first: insert-if-absent with sentAt unset, so a duplicate booking
+    // can never double-send even when two sends race. sentAt is set only on
+    // provider success; a failed send releases the claim so a retry works.
+    const claimed = await convexCall<{ ok: boolean; duplicate: boolean }>("mutation", "sms:recordInviteSms", {
+      secret,
+      meetingId,
+      phone: to,
+    });
+    if (!claimed.ok || claimed.duplicate) return;
+    const result = await sendSms(to, text, config, smsIdempotencyKey("invite", meetingId));
+    if (result.ok) {
+      await convexCall<{ ok: boolean }>("mutation", "sms:confirmInviteSms", { secret, meetingId });
+      console.log("sms invite sent", { name });
+    } else {
+      await convexCall<{ ok: boolean }>("mutation", "sms:releaseInviteSms", { secret, meetingId }).catch(() => undefined);
+      console.error("sms invite failed", { name, reason: result.reason });
+    }
+  } catch (err) {
+    console.error("sms invite failed", { name, reason: err instanceof Error ? err.message : String(err) });
+  }
+}
+
+// Store the express booking opt-in before the invite gate reads it. Consent is
+// recorded only when a mobile number was given; failures never block the booking.
+async function recordSmsInviteConsent(phone: string | undefined) {
+  try {
+    const to = auMobile(phone ?? "");
+    if (!to) return;
+    await convexCall<{ ok: boolean }>("mutation", "sms:recordConsent", {
+      secret: serverSecret(),
+      phone: to,
+      kinds: ["invite"],
+    });
+  } catch {
+    return;
+  }
+}
 
 export async function POST(request: Request) {
   let body: Record<string, unknown>;
@@ -133,6 +199,12 @@ export async function POST(request: Request) {
   if (mailed.some((sent) => !sent)) {
     console.error("meeting mail failed", { hop: "mail", id: result.id, state: result.status, sent: mailed });
   }
+
+  // Best-effort text invite, only after the email path has run: the stored
+  // express opt-in plus the /meeting/ card link. Its outcome never changes
+  // this response.
+  await recordSmsInviteConsent(phone);
+  await sendSmsInvite(result.id, name, phone, cardUrl);
 
   return reply({
     ok: true,

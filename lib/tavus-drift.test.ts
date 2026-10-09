@@ -35,7 +35,7 @@ const expected: PalExpectation = {
   toolNames: TOOL_NAMES,
   attachedSkills: ["presentation", "magic_canvas", "internet_search", "memory"],
   dictionaryName: "Spectrum Web Co terms",
-  readyDocumentCount: 33,
+  readyDocumentCount: 34,
   mcpConnectors: [],
 };
 
@@ -64,7 +64,7 @@ const live = (): PalLive => ({
   liveToolNames: [...TOOL_NAMES],
   liveAttachedSkills: ["presentation", "magic_canvas", "internet_search", "memory"],
   liveDictionaryName: "Spectrum Web Co terms",
-  readyDocumentCount: 33,
+  readyDocumentCount: 34,
   liveMcpConnectors: [],
 });
 
@@ -254,13 +254,13 @@ describe("diffPal", () => {
 
   it("flags a document count below the expected ready corpus", () => {
     const rows = diffPal(expected, { ...live(), readyDocumentCount: 25 });
-    expect(rows.find((row) => row.field === "documents")).toMatchObject({ status: "drift", expected: "33 ready", live: "25 ready" });
+    expect(rows.find((row) => row.field === "documents")).toMatchObject({ status: "drift", expected: "34 ready", live: "25 ready" });
     expect(hasDrift(rows)).toBe(true);
   });
 
   it("reports documents unknown when the document list could not be read", () => {
     const rows = diffPal(expected, { ...live(), readyDocumentCount: null });
-    expect(rows.find((row) => row.field === "documents")).toMatchObject({ status: "unknown", expected: "33 ready" });
+    expect(rows.find((row) => row.field === "documents")).toMatchObject({ status: "unknown", expected: "34 ready" });
     expect(hasDrift(rows)).toBe(false);
   });
 
