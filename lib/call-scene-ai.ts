@@ -1,4 +1,4 @@
-import { generateObject, gateway } from "ai";
+import { generateText, gateway, Output } from "ai";
 import { z } from "zod";
 import { BANNED } from "@/convex/lib/draft";
 import { applyEmphasis, SCENE_KINDS, type CallScene } from "@/lib/call-scene";
@@ -27,12 +27,14 @@ export async function refineCallScene(scene: CallScene, lines: { who?: string; t
       if (!who || !text || BANNED.test(text)) continue;
       transcript.push(`${who}: ${text}`);
     }
-    const pending = generateObject({
+    const pending = generateText({
       model: gateway(process.env.GENUI_MODEL?.trim() || DEFAULT_MODEL),
-      schema: Emphasis,
-      schemaName: "CallDeckEmphasis",
-      schemaDescription: "Which existing slides to show first, and which question index should lead.",
-      system: [
+      output: Output.object({
+        schema: Emphasis,
+        name: "CallDeckEmphasis",
+        description: "Which existing slides to show first, and which question index should lead.",
+      }),
+      instructions: [
         "You arrange an intro-call deck. You do not write copy.",
         "order may list only kinds from Slides present. Do not add a kind that is absent.",
         "liveQuestion is an index into Questions, or -1 to leave the current question first.",
@@ -47,7 +49,7 @@ export async function refineCallScene(scene: CallScene, lines: { who?: string; t
         timer = setTimeout(() => reject(new Error("timeout")), 4000);
       }),
     ]);
-    return applyEmphasis(scene, result.object);
+    return applyEmphasis(scene, result.output);
   } catch {
     return scene;
   } finally {
