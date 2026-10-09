@@ -31,6 +31,27 @@ const notice = {
 
 type Consent = { phone: string; consentedAt: number; kinds: string[]; stopped: boolean } | null;
 
+// Fresh express consent from the booking checkbox: an explicitly checked
+// opt-in for a valid AU mobile saves the "invite" kind (re-enabling a saved
+// STOP is deliberate — the visitor has just consented again). An unchecked
+// booking never writes anything here, so a saved STOP always survives a
+// re-booking. Best-effort: never throws and never blocks the booking; the
+// log line carries no number.
+async function recordSmsInviteConsent(phone: string | undefined, optedIn: boolean) {
+  if (!optedIn) return;
+  try {
+    const to = auMobile(phone ?? "");
+    if (!to) return;
+    await convexCall<{ ok: boolean }>("mutation", "sms:recordConsent", {
+      secret: serverSecret(),
+      phone: to,
+      kinds: ["invite"],
+    });
+  } catch (err) {
+    console.error("sms invite consent failed", { reason: err instanceof Error ? err.message : String(err) });
+  }
+}
+
 // Best-effort booking invite after the email lands: an express opt-in for the
 // AU mobile gets the /meeting/ card link by text at confirmation. Never throws
 // and never blocks the email path; every log line carries the name only, never
@@ -90,6 +111,7 @@ export async function POST(request: Request) {
   const mode = text(body.mode, 20) === "now" ? "now" : "scheduled";
   const zone = validZone(text(body.timezone, 60)) ? text(body.timezone, 60) : ZONE;
   const consent = ["yes", "true", "on"].includes(text(body.consent, 10));
+  const smsOptIn = body.smsOptIn === true || ["yes", "true", "on"].includes(text(body.smsOptIn, 10));
 
   if (name.length < 2 || !EMAIL.test(email) || (phone && !PHONE.test(phone)) || !consent) {
     return reply({ ok: false, message: booking.states.failed }, 422);
@@ -186,11 +208,13 @@ export async function POST(request: Request) {
     console.error("meeting mail failed", { hop: "mail", id: result.id, state: result.status, sent: mailed });
   }
 
-  // Best-effort text invite, only after the email path has run: the stored
-  // express opt-in (given when Ming asks during a call) plus the /meeting/
-  // card link. The booking checkbox is not a text opt-in, so nothing is
-  // written here — a saved STOP always survives a re-booking. The outcome
-  // never changes this response.
+  // The booking checkbox is the fresh express consent: record it first —
+  // only when the box was explicitly checked, so an unchecked booking never
+  // writes and a saved STOP always survives a re-booking — then send the
+  // best-effort invite, which re-reads the gate (consent kind, quiet hours,
+  // budget, config) before texting the /meeting/ card link. Neither step
+  // ever changes this response.
+  await recordSmsInviteConsent(phone, smsOptIn);
   await sendSmsInvite(result.id, name, phone, cardUrl);
 
   return reply({

@@ -78,7 +78,7 @@ export function BookingFlow() {
       const res = await fetch("/api/meetings", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ ...form, mode, starts_at: slot, timezone: zone, consent: form.consent ? "yes" : "" }),
+        body: JSON.stringify({ ...form, mode, starts_at: slot, timezone: zone, consent: form.consent ? "yes" : "", smsOptIn: form.smsOptIn === "on" }),
       });
       const json = (await res.json().catch(() => ({}))) as Partial<Result> & { ok?: boolean; reason?: string };
       if (!res.ok || json.ok === false) {
@@ -157,6 +157,15 @@ export function BookingFlow() {
             <label className="field" htmlFor="book-phone">
               <span className="field__label">{booking.fields.phone}</span>
               <input id="book-phone" className="field__input" type="tel" name="phone" maxLength={40} autoComplete="tel" />
+            </label>
+            <label className="form__consent" htmlFor="book-sms-optin" style={{ minHeight: 44 }}>
+              <input id="book-sms-optin" type="checkbox" name="smsOptIn" />
+              <span>
+                {booking.states.smsOptIn.label}
+                <span className="booking__hint" style={{ display: "block" }}>
+                  {booking.states.smsOptIn.hint}
+                </span>
+              </span>
             </label>
           </div>
         </fieldset>

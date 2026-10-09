@@ -1155,6 +1155,10 @@ export const booking = {
     taken: "That time was just taken — pick another.",
     joinNow: "Join the video room",
     pending: "We’ve got your request and will email your video room link shortly.",
+    smsOptIn: {
+      label: "Text me the meeting link",
+      hint: "One text with your meeting link. Reply STOP to end texts.",
+    },
   },
   offline: "Live booking is warming up — pick a time and we’ll confirm your invite by email.",
 };
