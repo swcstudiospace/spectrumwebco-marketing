@@ -33,7 +33,7 @@ export default async function DraftPage({ params }: { params: Promise<{ token: s
   if (!card) return shell("Draft notes", "This draft link is not active.");
 
   return (
-    <main style={{ maxWidth: 680, margin: "48px auto", padding: "0 24px 64px", color: "#1a0f33" }}>
+    <main style={{ maxWidth: 1040, margin: "48px auto", padding: "0 24px 64px", color: "#1a0f33" }}>
       <LiveCompanionDraft token={token} initialCard={card} />
     </main>
   );

@@ -21,7 +21,7 @@ Vercel Production is already set: `CONVEX_DEPLOY_KEY`, `NEXT_PUBLIC_CONVEX_URL`,
 
 The seven tool URLs, the knowledge documents and the chapter decks all live on the site, so Tavus can only be pointed at them once the site serves this branch.
 
-- [ ] Merge the meeting-tools branch into `main` (open the PR when ready; the ship step in this run was held on request) and let Vercel build production. The build runs `scripts/build.mjs`, which deploys the Convex functions and schema (draft card, voice follow-up) together with the Next.js app because `CONVEX_DEPLOY_KEY` is set.
+- [ ] Confirm `main` contains the meeting-tools commits (`ac14127`, `0157136` — the `aimee-meeting-tools` local branch is superseded; do not merge it) and let Vercel build production. The build runs `scripts/build.mjs`, which deploys the Convex functions and schema (draft card, voice follow-up) together with the Next.js app because `CONVEX_DEPLOY_KEY` is set.
 - [ ] Confirm the site serves the new files:
 
 ```bash

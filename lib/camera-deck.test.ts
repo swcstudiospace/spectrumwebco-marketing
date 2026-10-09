@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { applyDeckCue, CAMERA_CHAPTERS, chapterSlug, openChapter } from "@/lib/camera-deck";
+import { BUILD_PLANS } from "@/lib/ming-plans";
+
+describe("camera chapters", () => {
+  it("offers how we build and every allowlisted plan, and nothing else", () => {
+    expect(CAMERA_CHAPTERS.map((chapter) => chapter.slug)).toEqual(["how-we-build", ...Object.keys(BUILD_PLANS)]);
+    expect(chapterSlug("member-dashboard")).toBe("member-dashboard");
+    expect(chapterSlug("Member-Dashboard.PDF")).toBe("member-dashboard");
+    expect(chapterSlug("../secret")).toBeNull();
+    expect(chapterSlug("not-a-plan")).toBeNull();
+    expect(openChapter("video-intake")).toEqual({ slug: "video-intake", page: 1 });
+    expect(openChapter("not-a-plan")).toBeNull();
+  });
+});
+
+describe("applyDeckCue", () => {
+  const current = { slug: "video-intake", page: 1 };
+
+  it("opens a named chapter and the page she asked for", () => {
+    expect(applyDeckCue("canvas_show_page", { document_name: "member-dashboard", page: 2 }, null, null)).toEqual({
+      slug: "member-dashboard",
+      page: 2,
+    });
+    expect(applyDeckCue("canvas_show_page", { url: "https://spectrumweb.co/ming/presentations/how-we-build.pdf#page=3", page: "4" }, current, null)).toEqual({
+      slug: "how-we-build",
+      page: 4,
+    });
+  });
+
+  it("follows the chapter already on screen when the Tavus document id is unknown", () => {
+    expect(applyDeckCue("canvas_show_page", { document_id: "df-343eb12a328d", page: 3 }, current, "member-dashboard")).toEqual({
+      slug: "video-intake",
+      page: 3,
+    });
+  });
+
+  it("uses the plan loaded on the notes when nothing is open yet", () => {
+    expect(applyDeckCue("canvas_show_page", { document_id: "df-343eb12a328d", page: 2 }, null, "rag-assistant")).toEqual({
+      slug: "rag-assistant",
+      page: 2,
+    });
+    expect(applyDeckCue("canvas_show_page", { document_id: "df-343eb12a328d", page: 2 }, null, null)).toBeUndefined();
+    expect(applyDeckCue("canvas_show_page", { document_id: "df-343eb12a328d", page: 2 }, null, "not-a-plan")).toBeUndefined();
+  });
+
+  it("clears the chapter on canvas_stop and ignores every other tool", () => {
+    expect(applyDeckCue("canvas_stop", null, current, "video-intake")).toBeNull();
+    expect(applyDeckCue("swc_lookup_build_plan", { plan: "member-dashboard" }, current, "video-intake")).toBeUndefined();
+  });
+
+  it("clamps a missing, zero or huge page instead of inventing one", () => {
+    expect(applyDeckCue("canvas_show_page", { slug: "consented-voice" }, null, null)).toEqual({ slug: "consented-voice", page: 1 });
+    expect(applyDeckCue("canvas_show_page", { slug: "consented-voice", page: 0 }, null, null)?.page).toBe(1);
+    expect(applyDeckCue("canvas_show_page", { slug: "consented-voice", page: -3 }, null, null)?.page).toBe(1);
+    expect(applyDeckCue("canvas_show_page", { slug: "consented-voice", page: 400 }, null, null)?.page).toBe(30);
+    expect(applyDeckCue("canvas_show_page", { slug: "consented-voice", page_number: "2" }, null, null)?.page).toBe(2);
+  });
+});
