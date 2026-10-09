@@ -12,7 +12,7 @@ Status: PLAN ONLY. No step below was executed in this session (no API key, no AP
 | Persona | Aimee Kim | Ming Chen (`convex/lib/site.ts:4-5`) |
 | `pal_name` | (old PAL, not read) | `Ming Chen - Spectrum Web Co Solutions Architect` |
 | Conferencing username | `spectrumweb-aimee` (held by `pf4fee2148aa`) | `spectrumweb-ming` |
-| Fields preserved | - | everything the script authors: system prompt, greeting, disclosures, 13 objectives, 23 guardrails, 11 tools, 21 documents + 6 decks (`swc-ming` tag), layers (llm, stt, knowledge_base, conversational_flow, perception, conferencing), attached capabilities, pronunciation dictionary, `x-site-key` tool auth. The same `scripts/tavus-pal.mjs` generates both the old and the new PAL, so no field is hand-copied. |
+| Fields preserved | - | everything the script authors: system prompt, greeting, disclosures, 13 objectives, 22 guardrails net (15 existing + 8 new minus retired slides_not_on_meet), 11 tools, 21 documents + 6 decks (`swc-ming` tag), layers (llm, stt, knowledge_base, conversational_flow, perception, conferencing), attached capabilities, pronunciation dictionary, `x-site-key` tool auth. The same `scripts/tavus-pal.mjs` generates both the old and the new PAL, so no field is hand-copied. |
 
 ## Sequence
 
@@ -53,7 +53,7 @@ Payload (quoted from `node scripts/tavus-pal.mjs --dry-run --skip-documents` wit
 - `document_tags`: `["swc-ming"]`
 - `layers.conferencing`: `{ "username": "spectrumweb-ming", "allowlist": ["ove@spectrumweb.co"] }` (the script default)
 - `layers.llm.model`: `tavus-gpt-5.6-terra` (override with `TAVUS_LLM_MODEL`); capabilities `presentation`, `magic_canvas`, `internet_search`, `memory` attached unless named in `TAVUS_SKILLS_OFF`; presentation `slides_trigger` `on_demand` (override with `TAVUS_SLIDES_TRIGGER`); all tools authed with the `x-site-key` header
-- objectives: 13; guardrails: 23; documents: 21 + 6 decks; tools: 11; dictionary: "Spectrum Web Co terms"
+- objectives: 13; guardrails: 22 net (15 existing + 8 new minus retired slides_not_on_meet); documents: 21 + 6 decks; tools: 11; dictionary: "Spectrum Web Co terms"
 - system prompt: 19,487 characters (~4,872 tokens)
 
 Expected tail of the output (script lines 853-868):

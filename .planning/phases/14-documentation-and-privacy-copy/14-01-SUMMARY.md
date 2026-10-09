@@ -30,13 +30,13 @@ All five plan tasks executed. No commits made and no gates run, per contract (or
 ### Task 3: MEETINGS-SETUP.md enterprise sections
 
 - "Skills policy" replaced with: model and perception layers (`tavus-gpt-5.6-terra` via `TAVUS_LLM_MODEL`, Raven-1 limited emotion recognition, awareness queries, visual tool prompt); capabilities and `TAVUS_SKILLS_OFF`; `TAVUS_SLIDES_TRIGGER`; `TAVUS_MEMORY` (default on, `off` omits `participant_tags`, hashed `swc-` tags); `TAVUS_CONNECTORS` with the `--connector-add Linear https://mcp.linear.app/mcp --auth oauth2` command, `authorize_url` linking for the Spectrum Web Co team, `save_issue`-only scoping, re-run plus `--check`; pronunciation dictionary ("Spectrum Web Co terms", ten alias rules, upsert-by-name); `x-site-key` header tool auth; Google Meet versus Tavus room limits (canvas never, presentation undocumented, greenscreen n/a, never promise slides/canvas in Meet).
-- Also fixed stale `tavus-gemma-4` mentions (PAL settings, optional vars) to `tavus-gpt-5.6-terra`, guardrail count 15 to 23, optional-vars line gains the four env flags, and the knowledge-base intro now says knowledge-first with scoped web search instead of "not from the open internet".
+- Also fixed stale `tavus-gemma-4` mentions (PAL settings, optional vars) to `tavus-gpt-5.6-terra`, guardrail count 15 to 22 net (15 + 8 new minus retired slides_not_on_meet), optional-vars line gains the four env flags, and the knowledge-base intro now says knowledge-first with scoped web search instead of "not from the open internet".
 - The single `pf4fee2148aa` retirement note kept verbatim; no "stays off"/"stay off" remains.
 
 ### Task 4: runbook and mutation plan
 
 - Both files carry the enterprise create sequence (tag `swc-ming`, usernames `spectrumweb-ming` meet / `spectrumweb-ming-voice` voice, `/ming/kb` manifest, 27 documents, dictionary and capability rows in `--check`), the connector-linking sequence (`--connector-add`, open `authorize_url`, `TAVUS_CONNECTORS` JSON with `save_issue`, re-run, `--check`), the env flags with defaults, and the five live tests (screen share with secrets variant, deck by email with duplicate refusal, follow-up preference, second call with same email plus correction, "show me the slides" presentation attempt with result recorded).
-- Mutation plan payload updated: model `tavus-gpt-5.6-terra`, 13 objectives, 23 guardrails, 11 tools, dictionary, `x-site-key`, capability/`slides_trigger` wording, ~4,872-token prompt; verify rows list the new drift rows; cutover notes `TAVUS_MEMORY` default-on participant tags.
+- Mutation plan payload updated: model `tavus-gpt-5.6-terra`, 13 objectives, 22 guardrails net (15 + 8 new minus retired slides_not_on_meet), 11 tools, dictionary, `x-site-key`, capability/`slides_trigger` wording, ~4,872-token prompt; verify rows list the new drift rows; cutover notes `TAVUS_MEMORY` default-on participant tags.
 
 ### Task 5: visitor honesty copy plus render test
 

@@ -21,7 +21,7 @@ status: complete
 
 # Phase 12 Plan 01: Enterprise PAL Configuration Summary
 
-Single source of truth `scripts/tavus-pal.mjs` now authors the production-grade Ming PAL: stronger model, Raven perception with a vision tool, pronunciation dictionary, env-switched capabilities, MCP connectors, header-authenticated tools (eleven total, three new), eight new guardrails (23 total), objectives and prompt sections that use them, and a `--check` that sees all of it via five new `lib/tavus-drift.ts` rows with vitest coverage.
+Single source of truth `scripts/tavus-pal.mjs` now authors the production-grade Ming PAL: stronger model, Raven perception with a vision tool, pronunciation dictionary, env-switched capabilities, MCP connectors, header-authenticated tools (eleven total, three new), eight new guardrails (22 net total after retiring slides_not_on_meet; 15 existing + 8 new = 23 gross), objectives and prompt sections that use them, and a `--check` that sees all of it via five new `lib/tavus-drift.ts` rows with vitest coverage.
 
 ## What Changed
 
@@ -56,7 +56,7 @@ Single source of truth `scripts/tavus-pal.mjs` now authors the production-grade 
 - Capabilities: meet all four attached; voice presentation/magic_canvas detached; `TAVUS_SKILLS_OFF=memory` shows memory detached.
 - Connectors: `none (set TAVUS_CONNECTORS ...)` by default; `c8-test: save_issue` with the env set.
 - Dictionary block prints all ten rules; `tavus-gpt-5.6-terra` present.
-- Greps: `location: "query"` = 0; `"x-site-key"` = 3 (recap, lookup, mid-call template); `guardrail_name:` = 23.
+- Greps: `location: "query"` = 0; `"x-site-key"` = 3 (recap, lookup, mid-call template); `guardrail_name:` = 22 net (slides_not_on_meet retired; 15 existing + 8 new = 23 gross).
 
 ## Deviations from Plan
 

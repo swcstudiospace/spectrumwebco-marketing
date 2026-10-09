@@ -1,9 +1,9 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.0
-current_phase: 15
-current_phase_name: Live Provisioning and Cutover
-status: planning
+milestone: v2.0
+current_phase: 21
+current_phase_name: Whiteboard
+status: ready-for-review
 stopped_at: Batch branch feat/ming-batch-closeout carries browser-room chapter follow-on (8 paths) + record-accuracy fixes 2026-10-09; phase 15 cutover waits on workspace credentials, Ming face, Google env
 last_updated: "2026-10-09T05:04:31.506Z"
 last_activity: 2026-10-09
@@ -14,6 +14,8 @@ progress:
   completed_phases: 7
   total_plans: 15
   completed_plans: 14
+  v1_phases: "7/15"
+  v2_phases: "6/6"
 ---
 
 # Project State

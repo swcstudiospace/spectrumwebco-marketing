@@ -2,7 +2,7 @@
 
 ## What This Is
 
-Spectrum Web Co's intro calls are hosted by Ming Chen, an AI video host on Tavus that joins a Google Meet booked through spectrumweb.co. This milestone turns the hand-built Tavus PAL `pf4fee2148aa` (face `r2821874203e`, Aimee Kim, the first persona) into a production-grade Solutions Architect, now a new PAL created from the script with Ming's face replacing it: she understands what Spectrum Web Co can build, maps a visitor's business problem to a candidate architecture and first slice, and captures a structured recap for Ove Govender to follow up in writing. She also has seven mid-call tools that write to a token-addressed draft card, five allowlisted sample build plans with chapter decks and practice transcripts, and a separate consented voice profile that opens an audio-only Tavus room for a visitor who already asked to keep talking.
+Spectrum Web Co's intro calls are hosted by Ming Chen, an AI video host on Tavus that meets visitors in an embedded Tavus room booked through spectrumweb.co. This milestone turns the hand-built Tavus PAL `pf4fee2148aa` (face `r2821874203e`, Aimee Kim, the first persona) into a production-grade Solutions Architect, now a new PAL created from the script with Ming's face replacing it: she understands what Spectrum Web Co can build, maps a visitor's business problem to a candidate architecture and first slice, and captures a structured recap for Ove Govender to follow up in writing. She also has seven mid-call tools that write to a token-addressed draft card, five allowlisted sample build plans with chapter decks and practice transcripts, and a separate consented voice profile that opens an audio-only Tavus room for a visitor who already asked to keep talking.
 
 ## Core Value
 
@@ -21,21 +21,21 @@ Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified 
 
 - ✓ Booking flow: Convex books a Meet, summons the PAL via POST /v2/conversations, webhook returns transcript and recap (origin/main, MEETINGS-SETUP.md)
 - ✓ scripts/tavus-pal.mjs provisions prompt, objectives, guardrails, recap tool and conferencing identity from lib/content.ts
-- ✓ Solutions Architect knowledge base in docs/aimee/*.md, written for RAG — Phase 1
-- ✓ Knowledge base served publicly at /aimee/kb/<slug>.md with a JSON manifest, noindex — Phase 2
+- ✓ Solutions Architect knowledge base in docs/ming/*.md, written for RAG — Phase 1
+- ✓ Knowledge base served publicly at /ming/kb/<slug>.md with a JSON manifest, noindex — Phase 2
 
 ### Active
 
-- [ ] scripts/tavus-pal.mjs extended: SA identity and call-flow step, propose_architecture objective, architecture_is_draft guardrail, Tavus Knowledge documents tagged swc-aimee, skills detached, richer recap
+- [ ] scripts/tavus-pal.mjs extended: SA identity and call-flow step, propose_architecture objective, architecture_is_draft guardrail, Tavus Knowledge documents tagged swc-ming, skills policy superseded by Phase 12 (attached by default, switchable with TAVUS_SKILLS_OFF), richer recap
 - [ ] New PAL created from the script with Ming's face (TAVUS_FACE_ID set once Tavus reports finetune_status completed); Convex env points at it, pf4fee2148aa retired after the live call
 - [ ] Recap carries candidateArchitecture and firstSlice end to end (Convex, lib/recap, email)
 - [ ] Verified: tests, lint, build, dry-run, Tavus text-mode probes, preview deploy, human sign-off
 - [ ] Seven mid-call tool routes under app/api/tavus/tools/* answering with say lines, Convex draft storage and the /meetings/[token] draft card with a banned-content guard
-- [ ] Five sample build plans in lib/aimee-plans.ts with two shapes each, chapter decks at /aimee/presentations/<slug>.pdf and practice transcripts in docs/aimee/10
+- [ ] Five sample build plans in lib/ming-plans.ts with two shapes each, chapter decks at /ming/presentations/<slug>.pdf and practice transcripts in docs/ming/10
 - [ ] Consented voice follow-up: convex/voice.ts startVoice audio-only room, voice-followup tool and the --outbound Voice Architect PAL profile
-- [ ] Phase 10: persona renamed to Ming Chen (she/her) across prompt, docs, emails and runbooks; internal slugs, tag and usernames unchanged
-- [ ] Phase 10: knowledge base grown to 21 documents (two vendor landscapes 11-12, five mock meetings 13-17 paired with BUILD_PLANS entries, two how-to-probe documents 18-19); lib/aimee-mock-meetings.test.ts proves each mock meeting matches its plan
-- [ ] Phase 10: five new guardrails (english_only_call, no_vendor_claims, no_system_access, visitor_pitch_or_job_seeker, compliance_assurance_deferred) making 15, and nine new edge cases in docs/aimee/08
+- [ ] Phase 10: persona renamed to Ming Chen (she/her) across prompt, docs, emails and runbooks; internal slugs, tag and usernames unchanged (superseded by Phase 11: renamed to ming slugs, tag swc-ming and spectrumweb-ming usernames)
+- [ ] Phase 10: knowledge base grown to 21 documents (two vendor landscapes 11-12, five mock meetings 13-17 paired with BUILD_PLANS entries, two how-to-probe documents 18-19); lib/ming-mock-meetings.test.ts proves each mock meeting matches its plan
+- [ ] Phase 10: five new guardrails (english_only_call, no_vendor_claims, no_system_access, visitor_pitch_or_job_seeker, compliance_assurance_deferred) making 15, and nine new edge cases in docs/ming/08
 - [ ] Phase 11: the repo says ming — docs/ming, app/ming (/ming/kb, /ming/presentations), lib/ming-kb, lib/ming-plans, tag swc-ming, usernames spectrumweb-ming and spectrumweb-ming-voice, public prose; the old PAL keeps its identity until retirement
 - [ ] Phase 12: enterprise PAL configuration from the script — tavus-gpt-5.6-terra, perception awareness queries and a vision tool, pronunciation dictionary, presentation / Magic Canvas / web search / memory behind TAVUS_SKILLS_OFF, MCP connectors via TAVUS_CONNECTORS and --connector-add, x-site-key header auth, three new tools, eight new guardrails, a wider --check
 - [ ] Phase 13: pipeline wiring — participant tags for memory, perception analysis in the recap, send-resource / followup-preference / screen-observed routes, new draft fields on the card
@@ -69,22 +69,29 @@ Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified 
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Update PAL pf4fee2148aa in place | Keeps the Aimee Kim face and the Convex TAVUS_PAL_ID wiring | Superseded 2026-10-08: a new PAL is created from the script; cutover is the TAVUS_PAL_ID swap in Convex |
-| Create a new PAL instead of patching pf4fee2148aa | PAL Maker drafts silently reverted script fields; a fresh PAL is reproducible from the script and checkable with --check | Decided (Phase 9) |
 | Ming proposes a candidate architecture + first slice, framed as a draft Ove confirms | Solutions Architect value without pricing/commitment risk | — Pending |
-| Knowledge docs served from spectrumweb.co /aimee/kb | Repo is private; Tavus crawls public HTTPS URLs; docs stay version-controlled | Implemented (Phase 2); production recrawl pending |
-| Detach memory/internet_search/magic_canvas | No UI surface in Meet; search undermines "only our knowledge"; privacy copy promises transcript-only | — Pending |
+| Knowledge docs served from spectrumweb.co /ming/kb | Repo is private; Tavus crawls public HTTPS URLs; docs stay version-controlled | Implemented (Phase 2); production recrawl pending |
+| Detach memory/internet_search/magic_canvas | No UI surface in Meet; search undermines "only our knowledge"; privacy copy promises transcript-only | Superseded 2026-10-09 (Phase 12): attached by default, switchable with TAVUS_SKILLS_OFF |
 | Mid-call tools return a spoken say line; the draft card is a draft, never a quote | Ming must answer aloud within the call, and stored beats must never read as a commitment | Implemented (Phase 6) |
-| Build-plan ids single-sourced from lib/aimee-plans.ts BUILD_PLANS | convex/lib/draft.ts PLAN_IDS, tool enums, CHAPTERS and the presentation skill cannot drift from the catalogue | Implemented (Phase 7) |
+| Build-plan ids single-sourced from lib/ming-plans.ts BUILD_PLANS | convex/lib/draft.ts PLAN_IDS, tool enums, CHAPTERS and the presentation skill cannot drift from the catalogue | Implemented (Phase 7) |
 | Voice follow-up is an audio-only Tavus room, no PSTN, no cold calls | Only someone who already booked or asked gets a room; phone follow-up stays with Ove | Implemented (Phase 8) |
 | Persona is Ming Chen (she/her); internal slugs, tag and usernames unchanged | avoids URL and recrawl churn while the new face lands | Decided (Phase 10) |
 | Vendor landscape documents name offerings only, never prices or comparisons | hard rules forbid vendor claims; Ove confirms fit | Implemented (Phase 10) |
-| Rename every aimee slug, folder, tag, username and crawl URL to ming | The persona changed; a fresh PAL registers fresh documents and a fresh username, so there is no recrawl churn to avoid any more | Decided 2026-10-09 (Phase 11) |
+| Rename every legacy slug, folder, tag, username and crawl URL to ming | The persona changed; a fresh PAL registers fresh documents and a fresh username, so there is no recrawl churn to avoid any more | Decided 2026-10-09 (Phase 11) |
 | Memory, web search and Magic Canvas attached by default, switchable with TAVUS_SKILLS_OFF | The user asked for everything Tavus offers for an engaging meeting; honesty is kept by copy and guardrails rather than by detaching | Decided 2026-10-09 (Phase 12); supersedes the detach decision |
-| Default model tavus-gpt-5.6-terra | Strongest tool adherence at acceptable latency for a tool-heavy host with 23 guardrails and 13 objectives; TAVUS_LLM_MODEL overrides | Decided 2026-10-09 (Phase 12) |
+| Default model tavus-gpt-5.6-terra | Strongest tool adherence at acceptable latency for a tool-heavy host with 22 guardrails and 13 objectives; TAVUS_LLM_MODEL overrides | Decided 2026-10-09 (Phase 12) |
 | Tools authenticate with an x-site-key header, the webhook callback keeps its query key | Query-string keys leak into logs; Tavus callback_url has no header option | Decided 2026-10-09 (Phase 12/13) |
 | Connectors are configured from env, created with --connector-add, linked by the operator | OAuth linking needs a browser; scoping per PAL keeps the blast radius small | Decided 2026-10-09 (Phase 12) |
-| Slides in Google Meet are a live experiment, not a promise | Presentation publishes a screenVideo track in Tavus rooms; Meet behaviour is undocumented | Decided 2026-10-09 (Phase 15 records the result) |
+| Chapters show on the room screenVideo track; no Meet fallback | The embedded Tavus room is the only venue since the v2 room-only decision, so the Meet slides experiment is retired | Decided 2026-10-09 (Phase 16) |
+
+## History
+
+The Meet-era PAL lineage (Phase 9 decision; the Phase 15 cutover retires it):
+
+| Decision | Rationale | Outcome |
+|----------|-----------|---------|
+| Update PAL pf4fee2148aa in place | Keeps the Aimee Kim face and the Convex TAVUS_PAL_ID wiring | Superseded 2026-10-08: a new PAL is created from the script; cutover is the TAVUS_PAL_ID swap in Convex |
+| Create a new PAL instead of patching pf4fee2148aa | PAL Maker drafts silently reverted script fields; a fresh PAL is reproducible from the script and checkable with --check | Decided (Phase 9) |
 
 ---
 *Last updated: 2026-10-09 after adding phases 11-15*
