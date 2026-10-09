@@ -1,13 +1,21 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useAction, useQuery } from "convex/react";
 import { makeFunctionReference } from "convex/server";
+import type { DailyCall } from "@daily-co/daily-js";
 import { roomAccess, type JoinFailure, type JoinResult, type RoomInfo } from "@/convex/lib/room";
 import { AGENT } from "@/convex/lib/site";
+import { applyAppMessage, type TranscriptLine } from "@/lib/room-events";
+
+// Sends one typed request to Ming over the call's data channel, as if the visitor had said it. False when there is no call
+// or the visitor just asked something (so a double click cannot stack two requests).
+export type AskMing = (text: string) => boolean;
 
 const roomInfoRef = makeFunctionReference<"query", { token: string }, RoomInfo | null>("room:roomInfo");
 const joinRoomRef = makeFunctionReference<"action", { token: string }, JoinResult>("room:joinRoom");
+
+const ASK_COOLDOWN_MS = 3000;
 
 const WHY: Record<Exclude<JoinFailure, "early">, string> = {
   missing: "This link is not active.",
@@ -51,67 +59,130 @@ function Notice({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function RoomFrame({ url, onClose }: { url: string; onClose: () => void }) {
+function Transcript({ lines }: { lines: TranscriptLine[] }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    // Follow the conversation unless the visitor has scrolled up to re-read something.
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 90) el.scrollTop = el.scrollHeight;
+  }, [lines]);
+
   return (
-    <section style={{ ...box, padding: 14 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, margin: "0 0 10px", flexWrap: "wrap" }}>
-        <p style={{ ...eyebrow, margin: 0 }}>{AGENT} · AI Solutions Architect · live captions on</p>
-        <button
-          type="button"
-          onClick={onClose}
-          style={{ padding: "4px 10px", fontSize: 12, fontWeight: 600, color: "#7137ea", background: "#ffffff", border: "1px solid #7137ea", borderRadius: 6, cursor: "pointer" }}
-        >
-          Close the room
-        </button>
+    <section style={box}>
+      <p style={eyebrow}>Live transcript</p>
+      <div
+        ref={scroller}
+        role="log"
+        aria-label={`Live transcript of your call with ${AGENT}`}
+        style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 280, overflowY: "auto", paddingRight: 4 }}
+      >
+        {lines.map((line) => (
+          <div
+            key={line.id}
+            style={{
+              padding: "8px 12px",
+              borderRadius: 8,
+              background: line.who === "ming" ? "#ffffff" : "#f0ebfc",
+              border: `1px solid ${line.who === "ming" ? "#e6dff5" : "#ded6f0"}`,
+            }}
+          >
+            <strong style={{ display: "block", marginBottom: 2, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.06em", color: line.who === "ming" ? "#7137ea" : "#4c3e66" }}>
+              {line.who === "ming" ? AGENT : "You"}
+            </strong>
+            <span style={{ fontSize: 14, lineHeight: 1.45, color: line.final ? "#1a0f33" : "#665880" }}>
+              {line.text}
+              {line.final ? "" : " …"}
+              {line.interrupted ? <em style={{ color: "#7c7094" }}> (interrupted)</em> : null}
+            </span>
+          </div>
+        ))}
       </div>
-      <iframe
-        title={`${AGENT}, AI Solutions Architect`}
-        src={url}
-        allow="camera; microphone; fullscreen; display-capture; autoplay"
-        style={{ width: "100%", height: 520, border: 0, borderRadius: 10, background: "#0f0a1f" }}
-      />
       <p style={fine}>
-        Ask {AGENT} for a build plan example and she loads it into the examples below this room. Use Leave inside the room to end your call. Closing the room
-        here keeps your notes open, and you can rejoin while the call is still running.
+        This transcript appears only in your browser. The call is also transcribed so Ove can follow up with you personally, and video isn&apos;t recorded.
+        For captions on the video itself, use the Captions button in the call bar.
       </p>
     </section>
   );
 }
 
-export function MingRoom({ token }: { token: string }) {
+type Session = { url: string; name: string; conversationId: string };
+
+export function MingRoom({ token, onAsk }: { token: string; onAsk: (ask: AskMing | null) => void }) {
   const info = useQuery(roomInfoRef, { token });
   const join = useAction(joinRoomRef);
   const now = useNow(20_000);
-  const [url, setUrl] = useState<string | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [lines, setLines] = useState<TranscriptLine[]>([]);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const lastAsk = useRef(0);
 
-  if (url) return <RoomFrame url={url} onClose={() => setUrl(null)} />;
-  if (!info || !info.ready) return null;
-  const access = roomAccess(info, now);
-  if (access.state === "over") return null;
+  // The Daily call lives exactly as long as `session`: opening a room sets it, leaving or closing clears it, and the
+  // cleanup below tears the frame down however that happens (including the page unmounting mid-call).
+  useEffect(() => {
+    if (!session) return;
+    let cancelled = false;
+    let call: DailyCall | null = null;
 
-  if (access.state === "on_meet") {
-    return (
-      <Notice title={`${AGENT} is in your Google Meet`}>
-        Join her there. For live captions, turn on captions (CC) in Meet. Her notes appear below as you talk.
-      </Notice>
-    );
-  }
-  if (access.state === "early") {
-    return (
-      <Notice title="Prefer your browser?">
-        You can meet {AGENT} in a video room on this page instead of Google Meet. The room opens at {when(access.opensAt)}.
-      </Notice>
-    );
-  }
+    const fail = () => {
+      if (cancelled) return;
+      setProblem(WHY.failed);
+      setSession(null);
+    };
+    const ask: AskMing = (text) => {
+      const at = Date.now();
+      if (!call || !session.conversationId || at - lastAsk.current < ASK_COOLDOWN_MS) return false;
+      lastAsk.current = at;
+      call.sendAppMessage(
+        { message_type: "conversation", event_type: "conversation.respond", conversation_id: session.conversationId, properties: { text } },
+        "*",
+      );
+      return true;
+    };
+
+    (async () => {
+      // Loaded on demand: the call client is large and most visitors to this page never open the room.
+      const { default: Daily } = await import("@daily-co/daily-js");
+      const host = hostRef.current;
+      if (cancelled || !host) return;
+      // Daily allows one call object per window, so a stale one (a quick reopen, a hot reload) must go first.
+      await Daily.getCallInstance()?.destroy();
+      if (cancelled) return;
+      const frame = Daily.createFrame(host, {
+        iframeStyle: { width: "100%", height: "100%", border: "0" },
+        showLeaveButton: true,
+        showFullscreenButton: true,
+        // The booking already has the visitor's name, so the room can skip its "Enter your name" step.
+        userName: session.name,
+        theme: { colors: { accent: "#7137ea", accentText: "#ffffff" } },
+      });
+      call = frame;
+      frame.on("app-message", (event) => setLines((current) => applyAppMessage(current, event)));
+      frame.on("left-meeting", () => {
+        if (!cancelled) setSession(null);
+      });
+      frame.on("error", fail);
+      onAsk(ask);
+      await frame.join({ url: session.url });
+    })().catch(fail);
+
+    return () => {
+      cancelled = true;
+      onAsk(null);
+      const closing = call;
+      call = null;
+      if (closing) void closing.destroy().catch(() => undefined);
+    };
+  }, [session, onAsk]);
 
   async function open() {
     setBusy(true);
     setProblem(null);
     try {
       const result = await join({ token });
-      if (result.ok) setUrl(result.url);
+      if (result.ok) setSession({ url: result.url, name: result.name, conversationId: result.conversationId });
       else setProblem(result.reason === "early" ? `The room opens at ${when(result.opensAt)}.` : WHY[result.reason]);
     } catch {
       setProblem(WHY.failed);
@@ -120,31 +191,85 @@ export function MingRoom({ token }: { token: string }) {
     }
   }
 
+  const transcript = lines.length ? <Transcript lines={lines} /> : null;
+
+  // A call in progress is never interrupted by the booking window closing around it.
+  if (session) {
+    return (
+      <>
+        <section style={{ ...box, padding: 14 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, margin: "0 0 10px", flexWrap: "wrap" }}>
+            <p style={{ ...eyebrow, margin: 0 }}>{AGENT} · AI Solutions Architect</p>
+            <button
+              type="button"
+              onClick={() => setSession(null)}
+              style={{ padding: "4px 10px", fontSize: 12, fontWeight: 600, color: "#7137ea", background: "#ffffff", border: "1px solid #7137ea", borderRadius: 6, cursor: "pointer" }}
+            >
+              Close the room
+            </button>
+          </div>
+          <div ref={hostRef} style={{ height: 540, minHeight: 340, maxHeight: "78vh", borderRadius: 10, overflow: "hidden", background: "#0f0a1f" }} />
+          <p style={fine}>
+            Ask {AGENT} for a build plan example, or use the buttons on any example below, and she can put a slide on her screen share. Use Leave in the call bar to end
+            your call. Closing the room here keeps this page open, and you can rejoin while the call is still running.
+          </p>
+        </section>
+        {transcript}
+      </>
+    );
+  }
+
+  if (!info || !info.ready) return transcript;
+  const access = roomAccess(info, now);
+  if (access.state === "over") return transcript;
+
+  if (access.state === "on_meet") {
+    return (
+      <>
+        <Notice title={`${AGENT} is in your Google Meet`}>Join her there. For live captions, turn on captions (CC) in Meet. Her notes appear below as you talk.</Notice>
+        {transcript}
+      </>
+    );
+  }
+  if (access.state === "early") {
+    return (
+      <>
+        <Notice title="Prefer your browser?">
+          You can meet {AGENT} in a video room on this page instead of Google Meet. The room opens at {when(access.opensAt)}.
+        </Notice>
+        {transcript}
+      </>
+    );
+  }
+
   return (
-    <section style={box}>
-      <p style={eyebrow}>Prefer your browser?</p>
-      <h2 style={{ margin: "0 0 6px", fontSize: 20, lineHeight: 1.25, color: "#1a0f33" }}>Meet {AGENT} on this page</h2>
-      <p style={{ margin: "0 0 14px", fontSize: 14, lineHeight: 1.5, color: "#372c50" }}>
-        Join a video room instead of Google Meet. Live captions are on and her notes fill in below as you talk. Ask for a build plan example and she loads
-        it onto this page, and may also put a slide on her screen share.
-      </p>
-      <button
-        type="button"
-        onClick={open}
-        disabled={busy}
-        style={{ padding: "10px 18px", fontSize: 14, fontWeight: 600, color: "#ffffff", background: busy ? "#a58bea" : "#7137ea", border: 0, borderRadius: 8, cursor: busy ? "wait" : "pointer" }}
-      >
-        {busy ? "Opening the room…" : access.state === "rejoin" ? `Rejoin ${AGENT}` : "Join in your browser"}
-      </button>
-      {problem ? (
-        <p role="alert" style={{ margin: "10px 0 0", fontSize: 13, color: "#b42318" }}>
-          {problem}
+    <>
+      <section style={box}>
+        <p style={eyebrow}>Prefer your browser?</p>
+        <h2 style={{ margin: "0 0 6px", fontSize: 20, lineHeight: 1.25, color: "#1a0f33" }}>Meet {AGENT} on this page</h2>
+        <p style={{ margin: "0 0 14px", fontSize: 14, lineHeight: 1.5, color: "#372c50" }}>
+          Join a video room instead of Google Meet. Her words appear live under the video, she can put a build plan slide on her screen share when you ask, and her
+          notes fill in below as you talk.
         </p>
-      ) : null}
-      <p style={fine}>
-        {AGENT} is an AI host. The call is transcribed so Ove can follow up personally, and video is not recorded. Your browser will ask for your camera and
-        microphone. If you join here, {AGENT} will not also join your Google Meet.
-      </p>
-    </section>
+        <button
+          type="button"
+          onClick={open}
+          disabled={busy}
+          style={{ padding: "10px 18px", fontSize: 14, fontWeight: 600, color: "#ffffff", background: busy ? "#a58bea" : "#7137ea", border: 0, borderRadius: 8, cursor: busy ? "wait" : "pointer" }}
+        >
+          {busy ? "Opening the room…" : access.state === "rejoin" ? `Rejoin ${AGENT}` : "Join in your browser"}
+        </button>
+        {problem ? (
+          <p role="alert" style={{ margin: "10px 0 0", fontSize: 13, color: "#b42318" }}>
+            {problem}
+          </p>
+        ) : null}
+        <p style={fine}>
+          {AGENT} is an AI host. The call is transcribed so Ove can follow up personally, and video is not recorded. Your browser will ask for your camera and
+          microphone. If you join here, {AGENT} will not also join your Google Meet.
+        </p>
+      </section>
+      {transcript}
+    </>
   );
 }

@@ -3,7 +3,7 @@ import { v, type GenericId } from "convex/values";
 import { action, internalMutation, query, type ActionCtx, type QueryCtx } from "./lib/fn";
 import { siteKey } from "./lib/keys";
 import { heldOnMeet, ROOM_LEASE_MS, roomAccess, type JoinResult, type RoomFacts, type RoomInfo } from "./lib/room";
-import { startRoom, tavusReady } from "./lib/tavus";
+import { firstName, startRoom, tavusReady } from "./lib/tavus";
 
 // The browser room: the visitor opens the draft-notes page (the card token is the only credential, like publicCard) and
 // meets Ming in a Tavus video room instead of Google Meet. It is the same intro call over a different transport, so the
@@ -48,7 +48,7 @@ type Brief = {
 type Claim =
   | { state: "missing" }
   | { state: "blocked"; reason: "early" | "on_meet" | "over"; opensAt?: number }
-  | { state: "open"; url: string }
+  | { state: "open"; url: string; name: string; conversationId: string }
   | { state: "pending" }
   | { state: "claimed"; meeting: Brief };
 
@@ -67,7 +67,9 @@ export const claimRoom = internalMutation({
     if (!meeting) return { state: "missing" };
     const now = Date.now();
     const access = roomAccess(factsOf(meeting), now);
-    if (access.state === "rejoin" && meeting.roomUrl) return { state: "open", url: meeting.roomUrl };
+    if (access.state === "rejoin" && meeting.roomUrl) {
+      return { state: "open", url: meeting.roomUrl, name: firstName(meeting.name), conversationId: meeting.tavusConversationId ?? "" };
+    }
     if (access.state === "early") return { state: "blocked", reason: "early", opensAt: access.opensAt };
     if (access.state === "on_meet") return { state: "blocked", reason: "on_meet" };
     if (access.state !== "open") return { state: "blocked", reason: "over" };
@@ -120,7 +122,7 @@ export const joinRoom = action({
     const claim = await ctx.runMutation(claimRoomRef, { token: args.token });
     if (claim.state === "missing") return { ok: false, reason: "missing" };
     if (claim.state === "blocked") return { ok: false, reason: claim.reason, ...(claim.opensAt ? { opensAt: claim.opensAt } : {}) };
-    if (claim.state === "open") return { ok: true, url: claim.url };
+    if (claim.state === "open") return { ok: true, url: claim.url, name: claim.name, conversationId: claim.conversationId };
     if (claim.state === "pending") return { ok: false, reason: "pending" };
     const meeting = claim.meeting;
     if (!tavusReady()) {
@@ -151,7 +153,7 @@ export const joinRoom = action({
     }
     // If this save throws, the claim lapses after ROOM_LEASE_MS and the unjoined room is closed by Tavus's absent timeout.
     await ctx.runMutation(saveRoomRef, { id: meeting._id, conversationId: conversation.id, url: conversation.url });
-    return { ok: true, url: conversation.url };
+    return { ok: true, url: conversation.url, name: firstName(meeting.name), conversationId: conversation.id };
   },
 });
 

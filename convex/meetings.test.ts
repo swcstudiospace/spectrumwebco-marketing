@@ -646,7 +646,7 @@ describe("browser room", () => {
     expect(res.status).toBe("scheduled");
     const token = String(res.cardToken);
 
-    expect(await t.action(joinRoom, { token })).toEqual({ ok: true, url: URL1 });
+    expect(await t.action(joinRoom, { token })).toEqual({ ok: true, url: URL1, name: "Ada", conversationId: "conv1" });
     const body = tavusBody();
     expect(body).toMatchObject({ pal_id: "pal_1", properties: { enable_closed_captions: true, enable_recording: false } });
     expect(body.meeting_url).toBeUndefined();
@@ -667,7 +667,7 @@ describe("browser room", () => {
     expect(tavusCalls()).toHaveLength(1);
 
     // A page refresh asks again and gets the same room back, not a second conversation.
-    expect(await t.action(joinRoom, { token })).toEqual({ ok: true, url: URL1 });
+    expect(await t.action(joinRoom, { token })).toEqual({ ok: true, url: URL1, name: "Ada", conversationId: "conv1" });
     expect(tavusCalls()).toHaveLength(1);
   });
 
@@ -722,7 +722,7 @@ describe("browser room", () => {
     expect(tavusCalls()).toHaveLength(1);
 
     vi.setSystemTime(Date.now() + 91_000);
-    expect(await t.action(joinRoom, { token })).toEqual({ ok: true, url: URL1 });
+    expect(await t.action(joinRoom, { token })).toEqual({ ok: true, url: URL1, name: "Ada", conversationId: "conv1" });
     expect(tavusCalls()).toHaveLength(2);
   });
 
@@ -745,7 +745,7 @@ describe("browser room", () => {
     expect((await t.query(get, { secret: SECRET, id: res.id })).status).toBe("failed");
 
     tavusFails = 0;
-    expect(await t.action(joinRoom, { token: String(res.cardToken) })).toEqual({ ok: true, url: URL1 });
+    expect(await t.action(joinRoom, { token: String(res.cardToken) })).toEqual({ ok: true, url: URL1, name: "Ada", conversationId: "conv1" });
     expect(await t.query(get, { secret: SECRET, id: res.id })).toMatchObject({ status: "live", roomUrl: URL1, lastError: "" });
   });
 

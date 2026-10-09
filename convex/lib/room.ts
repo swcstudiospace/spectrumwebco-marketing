@@ -41,7 +41,11 @@ export function roomAccess(facts: RoomFacts, now: number): RoomAccess {
 export type RoomInfo = RoomFacts & { ready: boolean };
 
 export type JoinFailure = "missing" | "early" | "on_meet" | "over" | "pending" | "not_configured" | "failed";
-export type JoinResult = { ok: true; url: string } | { ok: false; reason: JoinFailure; opensAt?: number };
+// `name` is the visitor's first name, so the video room can skip its "Enter your name" step; `conversationId` lets the page
+// send the visitor's typed requests ("pull up this build plan") to Ming over the call's data channel.
+export type JoinResult =
+  | { ok: true; url: string; name: string; conversationId: string }
+  | { ok: false; reason: JoinFailure; opensAt?: number };
 
 // Ming is on the Meet when a Meet conversation exists or the Meet summon is in flight.
 export const heldOnMeet = (m: { status: string; tavusConversationId?: string; roomUrl?: string }) =>

@@ -1,0 +1,116 @@
+// Turns the Tavus messages that arrive on a video room's data channel into a live transcript for the notes page.
+// Pure and dependency-free so it is unit-tested against payloads captured from a real room (lib/room-events.test.ts).
+//
+// What a room sends (Daily "app-message" events, `data` is the object parsed here):
+// - conversation.utterance.streaming: progressive text for one turn, with `final` and `is_interrupted`. When the visitor
+//   interrupts Ming it holds only the words actually spoken, so it is the source of truth for the transcript.
+// - conversation.utterance: the finished text of a turn. Used only when no streaming events arrived for that turn
+//   (for example a message the visitor typed).
+// Ming's events arrive twice, once as the legacy role "replica" and once as "pal", sharing one inference_id, so both
+// map to the same line.
+
+export type RoomSpeaker = "ming" | "visitor";
+
+export type TranscriptLine = {
+  id: string;
+  who: RoomSpeaker;
+  text: string;
+  final: boolean;
+  interrupted: boolean;
+  // Highest streaming content_index applied, so a late or duplicate event cannot move a line backwards. -1 = not streamed.
+  index: number;
+};
+
+export type RoomMessage =
+  | { kind: "utterance"; id: string; who: RoomSpeaker; text: string }
+  | { kind: "streaming"; id: string; who: RoomSpeaker; text: string; index: number; final: boolean; interrupted: boolean }
+  | { kind: "tool_call"; name: string }
+  | { kind: "other" };
+
+// A call is at most an hour; this keeps a long one from growing the page without bound.
+export const MAX_LINES = 200;
+const MAX_TEXT = 4000;
+
+const OTHER: RoomMessage = { kind: "other" };
+
+const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const str = (value: unknown) => (typeof value === "string" ? value : "");
+const num = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
+
+export function speakerOf(role: unknown): RoomSpeaker | null {
+  if (role === "user") return "visitor";
+  if (role === "pal" || role === "replica") return "ming";
+  return null;
+}
+
+// One line per speaker per inference. A turn without an inference id falls back to its turn index.
+function lineId(who: RoomSpeaker, message: Record<string, unknown>) {
+  const inference = str(message.inference_id);
+  if (inference) return `${who}:${inference}`;
+  const turn = num(message.turn_idx);
+  return turn === undefined ? "" : `${who}:turn${turn}`;
+}
+
+export function parseRoomMessage(payload: unknown): RoomMessage {
+  if (!isRecord(payload)) return OTHER;
+  const event = str(payload.event_type);
+  const props = isRecord(payload.properties) ? payload.properties : {};
+
+  if (event === "conversation.tool_call") {
+    const name = str(props.name);
+    return name ? { kind: "tool_call", name } : OTHER;
+  }
+  if (event !== "conversation.utterance" && event !== "conversation.utterance.streaming") return OTHER;
+
+  const who = speakerOf(props.role);
+  const text = str(props.speech).replace(/\s+/g, " ").trim().slice(0, MAX_TEXT);
+  if (!who || !text) return OTHER;
+  const id = lineId(who, payload);
+  if (!id) return OTHER;
+
+  if (event === "conversation.utterance") return { kind: "utterance", id, who, text };
+  return {
+    kind: "streaming",
+    id,
+    who,
+    text,
+    index: num(props.content_index) ?? 0,
+    final: props.final === true,
+    interrupted: props.is_interrupted === true,
+  };
+}
+
+function cap(lines: TranscriptLine[]) {
+  return lines.length > MAX_LINES ? lines.slice(lines.length - MAX_LINES) : lines;
+}
+
+export function applyRoomMessage(lines: TranscriptLine[], message: RoomMessage): TranscriptLine[] {
+  if (message.kind !== "utterance" && message.kind !== "streaming") return lines;
+  const at = lines.findIndex((line) => line.id === message.id);
+
+  if (message.kind === "streaming") {
+    if (at === -1) {
+      return cap([...lines, { id: message.id, who: message.who, text: message.text, final: message.final, interrupted: message.interrupted, index: message.index }]);
+    }
+    const current = lines[at];
+    // The same event delivered twice (replica and pal copies) or an older one arriving late changes nothing.
+    if (message.index < current.index || (message.index === current.index && current.final)) return lines;
+    const next = [...lines];
+    next[at] = { ...current, text: message.text, final: current.final || message.final, interrupted: current.interrupted || message.interrupted, index: message.index };
+    return next;
+  }
+
+  // A finished utterance: create the line if nothing streamed, otherwise keep the streamed words (they are what was
+  // actually spoken) and just close the line.
+  if (at === -1) return cap([...lines, { id: message.id, who: message.who, text: message.text, final: true, interrupted: false, index: -1 }]);
+  if (lines[at].final) return lines;
+  const next = [...lines];
+  next[at] = { ...lines[at], final: true };
+  return next;
+}
+
+// Reads a Daily app-message event (`{ data }`) and applies it. Anything that is not a Tavus conversation message is ignored.
+export function applyAppMessage(lines: TranscriptLine[], event: unknown): TranscriptLine[] {
+  const data = isRecord(event) ? event.data : undefined;
+  return applyRoomMessage(lines, parseRoomMessage(data));
+}

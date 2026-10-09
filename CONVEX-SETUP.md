@@ -92,8 +92,10 @@ Notes:
 
 - Never put `CONVEX_DEPLOY_KEY` in `.env.local`: `scripts/build.mjs` deploys whenever it is
   set, so a local build would push to that deployment.
-- The Vercel **Preview** `CONVEX_DEPLOY_KEY` belongs to whichever project minted it. Mint a
-  preview deploy key from the Sydney project before relying on preview deployments.
+- The Vercel **Preview** `CONVEX_DEPLOY_KEY` (set 3 Oct) is a preview key, so Preview builds
+  push to throwaway preview deployments, never to Sydney production. Not verified: which region
+  those previews are created in. Check a preview deployment's region in the Convex dashboard
+  before relying on previews to represent production latency.
 - Vercel Functions run in `syd1` (`vercel.json` `regions`), next to Convex and Supabase. Tavus
   does not document where its workers run, so if tool calls ever feel slow, measure the
   Tavus-to-site leg first.
