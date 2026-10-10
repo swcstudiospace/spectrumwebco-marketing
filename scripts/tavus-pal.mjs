@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { tsImport } from "tsx/esm/api";
 
 const load = (path) => tsImport(path, import.meta.url);
@@ -1266,8 +1267,9 @@ async function checkDrift() {
       console.warn(`Guardrails not readable: ${err.message}`);
     }
   }
-  // The RAG corpus is 29 markdown knowledge documents plus 6 chapter PDFs.
-  const EXPECTED_READY_DOCUMENTS = 35;
+  // The RAG corpus is every markdown knowledge document in docs/ming plus the chapter PDFs (CHAPTERS), so the
+  // expectation tracks the corpus instead of a hard-coded count that drifts whenever a document is added.
+  const EXPECTED_READY_DOCUMENTS = readdirSync(new URL("../docs/ming", import.meta.url)).filter((name) => name.endsWith(".md")).length + CHAPTERS.length;
   let liveToolNames = null;
   try {
     liveToolNames = list(await api("GET", `/v2/pals/${palId}/tools`))
