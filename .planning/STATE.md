@@ -4,7 +4,7 @@ milestone: v2.0
 current_phase: 15
 current_phase_name: Live Provisioning and Cutover
 status: awaiting_human
-stopped_at: Automated Phase 15 cutover done 2026-10-10 (meet PAL p3d4964b89c3 and voice PAL p59f24f7ac73 checked clean; Sydney Convex holds both ids; Start-now probe joined and was ended). Waiting on the human 30-minute room call VER-04 before retiring pf4fee2148aa.
+stopped_at: Automated Phase 15 cutover done 2026-10-10 (meet PAL p3d4964b89c3 and voice PAL p59f24f7ac73 checked clean; Sydney Convex holds both ids; Start-now probe joined and was ended; Linear connector oauth linked). Waiting on the human 30-minute room call VER-04. Previous PAL pf4fee2148aa and face r2821874203e are already absent, so the documented rollback must not be run.
 last_updated: "2026-10-10T01:30:00.000Z"
 last_activity: 2026-10-10
 last_activity_desc: PAL sync, voice profile, and Sydney Convex cutover verified; human VER-04 still open
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-10-08)
 
 Phase: 15 — Live Provisioning and Cutover (awaiting the human room call)
 Plan: Stack on main. Meet PAL p3d4964b89c3 and voice PAL p59f24f7ac73 are drift-free. Sydney Convex loyal-scorpion-703 holds TAVUS_PAL_ID, TAVUS_OUTBOUND_PAL_ID and TAVUS_FACE_ID r16378524035.
-Status: Automated cutover verified (slots live:true, meetings:status tavus+voice true, Start-now probe joined on that PAL and face, draft card 200, conversation ended, meeting completed). User gate: live call VER-04, then retire pf4fee2148aa.
+Status: Automated cutover verified (slots live:true, meetings:status tavus+voice true, Start-now probe joined on that PAL and face, draft card 200, conversation ended, meeting completed, Linear oauth linked). User gate: live call VER-04. Do not roll back to pf4fee2148aa or r2821874203e; both are already gone.
 Last activity: 2026-10-10 — PAL sync, voice profile, Convex cutover, and a closed production room probe
 
 Progress: v1.0 47% (7 of 15; 7 deferred + Phase 15 await live steps) · v2.0 6 of 6 complete
@@ -80,12 +80,12 @@ See PROJECT.md Key Decisions. Recent:
 - Closeout batch merged to main with the full stack (PR #21 + PR #25; gates green 2026-10-10) — the live call now grades it
 
 - Human VER-04: a real 30-minute Start-now call from /book. Confirm Ming joins, answers from the knowledge base, a shared screen is noted, a requested deck email arrives, a follow-up preference lands on the card, and whether a chapter slide appears in the room. Say "live steps done" after that.
-- Then /gsd-verify-work 3, 4, 5, 6 and 8, retire pf4fee2148aa, close the milestone (audit → complete → cleanup)
+- Then /gsd-verify-work 3, 4, 5, 6 and 8 and close the milestone (audit → complete → cleanup). Do not env-set TAVUS_PAL_ID back to pf4fee2148aa or TAVUS_FACE_ID back to r2821874203e: both already 400/404, and the swc-aimee documents are already gone.
 - Optional: recreate the Ming face from a widened (16:9) source image. Phoenix-4.5 faces cannot use green screen. Not required for the cutover that is already live.
 
 ### Blockers/Concerns
 
-- Phase 15 now waits only on the human room call (VER-04) and, after that call passes, retiring pf4fee2148aa. Google credentials do not gate the room. The meet PAL connector set is Linear save_issue only. Notion and Calendar were not left attached.
+- Phase 15 now waits only on the human room call (VER-04). Google credentials do not gate the room. The meet PAL connector set is Linear save_issue only, and oauth_status is linked. Notion and Calendar were not left attached. The previous PAL and face are already absent, so there is no id to retire and no rollback target.
 
 ### Notes
 
@@ -108,7 +108,7 @@ See PROJECT.md Key Decisions. Recent:
 | 9 | verification_deferred_human | /gsd-verify-work 9 |
 | 10 | verification_deferred_human | /gsd-verify-work 10 |
 
-All seven wait on the human room call. PAL create, `--check`, the voice profile and the Sydney Convex cutover are done (see MEETINGS-SETUP.md "Production ids"). Their VERIFICATION.md reports already pass every code-level truth; the human_verification items are the live call. Phase 15 stays open until that call passes and pf4fee2148aa is retired.
+All seven wait on the human room call. PAL create, `--check`, the voice profile and the Sydney Convex cutover are done (see MEETINGS-SETUP.md "Production ids"). Their VERIFICATION.md reports already pass every code-level truth; the human_verification items are the live call. Phase 15 stays open until that call passes. The previous PAL and face are already absent, so retirement is not a remaining API call.
 
 ## Deferred Items
 
@@ -117,5 +117,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-10-10T01:30:00.000Z
-Stopped at: Automated Phase 15 cutover verified. Waiting on the human 30-minute room call (VER-04) before retiring pf4fee2148aa.
-Resume with: after the live call, /gsd-verify-work 3 (and 4, 5, 6, 8, 9, 10), then retire the old PAL and close the milestone.
+Stopped at: Automated Phase 15 cutover verified. Waiting on the human 30-minute room call (VER-04). The previous PAL and face are already absent.
+Resume with: after the live call, /gsd-verify-work 3 (and 4, 5, 6, 8, 9, 10), then close the milestone. Do not restore pf4fee2148aa or r2821874203e.
