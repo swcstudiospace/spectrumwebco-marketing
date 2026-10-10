@@ -43,7 +43,6 @@ export const nav: NavItem[] = [
   { label: "Services", href: "/services" },
   { label: "Products", href: "/products" },
   { label: "Tools", href: "/tools" },
-  { label: "Docs", href: "/docs" },
   { label: "About", href: "/about" },
   { label: "Blog", href: "/blog" },
   { label: "News", href: "/news" },
@@ -59,7 +58,6 @@ export const footer = {
     ],
     [
       { label: "Blog", href: "/blog", icon: "blog" },
-      { label: "Docs", href: "/docs", icon: "guides" },
       { label: "News", href: "/news", icon: "news" },
       { label: "Newsletter", href: "/newsletter", icon: "newsletter" },
     ],

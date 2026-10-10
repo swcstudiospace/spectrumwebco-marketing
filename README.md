@@ -137,6 +137,8 @@ Flow: `/book` → `/api/meetings` → Convex `meetings:book` stores the booking,
 
 Setup, environment variables and troubleshooting: see `MEETINGS-SETUP.md`. Tests: `npm test`.
 
+The public desktop/mobile header and footer intentionally do not advertise Docs; documentation content and routes are preserved, not deleted. PAL knowledge documentation remains available through the `/ming/kb` manifest, Markdown files such as `/ming/kb/00-ming-brief.md`, and PDFs such as `/ming/presentations/how-we-build.pdf`. VER-04 (the human browser-room verification call) remains pending.
+
 ### Private repos
 
 Members request access from `/account` with their GitHub username; requests land in `site_repo_requests` and Ove gets an email. Grant access in the `swcstudiospace` GitHub organisation, then set the request's `status` to `granted`.
