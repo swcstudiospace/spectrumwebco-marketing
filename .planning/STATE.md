@@ -1,13 +1,13 @@
 ---
 gsd_state_version: "1.0"
 milestone: v2.0
-current_phase: 21
-current_phase_name: Whiteboard
-status: executing
-stopped_at: Stack live on production 2026-10-10 (32 md + 6 PDFs served; Convex Sydney redeployed after the stale meetings probe row blocked schema push); fresh Sydney deploy key sydney-prod-vercel minted and set in Vercel; Phase 15 continuing: PAL sync, connectors, voice PAL, cutover; user gate remains the live call VER-04
-last_updated: "2026-10-10T00:05:00.000Z"
+current_phase: 15
+current_phase_name: Live Provisioning and Cutover
+status: awaiting_human
+stopped_at: Automated Phase 15 cutover done 2026-10-10 (meet PAL p3d4964b89c3 and voice PAL p59f24f7ac73 checked clean; Sydney Convex holds both ids; Start-now probe joined and was ended). Waiting on the human 30-minute room call VER-04 before retiring pf4fee2148aa.
+last_updated: "2026-10-10T01:30:00.000Z"
 last_activity: 2026-10-10
-last_activity_desc: Stack merged to main; Phase 15 automated provisioning executing
+last_activity_desc: PAL sync, voice profile, and Sydney Convex cutover verified; human VER-04 still open
 state_head: 547a2d8
 progress:
   total_phases: 15
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-10-08)
 
 **Core value:** Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified lead and a draft architecture, without ever quoting prices, dates or binding scope.
-**Current focus:** Phase 15: authenticate the Tavus MCP or TAVUS_API_KEY in the Spectrum Web Co workspace, deploy main, run the runbook (05-USER-SETUP.md), then /gsd-verify-work for the deferred phases
+**Current focus:** Phase 15 human gate: a 30-minute Start-now room call (VER-04). Automated PAL create, drift check, and Sydney Convex cutover are done.
 
 ## Current Position
 
-Phase: 15 — Live Provisioning and Cutover (executing)
-Plan: Stack merged to main (547a2d8 = PR #21 squash + merge of feat/ming-meeting-invite, PR #25; supersedes auto-closed #22-24): closeout, embed all-in, knowledge corpus, meeting invite; 441/441 tests, tsc, lint, build, Convex esbuild gate green
-Status: Executing — prod deploy → PAL sync (Linear save_issue only) → voice PAL → Convex cutover; user gate: live call VER-04 then retire pf4fee2148aa
-Last activity: 2026-10-10 — stack merged to main; Phase 15 automated tasks running
+Phase: 15 — Live Provisioning and Cutover (awaiting the human room call)
+Plan: Stack on main. Meet PAL p3d4964b89c3 and voice PAL p59f24f7ac73 are drift-free. Sydney Convex loyal-scorpion-703 holds TAVUS_PAL_ID, TAVUS_OUTBOUND_PAL_ID and TAVUS_FACE_ID r16378524035.
+Status: Automated cutover verified (slots live:true, meetings:status tavus+voice true, Start-now probe joined on that PAL and face, draft card 200, conversation ended, meeting completed). User gate: live call VER-04, then retire pf4fee2148aa.
+Last activity: 2026-10-10 — PAL sync, voice profile, Convex cutover, and a closed production room probe
 
 Progress: v1.0 47% (7 of 15; 7 deferred + Phase 15 await live steps) · v2.0 6 of 6 complete
 
@@ -79,14 +79,13 @@ See PROJECT.md Key Decisions. Recent:
 
 - Closeout batch merged to main with the full stack (PR #21 + PR #25; gates green 2026-10-10) — the live call now grades it
 
-- Ming's face r16378524035 is set as Convex TAVUS_FACE_ID and the new meet PAL p3d4964b89c3 is created and synced (`--check`: all rows ok except the connectors). Run the rest of .planning/phases/05-verification/05-USER-SETUP.md: Google credentials, `TAVUS_PAL_ID`, the voice PAL, then the live call (VER-04), including a visitor speaking in the browser room (only typed requests were tested), how the slide looks, and a phone browser
-- Then /gsd-verify-work 3, 4, 5, 6 and 8 (or tell the agent "live steps done"), close the milestone (audit → complete → cleanup) and open the PR
-- Decide whether to recreate the Ming face from a widened (16:9) source image before the create; then run .planning/tavus/mutation-plan.md with TAVUS_API_KEY available
+- Human VER-04: a real 30-minute Start-now call from /book. Confirm Ming joins, answers from the knowledge base, a shared screen is noted, a requested deck email arrives, a follow-up preference lands on the card, and whether a chapter slide appears in the room. Say "live steps done" after that.
+- Then /gsd-verify-work 3, 4, 5, 6 and 8, retire pf4fee2148aa, close the milestone (audit → complete → cleanup)
+- Optional: recreate the Ming face from a widened (16:9) source image. Phoenix-4.5 faces cannot use green screen. Not required for the cutover that is already live.
 
 ### Blockers/Concerns
 
-- Phase 15 now waits only on: Google credentials in the Sydney Convex deployment (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN; neither Convex deployment has them, so bookings get no Meet link), `npx convex env set --prod TAVUS_PAL_ID p3d4964b89c3`, the voice PAL (`--outbound`), the live call (VER-04), and retiring pf4fee2148aa (not readable with the current workspace key, so retire it where it lives)
-- Ming PAL p3d4964b89c3 carries Linear (`save_issue`), Notion (`notion-search`, `notion-fetch`) and Google Calendar (`list_events`, `suggest_time`) MCP connectors that the repo does not author (the only `--check` drift row). MEETINGS-SETUP.md designs `save_issue` only. Decide before go-live whether a public-facing PAL should keep Notion and Calendar read access
+- Phase 15 now waits only on the human room call (VER-04) and, after that call passes, retiring pf4fee2148aa. Google credentials do not gate the room. The meet PAL connector set is Linear save_issue only. Notion and Calendar were not left attached.
 
 ### Notes
 
@@ -94,7 +93,7 @@ See PROJECT.md Key Decisions. Recent:
 - tavus_patch_pal rejects /languages, /disclosure_type, /verbal_disclosure, /guardrail_ids, /guardrail_tags; send one patch per request (concurrent patches clobber each other)
 - Secrets live in Convex env; never echo them
 - 2026-10-09: Convex production moved to Sydney (`loyal-scorpion-703`, ap-southeast-2; Virginia `doting-goshawk-680` left untouched for rollback). The project's default production deployment is still Virginia, so `npx convex deploy --prod` without the Sydney key targets Virginia; Vercel Production's deploy key is what points production at Sydney. Vercel functions run in `syd1` from commit `06d9740` on. Preview Convex (observed: `clean-toad-847`, `preview/aimee-meeting-tools`) is `aws-us-east-1`, and preview Vercel deployments built before that commit still run in `iad1`. See CONVEX-SETUP.md "Region"
-- 2026-10-09: browser room added (`room:joinRoom`, convex/lib/room.ts): the visitor meets Ming in a Tavus room on /meetings/<token> with live captions; Ming never joins both Meet and the room. Live transcript from Tavus utterance events (lib/room-events.ts, browser only, never stored), visitor name preset, and "Ask Ming" buttons on the plan examples; checked on the deployed page with a test booking. See MEETINGS-SETUP.md. Off until TAVUS_PAL_ID is set in Convex (it is unset now; a failed, detached test meeting row from the check remains in prod Convex)
+- 2026-10-10: Sydney Convex holds TAVUS_PAL_ID p3d4964b89c3 and TAVUS_OUTBOUND_PAL_ID p59f24f7ac73. A Start-now probe reached status live on that PAL and face r16378524035; the draft card returned 200; ending the Tavus conversation completed the meeting via the webhook. The meetings table has that one completed row. See MEETINGS-SETUP.md "Production ids".
 - Untracked stale Supabase artefacts in the working tree are out of scope; do not commit or delete
 
 ## Deferred Verification
@@ -109,7 +108,7 @@ See PROJECT.md Key Decisions. Recent:
 | 9 | verification_deferred_human | /gsd-verify-work 9 |
 | 10 | verification_deferred_human | /gsd-verify-work 10 |
 
-All seven wait on the same live steps, listed in order in .planning/phases/05-verification/05-USER-SETUP.md (wait for the Ming face, create the new PAL, --check, Convex cutover, voice profile, live call). Their VERIFICATION.md reports already pass every code-level truth; the human_verification items are the live ones. Phase 15 is absent here because it is unexecuted (15-01 autonomous:false), not deferred.
+All seven wait on the human room call. PAL create, `--check`, the voice profile and the Sydney Convex cutover are done (see MEETINGS-SETUP.md "Production ids"). Their VERIFICATION.md reports already pass every code-level truth; the human_verification items are the live call. Phase 15 stays open until that call passes and pf4fee2148aa is retired.
 
 ## Deferred Items
 
@@ -117,6 +116,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-10-08T21:00:00.000Z
-Stopped at: Phases 11-14 complete and verified 2026-10-09; phase 15 (live provisioning and cutover) waits on Spectrum Web Co Tavus workspace credentials
-Resume with: 05-USER-SETUP.md once the face is ready, then /gsd-verify-work 3 (and 4, 5, 6, 8, 9, 10), then /gsd-autonomous
+Last session: 2026-10-10T01:30:00.000Z
+Stopped at: Automated Phase 15 cutover verified. Waiting on the human 30-minute room call (VER-04) before retiring pf4fee2148aa.
+Resume with: after the live call, /gsd-verify-work 3 (and 4, 5, 6, 8, 9, 10), then retire the old PAL and close the milestone.

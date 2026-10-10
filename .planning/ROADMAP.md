@@ -306,7 +306,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 12. Enterprise PAL Configuration | 1/1 | Complete    | 2026-10-09 |
 | 13. Meeting Pipeline Wiring | 1/1 | Complete    | 2026-10-09 |
 | 14. Documentation and Privacy Copy | 1/1 | Complete    | 2026-10-09 |
-| 15. Live Provisioning and Cutover | 0/1 | Briefed 2026-10-09 — unexecuted (workspace creds + room call) | - |
+| 15. Live Provisioning and Cutover | 0/1 | Cut over 2026-10-10 — PALs checked, Convex live, room probe passed; VER-04 human call and retirement still open | - |
 
 ## Milestone v2.0: All-in Embedded Room (approved 2026-10-09)
 
