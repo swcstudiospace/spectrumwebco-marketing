@@ -4,7 +4,7 @@ milestone: v2.0
 current_phase: 21
 current_phase_name: Whiteboard
 status: executing
-stopped_at: Immersive stack merged to main (547a2d8, PR #21 + #25); Phase 15 executing: prod deploy, PAL sync + connector alignment, voice PAL, Convex cutover; user gate remains the live call VER-04
+stopped_at: Stack live on production 2026-10-10 (32 md + 6 PDFs served; Convex Sydney redeployed after the stale meetings probe row blocked schema push); fresh Sydney deploy key sydney-prod-vercel minted and set in Vercel; Phase 15 continuing: PAL sync, connectors, voice PAL, cutover; user gate remains the live call VER-04
 last_updated: "2026-10-10T00:05:00.000Z"
 last_activity: 2026-10-10
 last_activity_desc: Stack merged to main; Phase 15 automated provisioning executing
