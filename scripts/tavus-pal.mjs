@@ -1208,6 +1208,10 @@ async function main() {
     });
     id = created.pal_id;
     email = created.conferencing_email ?? email;
+    // Create drops " - " from pal_name (the meet PAL kept it; the voice create did not). A replace puts it back.
+    if (created.pal_name !== authored.pal_name) {
+      await api("PATCH", `/v2/pals/${id}`, [{ op: "replace", path: "/pal_name", value: authored.pal_name }]);
+    }
   } else {
     const layerOps =
       current.layers && typeof current.layers === "object"
