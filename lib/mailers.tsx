@@ -92,28 +92,31 @@ export function mailMeetingLink(visitor: MeetingConfirmedProps & { email: string
   return sendEmail({ to: email, subject: meetingConfirmedSubject(props), react: <MeetingConfirmed {...props} /> });
 }
 
-export function mailResource(visitor: { name: string; email: string; planId: string; deckUrl: string; cardUrl?: string }) {
+export function mailResource(visitor: { name: string; email: string; planId: string; deckUrl: string; cardUrl?: string; idempotencyKey: string }) {
   const plan = lookupPlan(visitor.planId);
   const planTitle = plan?.title ?? visitor.planId;
   return sendEmail({
     to: visitor.email,
+    idempotencyKey: visitor.idempotencyKey,
     subject: meetingResourceSubject({ planTitle }),
     react: <MeetingResource name={visitor.name} planTitle={planTitle} deckUrl={visitor.deckUrl} cardUrl={visitor.cardUrl} />,
   });
 }
 
-export function mailResourceOverview(visitor: { name: string; email: string; deckUrl: string; cardUrl?: string }) {
+export function mailResourceOverview(visitor: { name: string; email: string; deckUrl: string; cardUrl?: string; idempotencyKey: string }) {
   const planTitle = "How we build";
   return sendEmail({
     to: visitor.email,
+    idempotencyKey: visitor.idempotencyKey,
     subject: meetingResourceSubject({ planTitle }),
     react: <MeetingResource name={visitor.name} planTitle={planTitle} deckUrl={visitor.deckUrl} cardUrl={visitor.cardUrl} />,
   });
 }
 
-export function mailCardLink(visitor: { name: string; email: string; cardUrl: string }) {
+export function mailCardLink(visitor: { name: string; email: string; cardUrl: string; idempotencyKey: string }) {
   return sendEmail({
     to: visitor.email,
+    idempotencyKey: visitor.idempotencyKey,
     subject: meetingCardLinkSubject,
     react: <MeetingCardLink name={visitor.name} cardUrl={visitor.cardUrl} />,
   });
@@ -130,6 +133,7 @@ export async function mailBuildPlanPdf(visitor: {
   deckUrl: string;
   draft?: DraftCard;
   cardUrl?: string;
+  idempotencyKey: string;
 }) {
   const plan = lookupPlan(visitor.planId);
   if (!plan) return false;
@@ -148,6 +152,7 @@ export async function mailBuildPlanPdf(visitor: {
   if (!pdf.ok) return false;
   return sendEmail({
     to: visitor.email,
+    idempotencyKey: visitor.idempotencyKey,
     subject: meetingResourceSubject({ planTitle }),
     react: (
       <MeetingResource name={visitor.name} planTitle={planTitle} deckUrl={visitor.deckUrl} cardUrl={visitor.cardUrl} />

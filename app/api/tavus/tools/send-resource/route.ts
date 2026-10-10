@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { cardPath, isPlanId, SAY, type DraftCard } from "@/convex/lib/draft";
 import { site } from "@/lib/content";
 import { mailBuildPlanPdf, mailCardLink, mailResource, mailResourceOverview } from "@/lib/mailers";
@@ -49,6 +50,13 @@ function cardUrlFor(meeting: NonNullable<Contact>, origin: string) {
   return `${origin}${cardPath(meeting.cardToken)}`;
 }
 
+function resourceEmailKey(meetingId: string, resourceKey: string): string {
+  const digest = createHash("sha256")
+    .update(JSON.stringify(["swc-resource-email-v1", meetingId, resourceKey]))
+    .digest("hex");
+  return `swc-resource-${digest}`;
+}
+
 export async function POST(request: Request) {
   if (!authorised(request)) return unauthorised();
   const { conversationId, args } = readToolBody(await request.json().catch(() => null));
@@ -86,7 +94,10 @@ async function sendEmailKind(kind: string, plan: string, conversationId: string)
     const deckUrl = `${origin}/ming/presentations/${plan}.pdf`;
     let sent = false;
     try {
-      sent = await mailResource({ name: meeting.name, email: meeting.email, planId: plan, deckUrl, cardUrl });
+      sent = await mailResource({
+        name: meeting.name, email: meeting.email, planId: plan, deckUrl, cardUrl,
+        idempotencyKey: resourceEmailKey(meeting.id, plan),
+      });
     } catch {
       sent = false;
     }
@@ -99,7 +110,10 @@ async function sendEmailKind(kind: string, plan: string, conversationId: string)
     const deckUrl = `${origin}/ming/presentations/${OVERVIEW_DECK}`;
     let sent = false;
     try {
-      sent = await mailResourceOverview({ name: meeting.name, email: meeting.email, deckUrl, cardUrl });
+      sent = await mailResourceOverview({
+        name: meeting.name, email: meeting.email, deckUrl, cardUrl,
+        idempotencyKey: resourceEmailKey(meeting.id, OVERVIEW_KEY),
+      });
     } catch {
       sent = false;
     }
@@ -121,6 +135,7 @@ async function sendEmailKind(kind: string, plan: string, conversationId: string)
         deckUrl,
         draft: meeting.draft,
         cardUrl,
+        idempotencyKey: resourceEmailKey(meeting.id, key),
       });
     } catch {
       sent = false;
@@ -133,7 +148,10 @@ async function sendEmailKind(kind: string, plan: string, conversationId: string)
   if (meeting.resourcesSent.includes(CARD_KEY)) return speak({ ok: true, duplicate: true, say: SAY.cardDuplicate });
   let sent = false;
   try {
-    sent = await mailCardLink({ name: meeting.name, email: meeting.email, cardUrl });
+    sent = await mailCardLink({
+      name: meeting.name, email: meeting.email, cardUrl,
+      idempotencyKey: resourceEmailKey(meeting.id, CARD_KEY),
+    });
   } catch {
     sent = false;
   }

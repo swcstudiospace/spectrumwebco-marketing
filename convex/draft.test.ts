@@ -177,6 +177,55 @@ describe("draft card", () => {
     expect(await t.query(publicCard, { token: TOKEN })).not.toMatchObject({ planId: "video-intake" });
   });
 
+  it("deduplicates repeated intro and voice marks while preserving distinct resource and SMS identities", async () => {
+    const t = await seed();
+    for (const [conversationId, plan] of [
+      ["conv1", "video-intake"], ["voice1", "video-intake"], ["conv1", "sms:card"],
+      ["voice1", "pdf:video-intake"], ["conv1", "overview:how-we-build"], ["voice1", "card"],
+      ["voice1", "sms:card"],
+    ]) {
+      expect(await t.mutation(markResourceSent, { secret: SECRET, conversationId, plan })).toEqual({ ok: true });
+    }
+    expect(await t.query(contactForResource, { secret: SECRET, conversationId: "conv1" })).toMatchObject({
+      resourcesSent: ["video-intake", "sms:card", "pdf:video-intake", "overview:how-we-build", "card"],
+    });
+    expect(await t.query(contactForResource, { secret: SECRET, conversationId: "voice1" }))
+      .toEqual(await t.query(contactForResource, { secret: SECRET, conversationId: "conv1" }));
+  });
+
+  it("serializes overlapping marks into a unique ledger without changing the meeting or public draft", async () => {
+    const t = await seed();
+    await t.mutation(captureBeat, { secret: SECRET, conversationId: "conv1", beat: "goal", text: "Ship the intake" });
+    const before = await t.run(async (ctx) => {
+      const meeting = await ctx.db.query("meetings").withIndex("by_card", (q) => q.eq("cardToken", TOKEN)).first();
+      if (!meeting) throw new Error("missing fixture");
+      await ctx.db.patch(meeting._id, { resourcesSent: ["sms:deck", "card", "sms:deck", "card", "video-intake"] });
+      return ctx.db.get(meeting._id);
+    });
+    if (!before) throw new Error("missing fixture");
+    const publicBefore = await t.query(publicCard, { token: TOKEN });
+    const marks = await Promise.all(
+      ["conv1", "voice1", "conv1", "voice1"].map((conversationId) =>
+        t.mutation(markResourceSent, { secret: SECRET, conversationId, plan: "pdf:video-intake" }),
+      ),
+    );
+    expect(marks).toEqual([{ ok: true }, { ok: true }, { ok: true }, { ok: true }]);
+    expect(await t.run((ctx) => ctx.db.get(before._id))).toEqual({
+      ...before, resourcesSent: ["sms:deck", "card", "video-intake", "pdf:video-intake"],
+    });
+    expect(await t.query(publicCard, { token: TOKEN })).toEqual(publicBefore);
+  });
+
+  it("refuses missing and unauthorized marks without touching any ledger or draft", async () => {
+    const t = await seed();
+    const before = await t.run((ctx) => ctx.db.query("meetings").collect());
+    expect(await t.mutation(markResourceSent, { secret: SECRET, conversationId: "missing", plan: "card" }))
+      .toEqual({ ok: false, reason: "missing" });
+    await expect(t.mutation(markResourceSent, { secret: "wrong", conversationId: "conv1", plan: "card" }))
+      .rejects.toThrow(/unauthorized/);
+    expect(await t.run((ctx) => ctx.db.query("meetings").collect())).toEqual(before);
+  });
+
   it("stores the follow-up preference and leaves other draft keys intact", async () => {
     const t = await seed();
     await t.mutation(captureBeat, { secret: SECRET, conversationId: "conv1", beat: "goal", text: "Ship the intake" });

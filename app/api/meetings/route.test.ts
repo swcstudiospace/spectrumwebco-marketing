@@ -21,6 +21,8 @@ vi.mock("@/lib/sms", () => ({
 }));
 
 import { convexCall } from "@/lib/convex/server";
+import { booking } from "@/lib/content";
+import { bookingStatus, openSlots } from "@/lib/meetings";
 import { mailMeeting } from "@/lib/mailers";
 import { sendSms } from "@/lib/sms";
 import { POST } from "./route";
@@ -28,6 +30,8 @@ import { POST } from "./route";
 const call = vi.mocked(convexCall);
 const mail = vi.mocked(mailMeeting);
 const sms = vi.mocked(sendSms);
+const slots = vi.mocked(openSlots);
+const status = vi.mocked(bookingStatus);
 
 const CARD_TOKEN = "a".repeat(32);
 
@@ -76,6 +80,9 @@ beforeEach(() => {
   mail.mockResolvedValue([true, true]);
   sms.mockReset();
   sms.mockResolvedValue({ ok: true, id: "msg1" });
+  slots.mockReset();
+  slots.mockResolvedValue([]);
+  status.mockResolvedValue({ db: true, now: true, tavus: true, voice: false });
   installCalls();
 });
 
@@ -143,5 +150,75 @@ describe("POST /api/meetings sms opt-in", () => {
     expect(second.status).toBe(200);
     expect(await second.json()).toMatchObject({ ok: true });
     expect(sms).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("POST /api/meetings scheduled availability", () => {
+  const start = new Date("2026-10-12T00:00:00.000Z");
+  const scheduled = { ...base, mode: "scheduled", starts_at: start.toISOString(), smsOptIn: true };
+
+  it("returns recoverable 503 without booking, email, SMS or consent effects after failed inventory", async () => {
+    slots.mockRejectedValueOnce(new Error("private occupancy provider details"));
+    const res = await POST(request(scheduled));
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
+    expect(call).not.toHaveBeenCalled();
+    expect(mail).not.toHaveBeenCalled();
+    expect(sms).not.toHaveBeenCalled();
+  });
+
+  it("keeps genuine empty inventory a 409 conflict without side effects", async () => {
+    const res = await POST(request(scheduled));
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ ok: false, message: booking.states.taken });
+    expect(call).not.toHaveBeenCalled();
+    expect(mail).not.toHaveBeenCalled();
+    expect(sms).not.toHaveBeenCalled();
+  });
+
+  it("rejects a missing slot even when another slot remains open", async () => {
+    slots.mockResolvedValueOnce([new Date(start.getTime() + 30 * 60_000)]);
+    const res = await POST(request(scheduled));
+    expect(res.status).toBe(409);
+    expect(call).not.toHaveBeenCalled();
+    expect(mail).not.toHaveBeenCalled();
+    expect(sms).not.toHaveBeenCalled();
+  });
+
+  it("books the exact requested instant after a successful inventory retry", async () => {
+    slots.mockRejectedValueOnce(new Error("occupancy unavailable")).mockResolvedValueOnce([start]);
+    expect((await POST(request(scheduled))).status).toBe(503);
+    expect(call).not.toHaveBeenCalled();
+    const res = await POST(request(scheduled));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, status: "requested" });
+    expect(call.mock.calls.find(([, name]) => name === "meetings:book")?.[2]).toMatchObject({
+      mode: "scheduled",
+      startsAt: start.getTime(),
+      endsAt: start.getTime() + 30 * 60_000,
+    });
+    expect(names()).toContain("sms:recordConsent");
+    expect(mail).toHaveBeenCalledTimes(1);
+    expect(sms).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not query scheduled inventory for an immediate booking", async () => {
+    slots.mockRejectedValueOnce(new Error("scheduled inventory unavailable"));
+    const res = await POST(request({ ...base, smsOptIn: false }));
+    expect(res.status).toBe(200);
+    expect(slots).not.toHaveBeenCalled();
+    expect(names()).toContain("meetings:book");
+    expect(mail).toHaveBeenCalledTimes(1);
+  });
+
+  it("retains the unconfigured database failure before inventory or booking effects", async () => {
+    status.mockResolvedValueOnce({ db: false, now: false, tavus: false, voice: false });
+    const res = await POST(request(scheduled));
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
+    expect(slots).not.toHaveBeenCalled();
+    expect(call).not.toHaveBeenCalled();
+    expect(mail).not.toHaveBeenCalled();
+    expect(sms).not.toHaveBeenCalled();
   });
 });

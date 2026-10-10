@@ -133,7 +133,12 @@ export async function POST(request: Request) {
   let start = new Date();
   if (mode === "scheduled") {
     start = new Date(text(body.starts_at, 40));
-    const open = await openSlots();
+    let open: Date[];
+    try {
+      open = await openSlots();
+    } catch {
+      return reply({ ok: false, message: booking.states.failed }, 503);
+    }
     if (Number.isNaN(start.getTime()) || !open.some((s) => s.getTime() === start.getTime())) {
       return reply({ ok: false, message: booking.states.taken }, 409);
     }

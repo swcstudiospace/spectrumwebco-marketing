@@ -108,7 +108,7 @@ Everything respects `prefers-reduced-motion` (the object renders one still frame
 
 ## Members, meetings, newsletter and email
 
-Everything below is wired up; each feature switches on as soon as its environment variables exist in Vercel (Project → Settings → Environment Variables). Until then the site degrades gracefully (sign-in methods show "Soon", bookings are stored and emailed as requests, newsletter sign-ups are stored).
+These features depend on their respective Vercel and Convex environment settings; configuration is not a live-verification pass. Unavailable sign-in methods show "Soon". Meetings require a reachable Convex backend, and booking availability failures are shown as recoverable errors rather than fabricated free slots.
 
 ### Database (Supabase)
 
@@ -129,15 +129,23 @@ Everything below is wired up; each feature switches on as soon as its environmen
 
 Verify `spectrumweb.co` in Resend, then add `RESEND_API_KEY`. Templates live in `emails/` (React Email); preview them with `npx tsx scripts/render-emails.tsx` → `emails-preview/` (the same run regenerates `supabase/templates/`).
 
-### Meetings (Google Meet + Ming Chen on Tavus, run by Convex)
+### Meetings (Ming Chen in the embedded Tavus room, run by Convex)
 
-Every intro call is hosted by Ming, our Tavus SI host, who joins the Google Meet on her own. Convex owns the meeting data, the schedule and every Google/Tavus call (`convex/meetings.ts`, `convex/crons.ts`, `convex/lib/*`); Next.js stays thin (`/api/meetings*`, `/api/tavus/webhook`) and sends the emails through Resend.
+The intro call takes place on the visitor's draft-notes page, `/meetings/<cardToken>`, with Ming as the Tavus SI host. Convex owns meeting data, room creation, scheduling and callbacks (`convex/meetings.ts`, `convex/room.ts`, `convex/voice.ts`); Next.js validates booking requests and sends the emails through Resend. There is no Google Calendar event, Google Meet link, Zoom or Teams fallback in this booking pipeline.
 
-Flow: `/book` → `/api/meetings` → Convex `meetings:book` stores the booking, creates the Calendar event + Meet link (open access) and queues Ming with a per-call briefing (who, their need, their notes as untrusted text, and a first-name greeting). "Start now" sends her in immediately; scheduled calls are queued with the Convex scheduler for one minute before start, backed by a once-a-minute `meetings:sweep` cron that retries stuck joins and Google hiccups. The visitor and Ove are always emailed (with an `.ics` attached when the Meet link isn't ready yet). Tavus posts the transcript and a structured post-call recap to `/api/tavus/webhook`, which stores them in Convex and emails Ove the recap (with a labelled excerpt fallback if Tavus's recap doesn't arrive). Ming's PAL (prompt, knowledge from `lib/content.ts`, objectives, guardrails, recap action) is created or updated by `node scripts/tavus-pal.mjs`.
+Flow: `/book` → `/api/meetings` → Convex `meetings:book` stores the booking and queues the embedded room. Start now attempts room creation immediately; scheduled creation is queued one minute before the slot, backed by `meetings:sweep`. The confirmation email links the notes page and includes an `.ics` invite, not a Meet link. Opening the page's room uses `room:joinRoom` to create or rejoin the token holder's room. Tavus callbacks store the transcript and structured recap; Ove's recap uses a labelled transcript-excerpt fallback when analysis is missing.
 
-Setup, environment variables and troubleshooting: see `MEETINGS-SETUP.md`. Tests: `npm test`.
+The booking form distinguishes loading, lookup failure and valid empty inventory. Failed occupancy lookup returns HTTP 503, not free slots or a slot-taken 409; Retry keeps entered details and consent. Switching day clears the selected time, refresh retains only a still-valid selection, and submission uses the exact accepted instant on the displayed browser-local day. The server still revalidates availability.
 
-The public desktop/mobile header and footer intentionally do not advertise Docs; documentation content and routes are preserved, not deleted. PAL knowledge documentation remains available through the `/ming/kb` manifest, Markdown files such as `/ming/kb/00-ming-brief.md`, and PDFs such as `/ming/presentations/how-we-build.pdf`. VER-04 (the human browser-room verification call) remains pending.
+The browser room owns its Daily call and cancellable opening attempt. Late results and retired callbacks cannot revive a closed or replaced room; rejoining waits for owned teardown, and an unrelated browser call is not destroyed. Ask Ming and microphone/camera changes require a joined current call. Device labels reflect observed SDK state, not a setter's return; pending changes disable repeat activation while Leave remains usable. Closing the browser room does not cancel an already-created remote Tavus conversation.
+
+Audio-only follow-up requires a current native boolean `consent: true`, not booking/SMS consent or a phone preference. Requested resource emails use opaque meeting/resource idempotency keys and a unique ledger, with Resend's documented 24-hour protection rather than an exactly-once-forever guarantee. Voice recap time, transcript and analysis come from the voice session; an unrecorded voice start is labelled unavailable, never borrowed from the intro call.
+
+Setup, tool contracts, delivery limits and troubleshooting: see `MEETINGS-SETUP.md`. Ming's authored PAL configuration comes from `scripts/tavus-pal.mjs`; local configuration evaluation is not proof that a live PAL adopted the new consent schema.
+
+The public desktop/mobile header and footer intentionally do not advertise Docs; documentation content and routes are preserved, not deleted. PAL knowledge documentation remains available through the `/ming/kb` manifest, Markdown files such as `/ming/kb/00-ming-brief.md`, and PDFs such as `/ming/presentations/how-we-build.pdf`. The inventory remains 32 Markdown documents and six presentation PDFs, served with `X-Robots-Tag: noindex`.
+
+The user explicitly deferred allocation-consuming live testing until more meeting quota is available. Phase 15 VER-04 (the human browser-room verification call) and the original milestone remain open; the deferral is recorded in `.planning/STATE.md`. Current proof covers actual source and rendered components with isolated provider stand-ins, not real PAL consent elicitation/native boolean delivery, Daily permissions/remote media, Tavus voice callbacks or Resend delivery. The dated verification boundary and remaining live-only checks are in `MEETINGS-SETUP.md`; local evidence is not an all-green release or production-readiness certification.
 
 ### Private repos
 

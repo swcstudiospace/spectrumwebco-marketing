@@ -9,12 +9,13 @@ type Mail = {
   replyTo?: string;
   headers?: Record<string, string>;
   attachments?: { filename: string; content: string }[];
+  idempotencyKey?: string;
 };
 
 export const ownerEmail = () => process.env.CONTACT_TO_EMAIL || site.email;
 export const emailReady = () => Boolean(process.env.RESEND_API_KEY);
 
-export async function sendEmail({ to, subject, react, replyTo, headers, attachments }: Mail) {
+export async function sendEmail({ to, subject, react, replyTo, headers, attachments, idempotencyKey }: Mail) {
   const key = process.env.RESEND_API_KEY;
   if (!key) return false;
   const from = process.env.EMAIL_FROM || `${site.brand} <${site.email}>`;
@@ -22,7 +23,11 @@ export async function sendEmail({ to, subject, react, replyTo, headers, attachme
     const [html, text] = await Promise.all([render(react), render(react, { plainText: true })]);
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+        ...(idempotencyKey !== undefined ? { "Idempotency-Key": idempotencyKey } : {}),
+      },
       body: JSON.stringify({
         from,
         to: Array.isArray(to) ? to : [to],

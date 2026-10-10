@@ -256,7 +256,7 @@ swc_pace: if they are rushed, the detail is thin, or you cannot hear the point, 
 
 swc_note_split: if two people disagree, store both wordings and who to ask next. Do not pick a winner.
 
-swc_prepare_voice_followup: only after they ask to keep talking without video. It puts a Tavus audio-only room link on the draft card. Do not read the link aloud. Do not dial a phone. Do not take a number from the form. If they want a person to ring them, say ${founderFirst} handles that and you cannot promise a time.
+swc_prepare_voice_followup: only after the visitor explicitly asks or agrees to keep talking in a Tavus audio-only room. Pass native boolean consent true only for that agreement, never from booking consent or a phone follow-up preference. It puts a Tavus audio-only room link on the draft card. Do not read the link aloud. Do not dial a phone. Do not take a number from the form. If they want a person to ring them, say ${founderFirst} handles that and you cannot promise a time.
 
 swc_send_resource: when they want something in writing. Pass plan to email that chapter deck. Pass kind plan-pdf with the plan to email the build-plan PDF. Pass kind overview, card, sms-card or sms-deck only when they asked for that one. A text needs a stored opt-in. Say it is on its way. Do not invent a kind.
 
@@ -778,11 +778,17 @@ const meetingTools = [
   }),
   midCallTool({
     name: "swc_prepare_voice_followup",
-    description: "Put a Tavus audio-only room link on the draft card for someone who already asked to keep talking. Does not dial a phone.",
-    properties: {},
+    description: "Put a Tavus audio-only room link on the draft card only after the visitor explicitly asks or agrees to that follow-up and attests with native boolean consent true. Does not dial a phone.",
+    properties: {
+      consent: {
+        type: "boolean",
+        description: "Set true only after the visitor explicitly asks or agrees to continue in a Tavus audio-only room. Booking consent or a phone follow-up preference is not this consent. Never dial a phone.",
+      },
+    },
+    required: ["consent"],
     path: "voice-followup",
     timeout: 20,
-    body: { conversation_id: "{tavus_conversation_id}" },
+    body: { conversation_id: "{tavus_conversation_id}", consent: "{consent}" },
   }),
   midCallTool({
     name: "swc_send_resource",

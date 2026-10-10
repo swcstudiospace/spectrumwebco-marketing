@@ -47,6 +47,7 @@ export type Meeting = {
   recapError?: string;
   recapSentAt?: number;
   voiceConversationId?: string;
+  voiceStartsAt?: number;
   voiceTranscript?: { role: "user" | "assistant"; content: string }[];
   voiceRecap?: Recap;
   voiceRecapError?: string;
@@ -82,9 +83,6 @@ export async function openSlots() {
     secret: serverSecret(),
     from: from.getTime(),
     to: to.getTime(),
-  }).catch((err) => {
-    console.error("meetings busy failed", err instanceof Error ? err.message : err);
-    return { busy: [] as { start: number; end: number }[] };
   });
   return slots.filter((s) => !overlaps(s, out.busy.map((b) => ({ start: new Date(b.start), end: new Date(b.end) }))));
 }

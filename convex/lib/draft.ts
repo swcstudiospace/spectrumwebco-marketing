@@ -53,6 +53,7 @@ export const SAY = {
   beat: "I can only write the goal, the constraints, the draft architecture, the first slice, or one open question.",
   split: "I've got both positions. I won't pick a winner. Ove can read them both.",
   splitMissing: "I need both positions before I write that down.",
+  voiceConsent: "I need your agreement before opening a Tavus audio-only follow-up room. It isn't a phone call.",
   voiceReady:
     "I've put a voice room link on your draft card. I won't read the long link out. It's audio only, and it's not a call on the phone network.",
   voiceDuplicate:

@@ -150,7 +150,7 @@ export const markResourceSent = mutation({
     guard(args.secret);
     const meeting = await byConversation(ctx, args.conversationId);
     if (!meeting) return { ok: false as const, reason: "missing" as const };
-    await ctx.db.patch(meeting._id, { resourcesSent: [...(meeting.resourcesSent ?? []), args.plan] });
+    await ctx.db.patch(meeting._id, { resourcesSent: [...new Set([...(meeting.resourcesSent ?? []), args.plan])] });
     return { ok: true as const };
   },
 });

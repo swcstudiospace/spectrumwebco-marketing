@@ -6,6 +6,7 @@ import MeetingRecap, { subject, VOICE_NOTE } from "../emails/MeetingRecap";
 import MeetingResource, { subject as resourceSubject } from "../emails/MeetingResource";
 import { hostSummary, keyExcerpts, parseRecap, readTavusEvent, recapEmail, voiceRecapEmail, type Turn } from "./recap";
 import { paceLine } from "../convex/lib/draft";
+import { whenLabel, ZONE } from "./slots";
 
 const filled = {
   summary: "Priya runs a logistics firm and wants a stalled dispatch tool production-ready.",
@@ -233,6 +234,134 @@ describe("voiceRecapEmail", () => {
     const meet = await render(createElement(MeetingRecap, recapEmail({ ...meeting, recap: { summary: "Meet recap" } })));
     expect(meet).not.toContain(VOICE_NOTE);
     expect(meet).toContain("Intro call recap: Priya");
+  });
+
+  const isolated: Meeting = {
+    ...meeting,
+    transcript: [
+      { role: "user", content: "INTRO_TRANSCRIPT_ONLY: We need a launch with a budget of $9000." },
+      { role: "assistant", content: "INTRO_HOST_ONLY: To confirm, we need the intro launch before the deadline and the budget is recorded here." },
+    ],
+    recap: { summary: "INTRO_ANALYSIS_ONLY", goals: "INTRO_GOAL_ONLY" },
+    recapError: "recap_INTRO_ERROR_ONLY",
+    perceptionAnalysis: "INTRO_PERCEPTION_ONLY: The visitor shared an intro dashboard.",
+    voiceStartsAt: Date.UTC(2026, 10, 12, 3, 45),
+    voiceTranscript: [
+      { role: "user", content: "VOICE_TRANSCRIPT_ONLY: We need a dispatch tool for our staff." },
+      { role: "assistant", content: "VOICE_HOST_ONLY: To confirm, we need the dispatch tool for the staff and will clarify the constraints next." },
+    ],
+    voiceRecap: { summary: "VOICE_ANALYSIS_ONLY", goals: "VOICE_GOAL_ONLY" },
+    voiceRecapError: "recap_timeout",
+    draft: {
+      candidateArchitecture: "SHARED_DRAFT_ARCHITECTURE",
+      observedOnScreen: "SHARED_CARD_SCREEN_FACT",
+      preferredContact: "email",
+      preferredTimes: "Tuesday afternoon",
+    },
+  };
+
+  it("renders each session's recorded start and analysis without leaking intro perception into voice", async () => {
+    const voice = voiceRecapEmail(isolated);
+    const intro = recapEmail(isolated);
+    const voiceWhen = whenLabel(new Date(Date.UTC(2026, 10, 12, 3, 45)), ZONE);
+    const introWhen = whenLabel(new Date(isolated.startsAt), ZONE);
+    expect(voice.when).toBe(voiceWhen);
+    expect(intro.when).toBe(introWhen);
+    expect(voice.perceptionAnalysis).toBeUndefined();
+    expect(voice).not.toHaveProperty("perceptionAnalysis");
+    expect(intro.perceptionAnalysis).toBe(isolated.perceptionAnalysis);
+    expect(voice.card).toEqual(intro.card);
+    expect(voice.transcript).toEqual(isolated.voiceTranscript);
+    expect(voice.analysis).toEqual(isolated.voiceRecap);
+
+    const voiceHtml = await render(createElement(MeetingRecap, voice));
+    const introHtml = await render(createElement(MeetingRecap, intro));
+    expect(voiceHtml).toContain(voiceWhen);
+    expect(voiceHtml).not.toContain(introWhen);
+    for (const sentinel of ["VOICE_TRANSCRIPT_ONLY", "VOICE_ANALYSIS_ONLY", "VOICE_GOAL_ONLY"]) {
+      expect(voiceHtml).toContain(sentinel);
+      expect(introHtml).not.toContain(sentinel);
+    }
+    for (const sentinel of ["INTRO_TRANSCRIPT_ONLY", "INTRO_ANALYSIS_ONLY", "INTRO_GOAL_ONLY", "INTRO_PERCEPTION_ONLY"]) {
+      expect(introHtml).toContain(sentinel);
+      expect(voiceHtml).not.toContain(sentinel);
+    }
+    expect(introHtml).toContain(introWhen);
+    expect(introHtml).not.toContain(voiceWhen);
+    expect(voiceHtml).not.toContain("What Ming noticed");
+    for (const html of [voiceHtml, introHtml]) {
+      expect(html).toContain("SHARED_DRAFT_ARCHITECTURE");
+      expect(html).toContain("SHARED_CARD_SCREEN_FACT");
+      expect(html).toContain("priya@example.com");
+      expect(html).toContain("Harbour Logistics");
+      expect(html).toContain("by email Tuesday afternoon");
+    }
+    expect(voiceHtml).toContain(VOICE_NOTE);
+    expect(introHtml).not.toContain(VOICE_NOTE);
+    expect(subject(voice)).toBe("Voice follow-up recap: Priya Raman — Ship a Product");
+    expect(subject(intro)).toBe("Intro call recap: Priya Raman — Ship a Product");
+  });
+
+  it.each<[string, number | undefined]>([
+    ["missing", undefined],
+    ["NaN", NaN],
+    ["positive infinity", Infinity],
+    ["negative infinity", -Infinity],
+    ["above Date range", 8_640_000_000_000_001],
+    ["below Date range", -8_640_000_000_000_001],
+  ])("labels a %s voice clock unavailable in the actual email", async (_label, voiceStartsAt) => {
+    const props = voiceRecapEmail({ ...isolated, voiceStartsAt });
+    expect(props.when).toMatch(/unavailable|not recorded/i);
+    const html = await render(createElement(MeetingRecap, props));
+    expect(html).toContain(props.when);
+    expect(html).not.toContain(whenLabel(new Date(isolated.startsAt), ZONE));
+    expect(html).toContain("VOICE_ANALYSIS_ONLY");
+    expect(html).not.toContain("INTRO_PERCEPTION_ONLY");
+  });
+
+  it("treats the recorded epoch zero as a real voice start, not an absent clock", async () => {
+    const props = voiceRecapEmail({ ...isolated, voiceStartsAt: 0 });
+    const epochWhen = whenLabel(new Date(0), ZONE);
+    expect(props.when).toBe(epochWhen);
+    const html = await render(createElement(MeetingRecap, props));
+    expect(html).toContain(epochWhen);
+    expect(html).not.toContain("Voice start time unavailable");
+    expect(html).not.toContain(whenLabel(new Date(isolated.startsAt), ZONE));
+  });
+
+  it("derives fallback quotes, gaps, host summary and failure only from the voice session", async () => {
+    const props = voiceRecapEmail({ ...isolated, voiceRecap: undefined });
+    expect(props.analysis).toBeUndefined();
+    expect(props.excerpts).toContainEqual({
+      label: "What they want",
+      quotes: ["VOICE_TRANSCRIPT_ONLY: We need a dispatch tool for our staff."],
+    });
+    expect(props.excerpts?.map((excerpt) => excerpt.label)).not.toContain("Budget range");
+    expect(props.questions).toContain("Is there a budget range they're working within?");
+    expect(props.hostSummary).toBe(isolated.voiceTranscript?.[1].content);
+    expect(props.fallbackReason).toBe("Tavus's post-call analysis failed (timeout)");
+    const html = await render(createElement(MeetingRecap, props));
+    expect(html).toContain("VOICE_TRANSCRIPT_ONLY");
+    expect(html).toContain("VOICE_HOST_ONLY");
+    expect(html).toContain("failed (timeout)");
+    for (const sentinel of ["INTRO_TRANSCRIPT_ONLY", "INTRO_HOST_ONLY", "INTRO_ANALYSIS_ONLY", "INTRO_ERROR_ONLY", "INTRO_PERCEPTION_ONLY"]) {
+      expect(html).not.toContain(sentinel);
+    }
+  });
+
+  it.each<[Turn[] | undefined]>([[undefined], [[]]])("never substitutes the intro transcript when voice transcript is %s", async (voiceTranscript) => {
+    const props = voiceRecapEmail({ ...isolated, voiceTranscript, voiceRecap: undefined, voiceRecapError: undefined });
+    expect(props.transcript).toEqual([]);
+    expect(props.excerpts).toEqual([]);
+    expect(props.hostSummary).toBeUndefined();
+    expect(props.questions).toContain("What outcome would make the first month a success?");
+    expect(props.fallbackReason).toBe("Tavus's post-call analysis didn't arrive in time");
+    const html = await render(createElement(MeetingRecap, props));
+    expect(html).not.toContain("INTRO_TRANSCRIPT_ONLY");
+    expect(html).not.toContain("INTRO_HOST_ONLY");
+    expect(html).not.toContain("INTRO_ERROR_ONLY");
+    expect(html).toContain("SHARED_DRAFT_ARCHITECTURE");
+    expect(html).toContain(VOICE_NOTE);
   });
 });
 

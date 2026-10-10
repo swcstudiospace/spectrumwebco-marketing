@@ -222,6 +222,7 @@ type RecapSource = {
 
 function recapProps(meeting: Meeting, source: RecapSource): MeetingRecapProps {
   const transcript = (source.transcript ?? []).filter((turn) => turn.content.trim().length > 0);
+  const start = new Date(source.channel === "voice" ? meeting.voiceStartsAt ?? NaN : meeting.startsAt);
   const base = {
     name: meeting.name,
     email: meeting.email,
@@ -229,11 +230,12 @@ function recapProps(meeting: Meeting, source: RecapSource): MeetingRecapProps {
     company: meeting.company,
     topic: meeting.topic,
     notes: meeting.notes,
-    when: whenLabel(new Date(meeting.startsAt), ZONE),
+    when: source.channel === "voice" && !Number.isFinite(start.getTime())
+      ? "Voice start time unavailable (not recorded)"
+      : whenLabel(start, ZONE),
     transcript,
     card: cardFrom(meeting),
-    perceptionAnalysis: meeting.perceptionAnalysis,
-    ...(source.channel ? { channel: source.channel } : {}),
+    ...(source.channel ? { channel: source.channel } : { perceptionAnalysis: meeting.perceptionAnalysis }),
   };
   if (source.recap) return { ...base, analysis: source.recap };
   const { excerpts, gaps } = keyExcerpts(transcript);

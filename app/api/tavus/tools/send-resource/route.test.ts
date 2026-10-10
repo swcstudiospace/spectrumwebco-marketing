@@ -3,16 +3,19 @@ import { SAY } from "@/convex/lib/draft";
 import { siteKey } from "@/lib/tavus";
 
 vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
-vi.mock("@/lib/mailers", () => ({ mailResource: vi.fn(), mailResourceOverview: vi.fn(), mailCardLink: vi.fn() }));
+vi.mock("@/lib/mailers", () => ({
+  mailResource: vi.fn(), mailResourceOverview: vi.fn(), mailCardLink: vi.fn(), mailBuildPlanPdf: vi.fn(),
+}));
 
 import { convexCall } from "@/lib/convex/server";
-import { mailCardLink, mailResource, mailResourceOverview } from "@/lib/mailers";
+import { mailBuildPlanPdf, mailCardLink, mailResource, mailResourceOverview } from "@/lib/mailers";
 import { POST } from "./route";
 
 const callTool = vi.mocked(convexCall);
 const mail = vi.mocked(mailResource);
 const mailOverview = vi.mocked(mailResourceOverview);
 const mailCard = vi.mocked(mailCardLink);
+const mailPdf = vi.mocked(mailBuildPlanPdf);
 
 const TOKEN = "ab".repeat(16);
 const contact = {
@@ -39,6 +42,8 @@ beforeEach(() => {
   mailOverview.mockResolvedValue(true);
   mailCard.mockReset();
   mailCard.mockResolvedValue(true);
+  mailPdf.mockReset();
+  mailPdf.mockResolvedValue(true);
 });
 
 afterEach(() => {
@@ -186,6 +191,54 @@ describe("POST /api/tavus/tools/send-resource", () => {
     ).json();
     expect(missing).toEqual({ ok: false, reason: "mail", say: SAY.cardFailed });
     expect(mailCard).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["plan-pdf", "pdf"])("dispatches a plan-PDF request for %s and records its distinct resource identity", async (kind) => {
+    callTool.mockImplementation(async (_kind, name) => name === "draft:contactForResource" ? contact : { ok: true });
+    const body = await (await POST(call({ conversation_id: "conv1", kind, plan: "video-intake" }, siteKey("tavus")))).json();
+    expect(body).toEqual({ ok: true, say: SAY.pdfSent });
+    expect(mailPdf).toHaveBeenCalledWith({
+      name: contact.name, email: contact.email, planId: "video-intake",
+      deckUrl: "https://example.test/ming/presentations/video-intake.pdf",
+      cardUrl: `https://example.test/meetings/${TOKEN}`, draft: undefined,
+      idempotencyKey: expect.stringMatching(/^swc-resource-[a-f0-9]{64}$/),
+    });
+    expect(mail).not.toHaveBeenCalled();
+    expect(callTool).toHaveBeenLastCalledWith("mutation", "draft:markResourceSent", {
+      secret: "route-test-secret", conversationId: "conv1", plan: "pdf:video-intake",
+    });
+    for (const privateValue of [contact.email, TOKEN, contact.id, "route-test-secret"]) {
+      expect(JSON.stringify(body)).not.toContain(privateValue);
+    }
+  });
+
+  it.each([
+    { kind: "plan-deck", plan: "video-intake", ledger: "video-intake", say: SAY.resourceDuplicate },
+    { kind: "overview", plan: undefined, ledger: "overview:how-we-build", say: SAY.overviewDuplicate },
+    { kind: "card", plan: undefined, ledger: "card", say: SAY.cardDuplicate },
+    { kind: "plan-pdf", plan: "video-intake", ledger: "pdf:video-intake", say: SAY.pdfDuplicate },
+    { kind: "pdf", plan: "video-intake", ledger: "pdf:video-intake", say: SAY.pdfDuplicate },
+  ])("skips all mail and marking for recorded $kind", async ({ kind, plan, ledger, say }) => {
+    callTool.mockResolvedValueOnce({ ...contact, resourcesSent: [ledger] });
+    expect(await (await POST(call({ conversation_id: "voice1", kind, plan }, siteKey("tavus")))).json())
+      .toEqual({ ok: true, duplicate: true, say });
+    for (const mailer of [mail, mailOverview, mailCard, mailPdf]) expect(mailer).not.toHaveBeenCalled();
+    expect(callTool).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    { kind: "plan-deck", mailer: mail, say: SAY.resourceFailed },
+    { kind: "overview", mailer: mailOverview, say: SAY.overviewFailed },
+    { kind: "card", mailer: mailCard, say: SAY.cardFailed },
+    { kind: "plan-pdf", mailer: mailPdf, say: SAY.pdfFailed },
+  ])("never marks when $kind mail rejects or throws", async ({ kind, mailer, say }) => {
+    callTool.mockResolvedValue(contact);
+    mailer.mockResolvedValueOnce(false).mockRejectedValueOnce(new Error("provider unavailable"));
+    for (let attempt = 0; attempt < 2; attempt++) {
+      expect(await (await POST(call({ conversation_id: "conv1", kind, plan: "video-intake" }, siteKey("tavus")))).json())
+        .toEqual({ ok: false, reason: "mail", say });
+    }
+    expect(callTool.mock.calls.every(([type]) => type === "query")).toBe(true);
   });
 
 });

@@ -47,8 +47,9 @@ function DraftCardRows({ draft }: { draft: NonNullable<BuildPlanPdfInput["draft"
 
 export function BuildPlanPdfDocument({ input }: { input: BuildPlanPdfInput }) {
   const first = firstName(input.name) ?? input.name;
+  // Reproducibility metadata only, not the visitor's meeting or generation time.
   return (
-    <Document>
+    <Document creationDate={new Date(0)} modificationDate={new Date(0)}>
       <Page size="A4" style={styles.page}>
         <Text style={styles.title}>
           Your {input.planTitle} build plan, {first}.

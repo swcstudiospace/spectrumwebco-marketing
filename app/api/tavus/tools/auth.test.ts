@@ -2,7 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { legacyTavusKey, siteKey } from "@/lib/tavus";
 
 vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
-vi.mock("@/lib/mailers", () => ({ mailResource: vi.fn(async () => true) }));
+vi.mock("@/lib/mailers", () => ({
+  mailResource: vi.fn(async () => true),
+  mailResourceOverview: vi.fn(async () => true),
+  mailCardLink: vi.fn(async () => true),
+  mailBuildPlanPdf: vi.fn(async () => true),
+}));
 
 import { convexCall } from "@/lib/convex/server";
 import { POST as buildPlan } from "./build-plan/route";
@@ -37,6 +42,7 @@ const routes: Array<[name: string, handler: Handler]> = [
 
 const body = {
   conversation_id: "conv1",
+  consent: true,
   plan: "video-intake",
   beat: "goal",
   text: "Ship it",

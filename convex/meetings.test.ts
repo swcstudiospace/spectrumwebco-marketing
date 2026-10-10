@@ -473,7 +473,7 @@ describe("meetings", () => {
     const t = convexTest(schema, modules);
     const res = await t.action(book, input());
     const opened = Date.now();
-    const voice = await t.action(startVoice, { secret: SECRET, id: res.id });
+    const voice = await t.action(startVoice, { secret: SECRET, id: res.id, consent: true });
     expect(voice).toEqual({ ok: true, url: "https://tavus.daily.co/conv1" });
     const body = tavusBody();
     // Thirty minutes of slot plus the five-minute grace, capped to the hour: the room's clock, not the intro's.
@@ -488,11 +488,11 @@ describe("meetings", () => {
     const stored = await t.query(get, { secret: SECRET, id: res.id });
     expect(stored).toMatchObject({ voiceConversationId: "conv1", voiceUrl: "https://tavus.daily.co/conv1", voiceStartsAt: opened, voiceEndsAt: opened + 2_100_000 });
     expect(stored.voiceClaimedAt).toBeUndefined();
-    const again = await t.action(startVoice, { secret: SECRET, id: res.id });
+    const again = await t.action(startVoice, { secret: SECRET, id: res.id, consent: true });
     expect(again).toEqual({ ok: true, url: "https://tavus.daily.co/conv1", duplicate: true });
     expect(tavusCalls()).toHaveLength(1);
-    await expect(t.action(startVoice, { secret: "wrong", id: res.id })).rejects.toThrow(/unauthorized/);
-    expect(await t.action(startVoice, { secret: SECRET, id: "missing" })).toEqual({ ok: false, reason: "missing" });
+    await expect(t.action(startVoice, { secret: "wrong", id: res.id, consent: true })).rejects.toThrow(/unauthorized/);
+    expect(await t.action(startVoice, { secret: SECRET, id: "missing", consent: true })).toEqual({ ok: false, reason: "missing" });
   });
 
   it("opens one room when voice requests overlap and frees the claim when Tavus fails", async () => {
@@ -504,15 +504,107 @@ describe("meetings", () => {
       if (!id) throw new Error("missing");
       await ctx.db.patch(id, { voiceClaimedAt: Date.now() });
     });
-    expect(await t.action(startVoice, { secret: SECRET, id: res.id })).toEqual({ ok: true, pending: true });
+    expect(await t.action(startVoice, { secret: SECRET, id: res.id, consent: true })).toEqual({ ok: true, pending: true });
     expect(tavusCalls()).toHaveLength(0);
 
     vi.setSystemTime(Date.now() + 91_000);
     tavusFails = 1;
-    await expect(t.action(startVoice, { secret: SECRET, id: res.id })).rejects.toThrow(/tavus_500/);
+    await expect(t.action(startVoice, { secret: SECRET, id: res.id, consent: true })).rejects.toThrow(/tavus_500/);
     expect((await t.query(get, { secret: SECRET, id: res.id })).voiceClaimedAt).toBeUndefined();
-    expect(await t.action(startVoice, { secret: SECRET, id: res.id })).toEqual({ ok: true, url: "https://tavus.daily.co/conv1" });
+    expect(await t.action(startVoice, { secret: SECRET, id: res.id, consent: true })).toEqual({ ok: true, url: "https://tavus.daily.co/conv1" });
     expect(tavusCalls()).toHaveLength(2);
+  });
+
+  it.each(["untouched", "claimed", "abandoned claim", "existing room", "phone and SMS consent"])(
+    "refuses false consent without changing the %s meeting or doing provider work",
+    async (state) => {
+      process.env.TAVUS_OUTBOUND_PAL_ID = "pal_voice";
+      const t = convexTest(schema, modules);
+      const res = await t.action(book, input());
+      const id = await t.run(async (ctx) => {
+        const id = ctx.db.normalizeId("meetings", res.id);
+        if (!id) throw new Error("missing");
+        if (state === "claimed") await ctx.db.patch(id, { voiceClaimedAt: Date.now() });
+        if (state === "abandoned claim") await ctx.db.patch(id, { voiceClaimedAt: Date.now() - 91_000 });
+        if (state === "existing room") {
+          await ctx.db.patch(id, {
+            voiceConversationId: "private-voice",
+            voiceUrl: "https://tavus.daily.co/private-voice",
+            voiceStartsAt: Date.now(),
+            voiceEndsAt: Date.now() + HOUR,
+            voiceClaimedAt: Date.now(),
+          });
+        }
+        if (state === "phone and SMS consent") {
+          await ctx.db.patch(id, { phone: "+61400000000", draft: { preferredContact: "phone" } });
+          await ctx.db.insert("smsConsents", {
+            phone: "+61400000000", consentedAt: Date.now(), kinds: ["booking"], stopped: false, updatedAt: Date.now(),
+          });
+        }
+        return id;
+      });
+      const before = await t.run(async (ctx) => ctx.db.get(id));
+      calls.length = 0;
+      expect(await t.action(startVoice, { secret: SECRET, id: res.id, consent: false })).toEqual({ ok: false, reason: "consent" });
+      expect(await t.run(async (ctx) => ctx.db.get(id))).toEqual(before);
+      expect(calls).toEqual([]);
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([true, false])("checks the server secret before boolean consent %j", async (consent) => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, input());
+    const before = await t.query(get, { secret: SECRET, id: res.id });
+    await expect(t.action(startVoice, { secret: "wrong", id: res.id, consent })).rejects.toThrow(/unauthorized/);
+    expect(await t.query(get, { secret: SECRET, id: res.id })).toEqual(before);
+    expect(calls).toEqual([]);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["absent", {}],
+    ["null", { consent: null }],
+    ["string true", { consent: "true" }],
+    ["string false", { consent: "false" }],
+    ["yes", { consent: "yes" }],
+    ["one", { consent: 1 }],
+    ["zero", { consent: 0 }],
+    ["empty string", { consent: "" }],
+    ["object", { consent: {} }],
+    ["array", { consent: [true] }],
+    ["unresolved placeholder", { consent: "{consent}" }],
+  ])("rejects %s consent at Convex validation with no meeting or provider effects", async (_label, invalid) => {
+    const expectedValidation = Object.hasOwn(invalid, "consent")
+      ? /Validator error:.*boolean/
+      : /Validator error:.*Missing required field/;
+    process.env.TAVUS_OUTBOUND_PAL_ID = "pal_voice";
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, input());
+    const id = await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      return id;
+    });
+    // Reject against both a fresh meeting and an already-open claimed room: validation must precede any branch.
+    for (const existing of [false, true]) {
+      if (existing) {
+        await t.run(async (ctx) => ctx.db.patch(id, {
+          voiceConversationId: "private-voice", voiceUrl: "https://tavus.daily.co/private-voice", voiceClaimedAt: Date.now(),
+        }));
+      }
+      const before = await t.run(async (ctx) => ctx.db.get(id));
+      await expect(t.action(startVoice, { secret: SECRET, id: res.id, ...invalid })).rejects.toThrow(expectedValidation);
+      expect(await t.run(async (ctx) => ctx.db.get(id))).toEqual(before);
+      expect(calls).toEqual([]);
+      expect(fetch).not.toHaveBeenCalled();
+    }
+  });
+
+  it("refuses false before trying to claim a missing meeting", async () => {
+    const t = convexTest(schema, modules);
+    expect(await t.action(startVoice, { secret: SECRET, id: "missing", consent: false })).toEqual({ ok: false, reason: "consent" });
+    expect(calls).toEqual([]);
   });
 
   it("reports voice readiness from the outbound PAL env", async () => {
