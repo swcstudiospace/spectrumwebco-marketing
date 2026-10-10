@@ -3,12 +3,12 @@ gsd_state_version: "1.0"
 milestone: v2.0
 current_phase: 21
 current_phase_name: Whiteboard
-status: ready-for-review
-stopped_at: Batch branch feat/ming-batch-closeout carries browser-room chapter follow-on (8 paths) + record-accuracy fixes 2026-10-09; phase 15 cutover waits on workspace credentials, Ming face, Google env
-last_updated: "2026-10-09T05:04:31.506Z"
-last_activity: 2026-10-09
-last_activity_desc: Milestone closeout batch branched; Phase 15 unexecuted (autonomous:false, 2 human checkpoints outstanding)
-state_head: a15c881fcb527da24c4dd102b88b26ba4c41260b
+status: executing
+stopped_at: Immersive stack merged to main (547a2d8, PR #21 + #25); Phase 15 executing: prod deploy, PAL sync + connector alignment, voice PAL, Convex cutover; user gate remains the live call VER-04
+last_updated: "2026-10-10T00:05:00.000Z"
+last_activity: 2026-10-10
+last_activity_desc: Stack merged to main; Phase 15 automated provisioning executing
+state_head: 547a2d8
 progress:
   total_phases: 15
   completed_phases: 7
@@ -29,10 +29,10 @@ See: .planning/PROJECT.md (updated 2026-10-08)
 
 ## Current Position
 
-Phase: v2.0 complete — Phases 16-21 implemented, verified, pushed (feat/ming-embed-all-in, PR #22 stacked on #21)
-Plan: All v2 phases executed with gates green (397 tests); SMS consent copy + brief amendment flagged for owner sign-off before enabling non-OTP texts
-Status: Ready for review — PR #22 open; live room QA + Tavus workspace creds remain human gates
-Last activity: 2026-10-09 — v2.0 done; Phase 15 + deferred verifications still await live steps
+Phase: 15 — Live Provisioning and Cutover (executing)
+Plan: Stack merged to main (547a2d8 = PR #21 squash + merge of feat/ming-meeting-invite, PR #25; supersedes auto-closed #22-24): closeout, embed all-in, knowledge corpus, meeting invite; 441/441 tests, tsc, lint, build, Convex esbuild gate green
+Status: Executing — prod deploy → PAL sync (Linear save_issue only) → voice PAL → Convex cutover; user gate: live call VER-04 then retire pf4fee2148aa
+Last activity: 2026-10-10 — stack merged to main; Phase 15 automated tasks running
 
 Progress: v1.0 47% (7 of 15; 7 deferred + Phase 15 await live steps) · v2.0 6 of 6 complete
 
@@ -77,7 +77,7 @@ See PROJECT.md Key Decisions. Recent:
 
 ### Pending Todos
 
-- Closeout batch `feat/ming-batch-closeout` (browser-room chapters: 6 modified + lib/camera-deck.ts + lib/camera-deck.test.ts, plus STATE/ROADMAP accuracy): verify (npm test, lint, tsc, build, esbuild Convex check), merge to main BEFORE the Phase 15 production deploy so the live call grades it
+- Closeout batch merged to main with the full stack (PR #21 + PR #25; gates green 2026-10-10) — the live call now grades it
 
 - Ming's face r16378524035 is set as Convex TAVUS_FACE_ID and the new meet PAL p3d4964b89c3 is created and synced (`--check`: all rows ok except the connectors). Run the rest of .planning/phases/05-verification/05-USER-SETUP.md: Google credentials, `TAVUS_PAL_ID`, the voice PAL, then the live call (VER-04), including a visitor speaking in the browser room (only typed requests were tested), how the slide looks, and a phone browser
 - Then /gsd-verify-work 3, 4, 5, 6 and 8 (or tell the agent "live steps done"), close the milestone (audit → complete → cleanup) and open the PR
