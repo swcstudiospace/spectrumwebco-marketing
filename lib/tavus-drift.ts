@@ -13,7 +13,8 @@ export type PalExpectation = {
   /** Omitted when TAVUS_FACE_ID is not set; the row is then reported as unknown. */
   defaultFaceId?: string;
   documentTag: string;
-  conferencing: { username: string; allowlist: string[] };
+  /** Null when the profile has no invite identity (TAVUS_CONFERENCING=off). A live username is then drift. */
+  conferencing: { username: string; allowlist: string[] } | null;
   /** Authored PAL layers other than conferencing (llm, stt, knowledge_base, ...); only the keys the script sets are compared. */
   layers: Record<string, Record<string, unknown>>;
   objectiveNames: string[];
@@ -147,8 +148,25 @@ export function diffPal(expected: PalExpectation, live: PalLive): DriftRow[] {
     isStringList(pal.document_tags)
       ? compare("document_tags", pal.document_tags.includes(expected.documentTag), `contains ${expected.documentTag}`, show(pal.document_tags))
       : unknown("document_tags", `contains ${expected.documentTag}`),
-    text("conferencing.username", expected.conferencing.username, conferencing?.username),
-    set("conferencing.allowlist", expected.conferencing.allowlist, conferencing?.allowlist),
+    ...(expected.conferencing
+      ? [
+          text("conferencing.username", expected.conferencing.username, conferencing?.username),
+          set("conferencing.allowlist", expected.conferencing.allowlist, conferencing?.allowlist),
+        ]
+      : [
+          compare(
+            "conferencing.username",
+            typeof conferencing?.username !== "string" || conferencing.username.length === 0,
+            "(none)",
+            typeof conferencing?.username === "string" && conferencing.username.length > 0 ? conferencing.username : "(none)",
+          ),
+          compare(
+            "conferencing.allowlist",
+            !isStringList(conferencing?.allowlist) || conferencing.allowlist.length === 0,
+            "(none)",
+            isStringList(conferencing?.allowlist) ? show(conferencing.allowlist) : "(none)",
+          ),
+        ]),
     ...layerRows(expected.layers, pal),
     "objectives_id" in pal
       ? compare("objectives_id", typeof pal.objectives_id === "string" && pal.objectives_id.length > 0, "present", String(pal.objectives_id || "(none)"))

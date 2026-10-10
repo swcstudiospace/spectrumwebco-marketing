@@ -31,7 +31,9 @@ const apiKey = env("TAVUS_API_KEY");
 const palId = env(outbound ? "TAVUS_OUTBOUND_PAL_ID" : "TAVUS_PAL_ID");
 const faceId = env("TAVUS_FACE_ID");
 const siteUrl = env("SITE_URL", site.url).replace(/\/$/, "");
-// The meet and voice PALs each need their own conferencing identity; an explicit TAVUS_CONFERENCING_USERNAME still wins.
+// The meet PAL holds the one conferencing identity this Tavus plan allows. TAVUS_CONFERENCING=off creates a
+// profile with no @tavusinvite.com username (the voice room is an API conversation, not a calendar invite).
+const conferencingOff = env("TAVUS_CONFERENCING") === "off";
 const explicitUsername = env("TAVUS_CONFERENCING_USERNAME");
 const username = (explicitUsername || (outbound ? "spectrumweb-ming-voice" : "spectrumweb-ming")).toLowerCase();
 const allowlist = env("TAVUS_INVITE_ALLOWLIST", site.email)
@@ -94,6 +96,7 @@ const usage = () =>
       "Preview: node scripts/tavus-pal.mjs --dry-run [--outbound]",
       "Connector: TAVUS_API_KEY=... node scripts/tavus-pal.mjs --connector-add <name> <server_url> [--auth oauth2|none]",
       "Flags:   --skip-documents (don't upsert Knowledge documents from SITE_URL/ming/kb)",
+      "         TAVUS_CONFERENCING=off omits the invite username (voice profile; the plan allows one)",
     ].join("\n"),
   );
 
@@ -865,7 +868,11 @@ if (dryRun) {
         ...authored,
         system_prompt: "<above>",
         document_tags: [TAG],
-        layers: { ...layers, tts: { ...(layers.tts ?? {}), pronunciation_dictionary_id: `<from dictionary "${DICTIONARY_NAME}">` }, conferencing },
+        layers: {
+          ...layers,
+          tts: { ...(layers.tts ?? {}), pronunciation_dictionary_id: `<from dictionary "${DICTIONARY_NAME}">` },
+          ...(conferencingOff ? {} : { conferencing }),
+        },
         skills_off: skillsOff,
       },
       null,
@@ -1157,7 +1164,7 @@ const patchOps = (fields, current) =>
 async function main() {
   const current = palId ? await api("GET", `/v2/pals/${palId}`) : null;
   const currentConferencing = current?.layers?.conferencing;
-  if (currentConferencing?.username !== username) {
+  if (!conferencingOff && currentConferencing?.username !== username) {
     const availability = await api("GET", `/v2/pals/check-username?username=${encodeURIComponent(username)}`);
     if (availability && availability.available === false) {
       throw new Error(
@@ -1194,7 +1201,11 @@ async function main() {
   let id = palId;
   let email = current?.conferencing_email ?? "";
   if (!current) {
-    const created = await api("POST", "/v2/pals", { ...fields, pipeline_mode: "full", layers: { ...liveLayers, conferencing } });
+    const created = await api("POST", "/v2/pals", {
+      ...fields,
+      pipeline_mode: "full",
+      layers: conferencingOff ? liveLayers : { ...liveLayers, conferencing },
+    });
     id = created.pal_id;
     email = created.conferencing_email ?? email;
   } else {
@@ -1203,9 +1214,15 @@ async function main() {
         ? Object.entries(liveLayers).map(([layer, value]) => ({ op: layer in current.layers ? "replace" : "add", path: `/layers/${layer}`, value }))
         : [{ op: "add", path: "/layers", value: liveLayers }];
     await api("PATCH", `/v2/pals/${id}${force ? "?force=true" : ""}`, [...patchOps(fields, current), ...layerOps]);
-    const same = currentConferencing?.username === username && JSON.stringify(currentConferencing?.allowlist ?? []) === JSON.stringify(allowlist);
-    if (!same) {
-      await api("PATCH", `/v2/pals/${id}`, [{ op: currentConferencing ? "replace" : "add", path: "/layers/conferencing", value: conferencing }]);
+    if (conferencingOff) {
+      if (currentConferencing) {
+        await api("PATCH", `/v2/pals/${id}`, [{ op: "remove", path: "/layers/conferencing" }]);
+      }
+    } else {
+      const same = currentConferencing?.username === username && JSON.stringify(currentConferencing?.allowlist ?? []) === JSON.stringify(allowlist);
+      if (!same) {
+        await api("PATCH", `/v2/pals/${id}`, [{ op: currentConferencing ? "replace" : "add", path: "/layers/conferencing", value: conferencing }]);
+      }
     }
     if (current.objectives_id && current.objectives_id !== objectivesId) {
       await api("DELETE", `/v2/objectives/${current.objectives_id}`).catch((err) => console.warn(`Old objectives ${current.objectives_id} not deleted: ${err.message}`));
@@ -1223,7 +1240,11 @@ async function main() {
 
   console.log(`${current ? "Updated" : "Created"} ${AGENT} (${outbound ? "voice" : "meet"}).`);
   console.log(`${outbound ? "TAVUS_OUTBOUND_PAL_ID" : "TAVUS_PAL_ID"}=${id}`);
-  console.log(`Room identity: ${email || `${username}@tavusinvite.com`} (invites accepted only from: ${allowlist.join(", ") || "anyone"})`);
+  console.log(
+    conferencingOff
+      ? "Room identity: none (TAVUS_CONFERENCING=off; this profile is summoned by the API, not by a calendar invite)"
+      : `Room identity: ${email || `${username}@tavusinvite.com`} (invites accepted only from: ${allowlist.join(", ") || "anyone"})`,
+  );
   console.log(`Objectives: ${objectivesId}`);
   console.log(`Guardrails: ${guardrailIds.join(", ")}`);
   console.log(documentIds.length ? `Knowledge documents (${TAG}): ${documentIds.join(", ")}${skipDocuments ? " (existing, not refreshed)" : ""}` : "Knowledge documents: none (document_tags not set)");
@@ -1239,7 +1260,10 @@ async function main() {
     const idVar = outbound ? "TAVUS_OUTBOUND_PAL_ID" : "TAVUS_PAL_ID";
     console.log(`Next: npx convex env set --prod ${idVar} ${id}`);
     // --check compares the username it is given, so a username chosen for the create must be passed again.
-    console.log(`Then: ${idVar}=${id}${explicitUsername ? ` TAVUS_CONFERENCING_USERNAME=${username}` : ""} node scripts/tavus-pal.mjs --check${outbound ? " --outbound" : ""}`);
+    const checkEnv = [conferencingOff ? "TAVUS_CONFERENCING=off" : "", explicitUsername && !conferencingOff ? `TAVUS_CONFERENCING_USERNAME=${username}` : ""]
+      .filter(Boolean)
+      .join(" ");
+    console.log(`Then: ${idVar}=${id}${checkEnv ? ` ${checkEnv}` : ""} node scripts/tavus-pal.mjs --check${outbound ? " --outbound" : ""}`);
   }
 }
 
@@ -1314,7 +1338,7 @@ async function checkDrift() {
     visualDisclosure: authored.visual_disclosure,
     ...(faceId ? { defaultFaceId: faceId } : {}),
     documentTag: TAG,
-    conferencing,
+    conferencing: conferencingOff ? null : conferencing,
     layers,
     objectiveNames: objectives.map((objective) => objective.objective_name),
     guardrailNames: guardrails.map((guardrail) => guardrail.guardrail_name),

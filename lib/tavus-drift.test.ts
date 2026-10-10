@@ -290,6 +290,21 @@ describe("diffPal", () => {
     expect(fingerprint("abc")).toMatch(/^sha256:[0-9a-f]{12} \(3 chars\)$/);
   });
 
+  it("expects no conferencing identity when the profile opts out", () => {
+    const without = diffPal({ ...expected, conferencing: null }, live());
+    expect(without.find((row) => row.field === "conferencing.username")).toMatchObject({
+      status: "drift",
+      expected: "(none)",
+      live: "spectrumweb-ming-2",
+    });
+    const bare = live();
+    delete (bare.pal.layers as { conferencing?: unknown }).conferencing;
+    const absent = diffPal({ ...expected, conferencing: null }, bare);
+    expect(absent.find((row) => row.field === "conferencing.username")).toMatchObject({ status: "ok", expected: "(none)", live: "(none)" });
+    expect(absent.find((row) => row.field === "conferencing.allowlist")).toMatchObject({ status: "ok", live: "(none)" });
+    expect(hasDrift(absent)).toBe(false);
+  });
+
   it("reports document_tags drift when the tag is missing and unknown face when TAVUS_FACE_ID is unset", () => {
     const current = live();
     current.pal.document_tags = ["other"];
