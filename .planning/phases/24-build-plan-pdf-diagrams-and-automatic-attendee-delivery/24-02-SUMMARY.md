@@ -57,3 +57,9 @@ Build fix (post-verify): narrowed `planId` once for the route closures, wrapped 
 - **WR-04 — fresh snapshot for SMS gates:** `sendPlanLinkText` re-reads via `getMeeting` and gates `planSmsSentAt`, `phone`, `resourcesSent`/budget, token, origin and conversation id on the fresh copy (stale fallback only if the read itself fails, still protected by the shared claim).
 - Tests per fix: sweep schedule/wait/reschedule + four skip reasons; `sent_unconfirmed` recording; exact-lease release; marker-failure `true`; fresh-vs-stale budget and in-call-marker skips; in-call claim confirm/duplicate/release. IN-01..IN-03 left as flagged (no change).
 - Verification: `npm test` 59 files / 773 green; `npm run lint` 0 errors (4 pre-existing `_generated` + 2 peer-file warnings); `npm run build` typecheck clean for all phase 24 files — the only build errors are 3 pre-existing `Cannot find name 'base'` lines in phase 25's committed `lib/meeting-invite-email.test.ts`, untouched here.
+
+## PDF polish (orchestrator corrective task)
+
+- Single node boxes (step number + label title, role subtitle, detail body); horizontal flex-row flow with arrow connectors and small `then` edge labels, wrapping past four nodes; per-plan `PLAN_PATTERNS` map (2-4 honest names from plans/flows only) replacing shape-labels-plus-boundary; every section wrapped `wrap={false}` so headings stay with content; local `public/logo-512.png` mark in the header with text fallback, never throws. BANNED guard, draft footer, Confirmed marker, checklist outcome and delivery paths unchanged.
+- Verified with a throwaway vitest (deleted after): all 5 plans render ok, each node title exactly once, patterns present, logo embedded, 1 page each (limit was 2).
+- Verification: `npm run build` green; `npm test` 60 files / 784 green; `npm run lint` 0 errors (4 pre-existing `_generated` warnings).

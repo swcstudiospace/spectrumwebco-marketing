@@ -1,4 +1,7 @@
-import { Document, Page, StyleSheet, Svg, Line, Rect, Circle, Text, View, renderToBuffer } from "@react-pdf/renderer";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { Fragment } from "react";
+import { Document, Page, StyleSheet, Svg, Line, Polyline, Text, View, Image, renderToBuffer } from "@react-pdf/renderer";
 import {
   BUILD_PLAN_PDF_DRAFT_LINE,
   buildPlanPdfLines,
@@ -25,23 +28,29 @@ export type BuildPlanSceneInput = {
 
 const styles = StyleSheet.create({
   page: { padding: 48, paddingBottom: 72, fontSize: 11, lineHeight: 1.5, color: colors.ink },
-  header: { fontSize: 9, color: colors.muted, marginBottom: 6 },
+  headerRow: { flexDirection: "row", alignItems: "center", marginBottom: 6 },
+  logoMark: { width: 18, height: 18, marginRight: 8 },
+  header: { fontSize: 9, color: colors.muted },
   rule: { height: 2, backgroundColor: colors.violet600, marginBottom: 16 },
   title: { fontSize: 20, marginBottom: 8, color: colors.ink },
   lede: { marginBottom: 16, color: colors.inkSoft },
   heading: { fontSize: 13, marginTop: 16, marginBottom: 6, color: colors.night, fontWeight: "bold" },
   paragraph: { marginBottom: 8 },
   bullet: { marginBottom: 4, paddingLeft: 12 },
-  diagram: { marginTop: 8, marginBottom: 8 },
-  edgeLabel: { fontSize: 8, color: colors.muted, textAlign: "center", marginTop: 2, marginBottom: 2 },
+  diagramRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", marginTop: 8, marginBottom: 8 },
+  connector: { width: 30, flexShrink: 0, justifyContent: "center", alignItems: "center", marginBottom: 6 },
+  edgeLabel: { fontSize: 7, color: colors.muted, textAlign: "center", marginTop: 2 },
   nodeBox: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 95,
     border: `1px solid ${colors.line}`,
     backgroundColor: colors.paper,
     borderRadius: 6,
-    padding: 8,
-    marginBottom: 4,
+    padding: 6,
+    marginBottom: 6,
   },
-  nodeLabel: { fontSize: 11, color: colors.ink, fontWeight: "bold", marginBottom: 2 },
+  nodeLabel: { fontSize: 10, color: colors.ink, fontWeight: "bold", marginBottom: 2 },
   nodeRole: { fontSize: 8, color: colors.violet700, marginBottom: 2 },
   nodeDetail: { fontSize: 9, color: colors.inkSoft },
   confirmed: { fontSize: 11, color: colors.violet700, fontWeight: "bold" },
@@ -123,7 +132,7 @@ function DraftCardRows({ draft }: { draft: NonNullable<BuildPlanPdfInput["draft"
   ];
   if (rows.length === 0) return null;
   return (
-    <View>
+    <View wrap={false}>
       <Text style={styles.heading}>What you put on the draft card</Text>
       {rows.map((row) => (
         <Text key={row.label} style={styles.paragraph}>
@@ -134,9 +143,7 @@ function DraftCardRows({ draft }: { draft: NonNullable<BuildPlanPdfInput["draft"
   );
 }
 
-const DIAGRAM_WIDTH = 498;
-const BOX_HEIGHT = 40;
-const CONNECTOR_GAP = 26;
+const CONNECTOR_WIDTH = 30;
 
 function edgeLabelFor(scene: BuildPlanScene, index: number): string | null {
   if (index === 0) return null;
@@ -146,70 +153,81 @@ function edgeLabelFor(scene: BuildPlanScene, index: number): string | null {
   return edge?.label ?? null;
 }
 
-function PlanDiagram({ scene }: { scene: BuildPlanScene }) {
-  if (scene.nodes.length === 0) return null;
+function FlowArrow({ label }: { label: string | null }) {
   return (
-    <View style={styles.diagram}>
-      {scene.nodes.map((node, index) => {
-        const edgeLabel = edgeLabelFor(scene, index);
-        return (
-          <View key={node.id}>
-            {index > 0 ? (
-              <View>
-                <Svg width={DIAGRAM_WIDTH} height={CONNECTOR_GAP - 8}>
-                  <Line
-                    x1={DIAGRAM_WIDTH / 2}
-                    y1={0}
-                    x2={DIAGRAM_WIDTH / 2}
-                    y2={CONNECTOR_GAP - 8}
-                    stroke={colors.violet400}
-                    strokeWidth={1.5}
-                  />
-                  <Circle cx={DIAGRAM_WIDTH / 2} cy={CONNECTOR_GAP - 9} r={2} fill={colors.violet400} />
-                </Svg>
-                {edgeLabel ? <Text style={styles.edgeLabel}>{edgeLabel}</Text> : null}
-              </View>
-            ) : null}
-            <Svg width={DIAGRAM_WIDTH} height={BOX_HEIGHT}>
-              <Rect
-                x={0}
-                y={0}
-                width={DIAGRAM_WIDTH}
-                height={BOX_HEIGHT}
-                rx={6}
-                fill={colors.lilac50}
-                stroke={colors.line}
-                strokeWidth={1}
-              />
-              <Text x={12} y={25} style={{ fontSize: 11, fill: colors.ink, fontWeight: 700 }}>
-                {node.label}
-              </Text>
-            </Svg>
-            <View style={styles.nodeBox}>
-              <Text style={styles.nodeLabel}>
-                {node.label} ({node.role})
-              </Text>
-              <Text style={styles.nodeDetail}>{node.detail}</Text>
-            </View>
-          </View>
-        );
-      })}
+    <View style={styles.connector}>
+      <Svg width={CONNECTOR_WIDTH} height={14}>
+        <Line x1={0} y1={7} x2={CONNECTOR_WIDTH - 8} y2={7} stroke={colors.violet400} strokeWidth={1.5} />
+        <Polyline
+          points={`${CONNECTOR_WIDTH - 14},3 ${CONNECTOR_WIDTH - 8},7 ${CONNECTOR_WIDTH - 14},11`}
+          fill="none"
+          stroke={colors.violet400}
+          strokeWidth={1.5}
+        />
+      </Svg>
+      {label ? <Text style={styles.edgeLabel}>{label}</Text> : null}
     </View>
   );
 }
 
-export function BuildPlanSceneDocument({ input }: { input: BuildPlanSceneInput }) {
+// One box per node: step number + label as the title, role as the subtitle,
+// detail as the body. Boxes flow horizontally with arrow connectors and wrap
+// to a second row past four nodes.
+function PlanDiagram({ scene }: { scene: BuildPlanScene }) {
+  if (scene.nodes.length === 0) return null;
+  return (
+    <View style={styles.diagramRow}>
+      {scene.nodes.map((node, index) => (
+        <Fragment key={node.id}>
+          {index > 0 ? <FlowArrow label={edgeLabelFor(scene, index)} /> : null}
+          <View style={styles.nodeBox}>
+            <Text style={styles.nodeLabel}>{node.label}</Text>
+            <Text style={styles.nodeRole}>{node.role}</Text>
+            <Text style={styles.nodeDetail}>{node.detail}</Text>
+          </View>
+        </Fragment>
+      ))}
+    </View>
+  );
+}
+
+// Local logo mark: read from the repo's public asset at render time so no
+// remote URL is ever embedded. A missing or unreadable file falls back to
+// the text header; never throws.
+async function brandLogoUri(): Promise<string | null> {
+  try {
+    const file = await readFile(path.join(process.cwd(), "public", "logo-512.png"));
+    return `data:image/png;base64,${file.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
+function DocHeader({ logo }: { logo: string | null }) {
+  return (
+    <View>
+      <View style={styles.headerRow}>
+        {logo ? <Image src={logo} style={styles.logoMark} alt="" /> : null}
+        <Text style={styles.header}>
+          {brand.name} - {brand.location}
+        </Text>
+      </View>
+      <View style={styles.rule} />
+    </View>
+  );
+}
+
+export function BuildPlanSceneDocument({ input, logo }: { input: BuildPlanSceneInput; logo?: string | null }) {
   const { scene } = input;
   const first = firstName(input.name) ?? input.name;
   const checklist = input.checklist ?? checklistProgress(input.draft);
   // Reproducibility metadata only, not the visitor's meeting or generation time.
+  // Each section keeps its heading with its content (wrap={false}) so a
+  // heading never strands at the bottom of a page.
   return (
     <Document creationDate={new Date(0)} modificationDate={new Date(0)}>
       <Page size="A4" style={styles.page}>
-        <Text style={styles.header}>
-          {brand.name} - {brand.location}
-        </Text>
-        <View style={styles.rule} />
+        <DocHeader logo={logo ?? null} />
         <Text style={styles.title}>
           Your {scene.title} build plan, {first}.
         </Text>
@@ -217,29 +235,37 @@ export function BuildPlanSceneDocument({ input }: { input: BuildPlanSceneInput }
           Ming sketched this {scene.title} plan during your intro call, next to the draft card you kept while you
           talked.
         </Text>
-        <Text style={styles.heading}>Plan diagram</Text>
-        <PlanDiagram scene={scene} />
-        <Text style={styles.heading}>Design patterns</Text>
-        {scene.patterns.map((pattern) => (
-          <Text key={pattern} style={styles.bullet}>
-            {pattern}
-          </Text>
-        ))}
-        <Text style={styles.heading}>Two shapes</Text>
-        {scene.alternatives.map((alt) => (
-          <Text key={alt.id} style={styles.paragraph}>
-            {alt.chosen ? <Text style={styles.confirmed}>{CONFIRMED_MARKER}: </Text> : null}
-            {alt.label}: {alt.spoken}
-          </Text>
-        ))}
-        <Text style={styles.heading}>Open questions</Text>
-        {scene.openQuestions.map((question, index) => (
-          <Text key={`${index}-${question}`} style={styles.bullet}>
-            {index + 1}. {question}
-          </Text>
-        ))}
+        <View wrap={false}>
+          <Text style={styles.heading}>Plan diagram</Text>
+          <PlanDiagram scene={scene} />
+        </View>
+        <View wrap={false}>
+          <Text style={styles.heading}>Design patterns</Text>
+          {scene.patterns.map((pattern) => (
+            <Text key={pattern} style={styles.bullet}>
+              {pattern}
+            </Text>
+          ))}
+        </View>
+        <View wrap={false}>
+          <Text style={styles.heading}>Two shapes</Text>
+          {scene.alternatives.map((alt) => (
+            <Text key={alt.id} style={styles.paragraph}>
+              {alt.chosen ? <Text style={styles.confirmed}>{CONFIRMED_MARKER}: </Text> : null}
+              {alt.label}: {alt.spoken}
+            </Text>
+          ))}
+        </View>
+        <View wrap={false}>
+          <Text style={styles.heading}>Open questions</Text>
+          {scene.openQuestions.map((question, index) => (
+            <Text key={`${index}-${question}`} style={styles.bullet}>
+              {index + 1}. {question}
+            </Text>
+          ))}
+        </View>
         {scene.confirmations.length > 0 ? (
-          <View>
+          <View wrap={false}>
             <Text style={styles.heading}>What you confirmed</Text>
             {scene.confirmations.map((line) => (
               <Text key={line} style={styles.bullet}>
@@ -248,8 +274,10 @@ export function BuildPlanSceneDocument({ input }: { input: BuildPlanSceneInput }
             ))}
           </View>
         ) : null}
-        <Text style={styles.heading}>Discovery checklist</Text>
-        <Text style={styles.paragraph}>{sceneChecklistLine(checklist)}</Text>
+        <View wrap={false}>
+          <Text style={styles.heading}>Discovery checklist</Text>
+          <Text style={styles.paragraph}>{sceneChecklistLine(checklist)}</Text>
+        </View>
         {input.draft ? <DraftCardRows draft={input.draft} /> : null}
         {input.cardUrl ? <Text style={styles.paragraph}>Draft notes: {input.cardUrl}</Text> : null}
         <Text style={styles.footer} fixed>
@@ -260,16 +288,13 @@ export function BuildPlanSceneDocument({ input }: { input: BuildPlanSceneInput }
   );
 }
 
-export function BuildPlanPdfDocument({ input }: { input: BuildPlanPdfInput }) {
+export function BuildPlanPdfDocument({ input, logo }: { input: BuildPlanPdfInput; logo?: string | null }) {
   const first = firstName(input.name) ?? input.name;
   // Reproducibility metadata only, not the visitor's meeting or generation time.
   return (
     <Document creationDate={new Date(0)} modificationDate={new Date(0)}>
       <Page size="A4" style={styles.page}>
-        <Text style={styles.header}>
-          {brand.name} - {brand.location}
-        </Text>
-        <View style={styles.rule} />
+        <DocHeader logo={logo ?? null} />
         <Text style={styles.title}>
           Your {input.planTitle} build plan, {first}.
         </Text>
@@ -311,10 +336,10 @@ export async function renderBuildPlanPdf(
   input: BuildPlanPdfInput,
 ): Promise<{ ok: true; bytes: Buffer } | { ok: false; reason: "blocked" }> {
   if (isBuildPlanPdfBlocked(buildPlanPdfLines(input))) return { ok: false, reason: "blocked" };
-  const bytes = await renderToBuffer(<BuildPlanPdfDocument input={input} />);
+  const logo = await brandLogoUri();
+  const bytes = await renderToBuffer(<BuildPlanPdfDocument input={input} logo={logo} />);
   return { ok: true, bytes: Buffer.from(bytes) };
 }
-
 // Scene entry point with the same guard contract: a blocked scene line
 // returns {ok:false, reason:"blocked"} with no bytes, exactly like the text
 // path. The text-only layout above stays as the fallback when the scene
@@ -323,6 +348,7 @@ export async function renderSceneBuildPlanPdf(
   input: BuildPlanSceneInput,
 ): Promise<{ ok: true; bytes: Buffer } | { ok: false; reason: "blocked" }> {
   if (isBuildPlanPdfBlocked(buildScenePdfLines(input))) return { ok: false, reason: "blocked" };
-  const bytes = await renderToBuffer(<BuildPlanSceneDocument input={input} />);
+  const logo = await brandLogoUri();
+  const bytes = await renderToBuffer(<BuildPlanSceneDocument input={input} logo={logo} />);
   return { ok: true, bytes: Buffer.from(bytes) };
 }

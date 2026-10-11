@@ -24,12 +24,14 @@ describe("buildPlanScene", () => {
         [`${id}-n1`, `${id}-n2`],
         [`${id}-n2`, `${id}-n3`],
       ]);
-      expect(scene!.edges[0].label).toBe("flows to");
-      expect(scene!.edges[1].label).toBe("flows to");
-      expect(scene!.edges[2].label).toBe("recaps by");
+      expect(scene!.edges[0].label).toBe("then");
+      expect(scene!.edges[1].label).toBe("then");
+      expect(scene!.edges[2].label).toBe("then");
       expect(scene!.alternatives).toHaveLength(2);
       expect(scene!.alternatives.map((alt) => alt.id)).toEqual(["a", "b"]);
-      expect(scene!.patterns).toHaveLength(3);
+      expect(scene!.patterns.length).toBeGreaterThanOrEqual(2);
+      expect(scene!.patterns.length).toBeLessThanOrEqual(4);
+      for (const pattern of scene!.patterns) expect(pattern).not.toMatch(BANNED);
       expect(scene!.openQuestions).toHaveLength(2);
     }
   });

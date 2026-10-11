@@ -29,6 +29,27 @@ function present(value: string | undefined): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
+// Honest design-pattern names per plan, drawn only from BUILD_PLANS and
+// PLAN_FLOWS wording: what the sketch does, never a quote, timeline,
+// vendor claim or invented client. BANNED-checked at author time and
+// re-checked by the catalogue sweep in lib/ming-build-plan-scene.test.ts.
+const PLAN_PATTERNS: Record<PlanId, readonly string[]> = {
+  "video-intake": ["Single intake form", "Retryable meeting workflow", "Embedded room with a written recap"],
+  "convex-and-supabase": ["Durable records in Supabase", "Timed work in Convex", "One operator screen"],
+  "rag-assistant": ["Retrieval over owned documents", "Source-cited answers", "Gateway-routed model calls"],
+  "consented-voice": [
+    "Explicit consent before audio",
+    "Audio-only room, never the phone network",
+    "Written recap to Ove",
+  ],
+  "member-dashboard": [
+    "Passwordless sign-in",
+    "Durable records in Supabase",
+    "Live status in Convex",
+    "One role, one screen",
+  ],
+};
+
 function sceneStrings(scene: BuildPlanScene): string[] {
   const lines: string[] = [scene.planId, scene.title];
   for (const node of scene.nodes) lines.push(node.id, node.label, node.role, node.detail);
@@ -65,7 +86,7 @@ export function buildPlanScene(planId: string, draft?: DraftCard): BuildPlanScen
     const edges: SceneEdge[] = nodes.slice(1).map((node, index) => ({
       from: nodes[index].id,
       to: node.id,
-      label: index === nodes.length - 2 ? "recaps by" : "flows to",
+      label: "then",
     }));
 
     const choice = draft && isShapeChoice(draft.shapeChoice ?? "") ? draft.shapeChoice : null;
@@ -104,7 +125,7 @@ export function buildPlanScene(planId: string, draft?: DraftCard): BuildPlanScen
       title: plan.title,
       nodes,
       edges,
-      patterns: [plan.shapes[0].label, plan.shapes[1].label, plan.boundaries],
+      patterns: [...PLAN_PATTERNS[plan.id as PlanId]],
       alternatives,
       openQuestions,
       confirmations,
