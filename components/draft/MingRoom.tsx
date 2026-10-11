@@ -6,6 +6,9 @@ import { makeFunctionReference } from "convex/server";
 import type { DailyCall, DailyEventObjectAppMessage, DailyEventObjectCameraError, DailyEventObjectNonFatalError, DailyParticipant } from "@daily-co/daily-js";
 import { roomAccess, type JoinFailure, type JoinResult, type RoomInfo } from "@/convex/lib/room";
 import { AGENT } from "@/convex/lib/site";
+import { CallAgenda } from "@/components/draft/CallAgenda";
+import { buildCallAgenda } from "@/lib/call-agenda";
+import type { DiscoveryInput } from "@/lib/discovery-checklist";
 import { BrandFrame, GenDeck, ResourceBoard } from "@/components/draft/CallVisuals";
 import { CallWhiteboard } from "@/components/draft/CallWhiteboard";
 import { OrbitPanels } from "@/components/draft/OrbitPanels";
@@ -46,6 +49,7 @@ type MingRoomProps = {
   onChapter: (slug: string) => void;
   activePlanId: string | null;
   shapeChoice?: string;
+  card?: DiscoveryInput;
 };
 
 const roomInfoRef = makeFunctionReference<"query", { token: string }, RoomInfo | null>("room:roomInfo");
@@ -255,12 +259,16 @@ function MingRoomOwner({
   onChapter,
   activePlanId,
   shapeChoice,
+  card,
   lifecycle,
 }: MingRoomProps & { lifecycle: RoomLifecycle }) {
   const info = useQuery(roomInfoRef, { token });
   const join = useAction(joinRoomRef);
   const now = useNow(20_000);
   const narrow = useNarrow();
+  // Pure per-render call on the existing 20 s tick: whole-minute granularity
+  // needs no new hook and no new interval.
+  const agenda = buildCallAgenda({ draft: card, endsAt: info?.endsAt ?? null, now });
   const [snapshot, setSnapshot] = useState<RoomSnapshot>(() => ({
     state: lifecycle.hasOwner ? { ...initialRoomState(), phase: "closing" } : initialRoomState(),
     ask: null,
@@ -682,6 +690,8 @@ function MingRoomOwner({
           {scene ? <CallWhiteboard scene={scene} narrow={narrow} onAsk={ask} /> : null}
             </div>
             <aside aria-label={`Orbit panels beside ${AGENT}'s video`} style={narrow ? { minWidth: 0, width: "100%" } : { flex: "1 1 240px", minWidth: 240, maxWidth: 360 }}>
+              {/* Normal-flow agenda: side-by-side on wide, stacked below the stage on narrow. */}
+              <CallAgenda agenda={agenda} narrow={narrow} />
               {scene ? <ResourceBoard items={scene.whiteboard} narrow={narrow} onAsk={ask} /> : null}
               <OrbitPanels chapterSlug={chapter?.slug ?? null} planId={activePlanId} shapeChoice={shapeChoice} onShowChapter={showChapter} />
             </aside>
