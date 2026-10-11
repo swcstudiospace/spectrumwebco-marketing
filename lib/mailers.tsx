@@ -23,7 +23,9 @@ import type { AuthEmail } from "@/lib/auth-email";
 import type { DraftCard } from "@/convex/lib/draft";
 import { ownerEmail, sendEmail } from "@/lib/email";
 import { lookupPlan } from "@/lib/ming-plans";
-import { renderBuildPlanPdf } from "@/lib/build-plan-pdf";
+import { buildPlanScene } from "@/lib/ming-build-plan-scene";
+import { checklistProgress } from "@/lib/discovery-checklist";
+import { renderBuildPlanPdf, renderSceneBuildPlanPdf } from "@/lib/build-plan-pdf";
 
 export function mailWelcome(to: string, name?: string) {
   return sendEmail({ to, subject: accountWelcomeSubject, react: <AccountWelcome name={name} /> });
@@ -138,17 +140,30 @@ export async function mailBuildPlanPdf(visitor: {
   const plan = lookupPlan(visitor.planId);
   if (!plan) return false;
   const planTitle = plan.title;
-  const pdf = await renderBuildPlanPdf({
-    name: visitor.name,
-    planTitle,
-    spoken: plan.spoken,
-    firstSlice: plan.firstSlice,
-    openQuestions: [...plan.openQuestions],
-    boundaries: plan.boundaries,
-    shapes: plan.shapes.map((shape) => ({ label: shape.label, spoken: shape.spoken })),
-    draft: visitor.draft,
-    cardUrl: visitor.cardUrl,
-  });
+  // One renderer for the automatic and in-call callers: the Phase 22 scene
+  // carries the diagram, patterns, confirmed alternative and checklist
+  // outcome. A null scene (unknown shape content or a blocked draft beat)
+  // falls back to the text layout below, still BANNED-guarded.
+  const scene = buildPlanScene(visitor.planId, visitor.draft ?? undefined);
+  const pdf = scene
+    ? await renderSceneBuildPlanPdf({
+        name: visitor.name,
+        scene,
+        draft: visitor.draft,
+        cardUrl: visitor.cardUrl,
+        checklist: checklistProgress(visitor.draft),
+      })
+    : await renderBuildPlanPdf({
+        name: visitor.name,
+        planTitle,
+        spoken: plan.spoken,
+        firstSlice: plan.firstSlice,
+        openQuestions: [...plan.openQuestions],
+        boundaries: plan.boundaries,
+        shapes: plan.shapes.map((shape) => ({ label: shape.label, spoken: shape.spoken })),
+        draft: visitor.draft,
+        cardUrl: visitor.cardUrl,
+      });
   if (!pdf.ok) return false;
   return sendEmail({
     to: visitor.email,
