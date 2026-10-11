@@ -92,14 +92,14 @@ describe("MeetingConfirmed room/mode variants", () => {
   });
 
   it("says the link follows with no join button for now without roomUrl", async () => {
-    const { roomUrl: _dropped, ...noRoom } = base;
+    const noRoom = { ...base, roomUrl: undefined };
     const html = await render(createElement(MeetingConfirmed, { ...noRoom, mode: "now" }));
     expect(html).not.toContain("Join the video room");
     expect(html).toContain("link follows");
   });
 
   it("says the link follows with no join button for scheduled without roomUrl", async () => {
-    const { roomUrl: _dropped, ...noRoom } = base;
+    const noRoom = { ...base, roomUrl: undefined };
     const html = await render(createElement(MeetingConfirmed, { ...noRoom, mode: "scheduled" }));
     expect(html).not.toContain("Join the video room");
     expect(html).toContain("link follows");
