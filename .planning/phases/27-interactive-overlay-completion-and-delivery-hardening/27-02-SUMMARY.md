@@ -42,3 +42,11 @@
 - `066e987` feat(27-02): gate genui model call on real card plus per-token interval … Refs SPE-10237
 - `fb7ae12` test(27-02): cover every genui gate branch with mocked model … Refs SPE-10237
 - `48f18db` refactor(27-02): single Response.json return keeps MingRoom shape … Refs SPE-10237
+
+## Review fixes (27-REVIEW-AB INFO-03, INFO-04)
+
+- **INFO-03:** `hasCard` is now `card !== null && typeof card === "object" && !Array.isArray(card)`, so a malformed array return from `draft:publicCard` (unreachable today — the typed query returns object-or-null) can never pass the card gate. Pinned by "never reaches the model for a malformed array card" (200 catalogue, refine not called).
+- **INFO-04:** the gated model branch is now `try { refined = await refineCallScene(...) } catch { refined = scene; } finally { genuiInFlight.delete(token); }`, so the route independently guarantees the catalogue fallback instead of relying solely on `refineCallScene`'s internal catch-all. A caught rejection assigns the identical deterministic scene, so `refined !== scene` is false and nothing is cached; the in-flight flag is still released via `finally`. Pinned by "returns the catalogue scene when the model call itself rejects" (200 catalogue with the staged plan, refine called once, throttled follow-up replays deterministic with no further call).
+- Re-verified: route suite 17 passed; full `npm test` 64 files / 835 tests passed; `npx tsc` exit 0; `npx eslint` on the four owned files clean. Full `npm run lint` reports 1 error in `components/draft/MingRoom.tsx:274` (synchronous setState in effect) — a 27-04-owned file under concurrent sibling edit, re-run once to confirm persistence, left untouched per wave rules.
+
+- `b856c80` fix(27-02): reject array cards and guarantee catalogue fallback … Refs SPE-10237
