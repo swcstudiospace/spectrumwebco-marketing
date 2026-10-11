@@ -1,5 +1,6 @@
 import { AGENT } from "../convex/lib/site";
 import Shell from "./components/Shell";
+import MeetingAgenda from "./components/MeetingAgenda";
 import { Actions, Details, FallbackUrl, Lede, Panel, PanelText, Paragraph, PrimaryButton, Title } from "./components/ui";
 import { firstName } from "./theme";
 
@@ -46,6 +47,7 @@ export default function MeetingInvite({ name, meetingUrl, startsAt }: MeetingInv
           calls booked with the same email address, and she may look up your business on the web to prepare. Ove reads
           the transcript afterwards and follows up with you personally.
         </PanelText>
+        <MeetingAgenda />
       </Panel>
       <Actions>
         <PrimaryButton href={meetingUrl}>Join the meeting</PrimaryButton>

@@ -1,5 +1,6 @@
 import { AGENT } from "../convex/lib/site";
 import Shell from "./components/Shell";
+import MeetingAgenda from "./components/MeetingAgenda";
 import {
   Actions,
   Details,
@@ -74,6 +75,7 @@ export default function MeetingConfirmed({ name, when, timezone, roomUrl, mode, 
           She can email you a chapter deck during the call.
           Video is not recorded; the transcript goes to Ove at Spectrum Web Co, who follows up with you personally.
         </PanelText>
+        <MeetingAgenda />
       </Panel>
       {roomUrl ? (
         <>
