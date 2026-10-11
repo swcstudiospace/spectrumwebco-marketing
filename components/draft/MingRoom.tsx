@@ -7,6 +7,7 @@ import type { DailyCall, DailyEventObjectAppMessage, DailyEventObjectCameraError
 import { roomAccess, type JoinFailure, type JoinResult, type RoomInfo } from "@/convex/lib/room";
 import { AGENT } from "@/convex/lib/site";
 import { BrandFrame, GenDeck, ResourceBoard } from "@/components/draft/CallVisuals";
+import { CallWhiteboard } from "@/components/draft/CallWhiteboard";
 import { OrbitPanels } from "@/components/draft/OrbitPanels";
 import { buildCallScene, type CallScene } from "@/lib/call-scene";
 import { applyDeckCue, CAMERA_CHAPTERS, chapterTitle, openChapter, reportChapterPick, slideView, type CameraDeck, type SlideScreen } from "@/lib/camera-deck";
@@ -663,6 +664,7 @@ function MingRoomOwner({
           </div>
           <ChapterStage chapter={chapter} onPick={showChapter} onHide={() => setChapter(null)} />
           {scene && narrow ? <GenDeck scene={scene} floating={false} narrow onAsk={ask} /> : null}
+          {scene ? <CallWhiteboard scene={scene} narrow={narrow} onAsk={ask} /> : null}
             </div>
             <aside aria-label={`Orbit panels beside ${AGENT}'s video`} style={narrow ? { minWidth: 0, width: "100%" } : { flex: "1 1 240px", minWidth: 240, maxWidth: 360 }}>
               {scene ? <ResourceBoard items={scene.whiteboard} narrow={narrow} onAsk={ask} /> : null}
