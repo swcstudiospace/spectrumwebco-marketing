@@ -207,7 +207,9 @@ function DocHeader({ logo }: { logo: string | null }) {
   return (
     <View>
       <View style={styles.headerRow}>
-        {logo ? <Image src={logo} style={styles.logoMark} alt="" /> : null}
+        {/* react-pdf Image is a PDF primitive, not an HTML img: it takes no alt prop. The mark is decorative beside the brand text. */}
+        {/* eslint-disable-next-line jsx-a11y/alt-text */}
+        {logo ? <Image src={logo} style={styles.logoMark} /> : null}
         <Text style={styles.header}>
           {brand.name} - {brand.location}
         </Text>
