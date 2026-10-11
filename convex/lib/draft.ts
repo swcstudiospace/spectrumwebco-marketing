@@ -48,6 +48,7 @@ export type DraftCard = {
 };
 export const SAY = {
   captured: "That's on the draft card. It's a draft, not agreed scope. Ove confirms it in writing.",
+  confirmed: "I've noted that you confirmed it. It's a draft, not agreed scope. Ove confirms it in writing.",
   blocked: "I can't put a price or a date on the card. Ove confirms that in writing.",
   missing: "I don't have that card in front of me. Ove will confirm it in writing.",
   empty: "I didn't catch a line to write down.",
