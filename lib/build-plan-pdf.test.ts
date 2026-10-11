@@ -1,6 +1,12 @@
 import { inflateSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BUILD_PLAN_PDF_DRAFT_LINE, renderBuildPlanPdf, type BuildPlanPdfInput } from "./build-plan-pdf";
+import {
+  BUILD_PLAN_PDF_DRAFT_LINE,
+  renderBuildPlanPdf,
+  renderSceneBuildPlanPdf,
+  type BuildPlanPdfInput,
+} from "./build-plan-pdf";
+import { buildPlanScene, type BuildPlanScene } from "./ming-build-plan-scene";
 
 const input: BuildPlanPdfInput = {
   name: "Ada Lovelace", planTitle: "Intake", spoken: "Route intake into a shared calendar.",
@@ -56,5 +62,62 @@ describe("real build-plan PDF reproducibility", () => {
     { ...input, openQuestions: ["Can it ship in two weeks?"] },
   ])("refuses blocked dynamic PDF content without returning bytes", async (blocked) => {
     expect(await renderBuildPlanPdf(blocked)).toEqual({ ok: false, reason: "blocked" });
+  });
+});
+
+describe("scene-driven build-plan PDF", () => {
+  const draft = {
+    goal: "Shape the intake flow",
+    constraints: "One shared calendar",
+    candidateArchitecture: "A form feeding the calendar",
+    firstSlice: "An intake form that books",
+    openQuestion: "Who approves new intake?",
+    shapeChoice: "a",
+    confirmed: "The intake form matters. The calendar stays shared.",
+    observedOnScreen: "A dashboard with a queue",
+  };
+
+  it("renders the diagram, marked alternative, patterns, confirmations and checklist outcome", async () => {
+    const scene = buildPlanScene("video-intake", draft);
+    if (!scene) throw new Error("scene fixture was blocked");
+    const pdf = await renderSceneBuildPlanPdf({
+      name: "Ada Lovelace",
+      scene,
+      draft,
+      cardUrl: `https://example.test/meeting/${"ab".repeat(16)}`,
+    });
+    if (!pdf.ok) throw new Error("valid scene was blocked");
+    expect(pdf.bytes.subarray(0, 5).toString()).toBe("%PDF-");
+    const text = pdfText(pdf.bytes);
+    expect(text).toContain(scene.nodes[0].label);
+    expect(text).toContain("Confirmed");
+    expect(text).toContain(scene.patterns[0]);
+    expect(text).toContain("of 8 answered");
+    expect(text).toContain("The intake form matters");
+    expect(text).toContain(BUILD_PLAN_PDF_DRAFT_LINE);
+  });
+
+  it("renders nodes with zero edges and omits the section for empty confirmations", async () => {
+    const scene = buildPlanScene("video-intake", { goal: "Shape the intake flow" });
+    if (!scene) throw new Error("scene fixture was blocked");
+    const pdf = await renderSceneBuildPlanPdf({ name: "Ada Lovelace", scene: { ...scene, edges: [] } });
+    if (!pdf.ok) throw new Error("edgeless scene was blocked");
+    const text = pdfText(pdf.bytes);
+    expect(text).toContain(scene.nodes[0].label);
+    expect(text).not.toContain("Confirmed");
+    expect(text).not.toContain("What you confirmed");
+    expect(text).toContain(BUILD_PLAN_PDF_DRAFT_LINE);
+  });
+
+  it.each([
+    { patch: (scene: BuildPlanScene) => ({ nodes: [{ ...scene.nodes[0], label: "The price is $40" }] }) },
+    { patch: () => ({ confirmations: ["Ship it in two sprints"] }) },
+  ])("refuses blocked scene strings without returning bytes", async ({ patch }) => {
+    const scene = buildPlanScene("video-intake", draft);
+    if (!scene) throw new Error("scene fixture was blocked");
+    expect(await renderSceneBuildPlanPdf({ name: "Ada Lovelace", scene: { ...scene, ...patch(scene) } })).toEqual({
+      ok: false,
+      reason: "blocked",
+    });
   });
 });
