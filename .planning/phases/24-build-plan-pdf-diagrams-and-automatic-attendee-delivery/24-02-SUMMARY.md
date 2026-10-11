@@ -44,3 +44,5 @@
 ## Known stubs / threat flags
 
 - None. No stubs, placeholders or TODOs. New surface is read-only or consent-gated: the PDF route exposes only the four public-safe fields behind an unguessable 32-hex token with noindex/no-store; the SMS paths reuse the existing consent/STOP/quiet/budget machinery with no new provider integration.
+
+Build fix (post-verify): narrowed `planId` once for the route closures, wrapped PDF bytes in `Uint8Array` for the Response body, and used an empty card token in the sms-plan test — `npm run build`, `npm test` (746) and `npm run lint` (0 errors) all green.

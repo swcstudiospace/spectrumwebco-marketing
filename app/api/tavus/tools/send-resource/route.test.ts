@@ -419,7 +419,7 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
       reason: "sms",
       say: SAY.smsFailed,
     });
-    mockSms({ contact: { ...smsContact, cardToken: undefined }, consent: planConsent });
+    mockSms({ contact: { ...smsContact, cardToken: "" }, consent: planConsent });
     expect(await (await POST(call({ conversation_id: "conv1", kind: "sms-plan" }, siteKey("tavus")))).json()).toEqual({
       ok: false,
       reason: "sms",

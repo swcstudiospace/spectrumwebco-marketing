@@ -24,9 +24,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
     return notFound();
   }
   if (!card || !card.planId || !isPlanId(card.planId)) return notFound();
+  // Narrowed once for the closures below: card is a let-bound query result,
+  // so property narrowing would not survive into the fallback closure.
+  const planId = card.planId;
   // The same document the attendee email carries: the Phase 22 scene when it
   // builds, otherwise the text layout. Blocked content never leaks bytes.
-  const scene = buildPlanScene(card.planId, card.draft ?? undefined);
+  const scene = buildPlanScene(planId, card.draft ?? undefined);
   const pdf = scene
     ? await renderSceneBuildPlanPdf({
         name: card.name,
@@ -35,7 +38,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
         checklist: checklistProgress(card.draft),
       })
     : await (async () => {
-        const plan = lookupPlan(card.planId);
+        const plan = lookupPlan(planId);
         if (!plan) return { ok: false as const, reason: "blocked" as const };
         return renderBuildPlanPdf({
           name: card.name,
@@ -49,10 +52,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
         });
       })();
   if (!pdf.ok) return notFound();
-  return new Response(pdf.bytes, {
+  return new Response(new Uint8Array(pdf.bytes), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="${card.planId}-build-plan.pdf"`,
+      "Content-Disposition": `inline; filename="${planId}-build-plan.pdf"`,
       "X-Robots-Tag": "noindex",
       "Cache-Control": "no-store",
     },
