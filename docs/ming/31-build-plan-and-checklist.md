@@ -2,7 +2,7 @@
 
 ## What the Build Plan contains
 
-The Build Plan is the written shape of the call: an architecture diagram of named nodes joined by labelled edges, the design patterns those nodes follow, two alternative shapes with the confirmed one marked, the open questions that would change the draft, the visitor confirmations already stored, and the discovery checklist outcome (`of 8 answered`). It names no other stack, no other shape and no client.
+The Build Plan is the written shape of the call: an architecture diagram of named nodes joined by labelled edges, the design patterns those nodes follow, two alternative shapes with the confirmed one marked, the open questions that would change the draft, the visitor confirmations stored through `swc_confirm_draft`, and the discovery checklist outcome (`of 8 answered`). It names no other stack, no other shape and no client.
 
 ## Where each part comes from
 
@@ -14,7 +14,7 @@ Every page carries the line "This build plan is a draft, not a commitment. Ove c
 
 ## How the visitor receives it
 
-After the call the attendee send is automatic: the Build Plan PDF goes out by email when an address, a catalogue plan id and a transcript or a stored beat exist, claimed once-only so a duplicate webhook and a sweep retry collapse to one email. Where `plan` SMS consent is stored, the same send attempts the PDF link text (`/plan.pdf` on the `/meeting/<cardToken>` page) without changing the email result. On the call, the visitor can ask for the same PDF through `swc_send_resource` with kind `plan-pdf`. The token-addressed PDF route serves the same scene document with noindex and no-store, and answers 404 with no bytes when the token is malformed, unknown, plan-less or blocked.
+After the call the attendee send is automatic: the Build Plan PDF goes out by email when an address, a catalogue plan id and a transcript or a stored beat exist, claimed once-only so a duplicate webhook and a sweep retry collapse to one email. The "What you confirmed" section fills from the stored confirmation, and the live card shows the same line as its "You confirmed" row. The attendee email blind-copies Ove (`mailBuildPlanPdf` in `lib/mailers.tsx` passes `bcc` through `sendEmail` in `lib/email.ts`); no other email carries the copy. Where `plan` SMS consent is stored, the same send attempts the PDF link text (`/plan.pdf` on the `/meeting/<cardToken>` page) without changing the email result. On the call, the visitor can ask for the same PDF through `swc_send_resource` with kind `plan-pdf`. The token-addressed PDF route serves the same scene document with noindex and no-store, and answers 404 with no bytes when the token is malformed, unknown, plan-less or blocked.
 
 ## The empty case-study rule
 

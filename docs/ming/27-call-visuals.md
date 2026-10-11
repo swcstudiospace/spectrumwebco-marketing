@@ -16,7 +16,7 @@ The room and the PDF read one scene model. `buildPlanScene` in `lib/ming-build-p
 
 With no plan and no beats, the deck is the brand and the first discovery question. A stored goal adds a "What we heard" slide and moves the question on. A plan id adds the draft stack, drawn as the named parts of that plan (Next.js, Vercel, Convex, Supabase, Tavus, Resend, or the Vercel AI Gateway), then the two shapes, then the board. Choosing shape A or B marks that shape. Opening a chapter adds that chapter's title to the board.
 
-When `AI_GATEWAY_API_KEY` is set, the Vercel AI SDK asks a model only to reorder those slides and to pick which discovery question leads. The model is not allowed to write a sentence. The model may also name allowlisted scene elements for the whiteboard and deck focus (`applyFocus` in `lib/call-scene-ai.ts`, checked against the per-request allowlists with unknowns dropped and the pick carried as `source: "model"`). If the key is unset, the model fails, or the reply is late, the catalogue order stays. A reply that would put a banned line on screen is thrown away.
+The model runs when `AI_GATEWAY_API_KEY` is set or on a Vercel runtime (`process.env.VERCEL === "1"`, where OIDC authenticates the gateway with no key needed in production; `isGatewayAvailable` in `lib/call-scene-ai.ts`). `GENUI_MODEL` overrides the model (default `openai/gpt-4.1-mini`). The genui route calls the model only when `draft:publicCard` returns a card (a real meeting): at most one model call per token every 5 seconds (`GENUI_MIN_INTERVAL_MS`), with a 30-second per-token replay cache of the last safe scene bounded to 200 tokens (`GENUI_SCENE_TTL_MS`, `GENUI_SCENE_CACHE_MAX`). Any failure, throttled request or unknown token returns the deterministic catalogue scene with no model call. The model is not allowed to write a sentence. The model may also name allowlisted scene elements for the whiteboard and deck focus (`applyFocus` in `lib/call-scene-ai.ts`, checked against the per-request allowlists with unknowns dropped and the pick carried as `source: "model"`). When the gateway is unavailable, the model fails, or the reply is late, the catalogue order stays. A reply that would put a banned line on screen is thrown away.
 
 ## Case studies
 
@@ -25,6 +25,10 @@ A case-study slide renders only for a row in the consented catalogue whose plan 
 ## The interactive whiteboard
 
 The board is a shared drawing surface: `CallWhiteboard` in `components/draft/CallWhiteboard.tsx` renders the scene-model nodes as buttons the visitor can tap to hear each role, pin a node to the front, and ask Ming about a label through the existing ask channel (`whiteboardAskText`, `Can we look at <label>?`). It mounts in `MingRoom` below the chapter stage on a wide screen and below the narrow deck on the small-screen path, rendering nothing when the scene is null. Lines that trip BANNED never reach the board.
+
+## The call agenda
+
+The room shows a compact call agenda: `CallAgenda` in `components/draft/CallAgenda.tsx` over the pure `buildCallAgenda` in `lib/call-agenda.ts`, which reads `checklistProgress` and `DISCOVERY_MINUTES`. It shows N of 8 covered with a progress bar, the phase (Discovery, Wrap-up and playback, Call time over), the next question while one is unanswered, and the minutes left when the scheduled end is known. The count line uses polite live-region semantics, and the agenda hides entirely when there is no draft and no scheduled end.
 
 Sending is unchanged. When the visitor asks, `swc_send_resource` emails a chapter deck, the overview, the draft card link, or the build-plan PDF, or texts the card link, the overview link, or the build-plan PDF link. A text needs a stored opt-in, stays inside quiet hours, and stops after STOP. The deck on the page does not send anything by itself.
 

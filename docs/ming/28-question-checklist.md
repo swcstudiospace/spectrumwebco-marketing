@@ -27,7 +27,7 @@ This order is for writing a build plan. It matches the discovery questions for S
 
 ## After the eight questions
 
-Only then does she speak a draft architecture, in two or three sentences, drawn from the knowledge documents, framed as a draft Ove confirms in writing. She asks "Have I got that right?" and takes corrections. She explains that Ove follows up in writing, usually within one business day, Sydney time.
+Only then does she speak a draft architecture, in two or three sentences, drawn from the knowledge documents, framed as a draft Ove confirms in writing. She asks "Have I got that right?" and takes corrections. When the visitor agrees after the read-back, the agreement is captured through `swc_confirm_draft` onto the card. She explains that Ove follows up in writing, usually within one business day, Sydney time.
 
 ## The checklist module
 
