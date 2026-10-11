@@ -43,8 +43,9 @@ export type DraftCard = {
   observedOnScreen?: string;
   preferredContact?: string;
   preferredTimes?: string;
+  confirmed?: string;
+  checklistProgress?: string;
 };
-
 export const SAY = {
   captured: "That's on the draft card. It's a draft, not agreed scope. Ove confirms it in writing.",
   blocked: "I can't put a price or a date on the card. Ove confirms that in writing.",
@@ -104,7 +105,7 @@ export function cleanBeat(text: string, max = TEXT_MAX): { ok: true; text: strin
 }
 
 export function cardPath(token: string) {
-  return `/meetings/${token}`;
+  return `/meeting/${token}`;
 }
 
 export function isBeat(value: string): value is Beat {
@@ -134,6 +135,8 @@ export function readbackSay(draft: DraftCard) {
     draft.preferredContact || draft.preferredTimes
       ? `You'd like Ove to follow up${draft.preferredContact ? ` by ${draft.preferredContact}` : ""}${draft.preferredTimes ? ` around ${draft.preferredTimes}` : ""}`
       : "",
+    draft.confirmed ? `You confirmed ${draft.confirmed}` : "",
+    draft.checklistProgress ? `${draft.checklistProgress}` : "",
   ].filter(Boolean);
   if (!bits.length) return SAY.readbackEmpty;
   return `${bits.join(". ")}.${READBACK_TAIL}`;
@@ -225,6 +228,8 @@ export function buildPlanPdfLines(input: BuildPlanPdfInput): string[] {
       draft.observedOnScreen,
       draft.preferredContact,
       draft.preferredTimes,
+      draft.confirmed,
+      draft.checklistProgress,
     ];
     for (const beat of beats) {
       if (typeof beat === "string" && beat.length > 0) lines.push(beat);
