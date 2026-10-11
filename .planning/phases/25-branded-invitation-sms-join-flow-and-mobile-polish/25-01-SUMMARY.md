@@ -76,3 +76,6 @@ Phase-24-owned files and the orchestrator's untracked files were left alone;
   ("good outcome") because react-email HTML-escapes `'` to `&#x27;`.
 - **Destructure warnings:** `roomUrl: _dropped` rest siblings replaced with
   `{ ...base, roomUrl: undefined }`.
+
+## Post-plan build fix
+Replaced the widened-`globalThis` window fakes in lib/room-support.test.ts with `vi.stubGlobal`/`vi.unstubAllGlobals` (the DOM lib types `window` as required, so `delete` and structural assignment failed tsc); assertions unchanged. `npm run build`, `npm test` (784) and `npm run lint` (0 errors) all pass.

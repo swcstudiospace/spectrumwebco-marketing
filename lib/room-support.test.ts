@@ -1,12 +1,9 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { canJoinInBrowser, JOIN_COPY } from "./room-support";
-
-// globalThis carries no window field in the node test env; widen once so the tests can drive the capability gate.
-const testGlobal = globalThis as typeof globalThis & { window?: unknown };
 
 describe("canJoinInBrowser", () => {
   afterEach(() => {
-    delete testGlobal.window;
+    vi.unstubAllGlobals();
   });
 
   it("stays on the join path during server render", () => {
@@ -15,23 +12,23 @@ describe("canJoinInBrowser", () => {
   });
 
   it("refuses a browser without WebRTC", () => {
-    testGlobal.window = {};
+    vi.stubGlobal("window", {});
     expect(canJoinInBrowser()).toBe(false);
   });
 
   it("refuses a browser without camera access", () => {
-    testGlobal.window = {
+    vi.stubGlobal("window", {
       RTCPeerConnection: function () {},
       navigator: {},
-    };
+    });
     expect(canJoinInBrowser()).toBe(false);
   });
 
   it("joins a browser with WebRTC and camera access", () => {
-    testGlobal.window = {
+    vi.stubGlobal("window", {
       RTCPeerConnection: function () {},
       navigator: { mediaDevices: { getUserMedia: async () => ({}) } },
-    };
+    });
     expect(canJoinInBrowser()).toBe(true);
   });
 });
