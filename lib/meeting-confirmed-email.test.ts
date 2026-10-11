@@ -74,3 +74,51 @@ describe("mailMeeting visitor email", () => {
     expect(visitorMail?.subject).not.toContain("You're invited");
   });
 });
+
+describe("MeetingConfirmed room/mode variants", () => {
+  const cardUrl = `https://www.spectrumweb.co/meeting/${"ab".repeat(16)}`;
+
+  it("shows the join button and room link for now + roomUrl", async () => {
+    const html = await render(createElement(MeetingConfirmed, { ...base, mode: "now" }));
+    expect(html).toContain("Join the video room");
+    expect(html).toContain(base.roomUrl);
+    expect(html).toContain("The room is open");
+  });
+
+  it("shows the join button and room link for scheduled + roomUrl", async () => {
+    const html = await render(createElement(MeetingConfirmed, { ...base, mode: "scheduled" }));
+    expect(html).toContain("Join the video room");
+    expect(html).toContain(base.roomUrl);
+  });
+
+  it("says the link follows with no join button for now without roomUrl", async () => {
+    const { roomUrl: _dropped, ...noRoom } = base;
+    const html = await render(createElement(MeetingConfirmed, { ...noRoom, mode: "now" }));
+    expect(html).not.toContain("Join the video room");
+    expect(html).toContain("link follows");
+  });
+
+  it("says the link follows with no join button for scheduled without roomUrl", async () => {
+    const { roomUrl: _dropped, ...noRoom } = base;
+    const html = await render(createElement(MeetingConfirmed, { ...noRoom, mode: "scheduled" }));
+    expect(html).not.toContain("Join the video room");
+    expect(html).toContain("link follows");
+  });
+
+  it("shares the agenda, phone line and draft card paragraph on every variant", async () => {
+    const beats = ["good outcome", "First slice, sketched live", "Written next steps"];
+    const variants = [
+      { ...base, mode: "now" as const },
+      { ...base, mode: "scheduled" as const },
+      { ...base, mode: "now" as const, roomUrl: undefined },
+      { ...base, mode: "scheduled" as const, roomUrl: undefined },
+    ];
+    for (const variant of variants) {
+      const html = await render(createElement(MeetingConfirmed, { ...variant, cardUrl }));
+      for (const beat of beats) expect(html).toContain(beat);
+      expect(html).toContain("join from your phone");
+      expect(html).toContain("Open draft notes");
+      expect(html).toContain(cardUrl);
+    }
+  });
+});
