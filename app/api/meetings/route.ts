@@ -32,11 +32,13 @@ const notice = {
 type Consent = { phone: string; consentedAt: number; kinds: string[]; stopped: boolean } | null;
 
 // Fresh express consent from the booking checkbox: an explicitly checked
-// opt-in for a valid AU mobile saves the "invite" kind (re-enabling a saved
-// STOP is deliberate — the visitor has just consented again). An unchecked
-// booking never writes anything here, so a saved STOP always survives a
-// re-booking. Best-effort: never throws and never blocks the booking; the
-// log line carries no number.
+// opt-in for a valid AU mobile saves the "invite" and "plan" kinds
+// (re-enabling a saved STOP is deliberate — the visitor has just consented
+// again). The plan kind authorises only the post-call build-plan PDF link
+// text (never attachments, never marketing); the booking checkbox copy naming
+// that text is owned by Phase 25. An unchecked booking never writes anything
+// here, so a saved STOP always survives a re-booking. Best-effort: never
+// throws and never blocks the booking; the log line carries no number.
 async function recordSmsInviteConsent(phone: string | undefined, optedIn: boolean) {
   if (!optedIn) return;
   try {
@@ -45,7 +47,7 @@ async function recordSmsInviteConsent(phone: string | undefined, optedIn: boolea
     await convexCall<{ ok: boolean }>("mutation", "sms:recordConsent", {
       secret: serverSecret(),
       phone: to,
-      kinds: ["invite"],
+      kinds: ["invite", "plan"],
     });
   } catch (err) {
     console.error("sms invite consent failed", { reason: err instanceof Error ? err.message : String(err) });

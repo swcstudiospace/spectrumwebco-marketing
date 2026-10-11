@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { auMobile } from "./phone";
-import { DEFAULT_SENDER, SMS_ENDPOINT, isGsm7, isStopMessage, sendSms, smsCardLinkText, smsConfig, smsDeckText, smsFitsBudget, smsInviteText, smsQuietHours, smsSegments, smsText } from "./sms";
+import { DEFAULT_SENDER, SMS_ENDPOINT, isGsm7, isStopMessage, sendSms, smsCardLinkText, smsConfig, smsDeckText, smsFitsBudget, smsInviteText, smsPlanPdfText, smsQuietHours, smsSegments, smsText } from "./sms";
 
 const CONFIG = { username: "api-user", password: "api-pass", sender: "SpectrumWeb" };
 
@@ -85,6 +85,20 @@ describe("non-OTP templates", () => {
     const token = "ab".repeat(16);
     const text = smsInviteText(`https://www.spectrumweb.co/meeting/${token}`);
     expect(text).toBe(`Your Spectrum Web Co meeting room is ready: https://www.spectrumweb.co/meeting/${token} Reply STOP to end.`);
+    expect(text).not.toContain("Hi ");
+    expect(isGsm7(text)).toBe(true);
+    expect(smsSegments(text)).toBe(1);
+    expect(text.length).toBeLessThanOrEqual(160);
+    expect(smsFitsBudget(text, 1)).toBe(true);
+    expect(text).toContain("Reply STOP to end.");
+  });
+
+  it("keeps the plan link text name-free and inside one GSM segment", () => {
+    const token = "ab".repeat(16);
+    const text = smsPlanPdfText(`https://www.spectrumweb.co/meeting/${token}/plan.pdf`);
+    expect(text).toBe(
+      `Your Spectrum Web Co build plan is ready: https://www.spectrumweb.co/meeting/${token}/plan.pdf Reply STOP to end.`,
+    );
     expect(text).not.toContain("Hi ");
     expect(isGsm7(text)).toBe(true);
     expect(smsSegments(text)).toBe(1);

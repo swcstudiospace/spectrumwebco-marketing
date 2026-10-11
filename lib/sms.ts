@@ -68,6 +68,14 @@ export function smsInviteText(meetingUrl: string) {
   return `Your Spectrum Web Co meeting room is ready: ${meetingUrl} Reply STOP to end.`;
 }
 
+// Post-call build-plan link: the PDF travels by email and this text carries
+// only its link, fixed copy so a name never lands in the text (keeps GSM-7
+// and the one-segment budget). No WebOTP line here; the call site checks
+// smsFitsBudget before sending.
+export function smsPlanPdfText(pdfUrl: string) {
+  return `Your Spectrum Web Co build plan is ready: ${pdfUrl} Reply STOP to end.`;
+}
+
 export function smsQuietHours(now: Date = new Date()) {
   const hour = Number(
     new Intl.DateTimeFormat("en-AU", { timeZone: SMS_TIME_ZONE, hour: "numeric", hour12: false }).format(now),

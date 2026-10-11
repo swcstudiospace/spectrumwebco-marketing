@@ -94,7 +94,7 @@ describe("POST /api/meetings sms opt-in", () => {
     expect(names()).toContain("sms:recordConsent");
     expect(call.mock.calls.find(([, n]) => n === "sms:recordConsent")?.[2]).toMatchObject({
       phone: "61412345678",
-      kinds: ["invite"],
+      kinds: ["invite", "plan"],
     });
     // Consent is written before the invite gate reads it.
     expect(names().indexOf("sms:recordConsent")).toBeLessThan(names().indexOf("sms:consentFor"));

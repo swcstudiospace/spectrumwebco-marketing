@@ -49,6 +49,22 @@ describe("sms express opt-in", () => {
     expect(await t.mutation(recordStop, { secret: SECRET, phone: "61499999999" })).toEqual({ ok: true });
     expect(await t.query(consentFor, { secret: SECRET, phone: "61499999999" })).toMatchObject({ stopped: true, kinds: [] });
   });
+
+  it("merges the plan kind through the existing store and honours STOP", async () => {
+    const t = convexTest(schema, modules);
+    expect(await t.mutation(recordConsent, { secret: SECRET, phone: "61412345678", kinds: ["invite"] })).toEqual({
+      ok: true,
+    });
+    expect(await t.mutation(recordConsent, { secret: SECRET, phone: "61412345678", kinds: ["plan"] })).toEqual({
+      ok: true,
+    });
+    expect(await t.query(consentFor, { secret: SECRET, phone: "61412345678" })).toMatchObject({
+      kinds: ["invite", "plan"],
+      stopped: false,
+    });
+    expect(await t.mutation(recordStop, { secret: SECRET, phone: "61412345678" })).toEqual({ ok: true });
+    expect(await t.query(consentFor, { secret: SECRET, phone: "61412345678" })).toMatchObject({ stopped: true });
+  });
 });
 
 describe("sms invite claim-then-confirm", () => {
