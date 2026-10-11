@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/convex/server", () => ({
   convexCall: vi.fn(),
@@ -10,11 +10,19 @@ vi.mock("@/lib/call-scene-ai", () => ({
 
 import { convexCall } from "@/lib/convex/server";
 import { refineCallScene } from "@/lib/call-scene-ai";
-import { POST } from "./route";
+import { buildCallScene, type CallScene } from "@/lib/call-scene";
+import {
+  clearGenuiSceneCache,
+  GENUI_MIN_INTERVAL_MS,
+  GENUI_SCENE_CACHE_MAX,
+  GENUI_SCENE_TTL_MS,
+  POST,
+} from "./route";
 
 const call = vi.mocked(convexCall);
 const refine = vi.mocked(refineCallScene);
 const TOKEN = "a".repeat(32);
+const OTHER = "b".repeat(32);
 
 function request(body: Record<string, unknown>) {
   return new Request("https://www.spectrumweb.co/api/meetings/genui", {
@@ -24,10 +32,32 @@ function request(body: Record<string, unknown>) {
   });
 }
 
+function tokenAt(index: number): string {
+  return index.toString(16).padStart(32, "0");
+}
+
+// A safe model scene with a recognisable ordering: the catalogue slides
+// reversed and marked as model output, so a replay is distinguishable from
+// a freshly built deterministic scene.
+function modelSceneFor(planId: string): CallScene {
+  const deck = buildCallScene({ planId });
+  return { ...deck, source: "model", slides: [...deck.slides].reverse() };
+}
+
 beforeEach(() => {
+  vi.useRealTimers();
   call.mockReset();
-  refine.mockClear();
+  refine.mockReset();
   refine.mockImplementation(async (scene) => scene);
+  clearGenuiSceneCache();
+  delete process.env.AI_GATEWAY_API_KEY;
+  delete process.env.VERCEL;
+});
+
+afterEach(() => {
+  delete process.env.AI_GATEWAY_API_KEY;
+  delete process.env.VERCEL;
+  vi.useRealTimers();
 });
 
 describe("POST /api/meetings/genui", () => {
@@ -36,6 +66,18 @@ describe("POST /api/meetings/genui", () => {
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ ok: false, reason: "token" });
     expect(call).not.toHaveBeenCalled();
+    expect(refine).not.toHaveBeenCalled();
+  });
+
+  it("returns the deterministic catalogue scene for an unknown token", async () => {
+    call.mockResolvedValue(null);
+    const secret = "visitor-only phrase about the recap inbox";
+    const res = await POST(request({ token: TOKEN, lines: [{ who: "visitor", text: secret }] }));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.source).toBe("catalogue");
+    expect(JSON.stringify(body)).not.toContain(secret);
+    expect(refine).not.toHaveBeenCalled();
   });
 
   it("builds the deck from the card and does not echo the transcript", async () => {
@@ -59,20 +101,121 @@ describe("POST /api/meetings/genui", () => {
     expect(body.whiteboard.some((item: { id: string }) => item.id === "chapter")).toBe(true);
     const ignored = await POST(request({ token: TOKEN, planId: "not-a-plan" }));
     expect((await ignored.json()).planId).toBeNull();
+    // Convex threw, so the card stayed null: no model call on either request.
+    expect(refine).not.toHaveBeenCalled();
   });
 
-  it("drops a model scene that fails the banned-content guard", async () => {
-    call.mockResolvedValue(null);
+  it("calls the model exactly once for a real card past the interval", async () => {
+    call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
+    const res = await POST(request({ token: TOKEN }));
+    expect(res.status).toBe(200);
+    expect((await res.json()).planId).toBe("video-intake");
+    expect(refine).toHaveBeenCalledTimes(1);
+  });
+
+  it("replays the cached model scene while throttled instead of calling again", async () => {
+    call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
+    const modelScene = modelSceneFor("video-intake");
+    refine.mockResolvedValueOnce(modelScene);
+    const first = await POST(request({ token: TOKEN }));
+    expect(await first.json()).toEqual(modelScene);
+    expect(refine).toHaveBeenCalledTimes(1);
+    const second = await POST(request({ token: TOKEN }));
+    const replay = await second.json();
+    expect(refine).toHaveBeenCalledTimes(1);
+    expect(replay).toEqual(modelScene);
+    expect(replay.source).toBe("model");
+  });
+
+  it("returns the deterministic scene when throttled with no cached scene", async () => {
+    call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
+    await POST(request({ token: TOKEN }));
+    expect(refine).toHaveBeenCalledTimes(1);
+    const res = await POST(request({ token: TOKEN }));
+    const body = await res.json();
+    expect(refine).toHaveBeenCalledTimes(1);
+    expect(body.source).toBe("catalogue");
+    expect(body.planId).toBe("video-intake");
+  });
+
+  it("calls the model again after the cache TTL expires and replaces the entry", async () => {
+    vi.useFakeTimers();
+    const start = Date.now();
+    call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
+    const firstScene = modelSceneFor("video-intake");
+    refine.mockResolvedValueOnce(firstScene);
+    const first = await POST(request({ token: TOKEN }));
+    expect(await first.json()).toEqual(firstScene);
+    expect(refine).toHaveBeenCalledTimes(1);
+    // Past the TTL the interval has passed too, so the next request passes
+    // the gate, calls the model again, and replaces the cache entry.
+    vi.setSystemTime(start + GENUI_SCENE_TTL_MS + 1000);
+    expect(Date.now() - start).toBeGreaterThan(GENUI_MIN_INTERVAL_MS);
+    const secondScene = { ...firstScene, slides: [...firstScene.slides].reverse() };
+    refine.mockResolvedValueOnce(secondScene);
+    const second = await POST(request({ token: TOKEN }));
+    expect(refine).toHaveBeenCalledTimes(2);
+    expect(await second.json()).toEqual(secondScene);
+    // The replaced entry is what a throttled request replays afterwards.
+    const third = await POST(request({ token: TOKEN }));
+    expect(refine).toHaveBeenCalledTimes(2);
+    expect(await third.json()).toEqual(secondScene);
+  });
+
+  it("never caches or replays an unsafe model scene", async () => {
+    call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
     refine.mockResolvedValue({
       source: "model",
       planId: null,
       slides: [{ kind: "brand", title: "Spectrum Web Co", lines: ["The price is $500"] }],
       whiteboard: [],
     });
-    const res = await POST(request({ token: TOKEN }));
-    const body = await res.json();
-    expect(body.source).toBe("catalogue");
-    expect(JSON.stringify(body)).not.toContain("$500");
+    const first = await POST(request({ token: TOKEN }));
+    const firstBody = await first.json();
+    expect(refine).toHaveBeenCalledTimes(1);
+    expect(firstBody.source).toBe("catalogue");
+    expect(JSON.stringify(firstBody)).not.toContain("$500");
+    const second = await POST(request({ token: TOKEN }));
+    const secondBody = await second.json();
+    expect(refine).toHaveBeenCalledTimes(1);
+    expect(secondBody.source).toBe("catalogue");
+    expect(JSON.stringify(secondBody)).not.toContain("$500");
+  });
+
+  it("isolates the cache per token", async () => {
+    call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
+    const modelScene = modelSceneFor("video-intake");
+    refine.mockResolvedValueOnce(modelScene);
+    const cached = await POST(request({ token: TOKEN }));
+    expect(await cached.json()).toEqual(modelScene);
+    // The other token builds its deterministic scene and records its own
+    // last-call timestamp without touching the first token's entry.
+    const miss = await POST(request({ token: OTHER }));
+    expect((await miss.json()).source).toBe("catalogue");
+    // Throttled with no cache of its own, it replays nothing: never the
+    // first token's scene.
+    const replay = await POST(request({ token: OTHER }));
+    const replayBody = await replay.json();
+    expect(replayBody.source).toBe("catalogue");
+    expect(replayBody).not.toEqual(modelScene);
+    expect(refine).toHaveBeenCalledTimes(2);
+  });
+
+  it("evicts the oldest entry when the cache is full", async () => {
+    call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
+    refine.mockImplementation(async (scene) => modelSceneFor("video-intake"));
+    for (let index = 0; index < GENUI_SCENE_CACHE_MAX + 1; index += 1) {
+      const res = await POST(request({ token: tokenAt(index) }));
+      expect((await res.json()).source).toBe("model");
+    }
+    expect(refine).toHaveBeenCalledTimes(GENUI_SCENE_CACHE_MAX + 1);
+    // The oldest token was evicted, so its next request passes the gate and
+    // calls the model again instead of replaying a stale entry.
+    refine.mockClear();
+    refine.mockImplementation(async (scene) => scene);
+    const res = await POST(request({ token: tokenAt(0) }));
+    expect(refine).toHaveBeenCalledTimes(1);
+    expect((await res.json()).source).toBe("catalogue");
   });
 
   it("attaches the scene-model scene for a known plan", async () => {
@@ -92,6 +235,7 @@ describe("POST /api/meetings/genui", () => {
     const body = await res.json();
     expect(body.planId).toBeNull();
     expect(body.sceneModel).toBeUndefined();
+    expect(refine).not.toHaveBeenCalled();
   });
 
   it("still builds a catalogue scene-model scene when Convex is down", async () => {
@@ -101,6 +245,7 @@ describe("POST /api/meetings/genui", () => {
     expect(body.planId).toBe("rag-assistant");
     expect(body.sceneModel?.planId).toBe("rag-assistant");
     expect(body.sceneModel?.draftLines).toEqual([]);
+    expect(refine).not.toHaveBeenCalled();
   });
 
   it("omits the scene-model scene when a banned card line blocks it", async () => {
