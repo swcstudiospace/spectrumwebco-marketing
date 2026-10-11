@@ -407,3 +407,15 @@ Plans:
 
 Plans:
 - [ ] TBD (run /gsd-plan-phase 26 to break down)
+
+### Milestone v2.1 progress (2026-10-11)
+
+| Phase | Plans | Status |
+|-------|-------|--------|
+| 22. Meeting Link Contract and Build Plan Scene Model | 2/2 | Complete, verified passed (22-VERIFICATION.md) |
+| 23. Reactive GenUI, Whiteboard and Branded Call Stage | 1/1 | Code complete, human_needed: 390px/1440px visual check and live-room behaviour (23-VERIFICATION.md) |
+| 24. Build Plan PDF Diagrams and Automatic Attendee Delivery | 2/2 | Code complete, human_needed: real email/SMS delivery and browser PDF check (24-VERIFICATION.md) |
+| 25. Branded Invitation, SMS Join Flow and Mobile Polish | 1/1 | Complete, verified passed; scheduled reminder texts deferred (25-VERIFICATION.md) |
+| 26. Documentation and Knowledge Base Upgrade | 1/1 | Complete, verified passed; web publication and Tavus recrawl not run (26-VERIFICATION.md) |
+
+Stale verification refreshed 2026-10-11: phases 1, 2, 7 and 14 now passed. Phases 3, 4, 5, 6, 8, 9, 10 and 15 stay human-deferred (see STATE.md Deferred Verification). Real client case studies remain unshipped: CASE_STUDIES is empty until Ove supplies approved, consented stories.
