@@ -7,6 +7,7 @@ type Mail = {
   subject: string;
   react: ReactElement;
   replyTo?: string;
+  bcc?: string[];
   headers?: Record<string, string>;
   attachments?: { filename: string; content: string }[];
   idempotencyKey?: string;
@@ -15,7 +16,7 @@ type Mail = {
 export const ownerEmail = () => process.env.CONTACT_TO_EMAIL || site.email;
 export const emailReady = () => Boolean(process.env.RESEND_API_KEY);
 
-export async function sendEmail({ to, subject, react, replyTo, headers, attachments, idempotencyKey }: Mail) {
+export async function sendEmail({ to, subject, react, replyTo, bcc, headers, attachments, idempotencyKey }: Mail) {
   const key = process.env.RESEND_API_KEY;
   if (!key) return false;
   const from = process.env.EMAIL_FROM || `${site.brand} <${site.email}>`;
@@ -35,6 +36,7 @@ export async function sendEmail({ to, subject, react, replyTo, headers, attachme
         html,
         text,
         reply_to: replyTo ?? ownerEmail(),
+        ...(bcc?.length ? { bcc } : {}),
         headers,
         ...(attachments?.length
           ? { attachments: attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content, "latin1").toString("base64") })) }

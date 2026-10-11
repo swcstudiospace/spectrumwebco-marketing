@@ -45,6 +45,35 @@ describe("sendEmail HTTP boundary (isolated provider, no real mail)", () => {
     expect(keyedBody).not.toContain("opaque-resource-key");
     expect(keyedBody).not.toContain("idempotencyKey");
     expect(keyed.headers.has("List-Unsubscribe")).toBe(false);
+    expect(keyedBody).not.toContain("bcc");
+  });
+
+  it("posts bcc verbatim when non-empty without disturbing idempotency or reply_to", async () => {
+    const requests: Request[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+      requests.push(new Request(url, init));
+      return Response.json({ id: "isolated-email" });
+    }));
+    expect(await sendEmail({ ...mail, bcc: ["owner@example.test"], idempotencyKey: "bcc-key" })).toBe(true);
+    expect(requests).toHaveLength(1);
+    expect(requests[0].headers.get("Idempotency-Key")).toBe("bcc-key");
+    const body: Record<string, unknown> = JSON.parse(await requests[0].text());
+    expect(body.bcc).toEqual(["owner@example.test"]);
+    expect(body.reply_to).toBe("owner@example.test");
+  });
+
+  it.each([undefined, []] as const)("omits the bcc key when bcc is %s", async (bcc) => {
+    const requests: Request[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+      requests.push(new Request(url, init));
+      return Response.json({ id: "isolated-email" });
+    }));
+    expect(await sendEmail({ ...mail, bcc: bcc as unknown as string[] | undefined, idempotencyKey: "same-key" })).toBe(true);
+    expect(requests).toHaveLength(1);
+    const body: Record<string, unknown> = JSON.parse(await requests[0].text());
+    expect("bcc" in body).toBe(false);
+    expect(requests[0].headers.get("Idempotency-Key")).toBe("same-key");
+    expect(body.reply_to).toBe("owner@example.test");
   });
 
   it.each([200, 201, 202, 204, 299])("accepts HTTP %i", async (status) => {
