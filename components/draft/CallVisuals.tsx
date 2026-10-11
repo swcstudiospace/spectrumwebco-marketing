@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
-import { LogoMark } from "@/components/Logo";
+import { brand, colors, fonts } from "@/emails/theme";
 import { AGENT } from "@/convex/lib/site";
 import type { BoardItem, CallScene, SceneSlide } from "@/lib/call-scene";
 import { site } from "@/lib/content";
@@ -9,15 +9,16 @@ import { site } from "@/lib/content";
 const chip: CSSProperties = {
   padding: "2px 8px",
   borderRadius: 999,
-  background: "#f3eefa",
-  color: "#5b21b6",
+  background: colors.lilac100,
+  color: colors.violet700,
   fontSize: 11,
   fontWeight: 700,
+  fontFamily: fonts.sans,
 };
 const panel: CSSProperties = {
   borderRadius: 12,
   background: "rgba(255,255,255,0.96)",
-  border: "1px solid #e2d9f7",
+  border: `1px solid ${colors.line}`,
   boxShadow: "0 10px 24px -16px rgba(26,15,51,0.6)",
 };
 const navBtn = (narrow: boolean, disabled: boolean): CSSProperties => ({
@@ -25,9 +26,10 @@ const navBtn = (narrow: boolean, disabled: boolean): CSSProperties => ({
   minHeight: narrow ? 44 : undefined,
   fontSize: narrow ? 13 : 12,
   fontWeight: 600,
-  color: disabled ? "#b7adc9" : "#7137ea",
-  background: "#ffffff",
-  border: "1px solid #e2d9f7",
+  fontFamily: fonts.sans,
+  color: disabled ? colors.violet300 : colors.violet600,
+  background: colors.white,
+  border: `1px solid ${colors.line}`,
   borderRadius: 6,
   cursor: disabled ? "default" : "pointer",
 });
@@ -47,20 +49,20 @@ export function BrandFrame() {
         maxWidth: "46%",
         padding: "6px 10px",
         borderRadius: 8,
-        background: "rgba(15,10,31,0.72)",
+        background: colors.night,
         pointerEvents: "none",
       }}
     >
-      <LogoMark style={{ width: 22, height: 24, display: "block" }} />
+      <img src={brand.logo} alt="" style={{ width: 22, height: 24, display: "block" }} />
       <span>
-        <span style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#ffffff", lineHeight: 1.2 }}>{site.brand}</span>
-        <span style={{ display: "block", fontSize: 10, color: "#d9cff2", lineHeight: 1.2 }}>{site.tagline}</span>
+        <span style={{ display: "block", fontSize: 12, fontWeight: 700, color: colors.white, lineHeight: 1.2, fontFamily: fonts.display }}>{site.brand}</span>
+        <span style={{ display: "block", fontSize: 10, color: colors.moon, lineHeight: 1.2, fontFamily: fonts.sans }}>{site.tagline}</span>
       </span>
     </div>
   );
 }
 
-function SlideBody({ slide }: { slide: SceneSlide }) {
+export function SlideBody({ slide }: { slide: SceneSlide }) {
   if (slide.kind === "architecture") {
     return (
       <>
@@ -75,7 +77,7 @@ function SlideBody({ slide }: { slide: SceneSlide }) {
           </div>
         ) : null}
         {slide.lines.map((line) => (
-          <p key={line} style={{ margin: "8px 0 0", fontSize: 13, lineHeight: 1.45, color: "#372c50" }}>
+          <p key={line} style={{ margin: "8px 0 0", fontSize: 13, lineHeight: 1.45, color: colors.inkSoft, fontFamily: fonts.sans }}>
             {line}
           </p>
         ))}
@@ -86,12 +88,12 @@ function SlideBody({ slide }: { slide: SceneSlide }) {
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8 }}>
         {slide.shapes.map((shape) => (
-          <div key={shape.id} style={{ padding: "8px 10px", borderRadius: 8, border: shape.chosen ? "2px solid #7137ea" : "1px solid #ded6f0" }}>
-            <strong style={{ fontSize: 12, color: "#1a0f33" }}>
+          <div key={shape.id} style={{ padding: "8px 10px", borderRadius: 8, border: shape.chosen ? `2px solid ${colors.violet600}` : `1px solid ${colors.line}` }}>
+            <strong style={{ fontSize: 12, color: colors.ink, fontFamily: fonts.display }}>
               Shape {shape.id.toUpperCase()}: {shape.label}
             </strong>
             {shape.chosen ? <span style={{ ...chip, marginLeft: 6 }}>Closer on the call</span> : null}
-            <p style={{ margin: "4px 0 0", fontSize: 12, lineHeight: 1.45, color: "#54466b" }}>{shape.spoken}</p>
+            <p style={{ margin: "4px 0 0", fontSize: 12, lineHeight: 1.45, color: colors.inkSoft, fontFamily: fonts.sans }}>{shape.spoken}</p>
           </div>
         ))}
       </div>
@@ -102,8 +104,8 @@ function SlideBody({ slide }: { slide: SceneSlide }) {
       <ul style={{ margin: "8px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 6 }}>
         {slide.items.map((item) => (
           <li key={item.id}>
-            <strong style={{ fontSize: 12, color: "#1a0f33" }}>{item.label}. </strong>
-            <span style={{ fontSize: 12, lineHeight: 1.45, color: "#54466b" }}>{item.detail}</span>
+            <strong style={{ fontSize: 12, color: colors.ink, fontFamily: fonts.display }}>{item.label}. </strong>
+            <span style={{ fontSize: 12, lineHeight: 1.45, color: colors.inkSoft, fontFamily: fonts.sans }}>{item.detail}</span>
           </li>
         ))}
       </ul>
@@ -113,12 +115,35 @@ function SlideBody({ slide }: { slide: SceneSlide }) {
   return (
     <>
       {lines.map((line) => (
-        <p key={line} style={{ margin: "8px 0 0", fontSize: 13, lineHeight: 1.45, color: "#372c50" }}>
+        <p key={line} style={{ margin: "8px 0 0", fontSize: 13, lineHeight: 1.45, color: colors.inkSoft, fontFamily: fonts.sans }}>
           {line}
         </p>
       ))}
     </>
   );
+}
+
+// What the deck watches to transform as the call progresses: the slide kinds
+// and live question, the plan and its chosen shape, the whiteboard item ids
+// (beats, chapter and plan presence), the chapter title, and the AI focus
+// selection. A newly landed beat, a plan pick, or a focus change moves the
+// deck back to the first slide.
+export function deckSignature(scene: CallScene): string {
+  const slides = scene.slides
+    .map((slide) => {
+      if (slide.kind === "questions") return `questions:${slide.live}`;
+      if (slide.kind === "shapes") {
+        return `shapes:${slide.shapes
+          .filter((shape) => shape.chosen)
+          .map((shape) => shape.id)
+          .join(",")}`;
+      }
+      return slide.kind;
+    })
+    .join("|");
+  const board = scene.whiteboard.map((item) => item.id).join(",");
+  const chapter = scene.whiteboard.find((item) => item.id === "chapter")?.detail ?? "";
+  return [slides, `plan:${scene.planId ?? ""}`, `board:${board}`, `chapter:${chapter}`, `focus:${JSON.stringify(scene.focus ?? null)}`].join("|");
 }
 
 export function GenDeck({
@@ -132,7 +157,7 @@ export function GenDeck({
   narrow: boolean;
   onAsk: ((text: string) => boolean) | null;
 }) {
-  const signature = scene.slides.map((slide) => (slide.kind === "questions" ? `questions:${slide.live}` : slide.kind)).join("|");
+  const signature = deckSignature(scene);
   const [index, setIndex] = useState(0);
   const [seen, setSeen] = useState(signature);
   if (seen !== signature) {
@@ -150,8 +175,8 @@ export function GenDeck({
   return (
     <section aria-label={`Deck beside ${AGENT}`} style={frame}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-        <p style={{ margin: 0, fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "#7137ea" }}>{slide.title}</p>
-        <span style={{ fontSize: 11, color: "#665880" }}>
+        <p style={{ margin: 0, fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: colors.violet600, fontFamily: fonts.display }}>{slide.title}</p>
+        <span style={{ fontSize: 11, color: colors.muted, fontFamily: fonts.sans }}>
           {shown + 1} / {scene.slides.length}
         </span>
       </div>
@@ -193,12 +218,12 @@ export function ResourceBoard({
         ...panel,
         marginBottom: 12,
         padding: "12px 14px",
-        backgroundColor: "#fbfaff",
-        backgroundImage: "linear-gradient(#efeaf8 1px, transparent 1px), linear-gradient(90deg, #efeaf8 1px, transparent 1px)",
+        backgroundColor: colors.paper,
+        backgroundImage: `linear-gradient(${colors.lilac100} 1px, transparent 1px), linear-gradient(90deg, ${colors.lilac100} 1px, transparent 1px)`,
         backgroundSize: "16px 16px",
       }}
     >
-      <p style={{ margin: "0 0 8px", fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "#7137ea" }}>On the board</p>
+      <p style={{ margin: "0 0 8px", fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: colors.violet600, fontFamily: fonts.display }}>On the board</p>
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {items.map((item) => {
           const expanded = open === item.id;
@@ -213,8 +238,8 @@ export function ResourceBoard({
                 {item.label}
               </button>
               {expanded ? (
-                <div style={{ marginTop: 6, padding: "8px 10px", borderRadius: 8, background: "#ffffff" }}>
-                  <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45, color: "#372c50" }}>{item.detail}</p>
+                <div style={{ marginTop: 6, padding: "8px 10px", borderRadius: 8, background: colors.white }}>
+                  <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45, color: colors.inkSoft, fontFamily: fonts.sans }}>{item.detail}</p>
                   {onAsk ? (
                     <button type="button" onClick={() => onAsk(`Can we look at ${item.label}?`)} style={{ ...navBtn(narrow, false), marginTop: 8 }}>
                       Ask {AGENT}

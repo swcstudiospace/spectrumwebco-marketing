@@ -1,0 +1,105 @@
+import { describe, expect, it } from "vitest";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { brand, colors } from "../emails/theme";
+import { buildCallScene } from "./call-scene";
+import type { CaseStudy } from "./case-studies";
+import { site } from "./content";
+import { BrandFrame, GenDeck, SlideBody, deckSignature } from "../components/draft/CallVisuals";
+
+const el = React.createElement;
+
+const CONSENTED: CaseStudy = {
+  id: "harbour-recap",
+  consented: true,
+  planIds: ["video-intake"],
+  title: "Harbour recap",
+  outcome: "One recap inbox the whole crew reads.",
+  shape: "Room intake",
+  client: "Harbour Studio",
+  built: "A booking page with one room and one recap inbox.",
+};
+
+describe("BrandFrame", () => {
+  it("carries the brand name, tagline and logo from the token files", () => {
+    const markup = renderToStaticMarkup(el(BrandFrame, null));
+    expect(markup).toContain(site.brand);
+    expect(markup).toContain(site.tagline);
+    expect(markup).toContain(brand.logo);
+    expect(markup).toContain(colors.night);
+    expect(markup).toContain(colors.white);
+  });
+});
+
+describe("deckSignature", () => {
+  it("moves when beats, plan, shape choice, chapter or focus change", () => {
+    const base = buildCallScene({ planId: "video-intake" });
+    const withBeat = buildCallScene({ planId: "video-intake", beats: { goal: "One recap lands" } });
+    expect(deckSignature(withBeat)).not.toBe(deckSignature(base));
+    const otherPlan = buildCallScene({ planId: "rag-assistant" });
+    expect(deckSignature(otherPlan)).not.toBe(deckSignature(base));
+    const chosen = buildCallScene({ planId: "video-intake", shapeChoice: "a" });
+    expect(deckSignature(chosen)).not.toBe(deckSignature(base));
+    const chapter = buildCallScene({ planId: "video-intake", chapterSlug: "how-we-build" });
+    expect(deckSignature(chapter)).not.toBe(deckSignature(base));
+    const focused = { ...base, focus: { nodes: ["video-intake-n0"] } };
+    expect(deckSignature(focused)).not.toBe(deckSignature(base));
+    expect(deckSignature(buildCallScene({ planId: "video-intake" }))).toBe(deckSignature(base));
+  });
+});
+
+describe("GenDeck", () => {
+  it("renders the first slide with deck nav and token accents", () => {
+    const scene = buildCallScene({ planId: "video-intake" });
+    const markup = renderToStaticMarkup(el(GenDeck, { scene, floating: false, narrow: false, onAsk: null }));
+    expect(markup).toContain("1 / ");
+    expect(markup).toContain("Previous");
+    expect(markup).toContain("Next");
+    expect(markup).toContain(colors.violet600);
+  });
+
+  it("caps the floating frame and keeps the stacked frame in normal flow", () => {
+    const scene = buildCallScene({ planId: "video-intake" });
+    const floating = renderToStaticMarkup(el(GenDeck, { scene, floating: true, narrow: false, onAsk: null }));
+    expect(floating).toContain("min(220px, 42%)");
+    expect(floating).toContain("46%");
+    expect(floating).toContain("position:absolute");
+    const stacked = renderToStaticMarkup(el(GenDeck, { scene, floating: false, narrow: false, onAsk: null }));
+    expect(stacked).not.toContain("position:absolute");
+  });
+
+  it("keeps 44px nav targets on narrow", () => {
+    const scene = buildCallScene({ planId: "video-intake" });
+    const narrow = renderToStaticMarkup(el(GenDeck, { scene, floating: false, narrow: true, onAsk: null }));
+    expect(narrow).toContain("min-height:44px");
+    const wide = renderToStaticMarkup(el(GenDeck, { scene, floating: false, narrow: false, onAsk: null }));
+    expect(wide).not.toContain("min-height:44px");
+  });
+});
+
+describe("case slide", () => {
+  it("renders nothing case-like for the empty catalogue", () => {
+    const scene = buildCallScene({ planId: "video-intake" });
+    expect(scene.slides.some((slide) => slide.kind === "case")).toBe(false);
+    const markup = renderToStaticMarkup(el(GenDeck, { scene, floating: false, narrow: false, onAsk: null }));
+    expect(markup).not.toContain("Harbour recap");
+  });
+
+  it("renders a consented BANNED-clean study and refuses the rest", () => {
+    const scene = buildCallScene({ planId: "video-intake", studies: [CONSENTED] });
+    const study = scene.slides.find((slide) => slide.kind === "case");
+    expect(study).toBeTruthy();
+    if (!study || study.kind !== "case") return;
+    expect(study.title).toBe("Harbour recap");
+    const markup = renderToStaticMarkup(el(SlideBody, { slide: study }));
+    expect(markup).toContain("Harbour Studio");
+    expect(markup).toContain("One recap inbox the whole crew reads.");
+    const unconsented = buildCallScene({ planId: "video-intake", studies: [{ ...CONSENTED, consented: false }] });
+    expect(unconsented.slides.some((slide) => slide.kind === "case")).toBe(false);
+    const banned = buildCallScene({
+      planId: "video-intake",
+      studies: [{ ...CONSENTED, outcome: "The price is $500 a week" }],
+    });
+    expect(banned.slides.some((slide) => slide.kind === "case")).toBe(false);
+  });
+});
