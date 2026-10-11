@@ -1,0 +1,109 @@
+import { describe, expect, it } from "vitest";
+import { BANNED } from "@/convex/lib/draft";
+import {
+  buildPlanScene,
+  isBuildPlanSceneBlocked,
+  type BuildPlanScene,
+} from "./ming-build-plan-scene";
+import { BUILD_PLANS } from "./ming-plans";
+
+const PLAN_IDS = Object.keys(BUILD_PLANS);
+
+describe("buildPlanScene", () => {
+  it("builds a 4-node, 3-edge, 2-alternative scene for every plan id", () => {
+    expect(PLAN_IDS).toHaveLength(5);
+    for (const id of PLAN_IDS) {
+      const scene = buildPlanScene(id);
+      expect(scene, id).not.toBeNull();
+      expect(scene!.planId).toBe(id);
+      expect(scene!.nodes).toHaveLength(4);
+      expect(scene!.nodes[0].id).toBe(`${id}-n0`);
+      expect(scene!.edges).toHaveLength(3);
+      expect(scene!.edges.map((edge) => [edge.from, edge.to])).toEqual([
+        [`${id}-n0`, `${id}-n1`],
+        [`${id}-n1`, `${id}-n2`],
+        [`${id}-n2`, `${id}-n3`],
+      ]);
+      expect(scene!.edges[0].label).toBe("flows to");
+      expect(scene!.edges[1].label).toBe("flows to");
+      expect(scene!.edges[2].label).toBe("recaps by");
+      expect(scene!.alternatives).toHaveLength(2);
+      expect(scene!.alternatives.map((alt) => alt.id)).toEqual(["a", "b"]);
+      expect(scene!.patterns).toHaveLength(3);
+      expect(scene!.openQuestions).toHaveLength(2);
+    }
+  });
+
+  it("returns null for an unknown plan id", () => {
+    expect(buildPlanScene("no-such-plan")).toBeNull();
+    expect(buildPlanScene("")).toBeNull();
+  });
+
+  it("marks only the chosen shape, and none when no choice is stored", () => {
+    const picked = buildPlanScene("video-intake", { shapeChoice: "b" });
+    expect(picked!.alternatives[0].chosen).toBe(false);
+    expect(picked!.alternatives[1].chosen).toBe(true);
+    const unpicked = buildPlanScene("video-intake");
+    expect(unpicked!.alternatives.map((alt) => alt.chosen)).toEqual([false, false]);
+    const invalid = buildPlanScene("video-intake", { shapeChoice: "c" });
+    expect(invalid!.alternatives.map((alt) => alt.chosen)).toEqual([false, false]);
+  });
+
+  it("splits a stored confirmation into lines, and stays empty without one", () => {
+    const scene = buildPlanScene("rag-assistant", { confirmed: "That matches. Ove confirms in writing" });
+    expect(scene!.confirmations).toEqual(["That matches", "Ove confirms in writing"]);
+    expect(buildPlanScene("rag-assistant")!.confirmations).toEqual([]);
+    expect(buildPlanScene("rag-assistant", { confirmed: "" })!.confirmations).toEqual([]);
+  });
+
+  it("appends the draft open question and carries draft beats verbatim", () => {
+    const scene = buildPlanScene("member-dashboard", {
+      goal: "Replace the spreadsheet",
+      openQuestion: "Who approves first?",
+    });
+    expect(scene!.openQuestions).toHaveLength(3);
+    expect(scene!.openQuestions[2]).toBe("Who approves first?");
+    expect(scene!.draftLines).toEqual(["Replace the spreadsheet"]);
+  });
+
+  it("refuses a draft that smuggles a price or team size past storage", () => {
+    expect(buildPlanScene("video-intake", { goal: "$40 and two engineers" })).toBeNull();
+    expect(buildPlanScene("video-intake", { confirmed: "Fine for $40" })).toBeNull();
+  });
+
+  it("skips empty-string beats instead of emitting blank lines", () => {
+    const scene = buildPlanScene("consented-voice", { goal: "", firstSlice: "  " });
+    expect(scene!.draftLines).toEqual([]);
+    expect(scene!.openQuestions).toHaveLength(2);
+  });
+
+  it("builds the catalogue-only scene without a draft", () => {
+    const scene = buildPlanScene("convex-and-supabase");
+    expect(scene!.confirmations).toEqual([]);
+    expect(scene!.draftLines).toEqual([]);
+    expect(scene!.alternatives.map((alt) => alt.chosen)).toEqual([false, false]);
+  });
+});
+
+describe("isBuildPlanSceneBlocked", () => {
+  it("passes every catalogue scene and catches a smuggled line", () => {
+    for (const id of PLAN_IDS) {
+      const scene = buildPlanScene(id);
+      expect(isBuildPlanSceneBlocked(scene!)).toBe(false);
+    }
+    const clean = buildPlanScene("video-intake")!;
+    const smuggled: BuildPlanScene = {
+      ...clean,
+      draftLines: ["Fine for $40"],
+    };
+    expect(isBuildPlanSceneBlocked(smuggled)).toBe(true);
+  });
+
+  it("never lets a plan or shape line carry a price, date or team size", () => {
+    for (const plan of Object.values(BUILD_PLANS)) {
+      const text = [plan.title, plan.spoken, plan.firstSlice, ...plan.openQuestions, plan.boundaries].join("\n");
+      expect(text).not.toMatch(BANNED);
+      for (const shape of plan.shapes) expect(`${shape.label} ${shape.spoken}`).not.toMatch(BANNED);
+    }
+  });
+});
