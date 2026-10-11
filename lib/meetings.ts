@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
+import { BEATS, cardPath, isPlanId } from "@/convex/lib/draft";
 import type { Recap } from "@/convex/lib/recap";
 import { convexCall, convexReady } from "@/lib/convex/server";
-import { mailMeetingRecap } from "@/lib/mailers";
-import { recapEmail, voiceRecapEmail } from "@/lib/recap";
+import { site } from "@/lib/content";
+import { mailBuildPlanPdf, mailMeetingRecap } from "@/lib/mailers";
 import { candidateSlots, overlaps, SLOT_MINUTES } from "@/lib/slots";
 
 export type MeetingStatus = "requested" | "scheduled" | "joining" | "live" | "completed" | "failed";
@@ -46,6 +47,7 @@ export type Meeting = {
   recap?: Recap;
   recapError?: string;
   recapSentAt?: number;
+  buildPlanPdfClaimedAt?: number;
   voiceConversationId?: string;
   voiceStartsAt?: number;
   voiceTranscript?: { role: "user" | "assistant"; content: string }[];
@@ -116,3 +118,64 @@ export const sendRecap = (meeting: Meeting) => deliverRecap(meeting, "meet");
 
 // The audio-only follow-up gets its own one-shot recap; voiceRecapSentAt stops a second send.
 export const sendVoiceRecap = (meeting: Meeting) => deliverRecap(meeting, "voice");
+
+// Automatic post-call Build Plan PDF for the attendee (meet channel only;
+// the callers invoke this on the meet channel). Never throws: every failure
+// logs {hop:"build-plan-pdf", id} with no email, name or number, and returns
+// false. Skips silently (true, no Convex write) unless the meeting has an
+// email, a catalogue planId on the draft card, and a transcript or at least
+// one stored draft beat. Otherwise the send is claimed before the mail goes
+// out, confirmed only on mail success, and released on mail failure, so a
+// duplicate webhook and a sweep retry collapse to exactly one email.
+export async function sendAttendeePdf(meeting: Meeting): Promise<boolean> {
+  try {
+    const planId = meeting.draft?.planId;
+    const hasBeat = BEATS.some(
+      (beat) => typeof meeting.draft?.[beat] === "string" && (meeting.draft[beat] ?? "").length > 0,
+    );
+    if (!meeting.email || !planId || !isPlanId(planId) || !(meeting.transcript?.length || hasBeat)) return true;
+    const claimed = await convexCall<{ claimed: boolean }>("mutation", "meetings:claimBuildPlanPdf", {
+      secret: serverSecret(),
+      id: meeting._id,
+    }).catch(() => null);
+    // Someone else sends, or already sent: not our mail to send.
+    if (!claimed?.claimed) return true;
+    const origin = (meeting.siteUrl || site.url).replace(/\/$/, "");
+    const token = meeting.cardToken ?? "";
+    const cardUrl = /^[a-f0-9]{32}$/.test(token) ? `${origin}${cardPath(token)}` : undefined;
+    let sent = false;
+    try {
+      sent = await mailBuildPlanPdf({
+        name: meeting.name,
+        email: meeting.email,
+        planId,
+        deckUrl: `${origin}/ming/presentations/${planId}.pdf`,
+        draft: meeting.draft,
+        cardUrl,
+        idempotencyKey: `swc-build-plan-${meeting._id}`,
+      });
+    } catch {
+      sent = false;
+    }
+    if (sent) {
+      try {
+        await convexCall("mutation", "meetings:markBuildPlanPdfSent", { secret: serverSecret(), id: meeting._id });
+      } catch {
+        console.error("meeting build plan pdf failed", { hop: "build-plan-pdf", id: meeting._id });
+        return false;
+      }
+      return true;
+    }
+    const fresh = await getMeeting(meeting._id).catch(() => null);
+    await convexCall("mutation", "meetings:releaseBuildPlanPdf", {
+      secret: serverSecret(),
+      id: meeting._id,
+      claimedAt: fresh?.buildPlanPdfClaimedAt ?? 0,
+    }).catch(() => undefined);
+    console.error("meeting build plan pdf failed", { hop: "build-plan-pdf", id: meeting._id });
+    return false;
+  } catch {
+    console.error("meeting build plan pdf failed", { hop: "build-plan-pdf", id: meeting._id });
+    return false;
+  }
+}

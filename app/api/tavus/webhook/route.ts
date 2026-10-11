@@ -1,5 +1,5 @@
 import { convexCall } from "@/lib/convex/server";
-import { sendRecap, sendVoiceRecap, serverSecret, type Meeting } from "@/lib/meetings";
+import { sendAttendeePdf, sendRecap, sendVoiceRecap, serverSecret, type Meeting } from "@/lib/meetings";
 import { readTavusEvent } from "@/lib/recap";
 import { authorised } from "@/lib/tavus-tool-body";
 
@@ -26,5 +26,8 @@ export async function POST(request: Request) {
       return Response.json({ ok: false }, { status: 500 });
     }
   }
+  // The attendee Build Plan PDF never changes the response: owner 500s come
+  // only from the owner send above, and sendAttendeePdf never throws.
+  if (out && out.channel === "meet") await sendAttendeePdf(out.meeting);
   return Response.json({ ok: true });
 }

@@ -1,7 +1,7 @@
 import { cardPath } from "@/convex/lib/draft";
 import { site } from "@/lib/content";
 import { mailMeetingIssue, mailMeetingLink } from "@/lib/mailers";
-import { getMeeting, sendRecap } from "@/lib/meetings";
+import { getMeeting, sendAttendeePdf, sendRecap } from "@/lib/meetings";
 import { whenLabel, ZONE } from "@/lib/slots";
 import { sameKey, siteKey } from "@/lib/tavus";
 
@@ -15,7 +15,13 @@ export async function POST(request: Request) {
   }
   const meeting = await getMeeting(body.id).catch(() => null);
   if (!meeting) return Response.json({ ok: false }, { status: 404 });
-  if (body.kind === "recap") return Response.json({ ok: meeting.recapSentAt ? true : await sendRecap(meeting) });
+  // The owner result stands alone: the attendee send never changes {ok}, and
+  // a sweep retry arriving after the owner mail still attempts the attendee.
+  if (body.kind === "recap") {
+    const ok = meeting.recapSentAt ? true : await sendRecap(meeting);
+    await sendAttendeePdf(meeting);
+    return Response.json({ ok });
+  }
 
   const start = new Date(meeting.startsAt);
   const when = whenLabel(start, meeting.timezone);
