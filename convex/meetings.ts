@@ -77,6 +77,10 @@ type MeetingDoc = {
   attempts: number;
   joiningAt?: number;
   recapSentAt?: number;
+  buildPlanPdfClaimedAt?: number;
+  buildPlanPdfSentAt?: number;
+  buildPlanPdfError?: string;
+  planSmsSentAt?: number;
   voiceTranscript?: { role: "user" | "assistant"; content: string }[];
   voiceRecap?: Recap;
   voiceRecapError?: string;
@@ -513,6 +517,49 @@ export const markRecapSent = mutation({
     guard(args.secret);
     const id = ctx.db.normalizeId("meetings", args.id);
     if (id) await ctx.db.patch(id, { recapSentAt: Date.now() });
+    return null;
+  },
+});
+
+// Post-call Build Plan PDF for the attendee: the same claim-then-confirm
+// shape as the owner recap. claimBuildPlanPdf stamps a lease before the
+// email goes out so a duplicate webhook and a sweep retry collapse to one
+// sender; markBuildPlanPdfSent is sticky once the mail lands; a failed send
+// hands the claim back via releaseBuildPlanPdf so the next retry can claim
+// again. Only the claim the failing send held is cleared.
+export const claimBuildPlanPdf = mutation({
+  args: { secret: v.string(), id: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const id = ctx.db.normalizeId("meetings", args.id);
+    const meeting = id ? await ctx.db.get(id) : null;
+    if (!meeting) return { claimed: false, duplicate: false };
+    if (meeting.buildPlanPdfSentAt) return { claimed: false, duplicate: true };
+    const now = Date.now();
+    if ((meeting.buildPlanPdfClaimedAt ?? 0) > now - RECAP_LEASE_MS) return { claimed: false, duplicate: false };
+    await ctx.db.patch(meeting._id, { buildPlanPdfClaimedAt: now });
+    return { claimed: true, duplicate: false };
+  },
+});
+
+export const markBuildPlanPdfSent = mutation({
+  args: { secret: v.string(), id: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const id = ctx.db.normalizeId("meetings", args.id);
+    if (id) await ctx.db.patch(id, { buildPlanPdfSentAt: Date.now() });
+    return null;
+  },
+});
+
+export const releaseBuildPlanPdf = mutation({
+  args: { secret: v.string(), id: v.string(), claimedAt: v.number() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const id = ctx.db.normalizeId("meetings", args.id);
+    const meeting = id ? await ctx.db.get(id) : null;
+    if (meeting && meeting.buildPlanPdfClaimedAt === args.claimedAt)
+      await ctx.db.patch(meeting._id, { buildPlanPdfClaimedAt: undefined });
     return null;
   },
 });

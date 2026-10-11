@@ -27,6 +27,10 @@ type Doc = {
   voiceRecapSentAt?: number;
   voiceRecapClaimedAt?: number;
   voiceClaimedAt?: number;
+  buildPlanPdfClaimedAt?: number;
+  buildPlanPdfSentAt?: number;
+  buildPlanPdfError?: string;
+  planSmsSentAt?: number;
   roomUrl?: string;
   roomClaimedAt?: number;
 };
@@ -39,6 +43,9 @@ const tavusEvent = makeFunctionReference<"mutation", Record<string, unknown>, Ta
 const markRecapSent = makeFunctionReference<"mutation", Record<string, unknown>, null>("meetings:markRecapSent");
 const markVoiceRecapSent = makeFunctionReference<"mutation", Record<string, unknown>, null>("meetings:markVoiceRecapSent");
 const releaseVoiceRecap = makeFunctionReference<"mutation", Record<string, unknown>, null>("meetings:releaseVoiceRecap");
+const claimBuildPlanPdf = makeFunctionReference<"mutation", Record<string, unknown>, { claimed: boolean; duplicate: boolean }>("meetings:claimBuildPlanPdf");
+const markBuildPlanPdfSent = makeFunctionReference<"mutation", Record<string, unknown>, null>("meetings:markBuildPlanPdfSent");
+const releaseBuildPlanPdf = makeFunctionReference<"mutation", Record<string, unknown>, null>("meetings:releaseBuildPlanPdf");
 const get = makeFunctionReference<"query", Record<string, unknown>, Doc>("meetings:get");
 const sweep = makeFunctionReference<"mutation", Record<string, never>, { summoned: number; recapped: number }>("meetings:sweep");
 const summon = makeFunctionReference<"action", Record<string, unknown>, string>("meetings:summon");
@@ -414,6 +421,29 @@ describe("meetings", () => {
     await t.mutation(markRecapSent, { secret: SECRET, id: res.id });
     vi.setSystemTime(Date.now() + 60 * 60_000);
     expect((await t.mutation(sweep, {})).recapped).toBe(0);
+  });
+
+  it("claims the attendee build-plan PDF once, then confirms it sticky", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    const claim = { secret: SECRET, id: res.id };
+    expect(await t.mutation(claimBuildPlanPdf, claim)).toEqual({ claimed: true, duplicate: false });
+    // A racing second claim inside the lease loses: someone else sends.
+    expect(await t.mutation(claimBuildPlanPdf, claim)).toEqual({ claimed: false, duplicate: false });
+    const claimedAt = (await t.query(get, { secret: SECRET, id: res.id })).buildPlanPdfClaimedAt ?? 0;
+    expect(claimedAt).toBeGreaterThan(0);
+    // A stale release (an older send failing after a newer claim) changes nothing...
+    await t.mutation(releaseBuildPlanPdf, { secret: SECRET, id: res.id, claimedAt: claimedAt - 1 });
+    expect(await t.mutation(claimBuildPlanPdf, claim)).toEqual({ claimed: false, duplicate: false });
+    // ...while the failed send handing back its own claim re-enables the next retry.
+    await t.mutation(releaseBuildPlanPdf, { secret: SECRET, id: res.id, claimedAt });
+    expect(await t.mutation(claimBuildPlanPdf, claim)).toEqual({ claimed: true, duplicate: false });
+    await t.mutation(markBuildPlanPdfSent, { secret: SECRET, id: res.id });
+    // Sent state is sticky and duplicate-reporting: no retry ever resends.
+    expect(await t.mutation(claimBuildPlanPdf, claim)).toEqual({ claimed: false, duplicate: true });
+    vi.setSystemTime(Date.now() + 91_000);
+    expect(await t.mutation(claimBuildPlanPdf, claim)).toEqual({ claimed: false, duplicate: true });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).buildPlanPdfSentAt).toBeGreaterThan(0);
   });
 
   it("sweep re-queues a due meeting whose scheduled summon was lost", async () => {

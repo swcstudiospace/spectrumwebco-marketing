@@ -102,6 +102,10 @@ export default defineSchema({
     recapClaimedAt: v.optional(v.number()),
     recapAttempts: v.optional(v.number()),
     recapSentAt: v.optional(v.number()),
+    buildPlanPdfClaimedAt: v.optional(v.number()),
+    buildPlanPdfSentAt: v.optional(v.number()),
+    buildPlanPdfError: v.optional(v.string()),
+    planSmsSentAt: v.optional(v.number()),
     voiceTranscript: v.optional(
       v.array(v.object({ role: v.union(v.literal("user"), v.literal("assistant")), content: v.string() })),
     ),
