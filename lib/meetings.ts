@@ -4,6 +4,7 @@ import type { Recap } from "@/convex/lib/recap";
 import { convexCall, convexReady } from "@/lib/convex/server";
 import { site } from "@/lib/content";
 import { mailBuildPlanPdf, mailMeetingRecap } from "@/lib/mailers";
+import { recapEmail, voiceRecapEmail } from "@/lib/recap";
 import { candidateSlots, overlaps, SLOT_MINUTES } from "@/lib/slots";
 
 export type MeetingStatus = "requested" | "scheduled" | "joining" | "live" | "completed" | "failed";
