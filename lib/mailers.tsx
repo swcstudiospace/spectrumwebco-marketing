@@ -165,6 +165,8 @@ export async function mailBuildPlanPdf(visitor: {
         cardUrl: visitor.cardUrl,
       });
   if (!pdf.ok) return false;
+  const owner = ownerEmail();
+  const skipBcc = !owner || owner.toLowerCase() === visitor.email.toLowerCase();
   return sendEmail({
     to: visitor.email,
     idempotencyKey: visitor.idempotencyKey,
@@ -173,6 +175,7 @@ export async function mailBuildPlanPdf(visitor: {
       <MeetingResource name={visitor.name} planTitle={planTitle} deckUrl={visitor.deckUrl} cardUrl={visitor.cardUrl} />
     ),
     attachments: [{ filename: `${visitor.planId}-build-plan.pdf`, content: pdf.bytes.toString("latin1") }],
+    ...(skipBcc ? {} : { bcc: [owner] }),
   });
 }
 
