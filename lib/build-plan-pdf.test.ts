@@ -4,6 +4,7 @@ import {
   BUILD_PLAN_PDF_DRAFT_LINE,
   renderBuildPlanPdf,
   renderSceneBuildPlanPdf,
+  sceneChecklistLine,
   type BuildPlanPdfInput,
 } from "./build-plan-pdf";
 import { buildPlanScene, type BuildPlanScene } from "./ming-build-plan-scene";
@@ -92,7 +93,9 @@ describe("scene-driven build-plan PDF", () => {
     expect(text).toContain(scene.nodes[0].label);
     expect(text).toContain("Confirmed");
     expect(text).toContain(scene.patterns[0]);
-    expect(text).toContain("of 8 answered");
+    expect(text).toContain("We covered 6 of 8 discovery questions on the call.");
+    expect(text).toContain("Still to cover with Ove:");
+    expect(text).not.toContain("Next:");
     expect(text).toContain("The intake form matters");
     expect(text).toContain(BUILD_PLAN_PDF_DRAFT_LINE);
   });
@@ -119,5 +122,39 @@ describe("scene-driven build-plan PDF", () => {
       ok: false,
       reason: "blocked",
     });
+  });
+});
+
+describe("sceneChecklistLine attendee wording", () => {
+  it("reports all covered without a follow-up", () => {
+    expect(sceneChecklistLine({ answered: 8, total: 8, next: null, done: true })).toBe(
+      "We covered all 8 discovery questions on the call.",
+    );
+  });
+
+  it("reports none covered with the first question to start", () => {
+    expect(
+      sceneChecklistLine({
+        answered: 0,
+        total: 8,
+        next: "What is the one job the product must do?",
+        done: false,
+      }),
+    ).toBe(
+      "We have not covered the discovery questions yet. To start with: What is the one job the product must do?",
+    );
+  });
+
+  it("reports partial coverage with the remaining question for Ove", () => {
+    expect(
+      sceneChecklistLine({
+        answered: 6,
+        total: 8,
+        next: "What timing do you have in mind, in your words?",
+        done: false,
+      }),
+    ).toBe(
+      "We covered 6 of 8 discovery questions on the call. Still to cover with Ove: What timing do you have in mind, in your words?",
+    );
   });
 });

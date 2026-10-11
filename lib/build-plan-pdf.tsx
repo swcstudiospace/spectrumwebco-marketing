@@ -59,12 +59,18 @@ const styles = StyleSheet.create({
 
 const CONFIRMED_MARKER = "Confirmed";
 
-// Pure outcome line for the discovery checklist: fixed words plus the stored
-// beat state, so every string it emits is already BANNED-checked upstream.
+// Attendee outcome line for the discovery checklist, read after the call:
+// plain words, no repeated heading, no "Next:" pointer. Fixed words plus
+// the stored beat state, so every string it emits is already BANNED-checked
+// upstream.
 export function sceneChecklistLine(checklist: ChecklistProgress): string {
-  const base = `Discovery checklist: ${checklist.answered} of ${checklist.total} answered`;
-  if (checklist.done) return `${base}, complete.`;
-  return checklist.next ? `${base}. Next: ${checklist.next}` : `${base}.`;
+  if (checklist.done) return `We covered all ${checklist.total} discovery questions on the call.`;
+  if (checklist.answered === 0) {
+    const first = checklist.next ? ` To start with: ${checklist.next}` : "";
+    return `We have not covered the discovery questions yet.${first}`;
+  }
+  const rest = checklist.next ? ` Still to cover with Ove: ${checklist.next}` : "";
+  return `We covered ${checklist.answered} of ${checklist.total} discovery questions on the call.${rest}`;
 }
 
 function draftBeats(draft: BuildPlanPdfInput["draft"]): string[] {

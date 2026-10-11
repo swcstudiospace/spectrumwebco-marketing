@@ -126,3 +126,66 @@ asserted).
 - iOS Safari / Android Chrome rendering of the PDF viewer chrome (the PDF
   bytes are engine-independent, but the viewer's UI is not).
 - Accessibility of the PDF in screen readers (tagged-PDF structure).
+
+## Round 2: attendee-facing copy defects (orchestrator review)
+
+Two copy defects the layout checklist could not catch, both confirmed on
+`video-intake-2.png` and `empty-draft-1.png`:
+
+1. The line read "Discovery checklist: 6 of 8 answered. Next: What is their
+   timing, in their words (never a commitment)?" — Ming-facing wording
+   ("their", the "(never a commitment)" instruction) reaching the visitor,
+   with the label repeating the section heading directly above it.
+2. "Next:" is meaningless in a document read after the call.
+
+### Before / after
+
+- Before (checklist line, every scene PDF): `Discovery checklist: N of 8
+  answered. Next: <question>` (or `..., complete.` when done).
+- Before (q7 source text): `What is their timing, in their words (never a
+  commitment)?`
+- After (q7 in `lib/discovery-checklist.ts`): `What timing do you have in
+  mind, in your words?` — the other seven questions byte-identical; ids,
+  order, and the SOURCES beat mapping untouched. Verified BANNED-clean
+  against the `convex/lib/draft.ts` regex before use (the checklist test
+  re-checks it on every run). This also flows into the call agenda and
+  whiteboard, which read the same list (room-owned surfaces, not edited
+  here).
+- After (`sceneChecklistLine` in `lib/build-plan-pdf.tsx`, still inside the
+  existing Discovery checklist section): partial coverage reads `We covered
+  6 of 8 discovery questions on the call. Still to cover with Ove:
+  <question>`; all eight read `We covered all 8 discovery questions on the
+  call.`; none read `We have not covered the discovery questions yet. To
+  start with: <question>`.
+- Re-rendered all seven PDFs with the same `/tmp` script and re-rasterised
+  with `pdftoppm -png -r 150`; page counts unchanged (five plans 2 pages,
+  empty 1, stress 2). Looked again at `/tmp/ming-pdf-qa/png/video-intake-2.png`
+  (new 6-of-8 line with the reworded q7, no heading repeat, no "Next:"),
+  `/tmp/ming-pdf-qa/png/empty-draft-1.png` ("We have not covered the
+  discovery questions yet. To start with: What is the one job the product
+  must do?"), and `/tmp/ming-pdf-qa/png/wrapping-stress-2.png` (6-of-8 line
+  wrapped cleanly over two lines). All PASS.
+
+### Other attendee-facing strings reviewed
+
+Re-read every string `BuildPlanSceneDocument` renders: title, lede ("Ming
+sketched this ... plan during your intro call"), "Plan diagram", "Design
+patterns", "Two shapes", "Open questions", "What you confirmed",
+"Discovery checklist", "What you put on the draft card", the draft-card row
+labels, "Draft notes:", the "Confirmed:" marker, and the footer draft line.
+Nothing else is Ming-facing or internal; "Two shapes" matches the required
+section naming and the plan title casing ("Your Video intake build plan")
+was left alone as instructed. No further change.
+
+### Tests
+
+- `lib/discovery-checklist.test.ts`: exact-string pin updated to the new q7
+  (the test stays; it guards order and BANNED). The q7 drift-pin
+  (`toContain("timing")`, deck keeps no timing/commitment line) still holds
+  verbatim.
+- `lib/build-plan-pdf.test.ts`: render assertion updated to the attendee
+  wording (`We covered 6 of 8 discovery questions on the call.`, `Still to
+  cover with Ove:`, and `not.toContain("Next:")`, all via the existing
+  pdfText inflateSync pattern, never source text); new
+  `sceneChecklistLine attendee wording` block pins the all-covered,
+  none-covered, and partial branches as pure-function assertions.

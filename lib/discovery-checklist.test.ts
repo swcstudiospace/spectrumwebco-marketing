@@ -22,7 +22,7 @@ describe("DISCOVERY_CHECKLIST", () => {
       "What does it need to connect to?",
       "What must stay: stack, compliance, residency, vendors?",
       "What would a good first release prove?",
-      "What is their timing, in their words (never a commitment)?",
+      "What timing do you have in mind, in your words?",
       "Who decides, and who owns the code and accounts?",
     ]);
   });

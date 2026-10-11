@@ -16,7 +16,7 @@ export const DISCOVERY_CHECKLIST: readonly ChecklistItem[] = [
   { id: "q4", question: "What does it need to connect to?" },
   { id: "q5", question: "What must stay: stack, compliance, residency, vendors?" },
   { id: "q6", question: "What would a good first release prove?" },
-  { id: "q7", question: "What is their timing, in their words (never a commitment)?" },
+  { id: "q7", question: "What timing do you have in mind, in your words?" },
   { id: "q8", question: "Who decides, and who owns the code and accounts?" },
 ];
 
