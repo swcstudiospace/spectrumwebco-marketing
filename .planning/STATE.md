@@ -99,6 +99,18 @@ Setup decision: not attempted beyond the read-only checks above (0 of 2 attempts
 
 Roadmap Evolution: milestone v2.1 added phases 22-26 (meeting link contract and Build Plan scene model; reactive GenUI, whiteboard and branded call stage; Build Plan PDF diagrams and automatic attendee delivery; branded invitation, SMS join flow and mobile polish; documentation and knowledge base upgrade). Numbers 22-26 avoid the v2.0 table labels 16-21, which have no phase directories. Real client case studies stay out until approved stories exist.
 
+### Immersive Call Decisions — 2026-10-11
+
+Request: the full Ming immersive-call brief (overlays, reactive GenUI, branded stage, case studies, floating deck, whiteboard, realtime and post-call delivery, checklist, `/meeting/<token>` links, invitation email and SMS, mobile, docs and knowledge base), re-planned by Ultrathink with no repository knowledge. Repository evidence overrides that plan where they disagree.
+
+- Plan not adopted: a new `overlayState`/`overlayEvents` Convex model, hashed 256-bit meeting tokens, Twilio, headless-Chromium PDFs, Playwright, framer-motion and a partner iframe embed. The repo already has the working equivalents (Tavus app messages and the Convex draft card driving a catalogue scene, the 32-hex `cardToken`, the mobilemessage SMS provider with consent, `@react-pdf/renderer`, inline-style overlays, the embedded room on `/meeting/<token>`) and the v2.0 decision made the embedded Tavus room the only venue. Rebuilding them would add risk with no user-visible gain.
+- Blocking questions settled by evidence: extend the existing token and route (done in phase 22); browser room only (v2.0 decision); the existing SMS provider stays.
+- User decision, Build Plan PDF review: auto-send to the attendee and blind-copy Ove (phase 27).
+- User decision, case studies: stay dark until Ove supplies approved, consented stories; no showcase substitute, no invented client.
+- Verified 2026-10-11 through the Vercel API: the project has OIDC enabled, and production has no `AI_GATEWAY_API_KEY`, so the AI scene selection never runs live until the gate in `lib/call-scene-ai.ts` also accepts the Vercel runtime (phase 27).
+- Ming's prompt is about 5,170 tokens against Tavus's 5,000 guidance; phase 27 trims it while adding the overlay awareness.
+- Phases 27 (overlay completion and delivery hardening) and 28 (visual QA, docs and knowledge base) added to milestone v2.1.
+
 ### Pending Todos
 
 - Closeout batch merged to main with the full stack (PR #21 + PR #25; gates green 2026-10-10) — the live call now grades it
@@ -134,6 +146,8 @@ Roadmap Evolution: milestone v2.1 added phases 22-26 (meeting link contract and 
 | 15 | verification_deferred_human | /gsd-verify-work 15 |
 
 All eight phases remain human-deferred. The user's explicit 2026-10-10 quota decision adds Phase 15; it does not invalidate the historical code-level checks, PAL create/`--check`, voice profile or Sydney Convex cutover evidence (see MEETINGS-SETUP.md "Production ids"), and does not convert any human result to a pass. Phase 15/VER-04 and the original milestone stay open until actual human acceptance. The current room-only roadmap supersedes historical Meet/retired-PAL instructions in older reports; do not reprovision or roll back to those absent ids. No new live calls or retirement API calls are part of this deferral.
+
+Milestone v2.1 (phases 22-28) code-level checks are tracked in each phase's VERIFICATION.md. Human-deferred, none runnable without the reserved Tavus allocation or authorised provider writes: (a) provisioning the PAL with `node scripts/tavus-pal.mjs` so Ming gets `swc_confirm_draft` and the Overlays prompt (phase 27); (b) the live AI scene on Vercel through OIDC (phase 27); (c) real Build Plan email with Ove's blind copy and the authorised plan link text (phases 24, 27); (d) a real room call on a phone and a desktop (phases 23, 27). Phase 28 adds browser-rendered proof of the room and PDF layout; real-device and live-video checks stay in the human QA script in MEETINGS-SETUP.md.
 
 ## Deferred Items
 

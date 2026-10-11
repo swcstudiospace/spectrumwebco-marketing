@@ -337,10 +337,11 @@ User request (2026-10-10/11): make the Ming intro call the best, most consistent
   4. Convex draft gains optional confirmation and checklist-progress fields (schema, PUBLIC_KEYS, publicCard, readbackSay) with cleanBeat on every write and tests; no price, date, effort or team size can be stored.
   5. npm test, lint and build pass for the changed surface.
 
-**Plans**: 0 plans
+**Plans**: 2/2 plans complete
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 22 to break down)
+- [x] 22-01: singular /meeting card link across call sites, Convex confirmed and checklistProgress fields
+- [x] 22-02: BANNED-guarded Build Plan scene model and eight-question discovery checklist
 
 ### Phase 23: Reactive GenUI Whiteboard and Branded Call Stage
 
@@ -354,10 +355,10 @@ Plans:
   4. At 390px and 1440px widths nothing overlaps the video, call bar or transcript; touch targets are at least 44px; focus order and aria labels are valid; component tests cover the narrow and wide paths.
   5. npm test, lint and build pass; no Tavus call is made.
 
-**Plans**: 0 plans
+**Plans**: 1/1 plans complete
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 23 to break down)
+- [x] 23-01: enums-only AI scene focus, interactive whiteboard, branded transforming deck, room wiring (plus review fixes)
 
 ### Phase 24: Build Plan PDF Diagrams and Automatic Attendee Delivery
 
@@ -371,10 +372,11 @@ Plans:
   4. The send-resource tool's plan-pdf kind uses the same renderer; tests cover render, blocked content, once-only delivery, SMS gating and route auth.
   5. npm test, lint and build pass; no email, SMS or Tavus call is made live.
 
-**Plans**: 0 plans
+**Plans**: 2/2 plans complete
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 24 to break down)
+- [x] 24-01: scene-driven PDF renderer, once-only attendee email, sweep retry
+- [x] 24-02: token plan.pdf route, plan SMS consent kind, in-call and automatic link text (plus review fixes and PDF polish)
 
 ### Phase 25: Branded Invitation, SMS Join Flow and Mobile Polish
 
@@ -387,10 +389,10 @@ Plans:
   3. The join page shows early, open, joining, over and unsupported-browser states with mobile-sized controls and readable copy; tests cover each state.
   4. npm test, lint and build pass; no live send.
 
-**Plans**: 0 plans
+**Plans**: 1/1 plans complete
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 25 to break down)
+- [x] 25-01: shared agenda block in invitation emails, SMS gate tests, join-support module, over and unsupported join states
 
 ### Phase 26: Ming Documentation and Knowledge Base Upgrade
 
@@ -403,10 +405,47 @@ Plans:
   3. MEETINGS-SETUP.md documents the link shape, the `plan` SMS consent kind, automatic Build Plan delivery, the empty case-study catalogue and how Ove adds a consented row, plus the explicit note that web publication and Tavus recrawl are separate, unrun steps.
   4. npm test, lint and build pass; no provider write.
 
+**Plans**: 1/1 plans complete
+
+Plans:
+- [x] 26-01: docs 09, 26, 27, 28, new doc 31, README, video-intake.pdf, MEETINGS-SETUP.md
+
+### Phase 27: Interactive Overlay Completion and Delivery Hardening
+
+**Goal**: The overlay is live-ready and the call's structure is visible: a visitor's confirmation reaches the card and the Build Plan, AI scene selection runs in production but only for a real meeting, the attendee's Build Plan email copies Ove, the room shows the call agenda, and Ming's prompt knows the overlays and fits Tavus's token guidance.
+**Depends on**: Phase 26
+**Requirements**: OVL-01, OVL-02, OVL-03, OVL-04, OVL-05
+**Success Criteria** (what must be TRUE):
+  1. A `swc_confirm_draft` tool exists: route app/api/tavus/tools/confirm-draft/route.ts (x-site-key auth, readToolBody, BANNED-guarded through the existing `draft:confirmCard` mutation, a `say` line), registered in scripts/tavus-pal.mjs, covered by app/api/tavus/tools/auth.test.ts, a route test and the lib/tavus-drift.test.ts tool names. The live card shows a "You confirmed" row and the Build Plan PDF "What you confirmed" section fills from it. Today `draft:confirmCard` has no caller, so that section is always empty.
+  2. `refineCallScene` runs when `AI_GATEWAY_API_KEY` is set or the runtime is Vercel. The project has OIDC enabled (checked 2026-10-11 through the Vercel API) and production has no gateway key, so the AI scene never runs live today. app/api/meetings/genui calls the model only when `draft:publicCard` returns a card (a real meeting) and at most once per token every few seconds; an unknown token or a throttled request returns the deterministic scene with no model call. Tests cover each path.
+  3. The attendee Build Plan email (automatic post-call and the in-call plan-pdf kind) blind-copies Ove: `sendEmail` accepts `bcc`, once-only and failure-isolation semantics are unchanged, and tests assert bcc on those sends only. Decision recorded 2026-10-11: auto-send and copy Ove.
+  4. The room shows a compact call agenda built from `checklistProgress` and `DISCOVERY_MINUTES`: N of 8 answered, the next question, and time left when the scheduled end is known; polite live-region semantics, readable at 390px and 1440px, hidden when there is no data.
+  5. Ming's prompt gains a short overlays section and the new tool line, and `node scripts/tavus-pal.mjs --dry-run` reports at most 5,000 tokens (about 5,170 today) by trimming redundant prompt text, with the removed lines listed in the SUMMARY. Both dry runs (meet and `--outbound`) exit 0 and lib/tavus-drift.test.ts passes. No provisioning is run.
+  6. npm test, lint and build pass; any convex/ change also passes the esbuild bundle check from the local-build lesson (a local build never bundles Convex functions).
+
+**Plans**: 4/4 plans complete
+
+Plans:
+- [x] 27-01: swc_confirm_draft tool and route, Overlays prompt section, prompt trimmed to 4,992 (meet) and 4,982 (outbound) tokens
+- [x] 27-02: AI scene runs on a key or the Vercel runtime, genui route gates the model to real meetings with a throttle and bounded replay cache
+- [x] 27-03: Build Plan PDF email blind-copies Ove
+- [x] 27-04: call agenda strip in the room and the "You confirmed" card row (plus review fixes)
+
+### Phase 28: Visual QA, Documentation and Knowledge Base Upgrade
+
+**Goal**: The embedded room and the Build Plan PDF are proven in a real browser on phone, tablet and desktop, defects found are fixed, and the docs and knowledge documents describe exactly what shipped in phases 22-27.
+**Depends on**: Phase 27
+**Requirements**: QA-01, QA-02, DOC-13, DOC-14
+**Success Criteria** (what must be TRUE):
+  1. A throwaway harness outside the repo (headless Chrome, esbuild, stubs for `convex/react` and `@daily-co/daily-js`) renders the real MingRoom and LiveCompanionDraft in the states early, joining, live with no plan, live with a plan and AI focus, chapter open, screen sharing, over and unsupported browser, at 390x844, 768x1024 and 1440x900. Screenshots are inspected; every overlap, clipped text, horizontal scroll, touch target under 44px and low-contrast text found is fixed, with a regression test where one is practical. 28-VERIFICATION.md records a state-by-viewport pass/fail table.
+  2. The Build Plan PDF for each of the five plan ids renders at most two pages with no clipped text and is inspected visually.
+  3. docs/ming 09 (tool count and the confirm tool), 27 (AI scene on Vercel through OIDC or a key, the agenda), 28 and 31 (confirmation capture, the copy to Ove), README and MEETINGS-SETUP.md (env names `AI_GATEWAY_API_KEY` optional on Vercel and `GENUI_MODEL`, the blind copy, the unrun publication, recrawl and PAL provisioning steps, and a human QA script for what automation cannot check) match the merged code. BANNED clean; existing doc tests pass.
+  4. npm test, lint and build pass; no provider write, Tavus call, live email or SMS.
+
 **Plans**: 0 plans
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 26 to break down)
+- [ ] TBD (run /gsd-plan-phase 28 to break down)
 
 ### Milestone v2.1 progress (2026-10-11)
 
@@ -417,5 +456,6 @@ Plans:
 | 24. Build Plan PDF Diagrams and Automatic Attendee Delivery | 2/2 | Code complete, human_needed: real email/SMS delivery and browser PDF check (24-VERIFICATION.md) |
 | 25. Branded Invitation, SMS Join Flow and Mobile Polish | 1/1 | Complete, verified passed; scheduled reminder texts deferred (25-VERIFICATION.md) |
 | 26. Documentation and Knowledge Base Upgrade | 1/1 | Complete, verified passed; web publication and Tavus recrawl not run (26-VERIFICATION.md) |
+| 27. Interactive Overlay Completion and Delivery Hardening | 4/4 | Code complete, human_needed: provisioned PAL calls the confirm tool, live AI scene on Vercel OIDC, real Build Plan email with the blind copy, agenda on a real call (27-VERIFICATION.md) |
 
 Stale verification refreshed 2026-10-11: phases 1, 2, 7 and 14 now passed. Phases 3, 4, 5, 6, 8, 9, 10 and 15 stay human-deferred (see STATE.md Deferred Verification). Real client case studies remain unshipped: CASE_STUDIES is empty until Ove supplies approved, consented stories.
