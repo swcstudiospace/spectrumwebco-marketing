@@ -147,7 +147,7 @@ export async function sendAttendeePdf(meeting: Meeting): Promise<boolean> {
       (beat) => typeof meeting.draft?.[beat] === "string" && (meeting.draft[beat] ?? "").length > 0,
     );
     if (!meeting.email || !planId || !isPlanId(planId) || !(meeting.transcript?.length || hasBeat)) return true;
-    const claimed = await convexCall<{ claimed: boolean; duplicate: boolean }>(
+    const claimed = await convexCall<{ claimed: boolean; duplicate: boolean; claimedAt: number }>(
       "mutation",
       "meetings:claimBuildPlanPdf",
       { secret: serverSecret(), id: meeting._id },
@@ -174,12 +174,14 @@ export async function sendAttendeePdf(meeting: Meeting): Promise<boolean> {
       } catch {
         sent = false;
       }
+      const ownClaimedAt = claimed.claimedAt;
       if (!sent) {
-        const fresh = await getMeeting(meeting._id).catch(() => null);
+        // Release exactly the lease this send stamped — no re-read, so a
+        // failed read can never leak the claim into the lease window (WR-03).
         await convexCall("mutation", "meetings:releaseBuildPlanPdf", {
           secret: serverSecret(),
           id: meeting._id,
-          claimedAt: fresh?.buildPlanPdfClaimedAt ?? 0,
+          claimedAt: ownClaimedAt,
         }).catch(() => undefined);
         console.error("meeting build plan pdf failed", { hop: "build-plan-pdf", id: meeting._id });
         return false;
@@ -187,8 +189,19 @@ export async function sendAttendeePdf(meeting: Meeting): Promise<boolean> {
       try {
         await convexCall("mutation", "meetings:markBuildPlanPdfSent", { secret: serverSecret(), id: meeting._id });
       } catch {
-        console.error("meeting build plan pdf failed", { hop: "build-plan-pdf", id: meeting._id });
-        return false;
+        // WR-01: the mail landed but the marker write failed. Release the
+        // claim with an ambiguity record so the sweep never resends a
+        // delivered email, then still attempt the link text below: the email
+        // result stands either way.
+        await convexCall("mutation", "meetings:releaseBuildPlanPdf", {
+          secret: serverSecret(),
+          id: meeting._id,
+          claimedAt: ownClaimedAt,
+          error: "sent_unconfirmed",
+        }).catch(() => undefined);
+        console.error("meeting build plan pdf marker failed after send", { hop: "build-plan-pdf", id: meeting._id });
+        await sendPlanLinkText(meeting);
+        return true;
       }
     }
     // The email result stands: the link text below never throws and never
@@ -213,8 +226,15 @@ export async function sendAttendeePdf(meeting: Meeting): Promise<boolean> {
 // markPlanSmsSent), and released on failure so a retry can claim again.
 async function sendPlanLinkText(meeting: Meeting): Promise<void> {
   try {
-    if (meeting.planSmsSentAt) return;
-    const to = auMobile(meeting.phone ?? "");
+    // Fresh snapshot: the caller read this meeting before the owner send
+    // ran, and an in-call sms-plan may have landed since. The in-call text
+    // and this text share once-only state: the in-call marker
+    // ("sms:plan" in resourcesSent) plus the sent marker and the shared
+    // invite-claim key below (CR-02, WR-04).
+    const m = (await getMeeting(meeting._id).catch(() => null)) ?? meeting;
+    if (m.planSmsSentAt) return;
+    if ((m.resourcesSent ?? []).includes("sms:plan")) return;
+    const to = auMobile(m.phone ?? "");
     if (!to) return;
     const secret = serverSecret();
     const consent = await convexCall<{ kinds: string[]; stopped: boolean } | null>("query", "sms:consentFor", {
@@ -223,15 +243,15 @@ async function sendPlanLinkText(meeting: Meeting): Promise<void> {
     }).catch(() => null);
     if (!consent || consent.stopped || !consent.kinds.includes("plan")) return;
     if (smsQuietHours()) return;
-    if ((meeting.resourcesSent ?? []).filter((entry) => entry.startsWith("sms:")).length >= SMS_MAX_PER_CALL) return;
-    const token = meeting.cardToken ?? "";
+    if ((m.resourcesSent ?? []).filter((entry) => entry.startsWith("sms:")).length >= SMS_MAX_PER_CALL) return;
+    const token = m.cardToken ?? "";
     if (!/^[a-f0-9]{32}$/.test(token)) return;
-    const origin = (meeting.siteUrl || site.url).replace(/\/$/, "");
+    const origin = (m.siteUrl || site.url).replace(/\/$/, "");
     const text = smsPlanPdfText(`${origin}${cardPath(token)}/plan.pdf`);
     if (!smsFitsBudget(text, 1)) return;
     const config = smsConfig();
     if (!config) return;
-    const key = `${meeting._id}:plan-pdf`;
+    const key = `${m._id}:plan-pdf`;
     const claim = await convexCall<{ ok: boolean; duplicate: boolean }>("mutation", "sms:recordInviteSms", {
       secret,
       meetingId: key,
@@ -240,7 +260,7 @@ async function sendPlanLinkText(meeting: Meeting): Promise<void> {
     if (!claim?.ok || claim.duplicate) return;
     let ok = false;
     try {
-      ok = (await sendSms(to, text, config, smsIdempotencyKey("plan-pdf", meeting.tavusConversationId ?? meeting._id))).ok;
+      ok = (await sendSms(to, text, config, smsIdempotencyKey("plan-pdf", m.tavusConversationId ?? m._id))).ok;
     } catch {
       ok = false;
     }

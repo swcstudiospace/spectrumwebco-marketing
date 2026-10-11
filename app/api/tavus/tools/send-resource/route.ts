@@ -199,11 +199,28 @@ async function sendSmsKind(kind: string, conversationId: string) {
   if (!text || !withinBudget) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
   const config = smsConfig();
   if (!config) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
+  // CR-02: sms-plan shares its once-only marker with the automatic post-call
+  // text through the invite-claim table under a plan-scoped meeting key, so
+  // whichever path texts first wins and the other reads duplicate.
+  const planClaimKey = kind === "sms-plan" ? `${meeting.id}:plan-pdf` : null;
+  if (planClaimKey) {
+    const planClaim = await loadTool<{ ok: boolean; duplicate: boolean }>("mutation", "sms:recordInviteSms", {
+      secret: toolSecret(),
+      meetingId: planClaimKey,
+      phone: to,
+    });
+    if (!planClaim.ok || !planClaim.value.ok || planClaim.value.duplicate)
+      return speak({ ok: true, duplicate: true, say: SAY.smsDuplicate });
+  }
   let sent = false;
   try {
     sent = (await sendSms(to, text, config, smsIdempotencyKey(kind, conversationId))).ok;
   } catch {
     sent = false;
+  }
+  if (planClaimKey) {
+    if (sent) await loadTool("mutation", "sms:confirmInviteSms", { secret: toolSecret(), meetingId: planClaimKey });
+    else await loadTool("mutation", "sms:releaseInviteSms", { secret: toolSecret(), meetingId: planClaimKey });
   }
   if (!sent) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
   return markSent(conversationId, key, SAY.smsSent);

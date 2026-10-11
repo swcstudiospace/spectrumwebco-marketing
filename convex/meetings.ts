@@ -3,7 +3,7 @@ import { v, type GenericId } from "convex/values";
 import { action, internalAction, internalMutation, internalQuery, mutation, query, type ActionCtx } from "./lib/fn";
 import { siteKey } from "./lib/keys";
 import { findMeetingByConversation } from "./lib/conversation";
-import { fillFromDraft, type DraftCard } from "./lib/draft";
+import { BEATS, fillFromDraft, type DraftCard } from "./lib/draft";
 import { RECAP_EVENT, recapFields, type Recap } from "./lib/recap";
 import { AGENT } from "./lib/site";
 import { startRoom, tavusReady, voiceReady } from "./lib/tavus";
@@ -80,9 +80,9 @@ type MeetingDoc = {
   buildPlanPdfClaimedAt?: number;
   buildPlanPdfSentAt?: number;
   buildPlanPdfError?: string;
+  buildPlanPdfAttempts?: number;
+  buildPlanPdfDueAt?: number;
   planSmsSentAt?: number;
-  voiceTranscript?: { role: "user" | "assistant"; content: string }[];
-  voiceRecap?: Recap;
   voiceRecapError?: string;
   voiceRecapSentAt?: number;
   voiceRecapClaimedAt?: number;
@@ -132,6 +132,12 @@ function guard(secret: string) {
 }
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 300);
+
+// At least one stored draft beat exists: the sweep's attendee leg mirrors
+// the sendAttendeePdf email gate without importing server code.
+function hasDraftBeat(draft: DraftCard | undefined): boolean {
+  return BEATS.some((beat) => typeof draft?.[beat] === "string" && (draft[beat] ?? "").length > 0);
+}
 
 export const status = action({
   args: { secret: v.string() },
@@ -561,33 +567,42 @@ export const claimBuildPlanPdf = mutation({
     guard(args.secret);
     const id = ctx.db.normalizeId("meetings", args.id);
     const meeting = id ? await ctx.db.get(id) : null;
-    if (!meeting) return { claimed: false, duplicate: false };
-    if (meeting.buildPlanPdfSentAt) return { claimed: false, duplicate: true };
+    if (!meeting) return { claimed: false as const, duplicate: false as const, claimedAt: 0 };
+    if (meeting.buildPlanPdfSentAt) return { claimed: false as const, duplicate: true as const, claimedAt: 0 };
     const now = Date.now();
-    if ((meeting.buildPlanPdfClaimedAt ?? 0) > now - RECAP_LEASE_MS) return { claimed: false, duplicate: false };
+    // The lease is returned so the holder releases exactly what it stamped;
+    // no re-read is needed on the failure path (WR-03).
+    if ((meeting.buildPlanPdfClaimedAt ?? 0) > now - RECAP_LEASE_MS)
+      return { claimed: false as const, duplicate: false as const, claimedAt: 0 };
     await ctx.db.patch(meeting._id, { buildPlanPdfClaimedAt: now });
-    return { claimed: true, duplicate: false };
+    return { claimed: true as const, duplicate: false as const, claimedAt: now };
   },
 });
-
 export const markBuildPlanPdfSent = mutation({
   args: { secret: v.string(), id: v.string() },
   handler: async (ctx, args) => {
     guard(args.secret);
     const id = ctx.db.normalizeId("meetings", args.id);
-    if (id) await ctx.db.patch(id, { buildPlanPdfSentAt: Date.now() });
+    if (id) await ctx.db.patch(id, { buildPlanPdfSentAt: Date.now(), buildPlanPdfDueAt: undefined });
     return null;
   },
 });
 
+// The optional error records a landed-but-unconfirmed send (WR-01): the mail
+// went out but the sent marker write failed, so the sweep must not resend.
+// A plain mail failure releases without an error and stays retryable.
 export const releaseBuildPlanPdf = mutation({
-  args: { secret: v.string(), id: v.string(), claimedAt: v.number() },
+  args: { secret: v.string(), id: v.string(), claimedAt: v.number(), error: v.optional(v.string()) },
   handler: async (ctx, args) => {
     guard(args.secret);
     const id = ctx.db.normalizeId("meetings", args.id);
     const meeting = id ? await ctx.db.get(id) : null;
-    if (meeting && meeting.buildPlanPdfClaimedAt === args.claimedAt)
-      await ctx.db.patch(meeting._id, { buildPlanPdfClaimedAt: undefined });
+    if (meeting && meeting.buildPlanPdfClaimedAt === args.claimedAt) {
+      await ctx.db.patch(meeting._id, {
+        buildPlanPdfClaimedAt: undefined,
+        ...(args.error ? { buildPlanPdfError: args.error } : {}),
+      });
+    }
     return null;
   },
 });
@@ -637,6 +652,24 @@ export const sweep = internalMutation({
       await ctx.db.patch(m._id, { recapClaimedAt: now, recapDueAt: now + RECAP_RETRY_MS, recapAttempts: (m.recapAttempts ?? 0) + 1 });
       await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "recap" });
       recapped++;
+    }
+    // Attendee Build Plan PDF retry (CR-01): bounded like the owner recap and
+    // independent of it — an owner-recap-done meeting still retries its
+    // attendee email. `notify kind:recap` already runs sendAttendeePdf, so no
+    // route change is needed; the email gate inside still skips meetings with
+    // no email, plan or content. A landed-but-unconfirmed send (WR-01,
+    // buildPlanPdfError) never reschedules.
+    for (const m of completed) {
+      if (!m.draft?.planId || m.buildPlanPdfSentAt || m.buildPlanPdfError) continue;
+      if (!m.transcript?.length && !hasDraftBeat(m.draft)) continue;
+      if ((m.buildPlanPdfAttempts ?? 0) >= MAX_RECAP_ATTEMPTS) continue;
+      if ((m.buildPlanPdfClaimedAt ?? 0) > now - RECAP_LEASE_MS) continue;
+      if (m.buildPlanPdfDueAt != null && m.buildPlanPdfDueAt > now) continue;
+      await ctx.db.patch(m._id, {
+        buildPlanPdfDueAt: now + RECAP_RETRY_MS,
+        buildPlanPdfAttempts: (m.buildPlanPdfAttempts ?? 0) + 1,
+      });
+      await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "recap" });
     }
     // Legacy "requested" rows predate room-only booking (no Calendar step creates them
     // anymore): fail them closed once the window passes instead of provisioning.

@@ -37,12 +37,11 @@ beforeEach(() => {
   mailPdf.mockReset();
   mailPdf.mockResolvedValue(true);
   call.mockImplementation(async (_kind, name: string) => {
-    if (name === "meetings:claimBuildPlanPdf") return { claimed: true, duplicate: false };
+    if (name === "meetings:claimBuildPlanPdf") return { claimed: true, duplicate: false, claimedAt: 111 };
     if (name === "meetings:get") return { buildPlanPdfClaimedAt: 123 };
     return null;
   });
 });
-
 describe("sendAttendeePdf", () => {
   it("skips silently when no plan sits on the draft card", async () => {
     expect(await sendAttendeePdf(meeting({ draft: { goal: "Shape the intake flow" } }))).toBe(true);
@@ -77,30 +76,48 @@ describe("sendAttendeePdf", () => {
     expect(call.mock.calls.map(([, name]) => name)).toEqual([
       "meetings:claimBuildPlanPdf",
       "meetings:markBuildPlanPdfSent",
+      "meetings:get",
     ]);
   });
 
   it("sends never when the claim reports a duplicate", async () => {
     call.mockImplementation(async (_kind, name: string) => {
-      if (name === "meetings:claimBuildPlanPdf") return { claimed: false, duplicate: true };
+      if (name === "meetings:claimBuildPlanPdf") return { claimed: false, duplicate: true, claimedAt: 0 };
+      if (name === "meetings:get") return { buildPlanPdfClaimedAt: 123 };
       return null;
     });
     expect(await sendAttendeePdf(meeting())).toBe(true);
     expect(mailPdf).not.toHaveBeenCalled();
-    expect(call.mock.calls.map(([, name]) => name)).toEqual(["meetings:claimBuildPlanPdf"]);
+    expect(call.mock.calls.map(([, name]) => name)).toEqual(["meetings:claimBuildPlanPdf", "meetings:get"]);
   });
 
-  it("releases the claim and reports false when the mail fails", async () => {
+  it("releases the exact lease and reports false when the mail fails", async () => {
     mailPdf.mockResolvedValue(false);
     expect(await sendAttendeePdf(meeting())).toBe(false);
     expect(call.mock.calls.map(([, name]) => name)).toEqual([
       "meetings:claimBuildPlanPdf",
-      "meetings:get",
       "meetings:releaseBuildPlanPdf",
     ]);
     expect(call.mock.calls.find(([, name]) => name === "meetings:releaseBuildPlanPdf")?.[2]).toMatchObject({
       id: "meet1",
-      claimedAt: 123,
+      claimedAt: 111,
+    });
+  });
+
+  it("records ambiguity and reports true when the marker fails after a landed mail", async () => {
+    mailPdf.mockResolvedValue(true);
+    call.mockImplementation(async (_kind, name: string) => {
+      if (name === "meetings:claimBuildPlanPdf") return { claimed: true, duplicate: false, claimedAt: 111 };
+      if (name === "meetings:get") return { buildPlanPdfClaimedAt: 123 };
+      if (name === "meetings:markBuildPlanPdfSent") throw new Error("convex down");
+      return null;
+    });
+    expect(await sendAttendeePdf(meeting())).toBe(true);
+    expect(mailPdf).toHaveBeenCalledTimes(1);
+    expect(call.mock.calls.find(([, name]) => name === "meetings:releaseBuildPlanPdf")?.[2]).toMatchObject({
+      id: "meet1",
+      claimedAt: 111,
+      error: "sent_unconfirmed",
     });
   });
 
@@ -131,10 +148,11 @@ describe("sendAttendeePdf plan link text", () => {
     consent?: typeof consent | null;
     claim?: { ok: boolean; duplicate: boolean };
     fetchOk?: boolean;
+    fresh?: Partial<Meeting>;
   } = {}) {
     call.mockImplementation(async (_kind, name: string) => {
-      if (name === "meetings:claimBuildPlanPdf") return { claimed: true, duplicate: false };
-      if (name === "meetings:get") return { buildPlanPdfClaimedAt: 123 };
+      if (name === "meetings:claimBuildPlanPdf") return { claimed: true, duplicate: false, claimedAt: 111 };
+      if (name === "meetings:get") return { ...smsMeeting(), buildPlanPdfClaimedAt: 123, ...overrides.fresh };
       if (name === "sms:consentFor") return overrides.consent !== undefined ? overrides.consent : consent;
       if (name === "sms:recordInviteSms") return overrides.claim ?? { ok: true, duplicate: false };
       return { ok: true };
@@ -197,9 +215,22 @@ describe("sendAttendeePdf plan link text", () => {
   });
 
   it("skips the text over the per-call SMS budget", async () => {
+    const fetcher = mockSms({ fresh: { resourcesSent: ["sms:card", "sms:deck"] } });
+    expect(await sendAttendeePdf(smsMeeting())).toBe(true);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("budgets on the fresh snapshot, not the stale call", async () => {
     const fetcher = mockSms();
     expect(await sendAttendeePdf(smsMeeting({ resourcesSent: ["sms:card", "sms:deck"] }))).toBe(true);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips when the fresh snapshot shows an in-call plan text", async () => {
+    const fetcher = mockSms({ fresh: { resourcesSent: ["sms:plan"] } });
+    expect(await sendAttendeePdf(smsMeeting())).toBe(true);
     expect(fetcher).not.toHaveBeenCalled();
+    expect(call.mock.calls.some(([, name]) => name === "sms:recordInviteSms")).toBe(false);
   });
 
   it("keeps the email marked sent when the text fails, releasing the SMS claim", async () => {
@@ -214,11 +245,13 @@ describe("sendAttendeePdf plan link text", () => {
   it("never texts twice on retry once the sent marker is set", async () => {
     const fetcher = mockSms();
     call.mockImplementation(async (_kind, name: string) => {
-      if (name === "meetings:claimBuildPlanPdf") return { claimed: false, duplicate: true };
+      if (name === "meetings:claimBuildPlanPdf") return { claimed: false, duplicate: true, claimedAt: 0 };
+      if (name === "meetings:get") return { ...smsMeeting(), planSmsSentAt: Date.now() };
       if (name === "sms:consentFor") return consent;
       return { ok: true };
     });
     expect(await sendAttendeePdf(smsMeeting({ planSmsSentAt: Date.now() }))).toBe(true);
+    expect(mailPdf).not.toHaveBeenCalled();
     expect(fetcher).not.toHaveBeenCalled();
     expect(call.mock.calls.some(([, name]) => name === "sms:recordInviteSms")).toBe(false);
   });
