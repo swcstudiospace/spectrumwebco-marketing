@@ -250,6 +250,22 @@ export const get = query({
   },
 });
 
+// Public-safe Build Plan source for the token-addressed PDF route: no
+// secret, strict token shape, and only the fields the attendee document
+// needs. Email, phone, transcript, recap and perception never leave Convex.
+export const buildPlanForToken = query({
+  args: { token: v.string() },
+  handler: async (ctx, args) => {
+    if (!/^[a-f0-9]{32}$/.test(args.token)) return null;
+    const meeting = await ctx.db
+      .query("meetings")
+      .withIndex("by_card", (q) => q.eq("cardToken", args.token))
+      .first();
+    if (!meeting) return null;
+    return { name: meeting.name, planId: meeting.draft?.planId, draft: meeting.draft, siteUrl: meeting.siteUrl };
+  },
+});
+
 export const patch = internalMutation({
   args: { id: v.id("meetings"), fields: patchFields },
   handler: async (ctx, args) => {
