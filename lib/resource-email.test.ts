@@ -120,6 +120,7 @@ describe("real resource route → mailer → render → isolated HTTP transport"
     expect(payload).toMatchObject({
       to: [contact.email], subject: `Your ${plan.title} chapter deck`,
       text: expect.stringContaining(plan.title),
+      bcc: ["owner@example.test"],
     });
     const pdf = pdfAttachment(requests[0].body, plan.id);
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
@@ -156,10 +157,13 @@ describe("real resource route → mailer → render → isolated HTTP transport"
     expect(requests[0].body).not.toContain(requests[0].key);
     expect(requests[0].body).not.toContain("idempotencyKey");
     if (kind === "plan-pdf") {
+      expect(payload).toMatchObject({ bcc: ["owner@example.test"] });
       const pdf = pdfAttachment(requests[0].body);
       expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
       expect(pdf.toString("latin1")).toMatch(/%%EOF\s*$/);
       expect(pdfAttachment(requests[1].body)).toEqual(pdf);
+    } else {
+      expect(payload).not.toHaveProperty("bcc");
     }
     expect(await (await send(kind)).json()).toMatchObject({ ok: true, duplicate: true });
     expect(requests).toHaveLength(2);
