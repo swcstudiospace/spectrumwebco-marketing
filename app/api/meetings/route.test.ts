@@ -104,6 +104,16 @@ describe("POST /api/meetings sms opt-in", () => {
     expect(sms.mock.calls[0]?.[1]).toContain("Reply STOP to end");
   });
 
+  it("texts the /meeting/<token> link shape with STOP wording on opt-in", async () => {
+    const res = await POST(request({ ...base, smsOptIn: true }));
+    expect(res.status).toBe(200);
+    expect(sms).toHaveBeenCalledTimes(1);
+    const text = sms.mock.calls[0]?.[1] as string;
+    expect(text).toMatch(/\/meeting\/[a-f0-9]{32}/);
+    expect(text).toContain("Reply STOP to end");
+    expect(text).not.toMatch(/\/meetings\//);
+  });
+
   it("never writes consent nor sends a text when the box is left unchecked", async () => {
     installCalls({ consentFor: null });
     for (const body of [{ ...base, smsOptIn: false }, base]) {

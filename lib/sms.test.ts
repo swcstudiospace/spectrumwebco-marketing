@@ -119,6 +119,18 @@ describe("non-OTP templates", () => {
     expect(smsFitsBudget(unicode, 1)).toBe(false);
   });
 
+  it("carries the /meeting/<token> link in one GSM-7 segment with STOP wording", () => {
+    const token = "ab".repeat(16);
+    const text = smsInviteText(`https://www.spectrumweb.co/meeting/${token}`);
+    expect(text).toMatch(/\/meeting\/[a-f0-9]{32}/);
+    expect(isGsm7(text)).toBe(true);
+    expect(smsSegments(text)).toBe(1);
+    expect(smsFitsBudget(text, 1)).toBe(true);
+    expect(text).toContain("Reply STOP to end");
+    expect(text).not.toContain("Priya");
+    expect(text).not.toContain("Jordan");
+  });
+
   it("holds quiet hours overnight in Sydney", () => {
     expect(smsQuietHours(new Date("2026-10-09T03:00:00Z"))).toBe(false);
     expect(smsQuietHours(new Date("2026-10-09T12:00:00Z"))).toBe(true);
