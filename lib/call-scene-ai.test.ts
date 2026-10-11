@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("ai", () => ({
   generateText: vi.fn(),
@@ -8,7 +8,7 @@ vi.mock("ai", () => ({
 
 import { generateText } from "ai";
 import { buildCallScene } from "./call-scene";
-import { applyFocus, refineCallScene } from "./call-scene-ai";
+import { applyFocus, isGatewayAvailable, refineCallScene } from "./call-scene-ai";
 import { buildPlanScene } from "./ming-build-plan-scene";
 
 const generate = vi.mocked(generateText);
@@ -17,6 +17,13 @@ beforeEach(() => {
   generate.mockReset();
   delete process.env.AI_GATEWAY_API_KEY;
   delete process.env.GENUI_MODEL;
+  delete process.env.VERCEL;
+});
+
+afterEach(() => {
+  delete process.env.AI_GATEWAY_API_KEY;
+  delete process.env.GENUI_MODEL;
+  delete process.env.VERCEL;
 });
 
 describe("refineCallScene", () => {
@@ -50,6 +57,49 @@ describe("refineCallScene", () => {
     expect(await refineCallScene(scene, [])).toBe(scene);
     generate.mockResolvedValueOnce({ output: { order: ["brand", "questions"], liveQuestion: -1 } } as never);
     expect(await refineCallScene(scene, [])).toBe(scene);
+  });
+});
+
+describe("isGatewayAvailable", () => {
+  it("is false when neither the key nor VERCEL is set", () => {
+    expect(isGatewayAvailable()).toBe(false);
+  });
+
+  it("is true with a gateway key", () => {
+    process.env.AI_GATEWAY_API_KEY = "test-key";
+    expect(isGatewayAvailable()).toBe(true);
+  });
+
+  it("is true on Vercel with no key", () => {
+    process.env.VERCEL = "1";
+    expect(isGatewayAvailable()).toBe(true);
+  });
+
+  it("is false with a whitespace-only key and no VERCEL", () => {
+    process.env.AI_GATEWAY_API_KEY = "   ";
+    expect(isGatewayAvailable()).toBe(false);
+  });
+
+  it("is false when VERCEL is any value but the exact string 1", () => {
+    process.env.VERCEL = "true";
+    expect(isGatewayAvailable()).toBe(false);
+  });
+});
+
+describe("refineCallScene gateway gating", () => {
+  it("returns the identical catalogue scene with no model call when neither is set", async () => {
+    const scene = buildCallScene();
+    expect(await refineCallScene(scene, [{ who: "visitor", text: "We need one recap." }])).toBe(scene);
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it("attempts the model on Vercel with no key", async () => {
+    process.env.VERCEL = "1";
+    generate.mockResolvedValue({ output: { order: ["questions", "brand"], liveQuestion: 1 } } as never);
+    const scene = buildCallScene();
+    const next = await refineCallScene(scene, [{ who: "visitor", text: "We need one recap." }]);
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(next.source).toBe("model");
   });
 });
 

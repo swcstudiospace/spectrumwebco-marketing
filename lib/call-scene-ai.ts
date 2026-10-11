@@ -43,6 +43,15 @@ export function applyFocus(scene: CallScene, focus: unknown): CallScene {
   return sceneIsSafe(next) ? next : scene;
 }
 
+// The model runs when an explicit gateway key is set or when the runtime is
+// Vercel (OIDC authenticates the AI Gateway there without a key). The VERCEL
+// check is an exact "1" match: any other value, including "true" or "0",
+// leaves the gateway unavailable.
+export function isGatewayAvailable(): boolean {
+  if (process.env.AI_GATEWAY_API_KEY?.trim()) return true;
+  return process.env.VERCEL === "1";
+}
+
 const DEFAULT_MODEL = "openai/gpt-4.1-mini";
 
 // The model may only name slides that already exist and pick which discovery
@@ -50,7 +59,7 @@ const DEFAULT_MODEL = "openai/gpt-4.1-mini";
 // the deck. It cannot write a sentence, so a price, a date, or an invented
 // client cannot enter the deck. Any failure leaves the catalogue scene.
 export async function refineCallScene(scene: CallScene, lines: { who?: string; text?: string }[] = []): Promise<CallScene> {
-  if (!process.env.AI_GATEWAY_API_KEY?.trim()) return scene;
+  if (!isGatewayAvailable()) return scene;
   let timer: NodeJS.Timeout | undefined;
   try {
     const questions = scene.slides.find((slide) => slide.kind === "questions");
