@@ -165,8 +165,8 @@ export async function mailBuildPlanPdf(visitor: {
         cardUrl: visitor.cardUrl,
       });
   if (!pdf.ok) return false;
-  const owner = ownerEmail();
-  const skipBcc = !owner || owner.toLowerCase() === visitor.email.toLowerCase();
+  const owner = ownerEmail().trim();
+  const skipBcc = !owner || owner.toLowerCase() === visitor.email.trim().toLowerCase();
   return sendEmail({
     to: visitor.email,
     idempotencyKey: visitor.idempotencyKey,

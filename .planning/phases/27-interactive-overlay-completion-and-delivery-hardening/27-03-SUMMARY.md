@@ -37,3 +37,9 @@
 - `a9ce2a5` feat(27-03): mailBuildPlanPdf blind-copies owner … Refs SPE-10237
 - `ce7e5ae` test(27-03): direct mailer bcc matrix … Refs SPE-10237
 - `486a8b9` test(27-03): end-to-end bcc assertions … Refs SPE-10237
+
+## Review fixes (27-REVIEW-CD.md finding M1)
+
+- `mailBuildPlanPdf` now trims both sides before the equality check: `ownerEmail().trim()` vs `visitor.email.trim()`, case-insensitive; a whitespace-only owner trims to empty and skips bcc (never emits `bcc: ["   "]`).
+- New matrix test: padded owner (`"  ADA@EXAMPLE.TEST  "`) against the plain recipient sends no bcc; whitespace-only `CONTACT_TO_EMAIL` sends no bcc.
+- Verification after fix: targeted 3 files 48 passed; `npm test` 64 files / 835 tests passed; `npm run lint` exit 0; `npx tsc --noEmit --incremental false` exit 0. One transient `npm test` run mid-fix showed 10 failures in a sibling-owned file and one `tsc` run showed errors in `app/api/meetings/genui/route.ts` (27-02); both cleared on re-run with no action from this plan.
