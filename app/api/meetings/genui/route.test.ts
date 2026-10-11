@@ -80,6 +80,32 @@ describe("POST /api/meetings/genui", () => {
     expect(refine).not.toHaveBeenCalled();
   });
 
+  it("never reaches the model for a malformed array card", async () => {
+    call.mockResolvedValue([]);
+    const res = await POST(request({ token: TOKEN }));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.source).toBe("catalogue");
+    expect(refine).not.toHaveBeenCalled();
+  });
+
+  it("returns the catalogue scene when the model call itself rejects", async () => {
+    call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
+    refine.mockRejectedValueOnce(new Error("gateway down"));
+    const res = await POST(request({ token: TOKEN }));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.source).toBe("catalogue");
+    expect(body.planId).toBe("video-intake");
+    expect(refine).toHaveBeenCalledTimes(1);
+    // The failed call cached nothing: the throttled follow-up replays the
+    // deterministic scene with no further model call.
+    const replay = await POST(request({ token: TOKEN }));
+    const replayBody = await replay.json();
+    expect(refine).toHaveBeenCalledTimes(1);
+    expect(replayBody.source).toBe("catalogue");
+  });
+
   it("builds the deck from the card and does not echo the transcript", async () => {
     call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
     const secret = "visitor-only phrase about the recap inbox";
@@ -203,7 +229,7 @@ describe("POST /api/meetings/genui", () => {
 
   it("evicts the oldest entry when the cache is full", async () => {
     call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
-    refine.mockImplementation(async (scene) => modelSceneFor("video-intake"));
+    refine.mockImplementation(async () => modelSceneFor("video-intake"));
     for (let index = 0; index < GENUI_SCENE_CACHE_MAX + 1; index += 1) {
       const res = await POST(request({ token: tokenAt(index) }));
       expect((await res.json()).source).toBe("model");

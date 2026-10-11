@@ -94,7 +94,7 @@ export async function POST(request: Request) {
     return [{ who: text(row.who), text: text(row.text) }];
   }) : [];
   const now = Date.now();
-  const hasCard = card !== null && typeof card === "object";
+  const hasCard = card !== null && typeof card === "object" && !Array.isArray(card);
   const lastCall = genuiLastCall.get(token) ?? Number.NEGATIVE_INFINITY;
   const throttled = genuiInFlight.has(token) || now - lastCall < GENUI_MIN_INTERVAL_MS;
   let safe: CallScene;
@@ -110,6 +110,8 @@ export async function POST(request: Request) {
     let refined: CallScene;
     try {
       refined = await refineCallScene(scene, lines);
+    } catch {
+      refined = scene;
     } finally {
       genuiInFlight.delete(token);
     }
