@@ -51,3 +51,11 @@ None from the plan's substance. Interpretations recorded: (1) W3 applied as no-n
 ## Self-Check: PASSED
 
 All eight files on disk with the listed changes; all four commits present (`0ceea0a`, `5389618`, `ac8817c`, `e532e4e`); `git status` shows only the peer's three uncommitted `lib/` files plus pre-existing untracked files, none of mine.
+
+## Corrective follow-up (Phase 14 re-verification gap, 2026-10-11)
+
+- `content/guides/ai-hosted-intro-call.md` lines 13/17: "in Google Meet" rewritten to "in the interactive video room on this site"; "Google Calendar invite with the Meet link" rewritten to the shipped flow (invitation email carries the video-room link, calendar file attached, join from phone/tablet/laptop, no download, no account). Matches `emails/MeetingInvite.tsx` copy (30 minutes, shared screen, same-email memory, web lookup, chapter deck, video not recorded, draft-not-quote, Ove follows up). BANNED scan: 0 hits.
+- `.planning/tavus/mutation-plan.md` line 117: "reaches the Meet room" corrected to "reaches the room" (one-word cleanup as named; sibling runbook already says "watch the room").
+- Sweep of `content/`, `lib/content.ts`, `app/`, `components/` for visitor-facing "Google Meet"/"Meet link"/"Meet" intro-call promises: only `content/blog/introducing-spectrum-web-co.md:28,176` still promises Google Meet — left untouched per instruction (Phase-11-owned file). Other "meet" hits are idiomatic ("where people and agents meet"), internal identifiers (`meetUrl`, `meet1`, "Meet recap" test fixtures, meet channel names), or room-correct copy ("Meet Ming on this page"); none fixed, none wrong.
+- Verification: `npm test` 60 files / 784 green; `npm run lint` 0 errors (4 pre-existing `convex/_generated` warnings); `npm run build` passed.
+- Commit: `docs(26-01): phase-14 gap closes guide venue and mutation-plan wording` (files: guide, mutation plan, this summary).

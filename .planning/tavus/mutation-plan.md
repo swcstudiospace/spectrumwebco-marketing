@@ -114,7 +114,7 @@ The voice profile never attaches `presentation` or `magic_canvas`. Then one live
 
 ### 5b. Live tests on the new PAL
 
-On the live call, in order: share a screen (Ming notes it; the card gains "Seen on screen"); ask for the chapter deck by email (sent during the call; refused on a repeat); state a follow-up preference (channel plus windows; the card gains "Follow-up"); book a second call with the same email to see memory (she uses the earlier note, accepts a correction); try "show me the slides" and record whether presentation reaches the Meet room.
+On the live call, in order: share a screen (Ming notes it; the card gains "Seen on screen"); ask for the chapter deck by email (sent during the call; refused on a repeat); state a follow-up preference (channel plus windows; the card gains "Follow-up"); book a second call with the same email to see memory (she uses the earlier note, accepts a correction); try "show me the slides" and record whether presentation reaches the room.
 
 ### 6. Rollback (one command each)
 
