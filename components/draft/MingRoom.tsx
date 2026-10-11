@@ -90,14 +90,19 @@ const NARROW_QUERY = "(max-width: 640px)";
 
 function useNarrow() {
   const [narrow, setNarrow] = useState(false);
+  const [mounted, setMounted] = useState(false);
   useEffect(() => {
+    setMounted(true);
     const query = window.matchMedia(NARROW_QUERY);
     const update = () => setNarrow(query.matches);
     update();
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, []);
-  return narrow;
+  // The server always renders the wide tree. The first client render must
+  // match it exactly, so the viewport value applies only after mount: mobile
+  // shifts to the narrow tree in an update, never as a hydration mismatch.
+  return mounted && narrow;
 }
 
 function Notice({ title, children }: { title: string; children: ReactNode }) {

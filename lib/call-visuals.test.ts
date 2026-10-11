@@ -77,6 +77,21 @@ describe("GenDeck", () => {
   });
 });
 
+describe("focused alternative", () => {
+  it("highlights the focused shape on the deck and ignores unknown ids", () => {
+    const scene = buildCallScene({ planId: "video-intake" });
+    const shapes = scene.slides.find((slide) => slide.kind === "shapes");
+    expect(shapes).toBeTruthy();
+    if (!shapes || shapes.kind !== "shapes") return;
+    const other = shapes.shapes.find((shape) => !shape.chosen)?.id ?? "b";
+    const plain = renderToStaticMarkup(el(SlideBody, { slide: shapes }));
+    expect(plain).not.toContain("On the call");
+    const marked = renderToStaticMarkup(el(SlideBody, { slide: shapes, focus: { alternative: other } }));
+    expect(marked).toContain("On the call");
+    const junk = renderToStaticMarkup(el(SlideBody, { slide: shapes, focus: { alternative: "c" as "a" } }));
+    expect(junk).not.toContain("On the call");
+  });
+});
 describe("case slide", () => {
   it("renders nothing case-like for the empty catalogue", () => {
     const scene = buildCallScene({ planId: "video-intake" });

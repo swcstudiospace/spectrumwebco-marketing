@@ -3,7 +3,7 @@
 import { useState, type CSSProperties } from "react";
 import { brand, colors, fonts } from "@/emails/theme";
 import { AGENT } from "@/convex/lib/site";
-import type { BoardItem, CallScene, SceneSlide } from "@/lib/call-scene";
+import type { BoardItem, CallScene, SceneFocus, SceneSlide } from "@/lib/call-scene";
 import { site } from "@/lib/content";
 
 const chip: CSSProperties = {
@@ -64,7 +64,7 @@ export function BrandFrame() {
   );
 }
 
-export function SlideBody({ slide }: { slide: SceneSlide }) {
+export function SlideBody({ slide, focus }: { slide: SceneSlide; focus?: SceneFocus }) {
   if (slide.kind === "architecture") {
     return (
       <>
@@ -95,6 +95,7 @@ export function SlideBody({ slide }: { slide: SceneSlide }) {
               Shape {shape.id.toUpperCase()}: {shape.label}
             </strong>
             {shape.chosen ? <span style={{ ...chip, marginLeft: 6 }}>Closer on the call</span> : null}
+            {focus?.alternative === shape.id ? <span style={{ ...chip, marginLeft: 6 }}>On the call</span> : null}
             <p style={{ margin: "4px 0 0", fontSize: 12, lineHeight: 1.45, color: colors.inkSoft, fontFamily: fonts.sans }}>{shape.spoken}</p>
           </div>
         ))}
@@ -183,7 +184,7 @@ export function GenDeck({
         </span>
       </div>
       <div aria-live="polite">
-        <SlideBody slide={slide} />
+        <SlideBody slide={slide} focus={scene.focus} />
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
         <button type="button" onClick={() => setIndex((current) => Math.max(0, current - 1))} disabled={atStart} style={navBtn(narrow, atStart)}>
@@ -212,6 +213,16 @@ export function ResourceBoard({
   onAsk: ((text: string) => boolean) | null;
 }) {
   const [open, setOpen] = useState<string | null>(items[0]?.id ?? null);
+  const [seenIds, setSeenIds] = useState<string>(items.map((item) => item.id).join(","));
+  const ids = items.map((item) => item.id).join(",");
+  // A plan switch replaces the rows: follow the new list instead of pointing
+  // at a vanished row, but keep the visitor's open row while it still exists.
+  if (seenIds !== ids) {
+    setSeenIds(ids);
+    setOpen(items[0]?.id ?? null);
+  } else if (open !== null && !items.some((item) => item.id === open)) {
+    setOpen(items[0]?.id ?? null);
+  }
   if (!items.length) return null;
   return (
     <section

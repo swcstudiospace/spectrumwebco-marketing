@@ -1,9 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BANNED } from "@/convex/lib/draft";
 import { colors, fonts } from "@/emails/theme";
 import { buildPlanScene, type BuildPlanScene, type SceneEdge, type SceneNode } from "@/lib/ming-build-plan-scene";
+import { lookupPlan } from "@/lib/ming-plans";
+import { DISCOVERY_CHECKLIST } from "@/lib/discovery-checklist";
+import { chapterSlug, chapterTitle } from "@/lib/camera-deck";
 import type { CallScene } from "@/lib/call-scene";
 
 export type WhiteboardPoint = { x: number; y: number };
@@ -38,13 +41,27 @@ export function whiteboardAskText(label: string): string {
   return `Can we look at ${label}?`;
 }
 
+export type WhiteboardSelection = { selectedId: string | null; pinnedIds: string[] };
+
+// Drops pins and the selection for nodes that left the scene (plan switch,
+// new draft), keeping the same reference when everything is still valid so a
+// re-validation effect never loops. Exported for tests.
+export function revalidateSelection(current: WhiteboardSelection, nodeIds: readonly string[]): WhiteboardSelection {
+  const pinnedIds = current.pinnedIds.filter((id) => nodeIds.includes(id));
+  const selectedId = current.selectedId !== null && nodeIds.includes(current.selectedId) ? current.selectedId : null;
+  return pinnedIds.length === current.pinnedIds.length && selectedId === current.selectedId
+    ? current
+    : { selectedId, pinnedIds };
+}
+
 // Drops any node (and its edges) carrying a banned line, so a smuggled label
 // never reaches the screen even when the scene object was built by hand.
-function visibleModel(model: BuildPlanScene): { nodes: SceneNode[]; edges: SceneEdge[] } {
+function visibleModel(model: BuildPlanScene): { nodes: SceneNode[]; edges: SceneEdge[]; patterns: string[] } {
   const nodes = model.nodes.filter((node) => ![node.label, node.role, node.detail].some((line) => BANNED.test(line)));
   const kept = (id: string) => nodes.some((node) => node.id === id);
   const edges = model.edges.filter((edge) => kept(edge.from) && kept(edge.to) && !(edge.label && BANNED.test(edge.label)));
-  return { nodes, edges };
+  const patterns = model.patterns.filter((pattern) => !BANNED.test(pattern));
+  return { nodes, edges, patterns };
 }
 
 function edgeText(edge: SceneEdge, nodes: SceneNode[]): string {
@@ -101,22 +118,48 @@ export function CallWhiteboard({
 }) {
   const model = scene.sceneModel ?? (scene.planId ? buildPlanScene(scene.planId) : null);
   const { nodes, edges } = model ? visibleModel(model) : { nodes: [], edges: [] as SceneEdge[] };
-  const [selectedId, setSelectedId] = useState<string | null>(() =>
-    initialSelectedId && nodes.some((node) => node.id === initialSelectedId) ? initialSelectedId : null,
-  );
-  const [pinnedIds, setPinnedIds] = useState<string[]>(() =>
-    (initialPinnedIds ?? []).filter((id) => nodes.some((node) => node.id === id)),
-  );
+  const [selection, setSelection] = useState<WhiteboardSelection>(() => ({
+    selectedId: initialSelectedId && nodes.some((node) => node.id === initialSelectedId) ? initialSelectedId : null,
+    pinnedIds: (initialPinnedIds ?? []).filter((id) => nodes.some((node) => node.id === id)),
+  }));
+  // A plan switch must not resurrect pins or a selection for nodes that are
+  // no longer on screen. Keyed on the node id list (stable per scene), so the
+  // effect fires on scene change only and the stable-ref bail stops loops.
+  const nodeKey = nodes.map((node) => node.id).join(",");
+  useEffect(() => {
+    const ids = nodeKey === "" ? [] : nodeKey.split(",");
+    setSelection((current) => revalidateSelection(current, ids));
+  }, [nodeKey]);
   if (!model || nodes.length === 0) return null;
-  const focused = scene.focus?.nodes ?? [];
+  const { patterns } = visibleModel(model);
+  const focus = scene.focus;
+  const nodeIds = nodes.map((node) => node.id);
+  const focusedIds = (focus?.nodes ?? []).filter((id) => nodeIds.includes(id));
+  // Visitor pins win, then the AI focus order, then scene order.
   const ordered = [
-    ...pinnedIds.flatMap((id) => nodes.filter((node) => node.id === id)),
-    ...nodes.filter((node) => !pinnedIds.includes(node.id)),
+    ...selection.pinnedIds.flatMap((id) => nodes.filter((node) => node.id === id)),
+    ...focusedIds.flatMap((id) => nodes.filter((node) => node.id === id && !selection.pinnedIds.includes(id))),
+    ...nodes.filter((node) => !selection.pinnedIds.includes(node.id) && !focusedIds.includes(node.id)),
   ];
+  // Every rendered line below is catalogue text keyed by a validated id or
+  // index — never model free text. Unknown ids resolve to nothing and render
+  // nothing, even for a hand-built focus object.
+  const talkingAbout = focus?.plan ? (lookupPlan(focus.plan)?.title ?? null) : null;
+  const chapter = focus?.chapter ? chapterSlug(focus.chapter) : null;
+  const upNext =
+    typeof focus?.checklist === "number" &&
+    Number.isInteger(focus.checklist) &&
+    focus.checklist >= 0 &&
+    focus.checklist < DISCOVERY_CHECKLIST.length
+      ? (DISCOVERY_CHECKLIST[focus.checklist]?.question ?? null)
+      : null;
   const layout = whiteboardPoints(ordered.length, narrow);
-  const selected = nodes.find((node) => node.id === selectedId) ?? null;
+  const selected = nodes.find((node) => node.id === selection.selectedId) ?? null;
   const togglePin = (id: string) =>
-    setPinnedIds((current) => (current.includes(id) ? current.filter((pinned) => pinned !== id) : [...current, id]));
+    setSelection((current) => ({
+      selectedId: current.selectedId,
+      pinnedIds: current.pinnedIds.includes(id) ? current.pinnedIds.filter((pinned) => pinned !== id) : [...current.pinnedIds, id],
+    }));
   const pointFor = (id: string): WhiteboardPoint => {
     const index = ordered.findIndex((node) => node.id === id);
     return layout.points[index] ?? { x: 0, y: 0 };
@@ -124,6 +167,21 @@ export function CallWhiteboard({
   return (
     <section aria-label={`${model.title} whiteboard`} data-layout={narrow ? "stacked" : "side"} style={frame}>
       <p style={eyebrow}>On the whiteboard</p>
+      {talkingAbout ? (
+        <p style={{ margin: "0 0 8px", fontSize: 12, color: colors.inkSoft, fontFamily: fonts.sans }}>
+          Talking about: <strong style={{ color: colors.ink }}>{talkingAbout}</strong>
+        </p>
+      ) : null}
+      {patterns.length > 0 ? (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 8 }}>
+          {patterns.map((pattern) => (
+            <span key={pattern} style={{ padding: "2px 8px", borderRadius: 999, background: colors.lilac100, color: colors.violet700, fontSize: 11, fontWeight: 700, fontFamily: fonts.sans }}>
+              {pattern}
+              {focus?.pattern === pattern ? <span style={{ marginLeft: 4 }}>On the call</span> : null}
+            </span>
+          ))}
+        </div>
+      ) : null}
       <div style={narrow ? { display: "flex", flexDirection: "column", gap: 12 } : { display: "flex", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
         <svg
           viewBox={`0 0 ${layout.width} ${layout.height}`}
@@ -151,18 +209,33 @@ export function CallWhiteboard({
               />
             );
           })}
+          {ordered.map((node, index) => {
+            const point = pointFor(node.id);
+            return (
+              <g key={node.id} aria-hidden="true">
+                <circle cx={point.x} cy={point.y} r={13} fill={colors.violet600} />
+                <text x={point.x} y={point.y + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill={colors.white} fontFamily={fonts.sans}>
+                  {index + 1}
+                </text>
+                <text x={point.x} y={point.y + 30} textAnchor="middle" fontSize={11} fill={colors.ink} fontFamily={fonts.sans}>
+                  {node.label}
+                </text>
+              </g>
+            );
+          })}
         </svg>
         <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8, flex: narrow ? undefined : "1 1 220px", minWidth: 0 }}>
           {ordered.map((node) => {
-            const pinned = pinnedIds.includes(node.id);
-            const onCall = focused.includes(node.id);
+            const pinned = selection.pinnedIds.includes(node.id);
+            const onCall = focusedIds.includes(node.id);
+            const current = selected?.id === node.id;
             return (
               <li key={node.id} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                 <button
                   type="button"
                   aria-label={node.label}
-                  aria-pressed={selected?.id === node.id}
-                  onClick={() => setSelectedId(node.id)}
+                  aria-current={current ? "true" : undefined}
+                  onClick={() => setSelection((previous) => ({ ...previous, selectedId: node.id }))}
                   style={{ ...touch(narrow), flex: "1 1 auto", textAlign: "left" }}
                 >
                   {node.label}
@@ -201,8 +274,28 @@ export function CallWhiteboard({
         ) : (
           <p style={{ margin: 0, fontSize: 12, color: colors.muted, fontFamily: fonts.sans }}>Pick a step above to see what it does on the call.</p>
         )}
+        {upNext ? (
+          <p style={{ margin: "8px 0 0", fontSize: 12, color: colors.inkSoft, fontFamily: fonts.sans }}>
+            Up next: <strong style={{ color: colors.ink }}>{upNext}</strong>
+          </p>
+        ) : null}
+        {chapter ? (
+          <p style={{ margin: "8px 0 0", fontSize: 12, color: colors.inkSoft, fontFamily: fonts.sans }}>
+            Chapter on the call: <strong style={{ color: colors.ink }}>{chapterTitle(chapter)}</strong>
+          </p>
+        ) : null}
       </div>
-      <ul style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>
+      <ul
+        style={{
+          position: "absolute",
+          width: 1,
+          height: 1,
+          overflow: "hidden",
+          clip: "rect(0 0 0 0)",
+          clipPath: "inset(50%)",
+          whiteSpace: "nowrap",
+        }}
+      >
         {edges.map((edge) => (
           <li key={`${edge.from}-${edge.to}`}>{edgeText(edge, nodes)}</li>
         ))}
