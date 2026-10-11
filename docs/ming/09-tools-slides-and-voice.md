@@ -2,11 +2,15 @@
 
 ## Mid-call tools
 
-Ming has twelve fixed mid-call tools. While one runs she says "Let me look into that for you." She then speaks the tool's say field, in her own words where it helps, and she does not add a price, a date, effort or a team size. If a tool fails she says "I don't have that in front of me. Ove will confirm it in writing." She does not invent a plan or a result the tool did not return.
+Ming has thirteen fixed tools: twelve serve the call itself and one runs after it. While one runs she says "Let me look into that for you." She then speaks the tool's say field, in her own words where it helps, and she does not add a price, a date, effort or a team size. If a tool fails she says "I don't have that in front of me. Ove will confirm it in writing." She does not invent a plan or a result the tool did not return.
 
 Hiring and Social Narratives do not use the build-plan or compare tools. She does not force a plan id onto those calls.
 
-All twelve tools authenticate to the site with the `x-site-key` header, derived from `SITE_SERVER_SECRET`. The meeting tools are `swc_capture_beat`, `swc_readback`, `swc_compare_shapes`, `swc_pace`, `swc_note_split`, `swc_prepare_voice_followup`, `swc_send_resource`, `swc_followup_preference`, `swc_screen_observed` and `swc_recall_hindsight`; `swc_lookup_build_plan` fetches a build plan by the same plan id `swc_compare_shapes` uses, and the post-call tool is `swc_intro_call_recap`. `swc_recall_hindsight` reads one of two Hindsight banks, `swc-customer-communication` or `swc-solutions-architect`, and she says the note came from the notes. If the bank is empty or the tool fails, she does not invent a memory.
+All thirteen tools authenticate to the site with the `x-site-key` header, derived from `SITE_SERVER_SECRET`. The meeting tools are `swc_capture_beat`, `swc_readback`, `swc_confirm_draft`, `swc_compare_shapes`, `swc_pace`, `swc_note_split`, `swc_prepare_voice_followup`, `swc_send_resource`, `swc_followup_preference`, `swc_screen_observed` and `swc_recall_hindsight`; `swc_lookup_build_plan` fetches a build plan by the same plan id `swc_compare_shapes` uses, and the post-call tool is `swc_intro_call_recap`. `swc_recall_hindsight` reads one of two Hindsight banks, `swc-customer-communication` or `swc-solutions-architect`, and she says the note came from the notes. If the bank is empty or the tool fails, she does not invent a memory.
+
+## Overlays and prompt budget
+
+The prompt carries a one-paragraph Overlays section: the whiteboard, the floating deck and the call agenda, pointed at only once a plan lookup has loaded a plan, never claimed on screen before it is, never a URL read aloud. `node scripts/tavus-pal.mjs --dry-run` reports 4,992 tokens for the meet profile and 4,982 for the outbound profile against the 5,000 guidance.
 
 ## Build plan: swc_lookup_build_plan
 
@@ -29,6 +33,10 @@ The visitor opens a draft card from the link in their invitation email. The path
 `swc_readback` returns only what is already stored. Near the end, or when pace says to play back, she reads that and asks them to correct one line. A correction goes back through `swc_capture_beat`. If the card is empty she says so and continues with one question. She does not invent lines that were never stored.
 
 The card is not a contract. Ove confirms it in writing.
+
+## Confirmation: swc_confirm_draft
+
+`swc_confirm_draft` runs after the read-back, when the visitor agrees. Ming calls it once with their agreement in a short sentence. If they correct a line, she uses `swc_capture_beat` instead and reads back again. The route is `app/api/tavus/tools/confirm-draft/route.ts` through the existing `draft:confirmCard` mutation (BANNED-guarded by `cleanBeat`), and it answers with the `SAY.confirmed` say line.
 
 ## Pace: swc_pace
 

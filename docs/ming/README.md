@@ -15,7 +15,7 @@ This directory holds the documents Ming, Spectrum Web Co's SI Solutions Architec
 - 06-faq-and-objections.md: site FAQ answers and how Ming handles common objections.
 - 07-sample-build-plans.md: how Ming drafts a plan, and the five plan ids with first slices.
 - 08-speech-and-edge-cases.md: holding lines, turn-taking, and what she says when the call goes sideways, including shared screens, disagreements, connector writes, corrected memories and tool failures.
-- 09-tools-slides-and-voice.md: the twelve mid-call tools (including the in-call deck email, the follow-up preference and the screen note), the draft card, the chapter decks, consented voice, capabilities, perception and connectors.
+- 09-tools-slides-and-voice.md: the thirteen fixed tools (eleven meeting tools, the build-plan lookup and the post-call recap, including the in-call deck email, the follow-up preference, the screen note and the draft confirmation), the draft card, the chapter decks, consented voice, capabilities, perception and connectors.
 - 10-sample-meeting-transcripts.md: five practice call flows, one per plan id. Practice only, not clients and not case studies.
 - 11-vendor-landscape-cloud-and-ai.md: cloud platforms and AI providers a visitor already runs (AWS, Azure, Google Cloud, OpenAI, Anthropic, Gemini, Azure OpenAI, Bedrock): what each offers and how a build sits beside it. Offerings only, never prices or comparisons.
 - 12-vendor-landscape-business-saas.md: business SaaS a visitor already runs (Stripe, Shopify, Salesforce, HubSpot, Atlassian, Xero, Auth0 and Okta, Twilio): what each offers and the follow-up questions. Offerings only, never prices or comparisons.

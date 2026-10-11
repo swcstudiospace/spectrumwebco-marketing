@@ -15,6 +15,7 @@ const TOOL_NAMES = [
   "swc_send_resource",
   "swc_followup_preference",
   "swc_screen_observed",
+  "swc_recall_hindsight",
 ];
 
 const expected: PalExpectation = {
