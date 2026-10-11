@@ -13,6 +13,7 @@ import { buildCallScene, type CallScene } from "@/lib/call-scene";
 import { applyDeckCue, CAMERA_CHAPTERS, chapterTitle, openChapter, reportChapterPick, slideView, type CameraDeck, type SlideScreen } from "@/lib/camera-deck";
 import { applyAppMessage, parseRoomMessage, type TranscriptLine } from "@/lib/room-events";
 import { initialRoomState, RoomSession, type RoomState } from "@/lib/room-session";
+import { canJoinInBrowser, JOIN_COPY } from "@/lib/room-support";
 import type { BrowserRoom, RoomDependencies } from "@/lib/room-session";
 
 // Sends one typed request to Ming over the call's data channel, as if the visitor had said it. False when there is no call
@@ -269,6 +270,15 @@ function MingRoomOwner({
   const busy = phase === "opening" || phase === "joining" || phase === "closing";
   const joined = phase === "joined";
   const [lines, setLines] = useState<TranscriptLine[]>([]);
+  // Unsupported-browser gate: capability never changes within a page load, so
+  // there is nothing to subscribe to. The server snapshot stays capable, so the
+  // first client render matches the served tree; an incapable browser shifts to
+  // the unsupported tree in an update, never as a mismatch (same pattern as useNarrow).
+  const capable = useSyncExternalStore(
+    () => () => {},
+    () => canJoinInBrowser(),
+    () => true,
+  );
   const [chapter, setChapter] = useState<CameraDeck | null>(null);
   const [view, setView] = useState<{ session: BrowserRoom | null; palId: string | null; screen: SlideScreen }>({ session: null, palId: null, screen: "off" });
   const palId = view.session === session ? view.palId : null;
@@ -567,7 +577,7 @@ function MingRoomOwner({
 
   const transcript = lines.length ? <Transcript lines={lines} /> : null;
   // Touch-sized call-bar buttons on narrow viewports; desktop keeps the compact bar.
-  const callBtn: CSSProperties = { ...(narrow ? { ...barBtn, minHeight: 44, padding: "10px 16px", fontSize: 13 } : barBtn), maxWidth: "100%", whiteSpace: "normal", overflowWrap: "anywhere" };
+  const callBtn: CSSProperties = { ...(narrow ? { ...barBtn, padding: "10px 16px", fontSize: 13 } : barBtn), minHeight: narrow ? 44 : undefined, maxWidth: "100%", whiteSpace: "normal", overflowWrap: "anywhere" };
 
   const muted = audio.enabled === false;
   const camOff = video.enabled === false;
@@ -688,7 +698,33 @@ function MingRoomOwner({
 
   if (!info || !info.ready) return transcript;
   const access = roomAccess(info, now);
-  if (access.state === "over") return transcript;
+  if (access.state === "over") {
+    return (
+      <>
+        <Notice title={JOIN_COPY.over.title}>
+          {JOIN_COPY.over.body}{" "}
+          <a href="/book" style={{ color: "#7137ea", textDecoration: "underline", textUnderlineOffset: "3px" }}>
+            {JOIN_COPY.over.action}
+          </a>
+        </Notice>
+        {transcript}
+      </>
+    );
+  }
+
+  if (!capable) {
+    return (
+      <>
+        <Notice title={JOIN_COPY.unsupported.title}>
+          {JOIN_COPY.unsupported.body}{" "}
+          <a href="/book" style={{ color: "#7137ea", textDecoration: "underline", textUnderlineOffset: "3px" }}>
+            {JOIN_COPY.unsupported.action}
+          </a>
+        </Notice>
+        {transcript}
+      </>
+    );
+  }
 
   if (access.state === "early") {
     return (
