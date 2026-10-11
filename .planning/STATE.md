@@ -89,6 +89,16 @@ Reserve the meeting allocation. No new Tavus video/voice/text conversations, pre
 
 The milestone and human VER-04 remain open. No verification report is changed to `passed`; no audit, milestone completion or cleanup is performed. Historical automated checks and the earlier closed production room probe remain evidence of what was exercised, not substitutes for human acceptance.
 
+### Swarm Decision — 2026-10-11
+
+User decision (verbatim): "Please continue our Phases, it appears we've been stuck with Agent Swarm, but you can skip the swarm unless you can set it up". Assumptions taken from the planning pass defaults: skipped swarm work is deferred, not dropped; a later phase that hard-depends on swarm output pauses for the user; setup is limited to 2 attempts.
+
+Diagnosis (evidence): AgentSwarm is an execution mechanism, not a roadmap phase, so no GSD phase is marked skipped and no phase depends on swarm output. It stalled on two prerequisites. (1) A01's normal write of a custom plan to `.swarm/plans/` was refused: `BLOCKED needs: human-approval (protected_path: protected-path-write)`. The OMP guard hard-blocks raw `.swarm/` writes and ships no approval command; the mounted `swarm_plan` also cannot express prerequisite edges (`custom --plan` is not exposed, parallel slices hardcode `depends_on=[]`). (2) Neither `SWARM_ED25519_KEY` nor `SWARM_SIGNING_KEY` is set, so no signed `task.assign` can be issued. No `.swarm` task, correlation or plan was persisted.
+
+Setup decision: not attempted beyond the read-only checks above (0 of 2 attempts spent). Setup needs a real signing credential provisioned privately to the trusted controller plus a scoped runtime fix; neither can be done from this session without generating or enabling key material, which is forbidden. Stop condition met. AgentSwarm is skipped for this continuation and deferred. GSD planner and executor agents implement the work instead; the deferred human verifications and the Tavus allocation boundary above are unchanged.
+
+Roadmap Evolution: milestone v2.1 added phases 22-26 (meeting link contract and Build Plan scene model; reactive GenUI, whiteboard and branded call stage; Build Plan PDF diagrams and automatic attendee delivery; branded invitation, SMS join flow and mobile polish; documentation and knowledge base upgrade). Numbers 22-26 avoid the v2.0 table labels 16-21, which have no phase directories. Real client case studies stay out until approved stories exist.
+
 ### Pending Todos
 
 - Closeout batch merged to main with the full stack (PR #21 + PR #25; gates green 2026-10-10) — the live call now grades it

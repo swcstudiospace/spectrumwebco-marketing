@@ -320,3 +320,90 @@ User decision: drop the Google Meet fallback entirely for a uniform experience. 
 | 19. Realtime Send | New email kinds via mailResource pattern; SMS consent store + STOP + quiet hours (copy sign-off pending) | Complete 2026-10-09 |
 | 20. Post-call PDF Build Plan | @react-pdf/renderer + BANNED guard + draft-not-commitment line | Complete 2026-10-09 |
 | 21. Whiteboard | Canvas-only decision recorded, BANNED covers canvas text | Complete 2026-10-09 |
+
+## Milestone v2.1: Immersive Call Experience (approved 2026-10-11)
+
+User request (2026-10-10/11): make the Ming intro call the best, most consistent 30-minute solutions-architect experience, with the interactive call visuals around Ming as the priority. Execution decision (2026-10-11): AgentSwarm is skipped (see STATE.md "Swarm Decision"); GSD planner/executor agents implement these phases. No Tavus conversation, preview, booking submission, provider write or deployment is authorised; the Tavus allocation stays reserved and every live check stays human-deferred. Real client case studies stay out until Ove supplies approved, consented stories; only the plumbing and honest empty state ship. Phase numbers 22-26 avoid the v2.0 table labels 16-21.
+
+### Phase 22: Meeting Link Contract and Build Plan Scene Model
+
+**Goal**: Every attendee link is `https://<site>/meeting/<cardToken>` (booking response, confirmation and invite emails, resource and card-link emails, SMS, ICS, PDF), the plural `/meetings/<token>` keeps working, and a single typed, BANNED-guarded Build Plan scene model plus discovery checklist exists for the room, the PDF and the recap to consume.
+**Depends on**: Phase 15 (code); no live dependency
+**Requirements**: URL-01, URL-02, MODEL-01, MODEL-02, MODEL-03
+**Success Criteria** (what must be TRUE):
+  1. `cardPath()` in convex/lib/draft.ts returns `/meeting/<token>`; the booking route, notify route, send-resource route, mailers, SMS texts and ICS all build links through it; `/meetings/<token>` still renders the same page; robots keeps both disallowed; every test that asserted `/meetings/` is updated.
+  2. lib/ming-build-plan-scene.ts (name may follow repo convention) exports a typed model derived from BUILD_PLANS, PLAN_FLOWS and the draft card: architecture nodes and edges, design patterns, two alternatives with a chosen/confirmed marker, open questions, and visitor confirmations; every string passes BANNED; a pure builder is the only source the room and PDF read.
+  3. lib/discovery-checklist.ts holds the eight-question product checklist and the 22/8 minute split from docs/ming/28, with a pure progress function over the draft card; DISCOVERY_PROMPTS stays consistent with it.
+  4. Convex draft gains optional confirmation and checklist-progress fields (schema, PUBLIC_KEYS, publicCard, readbackSay) with cleanBeat on every write and tests; no price, date, effort or team size can be stored.
+  5. npm test, lint and build pass for the changed surface.
+
+**Plans**: 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 22 to break down)
+
+### Phase 23: Reactive GenUI Whiteboard and Branded Call Stage
+
+**Goal**: The embedded room shows a branded stage and a floating deck that transforms with the call, an interactive architecture whiteboard built from the scene model, and Vercel AI SDK scene selection that reacts to the live transcript; it works on desktop and mobile without covering Ming or the call controls.
+**Depends on**: Phase 22
+**Requirements**: UI-01, UI-02, UI-03, UI-04, UI-05
+**Success Criteria** (what must be TRUE):
+  1. app/api/meetings/genui and lib/call-scene-ai.ts use the AI SDK structured output to choose among allowlisted scene elements (plan, pattern, alternative, diagram nodes, checklist focus, chapter) from recent transcript lines and the draft card; the model writes no free text that reaches the screen; any failure, timeout or banned line falls back to the deterministic catalogue scene; tests cover schema, fallback and banned-line rejection.
+  2. The whiteboard renders the architecture diagram (nodes and edges as accessible SVG or HTML), lets the visitor tap a node for its role, pin an item, and ask Ming about it through the existing ask channel; there is no freehand drawing or free text entry stored on the card.
+  3. The floating deck and BrandFrame use the email design tokens (logo, name, tagline) and transform as beats, plan and checklist progress change; the case-study slide appears only for a consented catalogue row and the empty catalogue renders nothing.
+  4. At 390px and 1440px widths nothing overlaps the video, call bar or transcript; touch targets are at least 44px; focus order and aria labels are valid; component tests cover the narrow and wide paths.
+  5. npm test, lint and build pass; no Tavus call is made.
+
+**Plans**: 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 23 to break down)
+
+### Phase 24: Build Plan PDF Diagrams and Automatic Attendee Delivery
+
+**Goal**: After a call the attendee automatically receives, once, a designed Build Plan PDF with architecture diagram, patterns, alternatives, confirmations and the checklist outcome, by email, plus an authorised link by text where consent exists; in-call requests keep working.
+**Depends on**: Phase 22
+**Requirements**: PDF-01, PDF-02, PDF-03, DLV-01, DLV-02
+**Success Criteria** (what must be TRUE):
+  1. lib/build-plan-pdf.tsx renders the scene model (diagram drawn with react-pdf primitives, patterns, alternatives with the confirmed one marked, open questions, visitor confirmations, checklist outcome) with brand tokens, and refuses to render when any line trips BANNED; the draft-not-commitment line stays on every page.
+  2. The recap path sends the attendee one Build Plan email with the PDF attached when a transcript or draft exists, using the existing mailBuildPlanPdf idempotency pattern and a Convex sent marker so a retry or duplicate webhook never sends twice; the owner recap is unchanged and a failure never blocks it.
+  3. A token-addressed PDF route serves the same document for the SMS link; a text carrying that link is sent only with a stored opt-in of a new `plan` kind, outside quiet hours, within the per-call budget and one segment; STOP is honoured.
+  4. The send-resource tool's plan-pdf kind uses the same renderer; tests cover render, blocked content, once-only delivery, SMS gating and route auth.
+  5. npm test, lint and build pass; no email, SMS or Tavus call is made live.
+
+**Plans**: 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 24 to break down)
+
+### Phase 25: Branded Invitation, SMS Join Flow and Mobile Polish
+
+**Goal**: Booking produces a matching branded invitation email and a consented text with the `/meeting/<token>` link, and the join page works cleanly from a phone: clear join states, no dead ends, matching brand.
+**Depends on**: Phase 24 (shares lib/mailers.tsx)
+**Requirements**: INV-01, INV-02, INV-03
+**Success Criteria** (what must be TRUE):
+  1. emails/MeetingInvite.tsx and the confirmation variants share one branded header, a join button, a "join from your phone" line, the 30-minute agenda and the draft-not-quote line; rendered-email tests cover subject, link shape and plain text.
+  2. The SMS invitation and card-link texts use the `/meeting/<token>` link in one GSM-7 segment with STOP wording, gated by the stored invite consent kind, quiet hours, budget and claim-then-confirm (asserted by tests). Scheduled reminder texts are deferred, not delivered: the user asked for an invitation and join flow by text, not reminders, and reminders need a new sent-marker and sweep hook; recorded 2026-10-11.
+  3. The join page shows early, open, joining, over and unsupported-browser states with mobile-sized controls and readable copy; tests cover each state.
+  4. npm test, lint and build pass; no live send.
+
+**Plans**: 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 25 to break down)
+
+### Phase 26: Ming Documentation and Knowledge Base Upgrade
+
+**Goal**: Operator and public documentation and Ming's knowledge documents describe exactly what shipped in phases 22-25, with stale Meet and delivery wording removed, ready for a later authorised publish and provider recrawl.
+**Depends on**: Phase 25
+**Requirements**: DOC-10, DOC-11, DOC-12
+**Success Criteria** (what must be TRUE):
+  1. docs/ming/09, 26, 27 and 28 and README (tool count) match the implemented tools, invitation templates, `/meeting/<token>` links, scene model, whiteboard and PDF delivery; a new docs/ming document describes the Build Plan and checklist; word and no-banned-content tests pass.
+  2. docs/ming/presentations/video-intake.pdf and its source say embedded room, not Meet, and the preceding tests pass.
+  3. MEETINGS-SETUP.md documents the link shape, the `plan` SMS consent kind, automatic Build Plan delivery, the empty case-study catalogue and how Ove adds a consented row, plus the explicit note that web publication and Tavus recrawl are separate, unrun steps.
+  4. npm test, lint and build pass; no provider write.
+
+**Plans**: 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 26 to break down)
