@@ -88,4 +88,14 @@ None. No new endpoints, auth paths, or schema changes; the model writes no free 
 
 ## Self-Check: PASSED
 
-Summary file on disk; all five task commits present; tracked tree clean (only pre-existing untracked files remain).
+Summary file on disk; all eight plan commits present (19619e0, 0ceb069, f3dcbc7, ce947a5, 45fac5e, 1befabf, 1e60bb8, e3e9843); only plan-scoped files committed.
+
+## Review fixes (23-REVIEW.md, 4 HIGH + cheap INFO)
+
+- **HIGH-01 — focus selection now renders (`1e60bb8`).** Every focus field drives the screen from catalogue text keyed by the validated id: the whiteboard shows `Talking about: <plan title>` (via `lookupPlan`), pattern chips with an `On the call` marker, `Up next: <checklist question>` (via `DISCOVERY_CHECKLIST`), and `Chapter on the call: <title>` (via allowlisted `chapterSlug`/`chapterTitle`); focused nodes sort after pins with the `On the call` badge; the deck shapes slide marks the focused alternative. Hand-built out-of-allowlist values resolve to nothing and render nothing. Covered by new static-markup tests.
+- **HIGH-02 — pins/selection revalidated on scene change (`1e60bb8`, `e3e9843`).** Exported pure `revalidateSelection` (stable-ref bail, unit-tested) applied as a render-phase adjustment keyed on the node id list — same pattern as the deck signature reset — after the lint rule rejected the effect form.
+- **HIGH-03 — node glyphs (`1e60bb8`).** One numbered circle plus label per node at its layout point inside the SVG (`aria-hidden`; buttons stay the operable targets), so every edge visibly terminates; hidden edge list gains `clip-path: inset(50%)` (IN-03).
+- **HIGH-04 — hydration (`1e60bb8`, `e3e9843`).** `useNarrow` now reads `useSyncExternalStore` with a `false` server snapshot: the first client render matches the served wide tree and mobile shifts in an update. Reworked from a mounted flag after the lint rule rejected setState-in-effect.
+- **IN-01/IN-02 (`1e60bb8`).** `ResourceBoard` open row follows the item list (render-phase correction, keeps the visitor's row while it exists); node buttons use `aria-current` (pins keep `aria-pressed`).
+- **IN-04 skipped:** projecting `sceneModel` would change the genui response shape; left as is.
+- Verification: 38 targeted tests green; lint 0 errors (4 pre-existing `convex/_generated` warnings). Full `npm test` shows 6 failures in `convex/meetings.test.ts` + `lib/meetings-attendee.test.ts` — Phase 24 in-flight edits in the shared tree (uncommitted at review time), none in this plan's files; flagged, not touched. `npm run build` not run per instruction (Exec24 owns the concurrent plan.pdf type errors).
