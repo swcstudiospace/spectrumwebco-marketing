@@ -10,8 +10,6 @@ const emphasisFields = {
   liveQuestion: z.number().int().min(-1).max(12),
 };
 
-const Emphasis = z.object(emphasisFields);
-
 const PLAN_IDS = Object.keys(BUILD_PLANS) as [string, ...string[]];
 const CHAPTER_SLUGS = CAMERA_CHAPTERS.map((chapter) => chapter.slug) as [string, ...string[]];
 

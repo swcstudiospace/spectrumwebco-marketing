@@ -53,6 +53,8 @@ export function BrandFrame() {
         pointerEvents: "none",
       }}
     >
+      {/* Fixed-size email asset: the optimizer buys nothing at 22x24. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={brand.logo} alt="" style={{ width: 22, height: 24, display: "block" }} />
       <span>
         <span style={{ display: "block", fontSize: 12, fontWeight: 700, color: colors.white, lineHeight: 1.2, fontFamily: fonts.display }}>{site.brand}</span>
