@@ -746,6 +746,16 @@ const meetingTools = [
     body: { conversation_id: "{tavus_conversation_id}" },
   }),
   midCallTool({
+    name: "swc_confirm_draft",
+    description: "Record the visitor's agreement with the draft card after a read-back.",
+    properties: {
+      text: { type: "string", description: "The visitor's agreement in a short sentence of their words. No price, date, effort or team size." },
+    },
+    required: ["text"],
+    path: "confirm-draft",
+    body: { conversation_id: "{tavus_conversation_id}", text: "{text}" },
+  }),
+  midCallTool({
     name: "swc_compare_shapes",
     description: "Return two allowlisted shapes for one plan, or store choice a or b.",
     properties: {
