@@ -97,6 +97,7 @@ export async function POST(request: Request) {
   const hasCard = card !== null && typeof card === "object";
   const lastCall = genuiLastCall.get(token) ?? Number.NEGATIVE_INFINITY;
   const throttled = genuiInFlight.has(token) || now - lastCall < GENUI_MIN_INTERVAL_MS;
+  let safe: CallScene;
   if (hasCard && !throttled) {
     // The last-call timestamp is written synchronously before the await
     // (never after it resolves) and the in-flight flag is held until the
@@ -118,14 +119,12 @@ export async function POST(request: Request) {
     if (refined !== scene && sceneIsSafe(refined)) {
       genuiScenes.set(token, { scene: refined, at: now });
     }
-    const safe: CallScene = sceneIsSafe(refined) ? refined : scene;
-    return Response.json(safe);
-  }
-  if (throttled) {
+    safe = sceneIsSafe(refined) ? refined : scene;
+  } else if (throttled) {
     const cached = genuiScenes.get(token);
-    if (cached && now - cached.at < GENUI_SCENE_TTL_MS && sceneIsSafe(cached.scene)) {
-      return Response.json(cached.scene);
-    }
+    safe = cached && now - cached.at < GENUI_SCENE_TTL_MS && sceneIsSafe(cached.scene) ? cached.scene : scene;
+  } else {
+    safe = scene;
   }
-  return Response.json(scene);
+  return Response.json(safe);
 }
