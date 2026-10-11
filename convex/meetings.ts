@@ -266,6 +266,18 @@ export const buildPlanForToken = query({
   },
 });
 
+// Post-call Build Plan link text: stamped only on provider success, so a
+// failed text stays retryable while a sent one is never repeated.
+export const markPlanSmsSent = mutation({
+  args: { secret: v.string(), id: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const id = ctx.db.normalizeId("meetings", args.id);
+    if (id) await ctx.db.patch(id, { planSmsSentAt: Date.now() });
+    return null;
+  },
+});
+
 export const patch = internalMutation({
   args: { id: v.id("meetings"), fields: patchFields },
   handler: async (ctx, args) => {

@@ -11,6 +11,7 @@ import {
   smsDeckText,
   smsFitsBudget,
   smsIdempotencyKey,
+  smsPlanPdfText,
   smsQuietHours,
 } from "@/lib/sms";
 import { authorised, loadTool, readToolBody, speak, toolSecret, toolText, unauthorised } from "@/lib/tavus-tool-body";
@@ -25,6 +26,7 @@ const OVERVIEW_DECK = "how-we-build.pdf";
 const SMS_KINDS: Record<string, { key: string; smsKind: string }> = {
   "sms-card": { key: "sms:card", smsKind: "card" },
   "sms-deck": { key: "sms:deck", smsKind: "deck" },
+  "sms-plan": { key: "sms:plan", smsKind: "plan" },
 };
 
 type Contact = {
@@ -183,8 +185,18 @@ async function sendSmsKind(kind: string, conversationId: string) {
 
   const origin = (meeting.siteUrl || site.url).replace(/\/$/, "");
   const cardUrl = cardUrlFor(meeting, origin);
-  const text = kind === "sms-deck" ? smsDeckText(`${origin}/ming/presentations/${OVERVIEW_DECK}`) : cardUrl ? smsCardLinkText(cardUrl) : "";
-  if (!text || !smsFitsBudget(text)) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
+  const text =
+    kind === "sms-deck"
+      ? smsDeckText(`${origin}/ming/presentations/${OVERVIEW_DECK}`)
+      : kind === "sms-plan" && cardUrl
+        ? smsPlanPdfText(`${cardUrl}/plan.pdf`)
+        : cardUrl
+          ? smsCardLinkText(cardUrl)
+          : "";
+  // The plan link must stay a single segment; the card and deck kinds keep
+  // the existing two-segment budget untouched.
+  const withinBudget = kind === "sms-plan" ? smsFitsBudget(text, 1) : smsFitsBudget(text);
+  if (!text || !withinBudget) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
   const config = smsConfig();
   if (!config) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
   let sent = false;

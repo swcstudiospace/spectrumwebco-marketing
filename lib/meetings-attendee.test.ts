@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
 vi.mock("@/lib/mailers", () => ({ mailMeetingRecap: vi.fn(), mailBuildPlanPdf: vi.fn() }));
@@ -121,5 +121,112 @@ describe("sendAttendeePdf", () => {
     const blocked = meeting({ draft: { planId: "video-intake", goal: "The price is $40" } });
     expect(await sendAttendeePdf(blocked)).toBe(false);
     expect(call.mock.calls.map(([, name]) => name)).toContain("meetings:releaseBuildPlanPdf");
+  });
+});
+
+describe("sendAttendeePdf plan link text", () => {
+  const consent = { phone: "61412345678", consentedAt: Date.now(), kinds: ["invite", "plan"], stopped: false };
+
+  function mockSms(overrides: {
+    consent?: typeof consent | null;
+    claim?: { ok: boolean; duplicate: boolean };
+    fetchOk?: boolean;
+  } = {}) {
+    call.mockImplementation(async (_kind, name: string) => {
+      if (name === "meetings:claimBuildPlanPdf") return { claimed: true, duplicate: false };
+      if (name === "meetings:get") return { buildPlanPdfClaimedAt: 123 };
+      if (name === "sms:consentFor") return overrides.consent !== undefined ? overrides.consent : consent;
+      if (name === "sms:recordInviteSms") return overrides.claim ?? { ok: true, duplicate: false };
+      return { ok: true };
+    });
+    const fetcher = vi.fn().mockResolvedValue(
+      overrides.fetchOk === false
+        ? Response.json({ results: [{ status: "error", error: "No route" }] })
+        : Response.json({ results: [{ to: "61412345678", status: "success", message_id: "sms-1" }] }),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    return fetcher;
+  }
+
+  function smsMeeting(over: Partial<Meeting> = {}) {
+    return meeting({ phone: "0412 345 678", tavusConversationId: "conv1", ...over });
+  }
+
+  function sentMessage(fetcher: Mock) {
+    const body = JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body));
+    return body.messages[0] as { to: string; message: string };
+  }
+
+  beforeEach(() => {
+    vi.stubEnv("MOBILE_MESSAGE_API_USERNAME", "api-user");
+    vi.stubEnv("MOBILE_MESSAGE_API_PASSWORD", "api-pass");
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it("texts the plan link after email success and records the sent marker", async () => {
+    const fetcher = mockSms();
+    expect(await sendAttendeePdf(smsMeeting())).toBe(true);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(sentMessage(fetcher).to).toBe("61412345678");
+    expect(sentMessage(fetcher).message).toContain(`/meeting/${TOKEN}/plan.pdf`);
+    expect(sentMessage(fetcher).message).toContain("Reply STOP to end");
+    expect(fetcher.mock.calls[0]?.[1]?.headers["idempotency-key"]).toBe("swc-sms-plan-pdf-conv1");
+    expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(true);
+    expect(call.mock.calls.some(([, name]) => name === "sms:confirmInviteSms")).toBe(true);
+  });
+
+  it("skips the text without plan consent and keeps the email result", async () => {
+    const fetcher = mockSms({ consent: { ...consent, kinds: ["invite"] } });
+    expect(await sendAttendeePdf(smsMeeting())).toBe(true);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
+  });
+
+  it("skips the text in quiet hours and keeps the email result", async () => {
+    const fetcher = mockSms();
+    vi.setSystemTime(new Date("2026-10-09T12:00:00Z"));
+    expect(await sendAttendeePdf(smsMeeting())).toBe(true);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("skips the text over the per-call SMS budget", async () => {
+    const fetcher = mockSms();
+    expect(await sendAttendeePdf(smsMeeting({ resourcesSent: ["sms:card", "sms:deck"] }))).toBe(true);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("keeps the email marked sent when the text fails, releasing the SMS claim", async () => {
+    const fetcher = mockSms({ fetchOk: false });
+    expect(await sendAttendeePdf(smsMeeting())).toBe(true);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(call.mock.calls.some(([, name]) => name === "meetings:markBuildPlanPdfSent")).toBe(true);
+    expect(call.mock.calls.some(([, name]) => name === "sms:releaseInviteSms")).toBe(true);
+    expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
+  });
+
+  it("never texts twice on retry once the sent marker is set", async () => {
+    const fetcher = mockSms();
+    call.mockImplementation(async (_kind, name: string) => {
+      if (name === "meetings:claimBuildPlanPdf") return { claimed: false, duplicate: true };
+      if (name === "sms:consentFor") return consent;
+      return { ok: true };
+    });
+    expect(await sendAttendeePdf(smsMeeting({ planSmsSentAt: Date.now() }))).toBe(true);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(call.mock.calls.some(([, name]) => name === "sms:recordInviteSms")).toBe(false);
+  });
+
+  it("a racing retry loses the SMS claim and never texts", async () => {
+    const fetcher = mockSms({ claim: { ok: true, duplicate: true } });
+    expect(await sendAttendeePdf(smsMeeting())).toBe(true);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
   });
 });
