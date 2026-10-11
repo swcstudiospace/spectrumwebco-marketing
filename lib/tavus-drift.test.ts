@@ -7,6 +7,7 @@ const TOOL_NAMES = [
   "swc_lookup_build_plan",
   "swc_capture_beat",
   "swc_readback",
+  "swc_confirm_draft",
   "swc_compare_shapes",
   "swc_pace",
   "swc_note_split",

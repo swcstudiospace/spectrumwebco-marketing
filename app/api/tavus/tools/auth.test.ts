@@ -13,6 +13,7 @@ import { convexCall } from "@/lib/convex/server";
 import { POST as buildPlan } from "./build-plan/route";
 import { POST as captureBeat } from "./capture-beat/route";
 import { POST as compareShapes } from "./compare-shapes/route";
+import { POST as confirmDraft } from "./confirm-draft/route";
 import { POST as followupPreference } from "./followup-preference/route";
 import { POST as noteSplit } from "./note-split/route";
 import { POST as pace } from "./pace/route";
@@ -30,6 +31,7 @@ const routes: Array<[name: string, handler: Handler]> = [
   ["build-plan", buildPlan],
   ["compare-shapes", compareShapes],
   ["capture-beat", captureBeat],
+  ["confirm-draft", confirmDraft],
   ["readback", readback],
   ["recall-hindsight", recallHindsight],
   ["pace", pace],
