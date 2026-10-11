@@ -33,6 +33,12 @@ const notePreference = makeFunctionReference<"mutation", Record<string, unknown>
 const observeScreen = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; reason?: string }>(
   "draft:observeScreen",
 );
+const confirmCard = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; reason?: string }>(
+  "draft:confirmCard",
+);
+const noteChecklist = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; reason?: string }>(
+  "draft:noteChecklist",
+);
 
 const TOKEN = "ab".repeat(16);
 
@@ -254,6 +260,49 @@ describe("draft card", () => {
       observedOnScreen: "dashboard: revenue chart",
       preferredContact: "phone",
       preferredTimes: "Thursday",
+    });
+  });
+
+  it("stores the confirmation line and exposes it on the public card", async () => {
+    const t = await seed();
+    await t.mutation(captureBeat, { secret: SECRET, conversationId: "conv1", beat: "goal", text: "Ship the intake" });
+    expect(await t.mutation(confirmCard, { secret: SECRET, conversationId: "conv1", text: "Yes, the draft stack looks right" })).toEqual({
+      ok: true,
+    });
+    expect(await t.query(publicCard, { token: TOKEN })).toMatchObject({
+      goal: "Ship the intake",
+      confirmed: "Yes, the draft stack looks right",
+    });
+  });
+
+  it("stores the checklist snapshot and exposes it on the public card", async () => {
+    const t = await seed();
+    expect(
+      await t.mutation(noteChecklist, { secret: SECRET, conversationId: "conv1", text: "Covered goal, constraints and first slice so far" }),
+    ).toEqual({ ok: true });
+    expect(await t.query(publicCard, { token: TOKEN })).toMatchObject({
+      checklistProgress: "Covered goal, constraints and first slice so far",
+    });
+  });
+
+  it("refuses banned confirmation text and leaves prior draft content intact", async () => {
+    const t = await seed();
+    await t.mutation(captureBeat, { secret: SECRET, conversationId: "conv1", beat: "goal", text: "Ship the intake" });
+    for (const text of ["$50 fixed price", "2026-11-01", "two engineers", "per week"]) {
+      expect(await t.mutation(confirmCard, { secret: SECRET, conversationId: "conv1", text })).toEqual({
+        ok: false,
+        reason: "blocked",
+      });
+    }
+    expect(await t.mutation(confirmCard, { secret: SECRET, conversationId: "conv1", text: "" })).toEqual({
+      ok: false,
+      reason: "empty",
+    });
+    expect(await t.query(publicCard, { token: TOKEN })).toMatchObject({ goal: "Ship the intake" });
+    expect(await t.query(publicCard, { token: TOKEN })).not.toMatchObject({ confirmed: expect.anything() });
+    expect(await t.mutation(confirmCard, { secret: SECRET, conversationId: "missing", text: "Yes, the draft stack looks right" })).toEqual({
+      ok: false,
+      reason: "missing",
     });
   });
 });
