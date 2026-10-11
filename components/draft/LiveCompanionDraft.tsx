@@ -217,6 +217,15 @@ function LiveBanner({ isLive }: { isLive: boolean }) {
   );
 }
 
+// A whitespace-only stored value is no value: without the trim an empty
+// "You confirmed" (or beat) row would render. Shared by every row.
+export function visibleCardRows(card: CardData): { label: string; value: string }[] {
+  return ROWS.flatMap((row) => {
+    const value = card[row.key];
+    return typeof value === "string" && value.trim() ? [{ label: row.label, value }] : [];
+  });
+}
+
 function LiveContent({
   card,
   isLive,
@@ -237,10 +246,7 @@ function LiveContent({
   const activeId = picked ?? card.planId ?? null;
   const narrow = useNarrow();
   const plan = activeId ? lookupPlan(activeId) : null;
-  const rows = ROWS.flatMap((row) => {
-    const value = card[row.key];
-    return typeof value === "string" && value ? [{ label: row.label, value }] : [];
-  });
+  const rows = visibleCardRows(card);
   const followUp = [card.preferredContact && `by ${card.preferredContact}`, card.preferredTimes].filter(Boolean).join(" ");
   const quiet = rows.length === 0 && !card.splitA && !card.splitB && !card.voiceUrl && !card.observedOnScreen && !followUp && !card.planId;
 

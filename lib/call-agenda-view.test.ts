@@ -116,3 +116,34 @@ describe("CallAgenda", () => {
     expect(renderToStaticMarkup(el(CallAgenda, { agenda: null, narrow: true }))).toBe("");
   });
 });
+
+describe("CallAgenda end-of-call boundaries", () => {
+  it("shows wrap copy with no minutes line exactly at the scheduled end", () => {
+    const markup = renderToStaticMarkup(el(CallAgenda, { agenda: agendaFor(PARTIAL, NOW), narrow: false }));
+    expect(markup).toContain("Wrap-up and playback");
+    expect(markup).not.toContain("minutes left");
+    expect(markup).not.toContain("minute left");
+  });
+
+  it("shows over copy with no minutes line one minute past the end", () => {
+    const markup = renderToStaticMarkup(
+      el(CallAgenda, { agenda: agendaFor(PARTIAL, NOW - MIN), narrow: false }),
+    );
+    expect(markup).toContain("Call time over");
+    expect(markup).not.toContain("minutes left");
+    expect(markup).not.toContain("minute left");
+  });
+
+  it("keeps the minutes line at 8:00 remaining and drops it after the wrap edge", () => {
+    const atEdge = renderToStaticMarkup(
+      el(CallAgenda, { agenda: agendaFor(PARTIAL, NOW + 8 * MIN), narrow: false }),
+    );
+    expect(atEdge).toContain("Wrap-up and playback");
+    expect(atEdge).toContain("About 8 minutes left");
+    const aboveEdge = renderToStaticMarkup(
+      el(CallAgenda, { agenda: agendaFor(PARTIAL, NOW + 8 * MIN + 1), narrow: false }),
+    );
+    expect(aboveEdge).toContain("Discovery");
+    expect(aboveEdge).toContain("About 9 minutes left");
+  });
+});

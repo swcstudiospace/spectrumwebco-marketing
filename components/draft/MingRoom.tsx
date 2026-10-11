@@ -7,7 +7,7 @@ import type { DailyCall, DailyEventObjectAppMessage, DailyEventObjectCameraError
 import { roomAccess, type JoinFailure, type JoinResult, type RoomInfo } from "@/convex/lib/room";
 import { AGENT } from "@/convex/lib/site";
 import { CallAgenda } from "@/components/draft/CallAgenda";
-import { buildCallAgenda } from "@/lib/call-agenda";
+import { agendaForRender, buildCallAgenda } from "@/lib/call-agenda";
 import type { DiscoveryInput } from "@/lib/discovery-checklist";
 import { BrandFrame, GenDeck, ResourceBoard } from "@/components/draft/CallVisuals";
 import { CallWhiteboard } from "@/components/draft/CallWhiteboard";
@@ -266,9 +266,20 @@ function MingRoomOwner({
   const join = useAction(joinRoomRef);
   const now = useNow(20_000);
   const narrow = useNarrow();
+  // Server HTML and the first client render must agree on the clock text, so
+  // the whole-minute label waits until after hydration (server snapshot false
+  // on both sides; the 20 s tick keeps it fresh afterwards).
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   // Pure per-render call on the existing 20 s tick: whole-minute granularity
   // needs no new hook and no new interval.
-  const agenda = buildCallAgenda({ draft: card, endsAt: info?.endsAt ?? null, now });
+  const agenda = agendaForRender(
+    buildCallAgenda({ draft: card, endsAt: info?.endsAt ?? null, now }),
+    mounted,
+  );
   const [snapshot, setSnapshot] = useState<RoomSnapshot>(() => ({
     state: lifecycle.hasOwner ? { ...initialRoomState(), phase: "closing" } : initialRoomState(),
     ask: null,

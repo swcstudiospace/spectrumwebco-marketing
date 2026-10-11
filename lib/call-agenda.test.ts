@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { agendaForRender, buildCallAgenda } from "./call-agenda";
 import { DISCOVERY_CHECKLIST, DISCOVERY_MINUTES } from "./discovery-checklist";
-import { buildCallAgenda } from "./call-agenda";
 
 const NOW = 1_700_000_000_000;
 const MIN = 60_000;
@@ -77,5 +77,34 @@ describe("buildCallAgenda", () => {
   it("returns null when both inputs are missing", () => {
     expect(buildCallAgenda({ draft: undefined, endsAt: null, now: NOW })).toBeNull();
     expect(buildCallAgenda({ draft: undefined, endsAt: undefined, now: NOW })).toBeNull();
+  });
+});
+
+describe("agendaForRender", () => {
+  it("passes the agenda through once mounted", () => {
+    const agenda = buildCallAgenda({
+      draft: { goal: "One recap lands in the inbox" },
+      endsAt: NOW + 14 * MIN,
+      now: NOW,
+    });
+    expect(agendaForRender(agenda, true)).toBe(agenda);
+  });
+
+  it("holds back only the minutes label before mount", () => {
+    const agenda = buildCallAgenda({
+      draft: { goal: "One recap lands in the inbox" },
+      endsAt: NOW + 14 * MIN,
+      now: NOW,
+    });
+    const held = agendaForRender(agenda, false);
+    expect(held).not.toBeNull();
+    expect(held?.minutesLeft).toBeNull();
+    expect(held?.answered).toBe(agenda?.answered);
+    expect(held?.phase).toBe(agenda?.phase);
+  });
+
+  it("keeps null null", () => {
+    expect(agendaForRender(null, false)).toBeNull();
+    expect(agendaForRender(null, true)).toBeNull();
   });
 });
