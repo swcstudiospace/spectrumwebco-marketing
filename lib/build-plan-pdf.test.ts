@@ -7,7 +7,7 @@ const input: BuildPlanPdfInput = {
   firstSlice: "Start with an intake form.", openQuestions: ["Who approves the intake?"],
   boundaries: "A draft for discussion.", shapes: [{ label: "Form", spoken: "A visitor completes the form." }],
   draft: { goal: "Ship the intake", constraints: "One calendar" },
-  cardUrl: `https://example.test/meetings/${"ab".repeat(16)}`,
+  cardUrl: `https://example.test/meeting/${"ab".repeat(16)}`,
 };
 
 // Read the real renderer's compressed content streams and Helvetica hex text.

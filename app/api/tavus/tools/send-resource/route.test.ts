@@ -100,7 +100,7 @@ describe("POST /api/tavus/tools/send-resource", () => {
     });
     const { deckUrl, cardUrl } = mail.mock.calls[0][0];
     expect(deckUrl.endsWith("/ming/presentations/video-intake.pdf")).toBe(true);
-    expect(cardUrl).toContain("/meetings/");
+    expect(cardUrl).toContain("/meeting/");
     expect(JSON.stringify(body)).not.toContain("@");
     expect(callTool.mock.calls.some(([, name]) => name === "draft:markResourceSent")).toBe(true);
   });
@@ -178,7 +178,7 @@ describe("POST /api/tavus/tools/send-resource", () => {
     ).json();
     expect(sent).toEqual({ ok: true, say: SAY.cardSent });
     expect(mailCard).toHaveBeenCalledTimes(1);
-    expect(mailCard.mock.calls[0][0].cardUrl).toContain("/meetings/");
+    expect(mailCard.mock.calls[0][0].cardUrl).toContain("/meeting/");
     expect(JSON.stringify(sent)).not.toContain("@");
 
     callTool.mockReset();
@@ -200,7 +200,7 @@ describe("POST /api/tavus/tools/send-resource", () => {
     expect(mailPdf).toHaveBeenCalledWith({
       name: contact.name, email: contact.email, planId: "video-intake",
       deckUrl: "https://example.test/ming/presentations/video-intake.pdf",
-      cardUrl: `https://example.test/meetings/${TOKEN}`, draft: undefined,
+      cardUrl: `https://example.test/meeting/${TOKEN}`, draft: undefined,
       idempotencyKey: expect.stringMatching(/^swc-resource-[a-f0-9]{64}$/),
     });
     expect(mail).not.toHaveBeenCalled();

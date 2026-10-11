@@ -66,7 +66,7 @@ describe("sendSms", () => {
 
 describe("non-OTP templates", () => {
   it("fits one GSM-7 segment with an opt-out line and no WebOTP line", () => {
-    const cardUrl = `https://example.test/meetings/${"ab".repeat(16)}`;
+    const cardUrl = `https://example.test/meeting/${"ab".repeat(16)}`;
     for (const text of [smsCardLinkText(cardUrl), smsDeckText("https://example.test/ming/presentations/how-we-build.pdf")]) {
       expect(isGsm7(text)).toBe(true);
       expect(smsSegments(text)).toBe(1);

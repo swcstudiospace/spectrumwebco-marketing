@@ -405,7 +405,7 @@ describe("MeetingRecap email", () => {
 describe("MeetingResource email", () => {
   it("links the deck and the card with the draft-not-commitment line", async () => {
     const deckUrl = "https://example.test/ming/presentations/video-intake.pdf";
-    const cardUrl = "https://example.test/meetings/abababababababababababababababab";
+    const cardUrl = "https://example.test/meeting/abababababababababababababababab";
     expect(resourceSubject({ planTitle: "Video intake" })).toContain("Video intake");
     const out = await render(
       createElement(MeetingResource, { name: "Priya Raman", planTitle: "Video intake", deckUrl, cardUrl }),

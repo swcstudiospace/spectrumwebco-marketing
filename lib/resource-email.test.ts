@@ -150,7 +150,7 @@ describe("real resource route → mailer → render → isolated HTTP transport"
     const payload: unknown = JSON.parse(requests[0].body);
     expect(payload).toMatchObject({
       from: "Spectrum <sender@example.test>", to: [contact.email], reply_to: "owner@example.test",
-      subject: expect.any(String), html: expect.stringContaining(`/meetings/${TOKEN}`),
+      subject: expect.any(String), html: expect.stringContaining(`/meeting/${TOKEN}`),
       text: expect.stringContaining("draft"),
     });
     expect(requests[0].body).not.toContain(requests[0].key);
