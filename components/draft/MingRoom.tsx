@@ -724,7 +724,14 @@ function MingRoomOwner({
       <>
         <Notice title={JOIN_COPY.over.title}>
           {JOIN_COPY.over.body}{" "}
-          <a href="/book" style={{ color: "#7137ea", textDecoration: "underline", textUnderlineOffset: "3px" }}>
+          <a
+            href="/book"
+            style={
+              narrow
+                ? { display: "inline-block", padding: "10px 14px 10px 0", minHeight: 44, color: "#7137ea", textDecoration: "underline", textUnderlineOffset: "3px" }
+                : { color: "#7137ea", textDecoration: "underline", textUnderlineOffset: "3px" }
+            }
+          >
             {JOIN_COPY.over.action}
           </a>
         </Notice>
@@ -738,7 +745,14 @@ function MingRoomOwner({
       <>
         <Notice title={JOIN_COPY.unsupported.title}>
           {JOIN_COPY.unsupported.body}{" "}
-          <a href="/book" style={{ color: "#7137ea", textDecoration: "underline", textUnderlineOffset: "3px" }}>
+          <a
+            href="/book"
+            style={
+              narrow
+                ? { display: "inline-block", padding: "10px 14px 10px 0", minHeight: 44, color: "#7137ea", textDecoration: "underline", textUnderlineOffset: "3px" }
+                : { color: "#7137ea", textDecoration: "underline", textUnderlineOffset: "3px" }
+            }
+          >
             {JOIN_COPY.unsupported.action}
           </a>
         </Notice>
