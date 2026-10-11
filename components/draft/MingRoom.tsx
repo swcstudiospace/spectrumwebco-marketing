@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { useAction, useQuery } from "convex/react";
 import { makeFunctionReference } from "convex/server";
 import type { DailyCall, DailyEventObjectAppMessage, DailyEventObjectCameraError, DailyEventObjectNonFatalError, DailyParticipant } from "@daily-co/daily-js";
@@ -88,21 +88,21 @@ function when(ms?: number) {
 // render exactly the styles they rendered before; only viewports at 640px or under switch over.
 const NARROW_QUERY = "(max-width: 640px)";
 
+function subscribeNarrow(onChange: () => void) {
+  const query = window.matchMedia(NARROW_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function narrowSnapshot(): boolean {
+  return window.matchMedia(NARROW_QUERY).matches;
+}
+
 function useNarrow() {
-  const [narrow, setNarrow] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-    const query = window.matchMedia(NARROW_QUERY);
-    const update = () => setNarrow(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  // The server always renders the wide tree. The first client render must
-  // match it exactly, so the viewport value applies only after mount: mobile
-  // shifts to the narrow tree in an update, never as a hydration mismatch.
-  return mounted && narrow;
+  // The server snapshot is always wide, so the first client render matches
+  // the served tree exactly; the viewport value applies after hydration, and
+  // mobile shifts to the narrow tree in an update, never as a mismatch.
+  return useSyncExternalStore(subscribeNarrow, narrowSnapshot, () => false);
 }
 
 function Notice({ title, children }: { title: string; children: ReactNode }) {

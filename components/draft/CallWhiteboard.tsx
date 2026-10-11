@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { BANNED } from "@/convex/lib/draft";
 import { colors, fonts } from "@/emails/theme";
 import { buildPlanScene, type BuildPlanScene, type SceneEdge, type SceneNode } from "@/lib/ming-build-plan-scene";
@@ -123,13 +123,16 @@ export function CallWhiteboard({
     pinnedIds: (initialPinnedIds ?? []).filter((id) => nodes.some((node) => node.id === id)),
   }));
   // A plan switch must not resurrect pins or a selection for nodes that are
-  // no longer on screen. Keyed on the node id list (stable per scene), so the
-  // effect fires on scene change only and the stable-ref bail stops loops.
+  // no longer on screen. Render-phase adjustment (the same pattern GenDeck
+  // uses for its signature reset): the key is stable per scene, so this runs
+  // on scene change only, and the stable-ref bail in revalidateSelection
+  // keeps it to a single re-render.
   const nodeKey = nodes.map((node) => node.id).join(",");
-  useEffect(() => {
-    const ids = nodeKey === "" ? [] : nodeKey.split(",");
-    setSelection((current) => revalidateSelection(current, ids));
-  }, [nodeKey]);
+  const [seenKey, setSeenKey] = useState(nodeKey);
+  if (seenKey !== nodeKey) {
+    setSeenKey(nodeKey);
+    setSelection((current) => revalidateSelection(current, nodeKey === "" ? [] : nodeKey.split(",")));
+  }
   if (!model || nodes.length === 0) return null;
   const { patterns } = visibleModel(model);
   const focus = scene.focus;
