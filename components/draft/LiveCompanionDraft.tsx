@@ -25,6 +25,7 @@ export type CardData = {
   observedOnScreen?: string;
   preferredContact?: string;
   preferredTimes?: string;
+  confirmed?: string;
 };
 
 // No codegen: the same plain-string reference style as lib/convex/server.ts.
@@ -36,6 +37,7 @@ const ROWS: { key: keyof CardData; label: string }[] = [
   { key: "candidateArchitecture", label: "Candidate architecture" },
   { key: "firstSlice", label: "First slice" },
   { key: "openQuestion", label: "Open question" },
+  { key: "confirmed", label: "You confirmed" },
 ];
 
 const heading: CSSProperties = { margin: "0 0 6px", fontSize: 13, letterSpacing: "0.06em", textTransform: "uppercase", color: "#7137ea" };
@@ -374,7 +376,7 @@ function LiveSubscriber({ token, initialCard }: { token: string; initialCard: Ca
     <LiveContent
       card={card}
       isLive={liveCard !== undefined}
-      room={<MingRoom token={token} onAsk={register} onShowChapter={registerShow} onChapter={onChapter} activePlanId={activeId} shapeChoice={shapeChoice} />}
+      room={<MingRoom token={token} onAsk={register} onShowChapter={registerShow} onChapter={onChapter} activePlanId={activeId} shapeChoice={shapeChoice} card={card} />}
       ask={ask}
       showChapter={showChapter}
       picked={picked}
