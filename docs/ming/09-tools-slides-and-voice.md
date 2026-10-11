@@ -22,7 +22,7 @@ What it must not do: it must not quote a price, a rate, an effort figure, a week
 
 ## Draft card: swc_capture_beat and swc_readback
 
-The visitor opens a draft card from the link in their confirmation email. The path is `/meetings/` plus a token. Ming does not read that URL aloud. On the call she says the notes are on the page from their confirmation email.
+The visitor opens a draft card from the link in their invitation email. The path is `/meeting/` plus a token (`cardPath` in `convex/lib/draft.ts`). Ming does not read that URL aloud. On the call she says the notes are on the page from their invitation email.
 
 `swc_capture_beat` writes one confirmed beat: goal, constraints, candidateArchitecture, firstSlice, or openQuestion. One beat per call. She uses their words. She does not write a price, a date, effort or a team size onto the card.
 
@@ -52,13 +52,17 @@ Ming does not tell the visitor she is filing the recap as if it were a contract.
 
 She sends only the resource they asked for. The ledger records each plan's chapter deck, each plan's generated PDF, the overview and the card separately; intro and voice calls for the same meeting share those records. An already-recorded request returns the duplicate response without resending. The deck, generated PDF and notes remain drafts Ove confirms in writing, never quotes or commitments. The tool never returns an email address or a phone number; it answers only ok, a reason, and the say line.
 
+When `kind` is `plan-pdf` with an allowlisted plan id, the email carries the build-plan PDF rendered by the same renderer as the post-call send: `mailBuildPlanPdf` in `lib/mailers.tsx` builds the scene with `buildPlanScene` from `lib/ming-build-plan-scene.ts` and the checklist outcome with `checklistProgress` from `lib/discovery-checklist.ts`, falling back to the text layout when the scene is null, and refuses blocked lines with no bytes sent. The PDF carries the draft line on every page.
+
+After the call the attendee send is automatic: `sendAttendeePdf` in `lib/meetings.ts` emails the Build Plan PDF to the attendee when an email address, a catalogue plan id and a transcript or a stored beat exist, claimed once-only through `claimBuildPlanPdf` and marked with the Convex sent marker, so a duplicate webhook and a sweep retry collapse to one email. The owner recap is unchanged, and a failed send never blocks the recap. Where `plan` SMS consent is stored, the same send attempts the PDF link text (`smsPlanPdfText` in `lib/sms.ts`, one segment, STOP line) without changing the email result.
+
 Email requests use a stable opaque meeting/resource key at the provider, including the same key for `pdf` and `plan-pdf`. Generated PDFs keep stable bytes for unchanged inputs, while preserving the content guard and draft disclaimer. The ledger stores unique keys, not a new entry for each attempt. Provider replay protection is bounded by Resend's documented 24-hour window, not an exactly-once-forever promise. A changed draft with the same key or a matching request still in progress can fail with 409; Ming must not claim a new send succeeded or silently try another key.
 
 Mail can be accepted before the ledger mark fails. A failure response therefore does not prove nothing was sent or that an inbox received it. Ming reports uncertainty and leaves confirmation to Ove; she does not promise a second delivery. Only a successful tool result supports the sent line. An explicit unchanged repeat can recover the mark within the provider window; no automatic retry is added.
 
 ## Text messages: express opt-in only
 
-SMS never goes out without a stored express opt-in for that Australian mobile: the number, when they consented, and which kinds (`card`, `deck`) they agreed to. Consent is recorded before any non-OTP text is sent. One-time sign-in codes are exempt; everything else needs the stored opt-in first.
+SMS never goes out without a stored express opt-in for that Australian mobile: the number, when they consented, and which kinds (`invite` and `plan` at booking; `card`, `deck` and `plan` for in-call texts) they agreed to. Consent is recorded before any non-OTP text is sent. One-time sign-in codes are exempt; everything else needs the stored opt-in first.
 
 A text is refused when the number is not an Australian mobile, when no opt-in is stored, when the visitor texted STOP, during quiet hours (8pm to 8am Sydney time), when that kind already went out on the call, or when the call already used its text budget (two). Provider errors come back as speak lines, never as technical detail: "I couldn't text that from here. Ove will confirm it in writing."
 
@@ -125,7 +129,7 @@ Four capabilities attach by default; `TAVUS_SKILLS_OFF` (a comma list of present
 
 ## Resource board, deck, and canvas
 
-The room shows a resource board beside the video and a deck of one slide at a time. Both fill from the plan catalogue, the discovery prompts, and beats already stored on the draft card. See 27-call-visuals. The board is not a drawing surface: there is no shared pen, no whiteboard snapshot in `convex/draft.ts`, and a `whiteboard` send kind is still refused as unknown.
+The room shows a resource board beside the video and a deck of one slide at a time. Both fill from the plan catalogue, the discovery prompts, and beats already stored on the draft card. See 27-call-visuals. The board is the interactive whiteboard in document 27: the visitor can tap a node to hear its role, pin a node to the front, and ask Ming about a label through the existing ask channel. A `whiteboard` send kind is still refused as unknown.
 
 Sketching stays on the Magic Canvas overlay inside Ming's own video track. Freehand text cannot be checked before it is shown, so it is not how a price, a date, effort or a team size is kept off the screen. The board only renders lines that already passed that check. Anything worth keeping reaches the draft card as a beat or as a screen note through `swc_screen_observed`.
 

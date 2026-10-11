@@ -10,28 +10,22 @@ The intro call is the embedded room on the draft-notes page. Ming stays in the c
 
 ## Where every line comes from
 
-The deck and the board are built from three sources only.
-
-- The plan catalogue in the site code: the five plan ids, their spoken drafts, first slices, two shapes and open questions.
-- The discovery prompts: the Ship a Product questions that do not steer the screen toward a date, a count or a price.
-- Beats already stored on the draft card for this meeting: goal, constraints, draft stack, first slice, open question. A beat that carries a price, a date, effort or a team size is left off the screen.
-
-Nothing else is written onto a slide. The visitor's transcript is not copied onto the deck.
+The room and the PDF read one scene model. `buildPlanScene` in `lib/ming-build-plan-scene.ts` derives the scene only from the plan catalogue (`BUILD_PLANS`), the plan flows (`PLAN_FLOWS`) and the draft card: architecture nodes and edges, design patterns, two alternatives with the chosen marker (rendered as the `Confirmed:` marker in the PDF; a stored shape choice of `a` or `b` marks exactly one, otherwise neither), open questions, visitor confirmations, and the stored beats verbatim. Every emitted string is BANNED-checked before return; any trip yields no scene rather than a screen string. The visitor's transcript is not copied onto the deck.
 
 ## How the deck moves during the call
 
 With no plan and no beats, the deck is the brand and the first discovery question. A stored goal adds a "What we heard" slide and moves the question on. A plan id adds the draft stack, drawn as the named parts of that plan (Next.js, Vercel, Convex, Supabase, Tavus, Resend, or the Vercel AI Gateway), then the two shapes, then the board. Choosing shape A or B marks that shape. Opening a chapter adds that chapter's title to the board.
 
-When `AI_GATEWAY_API_KEY` is set, the Vercel AI SDK asks a model only to reorder those slides and to pick which discovery question leads. The model is not allowed to write a sentence. If the key is unset, the model fails, or the reply is late, the catalogue order stays. A reply that would put a banned line on screen is thrown away.
+When `AI_GATEWAY_API_KEY` is set, the Vercel AI SDK asks a model only to reorder those slides and to pick which discovery question leads. The model is not allowed to write a sentence. The model may also name allowlisted scene elements for the whiteboard and deck focus (`applyFocus` in `lib/call-scene-ai.ts`, checked against the per-request allowlists with unknowns dropped and the pick carried as `source: "model"`). If the key is unset, the model fails, or the reply is late, the catalogue order stays. A reply that would put a banned line on screen is thrown away.
 
 ## Case studies
 
 A case-study slide renders only for a row in the consented catalogue whose plan ids include the plan on stage. The catalogue ships empty. Ming does not invent a client, and she does not present a practice transcript or a mock meeting as a client. Ove adds a row only after that client has agreed in writing to it being shown on a call. A row that is not consented, or that carries a banned line, does not render.
 
-## What this is not
+## The interactive whiteboard
 
-The board is not a shared drawing canvas. There is no pen, no snapshot, and no whiteboard send. Sketching stays on Ming's own video, through Magic Canvas. A freehand line cannot be checked before it is shown, so it is not how notes are kept. Anything worth keeping still goes through a beat or a screen note.
+The board is a shared drawing surface: `CallWhiteboard` in `components/draft/CallWhiteboard.tsx` renders the scene-model nodes as buttons the visitor can tap to hear each role, pin a node to the front, and ask Ming about a label through the existing ask channel (`whiteboardAskText`, `Can we look at <label>?`). It mounts in `MingRoom` below the chapter stage on a wide screen and below the narrow deck on the small-screen path, rendering nothing when the scene is null. Lines that trip BANNED never reach the board.
 
-Sending is unchanged. When the visitor asks, `swc_send_resource` emails a chapter deck, the overview, the draft card link, or the build-plan PDF, or texts the card link or the overview link. A text needs a stored opt-in, stays inside quiet hours, and stops after STOP. The deck on the page does not send anything by itself.
+Sending is unchanged. When the visitor asks, `swc_send_resource` emails a chapter deck, the overview, the draft card link, or the build-plan PDF, or texts the card link, the overview link, or the build-plan PDF link. A text needs a stored opt-in, stays inside quiet hours, and stops after STOP. The deck on the page does not send anything by itself.
 
-The build-plan PDF after the call is still the draft card plus the plan catalogue, with the line that Ove confirms the plan in writing. The deck is not that PDF.
+The build-plan PDF after the call is the scene (diagram, patterns, the confirmed alternative, open questions, confirmations, checklist outcome) with the draft-card rows, generated by the same renderer the in-call `plan-pdf` kind uses and carrying the draft line on every page. The deck is not that PDF.
