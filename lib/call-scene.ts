@@ -1,3 +1,4 @@
+import type { BuildPlanScene } from "@/lib/ming-build-plan-scene";
 import { BANNED, cleanBeat } from "@/convex/lib/draft";
 import { chapterSlug as knownChapter, chapterTitle } from "@/lib/camera-deck";
 import { caseStudyForPlan, type CaseStudy } from "@/lib/case-studies";
@@ -22,11 +23,22 @@ export type SceneSlide =
   | { kind: "resources"; title: string; items: BoardItem[] }
   | { kind: "case"; title: string; lines: string[] };
 
+export type SceneFocus = {
+  plan?: string;
+  pattern?: string;
+  alternative?: "a" | "b" | null;
+  nodes?: string[];
+  checklist?: number;
+  chapter?: string;
+};
+
 export type CallScene = {
   source: "catalogue" | "model";
   planId: string | null;
   slides: SceneSlide[];
   whiteboard: BoardItem[];
+  sceneModel?: BuildPlanScene;
+  focus?: SceneFocus;
 };
 
 export type CallSceneInput = {

@@ -3,6 +3,7 @@ import { buildCallScene, sceneIsSafe, type CallScene } from "@/lib/call-scene";
 import { refineCallScene } from "@/lib/call-scene-ai";
 import { chapterSlug as knownChapter } from "@/lib/camera-deck";
 import { lookupPlan } from "@/lib/ming-plans";
+import { buildPlanScene } from "@/lib/ming-build-plan-scene";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -45,6 +46,12 @@ export async function POST(request: Request) {
     chapterSlug: knownChapter(body?.chapterSlug),
     beats: card ?? undefined,
   });
+  // The scene-model allowlist the AI selection may name: read from the Phase
+  // 22 builder (never edited here), so patterns and node ids the model
+  // returns are validated against this plan and card, not trusted blindly.
+  // Null when the plan is unknown or a banned line blocks the scene.
+  const model = plan ? buildPlanScene(plan.id, card ?? undefined) : null;
+  if (model) scene.sceneModel = model;
   const lines = Array.isArray(body?.lines) ? body.lines.slice(0, 8).flatMap((line) => {
     if (!line || typeof line !== "object") return [];
     const row = line as { who?: unknown; text?: unknown };

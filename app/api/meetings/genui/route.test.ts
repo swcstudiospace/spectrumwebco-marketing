@@ -74,4 +74,40 @@ describe("POST /api/meetings/genui", () => {
     expect(body.source).toBe("catalogue");
     expect(JSON.stringify(body)).not.toContain("$500");
   });
+
+  it("attaches the scene-model scene for a known plan", async () => {
+    call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
+    const res = await POST(request({ token: TOKEN }));
+    const body = await res.json();
+    expect(body.planId).toBe("video-intake");
+    expect(body.sceneModel?.planId).toBe("video-intake");
+    expect(body.sceneModel?.nodes).toHaveLength(4);
+    expect(body.sceneModel?.patterns.length).toBeGreaterThan(0);
+    expect(body.sceneModel?.alternatives.map((alt: { id: string }) => alt.id)).toEqual(["a", "b"]);
+  });
+
+  it("omits the scene-model scene when the plan is unknown", async () => {
+    call.mockResolvedValue(null);
+    const res = await POST(request({ token: TOKEN, planId: "not-a-plan" }));
+    const body = await res.json();
+    expect(body.planId).toBeNull();
+    expect(body.sceneModel).toBeUndefined();
+  });
+
+  it("still builds a catalogue scene-model scene when Convex is down", async () => {
+    call.mockRejectedValue(new Error("down"));
+    const res = await POST(request({ token: TOKEN, planId: "rag-assistant" }));
+    const body = await res.json();
+    expect(body.planId).toBe("rag-assistant");
+    expect(body.sceneModel?.planId).toBe("rag-assistant");
+    expect(body.sceneModel?.draftLines).toEqual([]);
+  });
+
+  it("omits the scene-model scene when a banned card line blocks it", async () => {
+    call.mockResolvedValue({ planId: "video-intake", goal: "The price is $500 a week" });
+    const res = await POST(request({ token: TOKEN }));
+    const body = await res.json();
+    expect(body.sceneModel).toBeUndefined();
+    expect(JSON.stringify(body)).not.toContain("$500");
+  });
 });
