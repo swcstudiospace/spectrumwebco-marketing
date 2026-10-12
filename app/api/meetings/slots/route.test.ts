@@ -19,6 +19,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-10-12T00:00:00.000Z"));
   vi.stubEnv("SITE_SERVER_SECRET", "isolated-slots-test-secret");
+  vi.spyOn(console, "error").mockImplementation(() => {});
   boundary.ready.mockReset();
   boundary.ready.mockReturnValue(true);
   boundary.status.mockReset();
@@ -41,6 +42,15 @@ describe("GET /api/meetings/slots with the real inventory helper", () => {
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
     expect(boundary.busy).toHaveBeenCalledTimes(1);
+  });
+
+  it("records the lookup cause server-side while keeping the generic 503 body", async () => {
+    boundary.busy.mockRejectedValueOnce(new Error("isolated slots lookup failure"));
+    const res = await GET();
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
+    expect(console.error).toHaveBeenCalledTimes(1);
+    expect(console.error).toHaveBeenCalledWith("meetings slots failed", "isolated slots lookup failure");
   });
 
   it("preserves the successful wire shape and exact generated slots", async () => {
