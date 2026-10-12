@@ -57,7 +57,6 @@ describe("POST /api/sms/inbound", () => {
     const stale = signed(body, { at: now - 301 });
     const future = signed(body, { at: now + 301 });
     const raw = JSON.stringify(body);
-    const ts = String(now);
     const nonNumeric = new Request(INBOUND_URL, {
       method: "POST",
       headers: {
