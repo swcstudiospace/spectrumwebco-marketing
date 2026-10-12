@@ -961,7 +961,7 @@ async function api(method, path, body) {
 const list = (data) => (Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : []);
 
 // Tavus caps concurrent crawls: a document create answers 429 "Too many crawls in progress" until earlier ones
-// finish. Creating 35 documents in one run trips it, so wait and retry instead of failing the whole run.
+// finish. Creating 39 documents in one run trips it, so wait and retry instead of failing the whole run.
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function createDocument(body, label) {
   for (let attempt = 1; ; attempt++) {

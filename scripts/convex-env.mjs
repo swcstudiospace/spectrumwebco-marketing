@@ -7,10 +7,11 @@ const KEYS = [
   "GOOGLE_CLIENT_ID",
   "GOOGLE_CLIENT_SECRET",
   "GOOGLE_REFRESH_TOKEN",
-  "GOOGLE_CALENDAR_ID",
   "TAVUS_API_KEY",
   "TAVUS_PAL_ID",
+  "TAVUS_OUTBOUND_PAL_ID",
   "TAVUS_FACE_ID",
+  "TAVUS_MEMORY",
 ];
 
 const file = process.argv[2];
