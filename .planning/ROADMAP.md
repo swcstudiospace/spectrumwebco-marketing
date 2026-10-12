@@ -6,7 +6,7 @@ Turn Tavus PAL pf4fee2148aa (face r2821874203e, Aimee Kim) into Spectrum Web Co'
 
 ## Milestones
 
-- 🚧 **v2.0 All-in Embedded Room** — Phases 1-15 (open: the live provisioning and cutover in Phase 15 and seven deferred verifications wait for the reserved Tavus allocation)
+- 🚧 **v2.0 All-in Embedded Room** — Phases 1-15 and 30-32 (open: phases 30-32 shipped 2026-10-12 in PR #28; the live provisioning and cutover in Phase 15, seven deferred verifications and phase 31's live checks wait for the reserved Tavus allocation)
 - ✅ **v2.1 Immersive Call Experience** — Phases 22-29 (shipped 2026-10-12 as an override closeout; its live checks are acknowledged deferrals)
 
 ## Milestone v2.0: All-in Embedded Room (approved 2026-10-09)
@@ -411,4 +411,4 @@ Full phase detail, success criteria and the progress table: [milestones/v2.1-ROA
 
 </details>
 
-Verification status of the open milestone v2.0: phases 1, 2, 7, 11, 12, 13 and 14 are passed; phases 3, 4, 5, 6, 8, 9, 10 and 15 stay human-deferred (see STATE.md Deferred Verification). Real client case studies remain unshipped: CASE_STUDIES is empty until Ove supplies approved, consented stories.
+Verification status of the open milestone v2.0: phases 1, 2, 7, 11, 12, 13, 14, 30 and 32 are passed (1, 7, 14 and 30 re-verified at 65ad200); phases 3, 4, 5, 6, 8, 9, 10, 15 and 31 stay human-deferred (see STATE.md Deferred Verification). Audit: `.planning/v2.0-MILESTONE-AUDIT.md` (2026-10-12, gaps_found: no code blocker, only owner-deferred live checks and carried tech debt). Real client case studies remain unshipped: CASE_STUDIES is empty until Ove supplies approved, consented stories.
