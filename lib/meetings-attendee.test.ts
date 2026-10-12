@@ -332,4 +332,26 @@ describe("sendAttendeePdf plan link text", () => {
       logged.mockRestore();
     }
   });
+  it("logs a consent transport failure without the number and keeps the email result", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      call.mockImplementation(async (_kind, name: string) => {
+        if (name === "meetings:claimBuildPlanPdf") return { claimed: true, duplicate: false, claimedAt: 111 };
+        if (name === "meetings:get") return { ...smsMeeting(), buildPlanPdfClaimedAt: 123 };
+        if (name === "sms:consentFor") throw new Error("convex down");
+        return { ok: true };
+      });
+      const fetcher = vi.fn().mockResolvedValue(
+        Response.json({ results: [{ to: "61412345678", status: "success", message_id: "sms-1" }] }),
+      );
+      vi.stubGlobal("fetch", fetcher);
+      expect(await sendAttendeePdf(smsMeeting())).toBe(true);
+      expect(fetcher).not.toHaveBeenCalled();
+      expect(logged).toHaveBeenCalledWith("meeting plan sms consent lookup failed", { hop: "plan-sms", id: "meet1" });
+      expect(JSON.stringify(logged.mock.calls)).not.toMatch(/61412345678|0412 ?345 ?678/);
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
 });

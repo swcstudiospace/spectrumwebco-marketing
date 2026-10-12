@@ -260,7 +260,13 @@ export async function sendPlanLinkText(meeting: Meeting): Promise<void> {
     const consent = await convexCall<{ kinds: string[]; stopped: boolean } | null>("query", "sms:consentFor", {
       secret,
       phone: to,
-    }).catch(() => null);
+    }).catch(() => undefined);
+    // A transport failure stays fail-closed, but it is an outage rather
+    // than genuine non-consent, so it logs (id only, never the number).
+    if (consent === undefined) {
+      console.error("meeting plan sms consent lookup failed", { hop: "plan-sms", id: meeting._id });
+      return;
+    }
     if (!consent || consent.stopped || !consent.kinds.includes("plan")) return;
     if (smsQuietHours()) return;
     if ((m.resourcesSent ?? []).filter((entry) => entry.startsWith("sms:")).length >= SMS_MAX_PER_CALL) return;
