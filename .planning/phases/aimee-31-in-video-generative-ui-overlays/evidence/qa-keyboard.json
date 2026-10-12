@@ -1,0 +1,43 @@
+{
+  "errors": 0,
+  "scenarios": [
+    {
+      "name": "joined",
+      "expect": "button:leave",
+      "active": "BUTTON:Leave",
+      "pass": true
+    },
+    {
+      "name": "after-leave",
+      "expect": "button:.*join",
+      "active": "BUTTON:Rejoin Ming",
+      "pass": true
+    },
+    {
+      "name": "cancel-joining",
+      "expect": "button:cancel joining",
+      "active": "BUTTON:Cancel joining",
+      "pass": true
+    },
+    {
+      "name": "after-cancel",
+      "expect": "button:.*join",
+      "active": "BUTTON:Join in your browser",
+      "pass": true
+    },
+    {
+      "name": "join-failed",
+      "expect": "button:try joining again",
+      "active": "BUTTON:Try joining again",
+      "pass": true
+    },
+    {
+      "name": "escape-sheet",
+      "expect": "button:agenda+closed+order",
+      "active": "BUTTON:Agenda",
+      "pass": true,
+      "sheetClosed": true,
+      "orderOk": true
+    }
+  ]
+}

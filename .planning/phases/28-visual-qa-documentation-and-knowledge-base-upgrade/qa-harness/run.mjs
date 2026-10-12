@@ -1,9 +1,12 @@
-// Sweep runner: serves the harness bundle, crawls 10 states x 4 viewports in
-// headless Chrome via the existing global puppeteer-core install, captures a
-// screenshot per cell plus a JSON results file. Zero runner errors expected.
+// Sweep runner: serves the harness bundle, crawls 10 states over the base
+// viewports (plus live-only short and wide viewports) in headless Chrome
+// via the existing global puppeteer-core install, captures a screenshot per
+// cell plus a JSON results file. Zero runner errors expected.
 //
 // Viewports: 390x844 (mobile emulation, touch, deviceScaleFactor 3),
-// 360x740 (narrow floor), 768x1024, 1440x900.
+// 360x740 (narrow floor), 768x1024, 1440x900; live states only: 640x360,
+// 568x320 and 844x390 (short landscape), 1024x768, 1280x800, 1280x720,
+// 1920x1080.
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -73,6 +76,7 @@ const VIEWPORTS = [
   { name: "360x740", width: 360, height: 740, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
   { name: "640x360", width: 640, height: 360, isMobile: true, hasTouch: true, deviceScaleFactor: 2, liveOnly: true },
   { name: "568x320", width: 568, height: 320, isMobile: true, hasTouch: true, deviceScaleFactor: 2, liveOnly: true },
+  { name: "844x390", width: 844, height: 390, isMobile: false, hasTouch: false, deviceScaleFactor: 1, liveOnly: true },
   { name: "768x1024", width: 768, height: 1024, isMobile: false, hasTouch: false, deviceScaleFactor: 2 },
   { name: "1440x900", width: 1440, height: 900, isMobile: false, hasTouch: false, deviceScaleFactor: 1 },
   { name: "1024x768", width: 1024, height: 768, isMobile: false, hasTouch: false, deviceScaleFactor: 1, liveOnly: true },
@@ -183,8 +187,10 @@ function mediaPass(m) {
 }
 
 // P1 resize proof: join wide, cross the 640 breakpoint both ways and the
-// 1100 breakout threshold, asserting every video keeps a live playing track
-// with no session restart after each resize.
+// 1100 breakout threshold, open and close a chapter, then cross 640 and
+// 1100 again — asserting the Daily session never restarts, live tracks
+// survive every resize, and the PiP carries Ming's camera track while
+// presenting.
 async function resizeFlow() {
   const steps = [];
   const page = await browser.newPage();
@@ -210,6 +216,72 @@ async function resizeFlow() {
       console.log(`${pass ? "ok" : "FAIL"} resize ${w}x${h} videos=${m.videos.length} join=${m.joinCount} destroy=${m.destroyCount}`);
       if (!pass) errors++;
     }
+    // Chapter open/close survival: the same Daily session and live tracks
+    // must survive presenting switches (chapter frame with Ming in the PiP
+    // and back), with no session restart. While the chapter holds the
+    // stage the main video carries no track by design, so the open step
+    // selects the PiP explicitly (video[data-zone="pip"] — the aria-label
+    // prefix alone matches the empty main video first) and asserts its live
+    // camera track, that no other visible video carries Ming's label, and
+    // session identity instead of the full media pass.
+    await page.evaluate(() => {
+      const btn = [...document.querySelectorAll("button")].find((b) => /^how we build$/i.test((b.textContent || "").trim()) && !b.disabled);
+      if (btn) btn.click();
+    });
+    await page.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') != null, { timeout: 15000 });
+    await new Promise((r) => setTimeout(r, 1200));
+    {
+      const m = await mediaState(page);
+      const st = await page.evaluate(() => ({
+        presenting: document.querySelector("[data-room-stage]")?.getAttribute("data-presenting") === "true",
+        pipLive: (() => {
+          const v = document.querySelector('video[data-zone="pip"]');
+          const tracks = v && v.srcObject ? v.srcObject.getTracks() : [];
+          return tracks.some((t) => t.kind === "video" && t.readyState === "live");
+        })(),
+        // While a chapter holds the stage, the only visible, non-aria-hidden
+        // video labelled "Video of ..." must be the PiP: the empty main
+        // video must not carry Ming's label.
+        mainLabelOk: (() => {
+          const pip = document.querySelector('video[data-zone="pip"]');
+          return [...document.querySelectorAll('video[aria-label^="Video of"]')].every((v) => {
+            if (v === pip) return true;
+            if (v.getAttribute("aria-hidden") === "true") return true;
+            const r = v.getBoundingClientRect();
+            return r.width === 0 || r.height === 0;
+          });
+        })(),
+      }));
+      const pass = st.presenting && st.pipLive && st.mainLabelOk && m.joinCount === 1 && m.destroyCount === 0;
+      steps.push({ width: 1440, height: 900, chapter: "open", pass, media: m, presenting: st.presenting, pipLive: st.pipLive, mainLabelOk: st.mainLabelOk, errors: [...pageErrors] });
+      await page.screenshot({ path: join(resultsDir, "resize-chapter-open.png") });
+      console.log(`${pass ? "ok" : "FAIL"} resize chapter-open presenting=${st.presenting} pipLive=${st.pipLive} mainLabelOk=${st.mainLabelOk} join=${m.joinCount} destroy=${m.destroyCount}`);
+      if (!pass) errors++;
+    }
+    await clickButton(page, "^hide chapter$");
+    await page.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') == null, { timeout: 15000 });
+    await new Promise((r) => setTimeout(r, 1200));
+    {
+      const m = await mediaState(page);
+      const presenting = await page.evaluate(() => document.querySelector("[data-room-stage]")?.getAttribute("data-presenting") === "true");
+      const pass = mediaPass(m) && !presenting;
+      steps.push({ width: 1440, height: 900, chapter: "closed", pass, media: m, presenting, errors: [...pageErrors] });
+      await page.screenshot({ path: join(resultsDir, "resize-chapter-closed.png") });
+      console.log(`${pass ? "ok" : "FAIL"} resize chapter-closed presenting=${presenting} videos=${m.videos.length}`);
+      if (!pass) errors++;
+    }
+    // Breakpoint crossings with no session restart: the 640 narrow line
+    // (700 -> 600) and the 1100 breakout line (1200 -> 1000).
+    for (const [w, h] of [[700, 700], [600, 700], [1200, 800], [1000, 800]]) {
+      await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+      await new Promise((r) => setTimeout(r, 1200));
+      const m = await mediaState(page);
+      const pass = mediaPass(m);
+      steps.push({ width: w, height: h, pass, media: m, errors: [...pageErrors] });
+      await page.screenshot({ path: join(resultsDir, `resize-${w}x${h}.png`) });
+      console.log(`${pass ? "ok" : "FAIL"} resize ${w}x${h} videos=${m.videos.length} join=${m.joinCount} destroy=${m.destroyCount}`);
+      if (!pass) errors++;
+    }
   } finally {
     await page.close().catch(() => {});
   }
@@ -217,7 +289,9 @@ async function resizeFlow() {
 }
 
 // P2 keyboard proof: document.activeElement after join, Leave, cancel and
-// join failure must land on the replacement control, never body.
+// join failure must land on the replacement control, never body. Escape
+// from an open sheet must close it and return focus to its tab, with the
+// tab row preceding the sheet in DOM.
 async function keyboardFlow() {
   const scenarios = [];
   async function scenario(name, state, drive, expectPat) {
@@ -273,6 +347,43 @@ async function keyboardFlow() {
     await page.waitForFunction(() => /try joining again/i.test(document.body.innerText), { timeout: 15000 });
     await new Promise((r) => setTimeout(r, 800));
   }, "button:try joining again");
+  // Escape closes the open sheet and returns focus to its tab; the tab row
+  // precedes the sheet in DOM so Tab moves straight into the opened panel.
+  {
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vpFor(390, 844));
+      await page.goto(`${base}/?state=live-plan`, { waitUntil: "networkidle0", timeout: 30000 });
+      await text(page, "h1");
+      await clickPat(page, "join in your browser|rejoin");
+      await page.waitForFunction(() => /connected to the browser call/i.test(document.body.innerText), { timeout: 20000 });
+      await new Promise((r) => setTimeout(r, 1200));
+      await clickPat(page, "^agenda$");
+      await page.waitForFunction(
+        () => { const s = document.querySelector('[data-zone="sheet"]'); return s != null && s.getBoundingClientRect().height > 0; },
+        { timeout: 15000 },
+      );
+      const orderOk = await page.evaluate(() => {
+        const tabs = document.querySelector('[data-zone="tabs"]');
+        const sheet = document.querySelector('[data-zone="sheet"]');
+        return !!tabs && !!sheet && (tabs.compareDocumentPosition(sheet) & 4) !== 0;
+      });
+      await page.keyboard.press("Escape");
+      await new Promise((r) => setTimeout(r, 600));
+      const active = await page.evaluate(() => {
+        const a = document.activeElement;
+        return a ? `${a.tagName}:${(a.textContent || "").trim().slice(0, 40)}` : "none";
+      });
+      const sheetClosed = await page.evaluate(() => document.querySelector('[data-zone="sheet"]') == null);
+      const pass = /button:agenda/i.test(active) && sheetClosed && orderOk;
+      scenarios.push({ name: "escape-sheet", expect: "button:agenda+closed+order", active, pass, sheetClosed, orderOk });
+      console.log(`${pass ? "ok" : "FAIL"} keyboard escape-sheet: ${active} closed=${sheetClosed} order=${orderOk}`);
+      if (!pass) errors++;
+      await page.screenshot({ path: join(resultsDir, "keyboard-escape-sheet.png") });
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
   writeFileSync(process.env.QA_OUT || join(resultsDir, "keyboard.json"), JSON.stringify({ errors, scenarios }, null, 2));
 }
 
@@ -326,10 +437,36 @@ try {
         const shot = join(resultsDir, `${state}-${vp.name}.png`);
         await page.screenshot({ path: shot, fullPage: true });
         const checks = await page.evaluate(collectChecks);
-        // Pinned-stage proof (narrow joined states): scroll down and assert
-        // the video and call bar stay visible at the top under the header.
+        // Tab-sheet drive (narrow tabs mode): open the Agenda sheet, record
+        // its in-video geometry, then close it before the scrolled captures.
+        let sheet = null;
+        if (state === "live-plan" && (vp.name === "390x844" || vp.name === "360x740")) {
+          await page.evaluate(() => {
+            const btn = [...document.querySelectorAll("button")].find((b) => /^agenda$/i.test((b.textContent || "").trim()) && !b.disabled);
+            if (btn) btn.click();
+          });
+          await page
+            .waitForFunction(
+              () => { const s = document.querySelector('[data-zone="sheet"]'); return s != null && s.getBoundingClientRect().height > 0; },
+              { timeout: 15000 },
+            )
+            .catch(() => {});
+          await new Promise((r) => setTimeout(r, 700));
+          await page.screenshot({ path: join(resultsDir, `${state}-${vp.name}-sheet.png`) });
+          sheet = await page.evaluate(collectChecks);
+          await page.evaluate(() => {
+            const btn = [...document.querySelectorAll("button")].find((b) => /^agenda$/i.test((b.textContent || "").trim()) && !b.disabled);
+            if (btn) btn.click();
+          });
+          await new Promise((r) => setTimeout(r, 500));
+        }
+        // Pinned-stage proof (narrow joined states): scroll to 600 and
+        // 1200px; checks.pin records the root top, header height, root
+        // height and wrapper bottom so the sweep asserts the pin rule
+        // (root top equals header height while the notes still extend,
+        // else root bottom equals wrapper bottom on release).
         const scrolled = {};
-        if (["live-empty", "live-plan", "chapter", "sharing"].includes(state) && (vp.name === "390x844" || vp.name === "360x740")) {
+        if (["live-empty", "live-plan", "chapter", "sharing"].includes(state) && ["390x844", "360x740", "640x360", "568x320"].includes(vp.name)) {
           for (const y of [600, 1200]) {
             await page.evaluate((to) => window.scrollTo(0, to), y);
             await new Promise((r) => setTimeout(r, 700));
@@ -357,7 +494,7 @@ try {
             return { animated, samples };
           });
         }
-        results[key] = { state, viewport: vp.name, pageErrors, checks, scrolled, scrollAtCapture, motion };
+        results[key] = { state, viewport: vp.name, pageErrors, checks, sheet, scrolled, scrollAtCapture, motion };
         console.log(`ok ${key} errors=${pageErrors.length}`);
       } catch (err) {
         errors++;

@@ -1,15 +1,36 @@
-// In-page geometry checks for the Ming room visual-QA harness, round 2.
+// In-page geometry checks for the Ming room visual-QA harness, phase 31.
 // Runs inside the production-faithful shell (real header/footer/Hud/CSS).
-// Interactive-element findings split into in-scope (inside #main, owned by
-// this plan) and chrome (site header/footer/Hud, reported not fixed).
+// The room under test renders every element inside one stage
+// (section[data-room-stage]) as frosted-glass zones (div[data-zone]); the
+// draft notes below the room stay page content. Interactive-element findings
+// split into in-scope (inside #main, owned by this plan) and chrome (site
+// header/footer/Hud, reported not fixed).
+//
+// Key fields for the phase-31 sweep: `stage` (mode/presenting/rect),
+// `zones` (every data-zone rect with its inside-the-stage flag),
+// `zonesOutsideStage`, `flowHits` (room elements in page flow beside or
+// below the stage), `band` + `bandHits` (face-band invariant with the
+// presenting exemptions), `stripTop`/`stripSource`, `sheet` (below-face
+// tops, left-zone sides, PiP intersection), `pip` (presence, live camera
+// track, sheet/alert intersection), `alert` (96px cap, internal scroll),
+// `columns` (bounded, scrolling), `callbar` (inside the viewport),
+// `cornerControls` (44px narrow Close room / Cancel joining), `glass`
+// (surface alpha 0.70, recomputed contrast ratios), `agendaLive` (one
+// polite count line per cell), `pin` (sticky-root rule for the 600/1200px
+// scrolled captures), `deck` (section[aria-label="Call deck"]), `frame`
+// (chapter iframe >= 160px, allowlisted src).
 export function collectChecks() {
   const vw = window.innerWidth;
+  const vh = window.innerHeight;
   const rectOf = (el) => {
     const r = el.getBoundingClientRect();
     return { x: r.x, y: r.y, w: r.width, h: r.height };
   };
   const hits = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const inside = (r, o, tol) =>
+    r.x >= o.x - tol && r.y >= o.y - tol && r.x + r.w <= o.x + o.w + tol && r.y + r.h <= o.y + o.h + tol;
   const short = (el) => (el.innerText || el.textContent || "").trim().slice(0, 80).replace(/\s+/g, " ");
+  const r2 = (n) => Math.round(n * 100) / 100;
 
   const hScroll = {
     scrollWidth: document.documentElement.scrollWidth,
@@ -33,63 +54,250 @@ export function collectChecks() {
   const main = document.querySelector("#main") || document.querySelector("main");
   const contentW = main ? Math.round(main.getBoundingClientRect().width) : null;
 
-  const videos = [...document.querySelectorAll("video")];
-  const mainVideo = document.querySelector('video[aria-label^="Video of"], video[aria-label^="The slide"]') || videos[0] || null;
-  const videoRect = mainVideo ? rectOf(mainVideo) : null;
-  const stageW = mainVideo ? Math.round(mainVideo.getBoundingClientRect().width) : null;
-  const faceFrac = window.__FACE_RECT__ || null;
-  const faceRect =
-    mainVideo && faceFrac
-      ? { x: videoRect.x + videoRect.w * faceFrac.x, y: videoRect.y + videoRect.h * faceFrac.y, w: videoRect.w * faceFrac.w, h: videoRect.h * faceFrac.h }
-      : null;
-  // Protected face band: central 40% of the stage width (the spec).
-  const band =
-    mainVideo != null
-      ? { x: videoRect.x + videoRect.w * 0.3, y: videoRect.y, w: videoRect.w * 0.4, h: videoRect.h }
-      : null;
+  // Stage, root and mode. Without a session there is no stage; the zone
+  // checks below report absence instead of failing.
+  const root = document.querySelector("[data-room-root]");
+  const stage = document.querySelector("[data-room-stage]");
+  const stageRect = stage ? rectOf(stage) : null;
+  const presenting = !!stage && stage.getAttribute("data-presenting") === "true";
+  const stageInfo = stage
+    ? {
+        present: true,
+        mode: stage.getAttribute("data-mode"),
+        presenting,
+        presentKind: stage.getAttribute("data-present"),
+        label: stage.getAttribute("aria-label"),
+        rect: stageRect,
+        w: Math.round(stageRect.w),
+        h: Math.round(stageRect.h),
+      }
+    : { present: false };
+  const W = stageRect ? stageRect.w : 0;
+  const H = stageRect ? stageRect.h : 0;
 
-  // Floating overlays vs the protected band. Only PiP video and the call bar
-  // are excluded; the floating deck and BrandFrame must clear the band.
-  const bandHits = [];
-  if (mainVideo && band) {
-    const pip = videos.filter((v) => v !== mainVideo);
-    const deck = document.querySelector('section[aria-label^="Deck beside"]');
-    const logoImg = document.querySelector('img[src*="logo.png"]');
-    const brand = logoImg ? logoImg.closest("div") : null;
-    const callbar = [...document.querySelectorAll("button")].find((b) => /^(leave|mute|unmute|camera off|)$/i.test((b.textContent || "").trim()))?.parentElement ?? null;
-    const excluded = new Set([mainVideo, ...pip, ...(callbar ? [callbar, ...callbar.querySelectorAll("*")] : [])]);
-    for (const [name, el] of [["deck", deck], ["brand", brand]]) {
-      if (!el || excluded.has(el)) continue;
-      if (window.getComputedStyle(el).position !== "absolute") continue;
+  // Every zone rect must sit inside the stage rect.
+  const zoneEls = stage ? [...stage.querySelectorAll("[data-zone]")] : [];
+  const zones = zoneEls.map((el) => {
+    const r = rectOf(el);
+    return {
+      zone: el.getAttribute("data-zone"),
+      rect: r,
+      visible: r.w > 0 && r.h > 0,
+      insideStage: stageRect ? inside(r, stageRect, 1) : null,
+    };
+  });
+  const zonesOutsideStage = zones.filter((z) => z.visible && !z.insideStage).map((z) => z.zone);
+
+  // Room elements in page flow beside or below the stage: while a session
+  // exists nothing of the room may render outside the stage rect (the
+  // visually-hidden status line is exempt; the draft notes live outside
+  // [data-room-root] and are page content, not room flow).
+  const flowHits = [];
+  if (root && stageRect) {
+    for (const el of root.querySelectorAll("*")) {
+      if (el === stage || stage.contains(el)) continue;
+      if (el.closest(".visually-hidden")) continue;
       const r = rectOf(el);
-      if (r.width <= 0 || r.height <= 0) continue;
-      if (hits(r, band)) bandHits.push({ element: name, text: short(el), rect: r });
-    }
-  }
-
-  // Legacy overlap sweep (face rect vs other absolute overlays), kept for the record.
-  const overlayHits = [];
-  const videoHits = [];
-  if (mainVideo && faceRect && videoRect) {
-    const ancestors = new Set();
-    let node = mainVideo.parentElement;
-    while (node) {
-      ancestors.add(node);
-      node = node.parentElement;
-    }
-    const videoSet = new Set([mainVideo, ...videos, ...document.querySelectorAll("audio")]);
-    for (const el of document.querySelectorAll("*")) {
-      if (videoSet.has(el) || ancestors.has(el)) continue;
-      const r = el.getBoundingClientRect();
-      if (r.width <= 0 || r.height <= 0) continue;
-      const pos = window.getComputedStyle(el).position;
-      if (pos === "absolute" || pos === "fixed") {
-        if (hits(r, faceRect) && overlayHits.length < 20) {
-          overlayHits.push({ tag: el.tagName.toLowerCase(), text: short(el), rect: r });
-        }
+      if (r.w <= 0 || r.h <= 0) continue;
+      if (inside(r, stageRect, 1)) continue;
+      if (flowHits.length < 20) {
+        flowHits.push({ tag: el.tagName.toLowerCase(), text: short(el), rect: r });
       }
     }
   }
+
+  const byZone = {};
+  for (const el of zoneEls) {
+    const z = el.getAttribute("data-zone");
+    (byZone[z] = byZone[z] || []).push(el);
+  }
+  const zoneRect = (z) => {
+    for (const el of byZone[z] || []) {
+      const r = rectOf(el);
+      if (r.w > 0 && r.h > 0) return { el, r };
+    }
+    return null;
+  };
+  const alertZ = zoneRect("alert");
+  const sheetZ = zoneRect("sheet");
+  const captionZ = zoneRect("caption");
+  const tabsZ = zoneRect("tabs");
+  const callbarZ = zoneRect("callbar");
+  const pipZ = zoneRect("pip");
+
+  // Protected face band: central 40% of the stage width (the spec).
+  const band = stageRect ? { x: stageRect.x + W * 0.3, y: stageRect.y, w: W * 0.4, h: H } : null;
+  const faceSafeY = stageRect ? stageRect.y + Math.ceil(0.5 * H) : null;
+  const sheetKind = !sheetZ || !stageRect ? null : sheetZ.r.y >= faceSafeY - 1 ? "below" : "side";
+  // stripTop: the alert plate top while it shows, else the below-sheet top,
+  // else the caption top, else the tab row top (checker rules a/b).
+  let stripTop = null;
+  let stripSource = null;
+  if (alertZ) {
+    stripTop = alertZ.r.y;
+    stripSource = "alert";
+  } else if (sheetZ && sheetKind === "below") {
+    stripTop = sheetZ.r.y;
+    stripSource = "sheet";
+  } else if (captionZ) {
+    stripTop = captionZ.r.y;
+    stripSource = "caption";
+  } else if (tabsZ) {
+    stripTop = tabsZ.r.y;
+    stripSource = "tabs";
+  }
+
+  // Band invariant: outside presenting, only the bottom-strip zones
+  // (caption, alert, sheet, tab row, call bar) may cross the band, and none
+  // may start above stripTop. While presenting the chapter frame, the PiP,
+  // sheets and the alert plate are exempt (Ming is in the PiP).
+  const bandHits = [];
+  if (stageRect && band) {
+    const EXEMPT = { frame: 1, pip: 1, sheet: 1, alert: 1 };
+    const STRIP = { caption: 1, alert: 1, sheet: 1, tabs: 1, callbar: 1 };
+    const aboveStrip = {
+      x: band.x,
+      y: stageRect.y,
+      w: band.w,
+      h: Math.max(0, (stripTop == null ? stageRect.y : stripTop) - stageRect.y),
+    };
+    for (const z of zones) {
+      if (!z.visible) continue;
+      if (presenting && EXEMPT[z.zone]) continue;
+      if (STRIP[z.zone]) {
+        if (stripTop != null && z.rect.y < stripTop - 1) {
+          bandHits.push({ element: z.zone, why: "starts-above-strip", rect: z.rect });
+        }
+        continue;
+      }
+      if (aboveStrip.h > 0 && hits(z.rect, aboveStrip)) {
+        bandHits.push({ element: z.zone, why: "crosses-band", rect: z.rect });
+      }
+    }
+  }
+
+  // PiP: mounted whenever presenting, always carrying Ming's camera track;
+  // no sheet and no alert plate may intersect it.
+  const pipVideo = document.querySelector('video[data-zone="pip"]');
+  const pipTracks =
+    pipVideo && pipVideo.srcObject
+      ? pipVideo.srcObject.getTracks().map((t) => ({ kind: t.kind, live: t.readyState === "live" }))
+      : null;
+  const pip = {
+    present: pipZ != null,
+    rect: pipZ ? pipZ.r : null,
+    videoPresent: pipVideo != null,
+    liveCameraTrack: pipTracks ? pipTracks.some((t) => t.kind === "video" && t.live) : false,
+    sheetHit: !!(pipZ && sheetZ && hits(pipZ.r, sheetZ.r)),
+    alertHit: !!(pipZ && alertZ && hits(pipZ.r, alertZ.r)),
+  };
+
+  // Sheets: below sheets start at or below ceil(0.5H); side sheets stay in
+  // the left zone (right edge at most 0.3W from the stage left).
+  const sheet = sheetZ
+    ? {
+        present: true,
+        kind: sheetKind,
+        rect: sheetZ.r,
+        faceOk: sheetKind === "below" ? sheetZ.r.y >= faceSafeY - 1 : null,
+        leftOk: sheetKind === "side" ? sheetZ.r.x + sheetZ.r.w <= stageRect.x + 0.3 * W + 1 : null,
+        pipHit: pip.sheetHit,
+        scrollY: window.getComputedStyle(sheetZ.el).overflowY,
+        scrollable: sheetZ.el.scrollHeight > sheetZ.el.clientHeight + 1,
+      }
+    : { present: false };
+
+  // Alert plate: at most 96px tall with internal scroll, never on the PiP.
+  const alert = alertZ
+    ? {
+        present: true,
+        rect: alertZ.r,
+        h: Math.round(alertZ.r.h),
+        maxOk: alertZ.r.h <= 96 + 1,
+        scrollY: window.getComputedStyle(alertZ.el).overflowY,
+        scrolls:
+          alertZ.el.scrollHeight > alertZ.el.clientHeight + 1
+            ? ["auto", "scroll"].indexOf(window.getComputedStyle(alertZ.el).overflowY) !== -1
+            : true,
+        pipHit: pip.alertHit,
+      }
+    : { present: false };
+
+  // Columns stay bounded by the stage top and the call bar top while their
+  // content scrolls inside the zone.
+  const columns = ["column-left", "column-right"].map((z) => {
+    const found = zoneRect(z);
+    if (!found) return { zone: z, present: false };
+    return {
+      zone: z,
+      present: true,
+      rect: found.r,
+      bounded:
+        found.r.y >= stageRect.y - 1 &&
+        found.r.y + found.r.h <= (callbarZ ? callbarZ.r.y : stageRect.y + H) + 1,
+      scrollY: window.getComputedStyle(found.el).overflowY,
+      scrollable: found.el.scrollHeight > found.el.clientHeight + 1,
+    };
+  });
+
+  // Call bar: a labelled group inside the viewport right after join.
+  const callbar = callbarZ
+    ? {
+        present: true,
+        rect: callbarZ.r,
+        insideViewport: callbarZ.r.y + callbarZ.r.h <= vh + 1,
+        role: callbarZ.el.getAttribute("role"),
+        label: callbarZ.el.getAttribute("aria-label"),
+      }
+    : { present: false };
+
+  // Top-corner controls (Close room, Cancel joining): exactly 44px tall on
+  // narrow viewports, wrapping to at most two lines inside their zone.
+  const cornerControls = [...document.querySelectorAll("button")]
+    .filter((b) => /^(close room|cancel joining)$/i.test((b.textContent || "").trim()))
+    .map((b) => {
+      const r = rectOf(b);
+      return {
+        text: (b.textContent || "").trim().replace(/\s+/g, " "),
+        w: Math.round(r.w),
+        h: Math.round(r.h),
+        is44: Math.round(r.h) === 44,
+      };
+    });
+
+  // Glass tokens: every surface carries the 0.70 tint; the contrast table is
+  // recomputed over a white frame (worst case) from the token tint.
+  const lum = (r, g, b) => {
+    const f = (c) => {
+      const s = c / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const ratio = (l1, l2) => (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  const surfaces = stage ? [...stage.querySelectorAll("[data-glass-surface]")] : [];
+  const alphas = [];
+  for (const el of surfaces) {
+    const bg = window.getComputedStyle(el).backgroundColor || "";
+    const m = bg.match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,\s/]+([\d.]+))?/);
+    const a = m ? (m[4] == null ? 1 : parseFloat(m[4])) : null;
+    if (a != null && alphas.indexOf(a) === -1) alphas.push(a);
+  }
+  // Tint rgba(15,10,31,0.70) composited over a white frame.
+  const comp = [15, 10, 31].map((c) => Math.round(0.7 * c + 0.3 * 255));
+  const surfL = lum(comp[0], comp[1], comp[2]);
+  const glass = {
+    surfaceCount: surfaces.length,
+    alphas,
+    alphaOk: surfaces.length > 0 && alphas.length === 1 && Math.abs(alphas[0] - 0.7) < 0.01,
+    whiteOnSurface: r2(ratio(1, surfL)),
+    lilacOnSurface: r2(ratio(lum(224, 213, 255), surfL)),
+  };
+
+  // The agenda polite count line keeps announcing whether its panel is
+  // collapsed or its sheet is closed: exactly one per cell.
+  const agendaLive = document.querySelectorAll('[aria-label="Call agenda"] [aria-live="polite"]').length;
+  const liveRegions = stage ? stage.querySelectorAll('[aria-live="polite"]').length : 0;
 
   const inScopeTargets = [];
   const chromeTargets = [];
@@ -125,16 +333,15 @@ export function collectChecks() {
   }
   if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
 
-  const deck = document.querySelector('section[aria-label^="Deck beside"]');
+  const deck = document.querySelector('section[aria-label="Call deck"]');
   const deckInfo = deck
     ? {
         title: deck.querySelector("p") ? (deck.querySelector("p").textContent || "").trim().slice(0, 80) : "",
         counter: (deck.innerText.match(/\d+\s*\/\s*\d+/) || [""])[0],
-        floating: window.getComputedStyle(deck).position === "absolute",
+        insideStage: stageRect ? inside(rectOf(deck), stageRect, 1) : null,
       }
     : null;
-  // Deck controls must sit inside the card's visible area, never below the
-  // body scroller's fold.
+  // Deck controls must sit inside the panel's visible area.
   const deckRect = deck ? rectOf(deck) : null;
   const deckControls = deck
     ? [...deck.querySelectorAll("button")].map((b) => {
@@ -148,17 +355,45 @@ export function collectChecks() {
       })
     : [];
 
+  // Narrow pinning: MingRoom's root sticks under the header while the draft
+  // notes (its parent wrapper) still extend; past the wrapper bottom the
+  // root releases normally (root bottom equals wrapper bottom).
+  let pin = { rootPresent: root != null };
+  if (root && headerH != null) {
+    const rootRect = rectOf(root);
+    const wrap = root.parentElement;
+    const wrapRect = wrap ? rectOf(wrap) : null;
+    pin = {
+      rootPresent: true,
+      rootTop: Math.round(rootRect.y),
+      headerH,
+      rootH: Math.round(rootRect.h),
+      wrapperBottom: wrapRect ? Math.round(wrapRect.y + wrapRect.h) : null,
+      pinned: Math.abs(rootRect.y - headerH) <= 2,
+      released: wrapRect ? Math.abs(rootRect.y + rootRect.h - (wrapRect.y + wrapRect.h)) <= 2 : null,
+    };
+  }
+
   const sticky = [...document.querySelectorAll("#main div")].find((d) => window.getComputedStyle(d).position === "sticky") || null;
   const stickyInfo = sticky
     ? { top: window.getComputedStyle(sticky).top, rect: rectOf(sticky), zIndex: window.getComputedStyle(sticky).zIndex }
     : null;
 
-  const roomContainer = [...document.querySelectorAll("#main div")].find((d) => d.querySelector(":scope > p[role='status']")) || null;
-  const scrollMargin = roomContainer ? window.getComputedStyle(roomContainer).scrollMarginTop : null;
+  const videos = [...document.querySelectorAll("video")];
+  const mainVideo = videos.find((v) => v.getAttribute("data-zone") !== "pip") || null;
+  const videoRect = mainVideo ? rectOf(mainVideo) : null;
+  const stageW = stageRect ? Math.round(stageRect.w) : null;
 
-  const compact = document.querySelector('section[data-compact="true"]');
-  const chapterPresent = document.body.innerText.includes("Chapter on this page");
   const chapterFrame = document.querySelector('iframe[title^="Chapter deck:"]');
+  const chapterPresent =
+    chapterFrame != null || document.body.innerText.includes("Chapter on this page");
+  const frame = {
+    present: chapterFrame != null,
+    h: chapterFrame ? Math.round(chapterFrame.getBoundingClientRect().height) : null,
+    meetsMin: chapterFrame ? chapterFrame.getBoundingClientRect().height >= 160 - 1 : null,
+    title: chapterFrame ? chapterFrame.getAttribute("title") : null,
+    srcOk: chapterFrame ? /^\/ming\/presentations\/[a-z0-9-]+\.pdf/.test(chapterFrame.getAttribute("src") || "") : null,
+  };
   const genuiUsed = window.__GENUI_USED__ === true;
 
   return {
@@ -167,24 +402,37 @@ export function collectChecks() {
     headerH,
     contentW,
     stageW,
+    stage: stageInfo,
+    zones,
+    zonesOutsideStage,
+    flowHits,
     videoPresent: videos.length,
     videoRect,
-    faceRect,
+    faceSafeY,
     band,
+    stripTop,
+    stripSource,
     bandHits,
-    overlayHits,
-    videoHits,
+    sheet,
+    pip,
+    alert,
+    columns,
+    callbar,
+    cornerControls,
+    glass,
+    agendaLive,
+    liveRegions,
     inScopeTargets,
     chromeTargets,
     smallTargets: inScopeTargets,
     focusChecks,
     deck: deckInfo,
     deckControls,
+    pin,
     sticky: stickyInfo,
-    scrollMargin,
-    compact: compact ? compact.innerText.trim().slice(0, 120).replace(/\s+/g, " ") : null,
     chapterPresent,
-    chapterTitle: chapterFrame ? chapterFrame.getAttribute("title") : null,
+    chapterTitle: frame.title,
+    frame,
     genuiUsed,
   };
 }
