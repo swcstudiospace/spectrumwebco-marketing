@@ -16,6 +16,7 @@ import {
   GENUI_MIN_INTERVAL_MS,
   GENUI_SCENE_CACHE_MAX,
   GENUI_SCENE_TTL_MS,
+  genuiSceneCacheSizesForTest,
   POST,
 } from "./route";
 
@@ -269,6 +270,52 @@ describe("POST /api/meetings/genui", () => {
     const res = await POST(request({ token: tokenAt(0) }));
     expect(refine).toHaveBeenCalledTimes(1);
     expect((await res.json()).source).toBe("catalogue");
+  });
+
+  it("never grows either map past the cap after many failed-then-successful keys", async () => {
+    call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
+    // Failed calls stamp the throttle but cache no scene.
+    refine.mockRejectedValue(new Error("gateway down"));
+    for (let index = 0; index < GENUI_SCENE_CACHE_MAX + 1; index += 1) {
+      await POST(request({ token: tokenAt(index) }));
+    }
+    expect(refine).toHaveBeenCalledTimes(GENUI_SCENE_CACHE_MAX + 1);
+    expect(genuiSceneCacheSizesForTest()).toEqual({ lastCall: GENUI_SCENE_CACHE_MAX, scenes: 0, inFlight: 0 });
+    // Past the interval every key succeeds and caches its scene. Each map
+    // evicts its own oldest entry, so neither grows past the cap even
+    // though the throttle stamps never had scenes to delete.
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.now() + GENUI_MIN_INTERVAL_MS + 1000);
+    refine.mockReset();
+    refine.mockImplementation(async () => modelSceneFor("video-intake"));
+    for (let index = 0; index < GENUI_SCENE_CACHE_MAX + 1; index += 1) {
+      await POST(request({ token: tokenAt(index) }));
+    }
+    expect(refine).toHaveBeenCalledTimes(GENUI_SCENE_CACHE_MAX + 1);
+    const sizes = genuiSceneCacheSizesForTest();
+    expect(sizes.lastCall).toBeLessThanOrEqual(GENUI_SCENE_CACHE_MAX);
+    expect(sizes.scenes).toBeLessThanOrEqual(GENUI_SCENE_CACHE_MAX);
+    expect(sizes.inFlight).toBe(0);
+  });
+
+  it("keeps a recently used key while older ones go", async () => {
+    call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
+    refine.mockImplementation(async () => modelSceneFor("video-intake"));
+    for (let index = 0; index < GENUI_SCENE_CACHE_MAX + 1; index += 1) {
+      await POST(request({ token: tokenAt(index) }));
+    }
+    expect(refine).toHaveBeenCalledTimes(GENUI_SCENE_CACHE_MAX + 1);
+    refine.mockClear();
+    refine.mockImplementation(async (scene) => scene);
+    // The newest key replays its cached model scene with no new model call.
+    const newest = await POST(request({ token: tokenAt(GENUI_SCENE_CACHE_MAX) }));
+    expect(refine).not.toHaveBeenCalled();
+    expect((await newest.json()).source).toBe("model");
+    // The oldest key was evicted, so the model runs again instead of
+    // replaying a stale entry.
+    const oldest = await POST(request({ token: tokenAt(0) }));
+    expect(refine).toHaveBeenCalledTimes(1);
+    expect((await oldest.json()).source).toBe("catalogue");
   });
 
   it("attaches the scene-model scene for a known plan", async () => {

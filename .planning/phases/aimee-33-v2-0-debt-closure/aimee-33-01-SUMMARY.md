@@ -89,6 +89,15 @@ status: complete
 - **Out of scope, left for its owner:** `MEETINGS-SETUP.md:272` still describes the old transcript-sends recap behaviour (PATTERNS row 10 assigns it to D-05/D-12; this plan's `files_modified` excludes docs, and the D-12/docs plan owns that file).
 - **Gate fixes (post-wave):** restored the `startRoom, tavusReady, voiceReady` import in `convex/meetings.ts` that the lease-import edit had overwritten; kept the `ROOM_LEASE_MS` import alongside it. Kept the `releaseVoiceRecap` test declaration by adding a behavioural test (failed claimed voice send releases exactly its own claim, stale claim kept, sweep re-claims past the due date) instead of deleting it.
 
+## Review fixes (WR-01, IN-01, IN-03)
+
+- **WR-01 compare-and-clear leases:** `claimSummon` returns the stamped `roomClaimedAt`; `summonMeeting` passes it as `claimedAt` to both `finishSummon` calls. `finishSummon` (all three paths), `releaseRoom` and `saveRoom` clear the lease only when it still equals the caller's stamp, mirroring `releaseVoiceRecap`. `saveRoom` still always stores the visitor room (D-02 winner policy unchanged); only its lease clear is conditional. `finishSummon` return type stays total `{ retry }` on every path.
+- **WR-01 visitor-path threading:** `claimRoom` returns `claimedAt` in the claimed `Brief`; `joinRoom` passes it to its `releaseRoom` (not-configured and start-failure paths) and `saveRoom` calls.
+- **WR-01 bounded creation:** `startRoom` in `convex/lib/tavus.ts` (edited with Main's explicit clearance; no other plan touches it) passes `signal: AbortSignal.timeout(30_000)` to the Tavus fetch — well inside the 90 s lease, so a hung request fails and hands back exactly its own claim instead of outliving the lease.
+- **WR-01 tests:** new "a stale summon failure never clears a newer attempt's lease" (stale error keeps the newer lease with a total `{ retry: true }`; mismatched `releaseRoom` keeps it, matching stamp clears it); visitor-wins test now threads stamps and pins a mismatched-stamp losing `finishSummon` no-op.
+- **IN-01:** `claimRoom` collapsed to the single live-lease check with the reviewer's comment wording.
+- **IN-03:** both sweep legs test `m.transcript?.length` / `m.voiceTranscript?.length`; new "sweeps nothing for an empty transcript on either channel" (no recap/voice-recap dispatch, no attempts consumed past the due dates).
+
 ## Verify commands for the orchestrator
 
 - `npx vitest run convex/meetings.test.ts`

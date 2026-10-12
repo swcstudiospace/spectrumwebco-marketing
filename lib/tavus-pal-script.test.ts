@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
@@ -59,5 +60,25 @@ describe("tavus-pal.mjs prompt and conferencing (source scan)", () => {
     expect(text).not.toMatch(/tavusinvite/i);
     expect(text).not.toContain("TAVUS_CONFERENCING");
     expect(text).not.toContain("TAVUS_INVITE_ALLOWLIST");
+  });
+
+  it("keeps both dry-run prompts within the 5,000-token budget", () => {
+    // The script's own chars/4 estimate is the source of truth; --skip-documents
+    // keeps the dry run offline, and a keyless env keeps it from reaching Tavus.
+    const env = { ...process.env };
+    for (const key of Object.keys(env)) {
+      if (key.startsWith("TAVUS_")) delete env[key];
+    }
+    for (const args of [["--dry-run", "--skip-documents"], ["--dry-run", "--skip-documents", "--outbound"]]) {
+      const output = execFileSync("node", ["scripts/tavus-pal.mjs", ...args], {
+        cwd: process.cwd(),
+        env,
+        encoding: "utf8",
+        timeout: 120_000,
+      });
+      const match = output.match(/System prompt:\s+(\d+)\s+characters,\s+about\s+(\d+)\s+tokens/);
+      if (!match) throw new Error(`budget line missing for ${args.join(" ")}`);
+      expect(Number(match[2])).toBeLessThanOrEqual(5000);
+    }
   });
 });

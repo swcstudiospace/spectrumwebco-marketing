@@ -50,7 +50,6 @@ Scene-keyed genui caching with a mismatched-response guard, per-deck page clamps
 - `lib/ming-decks.test.ts`: new `it.each(PDFS)` asserting each PDF's single `/Count` equals its `CAMERA_CHAPTERS` pages; stale "single-page" wording in the file comment dropped.
 - `docs/ming/07-sample-build-plans.md`: video-intake Constraints line now reads "one booking form, one room, one agent, one recap inbox" with the rest unchanged; the calendar open question stays.
 - `lib/ming-plans-docs.test.ts` (new): pins doc 07's video-intake first slice to `BUILD_PLANS["video-intake"].firstSlice` (conjunction/punctuation normalised) and asserts the Constraints line matches the room-only venue with no `calendar` claim.
-
 ## Task 3: Dead wrapper removal, ChapterStage rewords, cue harness and email fixture
 
 - `components/draft/OrbitPanels.tsx`: deleted only the `OrbitPanels` wrapper function; `OrbitPanelsProps` stays for `PlanPanel`. Comment reworded to name the chapter frame in MingRoom.
@@ -59,6 +58,12 @@ Scene-keyed genui caching with a mismatched-response guard, per-deck page clamps
 - `qa-harness/README.md`: ChapterStage line reworded; `QA_CUES=1` run line, `cue-*.png`/`cue.json` evidence entries, and the synthesized-events honest-limits bullet added.
 - `scripts/render-emails.tsx`: newsletter preview item now uses the real `content/blog/bots-vs-agents.md` post (title, own description as summary, `/blog/bots-vs-agents` URL) with no brand AI.
 
+## Review fixes (WR-02: cache bound defeats under scene keying)
+
+- `GENUI_SCENE_CACHE_MAX` raised from 200 to 2000: one meeting can address dozens of scene keys (plan × chapter plus the null halves, on the order of seventy), so 2000 holds roughly 28 meetings' full key spaces per serverless instance. Reasoning stated in the cap comment.
+- Each map now evicts its own oldest key via `boundSceneMap`: the throttle map on model-call entry, the scene map on scene write. Previously the scene map shared the throttle map's eviction, so failed calls (throttle stamp, no cached scene) let it grow without bound. The private `genuiRememberToken` helper is gone; both call sites use `boundSceneMap` directly.
+- The in-flight set is intentionally unbounded-by-eviction (comment at declaration): entries live only for the concurrent model call and are removed in the `finally`, so evicting a live key would wrongly admit a second model call for the same scene.
+- New route tests: "never grows either map past the cap after many failed-then-successful keys" (cap+1 failing keys stamp with zero scenes, then cap+1 successes past the interval keep both maps within the cap via the `genuiSceneCacheSizesForTest` seam) and "keeps a recently used key while older ones go" (newest key replays its model scene with no new call; oldest key re-runs the model). `docs/ming/27-call-visuals.md` bound reworded to 2000 scenes.
 ## Deviations
 
 - `PAGES` lookup implemented as `Record<string, number>` via `Object.fromEntries` instead of the `Map` in the PATTERNS analog, per the project `ts-set-map` rule (static string-keyed tables use `Record`). Same lookup semantics.

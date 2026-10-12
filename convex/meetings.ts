@@ -38,7 +38,7 @@ const ref = {
   patch: makeFunctionReference<"mutation", { id: Id; fields: Patch }, null>("meetings:patch"),
   claim: makeFunctionReference<"mutation", { id: Id }, MeetingDoc | null>("meetings:claimSummon"),
   fail: makeFunctionReference<"mutation", { id: Id; error: string }, boolean>("meetings:failSummon"),
-  finish: makeFunctionReference<"mutation", { id: Id; conversationId?: string; roomUrl?: string; error?: string }, { retry: boolean }>("meetings:finishSummon"),
+  finish: makeFunctionReference<"mutation", { id: Id; conversationId?: string; roomUrl?: string; error?: string; claimedAt?: number }, { retry: boolean }>("meetings:finishSummon"),
   taken: makeFunctionReference<"query", { from: number; to: number }, { start: number; end: number }[]>("meetings:takenInternal"),
   summon: makeFunctionReference<"action", { id: Id }, string>("meetings:summon"),
   notify: makeFunctionReference<"action", { id: Id; kind: "failed" | "recap" | "voice-recap" | "attendee-pdf" | "plan-sms" }, null>("meetings:notify"),
@@ -363,37 +363,43 @@ export const claimSummon = internalMutation({
     if (!m || m.status !== "scheduled" || m.tavusConversationId || m.roomUrl || (m.roomClaimedAt ?? 0) > now - ROOM_LEASE_MS) return null;
     if (m.attempts > 0 && m.joiningAt && now - m.joiningAt < RETRY_MS) return null;
     await ctx.db.patch(args.id, { status: "joining", joiningAt: now, attempts: m.attempts + 1, roomClaimedAt: now });
-    return { ...m, status: "joining" as const, attempts: m.attempts + 1 };
+    // WR-01: hand the stamped lease back so the caller clears exactly this
+    // claim — a stale attempt must never wipe a newer attempt's lease.
+    return { ...m, status: "joining" as const, attempts: m.attempts + 1, roomClaimedAt: now };
   },
 });
 
 export const finishSummon = internalMutation({
-  args: { id: v.id("meetings"), conversationId: v.optional(v.string()), roomUrl: v.optional(v.string()), error: v.optional(v.string()) },
+  args: { id: v.id("meetings"), conversationId: v.optional(v.string()), roomUrl: v.optional(v.string()), error: v.optional(v.string()), claimedAt: v.optional(v.number()) },
   handler: async (ctx, args) => {
     const m = await ctx.db.get(args.id);
     if (!m) return { retry: false };
+    // WR-01: clear exactly the caller's claim, mirroring releaseVoiceRecap —
+    // a stale attempt whose lease already lapsed and was re-claimed keeps the
+    // newer attempt's lease intact.
+    const release = m.roomClaimedAt === args.claimedAt ? { roomClaimedAt: undefined as undefined } : {};
     if (args.conversationId) {
       // D-02: the visitor's room wins. Never overwrite a different stored
       // conversation id (saveRoom already put a person in that room); the
-      // losing summon no-ops and clears its lease. The losing conversation
-      // ends on its own participant_absent_timeout.
+      // losing summon no-ops. The losing conversation ends on its own
+      // participant_absent_timeout.
       if (m.tavusConversationId && m.tavusConversationId !== args.conversationId) {
-        await ctx.db.patch(args.id, { roomClaimedAt: undefined });
+        if (Object.keys(release).length) await ctx.db.patch(args.id, release);
         return { retry: false };
       }
       await ctx.db.patch(args.id, {
         status: "live",
         tavusConversationId: args.conversationId,
         ...(args.roomUrl ? { roomUrl: args.roomUrl } : {}),
-        roomClaimedAt: undefined,
+        ...release,
         lastError: "",
       });
       return { retry: false };
     }
     const retry = m.attempts < MAX_JOIN_ATTEMPTS && Date.now() < m.endsAt - 2 * 60_000;
-    // Clearing the lease lets the retry (or the visitor join) claim at once;
-    // the RETRY_MS brake still paces the summon path.
-    await ctx.db.patch(args.id, { status: retry ? "scheduled" : "failed", lastError: args.error ?? "unknown", roomClaimedAt: undefined });
+    // Clearing the caller's lease lets the retry (or the visitor join) claim
+    // at once; the RETRY_MS brake still paces the summon path.
+    await ctx.db.patch(args.id, { status: retry ? "scheduled" : "failed", lastError: args.error ?? "unknown", ...release });
     return { retry };
   },
 });
@@ -431,12 +437,12 @@ async function summonMeeting(ctx: ActionCtx, id: Id): Promise<"joined" | "skippe
       callbackUrl: `${base}/api/tavus/webhook?key=${await siteKey("tavus")}`,
       maxSeconds: Math.max(600, Math.min(3600, Math.round((meeting.endsAt - Math.max(Date.now(), meeting.startsAt)) / 1000) + 300)),
     });
-    await ctx.runMutation(ref.finish, { id, conversationId: conversation.id, roomUrl: conversation.url });
+    await ctx.runMutation(ref.finish, { id, conversationId: conversation.id, roomUrl: conversation.url, claimedAt: meeting.roomClaimedAt });
     return "joined";
   } catch (err) {
     const error = errorText(err);
     console.error("meetings summon failed", { id, attempt: meeting.attempts, error });
-    const { retry } = await ctx.runMutation(ref.finish, { id, error });
+    const { retry } = await ctx.runMutation(ref.finish, { id, error, claimedAt: meeting.roomClaimedAt });
     if (retry) await ctx.scheduler.runAfter(RETRY_MS, ref.summon, { id });
     else await ctx.scheduler.runAfter(0, ref.notify, { id, kind: "failed" });
     return "failed";
@@ -738,7 +744,9 @@ export const sweep = internalMutation({
       .withIndex("by_status_start", (q) => q.eq("status", "completed").gte("startsAt", now - 2 * DAY_MS))
       .take(100);
     for (const m of completed) {
-      if (!m.transcript || m.recapSentAt || !m.recapDueAt || m.recapDueAt > now) continue;
+      // IN-03: test for content, not presence — an empty transcript array is
+      // truthy but carries nothing worth a fallback email.
+      if (!m.transcript?.length || m.recapSentAt || !m.recapDueAt || m.recapDueAt > now) continue;
       if ((m.recapAttempts ?? 0) >= MAX_RECAP_ATTEMPTS || (m.recapClaimedAt ?? 0) > now - RECAP_LEASE_MS) continue;
       await ctx.db.patch(m._id, { recapClaimedAt: now, recapDueAt: now + RECAP_RETRY_MS, recapAttempts: (m.recapAttempts ?? 0) + 1 });
       await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "recap" });
@@ -751,7 +759,7 @@ export const sweep = internalMutation({
     // the voice-recap notify kind (voice only, never the attendee PDF),
     // bounded by MAX_RECAP_ATTEMPTS through voiceRecapAttempts.
     for (const m of completed) {
-      if (!m.voiceTranscript || m.voiceRecapSentAt || !m.voiceRecapDueAt || m.voiceRecapDueAt > now) continue;
+      if (!m.voiceTranscript?.length || m.voiceRecapSentAt || !m.voiceRecapDueAt || m.voiceRecapDueAt > now) continue;
       if ((m.voiceRecapAttempts ?? 0) >= MAX_RECAP_ATTEMPTS || (m.voiceRecapClaimedAt ?? 0) > now - RECAP_LEASE_MS) continue;
       await ctx.db.patch(m._id, { voiceRecapClaimedAt: now, voiceRecapDueAt: now + RECAP_RETRY_MS, voiceRecapAttempts: (m.voiceRecapAttempts ?? 0) + 1 });
       await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "voice-recap" });

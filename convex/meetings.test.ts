@@ -73,6 +73,7 @@ const claimSummon = makeFunctionReference<"mutation", Record<string, unknown>, R
 const finishSummon = makeFunctionReference<"mutation", Record<string, unknown>, { retry: boolean }>("meetings:finishSummon");
 const claimRoom = makeFunctionReference<"mutation", { token: string }, { state: string }>("room:claimRoom");
 const saveRoom = makeFunctionReference<"mutation", Record<string, unknown>, null>("room:saveRoom");
+const releaseRoom = makeFunctionReference<"mutation", Record<string, unknown>, null>("room:releaseRoom");
 const roomInfo = makeFunctionReference<"query", { token: string }, Record<string, unknown> | null>("room:roomInfo");
 
 const SECRET = "test-secret";
@@ -1327,6 +1328,27 @@ describe("meetings", () => {
     expect((await t.query(get, { secret: SECRET, id: res.id })).voiceRecapAttempts).toBe(1);
   });
 
+  it("sweeps nothing for an empty transcript on either channel", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.mutation(tavusEvent, { secret: SECRET, conversationId: "conv1", event: "application.transcription_ready", transcript: [] });
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, { voiceConversationId: "voice1", voiceUrl: "https://tavus.daily.co/voice1" });
+    });
+    await t.mutation(tavusEvent, { secret: SECRET, conversationId: "voice1", event: "application.transcription_ready", transcript: [] });
+    // Both due dates arm, but an empty array carries no content: neither leg
+    // dispatches a content-free fallback nor consumes an attempt.
+    vi.setSystemTime(Date.now() + 10 * 60_000 + 1_000);
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies().filter((b) => b.kind === "recap" || b.kind === "voice-recap")).toHaveLength(0);
+    const stored = await t.query(get, { secret: SECRET, id: res.id });
+    expect(stored.recapAttempts).toBeUndefined();
+    expect(stored.voiceRecapAttempts).toBeUndefined();
+  });
+
   it("records a voice recap error without a transcript and does not send yet", async () => {
     const t = convexTest(schema, modules);
     const res = await t.action(book, now());
@@ -1467,14 +1489,21 @@ describe("browser room", () => {
     const t = convexTest(schema, modules);
     const res = await t.action(book, at(FIVE_MIN));
 
-    await t.mutation(claimSummon, { id: res.id });
-    await t.mutation(saveRoom, { id: res.id, conversationId: "conv-visitor", url: "https://tavus.daily.co/conv-visitor" });
+    const stamp = Number((await t.mutation(claimSummon, { id: res.id }))?.roomClaimedAt ?? 0);
+    expect(stamp).toBeGreaterThan(0);
+    await t.mutation(saveRoom, { id: res.id, conversationId: "conv-visitor", url: "https://tavus.daily.co/conv-visitor", claimedAt: stamp });
     expect(await t.mutation(finishSummon, { id: res.id, conversationId: "conv-summon", roomUrl: "https://tavus.daily.co/conv-summon" })).toEqual({
       retry: false,
     });
     const stored = await t.query(get, { secret: SECRET, id: res.id });
     expect(stored).toMatchObject({ tavusConversationId: "conv-visitor", roomUrl: "https://tavus.daily.co/conv-visitor" });
     expect(stored.roomClaimedAt).toBeUndefined();
+    // A losing finishSummon with a mismatched stamp still no-ops on the id
+    // guard without touching the row.
+    expect(
+      await t.mutation(finishSummon, { id: res.id, conversationId: "conv-summon", roomUrl: "https://tavus.daily.co/conv-summon", claimedAt: stamp + 1 }),
+    ).toEqual({ retry: false });
+    expect(await t.query(get, { secret: SECRET, id: res.id })).toMatchObject({ tavusConversationId: "conv-visitor" });
   });
 
   it("sweeps nothing while the visitor claim is live", async () => {
@@ -1487,6 +1516,33 @@ describe("browser room", () => {
     });
     expect((await t.mutation(sweep, {})).summoned).toBe(0);
     expect(tavusCalls()).toHaveLength(0);
+  });
+
+  it("a stale summon failure never clears a newer attempt's lease", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    // Attempt A claims the lease, then its creation hangs.
+    const stampA = Number((await t.mutation(claimSummon, { id: res.id }))?.roomClaimedAt ?? 0);
+    expect(stampA).toBeGreaterThan(0);
+    // The lease lapses and the stalled row is reset, so attempt B claims.
+    vi.setSystemTime(Date.now() + 3 * 60_000 + 1_000);
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, { status: "scheduled" });
+    });
+    const stampB = Number((await t.mutation(claimSummon, { id: res.id }))?.roomClaimedAt ?? 0);
+    expect(stampB).toBeGreaterThan(stampA);
+    // A's hung creation finally fails with its stale stamp: the error is
+    // recorded with a total retry answer, but B's lease is untouched.
+    expect(await t.mutation(finishSummon, { id: res.id, error: "tavus_500", claimedAt: stampA })).toEqual({ retry: true });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).roomClaimedAt).toBe(stampB);
+    // A mismatched releaseRoom also leaves the lease intact, while the
+    // matching stamp clears exactly its own claim.
+    await t.mutation(releaseRoom, { id: res.id, claimedAt: stampA });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).roomClaimedAt).toBe(stampB);
+    await t.mutation(releaseRoom, { id: res.id, claimedAt: stampB });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).roomClaimedAt).toBeUndefined();
   });
 
   it("reports not_configured and frees the claim when no PAL is set", async () => {

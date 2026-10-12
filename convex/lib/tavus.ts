@@ -106,9 +106,13 @@ export function greeting(visit: Brief) {
 // carries Ming's slides and lets Tavus caption the call live, so enable_closed_captions is on.
 // The room URL is returned to the visitor's draft-notes page, never emailed or logged.
 export async function startRoom(visit: Visit) {
+  // WR-01: bound the creation call well inside the 90 s room lease, so a hung
+  // Tavus request fails (and hands back exactly its own claim) instead of
+  // outliving the lease and colliding with a newer attempt's conversation.
   const res = await fetch("https://tavusapi.com/v2/conversations", {
     method: "POST",
     headers: { "x-api-key": process.env.TAVUS_API_KEY ?? "", "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(30_000),
     body: JSON.stringify({
       pal_id: process.env.TAVUS_PAL_ID,
       ...(process.env.TAVUS_FACE_ID ? { face_id: process.env.TAVUS_FACE_ID } : {}),

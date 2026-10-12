@@ -42,6 +42,9 @@ type Brief = {
   endsAt: number;
   timezone: string;
   siteUrl: string;
+  // WR-01: the lease stamp this claim holds; releaseRoom and saveRoom clear
+  // the lease only while it still equals this stamp.
+  claimedAt: number;
 };
 
 type Claim =
@@ -52,8 +55,8 @@ type Claim =
   | { state: "claimed"; meeting: Brief };
 
 const claimRoomRef = makeFunctionReference<"mutation", { token: string }, Claim>("room:claimRoom");
-const releaseRoomRef = makeFunctionReference<"mutation", { id: Id }, null>("room:releaseRoom");
-const saveRoomRef = makeFunctionReference<"mutation", { id: Id; conversationId: string; url: string }, null>("room:saveRoom");
+const releaseRoomRef = makeFunctionReference<"mutation", { id: Id; claimedAt?: number }, null>("room:releaseRoom");
+const saveRoomRef = makeFunctionReference<"mutation", { id: Id; conversationId: string; url: string; claimedAt?: number }, null>("room:saveRoom");
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 300);
 
@@ -71,11 +74,10 @@ export const claimRoom = internalMutation({
     }
     if (access.state === "early") return { state: "blocked", reason: "early", opensAt: access.opensAt };
     if (access.state !== "open") return { state: "blocked", reason: "over" };
-    // D-01: a summon claim (status joining with a live lease) is creating the
-    // room right now — the visitor waits and rejoins instead of opening a
-    // second paid conversation. A lapsed lease is the recovery: the summon
-    // died, so the visitor claims.
-    if (meeting.status === "joining" && (meeting.roomClaimedAt ?? 0) > now - ROOM_LEASE_MS) return { state: "pending" };
+    // A live lease means a summon claim or a visitor join is creating the room
+    // right now — the visitor waits and rejoins instead of opening a second
+    // paid conversation. A lapsed lease is the recovery: the summon died, so
+    // the visitor claims.
     if ((meeting.roomClaimedAt ?? 0) > now - ROOM_LEASE_MS) return { state: "pending" };
     await ctx.db.patch(meeting._id, { roomClaimedAt: now });
     return {
@@ -92,29 +94,33 @@ export const claimRoom = internalMutation({
         endsAt: meeting.endsAt,
         timezone: meeting.timezone,
         siteUrl: meeting.siteUrl,
+        claimedAt: now,
       },
     };
   },
 });
 
 export const releaseRoom = internalMutation({
-  args: { id: v.id("meetings") },
+  args: { id: v.id("meetings"), claimedAt: v.optional(v.number()) },
   handler: async (ctx, args) => {
-    await ctx.db.patch(args.id, { roomClaimedAt: undefined });
+    // WR-01: clear exactly the caller's claim, mirroring releaseVoiceRecap.
+    const meeting = await ctx.db.get(args.id);
+    if (meeting && meeting.roomClaimedAt === args.claimedAt) await ctx.db.patch(args.id, { roomClaimedAt: undefined });
     return null;
   },
 });
 
 export const saveRoom = internalMutation({
-  args: { id: v.id("meetings"), conversationId: v.string(), url: v.string() },
+  args: { id: v.id("meetings"), conversationId: v.string(), url: v.string(), claimedAt: v.optional(v.number()) },
   handler: async (ctx, args) => {
     // D-02: the visitor's room wins — it always stores the visitor's
-    // conversation even when a summon id exists, and clears the lease so a
-    // losing finishSummon no-ops instead of overwriting it.
+    // conversation even when a summon id exists. WR-01: the lease clear is
+    // compare-and-clear, so a stale save never wipes a newer claim's lease.
+    const meeting = await ctx.db.get(args.id);
     await ctx.db.patch(args.id, {
       tavusConversationId: args.conversationId,
       roomUrl: args.url,
-      roomClaimedAt: undefined,
+      ...(meeting && meeting.roomClaimedAt === args.claimedAt ? { roomClaimedAt: undefined as undefined } : {}),
       status: "live",
       lastError: "",
     });
@@ -132,7 +138,7 @@ export const joinRoom = action({
     if (claim.state === "pending") return { ok: false, reason: "pending" };
     const meeting = claim.meeting;
     if (!tavusReady()) {
-      await ctx.runMutation(releaseRoomRef, { id: meeting._id });
+      await ctx.runMutation(releaseRoomRef, { id: meeting._id, claimedAt: meeting.claimedAt });
       return { ok: false, reason: "not_configured" };
     }
     const base = (process.env.SITE_URL || meeting.siteUrl).replace(/\/$/, "");
@@ -154,11 +160,11 @@ export const joinRoom = action({
       });
     } catch (err) {
       console.error("room start failed", { id: meeting._id, error: errorText(err) });
-      await ctx.runMutation(releaseRoomRef, { id: meeting._id });
+      await ctx.runMutation(releaseRoomRef, { id: meeting._id, claimedAt: meeting.claimedAt });
       return { ok: false, reason: "failed" };
     }
     // If this save throws, the claim lapses after ROOM_LEASE_MS and the unjoined room is closed by Tavus's absent timeout.
-    await ctx.runMutation(saveRoomRef, { id: meeting._id, conversationId: conversation.id, url: conversation.url });
+    await ctx.runMutation(saveRoomRef, { id: meeting._id, conversationId: conversation.id, url: conversation.url, claimedAt: meeting.claimedAt });
     return { ok: true, url: conversation.url, name: firstName(meeting.name), conversationId: conversation.id };
   },
 });

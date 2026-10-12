@@ -65,6 +65,12 @@ Rewrote only that paragraph: `application.transcription_ready` stores the transc
 
 None structural. Minor judgments, all within the locked decisions: auth compared as one row per PATTERNS naming; POST default for authored tools missing method; Room identity print deleted rather than replaced; check/KB doc paragraphs updated for D-13 accuracy beyond the D-12 line list; doc 09 figure derived arithmetically pending dry-run proof; drift-test fixtures use two representative tools instead of all thirteen (row logic is per-tool identical).
 
+## Review fixes
+
+Wave-1 review (IN-04) found no automated check pinning the 5,000-token prompt budget, and two `tsc` rounds hardened the drift-test typing:
+- `lib/tavus-pal-script.test.ts` gains "keeps both dry-run prompts within the 5,000-token budget": runs the real `node scripts/tavus-pal.mjs --dry-run --skip-documents` with and without `--outbound` via `execFileSync` (repo root cwd, `TAVUS_*` stripped from env so it stays offline and keyless), parses the script's own `System prompt: N characters, about T tokens` line, and asserts T ≤ 5000 for both profiles. Uses the script output as the source of truth, not a re-implementation.
+- `lib/tavus-drift.test.ts` typing: the `live()` factory returns `PalLive & { liveTools: FixtureTool[] }` so the `recapApi`/`recapParameters` helpers narrow real optional properties with throw guards (no assertions); the missing/extra-tool test uses plain `PalLive` since it reassigns `liveTools` and needs no narrowed helpers.
+
 ## Verify (orchestrator runs; executor ran nothing per wave contract)
 
 - `npx vitest run lib/ming-kb.test.ts app/ming/kb/route.test.ts`
