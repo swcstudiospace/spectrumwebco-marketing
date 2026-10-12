@@ -298,7 +298,8 @@ export async function sendPlanLinkText(meeting: Meeting): Promise<void> {
     }
     // Confirm the claim even if the marker write fails: the text already went
     // out, so a retry must see the duplicate rather than text again. Settle
-    // failures log (the claim lease bounds the damage) but never throw.
+    // failures log but never throw; at-most-once means a lost confirm blocks
+    // the key, and the sweep treats that as terminal.
     await convexCall("mutation", "sms:confirmInviteSms", { secret, meetingId: key }).catch((err) =>
       console.error("meeting plan sms confirm failed", {
         hop: "plan-sms",

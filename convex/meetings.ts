@@ -727,6 +727,14 @@ export const sweep = internalMutation({
       if ((!m.buildPlanPdfSentAt && !m.buildPlanPdfError) || m.planSmsSentAt) continue;
       if ((m.resourcesSent ?? []).includes("sms:plan")) continue;
       if (!m.draft?.planId || !m.phone) continue;
+      // At-most-once is the SMS contract: a stuck unconfirmed claim row for
+      // the shared plan key blocks it for good, so treat it as terminal and
+      // burn no retries on a text that can never go out.
+      const planClaim = await ctx.db
+        .query("smsInvites")
+        .withIndex("by_meeting", (q) => q.eq("meetingId", `${m._id}:plan-pdf`))
+        .first();
+      if (planClaim) continue;
       // Permanent ineligibility burns no attempt: a STOPped number, a number
       // without the `plan` kind, or an already-used two-text budget can never
       // send, so hold like quiet hours do.
@@ -738,7 +746,10 @@ export const sweep = internalMutation({
         .withIndex("by_phone", (q) => q.eq("phone", to))
         .first();
       if (!consent || consent.stopped || !consent.kinds.includes("plan")) continue;
-      if (now - (m.buildPlanPdfSentAt ?? m.createdAt) > PLAN_SMS_MAX_AGE_MS) continue;
+      // The retry window anchors on the call, never the booking: the email
+      // send time, else its claim time, else the call end. A meeting booked
+      // days ahead still gets its full window after the call.
+      if (now - (m.buildPlanPdfSentAt ?? m.buildPlanPdfClaimedAt ?? m.endsAt) > PLAN_SMS_MAX_AGE_MS) continue;
       if ((m.planSmsAttempts ?? 0) >= MAX_RECAP_ATTEMPTS) continue;
       if ((m.planSmsDueAt ?? 0) > now) continue;
       const hour = sydneyHour(now);

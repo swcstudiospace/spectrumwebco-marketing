@@ -228,8 +228,8 @@ async function sendSmsKind(kind: string, conversationId: string) {
     sent = false;
   }
   if (planClaimKey) {
-    // A lost settle write no longer blocks the key forever (the claim lease
-    // reclaims it), but it still logs with a short reason and no number.
+    // Settle writes still log with a short reason and no number; at-most-once
+    // means a lost write blocks the key, and the sweep treats that as terminal.
     if (sent) {
       await loadTool("mutation", "sms:confirmInviteSms", { secret: toolSecret(), meetingId: planClaimKey }).catch((err) =>
         console.error("send-resource plan sms confirm failed", {

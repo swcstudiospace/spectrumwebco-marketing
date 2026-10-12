@@ -680,6 +680,87 @@ describe("meetings", () => {
     expect(notifyBodies()).toContainEqual({ id: res.id, kind: "plan-sms" });
     expect(notifyBodies()).not.toContainEqual({ id: res.id, kind: "attendee-pdf" });
   });
+  it("sweep treats a stuck plan-claim row as terminal without burning an attempt", async () => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, {
+        status: "completed",
+        phone: "0412 345 678",
+        transcript: [{ role: "user", content: "Hello from the intro call" }],
+        draft: { planId: "video-intake", goal: "Shape the intake flow" },
+        recapSentAt: Date.now(),
+        buildPlanPdfSentAt: Date.now(),
+      });
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: Date.now(),
+        kinds: ["invite", "plan"],
+        stopped: false,
+        updatedAt: Date.now(),
+      });
+      // A previous attempt claimed the shared key but never settled: at-most-
+      // once means no retry may text, so the sweep must not burn attempts.
+      await ctx.db.insert("smsInvites", { meetingId: `${res.id}:plan-pdf`, phone: "61412345678" });
+    });
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toEqual([]);
+    expect((await t.query(get, { secret: SECRET, id: res.id })).planSmsAttempts).toBeUndefined();
+  });
+
+  it("sweep anchors the plan-text window on the call, never the booking", async () => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const t = convexTest(schema, modules);
+    const complete = async (email: string, over: Record<string, unknown>) => {
+      const res = await t.action(book, { ...now(), email });
+      await t.run(async (ctx) => {
+        const id = ctx.db.normalizeId("meetings", res.id);
+        if (!id) throw new Error("missing");
+        await ctx.db.patch(id, {
+          status: "completed",
+          phone: "0412 345 678",
+          transcript: [{ role: "user", content: "Hello from the intro call" }],
+          draft: { planId: "video-intake", goal: "Shape the intake flow" },
+          recapSentAt: Date.now(),
+          ...over,
+        });
+      });
+      return res.id;
+    };
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: Date.now(),
+        kinds: ["invite", "plan"],
+        stopped: false,
+        updatedAt: Date.now(),
+      });
+    });
+    // Booked five days ago, but the call ended an hour ago and the email
+    // landed unconfirmed then: the full window still applies.
+    const fresh = await complete("anchor-fresh@example.com", {
+      createdAt: Date.now() - 5 * 24 * 3_600_000,
+      startsAt: Date.now() - 90 * 60_000,
+      endsAt: Date.now() - 60 * 60_000,
+      buildPlanPdfError: "sent_unconfirmed",
+    });
+    // Same shape, but the email attempt itself is older than the window.
+    const stale = await complete("anchor-stale@example.com", {
+      createdAt: Date.now() - 5 * 24 * 3_600_000,
+      startsAt: Date.now() - 90 * 60_000,
+      endsAt: Date.now() - 60 * 60_000,
+      buildPlanPdfSentAt: Date.now() - 3 * 24 * 3_600_000,
+    });
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id: fresh, kind: "plan-sms" });
+    expect(notifyBodies().some((b) => b.id === stale)).toBe(false);
+    expect((await t.query(get, { secret: SECRET, id: stale })).planSmsAttempts).toBeUndefined();
+  });
 
   it("sweep skips attendee retries that are sent, blocked, exhausted or contentless", async () => {
     const t = convexTest(schema, modules);
