@@ -175,13 +175,14 @@ async function sendSmsKind(kind: string, conversationId: string) {
     if (consent.value?.stopped) return speak({ ok: false, reason: "stopped", say: SAY.smsStopped });
     return speak({ ok: false, reason: "consent", say: SAY.smsConsent });
   }
-  if (smsQuietHours()) return speak({ ok: false, reason: "quiet", say: SAY.smsQuiet });
   // The plan link is dead without a stored, supported plan on the meeting's
-  // draft (the PDF route 404s without draft.planId): refuse before claiming
-  // or texting, telling Ming to pull up a build plan first.
+  // draft (the PDF route 404s without draft.planId): refuse before quiet,
+  // claiming or texting, telling Ming to pull up a build plan first — the
+  // actionable blocker, not the hold.
   if (kind === "sms-plan" && !isPlanId(meeting.draft?.planId ?? "")) {
     return speak({ ok: false, reason: "plan", say: SAY.smsPlanMissing });
   }
+  if (smsQuietHours()) return speak({ ok: false, reason: "quiet", say: SAY.smsQuiet });
 
   const key = SMS_KINDS[kind].key;
   if (meeting.resourcesSent.includes(key)) return speak({ ok: true, duplicate: true, say: SAY.smsDuplicate });
@@ -227,8 +228,21 @@ async function sendSmsKind(kind: string, conversationId: string) {
     sent = false;
   }
   if (planClaimKey) {
-    if (sent) await loadTool("mutation", "sms:confirmInviteSms", { secret: toolSecret(), meetingId: planClaimKey });
-    else await loadTool("mutation", "sms:releaseInviteSms", { secret: toolSecret(), meetingId: planClaimKey });
+    // A lost settle write no longer blocks the key forever (the claim lease
+    // reclaims it), but it still logs with a short reason and no number.
+    if (sent) {
+      await loadTool("mutation", "sms:confirmInviteSms", { secret: toolSecret(), meetingId: planClaimKey }).catch((err) =>
+        console.error("send-resource plan sms confirm failed", {
+          reason: err instanceof Error ? err.message : String(err),
+        }),
+      );
+    } else {
+      await loadTool("mutation", "sms:releaseInviteSms", { secret: toolSecret(), meetingId: planClaimKey }).catch((err) =>
+        console.error("send-resource plan sms release failed", {
+          reason: err instanceof Error ? err.message : String(err),
+        }),
+      );
+    }
   }
   if (!sent) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
   return markSent(conversationId, key, SAY.smsSent);

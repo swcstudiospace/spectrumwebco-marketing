@@ -22,7 +22,9 @@ export const SMS_MAX_CONCAT_SEGMENTS = 2;
 export const SMS_QUIET_START_HOUR = 20;
 export const SMS_QUIET_END_HOUR = 8;
 export const SMS_TIME_ZONE = "Australia/Sydney";
-export const SMS_MAX_PER_CALL = 2;
+// Single source of truth lives in convex/lib/sms.ts so the Convex sweep can
+// share the budget without importing server-only code.
+export { SMS_MAX_PER_CALL } from "@/convex/lib/sms";
 
 const GSM_BASIC = "@£$¥èùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà";
 const GSM_EXTENDED = "^{}\\[~]|€";

@@ -92,10 +92,20 @@ async function sendSmsInvite(
     if (!claimed.ok || claimed.duplicate) return;
     const result = await sendSms(to, text, config, smsIdempotencyKey("invite", meetingId));
     if (result.ok) {
-      await convexCall<{ ok: boolean }>("mutation", "sms:confirmInviteSms", { secret, meetingId });
+      await convexCall<{ ok: boolean }>("mutation", "sms:confirmInviteSms", { secret, meetingId }).catch((err) =>
+        console.error("sms invite confirm failed", {
+          name,
+          reason: err instanceof Error ? err.message : String(err),
+        }),
+      );
       console.log("sms invite sent", { name });
     } else {
-      await convexCall<{ ok: boolean }>("mutation", "sms:releaseInviteSms", { secret, meetingId }).catch(() => undefined);
+      await convexCall<{ ok: boolean }>("mutation", "sms:releaseInviteSms", { secret, meetingId }).catch((err) =>
+        console.error("sms invite release failed", {
+          name,
+          reason: err instanceof Error ? err.message : String(err),
+        }),
+      );
       console.error("sms invite failed", { name, reason: result.reason });
     }
   } catch (err) {

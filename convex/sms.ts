@@ -75,21 +75,31 @@ export const recordStop = mutation({
   },
 });
 
-// Booking-time invite claim-then-confirm: recordInviteSms inserts an
-// insert-if-absent claim row with sentAt unset before the provider call, so
-// two racing sends still collapse to one row. Only a provider success moves
-// to confirmInviteSms (sets sentAt); a failed send releases the claim by
-// deleting the row, so a retry can claim and send again.
+// Booking-time invite claim-then-confirm: recordInviteSms stamps a claim row
+// (sentAt unset, claimedAt set) before the provider call, so two racing
+// sends still collapse to one sender. Only a provider success moves to
+// confirmInviteSms (sets sentAt); a failed send releases the claim by
+// deleting the row, so a retry can claim and send again. A sent row is a
+// true duplicate forever; a recent unconfirmed claim (inside the lease)
+// belongs to a live send and also reads duplicate; a stale unconfirmed row —
+// including legacy rows with neither field — is deleted and reclaimed, so a
+// lost confirm/release write can never block the key forever.
+export const CLAIM_LEASE_MS = 10 * 60_000;
 export const recordInviteSms = mutation({
   args: { secret: v.string(), meetingId: v.string(), phone: v.string() },
   handler: async (ctx, args) => {
     guard(args.secret);
+    const now = Date.now();
     const found = await ctx.db
       .query("smsInvites")
       .withIndex("by_meeting", (q) => q.eq("meetingId", args.meetingId))
       .first();
-    if (found) return { ok: true as const, duplicate: true as const };
-    await ctx.db.insert("smsInvites", { meetingId: args.meetingId, phone: args.phone });
+    if (found) {
+      if (found.sentAt !== undefined) return { ok: true as const, duplicate: true as const };
+      if ((found.claimedAt ?? 0) > now - CLAIM_LEASE_MS) return { ok: true as const, duplicate: true as const };
+      await ctx.db.delete(found._id);
+    }
+    await ctx.db.insert("smsInvites", { meetingId: args.meetingId, phone: args.phone, claimedAt: now });
     return { ok: true as const, duplicate: false as const };
   },
 });
