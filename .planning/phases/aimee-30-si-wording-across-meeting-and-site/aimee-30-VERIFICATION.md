@@ -3,25 +3,8 @@ phase: 30-si-wording-across-meeting-and-site
 verified: 2026-10-12T12:00:00Z
 status: passed
 score: 5/5 must-haves verified
-covered_files:
-  - components/draft/MingRoom.tsx
-  - components/booking/BookingFlow.tsx
-  - app/book/page.tsx
-  - lib/rigs/states/booth.ts
-  - app/api/meetings/route.ts
-  - lib/ming-plan-flows.ts
-  - lib/discovery-prompts.ts
-  - scripts/render-emails.tsx
-  - content/blog/bots-vs-agents.md
-  - content/blog/cowork-applications.md
-  - content/blog/typesafe-jev-decision-model.md
-  - lib/og.tsx
-  - lib/deck.ts
-  - lib/rigs/states/console.ts
-  - app/account/page.tsx
-  - components/account/MemberStudio.tsx
-  - app/news/page.tsx
-  - docs/ming/04-discovery-questions.md
+covered_files: [".planning/phases/aimee-30-si-wording-across-meeting-and-site/aimee-30-01-PLAN.md", ".planning/phases/aimee-30-si-wording-across-meeting-and-site/aimee-30-01-SUMMARY.md", "app/account/page.tsx", "app/api/meetings/route.ts", "app/book/page.tsx", "app/news/page.tsx", "components/account/MemberStudio.tsx", "components/booking/BookingFlow.tsx", "components/draft/MingRoom.tsx", "content/blog/bots-vs-agents.md", "content/blog/cowork-applications.md", "content/blog/typesafe-jev-decision-model.md", "docs/ming/04-discovery-questions.md", "lib/deck.ts", "lib/discovery-prompts.ts", "lib/ming-plan-flows.ts", "lib/og.tsx", "lib/rigs/states/booth.ts", "lib/rigs/states/console.ts", "scripts/render-emails.tsx"]
+covered_digest: "v3:sha256:163dc201576efc9222c7a6513b8cbd8232e705f22b4609eba9168f59d05b4edc"
 behavior_unverified: 0
 overrides_applied: 0
 deferred:
