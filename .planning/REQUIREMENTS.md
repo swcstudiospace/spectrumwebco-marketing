@@ -189,13 +189,13 @@ Added 2026-10-12 so milestone v2.1 (phases 22-28) is traceable in the same file 
 
 ### Milestone audit gap closure
 
-- [ ] **GAP-01**: Consent texts carry the SMS provider's own opt-out token, so the platform adds the correct opt-out instruction for the sender type and no text hard-codes a "Reply STOP" promise it cannot keep; sign-in code texts are unchanged
-- [ ] **GAP-02**: `POST /api/sms/inbound` verifies the provider's webhook signature, records STOP for the provider's unsubscribe events and inbound STOP words through `sms:recordStop`, and ignores everything else
-- [ ] **GAP-03**: The plan text, its retry and the in-call plan text require this booking's opt-in; invite and hint copy are truthful about timing; the unreachable `sms-card` and `sms-deck` kinds are removed
-- [ ] **GAP-04**: No knowledge document describes Google Meet or Calendar as the intro-call venue; every chapter deck matches the build-plan catalogue; tests guard both
-- [ ] **GAP-05**: A plan switch clears the plan-bound draft fields (chosen shape and confirmation); a sent-but-unconfirmed Build Plan email is never claimed again
-- [ ] **GAP-06**: The owner recap shows the confirmation and chosen shape; `plan.pdf` equals the emailed PDF; the marker reads "Your pick"; the fallback room scene uses stored beats; the deck and the agenda agree on the next question; checklist wording says topics noted
-- [ ] **GAP-07**: Environment names, the SMS provider setup, the publication note and stale runbook counts are corrected in `.env.example`, MEETINGS-SETUP.md and the runbooks
+- [x] **GAP-01**: Consent texts carry the SMS provider's own opt-out token, so the platform adds the correct opt-out instruction for the sender type and no text hard-codes a "Reply STOP" promise it cannot keep; sign-in code texts are unchanged
+- [x] **GAP-02**: `POST /api/sms/inbound` verifies the provider's webhook signature, records STOP for the provider's unsubscribe events and inbound STOP words through `sms:recordStop`, and ignores everything else
+- [x] **GAP-03**: The plan text, its retry and the in-call plan text require this booking's opt-in; invite and hint copy are truthful about timing; the unreachable `sms-card` and `sms-deck` kinds are removed
+- [x] **GAP-04**: No knowledge document describes Google Meet or Calendar as the intro-call venue; every chapter deck matches the build-plan catalogue; tests guard both
+- [x] **GAP-05**: A plan switch clears the plan-bound draft fields (chosen shape and confirmation); a sent-but-unconfirmed Build Plan email is never claimed again
+- [x] **GAP-06**: The owner recap shows the confirmation and chosen shape; `plan.pdf` equals the emailed PDF; the marker reads "Your pick"; the fallback room scene uses stored beats; the deck and the agenda agree on the next question; checklist wording says topics noted
+- [x] **GAP-07**: Environment names, the SMS provider setup, the publication note and stale runbook counts are corrected in `.env.example`, MEETINGS-SETUP.md and the runbooks
 
 ## v2 Requirements
 
@@ -328,13 +328,13 @@ Added 2026-10-12 so milestone v2.1 (phases 22-28) is traceable in the same file 
 | QA-02 | Phase 28 | Pending (human gate: PDFs inspected here; real viewer and delivery) |
 | DOC-13 | Phase 28 | Pending (human gate: docs verified against code; publication and recrawl not run) |
 | DOC-14 | Phase 28 | Pending (human gate: names and script documented; script not yet run) |
-| GAP-01 | Phase 29 | Pending |
-| GAP-02 | Phase 29 | Pending |
-| GAP-03 | Phase 29 | Pending |
-| GAP-04 | Phase 29 | Pending |
-| GAP-05 | Phase 29 | Pending |
-| GAP-06 | Phase 29 | Pending |
-| GAP-07 | Phase 29 | Pending |
+| GAP-01 | Phase 29 | Complete |
+| GAP-02 | Phase 29 | Complete |
+| GAP-03 | Phase 29 | Complete |
+| GAP-04 | Phase 29 | Complete |
+| GAP-05 | Phase 29 | Complete |
+| GAP-06 | Phase 29 | Complete |
+| GAP-07 | Phase 29 | Complete |
 
 **Coverage:**
 - v1 requirements: 82 total

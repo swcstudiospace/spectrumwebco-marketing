@@ -5,11 +5,11 @@ milestone_name: All-in Embedded Room (approved 2026-10-09)
 current_phase: 29
 current_phase_name: milestone-audit-gap-closure
 status: awaiting_human
-stopped_at: Original autonomous milestone run stopped at Phase 15 verification_deferred_human on 2026-10-10 by explicit user quota decision; reserve Tavus meeting allocation and continue the separately authorized seven-improvement programming batch. Automated cutover evidence remains recorded below; VER-04 is not passed. Resume human verification with /gsd-verify-work 15 only after allocation and user readiness return. Previous PAL pf4fee2148aa and face r2821874203e are already absent; do not run the historical rollback.
-last_updated: "2026-10-12T05:54:16.924Z"
-last_activity: 2026-10-11
-last_activity_desc: Swarm skipped; milestone v2.1 phases 22-26 planned, executed with GSD agents and verified (22, 25, 26 passed; 23, 24 human_needed); phases 1, 2, 7, 14 re-verified passed; human-deferred phases unchanged
-state_head: 654dbd88c163bbffce171639dda91e033f56d771
+stopped_at: Phase 29 complete and verified; v2.0 and v2.1 milestone audits written; waiting for the owner's closeout decision (override closeout or keep the milestones open)
+last_updated: "2026-10-12T07:02:59.977Z"
+last_activity: 2026-10-12
+last_activity_desc: Phase 29 (milestone audit gap closure) executed, code-reviewed, security-audited and verified 8 of 8; v2.0 (gaps_found) and v2.1 (tech_debt) audits written; no live action taken
+state_head: d9738837cb048e732d4ef2f8218d7cfb05449d15
 progress:
   total_phases: 15
   completed_phases: 7
@@ -27,21 +27,21 @@ progress:
 See: .planning/PROJECT.md (updated 2026-10-08)
 
 **Core value:** Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified lead and a draft architecture, without ever quoting prices, dates or binding scope.
-**Current focus:** Continue the separately authorized AgentSwarm seven-improvement booking/room/consented-follow-up/recap programming batch on `swarm/MFB1010-footer-navigation` (draft PR #26), without spending Tavus meeting allocation. This is not a resumed original GSD milestone run or a completed GSD quick-batch. Phase 15 is `verification_deferred_human`; automated PAL checks and Sydney Convex cutover evidence remain recorded, but VER-04 is still open.
+**Current focus:** Milestone closeout on branch `gsd/milestone-closeout-v2` (PR #26 is merged to main as 6ac56ff and deployed). Phase 29 closed the defects the two milestone audits found (signed STOP webhook, provider opt-out token, per-booking opt-in, plan-switch and recap fixes, knowledge base and environment docs). Both audits are written: v2.0 is `gaps_found` (LIVE-01 to LIVE-04 unsatisfied and 19 orphaned requirement ids, all behind deferred live verification) and v2.1 is `tech_debt`. Neither milestone is completed: 11 verification reports are `human_needed`, so completion is an override closeout that only the owner can choose. No Tavus allocation is spent; Phase 15 stays `verification_deferred_human`.
 
 ## Current Position
 
-Phase: 29 (milestone-audit-gap-closure) — READY TO EXECUTE
-Plan: Continue independent AgentSwarm programming on `swarm/MFB1010-footer-navigation` (draft PR #26); keep the original GSD milestone halted. Historical cutover evidence: meet PAL p3d4964b89c3 and voice PAL p59f24f7ac73 checked drift-free; Sydney Convex loyal-scorpion-703 holds TAVUS_PAL_ID, TAVUS_OUTBOUND_PAL_ID and TAVUS_FACE_ID r16378524035.
-Status: Historical automated cutover verified (slots live:true, meetings:status tavus+voice true, Start-now probe joined on that PAL and face, draft card 200, conversation ended, meeting completed, Linear oauth linked). Human VER-04 remains open and is explicitly deferred to reserve allocation; the closed probe was not the human sign-off. Independent programming continues separately. Do not roll back to pf4fee2148aa or r2821874203e; both are already gone.
-Last activity: 2026-10-10 — Recorded the user's allocation decision under autonomous.md human-needed deferral routing; no new live verification performed
+Phase: 29 — Milestone Audit Gap Closure (complete, verification passed 8 of 8)
+Plan: 8 of 8 complete on `gsd/milestone-closeout-v2`; the branch is not yet pushed or opened as a PR
+Status: Awaiting the owner's closeout decision for milestones v2.0 and v2.1; nothing blocks further programming
+Last activity: 2026-10-12 — Phase 29 verified, security register closed, both milestone audits written
 
-Progress: v1.0 [█████░░░░░] 47% (7 of 15; 8 deferred human verifications including Phase 15) · v2.0 6 of 6 complete; original milestone remains open
+Progress: v1.0 [█████░░░░░] 47% (7 of 15; 8 deferred human verifications including Phase 15) · v2.0 6 of 6 complete; original milestone remains open · v2.1 8 of 8 phases built: 22, 25, 26 and 29 verified passed, 23, 24, 27 and 28 human-deferred
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 7
+- Total plans completed: 15
 - Average duration: —
 - Total execution time: 0h
 
@@ -56,6 +56,7 @@ Progress: v1.0 [█████░░░░░] 47% (7 of 15; 8 deferred human v
 | 12 | 1 | - | - |
 | 13 | 1 | - | - |
 | 14 | 1 | - | - |
+| 29 | 8 | - | - |
 
 **Recent Trend:**
 - —
@@ -122,12 +123,23 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 - Closing a milestone while human verification is open is an override closeout and needs the user's explicit choice (the 2026-10-10 note below says not to close the milestone while a human criterion is unresolved). The audit and the choice are recorded here once made.
 - GSD bookkeeping fixed for the closeout: the 30 v2.1 requirement IDs and their traceability rows are in REQUIREMENTS.md; stale verification reports (covered files changed after the verifier ran) are re-run through the verifier.
 
+### Phase 29 and Audit Outcome — 2026-10-12
+
+- Audit: two integration checkers and a three-source requirements cross-reference found real defects behind passing per-phase verification (STOP never recorded, a plan switch defeating the plan binding, the owner recap not showing the confirmation, the knowledge base still describing Google Meet). Phase 29 (8 plans, GAP-01 to GAP-07) fixed them; `29-VERIFICATION.md` passed 8 of 8.
+- SMS design amended after wave 1, on the provider's primary documentation: consent texts end with the platform's `{optout}` token (no configured opt-out line, no `MOBILE_MESSAGE_OPT_OUT_URL`), and `POST /api/sms/inbound` verifies the provider's `X-MM-Timestamp` and `X-MM-Signature` with `MOBILE_MESSAGE_WEBHOOK_SECRET` and reads the sender only. Plan 29-08 replaced the first design built in 29-01 and 29-02.
+- Review and security: `29-REVIEW.md` (1 blocker, 2 warnings, 7 info, all fixed or declined with reasons) and `29-SECURITY.md` (35 threats: 32 closed, 3 superseded, 0 open). The security audit found a defect the tests had missed (`chooseShape` kept a stale confirmation across a plan change); fixed in b3da1fc.
+- Hooks not run, by choice: Nyquist validate-phase (research is disabled, so no VALIDATION.md exists; each plan's tests were specified, plan-checked and verified) and ui-review (the only UI change is agenda wording, with no layout or styling change).
+- Audits: `.planning/v2.0-MILESTONE-AUDIT.md` (`gaps_found`) and `.planning/v2.1-MILESTONE-AUDIT.md` (`tech_debt`). Completion of either milestone is irreversible and `gsd-tools milestone complete <v> --confirm` was NOT run.
+- Owner decisions open: (1) override closeout of v2.0 and v2.1, or keep them open; (2) SMS consent is not verified by double opt-in (pre-existing, recorded as U-1 in `29-SECURITY.md` and the v2.1 audit); (3) enabling texts in production needs the provider credentials, a sender, the Webhook Signing Secret as `MOBILE_MESSAGE_WEBHOOK_SECRET` and registering `https://<site>/api/sms/inbound` in the provider dashboard.
+- Still unrun: any provider write, Tavus provisioning or recrawl, publication, live call, real email or text, deployment.
+
 ### Pending Todos
 
 - Closeout batch merged to main with the full stack (PR #21 + PR #25; gates green 2026-10-10) — the live call now grades it
 
 - Human VER-04 is deferred until allocation and user readiness return, then resume with `/gsd-verify-work 15`. The real room call must confirm Ming joins and follows the knowledge/guardrail flow, agreed beats land on the draft card, screen observation is consented, a requested deck arrives without a duplicate, follow-up preference lands on the card, and the chapter slide appears on the room screen. Confirm the intro recap's draft fields/perception, memory and correction on a second call, and the separately consented audio-only room/voice recap where required by the deferred phase criteria.
-- After those human results are recorded, resume `/gsd-verify-work 3`, `4`, `5`, `6`, `8`, `9` and `10` individually; do not close the milestone while any human criterion remains unresolved. No audit → complete → cleanup in this quota-safe continuation. Do not env-set TAVUS_PAL_ID back to pf4fee2148aa or TAVUS_FACE_ID back to r2821874203e: both already 400/404, and the swc-aimee documents are already gone.
+- The 2026-10-12 closeout request ran the audit step (see Phase 29 and Audit Outcome above). Completing and cleaning up the milestones still needs the owner's explicit override because human criteria remain unresolved. After the human results are recorded, resume `/gsd-verify-work 3`, `4`, `5`, `6`, `8`, `9` and `10` individually. Do not env-set TAVUS_PAL_ID back to pf4fee2148aa or TAVUS_FACE_ID back to r2821874203e: both already 400/404, and the swc-aimee documents are already gone.
+- Owner decision pending: override closeout of milestones v2.0 and v2.1 (audits written), or keep them open until the live checks run.
 - Optional: recreate the Ming face from a widened (16:9) source image. Phoenix-4.5 faces cannot use green screen. Not required for the cutover that is already live.
 
 ### Blockers/Concerns
@@ -166,6 +178,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-10-10T04:44:46.000Z
-Stopped at: Original autonomous milestone run stopped at Phase 15 `verification_deferred_human` by the user's explicit allocation decision. Continue the separate authorized AgentSwarm seven-improvement programming batch, not a live test retry or formal GSD quick-batch execution. Historical automated cutover and closed probe evidence are retained; human VER-04 remains open. The previous PAL and face are already absent.
-Resume with: `/gsd-verify-work 15` only after allocation and user readiness return; then reconcile the remaining human criteria through `/gsd-verify-work 3`, `4`, `5`, `6`, `8`, `9` and `10`. Autonomous re-entry must skip all rows in Deferred Verification. Do not audit, complete or clean up the original milestone as part of this continuation; do not restore pf4fee2148aa or r2821874203e.
+Last session: 2026-10-12
+Stopped at: Phase 29 complete and verified; v2.0 and v2.1 milestone audits written; waiting for the owner's closeout decision
+Resume with: the owner's closeout decision. If overriding, run `node /root/.agents/gsd-core/bin/gsd-tools.cjs milestone complete v2.0 --dry-run`, then with `--confirm` only on the owner's explicit approval, then the same for v2.1. If keeping the milestones open, `/gsd-verify-work 15` after allocation and user readiness return, then `3`, `4`, `5`, `6`, `8`, `9` and `10`. Autonomous re-entry must skip every row in Deferred Verification. Do not restore pf4fee2148aa or r2821874203e.

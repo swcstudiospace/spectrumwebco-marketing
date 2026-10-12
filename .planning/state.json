@@ -80,9 +80,9 @@
     }
   ],
   "next": {
-    "command": "/gsd:progress",
-    "label": "Show progress",
-    "reason": "Unsure of state — showing progress"
+    "command": "/gsd:progress --next",
+    "label": "Advance to the next step (plan phase 3)",
+    "reason": "Phase 3 of 15 — needs a plan"
   },
-  "updated_at": "2026-10-12T05:54:16.957Z"
+  "updated_at": "2026-10-12T07:02:59.989Z"
 }
