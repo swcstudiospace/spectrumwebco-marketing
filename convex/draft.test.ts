@@ -223,14 +223,14 @@ describe("draft card", () => {
   it("deduplicates repeated intro and voice marks while preserving distinct resource and SMS identities", async () => {
     const t = await seed();
     for (const [conversationId, plan] of [
-      ["conv1", "video-intake"], ["voice1", "video-intake"], ["conv1", "sms:card"],
+      ["conv1", "video-intake"], ["voice1", "video-intake"], ["conv1", "sms:plan"],
       ["voice1", "pdf:video-intake"], ["conv1", "overview:how-we-build"], ["voice1", "card"],
-      ["voice1", "sms:card"],
+      ["voice1", "sms:plan"],
     ]) {
       expect(await t.mutation(markResourceSent, { secret: SECRET, conversationId, plan })).toEqual({ ok: true });
     }
     expect(await t.query(contactForResource, { secret: SECRET, conversationId: "conv1" })).toMatchObject({
-      resourcesSent: ["video-intake", "sms:card", "pdf:video-intake", "overview:how-we-build", "card"],
+      resourcesSent: ["video-intake", "sms:plan", "pdf:video-intake", "overview:how-we-build", "card"],
     });
     expect(await t.query(contactForResource, { secret: SECRET, conversationId: "voice1" }))
       .toEqual(await t.query(contactForResource, { secret: SECRET, conversationId: "conv1" }));
