@@ -262,4 +262,54 @@ describe("sendAttendeePdf plan link text", () => {
     expect(fetcher).not.toHaveBeenCalled();
     expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
   });
+  it("never claims when the fresh snapshot already used the two-text budget", async () => {
+    const fetcher = mockSms({ fresh: { resourcesSent: ["sms:card", "sms:deck"] } });
+    expect(await sendAttendeePdf(smsMeeting())).toBe(true);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(call.mock.calls.some(([, name]) => name === "sms:recordInviteSms")).toBe(false);
+    expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
+  });
+
+  it("never claims when the fresh snapshot has no stored plan", async () => {
+    const fetcher = mockSms({ fresh: { draft: undefined } });
+    expect(await sendAttendeePdf(smsMeeting())).toBe(true);
+    expect(mailPdf).toHaveBeenCalledTimes(1);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(call.mock.calls.some(([, name]) => name === "sms:recordInviteSms")).toBe(false);
+    expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
+  });
+
+  it("logs a claim transport failure and a claim rejection instead of failing silently", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      call.mockImplementation(async (_kind, name: string) => {
+        if (name === "meetings:claimBuildPlanPdf") return { claimed: true, duplicate: false, claimedAt: 111 };
+        if (name === "meetings:get") return { ...smsMeeting(), buildPlanPdfClaimedAt: 123 };
+        if (name === "sms:consentFor") return consent;
+        if (name === "sms:recordInviteSms") throw new Error("convex down");
+        return { ok: true };
+      });
+      const fetcher = vi.fn().mockResolvedValue(
+        Response.json({ results: [{ to: "61412345678", status: "success", message_id: "sms-1" }] }),
+      );
+      vi.stubGlobal("fetch", fetcher);
+      expect(await sendAttendeePdf(smsMeeting())).toBe(true);
+      expect(fetcher).not.toHaveBeenCalled();
+      expect(logged).toHaveBeenCalledWith("meeting plan sms claim failed", { hop: "plan-sms", id: "meet1" });
+
+      logged.mockClear();
+      call.mockImplementation(async (_kind, name: string) => {
+        if (name === "meetings:claimBuildPlanPdf") return { claimed: true, duplicate: false, claimedAt: 111 };
+        if (name === "meetings:get") return { ...smsMeeting(), buildPlanPdfClaimedAt: 123 };
+        if (name === "sms:consentFor") return consent;
+        if (name === "sms:recordInviteSms") return { ok: false, duplicate: false };
+        return { ok: true };
+      });
+      expect(await sendAttendeePdf(smsMeeting())).toBe(true);
+      expect(fetcher).not.toHaveBeenCalled();
+      expect(logged).toHaveBeenCalledWith("meeting plan sms claim rejected", { hop: "plan-sms", id: "meet1" });
+    } finally {
+      logged.mockRestore();
+    }
+  });
 });

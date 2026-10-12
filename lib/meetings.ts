@@ -61,6 +61,7 @@ export type Meeting = {
   recapSentAt?: number;
   buildPlanPdfClaimedAt?: number;
   buildPlanPdfSentAt?: number;
+  buildPlanPdfError?: string;
   planSmsSentAt?: number;
   planSmsAttempts?: number;
   planSmsDueAt?: number;
@@ -239,6 +240,10 @@ export async function sendPlanLinkText(meeting: Meeting): Promise<void> {
     const m = (await getMeeting(meeting._id).catch(() => null)) ?? meeting;
     if (m.planSmsSentAt) return;
     if ((m.resourcesSent ?? []).includes("sms:plan")) return;
+    // The plan link is dead without a stored, supported plan (the PDF route
+    // 404s without draft.planId): refuse before claiming, mirroring the
+    // in-call sms-plan gate.
+    if (!isPlanId(m.draft?.planId ?? "")) return;
     const to = auMobile(m.phone ?? "");
     if (!to) return;
     const secret = serverSecret();
@@ -262,7 +267,18 @@ export async function sendPlanLinkText(meeting: Meeting): Promise<void> {
       meetingId: key,
       phone: to,
     }).catch(() => null);
-    if (!claim?.ok || claim.duplicate) return;
+    // Transport failure, claim rejection and a real duplicate are distinct:
+    // the first two burn a scheduled attempt with nothing sent, so they log
+    // (id only, never the number); only a duplicate is silent.
+    if (!claim) {
+      console.error("meeting plan sms claim failed", { hop: "plan-sms", id: meeting._id });
+      return;
+    }
+    if (!claim.ok) {
+      console.error("meeting plan sms claim rejected", { hop: "plan-sms", id: meeting._id });
+      return;
+    }
+    if (claim.duplicate) return;
     let ok = false;
     try {
       ok = (await sendSms(to, text, config, smsIdempotencyKey("plan-pdf", m.tavusConversationId ?? m._id))).ok;
@@ -270,14 +286,33 @@ export async function sendPlanLinkText(meeting: Meeting): Promise<void> {
       ok = false;
     }
     if (!ok) {
-      await convexCall("mutation", "sms:releaseInviteSms", { secret, meetingId: key }).catch(() => undefined);
+      await convexCall("mutation", "sms:releaseInviteSms", { secret, meetingId: key }).catch((err) =>
+        console.error("meeting plan sms release failed", {
+          hop: "plan-sms",
+          id: meeting._id,
+          reason: err instanceof Error ? err.message : String(err),
+        }),
+      );
       console.error("meeting plan sms failed", { hop: "plan-sms", id: meeting._id });
       return;
     }
     // Confirm the claim even if the marker write fails: the text already went
-    // out, so a retry must see the duplicate rather than text again.
-    await convexCall("mutation", "sms:confirmInviteSms", { secret, meetingId: key }).catch(() => undefined);
-    await convexCall("mutation", "meetings:markPlanSmsSent", { secret, id: meeting._id }).catch(() => undefined);
+    // out, so a retry must see the duplicate rather than text again. Settle
+    // failures log (the claim lease bounds the damage) but never throw.
+    await convexCall("mutation", "sms:confirmInviteSms", { secret, meetingId: key }).catch((err) =>
+      console.error("meeting plan sms confirm failed", {
+        hop: "plan-sms",
+        id: meeting._id,
+        reason: err instanceof Error ? err.message : String(err),
+      }),
+    );
+    await convexCall("mutation", "meetings:markPlanSmsSent", { secret, id: meeting._id }).catch((err) =>
+      console.error("meeting plan sms marker failed", {
+        hop: "plan-sms",
+        id: meeting._id,
+        reason: err instanceof Error ? err.message : String(err),
+      }),
+    );
   } catch {
     console.error("meeting plan sms failed", { hop: "plan-sms", id: meeting._id });
   }
