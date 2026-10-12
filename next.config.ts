@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   },
   outputFileTracingIncludes: {
     "/**": ["./assets/fonts/**"],
+    "/ming/**": ["./docs/ming/**"],
   },
   async rewrites() {
     return [

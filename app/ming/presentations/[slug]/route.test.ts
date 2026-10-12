@@ -9,7 +9,10 @@ function get(slug: string) {
 describe("GET /ming/presentations/[slug]", () => {
   it("rejects traversal and unknown slugs", async () => {
     for (const slug of ["../package.json", "..%2F..%2Fpackage.json", "nope"]) {
-      expect((await get(slug)).status).toBe(404);
+      const res = await get(slug);
+      expect(res.status).toBe(404);
+      expect(res.headers.get("x-robots-tag")).toBe("noindex");
+      expect(res.headers.get("cache-control")).toBe("public, max-age=300, s-maxage=300");
     }
   });
 
