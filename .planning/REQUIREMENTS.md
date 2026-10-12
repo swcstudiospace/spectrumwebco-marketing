@@ -189,8 +189,8 @@ Added 2026-10-12 so milestone v2.1 (phases 22-28) is traceable in the same file 
 
 ### Milestone audit gap closure
 
-- [ ] **GAP-01**: Consent texts never promise an opt-out that is not configured (a numeric sender says Reply STOP, otherwise the account's opt-out link; with neither configured no consent text is sent); sign-in code texts are unchanged
-- [ ] **GAP-02**: `POST /api/sms/inbound` records STOP for the provider's unsubscribe events and inbound STOP words through `sms:recordStop`, is authenticated, and ignores everything else
+- [ ] **GAP-01**: Consent texts carry the SMS provider's own opt-out token, so the platform adds the correct opt-out instruction for the sender type and no text hard-codes a "Reply STOP" promise it cannot keep; sign-in code texts are unchanged
+- [ ] **GAP-02**: `POST /api/sms/inbound` verifies the provider's webhook signature, records STOP for the provider's unsubscribe events and inbound STOP words through `sms:recordStop`, and ignores everything else
 - [ ] **GAP-03**: The plan text, its retry and the in-call plan text require this booking's opt-in; invite and hint copy are truthful about timing; the unreachable `sms-card` and `sms-deck` kinds are removed
 - [ ] **GAP-04**: No knowledge document describes Google Meet or Calendar as the intro-call venue; every chapter deck matches the build-plan catalogue; tests guard both
 - [ ] **GAP-05**: A plan switch clears the plan-bound draft fields (chosen shape and confirmation); a sent-but-unconfirmed Build Plan email is never claimed again

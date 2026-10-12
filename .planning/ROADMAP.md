@@ -459,8 +459,8 @@ Plans:
 **Depends on**: Phase 28
 **Requirements**: GAP-01, GAP-02, GAP-03, GAP-04, GAP-05, GAP-06, GAP-07
 **Success Criteria** (what must be TRUE):
-  1. Consent texts never promise an opt-out that is not configured: the opt-out line comes from configuration (a numeric sender says "Reply STOP", otherwise the account's opt-out link from `MOBILE_MESSAGE_OPT_OUT_URL`), and with neither configured the invite, plan and in-call consent texts are not sent and the reason is logged once; sign-in code texts are unchanged. Tests cover each configuration.
-  2. `POST /api/sms/inbound` (authenticated by `SMS_INBOUND_SECRET`, constant-time) records STOP through `sms:recordStop` for the provider's `unsubscribe` events and for inbound STOP words, ignores every other inbound message, answers 200 fast, 401 on a wrong key, and never echoes or logs the number. Tests cover each path.
+  1. Consent texts never promise an opt-out they cannot keep: the invite, the post-call plan text and the in-call plan text end with the provider's `{optout}` token, which the platform expands to the right opt-out instruction for the sender type (a reply line for a dedicated number, the account opt-out link for an alphanumeric sender); length, GSM-7 and one-segment checks run on the expanded text; nothing hard-codes "Reply STOP"; sign-in code texts are unchanged. Tests cover each text.
+  2. `POST /api/sms/inbound` verifies the provider's `X-MM-Timestamp` and `X-MM-Signature` (HMAC-SHA256 over the timestamp, a full stop and the raw body, keyed with `MOBILE_MESSAGE_WEBHOOK_SECRET`, five-minute freshness, timing-safe, fail closed when the secret is unset), records STOP through `sms:recordStop` for the provider's `unsubscribe` events and for inbound STOP words from `sender` only, ignores every other event, answers 200 fast, 401 on a bad signature, and never echoes or logs the number. Tests cover each path.
   3. The plan text, its sweep retry and the in-call plan text require this booking's opt-in, stored with the booking (the checkbox is not stored today); the invite says the meeting is booked (not ready) and the booking hint states the sending hours; the unreachable `sms-card` and `sms-deck` kinds are removed from the tool enum, the prompt, the route and the docs, and the prompt budget stays at or under 5,000 tokens on both dry runs.
   4. No document under docs/ming describes Google Meet or Google Calendar as the intro-call venue (a customer's own calendar as an integration of their product, and a negated mention, are allowed); every plan deck's first slice equals the build-plan catalogue's and names no technology its plan does not; vitest guards both; the public blog FAQ says the embedded video room.
   5. A plan switch clears the plan-bound draft fields (the chosen shape and the confirmation) so no PDF, card or scene ever shows another plan's marker or confirmation; a Build Plan email that landed but could not be marked is never claimed again by a retry.
@@ -468,14 +468,14 @@ Plans:
   7. `.env.example` lists every environment name the code reads; MEETINGS-SETUP.md documents the SMS provider setup (dedicated number or opt-out link, inbound webhook URL, secret), the corrected web-publication note and the unrun steps; retired-PAL rollback instructions and stale runbook counts are marked superseded; docs 09, 26, 27, 28, 31 and README match the phase 29 code.
   8. npm test, lint and build pass; any convex/ change passes the esbuild bundle check; no provider write, Tavus call, live email or text.
 
-**Plans**: 0/7 plans complete
+**Plans**: 4/7 plans executed
 
 Plans:
 **Wave 1**
-- [ ] 29-01: opt-out line from configuration with fail-closed gates on the invite, the post-call plan text and the in-call plan text, truthful invite and booking-hint copy, sms-card and sms-deck out of the PAL enum and prompt
-- [ ] 29-02: authenticated POST /api/sms/inbound that records STOP through sms:recordStop
-- [ ] 29-04: venue claims out of the knowledge base and the blog, plan decks match the catalogue, venue and deck guards, route hardening and key parity
-- [ ] 29-05: plan switch clears plan-bound fields, owner recap shows the confirmation and chosen shape, plan.pdf equals the emailed PDF, "Your pick" marker and topics-noted checklist sentences
+- [x] 29-01: invite, post-call plan text and in-call plan text gated on a configured opt-out line, truthful invite and booking-hint copy, sms-card and sms-deck out of the PAL enum and prompt (the configured-line design is replaced by 29-08)
+- [x] 29-02: POST /api/sms/inbound that records STOP through sms:recordStop with a URL secret (the URL-secret auth is replaced by 29-08)
+- [x] 29-04: venue claims out of the knowledge base and the blog, plan decks match the catalogue, venue and deck guards, route hardening and key parity
+- [x] 29-05: plan switch clears plan-bound fields, owner recap shows the confirmation and chosen shape, plan.pdf equals the emailed PDF, "Your pick" marker and topics-noted checklist sentences
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 29-03: this booking's opt-in stored and required by every plan-text gate, sms-card and sms-deck deleted from the route and lib/sms.ts, a landed Build Plan email never claimed again
