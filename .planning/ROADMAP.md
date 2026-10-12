@@ -4,6 +4,10 @@
 
 Turn Tavus PAL pf4fee2148aa (face r2821874203e, Aimee Kim) into Spectrum Web Co's production Solutions Architect for intro calls: a RAG-ready knowledge base served from the site, an extended provisioning script with a candidate-architecture step, objective and guardrail, richer recap wiring, end-to-end verification, then mid-call tools with a draft card, allowlisted build plans with chapter decks and practice transcripts, and a consented audio-only voice follow-up. Milestone v1.0.
 
+## Milestone v2.0: All-in Embedded Room (approved 2026-10-09)
+
+User decision: drop the Google Meet fallback entirely for a uniform experience. The embedded Tavus room on `/meetings/<token>` (Ming centered, overlays orbit, no background change) is the only venue. Consequence: Google credentials no longer gate anything; Phase 15 VER-04 is rewritten room-only by Phase 16. Case-study showcase stays OUT (banned until Ove supplies real consented stories + brief amendment). Phases 1-15 below are this milestone's phase directories; the batch recorded as phases 16-21 has no directories and is listed at the end of this section.
+
 ## Phases
 
 **Phase Numbering:**
@@ -308,9 +312,9 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 14. Documentation and Privacy Copy | 1/1 | Complete    | 2026-10-09 |
 | 15. Live Provisioning and Cutover | 0/1 | Cut over 2026-10-10 — PALs checked, Convex live, room probe passed, Linear oauth linked; VER-04 human call still open. pf4fee2148aa and r2821874203e already 400/404, so do not roll back to them | - |
 
-## Milestone v2.0: All-in Embedded Room (approved 2026-10-09)
+### Embedded-room batch recorded as phases 16-21 (no phase directories)
 
-User decision: drop the Google Meet fallback entirely for a uniform experience. The embedded Tavus room on `/meetings/<token>` (Ming centered, overlays orbit, no background change) is the only venue. Consequence: Google credentials no longer gate anything; Phase 15 VER-04 is rewritten room-only by Phase 16. Case-study showcase stays OUT (banned until Ove supplies real consented stories + brief amendment).
+Delivered on 2026-10-09 outside GSD phase directories; part of the milestone above.
 
 | Phase | Goal | Status |
 |-------|------|--------|
@@ -448,6 +452,26 @@ Plans:
 - [x] 28-01: room visual QA harness on a production-faithful page shell, three rounds of defect fixes (touch targets, face-safe floating deck from the measured stage width, wide breakout, fold-fit stage, header and HUD clearance, pinned phone stage with compact agenda, deck controls, review fixes)
 - [x] 28-02: seven Build Plan PDFs rendered and read page by page, visitor-neutral checklist copy, automated two-page guard
 - [x] 28-03: docs 09, 27, 28, 31, README and MEETINGS-SETUP aligned to the shipped code, environment names, harness section, unrun steps and a nine-step human QA script
+
+### Phase 29: Milestone Audit Gap Closure
+
+**Goal**: The two milestone audits (2026-10-12) found real defects that unit tests and per-phase verification missed; they are fixed in code, content and docs so both milestones can close with only live, human-only checks open.
+**Depends on**: Phase 28
+**Requirements**: GAP-01, GAP-02, GAP-03, GAP-04, GAP-05, GAP-06, GAP-07
+**Success Criteria** (what must be TRUE):
+  1. Consent texts never promise an opt-out that is not configured: the opt-out line comes from configuration (a numeric sender says "Reply STOP", otherwise the account's opt-out link from `MOBILE_MESSAGE_OPT_OUT_URL`), and with neither configured the invite, plan and in-call consent texts are not sent and the reason is logged once; sign-in code texts are unchanged. Tests cover each configuration.
+  2. `POST /api/sms/inbound` (authenticated by `SMS_INBOUND_SECRET`, constant-time) records STOP through `sms:recordStop` for the provider's `unsubscribe` events and for inbound STOP words, ignores every other inbound message, answers 200 fast, 401 on a wrong key, and never echoes or logs the number. Tests cover each path.
+  3. The plan text, its sweep retry and the in-call plan text require this booking's opt-in, stored with the booking (the checkbox is not stored today); the invite says the meeting is booked (not ready) and the booking hint states the sending hours; the unreachable `sms-card` and `sms-deck` kinds are removed from the tool enum, the prompt, the route and the docs, and the prompt budget stays at or under 5,000 tokens on both dry runs.
+  4. No document under docs/ming describes Google Meet or Google Calendar as the intro-call venue (a customer's own calendar as an integration of their product, and a negated mention, are allowed); every plan deck's first slice equals the build-plan catalogue's and names no technology its plan does not; vitest guards both; the public blog FAQ says the embedded video room.
+  5. A plan switch clears the plan-bound draft fields (the chosen shape and the confirmation) so no PDF, card or scene ever shows another plan's marker or confirmation; a Build Plan email that landed but could not be marked is never claimed again by a retry.
+  6. The owner recap shows what the visitor confirmed and the chosen shape; `plan.pdf` renders the same document as the emailed PDF (card link included); the chosen-shape marker reads "Your pick"; the room's fallback scene uses the stored beats; the deck's live question and the agenda's next question agree; checklist wording says topics noted, not questions asked.
+  7. `.env.example` lists every environment name the code reads; MEETINGS-SETUP.md documents the SMS provider setup (dedicated number or opt-out link, inbound webhook URL, secret), the corrected web-publication note and the unrun steps; retired-PAL rollback instructions and stale runbook counts are marked superseded; docs 09, 26, 27, 28, 31 and README match the phase 29 code.
+  8. npm test, lint and build pass; any convex/ change passes the esbuild bundle check; no provider write, Tavus call, live email or text.
+
+**Plans**: 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 29 to break down)
 
 ### Milestone v2.1 progress (2026-10-11)
 

@@ -187,6 +187,16 @@ Added 2026-10-12 so milestone v2.1 (phases 22-28) is traceable in the same file 
 - [ ] **DOC-13**: docs/ming and MEETINGS-SETUP.md match the merged code (tool count, AI gating, blind copy, pinned stage, breakout, deck, HUD, harness)
 - [ ] **DOC-14**: Environment names and the human QA script for what automation cannot check are documented
 
+### Milestone audit gap closure
+
+- [ ] **GAP-01**: Consent texts never promise an opt-out that is not configured (a numeric sender says Reply STOP, otherwise the account's opt-out link; with neither configured no consent text is sent); sign-in code texts are unchanged
+- [ ] **GAP-02**: `POST /api/sms/inbound` records STOP for the provider's unsubscribe events and inbound STOP words through `sms:recordStop`, is authenticated, and ignores everything else
+- [ ] **GAP-03**: The plan text, its retry and the in-call plan text require this booking's opt-in; invite and hint copy are truthful about timing; the unreachable `sms-card` and `sms-deck` kinds are removed
+- [ ] **GAP-04**: No knowledge document describes Google Meet or Calendar as the intro-call venue; every chapter deck matches the build-plan catalogue; tests guard both
+- [ ] **GAP-05**: A plan switch clears the plan-bound draft fields (chosen shape and confirmation); a sent-but-unconfirmed Build Plan email is never claimed again
+- [ ] **GAP-06**: The owner recap shows the confirmation and chosen shape; `plan.pdf` equals the emailed PDF; the marker reads "Your pick"; the fallback room scene uses stored beats; the deck and the agenda agree on the next question; checklist wording says topics noted
+- [ ] **GAP-07**: Environment names, the SMS provider setup, the publication note and stale runbook counts are corrected in `.env.example`, MEETINGS-SETUP.md and the runbooks
+
 ## v2 Requirements
 
 ### Later
@@ -318,11 +328,18 @@ Added 2026-10-12 so milestone v2.1 (phases 22-28) is traceable in the same file 
 | QA-02 | Phase 28 | Pending (human gate: PDFs inspected here; real viewer and delivery) |
 | DOC-13 | Phase 28 | Pending (human gate: docs verified against code; publication and recrawl not run) |
 | DOC-14 | Phase 28 | Pending (human gate: names and script documented; script not yet run) |
+| GAP-01 | Phase 29 | Pending |
+| GAP-02 | Phase 29 | Pending |
+| GAP-03 | Phase 29 | Pending |
+| GAP-04 | Phase 29 | Pending |
+| GAP-05 | Phase 29 | Pending |
+| GAP-06 | Phase 29 | Pending |
+| GAP-07 | Phase 29 | Pending |
 
 **Coverage:**
 - v1 requirements: 82 total
-- Milestone v2.1 requirements: 30 total
-- Mapped to phases: 112
+- Milestone v2.1 requirements: 37 total
+- Mapped to phases: 119
 - Unmapped: 0 ✓
 
 ---
