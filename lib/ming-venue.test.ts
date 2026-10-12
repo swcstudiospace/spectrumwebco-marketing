@@ -6,6 +6,12 @@ const DIR = path.join(process.cwd(), "docs", "ming");
 const DOCS = readdirSync(DIR)
   .filter((name) => name.endsWith(".md"))
   .sort();
+// The venue fix also rewrote the launch blog post, which carries the same
+// intro-call venue claim, so the same forbidden-phrase table guards it.
+// No legitimate historical mention exists in the blog (checked 2026-10-12:
+// no Google Meet or Calendar-as-venue line), so no scoping is needed.
+const BLOG = path.join(process.cwd(), "content", "blog", "introducing-spectrum-web-co.md");
+const FILES = [...DOCS.map((name) => path.join(DIR, name)), BLOG];
 
 // Negation-aware: "Google Meet" is allowed only after "not " / "never on " / "no "
 // (docs/ming/09 states the venue as "not Google Meet, Calendar, Zoom or Teams"
@@ -27,9 +33,9 @@ describe("ming venue wording (D-11)", () => {
     expect(DOCS.length).toBeGreaterThanOrEqual(33);
   });
 
-  describe.each(DOCS)("%s", (file) => {
+  describe.each(FILES)("%s", (file) => {
     it("names no stale intro-call venue", () => {
-      const text = readFileSync(path.join(DIR, file), "utf8");
+      const text = readFileSync(file, "utf8");
       const hits: string[] = [];
       text.split("\n").forEach((line, index) => {
         for (const [name, pattern] of FORBIDDEN) {
