@@ -27,6 +27,23 @@ function mergeDraft(current: DraftCard | undefined, patch: DraftCard): DraftCard
   return { ...current, ...patch };
 }
 
+// D-06: the chosen shape and the visitor's confirmation belong to the stored
+// plan, so a plan switch drops them. Plan-agnostic beats (goal, constraints,
+// candidate architecture, first slice, seen on screen, open question,
+// preferences) stay. A Convex patch on the nested draft object replaces it,
+// so deleting the keys removes them. Shared by setPlan and chooseShape so a
+// stale confirmation from another plan can never survive a plan change and
+// print as "What you confirmed" on the new plan's PDF and recap (T-29-18).
+function withPlan(current: DraftCard | undefined, planId: string, patch: DraftCard): DraftCard {
+  if (current?.planId && current.planId !== planId) {
+    const kept: DraftCard = { ...current, planId };
+    delete kept.shapeChoice;
+    delete kept.confirmed;
+    return { ...kept, ...patch };
+  }
+  return { ...current, ...patch, planId };
+}
+
 const PUBLIC_KEYS = [
   "goal",
   "constraints",
@@ -84,20 +101,7 @@ export const setPlan = mutation({
     if (!isPlanId(args.planId)) return { ok: false as const, reason: "plan" as const };
     const meeting = await byConversation(ctx, args.conversationId);
     if (!meeting) return { ok: false as const, reason: "missing" as const };
-    // D-06: the chosen shape and the visitor's confirmation belong to the
-    // previous plan, so a plan switch drops them. Plan-agnostic beats (goal,
-    // constraints, candidate architecture, first slice, seen on screen, open
-    // question, preferences) stay. A Convex patch on the nested draft object
-    // replaces it, so deleting the keys removes them.
-    const current = meeting.draft;
-    if (current?.planId && current.planId !== args.planId) {
-      const kept: DraftCard = { ...current, planId: args.planId };
-      delete kept.shapeChoice;
-      delete kept.confirmed;
-      await ctx.db.patch(meeting._id, { draft: kept });
-    } else {
-      await ctx.db.patch(meeting._id, { draft: mergeDraft(meeting.draft, { planId: args.planId }) });
-    }
+    await ctx.db.patch(meeting._id, { draft: withPlan(meeting.draft, args.planId, {}) });
     return { ok: true as const };
   },
 });
@@ -110,7 +114,7 @@ export const chooseShape = mutation({
     if (!isShapeChoice(args.choice)) return { ok: false as const, reason: "choice" as const };
     const meeting = await byConversation(ctx, args.conversationId);
     if (!meeting) return { ok: false as const, reason: "missing" as const };
-    await ctx.db.patch(meeting._id, { draft: mergeDraft(meeting.draft, { planId: args.planId, shapeChoice: args.choice }) });
+    await ctx.db.patch(meeting._id, { draft: withPlan(meeting.draft, args.planId, { shapeChoice: args.choice }) });
     return { ok: true as const };
   },
 });

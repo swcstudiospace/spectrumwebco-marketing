@@ -197,6 +197,34 @@ describe("draft card", () => {
     });
   });
 
+  it("drops confirmed and the old shape on a chooseShape plan change while beats survive", async () => {
+    const t = await seed();
+    await t.mutation(captureBeat, { secret: SECRET, conversationId: "conv1", beat: "goal", text: "Ship the intake" });
+    await t.mutation(chooseShape, { secret: SECRET, conversationId: "conv1", planId: "video-intake", choice: "a" });
+    await t.mutation(confirmCard, { secret: SECRET, conversationId: "conv1", text: "Yes, the draft stack looks right" });
+    expect(await t.mutation(chooseShape, { secret: SECRET, conversationId: "conv1", planId: "rag-assistant", choice: "b" })).toEqual({
+      ok: true,
+    });
+    const card = await t.query(publicCard, { token: TOKEN });
+    expect(card).toMatchObject({ planId: "rag-assistant", shapeChoice: "b", goal: "Ship the intake" });
+    expect(card?.shapeChoice).toBe("b");
+    expect(card?.confirmed).toBeUndefined();
+  });
+
+  it("keeps confirmed on a same-plan chooseShape", async () => {
+    const t = await seed();
+    await t.mutation(chooseShape, { secret: SECRET, conversationId: "conv1", planId: "video-intake", choice: "a" });
+    await t.mutation(confirmCard, { secret: SECRET, conversationId: "conv1", text: "Yes, the draft stack looks right" });
+    expect(await t.mutation(chooseShape, { secret: SECRET, conversationId: "conv1", planId: "video-intake", choice: "b" })).toEqual({
+      ok: true,
+    });
+    expect(await t.query(publicCard, { token: TOKEN })).toMatchObject({
+      planId: "video-intake",
+      shapeChoice: "b",
+      confirmed: "Yes, the draft stack looks right",
+    });
+  });
+
   it("returns the seven-field contact shape or null", async () => {
     const t = await seed();
     expect(await t.query(contactForResource, { secret: SECRET, conversationId: "missing" })).toBeNull();
