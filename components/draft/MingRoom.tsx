@@ -18,6 +18,7 @@ import { applyAppMessage, parseRoomMessage, type TranscriptLine } from "@/lib/ro
 import { initialRoomState, RoomSession, type RoomState } from "@/lib/room-session";
 import { canJoinInBrowser, JOIN_COPY } from "@/lib/room-support";
 import { brandFrameFits, BREAKOUT_MIN_VIEWPORT, floatingDeckWidth, roomBreakout, stageCanvasHeight, stageCanvasMinHeight } from "@/lib/stage-float";
+import { roomFocusTarget } from "@/lib/room-focus";
 import type { BrowserRoom, RoomDependencies } from "@/lib/room-session";
 
 // Sends one typed request to Ming over the call's data channel, as if the visitor had said it. False when there is no call
@@ -672,7 +673,8 @@ function MingRoomOwner({
 
   useEffect(() => {
     if (!focusPending.current) return;
-    if (phase === "closing") return;
+    const target = roomFocusTarget(phase);
+    if (target === "none") return;
     // Do not steal focus from draft content the visitor moved to while waiting.
     const focused = document.activeElement;
     if (focused !== document.body && !containerRef.current?.contains(focused)) {
@@ -681,8 +683,18 @@ function MingRoomOwner({
     }
     // Never scroll here: the join effect below owns page position (smooth,
     // header-aware). A focus jump would race and cancel its smooth scroll.
-    if (phase === "joined") {
+    if (target === "leave") {
       leaveRef.current?.focus({ preventScroll: true });
+      focusPending.current = false;
+    } else if (target === "cancel") {
+      // Opening/joining is transitional: focus Cancel but keep the pending
+      // flag so joined (or idle/error) still places focus on arrival.
+      actionRef.current?.focus({ preventScroll: true });
+    } else {
+      // Idle Join/Rejoin and the Try-again button share actionRef; fall back
+      // to the status message when it is missing or disabled.
+      const el = actionRef.current && !actionRef.current.disabled ? actionRef.current : statusRef.current;
+      el?.focus({ preventScroll: true });
       focusPending.current = false;
     }
   }, [phase]);
