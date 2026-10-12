@@ -8,7 +8,7 @@ export const DISCOVERY_PROMPTS = [
   "What exists already: an idea, designs, a prototype, or something live?",
   "If it stalled, what stalled it?",
   "What does it need to connect to?",
-  "Are there any AI or Web3 parts, and what do they need to do?",
+  "Are there any SI or Web3 parts, and what do they need to do?",
   "Which tools or vendors have to stay?",
   "What would a good first release look like?",
   "Who else decides, and who owns the code and accounts today?",
@@ -28,7 +28,7 @@ export type DiscoveryBeats = {
 // q2 points at the vendors line: constraints answers q2 and q5 together, so
 // q5 is never itself next and the vendors line doubles as the must-stay
 // probe once the goal is known (this preserves the goal-known deck step).
-// q7 points at the AI/Web3 probe: the deck keeps no timing line by design,
+// q7 points at the SI/Web3 probe: the deck keeps no timing line by design,
 // and the probe is the standing extra line rather than a stall question
 // about already-noted topics.
 export const CHECKLIST_PROMPT_INDEX: readonly number[] = [0, 6, 2, 4, 6, 7, 5, 8];

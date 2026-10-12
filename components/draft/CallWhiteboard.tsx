@@ -1,13 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { BANNED } from "@/convex/lib/draft";
-import { colors, fonts } from "@/emails/theme";
 import { buildPlanScene, type BuildPlanScene, type SceneEdge, type SceneNode } from "@/lib/ming-build-plan-scene";
 import { lookupPlan } from "@/lib/ming-plans";
 import { DISCOVERY_CHECKLIST } from "@/lib/discovery-checklist";
 import { chapterSlug, chapterTitle } from "@/lib/camera-deck";
 import type { CallScene } from "@/lib/call-scene";
+import {
+  GLASS_ACCENT,
+  GLASS_RING,
+  GLASS_TEXT,
+  GLASS_TEXT_SECONDARY,
+  glassControl,
+  glassNested,
+} from "./glass";
+import { PanelShell } from "./OrbitPanels";
 
 export type WhiteboardPoint = { x: number; y: number };
 
@@ -15,21 +23,14 @@ export type WhiteboardLayout = { points: readonly WhiteboardPoint[]; width: numb
 
 // Pure node positions for the diagram, kept in this file so the
 // node-environment test can import the component and the helper together.
-// Narrow stacks the nodes in one column; wide lays them in one row.
-export function whiteboardPoints(count: number, narrow: boolean): WhiteboardLayout {
-  if (narrow) {
-    const width = 320;
-    const height = count > 0 ? count * 88 + 48 : 120;
-    return {
-      points: Array.from({ length: count }, (_, index) => ({ x: width / 2, y: 40 + index * 88 })),
-      width,
-      height,
-    };
-  }
-  const width = count > 0 ? count * 170 + 60 : 240;
-  const height = 170;
+// The panel is always stacked (a <=320px column or a sheet), so there is a
+// single one-column layout; `narrow` still drives the 44px touch targets at
+// the call sites.
+export function whiteboardPoints(count: number): WhiteboardLayout {
+  const width = 320;
+  const height = count > 0 ? count * 88 + 48 : 120;
   return {
-    points: Array.from({ length: count }, (_, index) => ({ x: 80 + index * 170, y: height / 2 })),
+    points: Array.from({ length: count }, (_, index) => ({ x: width / 2, y: 40 + index * 88 })),
     width,
     height,
   };
@@ -70,38 +71,52 @@ function edgeText(edge: SceneEdge, nodes: SceneNode[]): string {
   return edge.label ? `${from} ${edge.label} ${to}` : `${from} flows to ${to}`;
 }
 
-const frame = {
-  position: "relative",
-  borderRadius: 12,
-  background: colors.white,
-  border: `1px solid ${colors.line}`,
-  boxShadow: "0 10px 24px -16px rgba(26,15,51,0.6)",
-  padding: "12px 14px",
-} as const;
+// PanelShell carries the "On the whiteboard" heading and the glass frame.
 
-const eyebrow = {
-  margin: "0 0 8px",
+// On-video body: 13/400 with anywhere wrapping for long words.
+const line: CSSProperties = {
+  margin: "8px 0 0",
+  fontFamily: "inherit",
+  fontSize: 13,
+  fontWeight: 400,
+  lineHeight: "20px",
+  overflowWrap: "anywhere",
+  color: GLASS_TEXT_SECONDARY,
+};
+
+// Badge for pattern chips: accent fill with white label text.
+const badge: CSSProperties = {
+  padding: "0 8px",
+  borderRadius: 999,
+  background: GLASS_ACCENT,
+  color: GLASS_TEXT,
   fontSize: 11,
-  fontWeight: 700,
+  fontWeight: 600,
+  lineHeight: "20px",
+  fontFamily: "inherit",
+  whiteSpace: "nowrap",
+};
+
+// Full-width node rows take radius 8; small pin/ask buttons stay pills.
+const rowBtn = (narrow: boolean): CSSProperties => ({
+  ...glassControl(narrow),
+  borderRadius: 8,
+  flex: "1 1 auto",
+  textAlign: "left",
+  whiteSpace: "normal",
+  overflowWrap: "anywhere",
+});
+
+const inlineTag: CSSProperties = {
+  marginLeft: 8,
+  fontSize: 11,
+  fontWeight: 600,
+  lineHeight: "20px",
   letterSpacing: "0.08em",
   textTransform: "uppercase",
-  color: colors.violet600,
-  fontFamily: fonts.sans,
-} as const;
-
-const touch = (narrow: boolean) =>
-  ({
-    minHeight: narrow ? 44 : undefined,
-    padding: narrow ? "10px 14px" : "6px 12px",
-    fontSize: narrow ? 13 : 12,
-    fontWeight: 600,
-    borderRadius: 8,
-    border: `1px solid ${colors.line}`,
-    background: colors.white,
-    color: colors.violet600,
-    cursor: "pointer",
-    fontFamily: fonts.sans,
-  }) as const;
+  color: GLASS_TEXT,
+  fontFamily: "inherit",
+};
 
 export function CallWhiteboard({
   scene,
@@ -109,13 +124,16 @@ export function CallWhiteboard({
   onAsk,
   initialSelectedId,
   initialPinnedIds,
+  bare = false,
 }: {
   scene: CallScene;
   narrow: boolean;
   onAsk: ((text: string) => boolean) | null;
   initialSelectedId?: string;
   initialPinnedIds?: readonly string[];
+  bare?: boolean;
 }) {
+  const [open, setOpen] = useState(true);
   const model = scene.sceneModel ?? (scene.planId ? buildPlanScene(scene.planId) : null);
   const { nodes, edges } = model ? visibleModel(model) : { nodes: [], edges: [] as SceneEdge[] };
   const [selection, setSelection] = useState<WhiteboardSelection>(() => ({
@@ -156,7 +174,10 @@ export function CallWhiteboard({
     focus.checklist < DISCOVERY_CHECKLIST.length
       ? (DISCOVERY_CHECKLIST[focus.checklist]?.question ?? null)
       : null;
-  const layout = whiteboardPoints(ordered.length, narrow);
+  // Always the stacked layout: the panel lives in a <=320px column or a
+  // sheet, so the diagram stacks even on wide viewports. `narrow` still
+  // drives the 44px touch targets.
+  const layout = whiteboardPoints(ordered.length);
   const selected = nodes.find((node) => node.id === selection.selectedId) ?? null;
   const togglePin = (id: string) =>
     setSelection((current) => ({
@@ -168,33 +189,28 @@ export function CallWhiteboard({
     return layout.points[index] ?? { x: 0, y: 0 };
   };
   return (
-    <section aria-label={`${model.title} whiteboard`} data-layout={narrow ? "stacked" : "side"} style={frame}>
-      <p style={eyebrow}>On the whiteboard</p>
+    <PanelShell id="call-whiteboard-body" label="On the whiteboard" open={open} onToggle={() => setOpen((was) => !was)} bare={bare} layout="stacked">
       {talkingAbout ? (
-        <p style={{ margin: "0 0 8px", fontSize: 12, color: colors.inkSoft, fontFamily: fonts.sans }}>
-          Talking about: <strong style={{ color: colors.ink }}>{talkingAbout}</strong>
+        <p style={{ ...line, margin: "0 0 8px" }}>
+          Talking about: <strong style={{ fontWeight: 600, color: GLASS_TEXT }}>{talkingAbout}</strong>
         </p>
       ) : null}
       {patterns.length > 0 ? (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 8 }}>
           {patterns.map((pattern) => (
-            <span key={pattern} style={{ padding: "2px 8px", borderRadius: 999, background: colors.lilac100, color: colors.violet700, fontSize: 11, fontWeight: 700, fontFamily: fonts.sans }}>
+            <span key={pattern} style={badge}>
               {pattern}
               {focus?.pattern === pattern ? <span style={{ marginLeft: 4 }}>On the call</span> : null}
             </span>
           ))}
         </div>
       ) : null}
-      <div style={narrow ? { display: "flex", flexDirection: "column", gap: 12 } : { display: "flex", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <svg
           viewBox={`0 0 ${layout.width} ${layout.height}`}
           role="img"
           aria-label={`${model.title} architecture diagram`}
-          style={
-            narrow
-              ? { width: "100%", height: "auto", display: "block" }
-              : { flex: "1 1 300px", minWidth: 0, width: "100%", maxWidth: 560, height: "auto", display: "block" }
-          }
+          style={{ width: "100%", height: "auto", display: "block" }}
         >
           {edges.map((edge) => {
             const from = pointFor(edge.from);
@@ -206,7 +222,7 @@ export function CallWhiteboard({
                 y1={from.y}
                 x2={to.x}
                 y2={to.y}
-                stroke={colors.violet300}
+                stroke={GLASS_RING}
                 strokeWidth={2}
                 aria-hidden="true"
               />
@@ -216,18 +232,18 @@ export function CallWhiteboard({
             const point = pointFor(node.id);
             return (
               <g key={node.id} aria-hidden="true">
-                <circle cx={point.x} cy={point.y} r={13} fill={colors.violet600} />
-                <text x={point.x} y={point.y + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill={colors.white} fontFamily={fonts.sans}>
+                <circle cx={point.x} cy={point.y} r={13} fill={GLASS_ACCENT} stroke={GLASS_RING} strokeWidth={1} />
+                <text x={point.x} y={point.y + 4} textAnchor="middle" fontSize={11} fontWeight={600} fill={GLASS_TEXT}>
                   {index + 1}
                 </text>
-                <text x={point.x} y={point.y + 30} textAnchor="middle" fontSize={11} fill={colors.ink} fontFamily={fonts.sans}>
+                <text x={point.x} y={point.y + 30} textAnchor="middle" fontSize={11} fill={GLASS_TEXT}>
                   {node.label}
                 </text>
               </g>
             );
           })}
         </svg>
-        <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8, flex: narrow ? undefined : "1 1 220px", minWidth: 0 }}>
+        <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
           {ordered.map((node) => {
             const pinned = selection.pinnedIds.includes(node.id);
             const onCall = focusedIds.includes(node.id);
@@ -236,25 +252,23 @@ export function CallWhiteboard({
               <li key={node.id} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                 <button
                   type="button"
+                  data-glass-control
                   aria-label={node.label}
                   aria-current={current ? "true" : undefined}
                   onClick={() => setSelection((previous) => ({ ...previous, selectedId: node.id }))}
-                  style={{ ...touch(narrow), flex: "1 1 auto", textAlign: "left" }}
+                  style={rowBtn(narrow)}
                 >
                   {node.label}
-                  {pinned ? (
-                    <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: colors.violet700 }}>Pinned</span>
-                  ) : null}
-                  {onCall ? (
-                    <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: colors.violet700 }}>On the call</span>
-                  ) : null}
+                  {pinned ? <span style={inlineTag}>Pinned</span> : null}
+                  {onCall ? <span style={inlineTag}>On the call</span> : null}
                 </button>
                 <button
                   type="button"
+                  data-glass-control
                   aria-label={pinned ? `Unpin ${node.label}` : `Pin ${node.label}`}
                   aria-pressed={pinned}
                   onClick={() => togglePin(node.id)}
-                  style={touch(narrow)}
+                  style={glassControl(narrow)}
                 >
                   {pinned ? "Unpin" : "Pin"}
                 </button>
@@ -263,28 +277,57 @@ export function CallWhiteboard({
           })}
         </ul>
       </div>
-      <div aria-live="polite" style={{ marginTop: 10 }}>
+      <div aria-live="polite" style={{ marginTop: 8 }}>
         {selected ? (
-          <>
-            <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: colors.ink, fontFamily: fonts.display }}>{selected.role}</p>
-            <p style={{ margin: "4px 0 0", fontSize: 13, lineHeight: 1.5, color: colors.inkSoft, fontFamily: fonts.sans }}>{selected.detail}</p>
+          <div style={glassNested}>
+            <p
+              style={{
+                margin: 0,
+                fontFamily: "inherit",
+                fontSize: 13,
+                fontWeight: 600,
+                lineHeight: "20px",
+                overflowWrap: "anywhere",
+                color: GLASS_TEXT,
+              }}
+            >
+              {selected.role}
+            </p>
+            <p
+              style={{
+                margin: "4px 0 0",
+                fontFamily: "inherit",
+                fontSize: 13,
+                fontWeight: 400,
+                lineHeight: "20px",
+                overflowWrap: "anywhere",
+                color: GLASS_TEXT,
+              }}
+            >
+              {selected.detail}
+            </p>
             {onAsk ? (
-              <button type="button" onClick={() => onAsk(whiteboardAskText(selected.label))} style={{ ...touch(narrow), marginTop: 8 }}>
+              <button
+                type="button"
+                data-glass-control
+                onClick={() => onAsk(whiteboardAskText(selected.label))}
+                style={{ ...glassControl(narrow), marginTop: 8 }}
+              >
                 Ask Ming about this
               </button>
             ) : null}
-          </>
+          </div>
         ) : (
-          <p style={{ margin: 0, fontSize: 12, color: colors.muted, fontFamily: fonts.sans }}>Pick a step above to see what it does on the call.</p>
+          <p style={{ ...line, margin: 0, color: GLASS_TEXT_SECONDARY }}>Pick a step above to see what it does on the call.</p>
         )}
         {upNext ? (
-          <p style={{ margin: "8px 0 0", fontSize: 12, color: colors.inkSoft, fontFamily: fonts.sans }}>
-            Up next: <strong style={{ color: colors.ink }}>{upNext}</strong>
+          <p style={line}>
+            Up next: <strong style={{ fontWeight: 600, color: GLASS_TEXT }}>{upNext}</strong>
           </p>
         ) : null}
         {chapter ? (
-          <p style={{ margin: "8px 0 0", fontSize: 12, color: colors.inkSoft, fontFamily: fonts.sans }}>
-            Chapter on the call: <strong style={{ color: colors.ink }}>{chapterTitle(chapter)}</strong>
+          <p style={line}>
+            Chapter on the call: <strong style={{ fontWeight: 600, color: GLASS_TEXT }}>{chapterTitle(chapter)}</strong>
           </p>
         ) : null}
       </div>
@@ -303,6 +346,6 @@ export function CallWhiteboard({
           <li key={`${edge.from}-${edge.to}`}>{edgeText(edge, nodes)}</li>
         ))}
       </ul>
-    </section>
+    </PanelShell>
   );
 }

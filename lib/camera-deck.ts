@@ -91,8 +91,8 @@ export function reportChapterPick(origin: "manual" | "cue", slug: string | null)
 // `screenVideo` track on the same Daily participant as her face video. These
 // helpers decide which participant is Ming and whether she is sharing, without
 // touching the call object, so the room can render the slide large with her
-// face in picture-in-picture and fall back to her face otherwise. ChapterStage
-// stays the fallback under the video; nothing here changes the deck contract.
+// face in picture-in-picture and fall back to her face otherwise. A picked
+// chapter fills the stage in the chapter frame with Ming in picture-in-picture; nothing here changes the deck contract.
 
 // The screen track is lazy: `off` until she shares, then `loading` while the
 // first frame arrives and `playable` after. Anything else (interrupted,

@@ -1,0 +1,92 @@
+{
+ "ranAt": "2026-10-12",
+ "cells": 72,
+ "fatalErrors": 0,
+ "failing": {
+  "bandHits": [],
+  "flowHits": [],
+  "zonesOutsideStage": [],
+  "hScroll": [],
+  "clipped": [],
+  "ariaControlsMissing": [],
+  "glassOverflow": [],
+  "pipClearance": [],
+  "captionFit": [],
+  "sheetToggles": [],
+  "hiddenFocusables": [],
+  "alertFit": []
+ },
+ "acceptedByContract": {
+  "inScopeTargetsUnder44_at_768x1024": [
+   "early @ 768x1024",
+   "open @ 768x1024",
+   "joining @ 768x1024",
+   "live-empty @ 768x1024",
+   "live-plan @ 768x1024",
+   "chapter @ 768x1024",
+   "sharing @ 768x1024",
+   "over @ 768x1024",
+   "unsupported @ 768x1024",
+   "join-failed @ 768x1024"
+  ]
+ },
+ "controlProbe": true,
+ "resize": {
+  "errors": 0,
+  "steps": 11
+ },
+ "keyboard": {
+  "errors": 0,
+  "scenarios": [
+   {
+    "name": "joined",
+    "pass": true
+   },
+   {
+    "name": "after-leave",
+    "pass": true
+   },
+   {
+    "name": "cancel-joining",
+    "pass": true
+   },
+   {
+    "name": "after-cancel",
+    "pass": true
+   },
+   {
+    "name": "join-failed",
+    "pass": true
+   },
+   {
+    "name": "escape-sheet",
+    "pass": true
+   },
+   {
+    "name": "chapter-while-sharing",
+    "pass": true
+   },
+   {
+    "name": "focus-survives-switch",
+    "pass": true
+   },
+   {
+    "name": "toggle-focus-survives-switch",
+    "pass": true
+   },
+   {
+    "name": "toggle-focus-no-steal",
+    "pass": true
+   },
+   {
+    "name": "transcript-follows",
+    "pass": true
+   },
+   {
+    "name": "transcript-survives-switch",
+    "pass": true
+   }
+  ]
+ },
+ "notes": "Regenerate with the phase-28 harness: node shell.mjs && node build.mjs && node run.mjs (plus QA_RESIZE=1, QA_KEYBOARD=1). 768x1024 tablets use the 32px wide-mode controls by contract (44px applies under 641px; WCAG 2.5.8 AA minimum is 24px); the page buttons flagged there predate this phase."
+}

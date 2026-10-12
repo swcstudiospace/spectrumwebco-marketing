@@ -1,9 +1,12 @@
-// Sweep runner: serves the harness bundle, crawls 10 states x 4 viewports in
-// headless Chrome via the existing global puppeteer-core install, captures a
-// screenshot per cell plus a JSON results file. Zero runner errors expected.
+// Sweep runner: serves the harness bundle, crawls 10 states over the base
+// viewports (plus live-only short and wide viewports) in headless Chrome
+// via the existing global puppeteer-core install, captures a screenshot per
+// cell plus a JSON results file. Zero runner errors expected.
 //
 // Viewports: 390x844 (mobile emulation, touch, deviceScaleFactor 3),
-// 360x740 (narrow floor), 768x1024, 1440x900.
+// 360x740 (narrow floor), 768x1024, 1440x900; live states only: 640x360,
+// 568x320 and 844x390 (short landscape), 1024x768, 1280x800, 1280x720,
+// 1920x1080.
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -23,6 +26,9 @@ const resultsDir = join(here, "results");
 mkdirSync(resultsDir, { recursive: true });
 
 const SHELL = await readFile(join(here, "shell.html"), "utf8").catch(() => null);
+// A missing shell serves a 500 page that times out every wait: fail fast
+// with the fix instead of burning the whole run.
+if (!SHELL) throw new Error("qa-harness shell.html missing: run `node shell.mjs` first (needs the .next prerender output)");
 
 const server = createServer(async (req, res) => {
   try {
@@ -73,6 +79,7 @@ const VIEWPORTS = [
   { name: "360x740", width: 360, height: 740, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
   { name: "640x360", width: 640, height: 360, isMobile: true, hasTouch: true, deviceScaleFactor: 2, liveOnly: true },
   { name: "568x320", width: 568, height: 320, isMobile: true, hasTouch: true, deviceScaleFactor: 2, liveOnly: true },
+  { name: "844x390", width: 844, height: 390, isMobile: false, hasTouch: false, deviceScaleFactor: 1, liveOnly: true },
   { name: "768x1024", width: 768, height: 1024, isMobile: false, hasTouch: false, deviceScaleFactor: 2 },
   { name: "1440x900", width: 1440, height: 900, isMobile: false, hasTouch: false, deviceScaleFactor: 1 },
   { name: "1024x768", width: 1024, height: 768, isMobile: false, hasTouch: false, deviceScaleFactor: 1, liveOnly: true },
@@ -80,6 +87,24 @@ const VIEWPORTS = [
   { name: "1280x720", width: 1280, height: 720, isMobile: false, hasTouch: false, deviceScaleFactor: 1, liveOnly: true },
   { name: "1920x1080", width: 1920, height: 1080, isMobile: false, hasTouch: false, deviceScaleFactor: 1, liveOnly: true },
 ];
+// Phase-31 finding follow-ups: live-plan cells carry ?transcript=1 so the
+// caption plate and the transcript log render through the stub's app-message
+// path; alert cells add &alert=1 so the microphone toggle fails and the
+// alert plate renders. Filtered runs (QA_STATE/QA_VIEWPORT) stay
+// single-cell: the alert and control-probe captures below only run on the
+// unfiltered sweep.
+function urlFor(state, extra = "") {
+  const transcript = state === "live-plan" ? "&transcript=1" : "";
+  return `${base}/?state=${state}${transcript}${extra}`;
+}
+// Cell-failing geometry: sheet toggles and hidden focusables must both be
+// empty; anything recorded fails the cell.
+function cellFails(checks) {
+  const fails = [];
+  if (checks && checks.sheetToggles && checks.sheetToggles.length > 0) fails.push("sheetToggles");
+  if (checks && checks.hiddenFocusables && checks.hiddenFocusables.length > 0) fails.push("hiddenFocusables");
+  return fails;
+}
 
 async function text(page, selector, timeout = 15000) {
   await page.waitForFunction(
@@ -183,8 +208,10 @@ function mediaPass(m) {
 }
 
 // P1 resize proof: join wide, cross the 640 breakpoint both ways and the
-// 1100 breakout threshold, asserting every video keeps a live playing track
-// with no session restart after each resize.
+// 1100 breakout threshold, open and close a chapter, then cross 640 and
+// 1100 again — asserting the Daily session never restarts, live tracks
+// survive every resize, and the PiP carries Ming's camera track while
+// presenting.
 async function resizeFlow() {
   const steps = [];
   const page = await browser.newPage();
@@ -192,7 +219,7 @@ async function resizeFlow() {
     await emulate(page, vpFor(1440, 900));
     const pageErrors = [];
     page.on("pageerror", (err) => pageErrors.push(`pageerror: ${String(err).slice(0, 200)}`));
-    await page.goto(`${base}/?state=live-plan`, { waitUntil: "networkidle0", timeout: 30000 });
+    await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
     await text(page, "h1");
     await clickButton(page, "join in your browser|rejoin");
     await page.waitForFunction(() => /connected to the browser call|waiting for ming/i.test(document.body.innerText), { timeout: 20000 });
@@ -210,6 +237,72 @@ async function resizeFlow() {
       console.log(`${pass ? "ok" : "FAIL"} resize ${w}x${h} videos=${m.videos.length} join=${m.joinCount} destroy=${m.destroyCount}`);
       if (!pass) errors++;
     }
+    // Chapter open/close survival: the same Daily session and live tracks
+    // must survive presenting switches (chapter frame with Ming in the PiP
+    // and back), with no session restart. While the chapter holds the
+    // stage the main video carries no track by design, so the open step
+    // selects the PiP explicitly (video[data-zone="pip"] — the aria-label
+    // prefix alone matches the empty main video first) and asserts its live
+    // camera track, that no other visible video carries Ming's label, and
+    // session identity instead of the full media pass.
+    await page.evaluate(() => {
+      const btn = [...document.querySelectorAll("button")].find((b) => /^how we build$/i.test((b.textContent || "").trim()) && !b.disabled);
+      if (btn) btn.click();
+    });
+    await page.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') != null, { timeout: 15000 });
+    await new Promise((r) => setTimeout(r, 1200));
+    {
+      const m = await mediaState(page);
+      const st = await page.evaluate(() => ({
+        presenting: document.querySelector("[data-room-stage]")?.getAttribute("data-presenting") === "true",
+        pipLive: (() => {
+          const v = document.querySelector('video[data-zone="pip"]');
+          const tracks = v && v.srcObject ? v.srcObject.getTracks() : [];
+          return tracks.some((t) => t.kind === "video" && t.readyState === "live");
+        })(),
+        // While a chapter holds the stage, the only visible, non-aria-hidden
+        // video labelled "Video of ..." must be the PiP: the empty main
+        // video must not carry Ming's label.
+        mainLabelOk: (() => {
+          const pip = document.querySelector('video[data-zone="pip"]');
+          return [...document.querySelectorAll('video[aria-label^="Video of"]')].every((v) => {
+            if (v === pip) return true;
+            if (v.getAttribute("aria-hidden") === "true") return true;
+            const r = v.getBoundingClientRect();
+            return r.width === 0 || r.height === 0;
+          });
+        })(),
+      }));
+      const pass = st.presenting && st.pipLive && st.mainLabelOk && m.joinCount === 1 && m.destroyCount === 0;
+      steps.push({ width: 1440, height: 900, chapter: "open", pass, media: m, presenting: st.presenting, pipLive: st.pipLive, mainLabelOk: st.mainLabelOk, errors: [...pageErrors] });
+      await page.screenshot({ path: join(resultsDir, "resize-chapter-open.png") });
+      console.log(`${pass ? "ok" : "FAIL"} resize chapter-open presenting=${st.presenting} pipLive=${st.pipLive} mainLabelOk=${st.mainLabelOk} join=${m.joinCount} destroy=${m.destroyCount}`);
+      if (!pass) errors++;
+    }
+    await clickButton(page, "^hide chapter$");
+    await page.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') == null, { timeout: 15000 });
+    await new Promise((r) => setTimeout(r, 1200));
+    {
+      const m = await mediaState(page);
+      const presenting = await page.evaluate(() => document.querySelector("[data-room-stage]")?.getAttribute("data-presenting") === "true");
+      const pass = mediaPass(m) && !presenting;
+      steps.push({ width: 1440, height: 900, chapter: "closed", pass, media: m, presenting, errors: [...pageErrors] });
+      await page.screenshot({ path: join(resultsDir, "resize-chapter-closed.png") });
+      console.log(`${pass ? "ok" : "FAIL"} resize chapter-closed presenting=${presenting} videos=${m.videos.length}`);
+      if (!pass) errors++;
+    }
+    // Breakpoint crossings with no session restart: the 640 narrow line
+    // (700 -> 600) and the 1100 breakout line (1200 -> 1000).
+    for (const [w, h] of [[700, 700], [600, 700], [1200, 800], [1000, 800]]) {
+      await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+      await new Promise((r) => setTimeout(r, 1200));
+      const m = await mediaState(page);
+      const pass = mediaPass(m);
+      steps.push({ width: w, height: h, pass, media: m, errors: [...pageErrors] });
+      await page.screenshot({ path: join(resultsDir, `resize-${w}x${h}.png`) });
+      console.log(`${pass ? "ok" : "FAIL"} resize ${w}x${h} videos=${m.videos.length} join=${m.joinCount} destroy=${m.destroyCount}`);
+      if (!pass) errors++;
+    }
   } finally {
     await page.close().catch(() => {});
   }
@@ -217,14 +310,43 @@ async function resizeFlow() {
 }
 
 // P2 keyboard proof: document.activeElement after join, Leave, cancel and
-// join failure must land on the replacement control, never body.
+// join failure must land on the replacement control, never body. Escape
+// from an open sheet must close it and return focus to its tab, with the
+// tab row preceding the sheet in DOM.
 async function keyboardFlow() {
   const scenarios = [];
+  // A crash must never hide the other results: every scenario records
+  // { pass: false, error } with a page-state dump and the flow continues
+  // to keyboard.json.
+  async function pageDebug(page) {
+    return page.evaluate(() => {
+      const stage = document.querySelector("[data-room-stage]");
+      const nav = performance.getEntriesByType("navigation")[0];
+      return {
+        url: location.href,
+        navType: nav ? nav.type : null,
+        hasStage: !!stage,
+        mode: stage ? stage.getAttribute("data-mode") : null,
+        presenting: stage ? stage.getAttribute("data-presenting") : null,
+        tabs: [...document.querySelectorAll('[data-zone="tabs"] button')].map((b) => (b.textContent || "").trim().slice(0, 20)),
+        videos: document.querySelectorAll("video").length,
+        status: (document.body.innerText.match(/connected to the browser call|waiting for ming|join in your browser/i) || [""])[0].slice(0, 60),
+      };
+    }).catch((err) => ({ debugError: String(err).slice(0, 120) }));
+  }
+  async function recordScenarioError(name, shot, page, err) {
+    const message = String((err && err.message) || err).slice(0, 200);
+    const debug = await pageDebug(page);
+    scenarios.push({ name, pass: false, error: message, debug });
+    console.log(`FAIL keyboard ${name}: ${message}`);
+    errors++;
+    await page.screenshot({ path: join(resultsDir, shot) }).catch(() => {});
+  }
   async function scenario(name, state, drive, expectPat) {
     const page = await browser.newPage();
     try {
       await emulate(page, vpFor(390, 844));
-      await page.goto(`${base}/?state=${state}`, { waitUntil: "networkidle0", timeout: 30000 });
+      await page.goto(urlFor(state), { waitUntil: "networkidle0", timeout: 30000 });
       await text(page, "h1");
       await drive(page);
       const active = await page.evaluate(() => {
@@ -236,12 +358,16 @@ async function keyboardFlow() {
       console.log(`${pass ? "ok" : "FAIL"} keyboard ${name}: ${active}`);
       if (!pass) errors++;
       await page.screenshot({ path: join(resultsDir, `keyboard-${name}.png`) });
+    } catch (err) {
+      await recordScenarioError(name, `keyboard-${name}.png`, page, err);
     } finally {
       await page.close().catch(() => {});
     }
   }
   const clickPat = (page, pat) => page.evaluate((p) => {
-    [...document.querySelectorAll("button")].find((b) => new RegExp(p, "i").test(b.textContent || "") && !b.disabled).click();
+    const btn = [...document.querySelectorAll("button")].find((b) => new RegExp(p, "i").test(b.textContent || "") && !b.disabled);
+    if (!btn) throw new Error(`QA clickPat: no enabled button matches ${p}`);
+    btn.click();
   }, pat);
   await scenario("joined", "live-plan", async (page) => {
     await clickPat(page, "join in your browser|rejoin");
@@ -273,7 +399,735 @@ async function keyboardFlow() {
     await page.waitForFunction(() => /try joining again/i.test(document.body.innerText), { timeout: 15000 });
     await new Promise((r) => setTimeout(r, 800));
   }, "button:try joining again");
+  // Escape closes the open sheet and returns focus to its tab; the tab row
+  // precedes the sheet in DOM so Tab moves straight into the opened panel.
+  {
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vpFor(390, 844));
+      await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
+      await text(page, "h1");
+      await clickPat(page, "join in your browser|rejoin");
+      await page.waitForFunction(() => /connected to the browser call/i.test(document.body.innerText), { timeout: 20000 });
+      await new Promise((r) => setTimeout(r, 1200));
+      await clickPat(page, "^agenda$");
+      await page.waitForFunction(
+        () => { const s = document.querySelector('[data-zone="sheet"]'); return s != null && s.getBoundingClientRect().height > 0; },
+        { timeout: 15000 },
+      );
+      const orderOk = await page.evaluate(() => {
+        const tabs = document.querySelector('[data-zone="tabs"]');
+        const sheet = document.querySelector('[data-zone="sheet"]');
+        return !!tabs && !!sheet && (tabs.compareDocumentPosition(sheet) & 4) !== 0;
+      });
+      await page.keyboard.press("Escape");
+      await new Promise((r) => setTimeout(r, 600));
+      const active = await page.evaluate(() => {
+        const a = document.activeElement;
+        return a ? `${a.tagName}:${(a.textContent || "").trim().slice(0, 40)}` : "none";
+      });
+      const sheetClosed = await page.evaluate(() => document.querySelector('[data-zone="sheet"]') == null);
+      const pass = /button:agenda/i.test(active) && sheetClosed && orderOk;
+      scenarios.push({ name: "escape-sheet", expect: "button:agenda+closed+order", active, pass, sheetClosed, orderOk });
+      console.log(`${pass ? "ok" : "FAIL"} keyboard escape-sheet: ${active} closed=${sheetClosed} order=${orderOk}`);
+      if (!pass) errors++;
+      await page.screenshot({ path: join(resultsDir, "keyboard-escape-sheet.png") });
+    } catch (err) {
+      await recordScenarioError("escape-sheet", "keyboard-escape-sheet.png", page, err);
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
+  // Chapter picks keep keyboard focus while Ming shares a slide: the
+  // Chapters sheet stays open with focus on the picked chip (plus the
+  // sharing note), and when the share ends the sheet closes like a
+  // non-sharing pick, the chapter frame shows, and focus moves to its
+  // Hide chapter button.
+  {
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vpFor(390, 844));
+      await page.goto(urlFor("sharing"), { waitUntil: "networkidle0", timeout: 30000 });
+      await text(page, "h1");
+      await clickPat(page, "join in your browser|rejoin");
+      await page.waitForFunction(() => /connected to the browser call/i.test(document.body.innerText), { timeout: 20000 });
+      await new Promise((r) => setTimeout(r, 1200));
+      await page.evaluate(() => {
+        const tab = [...document.querySelectorAll("button")].find((b) => /^chapters$/i.test((b.textContent || "").trim()) && !b.disabled);
+        if (tab) tab.focus();
+      });
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => document.querySelector('[data-zone="sheet"]') != null, { timeout: 15000 });
+      const chipText = await page.evaluate(() => {
+        const chip = [...document.querySelectorAll("#room-panel-chapters button")].find((b) => b.getAttribute("aria-pressed") !== null && !b.disabled);
+        if (chip) chip.focus();
+        return chip ? (chip.textContent || "").trim().slice(0, 40) : null;
+      });
+      await page.keyboard.press("Enter");
+      await new Promise((r) => setTimeout(r, 800));
+      const sharing = await page.evaluate((expected) => {
+        const panel = document.querySelector("#room-panel-chapters");
+        const a = document.activeElement;
+        const noteVisible = [...document.querySelectorAll("#room-panel-chapters p")].some(
+          (p) => /sharing a slide/i.test(p.textContent || "") && p.getBoundingClientRect().height > 0,
+        );
+        return {
+          panelOpen: !!panel && !panel.hidden && panel.getBoundingClientRect().height > 0,
+          active: a ? `${a.tagName}:${(a.textContent || "").trim().slice(0, 40)}` : "none",
+          onChip: !!expected && a?.tagName === "BUTTON" && (a.textContent || "").trim().slice(0, 40) === expected,
+          noteVisible,
+        };
+      }, chipText);
+      // End the share through the stub hook; the room re-reads tracks on
+      // its own participant-updated / track-stopped listeners.
+      await page.evaluate(() => window.__qaStopSharing?.());
+      await page.waitForFunction(
+        () => {
+          const hide = [...document.querySelectorAll("button")].find((b) => /^hide chapter$/i.test((b.textContent || "").trim()));
+          return hide != null && document.activeElement === hide;
+        },
+        { timeout: 15000 },
+      );
+      const active = await page.evaluate(() => {
+        const a = document.activeElement;
+        return a ? `${a.tagName}:${(a.textContent || "").trim().slice(0, 40)}` : "none";
+      });
+      // End state matches a pick made without sharing: the sheet closes
+      // and the chapter frame is visible.
+      const sheetClosedAfter = await page.evaluate(() => {
+        const panel = document.querySelector("#room-panel-chapters");
+        const hidden = !panel || panel.hidden || panel.getBoundingClientRect().height === 0;
+        const frame = document.querySelector('iframe[title^="Chapter deck:"]');
+        return hidden && frame != null && frame.getBoundingClientRect().height > 0;
+      });
+      const pass = sharing.panelOpen && sharing.onChip && sharing.noteVisible && /^button:hide chapter$/i.test(active) && sheetClosedAfter;
+      scenarios.push({ name: "chapter-while-sharing", expect: "chip-stays-then-hide-chapter", ...sharing, active, pass, sheetClosedAfter });
+      console.log(`${pass ? "ok" : "FAIL"} keyboard chapter-while-sharing: ${active} onChip=${sharing.onChip} note=${sharing.noteVisible} sheetClosed=${sheetClosedAfter}`);
+      if (!pass) errors++;
+      await page.screenshot({ path: join(resultsDir, "keyboard-chapter-while-sharing.png") });
+    } catch (err) {
+      await recordScenarioError("chapter-while-sharing", "keyboard-chapter-while-sharing.png", page, err);
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
+  // Focus survives the columns-to-tabs switch: with focus on the deck Next
+  // button, narrowing to tabs opens the Deck tab before paint, so the
+  // focused control stays rendered and focused.
+  {
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vpFor(1440, 900));
+      await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
+      await text(page, "h1");
+      await clickPat(page, "join in your browser|rejoin");
+      await page.waitForFunction(() => /connected to the browser call/i.test(document.body.innerText), { timeout: 20000 });
+      await new Promise((r) => setTimeout(r, 1200));
+      const nextText = await page.evaluate(() => {
+        const btn = [...document.querySelectorAll("#room-panel-deck button")].find((b) => /^next$/i.test((b.textContent || "").trim()) && !b.disabled);
+        if (btn) btn.focus();
+        return btn ? (btn.textContent || "").trim().slice(0, 40) : null;
+      });
+      // Same mechanism as the resize flow: a plain setViewport width change
+      // only, no emulation flip, so the call survives the switch.
+      await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
+      await new Promise((r) => setTimeout(r, 1200));
+      const switched = await page.evaluate((expected) => {
+        const a = document.activeElement;
+        let walker = a;
+        let hiddenAncestor = false;
+        while (walker && walker !== document.body) {
+          if (walker.hidden) hiddenAncestor = true;
+          walker = walker.parentElement;
+        }
+        const deckTab = [...document.querySelectorAll("button")].find((b) => /^deck$/i.test((b.textContent || "").trim()));
+        return {
+          active: a ? `${a.tagName}:${(a.textContent || "").trim().slice(0, 40)}` : "none",
+          stillButton: !!expected && a?.tagName === "BUTTON" && (a.textContent || "").trim().slice(0, 40) === expected,
+          hasRect: !!a && a.getClientRects().length > 0,
+          hiddenAncestor,
+          deckExpanded: deckTab ? deckTab.getAttribute("aria-expanded") === "true" : null,
+        };
+      }, nextText);
+      const pass = switched.stillButton && switched.hasRect && !switched.hiddenAncestor && switched.deckExpanded === true;
+      scenarios.push({ name: "focus-survives-switch", expect: "deck-tab-opens-focus-kept", active: switched.active, pass, ...switched });
+      console.log(`${pass ? "ok" : "FAIL"} keyboard focus-survives-switch: ${switched.active} rect=${switched.hasRect} hidden=${switched.hiddenAncestor} deck=${switched.deckExpanded}`);
+      if (!pass) errors++;
+      await page.screenshot({ path: join(resultsDir, "keyboard-focus-survives-switch.png") });
+    } catch (err) {
+      await recordScenarioError("focus-survives-switch", "keyboard-focus-survives-switch.png", page, err);
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
+  // Panel toggles lose keyboard focus: with focus on the Deck panel's Hide
+  // toggle, narrowing to tabs (where sheets are bare) moves focus to the
+  // Deck tab and opens its sheet.
+  {
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vpFor(1440, 900));
+      await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
+      await text(page, "h1");
+      await clickPat(page, "join in your browser|rejoin");
+      await page.waitForFunction(() => /connected to the browser call/i.test(document.body.innerText), { timeout: 20000 });
+      await new Promise((r) => setTimeout(r, 1200));
+      const toggleFocused = await page.evaluate(() => {
+        const btn = [...document.querySelectorAll("#room-panel-deck button[aria-controls]")].find((b) => /^hide$/i.test((b.textContent || "").trim()) && !b.disabled);
+        if (btn) btn.focus();
+        const a = document.activeElement;
+        return !!btn && a === btn;
+      });
+      // Same mechanism as the resize flow: a plain setViewport width change
+      // only, no emulation flip, so the call survives the switch.
+      await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
+      await new Promise((r) => setTimeout(r, 1200));
+      const switched = await page.evaluate(() => {
+        const a = document.activeElement;
+        const deckTab = [...document.querySelectorAll('[data-zone="tabs"] button')].find((b) => /^deck$/i.test((b.textContent || "").trim()));
+        const deckPanel = document.querySelector("#room-panel-deck");
+        const sheet = document.querySelector('[data-zone="sheet"]');
+        return {
+          active: a ? `${a.tagName}:${(a.textContent || "").trim().slice(0, 40)}` : "none",
+          onDeckTab: !!deckTab && a === deckTab,
+          deckExpanded: deckTab ? deckTab.getAttribute("aria-expanded") === "true" : null,
+          deckShown: !!deckPanel && !deckPanel.hidden && deckPanel.getBoundingClientRect().height > 0,
+          sheetPresent: !!sheet && sheet.getBoundingClientRect().height > 0,
+        };
+      });
+      const pass = toggleFocused && switched.onDeckTab && switched.deckExpanded === true && switched.deckShown && switched.sheetPresent;
+      scenarios.push({ name: "toggle-focus-survives-switch", expect: "deck-tab-takes-focus-sheet-opens", active: switched.active, pass, toggleFocused, ...switched });
+      console.log(`${pass ? "ok" : "FAIL"} keyboard toggle-focus-survives-switch: ${switched.active} toggle=${toggleFocused} expanded=${switched.deckExpanded} deck=${switched.deckShown} sheet=${switched.sheetPresent}`);
+      if (!pass) errors++;
+      await page.screenshot({ path: join(resultsDir, "keyboard-toggle-focus-survives-switch.png") });
+    } catch (err) {
+      await recordScenarioError("toggle-focus-survives-switch", "keyboard-toggle-focus-survives-switch.png", page, err);
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
+  // Old panels must not steal focus: after focusing a panel toggle and then
+  // clicking plain page text, a columns-to-tabs switch opens no sheet and
+  // moves no focus.
+  {
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vpFor(1440, 900));
+      await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
+      await text(page, "h1");
+      await clickPat(page, "join in your browser|rejoin");
+      await page.waitForFunction(() => /connected to the browser call/i.test(document.body.innerText), { timeout: 20000 });
+      await new Promise((r) => setTimeout(r, 1200));
+      const toggleFocused = await page.evaluate(() => {
+        const btn = [...document.querySelectorAll("#room-panel-deck button[aria-controls]")].find((b) => /^hide$/i.test((b.textContent || "").trim()) && !b.disabled);
+        if (btn) btn.focus();
+        return !!btn && document.activeElement === btn;
+      });
+      // A real click on plain non-focusable page text outside the stage.
+      const clickedBody = await (async () => {
+        const h1 = await page.$("h1");
+        if (!h1) return false;
+        const box = await h1.boundingBox();
+        if (!box) return false;
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        await new Promise((r) => setTimeout(r, 300));
+        return await page.evaluate(() => document.activeElement === document.body);
+      })();
+      // Same mechanism as the resize flow: a plain setViewport width change
+      // only, no emulation flip, so the call survives the switch.
+      await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
+      await new Promise((r) => setTimeout(r, 1200));
+      const switched = await page.evaluate(() => {
+        const tabs = [...document.querySelectorAll('[data-zone="tabs"] button')];
+        return {
+          active: document.activeElement ? `${document.activeElement.tagName}:${(document.activeElement.textContent || "").trim().slice(0, 40)}` : "none",
+          bodyStill: document.activeElement === document.body,
+          noSheet: document.querySelector('[data-zone="sheet"]') == null,
+          noneExpanded: tabs.length > 0 && tabs.every((b) => b.getAttribute("aria-expanded") !== "true"),
+        };
+      });
+      const pass = toggleFocused && clickedBody && switched.bodyStill && switched.noSheet && switched.noneExpanded;
+      scenarios.push({ name: "toggle-focus-no-steal", expect: "no-sheet-no-focus-move", active: switched.active, pass, toggleFocused, clickedBody, ...switched });
+      console.log(`${pass ? "ok" : "FAIL"} keyboard toggle-focus-no-steal: ${switched.active} toggle=${toggleFocused} clicked=${clickedBody} body=${switched.bodyStill} sheet=${!switched.noSheet} expanded=${!switched.noneExpanded}`);
+      if (!pass) errors++;
+      await page.screenshot({ path: join(resultsDir, "keyboard-toggle-focus-no-steal.png") });
+    } catch (err) {
+      await recordScenarioError("toggle-focus-no-steal", "keyboard-toggle-focus-no-steal.png", page, err);
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
+  // Transcript follow: the note sits first in the scroll area; new speech
+  // shows at least a label row plus one text line (bottom edge inside
+  // scroller, sheet and viewport) while at the bottom with the sheet never
+  // scrolling; the area stays put when scrolled up and resumes at bottom.
+  {
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vpFor(390, 844));
+      await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
+      await text(page, "h1");
+      await clickPat(page, "join in your browser|rejoin");
+      await page.waitForFunction(() => /connected to the browser call/i.test(document.body.innerText), { timeout: 20000 });
+      await new Promise((r) => setTimeout(r, 1200));
+      await clickPat(page, "^transcript$");
+      await page.waitForFunction(() => document.querySelector('[data-zone="sheet"]') != null, { timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 500));
+      // Opening shows the newest line: with the fixture's existing lines,
+      // an overflowing scroller already shows 36px of the newest line.
+      async function readTranscript() {
+        return page.evaluate(() => {
+          const scroller = document.querySelector("#room-panel-transcript [data-transcript-scroll]");
+          const log = document.querySelector('#room-panel-transcript [role="log"]');
+          const sheet = document.querySelector('[data-zone="sheet"]');
+          if (!scroller || !log || !sheet) return null;
+          const last = log.lastElementChild;
+          const scrollerRect = scroller.getBoundingClientRect();
+          const sheetRect = sheet.getBoundingClientRect();
+          const lastRect = last ? last.getBoundingClientRect() : null;
+          const newestVisiblePx = lastRect
+            ? Math.min(lastRect.bottom, scrollerRect.bottom, sheetRect.bottom, window.innerHeight)
+              - Math.max(lastRect.top, scrollerRect.top, sheetRect.top, 0)
+            : null;
+          const note = [...document.querySelectorAll("#room-panel-transcript p")].find((p) => /appears only in your browser/i.test(p.textContent || ""));
+          const noteRect = note ? note.getBoundingClientRect() : null;
+          return {
+            overflows: scroller.scrollHeight > scroller.clientHeight + 1,
+            pinned: scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 4,
+            scrollTop: scroller.scrollTop,
+            newestVisiblePx,
+            newestBottomOk: lastRect
+              ? lastRect.bottom <= scrollerRect.bottom + 1
+                && lastRect.bottom <= sheetRect.bottom + 1
+                && lastRect.bottom <= window.innerHeight + 1
+                && lastRect.top < lastRect.bottom
+              : null,
+            sheetFits: sheet.scrollHeight <= sheet.clientHeight + 1,
+            noteScrollerPx: noteRect ? Math.min(noteRect.bottom, scrollerRect.bottom) - Math.max(noteRect.top, scrollerRect.top) : null,
+            noteSheetPx: noteRect ? Math.min(noteRect.bottom, sheetRect.bottom) - Math.max(noteRect.top, sheetRect.top) : null,
+            lastText: last ? (last.textContent || "").trim().slice(0, 60) : null,
+          };
+        });
+      }
+      const opened = await readTranscript();
+      const opensAtNewest = !!opened && (!opened.overflows || (opened.newestVisiblePx ?? 0) >= 36);
+      for (let n = 1; n <= 12; n++) {
+        await page.evaluate(
+          (i) => window.__qaSpeak?.(`Follow-up note ${i}: the draft keeps the first release narrow and Ove confirms it in writing.`, i % 2 ? "pal" : "visitor"),
+          n,
+        );
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      await page.waitForFunction(
+        () => {
+          const log = document.querySelector('#room-panel-transcript [role="log"]');
+          return log != null && /Follow-up note 12/.test(log.textContent || "");
+        },
+        { timeout: 15000 },
+      );
+      const follow = await readTranscript();
+      await page.screenshot({ path: join(resultsDir, "keyboard-transcript-follows.png") });
+      // Scrolled-up half: park the scroll area at the top, let the scroll
+      // event land, append one more line; the area must stay put with the
+      // newest line showing zero visible pixels.
+      await page.evaluate(() => {
+        const scroller = document.querySelector("#room-panel-transcript [data-transcript-scroll]");
+        if (scroller) scroller.scrollTop = 0;
+      });
+      await new Promise((r) => setTimeout(r, 300));
+      await page.evaluate(() => window.__qaSpeak?.("Scrolled-up note: this line must not pull the log down.", "pal"));
+      await page.waitForFunction(
+        () => {
+          const log = document.querySelector('#room-panel-transcript [role="log"]');
+          return log != null && /Scrolled-up note/.test(log.textContent || "");
+        },
+        { timeout: 15000 },
+      );
+      const staysRead = await readTranscript();
+      const stays = !!staysRead && staysRead.scrollTop < 4 && (staysRead.newestVisiblePx ?? 1) <= 0;
+      // The note survives at the head of the scroll area: scrolled to the
+      // top, 40px of it show in both the scroller and the sheet.
+      const noteReachable = !!staysRead && (staysRead.noteScrollerPx ?? 0) >= 40 && (staysRead.noteSheetPx ?? 0) >= 40;
+      // Back at the bottom: following resumes on the next line.
+      await page.evaluate(() => {
+        const scroller = document.querySelector("#room-panel-transcript [data-transcript-scroll]");
+        if (scroller) scroller.scrollTop = scroller.scrollHeight;
+      });
+      await new Promise((r) => setTimeout(r, 300));
+      await page.evaluate(() => window.__qaSpeak?.("Back-at-bottom note: the log follows again.", "visitor"));
+      await page.waitForFunction(
+        () => {
+          const log = document.querySelector('#room-panel-transcript [role="log"]');
+          return log != null && /Back-at-bottom note/.test(log.textContent || "");
+        },
+        { timeout: 15000 },
+      );
+      await new Promise((r) => setTimeout(r, 300));
+      const resumed = await readTranscript();
+      const resumes = !!resumed && resumed.pinned && (resumed.newestVisiblePx ?? 0) >= 36 && resumed.newestBottomOk === true;
+      const newestOk = !!follow && (follow.newestVisiblePx ?? 0) >= 36 && follow.newestBottomOk === true;
+      const pass = !!follow && follow.overflows && follow.pinned && newestOk && follow.sheetFits && opensAtNewest && noteReachable && stays && resumes;
+      scenarios.push({ name: "transcript-follows", expect: "bounded-log-follows-speech", active: follow?.lastText ?? "no-log", pass, ...follow, opened, opensAtNewest, noteReachable, staysRead, stays, resumed, resumes });
+      console.log(`${pass ? "ok" : "FAIL"} keyboard transcript-follows: pinned=${follow?.pinned} overflow=${follow?.overflows} newestPx=${follow?.newestVisiblePx} sheetFits=${follow?.sheetFits} opensNewest=${opensAtNewest} note=${noteReachable} stays=${stays} resumes=${resumes}`);
+      if (!pass) errors++;
+    } catch (err) {
+      await recordScenarioError("transcript-follows", "keyboard-transcript-follows.png", page, err);
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
+  // Transcript position survives layout switches: following at 390x844 is
+  // still pinned in the 1440x900 column scroller with the newest bottom in
+  // view and the caption showing it, and a scrolled-up anchor line comes
+  // back at the same offset when returning to the sheet.
+  {
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vpFor(390, 844));
+      await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
+      await text(page, "h1");
+      await clickPat(page, "join in your browser|rejoin");
+      await page.waitForFunction(() => /connected to the browser call/i.test(document.body.innerText), { timeout: 20000 });
+      await new Promise((r) => setTimeout(r, 1200));
+      await clickPat(page, "^transcript$");
+      await page.waitForFunction(() => document.querySelector('[data-zone="sheet"]') != null, { timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 500));
+      for (let n = 1; n <= 8; n++) {
+        await page.evaluate(
+          (i) => window.__qaSpeak?.(`Survive note ${i}: the draft keeps the first release narrow and Ove confirms it in writing.`, i % 2 ? "pal" : "visitor"),
+          n,
+        );
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      await page.waitForFunction(
+        () => {
+          const log = document.querySelector('#room-panel-transcript [role="log"]');
+          return log != null && /Survive note 8/.test(log.textContent || "");
+        },
+        { timeout: 15000 },
+      );
+      await new Promise((r) => setTimeout(r, 500));
+      // Widen like the resize flow: plain setViewport, no emulation flip.
+      // The mobile flags must ride along: puppeteer defaults omitted
+      // isMobile/hasTouch to false, and Chrome reloads the page when the
+      // mobile flag flips, which would end the call under test.
+      await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+      await new Promise((r) => setTimeout(r, 1200));
+      // Following in columns means pinned within the transcript's own
+      // scroller: the left column belongs to the visitor (auto-scrolling it
+      // on speech would yank agenda and chapters away), and the caption
+      // plate always shows the newest speech in columns mode.
+      const wide = await page.evaluate(() => {
+        const scroller = document.querySelector("#room-panel-transcript [data-transcript-scroll]");
+        const log = document.querySelector('#room-panel-transcript [role="log"]');
+        const caption = document.querySelector('[data-zone="caption"]');
+        if (!scroller || !log) return null;
+        const last = log.lastElementChild;
+        const scrollerRect = scroller.getBoundingClientRect();
+        const lastRect = last ? last.getBoundingClientRect() : null;
+        const lastText = last ? (last.textContent || "").trim() : "";
+        const tail = lastText.slice(-40);
+        const captionText = caption ? (caption.textContent || "") : "";
+        return {
+          pinned: scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 4,
+          newestBottomOk: lastRect
+            ? lastRect.bottom <= scrollerRect.bottom + 1 && lastRect.bottom >= scrollerRect.top - 1 && lastRect.top < lastRect.bottom
+            : null,
+          captionShowsNewest: caption != null && tail.length > 0 && captionText.includes(tail),
+          lastText: lastText.slice(0, 60),
+        };
+      });
+      const wideOk = !!wide && wide.pinned && wide.newestBottomOk === true && wide.captionShowsNewest === true;
+      // Scroll the transcript scroller (the element the room tracks) to an
+      // early line, then record the first line whose top sits inside the
+      // scroller with its offset: a scrolled-past line could never satisfy
+      // the topInside assertion even under a perfect restore.
+      await page.evaluate(() => {
+        const scroller = document.querySelector("#room-panel-transcript [data-transcript-scroll]");
+        const lines = scroller ? [...scroller.querySelectorAll("[data-line-id]")] : [];
+        if (scroller && lines.length > 3 && lines[2]) {
+          scroller.scrollTop += lines[2].getBoundingClientRect().top - scroller.getBoundingClientRect().top - 40;
+        }
+      });
+      await new Promise((r) => setTimeout(r, 300));
+      const anchor = await page.evaluate(() => {
+        const scroller = document.querySelector("#room-panel-transcript [data-transcript-scroll]");
+        if (!scroller) return null;
+        const top = scroller.getBoundingClientRect().top;
+        const bottom = scroller.getBoundingClientRect().bottom;
+        // First line whose top sits inside the scroller: a partially
+        // scrolled-past line (top above the scroller) could never satisfy
+        // the topInside half of the assertion even under a perfect restore.
+        const lineNodes = [...scroller.querySelectorAll("[data-line-id]")].filter((n) => n instanceof HTMLElement);
+        let first = null;
+        for (const node of lineNodes) {
+          const rect = node.getBoundingClientRect();
+          if (rect.top >= top - 1 && rect.top <= bottom + 1 && rect.bottom > top + 1) {
+            first = { id: node.dataset.lineId ?? "", offset: rect.top - top };
+            break;
+          }
+        }
+        return {
+          ...first,
+          count: lineNodes.length,
+          scrollTop: scroller.scrollTop,
+          scrollHeight: scroller.scrollHeight,
+          clientHeight: scroller.clientHeight,
+          head: lineNodes.slice(0, 4).map((n) => ({ id: n.dataset.lineId ?? "", top: Math.round(n.getBoundingClientRect().top - top) })),
+        };
+      });
+      // Narrow back and reopen the sheet: the same line leads at its offset.
+      // Same flags as the widen call above — no emulation flip, no reload.
+      await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+      await new Promise((r) => setTimeout(r, 1200));
+      // openTab survives the round trip, so the sheet may already be open:
+      // clicking the open tab would toggle it closed.
+      const sheetOpen = await page.evaluate(() => document.querySelector('[data-zone="sheet"]') != null);
+      if (!sheetOpen) await clickPat(page, "^transcript$");
+      await page.waitForFunction(() => document.querySelector('[data-zone="sheet"]') != null, { timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 800));
+      const back = await page.evaluate((saved) => {
+        const scroller = document.querySelector("#room-panel-transcript [data-transcript-scroll]");
+        if (!scroller || !saved) return null;
+        const top = scroller.getBoundingClientRect().top;
+        const bottom = scroller.getBoundingClientRect().bottom;
+        // Same first-line definition as the anchor: top inside the scroller.
+        for (const node of scroller.querySelectorAll("[data-line-id]")) {
+          if (!(node instanceof HTMLElement)) continue;
+          const rect = node.getBoundingClientRect();
+          if (rect.top >= top - 1 && rect.top <= bottom + 1 && rect.bottom > top + 1) {
+            return {
+              id: node.dataset.lineId ?? "",
+              offset: rect.top - top,
+              topInside: true,
+            };
+          }
+        }
+        return { id: null, offset: null, topInside: false };
+      }, anchor);
+      const backOk = !!anchor && !!back && back.id === anchor.id
+        && back.offset != null && Math.abs(back.offset - anchor.offset) <= 24 && back.topInside === true;
+      const pass = wideOk && backOk;
+      scenarios.push({ name: "transcript-survives-switch", expect: "follow-kept-anchor-restored", active: back?.id ?? wide?.lastText ?? "none", pass, wide, anchor, back, backOk });
+      console.log(`${pass ? "ok" : "FAIL"} keyboard transcript-survives-switch: pinned=${wide?.pinned} bottom=${wide?.newestBottomOk} caption=${wide?.captionShowsNewest} anchor=${anchor?.id}@${anchor && Math.round(anchor.offset)} back=${back?.id}@${back && back.offset != null ? Math.round(back.offset) : null}`);
+      if (!pass) errors++;
+      await page.screenshot({ path: join(resultsDir, "keyboard-transcript-survives-switch.png") });
+    } catch (err) {
+      await recordScenarioError("transcript-survives-switch", "keyboard-transcript-survives-switch.png", page, err);
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
   writeFileSync(process.env.QA_OUT || join(resultsDir, "keyboard.json"), JSON.stringify({ errors, scenarios }, null, 2));
+}
+
+// In-room alert cell: join live-plan with &alert=1, then fail both device
+// toggles so the production paths set audio.error and video.error. Two
+// errors wrap to the 96px cap on the narrow cells, proving the plate
+// scrolls instead of escaping its slot.
+// Captured at desktop, mobile portrait and short landscape.
+async function alertCells() {
+  for (const vpName of ["1440x900", "390x844", "568x320"]) {
+    const vp = VIEWPORTS.find((v) => v.name === vpName);
+    const key = `alert @ ${vp.name}`;
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vp);
+      const pageErrors = [];
+      page.on("pageerror", (err) => pageErrors.push(`pageerror: ${String(err).slice(0, 200)}`));
+      await page.setRequestInterception(true);
+      page.on("request", async (req) => {
+        if (req.url() === "https://www.spectrumweb.co/email/logo.png") {
+          const buf = await readFile(join(repo, "public/email/logo.png"));
+          await req.respond({ status: 200, contentType: "image/png", body: buf });
+        } else {
+          await req.continue();
+        }
+      });
+      await page.goto(urlFor("live-plan", "&alert=1"), { waitUntil: "networkidle0", timeout: 30000 });
+      await driveState(page, "live-plan");
+      await clickButton(page, "^mute$");
+      await clickButton(page, "^camera off$");
+      await page.waitForFunction(() => document.querySelector('[data-zone="alert"]') != null, { timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 700));
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await new Promise((r) => setTimeout(r, 300));
+      await page.screenshot({ path: join(resultsDir, `alert-${vp.name}.png`), fullPage: true });
+      const checks = await page.evaluate(collectChecks);
+      results[key] = { state: "alert", viewport: vp.name, pageErrors, checks };
+      console.log(`ok ${key} errors=${pageErrors.length}`);
+    } catch (err) {
+      errors++;
+      results[key] = { state: "alert", viewport: vp.name, fatal: String(err).slice(0, 300) };
+      console.log(`FAIL ${key}: ${String(err).slice(0, 200)}`);
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
+}
+
+// Control-state probe at 1440x900: hover a selected chapter chip and an open
+// tab (the selected look must survive hover), press-and-hold a call-bar
+// control, and keyboard-focus a call-bar button and a tab-row button,
+// recording computed background/outline plus screenshot crops proving the
+// full focus ring paints inside its row.
+async function controlProbe() {
+  const vp = VIEWPORTS.find((v) => v.name === "1440x900");
+  const key = "control-probe @ 1440x900";
+  const page = await browser.newPage();
+  try {
+    await emulate(page, vp);
+    const pageErrors = [];
+    page.on("pageerror", (err) => pageErrors.push(`pageerror: ${String(err).slice(0, 200)}`));
+    await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
+    await driveState(page, "live-plan");
+    // At 1440x900 the room starts in columns mode, so there is no Chapters
+    // tab yet: pick the chapter chip in the left column first and wait for
+    // the iframe (presenting switches to the tab row), then open the
+    // Chapters tab and hover the selected chip inside the sheet.
+    await clickButton(page, "^how we build$");
+    await page.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') != null, { timeout: 15000 });
+    await clickButton(page, "^chapters$");
+    await page.waitForFunction(() => document.querySelector('[data-zone="sheet"]') != null, { timeout: 15000 });
+    await new Promise((r) => setTimeout(r, 800));
+
+    async function hoverByText(selector, pattern) {
+      const handles = await page.$$(selector);
+      for (const h of handles) {
+        const t = await h.evaluate((el) => el.textContent || "");
+        if (new RegExp(pattern, "i").test(t)) {
+          await h.hover();
+          await new Promise((r) => setTimeout(r, 350));
+          const style = await h.evaluate((el) => {
+            const cs = getComputedStyle(el);
+            return {
+              text: (el.textContent || "").trim().slice(0, 40),
+              pressed: el.getAttribute("aria-pressed"),
+              expanded: el.getAttribute("aria-expanded"),
+              background: cs.backgroundColor,
+              backgroundImage: cs.backgroundImage,
+              outlineStyle: cs.outlineStyle,
+            };
+          });
+          return { handle: h, style };
+        }
+      }
+      return { handle: null, style: null };
+    }
+    // Pressed and hover states are gradient layers over the same tint, so
+    // backgroundColor alone cannot tell them apart: compare color|image
+    // signatures everywhere below.
+    const signatureOf = (style) => (style ? `${style.background}|${style.backgroundImage}` : null);
+    const chipSigBefore = await page.evaluate(() => {
+      const el = [...document.querySelectorAll('button[aria-pressed="true"]')].find((b) => /^how we build$/i.test(b.textContent || ""));
+      if (!el) return null;
+      const cs = getComputedStyle(el);
+      return `${cs.backgroundColor}|${cs.backgroundImage}`;
+    });
+    // GLASS_ACCENT #7137ea: the selected fill every selected control shares.
+    const ACCENT_RGB = "rgb(113, 55, 234)";
+    const chip = await hoverByText('button[aria-pressed="true"]', "^how we build$");
+    const chipOk = !!chip.style && chip.style.pressed === "true" && signatureOf(chip.style) === chipSigBefore;
+    if (chip.handle) await chip.handle.screenshot({ path: join(resultsDir, "control-probe-chip-hover.png") });
+    const tabBefore = await page.evaluate(() => {
+      const el = [...document.querySelectorAll('[data-zone="tabs"] button')].find((b) => /^chapters$/i.test((b.textContent || "").trim()));
+      if (!el) return null;
+      const cs = getComputedStyle(el);
+      return { signature: `${cs.backgroundColor}|${cs.backgroundImage}`, color: cs.backgroundColor };
+    });
+    const tab = await hoverByText('[data-zone="tabs"] button', "^chapters$");
+    const tabOk = !!tab.style
+      && tab.style.expanded === "true"
+      && signatureOf(tab.style) === (tabBefore ? tabBefore.signature : null)
+      && tabBefore !== null && tabBefore.signature === chipSigBefore
+      && tabBefore.color === ACCENT_RGB;
+    if (tab.handle) await tab.handle.screenshot({ path: join(resultsDir, "control-probe-tab-hover.png") });
+
+    // Press-and-hold Mute: release off-element so the toggle never fires.
+    // The pressed signature must differ from rest while aria-pressed is
+    // unchanged (both are gradient layers over the same tint colour).
+    const mute = await hoverByText('[data-zone="callbar"] button', "^mute$");
+    let pressed = null;
+    let pressedOk = false;
+    if (mute.handle) {
+      const rest = await mute.handle.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { signature: `${cs.backgroundColor}|${cs.backgroundImage}`, pressed: el.getAttribute("aria-pressed") };
+      });
+      await page.mouse.down();
+      await new Promise((r) => setTimeout(r, 350));
+      pressed = await mute.handle.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { text: (el.textContent || "").trim().slice(0, 40), background: cs.backgroundColor, backgroundImage: cs.backgroundImage, pressed: el.getAttribute("aria-pressed"), active: el.matches(":active") };
+      });
+      const pressedSig = pressed ? `${pressed.background}|${pressed.backgroundImage}` : null;
+      pressedOk = !!pressed && pressedSig !== rest.signature && pressed.pressed === rest.pressed;
+      pressed.restSignature = rest.signature;
+      pressed.signature = pressedSig;
+      await mute.handle.screenshot({ path: join(resultsDir, "control-probe-pressed.png") });
+      const box = await mute.handle.boundingBox();
+      if (box) await page.mouse.move(box.x + box.width + 120, box.y);
+      await page.mouse.up();
+    }
+
+    // Keyboard-equivalent focus on a call-bar button and a tab-row button,
+    // with padded crops proving the full ring paints inside its row.
+    async function focusCrop(zone, shot) {
+      await page.evaluate((z) => {
+        const btn = [...document.querySelectorAll(`${z} button`)].find((b) => !b.disabled);
+        if (btn) btn.focus({ focusVisible: true, preventScroll: true });
+      }, zone);
+      const info = await page.evaluate((z) => {
+        const el = document.activeElement;
+        const cs = el ? getComputedStyle(el) : null;
+        const r = el ? el.getBoundingClientRect() : null;
+        const row = document.querySelector(z)?.getBoundingClientRect() ?? null;
+        const w = cs ? parseFloat(cs.outlineWidth) || 0 : 0;
+        return {
+          text: el ? (el.textContent || "").trim().slice(0, 40) : null,
+          background: cs ? cs.backgroundColor : null,
+          outlineStyle: cs ? cs.outlineStyle : null,
+          outlineWidth: cs ? cs.outlineWidth : null,
+          outlineColor: cs ? cs.outlineColor : null,
+          boxShadow: cs ? (cs.boxShadow === "none" ? "none" : "present") : null,
+          ringInsideRow: r && row ? r.y - w >= row.y - 1 && r.y + r.height + w <= row.y + row.height + 1 : null,
+          clip: r ? { x: Math.max(0, r.x - 16), y: Math.max(0, r.y - 16), width: r.width + 32, height: r.height + 32 } : null,
+        };
+      }, zone);
+      if (info.clip && info.clip.width > 0 && info.clip.height > 0) {
+        await page.screenshot({ path: join(resultsDir, shot), clip: info.clip });
+      }
+      return info;
+    }
+    const callFocus = await focusCrop('[data-zone="callbar"]', "control-probe-focus-callbar.png");
+    const tabFocus = await focusCrop('[data-zone="tabs"]', "control-probe-focus-tabs.png");
+    const ringOk = (info) => {
+      if (!info || !info.text) return false;
+      const visible = (info.outlineStyle !== "none" && parseFloat(info.outlineWidth) > 0) || info.boxShadow === "present";
+      return visible && info.ringInsideRow !== false;
+    };
+    const pass = chipOk && tabOk && pressedOk && ringOk(callFocus) && ringOk(tabFocus);
+    results[key] = {
+      state: "control-probe",
+      viewport: vp.name,
+      pageErrors,
+      pass,
+      chip: { before: chipSigBefore, ...chip.style },
+      tab: { before: tabBefore, accent: ACCENT_RGB, ...tab.style },
+      pressed,
+      pressedOk,
+      callFocus,
+      tabFocus,
+    };
+    console.log(`${pass ? "ok" : "FAIL"} ${key} tab=${tabOk} pressed=${pressedOk}`);
+    if (!pass) errors++;
+  } catch (err) {
+    errors++;
+    results[key] = { state: "control-probe", viewport: vp.name, fatal: String(err).slice(0, 300) };
+    console.log(`FAIL ${key}: ${String(err).slice(0, 200)}`);
+  } finally {
+    await page.close().catch(() => {});
+  }
 }
 
 if (process.env.QA_RESIZE) {
@@ -284,6 +1138,23 @@ if (process.env.QA_RESIZE) {
 }
 if (process.env.QA_KEYBOARD) {
   await keyboardFlow();
+  await browser.close();
+  server.close();
+  process.exit(errors === 0 ? 0 : 1);
+}
+// Single-capture re-checks without a full sweep: QA_ALERT runs only the
+// three alert cells, QA_PROBE only the desktop control-state probe. Each
+// writes its own results file like the resize/keyboard proofs do.
+if (process.env.QA_ALERT) {
+  await alertCells();
+  writeFileSync(process.env.QA_OUT || join(resultsDir, "alert.json"), JSON.stringify({ errors, results }, null, 2));
+  await browser.close();
+  server.close();
+  process.exit(errors === 0 ? 0 : 1);
+}
+if (process.env.QA_PROBE) {
+  await controlProbe();
+  writeFileSync(process.env.QA_OUT || join(resultsDir, "probe.json"), JSON.stringify({ errors, results }, null, 2));
   await browser.close();
   server.close();
   process.exit(errors === 0 ? 0 : 1);
@@ -316,7 +1187,7 @@ try {
             await req.continue();
           }
         });
-        await page.goto(`${base}/?state=${state}`, { waitUntil: "networkidle0", timeout: 30000 });
+        await page.goto(urlFor(state), { waitUntil: "networkidle0", timeout: 30000 });
         await driveState(page, state);
         const scrollAtCapture = await page.evaluate(() => window.scrollY);
         // Full-page capture stitches viewport tiles: reset to top first so a
@@ -326,10 +1197,36 @@ try {
         const shot = join(resultsDir, `${state}-${vp.name}.png`);
         await page.screenshot({ path: shot, fullPage: true });
         const checks = await page.evaluate(collectChecks);
-        // Pinned-stage proof (narrow joined states): scroll down and assert
-        // the video and call bar stay visible at the top under the header.
+        // Tab-sheet drive (narrow tabs mode): open the Agenda sheet, record
+        // its in-video geometry, then close it before the scrolled captures.
+        let sheet = null;
+        if (state === "live-plan" && (vp.name === "390x844" || vp.name === "360x740")) {
+          await page.evaluate(() => {
+            const btn = [...document.querySelectorAll("button")].find((b) => /^agenda$/i.test((b.textContent || "").trim()) && !b.disabled);
+            if (btn) btn.click();
+          });
+          await page
+            .waitForFunction(
+              () => { const s = document.querySelector('[data-zone="sheet"]'); return s != null && s.getBoundingClientRect().height > 0; },
+              { timeout: 15000 },
+            )
+            .catch(() => {});
+          await new Promise((r) => setTimeout(r, 700));
+          await page.screenshot({ path: join(resultsDir, `${state}-${vp.name}-sheet.png`) });
+          sheet = await page.evaluate(collectChecks);
+          await page.evaluate(() => {
+            const btn = [...document.querySelectorAll("button")].find((b) => /^agenda$/i.test((b.textContent || "").trim()) && !b.disabled);
+            if (btn) btn.click();
+          });
+          await new Promise((r) => setTimeout(r, 500));
+        }
+        // Pinned-stage proof (narrow joined states): scroll to 600 and
+        // 1200px; checks.pin records the root top, header height, root
+        // height and wrapper bottom so the sweep asserts the pin rule
+        // (root top equals header height while the notes still extend,
+        // else root bottom equals wrapper bottom on release).
         const scrolled = {};
-        if (["live-empty", "live-plan", "chapter", "sharing"].includes(state) && (vp.name === "390x844" || vp.name === "360x740")) {
+        if (["live-empty", "live-plan", "chapter", "sharing"].includes(state) && ["390x844", "360x740", "640x360", "568x320"].includes(vp.name)) {
           for (const y of [600, 1200]) {
             await page.evaluate((to) => window.scrollTo(0, to), y);
             await new Promise((r) => setTimeout(r, 700));
@@ -357,8 +1254,13 @@ try {
             return { animated, samples };
           });
         }
-        results[key] = { state, viewport: vp.name, pageErrors, checks, scrolled, scrollAtCapture, motion };
-        console.log(`ok ${key} errors=${pageErrors.length}`);
+        results[key] = { state, viewport: vp.name, pageErrors, checks, sheet, scrolled, scrollAtCapture, motion, checkFails: [...new Set([...cellFails(checks), ...(sheet ? cellFails(sheet) : [])])] };
+        if (results[key].checkFails.length > 0) {
+          errors++;
+          console.log(`FAIL ${key}: ${results[key].checkFails.join(",")}`);
+        } else {
+          console.log(`ok ${key} errors=${pageErrors.length}`);
+        }
       } catch (err) {
         errors++;
         results[key] = { state, viewport: vp.name, fatal: String(err).slice(0, 300) };
@@ -367,6 +1269,12 @@ try {
         await page.close().catch(() => {});
       }
     }
+  }
+  // Phase-31 follow-up captures run only on the unfiltered sweep so
+  // QA_STATE/QA_VIEWPORT single-cell runs stay single-cell.
+  if (!onlyState && !onlyViewport) {
+    await alertCells();
+    await controlProbe();
   }
 } finally {
   await browser.close();

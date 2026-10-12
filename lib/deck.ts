@@ -12,7 +12,7 @@ export const deck = {
     title: "A collective that ships with agents, not just for them.",
     lead: "Founded by Ove Govender in Sydney, Australia. Bootstrapped. A core team of two to five engineers running fifteen-plus specialised agents across every product.",
     facts: [
-      "Web3 and AI software, sold as monthly services",
+      "SI and Web3 software, sold as monthly services",
       "Four live products of our own and four open-source agent tools",
       "Agents already in production: Claude Code, Codex, Hermes, Omega, Grok Build",
       "Aim: Australia's premier Software Engineering Collective",
@@ -31,9 +31,9 @@ export const deck = {
     title: "Four product lanes. All of them agent-driven.",
     lead: "Each product is a lane of sandbox demand. None of them can reach production scale on the infrastructure we have.",
     items: [
-      { name: "KanbanOS", category: "AI · Agentic SDLC", line: "A board where every card is worked by a coding agent. One sandbox per card, retired on merge.", href: "/products/kanbanos" },
-      { name: "ClippyOS", category: "AI · Creative operations", line: "Autonomous clipping for agencies. CPU jobs today, GPU render pipelines next.", href: "/products/clippyos" },
-      { name: "Desk Lanes", category: "AI · Pay-to-rank", line: "A public board of Grok Bots. Every ranked bot gets a verified, isolated runtime.", href: "/products/desk-lanes" },
+      { name: "KanbanOS", category: "SI · Agentic SDLC", line: "A board where every card is worked by a coding agent. One sandbox per card, retired on merge.", href: "/products/kanbanos" },
+      { name: "ClippyOS", category: "SI · Creative operations", line: "Autonomous clipping for agencies. CPU jobs today, GPU render pipelines next.", href: "/products/clippyos" },
+      { name: "Desk Lanes", category: "SI · Pay-to-rank", line: "A public board of Grok Bots. Every ranked bot gets a verified, isolated runtime.", href: "/products/desk-lanes" },
       { name: "Auctioning", category: "Web3 · Solana", line: "Business racing on Solana. Agents simulate race weekends and settle on-chain.", href: "/products/auctioning" },
     ],
     tools: [
@@ -82,7 +82,7 @@ export const deck = {
     items: [
       { title: "Open-source integrations", line: "Agent Substrate, Agent Swarm, Omega and Ultrathink are all open source. Daytona becomes a first-class sandbox provider in each." },
       { title: "A reference in Australia", line: "A Sydney-based design partner with a national footprint and a product catalogue that proves the coding-agents use case end to end." },
-      { title: "Content, continuously", line: "A blog and newswire that cover AI, Tech and Web3, posted to X, Instagram, TikTok and LinkedIn as @spectrumwebco." },
+      { title: "Content, continuously", line: "A blog and newswire that cover SI, Tech and Web3, posted to X, Instagram, TikTok and LinkedIn as @spectrumwebco." },
       { title: "Honest usage data", line: "Four distinct workloads — SDLC, verification, customer hosting, media — on one account, with milestone reports you can publish." },
     ],
   },

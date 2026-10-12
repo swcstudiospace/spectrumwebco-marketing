@@ -313,7 +313,7 @@ export function BookingFlow() {
                   : slot ? `${dayLabel(slot)} · ${timeLabel(slot)} (availability unconfirmed)` : "Availability not yet confirmed"
                 : mode === "now" ? "Right now" : slot ? `${dayLabel(slot)} · ${timeLabel(slot)}` : "Choose a time above"}
             </p>
-            <p className="booking__hint">Hosted by {AGENT}, our AI host. She joins the embedded video room on her own.</p>
+            <p className="booking__hint">Hosted by {AGENT}, our SI (Super Intelligence) host. She joins the embedded video room on her own.</p>
           </div>
           <div className="booking__send">
             <label className="booking__consent" htmlFor="book-consent">

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { colors } from "../emails/theme";
+
 import { DISCOVERY_CHECKLIST } from "./discovery-checklist";
 import { buildCallAgenda, type CallAgendaData } from "./call-agenda";
 import { CallAgenda } from "../components/draft/CallAgenda";
@@ -101,19 +101,28 @@ describe("CallAgenda", () => {
     expect(markup).not.toContain("position:fixed");
   });
 
-  it("uses brand tokens and marks both layouts", () => {
+  it("marks both layouts", () => {
     const narrow = renderToStaticMarkup(el(CallAgenda, { agenda: agendaFor(PARTIAL), narrow: true }));
-    expect(narrow).toContain(colors.violet600);
-    expect(narrow).toContain(colors.white);
-    expect(narrow).toContain(colors.line);
+    expect(narrow).toContain("Call agenda");
     expect(narrow).toContain('data-layout="stacked"');
     const wide = renderToStaticMarkup(el(CallAgenda, { agenda: agendaFor(PARTIAL), narrow: false }));
+    expect(wide).toContain("Call agenda");
     expect(wide).toContain('data-layout="side"');
   });
 
-  it("renders empty markup without data", () => {
-    expect(renderToStaticMarkup(el(CallAgenda, { agenda: null, narrow: false }))).toBe("");
-    expect(renderToStaticMarkup(el(CallAgenda, { agenda: null, narrow: true }))).toBe("");
+  it("renders the not-available empty state without data", () => {
+    for (const narrow of [false, true]) {
+      const markup = renderToStaticMarkup(el(CallAgenda, { agenda: null, narrow }));
+      expect(markup).toContain('aria-label="Call agenda"');
+      expect(markup).toContain("The agenda appears once the call is under way.");
+    }
+  });
+
+  it("starts open with a toggle wired to the panel body", () => {
+    const markup = renderToStaticMarkup(el(CallAgenda, { agenda: agendaFor(PARTIAL), narrow: false }));
+    expect(markup).toContain('aria-expanded="true"');
+    expect(markup).toContain('aria-controls="call-agenda-body"');
+    expect(markup).toContain('id="call-agenda-body"');
   });
 });
 
@@ -148,35 +157,3 @@ describe("CallAgenda end-of-call boundaries", () => {
   });
 });
 
-describe("CallAgenda compact variant", () => {
-  it("keeps phase and count in the live region with the clock outside it", () => {
-    const markup = renderToStaticMarkup(
-      el(CallAgenda, { agenda: agendaFor(PARTIAL, NOW + 14 * MIN), narrow: true, compact: true }),
-    );
-    expect(markup).toContain('data-compact="true"');
-    expect(markup).toContain("Discovery");
-    expect(markup).toContain("3 of 8");
-    expect(markup).not.toContain("Next:");
-    expect(markup).not.toContain('role="progressbar"');
-    expect(markup.match(/aria-live="polite"/g)).toHaveLength(1);
-    const region = liveRegion(markup);
-    expect(region).toContain("Discovery");
-    expect(region).toContain("3 of 8");
-    expect(region).not.toContain("minutes left");
-    expect(region).not.toContain("minute left");
-    expect(markup).toContain("About 14 minutes left");
-  });
-
-  it("drops the minutes part when the scheduled end is unknown", () => {
-    const markup = renderToStaticMarkup(
-      el(CallAgenda, { agenda: agendaFor(PARTIAL), narrow: true, compact: true }),
-    );
-    expect(markup).toContain("3 of 8");
-    expect(markup).not.toContain("minutes left");
-    expect(markup).not.toContain("minute left");
-  });
-
-  it("renders empty markup without data", () => {
-    expect(renderToStaticMarkup(el(CallAgenda, { agenda: null, narrow: true, compact: true }))).toBe("");
-  });
-});

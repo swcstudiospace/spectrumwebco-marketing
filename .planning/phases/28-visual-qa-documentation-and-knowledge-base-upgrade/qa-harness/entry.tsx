@@ -7,9 +7,10 @@ declare global {
   interface Window {
     __QA__?: { room: unknown; card: unknown; join: string; screen: string };
     __GENUI_USED__?: boolean;
+    __QA_TRANSCRIPT__?: boolean;
+    __QA_ALERT__?: boolean;
   }
 }
-
 function readState(): QAState {
   const raw = new URLSearchParams(window.location.search).get("state") ?? "open";
   const known: QAState[] = [
@@ -28,6 +29,12 @@ function readState(): QAState {
 }
 
 const state = readState();
+// ?transcript=1 replays a multi-turn fixture (one long utterance) through the
+// Daily stub's app-message path, so the caption plate and the transcript log
+// render. ?alert=1 makes the stub's microphone toggle throw, so the
+// production toggle path sets audio.error and the alert plate renders.
+window.__QA_TRANSCRIPT__ = new URLSearchParams(window.location.search).get("transcript") === "1";
+window.__QA_ALERT__ = new URLSearchParams(window.location.search).get("alert") === "1";
 
 // Unsupported-browser state: remove the capabilities before mount so
 // canJoinInBrowser returns false. Product code is not edited to force this.

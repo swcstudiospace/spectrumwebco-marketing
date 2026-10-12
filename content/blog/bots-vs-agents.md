@@ -6,7 +6,7 @@ author: Ove Govender
 seo_title: "Bots vs AI Agents: The Difference and Why Bots Win"
 seo_description: "An AI agent is a model in a loop inside your session. A bot is an agent with its own computer, memory, schedule and identity. Here's why bots win."
 tags:
-  - AI
+  - SI
   - Agents
   - Developer tooling
   - Governance

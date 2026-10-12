@@ -6,7 +6,7 @@ author: Ove Govender
 seo_title: "What Are Cowork Apps? AI Coworkers Explained"
 seo_description: "Cowork apps are AI agents that use your files, apps and browser to finish long tasks. Compare Claude Cowork, ChatGPT Work, Copilot Cowork, Kimi and more."
 tags:
-  - AI
+  - SI
   - Agents
   - Productivity
   - Governance

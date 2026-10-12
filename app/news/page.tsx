@@ -21,7 +21,7 @@ export default async function NewsPage() {
     { key: "board", text: "The wire" },
     { key: "uplink", text: site.social.x.handle },
     { key: "ticker", text: news.archive },
-    { key: "ai", text: "AI desk" },
+    { key: "ai", text: "SI desk" },
     { key: "tech", text: "Tech desk" },
     { key: "web3", text: "Web3 desk" },
   ];

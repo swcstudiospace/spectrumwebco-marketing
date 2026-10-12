@@ -77,12 +77,27 @@
       "number": "15",
       "name": "Live Provisioning and Cutover",
       "status": "pending"
+    },
+    {
+      "number": "30",
+      "name": "SI Wording Across Meeting and Site",
+      "status": "complete"
+    },
+    {
+      "number": "31",
+      "name": "In-Video Generative UI Overlays",
+      "status": "pending"
+    },
+    {
+      "number": "32",
+      "name": "Crystal-Clear 3D Rendering",
+      "status": "complete"
     }
   ],
   "next": {
-    "command": "/gsd:verify-work 15",
-    "label": "Run the live verifications (start with /gsd:verify-work 15), then decide the v2.0 closeout",
-    "reason": "Milestone v2.1 is complete (override closeout); milestone v2.0 stays open until Phase 15 and the deferred human verifications run"
+    "command": "/gsd:verify-work 31",
+    "label": "Owner: decide on PR #28 (phases 30-32), then run phase 31's live checks with /gsd:verify-work 15 when the Tavus allocation returns",
+    "reason": "Phases 30 and 32 are complete; phase 31 is code complete with verification human_needed (real Tavus video legibility, iOS Safari and Android Chrome, transparency sign-off); phases 3-10 and 15 are human-deferred and wait for the Tavus allocation"
   },
-  "updated_at": "2026-10-12T08:37:20.592Z"
+  "updated_at": "2026-10-12T14:40:00.000Z"
 }

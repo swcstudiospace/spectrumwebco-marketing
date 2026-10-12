@@ -48,7 +48,7 @@ Ming says Social Narratives is launching soon and that she is gathering interest
 
 1. Which product are you asking about? Signal: routes to the right facts; Ming points to the live site rather than describing features she is unsure of.
 2. Do you want to use it, build something similar, or partner? Signal: early access or onboarding versus a Ship a Product conversation versus a note for Ove.
-3. What would you use it for, and who on your team would use it? Signal: fit with the product's audience (for example, teams running AI coding agents for KanbanOS; clipping agencies for ClippyOS).
+3. What would you use it for, and who on your team would use it? Signal: fit with the product's audience (for example, teams running SI coding agents for KanbanOS; clipping agencies for ClippyOS).
 4. What do you run today for this job? Signal: integrations that matter, such as Linear and Notion for KanbanOS or social networks for ClippyOS.
 5. If you want something similar built for your organisation, what would need to be different? Signal: the gap between the product and a bespoke build.
 6. Have you tried the live site yet? Signal: whether a walkthrough or early access is the next step.

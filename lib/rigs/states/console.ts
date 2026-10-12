@@ -19,7 +19,7 @@ const retract = CONSOLE.screenY - 0.95;
 
 export const consoleStates: StateTable = {
   hero: st("Member console", [24, -14, 20, 2.6], { formation: "console:orbit", labels: ["console"] }),
-  studio: st("AI & Web3 Studio", [14, -8, 18, 2.5], {
+  studio: st("SI & Web3 Studio", [14, -8, 18, 2.5], {
     formation: "console:tree",
     glow: 2.2,
     light: 12,

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { brand, colors } from "../emails/theme";
+import { brand } from "../emails/theme";
+import { AGENT } from "../convex/lib/site";
 import { buildCallScene } from "./call-scene";
 import type { CaseStudy } from "./case-studies";
 import { site } from "./content";
@@ -21,18 +22,18 @@ const CONSENTED: CaseStudy = {
 };
 
 describe("BrandFrame", () => {
-  it("carries the brand name, tagline and logo from the token files", () => {
+  it("shows the mark and the agent name label without page copy", () => {
     const markup = renderToStaticMarkup(el(BrandFrame, null));
-    expect(markup).toContain(site.brand);
-    expect(markup).toContain(site.tagline);
     expect(markup).toContain(brand.logo);
-    expect(markup).toContain(colors.night);
-    expect(markup).toContain(colors.white);
+    expect(markup).toContain(`${AGENT} · SI Solutions Architect`);
+    expect(markup).not.toContain(site.brand);
+    expect(markup).not.toContain(site.tagline);
   });
 
-  it("leaves normal flow only while floating", () => {
-    expect(renderToStaticMarkup(el(BrandFrame, null))).toContain("position:absolute");
-    expect(renderToStaticMarkup(el(BrandFrame, { floating: false }))).not.toContain("position:absolute");
+  it("renders a glass plate with no absolute positioning", () => {
+    const markup = renderToStaticMarkup(el(BrandFrame, null));
+    expect(markup).not.toContain("position:absolute");
+    expect(markup).toContain("rgba(15,10,31,0.70)");
   });
 });
 
@@ -63,64 +64,28 @@ describe("deckSignature", () => {
 });
 
 describe("GenDeck", () => {
-  it("renders the first slide with deck nav and token accents", () => {
+  it("renders the first slide with deck nav, counter and the Call deck name", () => {
     const scene = buildCallScene({ planId: "video-intake" });
-    const markup = renderToStaticMarkup(el(GenDeck, { scene, floatingWidth: null, narrow: false, onAsk: null }));
+    const markup = renderToStaticMarkup(el(GenDeck, { scene, narrow: false, onAsk: null }));
+    expect(markup).toContain('aria-label="Call deck"');
     expect(markup).toContain("1 / ");
     expect(markup).toContain("Previous");
     expect(markup).toContain("Next");
-    expect(markup).toContain(colors.violet600);
   });
 
-  it("floats at the measured width and keeps the stacked frame in normal flow", () => {
+  it("starts open with a toggle wired to the panel body", () => {
     const scene = buildCallScene({ planId: "video-intake" });
-    const floating = renderToStaticMarkup(el(GenDeck, { scene, floatingWidth: 220, narrow: false, onAsk: null }));
-    expect(floating).toContain("width:220px");
-    expect(floating).toContain("46%");
-    expect(floating).toContain("position:absolute");
-    const stacked = renderToStaticMarkup(el(GenDeck, { scene, floatingWidth: null, narrow: false, onAsk: null }));
-    expect(stacked).not.toContain("position:absolute");
-  });
-
-  it("pins the floating header and controls outside the scrolling body", () => {
-    const scene = buildCallScene({ planId: "video-intake" });
-    const floating = renderToStaticMarkup(el(GenDeck, { scene, floatingWidth: 220, narrow: false, onAsk: null }));
-    expect(floating).toContain("flex-direction:column");
-    expect(floating).toContain("overflow:auto");
-    expect(floating).toContain("min-height:0");
-    expect(floating).toContain("background-attachment:local, scroll");
-    expect(floating).toContain('tabindex="0"');
-    expect(floating).toContain('role="region"');
-    expect(floating).toContain("Deck body:");
-    // The control row opens only after the live region's div depth returns
-    // to zero: Previous/Next can never sit inside the scroller.
-    const liveOpen = floating.indexOf('aria-live="polite"');
-    expect(liveOpen).toBeGreaterThan(-1);
-    const divStart = floating.lastIndexOf("<div", liveOpen);
-    let depth = 0;
-    let liveEnd = -1;
-    const tags = floating.slice(divStart).match(/<\/?div\b[^>]*>/g) ?? [];
-    let at = divStart;
-    for (const tag of tags) {
-      depth += tag.startsWith("</") ? -1 : 1;
-      at = floating.indexOf(tag, at) + tag.length;
-      if (depth === 0) {
-        liveEnd = at;
-        break;
-      }
-    }
-    expect(liveEnd).toBeGreaterThan(-1);
-    expect(floating.indexOf(">Previous<")).toBeGreaterThan(liveEnd);
-    const stacked = renderToStaticMarkup(el(GenDeck, { scene, floatingWidth: null, narrow: false, onAsk: null }));
-    expect(stacked).not.toContain("flex-direction:column");
-    expect(stacked).not.toContain("tabindex=");
+    const markup = renderToStaticMarkup(el(GenDeck, { scene, narrow: false, onAsk: null }));
+    expect(markup).toContain('aria-expanded="true"');
+    expect(markup).toContain('aria-controls="call-deck-body"');
+    expect(markup).toContain('id="call-deck-body"');
   });
 
   it("keeps 44px nav targets on narrow", () => {
     const scene = buildCallScene({ planId: "video-intake" });
-    const narrow = renderToStaticMarkup(el(GenDeck, { scene, floatingWidth: null, narrow: true, onAsk: null }));
+    const narrow = renderToStaticMarkup(el(GenDeck, { scene, narrow: true, onAsk: null }));
     expect(narrow).toContain("min-height:44px");
-    const wide = renderToStaticMarkup(el(GenDeck, { scene, floatingWidth: null, narrow: false, onAsk: null }));
+    const wide = renderToStaticMarkup(el(GenDeck, { scene, narrow: false, onAsk: null }));
     expect(wide).not.toContain("min-height:44px");
   });
 });
@@ -144,7 +109,7 @@ describe("case slide", () => {
   it("renders nothing case-like for the empty catalogue", () => {
     const scene = buildCallScene({ planId: "video-intake" });
     expect(scene.slides.some((slide) => slide.kind === "case")).toBe(false);
-    const markup = renderToStaticMarkup(el(GenDeck, { scene, floatingWidth: null, narrow: false, onAsk: null }));
+    const markup = renderToStaticMarkup(el(GenDeck, { scene, narrow: false, onAsk: null }));
     expect(markup).not.toContain("Harbour recap");
   });
 
@@ -194,5 +159,12 @@ describe("ResourceBoard initial open", () => {
     expect(picked).toContain("The slice");
     const fallback = renderToStaticMarkup(el(ResourceBoard, { items: rows, narrow: false, onAsk: null, initialOpenId: "gone" }));
     expect(fallback).toContain("The plan");
+  });
+
+  it("starts open with a toggle wired to the panel body", () => {
+    const markup = renderToStaticMarkup(el(ResourceBoard, { items: rows, narrow: false, onAsk: null }));
+    expect(markup).toContain('aria-label="On the board"');
+    expect(markup).toContain('aria-controls="call-board-body"');
+    expect(markup).toContain('id="call-board-body"');
   });
 });

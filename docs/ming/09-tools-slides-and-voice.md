@@ -10,7 +10,7 @@ All thirteen tools authenticate to the site with the `x-site-key` header, derive
 
 ## Overlays and prompt budget
 
-The prompt carries a one-paragraph Overlays section: the whiteboard, the floating deck and the call agenda, pointed at only once a plan lookup has loaded a plan, never claimed on screen before it is, never a URL read aloud. Measured on 2026-10-12, `node scripts/tavus-pal.mjs --dry-run` reports 4,989 tokens for the meet profile and 4,979 for the outbound profile against the 5,000 guidance; the figure drifts with every prompt or catalogue edit, so the dry run (and `--dry-run --outbound`) is the live check.
+The prompt carries a one-paragraph Overlays section: the whiteboard, the deck and the call agenda, pointed at only once a plan lookup has loaded a plan, never claimed on screen before it is, never a URL read aloud. Measured on 2026-10-12, `node scripts/tavus-pal.mjs --dry-run` reports 4,989 tokens for the meet profile and 4,979 for the outbound profile against the 5,000 guidance; the figure drifts with every prompt or catalogue edit, so the dry run (and `--dry-run --outbound`) is the live check.
 
 ## Build plan: swc_lookup_build_plan
 
@@ -137,7 +137,7 @@ Four capabilities attach by default; `TAVUS_SKILLS_OFF` (a comma list of present
 
 ## Resource board, deck, and canvas
 
-The room shows a resource board beside the video and a deck of one slide at a time. Both fill from the plan catalogue, the discovery prompts, and beats already stored on the draft card. See 27-call-visuals. The board is the interactive whiteboard in document 27: the visitor can tap a node to hear its role, pin a node to the front, and ask Ming about a label through the existing ask channel. A `whiteboard` send kind is still refused as unknown.
+The room shows a resource board in the right column and a deck of one slide at a time, both as frosted-glass surfaces on the video. Both fill from the plan catalogue, the discovery prompts, and beats already stored on the draft card. On a narrow stage the panels open from the tab row in a sheet over the lower video, and while a chapter fills the video Ming stays visible in picture-in-picture. See 27-call-visuals. The board is the interactive whiteboard in document 27: the visitor can tap a node to hear its role, pin a node to the front, and ask Ming about a label through the existing ask channel. A `whiteboard` send kind is still refused as unknown.
 
 Sketching stays on the Magic Canvas overlay inside Ming's own video track. Freehand text cannot be checked before it is shown, so it is not how a price, a date, effort or a team size is kept off the screen. The board only renders lines that already passed that check. Anything worth keeping reaches the draft card as a beat or as a screen note through `swc_screen_observed`.
 

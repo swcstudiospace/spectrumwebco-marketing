@@ -37,7 +37,7 @@ export const boothStates: StateTable = {
     parts: booth([4, 6, 9, 11], "rest", 10),
     labels: ["host"],
   }),
-  host: st("Your AI host", [6, -5, 18.5, 2.8], {
+  host: st("Your SI host", [6, -5, 18.5, 2.8], {
     formation: "booth:frame",
     glow: 1.6,
     light: 10,

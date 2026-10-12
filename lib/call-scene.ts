@@ -167,7 +167,7 @@ export function buildCallScene(input: CallSceneInput = {}): CallScene {
   }
   const shown = whiteboard.slice(0, 16);
   const resources = shown.filter((item) => item.id !== "brand" && item.id !== "prompt");
-  if ((plan || chapter) && resources.length) slides.push({ kind: "resources", title: "On the board", items: resources });
+  if ((plan || chapter) && resources.length) slides.push({ kind: "resources", title: "What's on the board", items: resources });
 
   return { source: "catalogue", planId: plan?.id ?? null, slides, whiteboard: shown };
 }

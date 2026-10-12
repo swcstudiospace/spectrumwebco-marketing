@@ -181,7 +181,7 @@ export async function ogImage({ eyebrow, title, line }: OgCard) {
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontFamily: "Space Mono", fontSize: 20, color: SOFT }}>
           <span style={{ color: VIOLET, fontWeight: 700 }}>spectrumweb.co</span>
-          <span>AI · WEB3 · SYDNEY, AUSTRALIA</span>
+          <span>SI · WEB3 · SYDNEY, AUSTRALIA</span>
         </div>
         <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 10, display: "flex", backgroundImage: "linear-gradient(90deg, #c3aefc, #8b5cf6, #5b21b6)" }} />
       </div>

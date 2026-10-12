@@ -26,21 +26,17 @@ export type Viewport = {
   visible: () => boolean;
   render: () => void;
   prepare: () => Promise<void>;
-  adapt: (frameMs: number) => void;
   project: (target: Object3D) => { x: number; y: number; front: boolean };
   dispose: () => void;
 };
 
-const STEP = 0.25;
-const SLOW_MS = 22;
-const FAST_MS = 12;
-const DROP_COOLDOWN_MS = 900;
-const RISE_COOLDOWN_MS = 4000;
-const WARMUP_FRAMES = 12;
-const SETTLE_FRAMES = 6;
-const MAX_CHANGES = 8;
+// Deliberately no adaptive resolution: owner requirement 2026-10-12 is that
+// the stage stays crystal clear, so the renderer is pinned at the screen's
+// full density (capped at 2x for WebGL fill cost) for the whole visit. The
+// motion-playbook "adapt pixel ratio" rule is superseded for this site; do
+// not reintroduce frame-time ratio scaling here.
 
-export function createViewport(host: HTMLElement, options: { fov?: number; distance?: number; target?: number } = {}): Viewport | null {
+export function createViewport(host: HTMLElement, options: { fov?: number; distance?: number; target?: number; onDensity?: () => void } = {}): Viewport | null {
   let renderer: WebGLRenderer;
   try {
     renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
@@ -48,16 +44,7 @@ export function createViewport(host: HTMLElement, options: { fov?: number; dista
     return null;
   }
   renderer.debug.checkShaderErrors = false;
-  const device = window.devicePixelRatio || 1;
-  const maxRatio = Math.min(device, 2);
-  const minRatio = Math.min(maxRatio, 1);
-  let ratio = maxRatio;
-  let average = 16;
-  let changedAt = 0;
-  let sampled = 0;
-  let settle = WARMUP_FRAMES;
-  let changes = 0;
-  renderer.setPixelRatio(ratio);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.setClearColor(0x000000, 0);
@@ -92,24 +79,63 @@ export function createViewport(host: HTMLElement, options: { fov?: number; dista
 
   let w = 1;
   let h = 1;
+  let inView = true;
+  // A resize or density change while the stage is off-screen (or the tab
+  // hidden) resizes and clears the canvas, but both render paths skip
+  // drawing when not visible — so the still frame would stay missing on
+  // return until the next resize. Flag it and flush once on re-entry.
+  let pendingRedraw = false;
+  const flushPending = () => {
+    if (!pendingRedraw || !inView || document.hidden) return;
+    pendingRedraw = false;
+    renderer.render(scene, camera);
+    options.onDensity?.();
+  };
   const resize = () => {
+    // Re-applied on every resize as the fallback for density changes
+    // (browser zoom, screen moves) that never fire the resolution listener.
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     w = Math.max(1, host.clientWidth);
     h = Math.max(1, host.clientHeight);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    if (!inView || document.hidden) pendingRedraw = true;
   };
   resize();
   const observer = new ResizeObserver(resize);
   observer.observe(host);
-  let inView = true;
   const seen: IntersectionObserver =
     "IntersectionObserver" in window
       ? new IntersectionObserver((entries) => {
           inView = entries[entries.length - 1]?.isIntersecting ?? inView;
+          flushPending();
         })
       : ({ observe: () => {}, disconnect: () => {} } as unknown as IntersectionObserver);
   seen.observe(host);
+  document.addEventListener("visibilitychange", flushPending);
+  // Follow density changes (other screen, browser zoom) without a reload:
+  // the query matches the current density, so any change fires once, and
+  // the handler re-arms a fresh query for the new density. The render keeps
+  // the reduced-motion still frame at the new ratio even when the CSS size
+  // did not change.
+  let densityQuery: MediaQueryList | null = null;
+  const onDensityChange = () => {
+    resize(); // already re-applies setPixelRatio (pinned min(dpr, 2)); flags pendingRedraw while hidden
+    if (inView && !document.hidden) {
+      pendingRedraw = false;
+      renderer.render(scene, camera);
+      options.onDensity?.();
+    }
+    armDensityListener();
+  };
+  function armDensityListener() {
+    if (typeof window.matchMedia !== "function") return;
+    if (densityQuery) densityQuery.removeEventListener("change", onDensityChange);
+    densityQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    densityQuery.addEventListener("change", onDensityChange);
+  }
+  armDensityListener();
 
   const tmp = new Vector3();
   return {
@@ -126,6 +152,7 @@ export function createViewport(host: HTMLElement, options: { fov?: number; dista
     visible: () => inView && !document.hidden,
     render: () => {
       if (!inView || document.hidden) return;
+      pendingRedraw = false;
       renderer.render(scene, camera);
     },
     prepare: () =>
@@ -140,32 +167,14 @@ export function createViewport(host: HTMLElement, options: { fov?: number; dista
         renderer.render(scene, camera);
         culled.forEach((o) => (o.frustumCulled = true));
       }),
-    adapt: (frameMs) => {
-      if (!inView || document.hidden) return;
-      if (frameMs <= 0 || frameMs > 250 || changes >= MAX_CHANGES) return;
-      sampled += 1;
-      if (sampled < settle) return;
-      average += (frameMs - average) * 0.12;
-      const slow = average > SLOW_MS;
-      const now = performance.now();
-      if (now - changedAt < (slow ? DROP_COOLDOWN_MS : RISE_COOLDOWN_MS)) return;
-      const drop = STEP * (average > SLOW_MS * 2.2 ? 2 : 1);
-      const next = slow ? Math.max(minRatio, ratio - drop) : average < FAST_MS ? Math.min(maxRatio, ratio + STEP) : ratio;
-      if (next === ratio) return;
-      ratio = next;
-      changedAt = now;
-      changes += 1;
-      average = 16;
-      sampled = 0;
-      settle = SETTLE_FRAMES;
-      renderer.setPixelRatio(ratio);
-    },
     project: (target) => {
       target.getWorldPosition(tmp);
       tmp.project(camera);
       return { x: (tmp.x * 0.5 + 0.5) * w, y: (-tmp.y * 0.5 + 0.5) * h, front: tmp.z < 1 };
     },
     dispose: () => {
+      if (densityQuery) densityQuery.removeEventListener("change", onDensityChange);
+      document.removeEventListener("visibilitychange", flushPending);
       seen.disconnect();
       observer.disconnect();
       renderer.dispose();
