@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEmphasis, buildCallScene, sceneIsSafe, stackNodes } from "./call-scene";
+import { applyEmphasis, buildCallScene, callSceneCardSignature, sceneIsSafe, stackNodes } from "./call-scene";
 import type { CaseStudy } from "./case-studies";
 
 function kinds(input: Parameters<typeof buildCallScene>[0] = {}) {
@@ -103,5 +103,43 @@ describe("applyEmphasis", () => {
     expect(applyEmphasis(scene, { order: ["brand", "questions"] })).toBe(scene);
     expect(applyEmphasis(scene, { order: ["case"] })).toBe(scene);
     expect(applyEmphasis(scene, {})).toBe(scene);
+  });
+});
+
+describe("callSceneCardSignature", () => {
+  const BEATS = {
+    goal: "One recap lands with me",
+    constraints: "Only the studio crew may use it",
+    candidateArchitecture: "A small service beside the site",
+    firstSlice: "A single recap email",
+    openQuestion: "Who reads the recap?",
+    observedOnScreen: "A landing page with a signup form",
+    preferredContact: "Email suits us",
+    preferredTimes: "Evenings suit us",
+  };
+
+  it("is stable for a missing card", () => {
+    expect(callSceneCardSignature()).toBe(callSceneCardSignature(undefined));
+    expect(callSceneCardSignature({})).toBe(callSceneCardSignature(undefined));
+    expect(callSceneCardSignature({ goal: "   " })).toBe(callSceneCardSignature(undefined));
+    expect(typeof callSceneCardSignature(undefined)).toBe("string");
+  });
+
+  it("changes when any scene-read beat changes", () => {
+    const base = callSceneCardSignature(BEATS);
+    for (const key of Object.keys(BEATS) as (keyof typeof BEATS)[]) {
+      expect(callSceneCardSignature({ ...BEATS, [key]: "Something else entirely" }), key).not.toBe(base);
+    }
+    expect(callSceneCardSignature({})).not.toBe(base);
+  });
+
+  it("ignores fields the scene never reads", () => {
+    expect(callSceneCardSignature({ ...BEATS, extra: "not a beat" } as typeof BEATS)).toBe(callSceneCardSignature(BEATS));
+  });
+
+  it("is independent of key order", () => {
+    expect(callSceneCardSignature({ goal: "a", constraints: "b", firstSlice: "c" })).toBe(
+      callSceneCardSignature({ firstSlice: "c", goal: "a", constraints: "b" }),
+    );
   });
 });

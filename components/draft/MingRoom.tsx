@@ -12,7 +12,7 @@ import type { DiscoveryInput } from "@/lib/discovery-checklist";
 import { BrandFrame, GenDeck, ResourceBoard } from "@/components/draft/CallVisuals";
 import { CallWhiteboard } from "@/components/draft/CallWhiteboard";
 import { OrbitPanels } from "@/components/draft/OrbitPanels";
-import { buildCallScene, type CallScene } from "@/lib/call-scene";
+import { buildCallScene, callSceneCardSignature, type CallScene } from "@/lib/call-scene";
 import { applyDeckCue, CAMERA_CHAPTERS, chapterTitle, openChapter, reportChapterPick, slideView, type CameraDeck, type SlideScreen } from "@/lib/camera-deck";
 import { applyAppMessage, parseRoomMessage, type TranscriptLine } from "@/lib/room-events";
 import { initialRoomState, RoomSession, type RoomState } from "@/lib/room-session";
@@ -385,7 +385,10 @@ function MingRoomOwner({
   const ask = phase === "joined" ? snapshot.ask : null;
   const [remote, setRemote] = useState<{ session: BrowserRoom; stamp: string; scene: CallScene } | null>(null);
   const sharing = screen !== "off";
-  const sceneStamp = `${activePlanId ?? ""}|${shapeChoice ?? ""}|${chapter?.slug ?? ""}`;
+  // The card beats feed the live question and the "What we heard" slide, so a
+  // stored beat can move the scene with no transcript line changing: the beat
+  // signature retires a stale remote scene and retriggers the fetch effect.
+  const sceneStamp = `${activePlanId ?? ""}|${shapeChoice ?? ""}|${chapter?.slug ?? ""}|${callSceneCardSignature(card)}`;
   const localScene = session ? buildCallScene({ planId: activePlanId, shapeChoice, chapterSlug: chapter?.slug ?? null, beats: card }) : null;
   const scene = !session ? null : remote && remote.session === session && remote.stamp === sceneStamp ? remote.scene : localScene;
   const controllerRef = useRef<RoomSession<DailyCall> | null>(null);

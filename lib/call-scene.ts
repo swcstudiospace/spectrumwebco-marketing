@@ -172,6 +172,40 @@ export function buildCallScene(input: CallSceneInput = {}): CallScene {
   return { source: "catalogue", planId: plan?.id ?? null, slides, whiteboard: shown };
 }
 
+// Every beat key the scene reads: goal, constraints, candidateArchitecture
+// and firstSlice feed the "What we heard" slide and the board, openQuestion
+// and observedOnScreen feed the board, and preferredTimes/preferredContact
+// feed the checklist behind the live question. A stored beat can advance the
+// checklist without any transcript line changing, so the room stamps the
+// remote scene with this signature and falls back to the fresh local scene
+// once it differs.
+const SCENE_BEAT_KEYS = [
+  "goal",
+  "constraints",
+  "candidateArchitecture",
+  "firstSlice",
+  "openQuestion",
+  "observedOnScreen",
+  "preferredContact",
+  "preferredTimes",
+] as const;
+
+// Compact stable signature of the scene-read beats. Fixed key order makes it
+// independent of object key order; a missing card and a blank card hash the
+// same, matching the scene (whitespace-only beats count as unanswered).
+export function callSceneCardSignature(card?: DiscoveryInput): string {
+  const body = SCENE_BEAT_KEYS.map((key) => {
+    const raw = card?.[key];
+    return typeof raw === "string" ? raw.trim() : "";
+  }).join("|");
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < body.length; i++) {
+    hash ^= body.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(36);
+}
+
 // The checklist owns the live question (buildCallScene derives it from the
 // stored beats): emphasis may only reorder slides that already exist, so the
 // deck's live question and the agenda's next question always resolve to the
