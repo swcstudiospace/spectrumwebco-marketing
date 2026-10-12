@@ -219,12 +219,38 @@ render-phase pattern as the whiteboard's `revalidateSelection`), with an
 paths. 24-cell live subset re-run on final code, zero findings
 (`results/g1-*.json`).
 
+## Pre-push review fixes (28-REVIEW-GREPTILE-R1-ROOM.md: 0 BLOCKER)
+
+MEDIUM-01 detached streams: replaced elements release `srcObject` in the
+callback ref via a side ref (updaters stay pure — the reviewer's snippet
+does side effects inside one, which StrictMode double-runs), and pal-leave
+or session teardown detaches still-mounted elements in the attach effect's
+early return. Same-stream reattach never passes a clearing path (equality
+checks both places); `QA_RESIZE` stays green.
+
+HIGH-02 focus decision: the effect body is now pure `nextRoomFocus`
+(pending/target/focused/inRoom → focus/clearPending, review's shape),
+unit-tested across opening→joining→joined, joining→error, closing→idle
+and outside-focus steals; MingRoom uses it with identical behaviour and
+`QA_KEYBOARD` stays green (Leave, Rejoin, Cancel, Join, Try-again).
+
+HIGH-01 board wiring: no DOM library allowed, so sequence tests
+(append/reorder/remove/empty) pin `nextBoardOpen`, and a harness check
+opens a ResourceBoard row, appends a beat through a second genui response
+and asserts it stays `aria-expanded` (`QA_BOARD`, green on final code; a
+revert-run against old code was attempted but no-op'd because the fix was
+already committed, so the negative control rests on the helper tests).
+I-1–I-6 skipped (none a one-line obvious win).
+A stray `git stash pop` of another branch's old stash dirtied four
+unrelated files mid-task; the orchestrator restored them, the stash was
+left untouched, and no reset/checkout was used afterwards.
+
 ## Gates
 
-`npm test` 68 files / 889 tests pass; `npm run lint` 0 errors (4
+`npm test` 68 files / 904 tests pass; `npm run lint` 0 errors (4
 pre-existing convex/_generated warnings untouched); `npx tsc --noEmit
 --incremental false` clean except two errors in the peer-owned
-`app/api/meetings/notify/route.test.ts` (reported, left alone);
+`app/api/meetings/notify/route.test.ts` (re-ran, reported, left alone);
 `package.json` diff empty; no Tavus/Daily/booking/email/SMS/provider side
 effects; screenshots and bundle output only under /tmp (never committed).
 
