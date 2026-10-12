@@ -395,9 +395,24 @@ function MingRoomOwner({
   const statusRef = useRef<HTMLParagraphElement>(null);
   const focusPending = useRef(false);
   const mediaId = useId();
-  const mainVideoRef = useRef<HTMLVideoElement>(null);
-  const pipVideoRef = useRef<HTMLVideoElement>(null);
-  const voiceRef = useRef<HTMLAudioElement>(null);
+  // Media elements as state, not refs: narrow/wide/pinned layouts swap the
+  // whole media tree, and the attachment effect below re-runs whenever an
+  // element is replaced (stable setters, equality bail, no call restart).
+  const [mainVideoEl, setMainVideoEl] = useState<HTMLVideoElement | null>(null);
+  const [pipVideoEl, setPipVideoEl] = useState<HTMLVideoElement | null>(null);
+  const [voiceEl, setVoiceEl] = useState<HTMLAudioElement | null>(null);
+  const setMainVideo = useCallback(
+    (el: HTMLVideoElement | null) => setMainVideoEl((prev) => (prev === el ? prev : el)),
+    [],
+  );
+  const setPipVideo = useCallback(
+    (el: HTMLVideoElement | null) => setPipVideoEl((prev) => (prev === el ? prev : el)),
+    [],
+  );
+  const setVoice = useCallback(
+    (el: HTMLAudioElement | null) => setVoiceEl((prev) => (prev === el ? prev : el)),
+    [],
+  );
   const sceneReq = useRef(0);
   const activePlanRef = useRef(activePlanId);
   const onAskRef = useRef(onAsk);
@@ -609,9 +624,11 @@ function MingRoomOwner({
   }, [session, joined, lines, activePlanId, shapeChoice, chapter, token, sceneStamp]);
 
   // Points the stage elements at Ming's current tracks. Runs whenever her seat,
-  // her screen state, or her track generations change, so a restarted track
-  // re-attaches instead of going silent. Never throws: a missing track just
-  // leaves its element empty while her face (or the joining note) holds the stage.
+  // her screen state, her track generations, or the elements themselves change:
+  // a layout switch replaces the video/audio elements, and the new ones pick
+  // up the live tracks without restarting the call. Never throws: a missing
+  // track just leaves its element empty while her face (or the joining note)
+  // holds the stage.
   useEffect(() => {
     const controller = controllerRef.current;
     const call = controller?.currentCall();
@@ -622,10 +639,10 @@ function MingRoomOwner({
     } catch {
       return;
     }
-    attachTrack(mainVideoRef.current, sharing ? palTrack(pal, "screenVideo") : palTrack(pal, "video"));
-    attachTrack(pipVideoRef.current, sharing ? palTrack(pal, "video") : null);
-    attachTrack(voiceRef.current, palTrack(pal, "audio"));
-  }, [session, joined, palId, sharing, trackGen]);
+    attachTrack(mainVideoEl, sharing ? palTrack(pal, "screenVideo") : palTrack(pal, "video"));
+    attachTrack(pipVideoEl, sharing ? palTrack(pal, "video") : null);
+    attachTrack(voiceEl, palTrack(pal, "audio"));
+  }, [session, joined, palId, sharing, trackGen, mainVideoEl, pipVideoEl, voiceEl]);
 
   const leave = useCallback(() => {
     if (!ownerActive.current) return;
@@ -754,7 +771,7 @@ function MingRoomOwner({
             {palId ? (
               <>
                 <video
-                  ref={mainVideoRef}
+                  ref={setMainVideo}
                   autoPlay
                   playsInline
                   aria-label={sharing ? "The slide Ming is sharing" : `Video of ${AGENT}`}
@@ -762,7 +779,7 @@ function MingRoomOwner({
                 />
                 {sharing ? (
                   <video
-                    ref={pipVideoRef}
+                    ref={setPipVideo}
                     autoPlay
                     playsInline
                     aria-label={`Video of ${AGENT}`}
@@ -781,7 +798,7 @@ function MingRoomOwner({
                     }}
                   />
                 ) : null}
-                <audio ref={voiceRef} autoPlay aria-label={`Voice of ${AGENT}`} />
+                <audio ref={setVoice} autoPlay aria-label={`Voice of ${AGENT}`} />
               </>
             ) : null}
             {brandFloats ? <BrandFrame floating /> : null}
@@ -823,7 +840,7 @@ function MingRoomOwner({
             {palId ? (
               <>
                 <video
-                  ref={mainVideoRef}
+                  ref={setMainVideo}
                   autoPlay
                   playsInline
                   aria-label={sharing ? "The slide Ming is sharing" : `Video of ${AGENT}`}
@@ -831,7 +848,7 @@ function MingRoomOwner({
                 />
                 {sharing ? (
                   <video
-                    ref={pipVideoRef}
+                    ref={setPipVideo}
                     autoPlay
                     playsInline
                     aria-label={`Video of ${AGENT}`}
@@ -850,7 +867,7 @@ function MingRoomOwner({
                     }}
                   />
                 ) : null}
-                <audio ref={voiceRef} autoPlay aria-label={`Voice of ${AGENT}`} />
+                <audio ref={setVoice} autoPlay aria-label={`Voice of ${AGENT}`} />
               </>
             ) : null}
             {brandFloats ? <BrandFrame floating /> : null}
