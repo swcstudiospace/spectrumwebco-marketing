@@ -37,3 +37,24 @@ export function brandFrameFits(stageWidth: number): boolean {
   if (!sane(stageWidth)) return false;
   return BRAND_OFFSET + BRAND_FOOTPRINT <= FACE_BAND_START * stageWidth;
 }
+// True while the branch is on a wide viewport. Kept beside the thresholds so
+// the breakout rule and its tests share one number.
+export const BREAKOUT_MIN_VIEWPORT = 1100;
+
+// While the room is JOINED on wide viewports the room card breaks out of the
+// 1040 page cap so the stage reaches overlay width; join/early/over states
+// and narrow screens never break out.
+export function roomBreakout({ joined, narrow, wide }: { joined: boolean; narrow: boolean; wide: boolean }): boolean {
+  return joined && !narrow && wide;
+}
+
+// Wide canvas height: the whole stage including the call bar fits the
+// viewport below the fixed header; narrow keeps the pinned 36vh cap.
+export function stageCanvasHeight({ narrow, joined }: { narrow: boolean; joined: boolean }): string {
+  if (narrow) return joined ? "36vh" : "min(540px, 96vw)";
+  return "min(540px, calc(100svh - 260px))";
+}
+
+export function stageCanvasMinHeight({ narrow, joined }: { narrow: boolean; joined: boolean }): number {
+  return narrow && joined ? 220 : 340;
+}

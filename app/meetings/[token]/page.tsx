@@ -10,9 +10,16 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+// The fixed site header (64px desktop, 60px phone) would cover the top of the
+// page: both mains below start at 76px. The decorative global Hud collides
+// with the call controls, so this page hides it with a page-scoped sibling
+// rule (the Hud follows <main> in the root layout); no layout change.
+const HUD_OFF = "main[data-meeting-page] ~ .hud{display:none}";
+
 function shell(title: string, body: string, retry = false) {
   return (
-    <main style={{ maxWidth: 680, margin: "48px auto", padding: "0 24px", color: "#1a0f33", fontFamily: "inherit" }}>
+    <main data-meeting-page="" style={{ maxWidth: 680, margin: "76px auto", padding: "0 24px", color: "#1a0f33", fontFamily: "inherit" }}>
+      <style>{HUD_OFF}</style>
       {retry ? <RefreshDraft /> : null}
       <h1 style={{ fontSize: 32, lineHeight: 1.2, margin: "0 0 12px" }}>{title}</h1>
       <p style={{ margin: 0, lineHeight: 1.5 }}>{body}</p>
@@ -33,7 +40,8 @@ export default async function DraftPage({ params }: { params: Promise<{ token: s
   if (!card) return shell("Draft notes", "This draft link is not active.");
 
   return (
-    <main style={{ maxWidth: 1040, margin: "48px auto", padding: "0 24px 64px", color: "#1a0f33" }}>
+    <main data-meeting-page="" style={{ maxWidth: 1040, margin: "76px auto", padding: "0 24px 64px", color: "#1a0f33" }}>
+      <style>{HUD_OFF}</style>
       <LiveCompanionDraft token={token} initialCard={card} />
     </main>
   );

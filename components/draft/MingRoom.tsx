@@ -17,7 +17,7 @@ import { applyDeckCue, CAMERA_CHAPTERS, chapterTitle, openChapter, reportChapter
 import { applyAppMessage, parseRoomMessage, type TranscriptLine } from "@/lib/room-events";
 import { initialRoomState, RoomSession, type RoomState } from "@/lib/room-session";
 import { canJoinInBrowser, JOIN_COPY } from "@/lib/room-support";
-import { brandFrameFits, floatingDeckWidth } from "@/lib/stage-float";
+import { brandFrameFits, BREAKOUT_MIN_VIEWPORT, floatingDeckWidth, roomBreakout, stageCanvasHeight, stageCanvasMinHeight } from "@/lib/stage-float";
 import type { BrowserRoom, RoomDependencies } from "@/lib/room-session";
 
 // Sends one typed request to Ming over the call's data channel, as if the visitor had said it. False when there is no call
@@ -111,6 +111,21 @@ function useNarrow() {
   return useSyncExternalStore(subscribeNarrow, narrowSnapshot, () => false);
 }
 
+// Wide viewports where the joined room breaks out of the page cap. Same
+// hydration-safe pattern: server snapshot false, client value after mount.
+const WIDE_QUERY = `(min-width: ${BREAKOUT_MIN_VIEWPORT}px)`;
+
+function useWide() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia(WIDE_QUERY);
+      query.addEventListener("change", onChange);
+      return () => query.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(WIDE_QUERY).matches,
+    () => false,
+  );
+}
 // The fixed site header height in px, read from the layout's own --header-h
 // token so the pinned stage sits directly beneath it. Falls back to 64.
 function headerOffset(): number {
@@ -127,12 +142,18 @@ function headerOffset(): number {
 // so server output stays warning-free while the client measures before paint.
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-function useStageWidth() {
+function useStageWidth(dep: unknown) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(0);
+  // Re-runs when the session mounts the stage div: the first mount happens
+  // while unjoined (no stage div yet), so an empty dep list would measure
+  // nothing forever and the deck would never float.
   useIsoLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) {
+      setWidth(0);
+      return;
+    }
     const measure = () => setWidth(el.clientWidth);
     measure();
     if (typeof ResizeObserver !== "undefined") {
@@ -142,7 +163,7 @@ function useStageWidth() {
     }
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, []);
+  }, [dep]);
   return [ref, width] as const;
 }
 
@@ -327,13 +348,18 @@ function MingRoomOwner({
   const [lines, setLines] = useState<TranscriptLine[]>([]);
   // Stage-measured overlay fit: the floating deck and brand frame sit over the
   // video only while they clear the protected face band (lib/stage-float).
-  const [stageRef, stageWidth] = useStageWidth();
+  const [stageRef, stageWidth] = useStageWidth(session);
   const deckWidth = floatingDeckWidth(stageWidth);
   const brandFloats = brandFrameFits(stageWidth);
   // Narrow pinned stage: while joined on small screens the video, call bar
   // and compact agenda stick under the fixed site header; everything else
   // scrolls beneath. Wide layouts never pin.
   const pinStage = narrow && joined;
+  // Wide breakout: while joined on wide viewports the room card leaves the
+  // 1040 page cap so the stage reaches overlay width. Transform-free
+  // negative-margin centering; join/early/over states never break out.
+  const wide = useWide();
+  const breakout = roomBreakout({ joined, narrow, wide });
   // Real header height, read live like the narrow/capable gates above: server
   // snapshot 64, client value from the layout token, no render-phase update.
   const headerTop = useSyncExternalStore(
@@ -636,26 +662,25 @@ function MingRoomOwner({
       focusPending.current = false;
       return;
     }
+    // Never scroll here: the join effect below owns page position (smooth,
+    // header-aware). A focus jump would race and cancel its smooth scroll.
     if (phase === "joined") {
-      leaveRef.current?.focus();
-      focusPending.current = false;
-    } else if (phase === "opening" || phase === "joining") actionRef.current?.focus();
-    else {
-      (actionRef.current && !actionRef.current.disabled ? actionRef.current : statusRef.current)?.focus();
+      leaveRef.current?.focus({ preventScroll: true });
       focusPending.current = false;
     }
   }, [phase]);
 
-  // On join (narrow only) bring the room into view once, so the pinned stage
-  // lands fully inside the first viewport. Smooth unless the visitor asked
-  // for reduced motion; scroll-margin-top on the container clears the header.
+  // On join bring the room into view once at every width, so the stage (and
+  // on wide, the call bar below it) lands inside the first viewport. Smooth
+  // unless the visitor asked for reduced motion. The root scroll-padding-top
+  // (header height + 24) clears the fixed header; no local margin is added.
   useEffect(() => {
-    if (!joined || !narrow) return;
+    if (!joined) return;
     const el = containerRef.current;
     if (!el) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-  }, [joined, narrow]);
+  }, [joined]);
 
   const transcript = lines.length ? <Transcript lines={lines} /> : null;
   // Touch-sized call-bar buttons on narrow viewports; desktop keeps the compact bar.
@@ -671,7 +696,19 @@ function MingRoomOwner({
   if (session) {
     return (
       <>
-        <section style={{ ...box, padding: 14 }}>
+        <section
+          style={
+            breakout
+              ? {
+                  ...box,
+                  padding: 14,
+                  width: "min(1320px, calc(100vw - 48px))",
+                  marginLeft: "calc(50% - min(660px, calc(50vw - 24px)))",
+                  marginRight: 0,
+                }
+              : { ...box, padding: 14 }
+          }
+        >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, margin: "0 0 10px", flexWrap: "wrap" }}>
             <p style={{ ...eyebrow, margin: 0 }}>{AGENT} · AI Solutions Architect</p>
             <button
@@ -695,7 +732,7 @@ function MingRoomOwner({
               <div style={{ position: "sticky", top: headerTop, zIndex: 40, background: "#0f0a1f", borderRadius: 10, padding: 8 }}>
                 {!brandFloats ? <BrandFrame floating={false} /> : null}
             <div style={{ borderRadius: 10, overflow: "hidden", background: "#0f0a1f" }}>
-            <div style={{ position: "relative", height: narrow ? (joined ? "36vh" : "min(540px, 96vw)") : 540, minHeight: narrow && joined ? 220 : 340, maxHeight: "78vh" }}>
+            <div style={{ position: "relative", height: stageCanvasHeight({ narrow, joined }), minHeight: stageCanvasMinHeight({ narrow, joined }), maxHeight: "78vh" }}>
             {palId ? (
               <>
                 <video
@@ -764,7 +801,7 @@ function MingRoomOwner({
               <>
                 {!brandFloats ? <BrandFrame floating={false} /> : null}
             <div style={{ borderRadius: 10, overflow: "hidden", background: "#0f0a1f" }}>
-            <div style={{ position: "relative", height: narrow ? (joined ? "36vh" : "min(540px, 96vw)") : 540, minHeight: narrow && joined ? 220 : 340, maxHeight: "78vh" }}>
+            <div style={{ position: "relative", height: stageCanvasHeight({ narrow, joined }), minHeight: stageCanvasMinHeight({ narrow, joined }), maxHeight: "78vh" }}>
             {palId ? (
               <>
                 <video
@@ -939,7 +976,7 @@ function MingRoomOwner({
   }
 
   return (
-    <div ref={containerRef} style={narrow ? { scrollMarginTop: headerTop + 12 } : undefined}>
+    <div ref={containerRef}>
       <p ref={statusRef} tabIndex={-1} role="status" aria-live="polite" aria-atomic="true" style={fine}>
         {phase === "opening" ? "Opening the room…" : phase === "joining" ? "Joining the browser call…" : phase === "joined" ? "Connected to the browser call" : phase === "closing" ? "Closing the room…" : phase === "error" ? "Browser room unavailable" : "Browser room closed"}
       </p>

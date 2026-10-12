@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brandFrameFits, floatingDeckWidth } from "./stage-float";
+import { brandFrameFits, floatingDeckWidth, roomBreakout, stageCanvasHeight, stageCanvasMinHeight } from "./stage-float";
 
 describe("floatingDeckWidth", () => {
   it("returns null for unusable widths", () => {
@@ -33,5 +33,29 @@ describe("brandFrameFits", () => {
     expect(brandFrameFits(599)).toBe(false);
     expect(brandFrameFits(600)).toBe(true);
     expect(brandFrameFits(1440)).toBe(true);
+  });
+});
+
+describe("roomBreakout", () => {
+  it("breaks out only while joined on wide viewports", () => {
+    expect(roomBreakout({ joined: true, narrow: false, wide: true })).toBe(true);
+    expect(roomBreakout({ joined: false, narrow: false, wide: true })).toBe(false);
+    expect(roomBreakout({ joined: true, narrow: true, wide: false })).toBe(false);
+    expect(roomBreakout({ joined: true, narrow: false, wide: false })).toBe(false);
+  });
+});
+
+describe("stageCanvasHeight", () => {
+  it("caps the wide canvas to the viewport below the header", () => {
+    expect(stageCanvasHeight({ narrow: false, joined: true })).toBe("min(540px, calc(100svh - 260px))");
+    expect(stageCanvasHeight({ narrow: false, joined: false })).toBe("min(540px, calc(100svh - 260px))");
+    expect(stageCanvasHeight({ narrow: true, joined: true })).toBe("36vh");
+    expect(stageCanvasHeight({ narrow: true, joined: false })).toBe("min(540px, 96vw)");
+  });
+
+  it("keeps a sane canvas floor", () => {
+    expect(stageCanvasMinHeight({ narrow: true, joined: true })).toBe(220);
+    expect(stageCanvasMinHeight({ narrow: false, joined: true })).toBe(340);
+    expect(stageCanvasMinHeight({ narrow: true, joined: false })).toBe(340);
   });
 });
