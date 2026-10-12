@@ -147,3 +147,31 @@ describe("CallAgenda end-of-call boundaries", () => {
     expect(aboveEdge).toContain("About 9 minutes left");
   });
 });
+
+describe("CallAgenda compact variant", () => {
+  it("renders one live line with phase, count and minutes, never the next question", () => {
+    const markup = renderToStaticMarkup(
+      el(CallAgenda, { agenda: agendaFor(PARTIAL, NOW + 14 * MIN), narrow: true, compact: true }),
+    );
+    expect(markup).toContain('data-compact="true"');
+    expect(markup).toContain("Discovery");
+    expect(markup).toContain("3 of 8");
+    expect(markup).toContain("About 14 minutes left");
+    expect(markup).not.toContain("Next:");
+    expect(markup).not.toContain('role="progressbar"');
+    expect(markup.match(/aria-live="polite"/g)).toHaveLength(1);
+  });
+
+  it("drops the minutes part when the scheduled end is unknown", () => {
+    const markup = renderToStaticMarkup(
+      el(CallAgenda, { agenda: agendaFor(PARTIAL), narrow: true, compact: true }),
+    );
+    expect(markup).toContain("3 of 8");
+    expect(markup).not.toContain("minutes left");
+    expect(markup).not.toContain("minute left");
+  });
+
+  it("renders empty markup without data", () => {
+    expect(renderToStaticMarkup(el(CallAgenda, { agenda: null, narrow: true, compact: true }))).toBe("");
+  });
+});

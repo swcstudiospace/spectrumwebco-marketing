@@ -29,7 +29,7 @@ const PHASE_COPY = {
   over: "Call time over",
 } as const;
 
-export function CallAgenda({ agenda, narrow }: { agenda: CallAgendaData | null; narrow: boolean }) {
+export function CallAgenda({ agenda, narrow, compact = false }: { agenda: CallAgendaData | null; narrow: boolean; compact?: boolean }) {
   if (agenda === null) return null;
   const count = `${agenda.answered} of ${agenda.total} questions covered`;
   // Never a zero/negative or post-call minutes line: past the end the phase
@@ -40,6 +40,20 @@ export function CallAgenda({ agenda, narrow }: { agenda: CallAgendaData | null; 
       : agenda.minutesLeft === 1
         ? "About 1 minute left"
         : `About ${agenda.minutesLeft} minutes left`;
+  // Pinned-stage variant: one count-only live line (phase, N of 8, minutes;
+  // never a seconds ticker) for the narrow sticky region. The full variant
+  // below keeps the progress bar and next question.
+  if (compact) {
+    const short = `${agenda.answered} of ${agenda.total}`;
+    const line = minutes ? `${PHASE_COPY[agenda.phase]} · ${short} · ${minutes}` : `${PHASE_COPY[agenda.phase]} · ${short}`;
+    return (
+      <section aria-label="Call agenda" data-layout={narrow ? "stacked" : "side"} data-compact="true" style={{ ...frame, padding: "8px 12px" }}>
+        <p role="status" aria-live="polite" aria-atomic="true" style={{ margin: 0, fontSize: 13, lineHeight: 1.5, overflowWrap: "anywhere", color: colors.ink, fontFamily: fonts.sans }}>
+          {line}
+        </p>
+      </section>
+    );
+  }
   return (
     <section aria-label="Call agenda" data-layout={narrow ? "stacked" : "side"} style={frame}>
       <p style={eyebrow}>Call agenda</p>

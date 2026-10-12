@@ -34,7 +34,34 @@ const navBtn = (narrow: boolean, disabled: boolean): CSSProperties => ({
   cursor: disabled ? "default" : "pointer",
 });
 
-export function BrandFrame() {
+export function BrandFrame({ floating = true }: { floating?: boolean }) {
+  // Over the video only while the frame clears the protected face band (see
+  // brandFrameFits in lib/stage-float); otherwise a normal-flow block above
+  // the canvas with the same pill visuals.
+  if (!floating) {
+    return (
+      <div
+        aria-hidden="true"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 8,
+          maxWidth: "100%",
+          marginBottom: 8,
+          padding: "6px 10px",
+          borderRadius: 8,
+          background: colors.night,
+        }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={brand.logo} alt="" style={{ width: 22, height: 24, display: "block" }} />
+        <span>
+          <span style={{ display: "block", fontSize: 12, fontWeight: 700, color: colors.white, lineHeight: 1.2, fontFamily: fonts.display }}>{site.brand}</span>
+          <span style={{ display: "block", fontSize: 10, color: colors.moon, lineHeight: 1.2, fontFamily: fonts.sans }}>{site.tagline}</span>
+        </span>
+      </div>
+    );
+  }
   return (
     <div
       aria-hidden="true"
@@ -151,12 +178,15 @@ export function deckSignature(scene: CallScene): string {
 
 export function GenDeck({
   scene,
-  floating,
+  floatingWidth,
   narrow,
   onAsk,
 }: {
   scene: CallScene;
-  floating: boolean;
+  // Measured floating width in px (see floatingDeckWidth in lib/stage-float):
+  // null renders the deck in normal flow below the video, exactly as narrow
+  // layouts always did. The width always clears the protected face band.
+  floatingWidth: number | null;
   narrow: boolean;
   onAsk: ((text: string) => boolean) | null;
 }) {
@@ -172,9 +202,10 @@ export function GenDeck({
   if (!slide) return null;
   const atStart = shown <= 0;
   const atEnd = shown >= scene.slides.length - 1;
-  const frame: CSSProperties = floating
-    ? { ...panel, position: "absolute", top: 12, right: 12, zIndex: 2, width: "min(220px, 42%)", maxHeight: "46%", overflow: "auto", padding: "10px 12px" }
-    : { ...panel, marginTop: 12, padding: "12px 14px" };
+  const frame: CSSProperties =
+    floatingWidth === null
+      ? { ...panel, marginTop: 12, padding: "12px 14px" }
+      : { ...panel, position: "absolute", top: 12, right: 12, zIndex: 2, width: floatingWidth, maxHeight: "46%", overflow: "auto", padding: "10px 12px" };
   return (
     <section aria-label={`Deck beside ${AGENT}`} style={frame}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>

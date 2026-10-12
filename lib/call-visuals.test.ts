@@ -29,6 +29,11 @@ describe("BrandFrame", () => {
     expect(markup).toContain(colors.night);
     expect(markup).toContain(colors.white);
   });
+
+  it("leaves normal flow only while floating", () => {
+    expect(renderToStaticMarkup(el(BrandFrame, null))).toContain("position:absolute");
+    expect(renderToStaticMarkup(el(BrandFrame, { floating: false }))).not.toContain("position:absolute");
+  });
 });
 
 describe("deckSignature", () => {
@@ -51,28 +56,28 @@ describe("deckSignature", () => {
 describe("GenDeck", () => {
   it("renders the first slide with deck nav and token accents", () => {
     const scene = buildCallScene({ planId: "video-intake" });
-    const markup = renderToStaticMarkup(el(GenDeck, { scene, floating: false, narrow: false, onAsk: null }));
+    const markup = renderToStaticMarkup(el(GenDeck, { scene, floatingWidth: null, narrow: false, onAsk: null }));
     expect(markup).toContain("1 / ");
     expect(markup).toContain("Previous");
     expect(markup).toContain("Next");
     expect(markup).toContain(colors.violet600);
   });
 
-  it("caps the floating frame and keeps the stacked frame in normal flow", () => {
+  it("floats at the measured width and keeps the stacked frame in normal flow", () => {
     const scene = buildCallScene({ planId: "video-intake" });
-    const floating = renderToStaticMarkup(el(GenDeck, { scene, floating: true, narrow: false, onAsk: null }));
-    expect(floating).toContain("min(220px, 42%)");
+    const floating = renderToStaticMarkup(el(GenDeck, { scene, floatingWidth: 220, narrow: false, onAsk: null }));
+    expect(floating).toContain("width:220px");
     expect(floating).toContain("46%");
     expect(floating).toContain("position:absolute");
-    const stacked = renderToStaticMarkup(el(GenDeck, { scene, floating: false, narrow: false, onAsk: null }));
+    const stacked = renderToStaticMarkup(el(GenDeck, { scene, floatingWidth: null, narrow: false, onAsk: null }));
     expect(stacked).not.toContain("position:absolute");
   });
 
   it("keeps 44px nav targets on narrow", () => {
     const scene = buildCallScene({ planId: "video-intake" });
-    const narrow = renderToStaticMarkup(el(GenDeck, { scene, floating: false, narrow: true, onAsk: null }));
+    const narrow = renderToStaticMarkup(el(GenDeck, { scene, floatingWidth: null, narrow: true, onAsk: null }));
     expect(narrow).toContain("min-height:44px");
-    const wide = renderToStaticMarkup(el(GenDeck, { scene, floating: false, narrow: false, onAsk: null }));
+    const wide = renderToStaticMarkup(el(GenDeck, { scene, floatingWidth: null, narrow: false, onAsk: null }));
     expect(wide).not.toContain("min-height:44px");
   });
 });
@@ -96,7 +101,7 @@ describe("case slide", () => {
   it("renders nothing case-like for the empty catalogue", () => {
     const scene = buildCallScene({ planId: "video-intake" });
     expect(scene.slides.some((slide) => slide.kind === "case")).toBe(false);
-    const markup = renderToStaticMarkup(el(GenDeck, { scene, floating: false, narrow: false, onAsk: null }));
+    const markup = renderToStaticMarkup(el(GenDeck, { scene, floatingWidth: null, narrow: false, onAsk: null }));
     expect(markup).not.toContain("Harbour recap");
   });
 

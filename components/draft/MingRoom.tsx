@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { useAction, useQuery } from "convex/react";
 import { makeFunctionReference } from "convex/server";
 import type { DailyCall, DailyEventObjectAppMessage, DailyEventObjectCameraError, DailyEventObjectNonFatalError, DailyParticipant } from "@daily-co/daily-js";
@@ -17,6 +17,7 @@ import { applyDeckCue, CAMERA_CHAPTERS, chapterTitle, openChapter, reportChapter
 import { applyAppMessage, parseRoomMessage, type TranscriptLine } from "@/lib/room-events";
 import { initialRoomState, RoomSession, type RoomState } from "@/lib/room-session";
 import { canJoinInBrowser, JOIN_COPY } from "@/lib/room-support";
+import { brandFrameFits, floatingDeckWidth } from "@/lib/stage-float";
 import type { BrowserRoom, RoomDependencies } from "@/lib/room-session";
 
 // Sends one typed request to Ming over the call's data channel, as if the visitor had said it. False when there is no call
@@ -108,6 +109,41 @@ function useNarrow() {
   // the served tree exactly; the viewport value applies after hydration, and
   // mobile shifts to the narrow tree in an update, never as a mismatch.
   return useSyncExternalStore(subscribeNarrow, narrowSnapshot, () => false);
+}
+
+// The fixed site header height in px, read from the layout's own --header-h
+// token so the pinned stage sits directly beneath it. Falls back to 64.
+function headerOffset(): number {
+  if (typeof window === "undefined") return 64;
+  const raw = window.getComputedStyle(window.document.documentElement).getPropertyValue("--header-h");
+  const px = Number.parseFloat(raw);
+  return Number.isFinite(px) && px > 0 ? px : 64;
+}
+
+// Measured stage-column width in px. Layout effects run before paint, so the
+// first paint already uses the measured width; the server render measures 0
+// (deck and brand render in flow, exactly as narrow layouts do).
+// The alias is module-constant per environment (never conditional per render),
+// so server output stays warning-free while the client measures before paint.
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+function useStageWidth() {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [width, setWidth] = useState(0);
+  useIsoLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setWidth(el.clientWidth);
+    measure();
+    if (typeof ResizeObserver !== "undefined") {
+      const observer = new ResizeObserver(() => measure());
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+  return [ref, width] as const;
 }
 
 function Notice({ title, children }: { title: string; children: ReactNode }) {
@@ -289,6 +325,22 @@ function MingRoomOwner({
   const busy = phase === "opening" || phase === "joining" || phase === "closing";
   const joined = phase === "joined";
   const [lines, setLines] = useState<TranscriptLine[]>([]);
+  // Stage-measured overlay fit: the floating deck and brand frame sit over the
+  // video only while they clear the protected face band (lib/stage-float).
+  const [stageRef, stageWidth] = useStageWidth();
+  const deckWidth = floatingDeckWidth(stageWidth);
+  const brandFloats = brandFrameFits(stageWidth);
+  // Narrow pinned stage: while joined on small screens the video, call bar
+  // and compact agenda stick under the fixed site header; everything else
+  // scrolls beneath. Wide layouts never pin.
+  const pinStage = narrow && joined;
+  // Real header height, read live like the narrow/capable gates above: server
+  // snapshot 64, client value from the layout token, no render-phase update.
+  const headerTop = useSyncExternalStore(
+    () => () => {},
+    () => headerOffset(),
+    () => 64,
+  );
   // Unsupported-browser gate: capability never changes within a page load, so
   // there is nothing to subscribe to. The server snapshot stays capable, so the
   // first client render matches the served tree; an incapable browser shifts to
@@ -594,6 +646,17 @@ function MingRoomOwner({
     }
   }, [phase]);
 
+  // On join (narrow only) bring the room into view once, so the pinned stage
+  // lands fully inside the first viewport. Smooth unless the visitor asked
+  // for reduced motion; scroll-margin-top on the container clears the header.
+  useEffect(() => {
+    if (!joined || !narrow) return;
+    const el = containerRef.current;
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, [joined, narrow]);
+
   const transcript = lines.length ? <Transcript lines={lines} /> : null;
   // Touch-sized call-bar buttons on narrow viewports; desktop keeps the compact bar.
   const callBtn: CSSProperties = { ...(narrow ? { ...barBtn, padding: "10px 16px", fontSize: 13 } : barBtn), minHeight: narrow ? 44 : undefined, maxWidth: "100%", whiteSpace: "normal", overflowWrap: "anywhere" };
@@ -625,11 +688,14 @@ function MingRoomOwner({
           column on narrow screens, so the panels can never cover the video,
           the call bar, the chapter stage, or the transcript below. */}
           <div style={narrow ? { display: "flex", flexDirection: "column", gap: 12 } : { display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-start" }}>
-            <div style={narrow ? { minWidth: 0 } : { flex: "2 1 320px", minWidth: 0 }}>
+            <div ref={stageRef} style={narrow ? { minWidth: 0 } : { flex: "2 1 320px", minWidth: 0 }}>
             {/* Only the media canvas is height-capped. Waiting text and controls
             have separate normal-flow rows that grow with text enlargement. */}
+            {pinStage ? (
+              <div style={{ position: "sticky", top: headerTop, zIndex: 40, background: "#0f0a1f", borderRadius: 10, padding: 8 }}>
+                {!brandFloats ? <BrandFrame floating={false} /> : null}
             <div style={{ borderRadius: 10, overflow: "hidden", background: "#0f0a1f" }}>
-            <div style={{ position: "relative", height: narrow ? "min(540px, 96vw)" : 540, minHeight: 340, maxHeight: "78vh" }}>
+            <div style={{ position: "relative", height: narrow ? (joined ? "36vh" : "min(540px, 96vw)") : 540, minHeight: narrow && joined ? 220 : 340, maxHeight: "78vh" }}>
             {palId ? (
               <>
                 <video
@@ -663,8 +729,8 @@ function MingRoomOwner({
                 <audio ref={voiceRef} autoPlay aria-label={`Voice of ${AGENT}`} />
               </>
             ) : null}
-            <BrandFrame />
-            {scene && !narrow ? <GenDeck scene={scene} floating narrow={false} onAsk={ask} /> : null}
+            {brandFloats ? <BrandFrame floating /> : null}
+            {scene && deckWidth !== null ? <GenDeck scene={scene} floatingWidth={deckWidth} narrow={narrow} onAsk={ask} /> : null}
             </div>
             {!palId ? (
               <p style={{ margin: 0, padding: "12px 14px", textAlign: "center", fontSize: 14, color: "#cfc6ea", overflowWrap: "anywhere" }}>
@@ -692,17 +758,89 @@ function MingRoomOwner({
               </button>
             </div>
           </div>
+                <CallAgenda agenda={agenda} narrow={narrow} compact />
+              </div>
+            ) : (
+              <>
+                {!brandFloats ? <BrandFrame floating={false} /> : null}
+            <div style={{ borderRadius: 10, overflow: "hidden", background: "#0f0a1f" }}>
+            <div style={{ position: "relative", height: narrow ? (joined ? "36vh" : "min(540px, 96vw)") : 540, minHeight: narrow && joined ? 220 : 340, maxHeight: "78vh" }}>
+            {palId ? (
+              <>
+                <video
+                  ref={mainVideoRef}
+                  autoPlay
+                  playsInline
+                  aria-label={sharing ? "The slide Ming is sharing" : `Video of ${AGENT}`}
+                  style={{ width: "100%", height: "100%", objectFit: sharing ? "contain" : "cover", background: "#0f0a1f" }}
+                />
+                {sharing ? (
+                  <video
+                    ref={pipVideoRef}
+                    autoPlay
+                    playsInline
+                    aria-label={`Video of ${AGENT}`}
+                    style={{
+                      position: "absolute",
+                      right: 12,
+                      // Controls live below the canvas, so the PiP no longer
+                      // needs a guessed offset for a wrapping call bar.
+                      bottom: 12,
+                      width: narrow ? 144 : 168,
+                      aspectRatio: "16 / 9",
+                      objectFit: "cover",
+                      borderRadius: 8,
+                      border: "1px solid rgba(255,255,255,0.4)",
+                      background: "#0f0a1f",
+                    }}
+                  />
+                ) : null}
+                <audio ref={voiceRef} autoPlay aria-label={`Voice of ${AGENT}`} />
+              </>
+            ) : null}
+            {brandFloats ? <BrandFrame floating /> : null}
+            {scene && deckWidth !== null ? <GenDeck scene={scene} floatingWidth={deckWidth} narrow={narrow} onAsk={ask} /> : null}
+            </div>
+            {!palId ? (
+              <p style={{ margin: 0, padding: "12px 14px", textAlign: "center", fontSize: 14, color: "#cfc6ea", overflowWrap: "anywhere" }}>
+                {joined ? `Waiting for ${AGENT}…` : `Joining ${AGENT}…`}
+              </p>
+            ) : null}
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 8,
+                justifyContent: "center",
+                padding: "10px 10px 12px",
+                background: "linear-gradient(180deg, transparent, rgba(15,10,31,0.8))",
+              }}
+            >
+              <button ref={leaveRef} type="button" onClick={leave} style={callBtn}>
+                Leave
+              </button>
+              <button type="button" onClick={toggleMute} disabled={!joined || audio.pending || audio.enabled === null} aria-label={audio.enabled === null ? "Microphone unavailable" : muted ? "Unmute microphone" : "Mute microphone"} aria-describedby={`${mediaId}-audio`} aria-pressed={audio.enabled === null ? undefined : muted} style={{ ...callBtn, background: muted ? "#b42318" : barBtn.background }}>
+                {audio.enabled === null ? "Microphone" : muted ? "Unmute" : "Mute"}
+              </button>
+              <button type="button" onClick={toggleCam} disabled={!joined || video.pending || video.enabled === null} aria-describedby={`${mediaId}-video`} aria-pressed={video.enabled === null ? undefined : camOff} style={{ ...callBtn, background: camOff ? "#b42318" : barBtn.background }}>
+                {video.enabled === null ? "Camera unavailable" : camOff ? "Camera on" : "Camera off"}
+              </button>
+            </div>
+          </div>
+              </>
+            )}
           <div role="status" aria-live="polite" aria-atomic="true" style={fine}>
             <p id={`${mediaId}-audio`} style={{ margin: 0 }}>{audioStatus}</p>
             <p id={`${mediaId}-video`} style={{ margin: 0 }}>{videoStatus}</p>
           </div>
           <ChapterStage chapter={chapter} onPick={showChapter} onHide={() => setChapter(null)} />
-          {scene && narrow ? <GenDeck scene={scene} floating={false} narrow onAsk={ask} /> : null}
+          {scene && deckWidth === null ? <GenDeck scene={scene} floatingWidth={null} narrow={narrow} onAsk={ask} /> : null}
           {scene ? <CallWhiteboard scene={scene} narrow={narrow} onAsk={ask} /> : null}
             </div>
             <aside aria-label={`Orbit panels beside ${AGENT}'s video`} style={narrow ? { minWidth: 0, width: "100%" } : { flex: "1 1 240px", minWidth: 240, maxWidth: 360 }}>
-              {/* Normal-flow agenda: side-by-side on wide, stacked below the stage on narrow. */}
-              <CallAgenda agenda={agenda} narrow={narrow} />
+              {/* Pinned narrow stages carry the compact agenda; the full agenda
+              below would double-announce the same live count. */}
+              {pinStage ? null : <CallAgenda agenda={agenda} narrow={narrow} />}
               {scene ? <ResourceBoard items={scene.whiteboard} narrow={narrow} onAsk={ask} /> : null}
               <OrbitPanels chapterSlug={chapter?.slug ?? null} planId={activePlanId} shapeChoice={shapeChoice} onShowChapter={showChapter} />
             </aside>
@@ -801,7 +939,7 @@ function MingRoomOwner({
   }
 
   return (
-    <div ref={containerRef}>
+    <div ref={containerRef} style={narrow ? { scrollMarginTop: headerTop + 12 } : undefined}>
       <p ref={statusRef} tabIndex={-1} role="status" aria-live="polite" aria-atomic="true" style={fine}>
         {phase === "opening" ? "Opening the room…" : phase === "joining" ? "Joining the browser call…" : phase === "joined" ? "Connected to the browser call" : phase === "closing" ? "Closing the room…" : phase === "error" ? "Browser room unavailable" : "Browser room closed"}
       </p>
