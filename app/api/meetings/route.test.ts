@@ -213,6 +213,15 @@ describe("POST /api/meetings booking contract", () => {
     expect(mail.mock.calls[0][1]).toMatchObject({ issue: "tavus_not_configured" });
   });
 
+  it("carries no owner issue when the booking result has no error", async () => {
+    const res = await POST(request(base));
+    expect(res.status).toBe(200);
+    expect(mail).toHaveBeenCalledTimes(1);
+    expect(mail.mock.calls[0][1]).not.toHaveProperty("roomUrl");
+    expect(mail.mock.calls[0][1].issue).toBeUndefined();
+    expect(mail.mock.calls[0][0]).not.toHaveProperty("roomUrl");
+  });
+
   it("attaches the ICS invite to every scheduled booking", async () => {
     const start = new Date("2026-10-12T00:00:00.000Z");
     slots.mockResolvedValueOnce([start]);

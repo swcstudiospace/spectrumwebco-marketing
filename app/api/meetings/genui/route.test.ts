@@ -181,6 +181,51 @@ describe("POST /api/meetings/genui", () => {
     expect(refine).toHaveBeenCalledTimes(2);
   });
 
+  it("calls the model for a new plan while the previous plan's call is still in flight", async () => {
+    call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
+    // The model echoes the scene it was given, so every plan id in a reply
+    // comes from the route's own scene, never from the mock.
+    refine.mockImplementation(async (scene) => ({ ...scene, source: "model" }));
+    const held = Promise.withResolvers<void>();
+    refine.mockImplementationOnce(async (scene) => {
+      await held.promise;
+      return { ...scene, source: "model" };
+    });
+    const first = POST(request({ token: TOKEN, planId: "video-intake" }));
+    await vi.waitFor(() => expect(refine).toHaveBeenCalledTimes(1));
+    const switched = await (await POST(request({ token: TOKEN, planId: "rag-assistant" }))).json();
+    expect(refine).toHaveBeenCalledTimes(2);
+    expect(switched).toMatchObject({ planId: "rag-assistant", source: "model" });
+    held.resolve();
+    expect(await (await first).json()).toMatchObject({ planId: "video-intake", source: "model" });
+  });
+
+  it("replays each plan's own scene when the visitor switches back inside the throttle", async () => {
+    call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
+    refine.mockImplementation(async (scene) => ({ ...scene, source: "model", slides: [...scene.slides].reverse() }));
+    const intake = await (await POST(request({ token: TOKEN, planId: "video-intake" }))).json();
+    const rag = await (await POST(request({ token: TOKEN, planId: "rag-assistant" }))).json();
+    const back = await (await POST(request({ token: TOKEN, planId: "video-intake" }))).json();
+    const again = await (await POST(request({ token: TOKEN, planId: "rag-assistant" }))).json();
+    expect(refine).toHaveBeenCalledTimes(2);
+    expect(back).toEqual(intake);
+    expect(again).toEqual(rag);
+    expect(back.planId).toBe("video-intake");
+    expect(again.planId).toBe("rag-assistant");
+  });
+
+  it("treats a plan stored on the card mid-call as a new scene inside the throttle", async () => {
+    refine.mockImplementation(async (scene) => ({ ...scene, source: "model" }));
+    call.mockResolvedValueOnce({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
+    expect(await (await POST(request({ token: TOKEN }))).json()).toMatchObject({ planId: "video-intake", source: "model" });
+    // Ming's setPlan moves the card to another plan; the room asks again
+    // with no staged plan of its own.
+    call.mockResolvedValueOnce({ planId: "rag-assistant", goal: "One recap lands" });
+    const moved = await (await POST(request({ token: TOKEN }))).json();
+    expect(refine).toHaveBeenCalledTimes(2);
+    expect(moved).toMatchObject({ planId: "rag-assistant", source: "model" });
+  });
+
   it("returns the deterministic scene when throttled with no cached scene", async () => {
     call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
     await POST(request({ token: TOKEN }));

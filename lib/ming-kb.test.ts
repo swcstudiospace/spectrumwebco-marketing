@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -63,5 +63,19 @@ describe("readDocument", () => {
     expect(validSlug("a..b")).toBe(false);
     expect(validSlug("00-ming-brief")).toBe(true);
     expect(validSlug("v1.2_draft")).toBe(true);
+  });
+});
+
+describe("shipped knowledge base corpus", () => {
+  it("serves exactly the documents the operator README indexes, and never the README itself", async () => {
+    const readme = await readFile(path.join(process.cwd(), "docs", "ming", "README.md"), "utf8");
+    const indexed = [...readme.matchAll(/^- (\d\d-[a-z0-9-]+)\.md:/gm)].map((match) => match[1]);
+    const heading = readme.match(/^## Documents \((\d+)\)$/m);
+    if (!heading) throw new Error("README has no Documents heading");
+    const slugs = (await listDocuments()).map((doc) => doc.slug);
+    expect(slugs).toEqual(indexed);
+    expect(slugs).toHaveLength(Number(heading[1]));
+    expect(slugs.some((slug) => slug.toLowerCase() === "readme")).toBe(false);
+    expect(await readDocument("README")).toBeNull();
   });
 });

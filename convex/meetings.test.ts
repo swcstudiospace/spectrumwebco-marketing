@@ -337,6 +337,16 @@ describe("meetings", () => {
     expect(calls.some((c) => c.url.includes("/api/meetings/notify"))).toBe(true);
   });
 
+  it("only dispatches notify kinds the notify route serves, refusing the removed confirmed kind", async () => {
+    const notify = makeFunctionReference<"action", Record<string, unknown>, null>("meetings:notify");
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(WEEK));
+    await expect(t.action(notify, { id: res.id, kind: "confirmed" })).rejects.toThrow();
+    expect(notifyBodies()).toEqual([]);
+    for (const kind of ["failed", "recap", "voice-recap", "attendee-pdf", "plan-sms"]) await t.action(notify, { id: res.id, kind });
+    expect(notifyBodies().map((body) => body.kind)).toEqual(["failed", "recap", "voice-recap", "attendee-pdf", "plan-sms"]);
+  });
+
   it("alerts Ove when a scheduled call misses its window", async () => {
     const t = convexTest(schema, modules);
     const id = await t.run((ctx) =>
@@ -1605,6 +1615,29 @@ describe("browser room", () => {
     expect((await t.query(get, { secret: SECRET, id: res.id })).roomClaimedAt).toBe(stampB);
     await t.mutation(releaseRoom, { id: res.id, claimedAt: stampB });
     expect((await t.query(get, { secret: SECRET, id: res.id })).roomClaimedAt).toBeUndefined();
+  });
+
+  it("opens one paid conversation when the booking summon, a sweep summon and the visitor join overlap", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    const token = String(res.cardToken);
+    // The booking's scheduled summon, a sweep re-queue and the visitor's
+    // join all race for the same meeting: only one may create a conversation.
+    const outcomes = await Promise.all([t.action(summon, { id: res.id }), t.action(summon, { id: res.id }), t.action(joinRoom, { token })]);
+    expect(tavusCalls()).toHaveLength(1);
+    // Nobody fails: a losing summon stands down, and a visitor who arrives
+    // after the winner rejoins that same room rather than opening another.
+    const [first, second, join] = outcomes;
+    expect([first, second].filter((outcome) => outcome === "joined").length).toBeLessThanOrEqual(1);
+    expect([first, second]).not.toContain("failed");
+    if (typeof join === "object" && join.ok) expect(join).toMatchObject({ url: URL1 });
+    else expect(join).toMatchObject({ ok: false, reason: "pending" });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect((await t.mutation(sweep, {})).summoned).toBe(0);
+    // Whoever won, the visitor lands in that one room.
+    expect(await t.action(joinRoom, { token })).toEqual({ ok: true, url: URL1, name: "Ada", conversationId: "conv1" });
+    expect(tavusCalls()).toHaveLength(1);
+    expect(await t.query(get, { secret: SECRET, id: res.id })).toMatchObject({ status: "live", tavusConversationId: "conv1", roomUrl: URL1 });
   });
 
   it("reports not_configured and frees the claim when no PAL is set", async () => {

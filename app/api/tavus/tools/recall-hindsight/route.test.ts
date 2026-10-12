@@ -66,4 +66,49 @@ describe("recall-hindsight", () => {
     const blocked = await POST(call({ conversation_id: "conv1", bank: "swc-customer-communication", query: "budget" }));
     expect(await blocked.json()).toMatchObject({ ok: false, reason: "blocked" });
   });
+
+  it("asks Hindsight only for the tag this conversation's visitor resolves to", async () => {
+    vi.stubEnv("SITE_SERVER_SECRET", "route-test-secret");
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("HINDSIGHT_API_URL", "https://hindsight.example");
+    vi.stubEnv("HINDSIGHT_API_KEY", "test-key");
+    callTool.mockReset();
+    const tags: Record<string, string> = { "voice-ada": "swc-ada-tag", "conv-grace": "swc-grace-tag" };
+    callTool.mockImplementation(async (_kind, _name, args) => {
+      const tag = typeof args.conversationId === "string" ? tags[args.conversationId] : undefined;
+      return tag ? { tag } : null;
+    });
+    fetchMock.mockImplementation(async () => Response.json({ results: [{ text: "Next.js on Vercel." }] }));
+
+    await POST(call({ conversation_id: "voice-ada", bank: "swc-solutions-architect", query: "stack" }));
+    await POST(call({ conversation_id: "conv-grace", bank: "swc-solutions-architect", query: "stack" }));
+
+    expect(callTool.mock.calls.map((args) => args.slice(0, 2))).toEqual([
+      ["query", "draft:visitorTag"],
+      ["query", "draft:visitorTag"],
+    ]);
+    expect(callTool.mock.calls.map((args) => args[2])).toEqual([
+      { secret: "route-test-secret", conversationId: "voice-ada" },
+      { secret: "route-test-secret", conversationId: "conv-grace" },
+    ]);
+    const sent = fetchMock.mock.calls.map((args) => JSON.parse(String(args[1]?.body)));
+    expect(sent.map((body) => body.tags)).toEqual([["swc-ada-tag"], ["swc-grace-tag"]]);
+    expect(sent.every((body) => body.tags_match === "any_strict")).toBe(true);
+  });
+
+  it("fails closed without calling Hindsight when the visitor lookup errors", async () => {
+    vi.stubEnv("SITE_SERVER_SECRET", "route-test-secret");
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("HINDSIGHT_API_URL", "https://hindsight.example");
+    vi.stubEnv("HINDSIGHT_API_KEY", "test-key");
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      callTool.mockRejectedValueOnce(new Error("convex down"));
+      const res = await POST(call({ conversation_id: "conv1", bank: "swc-solutions-architect", query: "stack" }));
+      expect(await res.json()).toMatchObject({ ok: false, say: expect.stringContaining("Ove will confirm") });
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      logged.mockRestore();
+    }
+  });
 });

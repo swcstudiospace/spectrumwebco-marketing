@@ -81,4 +81,40 @@ describe("tavus-pal.mjs prompt and conferencing (source scan)", () => {
       expect(Number(match[2])).toBeLessThanOrEqual(5000);
     }
   });
+
+  it("dry-runs both profiles with no conferencing layer even with the old switches set, and the overlays only on meet", () => {
+    // The removed switches are set on purpose: a script that still read them
+    // would put a conferencing identity back into the PAL it builds.
+    const env = { ...process.env };
+    for (const key of Object.keys(env)) {
+      if (key.startsWith("TAVUS_")) delete env[key];
+    }
+    env.TAVUS_CONFERENCING = "on";
+    env.TAVUS_CONFERENCING_USERNAME = "spectrumweb-ming";
+    env.TAVUS_INVITE_ALLOWLIST = "hello@spectrumwebco.com.au";
+    for (const outbound of [false, true]) {
+      const args = ["scripts/tavus-pal.mjs", "--dry-run", "--skip-documents", ...(outbound ? ["--outbound"] : [])];
+      const output = execFileSync("node", args, { cwd: process.cwd(), env, encoding: "utf8", timeout: 120_000 });
+      const prompt = output.slice(0, output.indexOf("\n--- greeting"));
+      const palStart = output.indexOf("--- pal (system_prompt above)\n");
+      if (palStart < 0) throw new Error(`pal section missing for ${args.join(" ")}`);
+      const palText = output.slice(palStart).split("\n").slice(1).join("\n");
+      const pal: unknown = JSON.parse(palText.slice(0, palText.indexOf("\n--- ")));
+      if (!pal || typeof pal !== "object" || !("layers" in pal) || !pal.layers || typeof pal.layers !== "object") {
+        throw new Error("pal layers missing");
+      }
+      expect(Object.keys(pal.layers)).not.toContain("conferencing");
+      expect(output).not.toMatch(/tavusinvite/i);
+      expect(output).not.toContain("spectrumweb-ming");
+      expect(output).not.toContain("Room identity");
+      expect(prompt).not.toContain("Beside your video");
+      if (outbound) {
+        expect(prompt).not.toContain("## Overlays");
+      } else {
+        expect(prompt).toContain(
+          "## Overlays\nInside your video the visitor sees a whiteboard with the draft diagram, a deck and a call agenda",
+        );
+      }
+    }
+  });
 });

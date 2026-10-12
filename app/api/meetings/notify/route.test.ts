@@ -125,4 +125,17 @@ describe("POST /api/meetings/notify attendee kinds", () => {
     expect(await res.json()).toEqual({ ok: true });
     expect(voiceRecap).not.toHaveBeenCalled();
   });
+
+  it("mails the owner issue with the stored error for the failed kind, and nothing else", async () => {
+    vi.mocked(mailMeetingIssue).mockResolvedValueOnce(true);
+    get.mockResolvedValueOnce({ ...meeting, status: "failed", lastError: "tavus_not_configured" });
+    const res = await POST(request({ id: "m1", kind: "failed" }));
+    expect(await res.json()).toEqual({ ok: true });
+    expect(vi.mocked(mailMeetingIssue)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(mailMeetingIssue).mock.calls[0]?.[0]).toMatchObject({ name: "Ada Lovelace", issue: "tavus_not_configured" });
+    expect(recap).not.toHaveBeenCalled();
+    expect(voiceRecap).not.toHaveBeenCalled();
+    expect(attendeePdf).not.toHaveBeenCalled();
+    expect(planText).not.toHaveBeenCalled();
+  });
 });
