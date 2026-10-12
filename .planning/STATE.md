@@ -112,6 +112,14 @@ Request: the full Ming immersive-call brief (overlays, reactive GenUI, branded s
 - Phases 27 (overlay completion and delivery hardening) and 28 (visual QA, docs and knowledge base) added to milestone v2.1.
 - Outcome 2026-10-12: phase 27 shipped the confirm tool, the key-or-Vercel AI gate with a real-meeting check, the blind copy to Ove, the call agenda and the trimmed prompt (4,994 meet and 4,984 outbound tokens, with `sms-plan` now in the tool enum). Phase 28's first browser sweep passed on a harness without the site CSS, header or page wrapper; rebuilt on the production shell it showed the floating deck could never float (the real stage is about 590px under the 1040px page cap), the call bar fell below the fold on desktop, the fixed header clipped the page top, the global HUD sat across the call controls and the phone stage scrolled away. All five were fixed (joined room breakout on wide viewports, face-safe floating deck decided from the measured stage width, fold-fit stage with scroll-into-view on join, header and HUD clearance on the meeting pages, pinned phone stage with a compact agenda), and the checklist's seventh question was reworded because it reached visitors in Ming-facing wording. Lesson: a visual harness must use the production shell (CSS, chrome, wrapper) and a true post-scroll viewport capture, or its PASS results mislead.
 
+### Closeout Request — 2026-10-12
+
+User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and complete our Milestones". PR #26 (milestone v2.1 plus the booking hardening) merged to main as 6ac56ff after Greptile 5/5 on round 4; production deployed with the Convex functions.
+
+- This request lifts the 2026-10-10 "no audit" restriction for the audit and preparation steps only. It does not lift the allocation boundary: no Tavus conversation, preview, Daily join, live email or text, PAL provisioning, docs publication, recrawl or manual deployment is authorised, and no human-deferred verification is marked passed by anyone but the user.
+- Closing a milestone while human verification is open is an override closeout and needs the user's explicit choice (the 2026-10-10 note below says not to close the milestone while a human criterion is unresolved). The audit and the choice are recorded here once made.
+- GSD bookkeeping fixed for the closeout: the 30 v2.1 requirement IDs and their traceability rows are in REQUIREMENTS.md; stale verification reports (covered files changed after the verifier ran) are re-run through the verifier.
+
 ### Pending Todos
 
 - Closeout batch merged to main with the full stack (PR #21 + PR #25; gates green 2026-10-10) — the live call now grades it

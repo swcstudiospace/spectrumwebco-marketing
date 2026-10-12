@@ -1,6 +1,6 @@
 ---
 phase: 22-meeting-link-contract-and-build-plan-scene-model
-verified: 2026-10-11T22:10:00Z
+verified: 2026-10-12T04:28:00Z
 status: passed
 score: 5/5 must-haves verified
 covered_files:
@@ -10,6 +10,8 @@ covered_files:
   - .planning/phases/22-meeting-link-contract-and-build-plan-scene-model/22-02-SUMMARY.md
   - app/api/meetings/route.ts
   - app/api/tavus/tools/send-resource/route.test.ts
+  - app/meeting/[token]/page.tsx
+  - app/robots.ts
   - convex/draft.test.ts
   - convex/draft.ts
   - convex/lib/draft.ts
@@ -23,17 +25,23 @@ covered_files:
   - lib/recap.test.ts
   - lib/resource-email.test.ts
   - lib/sms.test.ts
-covered_digest: "v3:sha256:6f70b5a77b6819d31b9454933ffda5728fb51ddf4ce5bd27a9038472300dbced"
+covered_digest: "v3:sha256:1d6814d567a9f915e5120b2af005f06e6b5e9a401d0e3e7d9f6a5d1bb3e9f888"
 behavior_unverified: 0
 overrides_applied: 0
+re_verification:
+  previous_status: passed
+  previous_score: 5/5
+  gaps_closed: []
+  gaps_remaining: []
+  regressions: []
 ---
 
 # Phase 22: Meeting Link Contract and Build Plan Scene Model Verification Report
 
 **Phase Goal:** Every attendee link is `https://<site>/meeting/<cardToken>` (booking response, confirmation and invite emails, resource and card-link emails, SMS, ICS, PDF), the plural `/meetings/<token>` keeps working, and a single typed, BANNED-guarded Build Plan scene model plus discovery checklist exists for the room, the PDF and the recap to consume.
-**Verified:** 2026-10-11T22:10:00Z
+**Verified:** 2026-10-12T00:00:00Z
 **Status:** passed
-**Re-verification:** No — initial verification
+**Re-verification:** Yes — after staleness flag (covered files touched by phases 22-28 and Greptile rounds); previous report 2026-10-11 was passed 5/5. No gaps to close; this run re-checks every criterion at HEAD (6ac56ff) with focus on the flagged post-report changes.
 
 ## Goal Achievement
 
@@ -41,11 +49,11 @@ overrides_applied: 0
 
 | # | Truth | Status | Evidence |
 | --- | --- | ------ | -------- |
-| 1 | `cardPath()` returns `/meeting/<token>`; booking, notify, send-resource, mailers, SMS and ICS build links through it; `/meetings/<token>` still renders; robots keeps both disallowed; every test asserting `/meetings/` card links is updated | ✓ VERIFIED | `convex/lib/draft.ts:107-109` returns `` `/meeting/${token}` ``. All three `cardPath` importers build through it: `app/api/meetings/route.ts:185`, `app/api/meetings/notify/route.ts:31`, `send-resource/route.ts:50-53` (`cardUrlFor`). Booking route spreads `...(cardUrl ? { url: cardUrl } : {})` into `icsInvite` (`route.ts:206`), so ICS URL/LOCATION carry the singular link, absent exactly when no cardUrl — matching the plan's edge case. `app/meeting/[token]/page.tsx:1` stays a pure re-export of `../../meetings/[token]/page`; `app/robots.ts:6` disallows both `/meetings/` and `/meeting/`. Grep over the five updated test files for `/meetings/${` or `/meetings/<` card-link assertions: zero matches (remaining `/meetings/` hits are `/api/meetings/...` route paths, not card links). |
-| 2 | `lib/ming-build-plan-scene.ts` exports a typed model derived from BUILD_PLANS, PLAN_FLOWS and the draft card (nodes, edges, patterns, two alternatives with chosen marker, open questions, confirmations); every string passes BANNED; the pure builder is the only source the room and PDF read | ✓ VERIFIED | All seven contract exports present with the exact plan-specified names and shapes (`SceneNode`, `SceneEdge`, `SceneAlternative`, `BuildPlanScene`, `buildPlanScene`, `isBuildPlanSceneBlocked`). Builder: unknown planId → null via `lookupPlan`; flow keyed by `PlanId` (a plan without a flow fails the type check); nodes are the four PLAN_FLOWS steps (`<planId>-n<index>`); edges chain consecutively; alternatives carry `chosen` from `draft.shapeChoice` via `isShapeChoice` (exactly one marker for a/b, none otherwise); confirmations split `draft.confirmed` on `". "`; every assembled string BANNED-checked with `null` on any trip (including content smuggled past `cleanBeat` by direct call); never throws. Imports only `ming-plans`, `ming-plan-flows`, `BANNED`/`isShapeChoice`/`DraftCard` — no AI SDK, Tavus or Convex server code. `lib/ming-build-plan-scene.test.ts`: 10 tests (catalogue coverage all five ids, unknown→null, chosen markers, confirmation split, smuggling refusal via goal and via confirmed, empty-beat skip, catalogue-only scene, blocked-detector, catalogue-wide BANNED sweep) — all pass. |
-| 3 | `lib/discovery-checklist.ts` holds the eight-question product checklist and the 22/8 minute split from docs/ming/28, with a pure progress function; DISCOVERY_PROMPTS stays consistent | ✓ VERIFIED | `DISCOVERY_CHECKLIST` has 8 items `q1`..`q8` in the docs/ming/28 product-build order (outcome, users, current state, data/integrations, constraints, first release, timing, owners); `DISCOVERY_MINUTES = { total: 30, questions: 22, wrap: 8 } as const` pins the split (22+8=30); pure `checklistProgress(draft?)` over the fixed beat mapping (goal→q1, constraints→q2+q5, observedOnScreen→q3, candidateArchitecture→q4, firstSlice→q6, preferredTimes→q7, preferredContact→q8, openQuestion marks nothing), whitespace-only beats unanswered, no I/O/Date/AI. docs/ming/28 itself names this file as the coded order. `lib/discovery-prompts.ts` change is one trailing comment line only (`git show c4634c6`); `DISCOVERY_PROMPTS` wording byte-identical. Consistency pin test passes (explicit paraphrase pairs for q2/q5 where the deck paraphrases, exact phrases elsewhere, deck-side absence check for timing — the plan-spec literal-substring pin would have failed on correct code; the implemented pin still fails on drift either side). `lib/discovery-checklist.test.ts`: 8 tests incl. order, split sum, empty/full/whitespace/contact-only progress, consistency, BANNED-free — all pass. |
-| 4 | Convex draft gains optional `confirmed` and `checklistProgress` fields (schema, PUBLIC_KEYS, publicCard, readbackSay) with cleanBeat on every write and tests; no price, date, effort or team size can be stored | ✓ VERIFIED | `convex/schema.ts:90-91` draft object gains both optional strings; `DraftCard` gains both (`convex/lib/draft.ts:46-47`); `PUBLIC_KEYS` gains both, now 15 (`convex/draft.ts:44-45`); `publicCard` copies via the PUBLIC_KEYS loop so both are exposed; `readbackSay` appends `You confirmed <line>` and the verbatim snapshot line before READBACK_TAIL; `buildPlanPdfLines` collects both into the guarded set. `confirmCard`/`noteChecklist` follow the `observeScreen` shape (secret guard, byConversation lookup, `missing` / `blocked` / `empty` reasons) and store via `cleanBeat(text, TEXT_MAX)` + `mergeDraft` (other keys preserved). No `BEATS` entry added — `BEATS` is still exactly the five capture-beat names (`convex/lib/draft.ts:3`), so the `swc_capture_beat` tool allowlist is untouched. `convex/draft.test.ts` covers store/expose for both, four BANNED-class refusals (`$50 fixed price`, `2026-11-01`, `two engineers`, `per week` → `blocked` with prior draft intact), empty refusal, missing conversation, and key preservation. |
-| 5 | npm test, lint and build pass for the changed surface | ✓ VERIFIED | Targeted run `lib/ming-build-plan-scene.test.ts + lib/discovery-checklist.test.ts + convex/draft.test.ts`: 3 files, 33 tests, all pass (this verification's own run). Plan summaries record full-suite green at each commit (52 files/673 tests after 22-01; 54 files/691 after 22-02). `npm run lint`: 0 errors; 4 warnings, all pre-existing unused eslint-disable directives in `convex/_generated/` (untracked, untouched per assignment rules), none in plan-scoped files. `npm run build` not run here per assignment rules — the orchestrator runs it. |
+| 1 | `cardPath()` returns `/meeting/<token>`; booking, notify, send-resource, mailers, SMS and ICS build links through it; `/meetings/<token>` still renders; robots keeps both disallowed; every test asserting `/meetings/` card links is updated | ✓ VERIFIED | `convex/lib/draft.ts:109-111` returns `` `/meeting/${token}` ``. Importers unchanged and wired: `app/api/meetings/route.ts:1` + `route.ts:218` (`...(cardUrl ? { url: cardUrl } : {})` ICS url pass), `app/api/meetings/notify/route.ts:1`, `send-resource/route.ts:50-53` (`cardUrlFor` via cardPath), plus `lib/meetings.ts:260` PDF link via cardPath. `app/meeting/[token]/page.tsx` is still a pure re-export of `../../meetings/[token]/page`; `app/robots.ts:6` disallows both `/meetings/` and `/meeting/`. Zero stale plural card-path assertions: grep over all five updated test files finds no `/meetings/` card link (only `/api/meetings/` route paths, correctly untouched). Targeted run of the 5 link-assertion files: 5 files / 125 tests pass (this verification's own run). |
+| 2 | `lib/ming-build-plan-scene.ts` exports a typed model derived from BUILD_PLANS, PLAN_FLOWS and the draft card (nodes, edges, patterns, two alternatives with chosen marker, open questions, confirmations); every string passes BANNED; the pure builder is the only source the room and PDF read | ✓ VERIFIED | All contract exports present (`SceneNode`, `SceneEdge`, `SceneAlternative`, `BuildPlanScene`, `buildPlanScene`, `isBuildPlanSceneBlocked`). Post-report change verified intentional and correct: choice/confirmed/openQuestion are now bound to the matching `draft.planId` (`samePlan = draft?.planId === plan.id`; choice null, confirmations `[]`, plan openQuestions only when plan mismatches — test `route.test.ts:55` and `scene.test.ts:60-80` pin this), and the stored planId slug no longer appears in `draftLines` (only the five plan-agnostic beats goal/constraints/candidateArchitecture/firstSlice/observedOnScreen). Unknown planId → null, missing flow → null, BANNED scene → null. No AI/server imports (only BANNED/isShapeChoice/DraftCard type + catalogue). Suite: 37 tests across scene+checklist+draft files pass; scene tests pin no-planId-marks-nothing and `$40` refusal. |
+| 3 | `lib/discovery-checklist.ts` holds the eight-question product checklist and the 22/8 minute split from docs/ming/28, with a pure progress function; DISCOVERY_PROMPTS stays consistent | ✓ VERIFIED | `DISCOVERY_CHECKLIST` has 8 items q1..q8 in docs/ming/28 product-build order; q7 now reads "What timing do you have in mind, in your words?" (flagged rewording verified present at `lib/discovery-checklist.ts:22`; test at `lib/discovery-checklist.test.ts:25` pins the exact string and lines 95-99 pin the timing/deck invariant — no timing line in prompts). `DISCOVERY_MINUTES = { total: 30, questions: 22, wrap: 8 }` pins the split. `checklistProgress` is pure over the fixed beat mapping (openQuestion marks nothing), whitespace-only unanswered. `lib/discovery-prompts.ts` wording unchanged (no "timing" line; 6 DISCOVERY_PROMPTS hits are references only). |
+| 4 | Convex draft gains optional `confirmed` and `checklistProgress` fields (schema, PUBLIC_KEYS, publicCard, readbackSay) with cleanBeat on every write and tests; no price, date, effort or team size can be stored | ✓ VERIFIED | `convex/schema.ts:90-91` both optional strings; `DraftCard` both (`convex/lib/draft.ts:46-47`); `PUBLIC_KEYS` both, now 15 (`convex/draft.ts:44-45`); `publicCard` loop exposes them; `readbackSay` appends `You confirmed <line>` + snapshot line (`draft.ts:140-141`); `buildPlanPdfLines` covers both (`draft.ts:233-234`). `confirmCard`/`noteChecklist` (`convex/draft.ts:183/196`) follow observeScreen shape with `cleanBeat(text, TEXT_MAX)`, missing/blocked/empty reasons. BEATS still 5 entries (`draft.ts:3`, no confirmed/checklistProgress) per plan. `convex/draft.test.ts` passes in this verification's run (37-test combined run). |
+| 5 | npm test, lint and build pass for the changed surface | ✓ VERIFIED | Targeted runs (this verification, no full suite per assignment): scene+checklist+draft 3 files/37 tests pass; link-assertion 5 files/125 tests pass. No TODO/FIXME/XXX/TBD/placeholder/console.log in `lib/ming-build-plan-scene.ts`, `lib/discovery-checklist.ts`, `convex/draft.ts`. Orchestrator's integrated gate at 6ac56ff (tsc 0, build pass, 907 tests pass, lint 0 errors) covers the full surface. |
 
 **Score:** 5/5 truths verified (0 present-behavior-unverified)
 
@@ -53,75 +61,80 @@ overrides_applied: 0
 
 | Artifact | Expected | Status | Details |
 | -------- | --------- | ------ | ------- |
-| `convex/lib/draft.ts` | Singular cardPath; confirmed/checklistProgress on DraftCard, readbackSay, buildPlanPdfLines | ✓ VERIFIED | Exists, substantive, wired (3 importers + readback/PDF consumers) |
+| `convex/lib/draft.ts` | Singular cardPath; confirmed/checklistProgress on DraftCard, readbackSay, buildPlanPdfLines | ✓ VERIFIED | Exists, substantive, wired (4 importers incl. lib/meetings.ts PDF link) |
 | `convex/schema.ts` | Draft object with both optional string fields | ✓ VERIFIED | Lines 90-91; mutation field names match exactly |
-| `convex/draft.ts` | PUBLIC_KEYS + confirmCard/noteChecklist + publicCard exposure | ✓ VERIFIED | 15 keys; both mutations cleanBeat-guarded; publicCard loop covers them |
+| `convex/draft.ts` | PUBLIC_KEYS + confirmCard/noteChecklist + publicCard exposure | ✓ VERIFIED | 15 keys; both mutations cleanBeat-guarded; BEATS untouched (5) |
 | `convex/draft.test.ts` | New-field, refusal, preservation tests | ✓ VERIFIED | Passes in this verification's own run |
-| `app/api/meetings/route.ts` | ICS `url: cardUrl` pass | ✓ VERIFIED | Line 206; literal `url: cardUrl` text present for the orchestrator grep; absent-when-no-cardUrl edge preserved |
-| Five link-assertion test files | Singular assertions | ✓ VERIFIED | Zero stale plural card-path assertions; route-path `/api/meetings/` hits correctly untouched |
-| `lib/ming-build-plan-scene.ts` | Typed scene + pure BANNED-guarded builder | ✓ VERIFIED | New; exact contract exports; 10-test suite green |
-| `lib/discovery-checklist.ts` | Eight questions, 22/8 split, pure progress | ✓ VERIFIED | New; 8-test suite green |
-| `lib/discovery-prompts.ts` | Wording unchanged (comment only) | ✓ VERIFIED | One comment line added; prompts byte-identical |
+| `app/api/meetings/route.ts` | ICS `url: cardUrl` pass | ✓ VERIFIED | Line 218; absent-when-no-cardUrl edge preserved |
+| Five link-assertion test files | Singular assertions | ✓ VERIFIED | All assert `/meeting/`; zero stale plural card assertions |
+| `lib/ming-build-plan-scene.ts` | Typed scene + pure BANNED-guarded builder with planId binding | ✓ VERIFIED | Exact contract exports; plan-bound choice/confirmed/openQuestion; slug-free draftLines; suite green |
+| `lib/discovery-checklist.ts` | Eight questions (q7 reworded), 22/8 split, pure progress | ✓ VERIFIED | Exact q7 string pinned by test; split pinned; suite green |
+| `lib/discovery-prompts.ts` | Wording unchanged, consistent | ✓ VERIFIED | No timing line; consistency test passes |
+| `app/meeting/[token]/page.tsx` | Pure re-export of plural page | ✓ VERIFIED | Byte-checked; untouched |
+| `app/robots.ts` | Disallows both paths | ✓ VERIFIED | Line 6 lists both |
 
 ### Key Link Verification
 
 | From | To | Via | Status | Details |
 | ---- | --- | --- | ------ | ------- |
-| `app/api/meetings/route.ts` | `convex/lib/draft.ts` | cardUrl built only through cardPath; ICS description and url field carry it | ✓ WIRED | Line 185 + 205-206 |
-| `app/api/meetings/notify/route.ts` | `convex/lib/draft.ts` | cardUrl through cardPath for mailMeetingLink | ✓ WIRED | Line 31 |
-| `app/api/tavus/tools/send-resource/route.ts` | `convex/lib/draft.ts` | cardUrlFor through cardPath for resource/card emails and SMS | ✓ WIRED | Lines 50-53, 91, 139, 154, 187-195 |
+| `app/api/meetings/route.ts` | `convex/lib/draft.ts` | cardUrl built only through cardPath; ICS url field carries it | ✓ WIRED | Lines 1, 218 |
+| `app/api/meetings/notify/route.ts` | `convex/lib/draft.ts` | cardUrl through cardPath for mailMeetingLink | ✓ WIRED | Line 1; unchanged since prior report |
+| `app/api/tavus/tools/send-resource/route.ts` | `convex/lib/draft.ts` | cardUrlFor through cardPath for resource/card emails and SMS | ✓ WIRED | Lines 50-53, 91, 194 |
+| `lib/meetings.ts` | `convex/lib/draft.ts` | PDF link via cardPath | ✓ WIRED | Line 260 |
 | `convex/draft.ts` | `convex/schema.ts` | Mutation field names match schema draft object | ✓ WIRED | `confirmed`, `checklistProgress` in both |
 | `convex/draft.test.ts` | `convex/draft.ts` | Seeded meeting exercises both mutations, BANNED refusal, publicCard keys | ✓ WIRED | Passes |
-| `lib/ming-build-plan-scene.ts` | `lib/ming-plans.ts` | Plan fields looked up by id; unknown → null | ✓ WIRED | `lookupPlan` gate |
-| `lib/ming-build-plan-scene.ts` | `lib/ming-plan-flows.ts` | PLAN_FLOWS steps become nodes/edges, keyed by PlanId | ✓ WIRED | Missing flow fails the type check |
-| `lib/ming-build-plan-scene.ts` | `convex/lib/draft.ts` | Reads only DraftCard type, BANNED, TEXT_MAX/isShapeChoice | ✓ WIRED | No server/AI imports |
+| `lib/ming-build-plan-scene.ts` | `lib/ming-plans.ts` + `lib/ming-plan-flows.ts` | Plan lookup by id, flow keyed by PlanId, planId-bound draft overlays | ✓ WIRED | `lookupPlan` gate; `samePlan` binding |
 | `lib/discovery-checklist.ts` | `docs/ming/28-question-checklist.md` | Order and 22/8 split match the document | ✓ WIRED | Doc names the file as the coded order; test pins it |
 
 ### Data-Flow Trace (Level 4)
 
 | Artifact | Data Variable | Source | Produces Real Data | Status |
 | -------- | ------------- | ------ | ------------------ | ------ |
-| `lib/ming-build-plan-scene.ts` | nodes/edges/patterns/alternatives | BUILD_PLANS + PLAN_FLOWS + cleanBeat-guarded draft beats | ✓ FLOWING | No free text from any AI model; BANNED re-checked at build |
-| `lib/discovery-checklist.ts` | answered/next/done | DraftCard beats via fixed mapping | ✓ FLOWING | Pure function, no external source to disconnect |
-| cardUrl surfaces | cardUrl | cardPath(token) + 32-hex gate | ✓ FLOWING | Single builder, no divergent literal |
+| booking route | cardUrl → ICS url/LOCATION + response | cardPath(cardToken) | Yes — singular link on every surface | ✓ FLOWING |
+| send-resource route | cardUrl → resource/card emails + SMS | cardUrlFor → cardPath | Yes — tests assert `/meeting/` in mail + SMS | ✓ FLOWING |
+| buildPlanScene | choice/confirmed/openQuestion | draft fields gated on planId match | Yes — mismatch yields unmarked scene, not cross-plan leakage | ✓ FLOWING |
+| checklistProgress | answered/next | draft beats via fixed SOURCES | Yes — pure, no I/O | ✓ FLOWING |
+| confirmCard/noteChecklist | confirmed/checklistProgress | cleanBeat-guarded writes → publicCard/readbackSay/PDF | Yes — BANNED refused, prior keys preserved | ✓ FLOWING |
 
 ### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
 | -------- | ------- | ------ | ------ |
-| Scene + checklist + draft suites | `npm test -- lib/ming-build-plan-scene.test.ts lib/discovery-checklist.test.ts convex/draft.test.ts` | 3 files, 33 tests, all pass | ✓ PASS |
-| Lint on changed surface | `npm run lint` | 0 errors; 4 pre-existing `_generated` warnings | ✓ PASS |
-| Stale plural card assertions | grep `/meetings/${` across the five test files | No matches | ✓ PASS |
-| Build | — | Not run here per assignment rules; orchestrator runs it | ? SKIP |
+| Scene+checklist+draft suites pass | `npx vitest run lib/ming-build-plan-scene.test.ts lib/discovery-checklist.test.ts convex/draft.test.ts` | 3 files, 37 tests pass | ✓ PASS |
+| Link-assertion suites pass | `npx vitest run app/api/tavus/tools/send-resource/route.test.ts lib/build-plan-pdf.test.ts lib/recap.test.ts lib/resource-email.test.ts lib/sms.test.ts` | 5 files, 125 tests pass | ✓ PASS |
+| No stale plural card assertions | grep `/meetings/` card links in the 5 test files | 0 hits (only `/api/meetings/` route paths) | ✓ PASS |
 
 ### Probe Execution
 
-No phase-declared or conventional probes apply (not a migration/tooling phase). None run.
+No phase-declared probes. Skipped.
 
 ### Requirements Coverage
 
 | Requirement | Source Plan | Description | Status | Evidence |
 | ----------- | ---------- | ----------- | ------ | -------- |
-| URL-01 | 22-01 | Singular `/meeting/<token>` link contract across all surfaces | ✓ SATISFIED | Truth 1 |
-| URL-02 | 22-01 | Plural page keeps rendering; robots keeps both disallowed | ✓ SATISFIED | Truth 1 (re-export + robots) |
-| MODEL-03 | 22-01 | Convex confirmation/checklist-progress fields, cleanBeat-guarded | ✓ SATISFIED | Truth 4 |
-| MODEL-01 | 22-02 | Typed BANNED-guarded scene model, pure builder | ✓ SATISFIED | Truth 2 |
-| MODEL-02 | 22-02 | Eight-question checklist, 22/8 split, pure progress, prompts consistent | ✓ SATISFIED | Truth 3 |
+| URL-01 | 22-01 | Singular `/meeting/<cardToken>` links through cardPath on all surfaces | ✓ SATISFIED | cardPath + 4 importers + 125-test link suites |
+| URL-02 | 22-01 | Plural page keeps rendering; robots disallows both | ✓ SATISFIED | Re-export page + robots line 6 |
+| MODEL-01 | 22-02 | Typed BANNED-guarded scene model, single source for room/PDF/recap | ✓ SATISFIED | buildPlanScene + planId binding + 37-test run |
+| MODEL-02 | 22-02 | Eight-question checklist + 22/8 split + pure progress, prompts consistent | ✓ SATISFIED | Checklist file + q7 pin + prompts invariant |
+| MODEL-03 | 22-01 | Convex confirmed/checklistProgress, cleanBeat writes, BANNED refusal | ✓ SATISFIED | Schema + mutations + draft tests |
+
+No orphaned requirements: all five phase requirements claimed across the two plans.
 
 ### Anti-Patterns Found
 
 | File | Line | Pattern | Severity | Impact |
 | ---- | ---- | ------- | -------- | ------ |
-| — | — | None | — | No TODO/FIXME/XXX/placeholder/stub/empty-handler patterns in plan-scoped files; no `console.log`-only handlers; no new network endpoints or auth paths (both new lib modules are pure functions) |
+| — | — | None | — | No TODO/FIXME/XXX/TBD/placeholder/console.log in phase-owned files; no stubs found |
 
 ### Human Verification Required
 
-None. Every success criterion is code-verifiable and was verified against the merged tree. The phase explicitly forbids live Tavus calls, sends and deployments, so no live-state gate belongs to it. (Consumer wiring — room whiteboard in Phase 23, PDF + delivery in Phase 24 — is out of scope here by design.)
+None. Every criterion is verified at code level; nothing in this phase can only be proven with a live Tavus call, real email/SMS, a real device, or a provisioned PAL.
 
 ### Gaps Summary
 
-No gaps. The singular link contract is cut over through the single `cardPath` builder on every surface with the plural page and robots intact; the Convex draft stores and exposes the two new BANNED-guarded lines without touching the tool allowlist; the scene model and checklist exist as the typed, BANNED-guarded contracts Phases 23–26 consume; targeted tests and lint pass for the changed surface.
+No gaps. The flagged post-report changes (planId-bound choice/confirmed/openQuestion, slug-free draftLines, q7 rewording) are present at HEAD, pinned by tests, and preserve the phase intent. No regressions from later phases (22-28) or Greptile rounds observed on this phase's surface.
 
 ---
-_Verified: 2026-10-11T22:10:00Z_
+
+_Verified: 2026-10-12T04:28:00Z_
 _Verifier: Claude (gsd-verifier)_
