@@ -111,43 +111,31 @@ describe("sms invite claim-then-confirm", () => {
       duplicate: true,
     });
   });
-  it("reclaims a stale unconfirmed claim after the lease so a lost settle never blocks the key", async () => {
+  it("never resends on a stale unconfirmed claim: any row is a duplicate", async () => {
     vi.useFakeTimers();
     const t = convexTest(schema, modules);
     expect(await t.mutation(recordInviteSms, { secret: SECRET, meetingId: "m4", phone: "61412345678" })).toEqual({
       ok: true,
       duplicate: false,
     });
-    // Inside the lease the live send still owns the key.
-    vi.setSystemTime(Date.now() + 9 * 60_000);
+    // The provider may already have accepted the text while only the confirm
+    // write failed, so even an hours-old unconfirmed claim stays a duplicate.
+    vi.setSystemTime(Date.now() + 60 * 60_000);
     expect(await t.mutation(recordInviteSms, { secret: SECRET, meetingId: "m4", phone: "61412345678" })).toEqual({
       ok: true,
       duplicate: true,
     });
-    // Past the lease the orphaned claim is reclaimed: the retry sends again.
-    vi.setSystemTime(Date.now() + 2 * 60_000);
-    expect(await t.mutation(recordInviteSms, { secret: SECRET, meetingId: "m4", phone: "61412345678" })).toEqual({
-      ok: true,
-      duplicate: false,
-    });
   });
 
-  it("reclaims a legacy row with neither field and keeps a confirmed row sticky past the lease", async () => {
+  it("keeps a confirmed row a duplicate forever", async () => {
     vi.useFakeTimers();
     const t = convexTest(schema, modules);
-    await t.run(async (ctx) => {
-      await ctx.db.insert("smsInvites", { meetingId: "legacy", phone: "61412345678" });
-    });
-    expect(await t.mutation(recordInviteSms, { secret: SECRET, meetingId: "legacy", phone: "61412345678" })).toEqual({
-      ok: true,
-      duplicate: false,
-    });
     expect(await t.mutation(recordInviteSms, { secret: SECRET, meetingId: "m5", phone: "61412345678" })).toEqual({
       ok: true,
       duplicate: false,
     });
     await t.mutation(confirmInviteSms, { secret: SECRET, meetingId: "m5" });
-    vi.setSystemTime(Date.now() + 60 * 60_000);
+    vi.setSystemTime(Date.now() + 24 * 60 * 60_000);
     expect(await t.mutation(recordInviteSms, { secret: SECRET, meetingId: "m5", phone: "61412345678" })).toEqual({
       ok: true,
       duplicate: true,
