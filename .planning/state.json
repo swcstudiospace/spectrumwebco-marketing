@@ -80,9 +80,9 @@
     }
   ],
   "next": {
-    "command": "/gsd:progress --next",
-    "label": "Advance to the next step (plan phase 3)",
-    "reason": "Phase 3 of 15 — needs a plan"
+    "command": "/gsd:progress",
+    "label": "Review the v2.0 and v2.1 milestone audits and decide the closeout",
+    "reason": "Phase 29 complete and verified; v2.0 audit gaps_found and v2.1 audit tech_debt written; closing a milestone with human_needed phases is an override closeout the owner must choose"
   },
   "updated_at": "2026-10-12T07:02:59.989Z"
 }
