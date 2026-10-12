@@ -620,6 +620,11 @@ export const claimBuildPlanPdf = mutation({
     const meeting = id ? await ctx.db.get(id) : null;
     if (!meeting) return { claimed: false as const, duplicate: false as const, claimedAt: 0 };
     if (meeting.buildPlanPdfSentAt) return { claimed: false as const, duplicate: true as const, claimedAt: 0 };
+    // D-07: a sent-but-unconfirmed email (the mail landed; only the marker
+    // write failed) is never claimed again — a retry falls through to the
+    // link text instead of resending.
+    if (meeting.buildPlanPdfError === "sent_unconfirmed")
+      return { claimed: false as const, duplicate: true as const, claimedAt: 0 };
     const now = Date.now();
     // The lease is returned so the holder releases exactly what it stamped;
     // no re-read is needed on the failure path (WR-03).
@@ -770,6 +775,9 @@ export const sweep = internalMutation({
         .withIndex("by_phone", (q) => q.eq("phone", to))
         .first();
       if (!consent || consent.stopped || !consent.kinds.includes("plan")) continue;
+      // Per-booking opt-in (D-03): this booking's checkbox, stored as
+      // meetings.smsOptIn. Holds like quiet hours do, consuming no attempt.
+      if (m.smsOptIn !== true) continue;
       // The retry window anchors on the call, never the booking: the email
       // send time, else its claim time, else the call end. A meeting booked
       // days ahead still gets its full window after the call.

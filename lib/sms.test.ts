@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { auMobile } from "./phone";
-import { DEFAULT_SENDER, SMS_ENDPOINT, SMS_OPTOUT_TOKEN, expandOptOutToken, isGsm7, isStopMessage, sendSms, smsCardLinkText, smsConfig, smsDeckText, smsFitsBudget, smsInviteText, smsPlanPdfText, smsQuietHours, smsSegments, smsText } from "./sms";
+import { DEFAULT_SENDER, SMS_ENDPOINT, SMS_OPTOUT_TOKEN, expandOptOutToken, isGsm7, isStopMessage, sendSms, smsConfig, smsFitsBudget, smsInviteText, smsPlanPdfText, smsQuietHours, smsSegments, smsText } from "./sms";
 
 const CONFIG = { username: "api-user", password: "api-pass", sender: "SpectrumWeb" };
 
@@ -65,15 +65,7 @@ describe("sendSms", () => {
 });
 
 describe("non-OTP templates", () => {
-  it("fits one GSM-7 segment with an opt-out line and no WebOTP line", () => {
-    const cardUrl = `https://example.test/meeting/${"ab".repeat(16)}`;
-    for (const text of [smsCardLinkText(cardUrl), smsDeckText("https://example.test/ming/presentations/how-we-build.pdf")]) {
-      expect(isGsm7(text)).toBe(true);
-      expect(smsSegments(text)).toBe(1);
-      expect(smsFitsBudget(text)).toBe(true);
-      expect(text).toContain("Reply STOP to end.");
-      expect(text).not.toContain("@");
-    }
+  it("detects non-GSM text and STOP words", () => {
     expect(isGsm7("caf\u00e9 \u2615")).toBe(false);
     expect(smsSegments("caf\u00e9")).toBe(null);
     expect(isStopMessage("STOP")).toBe(true);

@@ -234,14 +234,15 @@ describe("sendAttendeePdf plan link text", () => {
   });
 
   it("skips the text over the per-call SMS budget", async () => {
-    const fetcher = mockSms({ fresh: { resourcesSent: ["sms:card", "sms:deck"] } });
+    // The budget counts any sms:-prefixed entry, whatever its kind.
+    const fetcher = mockSms({ fresh: { resourcesSent: ["sms:x", "sms:y"] } });
     expect(await sendAttendeePdf(smsMeeting())).toBe(true);
     expect(fetcher).not.toHaveBeenCalled();
   });
 
   it("budgets on the fresh snapshot, not the stale call", async () => {
     const fetcher = mockSms();
-    expect(await sendAttendeePdf(smsMeeting({ resourcesSent: ["sms:card", "sms:deck"] }))).toBe(true);
+    expect(await sendAttendeePdf(smsMeeting({ resourcesSent: ["sms:x", "sms:y"] }))).toBe(true);
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
@@ -282,7 +283,7 @@ describe("sendAttendeePdf plan link text", () => {
     expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
   });
   it("never claims when the fresh snapshot already used the two-text budget", async () => {
-    const fetcher = mockSms({ fresh: { resourcesSent: ["sms:card", "sms:deck"] } });
+    const fetcher = mockSms({ fresh: { resourcesSent: ["sms:x", "sms:y"] } });
     expect(await sendAttendeePdf(smsMeeting())).toBe(true);
     expect(fetcher).not.toHaveBeenCalled();
     expect(call.mock.calls.some(([, name]) => name === "sms:recordInviteSms")).toBe(false);

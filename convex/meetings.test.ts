@@ -496,6 +496,9 @@ describe("meetings", () => {
     const stored = await t.query(get, { secret: SECRET, id: res.id });
     expect(stored).toMatchObject({ buildPlanPdfError: "sent_unconfirmed" });
     expect(stored.buildPlanPdfClaimedAt).toBeUndefined();
+    // D-07: the landed-but-unconfirmed email is never claimed again — a
+    // retry answers duplicate and falls through to the link text.
+    expect(await t.mutation(claimBuildPlanPdf, claim)).toMatchObject({ claimed: false, duplicate: true });
   });
 
   it("sweep retries the attendee PDF independently of the owner recap", async () => {
@@ -554,11 +557,11 @@ describe("meetings", () => {
     await t.run(async (ctx) => {
       const id = ctx.db.normalizeId("meetings", res.id);
       if (!id) throw new Error("missing");
-      await ctx.db.patch(id, { resourcesSent: ["sms:card"] });
+      await ctx.db.patch(id, { resourcesSent: ["sms:x"] });
     });
     await t.mutation(markPlanSmsSent, { secret: SECRET, id: res.id });
     expect(await t.query(get, { secret: SECRET, id: res.id })).toMatchObject({
-      resourcesSent: ["sms:card", "sms:plan"],
+      resourcesSent: ["sms:x", "sms:plan"],
     });
     expect((await t.query(get, { secret: SECRET, id: res.id })).planSmsSentAt).toBeGreaterThan(0);
   });
@@ -577,6 +580,7 @@ describe("meetings", () => {
         draft: { planId: "video-intake", goal: "Shape the intake flow" },
         recapSentAt: Date.now(),
         buildPlanPdfSentAt: Date.now(),
+        smsOptIn: true,
       });
       await ctx.db.insert("smsConsents", {
         phone: "61412345678",
@@ -616,6 +620,8 @@ describe("meetings", () => {
           draft: { planId: "video-intake", goal: "Shape the intake flow" },
           recapSentAt: Date.now(),
           buildPlanPdfSentAt: Date.now(),
+          // D-03: opted in unless the case overrides it.
+          smsOptIn: true,
           ...over,
         });
       });
@@ -650,7 +656,7 @@ describe("meetings", () => {
     await complete({ ...A, planSmsDueAt: Date.now() + 10 * 60_000 });
     await complete({ ...A, draft: { goal: "No plan stored" } });
     await complete({ ...A, buildPlanPdfClaimedAt: Date.now() });
-    await complete({ ...A, resourcesSent: ["sms:card", "sms:deck"] });
+    await complete({ ...A, resourcesSent: ["sms:x", "sms:y"] });
     await complete({ ...NOCONSENT });
     await complete({ ...STOPPED });
     await t.mutation(sweep, {});
@@ -676,6 +682,47 @@ describe("meetings", () => {
     expect(notifyBodies()).toContainEqual({ id: ids[ids.length - 1], kind: "plan-sms" });
   });
 
+  it("sweep never schedules a plan text without this booking's opt-in", async () => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const t = convexTest(schema, modules);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: Date.now(),
+        kinds: ["invite", "plan"],
+        stopped: false,
+        updatedAt: Date.now(),
+      });
+    });
+    const mk = async (email: string, smsOptIn: boolean | undefined) => {
+      const res = await t.action(book, { ...now(), email });
+      await t.run(async (ctx) => {
+        const id = ctx.db.normalizeId("meetings", res.id);
+        if (!id) throw new Error("missing");
+        await ctx.db.patch(id, {
+          status: "completed",
+          phone: "0412 345 678",
+          transcript: [{ role: "user", content: "Hello from the intro call" }],
+          draft: { planId: "video-intake", goal: "Shape the intake flow" },
+          recapSentAt: Date.now(),
+          buildPlanPdfSentAt: Date.now(),
+          ...(smsOptIn === undefined ? {} : { smsOptIn }),
+        });
+      });
+      return res.id;
+    };
+    // An unchecked box stores false; a pre-change row carries no field.
+    // Both hold without consuming an attempt, like quiet hours do.
+    const unchecked = await mk("unchecked@example.com", false);
+    const prechange = await mk("prechange@example.com", undefined);
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toEqual([]);
+    for (const id of [unchecked, prechange]) {
+      expect((await t.query(get, { secret: SECRET, id })).planSmsAttempts).toBeUndefined();
+    }
+  });
+
   it("sweep earns the plan text for a landed-but-unconfirmed email without resending it", async () => {
     vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
     const t = convexTest(schema, modules);
@@ -690,6 +737,7 @@ describe("meetings", () => {
         draft: { planId: "video-intake", goal: "Shape the intake flow" },
         recapSentAt: Date.now(),
         buildPlanPdfError: "sent_unconfirmed",
+        smsOptIn: true,
       });
       await ctx.db.insert("smsConsents", {
         phone: "61412345678",
@@ -775,6 +823,7 @@ describe("meetings", () => {
         draft: { planId: "video-intake", goal: "Shape the intake flow" },
         recapSentAt: Date.now(),
         buildPlanPdfSentAt: Date.now(),
+        smsOptIn: true,
       });
       await ctx.db.insert("smsConsents", {
         phone: "61412345678",
@@ -818,6 +867,7 @@ describe("meetings", () => {
           transcript: [{ role: "user", content: "Hello from the intro call" }],
           draft: { planId: "video-intake", goal: "Shape the intake flow" },
           recapSentAt: Date.now(),
+          smsOptIn: true,
           ...over,
         });
       });

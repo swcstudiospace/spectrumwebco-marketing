@@ -55,14 +55,6 @@ export function smsFitsBudget(text: string, segments = SMS_MAX_CONCAT_SEGMENTS) 
   return count !== null && count <= segments;
 }
 
-export function smsCardLinkText(cardUrl: string) {
-  return `Spectrum Web Co draft notes: ${cardUrl} Reply STOP to end.`;
-}
-
-export function smsDeckText(deckUrl: string) {
-  return `Spectrum Web Co overview deck: ${deckUrl} Reply STOP to end.`;
-}
-
 // Provider opt-out token (D-01, amended): the Mobile Message send API
 // replaces this literal token with exactly 20 characters chosen for the
 // sender type (` Opt out: Reply Stop` for dedicated or shared numbers,
