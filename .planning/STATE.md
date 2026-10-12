@@ -5,11 +5,11 @@ milestone_name: All-in Embedded Room (approved 2026-10-09)
 current_phase: 31
 current_phase_name: In-Video Generative UI Overlays
 status: awaiting_human
-stopped_at: Phases 30 and 32 complete (verified, secured); phase 31 code complete (4/4 plans, review, UI-audit and four PR-review rounds fixed, re-verification human_needed with 30/30 code must-haves, security 0 open) with its live checks deferred; PR 28 approved by Greptile and awaiting the owner's merge decision. Phases 3-10, 15 and now 31 await live verification
-last_updated: "2026-10-12T18:05:00.000Z"
+stopped_at: PR #28 (phases 30-32) merged to main as 65ad200 and live on production; stale verifications for phases 1, 7, 14 and 30 being refreshed before the v2.0 lifecycle; phases 3-10, 15 and 31 await live verification
+last_updated: "2026-10-12T20:52:08.000Z"
 last_activity: 2026-10-12
-last_activity_desc: Phase 31 re-verified human_needed (30/30) after the no-steal focus fix; every PR 28 thread resolved
-state_head: 1ef8939
+last_activity_desc: PR #28 merged (65ad200), Vercel production READY; owner declined moving logins to Convex and will pay the Supabase bill instead
+state_head: 65ad200
 progress:
   total_phases: 18
   completed_phases: 9
@@ -31,10 +31,10 @@ See: .planning/PROJECT.md (updated 2026-10-08)
 
 ## Current Position
 
-Phase: 31 — In-Video Generative UI Overlays (code complete; verification_deferred_human); Phases 30 and 32 complete
-Plan: all 4 phase-31 plans executed; nothing runnable remains in phases 30-32
-Status: Awaiting the owner: PR #28 review and merge decision (production deploy), and the live checks (phase 31: real Tavus video legibility, iOS Safari and Android Chrome, transparency sign-off; plus phases 3-10 and 15)
-Last activity: 2026-10-12 — Phase 31 fix rounds (code review W1-W3, UI audit fixes 1-8, four Greptile/Vercel PR review rounds, plus harness-found defects: transcript follow, clipping and position, chapter-while-sharing focus, portrait compact stacking, toggle focus on layout switch without stealing it) gated green: tsc 0, lint 0 errors, 1082 tests, build OK; harness 72 cells with no failing check, control probe pass, resize 11/11, keyboard 12/12
+Phase: v2.0 lifecycle. Every code phase has shipped; phases 3-10, 15 and 31 are human-deferred
+Plan: refresh the stale verifications of phases 1, 7, 14 and 30, then re-run the milestone audit and take the owner's closeout decision
+Status: PR #28 squash-merged 2026-10-12 as 65ad200; Vercel production deployment dpl_GuCuaUonD6hZbz8m4Xb7MV3NG3Xi READY. Smoke: /, /blog, /book, /login, /guides, /about, /news and /deck return 200; /blog/rss.xml carries the SI category. The Supabase project is INACTIVE (unpaid), so sign-in, /account and the newsletter are down until the owner pays the bill
+Last activity: 2026-10-12 — PR #28 merged and deployed; the owner kept the 0.70 glass tint everywhere and declined the Convex login migration
 
 ## Performance Metrics
 
@@ -144,7 +144,14 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 - The ultrathink plan for this prompt was never produced (the plan file on disk belongs to another session), so the GSD autonomous flow runs directly.
 - Outcome: phase 30 complete (verification 5/5, security 2/2 closed; a scan of the built HTML, RSS and `llms.txt` finds no brand "AI"). Phase 32 complete (verification 4/4, security 3/3 closed): the stage keeps min(devicePixelRatio, 2) in every sample under 4× CPU throttling while scrolling, follows density changes 2 → 1 → 2 without a reload, and snaps label boxes to device pixels. Phase 31 code complete at 1ef8939 (re-verification human_needed with 30/30 code must-haves against the amended UI-SPEC A1-A13, security 5/5 closed): phase-28 harness 72 cells with no face-band, page-flow, out-of-stage, horizontal-scroll, clipping, overflow, PiP, caption-fit, alert-fit, aria-controls, sheet-toggle or hidden-focusable hits, resize 11/11 on one session, keyboard 12/12, control probe pass.
 - Pre-existing flake, out of scope: `app/api/sms/inbound/route.test.ts` "rejects … future timestamps" signs at now + 301 against a 300 s window at whole-second resolution, so a clock tick between signing and checking accepts it (failed once under full-suite load, 3/3 alone; no branch diff under `app/api/sms`).
-- Glass tint: 0.70 is the lowest single tint that keeps every text and control state at WCAG AA over a white frame (hover controls need at least 0.687, lilac text at least 0.655). A 0.60 tint is possible only on the caption, identity, alert and frame plates, and only if their lilac text turns white. That is an open owner taste call; collapsible panels and content-fit plates already give back the most video.
+- Glass tint: 0.70 is the lowest single tint that keeps every text and control state at WCAG AA over a white frame (hover controls need at least 0.687, lilac text at least 0.655). The owner decided on 2026-10-12 to keep 0.70 everywhere and judge it on the first real call.
+- Shipped: PR #28 was squash-merged on 2026-10-12 as 65ad200 (approved by Greptile, 17 review threads resolved). Vercel production deployment dpl_GuCuaUonD6hZbz8m4Xb7MV3NG3Xi is READY. No Convex schema change and no new dependency or env var shipped with it.
+
+### Owner Decision — 2026-10-12 (Supabase)
+
+- The Supabase project "Spectrum Web Co" (`xpfoidcvbwmpbwodjvqb`, ap-southeast-2) reads INACTIVE (unpaid), as do the org's other three projects. That takes down sign-in (Google, X, email link, mobile code, wallet), `/account`, `/api/account/*`, the auth email hook and newsletter subscribe/confirm/unsubscribe/send. The contact form still delivers by email.
+- Asked whether to move logins to Convex Auth, the owner chose to pay the Supabase bill and keep Supabase. No code change was made; once the project reads ACTIVE again, everything returns as it was.
+- Facts gathered for a future move, if it is ever wanted: `@convex-dev/auth` 0.0.96 supports Next.js 16 through `proxy.ts` (keep `/api/auth` in the matcher). `/account` currently creates the profile and sends the welcome mail on GET; Convex Auth's CSRF rule forbids that, so it would move into an auth callback. Existing members would have to sign in again unless Supabase data is exported first.
 
 ### Pending Todos
 
@@ -192,6 +199,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 | Category | Item | Status | Deferred At | Milestone |
 |----------|------|--------|-------------|-----------|
+| security | `intake:recentIntake` (`convex/intake.ts`) is a public Convex query that returns contact submissions (names, emails, phones, messages) to anyone holding the public Convex URL. Nothing in the site calls it; the fix is to make it an `internalQuery` | owner_deferred | 2026-10-12 | v2.0 |
 | verification_gaps | 28/28-VERIFICATION.md | human_needed | 2026-10-12 | v2.1 |
 | verification_gaps | 27/27-VERIFICATION.md | human_needed | 2026-10-12 | v2.1 |
 | verification_gaps | 24/24-VERIFICATION.md | human_needed | 2026-10-12 | v2.1 |
@@ -200,10 +208,11 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-10-12
-Stopped at: Phases 30-32 delivered on branch gsd/v2.0-in-video-room (PR #28); phase 31 live checks deferred
-Resume with: the owner's PR #28 decision (merge deploys production; no Convex schema change, no new env var). Then, when allocation returns, `/gsd-verify-work 31` (real Tavus video legibility through the 0.70 glass, iOS Safari and Android Chrome backdrop-filter, the owner's transparency sign-off; harness evidence in `.planning/phases/aimee-31-in-video-generative-ui-overlays/evidence/`) alongside `/gsd-verify-work 15`, then `3`, `4`, `5`, `6`, `8`, `9` and `10` individually. Phases 30 and 32 are complete; never re-plan them. The v2.1 live checks (phases 23, 24, 27, 28) can run in the same live session; their phase directories were kept so `/gsd-verify-work 23`, `24`, `27` and `28` still resolve. The KB wording change (phase 30) and the in-video position wording (phase 31) reach Ming's spoken answers only after the owner-run Tavus recrawl. Enabling texts in production is a separate operator step (provider credentials, a sender, the Webhook Signing Secret as `MOBILE_MESSAGE_WEBHOOK_SECRET`, `https://<site>/api/sms/inbound` registered in the provider dashboard).
+Stopped at: PR #28 merged and live; v2.0 lifecycle in progress (stale verifications of phases 1, 7, 14 and 30 being refreshed, then the milestone audit)
+Resume with: `/gsd-autonomous` re-entry runs the v2.0 lifecycle (fresh verifications, the milestone audit, then the owner's closeout decision); deferred phases are skipped on re-entry. When allocation returns, run `/gsd-verify-work 31` (real Tavus video legibility through the 0.70 glass, iOS Safari and Android Chrome backdrop-filter, the owner's transparency sign-off; harness evidence in `.planning/phases/aimee-31-in-video-generative-ui-overlays/evidence/`) alongside `/gsd-verify-work 15`, then `3`, `4`, `5`, `6`, `8`, `9` and `10` individually. Phases 30-32 shipped in PR #28 (65ad200); never re-plan them. The v2.1 live checks (phases 23, 24, 27, 28) can run in the same live session; their phase directories were kept so `/gsd-verify-work 23`, `24`, `27` and `28` still resolve. The KB wording change (phase 30) and the in-video position wording (phase 31) reach Ming's spoken answers only after the owner-run Tavus recrawl. Enabling texts in production is a separate operator step (provider credentials, a sender, the Webhook Signing Secret as `MOBILE_MESSAGE_WEBHOOK_SECRET`, `https://<site>/api/sms/inbound` registered in the provider dashboard).
 
 ## Operator Next Steps
 
-- Decide on PR #28 (phases 30-32). Merging deploys production through Vercel only: no Convex schema change, no new dependency or env var. After the merge, run the Tavus knowledge-base recrawl so Ming speaks the SI wording and the in-video positions.
+- Pay the Supabase bill and confirm project `xpfoidcvbwmpbwodjvqb` reads ACTIVE; sign-in, `/account` and the newsletter then work again with no code change.
+- Run the Tavus knowledge-base recrawl now that PR #28 is live, so Ming speaks the SI wording and the in-video positions.
 - Run the live verifications when allocation returns (start with `/gsd-verify-work 15`, with `/gsd-verify-work 31` in the same live session), then close milestone v2.0 with `gsd-tools milestone complete v2.0 --dry-run` and, only on the owner's explicit approval, `--confirm`.
