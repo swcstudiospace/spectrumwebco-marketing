@@ -244,7 +244,7 @@ describe("POST /api/tavus/tools/send-resource", () => {
 });
 
 describe("POST /api/tavus/tools/send-resource sms kinds", () => {
-  const smsContact = { ...contact, phone: "0412 345 678", resourcesSent: [] as string[] };
+  const smsContact = { ...contact, phone: "0412 345 678", resourcesSent: [] as string[], draft: { planId: "video-intake" } };
   const consent = { phone: "61412345678", consentedAt: Date.now(), kinds: ["card", "deck"], stopped: false };
   function mockSms(overrides: { contact?: typeof smsContact; consent?: typeof consent | null; claim?: unknown } = {}) {
     callTool.mockImplementation(async (_kind, name) => {
@@ -464,5 +464,52 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
       meetingId: "meet1:plan-pdf",
     });
     expect(callTool.mock.calls.some(([, name]) => name === "draft:markResourceSent")).toBe(false);
+  });
+  it("refuses sms-plan without a stored, supported plan and never claims", async () => {
+    const planConsent = { phone: "61412345678", consentedAt: Date.now(), kinds: ["plan"], stopped: false };
+    const fetcher = smsFetch();
+    for (const draft of [undefined, {}, { planId: "not-a-plan" }]) {
+      mockSms({ contact: { ...smsContact, draft } as typeof smsContact, consent: planConsent });
+      expect(await (await POST(call({ conversation_id: "conv1", kind: "sms-plan" }, siteKey("tavus")))).json()).toEqual({
+        ok: false,
+        reason: "plan",
+        say: SAY.smsPlanMissing,
+      });
+    }
+    expect(SAY.smsPlanMissing).toContain("build plan");
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(callTool.mock.calls.some(([, name]) => name === "sms:recordInviteSms")).toBe(false);
+    expect(callTool.mock.calls.some(([, name]) => name === "draft:markResourceSent")).toBe(false);
+  });
+
+  it("answers a failed plan claim with the failure line, not the duplicate success", async () => {
+    const planConsent = { phone: "61412345678", consentedAt: Date.now(), kinds: ["plan"], stopped: false };
+    const fetcher = smsFetch();
+    mockSms({ consent: planConsent, claim: { ok: false, duplicate: false } });
+    expect(await (await POST(call({ conversation_id: "conv1", kind: "sms-plan" }, siteKey("tavus")))).json()).toEqual({
+      ok: false,
+      reason: "sms",
+      say: SAY.smsFailed,
+    });
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(callTool.mock.calls.some(([, name]) => name === "draft:markResourceSent")).toBe(false);
+  });
+
+  it("counts an automatic plan text in the shared budget: card then deck cannot make three", async () => {
+    const planConsent = { phone: "61412345678", consentedAt: Date.now(), kinds: ["card", "deck", "plan"], stopped: false };
+    const fetcher = smsFetch();
+    // The automatic text already recorded `sms:plan` (via markPlanSmsSent).
+    mockSms({ contact: { ...smsContact, resourcesSent: ["sms:plan"] }, consent: planConsent });
+    expect(await (await POST(call({ conversation_id: "conv1", kind: "sms-card" }, siteKey("tavus")))).json()).toEqual({
+      ok: true,
+      say: SAY.smsSent,
+    });
+    mockSms({ contact: { ...smsContact, resourcesSent: ["sms:plan", "sms:card"] }, consent: planConsent });
+    expect(await (await POST(call({ conversation_id: "conv1", kind: "sms-deck" }, siteKey("tavus")))).json()).toEqual({
+      ok: false,
+      reason: "limited",
+      say: SAY.smsLimit,
+    });
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 });

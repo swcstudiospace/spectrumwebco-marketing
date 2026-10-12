@@ -176,6 +176,12 @@ async function sendSmsKind(kind: string, conversationId: string) {
     return speak({ ok: false, reason: "consent", say: SAY.smsConsent });
   }
   if (smsQuietHours()) return speak({ ok: false, reason: "quiet", say: SAY.smsQuiet });
+  // The plan link is dead without a stored, supported plan on the meeting's
+  // draft (the PDF route 404s without draft.planId): refuse before claiming
+  // or texting, telling Ming to pull up a build plan first.
+  if (kind === "sms-plan" && !isPlanId(meeting.draft?.planId ?? "")) {
+    return speak({ ok: false, reason: "plan", say: SAY.smsPlanMissing });
+  }
 
   const key = SMS_KINDS[kind].key;
   if (meeting.resourcesSent.includes(key)) return speak({ ok: true, duplicate: true, say: SAY.smsDuplicate });
@@ -209,8 +215,10 @@ async function sendSmsKind(kind: string, conversationId: string) {
       meetingId: planClaimKey,
       phone: to,
     });
-    if (!planClaim.ok || !planClaim.value.ok || planClaim.value.duplicate)
-      return speak({ ok: true, duplicate: true, say: SAY.smsDuplicate });
+    // A failed claim sent nothing: answer the failure line. Only a
+    // successful claim reporting a duplicate answers "already texted".
+    if (!planClaim.ok || !planClaim.value.ok) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
+    if (planClaim.value.duplicate) return speak({ ok: true, duplicate: true, say: SAY.smsDuplicate });
   }
   let sent = false;
   try {
