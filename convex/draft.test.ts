@@ -160,6 +160,43 @@ describe("draft card", () => {
     });
   });
 
+  it("drops shapeChoice and confirmed on a plan switch while beats survive", async () => {
+    const t = await seed();
+    await t.mutation(captureBeat, { secret: SECRET, conversationId: "conv1", beat: "goal", text: "Ship the intake" });
+    await t.mutation(captureBeat, { secret: SECRET, conversationId: "conv1", beat: "constraints", text: "One calendar" });
+    await t.mutation(chooseShape, { secret: SECRET, conversationId: "conv1", planId: "video-intake", choice: "a" });
+    await t.mutation(confirmCard, { secret: SECRET, conversationId: "conv1", text: "Yes, the draft stack looks right" });
+    expect(await t.query(publicCard, { token: TOKEN })).toMatchObject({
+      planId: "video-intake",
+      shapeChoice: "a",
+      confirmed: "Yes, the draft stack looks right",
+    });
+    expect(await t.mutation(setPlan, { secret: SECRET, conversationId: "conv1", planId: "rag-assistant" })).toEqual({
+      ok: true,
+    });
+    const card = await t.query(publicCard, { token: TOKEN });
+    expect(card).toMatchObject({ planId: "rag-assistant", goal: "Ship the intake", constraints: "One calendar" });
+    expect(card).not.toMatchObject({ shapeChoice: expect.anything(), confirmed: expect.anything() });
+    expect(card?.shapeChoice).toBeUndefined();
+    expect(card?.confirmed).toBeUndefined();
+  });
+
+  it("keeps shapeChoice and confirmed on a same-plan setPlan", async () => {
+    const t = await seed();
+    await t.mutation(captureBeat, { secret: SECRET, conversationId: "conv1", beat: "goal", text: "Ship the intake" });
+    await t.mutation(chooseShape, { secret: SECRET, conversationId: "conv1", planId: "video-intake", choice: "b" });
+    await t.mutation(confirmCard, { secret: SECRET, conversationId: "conv1", text: "Yes, the draft stack looks right" });
+    expect(await t.mutation(setPlan, { secret: SECRET, conversationId: "conv1", planId: "video-intake" })).toEqual({
+      ok: true,
+    });
+    expect(await t.query(publicCard, { token: TOKEN })).toMatchObject({
+      planId: "video-intake",
+      shapeChoice: "b",
+      confirmed: "Yes, the draft stack looks right",
+      goal: "Ship the intake",
+    });
+  });
+
   it("returns the seven-field contact shape or null", async () => {
     const t = await seed();
     expect(await t.query(contactForResource, { secret: SECRET, conversationId: "missing" })).toBeNull();

@@ -84,7 +84,20 @@ export const setPlan = mutation({
     if (!isPlanId(args.planId)) return { ok: false as const, reason: "plan" as const };
     const meeting = await byConversation(ctx, args.conversationId);
     if (!meeting) return { ok: false as const, reason: "missing" as const };
-    await ctx.db.patch(meeting._id, { draft: mergeDraft(meeting.draft, { planId: args.planId }) });
+    // D-06: the chosen shape and the visitor's confirmation belong to the
+    // previous plan, so a plan switch drops them. Plan-agnostic beats (goal,
+    // constraints, candidate architecture, first slice, seen on screen, open
+    // question, preferences) stay. A Convex patch on the nested draft object
+    // replaces it, so deleting the keys removes them.
+    const current = meeting.draft;
+    if (current?.planId && current.planId !== args.planId) {
+      const kept: DraftCard = { ...current, planId: args.planId };
+      delete kept.shapeChoice;
+      delete kept.confirmed;
+      await ctx.db.patch(meeting._id, { draft: kept });
+    } else {
+      await ctx.db.patch(meeting._id, { draft: mergeDraft(meeting.draft, { planId: args.planId }) });
+    }
     return { ok: true as const };
   },
 });
