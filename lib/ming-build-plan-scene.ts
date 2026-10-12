@@ -89,7 +89,10 @@ export function buildPlanScene(planId: string, draft?: DraftCard): BuildPlanScen
       label: "then",
     }));
 
-    const choice = draft && isShapeChoice(draft.shapeChoice ?? "") ? draft.shapeChoice : null;
+    // Plan-specific: a stored choice belongs to the plan it was picked for.
+    // Without the planId match another plan's PDF would inherit this plan's
+    // "Confirmed" marker, so a mismatch (or an absent planId) marks nothing.
+    const choice = draft && draft.planId === plan.id && isShapeChoice(draft.shapeChoice ?? "") ? draft.shapeChoice : null;
     const alternatives: [SceneAlternative, SceneAlternative] = [
       { id: "a", label: plan.shapes[0].label, spoken: plan.shapes[0].spoken, chosen: choice === "a" },
       { id: "b", label: plan.shapes[1].label, spoken: plan.shapes[1].spoken, chosen: choice === "b" },
@@ -98,8 +101,10 @@ export function buildPlanScene(planId: string, draft?: DraftCard): BuildPlanScen
     const openQuestions: string[] = [...plan.openQuestions];
     if (draft && present(draft.openQuestion)) openQuestions.push(draft.openQuestion);
 
+    // Plan-specific like the choice above: the visitor's stored confirmation
+    // text ("What you confirmed") belongs to the confirmed plan only.
     const confirmations: string[] =
-      draft && present(draft.confirmed)
+      draft && draft.planId === plan.id && present(draft.confirmed)
         ? draft.confirmed
             .split(". ")
             .map((line) => line.trim())

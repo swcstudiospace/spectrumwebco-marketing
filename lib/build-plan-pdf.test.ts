@@ -75,6 +75,7 @@ describe("real build-plan PDF reproducibility", () => {
 
 describe("scene-driven build-plan PDF", () => {
   const draft = {
+    planId: "video-intake",
     goal: "Shape the intake flow",
     constraints: "One shared calendar",
     candidateArchitecture: "A form feeding the calendar",
@@ -175,6 +176,7 @@ describe("scene PDF page budget", () => {
     [
       "video-intake",
       {
+        planId: "video-intake",
         goal: "Shape the intake flow so every request lands in one shared calendar",
         constraints: "One shared calendar and one intake form",
         candidateArchitecture: "A form on the site feeding the shared calendar with a written recap",
@@ -188,6 +190,7 @@ describe("scene PDF page budget", () => {
     [
       "convex-and-supabase",
       {
+        planId: "convex-and-supabase",
         goal: "Give members one signed-in screen for their records",
         constraints: "Accounts live in one durable store",
         candidateArchitecture: "Durable records in one store with timed work handled alongside",
@@ -201,6 +204,7 @@ describe("scene PDF page budget", () => {
     [
       "rag-assistant",
       {
+        planId: "rag-assistant",
         goal: "Answer visitor questions only from owned documents",
         constraints: "Only documents the visitor already owns",
         candidateArchitecture: "An assistant over owned documents with the source shown beside each answer",
@@ -214,6 +218,7 @@ describe("scene PDF page budget", () => {
     [
       "consented-voice",
       {
+        planId: "consented-voice",
         goal: "Offer a voice follow-up only to someone who asked to talk",
         constraints: "Audio-only room, never the phone network",
         candidateArchitecture: "An audio-only room for a visitor who asked to talk, with a written recap",
@@ -227,6 +232,7 @@ describe("scene PDF page budget", () => {
     [
       "member-dashboard",
       {
+        planId: "member-dashboard",
         goal: "Replace the spreadsheet with one role screen",
         constraints: "One role and one screen to start",
         candidateArchitecture: "One app screen over durable records with live status beside it",
@@ -249,6 +255,7 @@ describe("scene PDF page budget", () => {
 
   it("fits the two-page maximum for the long-text stress draft", async () => {
     const draft = {
+      planId: "video-intake",
       goal: "Shape the intake flow so every request lands in one shared calendar",
       constraints: "One shared calendar and one intake form",
       candidateArchitecture: "A form on the site feeding the shared calendar with a written recap",

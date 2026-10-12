@@ -42,20 +42,50 @@ describe("buildPlanScene", () => {
   });
 
   it("marks only the chosen shape, and none when no choice is stored", () => {
-    const picked = buildPlanScene("video-intake", { shapeChoice: "b" });
+    const picked = buildPlanScene("video-intake", { planId: "video-intake", shapeChoice: "b" });
     expect(picked!.alternatives[0].chosen).toBe(false);
     expect(picked!.alternatives[1].chosen).toBe(true);
     const unpicked = buildPlanScene("video-intake");
     expect(unpicked!.alternatives.map((alt) => alt.chosen)).toEqual([false, false]);
-    const invalid = buildPlanScene("video-intake", { shapeChoice: "c" });
+    const invalid = buildPlanScene("video-intake", { planId: "video-intake", shapeChoice: "c" });
     expect(invalid!.alternatives.map((alt) => alt.chosen)).toEqual([false, false]);
   });
 
+  it("marks the choice only for the plan the draft belongs to", () => {
+    const other = buildPlanScene("rag-assistant", { planId: "video-intake", shapeChoice: "a" });
+    expect(other!.alternatives.map((alt) => alt.chosen)).toEqual([false, false]);
+    expect(other!.confirmations).toEqual([]);
+  });
+
+  it("marks nothing and shows no confirmations without a stored planId", () => {
+    const scene = buildPlanScene("video-intake", {
+      shapeChoice: "a",
+      confirmed: "The intake form matters. The calendar stays shared.",
+      goal: "Shape the intake flow",
+    });
+    expect(scene!.alternatives.map((alt) => alt.chosen)).toEqual([false, false]);
+    expect(scene!.confirmations).toEqual([]);
+    // Catalogue content and plan-agnostic beats still flow through.
+    expect(scene!.planId).toBe("video-intake");
+    expect(scene!.draftLines).toEqual(["Shape the intake flow"]);
+  });
+
   it("splits a stored confirmation into lines, and stays empty without one", () => {
-    const scene = buildPlanScene("rag-assistant", { confirmed: "That matches. Ove confirms in writing" });
+    const scene = buildPlanScene("rag-assistant", {
+      planId: "rag-assistant",
+      confirmed: "That matches. Ove confirms in writing",
+    });
     expect(scene!.confirmations).toEqual(["That matches", "Ove confirms in writing"]);
     expect(buildPlanScene("rag-assistant")!.confirmations).toEqual([]);
-    expect(buildPlanScene("rag-assistant", { confirmed: "" })!.confirmations).toEqual([]);
+    expect(buildPlanScene("rag-assistant", { planId: "rag-assistant", confirmed: "" })!.confirmations).toEqual([]);
+  });
+
+  it("hides another plan's confirmation text", () => {
+    const scene = buildPlanScene("rag-assistant", {
+      planId: "video-intake",
+      confirmed: "That matches. Ove confirms in writing",
+    });
+    expect(scene!.confirmations).toEqual([]);
   });
 
   it("appends the draft open question and carries draft beats verbatim", () => {
@@ -70,7 +100,7 @@ describe("buildPlanScene", () => {
 
   it("refuses a draft that smuggles a price or team size past storage", () => {
     expect(buildPlanScene("video-intake", { goal: "$40 and two engineers" })).toBeNull();
-    expect(buildPlanScene("video-intake", { confirmed: "Fine for $40" })).toBeNull();
+    expect(buildPlanScene("video-intake", { planId: "video-intake", confirmed: "Fine for $40" })).toBeNull();
   });
 
   it("skips empty-string beats instead of emitting blank lines", () => {
