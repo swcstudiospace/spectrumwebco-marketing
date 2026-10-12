@@ -189,3 +189,17 @@ was left alone as instructed. No further change.
   pdfText inflateSync pattern, never source text); new
   `sceneChecklistLine attendee wording` block pins the all-covered,
   none-covered, and partial branches as pure-function assertions.
+
+### M-01 follow-up: automated two-page guard
+
+- Review finding: the "fits two pages" claim rested on manual raster QA
+  only. Fix: `lib/build-plan-pdf.test.ts` now counts page objects in the
+  rendered bytes (`/Type /Page` occurrences excluding the `/Type /Pages`
+  tree, via a `pageCount` helper) and asserts at most two pages for each of
+  the five catalogue plan ids with realistic BANNED-clean drafts (shape
+  choice alternating a/b/a/b/a, stored confirmations, same fixtures as the
+  raster QA), plus the long-text stress draft and the empty draft.
+- The counting expression was validated against the raster evidence before
+  pinning: it reports 2,2,2,2,2 for the five plans, 1 for the empty draft,
+  and 2 for the stress draft — exactly the pdftoppm PNG counts. A
+  behavioural regression guard, not a source-text pin.

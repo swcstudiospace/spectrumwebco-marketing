@@ -27,6 +27,13 @@ function pdfText(bytes: Buffer) {
       return [...stream.matchAll(/<([a-f0-9]+)>/gi)].map((text) => Buffer.from(text[1], "hex").toString("latin1"));
     }).join("");
 }
+// Page objects in the raw bytes: `/Type /Page` per page, `/Type /Pages` once
+// for the tree (the trailing [^s] excludes the tree entry). Verified against
+// pdftoppm rasterisation: 2,2,2,2,2 pages for the five plan fixtures, 1 for
+// the empty draft, 2 for the stress draft.
+function pageCount(bytes: Buffer): number {
+  return bytes.toString("latin1").match(/\/Type\s*\/Page[^s]/g)?.length ?? 0;
+}
 
 afterEach(() => vi.useRealTimers());
 
@@ -156,5 +163,115 @@ describe("sceneChecklistLine attendee wording", () => {
     ).toBe(
       "We covered 6 of 8 discovery questions on the call. Still to cover with Ove: What timing do you have in mind, in your words?",
     );
+  });
+});
+
+describe("scene PDF page budget", () => {
+  const cardUrl = `https://example.test/meeting/${"ab".repeat(16)}`;
+  // Realistic BANNED-clean drafts per catalogue plan, alternating the shape
+  // choice so the Confirmed marker is exercised on both sides, each with a
+  // stored confirmation so What-you-confirmed fills.
+  const planDrafts: ReadonlyArray<readonly [string, Parameters<typeof buildPlanScene>[1]]> = [
+    [
+      "video-intake",
+      {
+        goal: "Shape the intake flow so every request lands in one shared calendar",
+        constraints: "One shared calendar and one intake form",
+        candidateArchitecture: "A form on the site feeding the shared calendar with a written recap",
+        firstSlice: "An intake form that books the slot on the shared calendar",
+        openQuestion: "Who approves a new intake request?",
+        shapeChoice: "a",
+        confirmed: "The intake form matters. The calendar stays shared.",
+        observedOnScreen: "A dashboard with a queue of requests",
+      },
+    ],
+    [
+      "convex-and-supabase",
+      {
+        goal: "Give members one signed-in screen for their records",
+        constraints: "Accounts live in one durable store",
+        candidateArchitecture: "Durable records in one store with timed work handled alongside",
+        firstSlice: "One signed-in flow plus one background job an operator can watch",
+        openQuestion: "Which signed-in flow should the first slice cover?",
+        shapeChoice: "b",
+        confirmed: "One signed-in screen first. The store split stays open.",
+        observedOnScreen: "A settings screen with role controls",
+      },
+    ],
+    [
+      "rag-assistant",
+      {
+        goal: "Answer visitor questions only from owned documents",
+        constraints: "Only documents the visitor already owns",
+        candidateArchitecture: "An assistant over owned documents with the source shown beside each answer",
+        firstSlice: "One document set and one question path that shows its source",
+        openQuestion: "Which document set does the visitor already own?",
+        shapeChoice: "a",
+        confirmed: "Answers cite the source. No action that changes data yet.",
+        observedOnScreen: "A help centre with grouped articles",
+      },
+    ],
+    [
+      "consented-voice",
+      {
+        goal: "Offer a voice follow-up only to someone who asked to talk",
+        constraints: "Audio-only room, never the phone network",
+        candidateArchitecture: "An audio-only room for a visitor who asked to talk, with a written recap",
+        firstSlice: "One consented voice session and one recap to Ove",
+        openQuestion: "Who already asked to talk?",
+        shapeChoice: "b",
+        confirmed: "Voice stays audio-only. Ove follows up in writing for now.",
+        observedOnScreen: "An inbox with a recap draft",
+      },
+    ],
+    [
+      "member-dashboard",
+      {
+        goal: "Replace the spreadsheet with one role screen",
+        constraints: "One role and one screen to start",
+        candidateArchitecture: "One app screen over durable records with live status beside it",
+        firstSlice: "One role, one screen that replaces the spreadsheet, and one approval step",
+        openQuestion: "Which screen would remove the most manual work?",
+        shapeChoice: "a",
+        confirmed: "One role and one screen. Sign-in has no password.",
+        observedOnScreen: "A spreadsheet with status columns",
+      },
+    ],
+  ];
+
+  it.each(planDrafts)("fits the two-page maximum for %s", async (planId, draft) => {
+    const scene = buildPlanScene(planId, draft);
+    if (!scene) throw new Error(`scene fixture was blocked for ${planId}`);
+    const pdf = await renderSceneBuildPlanPdf({ name: "Ada Lovelace", scene, draft, cardUrl });
+    if (!pdf.ok) throw new Error(`valid scene was blocked for ${planId}`);
+    expect(pageCount(pdf.bytes)).toBeLessThanOrEqual(2);
+  });
+
+  it("fits the two-page maximum for the long-text stress draft", async () => {
+    const draft = {
+      goal: "Shape the intake flow so every request lands in one shared calendar",
+      constraints: "One shared calendar and one intake form",
+      candidateArchitecture: "A form on the site feeding the shared calendar with a written recap",
+      firstSlice: "An intake form that books the slot on the shared calendar",
+      openQuestion:
+        "When two visitors claim the same slot on the same morning, who decides which booking moves and how is the other visitor told about the new arrangement in writing? If the shared calendar shows a clash after the form already confirmed the slot on screen, what should the message to the visitor say, and which inbox receive the recap of the clash?",
+      shapeChoice: "a",
+      confirmed:
+        "The intake form matters most because every request arrives through it. The calendar stays shared so nothing books over another slot. The recap goes to one inbox so nothing is missed. The draft stack looks right for the first slice. Ove confirms the shape in writing before anything is built. The open slot list stays short while the flow is new.",
+      observedOnScreen: "A dashboard with a queue of requests",
+    };
+    const scene = buildPlanScene("video-intake", draft);
+    if (!scene) throw new Error("stress scene fixture was blocked");
+    const pdf = await renderSceneBuildPlanPdf({ name: "Ada Lovelace", scene, draft, cardUrl });
+    if (!pdf.ok) throw new Error("valid stress scene was blocked");
+    expect(pageCount(pdf.bytes)).toBeLessThanOrEqual(2);
+  });
+
+  it("renders the empty draft inside the page budget", async () => {
+    const scene = buildPlanScene("video-intake");
+    if (!scene) throw new Error("empty scene fixture was blocked");
+    const pdf = await renderSceneBuildPlanPdf({ name: "Ada Lovelace", scene });
+    if (!pdf.ok) throw new Error("valid empty scene was blocked");
+    expect(pageCount(pdf.bytes)).toBeLessThanOrEqual(2);
   });
 });
