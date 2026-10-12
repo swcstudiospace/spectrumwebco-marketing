@@ -55,11 +55,23 @@ const SOURCES: readonly (keyof DiscoveryInput)[] = [
 
 // Pure function: no I/O, no Date, no AI calls. Whitespace-only beats count
 // as unanswered.
-export function checklistProgress(draft?: DiscoveryInput): ChecklistProgress {
-  const flags = DISCOVERY_CHECKLIST.map((item, index) => {
+function progressFlags(draft?: DiscoveryInput): boolean[] {
+  return DISCOVERY_CHECKLIST.map((item, index) => {
     const raw = draft?.[SOURCES[index]];
     return typeof raw === "string" && raw.trim().length > 0;
   });
+}
+
+// D-10: the deck's live question derives from the same next topic as the
+// agenda, so both sides resolve to one checklist index. Returns null when
+// every topic is noted; the deck then holds the last topic's line.
+export function checklistNextIndex(draft?: DiscoveryInput): number | null {
+  const nextIndex = progressFlags(draft).indexOf(false);
+  return nextIndex === -1 ? null : nextIndex;
+}
+
+export function checklistProgress(draft?: DiscoveryInput): ChecklistProgress {
+  const flags = progressFlags(draft);
   const answered = flags.filter((flag) => flag).length;
   const nextIndex = flags.indexOf(false);
   return {

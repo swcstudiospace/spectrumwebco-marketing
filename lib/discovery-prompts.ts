@@ -21,13 +21,29 @@ export type DiscoveryBeats = {
   firstSlice?: string;
 };
 
-// Same order as the pace tool: goal, then constraints, then a draft stack,
-// then the first slice, then who decides.
-export function nextPrompt(beats?: DiscoveryBeats): string {
-  if (!beats?.goal) return DISCOVERY_PROMPTS[0];
-  if (!beats.constraints) return DISCOVERY_PROMPTS[6];
-  if (!beats.candidateArchitecture) return DISCOVERY_PROMPTS[5];
-  if (!beats.firstSlice) return DISCOVERY_PROMPTS[7];
-  return DISCOVERY_PROMPTS[8];
+// D-10: one next question. The deck's live line derives from
+// checklistProgress of the beats, so the deck and the agenda resolve to the
+// same DISCOVERY_CHECKLIST index by construction. Checklist-index-aligned:
+// each entry names the DISCOVERY_PROMPTS line shown while that topic is next.
+// q2 points at the vendors line: constraints answers q2 and q5 together, so
+// q5 is never itself next and the vendors line doubles as the must-stay
+// probe once the goal is known (this preserves the goal-known deck step).
+// q7 points at the AI/Web3 probe: the deck keeps no timing line by design,
+// and the probe is the standing extra line rather than a stall question
+// about already-noted topics.
+export const CHECKLIST_PROMPT_INDEX: readonly number[] = [0, 6, 2, 4, 6, 7, 5, 8];
+
+// Prompt-index-aligned reverse map for the contradiction test: each deck line
+// that can go live resolves to the checklist index it points at, or null
+// when the line never goes live.
+export const PROMPT_CHECKLIST_INDEX: readonly (number | null)[] = [0, null, 2, null, 3, 6, 1, 5, 7];
+
+// The deck live line for a checklist next index. Null (every topic noted)
+// holds the last topic's line; the agenda's next is null in the same state.
+// Index the tables directly: DISCOVERY_PROMPTS[CHECKLIST_PROMPT_INDEX[i]]
+// forward, PROMPT_CHECKLIST_INDEX[promptIndex] back.
+export function deckLivePrompt(nextIndex: number | null): string {
+  return DISCOVERY_PROMPTS[CHECKLIST_PROMPT_INDEX[nextIndex ?? DISCOVERY_CHECKLIST_LAST_INDEX] ?? 0];
 }
-// lib/discovery-checklist.ts mirrors the product-build order above for the room checklist.
+
+const DISCOVERY_CHECKLIST_LAST_INDEX = 7;

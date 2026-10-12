@@ -2,9 +2,10 @@ import type { BuildPlanScene } from "@/lib/ming-build-plan-scene";
 import { BANNED, cleanBeat } from "@/convex/lib/draft";
 import { chapterSlug as knownChapter, chapterTitle } from "@/lib/camera-deck";
 import { caseStudyForPlan, type CaseStudy } from "@/lib/case-studies";
-import { DISCOVERY_PROMPTS, nextPrompt, type DiscoveryBeats } from "@/lib/discovery-prompts";
+import { DISCOVERY_PROMPTS, deckLivePrompt } from "@/lib/discovery-prompts";
 import { site } from "@/lib/content";
 import { lookupPlan } from "@/lib/ming-plans";
+import { checklistNextIndex, type DiscoveryInput } from "@/lib/discovery-checklist";
 
 // Longer names first so "Vercel AI Gateway" is not also counted as "Vercel".
 const STACK = ["Vercel AI Gateway", "Next.js", "Vercel", "Convex", "Supabase", "Tavus", "Resend"] as const;
@@ -45,7 +46,7 @@ export type CallSceneInput = {
   planId?: string | null;
   shapeChoice?: string;
   chapterSlug?: string | null;
-  beats?: DiscoveryBeats & { openQuestion?: string };
+  beats?: DiscoveryInput;
   studies?: readonly CaseStudy[];
 };
 
@@ -101,14 +102,26 @@ export function sceneIsSafe(scene: CallScene): boolean {
 export function buildCallScene(input: CallSceneInput = {}): CallScene {
   const plan = input.planId ? lookupPlan(input.planId) : null;
   const chapter = knownChapter(input.chapterSlug);
-  const beats: DiscoveryBeats = {
+  // D-10: the live line derives from checklistProgress of the stored beats,
+  // the same next topic the agenda shows. Cleaned first so the line agrees
+  // with what the board actually displays (banned or blank beats are off).
+  const stored: DiscoveryInput = {
     goal: kept(input.beats?.goal) ?? undefined,
     constraints: kept(input.beats?.constraints) ?? undefined,
+    observedOnScreen: kept(input.beats?.observedOnScreen) ?? undefined,
     candidateArchitecture: kept(input.beats?.candidateArchitecture) ?? undefined,
     firstSlice: kept(input.beats?.firstSlice) ?? undefined,
+    preferredTimes: kept(input.beats?.preferredTimes) ?? undefined,
+    preferredContact: kept(input.beats?.preferredContact) ?? undefined,
+  };
+  const beats = {
+    goal: stored.goal,
+    constraints: stored.constraints,
+    candidateArchitecture: stored.candidateArchitecture,
+    firstSlice: stored.firstSlice,
   };
   const openQuestion = kept(input.beats?.openQuestion);
-  const live = nextPrompt(beats);
+  const live = deckLivePrompt(checklistNextIndex(stored));
   const questions = [live, ...DISCOVERY_PROMPTS.filter((prompt) => prompt !== live)];
 
   const whiteboard: BoardItem[] = [];
