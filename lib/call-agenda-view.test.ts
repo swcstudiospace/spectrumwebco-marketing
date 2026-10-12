@@ -34,7 +34,7 @@ describe("CallAgenda", () => {
     expect(markup).toContain('role="progressbar"');
     expect(markup).toContain('aria-valuenow="3"');
     expect(markup).toContain('aria-valuemax="8"');
-    expect(markup).toContain("3 of 8 questions covered");
+    expect(markup).toContain("3 of 8 topics noted");
   });
 
   it("shows the next question and the discovery phase", () => {
@@ -61,7 +61,7 @@ describe("CallAgenda", () => {
     });
     expect(full?.next).toBeNull();
     const done = renderToStaticMarkup(el(CallAgenda, { agenda: full, narrow: false }));
-    expect(done).toContain("8 of 8 questions covered");
+    expect(done).toContain("8 of 8 topics noted");
     expect(done).not.toContain("Next:");
   });
 
@@ -86,7 +86,7 @@ describe("CallAgenda", () => {
     expect(markup.match(/aria-live="polite"/g)).toHaveLength(1);
     expect(markup).toContain('aria-atomic="true"');
     const region = liveRegion(markup);
-    expect(region).toContain("3 of 8 questions covered");
+    expect(region).toContain("3 of 8 topics noted");
     expect(region).not.toContain("minutes left");
     expect(region).not.toContain("minute left");
   });

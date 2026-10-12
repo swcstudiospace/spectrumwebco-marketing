@@ -386,7 +386,7 @@ function MingRoomOwner({
   const [remote, setRemote] = useState<{ session: BrowserRoom; stamp: string; scene: CallScene } | null>(null);
   const sharing = screen !== "off";
   const sceneStamp = `${activePlanId ?? ""}|${shapeChoice ?? ""}|${chapter?.slug ?? ""}`;
-  const localScene = session ? buildCallScene({ planId: activePlanId, shapeChoice, chapterSlug: chapter?.slug ?? null }) : null;
+  const localScene = session ? buildCallScene({ planId: activePlanId, shapeChoice, chapterSlug: chapter?.slug ?? null, beats: card }) : null;
   const scene = !session ? null : remote && remote.session === session && remote.stamp === sceneStamp ? remote.scene : localScene;
   const controllerRef = useRef<RoomSession<DailyCall> | null>(null);
   const ownerActive = useRef(false);
