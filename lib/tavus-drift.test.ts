@@ -2,20 +2,57 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { diffPal, fingerprint, hasDrift, type PalExpectation, type PalLive } from "./tavus-drift";
 
-const TOOL_NAMES = [
-  "swc_intro_call_recap",
-  "swc_lookup_build_plan",
-  "swc_capture_beat",
-  "swc_readback",
-  "swc_confirm_draft",
-  "swc_compare_shapes",
-  "swc_pace",
-  "swc_note_split",
-  "swc_prepare_voice_followup",
-  "swc_send_resource",
-  "swc_followup_preference",
-  "swc_screen_observed",
-  "swc_recall_hindsight",
+// Authored tool shapes mirror scripts/tavus-pal.mjs (delivery.api with url,
+// method, header auth and body_template; parameters with properties and
+// required). Only the documented response fields enter the comparison.
+type FixtureTool = {
+  tool_id?: string;
+  name: string;
+  created_at?: string;
+  parameters?: { properties?: Record<string, unknown>; required?: string[] };
+  delivery?: {
+    api?: { url?: string; method?: string; auth?: { name?: string; location?: string }; body_template?: Record<string, unknown> };
+  };
+};
+
+const toolBodies = (): FixtureTool[] => [
+  {
+    name: "swc_intro_call_recap",
+    parameters: {
+      properties: {
+        summary: { type: "string", description: "What they want." },
+        constraints: { type: "string", description: "Constraints they named." },
+      },
+      required: ["summary", "constraints"],
+    },
+    delivery: {
+      api: {
+        url: "https://example.test/api/tavus/webhook",
+        method: "POST",
+        auth: { name: "x-site-key", location: "header" },
+        body_template: {
+          conversation_id: "{tavus_conversation_id}",
+          event_type: "application.recap_ready",
+          properties: { summary: "{summary}" },
+        },
+      },
+    },
+  },
+  {
+    name: "swc_lookup_build_plan",
+    parameters: {
+      properties: { plan: { type: "string", enum: ["video-intake", "rag-assistant"] } },
+      required: ["plan"],
+    },
+    delivery: {
+      api: {
+        url: "https://example.test/api/tavus/tools/build-plan",
+        method: "POST",
+        auth: { name: "x-site-key", location: "header" },
+        body_template: { conversation_id: "{tavus_conversation_id}", plan: "{plan}" },
+      },
+    },
+  },
 ];
 
 const expected: PalExpectation = {
@@ -25,23 +62,25 @@ const expected: PalExpectation = {
   disclosureType: "always",
   verbalDisclosure: "Just so you know, I'm Ming, not a person.",
   visualDisclosure: "You're speaking with Ming. This call is transcribed.",
-  defaultFaceId: "r2821874203e",
+  defaultFaceId: "r-face-fixture",
   documentTag: "swc-ming",
-  conferencing: { username: "spectrumweb-ming-2", allowlist: ["hello@spectrumwebco.com.au"] },
   layers: {
     llm: { model: "tavus-gemma-4", speculative_inference: true, extra_body: { temperature: 0.6 } },
     knowledge_base: { rag_n_chunks: 6, rag_score_threshold: 0.6 },
   },
   objectiveNames: ["confirm_time", "identify_need", "recap"],
   guardrailNames: ["no_pricing_or_commitments", "architecture_is_draft"],
-  toolNames: TOOL_NAMES,
+  tools: toolBodies(),
   attachedSkills: ["presentation", "magic_canvas", "internet_search", "memory"],
   dictionaryName: "Spectrum Web Co terms",
-  readyDocumentCount: 35,
+  documentNames: ["00-ming-brief", "01-what-we-build", "how-we-build"],
   mcpConnectors: [],
 };
 
-const live = (): PalLive => ({
+// Extra server fields (tool_id, created_at, ...) must never count as drift.
+// The intersection keeps the fixture tool shape visible so the helpers below
+// can mutate deliveries and parameters with no assertions.
+const live = (): PalLive & { liveTools: FixtureTool[] } => ({
   pal: {
     pal_id: "p123",
     pal_name: expected.palName,
@@ -50,12 +89,11 @@ const live = (): PalLive => ({
     disclosure_type: "always",
     verbal_disclosure: expected.verbalDisclosure,
     visual_disclosure: expected.visualDisclosure,
-    default_face_id: "r2821874203e",
+    default_face_id: "r-face-fixture",
     document_tags: ["swc-ming"],
     objectives_id: "o456",
     guardrail_ids: ["g1", "g2"],
     layers: {
-      conferencing: { username: "spectrumweb-ming-2", allowlist: ["hello@spectrumwebco.com.au"] },
       llm: { model: "tavus-gemma-4", speculative_inference: true, extra_body: { temperature: 0.6, top_p: 1 }, max_tokens: 512 },
       knowledge_base: { rag_n_chunks: 6, rag_score_threshold: 0.6, rag_strategy: "speed" },
     },
@@ -63,12 +101,15 @@ const live = (): PalLive => ({
   },
   objectiveNames: ["confirm_time", "identify_need", "recap"],
   guardrailNames: ["no_pricing_or_commitments", "architecture_is_draft"],
-  liveToolNames: [...TOOL_NAMES],
+  liveTools: toolBodies().map((tool) => ({ ...tool, tool_id: `t-${tool.name}`, created_at: "2026-10-01T00:00:00Z" })),
   liveAttachedSkills: ["presentation", "magic_canvas", "internet_search", "memory"],
   liveDictionaryName: "Spectrum Web Co terms",
-  readyDocumentCount: 35,
+  liveReadyDocumentNames: ["00-ming-brief", "01-what-we-build", "how-we-build"],
   liveMcpConnectors: [],
 });
+
+const RECAP = "swc_intro_call_recap";
+const LOOKUP = "swc_lookup_build_plan";
 
 const FIELDS = [
   "pal_name",
@@ -87,11 +128,33 @@ const FIELDS = [
   "objectives",
   "guardrails",
   "tools",
+  `tools.${RECAP}.url`,
+  `tools.${RECAP}.method`,
+  `tools.${RECAP}.auth`,
+  `tools.${RECAP}.parameters`,
+  `tools.${RECAP}.required`,
+  `tools.${LOOKUP}.url`,
+  `tools.${LOOKUP}.method`,
+  `tools.${LOOKUP}.auth`,
+  `tools.${LOOKUP}.parameters`,
+  `tools.${LOOKUP}.required`,
   "skills.attached",
   "tts.pronunciation_dictionary",
   "documents",
   "layers.mcp.connectors",
 ];
+
+const recapApi = (current: { liveTools: FixtureTool[] | null }) => {
+  const recap = current.liveTools?.find((tool) => tool.name === RECAP);
+  if (!recap?.delivery?.api) throw new Error("recap tool missing");
+  return recap.delivery.api;
+};
+
+const recapParameters = (current: { liveTools: FixtureTool[] | null }) => {
+  const recap = current.liveTools?.find((tool) => tool.name === RECAP);
+  if (!recap?.parameters) throw new Error("recap parameters missing");
+  return recap.parameters;
+};
 
 describe("diffPal", () => {
   it("reports every field ok when the live PAL matches", () => {
@@ -122,10 +185,10 @@ describe("diffPal", () => {
       ...current,
       objectiveNames: null,
       guardrailNames: null,
-      liveToolNames: null,
+      liveTools: null,
       liveAttachedSkills: null,
       liveDictionaryName: null,
-      readyDocumentCount: null,
+      liveReadyDocumentNames: null,
       liveMcpConnectors: null,
     });
     const unknown = rows.filter((row) => row.status === "unknown").map((row) => row.field);
@@ -135,6 +198,16 @@ describe("diffPal", () => {
       "objectives",
       "guardrails",
       "tools",
+      `tools.${RECAP}.url`,
+      `tools.${RECAP}.method`,
+      `tools.${RECAP}.auth`,
+      `tools.${RECAP}.parameters`,
+      `tools.${RECAP}.required`,
+      `tools.${LOOKUP}.url`,
+      `tools.${LOOKUP}.method`,
+      `tools.${LOOKUP}.auth`,
+      `tools.${LOOKUP}.parameters`,
+      `tools.${LOOKUP}.required`,
       "skills.attached",
       "tts.pronunciation_dictionary",
       "documents",
@@ -144,7 +217,7 @@ describe("diffPal", () => {
     expect(hasDrift(rows)).toBe(false);
   });
 
-  it("compares objectives, guardrails and allowlist as sets", () => {
+  it("compares objectives and guardrails as sets", () => {
     const current = live();
     current.objectiveNames = ["recap", "confirm_time", "identify_need"];
     current.guardrailNames = ["architecture_is_draft", "no_pricing_or_commitments"];
@@ -200,12 +273,13 @@ describe("diffPal", () => {
   });
 
   it("flags a missing tool and an extra tool", () => {
-    const current = live();
-    current.liveToolNames = TOOL_NAMES.filter((name) => name !== "swc_screen_observed");
+    // Plain PalLive: this test reassigns liveTools and never needs the narrowed helpers.
+    const current: PalLive = live();
+    current.liveTools = (current.liveTools ?? []).filter((tool) => tool.name !== LOOKUP);
     const missing = diffPal(expected, current).find((item) => item.field === "tools");
     expect(missing?.status).toBe("drift");
-    expect(missing?.live).not.toContain("swc_screen_observed");
-    current.liveToolNames = [...TOOL_NAMES, "swc_extra"];
+    expect(missing?.live).not.toContain(LOOKUP);
+    current.liveTools = [...(current.liveTools ?? []), { name: "swc_extra" }];
     const extra = diffPal(expected, current).find((item) => item.field === "tools");
     expect(extra).toMatchObject({ status: "drift" });
     expect(extra?.live).toContain("swc_extra");
@@ -213,8 +287,89 @@ describe("diffPal", () => {
   });
 
   it("reports tools unknown when the tools call failed", () => {
-    const rows = diffPal(expected, { ...live(), liveToolNames: null });
+    const rows = diffPal(expected, { ...live(), liveTools: null });
     expect(rows.find((row) => row.field === "tools")).toMatchObject({ status: "unknown", live: "not reported by the API" });
+    expect(hasDrift(rows)).toBe(false);
+  });
+
+  it("flags a wrong delivery URL but not a trailing slash", () => {
+    const current = live();
+    expect(diffPal(expected, current).find((row) => row.field === `tools.${RECAP}.url`)?.status).toBe("ok");
+    recapApi(current).url = "https://example.test/api/tavus/other";
+    const drift = diffPal(expected, current).find((row) => row.field === `tools.${RECAP}.url`);
+    expect(drift).toMatchObject({
+      status: "drift",
+      expected: "https://example.test/api/tavus/webhook",
+      live: "https://example.test/api/tavus/other",
+    });
+    expect(hasDrift(diffPal(expected, current))).toBe(true);
+    recapApi(current).url = "https://example.test/api/tavus/webhook/";
+    expect(diffPal(expected, current).find((row) => row.field === `tools.${RECAP}.url`)).toMatchObject({ status: "ok" });
+  });
+
+  it("flags a wrong auth header and reports a missing auth unknown", () => {
+    const current = live();
+    const api = recapApi(current);
+    if (!api.auth) throw new Error("recap auth missing");
+    api.auth.name = "x-other-key";
+    expect(diffPal(expected, current).find((row) => row.field === `tools.${RECAP}.auth`)).toMatchObject({
+      status: "drift",
+      expected: "x-site-key (header)",
+      live: "x-other-key (header)",
+    });
+    expect(hasDrift(diffPal(expected, current))).toBe(true);
+    delete api.auth;
+    const rows = diffPal(expected, current);
+    expect(rows.find((row) => row.field === `tools.${RECAP}.auth`)).toMatchObject({ status: "unknown" });
+    expect(hasDrift(rows)).toBe(false);
+  });
+
+  it("flags missing and extra parameter names but not template text", () => {
+    const current = live();
+    const parameters = recapParameters(current);
+    if (!parameters.properties) throw new Error("recap properties missing");
+    delete parameters.properties.constraints;
+    expect(diffPal(expected, current).find((row) => row.field === `tools.${RECAP}.parameters`)).toMatchObject({ status: "drift" });
+    parameters.properties.extra = { type: "string" };
+    expect(diffPal(expected, current).find((row) => row.field === `tools.${RECAP}.parameters`)).toMatchObject({ status: "drift" });
+    expect(hasDrift(diffPal(expected, current))).toBe(true);
+    parameters.properties = {
+      summary: { type: "string", description: "Reworded but the same parameter." },
+      constraints: { type: "string", description: "Constraints they named." },
+    };
+    const api = recapApi(current);
+    api.body_template = { conversation_id: "other-template", summary: "{other}" };
+    const rows = diffPal(expected, current);
+    expect(rows.find((row) => row.field === `tools.${RECAP}.parameters`)?.status).toBe("ok");
+    expect(hasDrift(rows)).toBe(false);
+  });
+
+  it("flags missing and extra required names", () => {
+    const current = live();
+    const parameters = recapParameters(current);
+    parameters.required = ["summary"];
+    expect(diffPal(expected, current).find((row) => row.field === `tools.${RECAP}.required`)).toMatchObject({
+      status: "drift",
+      expected: "constraints, summary",
+      live: "summary",
+    });
+    parameters.required = ["summary", "constraints", "extra"];
+    expect(diffPal(expected, current).find((row) => row.field === `tools.${RECAP}.required`)).toMatchObject({ status: "drift" });
+    expect(hasDrift(diffPal(expected, current))).toBe(true);
+  });
+
+  it("reports an unreported tool field unknown, never drift", () => {
+    const current = live();
+    const api = recapApi(current);
+    delete api.method;
+    delete api.auth;
+    const rows = diffPal(expected, current);
+    expect(rows.find((row) => row.field === `tools.${RECAP}.method`)).toMatchObject({
+      status: "unknown",
+      expected: "POST",
+      live: "not reported by the API",
+    });
+    expect(rows.find((row) => row.field === `tools.${RECAP}.auth`)).toMatchObject({ status: "unknown" });
     expect(hasDrift(rows)).toBe(false);
   });
 
@@ -254,15 +409,33 @@ describe("diffPal", () => {
     expect(hasDrift(rows)).toBe(false);
   });
 
-  it("flags a document count below the expected ready corpus", () => {
-    const rows = diffPal(expected, { ...live(), readyDocumentCount: 25 });
-    expect(rows.find((row) => row.field === "documents")).toMatchObject({ status: "drift", expected: "35 ready", live: "25 ready" });
-    expect(hasDrift(rows)).toBe(true);
+  it("flags a stale or renamed document but not a reordered set", () => {
+    const renamed = diffPal(expected, { ...live(), liveReadyDocumentNames: ["00-ming-brief", "01-what-we-build", "renamed-deck"] });
+    expect(renamed.find((row) => row.field === "documents")).toMatchObject({
+      status: "drift",
+      expected: "00-ming-brief, 01-what-we-build, how-we-build",
+      live: "00-ming-brief, 01-what-we-build, renamed-deck",
+    });
+    expect(hasDrift(renamed)).toBe(true);
+    const stale = diffPal(expected, {
+      ...live(),
+      liveReadyDocumentNames: ["00-ming-brief", "01-what-we-build", "how-we-build", "README"],
+    });
+    expect(stale.find((row) => row.field === "documents")).toMatchObject({ status: "drift" });
+    const reordered = diffPal(expected, {
+      ...live(),
+      liveReadyDocumentNames: ["how-we-build", "01-what-we-build", "00-ming-brief"],
+    });
+    expect(reordered.find((row) => row.field === "documents")).toMatchObject({ status: "ok" });
+    expect(hasDrift(reordered)).toBe(false);
   });
 
   it("reports documents unknown when the document list could not be read", () => {
-    const rows = diffPal(expected, { ...live(), readyDocumentCount: null });
-    expect(rows.find((row) => row.field === "documents")).toMatchObject({ status: "unknown", expected: "35 ready" });
+    const rows = diffPal(expected, { ...live(), liveReadyDocumentNames: null });
+    expect(rows.find((row) => row.field === "documents")).toMatchObject({
+      status: "unknown",
+      expected: "00-ming-brief, 01-what-we-build, how-we-build",
+    });
     expect(hasDrift(rows)).toBe(false);
   });
 
@@ -292,16 +465,20 @@ describe("diffPal", () => {
     expect(fingerprint("abc")).toMatch(/^sha256:[0-9a-f]{12} \(3 chars\)$/);
   });
 
-  it("expects no conferencing identity when the profile opts out", () => {
-    const without = diffPal({ ...expected, conferencing: null }, live());
-    expect(without.find((row) => row.field === "conferencing.username")).toMatchObject({
+  it("flags any live conferencing identity as drift", () => {
+    const current = live();
+    const layers = current.pal.layers as Record<string, Record<string, unknown>>;
+    layers.conferencing = { username: "spectrumweb-ming", allowlist: ["hello@spectrumwebco.com.au"] };
+    const drifted = diffPal(expected, current);
+    expect(drifted.find((row) => row.field === "conferencing.username")).toMatchObject({
       status: "drift",
       expected: "(none)",
-      live: "spectrumweb-ming-2",
+      live: "spectrumweb-ming",
     });
+    expect(drifted.find((row) => row.field === "conferencing.allowlist")).toMatchObject({ status: "drift" });
+    expect(hasDrift(drifted)).toBe(true);
     const bare = live();
-    delete (bare.pal.layers as { conferencing?: unknown }).conferencing;
-    const absent = diffPal({ ...expected, conferencing: null }, bare);
+    const absent = diffPal(expected, bare);
     expect(absent.find((row) => row.field === "conferencing.username")).toMatchObject({ status: "ok", expected: "(none)", live: "(none)" });
     expect(absent.find((row) => row.field === "conferencing.allowlist")).toMatchObject({ status: "ok", live: "(none)" });
     expect(hasDrift(absent)).toBe(false);

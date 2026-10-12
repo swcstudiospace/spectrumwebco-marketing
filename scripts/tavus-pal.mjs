@@ -1,8 +1,7 @@
-import { readdirSync } from "node:fs";
 import { tsImport } from "tsx/esm/api";
 
 const load = (path) => tsImport(path, import.meta.url);
-const [{ AGENT, AGENT_SURNAME, BRAND, FOUNDER, FOUNDER_ROLE }, content, recapModule, { siteKey }, { BUILD_PLANS }, { attachedSkills, diffPal, hasDrift }] =
+const [{ AGENT, AGENT_SURNAME, BRAND, FOUNDER, FOUNDER_ROLE }, content, recapModule, { siteKey }, { BUILD_PLANS }, { attachedSkills, diffPal, hasDrift }, { listDocuments }] =
   await Promise.all([
     load("../convex/lib/site.ts"),
     load("../lib/content.ts"),
@@ -10,6 +9,7 @@ const [{ AGENT, AGENT_SURNAME, BRAND, FOUNDER, FOUNDER_ROLE }, content, recapMod
     load("../lib/tavus.ts"),
     load("../lib/ming-plans.ts"),
     load("../lib/tavus-drift.ts"),
+    load("../lib/ming-kb.ts"),
   ]);
 const { site, home, services, products, tools, booking, contact } = content;
 const { RECAP_EVENT, RECAP_PARAMS, RECAP_QUESTIONS_PARAM, RECAP_TOOL } = recapModule;
@@ -31,15 +31,8 @@ const apiKey = env("TAVUS_API_KEY");
 const palId = env(outbound ? "TAVUS_OUTBOUND_PAL_ID" : "TAVUS_PAL_ID");
 const faceId = env("TAVUS_FACE_ID");
 const siteUrl = env("SITE_URL", site.url).replace(/\/$/, "");
-// The meet PAL holds the one conferencing identity this Tavus plan allows. TAVUS_CONFERENCING=off creates a
-// profile with no @tavusinvite.com username (the voice room is an API conversation, not a calendar invite).
-const conferencingOff = env("TAVUS_CONFERENCING") === "off";
-const explicitUsername = env("TAVUS_CONFERENCING_USERNAME");
-const username = (explicitUsername || (outbound ? "spectrumweb-ming-voice" : "spectrumweb-ming")).toLowerCase();
-const allowlist = env("TAVUS_INVITE_ALLOWLIST", site.email)
-  .split(",")
-  .map((entry) => entry.trim())
-  .filter(Boolean);
+// Neither profile carries a conferencing identity: the embedded Tavus video
+// room is the only venue, so provisioning converges to no conferencing layer.
 const model = env("TAVUS_LLM_MODEL", "tavus-gpt-5.6-terra");
 const voiceId = env("TAVUS_VOICE_ID");
 const force = env("TAVUS_FORCE") === "1";
@@ -96,7 +89,6 @@ const usage = () =>
       "Preview: node scripts/tavus-pal.mjs --dry-run [--outbound]",
       "Connector: TAVUS_API_KEY=... node scripts/tavus-pal.mjs --connector-add <name> <server_url> [--auth oauth2|none]",
       "Flags:   --skip-documents (don't upsert Knowledge documents from SITE_URL/ming/kb)",
-      "         TAVUS_CONFERENCING=off omits the invite username (voice profile; the plan allows one)",
     ].join("\n"),
   );
 
@@ -167,7 +159,7 @@ This session is voice only, with no camera. The person already asked ${BRAND} to
 
 `;
 const overlaysSection = `## Overlays
-Beside your video the visitor sees a whiteboard with the draft diagram, a floating deck and a call agenda; you may point to them once a build plan lookup has loaded a plan, never claim something is on screen before it is, and never read a URL aloud.
+Inside your video the visitor sees a whiteboard with the draft diagram, a deck and a call agenda; you may point to them once a build plan lookup has loaded a plan, never claim something is on screen before it is, and never read a URL aloud.
 
 `;
 
@@ -335,7 +327,6 @@ const layers = {
   ...(voiceId ? { tts: { voice_id: voiceId } } : {}),
   ...(mcpLayer ? { mcp: mcpLayer } : {}),
 };
-const conferencing = { username, allowlist };
 
 const authored = {
   pal_name: outbound ? `${AGENT} ${AGENT_SURNAME} - ${BRAND} Voice Architect` : `${AGENT} ${AGENT_SURNAME} - ${BRAND} Solutions Architect`,
@@ -888,7 +879,6 @@ if (dryRun) {
         layers: {
           ...layers,
           tts: { ...(layers.tts ?? {}), pronunciation_dictionary_id: `<from dictionary "${DICTIONARY_NAME}">` },
-          ...(conferencingOff ? {} : { conferencing }),
         },
         skills_off: skillsOff,
       },
@@ -1181,15 +1171,6 @@ const patchOps = (fields, current) =>
 async function main() {
   const current = palId ? await api("GET", `/v2/pals/${palId}`) : null;
   const currentConferencing = current?.layers?.conferencing;
-  if (!conferencingOff && currentConferencing?.username !== username) {
-    const availability = await api("GET", `/v2/pals/check-username?username=${encodeURIComponent(username)}`);
-    if (availability && availability.available === false) {
-      throw new Error(
-        `Conferencing username "${username}" is already held by an existing PAL${current ? "" : ` (the previous ${AGENT}, pf4fee2148aa, when creating a replacement)`}` +
-          ` (${availability.reason ?? "taken"}). Set TAVUS_CONFERENCING_USERNAME=${username}-2 and rerun.`,
-      );
-    }
-  }
 
   const guardrailIds = await upsertGuardrails();
   const { objectives_id: objectivesId } = await api("POST", "/v2/objectives", { data: objectives });
@@ -1216,15 +1197,13 @@ async function main() {
   };
 
   let id = palId;
-  let email = current?.conferencing_email ?? "";
   if (!current) {
     const created = await api("POST", "/v2/pals", {
       ...fields,
       pipeline_mode: "full",
-      layers: conferencingOff ? liveLayers : { ...liveLayers, conferencing },
+      layers: liveLayers,
     });
     id = created.pal_id;
-    email = created.conferencing_email ?? email;
     // Create drops " - " from pal_name (the meet PAL kept it; the voice create did not). A replace puts it back.
     if (created.pal_name !== authored.pal_name) {
       await api("PATCH", `/v2/pals/${id}`, [{ op: "replace", path: "/pal_name", value: authored.pal_name }]);
@@ -1235,15 +1214,10 @@ async function main() {
         ? Object.entries(liveLayers).map(([layer, value]) => ({ op: layer in current.layers ? "replace" : "add", path: `/layers/${layer}`, value }))
         : [{ op: "add", path: "/layers", value: liveLayers }];
     await api("PATCH", `/v2/pals/${id}${force ? "?force=true" : ""}`, [...patchOps(fields, current), ...layerOps]);
-    if (conferencingOff) {
-      if (currentConferencing) {
-        await api("PATCH", `/v2/pals/${id}`, [{ op: "remove", path: "/layers/conferencing" }]);
-      }
-    } else {
-      const same = currentConferencing?.username === username && JSON.stringify(currentConferencing?.allowlist ?? []) === JSON.stringify(allowlist);
-      if (!same) {
-        await api("PATCH", `/v2/pals/${id}`, [{ op: currentConferencing ? "replace" : "add", path: "/layers/conferencing", value: conferencing }]);
-      }
+    // Neither profile carries a conferencing identity: a live layer left from
+    // an earlier provisioning is PATCHed away on every update.
+    if (currentConferencing) {
+      await api("PATCH", `/v2/pals/${id}`, [{ op: "remove", path: "/layers/conferencing" }]);
     }
     if (current.objectives_id && current.objectives_id !== objectivesId) {
       await api("DELETE", `/v2/objectives/${current.objectives_id}`).catch((err) => console.warn(`Old objectives ${current.objectives_id} not deleted: ${err.message}`));
@@ -1261,11 +1235,6 @@ async function main() {
 
   console.log(`${current ? "Updated" : "Created"} ${AGENT} (${outbound ? "voice" : "meet"}).`);
   console.log(`${outbound ? "TAVUS_OUTBOUND_PAL_ID" : "TAVUS_PAL_ID"}=${id}`);
-  console.log(
-    conferencingOff
-      ? "Room identity: none (TAVUS_CONFERENCING=off; this profile is summoned by the API, not by a calendar invite)"
-      : `Room identity: ${email || `${username}@tavusinvite.com`} (invites accepted only from: ${allowlist.join(", ") || "anyone"})`,
-  );
   console.log(`Objectives: ${objectivesId}`);
   console.log(`Guardrails: ${guardrailIds.join(", ")}`);
   console.log(documentIds.length ? `Knowledge documents (${TAG}): ${documentIds.join(", ")}${skipDocuments ? " (existing, not refreshed)" : ""}` : "Knowledge documents: none (document_tags not set)");
@@ -1280,11 +1249,7 @@ async function main() {
   if (!current) {
     const idVar = outbound ? "TAVUS_OUTBOUND_PAL_ID" : "TAVUS_PAL_ID";
     console.log(`Next: npx convex env set --prod ${idVar} ${id}`);
-    // --check compares the username it is given, so a username chosen for the create must be passed again.
-    const checkEnv = [conferencingOff ? "TAVUS_CONFERENCING=off" : "", explicitUsername && !conferencingOff ? `TAVUS_CONFERENCING_USERNAME=${username}` : ""]
-      .filter(Boolean)
-      .join(" ");
-    console.log(`Then: ${idVar}=${id}${checkEnv ? ` ${checkEnv}` : ""} node scripts/tavus-pal.mjs --check${outbound ? " --outbound" : ""}`);
+    console.log(`Then: ${idVar}=${id} node scripts/tavus-pal.mjs --check${outbound ? " --outbound" : ""}`);
   }
 }
 
@@ -1312,14 +1277,15 @@ async function checkDrift() {
       console.warn(`Guardrails not readable: ${err.message}`);
     }
   }
-  // The RAG corpus is every markdown knowledge document in docs/ming plus the chapter PDFs (CHAPTERS), so the
-  // expectation tracks the corpus instead of a hard-coded count that drifts whenever a document is added.
-  const EXPECTED_READY_DOCUMENTS = readdirSync(new URL("../docs/ming", import.meta.url)).filter((name) => name.endsWith(".md")).length + CHAPTERS.length;
-  let liveToolNames = null;
+  // The RAG corpus is the /ming/kb manifest (listDocuments excludes the
+  // operator README) plus the chapter PDFs (CHAPTERS), so the expectation
+  // tracks the corpus instead of a hard-coded count that drifts whenever a
+  // document is added. This read is local and offline.
+  const manifestNames = (await listDocuments()).map((doc) => doc.slug);
+  const expectedDocumentNames = [...new Set([...manifestNames, ...CHAPTERS])];
+  let liveTools = null;
   try {
-    liveToolNames = list(await api("GET", `/v2/pals/${palId}/tools`))
-      .map((tool) => tool?.name)
-      .filter(Boolean);
+    liveTools = list(await api("GET", `/v2/pals/${palId}/tools`));
   } catch (err) {
     console.warn(`PAL tools not readable: ${err.message}`);
   }
@@ -1343,9 +1309,14 @@ async function checkDrift() {
   } catch (err) {
     console.warn(`Pronunciation dictionaries not readable: ${err.message}`);
   }
-  let readyDocumentCount = null;
+  let liveReadyDocumentNames = null;
   try {
-    readyDocumentCount = (await listTaggedDocuments()).filter((doc) => doc.status === "ready").length;
+    // document_name and status are the documented list fields; the tag
+    // filter is already in the listTaggedDocuments query.
+    liveReadyDocumentNames = (await listTaggedDocuments())
+      .filter((doc) => doc.status === "ready")
+      .map((doc) => doc.document_name)
+      .filter((name) => typeof name === "string");
   } catch (err) {
     console.warn(`Knowledge documents not readable: ${err.message}`);
   }
@@ -1359,24 +1330,23 @@ async function checkDrift() {
     visualDisclosure: authored.visual_disclosure,
     ...(faceId ? { defaultFaceId: faceId } : {}),
     documentTag: TAG,
-    conferencing: conferencingOff ? null : conferencing,
     layers,
     objectiveNames: objectives.map((objective) => objective.objective_name),
     guardrailNames: guardrails.map((guardrail) => guardrail.guardrail_name),
-    toolNames: [recapTool.name, lookupTool.name, ...meetingTools.map((tool) => tool.name)],
+    tools: [recapTool, lookupTool, ...meetingTools],
     attachedSkills: expectedSkills(CHAPTERS),
     dictionaryName: DICTIONARY_NAME,
-    readyDocumentCount: EXPECTED_READY_DOCUMENTS,
+    documentNames: expectedDocumentNames,
     mcpConnectors: mcpLayer ? [...mcpLayer.connectors] : [],
   };
   const rows = diffPal(expected, {
     pal: pal ?? {},
     objectiveNames,
     guardrailNames,
-    liveToolNames,
+    liveTools,
     liveAttachedSkills,
     liveDictionaryName,
-    readyDocumentCount,
+    liveReadyDocumentNames,
     liveMcpConnectors: liveMcp && Array.isArray(liveMcp.connectors) ? liveMcp.connectors.filter((id) => typeof id === "string") : null,
   });
   for (const row of rows) {

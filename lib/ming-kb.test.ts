@@ -25,9 +25,20 @@ afterAll(async () => {
 describe("listDocuments", () => {
   it("lists only top-level .md files, sorted by slug, with the first H1 as title", async () => {
     const docs = await listDocuments(dir);
-    expect(docs.map((d) => d.slug)).toEqual(["00-ming-brief", "01-what-we-build", "README"]);
-    expect(docs.map((d) => d.title)).toEqual(["Ming brief", "What we build", "README"]);
+    expect(docs.map((d) => d.slug)).toEqual(["00-ming-brief", "01-what-we-build"]);
+    expect(docs.map((d) => d.title)).toEqual(["Ming brief", "What we build"]);
     expect(docs.every((d) => d.file.startsWith(dir))).toBe(true);
+  });
+
+  it("never lists the operator README in any casing", async () => {
+    await writeFile(path.join(dir, "readme.md"), "# Lowercase readme\n");
+    try {
+      const slugs = (await listDocuments(dir)).map((d) => d.slug);
+      expect(slugs).not.toContain("README");
+      expect(slugs).not.toContain("readme");
+    } finally {
+      await rm(path.join(dir, "readme.md"), { force: true });
+    }
   });
 
   it("returns an empty list for a missing directory", async () => {
@@ -38,10 +49,9 @@ describe("listDocuments", () => {
 describe("readDocument", () => {
   it("returns the markdown for a known slug", async () => {
     expect(await readDocument("01-what-we-build", dir)).toBe("# What we build\n\nNext.js on Vercel.\n");
-    expect(await readDocument("README", dir)).toBe("No heading here.\n");
   });
 
-  it.each(["../etc/passwd", "..", "%2e%2e", "%2e%2e/outside-ming-kb", "foo/bar", "nested/hidden", "..\\x", ".hidden", "", "01-what-we-build.md", "unknown"])(
+  it.each(["README", "readme", "../etc/passwd", "..", "%2e%2e", "%2e%2e/outside-ming-kb", "foo/bar", "nested/hidden", "..\\x", ".hidden", "", "01-what-we-build.md", "unknown"])(
     "rejects %j",
     async (slug) => {
       expect(await readDocument(slug, dir)).toBeNull();

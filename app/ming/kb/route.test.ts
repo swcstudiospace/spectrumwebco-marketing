@@ -45,7 +45,7 @@ describe("GET /ming/kb/[slug]", () => {
     }
   });
 
-  it.each(["missing.md", "..%2F..%2Fetc%2Fpasswd", "../etc/passwd", "README.md.md"])("returns a plain-text 404 for %j", async (slug) => {
+  it.each(["missing.md", "..%2F..%2Fetc%2Fpasswd", "../etc/passwd", "README.md.md", "README.md", "README", "readme"])("returns a plain-text 404 for %j", async (slug) => {
     const res = await document(new Request(`https://www.spectrumweb.co/ming/kb/${slug}`), params(slug));
     expect(res.status).toBe(404);
     expect(res.headers.get("content-type")).toBe("text/plain; charset=utf-8");
@@ -64,7 +64,6 @@ describe("GET /ming/kb", () => {
     expect(await res.json()).toEqual({
       documents: [
         { slug: "00-ming-brief", title: "Ming brief", url: "http://localhost:3000/ming/kb/00-ming-brief.md" },
-        { slug: "README", title: "Ming knowledge base", url: "http://localhost:3000/ming/kb/README.md" },
       ],
     });
   });

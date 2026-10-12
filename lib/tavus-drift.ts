@@ -3,6 +3,16 @@ import { createHash } from "node:crypto";
 // Pure comparison between the PAL authored in scripts/tavus-pal.mjs and the live GET /v2/pals/{id} payload.
 // Missing or unreadable live data is reported as "unknown", never as drift, so a partial API response cannot fail --check.
 
+/** One authored tool with the delivery and parameter shape the script PATCHes verbatim. */
+export type AuthoredTool = {
+  /** Function name the LLM uses to call the tool. */
+  name: string;
+  /** HTTPS delivery; only url, method and the auth name/location enter the comparison. */
+  delivery?: { api?: { url?: unknown; method?: unknown; auth?: { name?: unknown; location?: unknown } } };
+  /** JSON Schema of the tool arguments; only the property and required name sets enter the comparison. */
+  parameters?: { properties?: unknown; required?: unknown };
+};
+
 export type PalExpectation = {
   palName: string;
   systemPrompt: string;
@@ -13,20 +23,18 @@ export type PalExpectation = {
   /** Omitted when TAVUS_FACE_ID is not set; the row is then reported as unknown. */
   defaultFaceId?: string;
   documentTag: string;
-  /** Null when the profile has no invite identity (TAVUS_CONFERENCING=off). A live username is then drift. */
-  conferencing: { username: string; allowlist: string[] } | null;
-  /** Authored PAL layers other than conferencing (llm, stt, knowledge_base, ...); only the keys the script sets are compared. */
+  /** Authored PAL layers (llm, stt, knowledge_base, ...); only the keys the script sets are compared. */
   layers: Record<string, Record<string, unknown>>;
   objectiveNames: string[];
   guardrailNames: string[];
-  /** Authored tool names (recap, lookup, and the meeting tools, including Hindsight recall). */
-  toolNames: string[];
+  /** Authored tools (recap, lookup, and the meeting tools, including Hindsight recall). */
+  tools: AuthoredTool[];
   /** Skills the script attaches for the profile (honours TAVUS_SKILLS_OFF and the voice exclusions). */
   attachedSkills: string[];
   /** Name of the pronunciation dictionary the script upserts ("Spectrum Web Co terms"). */
   dictionaryName: string;
-  /** Ready tagged documents expected under the tag (21 markdown plus 6 chapter PDFs). */
-  readyDocumentCount: number;
+  /** Ready tagged documents expected under the tag (the /ming/kb manifest names plus the chapter decks). */
+  documentNames: string[];
   /** Connector ids from TAVUS_CONNECTORS (empty when unset). */
   mcpConnectors: string[];
 };
@@ -38,14 +46,14 @@ export type PalLive = {
   objectiveNames: string[] | null;
   /** Names of the tagged guardrails whose uuid is in pal.guardrail_ids; null when the list could not be read. */
   guardrailNames: string[] | null;
-  /** Tool names from GET /v2/pals/{id}/tools; null when that call failed. */
-  liveToolNames: string[] | null;
+  /** Full tool definitions from GET /v2/pals/{id}/tools; null when that call failed. */
+  liveTools: Record<string, unknown>[] | null;
   /** Attached skill ids from the PAL payload (or GET /v2/pals/{id}/skills); null when neither reported them. */
   liveAttachedSkills: string[] | null;
   /** Name of the dictionary the live PAL points at; null when there is none or it could not be read. */
   liveDictionaryName: string | null;
-  /** Tagged documents with status "ready"; null when the list could not be read. */
-  readyDocumentCount: number | null;
+  /** Names of the tagged documents with status "ready"; null when the list could not be read. */
+  liveReadyDocumentNames: string[] | null;
   /** Connector ids from the live layers.mcp; null when the layer is absent or unreadable. */
   liveMcpConnectors: string[] | null;
 };
@@ -94,6 +102,93 @@ const text = (field: string, expected: string, live: unknown, render: (value: st
 const set = (field: string, expected: string[], live: unknown): DriftRow =>
   isStringList(live) ? compare(field, sameSet(expected, live), show(expected), show(live)) : unknown(field, show(expected));
 
+// Per-tool definition comparison. Only documented GET /v2/pals/{pal_id}/tools
+// response fields enter the comparison: name, delivery.api.{url, method,
+// auth.{name, location}} and the parameter and required name sets.
+// body_template text and schema ordering never count, and extra server fields
+// (tool_id, created_at, ...) are ignored.
+
+// Five definition rows for one authored tool. A tool the live payload does
+// not carry gets unknown rows; the tools name-set row already reports drift.
+function oneToolRows(tool: AuthoredTool, live: Record<string, unknown> | null): DriftRow[] {
+  const name = tool.name;
+  const delivery: unknown = live && "delivery" in live ? live.delivery : null;
+  const api: unknown = delivery && typeof delivery === "object" && "api" in delivery ? delivery.api : null;
+  const parameters: unknown = live && "parameters" in live ? live.parameters : null;
+  const wantUrl = typeof tool.delivery?.api?.url === "string" ? tool.delivery.api.url : null;
+  const gotUrl = api && typeof api === "object" && "url" in api && typeof api.url === "string" ? api.url : null;
+  // The documented default when the tool omits it; a live payload that does
+  // not report the method stays unknown, never drift.
+  const wantMethod = typeof tool.delivery?.api?.method === "string" ? tool.delivery.api.method : "POST";
+  const gotMethod =
+    api && typeof api === "object" && "method" in api && typeof api.method === "string" ? api.method : null;
+  const auth: unknown = api && typeof api === "object" && "auth" in api ? api.auth : null;
+  const wantAuthRecord = tool.delivery?.api?.auth;
+  const wantAuth =
+    typeof wantAuthRecord?.name === "string" && typeof wantAuthRecord?.location === "string"
+      ? `${wantAuthRecord.name} (${wantAuthRecord.location})`
+      : null;
+  const gotAuth =
+    auth && typeof auth === "object" && "name" in auth && "location" in auth && typeof auth.name === "string" && typeof auth.location === "string"
+      ? `${auth.name} (${auth.location})`
+      : null;
+  const wantProperties =
+    tool.parameters?.properties && typeof tool.parameters.properties === "object" && !Array.isArray(tool.parameters.properties)
+      ? Object.keys(tool.parameters.properties)
+      : [];
+  const properties: unknown =
+    parameters && typeof parameters === "object" && "properties" in parameters ? parameters.properties : undefined;
+  const gotProperties =
+    properties && typeof properties === "object" && !Array.isArray(properties) ? Object.keys(properties) : properties;
+  const wantRequired = isStringList(tool.parameters?.required) ? tool.parameters.required : [];
+  const required: unknown =
+    parameters && typeof parameters === "object" && "required" in parameters ? parameters.required : undefined;
+  // Trailing slashes are normalised before the URL comparison; template
+  // placeholders inside body_template are never compared at all.
+  const sameUrl =
+    gotUrl !== null &&
+    wantUrl !== null &&
+    (gotUrl.length > 1 ? gotUrl.replace(/\/+$/, "") : gotUrl) ===
+      (wantUrl.length > 1 ? wantUrl.replace(/\/+$/, "") : wantUrl);
+  return [
+    wantUrl !== null && gotUrl !== null
+      ? compare(`tools.${name}.url`, sameUrl, wantUrl, gotUrl)
+      : unknown(`tools.${name}.url`, wantUrl ?? "(unset)"),
+    gotMethod !== null
+      ? compare(`tools.${name}.method`, gotMethod === wantMethod, wantMethod, gotMethod)
+      : unknown(`tools.${name}.method`, wantMethod),
+    wantAuth !== null && gotAuth !== null
+      ? compare(`tools.${name}.auth`, gotAuth === wantAuth, wantAuth, gotAuth)
+      : unknown(`tools.${name}.auth`, wantAuth ?? "(unset)"),
+    // A name set where both sides agree on empty stays ok; anything the live
+    // payload does not report stays unknown, never drift.
+    gotProperties === undefined && wantProperties.length === 0
+      ? compare(`tools.${name}.parameters`, true, "(none)", "(none)")
+      : set(`tools.${name}.parameters`, wantProperties, gotProperties),
+    required === undefined && wantRequired.length === 0
+      ? compare(`tools.${name}.required`, true, "(none)", "(none)")
+      : set(`tools.${name}.required`, wantRequired, required),
+  ];
+}
+
+function toolRows(expectedTools: AuthoredTool[], liveTools: PalLive["liveTools"]): DriftRow[] {
+  const names = expectedTools.map((tool) => tool.name);
+  if (liveTools === null) {
+    return [unknown("tools", show(names)), ...expectedTools.flatMap((tool) => oneToolRows(tool, null))];
+  }
+  const liveNames: string[] = [];
+  const liveByName: Record<string, Record<string, unknown>> = {};
+  for (const entry of liveTools) {
+    const entryName = typeof entry?.name === "string" ? entry.name : "";
+    liveNames.push(entryName);
+    if (typeof entry === "object" && entry !== null && entryName !== "") liveByName[entryName] = entry;
+  }
+  return [
+    set("tools", names, liveNames),
+    ...expectedTools.flatMap((tool) => oneToolRows(tool, liveByName[tool.name] ?? null)),
+  ];
+}
+
 const json = (value: unknown) => JSON.stringify(value) ?? "undefined";
 // Long strings (the stt hotwords) are shown as a fingerprint, like the system prompt.
 const brief = (value: unknown) => (typeof value === "string" && value.length > 80 ? fingerprint(value) : json(value));
@@ -133,7 +228,13 @@ function layerRows(expected: PalExpectation["layers"], pal: Record<string, unkno
 
 export function diffPal(expected: PalExpectation, live: PalLive): DriftRow[] {
   const pal = live.pal ?? {};
-  const conferencing = ((pal.layers as { conferencing?: unknown } | undefined)?.conferencing ?? null) as Record<string, unknown> | null;
+  const layers: unknown = pal.layers;
+  const conferencing: unknown =
+    layers && typeof layers === "object" && "conferencing" in layers ? layers.conferencing : null;
+  const liveUsername: unknown =
+    conferencing && typeof conferencing === "object" && "username" in conferencing ? conferencing.username : null;
+  const liveAllowlist: unknown =
+    conferencing && typeof conferencing === "object" && "allowlist" in conferencing ? conferencing.allowlist : null;
 
   const rows: DriftRow[] = [
     text("pal_name", expected.palName, pal.pal_name),
@@ -148,37 +249,30 @@ export function diffPal(expected: PalExpectation, live: PalLive): DriftRow[] {
     isStringList(pal.document_tags)
       ? compare("document_tags", pal.document_tags.includes(expected.documentTag), `contains ${expected.documentTag}`, show(pal.document_tags))
       : unknown("document_tags", `contains ${expected.documentTag}`),
-    ...(expected.conferencing
-      ? [
-          text("conferencing.username", expected.conferencing.username, conferencing?.username),
-          set("conferencing.allowlist", expected.conferencing.allowlist, conferencing?.allowlist),
-        ]
-      : [
-          compare(
-            "conferencing.username",
-            typeof conferencing?.username !== "string" || conferencing.username.length === 0,
-            "(none)",
-            typeof conferencing?.username === "string" && conferencing.username.length > 0 ? conferencing.username : "(none)",
-          ),
-          compare(
-            "conferencing.allowlist",
-            !isStringList(conferencing?.allowlist) || conferencing.allowlist.length === 0,
-            "(none)",
-            isStringList(conferencing?.allowlist) ? show(conferencing.allowlist) : "(none)",
-          ),
-        ]),
+    // Neither profile carries a conferencing identity: any live username or
+    // allowlist is drift, and absence is ok.
+    compare(
+      "conferencing.username",
+      typeof liveUsername !== "string" || liveUsername.length === 0,
+      "(none)",
+      typeof liveUsername === "string" && liveUsername.length > 0 ? liveUsername : "(none)",
+    ),
+    compare(
+      "conferencing.allowlist",
+      !isStringList(liveAllowlist) || liveAllowlist.length === 0,
+      "(none)",
+      isStringList(liveAllowlist) ? show(liveAllowlist) : "(none)",
+    ),
     ...layerRows(expected.layers, pal),
     "objectives_id" in pal
       ? compare("objectives_id", typeof pal.objectives_id === "string" && pal.objectives_id.length > 0, "present", String(pal.objectives_id || "(none)"))
       : unknown("objectives_id", "present"),
     set("objectives", expected.objectiveNames, live.objectiveNames),
     set("guardrails", expected.guardrailNames, live.guardrailNames),
-    set("tools", expected.toolNames, live.liveToolNames),
+    ...toolRows(expected.tools, live.liveTools),
     set("skills.attached", expected.attachedSkills, live.liveAttachedSkills),
     text("tts.pronunciation_dictionary", expected.dictionaryName, live.liveDictionaryName),
-    typeof live.readyDocumentCount === "number"
-      ? compare("documents", live.readyDocumentCount === expected.readyDocumentCount, `${expected.readyDocumentCount} ready`, `${live.readyDocumentCount} ready`)
-      : unknown("documents", `${expected.readyDocumentCount} ready`),
+    set("documents", expected.documentNames, live.liveReadyDocumentNames),
     set("layers.mcp.connectors", expected.mcpConnectors, live.liveMcpConnectors),
   ];
   return rows;

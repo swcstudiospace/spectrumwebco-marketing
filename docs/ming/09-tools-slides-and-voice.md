@@ -10,7 +10,7 @@ All thirteen tools authenticate to the site with the `x-site-key` header, derive
 
 ## Overlays and prompt budget
 
-The prompt carries a one-paragraph Overlays section: the whiteboard, the deck and the call agenda, pointed at only once a plan lookup has loaded a plan, never claimed on screen before it is, never a URL read aloud. Measured on 2026-10-12, `node scripts/tavus-pal.mjs --dry-run` reports 4,989 tokens for the meet profile and 4,979 for the outbound profile against the 5,000 guidance; the figure drifts with every prompt or catalogue edit, so the dry run (and `--dry-run --outbound`) is the live check.
+The prompt carries a one-paragraph Overlays section: inside the video sit the whiteboard, the deck and the call agenda, pointed at only once a plan lookup has loaded a plan, never claimed on screen before it is, never a URL read aloud. Measured on 2026-10-12, `node scripts/tavus-pal.mjs --dry-run` reports 4,987 tokens for the meet profile and 4,979 for the outbound profile against the 5,000 guidance; the figure drifts with every prompt or catalogue edit, so the dry run (and `--dry-run --outbound`) is the live check.
 
 ## Build plan: swc_lookup_build_plan
 

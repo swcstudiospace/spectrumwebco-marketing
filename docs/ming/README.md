@@ -4,7 +4,7 @@
 
 This directory holds the documents Ming, Spectrum Web Co's SI Solutions Architect (Super Intelligence) host on Tavus, cites during intro calls through Tavus Knowledge (RAG). Each file is plain Australian English, one H1 and an H2 per topic, written so that any H2 section makes sense on its own when retrieved as a chunk.
 
-## Documents (33)
+## Documents (32)
 
 - 00-ming-brief.md: who Ming is, what she may and may not do, disclosure and privacy rules.
 - 01-what-we-build.md: services, the default stack and when each part is chosen, Spectrum Web Co's products and tools.
@@ -38,8 +38,7 @@ This directory holds the documents Ming, Spectrum Web Co's SI Solutions Architec
 - 29-products-services-tools.md: each service, product and tool with what it is, who it is for, the site path and the live address, drawn from the site catalogue.
 - 30-case-studies.md: the case-study catalogue ships empty. Practice transcripts are not case studies. Ming never invents a client. A later consented row may be spoken as client, title, outcome and shape only.
 - 31-build-plan-and-checklist.md: what the Build Plan contains, where each part comes from, the draft line on every page, automatic attendee delivery and the empty case-study rule.
-- README.md: this index.
-Thirty-three documents in all (00-31 plus this README). Mock meetings are practice only: not clients and not case studies.
+Thirty-two documents in all (00-31). Mock meetings are practice only: not clients and not case studies.
 
 ## Sources
 

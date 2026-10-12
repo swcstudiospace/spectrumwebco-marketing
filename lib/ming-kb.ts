@@ -30,7 +30,7 @@ export async function listDocuments(dir = DEFAULT_KB_DIR): Promise<KbDocument[]>
   }
   const docs = await Promise.all(
     names
-      .filter((name) => name.endsWith(".md") && validSlug(name.slice(0, -3)))
+      .filter((name) => name.toLowerCase() !== "readme.md" && name.endsWith(".md") && validSlug(name.slice(0, -3)))
       .map(async (name) => {
         const file = path.join(dir, name);
         const slug = name.slice(0, -3);
