@@ -1,9 +1,52 @@
-# Phase 33 Plan 04: Draft Cleanup and Hindsight Scoping Summary
+---
+phase: aimee-33-v2-0-debt-closure
+plan: 4
+subsystem: draft-card-and-hindsight-recall
+tags: [convex, convex-test, draft-card, hindsight, tavus-tools, vitest]
+requires: []
+provides:
+  - self-cleaning draft mutations with refusal parity and the stored checklistProgress path deleted end to end
+  - secret-guarded visitorTag lookup beside meetingForVoice resolving both intro and voice conversation ids
+  - visitor-tagged fail-closed Hindsight recall with blank-env dormancy
+  - shared PREFERENCE_CHANNELS allowlist with isPreferenceChannel guard used by notePreference and the followup-preference route
+affects: []
+actuals:
+  tokens: 0
+  tasks: 2
+  commits: 0
+tech-stack:
+  added: []
+  patterns: [mutation-side cleanBeat refusal, secret-guarded convex lookup, fail-closed tool route, shared allowlist type guard]
+key-files:
+  created: []
+  modified: [convex/draft.ts, convex/draft.test.ts, convex/schema.ts, convex/lib/draft.ts, lib/build-plan-pdf.tsx, app/api/tavus/tools/recall-hindsight/route.ts, app/api/tavus/tools/recall-hindsight/route.test.ts, .env.example, docs/ming/09-tools-slides-and-voice.md, app/api/tavus/tools/followup-preference/route.ts]
+key-decisions:
+  - "notePreference cleans windows with cleanBeat(TEXT_MAX) and refuses unknown channels through the shared PREFERENCE_CHANNELS guard, returning channel and storing nothing; the followup-preference route uses the same guard with unchanged visitor-facing behaviour"
+  - "visitorTag returns the participantTag hash of the meeting email via byConversation, so both intro and voice conversation ids resolve; the address never leaves Convex and nothing new is logged"
+  - "The recall route keeps the blank-safe env read and returns the existing FAIL line without fetch when no visitor resolves or Hindsight is unconfigured, so recall stays dormant in production"
+  - "The live checklistProgress pure function and its callers stay untouched; only the stored draft.checklistProgress string path was deleted"
+requirements-completed: [DEBT-07, DEBT-08]
+coverage:
+  - id: T1
+    description: "Self-cleaning draft mutations with refusal parity and the dead checklist path deleted end to end"
+    requirement: "DEBT-08"
+    verification:
+      - kind: unit
+        ref: "npx vitest run convex/draft.test.ts (notePreference and observeScreen blocked, empty and missing refusals with publicCard unchanged; unknown channel refused with neither key stored; no checklist mutation and stored field rejected)"
+        status: pass
+    human_judgment: false
+  - id: T2
+    description: "Visitor-scoped fail-closed Hindsight recall with blank-env dormancy"
+    requirement: "DEBT-07"
+    verification:
+      - kind: unit
+        ref: "npx vitest run convex/draft.test.ts app/api/tavus/tools/recall-hindsight/route.test.ts (same-tag determinism through either conversation id; unresolvable conversation returns FAIL with no fetch; body carries the tag with any_strict and no address)"
+        status: pass
+    human_judgment: false
+status: complete
+---
 
-**Phase:** aimee-33-v2-0-debt-closure
-**Plan:** aimee-33-04
-**Status:** complete
-**Requirements-completed:** [DEBT-07, DEBT-08]
+# Phase 33 Plan 04: Draft Cleanup and Hindsight Scoping Summary
 
 ## One-liner
 
@@ -26,7 +69,7 @@ Draft mutations self-clean with refusal parity and the dead checklist path is de
 
 ## Key decisions
 
-- `notePreference` cleans only `windows` with `cleanBeat(text, TEXT_MAX)`; `channel` stays allowlisted at the route, which keeps its own cleaning for the spoken reply per D-17.
+- `notePreference` cleans `windows` with `cleanBeat(text, TEXT_MAX)` and refuses unknown channels itself through the shared `PREFERENCE_CHANNELS` guard in `convex/lib/draft.ts`, storing nothing; the followup-preference route uses the same guard and keeps its own cleaning for the spoken reply per D-17.
 - `visitorTag` returns `{ tag }` from `participantTag(meeting.email)` via the existing `byConversation` helper, so both intro and voice conversation ids resolve; the address never leaves Convex and nothing new is logged (only `loadTool`'s existing `{ name, error }`).
 - The recall route keeps the blank-safe env read; with blank env it returns FAIL before or without fetch, so recall stays dormant in production.
 - The live pure function `checklistProgress` in `lib/discovery-checklist.ts` and its callers (`build-plan-pdf`, plan.pdf route, mailers, call-agenda) are untouched — only the stored `draft.checklistProgress` string path was deleted.

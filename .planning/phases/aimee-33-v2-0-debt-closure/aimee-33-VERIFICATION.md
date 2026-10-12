@@ -4,7 +4,7 @@ verified: 2026-10-12T23:45:00Z
 status: human_needed
 score: 13/13 must-haves verified
 covered_files: [".env.example", ".planning/phases/aimee-33-v2-0-debt-closure/aimee-33-01-PLAN.md", ".planning/phases/aimee-33-v2-0-debt-closure/aimee-33-01-SUMMARY.md", ".planning/phases/aimee-33-v2-0-debt-closure/aimee-33-02-PLAN.md", ".planning/phases/aimee-33-v2-0-debt-closure/aimee-33-02-SUMMARY.md", ".planning/phases/aimee-33-v2-0-debt-closure/aimee-33-03-PLAN.md", ".planning/phases/aimee-33-v2-0-debt-closure/aimee-33-03-SUMMARY.md", ".planning/phases/aimee-33-v2-0-debt-closure/aimee-33-04-PLAN.md", ".planning/phases/aimee-33-v2-0-debt-closure/aimee-33-04-SUMMARY.md", ".planning/phases/aimee-33-v2-0-debt-closure/aimee-33-CONTEXT.md", ".planning/phases/aimee-33-v2-0-debt-closure/aimee-33-REVIEW.md", ".planning/phases/aimee-33-v2-0-debt-closure/aimee-33-SECURITY.md", ".planning/phases/aimee-33-v2-0-debt-closure/aimee-33-UI-REVIEW.md", ".planning/phases/aimee-33-v2-0-debt-closure/aimee-33-VALIDATION.md", "MEETINGS-SETUP.md", "app/api/meetings/genui/route.test.ts", "app/api/meetings/genui/route.ts", "app/api/meetings/notify/route.test.ts", "app/api/meetings/notify/route.ts", "app/api/meetings/route.test.ts", "app/api/meetings/route.ts", "app/api/tavus/tools/followup-preference/route.ts", "app/api/tavus/tools/recall-hindsight/route.test.ts", "app/api/tavus/tools/recall-hindsight/route.ts", "app/api/tavus/webhook/route.test.ts", "app/ming/kb/route.test.ts", "components/booking/BookingFlow.tsx", "components/draft/MingRoom.tsx", "components/draft/OrbitPanels.tsx", "convex/draft.test.ts", "convex/draft.ts", "convex/lib/draft.ts", "convex/lib/tavus.ts", "convex/meetings.test.ts", "convex/meetings.ts", "convex/room.ts", "convex/schema.ts", "docs/ming/07-sample-build-plans.md", "docs/ming/09-tools-slides-and-voice.md", "docs/ming/27-call-visuals.md", "docs/ming/README.md", "lib/build-plan-pdf.tsx", "lib/call-scene.test.ts", "lib/call-scene.ts", "lib/camera-deck.test.ts", "lib/camera-deck.ts", "lib/mailers.tsx", "lib/meeting-confirmed-email.test.ts", "lib/meetings.ts", "lib/ming-decks.test.ts", "lib/ming-kb.test.ts", "lib/ming-kb.ts", "lib/ming-plans-docs.test.ts", "lib/tavus-drift.test.ts", "lib/tavus-drift.ts", "lib/tavus-pal-script.test.ts", "scripts/render-emails.tsx", "scripts/tavus-pal.mjs"]
-covered_digest: "v3:sha256:c3b4c0ec2282352e9f62f61ecd9ea6a1c1c2d6dd38c6dc4eabf39d9f323dfd69"
+covered_digest: "v3:sha256:b12e740fa7000b88c59cec09d6b081ec93d1eceec40845f37d31ecc540e15ed2"
 behavior_unverified: 0
 overrides_applied: 0
 human_verification:
@@ -122,7 +122,29 @@ No phase-declared `probe-*.sh` files; the plan-declared verify chains (vitest su
 
 ### Requirements Coverage
 
-All 17 DEBT requirements map 1:1 to truths 1-12 above (DEBT-01→T1 … DEBT-17→T12); plan frontmatter claims DEBT-01..17 across the four plans with no orphan: every ID is claimed and every claim has passing test/harness/static evidence. No REQUIREMENTS.md IDs for this phase are unclaimed. (Note: VALIDATION.md's per-task table uses its own row numbering where DEBT-10/14/15/16/17 labels are permuted relative to REQUIREMENTS.md definitions — the underlying evidence (venue pin, wrapper grep, ChapterStage grep, cue proof, fixture grep) covers the REQUIREMENTS.md meanings regardless.)
+Every phase requirement ID is accounted for individually below (plan frontmatter claims DEBT-01..17 across the four plans with no orphan). Each row names the file:line, test or grep evidence checked in the working tree.
+
+| Requirement | Meaning (REQUIREMENTS.md) | Status | Evidence |
+|-------------|---------------------------|--------|----------|
+| DEBT-01 | At most one paid Tavus conversation (F4) | ✓ SATISFIED | `convex/meetings.ts:359-368` lease gate + stamp; `convex/room.ts:81-82`; five race tests + stale-lease test green (`v01-t1.log`, 80 passed) |
+| DEBT-02 | No stale scene on plan/chapter switch (F1) | ✓ SATISFIED | Scene key `genui/route.ts:98`; `acceptGenuiScene` (`lib/call-scene.ts:107`) wired at `MingRoom.tsx:1033`; switch tests green (`v02-t1.log`) |
+| DEBT-03 | Prompt describes the in-video room, in budget (T1) | ✓ SATISFIED | Sentence at `tavus-pal.mjs:162`; budgets 4,987/4,979 (`budget-*.log`); script-scan + budget-guard tests green |
+| DEBT-04 | No dead roomUrl/meetUrl contract (F2) | ✓ SATISFIED | `roomUrl` gone from `Booked`/reply, `meetUrl` gone from `BookingFlow` `Result`; cardUrl-only + ICS tests green (`v01-t2.log`) |
+| DEBT-05 | No unreachable notify kind or mailer (F3) | ✓ SATISFIED | `confirmed` gone from both Convex notify unions and the route guard/branch — only English-word comment hits remain (`convex/meetings.ts:817,821`); `mailMeetingLink` zero hits in `app lib convex components`; guard allows only `failed\|recap\|voice-recap\|attendee-pdf\|plan-sms` (`notify/route.ts:13-20`, unknown → 400); `kind: "confirmed"` → 400 proven (`notify/route.test.ts:101-103`); suite green (`v01-t2.log`) |
+| DEBT-06 | Voice recap with bounded fallback (F5) | ✓ SATISFIED | Two-step branch + sweep voice leg bounded by `MAX_RECAP_ATTEMPTS=6`; both-orders + fallback + duplicate tests green (`v01-t3.log`) |
+| DEBT-07 | Recall scoped to current visitor (F7) | ✓ SATISFIED | `draft:visitorTag` (`convex/draft.ts:228-235`); `tags:[tag]` + `any_strict` (`recall-hindsight/route.ts:20`); no-fetch FAIL (`:46-47`); tests green (`v04.log`) |
+| DEBT-08 | Mutations self-clean; checklist gone (F8) | ✓ SATISFIED | `cleanBeat` + `PREFERENCE_CHANNELS` refusals; zero `checklistProgress` in `convex/draft.ts`, `schema.ts`, `lib/draft.ts`; refusal tests green |
+| DEBT-09 | README not served/ingested (F9) | ✓ SATISFIED | Filter at `lib/ming-kb.ts:33`; README 404 tests; count 32 in `docs/ming/README.md` |
+| DEBT-10 | Sample plans match room-only venue (F10) | ✓ SATISFIED | Constraints line (`07-sample-build-plans.md:31`); doc-to-catalogue pin test green (`v02-t2.log`) |
+| DEBT-11 | No Tavus invite identity (F11) | ✓ SATISFIED | Zero `tavusinvite`/`TAVUS_CONFERENCING*` in `scripts/tavus-pal.mjs`; no-conferencing-layer + drift tests green |
+| DEBT-12 | Deck cues never miss the PDF (F13) | ✓ SATISFIED | Per-chapter `pages` + slug-first clamp; `/Count` cross-check green (`v02-t2.log`) |
+| DEBT-13 | Precise --check (F15) | ✓ SATISFIED | `oneToolRows` + deduped name-set row (`lib/tavus-drift.ts`); drift/not-drift tests green |
+| DEBT-14 | Dead OrbitPanels wrapper removed (T3) | ✓ SATISFIED | Wrapper deleted, `OrbitPanelsProps` kept; `grep OrbitPanels(` (minus Props) empty; Task 3 grep chain green (`v02-t3.log`) |
+| DEBT-15 | No ChapterStage reference remains (T4) | ✓ SATISFIED | `grep -rn ChapterStage` empty across `components/`, `app/`, `lib/`, `docs/` and the phase-28 harness (`run.mjs`, `README.md` — exit 1, no matches); `OrbitPanels.tsx:22` comment reworded to the chapter frame in MingRoom; archival `.planning` history untouched per D-09; Task 3 grep chain green (`/tmp/phase33-final/v02-t3.log`) |
+| DEBT-16 | Harness drives cues + Daily errors (T5) | ✓ SATISFIED | QA_CUES 5/5 (`/tmp/phase33-cues2/cues.log`); sweep 72/72, resize 11/11, keyboard 12/12 |
+| DEBT-17 | Real email fixtures, no brand AI (T6) | ✓ SATISFIED | Real posts (bots-vs-agents, KanbanOS, dApp); no `production AI`; Task 3 grep chain green |
+
+(Note: VALIDATION.md's per-task table uses its own row numbering where DEBT-10/14/15/16/17 labels are permuted relative to REQUIREMENTS.md definitions — the rows above follow REQUIREMENTS.md meanings, and the underlying evidence covers each regardless.)
 
 ### Anti-Patterns Found
 
