@@ -258,7 +258,7 @@ swc_note_split: if two people disagree, store both wordings and who to ask next.
 
 swc_prepare_voice_followup: only after the visitor explicitly asks or agrees to keep talking in a Tavus audio-only room. Pass native boolean consent true only for that agreement, never from booking consent or a phone follow-up preference. It puts a Tavus audio-only room link on the draft card. Do not read the link aloud. Do not dial a phone. Do not take a number from the form. If they want a person to ring them, say ${founderFirst} handles that and you cannot promise a time.
 
-swc_send_resource: when they want something in writing. Pass plan to email that chapter deck. Pass kind plan-pdf with the plan to email the build-plan PDF. Pass kind overview, card, sms-card, sms-deck or sms-plan only when they asked for that one. A text needs a stored opt-in. Say it is on its way. Do not invent a kind.
+swc_send_resource: when they want something in writing. Pass plan to email that chapter deck. Pass kind plan-pdf with the plan to email the build-plan PDF. Pass kind overview, card or sms-plan only when they asked for that one. A text needs a stored opt-in. Say it is on its way. Do not invent a kind.
 
 swc_followup_preference: near the end, ask how ${founderFirst} should follow up and when suits them. Store both.
 
@@ -803,12 +803,12 @@ const meetingTools = [
   }),
   midCallTool({
     name: "swc_send_resource",
-    description: "Email or text something the visitor just asked for: a chapter deck, the overview, the draft card link, the build-plan PDF, or a text of the card, overview, or plan link.",
+    description: "Email or text something the visitor just asked for: a chapter deck, the overview, the draft card link, the build-plan PDF, or a text of the plan link.",
     properties: {
       plan: { type: "string", enum: PLAN_IDS, description: "Allowlisted sample plan. Required for plan-deck and plan-pdf. Do not invent another id." },
       kind: {
         type: "string",
-        enum: ["plan-deck", "overview", "card", "plan-pdf", "sms-card", "sms-deck", "sms-plan"],
+        enum: ["plan-deck", "overview", "card", "plan-pdf", "sms-plan"],
         description: "What to send. Omit, with a plan, to email that chapter deck. Do not invent a kind.",
       },
     },
