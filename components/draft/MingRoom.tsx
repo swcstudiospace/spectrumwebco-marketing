@@ -398,22 +398,34 @@ function MingRoomOwner({
   const mediaId = useId();
   // Media elements as state, not refs: narrow/wide/pinned layouts swap the
   // whole media tree, and the attachment effect below re-runs whenever an
-  // element is replaced (stable setters, equality bail, no call restart).
+  // element is replaced (no call restart). The previous element's stream is
+  // released here at commit time via a side ref — never inside the setState
+  // updater, which must stay pure. The equality check keeps a reattached
+  // element (or the same stream) from ever being blanked.
   const [mainVideoEl, setMainVideoEl] = useState<HTMLVideoElement | null>(null);
   const [pipVideoEl, setPipVideoEl] = useState<HTMLVideoElement | null>(null);
   const [voiceEl, setVoiceEl] = useState<HTMLAudioElement | null>(null);
-  const setMainVideo = useCallback(
-    (el: HTMLVideoElement | null) => setMainVideoEl((prev) => (prev === el ? prev : el)),
-    [],
-  );
-  const setPipVideo = useCallback(
-    (el: HTMLVideoElement | null) => setPipVideoEl((prev) => (prev === el ? prev : el)),
-    [],
-  );
-  const setVoice = useCallback(
-    (el: HTMLAudioElement | null) => setVoiceEl((prev) => (prev === el ? prev : el)),
-    [],
-  );
+  const prevMainVideoEl = useRef<HTMLVideoElement | null>(null);
+  const prevPipVideoEl = useRef<HTMLVideoElement | null>(null);
+  const prevVoiceEl = useRef<HTMLAudioElement | null>(null);
+  const setMainVideo = useCallback((el: HTMLVideoElement | null) => {
+    const prev = prevMainVideoEl.current;
+    if (prev !== null && prev !== el) prev.srcObject = null;
+    prevMainVideoEl.current = el;
+    setMainVideoEl(el);
+  }, []);
+  const setPipVideo = useCallback((el: HTMLVideoElement | null) => {
+    const prev = prevPipVideoEl.current;
+    if (prev !== null && prev !== el) prev.srcObject = null;
+    prevPipVideoEl.current = el;
+    setPipVideoEl(el);
+  }, []);
+  const setVoice = useCallback((el: HTMLAudioElement | null) => {
+    const prev = prevVoiceEl.current;
+    if (prev !== null && prev !== el) prev.srcObject = null;
+    prevVoiceEl.current = el;
+    setVoiceEl(el);
+  }, []);
   const sceneReq = useRef(0);
   const activePlanRef = useRef(activePlanId);
   const onAskRef = useRef(onAsk);
@@ -633,7 +645,17 @@ function MingRoomOwner({
   useEffect(() => {
     const controller = controllerRef.current;
     const call = controller?.currentCall();
-    if (!session || !palId || !controller || !call || !controller.joined(call)) return;
+    if (!session || !palId || !controller || !call || !controller.joined(call)) {
+      // Pal left or the session is ending while elements stay mounted:
+      // release their streams so no frozen frame lingers. Replacement
+      // clearing happens in the ref callbacks; the attach path below never
+      // blanks an element it is about to fill, so a reattached same stream
+      // is safe.
+      attachTrack(mainVideoEl, null);
+      attachTrack(pipVideoEl, null);
+      attachTrack(voiceEl, null);
+      return;
+    }
     let pal: DailyParticipant | undefined;
     try {
       pal = call.participants()[palId];
