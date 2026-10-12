@@ -88,8 +88,7 @@ describe("non-OTP templates", () => {
     expect(text).toBe(`Your Spectrum Web Co meeting is booked: https://www.spectrumweb.co/meeting/${token}${SMS_OPTOUT_TOKEN}`);
     expect(text).not.toContain("Hi ");
     expect(text).toContain(SMS_OPTOUT_TOKEN);
-    // No hard-coded opt-out tail: built from parts so the removal grep stays clean.
-    expect(text).not.toContain(["Reply", "STOP"].join(" "));
+    expect(text).not.toMatch(/reply stop/i);
     const expanded = expandOptOutToken(text);
     expect(expanded.length).toBe(127);
     expect(isGsm7(expanded)).toBe(true);
@@ -105,8 +104,7 @@ describe("non-OTP templates", () => {
     );
     expect(text).not.toContain("Hi ");
     expect(text).toContain(SMS_OPTOUT_TOKEN);
-    // No hard-coded opt-out tail: built from parts so the removal grep stays clean.
-    expect(text).not.toContain(["Reply", "STOP"].join(" "));
+    expect(text).not.toMatch(/reply stop/i);
     const expanded = expandOptOutToken(text);
     expect(expanded.length).toBe(138);
     expect(isGsm7(expanded)).toBe(true);

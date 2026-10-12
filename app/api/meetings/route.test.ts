@@ -107,8 +107,7 @@ describe("POST /api/meetings sms opt-in", () => {
     expect(sms.mock.calls[0]?.[0]).toBe("61412345678");
     expect(sms.mock.calls[0]?.[1]).toContain("https://www.spectrumweb.co");
     expect(sms.mock.calls[0]?.[1]).toContain("{optout}");
-    // No hard-coded opt-out tail: built from parts so the removal grep stays clean.
-    expect(sms.mock.calls[0]?.[1]).not.toContain(["Reply", "STOP"].join(" "));
+    expect(sms.mock.calls[0]?.[1]).not.toMatch(/reply stop/i);
   });
 
   it("forwards the checkbox as an explicit boolean into meetings:book", async () => {
@@ -131,8 +130,7 @@ describe("POST /api/meetings sms opt-in", () => {
     const text = sms.mock.calls[0]?.[1] as string;
     expect(text).toMatch(/\/meeting\/[a-f0-9]{32}/);
     expect(text).toContain("{optout}");
-    // No hard-coded opt-out tail: built from parts so the removal grep stays clean.
-    expect(text).not.toContain(["Reply", "STOP"].join(" "));
+    expect(text).not.toMatch(/reply stop/i);
     expect(text).not.toMatch(/\/meetings\//);
     expect(expandOptOutToken).toHaveBeenCalled();
   });

@@ -383,7 +383,7 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
     expect(sent.message).toContain(`/meeting/${TOKEN}/plan.pdf`);
     // The provider body carries the literal token, never a hard-coded tail.
     expect(sent.message).toContain("{optout}");
-    expect(sent.message).not.toContain(["Reply", "STOP"].join(" "));
+    expect(sent.message).not.toMatch(/reply stop/i);
     expect(JSON.stringify(first)).not.toContain("61412345678");
 
     mockSms({
