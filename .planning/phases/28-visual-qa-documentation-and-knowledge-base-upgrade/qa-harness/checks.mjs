@@ -133,6 +133,20 @@ export function collectChecks() {
         floating: window.getComputedStyle(deck).position === "absolute",
       }
     : null;
+  // Deck controls must sit inside the card's visible area, never below the
+  // body scroller's fold.
+  const deckRect = deck ? rectOf(deck) : null;
+  const deckControls = deck
+    ? [...deck.querySelectorAll("button")].map((b) => {
+        const r = rectOf(b);
+        return {
+          text: short(b),
+          inside: r.y >= deckRect.y - 1 && r.y + r.h <= deckRect.y + deckRect.h + 1 && r.w > 0 && r.h > 0,
+          w: Math.round(r.w),
+          h: Math.round(r.h),
+        };
+      })
+    : [];
 
   const sticky = [...document.querySelectorAll("#main div")].find((d) => window.getComputedStyle(d).position === "sticky") || null;
   const stickyInfo = sticky
@@ -165,6 +179,7 @@ export function collectChecks() {
     smallTargets: inScopeTargets,
     focusChecks,
     deck: deckInfo,
+    deckControls,
     sticky: stickyInfo,
     scrollMargin,
     compact: compact ? compact.innerText.trim().slice(0, 120).replace(/\s+/g, " ") : null,

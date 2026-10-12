@@ -131,9 +131,31 @@ live email and SMS delivery; chapter PDF pixels in a real browser; feel of
 the breakout stage, pinned stage, PiP and cover-crop on real handsets and
 real media aspect ratios.
 
+## Round 3b — floating deck controls below the fold (FIXED)
+
+The floating deck (`maxHeight: 46%; overflow: auto`) scrolled its Previous /
+Next / Ask-this buttons with the body: on the long video-intake slide the
+visitor saw "1 / 5" with no visible way to advance. Fix in
+`components/draft/CallVisuals.tsx` (floating variant only; in-flow decks
+are fully expanded): the card is a flex column, the header and control row
+stay fixed, and only the slide body scrolls (`flex: 1 1 auto; overflow:
+auto; min-height: 0`, aria-live kept on the body). The scroll cue is pure
+CSS and genuinely conditional — a content-attached cover (`local`) hides a
+viewport-attached shadow (`scroll`) exactly at the end, so it shows only
+while more body sits below the fold. Sizing, 44px narrow targets and
+face-band clearance unchanged. Before
+(`/tmp/ming-qa/results/crops3/zoom-deck-controls.png`, buttons cut at the
+card fold, viewed) vs after
+(`/tmp/ming-qa/results/crops3/zoom-deck-after.png` longest slide and
+`zoom-deck-questions.png` with Previous/Next/Ask-this, both viewed):
+geometry `deckControls` reports every deck button inside the card at
+1440x900 and 1280x720 on both slides. Unit test pins the structure
+(flex column, scroller, conditional cue, controls outside the live region
+by div-depth scan; in-flow unchanged).
+
 ## Gates
 
-`npm test` 66 files / 859 tests pass; `npm run lint` 0 errors (4
+`npm test` 66 files / 860 tests pass; `npm run lint` 0 errors (4
 pre-existing convex/_generated warnings untouched); `npx tsc --noEmit
 --incremental false` clean; `package.json` diff empty; no Tavus/Daily/
 booking/email/SMS/provider side effects; screenshots and bundle output only

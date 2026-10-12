@@ -111,7 +111,9 @@ call bar are the only exclusions), legacy `overlayHits`/`videoHits`,
 `inScopeTargets` (sub-44px buttons/links inside `#main`) vs
 `chromeTargets` (site header/footer links — reported, owned elsewhere),
 `focusChecks` (keyboard-equivalent focus outline on room controls), `deck`
-(slide title + counter + floating flag), `sticky` (pinned wrapper top/rect),
+(slide title + counter + floating flag), `deckControls` (each deck button
+with an inside-the-card flag — proves the pinned control row), `sticky`
+(pinned wrapper top/rect),
 `scrollMargin`, `compact` (pinned agenda line), `chapterTitle`,
 `genuiUsed`, `scrollAtCapture` (scroll position after the join effect —
 proves scroll-into-view fired), plus a `prefers-reduced-motion` pass on
