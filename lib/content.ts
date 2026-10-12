@@ -1157,7 +1157,7 @@ export const booking = {
     pending: "We’ve got your request and will email your video room link shortly.",
     smsOptIn: {
       label: "Text me the meeting link",
-      hint: "One text with your meeting link. Reply STOP to end texts.",
+      hint: "Two texts at most: your meeting link, and your Build Plan link after the call. Reply STOP to end texts.",
     },
   },
   offline: "Live booking is warming up — pick a time and we’ll confirm your invite by email.",

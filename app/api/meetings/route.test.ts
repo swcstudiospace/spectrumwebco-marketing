@@ -169,12 +169,19 @@ describe("POST /api/meetings scheduled availability", () => {
 
   it("returns recoverable 503 without booking, email, SMS or consent effects after failed inventory", async () => {
     slots.mockRejectedValueOnce(new Error("private occupancy provider details"));
-    const res = await POST(request(scheduled));
-    expect(res.status).toBe(503);
-    expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
-    expect(call).not.toHaveBeenCalled();
-    expect(mail).not.toHaveBeenCalled();
-    expect(sms).not.toHaveBeenCalled();
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const res = await POST(request(scheduled));
+      expect(res.status).toBe(503);
+      expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
+      expect(call).not.toHaveBeenCalled();
+      expect(mail).not.toHaveBeenCalled();
+      expect(sms).not.toHaveBeenCalled();
+      // The cause stays server-side: reason string only, never the response.
+      expect(logged).toHaveBeenCalledWith("meetings slots failed", { reason: "private occupancy provider details" });
+    } finally {
+      logged.mockRestore();
+    }
   });
 
   it("keeps genuine empty inventory a 409 conflict without side effects", async () => {

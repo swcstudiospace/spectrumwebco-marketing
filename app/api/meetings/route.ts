@@ -35,10 +35,11 @@ type Consent = { phone: string; consentedAt: number; kinds: string[]; stopped: b
 // opt-in for a valid AU mobile saves the "invite" and "plan" kinds
 // (re-enabling a saved STOP is deliberate — the visitor has just consented
 // again). The plan kind authorises only the post-call build-plan PDF link
-// text (never attachments, never marketing); the booking checkbox copy naming
-// that text is owned by Phase 25. An unchecked booking never writes anything
-// here, so a saved STOP always survives a re-booking. Best-effort: never
-// throws and never blocks the booking; the log line carries no number.
+// text (never attachments, never marketing); the booking checkbox hint names
+// both texts (the meeting link, and the Build Plan link after the call).
+// An unchecked booking never writes anything here, so a saved STOP always
+// survives a re-booking. Best-effort: never throws and never blocks the
+// booking; the log line carries no number.
 async function recordSmsInviteConsent(phone: string | undefined, optedIn: boolean) {
   if (!optedIn) return;
   try {
@@ -138,7 +139,8 @@ export async function POST(request: Request) {
     let open: Date[];
     try {
       open = await openSlots();
-    } catch {
+    } catch (err) {
+      console.error("meetings slots failed", { reason: err instanceof Error ? err.message : String(err) });
       return reply({ ok: false, message: booking.states.failed }, 503);
     }
     if (Number.isNaN(start.getTime()) || !open.some((s) => s.getTime() === start.getTime())) {
