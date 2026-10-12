@@ -10,7 +10,7 @@ All thirteen tools authenticate to the site with the `x-site-key` header, derive
 
 ## Overlays and prompt budget
 
-The prompt carries a one-paragraph Overlays section: the whiteboard, the floating deck and the call agenda, pointed at only once a plan lookup has loaded a plan, never claimed on screen before it is, never a URL read aloud. Measured on 2026-10-12, `node scripts/tavus-pal.mjs --dry-run` reports 4,992 tokens for the meet profile and 4,982 for the outbound profile against the 5,000 guidance; the figure drifts with every prompt or catalogue edit, so the dry run (and `--dry-run --outbound`) is the live check.
+The prompt carries a one-paragraph Overlays section: the whiteboard, the floating deck and the call agenda, pointed at only once a plan lookup has loaded a plan, never claimed on screen before it is, never a URL read aloud. Measured on 2026-10-12, `node scripts/tavus-pal.mjs --dry-run` reports 4,994 tokens for the meet profile and 4,984 for the outbound profile against the 5,000 guidance; the figure drifts with every prompt or catalogue edit, so the dry run (and `--dry-run --outbound`) is the live check.
 
 ## Build plan: swc_lookup_build_plan
 
@@ -56,7 +56,7 @@ Ming does not tell the visitor she is filing the recap as if it were a contract.
 
 ## In-call sends: swc_send_resource
 
-`swc_send_resource` runs only when the visitor asks for something in writing. It takes a `kind`: `plan-deck` (with one allowlisted plan id, the chapter deck plus the draft card link), `overview` (the how-we-build deck plus the draft card link), `card` (the draft card link on its own), `plan-pdf` (the build-plan PDF for that plan, plus the draft card link), `sms-card` (the draft notes link by text), or `sms-deck` (the overview deck link by text). Omitting `kind` with a plan keeps the old behaviour: a plan chapter deck. An unknown kind is refused: "I can't send that from here. Ove will confirm it in writing."
+`swc_send_resource` runs only when the visitor asks for something in writing. It takes a `kind`: `plan-deck` (with one allowlisted plan id, the chapter deck plus the draft card link), `overview` (the how-we-build deck plus the draft card link), `card` (the draft card link on its own), `plan-pdf` (the build-plan PDF for that plan, plus the draft card link), `sms-card` (the draft notes link by text), `sms-deck` (the overview deck link by text), or `sms-plan` (the build-plan PDF link by text, only with stored `plan` consent, sharing its once-only marker with the automatic post-call send). Omitting `kind` with a plan keeps the old behaviour: a plan chapter deck. An unknown kind is refused: "I can't send that from here. Ove will confirm it in writing."
 
 She sends only the resource they asked for. The ledger records each plan's chapter deck, each plan's generated PDF, the overview and the card separately; intro and voice calls for the same meeting share those records. An already-recorded request returns the duplicate response without resending. The deck, generated PDF and notes remain drafts Ove confirms in writing, never quotes or commitments. The tool never returns an email address or a phone number; it answers only ok, a reason, and the say line.
 
