@@ -37,6 +37,7 @@ User decision: drop the Google Meet fallback entirely for a uniform experience. 
 - [x] **Phase 30: SI Wording Across Meeting and Site** - Everywhere the site describes its own host, services or products it says SI (Super Intelligence), not AI: the meeting journey, the blog tags, the remaining brand labels and Ming's knowledge base (completed 2026-10-12)
 - [ ] **Phase 31: In-Video Generative UI Overlays** - While joined, every room element that sat around the video floats on top of it on transparent frosted-glass surfaces arranged around Ming, so the generative UI is in the video rather than around it in the page
 - [x] **Phase 32: Crystal-Clear 3D Rendering** - The WebGL stage on every page renders at the screen's full pixel density for the whole visit, follows density changes, and keeps its labels on whole device pixels (completed 2026-10-12)
+- [ ] **Phase 33: v2.0 Debt Closure** - Close the 17 code-level tech-debt items the 2026-10-12 milestone audit carried forward, so v2.0 can close with only the owner-deferred live checks open
 
 ## Phase Details
 
@@ -350,12 +351,36 @@ Plans:
 **Plans**: 1/1 plans complete
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 32 to break down)
+- [x] aimee-32-01: Fixed min(devicePixelRatio, 2) stage resolution, density-change listener and device-pixel label snapping
+
+### Phase 33: v2.0 Debt Closure
+
+**Goal**: Close every code-level tech-debt item the 2026-10-12 v2.0 audit carried forward (`.planning/v2.0-MILESTONE-AUDIT.md`, ids F1-F5, F7-F11, F13, F15, T1, T3-T6), so the milestone can close with only the owner-deferred live checks open. Owner decision 2026-10-12: "Fix the debt, then close".
+**Depends on**: Phase 32 (shipped in PR #28)
+**Requirements**: DEBT-01, DEBT-02, DEBT-03, DEBT-04, DEBT-05, DEBT-06, DEBT-07, DEBT-08, DEBT-09, DEBT-10, DEBT-11, DEBT-12, DEBT-13, DEBT-14, DEBT-15, DEBT-16, DEBT-17
+**Success Criteria** (what must be TRUE):
+  1. A meeting can start at most one paid Tavus conversation: concurrent summons (booking, sweep) and a visitor joining the room never both create one, proven by convex-test race cases.
+  2. A plan or chapter switch inside the generated-deck throttle window never shows the previous plan's scene, proven by a route test.
+  3. Ming's system prompt describes the in-video room the visitor actually sees, matching docs/ming 09 and 27, and both PAL profiles stay within the 5,000-token prompt budget; the meet PAL carries no Tavus invite identity; `--check` compares tool definitions and knowledge documents precisely. Shown by `node scripts/tavus-pal.mjs --dry-run` and tests, with no live Tavus call.
+  4. The booking response and the owner-issue condition carry no dead roomUrl/meetUrl contract, and no unreachable notify kind or mailer remains.
+  5. The voice recap mails the call analysis when Tavus delivers it, with a bounded transcript-only fallback.
+  6. Hindsight recall only returns what the current visitor said before.
+  7. Every draft mutation that stores visitor or model text cleans it itself; the unused checklist mutation and field are gone.
+  8. The operator README is neither served at /ming/kb nor ingested as a knowledge document, and the sample build plans match the room-only venue, guarded by a test.
+  9. Deck cues never point at a page the PDF does not have.
+  10. The dead OrbitPanels wrapper and every ChapterStage reference are gone.
+  11. The QA harness drives tool-call deck cues and Daily camera errors through the rendered zones, not only through manual clicks.
+  12. Email preview fixtures use real site content and no brand "AI".
+  13. `npx tsc --noEmit`, `npm run lint`, `npm test` and `npm run build` pass, and the phase-28 harness sweep stays green; no live provider call is made.
+**Plans**: 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 33 to break down)
 
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 → 13 → 14 → 15 (12 and 13 may run in parallel after 11), then 30 → 31 → 32 (30 and 32 may run in parallel; 31 follows 30)
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 → 13 → 14 → 15 (12 and 13 may run in parallel after 11), then 30 → 31 → 32 (30 and 32 may run in parallel; 31 follows 30), then 33
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -377,6 +402,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 30. SI Wording Across Meeting and Site | 1/1 | Complete    | 2026-10-12 |
 | 31. In-Video Generative UI Overlays | 4/4 | Code complete — verification deferred (human/live: real Tavus video legibility, iOS Safari and Android Chrome, owner's transparency sign-off) | - |
 | 32. Crystal-Clear 3D Rendering | 1/1 | Complete    | 2026-10-12 |
+| 33. v2.0 Debt Closure | 0/? | Not started | - |
 
 ### Embedded-room batch recorded as phases 16-21 (no phase directories)
 
