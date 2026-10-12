@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
@@ -7,68 +8,174 @@ import { POST } from "./route";
 
 const call = vi.mocked(convexCall);
 
-function request(body: unknown, opts: { key?: string; header?: string; raw?: string } = {}) {
-  const url = new URL("https://www.spectrumweb.co/api/sms/inbound");
-  if (opts.key !== undefined) url.searchParams.set("key", opts.key);
-  return new Request(url, {
+const SECRET = "webhook-test-secret";
+const INBOUND_URL = "https://www.spectrumweb.co/api/sms/inbound";
+
+function nowSeconds() {
+  return Math.floor(Date.now() / 1000);
+}
+
+function sign(timestamp: string, raw: string, secret: string = SECRET) {
+  return createHmac("sha256", secret).update(`${timestamp}.${raw}`).digest("hex");
+}
+
+function signed(body: unknown, opts: { raw?: string; at?: number; secret?: string; headers?: Record<string, string> } = {}) {
+  const raw = opts.raw ?? JSON.stringify(body);
+  const timestamp = String(opts.at ?? nowSeconds());
+  return new Request(INBOUND_URL, {
     method: "POST",
-    headers: { "content-type": "application/json", ...(opts.header === undefined ? {} : { "x-sms-key": opts.header }) },
-    body: opts.raw ?? JSON.stringify(body),
+    headers: {
+      "content-type": "application/json",
+      "x-mm-timestamp": timestamp,
+      "x-mm-signature": sign(timestamp, raw, opts.secret ?? SECRET),
+      ...opts.headers,
+    },
+    body: raw,
   });
 }
 
 beforeEach(() => {
   vi.stubEnv("SITE_SERVER_SECRET", "route-test-secret");
-  vi.stubEnv("SMS_INBOUND_SECRET", "inbound-test-secret");
+  vi.stubEnv("MOBILE_MESSAGE_WEBHOOK_SECRET", SECRET);
   call.mockReset();
   call.mockResolvedValue({ ok: true });
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
 describe("POST /api/sms/inbound", () => {
-  it("accepts the header key and records inbound STOP words", async () => {
+  it("answers an empty 401 when the secret is unset and never touches Convex", async () => {
+    vi.stubEnv("MOBILE_MESSAGE_WEBHOOK_SECRET", "");
+    const res = await POST(signed({ type: "unsubscribe", sender: "0412345678" }));
+    expect(res.status).toBe(401);
+    expect(await res.text()).toBe("");
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("rejects missing, non-numeric, stale and future timestamps with an empty 401", async () => {
+    const body = { type: "unsubscribe", sender: "0412345678" };
+    const now = nowSeconds();
+    const stale = signed(body, { at: now - 301 });
+    const future = signed(body, { at: now + 301 });
+    const raw = JSON.stringify(body);
+    const ts = String(now);
+    const nonNumeric = new Request(INBOUND_URL, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-mm-timestamp": "not-a-number",
+        "x-mm-signature": sign("not-a-number", raw),
+      },
+      body: raw,
+    });
+    const missing = new Request(INBOUND_URL, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: raw,
+    });
+    for (const req of [missing, nonNumeric, stale, future]) {
+      const res = await POST(req);
+      expect(res.status).toBe(401);
+      expect(await res.text()).toBe("");
+    }
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("rejects wrong signatures and signatures over anything but the exact raw body", async () => {
+    const raw = JSON.stringify({ type: "unsubscribe", sender: "0412345678" });
+    const ts = String(nowSeconds());
+    const wrongSecret = signed({ type: "unsubscribe", sender: "0412345678" }, { secret: "another-secret" });
+    const tampered = new Request(INBOUND_URL, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-mm-timestamp": ts, "x-mm-signature": sign(ts, `${raw} `) },
+      body: raw,
+    });
+    for (const req of [wrongSecret, tampered]) {
+      const res = await POST(req);
+      expect(res.status).toBe(401);
+      expect(await res.text()).toBe("");
+    }
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("ignores the legacy key query and header without a valid signature", async () => {
+    const url = new URL(INBOUND_URL);
+    url.searchParams.set("key", SECRET);
+    const req = new Request(url, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-sms-key": SECRET },
+      body: JSON.stringify({ type: "unsubscribe", sender: "0412345678" }),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(401);
+    expect(await res.text()).toBe("");
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("records STOP for an unsubscribe event from the sender and answers 200", async () => {
     const res = await POST(
-      request({ type: "inbound", sender: "0412345678", message: "STOP" }, { header: "inbound-test-secret" }),
+      signed({ type: "unsubscribe", sender: "0412345678", to: "0400999888", message: "" }),
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
     expect(call).toHaveBeenCalledWith("mutation", "sms:recordStop", { secret: "route-test-secret", phone: "61412345678" });
   });
 
-  it("ignores inbound text that merely contains a stop phrase", async () => {
+  it("records inbound STOP words and ignores inbound text that merely contains one", async () => {
+    const stop = await POST(signed({ type: "inbound", sender: "0412345678", message: "STOP" }));
+    expect(stop.status).toBe(200);
+    expect(await stop.json()).toEqual({ ok: true });
+    expect(call).toHaveBeenCalledWith("mutation", "sms:recordStop", { secret: "route-test-secret", phone: "61412345678" });
+    call.mockClear();
+    const near = await POST(signed({ type: "inbound", sender: "0412345678", message: "please stop now" }));
+    expect(near.status).toBe(200);
+    expect(await near.json()).toEqual({ ok: true });
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("ignores non-STOP inbound, bad JSON and unparseable senders with 200", async () => {
+    for (const req of [
+      signed({ type: "inbound", sender: "0412345678", message: "hello there" }),
+      signed({ type: "delivery", sender: "0412345678", message: "STOP" }),
+      signed({ type: "unsubscribe", sender: "not a number", message: "" }),
+      signed({ type: "unsubscribe", message: "" }),
+      signed({}, { raw: "{not json" }),
+    ]) {
+      const res = await POST(req);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ ok: true });
+    }
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("ignores the provider-owned recipient number and reads the sender only", async () => {
     const res = await POST(
-      request({ type: "inbound", sender: "0412345678", message: "please stop now" }, { key: "inbound-test-secret" }),
+      signed({ type: "unsubscribe", sender: "SpectrumWeb", to: "0412 345 678", message: "" }),
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
     expect(call).not.toHaveBeenCalled();
   });
 
-  it("rejects an oversize body with 413 only after a valid key", async () => {
+  it("rejects an oversize body with 413 before any signature check", async () => {
     const big = JSON.stringify({ type: "inbound", sender: "0412345678", message: `x${"x".repeat(9000)}` });
-    expect((await POST(request({}, { raw: big, key: "inbound-test-secret" }))).status).toBe(413);
+    expect((await POST(signed({}, { raw: big }))).status).toBe(413);
     expect(call).not.toHaveBeenCalled();
-    expect((await POST(request({}, { raw: big }))).status).toBe(401);
+    const forged = new Request(INBOUND_URL, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: big,
+    });
+    expect((await POST(forged)).status).toBe(413);
   });
 
   it("still answers 200 when Convex fails", async () => {
     call.mockRejectedValue(new Error("convex down"));
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    const res = await POST(
-      request({ type: "unsubscribe", sender: "0412345678", message: "" }, { key: "inbound-test-secret" }),
-    );
+    const res = await POST(signed({ type: "unsubscribe", sender: "0412345678", message: "" }));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
     expect(call).toHaveBeenCalledTimes(1);
     expect(errors).toHaveBeenCalledTimes(1);
-  });
-
-  it("falls back to the recipient number when the sender is not an AU mobile", async () => {
-    const res = await POST(
-      request({ type: "unsubscribe", sender: "SpectrumWeb", to: "0412 345 678", message: "" }, { key: "inbound-test-secret" }),
-    );
-    expect(res.status).toBe(200);
-    expect(call).toHaveBeenCalledWith("mutation", "sms:recordStop", { secret: "route-test-secret", phone: "61412345678" });
   });
 
   it("never logs a phone number or message text", async () => {
@@ -76,44 +183,9 @@ describe("POST /api/sms/inbound", () => {
       s.mockImplementation(() => {}),
     );
     call.mockRejectedValueOnce(new Error("convex down"));
-    await POST(request({ type: "unsubscribe", sender: "0412345678", message: "STOP" }, { key: "inbound-test-secret" }));
-    await POST(request({ type: "inbound", sender: "0412345678", message: "hello there" }, { key: "inbound-test-secret" }));
+    await POST(signed({ type: "unsubscribe", sender: "0412345678", message: "STOP" }));
+    await POST(signed({ type: "inbound", sender: "0412345678", message: "hello there" }));
     const out = JSON.stringify(spies.flatMap((s) => s.mock.calls));
     expect(out).not.toMatch(/61412345678|0412345678|0412 345 678|STOP/);
-  });
-  it("rejects a missing, wrong or unset key with an empty 401 and never touches Convex", async () => {
-    for (const req of [request({}), request({}, { key: "nope" }), request({}, { header: "nope" })]) {
-      const res = await POST(req);
-      expect(res.status).toBe(401);
-      expect(await res.text()).toBe("");
-    }
-    vi.stubEnv("SMS_INBOUND_SECRET", "");
-    expect((await POST(request({}, { key: "" }))).status).toBe(401);
-    expect(call).not.toHaveBeenCalled();
-  });
-
-  it("records STOP for an unsubscribe event and answers 200", async () => {
-    const res = await POST(
-      request({ type: "unsubscribe", sender: "0412345678", to: "0400999888", message: "" }, { key: "inbound-test-secret" }),
-    );
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true });
-    expect(call).toHaveBeenCalledWith("mutation", "sms:recordStop", { secret: "route-test-secret", phone: "61412345678" });
-  });
-
-  it("ignores non-STOP inbound, bad JSON and unparseable numbers with 200", async () => {
-    const ok = { key: "inbound-test-secret" };
-    for (const req of [
-      request({ type: "inbound", sender: "0412345678", message: "hello there" }, ok),
-      request({ type: "delivery", sender: "0412345678", message: "STOP" }, ok),
-      request({ type: "unsubscribe", sender: "not a number", to: "also not", message: "" }, ok),
-      request({ type: "unsubscribe", message: "" }, ok),
-      request({}, { ...ok, raw: "{not json" }),
-    ]) {
-      const res = await POST(req);
-      expect(res.status).toBe(200);
-      expect(await res.json()).toEqual({ ok: true });
-    }
-    expect(call).not.toHaveBeenCalled();
   });
 });
