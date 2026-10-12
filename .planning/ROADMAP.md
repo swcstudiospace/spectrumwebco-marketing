@@ -468,7 +468,7 @@ Plans:
   7. `.env.example` lists every environment name the code reads; MEETINGS-SETUP.md documents the SMS provider setup (dedicated number or opt-out link, inbound webhook URL, secret), the corrected web-publication note and the unrun steps; retired-PAL rollback instructions and stale runbook counts are marked superseded; docs 09, 26, 27, 28, 31 and README match the phase 29 code.
   8. npm test, lint and build pass; any convex/ change passes the esbuild bundle check; no provider write, Tavus call, live email or text.
 
-**Plans**: 4/8 plans executed
+**Plans**: 8/8 plans executed
 
 Plans:
 **Wave 1**
@@ -478,14 +478,14 @@ Plans:
 - [x] 29-05: plan switch clears plan-bound fields, owner recap shows the confirmation and chosen shape, plan.pdf equals the emailed PDF, "Your pick" marker and topics-noted checklist sentences
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 29-06: agenda says topics noted, fallback scene uses stored beats, one next question for the deck and the agenda
-- [ ] 29-08: SMS provider alignment: consent texts end with the platform's {optout} token and the inbound webhook verifies the provider's HMAC signature, replacing the configured opt-out line and the URL secret
+- [x] 29-06: agenda says topics noted, fallback scene uses stored beats, one next question for the deck and the agenda
+- [x] 29-08: SMS provider alignment: consent texts end with the platform's {optout} token and the inbound webhook verifies the provider's HMAC signature, replacing the configured opt-out line and the URL secret
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 29-03: this booking's opt-in stored and required by every plan-text gate, sms-card and sms-deck deleted from the route and lib/sms.ts, a landed Build Plan email never claimed again
+- [x] 29-03: this booking's opt-in stored and required by every plan-text gate, sms-card and sms-deck deleted from the route and lib/sms.ts, a landed Build Plan email never claimed again
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 29-07: environment names and SMS provider setup documented, superseded runbooks, docs matching the code, env-example guard
+- [x] 29-07: environment names and SMS provider setup documented, superseded runbooks, docs matching the code, env-example guard
 
 ### Milestone v2.1 progress (2026-10-11)
 
