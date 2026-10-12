@@ -8,7 +8,7 @@ vi.mock("@/lib/meetings", () => ({
 }));
 vi.mock("@/lib/mailers", () => ({ mailMeetingIssue: vi.fn(), mailMeetingLink: vi.fn() }));
 import { mailMeetingIssue } from "@/lib/mailers";
-import { getMeeting, sendAttendeePdf, sendPlanLinkText, sendRecap } from "@/lib/meetings";
+import { getMeeting, sendAttendeePdf, sendPlanLinkText, sendRecap, type Meeting } from "@/lib/meetings";
 import { siteKey } from "@/lib/tavus";
 import { POST } from "./route";
 
@@ -17,7 +17,7 @@ const attendeePdf = vi.mocked(sendAttendeePdf);
 const planText = vi.mocked(sendPlanLinkText);
 const recap = vi.mocked(sendRecap);
 
-const meeting = {
+const meeting: Meeting = {
   _id: "m1",
   name: "Ada Lovelace",
   email: "ada@example.com",
