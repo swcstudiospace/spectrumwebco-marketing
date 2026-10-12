@@ -31,4 +31,18 @@ describe("snapToDevicePixel", () => {
     expect(snapToDevicePixel(-10.26, 2)).toBe(-10.5);
     expect(snapToDevicePixel(-10.24, 2)).toBe(-10);
   });
+
+  it("snaps to fractional-dpr device pixels", () => {
+    expect(snapToDevicePixel(10.3, 1.25)).toBeCloseTo(13 / 1.25, 10);
+    expect(snapToDevicePixel(10.3, 1.5)).toBeCloseTo(15 / 1.5, 10);
+    expect(snapToDevicePixel(10.3, 2.625)).toBeCloseTo(27 / 2.625, 10);
+  });
+
+  it("treats a non-finite or non-positive dpr as 1", () => {
+    expect(snapToDevicePixel(10.3, 0)).toBe(10);
+    expect(snapToDevicePixel(10.3, -2)).toBe(10);
+    expect(snapToDevicePixel(10.3, NaN)).toBe(10);
+    expect(snapToDevicePixel(10.3, Infinity)).toBe(10);
+    expect(snapToDevicePixel(NaN, 2)).toBeNaN();
+  });
 });

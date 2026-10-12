@@ -36,7 +36,7 @@ export type Viewport = {
 // motion-playbook "adapt pixel ratio" rule is superseded for this site; do
 // not reintroduce frame-time ratio scaling here.
 
-export function createViewport(host: HTMLElement, options: { fov?: number; distance?: number; target?: number } = {}): Viewport | null {
+export function createViewport(host: HTMLElement, options: { fov?: number; distance?: number; target?: number; onDensity?: () => void } = {}): Viewport | null {
   let renderer: WebGLRenderer;
   try {
     renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
@@ -107,9 +107,9 @@ export function createViewport(host: HTMLElement, options: { fov?: number; dista
   // did not change.
   let densityQuery: MediaQueryList | null = null;
   const onDensityChange = () => {
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    resize();
+    resize(); // already re-applies setPixelRatio (pinned min(dpr, 2))
     if (inView && !document.hidden) renderer.render(scene, camera);
+    options.onDensity?.();
     armDensityListener();
   };
   function armDensityListener() {

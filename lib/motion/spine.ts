@@ -154,7 +154,11 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   if (labels.length) utils.set(labels, { opacity: 0 });
   if (steps) utils.set(steps, { opacity: 0 });
 
-  const vp: Viewport | null = host ? createViewport(host, { fov: 24 }) : null;
+  // Reduced-motion still frame has no per-frame draw, so a density change
+  // with no CSS resize must re-snap labels explicitly; the main path
+  // self-heals on the next frame. The closure runs after measureLabels/draw
+  // are defined (density changes only fire post-mount), so no TDZ issue.
+  const vp: Viewport | null = host ? createViewport(host, { fov: 24, onDensity: () => { if (reduce) { measureLabels(); draw(); } } }) : null;
   if (!vp) stage.classList.add("is-fallback");
   const rig: Rig | null = vp ? loaded : null;
   const scanner: Scanner | null = rig && !reduce ? createScanner(rig) : null;
@@ -200,6 +204,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
     if (measureQueued) return;
     measureQueued = true;
     requestAnimationFrame(() => {
+      if (disposed) return;
       measureQueued = false;
       measureLabels();
     });
@@ -278,6 +283,13 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
     }
   };
 
+  // Re-cache label sizes whenever the engine host changes size (fonts,
+  // viewport or layout shifts). The initial fire happens while labels are
+  // still display:none, which measureLabels ignores by never caching zeros.
+  // Declared before cleanup so the order is not TDZ-fragile.
+  const measureObserver = host ? new ResizeObserver(() => measureLabels()) : null;
+  if (host && measureObserver) measureObserver.observe(host);
+
   const cleanup = () => {
     disposed = true;
     measureObserver?.disconnect();
@@ -289,12 +301,6 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
     rig?.dispose();
     vp?.dispose();
   };
-
-  // Re-cache label sizes whenever the engine host changes size (fonts,
-  // viewport or layout shifts). The initial fire happens while labels are
-  // still display:none, which measureLabels ignores by never caching zeros.
-  const measureObserver = host ? new ResizeObserver(() => measureLabels()) : null;
-  if (host && measureObserver) measureObserver.observe(host);
 
   if (reduce) {
     if (!vp || !rig) engineReady();
