@@ -240,11 +240,17 @@ export const create = internalMutation({
         : mine.find((m) => m.mode === "now" && isActive(m.status) && m.endsAt > now);
     if (same) {
       if (!same.cardToken) await ctx.db.patch(same._id, { cardToken: newToken() });
-      // Latest-checkbox-wins (D-03): the repeat booking carries this
-      // request's explicit boolean, so patch it true or false when it
-      // differs from the stored value.
+      // Latest-checkbox-wins (D-03), but only from the same phone: the
+      // request matches on email and slot alone, so a different (or
+      // missing) phone must not flip the stored opt-in (U-2). Both sides
+      // normalise through the same helper, so formatting differences do
+      // not block a genuine same-phone repeat.
       if (args.smsOptIn !== undefined && same.smsOptIn !== args.smsOptIn) {
-        await ctx.db.patch(same._id, { smsOptIn: args.smsOptIn });
+        const asked = args.phone ? normalizeAuMobile(args.phone) : null;
+        const stored = same.phone ? normalizeAuMobile(same.phone) : null;
+        if (asked && stored && asked === stored) {
+          await ctx.db.patch(same._id, { smsOptIn: args.smsOptIn });
+        }
       }
       return { ok: true as const, id: same._id, existing: true };
     }

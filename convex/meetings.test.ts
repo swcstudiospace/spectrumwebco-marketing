@@ -239,13 +239,30 @@ describe("meetings", () => {
 
   it("takes the latest checkbox on a repeat booking in both directions", async () => {
     const t = convexTest(schema, modules);
-    const first = await t.action(book, input({ smsOptIn: true }));
-    const again = await t.action(book, input({ smsOptIn: false }));
+    // Same phone in different formats still wins: both sides normalise.
+    const first = await t.action(book, input({ phone: "0412 345 678", smsOptIn: true }));
+    const again = await t.action(book, input({ phone: "0412345678", smsOptIn: false }));
     expect(again).toMatchObject({ ok: true, id: first.id });
     expect(await t.query(get, { secret: SECRET, id: first.id })).toMatchObject({ smsOptIn: false });
-    const third = await t.action(book, input({ smsOptIn: true }));
+    const third = await t.action(book, input({ phone: "+61412345678", smsOptIn: true }));
     expect(third).toMatchObject({ ok: true, id: first.id });
     expect(await t.query(get, { secret: SECRET, id: first.id })).toMatchObject({ smsOptIn: true });
+  });
+
+  it("leaves the stored opt-in alone when the repeat booking carries a different or missing phone", async () => {
+    const t = convexTest(schema, modules);
+    const first = await t.action(book, input({ phone: "0412 345 678", smsOptIn: true }));
+    const other = await t.action(book, input({ phone: "0400 000 000", smsOptIn: false }));
+    expect(other).toMatchObject({ ok: true, id: first.id });
+    expect(await t.query(get, { secret: SECRET, id: first.id })).toMatchObject({ smsOptIn: true });
+    const nophone = await t.action(book, input({ smsOptIn: false }));
+    expect(nophone).toMatchObject({ ok: true, id: first.id });
+    expect(await t.query(get, { secret: SECRET, id: first.id })).toMatchObject({ smsOptIn: true });
+    // And a stored row without a phone never flips either.
+    const plain = await t.action(book, at(WEEK + HOUR, { email: "plain@example.com", smsOptIn: false }));
+    const plainAgain = await t.action(book, at(WEEK + HOUR, { email: "plain@example.com", phone: "0412 345 678", smsOptIn: true }));
+    expect(plainAgain).toMatchObject({ ok: true, id: plain.id });
+    expect(await t.query(get, { secret: SECRET, id: plain.id })).toMatchObject({ smsOptIn: false });
   });
 
   it("limits bookings per email and per IP over 24 hours", async () => {
