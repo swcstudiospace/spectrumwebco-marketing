@@ -16,6 +16,8 @@ declare global {
     __QA__?: { screen?: string };
     __QA_TRANSCRIPT__?: boolean;
     __QA_ALERT__?: boolean;
+    __qaStopSharing?: () => void;
+    __qaSpeak?: (text: string, who?: string) => void;
   }
 }
 
@@ -149,12 +151,12 @@ function count(name: "__JOIN_COUNT__" | "__DESTROY_COUNT__"): void {
 
 type TrackSlot = { state: string; track: MediaStreamTrack | null };
 
-// Transcript fixture: several turns including one long Ming utterance, shaped
-// exactly like the real Tavus conversation.utterance payloads the room parses
-// (see lib/room-events.test.ts). Emitted as Daily app-message events so the
+// Transcript payloads shaped exactly like the real Tavus
+// conversation.utterance events the room parses (see
+// lib/room-events.test.ts). Emitted as Daily app-message events so the
 // caption plate and the transcript log render through the production path.
-function transcriptPayloads(): Array<Record<string, unknown>> {
-  const utterance = (role: string, speech: string, inference: string, turn: number) => ({
+function utterancePayload(role: string, speech: string, inference: string, turn: number): Record<string, unknown> {
+  return {
     conversation_id: "qa-conv-1",
     message_type: "conversation",
     inference_id: inference,
@@ -166,24 +168,29 @@ function transcriptPayloads(): Array<Record<string, unknown>> {
       role,
       speech,
     },
-  });
+  };
+}
+function transcriptPayloads(): Array<Record<string, unknown>> {
   return [
-    utterance("pal", "Welcome back. I have your intake draft open and I am ready to walk through it with you.", "qa-inf-1", 1),
-    utterance("user", "We want one form that books the call and captures the follow-up in the same place.", "qa-inf-2", 2),
-    utterance(
+    utterancePayload("pal", "Welcome back. I have your intake draft open and I am ready to walk through it with you.", "qa-inf-1", 1),
+    utterancePayload("user", "We want one form that books the call and captures the follow-up in the same place.", "qa-inf-2", 2),
+    utterancePayload(
       "pal",
       "Just so I have got it right, the first release is a single booking form on the current site that offers one slot first, books the call, captures the detail for the draft, and hands Ove everything needed for a personal follow-up, with nothing else in scope until that one path works end to end.",
       "qa-inf-3",
       3,
     ),
-    utterance("user", "Exactly. Which slot should that one form offer first?", "qa-inf-4", 4),
+    utterancePayload("user", "Exactly. Which slot should that one form offer first?", "qa-inf-4", 4),
   ];
 }
+const liveCalls = new Set<FakeCall>();
+let speakCount = 0;
 
 export class FakeCall {
   private handlers = new Map<string, Array<(...args: never[]) => void>>();
   private audioOn = true;
   private videoOn = true;
+  private shareOff = false;
 
   private emit(event: string, payload: object = {}): void {
     for (const handler of this.handlers.get(event) ?? []) {
@@ -197,6 +204,7 @@ export class FakeCall {
 
   async join(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 250));
+    liveCalls.add(this);
     // The room subscribes in configure() before join() resolves, so emitting
     // here drives syncView/track attach through the real event path. With
     // ?transcript=1 the fixture turns follow on the same app-message path the
@@ -210,7 +218,27 @@ export class FakeCall {
   }
 
   async destroy(): Promise<void> {
+    liveCalls.delete(this);
     count("__DESTROY_COUNT__");
+  }
+
+  // QA hook: end Ming's screen share through the production track path.
+  // Flips the screenVideo slot to off, then emits both events the room
+  // re-reads tracks on (participant-updated → syncView, track-stopped →
+  // syncView plus track re-attach).
+  stopSharing(): void {
+    this.shareOff = true;
+    this.emit("participant-updated", { participant: { session_id: "ming" } });
+    this.emit("track-stopped", { participant: { session_id: "ming" } });
+  }
+
+  // QA hook: append one transcript line through the production app-message
+  // path. Each call gets a fresh inference id so it lands as its own line.
+  speak(text: string, who: string): void {
+    speakCount += 1;
+    const role = who === "visitor" ? "user" : "pal";
+    const data = utterancePayload(role, text, `qa-speak-${speakCount}`, 100 + speakCount);
+    this.emit("app-message", { data });
   }
 
   localAudio(): boolean {
@@ -238,7 +266,7 @@ export class FakeCall {
 
   participants(): Record<string, unknown> {
     const { face, slide } = canvases();
-    const screen = window.__QA__?.screen === "playable" ? "playable" : "off";
+    const screen = !this.shareOff && window.__QA__?.screen === "playable" ? "playable" : "off";
     const video: TrackSlot = { state: "playable", track: capture(face) };
     const audio: TrackSlot = { state: "playable", track: voice() };
     const screenVideo: TrackSlot = { state: screen, track: screen === "playable" ? capture(slide) : null };
@@ -264,6 +292,19 @@ export class FakeCall {
 const Daily = {
   getCallInstance: (): null => null,
   createCallObject: (): FakeCall => new FakeCall(),
+};
+
+// Keyboard-proof hook: the runner ends Ming's share mid-call without
+// touching product code. stopSharing flips the screenVideo slot and emits
+// the track events, so the room re-reads tracks through its own listeners.
+window.__qaStopSharing = () => {
+  for (const call of liveCalls) call.stopSharing();
+};
+
+// Transcript-follow hook: the runner appends lines mid-call through the
+// same app-message path, so the log's follow behaviour is exercised.
+window.__qaSpeak = (text: string, who?: string) => {
+  for (const call of liveCalls) call.speak(text, who ?? "pal");
 };
 
 export default Daily;

@@ -394,6 +394,253 @@ async function keyboardFlow() {
       await page.close().catch(() => {});
     }
   }
+  // Chapter picks keep keyboard focus while Ming shares a slide: the
+  // Chapters sheet stays open with focus on the picked chip (plus the
+  // sharing note), and when the share ends the sheet closes like a
+  // non-sharing pick, the chapter frame shows, and focus moves to its
+  // Hide chapter button.
+  {
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vpFor(390, 844));
+      await page.goto(urlFor("sharing"), { waitUntil: "networkidle0", timeout: 30000 });
+      await text(page, "h1");
+      await clickPat(page, "join in your browser|rejoin");
+      await page.waitForFunction(() => /connected to the browser call/i.test(document.body.innerText), { timeout: 20000 });
+      await new Promise((r) => setTimeout(r, 1200));
+      await page.evaluate(() => {
+        const tab = [...document.querySelectorAll("button")].find((b) => /^chapters$/i.test((b.textContent || "").trim()) && !b.disabled);
+        if (tab) tab.focus();
+      });
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => document.querySelector('[data-zone="sheet"]') != null, { timeout: 15000 });
+      const chipText = await page.evaluate(() => {
+        const chip = [...document.querySelectorAll("#room-panel-chapters button")].find((b) => b.getAttribute("aria-pressed") !== null && !b.disabled);
+        if (chip) chip.focus();
+        return chip ? (chip.textContent || "").trim().slice(0, 40) : null;
+      });
+      await page.keyboard.press("Enter");
+      await new Promise((r) => setTimeout(r, 800));
+      const sharing = await page.evaluate((expected) => {
+        const panel = document.querySelector("#room-panel-chapters");
+        const a = document.activeElement;
+        const noteVisible = [...document.querySelectorAll("#room-panel-chapters p")].some(
+          (p) => /sharing a slide/i.test(p.textContent || "") && p.getBoundingClientRect().height > 0,
+        );
+        return {
+          panelOpen: !!panel && !panel.hidden && panel.getBoundingClientRect().height > 0,
+          active: a ? `${a.tagName}:${(a.textContent || "").trim().slice(0, 40)}` : "none",
+          onChip: !!expected && a?.tagName === "BUTTON" && (a.textContent || "").trim().slice(0, 40) === expected,
+          noteVisible,
+        };
+      }, chipText);
+      // End the share through the stub hook; the room re-reads tracks on
+      // its own participant-updated / track-stopped listeners.
+      await page.evaluate(() => window.__qaStopSharing?.());
+      await page.waitForFunction(
+        () => {
+          const hide = [...document.querySelectorAll("button")].find((b) => /^hide chapter$/i.test((b.textContent || "").trim()));
+          return hide != null && document.activeElement === hide;
+        },
+        { timeout: 15000 },
+      );
+      const active = await page.evaluate(() => {
+        const a = document.activeElement;
+        return a ? `${a.tagName}:${(a.textContent || "").trim().slice(0, 40)}` : "none";
+      });
+      // End state matches a pick made without sharing: the sheet closes
+      // and the chapter frame is visible.
+      const sheetClosedAfter = await page.evaluate(() => {
+        const panel = document.querySelector("#room-panel-chapters");
+        const hidden = !panel || panel.hidden || panel.getBoundingClientRect().height === 0;
+        const frame = document.querySelector('iframe[title^="Chapter deck:"]');
+        return hidden && frame != null && frame.getBoundingClientRect().height > 0;
+      });
+      const pass = sharing.panelOpen && sharing.onChip && sharing.noteVisible && /^button:hide chapter$/i.test(active) && sheetClosedAfter;
+      scenarios.push({ name: "chapter-while-sharing", expect: "chip-stays-then-hide-chapter", active, pass, ...sharing, sheetClosedAfter });
+      console.log(`${pass ? "ok" : "FAIL"} keyboard chapter-while-sharing: ${active} onChip=${sharing.onChip} note=${sharing.noteVisible} sheetClosed=${sheetClosedAfter}`);
+      if (!pass) errors++;
+      await page.screenshot({ path: join(resultsDir, "keyboard-chapter-while-sharing.png") });
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
+  // Focus survives the columns-to-tabs switch: with focus on the deck Next
+  // button, narrowing to tabs opens the Deck tab before paint, so the
+  // focused control stays rendered and focused.
+  {
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vpFor(1440, 900));
+      await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
+      await text(page, "h1");
+      await clickPat(page, "join in your browser|rejoin");
+      await page.waitForFunction(() => /connected to the browser call/i.test(document.body.innerText), { timeout: 20000 });
+      await new Promise((r) => setTimeout(r, 1200));
+      const nextText = await page.evaluate(() => {
+        const btn = [...document.querySelectorAll("#room-panel-deck button")].find((b) => /^next$/i.test((b.textContent || "").trim()) && !b.disabled);
+        if (btn) btn.focus();
+        return btn ? (btn.textContent || "").trim().slice(0, 40) : null;
+      });
+      // Same mechanism as the resize flow: a plain setViewport width change
+      // only, no emulation flip, so the call survives the switch.
+      await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
+      await new Promise((r) => setTimeout(r, 1200));
+      const switched = await page.evaluate((expected) => {
+        const a = document.activeElement;
+        let walker = a;
+        let hiddenAncestor = false;
+        while (walker && walker !== document.body) {
+          if (walker.hidden) hiddenAncestor = true;
+          walker = walker.parentElement;
+        }
+        const deckTab = [...document.querySelectorAll("button")].find((b) => /^deck$/i.test((b.textContent || "").trim()));
+        return {
+          active: a ? `${a.tagName}:${(a.textContent || "").trim().slice(0, 40)}` : "none",
+          stillButton: !!expected && a?.tagName === "BUTTON" && (a.textContent || "").trim().slice(0, 40) === expected,
+          hasRect: !!a && a.getClientRects().length > 0,
+          hiddenAncestor,
+          deckExpanded: deckTab ? deckTab.getAttribute("aria-expanded") === "true" : null,
+        };
+      }, nextText);
+      const pass = switched.stillButton && switched.hasRect && !switched.hiddenAncestor && switched.deckExpanded === true;
+      scenarios.push({ name: "focus-survives-switch", expect: "deck-tab-opens-focus-kept", active: switched.active, pass, ...switched });
+      console.log(`${pass ? "ok" : "FAIL"} keyboard focus-survives-switch: ${switched.active} rect=${switched.hasRect} hidden=${switched.hiddenAncestor} deck=${switched.deckExpanded}`);
+      if (!pass) errors++;
+      await page.screenshot({ path: join(resultsDir, "keyboard-focus-survives-switch.png") });
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
+  // Transcript follow: the note sits first in the scroll area; new speech
+  // shows at least a label row plus one text line (bottom edge inside
+  // scroller, sheet and viewport) while at the bottom with the sheet never
+  // scrolling; the area stays put when scrolled up and resumes at bottom.
+  {
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vpFor(390, 844));
+      await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
+      await text(page, "h1");
+      await clickPat(page, "join in your browser|rejoin");
+      await page.waitForFunction(() => /connected to the browser call/i.test(document.body.innerText), { timeout: 20000 });
+      await new Promise((r) => setTimeout(r, 1200));
+      await clickPat(page, "^transcript$");
+      await page.waitForFunction(() => document.querySelector('[data-zone="sheet"]') != null, { timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 500));
+      // Privacy note first: before any stub-spoken line, the note sits
+      // inside the scroll area with at least 40px visible in the sheet.
+      const noteFirst = await page.evaluate(() => {
+        const scroller = document.querySelector("#room-panel-transcript [data-transcript-scroll]");
+        const sheet = document.querySelector('[data-zone="sheet"]');
+        if (!scroller || !sheet) return null;
+        const note = [...scroller.querySelectorAll("p")].find((p) => /appears only in your browser/i.test(p.textContent || ""));
+        if (!note) return { present: false, visiblePx: 0 };
+        const noteRect = note.getBoundingClientRect();
+        const sheetRect = sheet.getBoundingClientRect();
+        return {
+          present: true,
+          visiblePx: Math.min(noteRect.bottom, sheetRect.bottom) - Math.max(noteRect.top, sheetRect.top),
+        };
+      });
+      const noteOk = !!noteFirst && noteFirst.present && noteFirst.visiblePx >= 40;
+      for (let n = 1; n <= 12; n++) {
+        await page.evaluate(
+          (i) => window.__qaSpeak?.(`Follow-up note ${i}: the draft keeps the first release narrow and Ove confirms it in writing.`, i % 2 ? "pal" : "visitor"),
+          n,
+        );
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      await page.waitForFunction(
+        () => {
+          const log = document.querySelector('#room-panel-transcript [role="log"]');
+          return log != null && /Follow-up note 12/.test(log.textContent || "");
+        },
+        { timeout: 15000 },
+      );
+      // One reader for every transcript assertion. Scrolling is measured on
+      // the transcript scroll area (in a sheet it holds the note plus the
+      // log; in a column the log is the scroller); lines are read from the
+      // log as before. The newest line proves itself with visible pixels —
+      // a zero-height log can no longer pass — requiring at least a label
+      // row plus one text line, with its bottom edge inside the scroller,
+      // the sheet and the viewport.
+      async function readTranscript() {
+        return page.evaluate(() => {
+          const scroller = document.querySelector("#room-panel-transcript [data-transcript-scroll]");
+          const log = document.querySelector('#room-panel-transcript [role="log"]');
+          const sheet = document.querySelector('[data-zone="sheet"]');
+          if (!scroller || !log || !sheet) return null;
+          const last = log.lastElementChild;
+          const scrollerRect = scroller.getBoundingClientRect();
+          const sheetRect = sheet.getBoundingClientRect();
+          const lastRect = last ? last.getBoundingClientRect() : null;
+          const newestVisiblePx = lastRect
+            ? Math.min(lastRect.bottom, scrollerRect.bottom, sheetRect.bottom, window.innerHeight)
+              - Math.max(lastRect.top, scrollerRect.top, sheetRect.top, 0)
+            : null;
+          return {
+            overflows: scroller.scrollHeight > scroller.clientHeight + 1,
+            pinned: scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 4,
+            scrollTop: scroller.scrollTop,
+            newestVisiblePx,
+            newestBottomOk: lastRect
+              ? lastRect.bottom <= scrollerRect.bottom + 1
+                && lastRect.bottom <= sheetRect.bottom + 1
+                && lastRect.bottom <= window.innerHeight + 1
+                && lastRect.top < lastRect.bottom
+              : null,
+            sheetFits: sheet.scrollHeight <= sheet.clientHeight + 1,
+            lastText: last ? (last.textContent || "").trim().slice(0, 60) : null,
+          };
+        });
+      }
+      const follow = await readTranscript();
+      await page.screenshot({ path: join(resultsDir, "keyboard-transcript-follows.png") });
+      // Scrolled-up half: park the scroll area at the top, let the scroll
+      // event land, append one more line; the area must stay put with the
+      // newest line showing zero visible pixels.
+      await page.evaluate(() => {
+        const scroller = document.querySelector("#room-panel-transcript [data-transcript-scroll]");
+        if (scroller) scroller.scrollTop = 0;
+      });
+      await new Promise((r) => setTimeout(r, 300));
+      await page.evaluate(() => window.__qaSpeak?.("Scrolled-up note: this line must not pull the log down.", "pal"));
+      await page.waitForFunction(
+        () => {
+          const log = document.querySelector('#room-panel-transcript [role="log"]');
+          return log != null && /Scrolled-up note/.test(log.textContent || "");
+        },
+        { timeout: 15000 },
+      );
+      const staysRead = await readTranscript();
+      const stays = !!staysRead && staysRead.scrollTop < 4 && (staysRead.newestVisiblePx ?? 1) <= 0;
+      // Back at the bottom: following resumes on the next line.
+      await page.evaluate(() => {
+        const scroller = document.querySelector("#room-panel-transcript [data-transcript-scroll]");
+        if (scroller) scroller.scrollTop = scroller.scrollHeight;
+      });
+      await new Promise((r) => setTimeout(r, 300));
+      await page.evaluate(() => window.__qaSpeak?.("Back-at-bottom note: the log follows again.", "visitor"));
+      await page.waitForFunction(
+        () => {
+          const log = document.querySelector('#room-panel-transcript [role="log"]');
+          return log != null && /Back-at-bottom note/.test(log.textContent || "");
+        },
+        { timeout: 15000 },
+      );
+      await new Promise((r) => setTimeout(r, 300));
+      const resumed = await readTranscript();
+      const resumes = !!resumed && resumed.pinned && (resumed.newestVisiblePx ?? 0) >= 36 && resumed.newestBottomOk === true;
+      const newestOk = !!follow && (follow.newestVisiblePx ?? 0) >= 36 && follow.newestBottomOk === true;
+      const pass = !!follow && follow.overflows && follow.pinned && newestOk && follow.sheetFits && !!noteOk && stays && resumes;
+      scenarios.push({ name: "transcript-follows", expect: "bounded-log-follows-speech", active: follow?.lastText ?? "no-log", pass, ...follow, noteFirst, staysRead, stays, resumed, resumes });
+      console.log(`${pass ? "ok" : "FAIL"} keyboard transcript-follows: pinned=${follow?.pinned} overflow=${follow?.overflows} newestPx=${follow?.newestVisiblePx} sheetFits=${follow?.sheetFits} note=${noteOk} stays=${stays} resumes=${resumes}`);
+      if (!pass) errors++;
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
   writeFileSync(process.env.QA_OUT || join(resultsDir, "keyboard.json"), JSON.stringify({ errors, scenarios }, null, 2));
 }
 

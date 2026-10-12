@@ -142,7 +142,24 @@ QA_KEYBOARD=1 node run.mjs                  # keyboard proof: activeElement
                                             # join failure, plus Escape
                                             # closing the open sheet back to
                                             # its tab with the tab row first
-                                            # in DOM
+                                            # in DOM, plus chapter-while-
+                                            # sharing: picking a chapter chip
+                                            # while Ming shares keeps the
+                                            # Chapters sheet open with focus
+                                            # on the chip, and ending the
+                                            # share (stub
+                                            # `window.__qaStopSharing()`)
+                                            # moves focus to Hide chapter
+                                            # with the sheet closed, plus
+                                            # focus-survives-switch: focus on
+                                            # the deck Next button survives a
+                                            # 1440→390 resize (Deck tab opens
+                                            # expanded), plus transcript-
+                                            # follows: 12 stub-spoken lines
+                                            # (`window.__qaSpeak(text, who)`)
+                                            # keep the open Transcript log
+                                            # bounded, pinned and showing the
+                                            # last line
 QA_ALERT=1 node run.mjs                     # only the three alert cells
                                             # (writes alert.json)
 QA_PROBE=1 node run.mjs                      # only the desktop control-state
