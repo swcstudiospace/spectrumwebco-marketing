@@ -5,12 +5,13 @@ import { chapterSlug as knownChapter } from "@/lib/camera-deck";
 import { lookupPlan } from "@/lib/ming-plans";
 import { buildPlanScene } from "@/lib/ming-build-plan-scene";
 
-// 5 s per-token minimum interval between model calls: comfortably above the
-// client's 900 ms debounce (components/draft/MingRoom.tsx), so a normal
-// settled-transcript burst never trips the throttle and the model actually
-// runs, and at or above the 4 s model timeout (lib/call-scene-ai.ts), so a
-// second request for the same token cannot fire while the first model call
-// is still in flight and stack cost.
+// 5 s per-scene (token, plan, chapter) minimum interval between model calls:
+// comfortably above the client's 900 ms debounce
+// (components/draft/MingRoom.tsx), so a normal settled-transcript burst
+// never trips the throttle and the model actually runs, and at or above the
+// 4 s model timeout (lib/call-scene-ai.ts), so a second request for the same
+// scene cannot fire while the first model call is still in flight and stack
+// cost.
 export const GENUI_MIN_INTERVAL_MS = 5000;
 // 30 s scene TTL: covers several debounce cycles, so a throttled request
 // replays the last model ordering instead of flickering back to catalogue.
@@ -75,6 +76,10 @@ export async function POST(request: Request) {
   const requested = lookupPlan(text(body?.planId));
   const stored = card?.planId ? lookupPlan(card.planId) : null;
   const plan = requested ?? stored;
+  // Scene identity: a plan or chapter switch is a new scene, so the
+  // throttle, in-flight set and scene cache all key on it, never the token
+  // alone. A repeat of the same request still replays the cached scene.
+  const key = `${token}|${plan?.id ?? "-"}|${knownChapter(body?.chapterSlug) ?? "-"}`;
   const shape = plan && stored && plan.id === stored.id && (card?.shapeChoice === "a" || card?.shapeChoice === "b") ? card.shapeChoice : undefined;
   const scene = buildCallScene({
     planId: plan?.id ?? null,
@@ -95,35 +100,35 @@ export async function POST(request: Request) {
   }) : [];
   const now = Date.now();
   const hasCard = card !== null && typeof card === "object" && !Array.isArray(card);
-  const lastCall = genuiLastCall.get(token) ?? Number.NEGATIVE_INFINITY;
-  const throttled = genuiInFlight.has(token) || now - lastCall < GENUI_MIN_INTERVAL_MS;
+  const lastCall = genuiLastCall.get(key) ?? Number.NEGATIVE_INFINITY;
+  const throttled = genuiInFlight.has(key) || now - lastCall < GENUI_MIN_INTERVAL_MS;
   let safe: CallScene;
   if (hasCard && !throttled) {
     // The last-call timestamp is written synchronously before the await
     // (never after it resolves) and the in-flight flag is held until the
-    // call settles, so two overlapping requests for one token cannot both
+    // call settles, so two overlapping requests for one scene cannot both
     // reach the model: the second is throttled to the cached scene or the
     // deterministic scene below.
-    genuiRememberToken(token);
-    genuiLastCall.set(token, now);
-    genuiInFlight.add(token);
+    genuiRememberToken(key);
+    genuiLastCall.set(key, now);
+    genuiInFlight.add(key);
     let refined: CallScene;
     try {
       refined = await refineCallScene(scene, lines);
     } catch {
       refined = scene;
     } finally {
-      genuiInFlight.delete(token);
+      genuiInFlight.delete(key);
     }
     // Cache only scenes that came back from the model (a failed call
     // returns the identical deterministic scene) and already passed
     // sceneIsSafe, so a banned model output can never be replayed.
     if (refined !== scene && sceneIsSafe(refined)) {
-      genuiScenes.set(token, { scene: refined, at: now });
+      genuiScenes.set(key, { scene: refined, at: now });
     }
     safe = sceneIsSafe(refined) ? refined : scene;
   } else if (throttled) {
-    const cached = genuiScenes.get(token);
+    const cached = genuiScenes.get(key);
     safe = cached && now - cached.at < GENUI_SCENE_TTL_MS && sceneIsSafe(cached.scene) ? cached.scene : scene;
   } else {
     safe = scene;

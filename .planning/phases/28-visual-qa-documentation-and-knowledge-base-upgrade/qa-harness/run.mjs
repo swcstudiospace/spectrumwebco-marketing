@@ -39,7 +39,7 @@ const server = createServer(async (req, res) => {
       return;
     }
     // Chapter iframe: serve the real chapter PDFs from docs/ming/presentations
-    // so ChapterStage renders the actual deck, not a placeholder.
+    // so the chapter frame in MingRoom renders the actual deck, not a placeholder.
     const pdf = req.url?.match(/^\/ming\/presentations\/([a-z0-9-]+)\.pdf/);
     if (pdf) {
       const file = join(repo, "docs/ming/presentations", `${pdf[1]}.pdf`);
@@ -966,6 +966,145 @@ async function alertCells() {
   }
 }
 
+// Cue and Daily-error proof: drive the production conversation.tool_call
+// and camera-error paths through the stub hooks (window.__qaCue,
+// window.__qaDailyError), asserting the rendered frame, PiP, clamp and
+// alert zones. cue-frame-stop continues the 1440x900 cue-frame-open page,
+// before any chip click; every other cell starts on a fresh page. A crash
+// records { pass: false, error } and the proof continues to cue.json.
+async function cueCells() {
+  const scenarios = [];
+  async function recordScenarioError(name, shot, page, err) {
+    const message = String((err && err.message) || err).slice(0, 200);
+    scenarios.push({ name, pass: false, error: message });
+    console.log(`FAIL cues ${name}: ${message}`);
+    errors++;
+    await page.screenshot({ path: join(resultsDir, shot) }).catch(() => {});
+  }
+  // cue-frame-open at both viewports: the tool cue opens the chapter frame
+  // with Ming live in the PiP on the video-intake page-1 deck. The
+  // 1440x900 page stays open for the stop cell below.
+  let openPage = null;
+  for (const vpName of ["1440x900", "390x844"]) {
+    const vp = VIEWPORTS.find((v) => v.name === vpName);
+    const name = `cue-frame-open @ ${vp.name}`;
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vp);
+      const pageErrors = [];
+      page.on("pageerror", (err) => pageErrors.push(`pageerror: ${String(err).slice(0, 200)}`));
+      await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
+      await driveState(page, "live-plan");
+      await page.evaluate(() => window.__qaCue?.("canvas_show_page", { slug: "video-intake", page: 1 }));
+      await page.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') != null, { timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 1200));
+      const st = await page.evaluate(() => {
+        const iframe = document.querySelector('iframe[title^="Chapter deck:"]');
+        const pip = document.querySelector('video[data-zone="pip"]');
+        const tracks = pip && pip.srcObject ? pip.srcObject.getTracks() : [];
+        return {
+          frame: document.querySelector('[data-zone="frame"]') != null,
+          pipLive: tracks.some((t) => t.kind === "video" && t.readyState === "live"),
+          src: iframe ? iframe.getAttribute("src") : null,
+        };
+      });
+      const pass = st.frame && st.pipLive && st.src === "/ming/presentations/video-intake.pdf#page=1";
+      scenarios.push({ name, expect: "frame-pip-live-page-1", pass, pageErrors, ...st });
+      console.log(`${pass ? "ok" : "FAIL"} cues ${name} frame=${st.frame} pipLive=${st.pipLive} src=${st.src}`);
+      if (!pass) errors++;
+      await page.screenshot({ path: join(resultsDir, `cue-frame-open-${vp.name}.png`) });
+      if (vpName === "1440x900") openPage = page;
+      else await page.close().catch(() => {});
+    } catch (err) {
+      if (vpName === "1440x900") openPage = null;
+      await recordScenarioError(name, `cue-frame-open-${vp.name}.png`, page, err);
+      await page.close().catch(() => {});
+    }
+  }
+  // cue-frame-stop continues the 1440x900 open page: canvas_stop clears the
+  // chapter and Ming is back on the main video, with no session restart.
+  if (openPage) {
+    const name = "cue-frame-stop @ 1440x900";
+    try {
+      await openPage.evaluate(() => window.__qaCue?.("canvas_stop"));
+      await openPage.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') == null, { timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 1200));
+      const m = await mediaState(openPage);
+      const presenting = await openPage.evaluate(() => document.querySelector("[data-room-stage]")?.getAttribute("data-presenting") === "true");
+      const frameGone = await openPage.evaluate(() => document.querySelector('[data-zone="frame"]') == null && document.querySelector('[data-zone="pip"]') == null);
+      const pass = mediaPass(m) && !presenting && frameGone;
+      scenarios.push({ name, expect: "frame-pip-gone-main-live", pass, presenting, frameGone, media: m });
+      console.log(`${pass ? "ok" : "FAIL"} cues ${name} presenting=${presenting} frameGone=${frameGone} videos=${m.videos.length}`);
+      if (!pass) errors++;
+      await openPage.screenshot({ path: join(resultsDir, "cue-frame-stop-1440x900.png") });
+    } catch (err) {
+      await recordScenarioError(name, "cue-frame-stop-1440x900.png", openPage, err);
+    } finally {
+      await openPage.close().catch(() => {});
+    }
+  }
+  // cue-page-clamp: a page past the deck's last page never names a page the
+  // 1-page deck lacks: the plain chapter title with the page-1 fragment.
+  {
+    const vp = VIEWPORTS.find((v) => v.name === "1440x900");
+    const name = "cue-page-clamp @ 1440x900";
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vp);
+      const pageErrors = [];
+      page.on("pageerror", (err) => pageErrors.push(`pageerror: ${String(err).slice(0, 200)}`));
+      await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
+      await driveState(page, "live-plan");
+      await page.evaluate(() => window.__qaCue?.("canvas_show_page", { slug: "video-intake", page: 7 }));
+      await page.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') != null, { timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 1200));
+      const st = await page.evaluate(() => {
+        const iframe = document.querySelector('iframe[title^="Chapter deck:"]');
+        return { title: iframe ? iframe.getAttribute("title") : null, src: iframe ? iframe.getAttribute("src") : null };
+      });
+      const pass = st.title === "Chapter deck: Video intake" && st.src != null && st.src.endsWith("#page=1");
+      scenarios.push({ name, expect: "plain-title-page-1", pass, pageErrors, ...st });
+      console.log(`${pass ? "ok" : "FAIL"} cues ${name} title=${st.title} src=${st.src}`);
+      if (!pass) errors++;
+      await page.screenshot({ path: join(resultsDir, "cue-page-clamp-1440x900.png") });
+    } catch (err) {
+      await recordScenarioError(name, "cue-page-clamp-1440x900.png", page, err);
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
+  // camera-error-alert: the Daily camera failure renders the alert plate
+  // inside its slot through the production camera-error path.
+  {
+    const vp = VIEWPORTS.find((v) => v.name === "1440x900");
+    const name = "camera-error-alert @ 1440x900";
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vp);
+      const pageErrors = [];
+      page.on("pageerror", (err) => pageErrors.push(`pageerror: ${String(err).slice(0, 200)}`));
+      await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
+      await driveState(page, "live-plan");
+      await page.evaluate(() => window.__qaDailyError?.("camera-error"));
+      await page.waitForFunction(() => document.querySelector('[data-zone="alert"]') != null, { timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 700));
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await new Promise((r) => setTimeout(r, 300));
+      await page.screenshot({ path: join(resultsDir, "cue-camera-error-1440x900.png") });
+      const checks = await page.evaluate(collectChecks);
+      const pass = checks.alertFit != null && checks.alertFit.inSlot === true;
+      scenarios.push({ name, expect: "alert-plate-in-slot", pass, pageErrors, alertFit: checks.alertFit });
+      console.log(`${pass ? "ok" : "FAIL"} cues ${name} inSlot=${checks.alertFit && checks.alertFit.inSlot}`);
+      if (!pass) errors++;
+    } catch (err) {
+      await recordScenarioError(name, "cue-camera-error-1440x900.png", page, err);
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
+  writeFileSync(process.env.QA_OUT || join(resultsDir, "cue.json"), JSON.stringify({ errors, scenarios }, null, 2));
+}
+
 // Control-state probe at 1440x900: hover a selected chapter chip and an open
 // tab (the selected look must survive hover), press-and-hold a call-bar
 // control, and keyboard-focus a call-bar button and a tab-row button,
@@ -1143,11 +1282,18 @@ if (process.env.QA_KEYBOARD) {
   process.exit(errors === 0 ? 0 : 1);
 }
 // Single-capture re-checks without a full sweep: QA_ALERT runs only the
-// three alert cells, QA_PROBE only the desktop control-state probe. Each
-// writes its own results file like the resize/keyboard proofs do.
+// three alert cells, QA_PROBE only the desktop control-state probe, QA_CUES
+// only the cue and Daily-error cells. Each writes its own results file
+// like the resize/keyboard proofs do.
 if (process.env.QA_ALERT) {
   await alertCells();
   writeFileSync(process.env.QA_OUT || join(resultsDir, "alert.json"), JSON.stringify({ errors, results }, null, 2));
+  await browser.close();
+  server.close();
+  process.exit(errors === 0 ? 0 : 1);
+}
+if (process.env.QA_CUES) {
+  await cueCells();
   await browser.close();
   server.close();
   process.exit(errors === 0 ? 0 : 1);

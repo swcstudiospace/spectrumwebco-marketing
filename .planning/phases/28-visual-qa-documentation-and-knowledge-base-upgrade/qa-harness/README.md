@@ -61,7 +61,7 @@ meetings-page wrapper (`max-width:1040px;margin:76px auto` clearing the
 fixed header, `data-meeting-page` marker plus the page's Hud-off rule)
 containing the harness root div. The runner serves `shell.html`,
 `dist/bundle.js`, `/_next/static/*`, the logo file for the BrandFrame URL,
-and the real chapter PDFs for the ChapterStage iframe.
+and the real chapter PDFs for the chapter frame iframe in MingRoom (`data-zone="frame"`).
 `entry.tsx` reads `?state=` (one of `early`, `open`, `joining`,
 `live-empty`, `live-plan`, `chapter`, `sharing`, `over`, `unsupported`,
 `join-failed`) and builds `window.__QA__` from `fixtures/cards.ts`. Two
@@ -183,6 +183,15 @@ QA_ALERT=1 node run.mjs                     # only the three alert cells
                                             # (writes alert.json)
 QA_PROBE=1 node run.mjs                      # only the desktop control-state
                                             # probe (writes probe.json)
+QA_CUES=1 node run.mjs                       # only the cue and Daily-error
+                                            # cells: cue-frame-open at
+                                            # 1440x900 and 390x844, then
+                                            # cue-frame-stop on the same
+                                            # 1440x900 page, cue-page-clamp
+                                            # and camera-error-alert at
+                                            # 1440x900 (writes cue.json with
+                                            # per-scenario records plus
+                                            # cue-*.png screenshots)
 ```
 
 ## Viewports
@@ -264,6 +273,10 @@ Every file below lands in `results/` on a full sweep:
   `control-probe-pressed.png`, `control-probe-focus-callbar.png`,
   `control-probe-focus-tabs.png`: the control-state crops at 1440x900.
 - `resize-*.png`, `keyboard-*.png`: the `QA_RESIZE` / `QA_KEYBOARD` proofs.
+- `cue-frame-open-1440x900.png`, `cue-frame-open-390x844.png`,
+  `cue-frame-stop-1440x900.png`, `cue-page-clamp-1440x900.png`,
+  `cue-camera-error-1440x900.png`, `cue.json`: the `QA_CUES=1` proof driving
+  the production tool-call and camera-error paths through the stub hooks.
 
 ## Honest limits
 
@@ -273,3 +286,5 @@ Every file below lands in `results/` on a full sweep:
 - The chapter PDF iframe paints black under headless screenshots (headless
   PDF viewer); presence, title and `src` are asserted, pixels are not.
 - No email or SMS is sent; all tokens are synthetic 32-hex fixtures.
+- Tool cues and Daily errors are synthesized through the stub with real
+  payload shapes; no Tavus room sent them.

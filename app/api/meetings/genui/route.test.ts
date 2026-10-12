@@ -152,6 +152,33 @@ describe("POST /api/meetings/genui", () => {
     expect(replay).toEqual(modelScene);
     expect(replay.source).toBe("model");
   });
+  it("calls the model for the new scene on a plan switch inside the throttle", async () => {
+    call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
+    refine.mockResolvedValueOnce(modelSceneFor("video-intake"));
+    const first = await POST(request({ token: TOKEN, planId: "video-intake" }));
+    expect((await first.json()).planId).toBe("video-intake");
+    expect(refine).toHaveBeenCalledTimes(1);
+    // A different plan is a different scene key: never the previous plan's
+    // cached scene, so the model runs again for the new plan.
+    refine.mockResolvedValueOnce(modelSceneFor("rag-assistant"));
+    const switched = await POST(request({ token: TOKEN, planId: "rag-assistant" }));
+    const body = await switched.json();
+    expect(refine).toHaveBeenCalledTimes(2);
+    expect(body.planId).toBe("rag-assistant");
+    expect(body.source).toBe("model");
+  });
+
+  it("calls the model for the new scene on a chapter switch inside the throttle", async () => {
+    call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
+    refine.mockResolvedValueOnce(modelSceneFor("video-intake"));
+    await POST(request({ token: TOKEN, planId: "video-intake", chapterSlug: "how-we-build" }));
+    expect(refine).toHaveBeenCalledTimes(1);
+    // A different chapter is a different scene key: the model runs again
+    // instead of replaying the other chapter's scene.
+    refine.mockResolvedValueOnce(modelSceneFor("video-intake"));
+    await POST(request({ token: TOKEN, planId: "video-intake", chapterSlug: "video-intake" }));
+    expect(refine).toHaveBeenCalledTimes(2);
+  });
 
   it("returns the deterministic scene when throttled with no cached scene", async () => {
     call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });

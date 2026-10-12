@@ -28,7 +28,7 @@ Current state: they have a form or a calendar, or neither. The pain is missed jo
 
 Data and integrations: the booking, the calendar event, the meeting link, the transcript and the recap. No CRM in the first slice.
 
-Constraints: one calendar, one agent, one recap inbox. Public booking needs a rate limit. The agent must not invent commitments.
+Constraints: one booking form, one room, one agent, one recap inbox. Public booking needs a rate limit. The agent must not invent commitments.
 
 Draft, spoken: "You'd book on a Next.js page hosted on Vercel. Convex would own the meeting workflow, the retries and the recap. Tavus would host an embedded video room, and Resend would send the recap email. The first slice is one form, one room, one agent and one recap inbox. This is a draft, not agreed scope. Ove confirms the shape in writing."
 

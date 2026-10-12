@@ -144,10 +144,10 @@ const previews: Preview[] = [
         intro="This month: what separates a coding agent demo from one you'd trust in production, plus notes from the products we've been shipping."
         items={[
           {
-            title: "The boring parts of production AI",
+            title: "Bots vs agents: what's the difference and why bots are the future",
             summary:
-              "Evals, fallbacks and observability are where most agent projects succeed or stall. Here's the checklist we use.",
-            url: "https://www.spectrumweb.co/blog",
+              "An agent is a model in a loop inside your session. A bot is an agent with its own computer, memory, schedule and identity. Why we think bots win.",
+            url: "https://www.spectrumweb.co/blog/bots-vs-agents",
           },
           {
             title: "Shipping notes: KanbanOS",

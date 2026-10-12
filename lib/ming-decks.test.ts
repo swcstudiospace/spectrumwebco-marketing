@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { CAMERA_CHAPTERS } from "./camera-deck";
 import { BUILD_PLANS } from "./ming-plans";
 
 const DIR = path.join(process.cwd(), "docs", "ming", "presentations");
@@ -8,7 +9,7 @@ const PDFS = readdirSync(DIR)
   .filter((name) => name.endsWith(".pdf"))
   .sort();
 
-// The decks are hand-built single-page PDF 1.4 files with uncompressed Tj
+// The decks are hand-built PDF 1.4 files with uncompressed Tj
 // content streams: extract by regex over latin1, joining wrapped lines with
 // one space before comparing to the catalogue.
 function deckText(file: string) {
@@ -132,6 +133,14 @@ describe("ming chapter decks (D-11)", () => {
   it.each(PDFS)("%s passes the structural xref/stream/page guard", (file) => {
     const raw = readFileSync(path.join(DIR, file), "latin1");
     expect(checkPdfStructure(raw)).toEqual([]);
+  });
+
+  it.each(PDFS)("%s /Count equals its chapter page count", (file) => {
+    const raw = readFileSync(path.join(DIR, file), "latin1");
+    const dicts = raw.replace(/stream\r?\n[\s\S]*?\r?\nendstream/g, "stream\nendstream");
+    const counts = [...dicts.matchAll(/\/Count\s+(\d+)/g)].map((match) => Number(match[1]));
+    const pages = CAMERA_CHAPTERS.find((chapter) => `${chapter.slug}.pdf` === file)?.pages;
+    expect(counts).toEqual([pages]);
   });
 
   it("reports a corrupted /Length digit, then a corrupted xref offset", () => {

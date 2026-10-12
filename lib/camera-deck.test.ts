@@ -12,6 +12,13 @@ describe("camera chapters", () => {
     expect(openChapter("video-intake")).toEqual({ slug: "video-intake", page: 1 });
     expect(openChapter("not-a-plan")).toBeNull();
   });
+
+  it("carries the real page count for every chapter", () => {
+    expect(CAMERA_CHAPTERS.find((chapter) => chapter.slug === "how-we-build")?.pages).toBe(6);
+    for (const id of Object.keys(BUILD_PLANS)) {
+      expect(CAMERA_CHAPTERS.find((chapter) => chapter.slug === id)?.pages).toBe(1);
+    }
+  });
 });
 
 describe("applyDeckCue", () => {
@@ -20,7 +27,7 @@ describe("applyDeckCue", () => {
   it("opens a named chapter and the page she asked for", () => {
     expect(applyDeckCue("canvas_show_page", { document_name: "member-dashboard", page: 2 }, null, null)).toEqual({
       slug: "member-dashboard",
-      page: 2,
+      page: 1,
     });
     expect(applyDeckCue("canvas_show_page", { url: "https://spectrumweb.co/ming/presentations/how-we-build.pdf#page=3", page: "4" }, current, null)).toEqual({
       slug: "how-we-build",
@@ -31,14 +38,14 @@ describe("applyDeckCue", () => {
   it("follows the chapter already on screen when the Tavus document id is unknown", () => {
     expect(applyDeckCue("canvas_show_page", { document_id: "df-343eb12a328d", page: 3 }, current, "member-dashboard")).toEqual({
       slug: "video-intake",
-      page: 3,
+      page: 1,
     });
   });
 
   it("uses the plan loaded on the notes when nothing is open yet", () => {
     expect(applyDeckCue("canvas_show_page", { document_id: "df-343eb12a328d", page: 2 }, null, "rag-assistant")).toEqual({
       slug: "rag-assistant",
-      page: 2,
+      page: 1,
     });
     expect(applyDeckCue("canvas_show_page", { document_id: "df-343eb12a328d", page: 2 }, null, null)).toBeUndefined();
     expect(applyDeckCue("canvas_show_page", { document_id: "df-343eb12a328d", page: 2 }, null, "not-a-plan")).toBeUndefined();
@@ -53,8 +60,10 @@ describe("applyDeckCue", () => {
     expect(applyDeckCue("canvas_show_page", { slug: "consented-voice" }, null, null)).toEqual({ slug: "consented-voice", page: 1 });
     expect(applyDeckCue("canvas_show_page", { slug: "consented-voice", page: 0 }, null, null)?.page).toBe(1);
     expect(applyDeckCue("canvas_show_page", { slug: "consented-voice", page: -3 }, null, null)?.page).toBe(1);
-    expect(applyDeckCue("canvas_show_page", { slug: "consented-voice", page: 400 }, null, null)?.page).toBe(30);
-    expect(applyDeckCue("canvas_show_page", { slug: "consented-voice", page_number: "2" }, null, null)?.page).toBe(2);
+    expect(applyDeckCue("canvas_show_page", { slug: "consented-voice", page: 400 }, null, null)?.page).toBe(1);
+    expect(applyDeckCue("canvas_show_page", { slug: "consented-voice", page_number: "2" }, null, null)?.page).toBe(1);
+    expect(applyDeckCue("canvas_show_page", { slug: "how-we-build", page: 400 }, null, null)?.page).toBe(6);
+    expect(applyDeckCue("canvas_show_page", { slug: "how-we-build", page: 7 }, null, null)?.page).toBe(6);
   });
 });
 

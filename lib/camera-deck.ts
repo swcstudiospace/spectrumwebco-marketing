@@ -2,12 +2,13 @@ import { BUILD_PLANS } from "@/lib/ming-plans";
 
 // Chapters Ming can put on the notes page during a browser-room call.
 // `how-we-build` plus every allowlisted plan. The PDF route serves the same set.
-export const CAMERA_CHAPTERS: readonly { slug: string; title: string }[] = [
-  { slug: "how-we-build", title: "How we build" },
-  ...Object.values(BUILD_PLANS).map((plan) => ({ slug: plan.id, title: plan.title })),
+export const CAMERA_CHAPTERS: readonly { slug: string; title: string; pages: number }[] = [
+  { slug: "how-we-build", title: "How we build", pages: 6 },
+  ...Object.values(BUILD_PLANS).map((plan) => ({ slug: plan.id, title: plan.title, pages: 1 })),
 ];
 
 const SLUGS = new Set(CAMERA_CHAPTERS.map((chapter) => chapter.slug));
+const PAGES: Record<string, number> = Object.fromEntries(CAMERA_CHAPTERS.map((chapter) => [chapter.slug, chapter.pages]));
 const MAX_PAGE = 30;
 
 export type CameraDeck = { slug: string; page: number };
@@ -30,12 +31,14 @@ export function openChapter(slug: string): CameraDeck | null {
   return safe ? { slug: safe, page: 1 } : null;
 }
 
-function pageNumber(value: unknown): number {
+function pageNumber(value: unknown, slug: string | null): number {
   const raw = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : Number.NaN;
   if (!Number.isFinite(raw)) return 1;
   const page = Math.floor(raw);
   if (page < 1) return 1;
-  return Math.min(page, MAX_PAGE);
+  // The clamp is the chapter's own page count; MAX_PAGE stays only for an
+  // unknown slug, which never opens the frame through the slug allowlist.
+  return Math.min(page, slug ? PAGES[slug] ?? MAX_PAGE : MAX_PAGE);
 }
 
 function slugFromUrl(value: unknown): string | null {
@@ -71,12 +74,11 @@ export function applyDeckCue(
   const tool = name.trim().toLowerCase();
   if (tool === "canvas_stop") return null;
   if (tool !== "canvas_show_page") return undefined;
-  const page = pageNumber(args?.page ?? args?.page_number);
   const named = slugFromArgs(args);
-  if (named) return { slug: named, page };
+  if (named) return { slug: named, page: pageNumber(args?.page ?? args?.page_number, named) };
   const fallback = chapterSlug(current?.slug) ?? chapterSlug(activePlanId);
   if (!fallback) return undefined;
-  return { slug: fallback, page };
+  return { slug: fallback, page: pageNumber(args?.page ?? args?.page_number, fallback) };
 }
 
 // A manual chapter open (stage chip, Ask-Ming button) takes the notes pick;
