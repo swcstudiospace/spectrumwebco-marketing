@@ -468,10 +468,21 @@ Plans:
   7. `.env.example` lists every environment name the code reads; MEETINGS-SETUP.md documents the SMS provider setup (dedicated number or opt-out link, inbound webhook URL, secret), the corrected web-publication note and the unrun steps; retired-PAL rollback instructions and stale runbook counts are marked superseded; docs 09, 26, 27, 28, 31 and README match the phase 29 code.
   8. npm test, lint and build pass; any convex/ change passes the esbuild bundle check; no provider write, Tavus call, live email or text.
 
-**Plans**: 0 plans
+**Plans**: 0/7 plans complete
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 29 to break down)
+**Wave 1**
+- [ ] 29-01: opt-out line from configuration with fail-closed gates on the invite, the post-call plan text and the in-call plan text, truthful invite and booking-hint copy, sms-card and sms-deck out of the PAL enum and prompt
+- [ ] 29-02: authenticated POST /api/sms/inbound that records STOP through sms:recordStop
+- [ ] 29-04: venue claims out of the knowledge base and the blog, plan decks match the catalogue, venue and deck guards, route hardening and key parity
+- [ ] 29-05: plan switch clears plan-bound fields, owner recap shows the confirmation and chosen shape, plan.pdf equals the emailed PDF, "Your pick" marker and topics-noted checklist sentences
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 29-03: this booking's opt-in stored and required by every plan-text gate, sms-card and sms-deck deleted from the route and lib/sms.ts, a landed Build Plan email never claimed again
+- [ ] 29-06: agenda says topics noted, fallback scene uses stored beats, one next question for the deck and the agenda
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 29-07: environment names and SMS provider setup documented, superseded runbooks, docs matching the code, env-example guard
 
 ### Milestone v2.1 progress (2026-10-11)
 
