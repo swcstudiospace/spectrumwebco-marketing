@@ -65,17 +65,21 @@ export function smsDeckText(deckUrl: string) {
 
 // Booking-time invite: the room link by text at confirmation, fixed copy so a
 // name never lands in the text (keeps GSM-7 and the one-segment budget). No
-// WebOTP line here; the call site checks smsFitsBudget before sending.
-export function smsInviteText(meetingUrl: string) {
-  return `Your Spectrum Web Co meeting room is ready: ${meetingUrl} Reply STOP to end.`;
+// WebOTP line here; the call site checks smsFitsBudget before sending. The
+// opt-out line comes from smsOptOutLine (D-01): the caller resolves it first
+// and refuses to send when it is null, so the text never promises an
+// opt-out channel that does not exist.
+export function smsInviteText(meetingUrl: string, optOut: string) {
+  return `Your Spectrum Web Co meeting is booked: ${meetingUrl} ${optOut}`;
 }
 
 // Post-call build-plan link: the PDF travels by email and this text carries
 // only its link, fixed copy so a name never lands in the text (keeps GSM-7
 // and the one-segment budget). No WebOTP line here; the call site checks
-// smsFitsBudget before sending.
-export function smsPlanPdfText(pdfUrl: string) {
-  return `Your Spectrum Web Co build plan is ready: ${pdfUrl} Reply STOP to end.`;
+// smsFitsBudget before sending. Same D-01 contract as the invite: the caller
+// passes the resolved opt-out line and skips the send when it is null.
+export function smsPlanPdfText(pdfUrl: string, optOut: string) {
+  return `Your Spectrum Web Co build plan is ready: ${pdfUrl} ${optOut}`;
 }
 
 export function smsQuietHours(now: Date = new Date()) {
@@ -101,6 +105,43 @@ export function smsConfig(env: Record<string, string | undefined> = process.env)
   const password = env.MOBILE_MESSAGE_API_PASSWORD?.trim();
   const sender = env.MOBILE_MESSAGE_SENDER?.trim() || DEFAULT_SENDER;
   return username && password ? { username, password, sender } : null;
+}
+
+// Opt-out line for consent texts (D-01), resolved from configuration: a
+// numeric MOBILE_MESSAGE_SENDER (a dedicated or shared number, the only kind
+// the provider processes STOP replies for) yields the reply line; otherwise a
+// valid https MOBILE_MESSAGE_OPT_OUT_URL (the account opt-out link for custom
+// senders that cannot receive replies) yields its host plus path. Neither
+// configured means there is no opt-out channel and the consent texts must
+// not be sent. Pure and env-injected like smsConfig; no work at import time.
+export function smsOptOutLine(env: Record<string, string | undefined> = process.env): string | null {
+  const sender = env.MOBILE_MESSAGE_SENDER?.trim() ?? "";
+  if (/^\+?\d{8,15}$/.test(sender)) return "Reply STOP to end.";
+  const raw = env.MOBILE_MESSAGE_OPT_OUT_URL?.trim() ?? "";
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:") return null;
+    const path = url.pathname === "/" ? "" : url.pathname.replace(/\/+$/, "");
+    return `Opt out: ${url.host}${path}`;
+  } catch {
+    return null;
+  }
+}
+
+// One console warning per process when a consent sender finds no opt-out
+// channel. The payload names only the env vars, never a phone number
+// (T-29-02). Tests reset it through resetSmsOptOutWarning.
+let smsOptOutWarned = false;
+
+export function warnSmsOptOutMissingOnce() {
+  if (smsOptOutWarned) return;
+  smsOptOutWarned = true;
+  console.warn("sms opt-out channel missing", { env: "MOBILE_MESSAGE_SENDER or MOBILE_MESSAGE_OPT_OUT_URL" });
+}
+
+export function resetSmsOptOutWarning() {
+  smsOptOutWarned = false;
 }
 
 export async function sendSms(to: string, message: string, config: SmsConfig, key?: string): Promise<SmsResult> {

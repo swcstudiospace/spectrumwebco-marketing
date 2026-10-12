@@ -13,7 +13,9 @@ import {
   smsFitsBudget,
   smsIdempotencyKey,
   smsInviteText,
+  smsOptOutLine,
   smsQuietHours,
+  warnSmsOptOutMissingOnce,
 } from "@/lib/sms";
 import { SLOT_MINUTES, ZONE, validZone, whenLabel } from "@/lib/slots";
 
@@ -77,7 +79,15 @@ async function sendSmsInvite(
     const consent = await convexCall<Consent>("query", "sms:consentFor", { secret, phone: to });
     if (!consent || consent.stopped || !consent.kinds.includes("invite")) return;
     if (smsQuietHours()) return;
-    const text = smsInviteText(cardUrl);
+    // D-01: the invite must never promise an opt-out channel that does not
+    // exist. Resolve the line before the at-most-once claim so a no-channel
+    // config burns no key, sends nothing and warns once per process.
+    const optOut = smsOptOutLine();
+    if (!optOut) {
+      warnSmsOptOutMissingOnce();
+      return;
+    }
+    const text = smsInviteText(cardUrl, optOut);
     if (!smsFitsBudget(text, 1)) return;
     const config = smsConfig();
     if (!config) return;

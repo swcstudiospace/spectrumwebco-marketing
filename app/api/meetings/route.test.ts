@@ -16,15 +16,17 @@ vi.mock("@/lib/sms", () => ({
   smsConfig: vi.fn(() => ({ username: "u", password: "p", sender: "SpectrumWeb" })),
   smsFitsBudget: vi.fn(() => true),
   smsIdempotencyKey: vi.fn((kind: string, id: string) => `swc-sms-${kind}-${id}`),
-  smsInviteText: vi.fn((url: string) => `Your Spectrum Web Co meeting room is ready: ${url} Reply STOP to end.`),
+  smsInviteText: vi.fn((url: string, optOut: string) => `Your Spectrum Web Co meeting is booked: ${url} ${optOut}`),
+  smsOptOutLine: vi.fn(() => "Reply STOP to end."),
   smsQuietHours: vi.fn(() => false),
+  warnSmsOptOutMissingOnce: vi.fn(),
 }));
 
 import { convexCall } from "@/lib/convex/server";
 import { booking } from "@/lib/content";
 import { bookingStatus, openSlots } from "@/lib/meetings";
 import { mailMeeting } from "@/lib/mailers";
-import { sendSms } from "@/lib/sms";
+import { sendSms, smsOptOutLine, warnSmsOptOutMissingOnce } from "@/lib/sms";
 import { POST } from "./route";
 
 const call = vi.mocked(convexCall);
@@ -80,6 +82,9 @@ beforeEach(() => {
   mail.mockResolvedValue([true, true]);
   sms.mockReset();
   sms.mockResolvedValue({ ok: true, id: "msg1" });
+  vi.mocked(smsOptOutLine).mockReset();
+  vi.mocked(smsOptOutLine).mockReturnValue("Reply STOP to end.");
+  vi.mocked(warnSmsOptOutMissingOnce).mockReset();
   slots.mockReset();
   slots.mockResolvedValue([]);
   status.mockResolvedValue({ db: true, now: true, tavus: true, voice: false });
@@ -112,6 +117,16 @@ describe("POST /api/meetings sms opt-in", () => {
     expect(text).toMatch(/\/meeting\/[a-f0-9]{32}/);
     expect(text).toContain("Reply STOP to end");
     expect(text).not.toMatch(/\/meetings\//);
+  });
+
+  it("sends nothing, claims nothing and warns when no opt-out channel exists", async () => {
+    vi.mocked(smsOptOutLine).mockReturnValueOnce(null);
+    const res = await POST(request({ ...base, smsOptIn: true }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true });
+    expect(sms).not.toHaveBeenCalled();
+    expect(names()).not.toContain("sms:recordInviteSms");
+    expect(warnSmsOptOutMissingOnce).toHaveBeenCalledTimes(1);
   });
 
   it("never writes consent nor sends a text when the box is left unchecked", async () => {
