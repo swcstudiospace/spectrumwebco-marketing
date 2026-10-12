@@ -60,7 +60,10 @@ export type Meeting = {
   recapError?: string;
   recapSentAt?: number;
   buildPlanPdfClaimedAt?: number;
+  buildPlanPdfSentAt?: number;
   planSmsSentAt?: number;
+  planSmsAttempts?: number;
+  planSmsDueAt?: number;
   voiceConversationId?: string;
   voiceStartsAt?: number;
   voiceTranscript?: { role: "user" | "assistant"; content: string }[];
@@ -224,7 +227,9 @@ export async function sendAttendeePdf(meeting: Meeting): Promise<boolean> {
 // invite claim table under a plan-scoped key: the claim row is inserted
 // before the provider call, confirmed only on provider success (alongside
 // markPlanSmsSent), and released on failure so a retry can claim again.
-async function sendPlanLinkText(meeting: Meeting): Promise<void> {
+// Exported for the `plan-sms` notify kind: the sweep schedules text-only
+// retries for email-sent meetings, and the route runs exactly this path.
+export async function sendPlanLinkText(meeting: Meeting): Promise<void> {
   try {
     // Fresh snapshot: the caller read this meeting before the owner send
     // ran, and an in-call sms-plan may have landed since. The in-call text

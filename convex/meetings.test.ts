@@ -33,6 +33,9 @@ type Doc = {
   buildPlanPdfAttempts?: number;
   buildPlanPdfDueAt?: number;
   planSmsSentAt?: number;
+  planSmsAttempts?: number;
+  planSmsDueAt?: number;
+  resourcesSent?: string[];
   roomUrl?: string;
   roomClaimedAt?: number;
 };
@@ -48,6 +51,7 @@ const releaseVoiceRecap = makeFunctionReference<"mutation", Record<string, unkno
 const claimBuildPlanPdf = makeFunctionReference<"mutation", Record<string, unknown>, { claimed: boolean; duplicate: boolean; claimedAt: number }>("meetings:claimBuildPlanPdf");
 const markBuildPlanPdfSent = makeFunctionReference<"mutation", Record<string, unknown>, null>("meetings:markBuildPlanPdfSent");
 const releaseBuildPlanPdf = makeFunctionReference<"mutation", Record<string, unknown>, null>("meetings:releaseBuildPlanPdf");
+const markPlanSmsSent = makeFunctionReference<"mutation", Record<string, unknown>, null>("meetings:markPlanSmsSent");
 const get = makeFunctionReference<"query", Record<string, unknown>, Doc>("meetings:get");
 const sweep = makeFunctionReference<"mutation", Record<string, never>, { summoned: number; recapped: number }>("meetings:sweep");
 const summon = makeFunctionReference<"action", Record<string, unknown>, string>("meetings:summon");
@@ -484,19 +488,130 @@ describe("meetings", () => {
     });
     await t.mutation(sweep, {});
     await t.finishAllScheduledFunctions(vi.runAllTimers);
-    expect(notifyBodies()).toContainEqual({ id: res.id, kind: "recap" });
+    expect(notifyBodies()).toContainEqual({ id: res.id, kind: "attendee-pdf" });
+    expect(notifyBodies()).not.toContainEqual({ id: res.id, kind: "recap" });
     expect(await t.query(get, { secret: SECRET, id: res.id })).toMatchObject({ buildPlanPdfAttempts: 1 });
     // The scheduled retry sets a due date: an immediate second sweep waits.
     const before = notifyBodies().length;
     await t.mutation(sweep, {});
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     expect(notifyBodies()).toHaveLength(before);
-    // Past the due date the retry vehicle re-drives both legs (WR-02).
+    // Past the due date the retry vehicle re-drives the attendee leg (WR-02).
     vi.setSystemTime(Date.now() + 10 * 60_000 + 1_000);
     await t.mutation(sweep, {});
     await t.finishAllScheduledFunctions(vi.runAllTimers);
-    expect(notifyBodies()).toContainEqual({ id: res.id, kind: "recap" });
+    expect(notifyBodies()).toContainEqual({ id: res.id, kind: "attendee-pdf" });
     expect((await t.query(get, { secret: SECRET, id: res.id })).buildPlanPdfAttempts).toBe(2);
+  });
+  it("sweep never schedules two owner sends when both loops are due", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, {
+        status: "completed",
+        transcript: [{ role: "user", content: "Hello from the intro call" }],
+        draft: { planId: "video-intake", goal: "Shape the intake flow" },
+        recapDueAt: Date.now() - 1_000,
+      });
+    });
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    const kinds = notifyBodies().filter((b) => b.id === res.id).map((b) => b.kind);
+    expect(kinds.filter((k) => k === "recap")).toHaveLength(1);
+    expect(kinds).toContain("attendee-pdf");
+  });
+
+  it("markPlanSmsSent counts the automatic text in the shared SMS budget", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, { resourcesSent: ["sms:card"] });
+    });
+    await t.mutation(markPlanSmsSent, { secret: SECRET, id: res.id });
+    expect(await t.query(get, { secret: SECRET, id: res.id })).toMatchObject({
+      resourcesSent: ["sms:card", "sms:plan"],
+    });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).planSmsSentAt).toBeGreaterThan(0);
+  });
+
+  it("sweep retries an unsent plan text after the email lands, then waits", async () => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, {
+        status: "completed",
+        phone: "0412 345 678",
+        transcript: [{ role: "user", content: "Hello from the intro call" }],
+        draft: { planId: "video-intake", goal: "Shape the intake flow" },
+        recapSentAt: Date.now(),
+        buildPlanPdfSentAt: Date.now(),
+      });
+    });
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id: res.id, kind: "plan-sms" });
+    expect(await t.query(get, { secret: SECRET, id: res.id })).toMatchObject({ planSmsAttempts: 1 });
+    const before = notifyBodies().length;
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toHaveLength(before);
+    vi.setSystemTime(Date.now() + 10 * 60_000 + 1_000);
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id: res.id, kind: "plan-sms" });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).planSmsAttempts).toBe(2);
+  });
+
+  it("sweep skips plan-text retries that are sent, texted in-call, phoneless, old, exhausted or quiet", async () => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const t = convexTest(schema, modules);
+    const ids: string[] = [];
+    const complete = async (over: Record<string, unknown>) => {
+      const res = await t.action(book, { ...now(), email: `plansms${ids.length}@example.com` });
+      await t.run(async (ctx) => {
+        const id = ctx.db.normalizeId("meetings", res.id);
+        if (!id) throw new Error("missing");
+        await ctx.db.patch(id, {
+          status: "completed",
+          transcript: [{ role: "user", content: "Hello from the intro call" }],
+          draft: { planId: "video-intake", goal: "Shape the intake flow" },
+          recapSentAt: Date.now(),
+          buildPlanPdfSentAt: Date.now(),
+          ...over,
+        });
+      });
+      ids.push(res.id);
+    };
+    const PHONE = { phone: "0412 345 678" };
+    await complete({ ...PHONE, planSmsSentAt: Date.now() });
+    await complete({ ...PHONE, resourcesSent: ["sms:plan"] });
+    await complete({});
+    await complete({ ...PHONE, buildPlanPdfSentAt: Date.now() - 3 * 24 * 3_600_000 });
+    await complete({ ...PHONE, planSmsAttempts: 6 });
+    await complete({ ...PHONE, planSmsDueAt: Date.now() + 10 * 60_000 });
+    await complete({ ...PHONE, draft: { goal: "No plan stored" } });
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toEqual([]);
+    // Quiet hours hold without consuming an attempt: 12:00 UTC is 23:00 Sydney.
+    await complete({ ...PHONE });
+    vi.setSystemTime(new Date("2026-10-09T12:00:00Z"));
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toEqual([]);
+    expect((await t.query(get, { secret: SECRET, id: ids[ids.length - 1] })).planSmsAttempts).toBeUndefined();
+    // After quiet hours the same meeting schedules again.
+    vi.setSystemTime(new Date("2026-10-09T21:00:00Z"));
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id: ids[ids.length - 1], kind: "plan-sms" });
   });
 
   it("sweep skips attendee retries that are sent, blocked, exhausted or contentless", async () => {

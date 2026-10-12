@@ -108,6 +108,8 @@ export default defineSchema({
     buildPlanPdfAttempts: v.optional(v.number()),
     buildPlanPdfDueAt: v.optional(v.number()),
     planSmsSentAt: v.optional(v.number()),
+    planSmsAttempts: v.optional(v.number()),
+    planSmsDueAt: v.optional(v.number()),
     voiceTranscript: v.optional(
       v.array(v.object({ role: v.union(v.literal("user"), v.literal("assistant")), content: v.string() })),
     ),
