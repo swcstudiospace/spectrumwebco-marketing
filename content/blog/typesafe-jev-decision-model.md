@@ -6,7 +6,7 @@ author: Ove Govender
 seo_title: "TypeSafe's Jev: An AI Model That Answers in Types"
 seo_description: TypeSafe's Jev returns typed decisions with calibrated confidence instead of prose. What it is, what the launch numbers show, and where it fits.
 tags:
-  - AI
+  - SI
   - Models
   - Developer tooling
 ---

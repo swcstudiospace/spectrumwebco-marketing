@@ -761,7 +761,7 @@ function MingRoomOwner({
           }
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, margin: "0 0 10px", flexWrap: "wrap" }}>
-            <p style={{ ...eyebrow, margin: 0 }}>{AGENT} · AI Solutions Architect</p>
+            <p style={{ ...eyebrow, margin: 0 }}>{AGENT} · SI Solutions Architect</p>
             <button
               type="button"
               ref={!joined ? actionRef : undefined}
@@ -1032,7 +1032,7 @@ function MingRoomOwner({
           {phase === "opening" ? "Opening the room…" : phase === "closing" ? "Closing the room…" : problem ? "Try joining again" : access.state === "rejoin" ? `Rejoin ${AGENT}` : "Join in your browser"}
         </button>
         <p style={fine}>
-          {AGENT} is an AI host. The call is transcribed so Ove can follow up personally, and video is not recorded. Your browser will ask for your camera and
+          {AGENT} is an SI (Super Intelligence) host, not a person. The call is transcribed so Ove can follow up personally, and video is not recorded. Your browser will ask for your camera and
           microphone.
         </p>
       </section>

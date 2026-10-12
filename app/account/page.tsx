@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 const labels = [
   { key: "console", text: "Member console" },
-  { key: "studio", text: "AI & Web3 Studio" },
+  { key: "studio", text: "SI & Web3 Studio" },
   { key: "guides", text: "Guides" },
   { key: "repos", text: "Private repos" },
   { key: "newsletter", text: "Newsletter" },
