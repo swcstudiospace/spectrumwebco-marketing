@@ -26,6 +26,9 @@ const resultsDir = join(here, "results");
 mkdirSync(resultsDir, { recursive: true });
 
 const SHELL = await readFile(join(here, "shell.html"), "utf8").catch(() => null);
+// A missing shell serves a 500 page that times out every wait: fail fast
+// with the fix instead of burning the whole run.
+if (!SHELL) throw new Error("qa-harness shell.html missing: run `node shell.mjs` first (needs the .next prerender output)");
 
 const server = createServer(async (req, res) => {
   try {
@@ -553,6 +556,52 @@ async function keyboardFlow() {
       await page.screenshot({ path: join(resultsDir, "keyboard-focus-survives-switch.png") });
     } catch (err) {
       await recordScenarioError("focus-survives-switch", "keyboard-focus-survives-switch.png", page, err);
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
+  // Panel toggles lose keyboard focus: with focus on the Deck panel's Hide
+  // toggle, narrowing to tabs (where sheets are bare) moves focus to the
+  // Deck tab and opens its sheet.
+  {
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vpFor(1440, 900));
+      await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
+      await text(page, "h1");
+      await clickPat(page, "join in your browser|rejoin");
+      await page.waitForFunction(() => /connected to the browser call/i.test(document.body.innerText), { timeout: 20000 });
+      await new Promise((r) => setTimeout(r, 1200));
+      const toggleFocused = await page.evaluate(() => {
+        const btn = [...document.querySelectorAll("#room-panel-deck button[aria-controls]")].find((b) => /^hide$/i.test((b.textContent || "").trim()) && !b.disabled);
+        if (btn) btn.focus();
+        const a = document.activeElement;
+        return !!btn && a === btn;
+      });
+      // Same mechanism as the resize flow: a plain setViewport width change
+      // only, no emulation flip, so the call survives the switch.
+      await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
+      await new Promise((r) => setTimeout(r, 1200));
+      const switched = await page.evaluate(() => {
+        const a = document.activeElement;
+        const deckTab = [...document.querySelectorAll('[data-zone="tabs"] button')].find((b) => /^deck$/i.test((b.textContent || "").trim()));
+        const deckPanel = document.querySelector("#room-panel-deck");
+        const sheet = document.querySelector('[data-zone="sheet"]');
+        return {
+          active: a ? `${a.tagName}:${(a.textContent || "").trim().slice(0, 40)}` : "none",
+          onDeckTab: !!deckTab && a === deckTab,
+          deckExpanded: deckTab ? deckTab.getAttribute("aria-expanded") === "true" : null,
+          deckShown: !!deckPanel && !deckPanel.hidden && deckPanel.getBoundingClientRect().height > 0,
+          sheetPresent: !!sheet && sheet.getBoundingClientRect().height > 0,
+        };
+      });
+      const pass = toggleFocused && switched.onDeckTab && switched.deckExpanded === true && switched.deckShown && switched.sheetPresent;
+      scenarios.push({ name: "toggle-focus-survives-switch", expect: "deck-tab-takes-focus-sheet-opens", active: switched.active, pass, toggleFocused, ...switched });
+      console.log(`${pass ? "ok" : "FAIL"} keyboard toggle-focus-survives-switch: ${switched.active} toggle=${toggleFocused} expanded=${switched.deckExpanded} deck=${switched.deckShown} sheet=${switched.sheetPresent}`);
+      if (!pass) errors++;
+      await page.screenshot({ path: join(resultsDir, "keyboard-toggle-focus-survives-switch.png") });
+    } catch (err) {
+      await recordScenarioError("toggle-focus-survives-switch", "keyboard-toggle-focus-survives-switch.png", page, err);
     } finally {
       await page.close().catch(() => {});
     }

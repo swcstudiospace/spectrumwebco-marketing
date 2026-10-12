@@ -158,8 +158,13 @@ QA_KEYBOARD=1 node run.mjs                  # keyboard proof: activeElement
                                             # focus-survives-switch: focus on
                                             # the deck Next button survives a
                                             # 1440→390 resize (Deck tab opens
-                                            # expanded), plus transcript-
-                                            # follows: 12 stub-spoken lines
+                                            # expanded), plus toggle-focus-
+                                            # survives-switch: focus on the
+                                            # deck Hide toggle moves to the
+                                            # Deck tab with its sheet open
+                                            # after the same resize, plus
+                                            # transcript-follows: 12
+                                            # stub-spoken lines
                                             # (`window.__qaSpeak(text, who)`)
                                             # keep the open Transcript log
                                             # bounded, pinned and showing the
