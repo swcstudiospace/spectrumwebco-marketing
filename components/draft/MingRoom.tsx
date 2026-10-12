@@ -683,10 +683,11 @@ function MingRoomOwner({
   const [transcriptOpen, setTranscriptOpen] = useState(true);
   // (modeRef lives above with the layout derivation it tracks.)
   const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
-  // Last panel that held stage focus: the tab-follow effect's fallback when
-  // a mode switch unmounts the focused control (a `bare` panel toggle) and
-  // focus has already fallen to the body.
-  const lastPanelFocus = useRef<TabId | null>(null);
+  // Last panel control holding stage focus, with its element: the tab-follow
+  // effect's fallback when a mode switch unmounts it (a `bare` panel toggle)
+  // and focus has already fallen to the body. The element tells a removed
+  // control apart from one the visitor simply walked away from.
+  const lastPanelFocus = useRef<{ tab: TabId; el: HTMLElement } | null>(null);
   const chipRefs = useRef(new Map<string, HTMLButtonElement | null>());
   const frameHideRef = useRef<HTMLButtonElement | null>(null);
   // Measured title slot in the presenting frame header (header row minus
@@ -828,10 +829,11 @@ function MingRoomOwner({
   // element, so the open sheet keeps it visible; focus itself never moves.
   // When the switch unmounts the focused control first (a panel Show/Hide
   // toggle, gone once `bare`), focus has already fallen to the body: then
-  // the last panel seen by the stage focus tracker reopens as a sheet and
-  // focus lands on its tab button. Focus anywhere else stays put. A layout
-  // effect (same commit, before paint) keeps the focused control from
-  // momentarily landing in a hidden subtree.
+  // the last tracked panel reopens as a sheet only if its control is gone
+  // from the DOM — a visitor who clicked away to plain text keeps their
+  // place and no old sheet steals the new slide. Focus anywhere else stays
+  // put. A layout effect (same commit, before paint) keeps the focused
+  // control from momentarily landing in a hidden subtree.
   useIsoLayoutEffect(() => {
     if (typeof document === "undefined") return;
     if (mode !== "tabs") return;
@@ -847,14 +849,15 @@ function MingRoomOwner({
     } else if (active !== null) {
       return;
     }
-    // Focus fell out after its panel unmounted: reopen the last focused
-    // panel's tab and land on its tab button. The tab row renders in the
-    // same commit, so the button ref is already set.
+    // Focus fell out: reopen the last focused panel's tab only when its
+    // control was removed by the switch (no longer connected). A visitor who
+    // already left the controls keeps their place and no sheet opens. The
+    // tab row renders in the same commit, so the button ref is already set.
     const last = lastPanelFocus.current;
-    if (last) {
+    if (last && last.el.isConnected === false) {
       lastPanelFocus.current = null;
-      if (openTab !== last) setOpenTab(last);
-      tabRefs.current[last]?.focus({ preventScroll: true });
+      if (openTab !== last.tab) setOpenTab(last.tab);
+      tabRefs.current[last.tab]?.focus({ preventScroll: true });
     }
   }, [mode, openTab]);
 
@@ -1244,19 +1247,33 @@ function MingRoomOwner({
         data-presenting={presenting ? "true" : "false"}
         data-present={present ?? undefined}
         onFocus={(e) => {
-          // Track the last panel holding stage focus for the tab-follow
-          // effect's fallback: a mode switch can unmount this control (a
-          // `bare` panel toggle) before the effect runs.
+          // Track the last panel control holding stage focus for the
+          // tab-follow effect's fallback: a mode switch can unmount this
+          // control (a `bare` panel toggle) before the effect runs.
           const target = e.target;
           if (!(target instanceof HTMLElement)) return;
           const panel = target.closest("[id^='room-panel-']");
-          lastPanelFocus.current = panel ? panelTabFor[panel.id] ?? null : null;
+          const tab = panel ? panelTabFor[panel.id] ?? null : null;
+          lastPanelFocus.current = tab ? { tab, el: target } : null;
         }}
         onBlur={(e) => {
-          // Leaving the stage discards the fallback; a null relatedTarget
-          // (unmount or window blur) keeps it for the follow effect.
+          // Focus left the stage for somewhere real: the visitor is done with
+          // the panels, so a later switch must not reopen one.
           const next = e.relatedTarget;
-          if (next instanceof Node && !e.currentTarget.contains(next)) lastPanelFocus.current = null;
+          if (next instanceof Node) {
+            if (!e.currentTarget.contains(next)) lastPanelFocus.current = null;
+            return;
+          }
+          if (next !== null) return;
+          // Null relatedTarget: either the switch removed the control (keep
+          // for the fallback) or the visitor clicked plain text / the window
+          // blurred (forget). Decide once removal has settled; a still
+          // connected element means the visitor moved away.
+          const saved = lastPanelFocus.current;
+          if (!saved) return;
+          queueMicrotask(() => {
+            if (lastPanelFocus.current === saved && saved.el.isConnected) lastPanelFocus.current = null;
+          });
         }}
         onKeyDown={(e) => {
           // Escape closes an open sheet and returns focus to its tab; it
