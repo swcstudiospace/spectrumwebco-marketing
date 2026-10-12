@@ -42,11 +42,11 @@
     {
       "name": "chapter-while-sharing",
       "expect": "chip-stays-then-hide-chapter",
-      "active": "BUTTON:How we build",
-      "pass": true,
       "panelOpen": true,
+      "active": "BUTTON:Hide chapter",
       "onChip": true,
       "noteVisible": true,
+      "pass": true,
       "sheetClosedAfter": true
     },
     {
@@ -70,11 +70,22 @@
       "newestVisiblePx": 99,
       "newestBottomOk": true,
       "sheetFits": true,
+      "noteScrollerPx": -1891,
+      "noteSheetPx": -1854,
       "lastText": "YouFollow-up note 12: the draft keeps the first release narr",
-      "noteFirst": {
-        "present": true,
-        "visiblePx": 100
+      "opened": {
+        "overflows": true,
+        "pinned": true,
+        "scrollTop": 518,
+        "newestVisiblePx": 98.71875,
+        "newestBottomOk": true,
+        "sheetFits": true,
+        "noteScrollerPx": -418,
+        "noteSheetPx": -381,
+        "lastText": "MingJust so I have got it right, the first release is a sing"
       },
+      "opensAtNewest": true,
+      "noteReachable": true,
       "staysRead": {
         "overflows": true,
         "pinned": false,
@@ -82,6 +93,8 @@
         "newestVisiblePx": -1999.09375,
         "newestBottomOk": false,
         "sheetFits": true,
+        "noteScrollerPx": 99,
+        "noteSheetPx": 100,
         "lastText": "MingScrolled-up note: this line must not pull the log down."
       },
       "stays": true,
@@ -92,9 +105,55 @@
         "newestVisiblePx": 63.59375,
         "newestBottomOk": true,
         "sheetFits": true,
+        "noteScrollerPx": -2060,
+        "noteSheetPx": -2023,
         "lastText": "YouBack-at-bottom note: the log follows again."
       },
       "resumes": true
+    },
+    {
+      "name": "transcript-survives-switch",
+      "expect": "follow-kept-anchor-restored",
+      "active": "visitor:qa-inf-3",
+      "pass": true,
+      "wide": {
+        "pinned": true,
+        "newestBottomOk": true,
+        "captionShowsNewest": true,
+        "lastText": "YouSurvive note 8: the draft keeps the first release narrow "
+      },
+      "anchor": {
+        "id": "visitor:qa-inf-3",
+        "offset": 39.96875,
+        "count": 12,
+        "scrollTop": 180,
+        "scrollHeight": 1517,
+        "clientHeight": 240,
+        "head": [
+          {
+            "id": "ming:qa-inf-1",
+            "top": -180
+          },
+          {
+            "id": "visitor:qa-inf-2",
+            "top": -57
+          },
+          {
+            "id": "visitor:qa-inf-3",
+            "top": 40
+          },
+          {
+            "id": "ming:qa-inf-4",
+            "top": 137
+          }
+        ]
+      },
+      "back": {
+        "id": "visitor:qa-inf-3",
+        "offset": 40.375,
+        "topInside": true
+      },
+      "backOk": true
     }
   ]
 }

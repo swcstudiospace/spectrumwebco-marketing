@@ -657,33 +657,47 @@ Reason: a slide placed over the whole stage put the PiP and the corner controls 
 
 ### A5. Transcript in a column and in a sheet
 
-Reason: Greptile G2, then the harness. An unbounded log in a scrolling sheet never scrolled itself, so new speech was not followed. The first fix bounded the sheet log at 200px, but at 390x844 the sheet is about 148px tall, so that log was clipped and new speech was never on screen. This replaces "unlimited in a sheet" (line 316) and the earlier 200px rule.
+Reason: Greptile G2, the harness, then the PR review.
+- An unbounded log in a scrolling sheet never scrolled itself, so new speech was not followed.
+- A 200px log inside a sheet about 148px tall (390x844) was clipped, so new speech was never on screen.
+- Swapping scroll elements between modes lost the reading position on every columns↔tabs switch, and opening the Transcript tab mid-call showed the oldest lines.
 
-- **In a column (columns mode):**
-  - The `role="log"` element is the scroller, bounded at `maxHeight: 240`.
-  - The privacy note sits under the log, outside the scroller.
-- **In a sheet (tabs mode):**
-  - The transcript fills the sheet through the `PanelShell` `fill` option, which makes the open section and its region flex columns. The `#room-panel-transcript` wrapper is also a flex column while its tab is open.
-  - One scroll area (`data-transcript-scroll`) is the only scroller, filling the panel below its heading (`flex: 1 1 auto; minHeight: 0; overflowY: auto; overscrollBehavior: contain`). The sheet itself never scrolls for the transcript.
-  - Inside the scroll area the privacy note comes first (copy unchanged), then the `role="log"` element with the lines. The log keeps its `aria-label`; it has no overflow of its own.
-  - On open the visitor reads the note first. As speech arrives the area follows the newest line and the note scrolls away; scrolling up brings it back.
-- **Following new speech, both modes:**
-  - The scroller's own `onScroll` records whether it is within 24px of the bottom. This is read before new lines land: one utterance block is about 100px, so a check after the content grows would always read as "scrolled up".
-  - When lines change and the scroller was at the bottom, a layout effect pins it to the bottom before paint.
-  - A visitor who scrolls up stays put until they return to within 24px of the bottom. This replaces the approved 90px rule.
+This replaces "unlimited in a sheet" (line 316), the earlier 200px rule and the approved 90px follow rule.
+
+- **Structure:** both modes use one scroll element (`data-transcript-scroll`), at the same position in the tree. Its children are `{fill ? note : null}{log}`, so the `role="log"` element always sits at the same child index and React keeps the lines mounted across columns↔tabs switches. The log keeps its `aria-label` and has no overflow of its own; each line carries `data-line-id`.
+  - **Columns:** the scroll element is bounded at `maxHeight: 240`, and the privacy note sits after it, outside the scroller.
+  - **Sheet (tabs mode):** the `PanelShell` `fill` option turns the open section and its region into flex columns, and the `#room-panel-transcript` wrapper is a flex column while its tab is open. The scroll element fills the sheet (`flex: 1 1 auto; minHeight: 0`) and holds the privacy note first (copy unchanged). The sheet itself never scrolls for the transcript.
+  - Both modes set `overflowY: auto` and `overscrollBehavior: contain` on the scroll element.
+- **Intent:** two values describe where the visitor is reading.
+  - `stick`: true when the scroller is within 24px of its bottom.
+  - Anchor: the first visible line (`data-line-id`) and its offset from the scroller top.
+  - Both are written only from the scroller's own `onScroll`, and only while it can scroll (`clientHeight > 0` and content taller than it). Clamps from a closed or collapsing sheet never rewrite them.
+- **Restore:** one routine (`restoreTranscriptScroll`) pins the scroller to the bottom when `stick` is true, and otherwise moves the anchor line back to its saved offset. If the anchor line is gone, the position stays where it is.
+  - Triggers: a layout effect on line changes and on the `fill` switch (before paint), and a `ResizeObserver` on the scroller (tab opens, sheet resizes, layout switches).
+  - Result: a visitor who is following is re-pinned to the newest line; one who scrolled up keeps the same line at the same offset.
+- **What "following" moves:**
+  - Following only ever moves the transcript's own scroller, never anything around it.
+  - In columns mode the left column scrolls as a whole and is the visitor's to scroll; speech never moves it. When the transcript is outside the column's visible part, the caption plate in the bottom strip still shows the newest speech.
+  - In tabs mode the open sheet holds only the transcript, so its pinned newest line is on screen.
+- **On open:** opening the Transcript tab mid-call shows the newest line. Before any speech, the sheet shows the privacy note. Once lines overflow, the note sits at the top of the scroll area and the visitor reaches it by scrolling up. This replaces "On open the visitor reads the note".
 - In columns the transcript is a `PanelShell` panel with its own Show/Hide toggle and `keepMounted` (see A6).
-- **Evidence:** the keyboard scenario `transcript-follows` (`run.mjs`), run at 390x844 in `live-plan` with the Transcript tab open. Every measurement is taken on `#room-panel-transcript [data-transcript-scroll]`.
-  - Pass requires all seven:
-    1. `noteFirst`: on open, before any speech, the privacy note sits inside the scroll area with at least 40px visible.
-    2. `overflows`: after 12 utterances the scroll area overflows.
-    3. `pinned`: the scroll area is within 4px of its bottom.
-    4. `newestVisiblePx >= 36`: at least 36px of the newest line shows (16px label row plus one 20px line), and its bottom edge is visible in the scroller, the sheet and the viewport.
-    5. `sheetFits`: the sheet does not scroll (its `scrollHeight` ≤ `clientHeight` + 1).
-    6. `staysPut`: after scrolling to the top and one new line, `scrollTop < 4` and the newest line is not visible.
-    7. `resumes`: back at the bottom, a new line pins again with at least 36px visible.
-  - The 40px and 36px thresholds measure different things: the note on open, and the newest line.
-  - Measured: `newestVisiblePx` 99, note 100px visible, `staysPut` and `resumes` true.
-  - Before these fixes the scenario failed twice: once on the follow check, once on the clipped sheet.
+- **Evidence:**
+  - Keyboard scenario `transcript-follows`, run at 390x844 in `live-plan` with the Transcript tab open, measured on `#room-panel-transcript [data-transcript-scroll]`. It passes only when every one of these holds:
+    - `overflows`;
+    - `pinned` (within 4px of the bottom);
+    - `newestVisiblePx >= 36` (16px label row plus one 20px line), with the newest line's bottom edge inside the scroller, the sheet and the viewport;
+    - `sheetFits` (the sheet's `scrollHeight` ≤ `clientHeight` + 1);
+    - `opensAtNewest` (at least 36px of the newest line visible on open when the area overflows);
+    - `noteReachable` (at least 40px of the note visible after scrolling to the top);
+    - `staysPut` (after scrolling to the top and one new line, `scrollTop < 4` and the newest line is not visible);
+    - `resumes` (back at the bottom, a new line pins again with at least 36px visible).
+  - `opensAtNewest` and `noteReachable` replace the earlier `noteFirst` check. The 36px and 40px thresholds measure different things: the newest line, and the note.
+  - Earlier measured run, before the anchor rework: `newestVisiblePx` 99, note 100px visible on open, `staysPut` and `resumes` true.
+  - Keyboard scenario `transcript-survives-switch` has two legs:
+    - **Following leg** (390x844 → 1440x900): after the switch the column's transcript scroller is still pinned, its newest line's bottom edge is inside the scroller, and the caption plate carries the newest line.
+    - **Anchor leg** (1440x900 → 390x844): the same line comes back first, at its saved offset within ±24px. Measured: 40.4 against 40.0.
+    - Harness note: resizes in this scenario keep the mobile emulation flags (`isMobile`, `hasTouch`), because changing them reloads the page and would reset the room.
+  - Before these fixes `transcript-follows` failed twice: once on the follow check, once on the clipped sheet.
 
 ### A6. Panel toggles and collapsed bodies
 
@@ -754,11 +768,33 @@ Reason (Greptile G3 and visual review): the pre-join Cancel joining rendered uns
 Reason (UI audit fix 4 and warning 7): fixed-size plates drew empty glass, and the focusable alert plate came after the call bar in Tab order.
 
 - The `stageLayout` caption and alert rects stay the slots, carrying `data-zone`. Inside each slot sits one plate carrying `data-glass-surface`.
-- Plate sizing: `width: fit-content`, `maxWidth: 100%` of the slot, centered, bottom-anchored (`alignItems: flex-end`). The alert plate is capped at `maxHeight: 96` and scrolls inside itself.
+- Plate sizing: `width: fit-content`, `maxWidth: 100%` of the slot, centered, bottom-anchored (`alignItems: flex-end`). The alert plate scrolls inside itself; its height cap is set by A13.
 - DOM order: caption and alert come before the call-bar group, so keyboard order matches the approved order lists. Positions are absolute, so nothing moves on screen.
 - Evidence:
   - Harness checks `captionFit` / `alertFit` (plates no wider than the stage, no clipped overflow, alert ≤ 96px) and alert cells at 1440x900, 390x844 and 568x320 are implemented (FixHarness), but the committed `evidence/qa-summary.json` predates them and records neither.
   - The DOM order is covered by the `escape-sheet` keyboard scenario (`orderOk: true` in `evidence/qa-keyboard.json`).
+
+### A12. Sheet panels are bare
+
+Reason (PR review): the code broke the approved Sheet rule ("in a sheet, panels render expanded with their heading but without the Show/Hide toggle") for Agenda, Deck, Board and Whiteboard. They kept their column toggle in a sheet, and the toggle stayed tabbable inside a closed, visually hidden panel. This restates the approved rule.
+
+- In tabs mode every panel renders bare: heading, no Show/Hide toggle, body always expanded.
+- `MingRoom.tsx` passes `bare={mode !== "columns"}` to every panel: `CallAgenda`, `GenDeck`, `ResourceBoard`, `CallWhiteboard`, `PlanPanel`, `BrandPanel`, `TranscriptPanel`, and `RoomPanel` for Chapters and Room notes.
+- `PanelShell` renders no toggle when `bare` and keeps the region open.
+- No tabbable element sits inside a closed panel. Closed panels with controls get `hidden`. The two that stay `.visually-hidden` for their live regions (Agenda, Transcript) are bare in tabs mode, so they hold no toggle; nothing else in them is tabbable (the transcript scroller has no `tabIndex`).
+- Evidence: per-cell harness checks `sheetToggles` (no Show/Hide toggle inside an open sheet) and `hiddenFocusables` (no tabbable element inside a closed panel).
+
+### A13. Alert plate cap
+
+Reason (PR review): the code capped the in-slot alert plate at a flat 96px, so in short slots it overflowed its slot. The approved rule is `maxHeight = min(96, slotHeight)` (step 12). This restores it.
+
+- The plate inside the slot uses the slot's own cap, `maxHeight = layout.alert.maxH`. Examples:
+  - left-zone slot at 568x320: 56px;
+  - stacked compact presenting: `min(96, pip.h)`, which is 81 at 360x740;
+  - columns: 96.
+- The plate keeps scrolling inside itself.
+- The fallback plate shown before the first stage measurement (`layout` is `null`, so there is no slot) keeps the flat 96px cap.
+- Evidence: harness `alertFit` requires the plate to lie inside its slot, and `lib/stage-float.test.ts` asserts the slot `maxH` values (for example 56 at 568x320, 81 stacked).
 
 ---
 

@@ -12,6 +12,8 @@
   "glassOverflow": [],
   "pipClearance": [],
   "captionFit": [],
+  "sheetToggles": [],
+  "hiddenFocusables": [],
   "alertFit": []
  },
  "acceptedByContract": {
@@ -70,6 +72,10 @@
    },
    {
     "name": "transcript-follows",
+    "pass": true
+   },
+   {
+    "name": "transcript-survives-switch",
     "pass": true
    }
   ]

@@ -281,6 +281,26 @@ checkout (no worktree per contract), so the numbers reproduce from this tree.
   lines div after it with no own overflow; columns mode unchanged (log is the
   240-bounded scroller, note under it, both carrying `data-transcript-scroll`
   on the scroller). Comment describes both structures.
+- PR review (Vercel/UI-SPEC Sheet rule): sheets render panels bare
+  (`MingRoom.tsx:1122,1142,1155,1164`): `bare={mode !== "columns"}` passed to
+  `CallAgenda`, `GenDeck`, `ResourceBoard` and `CallWhiteboard`, so closed
+  sheets keep no invisible Hide toggle in keyboard order, open sheets show no
+  toggles, and a columns-collapsed panel opens expanded as a sheet.
+- PR review (Vercel: alert outgrows its slot): in-slot alert plate capped at
+  `showAlert.maxH` instead of 96 (`MingRoom.tsx:1404`), so at 568x320 a long
+  error stays inside the 56px slot instead of rising over the identity plate;
+  pre-layout fallback keeps 96.
+- PR review (Greptile: layout switches lose transcript position):
+  single-scroll-element transcript (`MingRoom.tsx:393-512`): one
+  `data-transcript-scroll` div at the same tree position in both modes with
+  children `{fill ? note : null}{log}`, so the log keeps its child index and
+  React keeps it and its line nodes across switches; every line block carries
+  `data-line-id`; intent comes only from the scroller's own `onScroll` while
+  scrollable (`stickRef` < 24px, `anchorRef` first line below scroller top);
+  `restoreTranscriptScroll` pins or re-anchors, run from the `[lines, fill]`
+  layout effect and a `ResizeObserver` on the scroller (guarded, disconnected
+  on cleanup); initial intent stays true so the first open shows the newest
+  line. Comment updated.
 
 ### Declined
 
@@ -396,6 +416,93 @@ contract). All five owned findings fixed.
   newestVisiblePx ≥ 36 && newestBottomOk && sheetFits && noteFirst &&
   staysPut && resumes; all recorded and logged.
 
-Verification: `node --check run.mjs` pass (re-run after the scroller-based
-rewrite); `node --check checks.mjs` pass; `npx tsc --noEmit -p .` clean.
-Harness itself not run (orchestrator runs it).
+- PR round, "Broken colors pass the probe" (Greptile, `run.mjs:741-830`):
+  the open tab's background is read before hover; `tabOk` now requires
+  `aria-expanded="true"`, an unchanged background under hover, and that
+  background equal to the selected chip's fill and to `GLASS_ACCENT`
+  (`rgb(113, 55, 234)`). Press-and-hold records rest vs pressed and
+  `pressedOk` requires a changed fill with `aria-pressed` unchanged; the
+  final `pass` uses `tabOk`/`pressedOk` booleans, never non-null. Both
+  recorded (`tab.before/accent`, `pressedOk`) and logged.
+- PR round, long captions (Greptile, `stubs/daily-js.ts:173-186`,
+  `checks.mjs:413-444`): the live fixture now ends on the long Ming turn
+  (short visitor question moved to third), so captures show a long caption.
+  New `captionTailVisible` in the caption checks: the Range rect of the
+  caption's last text node's last character inside both the clamp box
+  (maxHeight ancestor) and the plate, 1px tolerance.
+- PR round, "QA records the wrong focus" (Greptile, `run.mjs:460`):
+  `chapter-while-sharing` spreads `...sharing` before `active, pass,
+  sheetClosedAfter`, so the record shows the final Hide-chapter target.
+- PR round, "Errors escape their slot" (Greptile + Vercel,
+  `checks.mjs:445-457`, `stubs/daily-js.ts:262-269`, `run.mjs:647-674`):
+  `alertFit` gains `inSlot` (plate rect inside its `[data-zone="alert"]`
+  rect, 1px); the stub's camera toggle throws under `?alert=1` and the
+  alert cells fail both Mute and Camera, so two errors wrap to the 96px
+  cap on the narrow cells.
+- PR round, "Closed sheets keep hidden buttons" (Greptile + Vercel,
+  `checks.mjs:476-496,523-524`, `run.mjs:97-104,976-982`): new per-cell
+  `sheetToggles` (exact Show/Hide buttons in a sheet) and
+  `hiddenFocusables` (tabbables under `.visually-hidden` in the stage);
+  `cellFails()` fails the sweep cell when either is non-empty (main and
+  sheet captures), recorded as `checkFails`.
+- PR round, transcript opening and reachability (FixRoom contract,
+  `run.mjs:539-576,609-635`): `noteFirst` replaced with `opensAtNewest`
+  (fixture lines already show 36px of the newest line on open when
+  overflowing); new `noteReachable` (scrolled to top, ≥ 40px of the note
+  visible in scroller and sheet, read from the stays step). Both in `pass`.
+- PR round, "Layout switches lose transcript position" (Greptile,
+  `run.mjs:640-742`, README Run section): new `transcript-survives-switch`
+  keyboard scenario — 8 stub-spoken lines at 390x844, widen to 1440 and
+  assert ≥ 36px of the newest line in the column scroller; scroll the
+  transcript scroller (the element the room tracks) to an early line,
+  record the first `[data-line-id]` below the scroller top and its offset,
+  narrow back, reopen Transcript, assert the same line leads within ±24px
+  with its top inside the scroller. Screenshot
+  `keyboard-transcript-survives-switch.png`, counted in errors.
+
+- Debug round, `hiddenFocusables` false positives (`checks.mjs:485-503`):
+  skips elements with zero client rects (any display:none ancestor,
+  including `[hidden]` panels) and `visibility: hidden` subtrees, so only
+  rendered tabbables under `.visually-hidden` are reported.
+- Debug round, keyboard-flow crash (`run.mjs:315-368`): `clickPat` throws a
+  clear miss error; new `pageDebug` (navType, stage, tabs, videos, status)
+  plus `recordScenarioError` records `{ pass: false, error, debug }` per
+  scenario (helper and all five custom blocks), so a crash writes
+  keyboard.json instead of hiding every result.
+- Debug round, crash cause, observed: plain `setViewport` drops puppeteer's
+  mobile flags to false and Chrome reloads the page on the mobile flip
+  (error record: `navType: "reload"`, no stage, no tabs, no videos), ending
+  the Daily session. Fix (`run.mjs:709-713,750-758`): both survives-switch
+  resizes carry `isMobile: true, hasTouch: true`; the reopen click only
+  fires when the sheet is absent (`openTab` survives, so it is usually
+  already open — the unconditional click toggled it shut and timed out the
+  sheet wait). Anchor now means first line with top inside the scroller
+  (a scrolled-past line could never satisfy `topInside`).
+- OPEN product gap, `transcript-survives-switch` wide half: `widePx=5.2`
+  (needs ≥ 36) with `colScrollTop=0, colScrollHeight=1190,
+  colClientHeight=623, panelTop=440` — the column sits at top showing
+  agenda/chapters while the followed newest speech sits below the fold;
+  nothing scrolls the column on the switch. The anchor leg is proven:
+  back `qa-inf-3@40.4` vs anchor `qa-inf-3@40.0`. FixRoom call: scroll the
+  column to reveal the followed line on switching to columns, or relax the
+  contract to the transcript scroller. No product code touched.
+
+- Wide-half contract resolution (`run.mjs:679-682,715-739,810-811`): per
+  decision (no product change — the column belongs to the visitor, the
+  caption always shows the newest speech), the wide half asserts pinned
+  within the transcript's own scroller, the newest bottom inside the
+  scroller rect, and the caption plate containing the newest line's tail,
+  with the reason in a code comment. Column-fold `newestPx` dropped.
+  Keyboard flow confirmed 10/10 (`pinned=true bottom=true caption=true`,
+  anchor and back `qa-inf-3@40`).
+
+- Probe colour signatures (`run.mjs:901-944,952-966,1015-1022`): hover and
+  pressed states are gradient layers over the same tint, so the probe now
+  compares `backgroundColor|backgroundImage` signatures — open tab before
+  vs under hover (equal, and equal to the selected chip fill and
+  `GLASS_ACCENT`), Mute rest vs pressed (must differ, `aria-pressed`
+  unchanged). Both signatures recorded. `QA_PROBE=1` run passes
+  (`tab=true pressed=true`, rest white-0.14 layer vs pressed halo-0.4).
+
+Verification: `node --check run.mjs` and `node --check checks.mjs` pass;
+`QA_PROBE=1` run passes (`tab=true pressed=true`, errors=0). No commits.
