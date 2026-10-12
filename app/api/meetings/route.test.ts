@@ -111,6 +111,19 @@ describe("POST /api/meetings sms opt-in", () => {
     expect(sms.mock.calls[0]?.[1]).not.toContain(["Reply", "STOP"].join(" "));
   });
 
+  it("forwards the checkbox as an explicit boolean into meetings:book", async () => {
+    await POST(request({ ...base, smsOptIn: true }));
+    expect(call.mock.calls.find(([, n]) => n === "meetings:book")?.[2]).toMatchObject({ smsOptIn: true });
+    call.mockClear();
+    installCalls();
+    await POST(request({ ...base, smsOptIn: false }));
+    expect(call.mock.calls.find(([, n]) => n === "meetings:book")?.[2]).toMatchObject({ smsOptIn: false });
+    call.mockClear();
+    installCalls();
+    await POST(request(base));
+    expect(call.mock.calls.find(([, n]) => n === "meetings:book")?.[2]).toMatchObject({ smsOptIn: false });
+  });
+
   it("texts the /meeting/<token> link shape with the token tail on opt-in", async () => {
     const res = await POST(request({ ...base, smsOptIn: true }));
     expect(res.status).toBe(200);

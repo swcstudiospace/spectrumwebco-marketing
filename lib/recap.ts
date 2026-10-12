@@ -198,14 +198,10 @@ function fallbackReason(error?: string) {
   return `Tavus's post-call analysis failed (${error.replace(/^recap_/, "")})`;
 }
 
-// Cross-plan need: Meeting["draft"] in lib/meetings.ts (owned by plans 29-01
-// and 29-03) should gain `confirmed?: string` so the owner recap can read the
-// visitor's confirmation through the shared type. Until then this local
-// extension carries it; the Convex draft already stores the field.
-type DraftWithConfirmation = NonNullable<Meeting["draft"]> & { confirmed?: string };
-
 function cardFrom(meeting: Meeting): MeetingRecapProps["card"] {
-  const draft = (meeting.draft ?? {}) as DraftWithConfirmation;
+  // The visitor's confirmation rides the shared Meeting draft type
+  // (lib/meetings.ts); no local extension.
+  const draft = meeting.draft ?? {};
   // Catalogue-titled chosen shape (D-08): shapeSpoken validates the stored
   // planId and choice, so a stale or unknown pair yields no label.
   const spoken = draft.planId && draft.shapeChoice ? shapeSpoken(draft.planId, draft.shapeChoice) : null;

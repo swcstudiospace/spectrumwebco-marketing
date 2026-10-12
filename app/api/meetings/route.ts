@@ -181,6 +181,9 @@ export async function POST(request: Request) {
       timezone: zone,
       siteUrl: base,
       ...(ipHash ? { ipHash } : {}),
+      // D-03: this request's checkbox as an explicit boolean, so the
+      // repeat-booking latest-wins rule sees false too.
+      smsOptIn,
     });
   } catch (err) {
     console.error("meeting book failed", {

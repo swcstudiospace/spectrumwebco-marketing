@@ -25,6 +25,9 @@ export type Meeting = {
   name: string;
   email: string;
   phone?: string;
+  // D-03: this booking's SMS opt-in checkbox; undefined on rows created
+  // before the field reads as not opted in.
+  smsOptIn?: boolean;
   company?: string;
   topic: string;
   notes?: string;
@@ -51,6 +54,9 @@ export type Meeting = {
     observedOnScreen?: string;
     preferredContact?: string;
     preferredTimes?: string;
+    // Visitor's confirmation of the draft card (29-05 cross-plan need:
+    // lib/recap.ts reads it through this shared type).
+    confirmed?: string;
   };
   perceptionAnalysis?: string;
   resourcesSent?: string[];
@@ -241,6 +247,9 @@ export async function sendPlanLinkText(meeting: Meeting): Promise<void> {
     const m = (await getMeeting(meeting._id).catch(() => null)) ?? meeting;
     if (m.planSmsSentAt) return;
     if ((m.resourcesSent ?? []).includes("sms:plan")) return;
+    // Per-booking opt-in (D-03): this booking's checkbox, stored as
+    // meetings.smsOptIn. Rows created before the field read as not opted in.
+    if (m.smsOptIn !== true) return;
     // The plan link is dead without a stored, supported plan (the PDF route
     // 404s without draft.planId): refuse before claiming, mirroring the
     // in-call sms-plan gate.

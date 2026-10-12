@@ -168,7 +168,9 @@ describe("sendAttendeePdf plan link text", () => {
   }
 
   function smsMeeting(over: Partial<Meeting> = {}) {
-    return meeting({ phone: "0412 345 678", tavusConversationId: "conv1", ...over });
+    // D-03: the plan-text suite books with the checkbox checked unless a
+    // case overrides it; pre-change rows (no field) are covered explicitly.
+    return meeting({ phone: "0412 345 678", tavusConversationId: "conv1", smsOptIn: true, ...over });
   }
 
   function sentMessage(fetcher: Mock) {
@@ -210,6 +212,18 @@ describe("sendAttendeePdf plan link text", () => {
     expect(await sendAttendeePdf(smsMeeting())).toBe(true);
     expect(fetcher).not.toHaveBeenCalled();
     expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
+  });
+
+  it("refuses the text without this booking's opt-in and keeps the email result", async () => {
+    // An unchecked box stores false; a pre-change row carries no field.
+    // Both read as not opted in and never claim.
+    for (const fresh of [{ smsOptIn: false } as Partial<Meeting>, { smsOptIn: undefined } as Partial<Meeting>]) {
+      const fetcher = mockSms({ fresh });
+      expect(await sendAttendeePdf(smsMeeting())).toBe(true);
+      expect(fetcher).not.toHaveBeenCalled();
+      expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
+      expect(call.mock.calls.some(([, name]) => name === "sms:recordInviteSms")).toBe(false);
+    }
   });
 
   it("skips the text in quiet hours and keeps the email result", async () => {

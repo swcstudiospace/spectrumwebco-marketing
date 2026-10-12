@@ -49,6 +49,9 @@ type MeetingDoc = {
   name: string;
   email: string;
   phone?: string;
+  // D-03: this booking's SMS opt-in checkbox; undefined on rows created
+  // before the field reads as not opted in.
+  smsOptIn?: boolean;
   company?: string;
   topic: string;
   notes?: string;
@@ -101,6 +104,8 @@ type CreateArgs = {
   name: string;
   email: string;
   phone?: string;
+  // D-03: this booking's SMS opt-in checkbox, forwarded by the booking route.
+  smsOptIn?: boolean;
   company?: string;
   topic: string;
   notes?: string;
@@ -205,6 +210,7 @@ export const create = internalMutation({
     name: v.string(),
     email: v.string(),
     phone: v.optional(v.string()),
+    smsOptIn: v.optional(v.boolean()),
     company: v.optional(v.string()),
     topic: v.string(),
     notes: v.optional(v.string()),
@@ -234,6 +240,12 @@ export const create = internalMutation({
         : mine.find((m) => m.mode === "now" && isActive(m.status) && m.endsAt > now);
     if (same) {
       if (!same.cardToken) await ctx.db.patch(same._id, { cardToken: newToken() });
+      // Latest-checkbox-wins (D-03): the repeat booking carries this
+      // request's explicit boolean, so patch it true or false when it
+      // differs from the stored value.
+      if (args.smsOptIn !== undefined && same.smsOptIn !== args.smsOptIn) {
+        await ctx.db.patch(same._id, { smsOptIn: args.smsOptIn });
+      }
       return { ok: true as const, id: same._id, existing: true };
     }
     if (mine.length >= EMAIL_LIMIT) return { ok: false as const, reason: "rate_limited" as const };
@@ -430,6 +442,7 @@ export const book = action({
     name: v.string(),
     email: v.string(),
     phone: v.optional(v.string()),
+    smsOptIn: v.optional(v.boolean()),
     company: v.optional(v.string()),
     topic: v.string(),
     notes: v.optional(v.string()),

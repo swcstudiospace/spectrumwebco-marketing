@@ -15,7 +15,8 @@ type Doc = {
   status: string;
   lastError: string;
   attempts: number;
-  tavusConversationId?: string;
+  // D-03: mirrors meetings.smsOptIn; absent on pre-change rows.
+  smsOptIn?: boolean;
   transcript?: { role: string; content: string }[];
   recap?: Record<string, unknown>;
   recapError?: string;
@@ -221,6 +222,30 @@ describe("meetings", () => {
     const liveAgain = await t.action(book, now({ email: "grace@example.com" }));
     expect(liveAgain.id).toBe(live.id);
     expect(tavusCalls()).toHaveLength(1);
+  });
+
+  it("stores this booking's SMS opt-in through book, checked and unchecked", async () => {
+    const t = convexTest(schema, modules);
+    const optedIn = await t.action(book, input({ smsOptIn: true }));
+    // A different slot per booking: the same slot with another email is
+    // slot_taken, and the same email and slot is a repeat booking.
+    const optedOut = await t.action(book, at(WEEK + HOUR, { email: "grace@example.com", smsOptIn: false }));
+    const plain = await t.action(book, at(WEEK + 2 * HOUR, { email: "plain@example.com" }));
+    expect(await t.query(get, { secret: SECRET, id: optedIn.id })).toMatchObject({ smsOptIn: true });
+    expect(await t.query(get, { secret: SECRET, id: optedOut.id })).toMatchObject({ smsOptIn: false });
+    // Rows booked without the field read as not opted in.
+    expect((await t.query(get, { secret: SECRET, id: plain.id })).smsOptIn).toBeUndefined();
+  });
+
+  it("takes the latest checkbox on a repeat booking in both directions", async () => {
+    const t = convexTest(schema, modules);
+    const first = await t.action(book, input({ smsOptIn: true }));
+    const again = await t.action(book, input({ smsOptIn: false }));
+    expect(again).toMatchObject({ ok: true, id: first.id });
+    expect(await t.query(get, { secret: SECRET, id: first.id })).toMatchObject({ smsOptIn: false });
+    const third = await t.action(book, input({ smsOptIn: true }));
+    expect(third).toMatchObject({ ok: true, id: first.id });
+    expect(await t.query(get, { secret: SECRET, id: first.id })).toMatchObject({ smsOptIn: true });
   });
 
   it("limits bookings per email and per IP over 24 hours", async () => {
