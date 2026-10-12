@@ -377,26 +377,65 @@ function NotesPanel({ narrow, bare, open, onToggle }: { narrow: boolean; bare: b
 // Full transcript as a glass stage panel: the shared PanelShell header with a
 // keepMounted Show/Hide toggle, the same role=log and aria-label as the page
 // section, with nested glass blocks per line. keepMounted keeps the live
-// region announcing while the panel is collapsed. Columns bound the log at
-// 240 with the privacy note under it; the sheet has a single scroll area
-// filling the panel, led by the privacy note with the log after it, so the
-// note reads first on open and scrolls away as speech pins to the bottom.
-// Follow intent is read from the scroller's own scroll position *before* new
-// lines land (a single utterance block is ~100px, so a post-growth check
-// would always read as "scrolled up"); a visitor who scrolls up stays put
-// until they return within 24px of the bottom. Transcript text renders as
-// text nodes only, never HTML.
+// region announcing while the panel is collapsed. One scroll element serves
+// both modes at the same tree position, so a columns<->tabs switch never
+// moves the lines into a new scroller: columns bound it at 240 with the
+// privacy note after it; the sheet fills the panel with a single scroll area
+// led by the privacy note and the log after it, so the note reads first on
+// open and scrolls away as speech pins to the bottom. The log keeps its
+// child index across switches (`{fill ? note : null}{log}`), so React keeps
+// the element and its line nodes. Follow intent comes only from the
+// scroller's own scroll position *before* new lines land (a single utterance
+// block is ~100px, so a post-growth check would always read as "scrolled
+// up"); a visitor who scrolls up stays put until they return within 24px of
+// the bottom, and an anchor line holds their place across resizes and tab
+// opens. Transcript text renders as text nodes only, never HTML.
+
+// Restores the transcript reading position: pinned to the bottom while the
+// visitor follows speech, otherwise held on the anchor line across resizes,
+// tab opens and layout switches. A missing anchor line means its speech has
+// nothing to hold onto, so the position stays where it is.
+function restoreTranscriptScroll(
+  el: HTMLDivElement | null,
+  stick: { current: boolean },
+  anchor: { current: { id: string; offset: number } | null },
+) {
+  if (!el) return;
+  if (stick.current) {
+    el.scrollTop = el.scrollHeight;
+    return;
+  }
+  const saved = anchor.current;
+  if (!saved) return;
+  const scrollerTop = el.getBoundingClientRect().top;
+  const nodes = el.querySelectorAll("[data-line-id]");
+  for (const node of nodes) {
+    if (!(node instanceof HTMLElement) || node.dataset.lineId !== saved.id) continue;
+    el.scrollTop += node.getBoundingClientRect().top - scrollerTop - saved.offset;
+    return;
+  }
+}
+
 function TranscriptPanel({ lines, maxHeight, fill, bare, open, onToggle }: { lines: TranscriptLine[]; maxHeight: number; fill: boolean; bare: boolean; open: boolean; onToggle: () => void }) {
   const scroller = useRef<HTMLDivElement>(null);
   const stickRef = useRef(true);
-  // A layout effect (before paint) pins the scroller with no frame flashing
-  // the old position; the programmatic scroll's own scroll event keeps the
-  // sticky flag true.
+  const anchorRef = useRef<{ id: string; offset: number } | null>(null);
+  // A layout effect (before paint) restores the reading position with no
+  // frame flashing the old one; the programmatic scroll's own scroll event
+  // keeps the sticky flag true.
+  useIsoLayoutEffect(() => {
+    restoreTranscriptScroll(scroller.current, stickRef, anchorRef);
+  }, [lines, fill]);
+  // Sheet resizes (and the columns<->tabs switch landing on a new size) move
+  // content under a stationary scrollTop; restore against the anchor line so
+  // the visitor keeps their place.
   useIsoLayoutEffect(() => {
     const el = scroller.current;
-    if (!el) return;
-    if (stickRef.current) el.scrollTop = el.scrollHeight;
-  }, [lines]);
+    if (typeof ResizeObserver === "undefined" || !el) return;
+    const observer = new ResizeObserver(() => restoreTranscriptScroll(el, stickRef, anchorRef));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const emptyState = lines.length === 0 ? (
     <p style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: GLASS_TEXT, overflowWrap: "anywhere" }}>
       Words appear here as you and {AGENT} talk.
@@ -405,6 +444,7 @@ function TranscriptPanel({ lines, maxHeight, fill, bare, open, onToggle }: { lin
   const lineBlocks = lines.map((line) => (
     <div
       key={line.id}
+      data-line-id={line.id}
       style={{ border: GLASS_BORDER, borderRadius: 8, padding: 8 }}
     >
       <strong style={{ display: "block", marginBottom: 4, fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", lineHeight: "16px", color: GLASS_TEXT_SECONDARY }}>
@@ -417,53 +457,57 @@ function TranscriptPanel({ lines, maxHeight, fill, bare, open, onToggle }: { lin
       </span>
     </div>
   ));
+  const noteCopy = (
+    <>
+      This transcript appears only in your browser. The call is also transcribed so Ove can follow up with you personally, and video isn&apos;t recorded.
+      Leave, Mute and Camera sit in the call bar at the bottom of the video.
+    </>
+  );
 
   return (
     <PanelShell id="room-panel-transcript-body" label="Live transcript" bare={bare} open={open} onToggle={onToggle} keepMounted fill={fill}>
-      {fill ? (
-        <div
-          ref={scroller}
-          data-transcript-scroll=""
-          onScroll={(e) => {
-            const el = e.currentTarget;
-            stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
-          }}
-          style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", marginTop: 8, display: "flex", flexDirection: "column", gap: 8 }}
-        >
+      <div
+        ref={scroller}
+        data-transcript-scroll=""
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          // A closed or collapsing sheet cannot scroll: never let its clamps
+          // rewrite the visitor's intent.
+          if (!(el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 1)) return;
+          stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+          const scrollerTop = el.getBoundingClientRect().top;
+          const nodes = el.querySelectorAll("[data-line-id]");
+          for (const node of nodes) {
+            if (!(node instanceof HTMLElement)) continue;
+            const rect = node.getBoundingClientRect();
+            if (rect.bottom > scrollerTop + 1) {
+              anchorRef.current = { id: node.dataset.lineId ?? "", offset: rect.top - scrollerTop };
+              return;
+            }
+          }
+        }}
+        style={fill
+          ? { flex: "1 1 auto", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", marginTop: 8, display: "flex", flexDirection: "column", gap: 8 }
+          : { marginTop: 8, overflowY: "auto", overscrollBehavior: "contain", maxHeight }}
+      >
+        {fill ? (
           <p style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: GLASS_TEXT_SECONDARY, overflowWrap: "anywhere" }}>
-            This transcript appears only in your browser. The call is also transcribed so Ove can follow up with you personally, and video isn&apos;t recorded.
-            Leave, Mute and Camera sit in the call bar at the bottom of the video.
+            {noteCopy}
           </p>
-          <div
-            role="log"
-            aria-label={`Live transcript of your call with ${AGENT}`}
-            style={{ display: "flex", flexDirection: "column", gap: 8 }}
-          >
-            {emptyState}
-            {lineBlocks}
-          </div>
+        ) : null}
+        <div
+          role="log"
+          aria-label={`Live transcript of your call with ${AGENT}`}
+          style={{ display: "flex", flexDirection: "column", gap: 8 }}
+        >
+          {emptyState}
+          {lineBlocks}
         </div>
-      ) : (
-        <>
-          <div
-            ref={scroller}
-            data-transcript-scroll=""
-            role="log"
-            aria-label={`Live transcript of your call with ${AGENT}`}
-            onScroll={(e) => {
-              const el = e.currentTarget;
-              stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
-            }}
-            style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8, overflowY: "auto", maxHeight }}
-          >
-            {emptyState}
-            {lineBlocks}
-          </div>
-          <p style={{ margin: "8px 0 0", fontSize: 13, lineHeight: "20px", color: GLASS_TEXT_SECONDARY, overflowWrap: "anywhere" }}>
-            This transcript appears only in your browser. The call is also transcribed so Ove can follow up with you personally, and video isn&apos;t recorded.
-            Leave, Mute and Camera sit in the call bar at the bottom of the video.
-          </p>
-        </>
+      </div>
+      {fill ? null : (
+        <p style={{ margin: "8px 0 0", fontSize: 13, lineHeight: "20px", color: GLASS_TEXT_SECONDARY, overflowWrap: "anywhere" }}>
+          {noteCopy}
+        </p>
       )}
     </PanelShell>
   );
@@ -1119,7 +1163,7 @@ function MingRoomOwner({
     const leftPanels = (
       <>
         <div id="room-panel-agenda" className={mode === "tabs" && openTab !== "agenda" ? "visually-hidden" : undefined}>
-          {agenda ? <CallAgenda agenda={agenda} narrow={narrow} /> : null}
+          {agenda ? <CallAgenda agenda={agenda} narrow={narrow} bare={mode !== "columns"} /> : null}
         </div>
         <div id="room-panel-chapters" hidden={mode === "tabs" && openTab !== "chapters" ? true : undefined}>
           <ChaptersPanel chapter={chapter} sharing={sharing} narrow={narrow} bare={mode !== "columns"} open={mode !== "columns" ? true : chaptersOpen} onToggle={() => setChaptersOpen((was) => !was)} onPick={showChapter} onHide={hideChapter} chipRefs={chipRefs} />
@@ -1139,7 +1183,7 @@ function MingRoomOwner({
       <>
         <div id="room-panel-deck" hidden={mode === "tabs" && openTab !== "deck" ? true : undefined}>
           {scene ? (
-            <GenDeck scene={scene} narrow={narrow} onAsk={ask} />
+            <GenDeck scene={scene} narrow={narrow} onAsk={ask} bare={mode !== "columns"} />
           ) : (
             <section aria-label="Call deck" data-glass-surface="" style={{ ...glassSurface, padding: 12 }}>
               <p style={panelHeading}>Deck</p>
@@ -1152,7 +1196,7 @@ function MingRoomOwner({
         </div>
         <div id="room-panel-board" hidden={mode === "tabs" && openTab !== "board" ? true : undefined}>
           {scene ? (
-            <ResourceBoard items={scene.whiteboard} narrow={narrow} onAsk={ask} />
+            <ResourceBoard items={scene.whiteboard} narrow={narrow} onAsk={ask} bare={mode !== "columns"} />
           ) : (
             <section aria-label="On the board" data-glass-surface="" style={{ ...glassSurface, padding: 12 }}>
               <p style={panelHeading}>On the board</p>
@@ -1161,7 +1205,7 @@ function MingRoomOwner({
           )}
         </div>
         <div id="room-panel-whiteboard" hidden={mode === "tabs" && openTab !== "board" ? true : undefined}>
-          {scene ? <CallWhiteboard scene={scene} narrow={narrow} onAsk={ask} /> : null}
+          {scene ? <CallWhiteboard scene={scene} narrow={narrow} onAsk={ask} bare={mode !== "columns"} /> : null}
         </div>
       </>
     );
@@ -1401,7 +1445,7 @@ function MingRoomOwner({
         ) : null}
         {showAlert ? (
           <div data-zone="alert" style={{ ...zone(showAlert.rect), zIndex: 6, display: "flex", justifyContent: "center", alignItems: "flex-end", pointerEvents: "none" }}>
-            <div data-glass-surface="" role="region" aria-label="Room alerts" tabIndex={0} style={{ ...glassSurface, padding: "8px 12px", width: "fit-content", maxWidth: "100%", maxHeight: 96, display: "flex", flexDirection: "column", gap: 8, overflowY: "auto", overscrollBehavior: "contain", ...glassScroll, pointerEvents: "auto" }}>
+            <div data-glass-surface="" role="region" aria-label="Room alerts" tabIndex={0} style={{ ...glassSurface, padding: "8px 12px", width: "fit-content", maxWidth: "100%", maxHeight: showAlert.maxH, display: "flex", flexDirection: "column", gap: 8, overflowY: "auto", overscrollBehavior: "contain", ...glassScroll, pointerEvents: "auto" }}>
               {problem ? <p role="alert" style={alertLine}>{problem}</p> : null}
               {audio.error ? <p role="alert" style={alertLine}>{audio.error}</p> : null}
               {video.error ? <p role="alert" style={alertLine}>{video.error}</p> : null}
