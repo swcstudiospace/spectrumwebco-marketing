@@ -54,6 +54,8 @@ export type MeetingRecapProps = {
     observedOnScreen?: string;
     preferredContact?: string;
     preferredTimes?: string;
+    confirmed?: string;
+    chosenShape?: string;
   };
   channel?: "voice";
 };
@@ -225,7 +227,7 @@ export default function MeetingRecap({
         </>
       )}
 
-      {card && (card.candidateArchitecture || card.firstSlice || card.openQuestion || card.askNext || card.splitA || card.splitB || card.voiceUrl || card.observedOnScreen || card.preferredContact || card.preferredTimes) ? (
+      {card && (card.candidateArchitecture || card.firstSlice || card.openQuestion || card.askNext || card.splitA || card.splitB || card.voiceUrl || card.observedOnScreen || card.preferredContact || card.preferredTimes || card.confirmed || card.chosenShape) ? (
         <>
           <Subheading>Draft card</Subheading>
           <Details
@@ -233,6 +235,8 @@ export default function MeetingRecap({
               ...(card.candidateArchitecture ? [{ label: "Candidate architecture", value: card.candidateArchitecture }] : []),
               ...(card.firstSlice ? [{ label: "First slice", value: card.firstSlice }] : []),
               ...(card.openQuestion ? [{ label: "Open question", value: card.openQuestion }] : []),
+              ...(card.confirmed ? [{ label: "You confirmed", value: card.confirmed }] : []),
+              ...(card.chosenShape ? [{ label: "Chosen shape", value: card.chosenShape }] : []),
               ...(card.askNext ? [{ label: "Ask next", value: card.askNext }] : []),
               ...(card.splitA ? [{ label: "Position", value: card.splitA }] : []),
               ...(card.splitB ? [{ label: "Other position", value: card.splitB }] : []),

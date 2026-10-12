@@ -8,6 +8,7 @@ import {
 } from "@/convex/lib/recap";
 import type { MeetingRecapExcerpt, MeetingRecapProps } from "@/emails/MeetingRecap";
 import type { Meeting } from "@/lib/meetings";
+import { shapeSpoken } from "@/lib/ming-plans";
 import { whenLabel, ZONE } from "@/lib/slots";
 
 export type Turn = { role: "user" | "assistant"; content: string };
@@ -197,7 +198,17 @@ function fallbackReason(error?: string) {
   return `Tavus's post-call analysis failed (${error.replace(/^recap_/, "")})`;
 }
 
+// Cross-plan need: Meeting["draft"] in lib/meetings.ts (owned by plans 29-01
+// and 29-03) should gain `confirmed?: string` so the owner recap can read the
+// visitor's confirmation through the shared type. Until then this local
+// extension carries it; the Convex draft already stores the field.
+type DraftWithConfirmation = NonNullable<Meeting["draft"]> & { confirmed?: string };
+
 function cardFrom(meeting: Meeting): MeetingRecapProps["card"] {
+  const draft = (meeting.draft ?? {}) as DraftWithConfirmation;
+  // Catalogue-titled chosen shape (D-08): shapeSpoken validates the stored
+  // planId and choice, so a stale or unknown pair yields no label.
+  const spoken = draft.planId && draft.shapeChoice ? shapeSpoken(draft.planId, draft.shapeChoice) : null;
   const card = {
     candidateArchitecture: meeting.draft?.candidateArchitecture,
     firstSlice: meeting.draft?.firstSlice,
@@ -209,6 +220,8 @@ function cardFrom(meeting: Meeting): MeetingRecapProps["card"] {
     observedOnScreen: meeting.draft?.observedOnScreen,
     preferredContact: meeting.draft?.preferredContact,
     preferredTimes: meeting.draft?.preferredTimes,
+    confirmed: draft.confirmed,
+    chosenShape: spoken ? spoken.label : undefined,
   };
   return Object.values(card).some(Boolean) ? card : undefined;
 }

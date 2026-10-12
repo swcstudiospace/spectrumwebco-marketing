@@ -449,3 +449,45 @@ describe("MeetingRecap pipeline fields", () => {
     expect(bare).not.toContain("Follow-up");
   });
 });
+
+describe("MeetingRecap confirmation and chosen shape", () => {
+  // The shared Meeting type has no `confirmed` on draft yet (cross-plan need
+  // recorded in lib/recap.ts), so the fixture carries it through a cast.
+  const confirmed = {
+    ...meeting,
+    draft: {
+      planId: "video-intake",
+      shapeChoice: "a",
+      confirmed: "Yes, the draft stack looks right",
+    },
+  } as Meeting;
+
+  it("passes the confirmation and catalogue-titled shape into the email props", () => {
+    expect(recapEmail(confirmed)).toMatchObject({
+      card: { confirmed: "Yes, the draft stack looks right", chosenShape: "Room intake" },
+    });
+    expect(recapEmail(meeting).card).toBeUndefined();
+  });
+
+  it("renders You confirmed and Chosen shape only when present", async () => {
+    const full = await render(createElement(MeetingRecap, recapEmail(confirmed)));
+    expect(full).toContain("You confirmed");
+    expect(full).toContain("Yes, the draft stack looks right");
+    expect(full).toContain("Chosen shape");
+    expect(full).toContain("Room intake");
+    const bare = await render(createElement(MeetingRecap, recapEmail(meeting)));
+    expect(bare).not.toContain("You confirmed");
+    expect(bare).not.toContain("Chosen shape");
+  });
+
+  it("omits the shape label for an unknown plan or choice", () => {
+    const unknownPlan = { ...meeting, draft: { planId: "nope", shapeChoice: "a", confirmed: "Yes" } } as Meeting;
+    expect(recapEmail(unknownPlan).card).toMatchObject({ confirmed: "Yes" });
+    expect(recapEmail(unknownPlan).card?.chosenShape).toBeUndefined();
+    const unknownChoice = {
+      ...meeting,
+      draft: { planId: "video-intake", shapeChoice: "c", confirmed: "Yes" },
+    } as Meeting;
+    expect(recapEmail(unknownChoice).card?.chosenShape).toBeUndefined();
+  });
+});
