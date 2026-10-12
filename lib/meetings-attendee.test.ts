@@ -178,6 +178,7 @@ describe("sendAttendeePdf plan link text", () => {
   beforeEach(() => {
     vi.stubEnv("MOBILE_MESSAGE_API_USERNAME", "api-user");
     vi.stubEnv("MOBILE_MESSAGE_API_PASSWORD", "api-pass");
+    vi.stubEnv("MOBILE_MESSAGE_SENDER", "0400111222");
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
   });
@@ -198,6 +199,15 @@ describe("sendAttendeePdf plan link text", () => {
     expect(fetcher.mock.calls[0]?.[1]?.headers["idempotency-key"]).toBe("swc-sms-plan-pdf-conv1");
     expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(true);
     expect(call.mock.calls.some(([, name]) => name === "sms:confirmInviteSms")).toBe(true);
+  });
+
+  it("sends nothing and claims nothing without an opt-out channel", async () => {
+    vi.stubEnv("MOBILE_MESSAGE_SENDER", "");
+    const fetcher = mockSms();
+    expect(await sendAttendeePdf(smsMeeting())).toBe(true);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(call.mock.calls.some(([, name]) => name === "sms:recordInviteSms")).toBe(false);
+    expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
   });
 
   it("skips the text without plan consent and keeps the email result", async () => {

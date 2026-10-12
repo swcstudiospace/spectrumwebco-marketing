@@ -11,8 +11,10 @@ import {
   smsDeckText,
   smsFitsBudget,
   smsIdempotencyKey,
+  smsOptOutLine,
   smsPlanPdfText,
   smsQuietHours,
+  warnSmsOptOutMissingOnce,
 } from "@/lib/sms";
 import { authorised, loadTool, readToolBody, speak, toolSecret, toolText, unauthorised } from "@/lib/tavus-tool-body";
 
@@ -192,11 +194,18 @@ async function sendSmsKind(kind: string, conversationId: string) {
 
   const origin = (meeting.siteUrl || site.url).replace(/\/$/, "");
   const cardUrl = cardUrlFor(meeting, origin);
+  // D-01: the plan text needs a configured opt-out channel. Resolve it
+  // before the shared plan-pdf claim so a no-channel config burns no key.
+  const planOptOut = kind === "sms-plan" ? (smsOptOutLine() ?? "") : "";
+  if (kind === "sms-plan" && !planOptOut) {
+    warnSmsOptOutMissingOnce();
+    return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
+  }
   const text =
     kind === "sms-deck"
       ? smsDeckText(`${origin}/ming/presentations/${OVERVIEW_DECK}`)
       : kind === "sms-plan" && cardUrl
-        ? smsPlanPdfText(`${cardUrl}/plan.pdf`)
+        ? smsPlanPdfText(`${cardUrl}/plan.pdf`, planOptOut)
         : cardUrl
           ? smsCardLinkText(cardUrl)
           : "";
