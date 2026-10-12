@@ -104,22 +104,28 @@ describe("CallWhiteboard", () => {
     const { scene } = sceneWithModel();
     const narrow = renderToStaticMarkup(el(CallWhiteboard, { scene, narrow: true, onAsk: () => true }));
     expect(narrow).toContain('data-layout="stacked"');
-    expect(narrow).toContain("height:44px");
+    expect(narrow).toContain("min-height:44px");
     const wide = renderToStaticMarkup(el(CallWhiteboard, { scene, narrow: false, onAsk: () => true }));
     expect(wide).toContain('data-layout="stacked"');
-    expect(wide).not.toContain("height:44px");
+    expect(wide).not.toContain("min-height:44px");
+  });
+
+  it("starts open with a toggle wired to the panel body", () => {
+    const { scene } = sceneWithModel();
+    const markup = renderToStaticMarkup(el(CallWhiteboard, { scene, narrow: false, onAsk: () => true }));
+    expect(markup).toContain('aria-label="On the whiteboard"');
+    expect(markup).toContain('aria-expanded="true"');
+    expect(markup).toContain('aria-controls="call-whiteboard-body"');
+    expect(markup).toContain('id="call-whiteboard-body"');
   });
 });
 
 describe("whiteboardPoints", () => {
-  it("stacks narrow nodes in one column and spreads wide nodes in one row", () => {
-    const tall = whiteboardPoints(4, true);
+  it("stacks nodes in one column", () => {
+    const tall = whiteboardPoints(4);
     expect(tall.points).toHaveLength(4);
     expect(new Set(tall.points.map((point) => point.x)).size).toBe(1);
-    const flat = whiteboardPoints(4, false);
-    expect(flat.points).toHaveLength(4);
-    expect(new Set(flat.points.map((point) => point.y)).size).toBe(1);
-    expect(whiteboardPoints(0, true).points).toHaveLength(0);
+    expect(whiteboardPoints(0).points).toHaveLength(0);
   });
 });
 
@@ -206,7 +212,7 @@ describe("CallWhiteboard focus", () => {
     const { scene } = sceneWithModel();
     const markup = renderToStaticMarkup(el(CallWhiteboard, { scene, narrow: false, onAsk: () => true }));
     expect(markup.split("<circle").length - 1).toBe(4);
-    for (const point of whiteboardPoints(4, true).points) {
+    for (const point of whiteboardPoints(4).points) {
       expect(markup).toContain(`cx="${point.x}"`);
       expect(markup).toContain(`cy="${point.y}"`);
     }

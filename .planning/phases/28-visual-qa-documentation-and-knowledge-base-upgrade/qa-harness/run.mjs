@@ -84,6 +84,16 @@ const VIEWPORTS = [
   { name: "1280x720", width: 1280, height: 720, isMobile: false, hasTouch: false, deviceScaleFactor: 1, liveOnly: true },
   { name: "1920x1080", width: 1920, height: 1080, isMobile: false, hasTouch: false, deviceScaleFactor: 1, liveOnly: true },
 ];
+// Phase-31 finding follow-ups: live-plan cells carry ?transcript=1 so the
+// caption plate and the transcript log render through the stub's app-message
+// path; alert cells add &alert=1 so the microphone toggle fails and the
+// alert plate renders. Filtered runs (QA_STATE/QA_VIEWPORT) stay
+// single-cell: the alert and control-probe captures below only run on the
+// unfiltered sweep.
+function urlFor(state, extra = "") {
+  const transcript = state === "live-plan" ? "&transcript=1" : "";
+  return `${base}/?state=${state}${transcript}${extra}`;
+}
 
 async function text(page, selector, timeout = 15000) {
   await page.waitForFunction(
@@ -198,7 +208,7 @@ async function resizeFlow() {
     await emulate(page, vpFor(1440, 900));
     const pageErrors = [];
     page.on("pageerror", (err) => pageErrors.push(`pageerror: ${String(err).slice(0, 200)}`));
-    await page.goto(`${base}/?state=live-plan`, { waitUntil: "networkidle0", timeout: 30000 });
+    await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
     await text(page, "h1");
     await clickButton(page, "join in your browser|rejoin");
     await page.waitForFunction(() => /connected to the browser call|waiting for ming/i.test(document.body.innerText), { timeout: 20000 });
@@ -298,7 +308,7 @@ async function keyboardFlow() {
     const page = await browser.newPage();
     try {
       await emulate(page, vpFor(390, 844));
-      await page.goto(`${base}/?state=${state}`, { waitUntil: "networkidle0", timeout: 30000 });
+      await page.goto(urlFor(state), { waitUntil: "networkidle0", timeout: 30000 });
       await text(page, "h1");
       await drive(page);
       const active = await page.evaluate(() => {
@@ -353,7 +363,7 @@ async function keyboardFlow() {
     const page = await browser.newPage();
     try {
       await emulate(page, vpFor(390, 844));
-      await page.goto(`${base}/?state=live-plan`, { waitUntil: "networkidle0", timeout: 30000 });
+      await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
       await text(page, "h1");
       await clickPat(page, "join in your browser|rejoin");
       await page.waitForFunction(() => /connected to the browser call/i.test(document.body.innerText), { timeout: 20000 });
@@ -387,6 +397,182 @@ async function keyboardFlow() {
   writeFileSync(process.env.QA_OUT || join(resultsDir, "keyboard.json"), JSON.stringify({ errors, scenarios }, null, 2));
 }
 
+// In-room alert cell: join live-plan with &alert=1, then fail the microphone
+// toggle so the production path sets audio.error and the alert plate renders.
+// Captured at desktop, mobile portrait and short landscape.
+async function alertCells() {
+  for (const vpName of ["1440x900", "390x844", "568x320"]) {
+    const vp = VIEWPORTS.find((v) => v.name === vpName);
+    const key = `alert @ ${vp.name}`;
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vp);
+      const pageErrors = [];
+      page.on("pageerror", (err) => pageErrors.push(`pageerror: ${String(err).slice(0, 200)}`));
+      await page.setRequestInterception(true);
+      page.on("request", async (req) => {
+        if (req.url() === "https://www.spectrumweb.co/email/logo.png") {
+          const buf = await readFile(join(repo, "public/email/logo.png"));
+          await req.respond({ status: 200, contentType: "image/png", body: buf });
+        } else {
+          await req.continue();
+        }
+      });
+      await page.goto(urlFor("live-plan", "&alert=1"), { waitUntil: "networkidle0", timeout: 30000 });
+      await driveState(page, "live-plan");
+      await clickButton(page, "^mute$");
+      await page.waitForFunction(() => document.querySelector('[data-zone="alert"]') != null, { timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 700));
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await new Promise((r) => setTimeout(r, 300));
+      await page.screenshot({ path: join(resultsDir, `alert-${vp.name}.png`), fullPage: true });
+      const checks = await page.evaluate(collectChecks);
+      results[key] = { state: "alert", viewport: vp.name, pageErrors, checks };
+      console.log(`ok ${key} errors=${pageErrors.length}`);
+    } catch (err) {
+      errors++;
+      results[key] = { state: "alert", viewport: vp.name, fatal: String(err).slice(0, 300) };
+      console.log(`FAIL ${key}: ${String(err).slice(0, 200)}`);
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
+}
+
+// Control-state probe at 1440x900: hover a selected chapter chip and an open
+// tab (the selected look must survive hover), press-and-hold a call-bar
+// control, and keyboard-focus a call-bar button and a tab-row button,
+// recording computed background/outline plus screenshot crops proving the
+// full focus ring paints inside its row.
+async function controlProbe() {
+  const vp = VIEWPORTS.find((v) => v.name === "1440x900");
+  const key = "control-probe @ 1440x900";
+  const page = await browser.newPage();
+  try {
+    await emulate(page, vp);
+    const pageErrors = [];
+    page.on("pageerror", (err) => pageErrors.push(`pageerror: ${String(err).slice(0, 200)}`));
+    await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
+    await driveState(page, "live-plan");
+    // At 1440x900 the room starts in columns mode, so there is no Chapters
+    // tab yet: pick the chapter chip in the left column first and wait for
+    // the iframe (presenting switches to the tab row), then open the
+    // Chapters tab and hover the selected chip inside the sheet.
+    await clickButton(page, "^how we build$");
+    await page.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') != null, { timeout: 15000 });
+    await clickButton(page, "^chapters$");
+    await page.waitForFunction(() => document.querySelector('[data-zone="sheet"]') != null, { timeout: 15000 });
+    await new Promise((r) => setTimeout(r, 800));
+
+    async function hoverByText(selector, pattern) {
+      const handles = await page.$$(selector);
+      for (const h of handles) {
+        const t = await h.evaluate((el) => el.textContent || "");
+        if (new RegExp(pattern, "i").test(t)) {
+          await h.hover();
+          await new Promise((r) => setTimeout(r, 350));
+          const style = await h.evaluate((el) => {
+            const cs = getComputedStyle(el);
+            return {
+              text: (el.textContent || "").trim().slice(0, 40),
+              pressed: el.getAttribute("aria-pressed"),
+              expanded: el.getAttribute("aria-expanded"),
+              background: cs.backgroundColor,
+              outlineStyle: cs.outlineStyle,
+            };
+          });
+          return { handle: h, style };
+        }
+      }
+      return { handle: null, style: null };
+    }
+
+    const chipBgBefore = await page.evaluate(() => {
+      const el = [...document.querySelectorAll('button[aria-pressed="true"]')].find((b) => /^how we build$/i.test(b.textContent || ""));
+      return el ? getComputedStyle(el).backgroundColor : null;
+    });
+    const chip = await hoverByText('button[aria-pressed="true"]', "^how we build$");
+    const chipOk = !!chip.style && chip.style.pressed === "true" && chip.style.background === chipBgBefore;
+    if (chip.handle) await chip.handle.screenshot({ path: join(resultsDir, "control-probe-chip-hover.png") });
+    const tab = await hoverByText('[data-zone="tabs"] button', "^chapters$");
+    const tabOk = !!tab.style && tab.style.expanded === "true" && tab.style.background != null;
+    if (tab.handle) await tab.handle.screenshot({ path: join(resultsDir, "control-probe-tab-hover.png") });
+
+    // Press-and-hold Mute: release off-element so the toggle never fires.
+    const mute = await hoverByText('[data-zone="callbar"] button', "^mute$");
+    let pressed = null;
+    if (mute.handle) {
+      await page.mouse.down();
+      await new Promise((r) => setTimeout(r, 350));
+      pressed = await mute.handle.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { text: (el.textContent || "").trim().slice(0, 40), background: cs.backgroundColor, active: el.matches(":active") };
+      });
+      await mute.handle.screenshot({ path: join(resultsDir, "control-probe-pressed.png") });
+      const box = await mute.handle.boundingBox();
+      if (box) await page.mouse.move(box.x + box.width + 120, box.y);
+      await page.mouse.up();
+    }
+
+    // Keyboard-equivalent focus on a call-bar button and a tab-row button,
+    // with padded crops proving the full ring paints inside its row.
+    async function focusCrop(zone, shot) {
+      await page.evaluate((z) => {
+        const btn = [...document.querySelectorAll(`${z} button`)].find((b) => !b.disabled);
+        if (btn) btn.focus({ focusVisible: true, preventScroll: true });
+      }, zone);
+      const info = await page.evaluate((z) => {
+        const el = document.activeElement;
+        const cs = el ? getComputedStyle(el) : null;
+        const r = el ? el.getBoundingClientRect() : null;
+        const row = document.querySelector(z)?.getBoundingClientRect() ?? null;
+        const w = cs ? parseFloat(cs.outlineWidth) || 0 : 0;
+        return {
+          text: el ? (el.textContent || "").trim().slice(0, 40) : null,
+          background: cs ? cs.backgroundColor : null,
+          outlineStyle: cs ? cs.outlineStyle : null,
+          outlineWidth: cs ? cs.outlineWidth : null,
+          outlineColor: cs ? cs.outlineColor : null,
+          boxShadow: cs ? (cs.boxShadow === "none" ? "none" : "present") : null,
+          ringInsideRow: r && row ? r.y - w >= row.y - 1 && r.y + r.height + w <= row.y + row.height + 1 : null,
+          clip: r ? { x: Math.max(0, r.x - 16), y: Math.max(0, r.y - 16), width: r.width + 32, height: r.height + 32 } : null,
+        };
+      }, zone);
+      if (info.clip && info.clip.width > 0 && info.clip.height > 0) {
+        await page.screenshot({ path: join(resultsDir, shot), clip: info.clip });
+      }
+      return info;
+    }
+    const callFocus = await focusCrop('[data-zone="callbar"]', "control-probe-focus-callbar.png");
+    const tabFocus = await focusCrop('[data-zone="tabs"]', "control-probe-focus-tabs.png");
+    const ringOk = (info) => {
+      if (!info || !info.text) return false;
+      const visible = (info.outlineStyle !== "none" && parseFloat(info.outlineWidth) > 0) || info.boxShadow === "present";
+      return visible && info.ringInsideRow !== false;
+    };
+    const pass = chipOk && tabOk && pressed !== null && ringOk(callFocus) && ringOk(tabFocus);
+    results[key] = {
+      state: "control-probe",
+      viewport: vp.name,
+      pageErrors,
+      pass,
+      chip: { before: chipBgBefore, ...chip.style },
+      tab: tab.style,
+      pressed,
+      callFocus,
+      tabFocus,
+    };
+    console.log(`${pass ? "ok" : "FAIL"} ${key}`);
+    if (!pass) errors++;
+  } catch (err) {
+    errors++;
+    results[key] = { state: "control-probe", viewport: vp.name, fatal: String(err).slice(0, 300) };
+    console.log(`FAIL ${key}: ${String(err).slice(0, 200)}`);
+  } finally {
+    await page.close().catch(() => {});
+  }
+}
+
 if (process.env.QA_RESIZE) {
   await resizeFlow();
   await browser.close();
@@ -395,6 +581,23 @@ if (process.env.QA_RESIZE) {
 }
 if (process.env.QA_KEYBOARD) {
   await keyboardFlow();
+  await browser.close();
+  server.close();
+  process.exit(errors === 0 ? 0 : 1);
+}
+// Single-capture re-checks without a full sweep: QA_ALERT runs only the
+// three alert cells, QA_PROBE only the desktop control-state probe. Each
+// writes its own results file like the resize/keyboard proofs do.
+if (process.env.QA_ALERT) {
+  await alertCells();
+  writeFileSync(process.env.QA_OUT || join(resultsDir, "alert.json"), JSON.stringify({ errors, results }, null, 2));
+  await browser.close();
+  server.close();
+  process.exit(errors === 0 ? 0 : 1);
+}
+if (process.env.QA_PROBE) {
+  await controlProbe();
+  writeFileSync(process.env.QA_OUT || join(resultsDir, "probe.json"), JSON.stringify({ errors, results }, null, 2));
   await browser.close();
   server.close();
   process.exit(errors === 0 ? 0 : 1);
@@ -427,7 +630,7 @@ try {
             await req.continue();
           }
         });
-        await page.goto(`${base}/?state=${state}`, { waitUntil: "networkidle0", timeout: 30000 });
+        await page.goto(urlFor(state), { waitUntil: "networkidle0", timeout: 30000 });
         await driveState(page, state);
         const scrollAtCapture = await page.evaluate(() => window.scrollY);
         // Full-page capture stitches viewport tiles: reset to top first so a
@@ -504,6 +707,12 @@ try {
         await page.close().catch(() => {});
       }
     }
+  }
+  // Phase-31 follow-up captures run only on the unfiltered sweep so
+  // QA_STATE/QA_VIEWPORT single-cell runs stay single-cell.
+  if (!onlyState && !onlyViewport) {
+    await alertCells();
+    await controlProbe();
   }
 } finally {
   await browser.close();

@@ -11,9 +11,9 @@ import { agendaForRender, buildCallAgenda } from "@/lib/call-agenda";
 import type { DiscoveryInput } from "@/lib/discovery-checklist";
 import { BrandFrame, GenDeck, ResourceBoard } from "@/components/draft/CallVisuals";
 import { brand } from "@/emails/theme";
-import { GLASS_CSS, glassControl, glassTopCorner, glassScroll, glassSurface } from "@/components/draft/glass";
+import { GLASS_BORDER, GLASS_CONTROL_BORDER, GLASS_CSS, GLASS_STAGE_BG, GLASS_TEXT, GLASS_TEXT_SECONDARY, glassControl, glassTopCorner, glassScroll, glassSurface } from "@/components/draft/glass";
 import { CallWhiteboard } from "@/components/draft/CallWhiteboard";
-import { BrandPanel, PlanPanel } from "@/components/draft/OrbitPanels";
+import { BrandPanel, PanelShell, PlanPanel } from "@/components/draft/OrbitPanels";
 import { buildCallScene, callSceneCardSignature, type CallScene } from "@/lib/call-scene";
 import { applyDeckCue, CAMERA_CHAPTERS, chapterTitle, openChapter, reportChapterPick, slideView, type CameraDeck, type SlideScreen } from "@/lib/camera-deck";
 import { applyAppMessage, parseRoomMessage, type TranscriptLine } from "@/lib/room-events";
@@ -159,7 +159,13 @@ function useStageSize(dep: unknown) {
       setSize({ width: 0, height: 0 });
       return;
     }
-    const measure = () => setSize({ width: el.clientWidth, height: el.clientHeight });
+    // Equality guard: a fresh object every firing would force an extra render
+    // even when the measured size did not change.
+    const measure = () => {
+      const width = el.clientWidth;
+      const height = el.clientHeight;
+      setSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
+    };
     measure();
     if (typeof ResizeObserver !== "undefined") {
       const observer = new ResizeObserver(() => measure());
@@ -254,7 +260,7 @@ function RoomPanel({
   return (
     <section aria-label={label} data-glass-surface="" style={{ ...glassSurface, padding: 12 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-        <p style={{ margin: 0, fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", lineHeight: "16px", color: "#e0d5ff" }}>{label}</p>
+        <p style={{ margin: 0, fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", lineHeight: "16px", color: GLASS_TEXT_SECONDARY }}>{label}</p>
         {bare ? null : (
           <button
             type="button"
@@ -268,11 +274,11 @@ function RoomPanel({
           </button>
         )}
       </div>
-      {open ? (
-        <div id={id} style={{ marginTop: 8 }}>
-          {children}
-        </div>
-      ) : null}
+      {/* The body stays mounted in both states so aria-controls always points
+      at a node in the DOM; hidden keeps it out of sight and tab order. */}
+      <div id={id} hidden={!open || undefined} style={{ marginTop: 8 }}>
+        {children}
+      </div>
     </section>
   );
 }
@@ -313,7 +319,6 @@ function ChaptersPanel({
               }}
               type="button"
               data-glass-control
-              data-float
               aria-pressed={selected}
               onClick={() => onPick(item.slug)}
               style={{ ...glassControl(narrow), cursor: "pointer", overflowWrap: "anywhere", whiteSpace: "normal", textAlign: "left" }}
@@ -324,12 +329,12 @@ function ChaptersPanel({
         })}
       </div>
       {sharing ? (
-        <p style={{ margin: "8px 0 0", fontSize: 13, lineHeight: "20px", color: "#ffffff", overflowWrap: "anywhere" }}>
+        <p style={{ margin: "8px 0 0", fontSize: 13, lineHeight: "20px", color: GLASS_TEXT, overflowWrap: "anywhere" }}>
           {AGENT} is sharing a slide. Your chapter comes back when she stops.
         </p>
       ) : null}
       {!chapter && !sharing ? (
-        <p style={{ margin: "8px 0 0", fontSize: 13, lineHeight: "20px", color: "#ffffff", overflowWrap: "anywhere" }}>
+        <p style={{ margin: "8px 0 0", fontSize: 13, lineHeight: "20px", color: GLASS_TEXT, overflowWrap: "anywhere" }}>
           Pick a chapter to show it in the video while you talk.
         </p>
       ) : null}
@@ -348,16 +353,16 @@ function ChaptersPanel({
 }
 
 // Room notes panel: the fine-print guidance, reworded for the in-video
-// positions. Collapsed by default in the column; expanded without a toggle
+// positions. Starts open like every column panel; expanded without a toggle
 // in the About sheet.
 function NotesPanel({ narrow, bare, open, onToggle }: { narrow: boolean; bare: boolean; open: boolean; onToggle: () => void }) {
   return (
     <RoomPanel id="room-panel-notes-body" label="Room notes" narrow={narrow} bare={bare} open={open} onToggle={onToggle}>
-      <p style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: "#ffffff", overflowWrap: "anywhere" }}>
+      <p style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: GLASS_TEXT, overflowWrap: "anywhere" }}>
         Pick a chapter in Chapters to put that build plan in the video, and Hide chapter brings {AGENT} back. The buttons on an example in the notes below
         do the same, and {AGENT} can share a slide inside the call.
       </p>
-      <p style={{ margin: "8px 0 0", fontSize: 13, lineHeight: "20px", color: "#ffffff", overflowWrap: "anywhere" }}>
+      <p style={{ margin: "8px 0 0", fontSize: 13, lineHeight: "20px", color: GLASS_TEXT, overflowWrap: "anywhere" }}>
         Leave and Close room both disconnect this browser; neither cancels {AGENT}&apos;s remote conversation. This page stays open, and you can rejoin
         while access still allows it.
       </p>
@@ -365,10 +370,14 @@ function NotesPanel({ narrow, bare, open, onToggle }: { narrow: boolean; bare: b
   );
 }
 
-// Full transcript as a glass stage panel: the same role=log, aria-label and
+// Full transcript as a glass stage panel: the shared PanelShell header with a
+// keepMounted Show/Hide toggle, the same role=log, aria-label and
 // follow-unless-scrolled-up behavior as the page section, with nested glass
-// blocks per line. Transcript text renders as text nodes only, never HTML.
-function TranscriptPanel({ lines, maxHeight }: { lines: TranscriptLine[]; maxHeight: number | null }) {
+// blocks per line. keepMounted keeps the live region announcing while the
+// panel is collapsed. The inner log is height-bounded in every mode so new
+// lines keep following even when the outer sheet scrolls. Transcript text
+// renders as text nodes only, never HTML.
+function TranscriptPanel({ lines, maxHeight, bare, open, onToggle }: { lines: TranscriptLine[]; maxHeight: number; bare: boolean; open: boolean; onToggle: () => void }) {
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = scroller.current;
@@ -378,42 +387,39 @@ function TranscriptPanel({ lines, maxHeight }: { lines: TranscriptLine[]; maxHei
   }, [lines]);
 
   return (
-    <section aria-label="Live transcript" data-glass-surface="" style={{ ...glassSurface, padding: 12 }}>
-      <p style={{ margin: 0, fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", lineHeight: "16px", color: "#e0d5ff" }}>
-        Live transcript
-      </p>
+    <PanelShell id="room-panel-transcript-body" label="Live transcript" bare={bare} open={open} onToggle={onToggle} keepMounted>
       <div
         ref={scroller}
         role="log"
         aria-label={`Live transcript of your call with ${AGENT}`}
-        style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8, overflowY: "auto", ...(maxHeight !== null ? { maxHeight } : {}) }}
+        style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8, overflowY: "auto", maxHeight }}
       >
         {lines.length === 0 ? (
-          <p style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: "#ffffff", overflowWrap: "anywhere" }}>
+          <p style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: GLASS_TEXT, overflowWrap: "anywhere" }}>
             Words appear here as you and {AGENT} talk.
           </p>
         ) : null}
         {lines.map((line) => (
           <div
             key={line.id}
-            style={{ border: "1px solid rgba(255,255,255,0.24)", borderRadius: 8, padding: 8 }}
+            style={{ border: GLASS_BORDER, borderRadius: 8, padding: 8 }}
           >
-            <strong style={{ display: "block", marginBottom: 4, fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", lineHeight: "16px", color: "#e0d5ff" }}>
+            <strong style={{ display: "block", marginBottom: 4, fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", lineHeight: "16px", color: GLASS_TEXT_SECONDARY }}>
               {line.who === "ming" ? AGENT : "You"}
             </strong>
-            <span style={{ fontSize: 13, lineHeight: "20px", overflowWrap: "anywhere", color: line.final ? "#ffffff" : "#e0d5ff" }}>
+            <span style={{ fontSize: 13, lineHeight: "20px", overflowWrap: "anywhere", color: line.final ? GLASS_TEXT : GLASS_TEXT_SECONDARY }}>
               {line.text}
               {line.final ? "" : " …"}
-              {line.interrupted ? <em style={{ color: "#e0d5ff" }}> (interrupted)</em> : null}
+              {line.interrupted ? <em style={{ color: GLASS_TEXT_SECONDARY }}> (interrupted)</em> : null}
             </span>
           </div>
         ))}
       </div>
-      <p style={{ margin: "8px 0 0", fontSize: 13, lineHeight: "20px", color: "#e0d5ff", overflowWrap: "anywhere" }}>
+      <p style={{ margin: "8px 0 0", fontSize: 13, lineHeight: "20px", color: GLASS_TEXT_SECONDARY, overflowWrap: "anywhere" }}>
         This transcript appears only in your browser. The call is also transcribed so Ove can follow up with you personally, and video isn&apos;t recorded.
         Leave, Mute and Camera sit in the call bar at the bottom of the video.
       </p>
-    </section>
+    </PanelShell>
   );
 }
 
@@ -560,8 +566,10 @@ function MingRoomOwner({
   // Tabs-mode sheet: one open tab at a time; activating the open tab closes
   // it. Column panels keep their own open state in columns mode.
   const [openTab, setOpenTab] = useState<TabId | null>(null);
-  const [notesOpen, setNotesOpen] = useState(false);
+  // Every column panel starts open; the transcript keeps its own toggle.
+  const [notesOpen, setNotesOpen] = useState(true);
   const [chaptersOpen, setChaptersOpen] = useState(true);
+  const [transcriptOpen, setTranscriptOpen] = useState(true);
   // (modeRef lives above with the layout derivation it tracks.)
   const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
   const chipRefs = useRef(new Map<string, HTMLButtonElement | null>());
@@ -578,7 +586,10 @@ function MingRoomOwner({
     const row = frameHeaderRef.current;
     const btn = frameHideRef.current;
     if (!row || !btn) return;
-    setFrameTitleW(row.clientWidth - btn.offsetWidth - 8);
+    setFrameTitleW((prev) => {
+      const next = row.clientWidth - btn.offsetWidth - 8;
+      return prev === next ? prev : next;
+    });
   }, [regularFrameShown, stageW, stageH, narrow, frameW]);
   // Manual chapter picks move focus to the frame's Hide chapter once the
   // frame shows; Hide chapter returns focus to the chip (columns) or the
@@ -665,9 +676,14 @@ function MingRoomOwner({
   // the frame shows (no shared slide holding the stage). Cue chapters never
   // move focus.
   useEffect(() => {
+    // Consume the pending move only when the frame can take focus: picking
+    // a chapter while Ming shares a slide leaves the flag set until sharing
+    // ends and the frame (or its chips) actually exists.
     if (!frameFocusPending.current) return;
-    frameFocusPending.current = false;
-    if (chapter && !sharing) frameHideRef.current?.focus({ preventScroll: true });
+    if (chapter && !sharing) {
+      frameFocusPending.current = false;
+      frameHideRef.current?.focus({ preventScroll: true });
+    }
   }, [chapter, sharing]);
 
   useEffect(() => {
@@ -677,6 +693,34 @@ function MingRoomOwner({
     if (modeRef.current === "columns") chipRefs.current.get(slug)?.focus({ preventScroll: true });
     else tabRefs.current.chapters?.focus({ preventScroll: true });
   }, [chapter]);
+
+  // A resize, shared slide or chapter cue can switch the room from columns
+  // to tabs while focus sits inside a column panel. Before the browser can
+  // paint the hidden columns, open the tab whose panel holds the focused
+  // element, so the open sheet keeps it visible; focus itself never moves.
+  // A layout effect (same commit, before paint) keeps the focused control
+  // from momentarily landing in a hidden subtree.
+  useIsoLayoutEffect(() => {
+    if (typeof document === "undefined") return;
+    if (mode !== "tabs") return;
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement)) return;
+    const panel = active.closest("[id^='room-panel-']");
+    if (!panel) return;
+    const tabFor: Record<string, TabId> = {
+      "room-panel-agenda": "agenda",
+      "room-panel-chapters": "chapters",
+      "room-panel-transcript": "transcript",
+      "room-panel-notes": "about",
+      "room-panel-about": "about",
+      "room-panel-deck": "deck",
+      "room-panel-plan": "plan",
+      "room-panel-board": "board",
+      "room-panel-whiteboard": "board",
+    };
+    const tab = tabFor[panel.id];
+    if (tab && openTab !== tab) setOpenTab(tab);
+  }, [mode, openTab]);
 
   // Callback prop identities can change without changing call ownership.
   useEffect(() => {
@@ -967,29 +1011,38 @@ function MingRoomOwner({
     });
     const lastLine = lines.length > 0 ? lines[lines.length - 1] : undefined;
     const compact = present === "compact";
-    // Caption slot: the eligible rect, hidden while a sheet is open, while
-    // the alert plate shows, or while presenting step 10 keeps it (the
-    // layout nulls the caption then).
-    const captionRect = !alertOpen && layout?.caption && (mode === "columns" || !openTab) ? layout.caption : null;
+    // Caption slot: the eligible rect, hidden while a sheet is open or while
+    // the alert plate shows (the layout nulls the caption while presenting
+    // step 10 keeps it). On phones the identity plate is only the logo, so
+    // the name tag shows in the caption slot before the first line, keeping
+    // the SI wording on the stage.
+    const captionSlot = !alertOpen && layout?.caption && (mode === "columns" || !openTab) ? layout.caption : null;
+    const captionRect = captionSlot && (!palId || lastLine || captionSlot.withNameTag) ? captionSlot : null;
     const showAlert = alertOpen && layout ? layout.alert : null;
     const frameShown = present === "regular" && chapter !== null && !sharing;
     const compactFrameShown = compact && chapter !== null && !sharing;
     const sheetTab: TabId | null = mode === "tabs" && openTab && layout?.sheet ? openTab : null;
     const leftSheet = sheetTab !== null && LEFT_TABS.includes(sheetTab);
     const rightSheet = sheetTab !== null && !LEFT_TABS.includes(sheetTab);
-    const pipW = layout?.pip?.w ?? 0;
-    // Frame title slot: measured header row minus the Hide button and gap.
-    // Under 64px the title hides visually (stays in the accessibility tree
-    // via .visually-hidden) instead of painting a clipped stub. Before the
-    // first measurement, assume the Hide button takes ~132px.
-    const frameHeaderW = layout?.frame ? Math.max(0, layout.frame.w - 16 - pipW - g) : 0;
+    // Frame title slot: the guttered frame already leaves room for the PiP,
+    // so the measured header row minus the Hide button and gap is the whole
+    // story. Under 64px the title hides visually (stays in the accessibility
+    // tree via .visually-hidden) instead of painting a clipped stub. Before
+    // the first measurement, assume the Hide button takes ~132px.
+    const frameHeaderW = layout?.frame ? Math.max(0, layout.frame.w - 16) : 0;
     const frameTitleHidden = frameTitleW !== null ? frameTitleW < 64 : frameHeaderW - 132 < 64;
     const tabsRect = compact ? layout?.compactTabs ?? null : layout?.tabRow ?? null;
     const callBarRect = compact ? layout?.compactCallBar ?? null : layout?.callBar ?? null;
-    const panelHeading: CSSProperties = { margin: 0, fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", lineHeight: "16px", color: "#e0d5ff" };
-    const panelBody: CSSProperties = { margin: "8px 0 0", fontSize: 13, lineHeight: "20px", color: "#ffffff", overflowWrap: "anywhere" };
-    const alertLine: CSSProperties = { margin: 0, fontSize: 13, lineHeight: "20px", color: "#ffffff", overflowWrap: "anywhere" };
+    const panelHeading: CSSProperties = { margin: 0, fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", lineHeight: "16px", color: GLASS_TEXT_SECONDARY };
+    const panelBody: CSSProperties = { margin: "8px 0 0", fontSize: 13, lineHeight: "20px", color: GLASS_TEXT, overflowWrap: "anywhere" };
+    const alertLine: CSSProperties = { margin: 0, fontSize: 13, lineHeight: "20px", color: GLASS_TEXT, overflowWrap: "anywhere" };
     const columnScroll: CSSProperties = { overflowY: "auto", ...glassScroll };
+    // Focus-ring reach is 2px of outline at a 2px offset. The tab row and
+    // call bar scroll inside their own boxes, so each row carries 4px of
+    // padding with a compensating -4px margin: the content rect is unchanged
+    // and the two-tone ring paints in the padding instead of clipping at
+    // the scroll edge. content-box keeps the buttons exactly c tall.
+    const scrollRowPad: CSSProperties = { padding: 4, margin: -4, boxSizing: "content-box" };
     // Same column containers in both modes, so panels never remount on a
     // mode switch: deck slide index, open board row, whiteboard pins and
     // transcript scroll survive chapter cues and resizes. In tabs mode the
@@ -1006,7 +1059,7 @@ function MingRoomOwner({
           <ChaptersPanel chapter={chapter} sharing={sharing} narrow={narrow} bare={mode !== "columns"} open={mode !== "columns" ? true : chaptersOpen} onToggle={() => setChaptersOpen((was) => !was)} onPick={showChapter} onHide={hideChapter} chipRefs={chipRefs} />
         </div>
         <div id="room-panel-transcript" className={mode === "tabs" && openTab !== "transcript" ? "visually-hidden" : undefined}>
-          <TranscriptPanel lines={lines} maxHeight={mode === "columns" ? 240 : null} />
+          <TranscriptPanel lines={lines} maxHeight={mode === "columns" ? 240 : 200} bare={mode !== "columns"} open={mode !== "columns" ? true : transcriptOpen} onToggle={() => setTranscriptOpen((was) => !was)} />
         </div>
         <div id="room-panel-notes" hidden={mode === "tabs" && openTab !== "about" ? true : undefined}>
           <NotesPanel narrow={narrow} bare={mode !== "columns"} open={mode !== "columns" ? true : notesOpen} onToggle={() => setNotesOpen((was) => !was)} />
@@ -1035,7 +1088,7 @@ function MingRoomOwner({
           {scene ? (
             <ResourceBoard items={scene.whiteboard} narrow={narrow} onAsk={ask} />
           ) : (
-            <section aria-label="Resource board" data-glass-surface="" style={{ ...glassSurface, padding: 12 }}>
+            <section aria-label="On the board" data-glass-surface="" style={{ ...glassSurface, padding: 12 }}>
               <p style={panelHeading}>On the board</p>
               <p style={panelBody}>Nothing on the board yet. {AGENT} adds topics here as you talk.</p>
             </section>
@@ -1068,7 +1121,7 @@ function MingRoomOwner({
           position: "relative",
           overflow: "hidden",
           borderRadius: 12,
-          background: "#0f0a1f",
+          background: GLASS_STAGE_BG,
           height: stageHeight({ narrow, stageW, headerH: headerTop }),
           minHeight: 200,
           ...(breakout
@@ -1083,16 +1136,20 @@ function MingRoomOwner({
             : { width: "100%" }),
         }}
       >
-        <style>{GLASS_CSS}</style>
         {palId ? (
           <>
+            {/* While sharing, the slide is contained in the same rect the
+            chapter frame uses — never the full stage — so the identity
+            plate, PiP, tab row and call bar stop covering its corners. */}
             <video
               ref={setMainVideo}
               autoPlay
               playsInline
               aria-hidden={presenting && !sharing ? true : undefined}
               aria-label={presenting && !sharing ? undefined : sharing ? "The slide Ming is sharing" : `Video of ${AGENT}`}
-              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: sharing ? "contain" : "cover", background: "#0f0a1f" }}
+              style={sharing && layout?.frame
+                ? { position: "absolute", left: layout.frame.x, top: layout.frame.y, width: layout.frame.w, height: layout.frame.h, objectFit: "contain", background: GLASS_STAGE_BG, zIndex: 1 }
+                : { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: sharing ? "contain" : "cover", background: GLASS_STAGE_BG }}
             />
             {presenting && layout?.pip ? (
               <video
@@ -1109,8 +1166,8 @@ function MingRoomOwner({
                   height: layout.pip.h,
                   objectFit: "cover",
                   borderRadius: 8,
-                  border: "1px solid rgba(255,255,255,0.4)",
-                  background: "#0f0a1f",
+                  border: GLASS_CONTROL_BORDER,
+                  background: GLASS_STAGE_BG,
                   zIndex: 3,
                 }}
               />
@@ -1145,12 +1202,11 @@ function MingRoomOwner({
         </div>
         {frameShown && layout?.frame && layout.iframeH !== null && chapter ? (
           <div data-zone="frame" data-glass-surface="" style={{ ...zone(layout.frame), zIndex: 1, ...glassSurface, padding: 8 }}>
-            <div ref={frameHeaderRef} style={{ display: "flex", alignItems: "center", gap: 8, height: layout.frame.headerH, width: Math.max(0, layout.frame.w - 16 - pipW - g), marginBottom: 8 }}>
+            <div ref={frameHeaderRef} style={{ display: "flex", alignItems: "center", gap: 8, height: layout.frame.headerH, width: Math.max(0, layout.frame.w - 16), marginBottom: 8 }}>
               <button
                 ref={frameHideRef}
                 type="button"
                 data-glass-control
-                data-float
                 onClick={hideChapter}
                 style={{ ...glassControl(narrow), cursor: "pointer", flex: "none" }}
               >
@@ -1159,7 +1215,7 @@ function MingRoomOwner({
               {frameTitleHidden ? (
                 <span className="visually-hidden">{chapterTitle(chapter.slug)}</span>
               ) : (
-                <span style={{ flex: "1 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", lineHeight: "16px", color: "#e0d5ff" }}>
+                <span style={{ flex: "1 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", lineHeight: "16px", color: GLASS_TEXT_SECONDARY }}>
                   {chapterTitle(chapter.slug)}
                 </span>
               )}
@@ -1199,7 +1255,7 @@ function MingRoomOwner({
         child index in columns mode, so panels never remount on a mode
         switch; visual position is unchanged (everything is absolute). */}
         {mode === "tabs" ? (
-          <div data-zone="tabs" role="group" aria-label="Room panels" style={tabsRect ? { ...zone(tabsRect), zIndex: 5, display: "flex", gap: 8, overflowX: "auto" } : { position: "absolute", left: m, right: m, bottom: m + c + g, zIndex: 5, display: "flex", gap: 8, overflowX: "auto" }}>
+          <div data-zone="tabs" role="group" aria-label="Room panels" style={tabsRect ? { ...zone(tabsRect), zIndex: 5, display: "flex", gap: 8, overflowX: "auto", ...scrollRowPad } : { position: "absolute", left: m, right: m, bottom: m + c + g, zIndex: 5, display: "flex", gap: 8, overflowX: "auto", ...scrollRowPad }}>
             {TABS.map((tab) => (
               <button
                 key={tab.id}
@@ -1239,8 +1295,55 @@ function MingRoomOwner({
             </div>
           </>
         )}
+        {/* Caption and alert plates precede the call bar in DOM so Tab reaches
+        the focusable alert before the call controls; positions are absolute
+        so nothing moves on screen. The slot rects stay for the band and
+        harness checks; each plate is content-fit, centered, and anchored to
+        the slot bottom, and the alert never exceeds 96px tall. */}
+        {captionRect && !showAlert ? (
+          <div data-zone="caption" aria-hidden="true" style={{ ...zone(captionRect), zIndex: 2, display: "flex", justifyContent: "center", alignItems: "flex-end", pointerEvents: "none" }}>
+            <div data-glass-surface="" style={{ ...glassSurface, padding: "8px 12px", width: "fit-content", maxWidth: "100%", display: "flex", flexDirection: "column", justifyContent: "center", gap: 4, pointerEvents: "auto" }}>
+              {!palId ? (
+                <p style={{ margin: 0, textAlign: "center", fontSize: 13, lineHeight: "20px", color: GLASS_TEXT_SECONDARY, overflowWrap: "anywhere" }}>
+                  {joined ? `Waiting for ${AGENT}…` : `Joining ${AGENT}…`}
+                </p>
+              ) : (
+                <>
+                  {captionRect.withNameTag ? (
+                    <p style={{ margin: 0, fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", lineHeight: "20px", color: GLASS_TEXT_SECONDARY }}>
+                      {AGENT} · SI Solutions Architect
+                    </p>
+                  ) : null}
+                  {lastLine ? (
+                    <div style={{ display: "flex", gap: 4, alignItems: "flex-start" }}>
+                      <span style={{ flex: "none", fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", lineHeight: "16px", paddingTop: 4, color: GLASS_TEXT_SECONDARY }}>
+                        {lastLine.who === "ming" ? AGENT : "You"}
+                      </span>
+                      <span style={{ flex: "1 1 auto", minWidth: 0, maxHeight: 44, overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "flex-end", fontSize: 16, lineHeight: "22px", overflowWrap: "anywhere", color: lastLine.final ? GLASS_TEXT : GLASS_TEXT_SECONDARY }}>
+                        <span>
+                          {lastLine.text}
+                          {lastLine.final ? "" : " …"}
+                          {lastLine.interrupted ? <em style={{ color: GLASS_TEXT_SECONDARY }}> (interrupted)</em> : null}
+                        </span>
+                      </span>
+                    </div>
+                  ) : null}
+                </>
+              )}
+            </div>
+          </div>
+        ) : null}
+        {showAlert ? (
+          <div data-zone="alert" style={{ ...zone(showAlert.rect), zIndex: 6, display: "flex", justifyContent: "center", alignItems: "flex-end", pointerEvents: "none" }}>
+            <div data-glass-surface="" role="region" aria-label="Room alerts" tabIndex={0} style={{ ...glassSurface, padding: "8px 12px", width: "fit-content", maxWidth: "100%", maxHeight: 96, display: "flex", flexDirection: "column", gap: 8, overflowY: "auto", overscrollBehavior: "contain", ...glassScroll, pointerEvents: "auto" }}>
+              {problem ? <p role="alert" style={alertLine}>{problem}</p> : null}
+              {audio.error ? <p role="alert" style={alertLine}>{audio.error}</p> : null}
+              {video.error ? <p role="alert" style={alertLine}>{video.error}</p> : null}
+            </div>
+          </div>
+        ) : null}
         {callBarRect || !compact ? (
-          <div data-zone="callbar" role="group" aria-label="Call controls" style={callBarRect ? { ...zone(callBarRect), zIndex: 5, display: "flex", gap: 8, overflowX: "auto" } : { position: "absolute", left: m, right: m, bottom: m, zIndex: 5, display: "flex", gap: 8, overflowX: "auto" }}>
+          <div data-zone="callbar" role="group" aria-label="Call controls" style={callBarRect ? { ...zone(callBarRect), zIndex: 5, display: "flex", gap: 8, overflowX: "auto", ...scrollRowPad } : { position: "absolute", left: m, right: m, bottom: m, zIndex: 5, display: "flex", gap: 8, overflowX: "auto", ...scrollRowPad }}>
             <button
               ref={leaveRef}
               type="button"
@@ -1280,44 +1383,8 @@ function MingRoomOwner({
             </button>
           </div>
         ) : null}
-        {captionRect && !showAlert && (lastLine || !palId) ? (
-          <div data-zone="caption" data-glass-surface="" aria-hidden="true" style={{ ...zone(captionRect), zIndex: 2, ...glassSurface, padding: "8px 12px", display: "flex", flexDirection: "column", justifyContent: "center", gap: 4 }}>
-            {!palId ? (
-              <p style={{ margin: 0, textAlign: "center", fontSize: 13, lineHeight: "20px", color: "#e0d5ff", overflowWrap: "anywhere" }}>
-                {joined ? `Waiting for ${AGENT}…` : `Joining ${AGENT}…`}
-              </p>
-            ) : lastLine ? (
-              <>
-                {captionRect.withNameTag ? (
-                  <p style={{ margin: 0, fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", lineHeight: "20px", color: "#e0d5ff" }}>
-                    {AGENT} · SI Solutions Architect
-                  </p>
-                ) : null}
-                <div style={{ display: "flex", gap: 4, alignItems: "flex-start" }}>
-                  <span style={{ flex: "none", fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", lineHeight: "16px", paddingTop: 3, color: "#e0d5ff" }}>
-                    {lastLine.who === "ming" ? AGENT : "You"}
-                  </span>
-                  <span style={{ flex: "1 1 auto", minWidth: 0, maxHeight: 44, overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "flex-end", fontSize: 16, lineHeight: "22px", overflowWrap: "anywhere", color: lastLine.final ? "#ffffff" : "#e0d5ff" }}>
-                    <span>
-                      {lastLine.text}
-                      {lastLine.final ? "" : " …"}
-                      {lastLine.interrupted ? <em style={{ color: "#e0d5ff" }}> (interrupted)</em> : null}
-                    </span>
-                  </span>
-                </div>
-              </>
-            ) : null}
-          </div>
-        ) : null}
-        {showAlert ? (
-          <div data-zone="alert" data-glass-surface="" role="region" aria-label="Room alerts" tabIndex={0} style={{ ...zone(showAlert.rect), zIndex: 6, ...glassSurface, padding: "8px 12px", display: "flex", flexDirection: "column", gap: 8, overflowY: "auto", overscrollBehavior: "contain", ...glassScroll }}>
-            {problem ? <p role="alert" style={alertLine}>{problem}</p> : null}
-            {audio.error ? <p role="alert" style={alertLine}>{audio.error}</p> : null}
-            {video.error ? <p role="alert" style={alertLine}>{video.error}</p> : null}
-          </div>
-        ) : null}
         {alertOpen && !layout ? (
-          <div data-zone="alert" data-glass-surface="" role="region" aria-label="Room alerts" tabIndex={0} style={{ position: "absolute", left: m, right: m, bottom: m + c + g + c + g, zIndex: 6, ...glassSurface, padding: "8px 12px", maxHeight: 96, overflowY: "auto", overscrollBehavior: "contain" }}>
+          <div data-zone="alert" data-glass-surface="" role="region" aria-label="Room alerts" tabIndex={0} style={{ position: "absolute", left: m, right: m, bottom: m + c + g + c + g, zIndex: 6, ...glassSurface, padding: "8px 12px", width: "fit-content", maxWidth: "100%", marginInline: "auto", maxHeight: 96, overflowY: "auto", overscrollBehavior: "contain" }}>
             {problem ? <p role="alert" style={alertLine}>{problem}</p> : null}
             {audio.error ? <p role="alert" style={alertLine}>{audio.error}</p> : null}
             {video.error ? <p role="alert" style={alertLine}>{video.error}</p> : null}
@@ -1416,6 +1483,10 @@ function MingRoomOwner({
 
   return (
     <div ref={containerRef} data-room-root="" style={narrow && session ? { position: "sticky", top: headerTop, zIndex: 40 } : undefined}>
+      {/* Single glass stylesheet for the whole room, mounted outside the
+      session branch so pre-join controls (Cancel joining) never fall back
+      to browser defaults while opening. */}
+      <style>{GLASS_CSS}</style>
       <p ref={statusRef} tabIndex={-1} role="status" aria-live="polite" aria-atomic="true" style={fine} className={session ? "visually-hidden" : undefined}>
         {phase === "opening" ? "Opening the room…" : phase === "joining" ? "Joining the browser call…" : phase === "joined" ? "Connected to the browser call" : phase === "closing" ? "Closing the room…" : phase === "error" ? "Browser room unavailable" : "Browser room closed"}
       </p>

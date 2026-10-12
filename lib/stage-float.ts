@@ -194,7 +194,7 @@ export function stageLayout({ W, H, narrow, presenting, alertOpen = false }: Sta
     };
     // Alert: the caption slot, growing upward from the caption bottom,
     // never above callBarY - g - 96.
-    const alertMaxH = Math.min(96, 96);
+    const alertMaxH = 96;
     const alert: StageAlert = {
       slot: "caption",
       rect: { x: caption.x, y: captionBottom - alertMaxH, w: caption.w, h: alertMaxH },
@@ -318,20 +318,28 @@ export function stageLayout({ W, H, narrow, presenting, alertOpen = false }: Sta
   const pipH = Math.round(pipW * 9 / 16);
   const pip: StageRect = { x: W - m - pipW, y: frameTop, w: pipW, h: pipH };
 
+  // WCAG 2.4.11: no chapter frame, iframe, shared-slide rect or sheet ever
+  // intersects the PiP, so a focused PDF-toolbar control stays visible. On
+  // wide viewports the frame leaves a right gutter for the PiP; on narrow
+  // the frame starts below the PiP. The shared slide rides the same rect
+  // the chapter frame uses (placed by the room, not the full stage).
+  const regFrameTop = narrow ? frameTop + pipH + g : frameTop;
+  const regFrameRight = narrow ? W - m : pip.x - g;
+  const regFrameW = Math.max(0, regFrameRight - m);
   // 10. Regular rule first.
-  const iframeFor = (bottom: number) => bottom - frameTop - 2 * 8 - c;
+  const iframeFor = (bottom: number) => bottom - regFrameTop - 2 * 8 - c;
   let present: "regular" | "compact" = "regular";
   let frame: StageFrame | null = null;
   let iframeH: number | null = null;
   let showingCaption: StageCaption | null = null;
   if (captionEligible && caption && iframeFor(captionTop - g) >= PRESENT_MIN_IFRAME) {
     const bottom = captionTop - g;
-    frame = { x: m, y: frameTop, w: W - 2 * m, headerH: c, h: bottom - frameTop };
+    frame = { x: m, y: regFrameTop, w: regFrameW, headerH: c, h: bottom - regFrameTop };
     iframeH = iframeFor(bottom);
     showingCaption = caption;
   } else if (iframeFor(tabRowY - g) >= PRESENT_MIN_IFRAME) {
     const bottom = tabRowY - g;
-    frame = { x: m, y: frameTop, w: W - 2 * m, headerH: c, h: bottom - frameTop };
+    frame = { x: m, y: regFrameTop, w: regFrameW, headerH: c, h: bottom - regFrameTop };
     iframeH = iframeFor(bottom);
     showingCaption = null;
   } else {
@@ -385,10 +393,11 @@ export function stageLayout({ W, H, narrow, presenting, alertOpen = false }: Sta
     };
   }
 
-  // 11. Compact rule (short landscape): the slide gets the whole stage
-  // above one controls row; no caption.
+  // 11. Compact rule (short landscape): the slide gets the stage above one
+  // controls row, narrowed by the PiP width so the frame never runs under
+  // the PiP; no caption.
   const controlsBottom = callBarY - g;
-  const compactFrame: StageFrame = { x: 0, y: 0, w: W, headerH: 0, h: controlsBottom };
+  const compactFrame: StageFrame = { x: 0, y: 0, w: Math.max(0, pip.x), headerH: 0, h: controlsBottom };
   const compactIframeH = controlsBottom;
   const tabW = Math.floor((W - 2 * m - g) * COMPACT_TABS_RATIO);
   const compactTabs: StageRect = { x: m, y: callBarY, w: tabW, h: c };

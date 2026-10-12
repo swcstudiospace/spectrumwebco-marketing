@@ -7,6 +7,7 @@ import { chapterTitle } from "@/lib/camera-deck";
 import { home, services, site } from "@/lib/content";
 import { lookupPlan } from "@/lib/ming-plans";
 import {
+  GLASS_ACCENT,
   GLASS_BORDER,
   GLASS_TEXT,
   GLASS_TEXT_SECONDARY,
@@ -52,9 +53,12 @@ function useNarrow() {
 }
 
 // Shared glass panel shell: label header plus a Show/Hide toggle. A collapsed
-// body unmounts, unless keepMounted keeps it in the tree visually hidden so a
-// live region inside (the agenda count line) keeps announcing. Only the
-// agenda uses keepMounted.
+// body unmounts its children, but the controlled region element itself always
+// stays mounted with its id (empty + hidden) so aria-controls resolves in
+// both states; keepMounted instead keeps the children in the tree visually
+// hidden so a live region inside (the agenda count line) keeps announcing. In
+// a sheet the panel renders expanded with its heading but without the toggle
+// (bare).
 const panel: CSSProperties = { ...glassSurface, padding: 12 };
 
 const heading: CSSProperties = {
@@ -84,10 +88,10 @@ const strong: CSSProperties = { fontWeight: 600 };
 
 // Badge for the chosen-shape marker: accent fill with white label text.
 const badge: CSSProperties = {
-  marginLeft: 6,
+  marginLeft: 8,
   padding: "0 8px",
   borderRadius: 999,
-  background: "#7137ea",
+  background: GLASS_ACCENT,
   color: GLASS_TEXT,
   fontSize: 11,
   fontWeight: 600,
@@ -103,6 +107,8 @@ export function PanelShell({
   onToggle,
   keepMounted = false,
   bare = false,
+  layout,
+  ariaLabel,
   children,
 }: {
   id: string;
@@ -113,11 +119,17 @@ export function PanelShell({
   // Sheet rule: panels in a sheet render expanded with their heading but
   // without the Show/Hide toggle.
   bare?: boolean;
+  // Viewport-derived layout marker (agenda, whiteboard) preserved for parity.
+  layout?: "stacked" | "side";
+  // Accessible name override when the contract fixes a name that differs
+  // from the visible heading (the deck reads "Deck" but is named "Call deck").
+  ariaLabel?: string;
   children: ReactNode;
 }) {
   const narrow = useNarrow();
+  const name = ariaLabel ?? label;
   return (
-    <section aria-label={label} data-glass-surface style={panel}>
+    <section aria-label={name} data-glass-surface data-layout={layout} style={panel}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
         <p style={heading}>{label}</p>
         {bare ? null : (
@@ -134,14 +146,20 @@ export function PanelShell({
         )}
       </div>
       {bare || open ? (
-        <div id={id} role="region" aria-label={label}>
+        <div id={id} role="region" aria-label={name}>
           {children}
         </div>
       ) : keepMounted ? (
-        <div id={id} role="region" aria-label={label} className="visually-hidden">
+        <div id={id} role="region" aria-label={name} className="visually-hidden">
           {children}
         </div>
-      ) : null}
+      ) : (
+        // Dangling-reference guard (same rule as review W2): aria-controls
+        // must resolve in both states, so the region stays mounted with its
+        // id while collapsed. Empty + hidden keeps collapsed panels light;
+        // keepMounted above covers the live-region case instead.
+        <div id={id} role="region" aria-label={name} hidden />
+      )}
     </section>
   );
 }
@@ -154,7 +172,7 @@ export function BrandPanel({ bare = false }: { bare?: boolean }) {
   const narrow = useNarrow();
   return (
     <PanelShell id="orbit-brand" label={`About ${site.brand}`} open={open} onToggle={() => setOpen((was) => !was)} bare={bare}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
         <LogoMark />
         <div>
           <p
@@ -175,7 +193,7 @@ export function BrandPanel({ bare = false }: { bare?: boolean }) {
           </p>
         </div>
       </div>
-      <ul style={{ margin: "10px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8 }}>
+      <ul style={{ margin: "8px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8 }}>
         {home.services.links.map((link) => {
           const status = services.items.find((item) => item.name === link.label)?.status;
           return (
@@ -207,20 +225,20 @@ export function BrandPanel({ bare = false }: { bare?: boolean }) {
               </a>
               {status ? (
                 narrow ? (
-                  <span style={{ display: "block", fontSize: 13, lineHeight: "20px", color: GLASS_TEXT_SECONDARY, marginTop: 2 }}>
+                  <span style={{ display: "block", fontSize: 13, lineHeight: "20px", color: GLASS_TEXT_SECONDARY, marginTop: 4 }}>
                     {status}
                   </span>
                 ) : (
                   <span style={{ fontSize: 13, lineHeight: "20px", color: GLASS_TEXT_SECONDARY }}> · {status}</span>
                 )
               ) : null}
-              <p style={{ ...meta, marginTop: 2 }}>{link.line}</p>
+              <p style={{ ...meta, marginTop: 4 }}>{link.line}</p>
             </li>
           );
         })}
       </ul>
       <p style={{ ...heading, margin: "12px 0 0" }}>{home.proof.title}</p>
-      <ul style={{ margin: "6px 0 0", paddingLeft: 16, display: "flex", flexDirection: "column", gap: 4 }}>
+      <ul style={{ margin: "8px 0 0", paddingLeft: 16, display: "flex", flexDirection: "column", gap: 4 }}>
         {home.about.facts.map((fact) => (
           <li key={fact} style={{ fontSize: 13, lineHeight: "20px", overflowWrap: "anywhere", color: GLASS_TEXT_SECONDARY }}>
             {fact}
@@ -248,7 +266,7 @@ export function PlanPanel({ chapterSlug, planId, shapeChoice, onShowChapter, bar
         <div>
           <h3
             style={{
-              margin: "10px 0 4px",
+              margin: "8px 0 4px",
               fontFamily: "inherit",
               fontSize: 16,
               fontWeight: 600,
@@ -264,7 +282,7 @@ export function PlanPanel({ chapterSlug, planId, shapeChoice, onShowChapter, bar
               type="button"
               data-glass-control
               onClick={() => onShowChapter(plan.id)}
-              style={{ ...glassControl(narrow), margin: "2px 0 6px" }}
+              style={{ ...glassControl(narrow), margin: "4px 0 8px" }}
             >
               Show this chapter
             </button>
@@ -273,7 +291,7 @@ export function PlanPanel({ chapterSlug, planId, shapeChoice, onShowChapter, bar
           <p style={body}>
             <strong style={strong}>First slice:</strong> {plan.firstSlice}
           </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8 }}>
             {plan.shapes.map((shape) => {
               const chosen = shapeChoice === shape.id;
               return (
@@ -298,7 +316,7 @@ export function PlanPanel({ chapterSlug, planId, shapeChoice, onShowChapter, bar
           <p style={meta}>
             <strong style={strong}>Open questions:</strong> {plan.openQuestions.join(" ")}
           </p>
-          <p style={{ ...meta, marginTop: 6 }}>
+          <p style={{ ...meta, marginTop: 8 }}>
             <strong style={strong}>Boundary:</strong> {plan.boundaries}
           </p>
         </div>

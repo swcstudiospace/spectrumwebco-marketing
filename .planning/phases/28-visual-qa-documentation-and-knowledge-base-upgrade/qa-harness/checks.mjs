@@ -13,12 +13,17 @@
 // presenting exemptions), `stripTop`/`stripSource`, `sheet` (below-face
 // tops, left-zone sides, PiP intersection), `pip` (presence, live camera
 // track, sheet/alert intersection), `alert` (96px cap, internal scroll),
-// `columns` (bounded, scrolling), `callbar` (inside the viewport),
+// `callbar` (inside the viewport),
 // `cornerControls` (44px narrow Close room / Cancel joining), `glass`
 // (surface alpha 0.70, recomputed contrast ratios), `agendaLive` (one
 // polite count line per cell), `pin` (sticky-root rule for the 600/1200px
 // scrolled captures), `deck` (section[aria-label="Call deck"]), `frame`
-// (chapter iframe >= 160px, allowlisted src).
+// (chapter iframe >= 160px, allowlisted src), `pipClearance` (PiP
+// intersects none of frame, iframe, shared slide, sheet),
+// `captionFit`/`alertFit` (plates no wider than the stage, no clipped
+// overflow, alert at most 96px), `glassOverflow` (wrapping
+// [data-glass-control] nodes clipping vertically), `ariaControlsMissing`
+// (aria-controls ids with no node in the DOM).
 export function collectChecks() {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
@@ -223,23 +228,6 @@ export function collectChecks() {
       }
     : { present: false };
 
-  // Columns stay bounded by the stage top and the call bar top while their
-  // content scrolls inside the zone.
-  const columns = ["column-left", "column-right"].map((z) => {
-    const found = zoneRect(z);
-    if (!found) return { zone: z, present: false };
-    return {
-      zone: z,
-      present: true,
-      rect: found.r,
-      bounded:
-        found.r.y >= stageRect.y - 1 &&
-        found.r.y + found.r.h <= (callbarZ ? callbarZ.r.y : stageRect.y + H) + 1,
-      scrollY: window.getComputedStyle(found.el).overflowY,
-      scrollable: found.el.scrollHeight > found.el.clientHeight + 1,
-    };
-  });
-
   // Call bar: a labelled group inside the viewport right after join.
   const callbar = callbarZ
     ? {
@@ -395,6 +383,54 @@ export function collectChecks() {
     srcOk: chapterFrame ? /^\/ming\/presentations\/[a-z0-9-]+\.pdf/.test(chapterFrame.getAttribute("src") || "") : null,
   };
   const genuiUsed = window.__GENUI_USED__ === true;
+  // Phase-31 follow-ups. The PiP must not hide a focusable control, so it
+  // must intersect none of the chapter frame, the chapter iframe, the
+  // shared slide, or the sheet (sheet/alert hits stay on `pip` above).
+  const frameZ = zoneRect("frame");
+  const iframeEl = document.querySelector('iframe[title^="Chapter deck:"]');
+  const iframeRect = iframeEl && iframeEl.getBoundingClientRect().width > 0 ? rectOf(iframeEl) : null;
+  const slideEl = document.querySelector('video[aria-label="The slide Ming is sharing"]');
+  const slideRect = slideEl && slideEl.getBoundingClientRect().width > 0 ? rectOf(slideEl) : null;
+  const pipClearance = {
+    pipPresent: pipZ != null,
+    frame: !(pipZ && frameZ && hits(pipZ.r, frameZ.r)),
+    iframe: !(pipZ && iframeRect && hits(pipZ.r, iframeRect)),
+    slide: !(pipZ && slideRect && hits(pipZ.r, slideRect)),
+    sheet: !(pipZ && sheetZ && hits(pipZ.r, sheetZ.r)),
+  };
+
+  // Caption and alert plates are content-fit: no wider than the stage slot
+  // they sit in, with no clipped horizontal overflow; the alert stays at or
+  // below 96px tall (mirrors alert.maxOk with the width half of the rule).
+  const plateFit = (found) =>
+    found
+      ? {
+          present: true,
+          withinStage: stageRect ? found.r.w <= stageRect.w + 1 : null,
+          noHOverflow: found.el.scrollWidth <= found.el.clientWidth + 1,
+        }
+      : { present: false };
+  const captionFit = plateFit(captionZ);
+  const alertFit = alertZ
+    ? { ...plateFit(alertZ), heightOk: alertZ.r.h <= 96 + 1 }
+    : { present: false };
+
+  // Wrapping glass controls must not clip vertically: overflow text would
+  // hide a second line inside a fixed-height control.
+  const glassOverflow = [...document.querySelectorAll("[data-glass-control]")]
+    .filter((el) => {
+      const r = rectOf(el);
+      return r.w > 0 && r.h > 0 && el.scrollHeight > el.clientHeight + 1;
+    })
+    .slice(0, 20)
+    .map((el) => ({ text: short(el), sh: el.scrollHeight, ch: el.clientHeight }));
+
+  // Every aria-controls id must resolve to a node in the DOM.
+  const ariaControls = [...document.querySelectorAll("[aria-controls]")].map((el) => {
+    const ids = (el.getAttribute("aria-controls") || "").trim().split(/\s+/).filter(Boolean);
+    return { text: short(el), ids, missing: ids.filter((id) => !document.getElementById(id)) };
+  });
+  const ariaControlsMissing = ariaControls.filter((c) => c.missing.length > 0);
 
   return {
     hScroll,
@@ -415,8 +451,12 @@ export function collectChecks() {
     bandHits,
     sheet,
     pip,
+    pipClearance,
     alert,
-    columns,
+    captionFit,
+    alertFit,
+    glassOverflow,
+    ariaControlsMissing,
     callbar,
     cornerControls,
     glass,

@@ -1,27 +1,14 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import type { CallAgendaData } from "@/lib/call-agenda";
 import {
   GLASS_TEXT,
   GLASS_TEXT_SECONDARY,
   glassProgressFill,
   glassProgressTrack,
-  glassSurface,
 } from "./glass";
-
-const panel: CSSProperties = { ...glassSurface, padding: 12 };
-
-const heading: CSSProperties = {
-  margin: 0,
-  fontFamily: "inherit",
-  fontSize: 11,
-  fontWeight: 600,
-  lineHeight: "16px",
-  letterSpacing: "0.08em",
-  textTransform: "uppercase",
-  color: GLASS_TEXT_SECONDARY,
-};
+import { PanelShell } from "./OrbitPanels";
 
 const line: CSSProperties = {
   margin: "8px 0 0",
@@ -39,17 +26,38 @@ const PHASE_COPY = {
   over: "Call time over",
 } as const;
 
-export function CallAgenda({ agenda, narrow }: { agenda: CallAgendaData | null; narrow: boolean }) {
-  if (agenda === null) {
-    return (
-      <section aria-label="Call agenda" data-glass-surface data-layout={narrow ? "stacked" : "side"} style={panel}>
-        <p style={heading}>Call agenda</p>
+export function CallAgenda({
+  agenda,
+  narrow,
+  bare = false,
+}: {
+  agenda: CallAgendaData | null;
+  narrow: boolean;
+  bare?: boolean;
+}) {
+  const [open, setOpen] = useState(true);
+  return (
+    <PanelShell
+      id="call-agenda-body"
+      label="Call agenda"
+      open={open}
+      onToggle={() => setOpen((was) => !was)}
+      keepMounted
+      bare={bare}
+      layout={narrow ? "stacked" : "side"}
+    >
+      {agenda === null ? (
         <p aria-live="polite" aria-atomic="true" style={line}>
           The agenda appears once the call is under way.
         </p>
-      </section>
-    );
-  }
+      ) : (
+        <AgendaBody agenda={agenda} />
+      )}
+    </PanelShell>
+  );
+}
+
+function AgendaBody({ agenda }: { agenda: CallAgendaData }) {
   const count = `${agenda.answered} of ${agenda.total} topics noted`;
   // Never a zero/negative or post-call minutes line: past the end the phase
   // ("Call time over") carries the meaning on its own.
@@ -60,8 +68,7 @@ export function CallAgenda({ agenda, narrow }: { agenda: CallAgendaData | null; 
         ? "About 1 minute left"
         : `About ${agenda.minutesLeft} minutes left`;
   return (
-    <section aria-label="Call agenda" data-glass-surface data-layout={narrow ? "stacked" : "side"} style={panel}>
-      <p style={heading}>Call agenda</p>
+    <>
       <div
         role="progressbar"
         aria-label={count}
@@ -97,6 +104,6 @@ export function CallAgenda({ agenda, narrow }: { agenda: CallAgendaData | null; 
         </p>
       ) : null}
       {minutes ? <p style={{ ...line, margin: "4px 0 0", color: GLASS_TEXT_SECONDARY }}>{minutes}</p> : null}
-    </section>
+    </>
   );
 }

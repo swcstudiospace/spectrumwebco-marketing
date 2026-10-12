@@ -20,6 +20,8 @@ export const GLASS_TINT = "rgba(15,10,31,0.70)";
 export const GLASS_BLUR = "blur(16px) saturate(140%)";
 export const GLASS_BORDER = "1px solid rgba(255,255,255,0.24)";
 export const GLASS_SHADOW = "0 8px 24px -12px rgba(0,0,0,0.5)";
+// Stage backdrop behind Ming's video (also the solid fallback under glass).
+export const GLASS_STAGE_BG = "#0f0a1f";
 
 // Radii: panels/sheets/plates/chapter frame/stage 12; nested blocks,
 // board rows, PiP 8; pills 999.
@@ -120,13 +122,16 @@ export const glassLink: CSSProperties = {
 };
 
 // Control base: inline styles carry size and padding only; colours come
-// from GLASS_CSS so :hover/:active/[aria-pressed]/:disabled win.
+// from GLASS_CSS so :hover/:active/[aria-pressed]/:disabled win. minHeight
+// (not height) so labels that wrap to two lines (board rows, whiteboard
+// rows, chapter chips) grow instead of spilling; single-line controls still
+// measure exactly 32/44.
 export function glassControl(narrow: boolean): CSSProperties {
   return {
     display: "inline-flex",
     alignItems: "center",
     whiteSpace: "nowrap",
-    height: narrow ? GLASS_CONTROL_H_NARROW : GLASS_CONTROL_H_WIDE,
+    minHeight: narrow ? GLASS_CONTROL_H_NARROW : GLASS_CONTROL_H_WIDE,
     paddingInline: narrow ? GLASS_CONTROL_PAD_NARROW : GLASS_CONTROL_PAD_WIDE,
     borderRadius: GLASS_RADIUS_PILL,
     fontSize: 13,
@@ -160,13 +165,21 @@ export function glassTopCorner(zoneW: number): CSSProperties {
 // constants above. Rendered once inside the stage as
 // <style>{GLASS_CSS}</style>. No interpolated user data.
 export const GLASS_CSS = [
-  `[data-glass-control]{background:linear-gradient(${GLASS_CONTROL_LAYER},${GLASS_CONTROL_LAYER}) ${GLASS_TINT};border:${GLASS_CONTROL_BORDER};color:${GLASS_TEXT};box-shadow:var(--glass-ring, 0 0 #0000),var(--glass-halo, 0 0 #0000),var(--glass-lift, 0 0 #0000);transition:background-color 120ms ease-out,border-color 120ms ease-out;}`,
-  `@media (hover: hover){[data-glass-control]:not(:disabled):hover{background:linear-gradient(${GLASS_CONTROL_LAYER_HOVER},${GLASS_CONTROL_LAYER_HOVER}) ${GLASS_TINT};}}`,
-  `[data-glass-control]:active{background:linear-gradient(${GLASS_CONTROL_LAYER_PRESSED},${GLASS_CONTROL_LAYER_PRESSED}) ${GLASS_TINT};}`,
+  // State order: base, hover (never on a selected control), pressed, then
+  // the latched selected/danger fills. :hover excludes the selected states
+  // so an open tab, a selected chip or a pinned node keeps its violet fill
+  // under the pointer; the matching :active rule sits later at equal
+  // specificity so the pressed layer still shows during a click, including
+  // on a selected control (second :active rule). transition targets
+  // `background` because hover/pressed rewrite the background layer.
+  `[data-glass-control]{background:linear-gradient(${GLASS_CONTROL_LAYER},${GLASS_CONTROL_LAYER}) ${GLASS_TINT};border:${GLASS_CONTROL_BORDER};color:${GLASS_TEXT};box-shadow:var(--glass-ring, 0 0 #0000),var(--glass-halo, 0 0 #0000),var(--glass-lift, 0 0 #0000);transition:background 120ms ease-out,border-color 120ms ease-out;}`,
+  `@media (hover: hover){[data-glass-control]:not(:disabled):not([aria-pressed="true"]):not([aria-current="true"]):not([data-glass-tab][aria-expanded="true"]):hover{background:linear-gradient(${GLASS_CONTROL_LAYER_HOVER},${GLASS_CONTROL_LAYER_HOVER}) ${GLASS_TINT};}}`,
+  `[data-glass-control]:not(:disabled):not([aria-pressed="true"]):not([aria-current="true"]):not([data-glass-tab][aria-expanded="true"]):active{background:linear-gradient(${GLASS_CONTROL_LAYER_PRESSED},${GLASS_CONTROL_LAYER_PRESSED}) ${GLASS_TINT};}`,
+  `[data-glass-control][aria-pressed="true"]:active,[data-glass-control][aria-current="true"]:active,[data-glass-tab][aria-expanded="true"]:active{background:linear-gradient(${GLASS_CONTROL_LAYER_PRESSED},${GLASS_CONTROL_LAYER_PRESSED}) ${GLASS_TINT};}`,
   `[data-glass-control][aria-pressed="true"],[data-glass-control][aria-current="true"],[data-glass-tab][aria-expanded="true"]{background:${GLASS_ACCENT};border:1px solid ${GLASS_RING};--glass-ring:inset 0 0 0 1px ${GLASS_RING};}`,
   `[data-glass-control][data-tone="danger"][aria-pressed="true"]{background:${GLASS_ALERT};border:${GLASS_CONTROL_BORDER};--glass-ring:0 0 #0000;}`,
   `[data-glass-control]:disabled{background:${GLASS_TINT};color:${GLASS_TEXT_DISABLED};cursor:default;}`,
-  `[data-float]{--glass-lift:${GLASS_SHADOW};}`,
+  `[data-float]{--glass-lift:${GLASS_SHADOW};backdrop-filter:${GLASS_BLUR};-webkit-backdrop-filter:${GLASS_BLUR};}`,
   `[data-room-stage] :focus-visible{outline:2px solid ${GLASS_TEXT};outline-offset:2px;--glass-halo:0 0 0 2px ${GLASS_FOCUS_HALO};}`,
   `[data-room-stage] :focus-visible:not([data-glass-control]){box-shadow:0 0 0 2px ${GLASS_FOCUS_HALO};}`,
   `@media (prefers-reduced-motion: reduce){[data-room-stage] *{transition:none !important;}}`,

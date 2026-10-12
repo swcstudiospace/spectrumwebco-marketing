@@ -73,12 +73,20 @@ describe("GenDeck", () => {
     expect(markup).toContain("Next");
   });
 
+  it("starts open with a toggle wired to the panel body", () => {
+    const scene = buildCallScene({ planId: "video-intake" });
+    const markup = renderToStaticMarkup(el(GenDeck, { scene, narrow: false, onAsk: null }));
+    expect(markup).toContain('aria-expanded="true"');
+    expect(markup).toContain('aria-controls="call-deck-body"');
+    expect(markup).toContain('id="call-deck-body"');
+  });
+
   it("keeps 44px nav targets on narrow", () => {
     const scene = buildCallScene({ planId: "video-intake" });
     const narrow = renderToStaticMarkup(el(GenDeck, { scene, narrow: true, onAsk: null }));
-    expect(narrow).toContain("height:44px");
+    expect(narrow).toContain("min-height:44px");
     const wide = renderToStaticMarkup(el(GenDeck, { scene, narrow: false, onAsk: null }));
-    expect(wide).not.toContain("height:44px");
+    expect(wide).not.toContain("min-height:44px");
   });
 });
 
@@ -151,5 +159,12 @@ describe("ResourceBoard initial open", () => {
     expect(picked).toContain("The slice");
     const fallback = renderToStaticMarkup(el(ResourceBoard, { items: rows, narrow: false, onAsk: null, initialOpenId: "gone" }));
     expect(fallback).toContain("The plan");
+  });
+
+  it("starts open with a toggle wired to the panel body", () => {
+    const markup = renderToStaticMarkup(el(ResourceBoard, { items: rows, narrow: false, onAsk: null }));
+    expect(markup).toContain('aria-label="On the board"');
+    expect(markup).toContain('aria-controls="call-board-body"');
+    expect(markup).toContain('id="call-board-body"');
   });
 });

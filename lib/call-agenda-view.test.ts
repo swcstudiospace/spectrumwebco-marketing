@@ -117,6 +117,13 @@ describe("CallAgenda", () => {
       expect(markup).toContain("The agenda appears once the call is under way.");
     }
   });
+
+  it("starts open with a toggle wired to the panel body", () => {
+    const markup = renderToStaticMarkup(el(CallAgenda, { agenda: agendaFor(PARTIAL), narrow: false }));
+    expect(markup).toContain('aria-expanded="true"');
+    expect(markup).toContain('aria-controls="call-agenda-body"');
+    expect(markup).toContain('id="call-agenda-body"');
+  });
 });
 
 describe("CallAgenda end-of-call boundaries", () => {

@@ -2,10 +2,11 @@
 
 Rerunnable sweep of the real `LiveCompanionDraft` / `MingRoom` components in
 headless Chrome: 10 states over 4 base viewports plus live-only short and
-wide viewports (68 cells: screenshots + `results.json` with programmatic
-geometry checks), Agenda-sheet captures on the narrow portrait live cells,
-and scrolled captures on every narrow live viewport for the stuck stage.
-Product code is never edited to make the harness work; the
+wide viewports (68 sweep cells: screenshots + `results.json` with
+programmatic geometry checks), 3 in-room alert cells, a desktop
+control-state probe, Agenda-sheet captures on the narrow portrait live
+cells, and scrolled captures on every narrow live viewport for the stuck
+stage. Product code is never edited to make the harness work; the
 bundle resolves the real components through esbuild aliases.
 
 ## Prerequisites
@@ -61,11 +62,20 @@ fixed header, `data-meeting-page` marker plus the page's Hud-off rule)
 containing the harness root div. The runner serves `shell.html`,
 `dist/bundle.js`, `/_next/static/*`, the logo file for the BrandFrame URL,
 and the real chapter PDFs for the ChapterStage iframe.
-
 `entry.tsx` reads `?state=` (one of `early`, `open`, `joining`,
 `live-empty`, `live-plan`, `chapter`, `sharing`, `over`, `unsupported`,
-`join-failed`) and builds `window.__QA__` from `fixtures/cards.ts`:
+`join-failed`) and builds `window.__QA__` from `fixtures/cards.ts`. Two
+extra flags layer evidence the screenshots alone cannot show, without
+touching product code:
 
+- `?transcript=1`: the Daily stub replays a four-turn fixture (two Ming
+  turns, two visitor turns, one long Ming utterance) as `app-message`
+  events right after join, driving the real `applyAppMessage` path in
+  `MingRoom` so the caption plate and the transcript log render. Turned
+  on for every `live-plan` cell (sweep, alert, probe, resize, keyboard).
+- `?alert=1`: the stub's `setLocalAudio` throws, so the production
+  microphone-toggle path sets `audio.error` and the in-room alert plate
+  renders. Used by the alert cells only.
 - `room`: `RoomInfo` fixture per state (`roomAccess` decides early/open/over
   through the real code; `joining` uses an open room whose join promise never
   resolves; `join-failed` returns `{ ok: false, reason: 'failed' }`).
@@ -90,12 +100,30 @@ and 360x740 it additionally opens the Agenda tab, capturing the sheet
 geometry, then closes it. For the four live states on 390x844, 360x740,
 640x360 and 568x320 it scrolls to 600px and 1200px, capturing each depth, to
 prove the stuck stage holds while the notes extend (and releases at the
-wrapper bottom).
+wrapper bottom). On the unfiltered sweep only (so `QA_STATE`/`QA_VIEWPORT`
+single-cell runs stay single-cell) it then captures two follow-ups:
+
+- Alert cells (`alert @ 1440x900`, `alert @ 390x844`, `alert @ 568x320`):
+  join `live-plan` with `&alert=1`, click Mute so the microphone toggle
+  fails through the stub, wait for `[data-zone="alert"]`, and capture
+  `alert-<viewport>.png` with the full geometry checks.
+- Control-state probe (`control-probe @ 1440x900`): join `live-plan` with
+  the transcript on, pick "How we build" in the left column (the room
+  starts in columns mode at this width; presenting switches to the tab
+  row), then open the Chapters tab and hover the selected chapter chip
+  inside the sheet and the open tab (the selected look must survive
+  hover), press-and-hold Mute (released off-element so the toggle
+  never fires), and keyboard-focus a call-bar button and a tab-row button
+  with `{ focusVisible: true }`, recording computed background/outline and
+  screenshot crops (`control-probe-chip-hover.png`,
+  `control-probe-tab-hover.png`, `control-probe-pressed.png`,
+  `control-probe-focus-callbar.png`, `control-probe-focus-tabs.png`)
+  proving the full focus ring paints inside its row.
 
 ## Run
 
 ```sh
-node run.mjs                                # full sweep: 68 cells
+node run.mjs                                # full sweep: 68 cells + 3 alert cells + control probe
 QA_STATE=live-plan QA_VIEWPORT=390x844 node run.mjs   # one cell
 QA_OUT=/tmp/qa.json node run.mjs            # custom results path
 QA_RESIZE=1 node run.mjs                    # resize proof: join wide, cross
@@ -115,6 +143,10 @@ QA_KEYBOARD=1 node run.mjs                  # keyboard proof: activeElement
                                             # closing the open sheet back to
                                             # its tab with the tab row first
                                             # in DOM
+QA_ALERT=1 node run.mjs                     # only the three alert cells
+                                            # (writes alert.json)
+QA_PROBE=1 node run.mjs                      # only the desktop control-state
+                                            # probe (writes probe.json)
 ```
 
 ## Viewports
@@ -144,8 +176,15 @@ outside the presenting exemptions: chapter frame, PiP, sheets and alert
 plate while presenting), `sheet` (open-sheet state: below-face tops,
 left-zone sides, PiP intersection, scroll), `pip` (presence, live camera
 track on `video[data-zone="pip"]`, sheet/alert intersection; the main
-video is the video without that attribute), `alert` (96px cap, internal scroll),
-`columns` (bounded top-to-call-bar, scrolling inside), `callbar` (group
+video is the video without that attribute), `pipClearance` (the PiP
+intersects none of the chapter frame, the chapter iframe, the shared slide
+(`video[aria-label="The slide Ming is sharing"]`), or the sheet),
+`alert` (96px cap, internal scroll), `captionFit`/`alertFit` (plates no
+wider than the stage with no clipped horizontal overflow; the alert at most
+96px tall), `glassOverflow` (wrapping `[data-glass-control]` nodes whose
+`scrollHeight` exceeds `clientHeight` — empty when nothing clips),
+`ariaControlsMissing` (every `aria-controls` id resolves to a node in the
+DOM — empty when all resolve), `callbar` (group
 label, inside the viewport), `cornerControls` (Close room / Cancel
 joining exactly 44px tall on narrow), `glass` (surface alpha 0.70,
 recomputed white/lilac ratios over a white frame), `agendaLive` (one
@@ -162,7 +201,29 @@ root bottom equals wrapper bottom), `sticky` (legacy sticky lookup),
 `scrollAtCapture` (scroll position after the join effect — proves
 scroll-into-view fired). The results record also carries a top-level
 `sheet` capture (Agenda tab open) on the narrow portrait live-plan cells,
-plus a `prefers-reduced-motion` pass on desktop.
+plus a `prefers-reduced-motion` pass on desktop. Alert cells record the
+same per-cell fields under `alert @ <viewport>`. The control probe records
+`control-probe @ 1440x900` with `pass`, the hover backgrounds for the
+selected chip and the open tab, the press-and-hold background, and the
+computed outline plus `ringInsideRow` for the focused call-bar and tab-row
+buttons.
+
+## Evidence captures
+
+Every file below lands in `results/` on a full sweep:
+
+- `{state}-{viewport}.png`: the sweep cell (68 files).
+- `{state}-{viewport}-sheet.png`: the Agenda sheet open on the narrow
+  portrait live-plan cells (`live-plan-390x844-sheet.png`,
+  `live-plan-360x740-sheet.png`).
+- `{state}-{viewport}-s600.png` / `-s1200.png`: the stuck-stage scroll
+  depths on the four live states over 390x844, 360x740, 640x360, 568x320.
+- `alert-1440x900.png`, `alert-390x844.png`, `alert-568x320.png`: the
+  in-room alert plate after the failing microphone toggle.
+- `control-probe-chip-hover.png`, `control-probe-tab-hover.png`,
+  `control-probe-pressed.png`, `control-probe-focus-callbar.png`,
+  `control-probe-focus-tabs.png`: the control-state crops at 1440x900.
+- `resize-*.png`, `keyboard-*.png`: the `QA_RESIZE` / `QA_KEYBOARD` proofs.
 
 ## Honest limits
 

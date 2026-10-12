@@ -13,6 +13,7 @@ import {
   glassNested,
   glassSurface,
 } from "./glass";
+import { PanelShell } from "./OrbitPanels";
 
 // On-video label: 11/600 uppercase in lilac, the only eyebrow voice on glass.
 const label: CSSProperties = {
@@ -50,8 +51,17 @@ const badge: CSSProperties = {
   whiteSpace: "nowrap",
 };
 
-// Plain glass panel: the stage or sheet scrolls, so panels never scroll.
-const panel: CSSProperties = { ...glassSurface, padding: 12 };
+// Deck slide title: Control 13/600 white. The panel heading above it already
+// carries the Label eyebrow voice, so the title never repeats it.
+const slideTitle: CSSProperties = {
+  margin: 0,
+  fontFamily: "inherit",
+  fontSize: 13,
+  fontWeight: 600,
+  lineHeight: "20px",
+  overflowWrap: "anywhere",
+  color: GLASS_TEXT,
+};
 
 const counter: CSSProperties = {
   ...label,
@@ -68,11 +78,11 @@ export function BrandFrame() {
       data-glass-surface
       style={{
         ...glassSurface,
-        display: "flex",
+        display: "inline-flex",
         alignItems: "center",
         gap: 8,
         maxWidth: 320,
-        padding: "6px 10px",
+        padding: "8px 12px",
         overflowWrap: "anywhere",
       }}
     >
@@ -93,7 +103,7 @@ export function SlideBody({ slide, focus }: { slide: SceneSlide; focus?: SceneFo
         {slide.nodes.length ? (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 8 }}>
             {slide.nodes.map((node, index) => (
-              <span key={node} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+              <span key={`${node}-${index}`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                 {index > 0 ? (
                   <span aria-hidden="true" style={{ color: GLASS_TEXT }}>
                     →
@@ -104,8 +114,8 @@ export function SlideBody({ slide, focus }: { slide: SceneSlide; focus?: SceneFo
             ))}
           </div>
         ) : null}
-        {slide.lines.map((line) => (
-          <p key={line} style={bodyText}>
+        {slide.lines.map((line, index) => (
+          <p key={`${line}-${index}`} style={bodyText}>
             {line}
           </p>
         ))}
@@ -128,8 +138,8 @@ export function SlideBody({ slide, focus }: { slide: SceneSlide; focus?: SceneFo
             >
               Shape {shape.id.toUpperCase()}: {shape.label}
             </strong>
-            {shape.chosen ? <span style={{ ...badge, marginLeft: 6 }}>Closer on the call</span> : null}
-            {focus?.alternative === shape.id ? <span style={{ ...badge, marginLeft: 6 }}>On the call</span> : null}
+            {shape.chosen ? <span style={{ ...badge, marginLeft: 8 }}>Closer on the call</span> : null}
+            {focus?.alternative === shape.id ? <span style={{ ...badge, marginLeft: 8 }}>On the call</span> : null}
             <p style={{ ...bodyText, margin: "4px 0 0" }}>{shape.spoken}</p>
           </div>
         ))}
@@ -138,7 +148,7 @@ export function SlideBody({ slide, focus }: { slide: SceneSlide; focus?: SceneFo
   }
   if (slide.kind === "resources") {
     return (
-      <ul style={{ margin: "8px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 6 }}>
+    <ul style={{ margin: "8px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8 }}>
         {slide.items.map((item) => (
           <li
             key={item.id}
@@ -160,8 +170,8 @@ export function SlideBody({ slide, focus }: { slide: SceneSlide; focus?: SceneFo
   const lines = slide.kind === "questions" ? [slide.live] : slide.lines;
   return (
     <>
-      {lines.map((line) => (
-        <p key={line} style={bodyText}>
+      {lines.map((line, index) => (
+        <p key={`${line}-${index}`} style={bodyText}>
           {line}
         </p>
       ))}
@@ -196,11 +206,14 @@ export function GenDeck({
   scene,
   narrow,
   onAsk,
+  bare = false,
 }: {
   scene: CallScene;
   narrow: boolean;
   onAsk: ((text: string) => boolean) | null;
+  bare?: boolean;
 }) {
+  const [panelOpen, setPanelOpen] = useState(true);
   const signature = deckSignature(scene);
   const [index, setIndex] = useState(0);
   const [seen, setSeen] = useState(signature);
@@ -210,54 +223,51 @@ export function GenDeck({
   }
   const shown = seen === signature ? Math.min(index, Math.max(scene.slides.length - 1, 0)) : 0;
   const slide = scene.slides[shown];
-  if (!slide) {
-    return (
-      <section aria-label="Call deck" data-glass-surface style={panel}>
-        <p style={label}>Deck</p>
-        <p style={bodyText}>Slides appear here as the call takes shape.</p>
-      </section>
-    );
-  }
   const atStart = shown <= 0;
   const atEnd = shown >= scene.slides.length - 1;
   return (
-    <section aria-label="Call deck" data-glass-surface style={panel}>
-      <p style={label}>Deck</p>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginTop: 8 }}>
-        <p style={label}>{slide.title}</p>
-        <span style={counter}>
-          {shown + 1} / {scene.slides.length}
-        </span>
-      </div>
-      <div aria-live="polite">
-        <SlideBody slide={slide} focus={scene.focus} />
-      </div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
-        <button
-          type="button"
-          data-glass-control
-          onClick={() => setIndex((current) => Math.max(0, current - 1))}
-          disabled={atStart}
-          style={glassControl(narrow)}
-        >
-          Previous
-        </button>
-        <button
-          type="button"
-          data-glass-control
-          onClick={() => setIndex((current) => Math.min(scene.slides.length - 1, current + 1))}
-          disabled={atEnd}
-          style={glassControl(narrow)}
-        >
-          Next
-        </button>
-        {slide.kind === "questions" && onAsk ? (
-          <button type="button" data-glass-control onClick={() => onAsk(slide.live)} style={glassControl(narrow)}>
-            Ask this
-          </button>
-        ) : null}
-      </div>
-    </section>
+    <PanelShell id="call-deck-body" label="Deck" ariaLabel="Call deck" open={panelOpen} onToggle={() => setPanelOpen((was) => !was)} bare={bare}>
+      {!slide ? (
+        <p style={bodyText}>Slides appear here as the call takes shape.</p>
+      ) : (
+        <>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginTop: 8 }}>
+            <p style={slideTitle}>{slide.title}</p>
+            <span style={counter}>
+              {shown + 1} / {scene.slides.length}
+            </span>
+          </div>
+          <div aria-live="polite">
+            <SlideBody slide={slide} focus={scene.focus} />
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+            <button
+              type="button"
+              data-glass-control
+              onClick={() => setIndex((current) => Math.max(0, current - 1))}
+              disabled={atStart}
+              style={glassControl(narrow)}
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              data-glass-control
+              onClick={() => setIndex((current) => Math.min(scene.slides.length - 1, current + 1))}
+              disabled={atEnd}
+              style={glassControl(narrow)}
+            >
+              Next
+            </button>
+            {slide.kind === "questions" && onAsk ? (
+              <button type="button" data-glass-control onClick={() => onAsk(slide.live)} style={glassControl(narrow)}>
+                Ask this
+              </button>
+            ) : null}
+          </div>
+        </>
+      )}
+    </PanelShell>
   );
 }
 
@@ -274,12 +284,15 @@ export function ResourceBoard({
   narrow,
   onAsk,
   initialOpenId,
+  bare = false,
 }: {
   items: BoardItem[];
   narrow: boolean;
   onAsk: ((text: string) => boolean) | null;
   initialOpenId?: string;
+  bare?: boolean;
 }) {
+  const [panelOpen, setPanelOpen] = useState(true);
   const [open, setOpen] = useState<string | null>(() =>
     initialOpenId && items.some((item) => item.id === initialOpenId) ? initialOpenId : (items[0]?.id ?? null),
   );
@@ -294,59 +307,54 @@ export function ResourceBoard({
   } else if (open !== null && !items.some((item) => item.id === open)) {
     setOpen(items[0]?.id ?? null);
   }
-  if (!items.length) {
-    return (
-      <section aria-label="Resource board" data-glass-surface style={panel}>
-        <p style={label}>On the board</p>
+  return (
+    <PanelShell id="call-board-body" label="On the board" open={panelOpen} onToggle={() => setPanelOpen((was) => !was)} bare={bare}>
+      {!items.length ? (
         <p style={bodyText}>
           Nothing on the board yet. {AGENT} adds topics here as you talk.
         </p>
-      </section>
-    );
-  }
-  return (
-    <section aria-label="Resource board" data-glass-surface style={panel}>
-      <p style={label}>On the board</p>
-      <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 8 }}>
-        {items.map((item) => {
-          const expanded = open === item.id;
-          return (
-            <div key={item.id}>
-              <button
-                type="button"
-                data-glass-control
-                aria-expanded={expanded}
-                onClick={() => setOpen(expanded ? null : item.id)}
-                style={{
-                  ...glassControl(narrow),
-                  borderRadius: 8,
-                  width: "100%",
-                  textAlign: "left",
-                  whiteSpace: "normal",
-                  overflowWrap: "anywhere",
-                }}
-              >
-                {item.label}
-              </button>
-              {expanded ? (
-                <div style={{ ...glassNested, marginTop: 6 }}>
-                  <p style={{ ...bodyText, margin: 0 }}>{item.detail}</p>
-                  {onAsk ? (
-                    <button
-                      type="button"
-                      data-glass-control
-                      onClick={() => onAsk(`Can we look at ${item.label}?`)}
-                      style={{ ...glassControl(narrow), marginTop: 8 }}
-                    >
-                      Ask {AGENT}
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-          );
-        })}
-      </div>
-    </section>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8 }}>
+          {items.map((item) => {
+            const expanded = open === item.id;
+            return (
+              <div key={item.id}>
+                <button
+                  type="button"
+                  data-glass-control
+                  aria-expanded={expanded}
+                  onClick={() => setOpen(expanded ? null : item.id)}
+                  style={{
+                    ...glassControl(narrow),
+                    borderRadius: 8,
+                    width: "100%",
+                    textAlign: "left",
+                    whiteSpace: "normal",
+                    overflowWrap: "anywhere",
+                  }}
+                >
+                  {item.label}
+                </button>
+                {expanded ? (
+                  <div style={{ ...glassNested, marginTop: 8 }}>
+                    <p style={{ ...bodyText, margin: 0 }}>{item.detail}</p>
+                    {onAsk ? (
+                      <button
+                        type="button"
+                        data-glass-control
+                        onClick={() => onAsk(`Can we look at ${item.label}?`)}
+                        style={{ ...glassControl(narrow), marginTop: 8 }}
+                      >
+                        Ask {AGENT}
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </PanelShell>
   );
 }

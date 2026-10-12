@@ -14,6 +14,8 @@ declare global {
   interface Window {
     __FACE_RECT__?: FaceRect;
     __QA__?: { screen?: string };
+    __QA_TRANSCRIPT__?: boolean;
+    __QA_ALERT__?: boolean;
   }
 }
 
@@ -147,6 +149,37 @@ function count(name: "__JOIN_COUNT__" | "__DESTROY_COUNT__"): void {
 
 type TrackSlot = { state: string; track: MediaStreamTrack | null };
 
+// Transcript fixture: several turns including one long Ming utterance, shaped
+// exactly like the real Tavus conversation.utterance payloads the room parses
+// (see lib/room-events.test.ts). Emitted as Daily app-message events so the
+// caption plate and the transcript log render through the production path.
+function transcriptPayloads(): Array<Record<string, unknown>> {
+  const utterance = (role: string, speech: string, inference: string, turn: number) => ({
+    conversation_id: "qa-conv-1",
+    message_type: "conversation",
+    inference_id: inference,
+    turn_idx: turn,
+    event_type: "conversation.utterance",
+    properties: {
+      participant_id: "p-qa-transcript",
+      participant_name: role === "user" ? "QA Visitor" : "Ming Chen",
+      role,
+      speech,
+    },
+  });
+  return [
+    utterance("pal", "Welcome back. I have your intake draft open and I am ready to walk through it with you.", "qa-inf-1", 1),
+    utterance("user", "We want one form that books the call and captures the follow-up in the same place.", "qa-inf-2", 2),
+    utterance(
+      "pal",
+      "Just so I have got it right, the first release is a single booking form on the current site that offers one slot first, books the call, captures the detail for the draft, and hands Ove everything needed for a personal follow-up, with nothing else in scope until that one path works end to end.",
+      "qa-inf-3",
+      3,
+    ),
+    utterance("user", "Exactly. Which slot should that one form offer first?", "qa-inf-4", 4),
+  ];
+}
+
 export class FakeCall {
   private handlers = new Map<string, Array<(...args: never[]) => void>>();
   private audioOn = true;
@@ -165,10 +198,15 @@ export class FakeCall {
   async join(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 250));
     // The room subscribes in configure() before join() resolves, so emitting
-    // here drives syncView/track attach through the real event path.
+    // here drives syncView/track attach through the real event path. With
+    // ?transcript=1 the fixture turns follow on the same app-message path the
+    // real room consumes, so the caption plate and the transcript log render.
     this.emit("joined-meeting", { participants: this.participants() });
     this.emit("participant-joined", { participant: { session_id: "ming" } });
     this.emit("track-started", { participant: { session_id: "ming" } });
+    if ((window as unknown as Record<string, unknown>).__QA_TRANSCRIPT__ === true) {
+      for (const data of transcriptPayloads()) this.emit("app-message", { data });
+    }
   }
 
   async destroy(): Promise<void> {
@@ -184,6 +222,11 @@ export class FakeCall {
   }
 
   setLocalAudio(enabled: boolean): void {
+    // With ?alert=1 the microphone toggle throws, so the production toggle
+    // path sets audio.error and the in-room alert plate renders.
+    if ((window as unknown as Record<string, unknown>).__QA_ALERT__ === true) {
+      throw new Error("QA alert probe: microphone toggle fails");
+    }
     this.audioOn = enabled;
   }
 

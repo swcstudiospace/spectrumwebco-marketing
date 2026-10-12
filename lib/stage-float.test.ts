@@ -25,7 +25,8 @@ function insideStage(r: StageRect, W: number, H: number): boolean {
 }
 
 // Invariants checked on every vector: (1) band rule with presenting
-// exemptions and stripTop; (2) no sheet or alert plate intersects the PiP;
+// exemptions and stripTop; (2) no sheet, alert plate, chapter frame or
+// shared-slide rect intersects the PiP (the slide rides the frame rect);
 // (3) iframeH >= 160 on presenting vectors; (4) the call bar (and compact
 // row) lies inside the stage.
 function checkInvariants(layout: StageLayoutResult, W: number, H: number, presenting: boolean) {
@@ -48,6 +49,9 @@ function checkInvariants(layout: StageLayoutResult, W: number, H: number, presen
 
   if (layout.pip && layout.sheet) expect(overlaps(layout.sheet, layout.pip)).toBe(false);
   if (layout.pip) expect(overlaps(layout.alert.rect, layout.pip)).toBe(false);
+  // The chapter frame doubles as the shared-slide rect while sharing, so a
+  // frame clear of the PiP keeps the slide and its iframe clear too.
+  if (layout.pip && layout.frame) expect(overlaps(layout.frame, layout.pip)).toBe(false);
 
   if (presenting) expect(layout.iframeH ?? 0).toBeGreaterThanOrEqual(160);
 
@@ -281,7 +285,7 @@ describe("stageLayout presenting vectors", () => {
   it("1440x900 chapter keeps the caption (regular a)", () => {
     const l = stageLayout({ W: 1320, H: 743, narrow: false, presenting: true })!;
     expect(l.present).toBe("regular");
-    assertRect(l.frame!, { x: 12, y: 64, w: 1296, h: 507 }, "frame");
+    assertRect(l.frame!, { x: 12, y: 64, w: 1046, h: 507 }, "frame leaves a right gutter for the PiP");
     expect(l.frame!.headerH).toBe(32);
     expect(l.iframeH).toBe(459);
     assertRect(l.pip!, { x: 1070, y: 64, w: 238, h: 134 }, "pip");
@@ -293,7 +297,7 @@ describe("stageLayout presenting vectors", () => {
   it("1280x720 chapter (regular a)", () => {
     const l = stageLayout({ W: 1232, H: 592, narrow: false, presenting: true })!;
     expect(l.present).toBe("regular");
-    assertRect(l.frame!, { x: 12, y: 64, w: 1208, h: 356 }, "frame");
+    assertRect(l.frame!, { x: 12, y: 64, w: 974, h: 356 }, "frame leaves a right gutter for the PiP");
     expect(l.iframeH).toBe(308);
     assertRect(l.pip!, { x: 998, y: 64, w: 222, h: 125 }, "pip");
     expect(l.caption!.y).toBe(432);
@@ -304,37 +308,41 @@ describe("stageLayout presenting vectors", () => {
   it("768x1024 chapter (regular a)", () => {
     const l = stageLayout({ W: 720, H: 540, narrow: false, presenting: true })!;
     expect(l.present).toBe("regular");
-    assertRect(l.frame!, { x: 12, y: 64, w: 696, h: 304 }, "frame");
+    assertRect(l.frame!, { x: 12, y: 64, w: 540, h: 304 }, "frame leaves a right gutter for the PiP");
     expect(l.iframeH).toBe(256);
     assertRect(l.pip!, { x: 564, y: 64, w: 144, h: 81 }, "pip");
     expect(l.caption!.y).toBe(380);
     checkInvariants(l, 720, 540, true);
   });
 
-  it("390x844 chapter (regular a)", () => {
+  it("390x844 chapter starts below the PiP (regular b)", () => {
     const l = stageLayout({ W: 342, H: 523, narrow: true, presenting: true })!;
     expect(l.present).toBe("regular");
-    assertRect(l.frame!, { x: 8, y: 60, w: 326, h: 263 }, "frame");
-    expect(l.iframeH).toBe(203);
+    assertRect(l.frame!, { x: 8, y: 149, w: 326, h: 262 }, "frame starts below the PiP");
+    expect(l.iframeH).toBe(202);
     assertRect(l.pip!, { x: 190, y: 60, w: 144, h: 81 }, "pip");
-    expect(l.caption!.y).toBe(331);
+    expect(l.caption).toBeNull();
     checkInvariants(l, 342, 523, true);
   });
 
-  it("360x740 chapter hides the caption (regular b)", () => {
+  it("360x740 chapter falls to compact rather than run under the PiP", () => {
     const l = stageLayout({ W: 312, H: 459, narrow: true, presenting: true })!;
-    expect(l.present).toBe("regular");
-    assertRect(l.frame!, { x: 8, y: 60, w: 296, h: 287 }, "frame");
-    expect(l.iframeH).toBe(227);
-    expect(l.caption).toBeNull();
+    expect(l.present).toBe("compact");
+    assertRect(l.frame!, { x: 0, y: 0, w: 160, h: 399 }, "frame narrowed by the PiP width");
+    expect(l.iframeH).toBe(399);
+    assertRect(l.compactTabs!, { x: 8, y: 407, w: 129, h: 44 }, "compact tabs");
+    assertRect(l.compactCallBar!, { x: 145, y: 407, w: 159, h: 44 }, "compact call bar");
     assertRect(l.pip!, { x: 160, y: 60, w: 144, h: 81 }, "pip");
+    assertRect(l.sheet!, { x: 8, y: 60, w: 144, h: 339 }, "presenting side sheet");
+    expect(l.sheet!.kind).toBe("present-side");
+    expect(l.caption).toBeNull();
     checkInvariants(l, 312, 459, true);
   });
 
   it("640x360 chapter uses the compact rule", () => {
     const l = stageLayout({ W: 592, H: 268, narrow: true, presenting: true })!;
     expect(l.present).toBe("compact");
-    assertRect(l.frame!, { x: 0, y: 0, w: 592, h: 208 }, "frame");
+    assertRect(l.frame!, { x: 0, y: 0, w: 440, h: 208 }, "frame narrowed by the PiP width");
     expect(l.iframeH).toBe(208);
     assertRect(l.compactTabs!, { x: 8, y: 216, w: 255, h: 44 }, "compact tabs");
     assertRect(l.compactCallBar!, { x: 271, y: 216, w: 313, h: 44 }, "compact call bar");
@@ -348,7 +356,7 @@ describe("stageLayout presenting vectors", () => {
   it("568x320 chapter uses the compact rule", () => {
     const l = stageLayout({ W: 520, H: 228, narrow: true, presenting: true })!;
     expect(l.present).toBe("compact");
-    assertRect(l.frame!, { x: 0, y: 0, w: 520, h: 168 }, "frame");
+    assertRect(l.frame!, { x: 0, y: 0, w: 368, h: 168 }, "frame narrowed by the PiP width");
     expect(l.iframeH).toBe(168);
     assertRect(l.compactTabs!, { x: 8, y: 176, w: 223, h: 44 }, "compact tabs");
     assertRect(l.compactCallBar!, { x: 239, y: 176, w: 273, h: 44 }, "compact call bar");
@@ -360,7 +368,7 @@ describe("stageLayout presenting vectors", () => {
   it("844x390 chapter uses the compact rule", () => {
     const l = stageLayout({ W: 796, H: 266, narrow: false, presenting: true })!;
     expect(l.present).toBe("compact");
-    assertRect(l.frame!, { x: 0, y: 0, w: 796, h: 210 }, "frame");
+    assertRect(l.frame!, { x: 0, y: 0, w: 640, h: 210 }, "frame narrowed by the PiP width");
     expect(l.iframeH).toBe(210);
     assertRect(l.compactTabs!, { x: 12, y: 222, w: 342, h: 32 }, "compact tabs");
     assertRect(l.compactCallBar!, { x: 366, y: 222, w: 418, h: 32 }, "compact call bar");
@@ -368,6 +376,35 @@ describe("stageLayout presenting vectors", () => {
     assertRect(l.sheet!, { x: 12, y: 64, w: 320, h: 146 }, "presenting side sheet");
     checkInvariants(l, 796, 266, true);
   });
+});
+
+describe("stageLayout PiP clearance", () => {
+  // Boundary vectors: while presenting, no chapter frame, iframe,
+  // shared-slide rect or sheet intersects the PiP (WCAG 2.4.11), and the
+  // iframe stays usable. The shared slide rides the frame rect, so the
+  // frame assertion covers it.
+  const vectors = [
+    { viewport: "1440x900", W: 1320, H: 743, narrow: false },
+    { viewport: "1280x720", W: 1232, H: 592, narrow: false },
+    { viewport: "768x1024", W: 720, H: 540, narrow: false },
+    { viewport: "390x844", W: 342, H: 523, narrow: true },
+    { viewport: "360x740", W: 312, H: 459, narrow: true },
+    { viewport: "640x360", W: 592, H: 268, narrow: true },
+    { viewport: "568x320", W: 520, H: 228, narrow: true },
+    { viewport: "844x390", W: 796, H: 266, narrow: false },
+  ];
+  for (const v of vectors) {
+    it(`${v.viewport} keeps every overlay clear of the PiP`, () => {
+      const l = stageLayout({ W: v.W, H: v.H, narrow: v.narrow, presenting: true })!;
+      expect(l.pip).not.toBeNull();
+      expect(l.frame).not.toBeNull();
+      expect(overlaps(l.frame!, l.pip!)).toBe(false);
+      if (l.sheet) expect(overlaps(l.sheet, l.pip!)).toBe(false);
+      expect(overlaps(l.alert.rect, l.pip!)).toBe(false);
+      expect(l.iframeH ?? 0).toBeGreaterThanOrEqual(160);
+      expect(insideStage(l.frame!, v.W, v.H)).toBe(true);
+    });
+  }
 });
 
 describe("stageLayout alert plate", () => {

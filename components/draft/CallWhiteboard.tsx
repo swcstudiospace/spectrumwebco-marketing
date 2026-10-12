@@ -14,8 +14,8 @@ import {
   GLASS_TEXT_SECONDARY,
   glassControl,
   glassNested,
-  glassSurface,
 } from "./glass";
+import { PanelShell } from "./OrbitPanels";
 
 export type WhiteboardPoint = { x: number; y: number };
 
@@ -23,21 +23,14 @@ export type WhiteboardLayout = { points: readonly WhiteboardPoint[]; width: numb
 
 // Pure node positions for the diagram, kept in this file so the
 // node-environment test can import the component and the helper together.
-// Narrow stacks the nodes in one column; wide lays them in one row.
-export function whiteboardPoints(count: number, narrow: boolean): WhiteboardLayout {
-  if (narrow) {
-    const width = 320;
-    const height = count > 0 ? count * 88 + 48 : 120;
-    return {
-      points: Array.from({ length: count }, (_, index) => ({ x: width / 2, y: 40 + index * 88 })),
-      width,
-      height,
-    };
-  }
-  const width = count > 0 ? count * 170 + 60 : 240;
-  const height = 170;
+// The panel is always stacked (a <=320px column or a sheet), so there is a
+// single one-column layout; `narrow` still drives the 44px touch targets at
+// the call sites.
+export function whiteboardPoints(count: number): WhiteboardLayout {
+  const width = 320;
+  const height = count > 0 ? count * 88 + 48 : 120;
   return {
-    points: Array.from({ length: count }, (_, index) => ({ x: 80 + index * 170, y: height / 2 })),
+    points: Array.from({ length: count }, (_, index) => ({ x: width / 2, y: 40 + index * 88 })),
     width,
     height,
   };
@@ -78,19 +71,7 @@ function edgeText(edge: SceneEdge, nodes: SceneNode[]): string {
   return edge.label ? `${from} ${edge.label} ${to}` : `${from} flows to ${to}`;
 }
 
-// On-video label: 11/600 uppercase in lilac, the only eyebrow voice on glass.
-const heading: CSSProperties = {
-  margin: "0 0 8px",
-  fontFamily: "inherit",
-  fontSize: 11,
-  fontWeight: 600,
-  lineHeight: "16px",
-  letterSpacing: "0.08em",
-  textTransform: "uppercase",
-  color: GLASS_TEXT_SECONDARY,
-};
-
-const frame: CSSProperties = { ...glassSurface, padding: 12 };
+// PanelShell carries the "On the whiteboard" heading and the glass frame.
 
 // On-video body: 13/400 with anywhere wrapping for long words.
 const line: CSSProperties = {
@@ -127,10 +108,12 @@ const rowBtn = (narrow: boolean): CSSProperties => ({
 });
 
 const inlineTag: CSSProperties = {
-  marginLeft: 6,
+  marginLeft: 8,
   fontSize: 11,
   fontWeight: 600,
   lineHeight: "20px",
+  letterSpacing: "0.08em",
+  textTransform: "uppercase",
   color: GLASS_TEXT,
   fontFamily: "inherit",
 };
@@ -141,13 +124,16 @@ export function CallWhiteboard({
   onAsk,
   initialSelectedId,
   initialPinnedIds,
+  bare = false,
 }: {
   scene: CallScene;
   narrow: boolean;
   onAsk: ((text: string) => boolean) | null;
   initialSelectedId?: string;
   initialPinnedIds?: readonly string[];
+  bare?: boolean;
 }) {
+  const [open, setOpen] = useState(true);
   const model = scene.sceneModel ?? (scene.planId ? buildPlanScene(scene.planId) : null);
   const { nodes, edges } = model ? visibleModel(model) : { nodes: [], edges: [] as SceneEdge[] };
   const [selection, setSelection] = useState<WhiteboardSelection>(() => ({
@@ -191,7 +177,7 @@ export function CallWhiteboard({
   // Always the stacked layout: the panel lives in a <=320px column or a
   // sheet, so the diagram stacks even on wide viewports. `narrow` still
   // drives the 44px touch targets.
-  const layout = whiteboardPoints(ordered.length, true);
+  const layout = whiteboardPoints(ordered.length);
   const selected = nodes.find((node) => node.id === selection.selectedId) ?? null;
   const togglePin = (id: string) =>
     setSelection((current) => ({
@@ -203,8 +189,7 @@ export function CallWhiteboard({
     return layout.points[index] ?? { x: 0, y: 0 };
   };
   return (
-    <section aria-label={`${model.title} whiteboard`} data-glass-surface data-layout="stacked" style={frame}>
-      <p style={heading}>On the whiteboard</p>
+    <PanelShell id="call-whiteboard-body" label="On the whiteboard" open={open} onToggle={() => setOpen((was) => !was)} bare={bare} layout="stacked">
       {talkingAbout ? (
         <p style={{ ...line, margin: "0 0 8px" }}>
           Talking about: <strong style={{ fontWeight: 600, color: GLASS_TEXT }}>{talkingAbout}</strong>
@@ -292,7 +277,7 @@ export function CallWhiteboard({
           })}
         </ul>
       </div>
-      <div aria-live="polite" style={{ marginTop: 10 }}>
+      <div aria-live="polite" style={{ marginTop: 8 }}>
         {selected ? (
           <div style={glassNested}>
             <p
@@ -361,6 +346,6 @@ export function CallWhiteboard({
           <li key={`${edge.from}-${edge.to}`}>{edgeText(edge, nodes)}</li>
         ))}
       </ul>
-    </section>
+    </PanelShell>
   );
 }
