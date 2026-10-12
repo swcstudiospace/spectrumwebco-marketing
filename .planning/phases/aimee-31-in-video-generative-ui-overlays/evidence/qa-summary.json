@@ -75,6 +75,10 @@
     "pass": true
    },
    {
+    "name": "toggle-focus-no-steal",
+    "pass": true
+   },
+   {
     "name": "transcript-follows",
     "pass": true
    },

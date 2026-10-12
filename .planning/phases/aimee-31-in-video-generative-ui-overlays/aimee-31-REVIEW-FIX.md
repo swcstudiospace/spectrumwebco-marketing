@@ -310,6 +310,16 @@ checkout (no worktree per contract), so the numbers reproduce from this tree.
   focus has fallen to body/null it reopens the last panel's tab and lands on
   its tab button (same-commit refs, no follow-up needed); focus anywhere else
   stays put. Comment covers both cases.
+- PR review (Greptile: old panels steal focus): `lastPanelFocus` remembers
+  the element, not just the tab (`MingRoom.tsx:686-690,851-860,1248-1276`):
+  the stage `onBlur` clears it at once when focus leaves for a real node,
+  and on null `relatedTarget` defers via `queueMicrotask`, clearing only a
+  still-connected element (clicked plain text / window blur) while keeping a
+  switch-removed one; focus inside the stage is overwritten by the next
+  `onFocus`. The fallback fires only for a disconnected element
+  (`el.isConnected === false`), opening its tab and landing on its tab
+  button; a visitor who already left the controls keeps body focus and no
+  sheet opens. Comments updated.
 
 ### Declined
 
@@ -530,6 +540,16 @@ contract). All five owned findings fixed.
   instead of timing out for three minutes. All 11 keyboard scenarios
   green after rebuild.
 
-Verification: `node --check run.mjs` pass; keyboard flow 11/11 green
-including the new scenario. No commits.
+- Old panels never steal focus (`run.mjs:609-659`, README Run section):
+  new `toggle-focus-no-steal` keyboard scenario — join at 1440x900, focus
+  the Deck Hide toggle, real `page.mouse.click` at the page `h1` centre
+  (assert `activeElement === body`), narrow to 390x844 with no emulation
+  flip, assert body still focused with no sheet and no expanded tab.
+  Screenshot `keyboard-toggle-focus-no-steal.png`, per-scenario catch,
+  counted in errors. Ran after `isConnected` appeared in the MingRoom
+  diff: both toggle scenarios pass (`survives-switch: BUTTON:Deck ...`,
+  `no-steal: body=true sheet=false expanded=false`), full keyboard flow
+  12/12 green.
 
+Verification: `node --check run.mjs` pass; keyboard flow 12/12 green
+including both toggle scenarios. No commits.

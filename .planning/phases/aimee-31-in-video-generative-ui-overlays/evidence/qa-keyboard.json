@@ -71,6 +71,17 @@
       "sheetPresent": true
     },
     {
+      "name": "toggle-focus-no-steal",
+      "expect": "no-sheet-no-focus-move",
+      "active": "BODY:Skip to contentSpectrum Web CoSoftware E",
+      "pass": true,
+      "toggleFocused": true,
+      "clickedBody": true,
+      "bodyStill": true,
+      "noSheet": true,
+      "noneExpanded": true
+    },
+    {
       "name": "transcript-follows",
       "expect": "bounded-log-follows-speech",
       "active": "YouFollow-up note 12: the draft keeps the first release narr",

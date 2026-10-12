@@ -723,14 +723,19 @@ Reason: Greptile flagged that keyboard focus was lost on chapter picks during a 
 
 ### A8. Columns to tabs while focus is in a column
 
-Reason: Greptile G1, then Greptile's approval-round finding "Panel toggles lose keyboard focus". When the room switched from columns to tabs, focus could be left inside a hidden subtree. Because sheets are bare (A12), the switch could also unmount the Show/Hide toggle that held focus.
+Reason: Greptile G1, then two Greptile approval-round findings, "Panel toggles lose keyboard focus" and "Old panels steal focus". When the room switched from columns to tabs, focus could be left inside a hidden subtree. Because sheets are bare (A12), the switch could also unmount the Show/Hide toggle that held focus. A first fallback then reopened a panel the visitor had already walked away from.
 
 - Triggers: a resize, a shared slide or a chapter cue.
-- **Tracking:** the stage's `onFocus` records the last focused panel (`lastPanelFocus`, the tab that holds the panel containing the focused element), or `null` when the focused element is outside every panel. The stage's `onBlur` clears it only when focus moves to an element outside the stage. A null `relatedTarget` keeps it: the focused control was unmounted or the window lost focus.
+- **What is remembered:** the stage's `onFocus` stores the focused panel element itself, as `lastPanelFocus = { tab, el }`. `tab` is the tab holding the panel that contains the focused element, and `el` is that element. When the focused element is outside every panel, the memory is `null`.
+- **When it is forgotten** (the stage's `onBlur`):
+  - If focus moves to an element outside the stage, the memory clears at once.
+  - If `relatedTarget` is `null`, focus fell to `body`. A microtask then checks the remembered element:
+    - Still connected: the visitor left it, for example by clicking plain page text, so the memory clears.
+    - No longer connected: a layout switch removed it, so the memory is kept.
 - One layout effect runs in tabs mode before paint and handles three cases:
   - **Focus inside panel content:** when `document.activeElement` is inside a `room-panel-*` container, the tab holding that panel opens. Focus does not move.
-  - **The switch removed the focused Show/Hide toggle:** the toggle unmounts (sheets are bare, A12), so focus falls to `body` (or to nothing). The effect then opens `lastPanelFocus`'s tab and moves focus to that tab's button in the same commit, then clears `lastPanelFocus`.
-  - **Otherwise:** focus that sits anywhere else (Close room, the tab row, the call bar, the frame) is never moved.
+  - **Fallback, the switch removed the focused control:** it fires only when focus is on `body` or `null` *and* the remembered element is no longer connected. This happens for a Show/Hide toggle, which unmounts because sheets are bare (A12). The effect opens the remembered tab, moves focus to that tab's button in the same commit, and clears the memory.
+  - **Otherwise:** no sheet opens and focus never moves. This covers focus elsewhere on the stage (Close room, the tab row, the call bar, the frame) and a visitor who had already left the controls.
 - Panel-to-tab mapping:
   - agenda → Agenda
   - chapters → Chapters
@@ -742,8 +747,9 @@ Reason: Greptile G1, then Greptile's approval-round finding "Panel toggles lose 
 - This makes the approved "the panel holding focus opens as the sheet" rule concrete.
 - Evidence:
   - Keyboard scenario `focus-survives-switch`: focus inside the Deck panel's content survives the switch; the Deck tab opens and the focused button keeps focus with a visible rect and no hidden ancestor.
-  - Keyboard scenario `toggle-focus-survives-switch`: focus on the Deck panel's Show/Hide toggle at 1440x900, resize to 390x844; focus lands on the Deck tab with its sheet open.
-  - Keyboard flow 11/11.
+  - Keyboard scenario `toggle-focus-survives-switch`: focus on the Deck panel's Show/Hide toggle at 1440x900, then resize to 390x844; focus lands on the Deck tab with its sheet open.
+  - Keyboard scenario `toggle-focus-no-steal`: focus the Deck toggle, click the page heading, then resize to 390x844. Focus stays on `body`, no sheet opens and no tab is expanded.
+  - Keyboard flow 12/12.
 
 ### A9. Glass control state rules
 
