@@ -377,12 +377,12 @@ Plans:
 Plans:
 
 **Wave 1**
-- [ ] aimee-33-01: Meetings lifecycle: single-conversation lease, dead-contract removal, voice recap two-step
-- [ ] aimee-33-02: Room, deck and harness: scene-keyed genui, page clamps, OrbitPanels removal, cue proof, venue guard, email fixture
-- [ ] aimee-33-03: PAL script and drift: README exclusion, in-video prompt, conferencing removal, precise check
+- [x] aimee-33-01: Meetings lifecycle: single-conversation lease, dead-contract removal, voice recap two-step
+- [x] aimee-33-02: Room, deck and harness: scene-keyed genui, page clamps, OrbitPanels removal, cue proof, venue guard, email fixture
+- [x] aimee-33-03: PAL script and drift: README exclusion, in-video prompt, conferencing removal, precise check
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] aimee-33-04: Draft cleanup and Hindsight scoping: self-cleaning mutations, checklist deletion, visitor-tagged recall
+- [x] aimee-33-04: Draft cleanup and Hindsight scoping: self-cleaning mutations, checklist deletion, visitor-tagged recall
 
 ## Progress
 
