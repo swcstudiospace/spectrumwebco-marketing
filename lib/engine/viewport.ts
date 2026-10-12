@@ -79,6 +79,18 @@ export function createViewport(host: HTMLElement, options: { fov?: number; dista
 
   let w = 1;
   let h = 1;
+  let inView = true;
+  // A resize or density change while the stage is off-screen (or the tab
+  // hidden) resizes and clears the canvas, but both render paths skip
+  // drawing when not visible — so the still frame would stay missing on
+  // return until the next resize. Flag it and flush once on re-entry.
+  let pendingRedraw = false;
+  const flushPending = () => {
+    if (!pendingRedraw || !inView || document.hidden) return;
+    pendingRedraw = false;
+    renderer.render(scene, camera);
+    options.onDensity?.();
+  };
   const resize = () => {
     // Re-applied on every resize as the fallback for density changes
     // (browser zoom, screen moves) that never fire the resolution listener.
@@ -88,18 +100,20 @@ export function createViewport(host: HTMLElement, options: { fov?: number; dista
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    if (!inView || document.hidden) pendingRedraw = true;
   };
   resize();
   const observer = new ResizeObserver(resize);
   observer.observe(host);
-  let inView = true;
   const seen: IntersectionObserver =
     "IntersectionObserver" in window
       ? new IntersectionObserver((entries) => {
           inView = entries[entries.length - 1]?.isIntersecting ?? inView;
+          flushPending();
         })
       : ({ observe: () => {}, disconnect: () => {} } as unknown as IntersectionObserver);
   seen.observe(host);
+  document.addEventListener("visibilitychange", flushPending);
   // Follow density changes (other screen, browser zoom) without a reload:
   // the query matches the current density, so any change fires once, and
   // the handler re-arms a fresh query for the new density. The render keeps
@@ -107,9 +121,12 @@ export function createViewport(host: HTMLElement, options: { fov?: number; dista
   // did not change.
   let densityQuery: MediaQueryList | null = null;
   const onDensityChange = () => {
-    resize(); // already re-applies setPixelRatio (pinned min(dpr, 2))
-    if (inView && !document.hidden) renderer.render(scene, camera);
-    options.onDensity?.();
+    resize(); // already re-applies setPixelRatio (pinned min(dpr, 2)); flags pendingRedraw while hidden
+    if (inView && !document.hidden) {
+      pendingRedraw = false;
+      renderer.render(scene, camera);
+      options.onDensity?.();
+    }
     armDensityListener();
   };
   function armDensityListener() {
@@ -135,6 +152,7 @@ export function createViewport(host: HTMLElement, options: { fov?: number; dista
     visible: () => inView && !document.hidden,
     render: () => {
       if (!inView || document.hidden) return;
+      pendingRedraw = false;
       renderer.render(scene, camera);
     },
     prepare: () =>
@@ -156,6 +174,7 @@ export function createViewport(host: HTMLElement, options: { fov?: number; dista
     },
     dispose: () => {
       if (densityQuery) densityQuery.removeEventListener("change", onDensityChange);
+      document.removeEventListener("visibilitychange", flushPending);
       seen.disconnect();
       observer.disconnect();
       renderer.dispose();
