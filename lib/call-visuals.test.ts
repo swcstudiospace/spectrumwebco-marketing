@@ -80,6 +80,9 @@ describe("GenDeck", () => {
     expect(floating).toContain("overflow:auto");
     expect(floating).toContain("min-height:0");
     expect(floating).toContain("background-attachment:local, scroll");
+    expect(floating).toContain('tabindex="0"');
+    expect(floating).toContain('role="region"');
+    expect(floating).toContain("Deck body:");
     // The control row opens only after the live region's div depth returns
     // to zero: Previous/Next can never sit inside the scroller.
     const liveOpen = floating.indexOf('aria-live="polite"');
@@ -101,6 +104,7 @@ describe("GenDeck", () => {
     expect(floating.indexOf(">Previous<")).toBeGreaterThan(liveEnd);
     const stacked = renderToStaticMarkup(el(GenDeck, { scene, floatingWidth: null, narrow: false, onAsk: null }));
     expect(stacked).not.toContain("flex-direction:column");
+    expect(stacked).not.toContain("tabindex=");
   });
 
   it("keeps 44px nav targets on narrow", () => {

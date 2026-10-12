@@ -233,7 +233,7 @@ export function GenDeck({
           {shown + 1} / {scene.slides.length}
         </span>
       </div>
-      <div aria-live="polite" style={scroller}>
+      <div aria-live="polite" {...(floating ? { tabIndex: 0, role: "region", "aria-label": `Deck body: ${slide.title}` } : {})} style={scroller}>
         <SlideBody slide={slide} focus={scene.focus} />
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>

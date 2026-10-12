@@ -703,8 +703,11 @@ function MingRoomOwner({
                   ...box,
                   padding: 14,
                   width: "min(1320px, calc(100vw - 48px))",
-                  marginLeft: "calc(50% - min(660px, calc(50vw - 24px)))",
-                  marginRight: 0,
+                  // Logical sides: pixel-identical to marginLeft/0 in LTR,
+                  // and centers correctly under dir="rtl" (physical sides
+                  // would left-align and clip the inline-end side).
+                  marginInlineStart: "calc(50% - min(660px, calc(50vw - 24px)))",
+                  marginInlineEnd: 0,
                 }
               : { ...box, padding: 14 }
           }
@@ -729,7 +732,22 @@ function MingRoomOwner({
             {/* Only the media canvas is height-capped. Waiting text and controls
             have separate normal-flow rows that grow with text enlargement. */}
             {pinStage ? (
-              <div style={{ position: "sticky", top: headerTop, zIndex: 40, background: "#0f0a1f", borderRadius: 10, padding: 8 }}>
+              <div
+                style={{
+                  position: "sticky",
+                  top: headerTop,
+                  zIndex: 40,
+                  background: "#0f0a1f",
+                  borderRadius: 10,
+                  padding: 8,
+                  // Short-landscape phones are shorter than the pinned stack:
+                  // cap at the viewport below the header and scroll inside
+                  // rather than clipping the agenda out of reach. The call
+                  // bar sits above the agenda, so controls stay reachable.
+                  maxHeight: `calc(100svh - ${headerTop + 8}px)`,
+                  overflowY: "auto",
+                }}
+              >
                 {!brandFloats ? <BrandFrame floating={false} /> : null}
             <div style={{ borderRadius: 10, overflow: "hidden", background: "#0f0a1f" }}>
             <div style={{ position: "relative", height: stageCanvasHeight({ narrow, joined }), minHeight: stageCanvasMinHeight({ narrow, joined }), maxHeight: "78vh" }}>
