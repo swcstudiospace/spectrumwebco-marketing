@@ -90,12 +90,42 @@ describe("buildPlanScene", () => {
 
   it("appends the draft open question and carries draft beats verbatim", () => {
     const scene = buildPlanScene("member-dashboard", {
+      planId: "member-dashboard",
       goal: "Replace the spreadsheet",
       openQuestion: "Who approves first?",
     });
     expect(scene!.openQuestions).toHaveLength(3);
     expect(scene!.openQuestions[2]).toBe("Who approves first?");
     expect(scene!.draftLines).toEqual(["Replace the spreadsheet"]);
+  });
+
+  it("keeps plan-agnostic notes but never another plan's question, choice, confirmations or id", () => {
+    const other = buildPlanScene("rag-assistant", {
+      planId: "video-intake",
+      goal: "Shape the intake flow",
+      openQuestion: "Who approves a new intake request?",
+      shapeChoice: "a",
+      confirmed: "The intake form matters. The calendar stays shared.",
+    });
+    expect(other!.draftLines).toEqual(["Shape the intake flow"]);
+    expect(other!.openQuestions).toHaveLength(2);
+    expect(other!.openQuestions).not.toContain("Who approves a new intake request?");
+    expect(other!.alternatives.map((alt) => alt.chosen)).toEqual([false, false]);
+    expect(other!.confirmations).toEqual([]);
+    expect(other!.draftLines).not.toContain("video-intake");
+
+    const own = buildPlanScene("video-intake", {
+      planId: "video-intake",
+      goal: "Shape the intake flow",
+      openQuestion: "Who approves a new intake request?",
+      shapeChoice: "a",
+      confirmed: "The intake form matters. The calendar stays shared.",
+    });
+    expect(own!.draftLines).toEqual(["Shape the intake flow"]);
+    expect(own!.openQuestions).toHaveLength(3);
+    expect(own!.openQuestions[2]).toBe("Who approves a new intake request?");
+    expect(own!.alternatives.map((alt) => alt.chosen)).toEqual([true, false]);
+    expect(own!.confirmations).toEqual(["The intake form matters", "The calendar stays shared."]);
   });
 
   it("refuses a draft that smuggles a price or team size past storage", () => {

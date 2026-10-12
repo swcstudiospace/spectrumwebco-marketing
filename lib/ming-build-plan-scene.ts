@@ -89,22 +89,27 @@ export function buildPlanScene(planId: string, draft?: DraftCard): BuildPlanScen
       label: "then",
     }));
 
-    // Plan-specific: a stored choice belongs to the plan it was picked for.
-    // Without the planId match another plan's PDF would inherit this plan's
-    // "Confirmed" marker, so a mismatch (or an absent planId) marks nothing.
-    const choice = draft && draft.planId === plan.id && isShapeChoice(draft.shapeChoice ?? "") ? draft.shapeChoice : null;
+    // Stored-field plan binding: the visitor's call notes (goal, constraints,
+    // candidate architecture, first slice, seen on screen) are plan-agnostic
+    // and travel with the draft card across plans; the chosen shape, the
+    // stored confirmation text and the stored open question belong to the
+    // plan they were captured for, so they apply only on a planId match. The
+    // stored planId itself is a catalogue slug, never visitor content, so it
+    // stays out of the draft lines entirely.
+    const samePlan = draft?.planId === plan.id;
+    const choice = draft && samePlan && isShapeChoice(draft.shapeChoice ?? "") ? draft.shapeChoice : null;
     const alternatives: [SceneAlternative, SceneAlternative] = [
       { id: "a", label: plan.shapes[0].label, spoken: plan.shapes[0].spoken, chosen: choice === "a" },
       { id: "b", label: plan.shapes[1].label, spoken: plan.shapes[1].spoken, chosen: choice === "b" },
     ];
 
     const openQuestions: string[] = [...plan.openQuestions];
-    if (draft && present(draft.openQuestion)) openQuestions.push(draft.openQuestion);
+    if (draft && samePlan && present(draft.openQuestion)) openQuestions.push(draft.openQuestion);
 
-    // Plan-specific like the choice above: the visitor's stored confirmation
+    // Plan-bound like the choice above: the visitor's stored confirmation
     // text ("What you confirmed") belongs to the confirmed plan only.
     const confirmations: string[] =
-      draft && draft.planId === plan.id && present(draft.confirmed)
+      draft && samePlan && present(draft.confirmed)
         ? draft.confirmed
             .split(". ")
             .map((line) => line.trim())
@@ -119,7 +124,6 @@ export function buildPlanScene(planId: string, draft?: DraftCard): BuildPlanScen
         draft.candidateArchitecture,
         draft.firstSlice,
         draft.observedOnScreen,
-        draft.planId,
       ]) {
         if (present(beat)) draftLines.push(beat);
       }
