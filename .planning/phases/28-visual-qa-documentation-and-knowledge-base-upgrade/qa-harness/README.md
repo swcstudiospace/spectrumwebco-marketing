@@ -87,6 +87,22 @@ and waits for two video elements for `sharing`. For the four live states on
 390x844 and 360x740 it additionally scrolls to 600px and 1200px, capturing
 each depth, to prove the pinned stage holds.
 
+## Run
+
+```sh
+node run.mjs                                # full sweep: 40 cells
+QA_STATE=live-plan QA_VIEWPORT=390x844 node run.mjs   # one cell
+QA_OUT=/tmp/qa.json node run.mjs            # custom results path
+QA_RESIZE=1 node run.mjs                    # resize proof: join wide, cross
+                                            # the 640 breakpoint both ways
+                                            # and the 1100 breakout line,
+                                            # asserting live tracks survive
+                                            # with no session restart
+QA_KEYBOARD=1 node run.mjs                  # keyboard proof: activeElement
+                                            # after join, Leave, cancel and
+                                            # join failure
+```
+
 ## Viewports
 
 - `390x844`: mobile emulation, touch, deviceScaleFactor 3. Measured:

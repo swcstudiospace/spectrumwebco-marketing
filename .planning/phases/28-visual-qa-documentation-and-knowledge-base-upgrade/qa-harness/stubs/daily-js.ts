@@ -120,6 +120,31 @@ function capture(canvas: HTMLCanvasElement): MediaStreamTrack | null {
   }
 }
 
+// A live (silent) audio track for the voice element: an oscillator into a
+// media-stream destination, so the remote-audio attachment path carries a
+// real track exactly like the video paths do.
+let voiceTrack: MediaStreamTrack | null | undefined;
+function voice(): MediaStreamTrack | null {
+  if (voiceTrack !== undefined) return voiceTrack;
+  try {
+    const ctx = new AudioContext();
+    const osc = ctx.createOscillator();
+    const dest = ctx.createMediaStreamDestination();
+    osc.connect(dest);
+    osc.start();
+    const [track] = dest.stream.getAudioTracks();
+    voiceTrack = track ?? null;
+  } catch {
+    voiceTrack = null;
+  }
+  return voiceTrack;
+}
+
+function count(name: "__JOIN_COUNT__" | "__DESTROY_COUNT__"): void {
+  const w = window as unknown as Record<string, number>;
+  w[name] = (w[name] ?? 0) + 1;
+}
+
 type TrackSlot = { state: string; track: MediaStreamTrack | null };
 
 export class FakeCall {
@@ -146,7 +171,9 @@ export class FakeCall {
     this.emit("track-started", { participant: { session_id: "ming" } });
   }
 
-  async destroy(): Promise<void> {}
+  async destroy(): Promise<void> {
+    count("__DESTROY_COUNT__");
+  }
 
   localAudio(): boolean {
     return this.audioOn;
@@ -170,7 +197,7 @@ export class FakeCall {
     const { face, slide } = canvases();
     const screen = window.__QA__?.screen === "playable" ? "playable" : "off";
     const video: TrackSlot = { state: "playable", track: capture(face) };
-    const audio: TrackSlot = { state: "playable", track: null };
+    const audio: TrackSlot = { state: "playable", track: voice() };
     const screenVideo: TrackSlot = { state: screen, track: screen === "playable" ? capture(slide) : null };
     return {
       local: { local: true, tracks: {} },

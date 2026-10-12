@@ -38,6 +38,8 @@ export function useAction(ref: unknown): (args: { token: string }) => Promise<un
   const name = refName(ref);
   return async () => {
     if (name === "room:joinRoom") {
+      const w = window as unknown as Record<string, number>;
+      w.__JOIN_COUNT__ = (w.__JOIN_COUNT__ ?? 0) + 1;
       const behavior = qa().join;
       if (behavior === "hang") return new Promise(() => {});
       if (behavior === "fail") return { ok: false, reason: "failed" };

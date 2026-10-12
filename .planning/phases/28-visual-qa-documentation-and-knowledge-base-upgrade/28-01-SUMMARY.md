@@ -182,13 +182,51 @@ Re-proved by true-viewport probe after join (1440x900 scrollY 167 Leave
 fold; deck controls inside and Hud none throughout) plus the short-port
 screenshots above.
 
+## Greptile round 1 (room UI findings)
+
+P1 resize drops playback: narrow/wide/pinned layouts swapped the whole
+media tree while the attach effect watched only call state, so new
+video/audio elements stayed empty. Fix: media elements live in state via
+stable callback refs; the attachment effect depends on the elements and
+reattaches main, PiP and voice on any replacement without touching the
+call. Proof: `QA_RESIZE=1` joins at 1440 and crosses 640 both ways plus
+the 1100 breakout line — every step reports each video with a live track,
+readyState 4, playing, the voice element with a live audio track,
+joinCount 1 and destroyCount 0
+(`/tmp/ming-qa/results/resize.json`, screenshots `resize-*.png`,
+post-resize narrow/breakout views
+`crops3/check-resize-390x844.png`, `check-resize-1000x700.png`).
+
+P2 leaving loses keyboard focus: a comment edit had dropped the idle/error
+branches, so focus died on body after Leave, cancel and failure
+(reproduced first). Fix restores explicit paths through pure
+`roomFocusTarget` (`lib/room-focus.ts`, unit-tested: joined→leave,
+opening/joining→cancel without consuming the pending flag, idle/error→Join
+control with status fallback, closing→none), all `preventScroll`. Proof:
+`QA_KEYBOARD=1` reports Leave after join, Rejoin Ming after Leave, Cancel
+joining while opening, Join in your browser after cancel, Try joining
+again after failure (`/tmp/ming-qa/results/keyboard.json`).
+
+P2 compact announces the clock: minutes moved out of the atomic live
+region into a plain line beneath it (phase + count stay live), mirroring
+the full variant; `lib/call-agenda-view.test.ts` asserts the region text
+excludes minutes while the markup still shows them.
+
+P2 board rows close content: `ResourceBoard` reset unconditionally on new
+ids; now keeps the open row via exported `nextBoardOpen` (same
+render-phase pattern as the whiteboard's `revalidateSelection`), with an
+`initialOpenId` mount seam; unit tests cover keep/fallback plus the mount
+paths. 24-cell live subset re-run on final code, zero findings
+(`results/g1-*.json`).
+
 ## Gates
 
-`npm test` 66 files / 867 tests pass; `npm run lint` 0 errors (4
+`npm test` 68 files / 889 tests pass; `npm run lint` 0 errors (4
 pre-existing convex/_generated warnings untouched); `npx tsc --noEmit
---incremental false` clean; `package.json` diff empty; no Tavus/Daily/
-booking/email/SMS/provider side effects; screenshots and bundle output only
-under /tmp (never committed).
+--incremental false` clean except two errors in the peer-owned
+`app/api/meetings/notify/route.test.ts` (reported, left alone);
+`package.json` diff empty; no Tavus/Daily/booking/email/SMS/provider side
+effects; screenshots and bundle output only under /tmp (never committed).
 
 ## Round 2 (history)
 

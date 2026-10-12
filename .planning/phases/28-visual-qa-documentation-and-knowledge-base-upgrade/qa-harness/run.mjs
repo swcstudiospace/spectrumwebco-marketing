@@ -145,6 +145,149 @@ const browser = await puppeteer.launch({
 
 const results = {};
 let errors = 0;
+async function emulate(page, vp) {
+  await page.emulate({
+    viewport: { width: vp.width, height: vp.height, isMobile: vp.isMobile, hasTouch: vp.hasTouch, deviceScaleFactor: vp.deviceScaleFactor },
+    userAgent: vp.isMobile
+      ? "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+      : undefined,
+  });
+}
+
+function vpFor(width, height) {
+  const narrow = width < 640;
+  return { width, height, isMobile: narrow, hasTouch: narrow, deviceScaleFactor: narrow ? 2 : 1 };
+}
+
+async function mediaState(page) {
+  return page.evaluate(() => {
+    const videos = [...document.querySelectorAll("video")].map((v) => {
+      const tracks = v.srcObject ? v.srcObject.getTracks().map((t) => ({ kind: t.kind, live: t.readyState === "live" })) : null;
+      return { label: v.getAttribute("aria-label"), stream: v.srcObject != null, tracks, ready: v.readyState, paused: v.paused };
+    });
+    const audio = document.querySelector("audio");
+    const atracks = audio && audio.srcObject ? audio.srcObject.getTracks().map((t) => ({ kind: t.kind, live: t.readyState === "live" })) : null;
+    return {
+      videos,
+      audio: audio ? { stream: audio.srcObject != null, tracks: atracks } : null,
+      joinCount: window.__JOIN_COUNT__ ?? 0,
+      destroyCount: window.__DESTROY_COUNT__ ?? 0,
+    };
+  });
+}
+
+function mediaPass(m) {
+  const videosOk = m.videos.length > 0 && m.videos.every((v) => v.stream && (v.tracks || []).some((t) => t.kind === "video" && t.live) && v.ready >= 2 && !v.paused);
+  const audioOk = m.audio !== null && m.audio.stream && (m.audio.tracks || []).some((t) => t.kind === "audio" && t.live);
+  return videosOk && audioOk && m.joinCount === 1 && m.destroyCount === 0;
+}
+
+// P1 resize proof: join wide, cross the 640 breakpoint both ways and the
+// 1100 breakout threshold, asserting every video keeps a live playing track
+// with no session restart after each resize.
+async function resizeFlow() {
+  const steps = [];
+  const page = await browser.newPage();
+  try {
+    await emulate(page, vpFor(1440, 900));
+    const pageErrors = [];
+    page.on("pageerror", (err) => pageErrors.push(`pageerror: ${String(err).slice(0, 200)}`));
+    await page.goto(`${base}/?state=live-plan`, { waitUntil: "networkidle0", timeout: 30000 });
+    await text(page, "h1");
+    await clickButton(page, "join in your browser|rejoin");
+    await page.waitForFunction(() => /connected to the browser call|waiting for ming/i.test(document.body.innerText), { timeout: 20000 });
+    await new Promise((r) => setTimeout(r, 2500));
+    // Plain setViewport: flipping isMobile reloads the page, which would
+    // end the call under test. Width changes alone still drive matchMedia,
+    // ResizeObserver and the layout switches.
+    for (const [w, h] of [[1440, 900], [390, 844], [1440, 900], [1000, 700], [1440, 900]]) {
+      await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+      await new Promise((r) => setTimeout(r, 1200));
+      const m = await mediaState(page);
+      const pass = mediaPass(m);
+      steps.push({ width: w, height: h, pass, media: m, errors: [...pageErrors] });
+      await page.screenshot({ path: join(resultsDir, `resize-${w}x${h}.png`) });
+      console.log(`${pass ? "ok" : "FAIL"} resize ${w}x${h} videos=${m.videos.length} join=${m.joinCount} destroy=${m.destroyCount}`);
+      if (!pass) errors++;
+    }
+  } finally {
+    await page.close().catch(() => {});
+  }
+  writeFileSync(process.env.QA_OUT || join(resultsDir, "resize.json"), JSON.stringify({ errors, steps }, null, 2));
+}
+
+// P2 keyboard proof: document.activeElement after join, Leave, cancel and
+// join failure must land on the replacement control, never body.
+async function keyboardFlow() {
+  const scenarios = [];
+  async function scenario(name, state, drive, expectPat) {
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vpFor(390, 844));
+      await page.goto(`${base}/?state=${state}`, { waitUntil: "networkidle0", timeout: 30000 });
+      await text(page, "h1");
+      await drive(page);
+      const active = await page.evaluate(() => {
+        const a = document.activeElement;
+        return a ? `${a.tagName}:${(a.textContent || "").trim().slice(0, 40)}` : "none";
+      });
+      const pass = new RegExp(expectPat, "i").test(active);
+      scenarios.push({ name, expect: expectPat, active, pass });
+      console.log(`${pass ? "ok" : "FAIL"} keyboard ${name}: ${active}`);
+      if (!pass) errors++;
+      await page.screenshot({ path: join(resultsDir, `keyboard-${name}.png`) });
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
+  const clickPat = (page, pat) => page.evaluate((p) => {
+    [...document.querySelectorAll("button")].find((b) => new RegExp(p, "i").test(b.textContent || "") && !b.disabled).click();
+  }, pat);
+  await scenario("joined", "live-plan", async (page) => {
+    await clickPat(page, "join in your browser|rejoin");
+    await page.waitForFunction(() => /connected to the browser call/i.test(document.body.innerText), { timeout: 20000 });
+    await new Promise((r) => setTimeout(r, 1200));
+  }, "button:leave");
+  await scenario("after-leave", "live-plan", async (page) => {
+    await clickPat(page, "join in your browser|rejoin");
+    await page.waitForFunction(() => /connected to the browser call/i.test(document.body.innerText), { timeout: 20000 });
+    await new Promise((r) => setTimeout(r, 1200));
+    await clickPat(page, "^leave$");
+    await page.waitForFunction(() => /browser room closed/i.test(document.body.innerText), { timeout: 20000 });
+    await new Promise((r) => setTimeout(r, 800));
+  }, "button:.*join");
+  await scenario("cancel-joining", "joining", async (page) => {
+    await clickPat(page, "join in your browser|rejoin");
+    await page.waitForFunction(() => [...document.querySelectorAll("button")].some((b) => /cancel joining/i.test(b.textContent || "")), { timeout: 15000 });
+    await new Promise((r) => setTimeout(r, 800));
+  }, "button:cancel joining");
+  await scenario("after-cancel", "joining", async (page) => {
+    await clickPat(page, "join in your browser|rejoin");
+    await page.waitForFunction(() => [...document.querySelectorAll("button")].some((b) => /cancel joining/i.test(b.textContent || "")), { timeout: 15000 });
+    await clickPat(page, "cancel joining");
+    await page.waitForFunction(() => /browser room closed/i.test(document.body.innerText), { timeout: 20000 });
+    await new Promise((r) => setTimeout(r, 800));
+  }, "button:.*join");
+  await scenario("join-failed", "join-failed", async (page) => {
+    await clickPat(page, "join in your browser|rejoin");
+    await page.waitForFunction(() => /try joining again/i.test(document.body.innerText), { timeout: 15000 });
+    await new Promise((r) => setTimeout(r, 800));
+  }, "button:try joining again");
+  writeFileSync(process.env.QA_OUT || join(resultsDir, "keyboard.json"), JSON.stringify({ errors, scenarios }, null, 2));
+}
+
+if (process.env.QA_RESIZE) {
+  await resizeFlow();
+  await browser.close();
+  server.close();
+  process.exit(errors === 0 ? 0 : 1);
+}
+if (process.env.QA_KEYBOARD) {
+  await keyboardFlow();
+  await browser.close();
+  server.close();
+  process.exit(errors === 0 ? 0 : 1);
+}
 try {
   for (const state of STATES) {
     if (onlyState && state !== onlyState) continue;
