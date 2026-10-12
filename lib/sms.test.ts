@@ -73,6 +73,15 @@ describe("non-OTP templates", () => {
     expect(isStopMessage("please stop now")).toBe(false);
   });
 
+  it("treats punctuated STOP words as opt-out without matching STOP inside other words", () => {
+    for (const text of ["STOP!", "Stop.", "END!!", "stop,", "QUIT?", "Cancel...", "STOP!! please"]) {
+      expect(isStopMessage(text), text).toBe(true);
+    }
+    for (const text of ["please stop now", "don't stop", "stopwatch", "unstop", "hello there"]) {
+      expect(isStopMessage(text), text).toBe(false);
+    }
+  });
+
   it("keeps the invite text name-free and inside one GSM segment on the expanded form", () => {
     const token = "ab".repeat(16);
     const text = smsInviteText(`https://www.spectrumweb.co/meeting/${token}`);

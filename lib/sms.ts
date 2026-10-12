@@ -101,7 +101,7 @@ export function smsQuietHours(now: Date = new Date()) {
 const STOP_WORDS = ["stop", "stopall", "unsubscribe", "cancel", "end", "quit", "opt out", "optout", "remove"];
 
 export function isStopMessage(text: string) {
-  const normalised = text.trim().toLowerCase().replace(/\s+/g, " ");
+  const normalised = text.trim().toLowerCase().replace(/\s+/g, " ").replace(/[^a-z ]/g, "");
   return STOP_WORDS.some((word) => normalised === word || normalised.startsWith(`${word} `));
 }
 
