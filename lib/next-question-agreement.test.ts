@@ -47,7 +47,7 @@ describe("deck and agenda next-question agreement", () => {
       const next = agenda?.next ?? null;
       const agendaIndex = next === null ? null : DISCOVERY_CHECKLIST.findIndex((item) => item.question === next);
       expect(agendaIndex === null || agendaIndex >= 0, `mask ${mask}: agenda next resolves`).toBe(true);
-      const promptIndex = live === null ? -1 : DISCOVERY_PROMPTS.indexOf(live);
+      const promptIndex = live === null ? -1 : DISCOVERY_PROMPTS.findIndex((prompt) => prompt === live);
       expect(promptIndex, `mask ${mask}: deck live is a canonical deck line`).toBeGreaterThanOrEqual(0);
       const deckIndex = PROMPT_CHECKLIST_INDEX[promptIndex] ?? null;
       expect(deckIndex, `mask ${mask}: deck live resolves`).not.toBeNull();
