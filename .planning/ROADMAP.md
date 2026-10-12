@@ -372,10 +372,17 @@ Plans:
   11. The QA harness drives tool-call deck cues and Daily camera errors through the rendered zones, not only through manual clicks.
   12. Email preview fixtures use real site content and no brand "AI".
   13. `npx tsc --noEmit`, `npm run lint`, `npm test` and `npm run build` pass, and the phase-28 harness sweep stays green; no live provider call is made.
-**Plans**: 0 plans
+**Plans**: 4 plans
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 33 to break down)
+
+**Wave 1**
+- [ ] aimee-33-01: Meetings lifecycle: single-conversation lease, dead-contract removal, voice recap two-step
+- [ ] aimee-33-02: Room, deck and harness: scene-keyed genui, page clamps, OrbitPanels removal, cue proof, venue guard, email fixture
+- [ ] aimee-33-03: PAL script and drift: README exclusion, in-video prompt, conferencing removal, precise check
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] aimee-33-04: Draft cleanup and Hindsight scoping: self-cleaning mutations, checklist deletion, visitor-tagged recall
 
 ## Progress
 
@@ -402,7 +409,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 30. SI Wording Across Meeting and Site | 1/1 | Complete    | 2026-10-12 |
 | 31. In-Video Generative UI Overlays | 4/4 | Code complete — verification deferred (human/live: real Tavus video legibility, iOS Safari and Android Chrome, owner's transparency sign-off) | - |
 | 32. Crystal-Clear 3D Rendering | 1/1 | Complete    | 2026-10-12 |
-| 33. v2.0 Debt Closure | 0/? | Not started | - |
+| 33. v2.0 Debt Closure | 0/4 | Planned (UI-SPEC approved, plan check approved) | - |
 
 ### Embedded-room batch recorded as phases 16-21 (no phase directories)
 
