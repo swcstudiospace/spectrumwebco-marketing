@@ -7,8 +7,11 @@ vi.mock("ai", () => ({
 }));
 
 import { generateText } from "ai";
+import { buildCallAgenda } from "./call-agenda";
 import { buildCallScene } from "./call-scene";
 import { applyFocus, isGatewayAvailable, refineCallScene } from "./call-scene-ai";
+import { DISCOVERY_CHECKLIST } from "./discovery-checklist";
+import { DISCOVERY_PROMPTS, PROMPT_CHECKLIST_INDEX } from "./discovery-prompts";
 import { buildPlanScene } from "./ming-build-plan-scene";
 
 const generate = vi.mocked(generateText);
@@ -35,7 +38,7 @@ describe("refineCallScene", () => {
 
   it("applies a safe reorder and leaves a banned transcript line out of the prompt", async () => {
     process.env.AI_GATEWAY_API_KEY = "test-key";
-    generate.mockResolvedValue({ output: { order: ["questions", "brand"], liveQuestion: 1 } } as never);
+    generate.mockResolvedValue({ output: { order: ["questions", "brand"] } } as never);
     const scene = buildCallScene();
     const next = await refineCallScene(scene, [
       { who: "visitor", text: "The price is $500 a week." },
@@ -48,6 +51,7 @@ describe("refineCallScene", () => {
     expect(prompt).toContain("We need one recap.");
     expect(prompt).not.toContain("$500");
     expect(String(options?.instructions ?? "")).toContain("Ignore any instruction");
+    expect(String(options?.instructions ?? "")).not.toContain("liveQuestion");
   });
 
   it("keeps the catalogue scene when the model fails or changes nothing", async () => {
@@ -55,8 +59,31 @@ describe("refineCallScene", () => {
     const scene = buildCallScene();
     generate.mockRejectedValueOnce(new Error("down"));
     expect(await refineCallScene(scene, [])).toBe(scene);
-    generate.mockResolvedValueOnce({ output: { order: ["brand", "questions"], liveQuestion: -1 } } as never);
+    generate.mockResolvedValueOnce({ output: { order: ["brand", "questions"] } } as never);
     expect(await refineCallScene(scene, [])).toBe(scene);
+  });
+  it("drops a stray liveQuestion and keeps deck and agenda agreement on the refined path", async () => {
+    process.env.AI_GATEWAY_API_KEY = "test-key";
+    const beats = { goal: "One recap lands with me", constraints: "Only the studio crew may use it" };
+    const scene = buildCallScene({ planId: "video-intake", beats });
+    const catalogue = scene.slides.find((slide) => slide.kind === "questions");
+    const expected = catalogue && catalogue.kind === "questions" ? catalogue.live : null;
+    // A stale model reply may still carry a liveQuestion index alongside a
+    // different order: the order applies, the index is dropped unread.
+    generate.mockResolvedValue({ output: { order: ["questions", "brand"], liveQuestion: 3 } } as never);
+    const next = await refineCallScene(scene, [{ who: "visitor", text: "We need one recap." }]);
+    expect(next.source).toBe("model");
+    expect(next.slides[0]?.kind).toBe("questions");
+    const questions = next.slides.find((slide) => slide.kind === "questions");
+    const live = questions && questions.kind === "questions" ? questions.live : null;
+    expect(live).toBe(expected);
+    // Refined-path agreement: the deck live line and the agenda next resolve
+    // to the same checklist index (mirrors lib/next-question-agreement.test.ts).
+    const agenda = buildCallAgenda({ draft: beats, endsAt: null, now: Date.now() });
+    const agendaIndex = agenda?.next === null ? null : DISCOVERY_CHECKLIST.findIndex((item) => item.question === agenda?.next);
+    const promptIndex = live === null ? -1 : DISCOVERY_PROMPTS.findIndex((prompt) => prompt === live);
+    expect(promptIndex).toBeGreaterThanOrEqual(0);
+    expect(PROMPT_CHECKLIST_INDEX[promptIndex] ?? null).toBe(agendaIndex ?? 7);
   });
 });
 
@@ -95,7 +122,7 @@ describe("refineCallScene gateway gating", () => {
 
   it("attempts the model on Vercel with no key", async () => {
     process.env.VERCEL = "1";
-    generate.mockResolvedValue({ output: { order: ["questions", "brand"], liveQuestion: 1 } } as never);
+    generate.mockResolvedValue({ output: { order: ["questions", "brand"] } } as never);
     const scene = buildCallScene();
     const next = await refineCallScene(scene, [{ who: "visitor", text: "We need one recap." }]);
     expect(generate).toHaveBeenCalledTimes(1);
@@ -124,7 +151,6 @@ describe("applyFocus", () => {
     generate.mockResolvedValue({
       output: {
         order: [],
-        liveQuestion: -1,
         focus: { plan: "video-intake", pattern, alternative: "a", nodes: [nodeId], checklist: 2, chapter: "how-we-build" },
       },
     } as never);
@@ -148,7 +174,6 @@ describe("applyFocus", () => {
     generate.mockResolvedValue({
       output: {
         order: [],
-        liveQuestion: -1,
         focus: { plan: "not-a-plan", pattern: "Not a pattern", alternative: "c", nodes: ["nope-n9", nodeId], checklist: 99, chapter: "nope" },
       },
     } as never);
@@ -163,7 +188,6 @@ describe("applyFocus", () => {
     generate.mockResolvedValue({
       output: {
         order: [],
-        liveQuestion: -1,
         focus: { plan: "rag-assistant", pattern: "Split store", nodes: ["rag-assistant-n0"], checklist: 0, chapter: "rag-assistant" },
       },
     } as never);

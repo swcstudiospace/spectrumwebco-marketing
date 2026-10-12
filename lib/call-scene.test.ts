@@ -82,21 +82,26 @@ describe("buildCallScene", () => {
 });
 
 describe("applyEmphasis", () => {
-  it("reorders existing slides and leads with the chosen question", () => {
+  it("reorders existing slides and drops unknown kinds", () => {
     const scene = buildCallScene({ planId: "video-intake" });
-    const before = scene.slides.find((slide) => slide.kind === "questions");
-    const picked = before?.kind === "questions" ? before.lines[2] : "";
-    const next = applyEmphasis(scene, { order: ["questions", "architecture", "case"], liveQuestion: 2 });
+    const next = applyEmphasis(scene, { order: ["questions", "architecture", "case"] });
     expect(next.source).toBe("model");
     expect(next.slides[0]?.kind).toBe("questions");
     expect(next.slides.some((slide) => slide.kind === "case")).toBe(false);
-    expect(next.slides.find((slide) => slide.kind === "questions")).toMatchObject({ live: picked });
     expect(sceneIsSafe(next)).toBe(true);
+  });
+
+  it("leaves the live question on the checklist selection", () => {
+    const scene = buildCallScene({ planId: "video-intake", beats: { goal: "One recap lands with me" } });
+    const live = scene.slides.find((slide) => slide.kind === "questions");
+    const next = applyEmphasis(scene, { order: ["questions", "brand", "architecture"] });
+    expect(next.slides.find((slide) => slide.kind === "questions")).toEqual(live);
   });
 
   it("leaves the catalogue scene when the model changes nothing", () => {
     const scene = buildCallScene();
-    expect(applyEmphasis(scene, { order: ["brand", "questions"], liveQuestion: -1 })).toBe(scene);
-    expect(applyEmphasis(scene, { order: ["case"], liveQuestion: 40 })).toBe(scene);
+    expect(applyEmphasis(scene, { order: ["brand", "questions"] })).toBe(scene);
+    expect(applyEmphasis(scene, { order: ["case"] })).toBe(scene);
+    expect(applyEmphasis(scene, {})).toBe(scene);
   });
 });

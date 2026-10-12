@@ -172,7 +172,12 @@ export function buildCallScene(input: CallSceneInput = {}): CallScene {
   return { source: "catalogue", planId: plan?.id ?? null, slides, whiteboard: shown };
 }
 
-export function applyEmphasis(scene: CallScene, emphasis: { order?: string[]; liveQuestion?: number }): CallScene {
+// The checklist owns the live question (buildCallScene derives it from the
+// stored beats): emphasis may only reorder slides that already exist, so the
+// deck's live question and the agenda's next question always resolve to the
+// same checklist item. Unknown or absent kinds are dropped; a no-op reorder
+// returns the input scene.
+export function applyEmphasis(scene: CallScene, emphasis: { order?: string[] }): CallScene {
   const present = new Set(scene.slides.map((slide) => slide.kind));
   const seen = new Set<string>();
   const ordered: SceneSlide[] = [];
@@ -186,18 +191,8 @@ export function applyEmphasis(scene: CallScene, emphasis: { order?: string[]; li
   for (const slide of scene.slides) {
     if (!seen.has(slide.kind)) ordered.push(slide);
   }
-  let liveChanged = false;
-  const liveQuestion = emphasis.liveQuestion;
-  const slides = ordered.map((slide) => {
-    if (slide.kind !== "questions" || typeof liveQuestion !== "number" || !Number.isInteger(liveQuestion)) return slide;
-    if (liveQuestion < 0 || liveQuestion >= slide.lines.length) return slide;
-    const live = slide.lines[liveQuestion];
-    if (!live || live === slide.live) return slide;
-    liveChanged = true;
-    return { ...slide, live, lines: [live, ...slide.lines.filter((line) => line !== live)] };
-  });
-  const orderChanged = slides.some((slide, index) => slide.kind !== scene.slides[index]?.kind);
-  if (!orderChanged && !liveChanged) return scene;
-  const next: CallScene = { ...scene, source: "model", slides };
+  const orderChanged = ordered.some((slide, index) => slide.kind !== scene.slides[index]?.kind);
+  if (!orderChanged) return scene;
+  const next: CallScene = { ...scene, source: "model", slides: ordered };
   return sceneIsSafe(next) ? next : scene;
 }
