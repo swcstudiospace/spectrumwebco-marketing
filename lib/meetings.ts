@@ -129,9 +129,9 @@ async function deliverRecap(meeting: Meeting, channel: "meet" | "voice") {
   const sent = await mailMeetingRecap(channel === "voice" ? voiceRecapEmail(meeting) : recapEmail(meeting));
   if (!sent) {
     console.error("meeting recap failed", { hop: "mail", id: meeting._id, channel });
-    // Only Tavus's callback retry resends a voice recap, and it may come back inside the send lease, so hand back the
-    // claim this send held (and no newer one). The intro recap keeps its claim: the sweep retries it after the lease.
-    if (channel === "voice") await settle(meeting, channel, "meetings:releaseVoiceRecap", { claimedAt: meeting.voiceRecapClaimedAt ?? 0 });
+  // The sweep retries a voice recap after voiceRecapDueAt, and a Tavus callback retry may come back inside the send
+  // lease, so hand back the claim this send held (and no newer one). The intro recap keeps its claim: the sweep retries it after the lease.
+  if (channel === "voice") await settle(meeting, channel, "meetings:releaseVoiceRecap", { claimedAt: meeting.voiceRecapClaimedAt ?? 0 });
     return false;
   }
   await settle(meeting, channel, channel === "voice" ? "meetings:markVoiceRecapSent" : "meetings:markRecapSent");

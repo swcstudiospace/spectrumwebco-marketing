@@ -70,7 +70,7 @@ export function mailNewsletterIssue(to: string, props: NewsletterIssueProps) {
 }
 
 export async function mailMeeting(
-  visitor: MeetingConfirmedProps & { email: string; ics?: { filename: string; content: string } },
+  visitor: Omit<MeetingConfirmedProps, "roomUrl"> & { email: string; ics?: { filename: string; content: string } },
   owner: MeetingNotificationProps,
 ) {
   const { email, ics, ...props } = visitor;
@@ -84,14 +84,9 @@ export async function mailMeeting(
       to: email,
       subject: meetingUrl ? meetingInviteSubject({ startsAt: props.when }) : meetingConfirmedSubject(props),
       react: meetingUrl ? <MeetingInvite name={props.name} meetingUrl={meetingUrl} startsAt={props.when} /> : <MeetingConfirmed {...props} />,
-      attachments: !props.roomUrl && props.mode === "scheduled" && ics ? [ics] : undefined,
+      attachments: props.mode === "scheduled" && ics ? [ics] : undefined,
     }),
   ]);
-}
-
-export function mailMeetingLink(visitor: MeetingConfirmedProps & { email: string }) {
-  const { email, ...props } = visitor;
-  return sendEmail({ to: email, subject: meetingConfirmedSubject(props), react: <MeetingConfirmed {...props} /> });
 }
 
 export function mailResource(visitor: { name: string; email: string; planId: string; deckUrl: string; cardUrl?: string; idempotencyKey: string }) {

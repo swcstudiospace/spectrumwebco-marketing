@@ -7,6 +7,7 @@ import { BEATS, fillFromDraft, type DraftCard } from "./lib/draft";
 import { SMS_MAX_PER_CALL } from "./lib/sms";
 import { RECAP_EVENT, recapFields, type Recap } from "./lib/recap";
 import { AGENT } from "./lib/site";
+import { ROOM_LEASE_MS } from "./lib/room";
 import { startRoom, tavusReady, voiceReady } from "./lib/tavus";
 
 type Id = GenericId<"meetings">;
@@ -40,7 +41,7 @@ const ref = {
   finish: makeFunctionReference<"mutation", { id: Id; conversationId?: string; roomUrl?: string; error?: string }, { retry: boolean }>("meetings:finishSummon"),
   taken: makeFunctionReference<"query", { from: number; to: number }, { start: number; end: number }[]>("meetings:takenInternal"),
   summon: makeFunctionReference<"action", { id: Id }, string>("meetings:summon"),
-  notify: makeFunctionReference<"action", { id: Id; kind: "confirmed" | "failed" | "recap" | "attendee-pdf" | "plan-sms" }, null>("meetings:notify"),
+  notify: makeFunctionReference<"action", { id: Id; kind: "failed" | "recap" | "voice-recap" | "attendee-pdf" | "plan-sms" }, null>("meetings:notify"),
 };
 
 type MeetingDoc = {
@@ -94,6 +95,8 @@ type MeetingDoc = {
   voiceRecapError?: string;
   voiceRecapSentAt?: number;
   voiceRecapClaimedAt?: number;
+  voiceRecapDueAt?: number;
+  voiceRecapAttempts?: number;
   resourcesSent?: string[];
   perceptionAnalysis?: string;
   lastError: string;
@@ -353,9 +356,13 @@ export const claimSummon = internalMutation({
   handler: async (ctx, args) => {
     const m = await ctx.db.get(args.id);
     const now = Date.now();
-    if (!m || m.status !== "scheduled" || m.tavusConversationId || now >= m.endsAt) return null;
+    // D-01: the roomClaimedAt lease is the single conversation-creation lease
+    // shared with the visitor join (claimRoom stamps the same field), and a
+    // stored roomUrl means the room already exists. Either blocks a second
+    // paid Tavus conversation; the lease expiry is the recovery.
+    if (!m || m.status !== "scheduled" || m.tavusConversationId || m.roomUrl || (m.roomClaimedAt ?? 0) > now - ROOM_LEASE_MS) return null;
     if (m.attempts > 0 && m.joiningAt && now - m.joiningAt < RETRY_MS) return null;
-    await ctx.db.patch(args.id, { status: "joining", joiningAt: now, attempts: m.attempts + 1 });
+    await ctx.db.patch(args.id, { status: "joining", joiningAt: now, attempts: m.attempts + 1, roomClaimedAt: now });
     return { ...m, status: "joining" as const, attempts: m.attempts + 1 };
   },
 });
@@ -366,16 +373,27 @@ export const finishSummon = internalMutation({
     const m = await ctx.db.get(args.id);
     if (!m) return { retry: false };
     if (args.conversationId) {
+      // D-02: the visitor's room wins. Never overwrite a different stored
+      // conversation id (saveRoom already put a person in that room); the
+      // losing summon no-ops and clears its lease. The losing conversation
+      // ends on its own participant_absent_timeout.
+      if (m.tavusConversationId && m.tavusConversationId !== args.conversationId) {
+        await ctx.db.patch(args.id, { roomClaimedAt: undefined });
+        return { retry: false };
+      }
       await ctx.db.patch(args.id, {
         status: "live",
         tavusConversationId: args.conversationId,
         ...(args.roomUrl ? { roomUrl: args.roomUrl } : {}),
+        roomClaimedAt: undefined,
         lastError: "",
       });
       return { retry: false };
     }
     const retry = m.attempts < MAX_JOIN_ATTEMPTS && Date.now() < m.endsAt - 2 * 60_000;
-    await ctx.db.patch(args.id, { status: retry ? "scheduled" : "failed", lastError: args.error ?? "unknown" });
+    // Clearing the lease lets the retry (or the visitor join) claim at once;
+    // the RETRY_MS brake still paces the summon path.
+    await ctx.db.patch(args.id, { status: retry ? "scheduled" : "failed", lastError: args.error ?? "unknown", roomClaimedAt: undefined });
     return { retry };
   },
 });
@@ -477,7 +495,7 @@ export const book = action({
 });
 
 export const notify = internalAction({
-  args: { id: v.id("meetings"), kind: v.union(v.literal("confirmed"), v.literal("failed"), v.literal("recap"), v.literal("attendee-pdf"), v.literal("plan-sms")) },
+  args: { id: v.id("meetings"), kind: v.union(v.literal("failed"), v.literal("recap"), v.literal("voice-recap"), v.literal("attendee-pdf"), v.literal("plan-sms")) },
   handler: async (ctx, args) => {
     const meeting = await ctx.runQuery(ref.get, { id: args.id });
     if (!meeting) return null;
@@ -514,18 +532,25 @@ export const tavusEvent = mutation({
     if (channel === "voice") {
       // The audio-only follow-up never touches the intro transcript, recap or status. Like the intro path, one callback
       // claims the send for RECAP_LEASE_MS before the email goes out, so a transcript and a recap arriving together
-      // cannot both mail; a failed send is retried by Tavus once the lease has lapsed.
+      // cannot both mail; a failed send is retried by the sweep after voiceRecapDueAt, bounded by voiceRecapAttempts.
       const now = Date.now();
       const duplicate = Boolean(meeting.voiceRecapSentAt);
       const claimable = !duplicate && (meeting.voiceRecapClaimedAt ?? 0) <= now - RECAP_LEASE_MS;
       if (args.event === "application.transcription_ready") {
+        // D-05: mirror of the meet branch. The transcript is stored; when the
+        // analysis already landed it sends straight away when claimable,
+        // otherwise the sweep's transcript-only fallback is armed — the due
+        // date is stamped only if unset, and nothing sends yet.
         const voiceTranscript = meeting.voiceTranscript ?? args.transcript ?? [];
+        const analysed = Boolean(meeting.voiceRecap || meeting.voiceRecapError);
+        const send = analysed && claimable;
         const fields = {
           ...(meeting.voiceTranscript ? {} : { voiceTranscript }),
-          ...(claimable ? { voiceRecapClaimedAt: now } : {}),
+          ...(send ? { voiceRecapClaimedAt: now } : {}),
+          ...(!meeting.voiceRecapDueAt ? { voiceRecapDueAt: now + RECAP_WAIT_MS } : {}),
         };
         if (Object.keys(fields).length) await ctx.db.patch(meeting._id, fields);
-        return { duplicate, recap: claimable, channel, meeting: { ...meeting, ...fields, voiceTranscript } };
+        return { duplicate, recap: send, channel, meeting: { ...meeting, ...fields, voiceTranscript } };
       }
       if (args.event === RECAP_EVENT) {
         const voiceRecap = meeting.voiceRecap ?? fillFromDraft(args.recap, meeting.draft);
@@ -684,6 +709,10 @@ export const sweep = internalMutation({
         await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "failed" });
         continue;
       }
+      // D-01: a live lease means the visitor join or a summon claim is in
+      // flight — do not schedule a second conversation. The lease expiry is
+      // the recovery; the stalled-joining leg below already waits 3 min.
+      if ((m.roomClaimedAt ?? 0) > now - ROOM_LEASE_MS) continue;
       // Room-only: summon when no room exists yet. (Legacy "requested" rows from the
       // Calendar era fail closed below instead of provisioning a Meet.)
       if (!m.tavusConversationId && !m.roomUrl) {
@@ -714,6 +743,18 @@ export const sweep = internalMutation({
       await ctx.db.patch(m._id, { recapClaimedAt: now, recapDueAt: now + RECAP_RETRY_MS, recapAttempts: (m.recapAttempts ?? 0) + 1 });
       await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "recap" });
       recapped++;
+    }
+    // Voice recap fallback (D-05): field-for-field mirror of the intro leg
+    // over the same completed meetings — a voice room is a follow-up after
+    // the intro, so waiting for the intro to complete is accepted. Past
+    // voiceRecapDueAt the sweep sends the transcript-only variant through
+    // the voice-recap notify kind (voice only, never the attendee PDF),
+    // bounded by MAX_RECAP_ATTEMPTS through voiceRecapAttempts.
+    for (const m of completed) {
+      if (!m.voiceTranscript || m.voiceRecapSentAt || !m.voiceRecapDueAt || m.voiceRecapDueAt > now) continue;
+      if ((m.voiceRecapAttempts ?? 0) >= MAX_RECAP_ATTEMPTS || (m.voiceRecapClaimedAt ?? 0) > now - RECAP_LEASE_MS) continue;
+      await ctx.db.patch(m._id, { voiceRecapClaimedAt: now, voiceRecapDueAt: now + RECAP_RETRY_MS, voiceRecapAttempts: (m.voiceRecapAttempts ?? 0) + 1 });
+      await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "voice-recap" });
     }
     // Attendee Build Plan PDF retry (CR-01): bounded like the owner recap and
     // independent of it — an owner-recap-done meeting still retries its

@@ -49,7 +49,6 @@ describe("mailMeeting visitor email", () => {
     email: "jordan@example.com",
     when: "Thursday 9 October, 10:30 am",
     timezone: "Australia/Sydney",
-    roomUrl: "https://tavus.daily.co/c1",
     mode: "scheduled" as const,
     topic: "AI intake assistant for a clinic network",
   };
@@ -72,6 +71,14 @@ describe("mailMeeting visitor email", () => {
     const visitorMail = sendEmailMock.mock.calls.map((args) => args[0]).find((mail) => mail.to === "jordan@example.com");
     expect(visitorMail?.subject).toContain("Confirmed: your intro call");
     expect(visitorMail?.subject).not.toContain("You're invited");
+  });
+
+  it("attaches the ICS invite to a scheduled booking", async () => {
+    const cardUrl = `https://www.spectrumweb.co/meeting/${"ab".repeat(16)}`;
+    const ics = { filename: "intro-call.ics", content: "BEGIN:VCALENDAR" };
+    await mailMeeting({ ...owner, cardUrl, ics }, owner);
+    const visitorMail = sendEmailMock.mock.calls.map((args) => args[0]).find((mail) => mail.to === "jordan@example.com");
+    expect(visitorMail?.attachments).toEqual([ics]);
   });
 });
 

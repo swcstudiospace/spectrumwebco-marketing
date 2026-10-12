@@ -190,6 +190,40 @@ describe("POST /api/meetings sms opt-in", () => {
   });
 });
 
+describe("POST /api/meetings booking contract", () => {
+  it("replies with the card URL and no dead room contract", async () => {
+    const res = await POST(request(base));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toMatchObject({ ok: true, cardUrl: `https://www.spectrumweb.co/meeting/${CARD_TOKEN}` });
+    expect(body).not.toHaveProperty("roomUrl");
+    expect(body).not.toHaveProperty("meetUrl");
+  });
+
+  it("carries the owner issue whenever the booking result has an error", async () => {
+    (call as unknown as CallMock).mockImplementation(async (_kind, name: string) => {
+      if (name === "meetings:book")
+        return { ok: true, id: "m1", status: "live", cardToken: CARD_TOKEN, error: "tavus_not_configured" };
+      if (name === "sms:consentFor") return consent;
+      if (name === "sms:recordInviteSms") return { ok: true, duplicate: false };
+      return { ok: true };
+    });
+    const res = await POST(request(base));
+    expect(res.status).toBe(200);
+    expect(mail.mock.calls[0][1]).toMatchObject({ issue: "tavus_not_configured" });
+  });
+
+  it("attaches the ICS invite to every scheduled booking", async () => {
+    const start = new Date("2026-10-12T00:00:00.000Z");
+    slots.mockResolvedValueOnce([start]);
+    const res = await POST(request({ ...base, mode: "scheduled", starts_at: start.toISOString() }));
+    expect(res.status).toBe(200);
+    const visitor = mail.mock.calls[0][0] as { ics?: { filename: string; content: string } };
+    expect(visitor.ics?.filename).toBe("intro-call.ics");
+    expect(typeof visitor.ics?.content).toBe("string");
+  });
+});
+
 describe("POST /api/meetings scheduled availability", () => {
   const start = new Date("2026-10-12T00:00:00.000Z");
   const scheduled = { ...base, mode: "scheduled", starts_at: start.toISOString(), smsOptIn: true };

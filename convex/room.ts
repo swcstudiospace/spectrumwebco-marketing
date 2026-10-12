@@ -71,6 +71,11 @@ export const claimRoom = internalMutation({
     }
     if (access.state === "early") return { state: "blocked", reason: "early", opensAt: access.opensAt };
     if (access.state !== "open") return { state: "blocked", reason: "over" };
+    // D-01: a summon claim (status joining with a live lease) is creating the
+    // room right now — the visitor waits and rejoins instead of opening a
+    // second paid conversation. A lapsed lease is the recovery: the summon
+    // died, so the visitor claims.
+    if (meeting.status === "joining" && (meeting.roomClaimedAt ?? 0) > now - ROOM_LEASE_MS) return { state: "pending" };
     if ((meeting.roomClaimedAt ?? 0) > now - ROOM_LEASE_MS) return { state: "pending" };
     await ctx.db.patch(meeting._id, { roomClaimedAt: now });
     return {
@@ -103,6 +108,9 @@ export const releaseRoom = internalMutation({
 export const saveRoom = internalMutation({
   args: { id: v.id("meetings"), conversationId: v.string(), url: v.string() },
   handler: async (ctx, args) => {
+    // D-02: the visitor's room wins — it always stores the visitor's
+    // conversation even when a summon id exists, and clears the lease so a
+    // losing finishSummon no-ops instead of overwriting it.
     await ctx.db.patch(args.id, {
       tavusConversationId: args.conversationId,
       roomUrl: args.url,

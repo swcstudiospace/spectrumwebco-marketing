@@ -7,7 +7,7 @@ import {
   bookingDays, canSubmitBooking, initialBookingInventory, loadBookingAvailability, reduceBookingInventory,
   type BookingInventoryAction,
 } from "@/lib/booking-availability";
-type Result = { status: string; meetUrl: string; cardUrl: string; when: string; message: string; mode: "now" | "scheduled"; email: string };
+type Result = { status: string; cardUrl: string; when: string; message: string; mode: "now" | "scheduled"; email: string };
 
 const [consentLead, consentTail = ""] = booking.consent.includes("Privacy Policy")
   ? booking.consent.split("Privacy Policy")
@@ -19,7 +19,6 @@ function readBookingResult(value: unknown) {
     ok: "ok" in value && typeof value.ok === "boolean" ? value.ok : undefined,
     reason: "reason" in value && typeof value.reason === "string" ? value.reason : undefined,
     status: "status" in value && typeof value.status === "string" ? value.status : undefined,
-    meetUrl: "meetUrl" in value && typeof value.meetUrl === "string" ? value.meetUrl : undefined,
     cardUrl: "cardUrl" in value && typeof value.cardUrl === "string" ? value.cardUrl : undefined,
     when: "when" in value && typeof value.when === "string" ? value.when : undefined,
     message: "message" in value && typeof value.message === "string" ? value.message : undefined,
@@ -152,7 +151,6 @@ export function BookingFlow() {
       }
       setResult({
         status: json.status ?? "requested",
-        meetUrl: json.meetUrl ?? "",
         cardUrl: json.cardUrl ?? "",
         when: json.when ?? "",
         message: json.message ?? "",

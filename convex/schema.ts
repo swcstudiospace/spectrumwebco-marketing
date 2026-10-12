@@ -120,6 +120,8 @@ export default defineSchema({
     voiceRecapError: v.optional(v.string()),
     voiceRecapSentAt: v.optional(v.number()),
     voiceRecapClaimedAt: v.optional(v.number()),
+    voiceRecapDueAt: v.optional(v.number()),
+    voiceRecapAttempts: v.optional(v.number()),
     resourcesSent: v.optional(v.array(v.string())),
     perceptionAnalysis: v.optional(v.string()),
     lastError: v.string(),
