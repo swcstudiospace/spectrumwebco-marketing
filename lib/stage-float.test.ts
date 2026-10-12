@@ -325,11 +325,11 @@ describe("stageLayout presenting vectors", () => {
     checkInvariants(l, 342, 523, true);
   });
 
-  it("360x740 chapter falls to compact rather than run under the PiP", () => {
+  it("360x740 chapter stacks under the PiP (compact stacked)", () => {
     const l = stageLayout({ W: 312, H: 459, narrow: true, presenting: true })!;
     expect(l.present).toBe("compact");
-    assertRect(l.frame!, { x: 0, y: 0, w: 160, h: 399 }, "frame narrowed by the PiP width");
-    expect(l.iframeH).toBe(399);
+    assertRect(l.frame!, { x: 8, y: 149, w: 296, h: 250 }, "frame stacked under the PiP at full width");
+    expect(l.iframeH).toBe(250);
     assertRect(l.compactTabs!, { x: 8, y: 407, w: 129, h: 44 }, "compact tabs");
     assertRect(l.compactCallBar!, { x: 145, y: 407, w: 159, h: 44 }, "compact call bar");
     assertRect(l.pip!, { x: 160, y: 60, w: 144, h: 81 }, "pip");
@@ -405,6 +405,45 @@ describe("stageLayout PiP clearance", () => {
       expect(insideStage(l.frame!, v.W, v.H)).toBe(true);
     });
   }
+});
+
+describe("stageLayout compact stacking", () => {
+  it("portrait phone stacks the frame under the PiP at full width", () => {
+    const l = stageLayout({ W: 312, H: 459, narrow: true, presenting: true })!;
+    expect(l.present).toBe("compact");
+    expect(l.frame!.x).toBe(8);
+    expect(l.frame!.w).toBe(296);
+    assertRect(l.frame!, { x: 8, y: 149, w: 296, h: 250 }, "stacked frame");
+    expect(l.iframeH).toBe(250);
+    expect(l.frame!.y).toBeGreaterThanOrEqual(l.pip!.y + l.pip!.h);
+    expect(l.compactTabs).not.toBeNull();
+    // The stacked alert caps to the slot beside the PiP and never touches
+    // the frame.
+    expect(l.alert.maxH).toBe(81);
+    expect(l.alert.rect.y).toBe(60);
+    expect(l.alert.rect.y + l.alert.rect.h).toBeLessThanOrEqual(l.frame!.y);
+    expect(overlaps(l.alert.rect, l.pip!)).toBe(false);
+    checkInvariants(l, 312, 459, true);
+  });
+
+  it("short landscape stays side-by-side beside the PiP", () => {
+    const l = stageLayout({ W: 520, H: 228, narrow: true, presenting: true })!;
+    expect(l.present).toBe("compact");
+    assertRect(l.frame!, { x: 0, y: 0, w: 368, h: 168 }, "side-by-side frame");
+    expect(l.frame!.w).toBeLessThanOrEqual(l.pip!.x);
+    checkInvariants(l, 520, 228, true);
+  });
+
+  it("stacks at 160 but stays side-by-side at 159", () => {
+    const below = stageLayout({ W: 312, H: 368, narrow: true, presenting: true })!;
+    expect(below.present).toBe("compact");
+    assertRect(below.frame!, { x: 0, y: 0, w: 160, h: 308 }, "159 stays side-by-side");
+    const at = stageLayout({ W: 312, H: 369, narrow: true, presenting: true })!;
+    expect(at.present).toBe("compact");
+    assertRect(at.frame!, { x: 8, y: 149, w: 296, h: 160 }, "160 stacks");
+    expect(at.iframeH).toBe(160);
+    checkInvariants(at, 312, 369, true);
+  });
 });
 
 describe("stageLayout alert plate", () => {

@@ -77,6 +77,10 @@ const box: CSSProperties = {
 };
 const eyebrow: CSSProperties = { margin: "0 0 4px", fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "#7137ea" };
 const fine: CSSProperties = { margin: "10px 0 0", fontSize: 12, lineHeight: 1.5, color: "#665880" };
+// Pre-join Cancel joining: a page chip, not glass — it renders on the white
+// page before the room exists, never over video. Narrow keeps the 44px
+// target at the call site.
+const pageChip: CSSProperties = { margin: 0, borderRadius: 6, background: "#ffffff", border: "1px solid #e2d9f7", color: "#372c50", fontWeight: 600, lineHeight: "20px", cursor: "pointer" };
 
 function useNow(everyMs: number) {
   const [now, setNow] = useState(() => Date.now());
@@ -371,54 +375,96 @@ function NotesPanel({ narrow, bare, open, onToggle }: { narrow: boolean; bare: b
 }
 
 // Full transcript as a glass stage panel: the shared PanelShell header with a
-// keepMounted Show/Hide toggle, the same role=log, aria-label and
-// follow-unless-scrolled-up behavior as the page section, with nested glass
-// blocks per line. keepMounted keeps the live region announcing while the
-// panel is collapsed. The inner log is height-bounded in every mode so new
-// lines keep following even when the outer sheet scrolls. Transcript text
-// renders as text nodes only, never HTML.
-function TranscriptPanel({ lines, maxHeight, bare, open, onToggle }: { lines: TranscriptLine[]; maxHeight: number; bare: boolean; open: boolean; onToggle: () => void }) {
+// keepMounted Show/Hide toggle, the same role=log and aria-label as the page
+// section, with nested glass blocks per line. keepMounted keeps the live
+// region announcing while the panel is collapsed. Columns bound the log at
+// 240 with the privacy note under it; the sheet has a single scroll area
+// filling the panel, led by the privacy note with the log after it, so the
+// note reads first on open and scrolls away as speech pins to the bottom.
+// Follow intent is read from the scroller's own scroll position *before* new
+// lines land (a single utterance block is ~100px, so a post-growth check
+// would always read as "scrolled up"); a visitor who scrolls up stays put
+// until they return within 24px of the bottom. Transcript text renders as
+// text nodes only, never HTML.
+function TranscriptPanel({ lines, maxHeight, fill, bare, open, onToggle }: { lines: TranscriptLine[]; maxHeight: number; fill: boolean; bare: boolean; open: boolean; onToggle: () => void }) {
   const scroller = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  const stickRef = useRef(true);
+  // A layout effect (before paint) pins the scroller with no frame flashing
+  // the old position; the programmatic scroll's own scroll event keeps the
+  // sticky flag true.
+  useIsoLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    // Follow the conversation unless the visitor has scrolled up to re-read something.
-    if (el.scrollHeight - el.scrollTop - el.clientHeight < 90) el.scrollTop = el.scrollHeight;
+    if (stickRef.current) el.scrollTop = el.scrollHeight;
   }, [lines]);
+  const emptyState = lines.length === 0 ? (
+    <p style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: GLASS_TEXT, overflowWrap: "anywhere" }}>
+      Words appear here as you and {AGENT} talk.
+    </p>
+  ) : null;
+  const lineBlocks = lines.map((line) => (
+    <div
+      key={line.id}
+      style={{ border: GLASS_BORDER, borderRadius: 8, padding: 8 }}
+    >
+      <strong style={{ display: "block", marginBottom: 4, fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", lineHeight: "16px", color: GLASS_TEXT_SECONDARY }}>
+        {line.who === "ming" ? AGENT : "You"}
+      </strong>
+      <span style={{ fontSize: 13, lineHeight: "20px", overflowWrap: "anywhere", color: line.final ? GLASS_TEXT : GLASS_TEXT_SECONDARY }}>
+        {line.text}
+        {line.final ? "" : " …"}
+        {line.interrupted ? <em style={{ color: GLASS_TEXT_SECONDARY }}> (interrupted)</em> : null}
+      </span>
+    </div>
+  ));
 
   return (
-    <PanelShell id="room-panel-transcript-body" label="Live transcript" bare={bare} open={open} onToggle={onToggle} keepMounted>
-      <div
-        ref={scroller}
-        role="log"
-        aria-label={`Live transcript of your call with ${AGENT}`}
-        style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8, overflowY: "auto", maxHeight }}
-      >
-        {lines.length === 0 ? (
-          <p style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: GLASS_TEXT, overflowWrap: "anywhere" }}>
-            Words appear here as you and {AGENT} talk.
+    <PanelShell id="room-panel-transcript-body" label="Live transcript" bare={bare} open={open} onToggle={onToggle} keepMounted fill={fill}>
+      {fill ? (
+        <div
+          ref={scroller}
+          data-transcript-scroll=""
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+          }}
+          style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", marginTop: 8, display: "flex", flexDirection: "column", gap: 8 }}
+        >
+          <p style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: GLASS_TEXT_SECONDARY, overflowWrap: "anywhere" }}>
+            This transcript appears only in your browser. The call is also transcribed so Ove can follow up with you personally, and video isn&apos;t recorded.
+            Leave, Mute and Camera sit in the call bar at the bottom of the video.
           </p>
-        ) : null}
-        {lines.map((line) => (
           <div
-            key={line.id}
-            style={{ border: GLASS_BORDER, borderRadius: 8, padding: 8 }}
+            role="log"
+            aria-label={`Live transcript of your call with ${AGENT}`}
+            style={{ display: "flex", flexDirection: "column", gap: 8 }}
           >
-            <strong style={{ display: "block", marginBottom: 4, fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", lineHeight: "16px", color: GLASS_TEXT_SECONDARY }}>
-              {line.who === "ming" ? AGENT : "You"}
-            </strong>
-            <span style={{ fontSize: 13, lineHeight: "20px", overflowWrap: "anywhere", color: line.final ? GLASS_TEXT : GLASS_TEXT_SECONDARY }}>
-              {line.text}
-              {line.final ? "" : " …"}
-              {line.interrupted ? <em style={{ color: GLASS_TEXT_SECONDARY }}> (interrupted)</em> : null}
-            </span>
+            {emptyState}
+            {lineBlocks}
           </div>
-        ))}
-      </div>
-      <p style={{ margin: "8px 0 0", fontSize: 13, lineHeight: "20px", color: GLASS_TEXT_SECONDARY, overflowWrap: "anywhere" }}>
-        This transcript appears only in your browser. The call is also transcribed so Ove can follow up with you personally, and video isn&apos;t recorded.
-        Leave, Mute and Camera sit in the call bar at the bottom of the video.
-      </p>
+        </div>
+      ) : (
+        <>
+          <div
+            ref={scroller}
+            data-transcript-scroll=""
+            role="log"
+            aria-label={`Live transcript of your call with ${AGENT}`}
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+            }}
+            style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8, overflowY: "auto", maxHeight }}
+          >
+            {emptyState}
+            {lineBlocks}
+          </div>
+          <p style={{ margin: "8px 0 0", fontSize: 13, lineHeight: "20px", color: GLASS_TEXT_SECONDARY, overflowWrap: "anywhere" }}>
+            This transcript appears only in your browser. The call is also transcribed so Ove can follow up with you personally, and video isn&apos;t recorded.
+            Leave, Mute and Camera sit in the call bar at the bottom of the video.
+          </p>
+        </>
+      )}
     </PanelShell>
   );
 }
@@ -552,6 +598,13 @@ function MingRoomOwner({
   useIsoLayoutEffect(() => {
     modeRef.current = mode;
   }, [mode]);
+  // Same-committed-value mirror of `sharing` for `showChapter` below, whose
+  // [] deps freeze every render value: a pick made while Ming shares must
+  // see the sharing state, not the mount-time one.
+  const sharingRef = useRef(false);
+  useIsoLayoutEffect(() => {
+    sharingRef.current = sharing;
+  }, [sharing]);
   // The card beats feed the live question and the "What we heard" slide, so a
   // stored beat can move the scene with no transcript line changing: the beat
   // signature retires a stale remote scene and retriggers the fetch effect.
@@ -652,9 +705,12 @@ function MingRoomOwner({
     const next = openChapter(slug);
     if (next) {
       manualRef.current = true;
-      // Picking a chapter opens the frame and closes the open sheet.
+      // Picking a chapter opens the frame and, when Ming is not sharing,
+      // closes the open sheet. While sharing the sheet stays open so the
+      // focused chip (or Plan chapter button) and the sharing note stay
+      // visible; the chapter frame appears when she stops.
       frameFocusPending.current = true;
-      setOpenTab(null);
+      if (!sharingRef.current) setOpenTab(null);
       setChapter(next);
     }
   }, []);
@@ -673,16 +729,26 @@ function MingRoomOwner({
   }, [chapter]);
 
   // A manually picked chapter moves focus to the frame's Hide chapter once
-  // the frame shows (no shared slide holding the stage). Cue chapters never
-  // move focus.
-  useEffect(() => {
+  // the frame shows and closes the sheet behind it — unless the visitor has
+  // already moved on, in which case focus and sheet stay put. A layout effect
+  // (same commit, before paint) applies the focus-then-close ordering
+  // atomically. Cue chapters never move focus.
+  useIsoLayoutEffect(() => {
     // Consume the pending move only when the frame can take focus: picking
     // a chapter while Ming shares a slide leaves the flag set until sharing
-    // ends and the frame (or its chips) actually exists.
+    // ends and the frame actually exists.
     if (!frameFocusPending.current) return;
     if (chapter && !sharing) {
       frameFocusPending.current = false;
-      frameHideRef.current?.focus({ preventScroll: true });
+      const active = typeof document === "undefined" ? null : document.activeElement;
+      const fromPick = active === null || active === document.body || active?.closest?.("#room-panel-chapters, #room-panel-plan") != null;
+      if (fromPick) {
+        // Focus first, then close: closing while focus sits in a room panel
+        // would let the tab-follow effect reopen the tab holding focus and
+        // leave the sheet covering the new frame.
+        frameHideRef.current?.focus({ preventScroll: true });
+        setOpenTab(null);
+      }
     }
   }, [chapter, sharing]);
 
@@ -1058,8 +1124,8 @@ function MingRoomOwner({
         <div id="room-panel-chapters" hidden={mode === "tabs" && openTab !== "chapters" ? true : undefined}>
           <ChaptersPanel chapter={chapter} sharing={sharing} narrow={narrow} bare={mode !== "columns"} open={mode !== "columns" ? true : chaptersOpen} onToggle={() => setChaptersOpen((was) => !was)} onPick={showChapter} onHide={hideChapter} chipRefs={chipRefs} />
         </div>
-        <div id="room-panel-transcript" className={mode === "tabs" && openTab !== "transcript" ? "visually-hidden" : undefined}>
-          <TranscriptPanel lines={lines} maxHeight={mode === "columns" ? 240 : 200} bare={mode !== "columns"} open={mode !== "columns" ? true : transcriptOpen} onToggle={() => setTranscriptOpen((was) => !was)} />
+        <div id="room-panel-transcript" className={mode === "tabs" && openTab !== "transcript" ? "visually-hidden" : undefined} style={mode === "tabs" && openTab === "transcript" ? { flex: "1 1 auto", minHeight: 0, display: "flex", flexDirection: "column" } : undefined}>
+          <TranscriptPanel lines={lines} maxHeight={240} fill={mode === "tabs"} bare={mode !== "columns"} open={mode !== "columns" ? true : transcriptOpen} onToggle={() => setTranscriptOpen((was) => !was)} />
         </div>
         <div id="room-panel-notes" hidden={mode === "tabs" && openTab !== "about" ? true : undefined}>
           <NotesPanel narrow={narrow} bare={mode !== "columns"} open={mode !== "columns" ? true : notesOpen} onToggle={() => setNotesOpen((was) => !was)} />
@@ -1483,15 +1549,14 @@ function MingRoomOwner({
 
   return (
     <div ref={containerRef} data-room-root="" style={narrow && session ? { position: "sticky", top: headerTop, zIndex: 40 } : undefined}>
-      {/* Single glass stylesheet for the whole room, mounted outside the
-      session branch so pre-join controls (Cancel joining) never fall back
-      to browser defaults while opening. */}
+      {/* Single glass stylesheet for the whole room, mounted once at the root
+      outside the session branch. */}
       <style>{GLASS_CSS}</style>
       <p ref={statusRef} tabIndex={-1} role="status" aria-live="polite" aria-atomic="true" style={fine} className={session ? "visually-hidden" : undefined}>
         {phase === "opening" ? "Opening the room…" : phase === "joining" ? "Joining the browser call…" : phase === "joined" ? "Connected to the browser call" : phase === "closing" ? "Closing the room…" : phase === "error" ? "Browser room unavailable" : "Browser room closed"}
       </p>
       {phase === "opening" && !session ? (
-        <button ref={actionRef} type="button" data-glass-control onClick={leave} style={{ ...glassControl(narrow), cursor: "pointer" }}>Cancel joining</button>
+        <button ref={actionRef} type="button" onClick={leave} style={narrow ? { ...pageChip, padding: "10px 14px", minHeight: 44, fontSize: 13 } : { ...pageChip, padding: "6px 10px", fontSize: 12 }}>Cancel joining</button>
       ) : null}
       {!session && problem ? <p role="alert" style={fine}>{problem}</p> : null}
       {!session && audio.error ? <p role="alert" style={fine}>{audio.error}</p> : null}

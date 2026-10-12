@@ -109,6 +109,7 @@ export function PanelShell({
   bare = false,
   layout,
   ariaLabel,
+  fill = false,
   children,
 }: {
   id: string;
@@ -124,12 +125,20 @@ export function PanelShell({
   // Accessible name override when the contract fixes a name that differs
   // from the visible heading (the deck reads "Deck" but is named "Call deck").
   ariaLabel?: string;
+  // Fill the parent flex column (transcript sheet): section and open region
+  // become column flex boxes so the log is the only scroller.
+  fill?: boolean;
   children: ReactNode;
 }) {
   const narrow = useNarrow();
   const name = ariaLabel ?? label;
+  // Fill mode only when the body is open; collapsed/hidden branches are
+  // untouched so a collapsed panel never stretches its container.
+  const stretch: CSSProperties = { flex: "1 1 auto", minHeight: 0, display: "flex", flexDirection: "column" };
+  const sectionStyle = fill && (bare || open) ? { ...panel, ...stretch } : panel;
+  const regionStyle = fill && (bare || open) ? stretch : undefined;
   return (
-    <section aria-label={name} data-glass-surface data-layout={layout} style={panel}>
+    <section aria-label={name} data-glass-surface data-layout={layout} style={sectionStyle}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
         <p style={heading}>{label}</p>
         {bare ? null : (
@@ -146,7 +155,7 @@ export function PanelShell({
         )}
       </div>
       {bare || open ? (
-        <div id={id} role="region" aria-label={name}>
+        <div id={id} role="region" aria-label={name} style={regionStyle}>
           {children}
         </div>
       ) : keepMounted ? (

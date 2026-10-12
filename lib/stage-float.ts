@@ -393,12 +393,18 @@ export function stageLayout({ W, H, narrow, presenting, alertOpen = false }: Sta
     };
   }
 
-  // 11. Compact rule (short landscape): the slide gets the stage above one
-  // controls row, narrowed by the PiP width so the frame never runs under
-  // the PiP; no caption.
+  // 11. Compact rule: the slide gets the stage above one controls row, no
+  // caption. On a narrow portrait phone the frame stacks under the PiP at
+  // full width (side-by-side would leave a ~160px strip with empty video
+  // under the PiP); short landscape keeps the side-by-side frame beside the
+  // PiP, narrowed by the PiP width so it never runs under it.
   const controlsBottom = callBarY - g;
-  const compactFrame: StageFrame = { x: 0, y: 0, w: Math.max(0, pip.x), headerH: 0, h: controlsBottom };
-  const compactIframeH = controlsBottom;
+  const stackTop = pip.y + pip.h + g;
+  const stacked = narrow && controlsBottom - stackTop >= PRESENT_MIN_IFRAME;
+  const compactFrame: StageFrame = stacked
+    ? { x: m, y: stackTop, w: W - 2 * m, headerH: 0, h: controlsBottom - stackTop }
+    : { x: 0, y: 0, w: Math.max(0, pip.x), headerH: 0, h: controlsBottom };
+  const compactIframeH = stacked ? controlsBottom - stackTop : controlsBottom;
   const tabW = Math.floor((W - 2 * m - g) * COMPACT_TABS_RATIO);
   const compactTabs: StageRect = { x: m, y: callBarY, w: tabW, h: c };
   const compactCallBar: StageRect = { x: m + tabW + g, y: callBarY, w: W - m - (m + tabW + g), h: c };
@@ -411,9 +417,10 @@ export function stageLayout({ W, H, narrow, presenting, alertOpen = false }: Sta
     h: Math.max(0, callBarY - g - frameTop),
   };
   // Compact presenting always puts the alert plate in the left zone with
-  // the presenting side-sheet width.
+  // the presenting side-sheet width. When the frame stacks under the PiP,
+  // the alert caps to the slot beside the PiP so it never touches the frame.
   const compactSlotH = callBarY - g - frameTop;
-  const compactMaxH = Math.min(96, Math.max(0, compactSlotH));
+  const compactMaxH = stacked ? Math.min(96, pip.h) : Math.min(96, Math.max(0, compactSlotH));
   const alert: StageAlert = {
     slot: "left",
     rect: { x: m, y: frameTop, w: Math.max(0, sideW), h: compactMaxH },
