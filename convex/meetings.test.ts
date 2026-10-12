@@ -706,10 +706,23 @@ describe("meetings", () => {
       // once means no retry may text, so the sweep must not burn attempts.
       await ctx.db.insert("smsInvites", { meetingId: `${res.id}:plan-pdf`, phone: "61412345678" });
     });
-    await t.mutation(sweep, {});
-    await t.finishAllScheduledFunctions(vi.runAllTimers);
-    expect(notifyBodies()).toEqual([]);
-    expect((await t.query(get, { secret: SECRET, id: res.id })).planSmsAttempts).toBeUndefined();
+    const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await t.mutation(sweep, {});
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      expect(notifyBodies()).toEqual([]);
+      // Logged once with the meeting id only, and marked terminal so later
+      // sweeps skip before the lookup.
+      expect(warned).toHaveBeenCalledTimes(1);
+      expect(warned).toHaveBeenCalledWith("meeting plan sms terminally held", { hop: "plan-sms", id: res.id });
+      expect(await t.query(get, { secret: SECRET, id: res.id })).toMatchObject({ planSmsAttempts: 6 });
+      await t.mutation(sweep, {});
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      expect(notifyBodies()).toEqual([]);
+      expect(warned).toHaveBeenCalledTimes(1);
+    } finally {
+      warned.mockRestore();
+    }
   });
 
   it("sweep anchors the plan-text window on the call, never the booking", async () => {
@@ -755,9 +768,19 @@ describe("meetings", () => {
       endsAt: Date.now() - 60 * 60_000,
       buildPlanPdfSentAt: Date.now() - 3 * 24 * 3_600_000,
     });
+    // The reported early-booking shape: booked five days ago, email marked
+    // sent an hour ago. Under the old `?? createdAt` anchor the window looks
+    // expired from booking creation; anchored on the send it still applies.
+    const freshSent = await complete("anchor-fresh-sent@example.com", {
+      createdAt: Date.now() - 5 * 24 * 3_600_000,
+      startsAt: Date.now() - 90 * 60_000,
+      endsAt: Date.now() - 60 * 60_000,
+      buildPlanPdfSentAt: Date.now() - 60 * 60_000,
+    });
     await t.mutation(sweep, {});
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     expect(notifyBodies()).toContainEqual({ id: fresh, kind: "plan-sms" });
+    expect(notifyBodies()).toContainEqual({ id: freshSent, kind: "plan-sms" });
     expect(notifyBodies().some((b) => b.id === stale)).toBe(false);
     expect((await t.query(get, { secret: SECRET, id: stale })).planSmsAttempts).toBeUndefined();
   });

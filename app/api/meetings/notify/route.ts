@@ -37,10 +37,11 @@ export async function POST(request: Request) {
     return Response.json({ ok: sent });
   }
   if (body.kind === "plan-sms") {
-    // The WR-01 ambiguity record (buildPlanPdfError "sent_unconfirmed") is
-    // only ever written after the mail landed, so it earns the text like a
-    // sent marker does. This kind texts only — it can never resend the email.
-    if (!meeting.buildPlanPdfSentAt && !meeting.buildPlanPdfError) return Response.json({ ok: true });
+    // The WR-01 ambiguity record earns the text like a sent marker does —
+    // pinned to "sent_unconfirmed", the only value ever written after the
+    // mail landed. This kind texts only — it can never resend the email.
+    if (!meeting.buildPlanPdfSentAt && meeting.buildPlanPdfError !== "sent_unconfirmed")
+      return Response.json({ ok: true });
     await sendPlanLinkText(meeting);
     return Response.json({ ok: true });
   }

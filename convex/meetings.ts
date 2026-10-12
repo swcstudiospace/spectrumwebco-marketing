@@ -724,17 +724,30 @@ export const sweep = internalMutation({
     // — the next sweep schedules again. The consent/budget pre-checks mirror
     // the send path, which re-reads and stays the source of truth.
     for (const m of completed) {
-      if ((!m.buildPlanPdfSentAt && !m.buildPlanPdfError) || m.planSmsSentAt) continue;
+      // The email landed when it was marked sent, or when the WR-01 ambiguity
+      // record says so — pinned to "sent_unconfirmed", the only value ever
+      // written after the mail landed, so a future error value can never earn
+      // the text for an email that never went out.
+      const emailLanded = Boolean(m.buildPlanPdfSentAt) || m.buildPlanPdfError === "sent_unconfirmed";
+      if (!emailLanded || m.planSmsSentAt) continue;
       if ((m.resourcesSent ?? []).includes("sms:plan")) continue;
       if (!m.draft?.planId || !m.phone) continue;
-      // At-most-once is the SMS contract: a stuck unconfirmed claim row for
-      // the shared plan key blocks it for good, so treat it as terminal and
-      // burn no retries on a text that can never go out.
+      // Exhausted retries also skip before any lookup below.
+      if ((m.planSmsAttempts ?? 0) >= MAX_RECAP_ATTEMPTS) continue;
+      // At-most-once is the SMS contract: a stuck claim row for the shared
+      // plan key blocks it for good. Mark the leg terminal (attempts to the
+      // maximum, so later sweeps skip above before the lookup) and log once
+      // with the meeting id only — this is the one permanent, silent outcome,
+      // so it gets the one operator signal.
       const planClaim = await ctx.db
         .query("smsInvites")
         .withIndex("by_meeting", (q) => q.eq("meetingId", `${m._id}:plan-pdf`))
         .first();
-      if (planClaim) continue;
+      if (planClaim) {
+        console.warn("meeting plan sms terminally held", { hop: "plan-sms", id: m._id });
+        await ctx.db.patch(m._id, { planSmsAttempts: MAX_RECAP_ATTEMPTS });
+        continue;
+      }
       // Permanent ineligibility burns no attempt: a STOPped number, a number
       // without the `plan` kind, or an already-used two-text budget can never
       // send, so hold like quiet hours do.
@@ -750,7 +763,6 @@ export const sweep = internalMutation({
       // send time, else its claim time, else the call end. A meeting booked
       // days ahead still gets its full window after the call.
       if (now - (m.buildPlanPdfSentAt ?? m.buildPlanPdfClaimedAt ?? m.endsAt) > PLAN_SMS_MAX_AGE_MS) continue;
-      if ((m.planSmsAttempts ?? 0) >= MAX_RECAP_ATTEMPTS) continue;
       if ((m.planSmsDueAt ?? 0) > now) continue;
       const hour = sydneyHour(now);
       if (hour === null || hour >= 20 || hour < 8) continue;
