@@ -81,7 +81,7 @@
     {
       "number": "30",
       "name": "SI Wording Across Meeting and Site",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "31",
@@ -95,9 +95,9 @@
     }
   ],
   "next": {
-    "command": "/gsd:plan-phase 30",
-    "label": "Plan phases 30 and 32 (parallel), then 31 after 30 lands",
-    "reason": "Owner request 2026-10-12 added phases 30-32 to the open milestone v2.0; the live verifications (Phase 15 and phases 3-10) still wait for the Tavus allocation"
+    "command": "/gsd:plan-phase 31",
+    "label": "Plan phase 31 (in-video overlays) from its UI-SPEC; finish phase 32 review and verification",
+    "reason": "Phase 30 complete; phase 32 in review fixes; phases 3-10 and 15 are human-deferred and wait for the Tavus allocation, so they are not the next step"
   },
-  "updated_at": "2026-10-12T10:58:00.000Z"
+  "updated_at": "2026-10-12T11:30:00.000Z"
 }

@@ -134,11 +134,11 @@
 
 ### SI wording (owner request 2026-10-12)
 
-- [ ] **SIW-01**: The meeting journey says SI, not AI: room eyebrow "SI Solutions Architect", join-card disclosure "an SI (Super Intelligence) host, not a person", booking hint, /book and booth stage labels, calendar invite description, plan-flow step and host line, the room's discovery question ("SI or Web3 parts"), and the email preview fixture's self-introduction
-- [ ] **SIW-02**: The three blog posts tagged AI are tagged SI, so post pages, post cards and RSS categories show SI; article bodies unchanged
-- [ ] **SIW-03**: Brand labels say SI: social-card image line, deck page lines and product categories, account page and members studio labels, console rig label, news desk label
-- [ ] **SIW-04**: Ming's knowledge base says SI wherever it describes Spectrum Web Co's own work as AI; 33 documents still served; recrawl stays owner-run
-- [ ] **SIW-05**: Third-party names, vendor categories, visitor quotes, the "As an AI language model" ban, code comments, article bodies and the guide slug keep AI; a scan of built HTML and RSS finds no other standalone AI
+- [x] **SIW-01**: The meeting journey says SI, not AI: room eyebrow "SI Solutions Architect", join-card disclosure "an SI (Super Intelligence) host, not a person", booking hint, /book and booth stage labels, calendar invite description, plan-flow step and host line, the room's discovery question ("SI or Web3 parts"), and the email preview fixture's self-introduction
+- [x] **SIW-02**: The three blog posts tagged AI are tagged SI, so post pages, post cards and RSS categories show SI; article bodies unchanged
+- [x] **SIW-03**: Brand labels say SI: social-card image line, deck page lines and product categories, account page and members studio labels, console rig label, news desk label
+- [x] **SIW-04**: Ming's knowledge base says SI wherever it describes Spectrum Web Co's own work as AI; 33 documents still served; recrawl stays owner-run
+- [x] **SIW-05**: Third-party names, vendor categories, visitor quotes, the "As an AI language model" ban, code comments, article bodies and the guide slug keep AI; a scan of built HTML and RSS finds no other standalone AI
 
 ### In-video room overlays (owner request 2026-10-12)
 
@@ -261,11 +261,11 @@ Milestone v2.1 (Immersive Call Experience, phases 22-29, 37 requirements) was co
 | LIVE-02 | Phase 15 | Pending |
 | LIVE-03 | Phase 15 | Pending |
 | LIVE-04 | Phase 15 | Pending |
-| SIW-01 | Phase 30 | Pending |
-| SIW-02 | Phase 30 | Pending |
-| SIW-03 | Phase 30 | Pending |
-| SIW-04 | Phase 30 | Pending |
-| SIW-05 | Phase 30 | Pending |
+| SIW-01 | Phase 30 | Complete |
+| SIW-02 | Phase 30 | Complete |
+| SIW-03 | Phase 30 | Complete |
+| SIW-04 | Phase 30 | Complete |
+| SIW-05 | Phase 30 | Complete |
 | OVL-01 | Phase 31 | Pending |
 | OVL-02 | Phase 31 | Pending |
 | OVL-03 | Phase 31 | Pending |

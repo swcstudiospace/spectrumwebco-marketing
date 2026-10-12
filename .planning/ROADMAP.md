@@ -34,7 +34,7 @@ User decision: drop the Google Meet fallback entirely for a uniform experience. 
 - [x] **Phase 13: Meeting Pipeline Wiring** - Convex and Next.js carry the new pipeline: memory participant tags, perception analysis in the recap, the send-resource, follow-up-preference and screen-observed tool routes with header auth, new draft fields on the card and recap, tests (completed 2026-10-09)
 - [x] **Phase 14: Documentation and Privacy Copy** - Knowledge docs, MEETINGS-SETUP.md, the runbook and the visitor-facing copy describe the enterprise PAL: capabilities, connectors, env switches, memory and perception honesty (completed 2026-10-09)
 - [ ] **Phase 15: Live Provisioning and Cutover** - Create Ming's PALs in the Spectrum Web Co workspace, link connectors, check drift, cut Convex over, run the live Meet tests and retire the old PAL
-- [ ] **Phase 30: SI Wording Across Meeting and Site** - Everywhere the site describes its own host, services or products it says SI (Super Intelligence), not AI: the meeting journey, the blog tags, the remaining brand labels and Ming's knowledge base
+- [x] **Phase 30: SI Wording Across Meeting and Site** - Everywhere the site describes its own host, services or products it says SI (Super Intelligence), not AI: the meeting journey, the blog tags, the remaining brand labels and Ming's knowledge base (completed 2026-10-12)
 - [ ] **Phase 31: In-Video Generative UI Overlays** - While joined, every room element that sat around the video floats on top of it on transparent frosted-glass surfaces arranged around Ming, so the generative UI is in the video rather than around it in the page
 - [ ] **Phase 32: Crystal-Clear 3D Rendering** - The WebGL stage on every page renders at the screen's full pixel density for the whole visit, follows density changes, and keeps its labels on whole device pixels
 
@@ -309,7 +309,7 @@ Plans:
   4. Ming's knowledge base says SI wherever a document describes Spectrum Web Co's own work as AI; the KB manifest still lists 33 documents; the Tavus recrawl that carries the change into calls stays owner-run.
   5. Unchanged on purpose: third-party names (Vercel AI Gateway, AI SDK, OpenAI, xAI, Azure OpenAI), vendor categories (AI providers, a third-party AI video provider), visitors' quoted words, the "As an AI language model" ban, code comments, blog article bodies and the guide's URL slug. A scan of the built HTML and RSS for a standalone "AI" finds only those; npm run lint, npm test and npm run build pass.
 
-**Plans**: 0 plans
+**Plans**: 1/1 plans complete
 
 Plans:
 - [ ] TBD (run /gsd-plan-phase 30 to break down)
@@ -371,7 +371,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 13. Meeting Pipeline Wiring | 1/1 | Complete    | 2026-10-09 |
 | 14. Documentation and Privacy Copy | 1/1 | Complete    | 2026-10-09 |
 | 15. Live Provisioning and Cutover | 0/1 | Cut over 2026-10-10 — PALs checked, Convex live, room probe passed, Linear oauth linked; VER-04 human call still open. pf4fee2148aa and r2821874203e already 400/404, so do not roll back to them | - |
-| 30. SI Wording Across Meeting and Site | 0/? | Not started | - |
+| 30. SI Wording Across Meeting and Site | 1/1 | Complete    | 2026-10-12 |
 | 31. In-Video Generative UI Overlays | 0/? | Not started | - |
 | 32. Crystal-Clear 3D Rendering | 0/? | Not started | - |
 

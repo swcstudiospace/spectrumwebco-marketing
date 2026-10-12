@@ -2,22 +2,22 @@
 gsd_state_version: "1.0"
 milestone: v2.0
 milestone_name: All-in Embedded Room (approved 2026-10-09)
+current_phase: 31
+current_phase_name: In-Video Generative UI Overlays
 status: executing
-stopped_at: Phases 30-32 added to milestone v2.0 on 2026-10-12 (SI wording, in-video overlays, 3D clarity); planning starts; Phase 15 and phases 3, 4, 5, 6, 8, 9, 10 still await the live verifications
-last_updated: "2026-10-12T10:58:00.000Z"
+stopped_at: Phase 30 complete (verified, secured); Phase 32 executed and in review fixes; Phase 31 UI-SPEC written, planning next. Phases 3-10 and 15 still await the live verifications (not runnable without the Tavus allocation)
+last_updated: "2026-10-12T11:30:00.000Z"
 last_activity: 2026-10-12
-last_activity_desc: Phases 30, 31 and 32 added from the owner's request; branch gsd/v2.0-in-video-room from main 0789789
-state_head: 0789789
+last_activity_desc: Phase 30 complete; phase 32 review fixes applied; phase 31 UI-SPEC in check
+state_head: 6f9fb1c2e2533f8e78344e451aa26e178dbd5500
 progress:
   total_phases: 18
-  completed_phases: 7
-  total_plans: 15
-  completed_plans: 14
-  percent: 47
+  completed_phases: 8
+  total_plans: 17
+  completed_plans: 16
+  percent: 44
   v1_phases: 7/15
   v2_phases: 6/6
-current_phase: 30
-current_phase_name: SI Wording Across Meeting and Site
 ---
 
 # Project State
@@ -31,15 +31,15 @@ See: .planning/PROJECT.md (updated 2026-10-08)
 
 ## Current Position
 
-Phase: 30 — SI Wording Across Meeting and Site (31 and 32 queued; 30 and 32 may run in parallel, 31 follows 30); Phase 15 still awaits the live verifications
-Plan: phases 30-32 not yet planned
-Status: Executing new owner request (2026-10-12) on branch gsd/v2.0-in-video-room
-Last activity: 2026-10-12 — Phases 30-32 added to v2.0; baseline green on main 0789789 (tsc 0, lint 0 errors, 1039/1039 tests)
+Phase: 31 — In-Video Generative UI Overlays (UI-SPEC written, plan next); Phase 32 in review fixes; Phase 30 complete
+Plan: phase 31 not yet planned; phase 32 plan 01 executed
+Status: Executing owner request (2026-10-12) on branch gsd/v2.0-in-video-room. The tool's automatic advance to Phase 3 was reverted: phases 3-10 and 15 are human-deferred and not runnable without the Tavus allocation
+Last activity: 2026-10-12 — Phase 30 complete (review clean, verification passed 5/5, security 0 open)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 15
+- Total plans completed: 16
 - Average duration: —
 - Total execution time: 0h
 
@@ -55,6 +55,7 @@ Last activity: 2026-10-12 — Phases 30-32 added to v2.0; baseline green on main
 | 13 | 1 | - | - |
 | 14 | 1 | - | - |
 | 29 | 8 | - | - |
+| 30 | 1 | - | - |
 
 **Recent Trend:**
 - —
@@ -194,7 +195,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-10-12
-Stopped at: Phases 30-32 added; planning starts
+Stopped at: Phase 30 complete, ready to plan Phase 3
 Resume with: `/gsd-plan-phase 30` and `/gsd-plan-phase 32` (parallel), then 31 after 30 lands. The live verifications still resume with `/gsd-verify-work 15` only after allocation and user readiness return; then `3`, `4`, `5`, `6`, `8`, `9` and `10` individually. The v2.1 live checks (phases 23, 24, 27, 28) can run in the same live session; their phase directories were kept so `/gsd-verify-work 23`, `24`, `27` and `28` still resolve. Enabling texts in production is a separate operator step (provider credentials, a sender, the Webhook Signing Secret as `MOBILE_MESSAGE_WEBHOOK_SECRET`, `https://<site>/api/sms/inbound` registered in the provider dashboard).
 
 ## Operator Next Steps
