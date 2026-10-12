@@ -21,9 +21,12 @@
 // (chapter iframe >= 160px, allowlisted src), `pipClearance` (PiP
 // intersects none of frame, iframe, shared slide, sheet),
 // `captionFit`/`alertFit` (plates no wider than the stage, no clipped
-// overflow, alert at most 96px), `glassOverflow` (wrapping
+// overflow, alert at most 96px and inside its slot; caption carries
+// `tailVisible` for the last character), `glassOverflow` (wrapping
 // [data-glass-control] nodes clipping vertically), `ariaControlsMissing`
-// (aria-controls ids with no node in the DOM).
+// (aria-controls ids with no node in the DOM), `sheetToggles` (Show/Hide
+// buttons in a sheet — sheets render bare) and `hiddenFocusables`
+// (tabbables under .visually-hidden in the stage).
 export function collectChecks() {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
@@ -411,8 +414,49 @@ export function collectChecks() {
         }
       : { present: false };
   const captionFit = plateFit(captionZ);
+  // Long captions: the last character of the caption text (Range rect of
+  // its last text node) must lie inside both the clamp box and the plate,
+  // so a clipped tail fails instead of rendering cut off.
+  if (captionFit.present) {
+    let tailVisible = false;
+    const walker = document.createTreeWalker(captionZ.el, NodeFilter.SHOW_TEXT);
+    let node = null;
+    let next = walker.nextNode();
+    while (next) {
+      if (next.textContent && next.textContent.trim().length > 0) node = next;
+      next = walker.nextNode();
+    }
+    if (node) {
+      const text = node.textContent || "";
+      const range = document.createRange();
+      range.setStart(node, text.length - 1);
+      range.setEnd(node, text.length);
+      const r = rectOf({ getBoundingClientRect: () => range.getBoundingClientRect() });
+      let box = node.parentElement;
+      while (box && box !== captionZ.el) {
+        const cs = window.getComputedStyle(box);
+        if (cs.maxHeight !== "none" && parseFloat(cs.maxHeight) > 0) break;
+        box = box.parentElement;
+      }
+      const plate = captionZ.el.querySelector("[data-glass-surface]") || captionZ.el;
+      const plateRect = rectOf(plate);
+      const boxRect = box && box !== captionZ.el ? rectOf(box) : plateRect;
+      tailVisible = inside(r, boxRect, 1) && inside(r, plateRect, 1);
+    }
+    captionFit.tailVisible = tailVisible;
+  }
   const alertFit = alertZ
-    ? { ...plateFit(alertZ), heightOk: alertZ.r.h <= 96 + 1 }
+    ? {
+        ...plateFit(alertZ),
+        heightOk: alertZ.r.h <= 96 + 1,
+        // The plate must stay inside its slot rect (Vercel "Errors escape
+        // their slot"): the zone carries the slot, the glass surface the
+        // content-fit plate.
+        inSlot: (() => {
+          const plate = alertZ.el.querySelector("[data-glass-surface]") || alertZ.el;
+          return inside(rectOf(plate), alertZ.r, 1);
+        })(),
+      }
     : { present: false };
 
   // Wrapping glass controls must not clip vertically: overflow text would
@@ -431,6 +475,32 @@ export function collectChecks() {
     return { text: short(el), ids, missing: ids.filter((id) => !document.getElementById(id)) };
   });
   const ariaControlsMissing = ariaControls.filter((c) => c.missing.length > 0);
+
+  // Sheets render panels bare: no Show/Hide toggle may live in a sheet.
+  // Non-empty fails the cell.
+  const sheetToggles = [...document.querySelectorAll('[data-zone="sheet"] button')]
+    .filter((b) => /^(show|hide)$/i.test((b.textContent || "").trim()))
+    .map((b) => ({ text: (b.textContent || "").trim().slice(0, 40) }));
+
+  // Closed sheets and collapsed panels keep hidden controls mounted: no
+  // rendered tabbable element may hide under .visually-hidden inside the
+  // stage. Unrendered nodes (display:none, e.g. inside [hidden] panels)
+  // and visibility:hidden subtrees are not tabbable and never match.
+  // Non-empty fails the cell.
+  const hiddenFocusables = stage
+    ? [...stage.querySelectorAll("button, a[href], input, select, textarea, iframe, [tabindex]")]
+        .filter((el) => {
+          if (!el.closest(".visually-hidden")) return false;
+          if (el.disabled === true) return false;
+          const tabindex = el.getAttribute("tabindex");
+          if (tabindex !== null && Number.parseInt(tabindex, 10) < 0) return false;
+          if (el.getClientRects().length === 0) return false;
+          if (window.getComputedStyle(el).visibility === "hidden") return false;
+          return true;
+        })
+        .slice(0, 20)
+        .map((el) => ({ tag: el.tagName.toLowerCase(), text: short(el) }))
+    : [];
 
   return {
     hScroll,
@@ -457,6 +527,8 @@ export function collectChecks() {
     alertFit,
     glassOverflow,
     ariaControlsMissing,
+    sheetToggles,
+    hiddenFocusables,
     callbar,
     cornerControls,
     glass,

@@ -171,16 +171,17 @@ function utterancePayload(role: string, speech: string, inference: string, turn:
   };
 }
 function transcriptPayloads(): Array<Record<string, unknown>> {
+  // The fixture ends on the long Ming turn so captures show a long caption.
   return [
     utterancePayload("pal", "Welcome back. I have your intake draft open and I am ready to walk through it with you.", "qa-inf-1", 1),
     utterancePayload("user", "We want one form that books the call and captures the follow-up in the same place.", "qa-inf-2", 2),
+    utterancePayload("user", "Exactly. Which slot should that one form offer first?", "qa-inf-3", 3),
     utterancePayload(
       "pal",
       "Just so I have got it right, the first release is a single booking form on the current site that offers one slot first, books the call, captures the detail for the draft, and hands Ove everything needed for a personal follow-up, with nothing else in scope until that one path works end to end.",
-      "qa-inf-3",
-      3,
+      "qa-inf-4",
+      4,
     ),
-    utterancePayload("user", "Exactly. Which slot should that one form offer first?", "qa-inf-4", 4),
   ];
 }
 const liveCalls = new Set<FakeCall>();
@@ -259,6 +260,11 @@ export class FakeCall {
   }
 
   setLocalVideo(enabled: boolean): void {
+    // With ?alert=1 the camera toggle throws too, so the alert plate shows
+    // both device errors and the narrow cells exercise the 96px cap.
+    if ((window as unknown as Record<string, unknown>).__QA_ALERT__ === true) {
+      throw new Error("QA alert probe: camera toggle fails");
+    }
     this.videoOn = enabled;
   }
 

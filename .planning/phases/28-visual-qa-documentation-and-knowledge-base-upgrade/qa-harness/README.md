@@ -104,16 +104,20 @@ wrapper bottom). On the unfiltered sweep only (so `QA_STATE`/`QA_VIEWPORT`
 single-cell runs stay single-cell) it then captures two follow-ups:
 
 - Alert cells (`alert @ 1440x900`, `alert @ 390x844`, `alert @ 568x320`):
-  join `live-plan` with `&alert=1`, click Mute so the microphone toggle
-  fails through the stub, wait for `[data-zone="alert"]`, and capture
-  `alert-<viewport>.png` with the full geometry checks.
+  join `live-plan` with `&alert=1`, fail both the Mute and the Camera
+  toggles through the stub so the plate shows both device errors (the two
+  messages wrap to the 96px cap on the narrow cells), wait for
+  `[data-zone="alert"]`, and capture `alert-<viewport>.png` with the full
+  geometry checks.
 - Control-state probe (`control-probe @ 1440x900`): join `live-plan` with
   the transcript on, pick "How we build" in the left column (the room
   starts in columns mode at this width; presenting switches to the tab
   row), then open the Chapters tab and hover the selected chapter chip
   inside the sheet and the open tab (the selected look must survive
-  hover), press-and-hold Mute (released off-element so the toggle
-  never fires), and keyboard-focus a call-bar button and a tab-row button
+  hover: the open tab keeps the selected accent fill, `rgb(113, 55, 234)`),
+  press-and-hold Mute — released off-element so the toggle never fires —
+  must change the fill without touching `aria-pressed`, and keyboard-focus
+  a call-bar button and a tab-row button
   with `{ focusVisible: true }`, recording computed background/outline and
   screenshot crops (`control-probe-chip-hover.png`,
   `control-probe-tab-hover.png`, `control-probe-pressed.png`,
@@ -159,7 +163,13 @@ QA_KEYBOARD=1 node run.mjs                  # keyboard proof: activeElement
                                             # (`window.__qaSpeak(text, who)`)
                                             # keep the open Transcript log
                                             # bounded, pinned and showing the
-                                            # last line
+                                            # last line, plus transcript-
+                                            # survives-switch: following at
+                                            # 390 stays following in the 1440
+                                            # column, and a scrolled-up
+                                            # `[data-line-id]` anchor returns
+                                            # at its offset in the reopened
+                                            # sheet
 QA_ALERT=1 node run.mjs                     # only the three alert cells
                                             # (writes alert.json)
 QA_PROBE=1 node run.mjs                      # only the desktop control-state
@@ -198,10 +208,14 @@ intersects none of the chapter frame, the chapter iframe, the shared slide
 (`video[aria-label="The slide Ming is sharing"]`), or the sheet),
 `alert` (96px cap, internal scroll), `captionFit`/`alertFit` (plates no
 wider than the stage with no clipped horizontal overflow; the alert at most
-96px tall), `glassOverflow` (wrapping `[data-glass-control]` nodes whose
-`scrollHeight` exceeds `clientHeight` — empty when nothing clips),
+96px tall and inside its slot; the caption carries `tailVisible`, the last
+character inside the clamp box and the plate), `glassOverflow` (wrapping
+`[data-glass-control]` nodes whose `scrollHeight` exceeds `clientHeight`
+— empty when nothing clips),
 `ariaControlsMissing` (every `aria-controls` id resolves to a node in the
-DOM — empty when all resolve), `callbar` (group
+DOM — empty when all resolve), `sheetToggles` (Show/Hide buttons inside a
+sheet — empty or the cell fails), `hiddenFocusables` (tabbables under
+`.visually-hidden` in the stage — empty or the cell fails), `callbar` (group
 label, inside the viewport), `cornerControls` (Close room / Cancel
 joining exactly 44px tall on narrow), `glass` (surface alpha 0.70,
 recomputed white/lilac ratios over a white frame), `agendaLive` (one
