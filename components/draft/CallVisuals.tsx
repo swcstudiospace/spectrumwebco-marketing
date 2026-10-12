@@ -202,10 +202,29 @@ export function GenDeck({
   if (!slide) return null;
   const atStart = shown <= 0;
   const atEnd = shown >= scene.slides.length - 1;
-  const frame: CSSProperties =
-    floatingWidth === null
-      ? { ...panel, marginTop: 12, padding: "12px 14px" }
-      : { ...panel, position: "absolute", top: 12, right: 12, zIndex: 2, width: floatingWidth, maxHeight: "46%", overflow: "auto", padding: "10px 12px" };
+  // Floating cards pin the header and the control row: only the slide body
+  // scrolls (flex column with a min-height-0 scroller). In-flow decks keep
+  // their fully expanded layout, where the buttons are never below a fold.
+  const floating = floatingWidth !== null;
+  const frame: CSSProperties = floating
+    ? { ...panel, position: "absolute", top: 12, right: 12, zIndex: 2, width: floatingWidth, maxHeight: "46%", overflow: "hidden", padding: "10px 12px", display: "flex", flexDirection: "column" }
+    : { ...panel, marginTop: 12, padding: "12px 14px" };
+  // Scroll cue that shows only while more body sits below the fold: a
+  // content-attached cover (local) hides the viewport-attached shadow
+  // (scroll) exactly when the end is reached. Pure CSS, no measuring.
+  const scroller: CSSProperties = floating
+    ? {
+        flex: "1 1 auto",
+        overflow: "auto",
+        minHeight: 0,
+        backgroundRepeat: "no-repeat",
+        backgroundSize: "100% 28px, 100% 12px",
+        backgroundPosition: "center bottom, center bottom",
+        backgroundAttachment: "local, scroll",
+        backgroundImage:
+          "linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0.96) 70%), radial-gradient(farthest-side at 50% 100%, rgba(26,15,51,0.22), rgba(255,255,255,0))",
+      }
+    : {};
   return (
     <section aria-label={`Deck beside ${AGENT}`} style={frame}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
@@ -214,7 +233,7 @@ export function GenDeck({
           {shown + 1} / {scene.slides.length}
         </span>
       </div>
-      <div aria-live="polite">
+      <div aria-live="polite" style={scroller}>
         <SlideBody slide={slide} focus={scene.focus} />
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>

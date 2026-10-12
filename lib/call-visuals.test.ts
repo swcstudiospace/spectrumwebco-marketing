@@ -73,6 +73,36 @@ describe("GenDeck", () => {
     expect(stacked).not.toContain("position:absolute");
   });
 
+  it("pins the floating header and controls outside the scrolling body", () => {
+    const scene = buildCallScene({ planId: "video-intake" });
+    const floating = renderToStaticMarkup(el(GenDeck, { scene, floatingWidth: 220, narrow: false, onAsk: null }));
+    expect(floating).toContain("flex-direction:column");
+    expect(floating).toContain("overflow:auto");
+    expect(floating).toContain("min-height:0");
+    expect(floating).toContain("background-attachment:local, scroll");
+    // The control row opens only after the live region's div depth returns
+    // to zero: Previous/Next can never sit inside the scroller.
+    const liveOpen = floating.indexOf('aria-live="polite"');
+    expect(liveOpen).toBeGreaterThan(-1);
+    const divStart = floating.lastIndexOf("<div", liveOpen);
+    let depth = 0;
+    let liveEnd = -1;
+    const tags = floating.slice(divStart).match(/<\/?div\b[^>]*>/g) ?? [];
+    let at = divStart;
+    for (const tag of tags) {
+      depth += tag.startsWith("</") ? -1 : 1;
+      at = floating.indexOf(tag, at) + tag.length;
+      if (depth === 0) {
+        liveEnd = at;
+        break;
+      }
+    }
+    expect(liveEnd).toBeGreaterThan(-1);
+    expect(floating.indexOf(">Previous<")).toBeGreaterThan(liveEnd);
+    const stacked = renderToStaticMarkup(el(GenDeck, { scene, floatingWidth: null, narrow: false, onAsk: null }));
+    expect(stacked).not.toContain("flex-direction:column");
+  });
+
   it("keeps 44px nav targets on narrow", () => {
     const scene = buildCallScene({ planId: "video-intake" });
     const narrow = renderToStaticMarkup(el(GenDeck, { scene, floatingWidth: null, narrow: true, onAsk: null }));
