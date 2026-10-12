@@ -25,6 +25,7 @@ export type CardData = {
   observedOnScreen?: string;
   preferredContact?: string;
   preferredTimes?: string;
+  confirmed?: string;
 };
 
 // No codegen: the same plain-string reference style as lib/convex/server.ts.
@@ -36,6 +37,7 @@ const ROWS: { key: keyof CardData; label: string }[] = [
   { key: "candidateArchitecture", label: "Candidate architecture" },
   { key: "firstSlice", label: "First slice" },
   { key: "openQuestion", label: "Open question" },
+  { key: "confirmed", label: "You confirmed" },
 ];
 
 const heading: CSSProperties = { margin: "0 0 6px", fontSize: 13, letterSpacing: "0.06em", textTransform: "uppercase", color: "#7137ea" };
@@ -215,6 +217,15 @@ function LiveBanner({ isLive }: { isLive: boolean }) {
   );
 }
 
+// A whitespace-only stored value is no value: without the trim an empty
+// "You confirmed" (or beat) row would render. Shared by every row.
+export function visibleCardRows(card: CardData): { label: string; value: string }[] {
+  return ROWS.flatMap((row) => {
+    const value = card[row.key];
+    return typeof value === "string" && value.trim() ? [{ label: row.label, value }] : [];
+  });
+}
+
 function LiveContent({
   card,
   isLive,
@@ -235,10 +246,7 @@ function LiveContent({
   const activeId = picked ?? card.planId ?? null;
   const narrow = useNarrow();
   const plan = activeId ? lookupPlan(activeId) : null;
-  const rows = ROWS.flatMap((row) => {
-    const value = card[row.key];
-    return typeof value === "string" && value ? [{ label: row.label, value }] : [];
-  });
+  const rows = visibleCardRows(card);
   const followUp = [card.preferredContact && `by ${card.preferredContact}`, card.preferredTimes].filter(Boolean).join(" ");
   const quiet = rows.length === 0 && !card.splitA && !card.splitB && !card.voiceUrl && !card.observedOnScreen && !followUp && !card.planId;
 
@@ -374,7 +382,7 @@ function LiveSubscriber({ token, initialCard }: { token: string; initialCard: Ca
     <LiveContent
       card={card}
       isLive={liveCard !== undefined}
-      room={<MingRoom token={token} onAsk={register} onShowChapter={registerShow} onChapter={onChapter} activePlanId={activeId} shapeChoice={shapeChoice} />}
+      room={<MingRoom token={token} onAsk={register} onShowChapter={registerShow} onChapter={onChapter} activePlanId={activeId} shapeChoice={shapeChoice} card={card} />}
       ask={ask}
       showChapter={showChapter}
       picked={picked}

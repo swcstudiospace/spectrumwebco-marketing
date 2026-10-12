@@ -33,6 +33,12 @@ const notePreference = makeFunctionReference<"mutation", Record<string, unknown>
 const observeScreen = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; reason?: string }>(
   "draft:observeScreen",
 );
+const confirmCard = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; reason?: string }>(
+  "draft:confirmCard",
+);
+const noteChecklist = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; reason?: string }>(
+  "draft:noteChecklist",
+);
 
 const TOKEN = "ab".repeat(16);
 
@@ -177,6 +183,55 @@ describe("draft card", () => {
     expect(await t.query(publicCard, { token: TOKEN })).not.toMatchObject({ planId: "video-intake" });
   });
 
+  it("deduplicates repeated intro and voice marks while preserving distinct resource and SMS identities", async () => {
+    const t = await seed();
+    for (const [conversationId, plan] of [
+      ["conv1", "video-intake"], ["voice1", "video-intake"], ["conv1", "sms:card"],
+      ["voice1", "pdf:video-intake"], ["conv1", "overview:how-we-build"], ["voice1", "card"],
+      ["voice1", "sms:card"],
+    ]) {
+      expect(await t.mutation(markResourceSent, { secret: SECRET, conversationId, plan })).toEqual({ ok: true });
+    }
+    expect(await t.query(contactForResource, { secret: SECRET, conversationId: "conv1" })).toMatchObject({
+      resourcesSent: ["video-intake", "sms:card", "pdf:video-intake", "overview:how-we-build", "card"],
+    });
+    expect(await t.query(contactForResource, { secret: SECRET, conversationId: "voice1" }))
+      .toEqual(await t.query(contactForResource, { secret: SECRET, conversationId: "conv1" }));
+  });
+
+  it("serializes overlapping marks into a unique ledger without changing the meeting or public draft", async () => {
+    const t = await seed();
+    await t.mutation(captureBeat, { secret: SECRET, conversationId: "conv1", beat: "goal", text: "Ship the intake" });
+    const before = await t.run(async (ctx) => {
+      const meeting = await ctx.db.query("meetings").withIndex("by_card", (q) => q.eq("cardToken", TOKEN)).first();
+      if (!meeting) throw new Error("missing fixture");
+      await ctx.db.patch(meeting._id, { resourcesSent: ["sms:deck", "card", "sms:deck", "card", "video-intake"] });
+      return ctx.db.get(meeting._id);
+    });
+    if (!before) throw new Error("missing fixture");
+    const publicBefore = await t.query(publicCard, { token: TOKEN });
+    const marks = await Promise.all(
+      ["conv1", "voice1", "conv1", "voice1"].map((conversationId) =>
+        t.mutation(markResourceSent, { secret: SECRET, conversationId, plan: "pdf:video-intake" }),
+      ),
+    );
+    expect(marks).toEqual([{ ok: true }, { ok: true }, { ok: true }, { ok: true }]);
+    expect(await t.run((ctx) => ctx.db.get(before._id))).toEqual({
+      ...before, resourcesSent: ["sms:deck", "card", "video-intake", "pdf:video-intake"],
+    });
+    expect(await t.query(publicCard, { token: TOKEN })).toEqual(publicBefore);
+  });
+
+  it("refuses missing and unauthorized marks without touching any ledger or draft", async () => {
+    const t = await seed();
+    const before = await t.run((ctx) => ctx.db.query("meetings").collect());
+    expect(await t.mutation(markResourceSent, { secret: SECRET, conversationId: "missing", plan: "card" }))
+      .toEqual({ ok: false, reason: "missing" });
+    await expect(t.mutation(markResourceSent, { secret: "wrong", conversationId: "conv1", plan: "card" }))
+      .rejects.toThrow(/unauthorized/);
+    expect(await t.run((ctx) => ctx.db.query("meetings").collect())).toEqual(before);
+  });
+
   it("stores the follow-up preference and leaves other draft keys intact", async () => {
     const t = await seed();
     await t.mutation(captureBeat, { secret: SECRET, conversationId: "conv1", beat: "goal", text: "Ship the intake" });
@@ -205,6 +260,49 @@ describe("draft card", () => {
       observedOnScreen: "dashboard: revenue chart",
       preferredContact: "phone",
       preferredTimes: "Thursday",
+    });
+  });
+
+  it("stores the confirmation line and exposes it on the public card", async () => {
+    const t = await seed();
+    await t.mutation(captureBeat, { secret: SECRET, conversationId: "conv1", beat: "goal", text: "Ship the intake" });
+    expect(await t.mutation(confirmCard, { secret: SECRET, conversationId: "conv1", text: "Yes, the draft stack looks right" })).toEqual({
+      ok: true,
+    });
+    expect(await t.query(publicCard, { token: TOKEN })).toMatchObject({
+      goal: "Ship the intake",
+      confirmed: "Yes, the draft stack looks right",
+    });
+  });
+
+  it("stores the checklist snapshot and exposes it on the public card", async () => {
+    const t = await seed();
+    expect(
+      await t.mutation(noteChecklist, { secret: SECRET, conversationId: "conv1", text: "Covered goal, constraints and first slice so far" }),
+    ).toEqual({ ok: true });
+    expect(await t.query(publicCard, { token: TOKEN })).toMatchObject({
+      checklistProgress: "Covered goal, constraints and first slice so far",
+    });
+  });
+
+  it("refuses banned confirmation text and leaves prior draft content intact", async () => {
+    const t = await seed();
+    await t.mutation(captureBeat, { secret: SECRET, conversationId: "conv1", beat: "goal", text: "Ship the intake" });
+    for (const text of ["$50 fixed price", "2026-11-01", "two engineers", "per week"]) {
+      expect(await t.mutation(confirmCard, { secret: SECRET, conversationId: "conv1", text })).toEqual({
+        ok: false,
+        reason: "blocked",
+      });
+    }
+    expect(await t.mutation(confirmCard, { secret: SECRET, conversationId: "conv1", text: "" })).toEqual({
+      ok: false,
+      reason: "empty",
+    });
+    expect(await t.query(publicCard, { token: TOKEN })).toMatchObject({ goal: "Ship the intake" });
+    expect(await t.query(publicCard, { token: TOKEN })).not.toMatchObject({ confirmed: expect.anything() });
+    expect(await t.mutation(confirmCard, { secret: SECRET, conversationId: "missing", text: "Yes, the draft stack looks right" })).toEqual({
+      ok: false,
+      reason: "missing",
     });
   });
 });

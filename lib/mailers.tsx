@@ -23,7 +23,9 @@ import type { AuthEmail } from "@/lib/auth-email";
 import type { DraftCard } from "@/convex/lib/draft";
 import { ownerEmail, sendEmail } from "@/lib/email";
 import { lookupPlan } from "@/lib/ming-plans";
-import { renderBuildPlanPdf } from "@/lib/build-plan-pdf";
+import { buildPlanScene } from "@/lib/ming-build-plan-scene";
+import { checklistProgress } from "@/lib/discovery-checklist";
+import { renderBuildPlanPdf, renderSceneBuildPlanPdf } from "@/lib/build-plan-pdf";
 
 export function mailWelcome(to: string, name?: string) {
   return sendEmail({ to, subject: accountWelcomeSubject, react: <AccountWelcome name={name} /> });
@@ -92,28 +94,31 @@ export function mailMeetingLink(visitor: MeetingConfirmedProps & { email: string
   return sendEmail({ to: email, subject: meetingConfirmedSubject(props), react: <MeetingConfirmed {...props} /> });
 }
 
-export function mailResource(visitor: { name: string; email: string; planId: string; deckUrl: string; cardUrl?: string }) {
+export function mailResource(visitor: { name: string; email: string; planId: string; deckUrl: string; cardUrl?: string; idempotencyKey: string }) {
   const plan = lookupPlan(visitor.planId);
   const planTitle = plan?.title ?? visitor.planId;
   return sendEmail({
     to: visitor.email,
+    idempotencyKey: visitor.idempotencyKey,
     subject: meetingResourceSubject({ planTitle }),
     react: <MeetingResource name={visitor.name} planTitle={planTitle} deckUrl={visitor.deckUrl} cardUrl={visitor.cardUrl} />,
   });
 }
 
-export function mailResourceOverview(visitor: { name: string; email: string; deckUrl: string; cardUrl?: string }) {
+export function mailResourceOverview(visitor: { name: string; email: string; deckUrl: string; cardUrl?: string; idempotencyKey: string }) {
   const planTitle = "How we build";
   return sendEmail({
     to: visitor.email,
+    idempotencyKey: visitor.idempotencyKey,
     subject: meetingResourceSubject({ planTitle }),
     react: <MeetingResource name={visitor.name} planTitle={planTitle} deckUrl={visitor.deckUrl} cardUrl={visitor.cardUrl} />,
   });
 }
 
-export function mailCardLink(visitor: { name: string; email: string; cardUrl: string }) {
+export function mailCardLink(visitor: { name: string; email: string; cardUrl: string; idempotencyKey: string }) {
   return sendEmail({
     to: visitor.email,
+    idempotencyKey: visitor.idempotencyKey,
     subject: meetingCardLinkSubject,
     react: <MeetingCardLink name={visitor.name} cardUrl={visitor.cardUrl} />,
   });
@@ -130,29 +135,47 @@ export async function mailBuildPlanPdf(visitor: {
   deckUrl: string;
   draft?: DraftCard;
   cardUrl?: string;
+  idempotencyKey: string;
 }) {
   const plan = lookupPlan(visitor.planId);
   if (!plan) return false;
   const planTitle = plan.title;
-  const pdf = await renderBuildPlanPdf({
-    name: visitor.name,
-    planTitle,
-    spoken: plan.spoken,
-    firstSlice: plan.firstSlice,
-    openQuestions: [...plan.openQuestions],
-    boundaries: plan.boundaries,
-    shapes: plan.shapes.map((shape) => ({ label: shape.label, spoken: shape.spoken })),
-    draft: visitor.draft,
-    cardUrl: visitor.cardUrl,
-  });
+  // One renderer for the automatic and in-call callers: the Phase 22 scene
+  // carries the diagram, patterns, confirmed alternative and checklist
+  // outcome. A null scene (unknown shape content or a blocked draft beat)
+  // falls back to the text layout below, still BANNED-guarded.
+  const scene = buildPlanScene(visitor.planId, visitor.draft ?? undefined);
+  const pdf = scene
+    ? await renderSceneBuildPlanPdf({
+        name: visitor.name,
+        scene,
+        draft: visitor.draft,
+        cardUrl: visitor.cardUrl,
+        checklist: checklistProgress(visitor.draft),
+      })
+    : await renderBuildPlanPdf({
+        name: visitor.name,
+        planTitle,
+        spoken: plan.spoken,
+        firstSlice: plan.firstSlice,
+        openQuestions: [...plan.openQuestions],
+        boundaries: plan.boundaries,
+        shapes: plan.shapes.map((shape) => ({ label: shape.label, spoken: shape.spoken })),
+        draft: visitor.draft,
+        cardUrl: visitor.cardUrl,
+      });
   if (!pdf.ok) return false;
+  const owner = ownerEmail().trim();
+  const skipBcc = !owner || owner.toLowerCase() === visitor.email.trim().toLowerCase();
   return sendEmail({
     to: visitor.email,
+    idempotencyKey: visitor.idempotencyKey,
     subject: meetingResourceSubject({ planTitle }),
     react: (
       <MeetingResource name={visitor.name} planTitle={planTitle} deckUrl={visitor.deckUrl} cardUrl={visitor.cardUrl} />
     ),
     attachments: [{ filename: `${visitor.planId}-build-plan.pdf`, content: pdf.bytes.toString("latin1") }],
+    ...(skipBcc ? {} : { bcc: [owner] }),
   });
 }
 

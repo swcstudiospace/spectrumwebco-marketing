@@ -30,3 +30,4 @@ export function nextPrompt(beats?: DiscoveryBeats): string {
   if (!beats.firstSlice) return DISCOVERY_PROMPTS[7];
   return DISCOVERY_PROMPTS[8];
 }
+// lib/discovery-checklist.ts mirrors the product-build order above for the room checklist.

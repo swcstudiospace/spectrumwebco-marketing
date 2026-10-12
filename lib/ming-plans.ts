@@ -11,7 +11,7 @@ export type BuildPlan = {
   ];
 };
 
-const BOUNDARIES = "Draft only. Ove confirms the shape in writing. No price, effort, dates or team size.";
+const BOUNDARIES = "Draft only, not a commitment. Ove confirms the shape, commercial terms, delivery arrangements and staffing in writing.";
 
 export const BUILD_PLANS = {
   "video-intake": {

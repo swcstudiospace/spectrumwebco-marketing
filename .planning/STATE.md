@@ -4,10 +4,10 @@ milestone: v2.0
 current_phase: 15
 current_phase_name: Live Provisioning and Cutover
 status: awaiting_human
-stopped_at: Automated Phase 15 cutover done 2026-10-10 (meet PAL p3d4964b89c3 and voice PAL p59f24f7ac73 checked clean; Sydney Convex holds both ids; Start-now probe joined and was ended; Linear connector oauth linked). Waiting on the human 30-minute room call VER-04. Previous PAL pf4fee2148aa and face r2821874203e are already absent, so the documented rollback must not be run.
-last_updated: "2026-10-10T01:30:00.000Z"
-last_activity: 2026-10-10
-last_activity_desc: PAL sync, voice profile, and Sydney Convex cutover verified; human VER-04 still open
+stopped_at: Original autonomous milestone run stopped at Phase 15 verification_deferred_human on 2026-10-10 by explicit user quota decision; reserve Tavus meeting allocation and continue the separately authorized seven-improvement programming batch. Automated cutover evidence remains recorded below; VER-04 is not passed. Resume human verification with /gsd-verify-work 15 only after allocation and user readiness return. Previous PAL pf4fee2148aa and face r2821874203e are already absent; do not run the historical rollback.
+last_updated: "2026-10-10T04:44:46.000Z"
+last_activity: 2026-10-11
+last_activity_desc: Swarm skipped; milestone v2.1 phases 22-26 planned, executed with GSD agents and verified (22, 25, 26 passed; 23, 24 human_needed); phases 1, 2, 7, 14 re-verified passed; human-deferred phases unchanged
 state_head: 547a2d8
 progress:
   total_phases: 15
@@ -25,16 +25,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-10-08)
 
 **Core value:** Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified lead and a draft architecture, without ever quoting prices, dates or binding scope.
-**Current focus:** Phase 15 human gate: a 30-minute Start-now room call (VER-04). Automated PAL create, drift check, and Sydney Convex cutover are done.
+**Current focus:** Continue the separately authorized AgentSwarm seven-improvement booking/room/consented-follow-up/recap programming batch on `swarm/MFB1010-footer-navigation` (draft PR #26), without spending Tavus meeting allocation. This is not a resumed original GSD milestone run or a completed GSD quick-batch. Phase 15 is `verification_deferred_human`; automated PAL checks and Sydney Convex cutover evidence remain recorded, but VER-04 is still open.
 
 ## Current Position
 
-Phase: 15 — Live Provisioning and Cutover (awaiting the human room call)
-Plan: Stack on main. Meet PAL p3d4964b89c3 and voice PAL p59f24f7ac73 are drift-free. Sydney Convex loyal-scorpion-703 holds TAVUS_PAL_ID, TAVUS_OUTBOUND_PAL_ID and TAVUS_FACE_ID r16378524035.
-Status: Automated cutover verified (slots live:true, meetings:status tavus+voice true, Start-now probe joined on that PAL and face, draft card 200, conversation ended, meeting completed, Linear oauth linked). User gate: live call VER-04. Do not roll back to pf4fee2148aa or r2821874203e; both are already gone.
-Last activity: 2026-10-10 — PAL sync, voice profile, Convex cutover, and a closed production room probe
+Phase: 15 — Live Provisioning and Cutover (verification_deferred_human; original autonomous run stopped)
+Plan: Continue independent AgentSwarm programming on `swarm/MFB1010-footer-navigation` (draft PR #26); keep the original GSD milestone halted. Historical cutover evidence: meet PAL p3d4964b89c3 and voice PAL p59f24f7ac73 checked drift-free; Sydney Convex loyal-scorpion-703 holds TAVUS_PAL_ID, TAVUS_OUTBOUND_PAL_ID and TAVUS_FACE_ID r16378524035.
+Status: Historical automated cutover verified (slots live:true, meetings:status tavus+voice true, Start-now probe joined on that PAL and face, draft card 200, conversation ended, meeting completed, Linear oauth linked). Human VER-04 remains open and is explicitly deferred to reserve allocation; the closed probe was not the human sign-off. Independent programming continues separately. Do not roll back to pf4fee2148aa or r2821874203e; both are already gone.
+Last activity: 2026-10-10 — Recorded the user's allocation decision under autonomous.md human-needed deferral routing; no new live verification performed
 
-Progress: v1.0 47% (7 of 15; 7 deferred + Phase 15 await live steps) · v2.0 6 of 6 complete
+Progress: v1.0 47% (7 of 15; 8 deferred human verifications including Phase 15) · v2.0 6 of 6 complete; original milestone remains open
 
 ## Performance Metrics
 
@@ -75,17 +75,54 @@ See PROJECT.md Key Decisions. Recent:
 - Knowledge base grows to 21 documents: vendor landscape, mock meetings with build plans, probing how-tos
 - Face background: fixed at training; Phoenix-4.5 faces cannot use green screen and Meet has no compositing, so a non-square frame needs a face recreated from a 16:9-extended source photo (see .planning/tavus/REPORT.md)
 
+### User Allocation Decision — 2026-10-10
+
+Task: QSBC1010-gsd · Correlation: qsbc-20261010-pr26.
+
+User decision (verbatim):
+
+> Well, i don't want to waste half of my actual meeeting allocation for a test. Build it out as best as you can and when i get more allocation i'll be able to test. Continue for now
+
+Recorded under `/gsd-autonomous`, `autonomous.md` post-execution routing (lines 476–494): this is "Continue without validation", not "All good — continue". Phase 15 becomes `verification_deferred_human` and the original blocked autonomous milestone run stops. On autonomous re-entry, the Deferred Verification table excludes these phases from the runnable queue; it does not pass or complete them.
+
+Reserve the meeting allocation. No new Tavus video/voice/text conversations, previews, Daily joins, Start-now test submissions, paid session calls, provisioning or deployments are authorized for this continuation. Continue the independently authorized seven-improvement programming batch and defer product verification to its final integrated QA wave. Do not re-enter the paid/live Phase 15 test loop.
+
+The milestone and human VER-04 remain open. No verification report is changed to `passed`; no audit, milestone completion or cleanup is performed. Historical automated checks and the earlier closed production room probe remain evidence of what was exercised, not substitutes for human acceptance.
+
+### Swarm Decision — 2026-10-11
+
+User decision (verbatim): "Please continue our Phases, it appears we've been stuck with Agent Swarm, but you can skip the swarm unless you can set it up". Assumptions taken from the planning pass defaults: skipped swarm work is deferred, not dropped; a later phase that hard-depends on swarm output pauses for the user; setup is limited to 2 attempts.
+
+Diagnosis (evidence): AgentSwarm is an execution mechanism, not a roadmap phase, so no GSD phase is marked skipped and no phase depends on swarm output. It stalled on two prerequisites. (1) A01's normal write of a custom plan to `.swarm/plans/` was refused: `BLOCKED needs: human-approval (protected_path: protected-path-write)`. The OMP guard hard-blocks raw `.swarm/` writes and ships no approval command; the mounted `swarm_plan` also cannot express prerequisite edges (`custom --plan` is not exposed, parallel slices hardcode `depends_on=[]`). (2) Neither `SWARM_ED25519_KEY` nor `SWARM_SIGNING_KEY` is set, so no signed `task.assign` can be issued. No `.swarm` task, correlation or plan was persisted.
+
+Setup decision: not attempted beyond the read-only checks above (0 of 2 attempts spent). Setup needs a real signing credential provisioned privately to the trusted controller plus a scoped runtime fix; neither can be done from this session without generating or enabling key material, which is forbidden. Stop condition met. AgentSwarm is skipped for this continuation and deferred. GSD planner and executor agents implement the work instead; the deferred human verifications and the Tavus allocation boundary above are unchanged.
+
+Roadmap Evolution: milestone v2.1 added phases 22-26 (meeting link contract and Build Plan scene model; reactive GenUI, whiteboard and branded call stage; Build Plan PDF diagrams and automatic attendee delivery; branded invitation, SMS join flow and mobile polish; documentation and knowledge base upgrade). Numbers 22-26 avoid the v2.0 table labels 16-21, which have no phase directories. Real client case studies stay out until approved stories exist.
+
+### Immersive Call Decisions — 2026-10-11
+
+Request: the full Ming immersive-call brief (overlays, reactive GenUI, branded stage, case studies, floating deck, whiteboard, realtime and post-call delivery, checklist, `/meeting/<token>` links, invitation email and SMS, mobile, docs and knowledge base), re-planned by Ultrathink with no repository knowledge. Repository evidence overrides that plan where they disagree.
+
+- Plan not adopted: a new `overlayState`/`overlayEvents` Convex model, hashed 256-bit meeting tokens, Twilio, headless-Chromium PDFs, Playwright, framer-motion and a partner iframe embed. The repo already has the working equivalents (Tavus app messages and the Convex draft card driving a catalogue scene, the 32-hex `cardToken`, the mobilemessage SMS provider with consent, `@react-pdf/renderer`, inline-style overlays, the embedded room on `/meeting/<token>`) and the v2.0 decision made the embedded Tavus room the only venue. Rebuilding them would add risk with no user-visible gain.
+- Blocking questions settled by evidence: extend the existing token and route (done in phase 22); browser room only (v2.0 decision); the existing SMS provider stays.
+- User decision, Build Plan PDF review: auto-send to the attendee and blind-copy Ove (phase 27).
+- User decision, case studies: stay dark until Ove supplies approved, consented stories; no showcase substitute, no invented client.
+- Verified 2026-10-11 through the Vercel API: the project has OIDC enabled, and production has no `AI_GATEWAY_API_KEY`, so the AI scene selection never runs live until the gate in `lib/call-scene-ai.ts` also accepts the Vercel runtime (phase 27).
+- Ming's prompt is about 5,170 tokens against Tavus's 5,000 guidance; phase 27 trims it while adding the overlay awareness.
+- Phases 27 (overlay completion and delivery hardening) and 28 (visual QA, docs and knowledge base) added to milestone v2.1.
+- Outcome 2026-10-12: phase 27 shipped the confirm tool, the key-or-Vercel AI gate with a real-meeting check, the blind copy to Ove, the call agenda and the trimmed prompt (4,994 meet and 4,984 outbound tokens, with `sms-plan` now in the tool enum). Phase 28's first browser sweep passed on a harness without the site CSS, header or page wrapper; rebuilt on the production shell it showed the floating deck could never float (the real stage is about 590px under the 1040px page cap), the call bar fell below the fold on desktop, the fixed header clipped the page top, the global HUD sat across the call controls and the phone stage scrolled away. All five were fixed (joined room breakout on wide viewports, face-safe floating deck decided from the measured stage width, fold-fit stage with scroll-into-view on join, header and HUD clearance on the meeting pages, pinned phone stage with a compact agenda), and the checklist's seventh question was reworded because it reached visitors in Ming-facing wording. Lesson: a visual harness must use the production shell (CSS, chrome, wrapper) and a true post-scroll viewport capture, or its PASS results mislead.
+
 ### Pending Todos
 
 - Closeout batch merged to main with the full stack (PR #21 + PR #25; gates green 2026-10-10) — the live call now grades it
 
-- Human VER-04: a real 30-minute Start-now call from /book. Confirm Ming joins, answers from the knowledge base, a shared screen is noted, a requested deck email arrives, a follow-up preference lands on the card, and whether a chapter slide appears in the room. Say "live steps done" after that.
-- Then /gsd-verify-work 3, 4, 5, 6 and 8 and close the milestone (audit → complete → cleanup). Do not env-set TAVUS_PAL_ID back to pf4fee2148aa or TAVUS_FACE_ID back to r2821874203e: both already 400/404, and the swc-aimee documents are already gone.
+- Human VER-04 is deferred until allocation and user readiness return, then resume with `/gsd-verify-work 15`. The real room call must confirm Ming joins and follows the knowledge/guardrail flow, agreed beats land on the draft card, screen observation is consented, a requested deck arrives without a duplicate, follow-up preference lands on the card, and the chapter slide appears on the room screen. Confirm the intro recap's draft fields/perception, memory and correction on a second call, and the separately consented audio-only room/voice recap where required by the deferred phase criteria.
+- After those human results are recorded, resume `/gsd-verify-work 3`, `4`, `5`, `6`, `8`, `9` and `10` individually; do not close the milestone while any human criterion remains unresolved. No audit → complete → cleanup in this quota-safe continuation. Do not env-set TAVUS_PAL_ID back to pf4fee2148aa or TAVUS_FACE_ID back to r2821874203e: both already 400/404, and the swc-aimee documents are already gone.
 - Optional: recreate the Ming face from a widened (16:9) source image. Phoenix-4.5 faces cannot use green screen. Not required for the cutover that is already live.
 
 ### Blockers/Concerns
 
-- Phase 15 now waits only on the human room call (VER-04). Google credentials do not gate the room. The meet PAL connector set is Linear save_issue only, and oauth_status is linked. Notion and Calendar were not left attached. The previous PAL and face are already absent, so there is no id to retire and no rollback target.
+- Phase 15 human room verification (VER-04) is explicitly allocation-deferred, not passed; the original autonomous milestone run is stopped, but this does not block independently authorized programming. Resume only with `/gsd-verify-work 15` when allocation and user readiness return. Google credentials do not gate the room. The meet PAL connector set is Linear save_issue only, and oauth_status is linked. Notion and Calendar were not left attached. The previous PAL and face are already absent, so there is no id to retire and no rollback target.
 
 ### Notes
 
@@ -107,8 +144,11 @@ See PROJECT.md Key Decisions. Recent:
 | 8 | verification_deferred_human | /gsd-verify-work 8 |
 | 9 | verification_deferred_human | /gsd-verify-work 9 |
 | 10 | verification_deferred_human | /gsd-verify-work 10 |
+| 15 | verification_deferred_human | /gsd-verify-work 15 |
 
-All seven wait on the human room call. PAL create, `--check`, the voice profile and the Sydney Convex cutover are done (see MEETINGS-SETUP.md "Production ids"). Their VERIFICATION.md reports already pass every code-level truth; the human_verification items are the live call. Phase 15 stays open until that call passes. The previous PAL and face are already absent, so retirement is not a remaining API call.
+All eight phases remain human-deferred. The user's explicit 2026-10-10 quota decision adds Phase 15; it does not invalidate the historical code-level checks, PAL create/`--check`, voice profile or Sydney Convex cutover evidence (see MEETINGS-SETUP.md "Production ids"), and does not convert any human result to a pass. Phase 15/VER-04 and the original milestone stay open until actual human acceptance. The current room-only roadmap supersedes historical Meet/retired-PAL instructions in older reports; do not reprovision or roll back to those absent ids. No new live calls or retirement API calls are part of this deferral.
+
+Milestone v2.1 (phases 22-28) code-level checks are tracked in each phase's VERIFICATION.md. Human-deferred, none runnable without the reserved Tavus allocation or authorised provider writes: (a) provisioning the PAL with `node scripts/tavus-pal.mjs` so Ming gets `swc_confirm_draft` and the Overlays prompt (phase 27); (b) the live AI scene on Vercel through OIDC (phase 27); (c) real Build Plan email with Ove's blind copy and the authorised plan link text (phases 24, 27); (d) a real room call on a phone and a desktop (phases 23, 27). Phase 28 adds browser-rendered proof of the room and PDF layout; real-device and live-video checks stay in the human QA script in MEETINGS-SETUP.md.
 
 ## Deferred Items
 
@@ -116,6 +156,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-10-10T01:30:00.000Z
-Stopped at: Automated Phase 15 cutover verified. Waiting on the human 30-minute room call (VER-04). The previous PAL and face are already absent.
-Resume with: after the live call, /gsd-verify-work 3 (and 4, 5, 6, 8, 9, 10), then close the milestone. Do not restore pf4fee2148aa or r2821874203e.
+Last session: 2026-10-10T04:44:46.000Z
+Stopped at: Original autonomous milestone run stopped at Phase 15 `verification_deferred_human` by the user's explicit allocation decision. Continue the separate authorized AgentSwarm seven-improvement programming batch, not a live test retry or formal GSD quick-batch execution. Historical automated cutover and closed probe evidence are retained; human VER-04 remains open. The previous PAL and face are already absent.
+Resume with: `/gsd-verify-work 15` only after allocation and user readiness return; then reconcile the remaining human criteria through `/gsd-verify-work 3`, `4`, `5`, `6`, `8`, `9` and `10`. Autonomous re-entry must skip all rows in Deferred Verification. Do not audit, complete or clean up the original milestone as part of this continuation; do not restore pf4fee2148aa or r2821874203e.

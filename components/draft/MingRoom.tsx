@@ -1,16 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { useAction, useQuery } from "convex/react";
 import { makeFunctionReference } from "convex/server";
-import type { DailyCall, DailyParticipant } from "@daily-co/daily-js";
+import type { DailyCall, DailyEventObjectAppMessage, DailyEventObjectCameraError, DailyEventObjectNonFatalError, DailyParticipant } from "@daily-co/daily-js";
 import { roomAccess, type JoinFailure, type JoinResult, type RoomInfo } from "@/convex/lib/room";
 import { AGENT } from "@/convex/lib/site";
+import { CallAgenda } from "@/components/draft/CallAgenda";
+import { agendaForRender, buildCallAgenda } from "@/lib/call-agenda";
+import type { DiscoveryInput } from "@/lib/discovery-checklist";
 import { BrandFrame, GenDeck, ResourceBoard } from "@/components/draft/CallVisuals";
+import { CallWhiteboard } from "@/components/draft/CallWhiteboard";
 import { OrbitPanels } from "@/components/draft/OrbitPanels";
 import { buildCallScene, type CallScene } from "@/lib/call-scene";
-import { applyDeckCue, CAMERA_CHAPTERS, chapterTitle, openChapter, reportChapterPick, slideView, type CameraDeck, type SlideScreen, type SlideView } from "@/lib/camera-deck";
+import { applyDeckCue, CAMERA_CHAPTERS, chapterTitle, openChapter, reportChapterPick, slideView, type CameraDeck, type SlideScreen } from "@/lib/camera-deck";
 import { applyAppMessage, parseRoomMessage, type TranscriptLine } from "@/lib/room-events";
+import { initialRoomState, RoomSession, type RoomState } from "@/lib/room-session";
+import { canJoinInBrowser, JOIN_COPY } from "@/lib/room-support";
+import { brandFrameFits, BREAKOUT_MIN_VIEWPORT, floatingDeckWidth, roomBreakout, stageCanvasHeight, stageCanvasMinHeight } from "@/lib/stage-float";
+import { nextRoomFocus, roomFocusTarget } from "@/lib/room-focus";
+import type { BrowserRoom, RoomDependencies } from "@/lib/room-session";
 
 // Sends one typed request to Ming over the call's data channel, as if the visitor had said it. False when there is no call
 // or the visitor just asked something (so a double click cannot stack two requests).
@@ -19,10 +28,35 @@ export type AskMing = (text: string) => boolean;
 // Opens one allowlisted chapter under the video. Registered only while a browser room is open.
 export type ShowChapter = (slug: string) => void;
 
+type RoomSnapshot = { state: RoomState; ask: AskMing | null };
+// The host owns one controller for this mounted room. Keyed UI owners may
+// change, but none may discard the controller's pending/failed release latch.
+class RoomLifecycle {
+  private controller: RoomSession<DailyCall> | null = null;
+
+  get hasOwner() { return this.controller !== null; }
+
+  acquire(dependencies: RoomDependencies<DailyCall>) {
+    const previous = this.controller;
+    const controller = previous ?? new RoomSession(dependencies);
+    const released = previous?.replaceOwner(dependencies);
+    this.controller = controller;
+    return { controller, released };
+  }
+}
+type MingRoomProps = {
+  token: string;
+  onAsk: (ask: AskMing | null) => void;
+  onShowChapter: (show: ShowChapter | null) => void;
+  onChapter: (slug: string) => void;
+  activePlanId: string | null;
+  shapeChoice?: string;
+  card?: DiscoveryInput;
+};
+
 const roomInfoRef = makeFunctionReference<"query", { token: string }, RoomInfo | null>("room:roomInfo");
 const joinRoomRef = makeFunctionReference<"action", { token: string }, JoinResult>("room:joinRoom");
 
-const ASK_COOLDOWN_MS = 3000;
 
 const WHY: Record<Exclude<JoinFailure, "early">, string> = {
   missing: "This link is not active.",
@@ -61,16 +95,77 @@ function when(ms?: number) {
 // render exactly the styles they rendered before; only viewports at 640px or under switch over.
 const NARROW_QUERY = "(max-width: 640px)";
 
+function subscribeNarrow(onChange: () => void) {
+  const query = window.matchMedia(NARROW_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function narrowSnapshot(): boolean {
+  return window.matchMedia(NARROW_QUERY).matches;
+}
+
 function useNarrow() {
-  const [narrow, setNarrow] = useState(false);
-  useEffect(() => {
-    const query = window.matchMedia(NARROW_QUERY);
-    const update = () => setNarrow(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  return narrow;
+  // The server snapshot is always wide, so the first client render matches
+  // the served tree exactly; the viewport value applies after hydration, and
+  // mobile shifts to the narrow tree in an update, never as a mismatch.
+  return useSyncExternalStore(subscribeNarrow, narrowSnapshot, () => false);
+}
+
+// Wide viewports where the joined room breaks out of the page cap. Same
+// hydration-safe pattern: server snapshot false, client value after mount.
+const WIDE_QUERY = `(min-width: ${BREAKOUT_MIN_VIEWPORT}px)`;
+
+function useWide() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia(WIDE_QUERY);
+      query.addEventListener("change", onChange);
+      return () => query.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(WIDE_QUERY).matches,
+    () => false,
+  );
+}
+// The fixed site header height in px, read from the layout's own --header-h
+// token so the pinned stage sits directly beneath it. Falls back to 64.
+function headerOffset(): number {
+  if (typeof window === "undefined") return 64;
+  const raw = window.getComputedStyle(window.document.documentElement).getPropertyValue("--header-h");
+  const px = Number.parseFloat(raw);
+  return Number.isFinite(px) && px > 0 ? px : 64;
+}
+
+// Measured stage-column width in px. Layout effects run before paint, so the
+// first paint already uses the measured width; the server render measures 0
+// (deck and brand render in flow, exactly as narrow layouts do).
+// The alias is module-constant per environment (never conditional per render),
+// so server output stays warning-free while the client measures before paint.
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+function useStageWidth(dep: unknown) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [width, setWidth] = useState(0);
+  // Re-runs when the session mounts the stage div: the first mount happens
+  // while unjoined (no stage div yet), so an empty dep list would measure
+  // nothing forever and the deck would never float.
+  useIsoLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) {
+      setWidth(0);
+      return;
+    }
+    const measure = () => setWidth(el.clientWidth);
+    measure();
+    if (typeof ResizeObserver !== "undefined") {
+      const observer = new ResizeObserver(() => measure());
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [dep]);
+  return [ref, width] as const;
 }
 
 function Notice({ title, children }: { title: string; children: ReactNode }) {
@@ -129,7 +224,6 @@ function Transcript({ lines }: { lines: TranscriptLine[] }) {
   );
 }
 
-type Session = { url: string; name: string; conversationId: string };
 
 const chip = (selected: boolean, narrow = false): CSSProperties => ({
   fontSize: 12,
@@ -208,48 +302,134 @@ function ChapterStage({ chapter, onPick, onHide }: { chapter: CameraDeck | null;
   );
 }
 
-export function MingRoom({
+export function MingRoom(props: MingRoomProps) {
+  const [lifecycle] = useState(() => new RoomLifecycle());
+  // Each committed token change retires the previous UI owner, even A→B→A.
+  // The browser release latch outlives those keyed owners, so A→B→C cannot
+  // bypass A's pending destruction or forget a failed browser release.
+  return <MingRoomOwner key={props.token} {...props} lifecycle={lifecycle} />;
+}
+
+function MingRoomOwner({
   token,
   onAsk,
   onShowChapter,
   onChapter,
   activePlanId,
   shapeChoice,
-}: {
-  token: string;
-  onAsk: (ask: AskMing | null) => void;
-  onShowChapter: (show: ShowChapter | null) => void;
-  onChapter: (slug: string) => void;
-  activePlanId: string | null;
-  shapeChoice?: string;
-}) {
+  card,
+  lifecycle,
+}: MingRoomProps & { lifecycle: RoomLifecycle }) {
   const info = useQuery(roomInfoRef, { token });
   const join = useAction(joinRoomRef);
   const now = useNow(20_000);
   const narrow = useNarrow();
-  const [session, setSession] = useState<Session | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  // Server HTML and the first client render must agree on the clock text, so
+  // the whole-minute label waits until after hydration (server snapshot false
+  // on both sides; the 20 s tick keeps it fresh afterwards).
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+  // Pure per-render call on the existing 20 s tick: whole-minute granularity
+  // needs no new hook and no new interval.
+  const agenda = agendaForRender(
+    buildCallAgenda({ draft: card, endsAt: info?.endsAt ?? null, now }),
+    mounted,
+  );
+  const [snapshot, setSnapshot] = useState<RoomSnapshot>(() => ({
+    state: lifecycle.hasOwner ? { ...initialRoomState(), phase: "closing" } : initialRoomState(),
+    ask: null,
+  }));
+  const roomState = snapshot.state;
+  const { session, phase, problem, audio, video } = roomState;
+  const busy = phase === "opening" || phase === "joining" || phase === "closing";
+  const joined = phase === "joined";
   const [lines, setLines] = useState<TranscriptLine[]>([]);
+  // Stage-measured overlay fit: the floating deck and brand frame sit over the
+  // video only while they clear the protected face band (lib/stage-float).
+  const [stageRef, stageWidth] = useStageWidth(session);
+  const deckWidth = floatingDeckWidth(stageWidth);
+  const brandFloats = brandFrameFits(stageWidth);
+  // Narrow pinned stage: while joined on small screens the video, call bar
+  // and compact agenda stick under the fixed site header; everything else
+  // scrolls beneath. Wide layouts never pin.
+  const pinStage = narrow && joined;
+  // Wide breakout: while joined on wide viewports the room card leaves the
+  // 1040 page cap so the stage reaches overlay width. Transform-free
+  // negative-margin centering; join/early/over states never break out.
+  const wide = useWide();
+  const breakout = roomBreakout({ joined, narrow, wide });
+  // Real header height, read live like the narrow/capable gates above: server
+  // snapshot 64, client value from the layout token, no render-phase update.
+  const headerTop = useSyncExternalStore(
+    () => () => {},
+    () => headerOffset(),
+    () => 64,
+  );
+  // Unsupported-browser gate: capability never changes within a page load, so
+  // there is nothing to subscribe to. The server snapshot stays capable, so the
+  // first client render matches the served tree; an incapable browser shifts to
+  // the unsupported tree in an update, never as a mismatch (same pattern as useNarrow).
+  const capable = useSyncExternalStore(
+    () => () => {},
+    () => canJoinInBrowser(),
+    () => true,
+  );
   const [chapter, setChapter] = useState<CameraDeck | null>(null);
-  const [palId, setPalId] = useState<string | null>(null);
-  const [screen, setScreen] = useState<SlideScreen>("off");
-  const [muted, setMuted] = useState(false);
-  const [camOff, setCamOff] = useState(false);
+  const [view, setView] = useState<{ session: BrowserRoom | null; palId: string | null; screen: SlideScreen }>({ session: null, palId: null, screen: "off" });
+  const palId = view.session === session ? view.palId : null;
+  const screen = view.session === session ? view.screen : "off";
   const [trackGen, setTrackGen] = useState(0);
-  const [ask, setAsk] = useState<AskMing | null>(null);
-  const [remote, setRemote] = useState<{ stamp: string; scene: CallScene } | null>(null);
+  const ask = phase === "joined" ? snapshot.ask : null;
+  const [remote, setRemote] = useState<{ session: BrowserRoom; stamp: string; scene: CallScene } | null>(null);
   const sharing = screen !== "off";
   const sceneStamp = `${activePlanId ?? ""}|${shapeChoice ?? ""}|${chapter?.slug ?? ""}`;
   const localScene = session ? buildCallScene({ planId: activePlanId, shapeChoice, chapterSlug: chapter?.slug ?? null }) : null;
-  const scene = !session ? null : remote && remote.stamp === sceneStamp ? remote.scene : localScene;
-  const callRef = useRef<DailyCall | null>(null);
-  const mainVideoRef = useRef<HTMLVideoElement>(null);
-  const pipVideoRef = useRef<HTMLVideoElement>(null);
-  const voiceRef = useRef<HTMLAudioElement>(null);
-  const lastAsk = useRef(0);
+  const scene = !session ? null : remote && remote.session === session && remote.stamp === sceneStamp ? remote.scene : localScene;
+  const controllerRef = useRef<RoomSession<DailyCall> | null>(null);
+  const ownerActive = useRef(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const actionRef = useRef<HTMLButtonElement>(null);
+  const leaveRef = useRef<HTMLButtonElement>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const focusPending = useRef(false);
+  const mediaId = useId();
+  // Media elements as state, not refs: narrow/wide/pinned layouts swap the
+  // whole media tree, and the attachment effect below re-runs whenever an
+  // element is replaced (no call restart). The previous element's stream is
+  // released here at commit time via a side ref — never inside the setState
+  // updater, which must stay pure. The equality check keeps a reattached
+  // element (or the same stream) from ever being blanked.
+  const [mainVideoEl, setMainVideoEl] = useState<HTMLVideoElement | null>(null);
+  const [pipVideoEl, setPipVideoEl] = useState<HTMLVideoElement | null>(null);
+  const [voiceEl, setVoiceEl] = useState<HTMLAudioElement | null>(null);
+  const prevMainVideoEl = useRef<HTMLVideoElement | null>(null);
+  const prevPipVideoEl = useRef<HTMLVideoElement | null>(null);
+  const prevVoiceEl = useRef<HTMLAudioElement | null>(null);
+  const setMainVideo = useCallback((el: HTMLVideoElement | null) => {
+    const prev = prevMainVideoEl.current;
+    if (prev !== null && prev !== el) prev.srcObject = null;
+    prevMainVideoEl.current = el;
+    setMainVideoEl(el);
+  }, []);
+  const setPipVideo = useCallback((el: HTMLVideoElement | null) => {
+    const prev = prevPipVideoEl.current;
+    if (prev !== null && prev !== el) prev.srcObject = null;
+    prevPipVideoEl.current = el;
+    setPipVideoEl(el);
+  }, []);
+  const setVoice = useCallback((el: HTMLAudioElement | null) => {
+    const prev = prevVoiceEl.current;
+    if (prev !== null && prev !== el) prev.srcObject = null;
+    prevVoiceEl.current = el;
+    setVoiceEl(el);
+  }, []);
   const sceneReq = useRef(0);
   const activePlanRef = useRef(activePlanId);
+  const onAskRef = useRef(onAsk);
+  const joinRef = useRef(join);
   const onShowChapterRef = useRef(onShowChapter);
   const onChapterRef = useRef(onChapter);
   const manualRef = useRef(false);
@@ -258,10 +438,12 @@ export function MingRoom({
   // the notes pick and a cleared stage never reports.
 
   useEffect(() => {
+    onAskRef.current = onAsk;
+    joinRef.current = join;
     activePlanRef.current = activePlanId;
     onShowChapterRef.current = onShowChapter;
     onChapterRef.current = onChapter;
-  }, [activePlanId, onShowChapter, onChapter]);
+  }, [activePlanId, onAsk, onShowChapter, onChapter, join]);
 
   const showChapter = useCallback<ShowChapter>((slug) => {
     const next = openChapter(slug);
@@ -277,205 +459,313 @@ export function MingRoom({
     if (slug) onChapterRef.current(slug);
   }, [chapter]);
 
-  // The Daily call lives exactly as long as `session`: opening a room sets it, leaving or closing clears it, and the
-  // cleanup below tears the call down however that happens (including the page unmounting mid-call). Video renders
-  // from the call object (no iframe): Ming's face fills the stage, and when she shares a slide the slide takes the
-  // stage with her face in picture-in-picture while her voice plays on its own audio element.
+  // Callback prop identities can change without changing call ownership.
   useEffect(() => {
-    if (!session) return;
-    let cancelled = false;
-    let call: DailyCall | null = null;
+    onAsk(ask);
+    return () => onAsk(null);
+  }, [onAsk, ask]);
 
-    const fail = () => {
-      if (cancelled) return;
-      setProblem(WHY.failed);
-      setSession(null);
+  useEffect(() => {
+    const controller = controllerRef.current;
+    const call = controller?.currentCall();
+    if (!controller || !call || !joined) return;
+    const ownedShow: ShowChapter = (slug) => {
+      if (controller.joined(call)) showChapter(slug);
     };
-    // Re-reads which remote seat is Ming and what her screen track is doing. The
-    // screen track is lazy (off until she shares, then loading, then playable),
-    // so a missing track just renders her face; the screen state lives in React
-    // state, which tells a never-publishing track apart from a rendering bug.
-    const syncView = () => {
-      if (!call || cancelled) return;
-      let view: SlideView;
-      try {
-        view = slideView(call.participants());
-      } catch {
-        return;
-      }
-      setPalId(view.palId);
-      setScreen(view.screen);
-    };
-    const ask: AskMing = (text) => {
-      const at = Date.now();
-      if (!call || !session.conversationId || at - lastAsk.current < ASK_COOLDOWN_MS) return false;
-      lastAsk.current = at;
-      call.sendAppMessage(
-        { message_type: "conversation", event_type: "conversation.respond", conversation_id: session.conversationId, properties: { text } },
-        "*",
-      );
-      return true;
-    };
+    onShowChapter(ownedShow);
+    return () => onShowChapter(null);
+  }, [onShowChapter, joined, session, showChapter]);
 
-    (async () => {
-      // Loaded on demand: the call client is large and most visitors to this page never open the room.
-      const { default: Daily } = await import("@daily-co/daily-js");
-      if (cancelled) return;
-      // Daily allows one call object per window, so a stale one (a quick reopen, a hot reload) must go first.
-      await Daily.getCallInstance()?.destroy();
-      if (cancelled) return;
-      const room = Daily.createCallObject({
-        // The booking already has the visitor's name, so the room can skip its "Enter your name" step.
-        userName: session.name,
-        subscribeToTracksAutomatically: true,
+  useEffect(() => {
+    let mounted = true;
+    const container = containerRef.current;
+    // A keyed replacement can remove the focused room control before passive
+    // cleanup. Recover it after release unless the visitor focused elsewhere.
+    if (lifecycle.hasOwner && document.activeElement === document.body) focusPending.current = true;
+    let liveAsk: AskMing | null = null;
+    const dependencies: RoomDependencies<DailyCall> = {
+      openRoom: async () => {
+        const result = await joinRef.current({ token }).catch(() => { throw new Error(WHY.failed); });
+        if (!result.ok) throw new Error(result.reason === "early" ? `The room opens at ${when(result.opensAt)}.` : WHY[result.reason]);
+        return { url: result.url, name: result.name, conversationId: result.conversationId };
+      },
+      load: async () => {
+        // Browser-only SDK, loaded on demand: static evaluation during SSR is
+        // not appropriate, and most draft-page visitors never open a call.
+        const { default: Daily } = await import("@daily-co/daily-js");
+        return {
+          occupied: () => !!Daily.getCallInstance(),
+          create: (room) => Daily.createCallObject({ userName: room.name, subscribeToTracksAutomatically: true }),
+        };
+      },
+      changed: (next) => {
+        if (!mounted || controllerRef.current !== controller) return;
+        if (next.phase === "joined") {
+          const call = controller.currentCall();
+          if (call && next.session && !liveAsk) {
+            const registered = controller.askFor(call, next.session.conversationId);
+            liveAsk = registered;
+          }
+        } else {
+          liveAsk = null;
+          onAskRef.current(null);
+          onShowChapterRef.current(null);
+        }
+        setSnapshot({ state: next, ask: liveAsk });
+        if (next.phase === "closing") {
+          if (container?.contains(document.activeElement)) focusPending.current = true;
+          sceneReq.current += 1;
+          setRemote(null);
+        }
+      },
+      configure: (call, current) => {
+        const syncView = () => {
+          if (!current()) return;
+          try {
+            const view = slideView(call.participants());
+            setView((previous) => current() ? { session: controller.state.session, palId: view.palId, screen: view.screen } : previous);
+          } catch { /* A missing remote seat does not end the local call. */ }
+          controller.syncMedia(call);
+        };
+        const appMessage = (event: DailyEventObjectAppMessage | undefined) => {
+          if (!current()) return;
+          setLines((previous) => current() ? applyAppMessage(previous, event) : previous);
+          const message = parseRoomMessage(event?.data);
+          if (message.kind !== "tool_call") return;
+          setChapter((open) => {
+            if (!current()) return open;
+            const next = applyDeckCue(message.name, message.arguments, open, activePlanRef.current);
+            return next === undefined ? open : next;
+          });
+        };
+        const trackChanged = () => {
+          if (!current()) return;
+          syncView();
+          setTrackGen((gen) => current() ? gen + 1 : gen);
+        };
+        const left = () => { if (current()) void controller.close(); };
+        const failed = () => { if (current()) void controller.close(WHY.failed); };
+        const cameraFailed = (event: DailyEventObjectCameraError) => {
+          if (!current()) return;
+          controller.syncMedia(call);
+          if (event.errorMsg.audioOk === false) controller.mediaFailure(call, "audio");
+          if (event.errorMsg.videoOk !== true) controller.mediaFailure(call, "video");
+        };
+        const mediaFailed = (event: DailyEventObjectNonFatalError) => {
+          if (!current()) return;
+          if (event.type.startsWith("audio")) controller.mediaFailure(call, "audio");
+          else if (event.type.startsWith("video")) controller.mediaFailure(call, "video");
+          else if (event.type === "input-settings-error") {
+            if (controller.state.audio.pending) controller.mediaFailure(call, "audio");
+            if (controller.state.video.pending) controller.mediaFailure(call, "video");
+          }
+        };
+        call.on("app-message", appMessage);
+        call.on("participant-joined", syncView);
+        call.on("participant-updated", syncView);
+        call.on("track-started", trackChanged);
+        call.on("track-stopped", trackChanged);
+        call.on("joined-meeting", syncView);
+        call.on("left-meeting", left);
+        call.on("error", failed);
+        call.on("camera-error", cameraFailed);
+        call.on("nonfatal-error", mediaFailed);
+        call.on("selected-devices-updated", syncView);
+        return () => {
+          call.off("app-message", appMessage);
+          call.off("participant-joined", syncView);
+          call.off("participant-updated", syncView);
+          call.off("track-started", trackChanged);
+          call.off("track-stopped", trackChanged);
+          call.off("joined-meeting", syncView);
+          call.off("left-meeting", left);
+          call.off("error", failed);
+          call.off("camera-error", cameraFailed);
+          call.off("nonfatal-error", mediaFailed);
+          call.off("selected-devices-updated", syncView);
+        };
+      },
+    };
+    const acquired = lifecycle.acquire(dependencies);
+    const controller = acquired.controller;
+    const released = acquired.released;
+    controllerRef.current = controller;
+    ownerActive.current = true;
+    sceneReq.current += 1;
+    if (released) {
+      void released.then(() => {
+        if (!mounted || controllerRef.current !== controller || controller.state.phase === "opening" || controller.currentCall()) return;
+        dependencies.changed(controller.state);
       });
-      call = room;
-      callRef.current = room;
-      room.on("app-message", (event) => {
-        setLines((current) => applyAppMessage(current, event));
-        const data = event && typeof event === "object" && "data" in event ? event.data : undefined;
-        const message = parseRoomMessage(data);
-        if (message.kind !== "tool_call") return;
-        setChapter((open) => {
-          const next = applyDeckCue(message.name, message.arguments, open, activePlanRef.current);
-          return next === undefined ? open : next;
-        });
-      });
-      room.on("participant-joined", syncView);
-      room.on("participant-updated", syncView);
-      room.on("track-started", () => {
-        syncView();
-        // A restarted track is a new object: re-attach even when the view did not move.
-        setTrackGen((gen) => gen + 1);
-      });
-      room.on("track-stopped", () => {
-        syncView();
-        setTrackGen((gen) => gen + 1);
-      });
-      room.on("left-meeting", () => {
-        if (!cancelled) setSession(null);
-      });
-      room.on("error", fail);
-      onAsk(ask);
-      setAsk(() => ask);
-      onShowChapterRef.current(showChapter);
-      await room.join({ url: session.url });
-      syncView();
-    })().catch(fail);
-
+    }
     return () => {
-      cancelled = true;
-      onAsk(null);
-      setAsk(null);
+      mounted = false;
+      ownerActive.current = false;
+      if (container?.contains(document.activeElement)) focusPending.current = true;
+      onAskRef.current(null);
       onShowChapterRef.current(null);
-      setPalId(null);
-      setScreen("off");
-      setMuted(false);
-      setCamOff(false);
-      const closing = call;
-      call = null;
-      callRef.current = null;
-      if (closing) void closing.destroy().catch(() => undefined);
+      void controller.close();
     };
-  }, [session, onAsk, showChapter]);
+  }, [token, lifecycle]);
 
   // The catalogue deck is instant. After the transcript settles, the gateway
   // may reorder those same slides. A late reply for an older plan is ignored.
   useEffect(() => {
-    if (!session) return;
+    const controller = controllerRef.current;
+    const call = controller?.currentCall();
+    if (!session || !controller || !call || !controller.joined(call)) return;
+    const abort = new AbortController();
     const mine = ++sceneReq.current;
     const stamp = sceneStamp;
     const handle = setTimeout(() => {
+      if (!controller.joined(call)) return;
       const finals = lines.filter((line) => line.final).slice(-8).map((line) => ({ who: line.who, text: line.text }));
       void fetch("/api/meetings/genui", {
+        signal: abort.signal,
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ token, planId: activePlanId, chapterSlug: chapter?.slug ?? null, lines: finals }),
       })
         .then((res) => (res.ok ? res.json() : null))
         .then((next: CallScene | null) => {
-          if (mine !== sceneReq.current || !next || !Array.isArray(next.slides) || next.slides.length === 0) return;
-          setRemote({ stamp, scene: next });
+          if (!controller.joined(call) || abort.signal.aborted || mine !== sceneReq.current || !next || !Array.isArray(next.slides) || next.slides.length === 0) return;
+          setRemote((previous) => controller.joined(call) ? { session, stamp, scene: next } : previous);
         })
         .catch(() => undefined);
     }, 900);
-    return () => clearTimeout(handle);
-  }, [session, lines, activePlanId, shapeChoice, chapter, token, sceneStamp]);
+    return () => { clearTimeout(handle); abort.abort(); sceneReq.current += 1; };
+  }, [session, joined, lines, activePlanId, shapeChoice, chapter, token, sceneStamp]);
 
   // Points the stage elements at Ming's current tracks. Runs whenever her seat,
-  // her screen state, or her track generations change, so a restarted track
-  // re-attaches instead of going silent. Never throws: a missing track just
-  // leaves its element empty while her face (or the joining note) holds the stage.
+  // her screen state, her track generations, or the elements themselves change:
+  // a layout switch replaces the video/audio elements, and the new ones pick
+  // up the live tracks without restarting the call. Never throws: a missing
+  // track just leaves its element empty while her face (or the joining note)
+  // holds the stage.
   useEffect(() => {
-    if (!session || !palId) return;
+    const controller = controllerRef.current;
+    const call = controller?.currentCall();
+    if (!session || !palId || !controller || !call || !controller.joined(call)) {
+      // Pal left or the session is ending while elements stay mounted:
+      // release their streams so no frozen frame lingers. Replacement
+      // clearing happens in the ref callbacks; the attach path below never
+      // blanks an element it is about to fill, so a reattached same stream
+      // is safe.
+      attachTrack(mainVideoEl, null);
+      attachTrack(pipVideoEl, null);
+      attachTrack(voiceEl, null);
+      return;
+    }
     let pal: DailyParticipant | undefined;
     try {
-      pal = callRef.current?.participants()[palId];
+      pal = call.participants()[palId];
     } catch {
       return;
     }
-    attachTrack(mainVideoRef.current, sharing ? palTrack(pal, "screenVideo") : palTrack(pal, "video"));
-    attachTrack(pipVideoRef.current, sharing ? palTrack(pal, "video") : null);
-    attachTrack(voiceRef.current, palTrack(pal, "audio"));
-  }, [session, palId, sharing, trackGen]);
+    attachTrack(mainVideoEl, sharing ? palTrack(pal, "screenVideo") : palTrack(pal, "video"));
+    attachTrack(pipVideoEl, sharing ? palTrack(pal, "video") : null);
+    attachTrack(voiceEl, palTrack(pal, "audio"));
+  }, [session, joined, palId, sharing, trackGen, mainVideoEl, pipVideoEl, voiceEl]);
 
-  const leave = useCallback(() => setSession(null), []);
+  const leave = useCallback(() => {
+    if (!ownerActive.current) return;
+    focusPending.current = true;
+    void controllerRef.current?.close();
+  }, []);
 
   const toggleMute = useCallback(() => {
-    const room = callRef.current;
-    if (!room) return;
-    const next = !muted;
-    try {
-      room.setLocalAudio(!next);
-    } catch {
-      return;
-    }
-    setMuted(next);
-  }, [muted]);
+    if (!ownerActive.current) return;
+    const controller = controllerRef.current;
+    const call = controller?.currentCall();
+    if (controller && call && controller.state.session === session) controller.toggle(call, "audio");
+  }, [session]);
 
   const toggleCam = useCallback(() => {
-    const room = callRef.current;
-    if (!room) return;
-    const next = !camOff;
-    try {
-      room.setLocalVideo(!next);
-    } catch {
-      return;
-    }
-    setCamOff(next);
-  }, [camOff]);
+    if (!ownerActive.current) return;
+    const controller = controllerRef.current;
+    const call = controller?.currentCall();
+    if (controller && call && controller.state.session === session) controller.toggle(call, "video");
+  }, [session]);
 
-  async function open() {
-    setBusy(true);
-    setProblem(null);
-    try {
-      const result = await join({ token });
-      if (result.ok) setSession({ url: result.url, name: result.name, conversationId: result.conversationId });
-      else setProblem(result.reason === "early" ? `The room opens at ${when(result.opensAt)}.` : WHY[result.reason]);
-    } catch {
-      setProblem(WHY.failed);
-    } finally {
-      setBusy(false);
-    }
+  function open() {
+    if (!ownerActive.current) return;
+    focusPending.current = true;
+    void controllerRef.current?.open();
   }
+
+  useEffect(() => {
+    const active = document.activeElement;
+    const decision = nextRoomFocus({
+      pending: focusPending.current,
+      target: roomFocusTarget(phase),
+      focused: active === document.body ? null : active,
+      inRoom: active !== document.body && !!containerRef.current?.contains(active),
+    });
+    if (decision.clearPending) focusPending.current = false;
+    // "none" never steals focus from draft content the visitor moved to
+    // while waiting; never scroll here — the join effect below owns page
+    // position, and a focus jump would race its smooth scroll.
+    if (decision.focus === "leave") {
+      leaveRef.current?.focus({ preventScroll: true });
+    } else if (decision.focus !== "none") {
+      // Cancel joining, Join/Rejoin, and Try joining again share actionRef;
+      // fall back to the status message when it is missing or disabled.
+      const el = actionRef.current && !actionRef.current.disabled ? actionRef.current : statusRef.current;
+      el?.focus({ preventScroll: true });
+    }
+  }, [phase]);
+
+  // On join bring the room into view once at every width, so the stage (and
+  // on wide, the call bar below it) lands inside the first viewport. Smooth
+  // unless the visitor asked for reduced motion. The root scroll-padding-top
+  // (header height + 24) clears the fixed header; no local margin is added.
+  useEffect(() => {
+    if (!joined) return;
+    const el = containerRef.current;
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, [joined]);
 
   const transcript = lines.length ? <Transcript lines={lines} /> : null;
   // Touch-sized call-bar buttons on narrow viewports; desktop keeps the compact bar.
-  const callBtn: CSSProperties = narrow ? { ...barBtn, minHeight: 44, padding: "10px 16px", fontSize: 13 } : barBtn;
+  const callBtn: CSSProperties = { ...(narrow ? { ...barBtn, padding: "10px 16px", fontSize: 13 } : barBtn), minHeight: narrow ? 44 : undefined, maxWidth: "100%", whiteSpace: "normal", overflowWrap: "anywhere" };
 
+  const muted = audio.enabled === false;
+  const camOff = video.enabled === false;
+  const audioStatus = audio.pending ? "Changing microphone…" : audio.enabled === null ? "Microphone state unavailable" : muted ? "Microphone muted in this call" : "Microphone enabled in this call";
+  const videoStatus = video.pending ? "Changing camera…" : video.enabled === null ? "Camera state unavailable" : camOff ? "Camera off in this call" : "Camera enabled in this call";
+
+  function renderRoom() {
   // A call in progress is never interrupted by the booking window closing around it.
   if (session) {
     return (
       <>
-        <section style={{ ...box, padding: 14 }}>
+        <section
+          style={
+            breakout
+              ? {
+                  ...box,
+                  padding: 14,
+                  width: "min(1320px, calc(100vw - 48px))",
+                  // Logical sides: pixel-identical to marginLeft/0 in LTR,
+                  // and centers correctly under dir="rtl" (physical sides
+                  // would left-align and clip the inline-end side).
+                  marginInlineStart: "calc(50% - min(660px, calc(50vw - 24px)))",
+                  marginInlineEnd: 0,
+                }
+              : { ...box, padding: 14 }
+          }
+        >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, margin: "0 0 10px", flexWrap: "wrap" }}>
             <p style={{ ...eyebrow, margin: 0 }}>{AGENT} · AI Solutions Architect</p>
             <button
               type="button"
-              onClick={() => setSession(null)}
+              ref={!joined ? actionRef : undefined}
+              onClick={leave}
               style={{ padding: narrow ? "10px 14px" : "4px 10px", fontSize: narrow ? 13 : 12, fontWeight: 600, color: "#7137ea", background: "#ffffff", border: "1px solid #7137ea", borderRadius: 6, cursor: "pointer", minHeight: narrow ? 44 : undefined }}
             >
-              Close the room
+              {joined ? "Close the room" : "Cancel joining"}
             </button>
           </div>
           {/* Orbit layout: the stage column (video, call bar, chapter) and the
@@ -483,13 +773,33 @@ export function MingRoom({
           column on narrow screens, so the panels can never cover the video,
           the call bar, the chapter stage, or the transcript below. */}
           <div style={narrow ? { display: "flex", flexDirection: "column", gap: 12 } : { display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-start" }}>
-            <div style={narrow ? { minWidth: 0 } : { flex: "2 1 320px", minWidth: 0 }}>
-            {/* Stage capped at 540px on desktop, shrunk with min() toward the viewport width on narrow screens. */}
-            <div style={{ position: "relative", height: narrow ? "min(540px, 96vw)" : 540, minHeight: 340, maxHeight: "78vh", borderRadius: 10, overflow: "hidden", background: "#0f0a1f" }}>
+            <div ref={stageRef} style={narrow ? { minWidth: 0 } : { flex: "2 1 320px", minWidth: 0 }}>
+            {/* Only the media canvas is height-capped. Waiting text and controls
+            have separate normal-flow rows that grow with text enlargement. */}
+            {pinStage ? (
+              <div
+                style={{
+                  position: "sticky",
+                  top: headerTop,
+                  zIndex: 40,
+                  background: "#0f0a1f",
+                  borderRadius: 10,
+                  padding: 8,
+                  // Short-landscape phones are shorter than the pinned stack:
+                  // cap at the viewport below the header and scroll inside
+                  // rather than clipping the agenda out of reach. The call
+                  // bar sits above the agenda, so controls stay reachable.
+                  maxHeight: `calc(100svh - ${headerTop + 8}px)`,
+                  overflowY: "auto",
+                }}
+              >
+                {!brandFloats ? <BrandFrame floating={false} /> : null}
+            <div style={{ borderRadius: 10, overflow: "hidden", background: "#0f0a1f" }}>
+            <div style={{ position: "relative", height: stageCanvasHeight({ narrow, joined }), minHeight: stageCanvasMinHeight({ narrow, joined }), maxHeight: "78vh" }}>
             {palId ? (
               <>
                 <video
-                  ref={mainVideoRef}
+                  ref={setMainVideo}
                   autoPlay
                   playsInline
                   aria-label={sharing ? "The slide Ming is sharing" : `Video of ${AGENT}`}
@@ -497,17 +807,16 @@ export function MingRoom({
                 />
                 {sharing ? (
                   <video
-                    ref={pipVideoRef}
+                    ref={setPipVideo}
                     autoPlay
                     playsInline
                     aria-label={`Video of ${AGENT}`}
                     style={{
                       position: "absolute",
                       right: 12,
-                      // Narrow call bars can wrap to two 44px rows (~118px); keep
-                      // the PiP above the bar's worst-case height so Ming's video
-                      // is never covered while a slide is shared.
-                      bottom: narrow ? 132 : 64,
+                      // Controls live below the canvas, so the PiP no longer
+                      // needs a guessed offset for a wrapping call bar.
+                      bottom: 12,
                       width: narrow ? 144 : 168,
                       aspectRatio: "16 / 9",
                       objectFit: "cover",
@@ -517,61 +826,128 @@ export function MingRoom({
                     }}
                   />
                 ) : null}
-                <audio ref={voiceRef} autoPlay aria-label={`Voice of ${AGENT}`} />
+                <audio ref={setVoice} autoPlay aria-label={`Voice of ${AGENT}`} />
               </>
-            ) : (
-              <p
-                style={{
-                  margin: 0,
-                  height: "100%",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: 14,
-                  color: "#cfc6ea",
-                }}
-              >
-                Joining {AGENT}…
+            ) : null}
+            {brandFloats ? <BrandFrame floating /> : null}
+            {scene && deckWidth !== null ? <GenDeck scene={scene} floatingWidth={deckWidth} narrow={narrow} onAsk={ask} /> : null}
+            </div>
+            {!palId ? (
+              <p style={{ margin: 0, padding: "12px 14px", textAlign: "center", fontSize: 14, color: "#cfc6ea", overflowWrap: "anywhere" }}>
+                {joined ? `Waiting for ${AGENT}…` : `Joining ${AGENT}…`}
               </p>
-            )}
-            <BrandFrame />
-            {scene && !narrow ? <GenDeck scene={scene} floating narrow={false} onAsk={ask} /> : null}
+            ) : null}
             <div
               style={{
-                position: "absolute",
-                left: 0,
-                right: 0,
-                bottom: 0,
                 display: "flex",
-                flexWrap: narrow ? "wrap" : undefined,
+                flexWrap: "wrap",
                 gap: 8,
                 justifyContent: "center",
                 padding: "10px 10px 12px",
                 background: "linear-gradient(180deg, transparent, rgba(15,10,31,0.8))",
               }}
             >
-              <button type="button" onClick={leave} style={callBtn}>
+              <button ref={leaveRef} type="button" onClick={leave} style={callBtn}>
                 Leave
               </button>
-              <button type="button" onClick={toggleMute} aria-pressed={muted} style={{ ...callBtn, background: muted ? "#b42318" : barBtn.background }}>
-                {muted ? "Unmute" : "Mute"}
+              <button type="button" onClick={toggleMute} disabled={!joined || audio.pending || audio.enabled === null} aria-label={audio.enabled === null ? "Microphone unavailable" : muted ? "Unmute microphone" : "Mute microphone"} aria-describedby={`${mediaId}-audio`} aria-pressed={audio.enabled === null ? undefined : muted} style={{ ...callBtn, background: muted ? "#b42318" : barBtn.background }}>
+                {audio.enabled === null ? "Microphone" : muted ? "Unmute" : "Mute"}
               </button>
-              <button type="button" onClick={toggleCam} aria-pressed={camOff} style={{ ...callBtn, background: camOff ? "#b42318" : barBtn.background }}>
-                {camOff ? "Camera on" : "Camera off"}
+              <button type="button" onClick={toggleCam} disabled={!joined || video.pending || video.enabled === null} aria-describedby={`${mediaId}-video`} aria-pressed={video.enabled === null ? undefined : camOff} style={{ ...callBtn, background: camOff ? "#b42318" : barBtn.background }}>
+                {video.enabled === null ? "Camera unavailable" : camOff ? "Camera on" : "Camera off"}
               </button>
             </div>
           </div>
+                <CallAgenda agenda={agenda} narrow={narrow} compact />
+              </div>
+            ) : (
+              <>
+                {!brandFloats ? <BrandFrame floating={false} /> : null}
+            <div style={{ borderRadius: 10, overflow: "hidden", background: "#0f0a1f" }}>
+            <div style={{ position: "relative", height: stageCanvasHeight({ narrow, joined }), minHeight: stageCanvasMinHeight({ narrow, joined }), maxHeight: "78vh" }}>
+            {palId ? (
+              <>
+                <video
+                  ref={setMainVideo}
+                  autoPlay
+                  playsInline
+                  aria-label={sharing ? "The slide Ming is sharing" : `Video of ${AGENT}`}
+                  style={{ width: "100%", height: "100%", objectFit: sharing ? "contain" : "cover", background: "#0f0a1f" }}
+                />
+                {sharing ? (
+                  <video
+                    ref={setPipVideo}
+                    autoPlay
+                    playsInline
+                    aria-label={`Video of ${AGENT}`}
+                    style={{
+                      position: "absolute",
+                      right: 12,
+                      // Controls live below the canvas, so the PiP no longer
+                      // needs a guessed offset for a wrapping call bar.
+                      bottom: 12,
+                      width: narrow ? 144 : 168,
+                      aspectRatio: "16 / 9",
+                      objectFit: "cover",
+                      borderRadius: 8,
+                      border: "1px solid rgba(255,255,255,0.4)",
+                      background: "#0f0a1f",
+                    }}
+                  />
+                ) : null}
+                <audio ref={setVoice} autoPlay aria-label={`Voice of ${AGENT}`} />
+              </>
+            ) : null}
+            {brandFloats ? <BrandFrame floating /> : null}
+            {scene && deckWidth !== null ? <GenDeck scene={scene} floatingWidth={deckWidth} narrow={narrow} onAsk={ask} /> : null}
+            </div>
+            {!palId ? (
+              <p style={{ margin: 0, padding: "12px 14px", textAlign: "center", fontSize: 14, color: "#cfc6ea", overflowWrap: "anywhere" }}>
+                {joined ? `Waiting for ${AGENT}…` : `Joining ${AGENT}…`}
+              </p>
+            ) : null}
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 8,
+                justifyContent: "center",
+                padding: "10px 10px 12px",
+                background: "linear-gradient(180deg, transparent, rgba(15,10,31,0.8))",
+              }}
+            >
+              <button ref={leaveRef} type="button" onClick={leave} style={callBtn}>
+                Leave
+              </button>
+              <button type="button" onClick={toggleMute} disabled={!joined || audio.pending || audio.enabled === null} aria-label={audio.enabled === null ? "Microphone unavailable" : muted ? "Unmute microphone" : "Mute microphone"} aria-describedby={`${mediaId}-audio`} aria-pressed={audio.enabled === null ? undefined : muted} style={{ ...callBtn, background: muted ? "#b42318" : barBtn.background }}>
+                {audio.enabled === null ? "Microphone" : muted ? "Unmute" : "Mute"}
+              </button>
+              <button type="button" onClick={toggleCam} disabled={!joined || video.pending || video.enabled === null} aria-describedby={`${mediaId}-video`} aria-pressed={video.enabled === null ? undefined : camOff} style={{ ...callBtn, background: camOff ? "#b42318" : barBtn.background }}>
+                {video.enabled === null ? "Camera unavailable" : camOff ? "Camera on" : "Camera off"}
+              </button>
+            </div>
+          </div>
+              </>
+            )}
+          <div role="status" aria-live="polite" aria-atomic="true" style={fine}>
+            <p id={`${mediaId}-audio`} style={{ margin: 0 }}>{audioStatus}</p>
+            <p id={`${mediaId}-video`} style={{ margin: 0 }}>{videoStatus}</p>
+          </div>
           <ChapterStage chapter={chapter} onPick={showChapter} onHide={() => setChapter(null)} />
-          {scene && narrow ? <GenDeck scene={scene} floating={false} narrow onAsk={ask} /> : null}
+          {scene && deckWidth === null ? <GenDeck scene={scene} floatingWidth={null} narrow={narrow} onAsk={ask} /> : null}
+          {scene ? <CallWhiteboard scene={scene} narrow={narrow} onAsk={ask} /> : null}
             </div>
             <aside aria-label={`Orbit panels beside ${AGENT}'s video`} style={narrow ? { minWidth: 0, width: "100%" } : { flex: "1 1 240px", minWidth: 240, maxWidth: 360 }}>
+              {/* Pinned narrow stages carry the compact agenda; the full agenda
+              below would double-announce the same live count. */}
+              {pinStage ? null : <CallAgenda agenda={agenda} narrow={narrow} />}
               {scene ? <ResourceBoard items={scene.whiteboard} narrow={narrow} onAsk={ask} /> : null}
               <OrbitPanels chapterSlug={chapter?.slug ?? null} planId={activePlanId} shapeChoice={shapeChoice} onShowChapter={showChapter} />
             </aside>
           </div>
           <p style={fine}>
             Pick a chapter under the video to put that build plan on this page. The buttons on an example do the same, and {AGENT} can share a slide inside the call. Use
-            Leave in the call bar to end your call. Closing the room here keeps this page open, and you can rejoin while the call is still running.
+            Leave or Close to disconnect this browser; neither cancels Ming&apos;s remote conversation. This page stays open, and you can rejoin while access still allows it.
           </p>
         </section>
         {transcript}
@@ -581,7 +957,47 @@ export function MingRoom({
 
   if (!info || !info.ready) return transcript;
   const access = roomAccess(info, now);
-  if (access.state === "over") return transcript;
+  if (access.state === "over") {
+    return (
+      <>
+        <Notice title={JOIN_COPY.over.title}>
+          {JOIN_COPY.over.body}{" "}
+          <a
+            href="/book"
+            style={
+              narrow
+                ? { display: "inline-block", padding: "10px 14px 10px 0", minHeight: 44, color: "#7137ea", textDecoration: "underline", textUnderlineOffset: "3px" }
+                : { color: "#7137ea", textDecoration: "underline", textUnderlineOffset: "3px" }
+            }
+          >
+            {JOIN_COPY.over.action}
+          </a>
+        </Notice>
+        {transcript}
+      </>
+    );
+  }
+
+  if (!capable) {
+    return (
+      <>
+        <Notice title={JOIN_COPY.unsupported.title}>
+          {JOIN_COPY.unsupported.body}{" "}
+          <a
+            href="/book"
+            style={
+              narrow
+                ? { display: "inline-block", padding: "10px 14px 10px 0", minHeight: 44, color: "#7137ea", textDecoration: "underline", textUnderlineOffset: "3px" }
+                : { color: "#7137ea", textDecoration: "underline", textUnderlineOffset: "3px" }
+            }
+          >
+            {JOIN_COPY.unsupported.action}
+          </a>
+        </Notice>
+        {transcript}
+      </>
+    );
+  }
 
   if (access.state === "early") {
     return (
@@ -605,17 +1021,13 @@ export function MingRoom({
         </p>
         <button
           type="button"
+          ref={phase === "opening" ? undefined : actionRef}
           onClick={open}
-          disabled={busy}
+          disabled={busy || roomState.teardownFailed}
           style={{ padding: "10px 18px", fontSize: 14, fontWeight: 600, color: "#ffffff", background: busy ? "#a58bea" : "#7137ea", border: 0, borderRadius: 8, cursor: busy ? "wait" : "pointer", minHeight: narrow ? 44 : undefined }}
         >
-          {busy ? "Opening the room…" : access.state === "rejoin" ? `Rejoin ${AGENT}` : "Join in your browser"}
+          {phase === "opening" ? "Opening the room…" : phase === "closing" ? "Closing the room…" : problem ? "Try joining again" : access.state === "rejoin" ? `Rejoin ${AGENT}` : "Join in your browser"}
         </button>
-        {problem ? (
-          <p role="alert" style={{ margin: "10px 0 0", fontSize: 13, color: "#b42318" }}>
-            {problem}
-          </p>
-        ) : null}
         <p style={fine}>
           {AGENT} is an AI host. The call is transcribed so Ove can follow up personally, and video is not recorded. Your browser will ask for your camera and
           microphone.
@@ -623,5 +1035,21 @@ export function MingRoom({
       </section>
       {transcript}
     </>
+  );
+  }
+
+  return (
+    <div ref={containerRef}>
+      <p ref={statusRef} tabIndex={-1} role="status" aria-live="polite" aria-atomic="true" style={fine}>
+        {phase === "opening" ? "Opening the room…" : phase === "joining" ? "Joining the browser call…" : phase === "joined" ? "Connected to the browser call" : phase === "closing" ? "Closing the room…" : phase === "error" ? "Browser room unavailable" : "Browser room closed"}
+      </p>
+      {phase === "opening" ? (
+        <button ref={actionRef} type="button" onClick={leave} style={chip(false, narrow)}>Cancel joining</button>
+      ) : null}
+      {problem ? <p role="alert" style={fine}>{problem}</p> : null}
+      {audio.error ? <p role="alert" style={fine}>{audio.error}</p> : null}
+      {video.error ? <p role="alert" style={fine}>{video.error}</p> : null}
+      {renderRoom()}
+    </div>
   );
 }

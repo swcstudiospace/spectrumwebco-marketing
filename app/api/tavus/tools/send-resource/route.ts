@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { cardPath, isPlanId, SAY, type DraftCard } from "@/convex/lib/draft";
 import { site } from "@/lib/content";
 import { mailBuildPlanPdf, mailCardLink, mailResource, mailResourceOverview } from "@/lib/mailers";
@@ -10,6 +11,7 @@ import {
   smsDeckText,
   smsFitsBudget,
   smsIdempotencyKey,
+  smsPlanPdfText,
   smsQuietHours,
 } from "@/lib/sms";
 import { authorised, loadTool, readToolBody, speak, toolSecret, toolText, unauthorised } from "@/lib/tavus-tool-body";
@@ -24,6 +26,7 @@ const OVERVIEW_DECK = "how-we-build.pdf";
 const SMS_KINDS: Record<string, { key: string; smsKind: string }> = {
   "sms-card": { key: "sms:card", smsKind: "card" },
   "sms-deck": { key: "sms:deck", smsKind: "deck" },
+  "sms-plan": { key: "sms:plan", smsKind: "plan" },
 };
 
 type Contact = {
@@ -47,6 +50,13 @@ type Consent = {
 function cardUrlFor(meeting: NonNullable<Contact>, origin: string) {
   if (!meeting.cardToken || !/^[a-f0-9]{32}$/.test(meeting.cardToken)) return undefined;
   return `${origin}${cardPath(meeting.cardToken)}`;
+}
+
+function resourceEmailKey(meetingId: string, resourceKey: string): string {
+  const digest = createHash("sha256")
+    .update(JSON.stringify(["swc-resource-email-v1", meetingId, resourceKey]))
+    .digest("hex");
+  return `swc-resource-${digest}`;
 }
 
 export async function POST(request: Request) {
@@ -86,7 +96,10 @@ async function sendEmailKind(kind: string, plan: string, conversationId: string)
     const deckUrl = `${origin}/ming/presentations/${plan}.pdf`;
     let sent = false;
     try {
-      sent = await mailResource({ name: meeting.name, email: meeting.email, planId: plan, deckUrl, cardUrl });
+      sent = await mailResource({
+        name: meeting.name, email: meeting.email, planId: plan, deckUrl, cardUrl,
+        idempotencyKey: resourceEmailKey(meeting.id, plan),
+      });
     } catch {
       sent = false;
     }
@@ -99,7 +112,10 @@ async function sendEmailKind(kind: string, plan: string, conversationId: string)
     const deckUrl = `${origin}/ming/presentations/${OVERVIEW_DECK}`;
     let sent = false;
     try {
-      sent = await mailResourceOverview({ name: meeting.name, email: meeting.email, deckUrl, cardUrl });
+      sent = await mailResourceOverview({
+        name: meeting.name, email: meeting.email, deckUrl, cardUrl,
+        idempotencyKey: resourceEmailKey(meeting.id, OVERVIEW_KEY),
+      });
     } catch {
       sent = false;
     }
@@ -121,6 +137,7 @@ async function sendEmailKind(kind: string, plan: string, conversationId: string)
         deckUrl,
         draft: meeting.draft,
         cardUrl,
+        idempotencyKey: resourceEmailKey(meeting.id, key),
       });
     } catch {
       sent = false;
@@ -133,7 +150,10 @@ async function sendEmailKind(kind: string, plan: string, conversationId: string)
   if (meeting.resourcesSent.includes(CARD_KEY)) return speak({ ok: true, duplicate: true, say: SAY.cardDuplicate });
   let sent = false;
   try {
-    sent = await mailCardLink({ name: meeting.name, email: meeting.email, cardUrl });
+    sent = await mailCardLink({
+      name: meeting.name, email: meeting.email, cardUrl,
+      idempotencyKey: resourceEmailKey(meeting.id, CARD_KEY),
+    });
   } catch {
     sent = false;
   }
@@ -155,6 +175,13 @@ async function sendSmsKind(kind: string, conversationId: string) {
     if (consent.value?.stopped) return speak({ ok: false, reason: "stopped", say: SAY.smsStopped });
     return speak({ ok: false, reason: "consent", say: SAY.smsConsent });
   }
+  // The plan link is dead without a stored, supported plan on the meeting's
+  // draft (the PDF route 404s without draft.planId): refuse before quiet,
+  // claiming or texting, telling Ming to pull up a build plan first — the
+  // actionable blocker, not the hold.
+  if (kind === "sms-plan" && !isPlanId(meeting.draft?.planId ?? "")) {
+    return speak({ ok: false, reason: "plan", say: SAY.smsPlanMissing });
+  }
   if (smsQuietHours()) return speak({ ok: false, reason: "quiet", say: SAY.smsQuiet });
 
   const key = SMS_KINDS[kind].key;
@@ -165,15 +192,57 @@ async function sendSmsKind(kind: string, conversationId: string) {
 
   const origin = (meeting.siteUrl || site.url).replace(/\/$/, "");
   const cardUrl = cardUrlFor(meeting, origin);
-  const text = kind === "sms-deck" ? smsDeckText(`${origin}/ming/presentations/${OVERVIEW_DECK}`) : cardUrl ? smsCardLinkText(cardUrl) : "";
-  if (!text || !smsFitsBudget(text)) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
+  const text =
+    kind === "sms-deck"
+      ? smsDeckText(`${origin}/ming/presentations/${OVERVIEW_DECK}`)
+      : kind === "sms-plan" && cardUrl
+        ? smsPlanPdfText(`${cardUrl}/plan.pdf`)
+        : cardUrl
+          ? smsCardLinkText(cardUrl)
+          : "";
+  // The plan link must stay a single segment; the card and deck kinds keep
+  // the existing two-segment budget untouched.
+  const withinBudget = kind === "sms-plan" ? smsFitsBudget(text, 1) : smsFitsBudget(text);
+  if (!text || !withinBudget) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
   const config = smsConfig();
   if (!config) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
+  // CR-02: sms-plan shares its once-only marker with the automatic post-call
+  // text through the invite-claim table under a plan-scoped meeting key, so
+  // whichever path texts first wins and the other reads duplicate.
+  const planClaimKey = kind === "sms-plan" ? `${meeting.id}:plan-pdf` : null;
+  if (planClaimKey) {
+    const planClaim = await loadTool<{ ok: boolean; duplicate: boolean }>("mutation", "sms:recordInviteSms", {
+      secret: toolSecret(),
+      meetingId: planClaimKey,
+      phone: to,
+    });
+    // A failed claim sent nothing: answer the failure line. Only a
+    // successful claim reporting a duplicate answers "already texted".
+    if (!planClaim.ok || !planClaim.value.ok) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
+    if (planClaim.value.duplicate) return speak({ ok: true, duplicate: true, say: SAY.smsDuplicate });
+  }
   let sent = false;
   try {
     sent = (await sendSms(to, text, config, smsIdempotencyKey(kind, conversationId))).ok;
   } catch {
     sent = false;
+  }
+  if (planClaimKey) {
+    // Settle writes still log with a short reason and no number; at-most-once
+    // means a lost write blocks the key, which the sweep then skips silently.
+    if (sent) {
+      await loadTool("mutation", "sms:confirmInviteSms", { secret: toolSecret(), meetingId: planClaimKey }).catch((err) =>
+        console.error("send-resource plan sms confirm failed", {
+          reason: err instanceof Error ? err.message : String(err),
+        }),
+      );
+    } else {
+      await loadTool("mutation", "sms:releaseInviteSms", { secret: toolSecret(), meetingId: planClaimKey }).catch((err) =>
+        console.error("send-resource plan sms release failed", {
+          reason: err instanceof Error ? err.message : String(err),
+        }),
+      );
+    }
   }
   if (!sent) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
   return markSent(conversationId, key, SAY.smsSent);

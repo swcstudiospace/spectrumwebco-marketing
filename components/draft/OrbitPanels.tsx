@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { LogoMark } from "@/components/Logo";
 import { AGENT } from "@/convex/lib/site";
 import { chapterTitle } from "@/lib/camera-deck";
@@ -19,6 +19,28 @@ export type OrbitPanelsProps = {
   onShowChapter?: ((slug: string) => void) | null;
 };
 
+// Mobile pass: inline styles cannot carry media queries, so one matchMedia listener drives the
+// narrow-viewport style switches below. It defaults to false, so server render and desktop
+// render exactly the styles they rendered before; only viewports at 640px or under switch over.
+const NARROW_QUERY = "(max-width: 640px)";
+
+function subscribeNarrow(onChange: () => void) {
+  const query = window.matchMedia(NARROW_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function narrowSnapshot(): boolean {
+  return window.matchMedia(NARROW_QUERY).matches;
+}
+
+function useNarrow() {
+  // The server snapshot is always wide, so the first client render matches
+  // the served tree exactly; the viewport value applies after hydration, and
+  // mobile shifts to the narrow tree in an update, never as a mismatch.
+  return useSyncExternalStore(subscribeNarrow, narrowSnapshot, () => false);
+}
+
 // Label tokens mirror the EngineStage readout/eyebrow styling; the corner
 // ticks echo the stage__corner frame. Normal flow only: these panels sit
 // beside the video in flex layout and never overlay it.
@@ -31,19 +53,20 @@ const panel: CSSProperties = {
   border: "1px solid #e2d9f7",
 };
 const corner: CSSProperties = { position: "absolute", width: 10, height: 10, borderColor: "#c9b8f0", borderStyle: "solid" };
-const toggle: CSSProperties = {
-  padding: "4px 10px",
-  fontSize: 12,
+// Touch-sized toggles on narrow viewports; desktop keeps the compact toggle.
+const toggle = (narrow: boolean): CSSProperties => ({
+  padding: narrow ? "10px 14px" : "4px 10px",
+  minHeight: narrow ? 44 : undefined,
+  fontSize: narrow ? 13 : 12,
   fontWeight: 600,
   color: "#7137ea",
   background: "#ffffff",
   border: "1px solid #e2d9f7",
   borderRadius: 6,
   cursor: "pointer",
-};
+});
 const body: CSSProperties = { margin: "8px 0 0", fontSize: 13, lineHeight: 1.5, color: "#372c50" };
 const fine: CSSProperties = { margin: "8px 0 0", fontSize: 12, lineHeight: 1.5, color: "#665880" };
-
 function Corners() {
   return (
     <span aria-hidden="true">
@@ -68,12 +91,13 @@ function PanelShell({
   onToggle: () => void;
   children: ReactNode;
 }) {
+  const narrow = useNarrow();
   return (
     <section aria-label={label} style={panel}>
       <Corners />
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
         <p style={{ ...eyebrow, margin: 0 }}>{label}</p>
-        <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={id} style={toggle}>
+        <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={id} style={toggle(narrow)}>
           {open ? "Hide" : "Show"}
         </button>
       </div>
@@ -91,6 +115,7 @@ function PanelShell({
 // matched from services.items by name), and the home proof facts.
 function BrandPanel() {
   const [open, setOpen] = useState(true);
+  const narrow = useNarrow();
   return (
     <PanelShell id="orbit-brand" label={`About ${site.brand}`} open={open} onToggle={() => setOpen((was) => !was)}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
@@ -107,10 +132,23 @@ function BrandPanel() {
           const status = services.items.find((item) => item.name === link.label)?.status;
           return (
             <li key={link.href} style={{ borderTop: "1px solid #ebe5f7", paddingTop: 8 }}>
-              <a href={link.href} style={{ fontSize: 13, fontWeight: 700, color: "#7137ea", textDecoration: "none" }}>
+              <a
+                href={link.href}
+                style={
+                  narrow
+                    ? { display: "inline-block", padding: "10px 14px 10px 0", minHeight: 44, fontSize: 13, fontWeight: 700, color: "#7137ea", textDecoration: "none" }
+                    : { fontSize: 13, fontWeight: 700, color: "#7137ea", textDecoration: "none" }
+                }
+              >
                 {link.label}
               </a>
-              {status ? <span style={{ fontSize: 11, color: "#665880" }}> · {status}</span> : null}
+              {status ? (
+                narrow ? (
+                  <span style={{ display: "block", fontSize: 11, color: "#665880", marginTop: 2 }}>{status}</span>
+                ) : (
+                  <span style={{ fontSize: 11, color: "#665880" }}> · {status}</span>
+                )
+              ) : null}
               <p style={{ ...fine, marginTop: 2 }}>{link.line}</p>
             </li>
           );
@@ -134,6 +172,7 @@ function BrandPanel() {
 // from lib/ming-plans.ts via lookupPlan.
 function PlanPanel({ chapterSlug, planId, shapeChoice, onShowChapter }: Omit<OrbitPanelsProps, "chapterSlug"> & { chapterSlug: string | null }) {
   const [open, setOpen] = useState(true);
+  const narrow = useNarrow();
   const stagedPlanId = chapterSlug && lookupPlan(chapterSlug) ? chapterSlug : null;
   const effectiveId = planId ?? stagedPlanId;
   const plan = effectiveId ? lookupPlan(effectiveId) : null;
@@ -144,7 +183,7 @@ function PlanPanel({ chapterSlug, planId, shapeChoice, onShowChapter }: Omit<Orb
         <div>
           <h3 style={{ margin: "10px 0 4px", fontSize: 16, color: "#1a0f33" }}>{plan.title}</h3>
           {onShowChapter ? (
-            <button type="button" onClick={() => onShowChapter(plan.id)} style={{ ...toggle, margin: "2px 0 6px" }}>
+            <button type="button" onClick={() => onShowChapter(plan.id)} style={{ ...toggle(narrow), margin: "2px 0 6px" }}>
               Show this chapter
             </button>
           ) : null}

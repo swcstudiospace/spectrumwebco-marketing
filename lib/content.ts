@@ -43,7 +43,6 @@ export const nav: NavItem[] = [
   { label: "Services", href: "/services" },
   { label: "Products", href: "/products" },
   { label: "Tools", href: "/tools" },
-  { label: "Docs", href: "/docs" },
   { label: "About", href: "/about" },
   { label: "Blog", href: "/blog" },
   { label: "News", href: "/news" },
@@ -59,7 +58,6 @@ export const footer = {
     ],
     [
       { label: "Blog", href: "/blog", icon: "blog" },
-      { label: "Docs", href: "/docs", icon: "guides" },
       { label: "News", href: "/news", icon: "news" },
       { label: "Newsletter", href: "/newsletter", icon: "newsletter" },
     ],
@@ -1159,7 +1157,7 @@ export const booking = {
     pending: "We’ve got your request and will email your video room link shortly.",
     smsOptIn: {
       label: "Text me the meeting link",
-      hint: "One text with your meeting link. Reply STOP to end texts.",
+      hint: "Two texts at most: your meeting link, and your Build Plan link after the call. Reply STOP to end texts.",
     },
   },
   offline: "Live booking is warming up — pick a time and we’ll confirm your invite by email.",

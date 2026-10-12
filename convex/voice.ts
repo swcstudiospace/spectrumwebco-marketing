@@ -99,9 +99,10 @@ function maxSeconds(meeting: Pick<Meeting, "startsAt" | "endsAt">) {
 }
 
 export const startVoice = action({
-  args: { secret: v.string(), id: v.string() },
+  args: { secret: v.string(), id: v.string(), consent: v.boolean() },
   handler: async (ctx: ActionCtx, args) => {
     guard(args.secret);
+    if (args.consent !== true) return { ok: false as const, reason: "consent" as const };
     const claim = await ctx.runMutation(claimVoiceRef, { id: args.id });
     if (claim.state === "missing") return { ok: false as const, reason: "missing" as const };
     if (claim.state === "open") return { ok: true as const, url: claim.url, duplicate: true as const };

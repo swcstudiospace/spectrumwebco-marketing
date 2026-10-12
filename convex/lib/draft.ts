@@ -43,16 +43,19 @@ export type DraftCard = {
   observedOnScreen?: string;
   preferredContact?: string;
   preferredTimes?: string;
+  confirmed?: string;
+  checklistProgress?: string;
 };
-
 export const SAY = {
   captured: "That's on the draft card. It's a draft, not agreed scope. Ove confirms it in writing.",
+  confirmed: "I've noted that you confirmed it. It's a draft, not agreed scope. Ove confirms it in writing.",
   blocked: "I can't put a price or a date on the card. Ove confirms that in writing.",
   missing: "I don't have that card in front of me. Ove will confirm it in writing.",
   empty: "I didn't catch a line to write down.",
   beat: "I can only write the goal, the constraints, the draft architecture, the first slice, or one open question.",
   split: "I've got both positions. I won't pick a winner. Ove can read them both.",
   splitMissing: "I need both positions before I write that down.",
+  voiceConsent: "I need your agreement before opening a Tavus audio-only follow-up room. It isn't a phone call.",
   voiceReady:
     "I've put a voice room link on your draft card. I won't read the long link out. It's audio only, and it's not a call on the phone network.",
   voiceDuplicate:
@@ -75,6 +78,7 @@ export const SAY = {
   sendUnknown: "I can't send that from here. Ove will confirm it in writing.",
   smsSent: "I've texted you the link. Ove confirms it in writing.",
   smsDuplicate: "I've already texted you that link. Ove confirms it in writing.",
+  smsPlanMissing: "There's no build plan on the card yet. Pull up a build plan first, and I'll text the link.",
   smsFailed: "I couldn't text that from here. Ove will confirm it in writing.",
   smsConsent: "I can only text you if you've opted in to texts. Ove confirms it in writing.",
   smsStopped: "You've opted out of texts, so I won't text you. Ove confirms it in writing.",
@@ -103,7 +107,7 @@ export function cleanBeat(text: string, max = TEXT_MAX): { ok: true; text: strin
 }
 
 export function cardPath(token: string) {
-  return `/meetings/${token}`;
+  return `/meeting/${token}`;
 }
 
 export function isBeat(value: string): value is Beat {
@@ -133,6 +137,8 @@ export function readbackSay(draft: DraftCard) {
     draft.preferredContact || draft.preferredTimes
       ? `You'd like Ove to follow up${draft.preferredContact ? ` by ${draft.preferredContact}` : ""}${draft.preferredTimes ? ` around ${draft.preferredTimes}` : ""}`
       : "",
+    draft.confirmed ? `You confirmed ${draft.confirmed}` : "",
+    draft.checklistProgress ? `${draft.checklistProgress}` : "",
   ].filter(Boolean);
   if (!bits.length) return SAY.readbackEmpty;
   return `${bits.join(". ")}.${READBACK_TAIL}`;
@@ -224,6 +230,8 @@ export function buildPlanPdfLines(input: BuildPlanPdfInput): string[] {
       draft.observedOnScreen,
       draft.preferredContact,
       draft.preferredTimes,
+      draft.confirmed,
+      draft.checklistProgress,
     ];
     for (const beat of beats) {
       if (typeof beat === "string" && beat.length > 0) lines.push(beat);

@@ -3,7 +3,8 @@ import { v, type GenericId } from "convex/values";
 import { action, internalAction, internalMutation, internalQuery, mutation, query, type ActionCtx } from "./lib/fn";
 import { siteKey } from "./lib/keys";
 import { findMeetingByConversation } from "./lib/conversation";
-import { fillFromDraft, type DraftCard } from "./lib/draft";
+import { BEATS, fillFromDraft, type DraftCard } from "./lib/draft";
+import { SMS_MAX_PER_CALL } from "./lib/sms";
 import { RECAP_EVENT, recapFields, type Recap } from "./lib/recap";
 import { AGENT } from "./lib/site";
 import { startRoom, tavusReady, voiceReady } from "./lib/tavus";
@@ -20,6 +21,8 @@ export const RECAP_WAIT_MS = 10 * 60_000;
 export const RECAP_RETRY_MS = 10 * 60_000;
 export const RECAP_LEASE_MS = 90_000;
 export const MAX_RECAP_ATTEMPTS = 6;
+// Post-email plan text retry window: never texts a visitor days later.
+export const PLAN_SMS_MAX_AGE_MS = 2 * 24 * 3_600_000;
 const DAY_MS = 24 * 3_600_000;
 const ACTIVE = ["requested", "scheduled", "joining", "live"] as const;
 const isActive = (status: string) => (ACTIVE as readonly string[]).includes(status);
@@ -37,7 +40,7 @@ const ref = {
   finish: makeFunctionReference<"mutation", { id: Id; conversationId?: string; roomUrl?: string; error?: string }, { retry: boolean }>("meetings:finishSummon"),
   taken: makeFunctionReference<"query", { from: number; to: number }, { start: number; end: number }[]>("meetings:takenInternal"),
   summon: makeFunctionReference<"action", { id: Id }, string>("meetings:summon"),
-  notify: makeFunctionReference<"action", { id: Id; kind: "confirmed" | "failed" | "recap" }, null>("meetings:notify"),
+  notify: makeFunctionReference<"action", { id: Id; kind: "confirmed" | "failed" | "recap" | "attendee-pdf" | "plan-sms" }, null>("meetings:notify"),
 };
 
 type MeetingDoc = {
@@ -77,8 +80,14 @@ type MeetingDoc = {
   attempts: number;
   joiningAt?: number;
   recapSentAt?: number;
-  voiceTranscript?: { role: "user" | "assistant"; content: string }[];
-  voiceRecap?: Recap;
+  buildPlanPdfClaimedAt?: number;
+  buildPlanPdfSentAt?: number;
+  buildPlanPdfError?: string;
+  buildPlanPdfAttempts?: number;
+  buildPlanPdfDueAt?: number;
+  planSmsSentAt?: number;
+  planSmsAttempts?: number;
+  planSmsDueAt?: number;
   voiceRecapError?: string;
   voiceRecapSentAt?: number;
   voiceRecapClaimedAt?: number;
@@ -128,6 +137,37 @@ function guard(secret: string) {
 }
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 300);
+
+// At least one stored draft beat exists: the sweep's attendee leg mirrors
+// the sendAttendeePdf email gate without importing server code.
+function hasDraftBeat(draft: DraftCard | undefined): boolean {
+  return BEATS.some((beat) => typeof draft?.[beat] === "string" && (draft[beat] ?? "").length > 0);
+}
+// Convex-safe port of lib/phone.ts auMobile: the sweep pre-filters
+// permanently ineligible numbers (STOP / no plan consent) without importing
+// server-only code. The send path re-checks and stays the source of truth.
+function normalizeAuMobile(input: string): string | null {
+  let digits = input.replace(/[\s\-.()]/g, "").replace(/^\+/, "");
+  if (/^04\d{8}$/.test(digits)) digits = `61${digits.slice(1)}`;
+  if (/^6104\d{8}$/.test(digits)) digits = `61${digits.slice(3)}`;
+  return /^614\d{8}$/.test(digits) ? digits : null;
+}
+
+// Sydney hour for the plan-text retry hold (8pm–8am Sydney never texts).
+// Mirrors lib/sms.ts SMS_QUIET_START_HOUR/END without importing server code.
+// Null when the runtime has no time-zone data: callers treat that as quiet
+// (hold, consume nothing) rather than risk a night-time text.
+function sydneyHour(now: number): number | null {
+  try {
+    const hour = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Sydney", hour: "numeric", hour12: false }).format(
+      new Date(now),
+    );
+    const parsed = Number.parseInt(hour, 10);
+    return Number.isFinite(parsed) ? parsed % 24 : null;
+  } catch {
+    return null;
+  }
+}
 
 export const status = action({
   args: { secret: v.string() },
@@ -243,6 +283,42 @@ export const get = query({
     guard(args.secret);
     const id = ctx.db.normalizeId("meetings", args.id);
     return id ? await ctx.db.get(id) : null;
+  },
+});
+
+// Public-safe Build Plan source for the token-addressed PDF route: no
+// secret, strict token shape, and only the fields the attendee document
+// needs. Email, phone, transcript, recap and perception never leave Convex.
+export const buildPlanForToken = query({
+  args: { token: v.string() },
+  handler: async (ctx, args) => {
+    if (!/^[a-f0-9]{32}$/.test(args.token)) return null;
+    const meeting = await ctx.db
+      .query("meetings")
+      .withIndex("by_card", (q) => q.eq("cardToken", args.token))
+      .first();
+    if (!meeting) return null;
+    return { name: meeting.name, planId: meeting.draft?.planId, draft: meeting.draft, siteUrl: meeting.siteUrl };
+  },
+});
+
+// Post-call Build Plan link text: stamped only on provider success, so a
+// failed text stays retryable while a sent one is never repeated. The
+// confirm also records `sms:plan` in resourcesSent, so the automatic text
+// counts in the same two-text per-call budget as the in-call card/deck/plan
+// texts (and the in-call sms-plan duplicate check sees it).
+export const markPlanSmsSent = mutation({
+  args: { secret: v.string(), id: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const id = ctx.db.normalizeId("meetings", args.id);
+    if (!id) return null;
+    const meeting = await ctx.db.get(id);
+    if (!meeting) return null;
+    const seen = new Set<string>(meeting.resourcesSent ?? []);
+    seen.add("sms:plan");
+    await ctx.db.patch(id, { planSmsSentAt: Date.now(), resourcesSent: [...seen] });
+    return null;
   },
 });
 
@@ -382,7 +458,7 @@ export const book = action({
 });
 
 export const notify = internalAction({
-  args: { id: v.id("meetings"), kind: v.union(v.literal("confirmed"), v.literal("failed"), v.literal("recap")) },
+  args: { id: v.id("meetings"), kind: v.union(v.literal("confirmed"), v.literal("failed"), v.literal("recap"), v.literal("attendee-pdf"), v.literal("plan-sms")) },
   handler: async (ctx, args) => {
     const meeting = await ctx.runQuery(ref.get, { id: args.id });
     if (!meeting) return null;
@@ -517,6 +593,58 @@ export const markRecapSent = mutation({
   },
 });
 
+// Post-call Build Plan PDF for the attendee: the same claim-then-confirm
+// shape as the owner recap. claimBuildPlanPdf stamps a lease before the
+// email goes out so a duplicate webhook and a sweep retry collapse to one
+// sender; markBuildPlanPdfSent is sticky once the mail lands; a failed send
+// hands the claim back via releaseBuildPlanPdf so the next retry can claim
+// again. Only the claim the failing send held is cleared.
+export const claimBuildPlanPdf = mutation({
+  args: { secret: v.string(), id: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const id = ctx.db.normalizeId("meetings", args.id);
+    const meeting = id ? await ctx.db.get(id) : null;
+    if (!meeting) return { claimed: false as const, duplicate: false as const, claimedAt: 0 };
+    if (meeting.buildPlanPdfSentAt) return { claimed: false as const, duplicate: true as const, claimedAt: 0 };
+    const now = Date.now();
+    // The lease is returned so the holder releases exactly what it stamped;
+    // no re-read is needed on the failure path (WR-03).
+    if ((meeting.buildPlanPdfClaimedAt ?? 0) > now - RECAP_LEASE_MS)
+      return { claimed: false as const, duplicate: false as const, claimedAt: 0 };
+    await ctx.db.patch(meeting._id, { buildPlanPdfClaimedAt: now });
+    return { claimed: true as const, duplicate: false as const, claimedAt: now };
+  },
+});
+export const markBuildPlanPdfSent = mutation({
+  args: { secret: v.string(), id: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const id = ctx.db.normalizeId("meetings", args.id);
+    if (id) await ctx.db.patch(id, { buildPlanPdfSentAt: Date.now(), buildPlanPdfDueAt: undefined });
+    return null;
+  },
+});
+
+// The optional error records a landed-but-unconfirmed send (WR-01): the mail
+// went out but the sent marker write failed, so the sweep must not resend.
+// A plain mail failure releases without an error and stays retryable.
+export const releaseBuildPlanPdf = mutation({
+  args: { secret: v.string(), id: v.string(), claimedAt: v.number(), error: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const id = ctx.db.normalizeId("meetings", args.id);
+    const meeting = id ? await ctx.db.get(id) : null;
+    if (meeting && meeting.buildPlanPdfClaimedAt === args.claimedAt) {
+      await ctx.db.patch(meeting._id, {
+        buildPlanPdfClaimedAt: undefined,
+        ...(args.error ? { buildPlanPdfError: args.error } : {}),
+      });
+    }
+    return null;
+  },
+});
+
 export const sweep = internalMutation({
   args: {},
   handler: async (ctx) => {
@@ -562,6 +690,86 @@ export const sweep = internalMutation({
       await ctx.db.patch(m._id, { recapClaimedAt: now, recapDueAt: now + RECAP_RETRY_MS, recapAttempts: (m.recapAttempts ?? 0) + 1 });
       await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "recap" });
       recapped++;
+    }
+    // Attendee Build Plan PDF retry (CR-01): bounded like the owner recap and
+    // independent of it — an owner-recap-done meeting still retries its
+    // attendee email. It schedules the attendee-only `attendee-pdf` notify
+    // kind, which runs sendAttendeePdf alone: the owner `recap` handler, its
+    // recapDueAt wait and its claim are never reached by an attendee retry,
+    // so the two loops can never schedule two owner sends. The email gate
+    // inside still skips meetings with no email, plan or content. A
+    // landed-but-unconfirmed send (WR-01, buildPlanPdfError) never
+    // reschedules.
+    for (const m of completed) {
+      if (!m.draft?.planId || m.buildPlanPdfSentAt || m.buildPlanPdfError) continue;
+      if (!m.transcript?.length && !hasDraftBeat(m.draft)) continue;
+      if ((m.buildPlanPdfAttempts ?? 0) >= MAX_RECAP_ATTEMPTS) continue;
+      if ((m.buildPlanPdfClaimedAt ?? 0) > now - RECAP_LEASE_MS) continue;
+      if (m.buildPlanPdfDueAt != null && m.buildPlanPdfDueAt > now) continue;
+      await ctx.db.patch(m._id, {
+        buildPlanPdfDueAt: now + RECAP_RETRY_MS,
+        buildPlanPdfAttempts: (m.buildPlanPdfAttempts ?? 0) + 1,
+      });
+      await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "attendee-pdf" });
+    }
+    // Post-email Build Plan link text retry: meetings whose attendee email
+    // landed — buildPlanPdfSentAt set, or the WR-01 ambiguity record
+    // (buildPlanPdfError "sent_unconfirmed", which is only ever written after
+    // the mail landed) — but whose plan link text is unsent (planSmsSentAt
+    // unset, and no in-call `sms:plan` in resourcesSent) get their own
+    // bounded retry through the `plan-sms` notify kind, which texts only and
+    // never resends the email. Bounded by attempts and age (never texts a
+    // visitor days later); quiet hours and permanent ineligibility (STOP, no
+    // `plan` consent, budget already used) hold without consuming an attempt
+    // — the next sweep schedules again. The consent/budget pre-checks mirror
+    // the send path, which re-reads and stays the source of truth.
+    for (const m of completed) {
+      // The email landed when it was marked sent, or when the WR-01 ambiguity
+      // record says so — pinned to "sent_unconfirmed", the only value ever
+      // written after the mail landed, so a future error value can never earn
+      // the text for an email that never went out.
+      const emailLanded = Boolean(m.buildPlanPdfSentAt) || m.buildPlanPdfError === "sent_unconfirmed";
+      if (!emailLanded || m.planSmsSentAt) continue;
+      if ((m.resourcesSent ?? []).includes("sms:plan")) continue;
+      if (!m.draft?.planId || !m.phone) continue;
+      // Exhausted retries also skip before any lookup below.
+      if ((m.planSmsAttempts ?? 0) >= MAX_RECAP_ATTEMPTS) continue;
+      // Deliberate at-most-once trade-off: if ANY claim row exists for the
+      // shared plan key — in flight, confirmed, or stuck — this pass cannot
+      // know whether the text went out, so it skips silently without spending
+      // an attempt, writing a marker, or logging. An in-flight send is left
+      // alone; if it fails and releases its claim the next pass retries with
+      // the budget intact, and a confirmed or stuck claim never sends twice.
+      // One cheap indexed lookup per pass, bounded by the two-day window.
+      const planClaim = await ctx.db
+        .query("smsInvites")
+        .withIndex("by_meeting", (q) => q.eq("meetingId", `${m._id}:plan-pdf`))
+        .first();
+      if (planClaim) continue;
+      // Permanent ineligibility burns no attempt: a STOPped number, a number
+      // without the `plan` kind, or an already-used two-text budget can never
+      // send, so hold like quiet hours do.
+      if ((m.resourcesSent ?? []).filter((entry) => entry.startsWith("sms:")).length >= SMS_MAX_PER_CALL) continue;
+      const to = normalizeAuMobile(m.phone);
+      if (!to) continue;
+      const consent = await ctx.db
+        .query("smsConsents")
+        .withIndex("by_phone", (q) => q.eq("phone", to))
+        .first();
+      if (!consent || consent.stopped || !consent.kinds.includes("plan")) continue;
+      // The retry window anchors on the call, never the booking: the email
+      // send time, else its claim time, else the call end. A meeting booked
+      // days ahead still gets its full window after the call.
+      if (now - (m.buildPlanPdfSentAt ?? m.buildPlanPdfClaimedAt ?? m.endsAt) > PLAN_SMS_MAX_AGE_MS) continue;
+      if ((m.planSmsDueAt ?? 0) > now) continue;
+      const hour = sydneyHour(now);
+      if (hour === null || hour >= 20 || hour < 8) continue;
+      if ((m.buildPlanPdfClaimedAt ?? 0) > now - RECAP_LEASE_MS) continue;
+      await ctx.db.patch(m._id, {
+        planSmsDueAt: now + RECAP_RETRY_MS,
+        planSmsAttempts: (m.planSmsAttempts ?? 0) + 1,
+      });
+      await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "plan-sms" });
     }
     // Legacy "requested" rows predate room-only booking (no Calendar step creates them
     // anymore): fail them closed once the window passes instead of provisioning.

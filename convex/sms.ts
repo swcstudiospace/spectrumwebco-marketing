@@ -80,6 +80,11 @@ export const recordStop = mutation({
 // two racing sends still collapse to one row. Only a provider success moves
 // to confirmInviteSms (sets sentAt); a failed send releases the claim by
 // deleting the row, so a retry can claim and send again.
+// Deliberate at-most-once trade-off: ANY existing row — confirmed or still
+// unconfirmed — reads duplicate and is never reclaimed, because the provider
+// may already have accepted the text while only the confirm write failed.
+// A stuck unconfirmed claim therefore blocks its key; the sweep skips such
+// meetings silently for that pass instead of retrying them.
 export const recordInviteSms = mutation({
   args: { secret: v.string(), meetingId: v.string(), phone: v.string() },
   handler: async (ctx, args) => {

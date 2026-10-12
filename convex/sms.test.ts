@@ -1,9 +1,8 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
 import { makeFunctionReference } from "convex/server";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import schema from "./schema";
-
 const modules = {
   "./_generated/api.js": async () => ({}),
   ...import.meta.glob(["./sms.ts", "./lib/*.ts"]),
@@ -19,6 +18,10 @@ const releaseInviteSms = makeFunctionReference<"mutation", Record<string, unknow
 
 beforeEach(() => {
   process.env.SITE_SERVER_SECRET = SECRET;
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("sms express opt-in", () => {
@@ -48,6 +51,22 @@ describe("sms express opt-in", () => {
     const t = convexTest(schema, modules);
     expect(await t.mutation(recordStop, { secret: SECRET, phone: "61499999999" })).toEqual({ ok: true });
     expect(await t.query(consentFor, { secret: SECRET, phone: "61499999999" })).toMatchObject({ stopped: true, kinds: [] });
+  });
+
+  it("merges the plan kind through the existing store and honours STOP", async () => {
+    const t = convexTest(schema, modules);
+    expect(await t.mutation(recordConsent, { secret: SECRET, phone: "61412345678", kinds: ["invite"] })).toEqual({
+      ok: true,
+    });
+    expect(await t.mutation(recordConsent, { secret: SECRET, phone: "61412345678", kinds: ["plan"] })).toEqual({
+      ok: true,
+    });
+    expect(await t.query(consentFor, { secret: SECRET, phone: "61412345678" })).toMatchObject({
+      kinds: ["invite", "plan"],
+      stopped: false,
+    });
+    expect(await t.mutation(recordStop, { secret: SECRET, phone: "61412345678" })).toEqual({ ok: true });
+    expect(await t.query(consentFor, { secret: SECRET, phone: "61412345678" })).toMatchObject({ stopped: true });
   });
 });
 
@@ -88,6 +107,36 @@ describe("sms invite claim-then-confirm", () => {
     // sentAt is set, so release must not delete the row: the invite stays sent.
     expect(await t.mutation(releaseInviteSms, { secret: SECRET, meetingId: "m3" })).toEqual({ ok: true });
     expect(await t.mutation(recordInviteSms, { secret: SECRET, meetingId: "m3", phone: "61412345678" })).toEqual({
+      ok: true,
+      duplicate: true,
+    });
+  });
+  it("never resends on a stale unconfirmed claim: any row is a duplicate", async () => {
+    vi.useFakeTimers();
+    const t = convexTest(schema, modules);
+    expect(await t.mutation(recordInviteSms, { secret: SECRET, meetingId: "m4", phone: "61412345678" })).toEqual({
+      ok: true,
+      duplicate: false,
+    });
+    // The provider may already have accepted the text while only the confirm
+    // write failed, so even an hours-old unconfirmed claim stays a duplicate.
+    vi.setSystemTime(Date.now() + 60 * 60_000);
+    expect(await t.mutation(recordInviteSms, { secret: SECRET, meetingId: "m4", phone: "61412345678" })).toEqual({
+      ok: true,
+      duplicate: true,
+    });
+  });
+
+  it("keeps a confirmed row a duplicate forever", async () => {
+    vi.useFakeTimers();
+    const t = convexTest(schema, modules);
+    expect(await t.mutation(recordInviteSms, { secret: SECRET, meetingId: "m5", phone: "61412345678" })).toEqual({
+      ok: true,
+      duplicate: false,
+    });
+    await t.mutation(confirmInviteSms, { secret: SECRET, meetingId: "m5" });
+    vi.setSystemTime(Date.now() + 24 * 60 * 60_000);
+    expect(await t.mutation(recordInviteSms, { secret: SECRET, meetingId: "m5", phone: "61412345678" })).toEqual({
       ok: true,
       duplicate: true,
     });

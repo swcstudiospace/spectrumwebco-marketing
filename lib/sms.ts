@@ -22,7 +22,9 @@ export const SMS_MAX_CONCAT_SEGMENTS = 2;
 export const SMS_QUIET_START_HOUR = 20;
 export const SMS_QUIET_END_HOUR = 8;
 export const SMS_TIME_ZONE = "Australia/Sydney";
-export const SMS_MAX_PER_CALL = 2;
+// Single source of truth lives in convex/lib/sms.ts so the Convex sweep can
+// share the budget without importing server-only code.
+export { SMS_MAX_PER_CALL } from "@/convex/lib/sms";
 
 const GSM_BASIC = "@£$¥èùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà";
 const GSM_EXTENDED = "^{}\\[~]|€";
@@ -66,6 +68,14 @@ export function smsDeckText(deckUrl: string) {
 // WebOTP line here; the call site checks smsFitsBudget before sending.
 export function smsInviteText(meetingUrl: string) {
   return `Your Spectrum Web Co meeting room is ready: ${meetingUrl} Reply STOP to end.`;
+}
+
+// Post-call build-plan link: the PDF travels by email and this text carries
+// only its link, fixed copy so a name never lands in the text (keeps GSM-7
+// and the one-segment budget). No WebOTP line here; the call site checks
+// smsFitsBudget before sending.
+export function smsPlanPdfText(pdfUrl: string) {
+  return `Your Spectrum Web Co build plan is ready: ${pdfUrl} Reply STOP to end.`;
 }
 
 export function smsQuietHours(now: Date = new Date()) {

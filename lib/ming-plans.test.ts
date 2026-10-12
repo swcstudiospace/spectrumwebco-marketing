@@ -46,8 +46,13 @@ describe("lookupPlan", () => {
   it("keeps every draft free of price, week count, date and team size", () => {
     for (const plan of Object.values(BUILD_PLANS)) {
       expect(plan.openQuestions).toHaveLength(2);
-      expect(plan.boundaries).toBe("Draft only. Ove confirms the shape in writing. No price, effort, dates or team size.");
-      expect(`${plan.spoken} ${plan.firstSlice}`).not.toMatch(BANNED);
+      expect(plan.boundaries).toMatch(/\bdraft\b/i);
+      expect(plan.boundaries).toMatch(/\bnot a commitment\b/i);
+      expect(plan.boundaries).toMatch(/\bOve confirms\b.*\bin writing\b/i);
+      for (const boundary of ["commercial", "delivery", "staffing"]) {
+        expect(plan.boundaries).toContain(boundary);
+      }
+      expect([plan.title, plan.spoken, plan.firstSlice, ...plan.openQuestions, plan.boundaries].join("\n")).not.toMatch(BANNED);
       for (const shape of plan.shapes) {
         expect(`${shape.label} ${shape.spoken}`).not.toMatch(BANNED);
       }

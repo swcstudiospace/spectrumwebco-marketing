@@ -10,11 +10,11 @@ tags:
   - SI
 ---
 
-Our intro calls are hosted by Ming Chen, our SI video agent, in Google Meet. It's a fast way to get your context down in detail, any time that suits you — and Ove reads every call before following up personally. Here's how to make the most of it.
+Our intro calls are hosted by Ming Chen, our SI video agent, in the interactive video room on this site. It's a fast way to get your context down in detail, any time that suits you — and Ove reads every call before following up personally. Here's how to make the most of it.
 
 ## How the call works
 
-You book a 30-minute slot, or start a call straight away from the booking page. A Google Calendar invite with the Meet link arrives in your inbox. About a minute before your time, Ming joins the call and waits for you. She greets you by your first name, mentions that the call is transcribed, and checks you still have the 30 minutes.
+You book a 30-minute slot, or start a call straight away from the booking page. Your invitation email carries the video-room link, with a calendar file attached. Join from your phone, tablet or laptop — no download, no account. About a minute before your time, Ming joins the call and waits for you. She greets you by your first name, mentions that the call is transcribed, and checks you still have the 30 minutes.
 
 Ming is powered by Tavus, a third-party AI video provider. She's an SI (Super Intelligence) host, not a person, and she'll say so whenever you ask.
 Ming can see your shared screen when you share it.

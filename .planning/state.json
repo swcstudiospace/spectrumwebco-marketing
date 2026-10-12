@@ -1,7 +1,7 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v1.0",
+  "milestone": "v2.0 — All-in Embedded Room (approved 2026-10-09)",
   "phases": [
     {
       "number": "1",
@@ -80,9 +80,9 @@
     }
   ],
   "next": {
-    "command": "/gsd:progress --next",
-    "label": "Advance to the next step (plan phase 3)",
-    "reason": "Phase 3 of 15 — needs a plan"
+    "command": "/gsd:progress",
+    "label": "Show progress",
+    "reason": "Unsure of state — showing progress"
   },
-  "updated_at": "2026-10-09T04:15:46.277Z"
+  "updated_at": "2026-10-11T22:24:35.614Z"
 }

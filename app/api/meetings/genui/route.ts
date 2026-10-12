@@ -3,6 +3,43 @@ import { buildCallScene, sceneIsSafe, type CallScene } from "@/lib/call-scene";
 import { refineCallScene } from "@/lib/call-scene-ai";
 import { chapterSlug as knownChapter } from "@/lib/camera-deck";
 import { lookupPlan } from "@/lib/ming-plans";
+import { buildPlanScene } from "@/lib/ming-build-plan-scene";
+
+// 5 s per-token minimum interval between model calls: comfortably above the
+// client's 900 ms debounce (components/draft/MingRoom.tsx), so a normal
+// settled-transcript burst never trips the throttle and the model actually
+// runs, and at or above the 4 s model timeout (lib/call-scene-ai.ts), so a
+// second request for the same token cannot fire while the first model call
+// is still in flight and stack cost.
+export const GENUI_MIN_INTERVAL_MS = 5000;
+// 30 s scene TTL: covers several debounce cycles, so a throttled request
+// replays the last model ordering instead of flickering back to catalogue.
+export const GENUI_SCENE_TTL_MS = 30000;
+// 200-entry cap with Map insertion-order eviction of the oldest key when
+// full. Best effort across serverless instances per the fixed contract:
+// each instance holds its own bounded map of scenes that already passed
+// sceneIsSafe, never a promise to share state.
+export const GENUI_SCENE_CACHE_MAX = 200;
+
+const genuiLastCall = new Map<string, number>();
+const genuiScenes = new Map<string, { scene: CallScene; at: number }>();
+const genuiInFlight = new Set<string>();
+
+function genuiRememberToken(token: string): void {
+  if (!genuiLastCall.has(token) && genuiLastCall.size >= GENUI_SCENE_CACHE_MAX) {
+    const oldest = genuiLastCall.keys().next();
+    if (!oldest.done) {
+      genuiLastCall.delete(oldest.value);
+      genuiScenes.delete(oldest.value);
+    }
+  }
+}
+
+export function clearGenuiSceneCache(): void {
+  genuiLastCall.clear();
+  genuiScenes.clear();
+  genuiInFlight.clear();
+}
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -45,12 +82,51 @@ export async function POST(request: Request) {
     chapterSlug: knownChapter(body?.chapterSlug),
     beats: card ?? undefined,
   });
+  // The scene-model allowlist the AI selection may name: read from the Phase
+  // 22 builder (never edited here), so patterns and node ids the model
+  // returns are validated against this plan and card, not trusted blindly.
+  // Null when the plan is unknown or a banned line blocks the scene.
+  const model = plan ? buildPlanScene(plan.id, card ?? undefined) : null;
+  if (model) scene.sceneModel = model;
   const lines = Array.isArray(body?.lines) ? body.lines.slice(0, 8).flatMap((line) => {
     if (!line || typeof line !== "object") return [];
     const row = line as { who?: unknown; text?: unknown };
     return [{ who: text(row.who), text: text(row.text) }];
   }) : [];
-  const refined = await refineCallScene(scene, lines);
-  const safe: CallScene = sceneIsSafe(refined) ? refined : scene;
+  const now = Date.now();
+  const hasCard = card !== null && typeof card === "object" && !Array.isArray(card);
+  const lastCall = genuiLastCall.get(token) ?? Number.NEGATIVE_INFINITY;
+  const throttled = genuiInFlight.has(token) || now - lastCall < GENUI_MIN_INTERVAL_MS;
+  let safe: CallScene;
+  if (hasCard && !throttled) {
+    // The last-call timestamp is written synchronously before the await
+    // (never after it resolves) and the in-flight flag is held until the
+    // call settles, so two overlapping requests for one token cannot both
+    // reach the model: the second is throttled to the cached scene or the
+    // deterministic scene below.
+    genuiRememberToken(token);
+    genuiLastCall.set(token, now);
+    genuiInFlight.add(token);
+    let refined: CallScene;
+    try {
+      refined = await refineCallScene(scene, lines);
+    } catch {
+      refined = scene;
+    } finally {
+      genuiInFlight.delete(token);
+    }
+    // Cache only scenes that came back from the model (a failed call
+    // returns the identical deterministic scene) and already passed
+    // sceneIsSafe, so a banned model output can never be replayed.
+    if (refined !== scene && sceneIsSafe(refined)) {
+      genuiScenes.set(token, { scene: refined, at: now });
+    }
+    safe = sceneIsSafe(refined) ? refined : scene;
+  } else if (throttled) {
+    const cached = genuiScenes.get(token);
+    safe = cached && now - cached.at < GENUI_SCENE_TTL_MS && sceneIsSafe(cached.scene) ? cached.scene : scene;
+  } else {
+    safe = scene;
+  }
   return Response.json(safe);
 }

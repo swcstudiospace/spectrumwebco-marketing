@@ -36,3 +36,29 @@ describe("roomAccess", () => {
     expect(roomAccess(facts({ status: "completed" }), START)).toEqual({ state: "over" });
   });
 });
+
+describe("roomAccess join-state matrix", () => {
+  it("holds early far out with opensAt at the lead window", () => {
+    expect(roomAccess(facts(), START - 60 * 60_000)).toEqual({ state: "early", opensAt: START - ROOM_LEAD_MS });
+  });
+
+  it("opens inside the lead window", () => {
+    expect(roomAccess(facts(), START - ROOM_LEAD_MS + 1)).toEqual({ state: "open" });
+    expect(roomAccess(facts(), START)).toEqual({ state: "open" });
+  });
+
+  it("closes a completed call even inside the slot", () => {
+    expect(roomAccess(facts({ status: "completed" }), END - 60_000)).toEqual({ state: "over" });
+  });
+
+  it("rejoins an existing room inside grace, then closes past it", () => {
+    const room = facts({ hasRoom: true, status: "live" });
+    expect(roomAccess(room, END + 60_000)).toEqual({ state: "rejoin" });
+    expect(roomAccess(room, END + ROOM_GRACE_MS - 1)).toEqual({ state: "rejoin" });
+    expect(roomAccess(room, END + ROOM_GRACE_MS + 1)).toEqual({ state: "over" });
+  });
+
+  it("closes a roomless slot inside the minimum-left window", () => {
+    expect(roomAccess(facts(), END - ROOM_MIN_LEFT_MS + 1)).toEqual({ state: "over" });
+  });
+});

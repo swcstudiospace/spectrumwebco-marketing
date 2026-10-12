@@ -5,6 +5,7 @@ import {
   isBeat,
   isPlanId,
   isShapeChoice,
+  TEXT_MAX,
   type DraftCard,
 } from "./lib/draft";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./lib/fn";
@@ -40,6 +41,8 @@ const PUBLIC_KEYS = [
   "observedOnScreen",
   "preferredContact",
   "preferredTimes",
+  "confirmed",
+  "checklistProgress",
 ] as const;
 
 export const captureBeat = mutation({
@@ -150,7 +153,7 @@ export const markResourceSent = mutation({
     guard(args.secret);
     const meeting = await byConversation(ctx, args.conversationId);
     if (!meeting) return { ok: false as const, reason: "missing" as const };
-    await ctx.db.patch(meeting._id, { resourcesSent: [...(meeting.resourcesSent ?? []), args.plan] });
+    await ctx.db.patch(meeting._id, { resourcesSent: [...new Set([...(meeting.resourcesSent ?? []), args.plan])] });
     return { ok: true as const };
   },
 });
@@ -173,6 +176,32 @@ export const observeScreen = mutation({
     const meeting = await byConversation(ctx, args.conversationId);
     if (!meeting) return { ok: false as const, reason: "missing" as const };
     await ctx.db.patch(meeting._id, { draft: mergeDraft(meeting.draft, { observedOnScreen: args.text }) });
+    return { ok: true as const };
+  },
+});
+
+export const confirmCard = mutation({
+  args: { secret: v.string(), conversationId: v.string(), text: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const meeting = await byConversation(ctx, args.conversationId);
+    if (!meeting) return { ok: false as const, reason: "missing" as const };
+    const cleaned = cleanBeat(args.text, TEXT_MAX);
+    if (!cleaned.ok) return { ok: false as const, reason: cleaned.reason };
+    await ctx.db.patch(meeting._id, { draft: mergeDraft(meeting.draft, { confirmed: cleaned.text }) });
+    return { ok: true as const };
+  },
+});
+
+export const noteChecklist = mutation({
+  args: { secret: v.string(), conversationId: v.string(), text: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const meeting = await byConversation(ctx, args.conversationId);
+    if (!meeting) return { ok: false as const, reason: "missing" as const };
+    const cleaned = cleanBeat(args.text, TEXT_MAX);
+    if (!cleaned.ok) return { ok: false as const, reason: cleaned.reason };
+    await ctx.db.patch(meeting._id, { draft: mergeDraft(meeting.draft, { checklistProgress: cleaned.text }) });
     return { ok: true as const };
   },
 });

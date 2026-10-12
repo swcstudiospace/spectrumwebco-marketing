@@ -32,11 +32,14 @@ const notice = {
 type Consent = { phone: string; consentedAt: number; kinds: string[]; stopped: boolean } | null;
 
 // Fresh express consent from the booking checkbox: an explicitly checked
-// opt-in for a valid AU mobile saves the "invite" kind (re-enabling a saved
-// STOP is deliberate — the visitor has just consented again). An unchecked
-// booking never writes anything here, so a saved STOP always survives a
-// re-booking. Best-effort: never throws and never blocks the booking; the
-// log line carries no number.
+// opt-in for a valid AU mobile saves the "invite" and "plan" kinds
+// (re-enabling a saved STOP is deliberate — the visitor has just consented
+// again). The plan kind authorises only the post-call build-plan PDF link
+// text (never attachments, never marketing); the booking checkbox hint names
+// both texts (the meeting link, and the Build Plan link after the call).
+// An unchecked booking never writes anything here, so a saved STOP always
+// survives a re-booking. Best-effort: never throws and never blocks the
+// booking; the log line carries no number.
 async function recordSmsInviteConsent(phone: string | undefined, optedIn: boolean) {
   if (!optedIn) return;
   try {
@@ -45,7 +48,7 @@ async function recordSmsInviteConsent(phone: string | undefined, optedIn: boolea
     await convexCall<{ ok: boolean }>("mutation", "sms:recordConsent", {
       secret: serverSecret(),
       phone: to,
-      kinds: ["invite"],
+      kinds: ["invite", "plan"],
     });
   } catch (err) {
     console.error("sms invite consent failed", { reason: err instanceof Error ? err.message : String(err) });
@@ -89,10 +92,20 @@ async function sendSmsInvite(
     if (!claimed.ok || claimed.duplicate) return;
     const result = await sendSms(to, text, config, smsIdempotencyKey("invite", meetingId));
     if (result.ok) {
-      await convexCall<{ ok: boolean }>("mutation", "sms:confirmInviteSms", { secret, meetingId });
+      await convexCall<{ ok: boolean }>("mutation", "sms:confirmInviteSms", { secret, meetingId }).catch((err) =>
+        console.error("sms invite confirm failed", {
+          name,
+          reason: err instanceof Error ? err.message : String(err),
+        }),
+      );
       console.log("sms invite sent", { name });
     } else {
-      await convexCall<{ ok: boolean }>("mutation", "sms:releaseInviteSms", { secret, meetingId }).catch(() => undefined);
+      await convexCall<{ ok: boolean }>("mutation", "sms:releaseInviteSms", { secret, meetingId }).catch((err) =>
+        console.error("sms invite release failed", {
+          name,
+          reason: err instanceof Error ? err.message : String(err),
+        }),
+      );
       console.error("sms invite failed", { name, reason: result.reason });
     }
   } catch (err) {
@@ -133,7 +146,13 @@ export async function POST(request: Request) {
   let start = new Date();
   if (mode === "scheduled") {
     start = new Date(text(body.starts_at, 40));
-    const open = await openSlots();
+    let open: Date[];
+    try {
+      open = await openSlots();
+    } catch (err) {
+      console.error("meetings slots failed", { reason: err instanceof Error ? err.message : String(err) });
+      return reply({ ok: false, message: booking.states.failed }, 503);
+    }
     if (Number.isNaN(start.getTime()) || !open.some((s) => s.getTime() === start.getTime())) {
       return reply({ ok: false, message: booking.states.taken }, 409);
     }
@@ -196,6 +215,7 @@ export async function POST(request: Request) {
           end,
           summary: `Intro call with ${site.brand}`,
           description: `Topic: ${need.label}. Hosted by ${AGENT}, our AI video host, in the embedded video room on this site.${cardUrl ? ` Join and follow the draft notes (not a quote): ${cardUrl}` : ""}`,
+          ...(cardUrl ? { url: cardUrl } : {}),
           organizer: site.email,
         }),
       },

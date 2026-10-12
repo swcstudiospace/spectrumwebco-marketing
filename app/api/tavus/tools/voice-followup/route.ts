@@ -6,16 +6,18 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   if (!authorised(request)) return unauthorised();
-  const { conversationId } = readToolBody(await request.json().catch(() => null));
+  const { conversationId, args } = readToolBody(await request.json().catch(() => null));
+  if (args.consent !== true) return speak({ ok: false, reason: "consent", say: SAY.voiceConsent });
   if (!conversationId) return speak({ ok: false, reason: "missing", say: SAY.missing });
   const found = await loadTool<{ id: string } | null>("query", "draft:meetingForVoice", { secret: toolSecret(), conversationId });
   if (!found.ok || !found.value) return speak({ ok: false, reason: "missing", say: SAY.missing });
   const started = await loadTool<{ ok: true; url?: string; duplicate?: boolean; pending?: boolean } | { ok: false; reason?: string }>(
     "action",
     "voice:startVoice",
-    { secret: toolSecret(), id: found.value.id },
+    { secret: toolSecret(), id: found.value.id, consent: true },
   );
   if (!started.ok) return speak({ ok: false, reason: "voice", say: SAY.voiceFailed });
+  if (!started.value.ok && started.value.reason === "consent") return speak({ ok: false, reason: "consent", say: SAY.voiceConsent });
   if (!started.value.ok) return speak({ ok: false, reason: "missing", say: SAY.missing });
   if (started.value.duplicate) return speak({ ok: true, duplicate: true, say: SAY.voiceDuplicate });
   if (started.value.pending) return speak({ ok: true, pending: true, say: SAY.voicePending });

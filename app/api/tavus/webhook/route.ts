@@ -1,5 +1,5 @@
 import { convexCall } from "@/lib/convex/server";
-import { sendRecap, sendVoiceRecap, serverSecret, type Meeting } from "@/lib/meetings";
+import { sendAttendeePdf, sendRecap, sendVoiceRecap, serverSecret, type Meeting } from "@/lib/meetings";
 import { readTavusEvent } from "@/lib/recap";
 import { authorised } from "@/lib/tavus-tool-body";
 
@@ -21,6 +21,11 @@ export async function POST(request: Request) {
 
   if (out?.recap && !out.duplicate) {
     const sent = await (out.channel === "voice" ? sendVoiceRecap : sendRecap)(out.meeting);
+    // Attendee delivery is independent of the owner result: the end-of-call
+    // signal fires the attendee leg even when the owner send failed (the
+    // 500 below still signals the owner retry). Mid-call callbacks never
+    // reach here — only the recap-claimable signal does.
+    if (out.channel === "meet") await sendAttendeePdf(out.meeting);
     if (!sent) {
       console.error("tavus webhook failed", { hop: "mail", id: out.meeting._id, channel: out.channel });
       return Response.json({ ok: false }, { status: 500 });

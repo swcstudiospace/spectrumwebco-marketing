@@ -32,7 +32,7 @@ export default defineSchema({
   }).index("by_phone", ["phone"]),
 
   // One row per booking-confirmation SMS invite, so a duplicate or racing
-  // send never texts twice. The row is claimed (sentAt null) before the
+  // send never texts twice. The row is claimed (sentAt unset) before the
   // provider call; sentAt is set only on provider success, and a failed send
   // deletes the claim so a retry can claim again.
   smsInvites: defineTable({
@@ -87,6 +87,8 @@ export default defineSchema({
         observedOnScreen: v.optional(v.string()),
         preferredContact: v.optional(v.string()),
         preferredTimes: v.optional(v.string()),
+        confirmed: v.optional(v.string()),
+        checklistProgress: v.optional(v.string()),
       }),
     ),
     transcript: v.optional(
@@ -100,6 +102,14 @@ export default defineSchema({
     recapClaimedAt: v.optional(v.number()),
     recapAttempts: v.optional(v.number()),
     recapSentAt: v.optional(v.number()),
+    buildPlanPdfClaimedAt: v.optional(v.number()),
+    buildPlanPdfSentAt: v.optional(v.number()),
+    buildPlanPdfError: v.optional(v.string()),
+    buildPlanPdfAttempts: v.optional(v.number()),
+    buildPlanPdfDueAt: v.optional(v.number()),
+    planSmsSentAt: v.optional(v.number()),
+    planSmsAttempts: v.optional(v.number()),
+    planSmsDueAt: v.optional(v.number()),
     voiceTranscript: v.optional(
       v.array(v.object({ role: v.union(v.literal("user"), v.literal("assistant")), content: v.string() })),
     ),
