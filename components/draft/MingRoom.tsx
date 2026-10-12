@@ -18,7 +18,7 @@ import { applyAppMessage, parseRoomMessage, type TranscriptLine } from "@/lib/ro
 import { initialRoomState, RoomSession, type RoomState } from "@/lib/room-session";
 import { canJoinInBrowser, JOIN_COPY } from "@/lib/room-support";
 import { brandFrameFits, BREAKOUT_MIN_VIEWPORT, floatingDeckWidth, roomBreakout, stageCanvasHeight, stageCanvasMinHeight } from "@/lib/stage-float";
-import { roomFocusTarget } from "@/lib/room-focus";
+import { nextRoomFocus, roomFocusTarget } from "@/lib/room-focus";
 import type { BrowserRoom, RoomDependencies } from "@/lib/room-session";
 
 // Sends one typed request to Ming over the call's data channel, as if the visitor had said it. False when there is no call
@@ -694,30 +694,24 @@ function MingRoomOwner({
   }
 
   useEffect(() => {
-    if (!focusPending.current) return;
-    const target = roomFocusTarget(phase);
-    if (target === "none") return;
-    // Do not steal focus from draft content the visitor moved to while waiting.
-    const focused = document.activeElement;
-    if (focused !== document.body && !containerRef.current?.contains(focused)) {
-      focusPending.current = false;
-      return;
-    }
-    // Never scroll here: the join effect below owns page position (smooth,
-    // header-aware). A focus jump would race and cancel its smooth scroll.
-    if (target === "leave") {
+    const active = document.activeElement;
+    const decision = nextRoomFocus({
+      pending: focusPending.current,
+      target: roomFocusTarget(phase),
+      focused: active === document.body ? null : active,
+      inRoom: active !== document.body && !!containerRef.current?.contains(active),
+    });
+    if (decision.clearPending) focusPending.current = false;
+    // "none" never steals focus from draft content the visitor moved to
+    // while waiting; never scroll here — the join effect below owns page
+    // position, and a focus jump would race its smooth scroll.
+    if (decision.focus === "leave") {
       leaveRef.current?.focus({ preventScroll: true });
-      focusPending.current = false;
-    } else if (target === "cancel") {
-      // Opening/joining is transitional: focus Cancel but keep the pending
-      // flag so joined (or idle/error) still places focus on arrival.
-      actionRef.current?.focus({ preventScroll: true });
-    } else {
-      // Idle Join/Rejoin and the Try-again button share actionRef; fall back
-      // to the status message when it is missing or disabled.
+    } else if (decision.focus !== "none") {
+      // Cancel joining, Join/Rejoin, and Try joining again share actionRef;
+      // fall back to the status message when it is missing or disabled.
       const el = actionRef.current && !actionRef.current.disabled ? actionRef.current : statusRef.current;
       el?.focus({ preventScroll: true });
-      focusPending.current = false;
     }
   }, [phase]);
 
