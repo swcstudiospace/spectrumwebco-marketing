@@ -3,7 +3,7 @@ gsd_state_version: "1.0"
 milestone: v2.0
 milestone_name: All-in Embedded Room (approved 2026-10-09)
 status: awaiting_human
-stopped_at: Milestone v2.1 completed (override closeout, 2026-10-12); milestone v2.0 stays open until the live verifications run (Phase 15 and phases 3, 4, 5, 6, 8, 9, 10); PR 27 merges after these closeout commits
+stopped_at: Milestone v2.1 completed (override closeout, 2026-10-12); milestone v2.0 stays open until the live verifications run (Phase 15 and phases 3, 4, 5, 6, 8, 9, 10); PR 27 carries phase 29 and these closeout records
 last_updated: "2026-10-12T08:37:20.578Z"
 last_activity: 2026-10-12
 last_activity_desc: Milestone v2.1 completed and archived
@@ -129,8 +129,8 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 - SMS design amended after wave 1, on the provider's primary documentation: consent texts end with the platform's `{optout}` token (no configured opt-out line, no `MOBILE_MESSAGE_OPT_OUT_URL`), and `POST /api/sms/inbound` verifies the provider's `X-MM-Timestamp` and `X-MM-Signature` with `MOBILE_MESSAGE_WEBHOOK_SECRET` and reads the sender only. Plan 29-08 replaced the first design built in 29-01 and 29-02.
 - Review and security: `29-REVIEW.md` (1 blocker, 2 warnings, 7 info, all fixed or declined with reasons) and `29-SECURITY.md` (35 threats: 32 closed, 3 superseded, 0 open). The security audit found a defect the tests had missed (`chooseShape` kept a stale confirmation across a plan change); fixed in b3da1fc.
 - Hooks not run, by choice: Nyquist validate-phase (research is disabled, so no VALIDATION.md exists; each plan's tests were specified, plan-checked and verified) and ui-review (the only UI change is agenda wording, with no layout or styling change).
-- Audits: `.planning/v2.0-MILESTONE-AUDIT.md` (`gaps_found`) and `.planning/v2.1-MILESTONE-AUDIT.md` (`tech_debt`). Completion of either milestone is irreversible and `gsd-tools milestone complete <v> --confirm` was NOT run.
-- Owner decisions open: (1) override closeout of v2.0 and v2.1, or keep them open; (2) SMS consent is not verified by double opt-in (pre-existing, recorded as U-1 in `29-SECURITY.md` and the v2.1 audit); (3) enabling texts in production needs the provider credentials, a sender, the Webhook Signing Secret as `MOBILE_MESSAGE_WEBHOOK_SECRET` and registering `https://<site>/api/sms/inbound` in the provider dashboard.
+- Audits: `.planning/v2.0-MILESTONE-AUDIT.md` (`gaps_found`, milestone still open) and `.planning/milestones/v2.1-MILESTONE-AUDIT.md` (`tech_debt`, archived when v2.1 was completed). `gsd-tools milestone complete v2.1 --confirm` was run on the owner's explicit choice of an override closeout of v2.1 only; it was NOT run for v2.0, which stays open.
+- Owner decisions still open: (1) when to run the live verifications and then close v2.0 (the audit and `--dry-run` are ready); (2) SMS consent is not verified by double opt-in (pre-existing, recorded as U-1 in `29-SECURITY.md` and the v2.1 audit); (3) enabling texts in production needs the provider credentials, a sender, the Webhook Signing Secret as `MOBILE_MESSAGE_WEBHOOK_SECRET` and registering `https://<site>/api/sms/inbound` in the provider dashboard.
 - Still unrun: any provider write, Tavus provisioning or recrawl, publication, live call, real email or text, deployment.
 
 ### Pending Todos
@@ -138,8 +138,8 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 - Closeout batch merged to main with the full stack (PR #21 + PR #25; gates green 2026-10-10) — the live call now grades it
 
 - Human VER-04 is deferred until allocation and user readiness return, then resume with `/gsd-verify-work 15`. The real room call must confirm Ming joins and follows the knowledge/guardrail flow, agreed beats land on the draft card, screen observation is consented, a requested deck arrives without a duplicate, follow-up preference lands on the card, and the chapter slide appears on the room screen. Confirm the intro recap's draft fields/perception, memory and correction on a second call, and the separately consented audio-only room/voice recap where required by the deferred phase criteria.
-- The 2026-10-12 closeout request ran the audit step (see Phase 29 and Audit Outcome above). Completing and cleaning up the milestones still needs the owner's explicit override because human criteria remain unresolved. After the human results are recorded, resume `/gsd-verify-work 3`, `4`, `5`, `6`, `8`, `9` and `10` individually. Do not env-set TAVUS_PAL_ID back to pf4fee2148aa or TAVUS_FACE_ID back to r2821874203e: both already 400/404, and the swc-aimee documents are already gone.
-- Owner decision pending: override closeout of milestones v2.0 and v2.1 (audits written), or keep them open until the live checks run.
+- The 2026-10-12 closeout ran the audit and completed v2.1 as an override closeout (see Phase 29 and Audit Outcome above). Closing v2.0 needs the owner's explicit override too, because human criteria remain unresolved. After the human results are recorded, resume `/gsd-verify-work 3`, `4`, `5`, `6`, `8`, `9` and `10` individually. Do not env-set TAVUS_PAL_ID back to pf4fee2148aa or TAVUS_FACE_ID back to r2821874203e: both already 400/404, and the swc-aimee documents are already gone.
+- Owner decision pending: close milestone v2.0 as an override closeout, or keep it open until the live checks run (its audit is `.planning/v2.0-MILESTONE-AUDIT.md`).
 - Optional: recreate the Ming face from a widened (16:9) source image. Phoenix-4.5 faces cannot use green screen. Not required for the cutover that is already live.
 
 ### Blockers/Concerns
