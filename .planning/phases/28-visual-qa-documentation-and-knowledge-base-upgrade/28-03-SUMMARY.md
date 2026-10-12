@@ -77,3 +77,12 @@ Commits: 66a2e4b docs(28-03) round 2 pinned stage and PDF lines; c8a1180 docs(28
 - Gates: dry runs exit 0 (4992/4982), doc subset 5 files / 86 pass, npm test 860 pass, tsc exit 0, lint 0 errors. Commit 21c047a.
 
 - sms-plan (commit 0475d7e): doc 09 kinds list gains `sms-plan` (PDF link by text, stored `plan` consent, once-only marker shared with the automatic send), verified in the send-resource route and script enum; doc 31 and MEETINGS-SETUP checked, no contradiction, no duplication. Token figures refreshed to 4,994/4,984 with the measured/drifts wording kept. Gates: doc subset 6 files / 91 pass, npm test 66 files / 867 pass, tsc 0, lint 0 errors. Commit 95a3a19.
+
+## Greptile round 1 docs (Refs SPE-10279)
+
+- Doc 26 SMS paragraph: quotes the new two-text checkbox hint verbatim from `lib/content.ts`, notes the automatic plan text counts in the shared two-text budget (`sms:plan` in `resourcesSent` via `markPlanSmsSent`), the stored-supported-plan gate with the pull-up-a-plan say line, and failed-claim-reported-as-failure.
+- MEETINGS-SETUP delivery: end-of-call-only automatic send (same signal as owner-recap claimable, never mid-call), sweep retry split into attendee-only `attendee-pdf` (owner recap untouched) and bounded `plan-sms` (planSmsAttempts/planSmsDueAt, two-day age, quiet-hours hold, once-only, STOP honoured); plan-SMS section quotes the checkbox hint and the sms-plan gate.
+- Doc 31: chosen marker and What-you-confirmed gated on matching draft planId; other-plan PDFs show neither.
+- Gates: dry runs exit 0 (4994/4984), doc subset 6 files / 91 pass, npm test 68 files / 889 pass, tsc exit 0, lint 0 errors. Commit 7f16aa7.
+
+- Docs 2 (Refs SPE-10279): doc 26 SMS paragraph gains the ten-minute claim lease (stale/legacy reclaim, number-free logging), the sweep's no-attempt holds (STOP, no consent, used budget), sent_unconfirmed coverage without email resend, and plan-before-quiet ordering — all verified in convex/sms.ts, convex/meetings.ts, lib/meetings.ts. Setup attendee paragraph gains the owner-independent attendee leg (owner retry signal unchanged) plus the same plan-sms/sent_unconfirmed/skips detail; opt-in paragraph gains the claim lease and logging. Gates: dry runs exit 0 (4994/4984), doc subset 6 files / 94 pass, npm test 68 files / 904 pass, tsc exit 0, lint 0 errors. Commit 805afd2.
