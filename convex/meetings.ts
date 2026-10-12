@@ -744,9 +744,11 @@ export const sweep = internalMutation({
       .withIndex("by_status_start", (q) => q.eq("status", "completed").gte("startsAt", now - 2 * DAY_MS))
       .take(100);
     for (const m of completed) {
-      // IN-03: test for content, not presence — an empty transcript array is
-      // truthy but carries nothing worth a fallback email.
-      if (!m.transcript?.length || m.recapSentAt || !m.recapDueAt || m.recapDueAt > now) continue;
+      if (!m.transcript || m.recapSentAt || !m.recapDueAt || m.recapDueAt > now) continue;
+      // IN-03: arrival gates the fallback, and content decides whether there
+      // is anything to send — skip only when no transcript turns, no stored
+      // recap and no draft beats are reportable, mirroring the attendee leg.
+      if (!m.transcript.length && !m.recap && !hasDraftBeat(m.draft)) continue;
       if ((m.recapAttempts ?? 0) >= MAX_RECAP_ATTEMPTS || (m.recapClaimedAt ?? 0) > now - RECAP_LEASE_MS) continue;
       await ctx.db.patch(m._id, { recapClaimedAt: now, recapDueAt: now + RECAP_RETRY_MS, recapAttempts: (m.recapAttempts ?? 0) + 1 });
       await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "recap" });
@@ -759,7 +761,11 @@ export const sweep = internalMutation({
     // the voice-recap notify kind (voice only, never the attendee PDF),
     // bounded by MAX_RECAP_ATTEMPTS through voiceRecapAttempts.
     for (const m of completed) {
-      if (!m.voiceTranscript?.length || m.voiceRecapSentAt || !m.voiceRecapDueAt || m.voiceRecapDueAt > now) continue;
+      if (!m.voiceTranscript || m.voiceRecapSentAt || !m.voiceRecapDueAt || m.voiceRecapDueAt > now) continue;
+      // IN-03: arrival gates the fallback; draft beats belong to the intro
+      // call and can't be attributed to the voice room, so only voice turns
+      // or a stored voice recap count as reportable.
+      if (!m.voiceTranscript.length && !m.voiceRecap) continue;
       if ((m.voiceRecapAttempts ?? 0) >= MAX_RECAP_ATTEMPTS || (m.voiceRecapClaimedAt ?? 0) > now - RECAP_LEASE_MS) continue;
       await ctx.db.patch(m._id, { voiceRecapClaimedAt: now, voiceRecapDueAt: now + RECAP_RETRY_MS, voiceRecapAttempts: (m.voiceRecapAttempts ?? 0) + 1 });
       await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "voice-recap" });

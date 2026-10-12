@@ -95,8 +95,7 @@ status: complete
 - **WR-01 visitor-path threading:** `claimRoom` returns `claimedAt` in the claimed `Brief`; `joinRoom` passes it to its `releaseRoom` (not-configured and start-failure paths) and `saveRoom` calls.
 - **WR-01 bounded creation:** `startRoom` in `convex/lib/tavus.ts` (edited with Main's explicit clearance; no other plan touches it) passes `signal: AbortSignal.timeout(30_000)` to the Tavus fetch — well inside the 90 s lease, so a hung request fails and hands back exactly its own claim instead of outliving the lease.
 - **WR-01 tests:** new "a stale summon failure never clears a newer attempt's lease" (stale error keeps the newer lease with a total `{ retry: true }`; mismatched `releaseRoom` keeps it, matching stamp clears it); visitor-wins test now threads stamps and pins a mismatched-stamp losing `finishSummon` no-op.
-- **IN-01:** `claimRoom` collapsed to the single live-lease check with the reviewer's comment wording.
-- **IN-03:** both sweep legs test `m.transcript?.length` / `m.voiceTranscript?.length`; new "sweeps nothing for an empty transcript on either channel" (no recap/voice-recap dispatch, no attempts consumed past the due dates).
+- **IN-03 (refined):** arrival gates the fallback and content decides whether there is anything to send, mirroring the attendee leg. The meet leg keeps `!m.transcript` arrival and skips only when no transcript turns, no stored `m.recap` and no draft beats are reportable; the voice leg keeps `!m.voiceTranscript` arrival and skips only when no voice turns and no stored `m.voiceRecap` exist (draft beats belong to the intro call and don't count for voice). Tests: nothing-to-report fixture on either channel sends nothing and consumes no attempts; empty transcript with a stored analysis is retried by the sweep on both channels; empty meet transcript with a draft beat sends the fallback recap. Callback paths unchanged.
 
 ## Verify commands for the orchestrator
 

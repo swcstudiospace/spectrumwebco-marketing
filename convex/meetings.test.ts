@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeFunctionReference } from "convex/server";
 import { siteKey } from "./lib/keys";
 import schema from "./schema";
+import type { DraftCard } from "./lib/draft";
 
 const modules = {
   "./_generated/api.js": async () => ({}),
@@ -39,6 +40,7 @@ type Doc = {
   planSmsAttempts?: number;
   planSmsDueAt?: number;
   resourcesSent?: string[];
+  draft?: DraftCard;
   roomUrl?: string;
   roomClaimedAt?: number;
 };
@@ -1328,7 +1330,7 @@ describe("meetings", () => {
     expect((await t.query(get, { secret: SECRET, id: res.id })).voiceRecapAttempts).toBe(1);
   });
 
-  it("sweeps nothing for an empty transcript on either channel", async () => {
+  it("sweeps nothing when there is nothing to report on either channel", async () => {
     const t = convexTest(schema, modules);
     const res = await t.action(book, now());
     await t.mutation(tavusEvent, { secret: SECRET, conversationId: "conv1", event: "application.transcription_ready", transcript: [] });
@@ -1338,8 +1340,14 @@ describe("meetings", () => {
       await ctx.db.patch(id, { voiceConversationId: "voice1", voiceUrl: "https://tavus.daily.co/voice1" });
     });
     await t.mutation(tavusEvent, { secret: SECRET, conversationId: "voice1", event: "application.transcription_ready", transcript: [] });
-    // Both due dates arm, but an empty array carries no content: neither leg
-    // dispatches a content-free fallback nor consumes an attempt.
+    // The fixture carries no recap, no voiceRecap and no draft beats: both
+    // due dates arm, but neither leg dispatches a content-free fallback nor
+    // consumes an attempt.
+    const setup = await t.query(get, { secret: SECRET, id: res.id });
+    expect(setup).toMatchObject({ transcript: [], voiceTranscript: [] });
+    expect(setup.recap).toBeUndefined();
+    expect(setup.voiceRecap).toBeUndefined();
+    expect(setup.draft).toBeUndefined();
     vi.setSystemTime(Date.now() + 10 * 60_000 + 1_000);
     await t.mutation(sweep, {});
     await t.finishAllScheduledFunctions(vi.runAllTimers);
@@ -1347,6 +1355,60 @@ describe("meetings", () => {
     const stored = await t.query(get, { secret: SECRET, id: res.id });
     expect(stored.recapAttempts).toBeUndefined();
     expect(stored.voiceRecapAttempts).toBeUndefined();
+  });
+
+  it("retries a failed analysis send when the transcript came back empty", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.mutation(tavusEvent, { secret: SECRET, conversationId: "conv1", event: "application.transcription_ready", transcript: [] });
+    // The analysis arrives and the callback claims the send; the mail fails,
+    // so no sent marker is ever written.
+    const claimed = await t.mutation(tavusEvent, { secret: SECRET, conversationId: "conv1", event: "spectrum.intro_call_recap", recap: { summary: "Analysis without turns" } });
+    expect(claimed).toMatchObject({ recap: true, channel: "meet" });
+    // The claim lapses and the due date passes: the stored recap is
+    // reportable, so the sweep retries the owner send.
+    vi.setSystemTime(Date.now() + 10 * 60_000 + 1_000);
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id: res.id, kind: "recap" });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).recapAttempts).toBe(1);
+  });
+
+  it("retries a failed voice analysis send when the voice transcript came back empty", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.mutation(tavusEvent, { secret: SECRET, conversationId: "conv1", event: "application.transcription_ready", transcript: [{ role: "user", content: "Intro words" }] });
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, { voiceConversationId: "voice1", voiceUrl: "https://tavus.daily.co/voice1" });
+    });
+    await t.mutation(tavusEvent, { secret: SECRET, conversationId: "voice1", event: "application.transcription_ready", transcript: [] });
+    const claimed = await t.mutation(tavusEvent, { secret: SECRET, conversationId: "voice1", event: "spectrum.intro_call_recap", recap: { summary: "Voice analysis without turns" } });
+    expect(claimed).toMatchObject({ recap: true, channel: "voice" });
+    vi.setSystemTime(Date.now() + 10 * 60_000 + 1_000);
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies().filter((b) => b.kind === "voice-recap")).toContainEqual({ id: res.id, kind: "voice-recap" });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).voiceRecapAttempts).toBe(1);
+  });
+
+  it("sends the fallback recap from draft beats when the transcript came back empty", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.mutation(tavusEvent, { secret: SECRET, conversationId: "conv1", event: "application.transcription_ready", transcript: [] });
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, { draft: { goal: "Shape the intake flow" } });
+    });
+    // No transcript turns and no analysis, but the draft beat is reportable:
+    // the sweep sends the fallback recap.
+    vi.setSystemTime(Date.now() + 10 * 60_000 + 1_000);
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id: res.id, kind: "recap" });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).recapAttempts).toBe(1);
   });
 
   it("records a voice recap error without a transcript and does not send yet", async () => {
