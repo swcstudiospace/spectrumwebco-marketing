@@ -91,7 +91,6 @@ export default defineSchema({
         preferredContact: v.optional(v.string()),
         preferredTimes: v.optional(v.string()),
         confirmed: v.optional(v.string()),
-        checklistProgress: v.optional(v.string()),
       }),
     ),
     transcript: v.optional(

@@ -3,7 +3,7 @@ import { convexTest } from "convex-test";
 import { makeFunctionReference } from "convex/server";
 import { beforeEach, describe, expect, it } from "vitest";
 import schema from "./schema";
-
+import { participantTag } from "./lib/tavus";
 const modules = {
   "./_generated/api.js": async () => ({}),
   ...import.meta.glob(["./draft.ts", "./lib/*.ts"]),
@@ -36,10 +36,7 @@ const observeScreen = makeFunctionReference<"mutation", Record<string, unknown>,
 const confirmCard = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; reason?: string }>(
   "draft:confirmCard",
 );
-const noteChecklist = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; reason?: string }>(
-  "draft:noteChecklist",
-);
-
+const visitorTag = makeFunctionReference<"query", Record<string, unknown>, { tag: string } | null>("draft:visitorTag");
 const TOKEN = "ab".repeat(16);
 
 beforeEach(() => {
@@ -340,13 +337,45 @@ describe("draft card", () => {
     });
   });
 
-  it("stores the checklist snapshot and exposes it on the public card", async () => {
+  it("refuses banned preference windows and leaves prior draft content intact", async () => {
     const t = await seed();
-    expect(
-      await t.mutation(noteChecklist, { secret: SECRET, conversationId: "conv1", text: "Covered goal, constraints and first slice so far" }),
-    ).toEqual({ ok: true });
-    expect(await t.query(publicCard, { token: TOKEN })).toMatchObject({
-      checklistProgress: "Covered goal, constraints and first slice so far",
+    await t.mutation(captureBeat, { secret: SECRET, conversationId: "conv1", beat: "goal", text: "Ship the intake" });
+    for (const windows of ["$50 fixed price", "2026-11-01", "two engineers", "per week"]) {
+      expect(await t.mutation(notePreference, { secret: SECRET, conversationId: "conv1", channel: "email", windows })).toEqual({
+        ok: false,
+        reason: "blocked",
+      });
+    }
+    expect(await t.mutation(notePreference, { secret: SECRET, conversationId: "conv1", channel: "email", windows: "" })).toEqual({
+      ok: false,
+      reason: "empty",
+    });
+    expect(await t.query(publicCard, { token: TOKEN })).toMatchObject({ goal: "Ship the intake" });
+    expect(await t.query(publicCard, { token: TOKEN })).not.toMatchObject({ preferredTimes: expect.anything() });
+    expect(await t.mutation(notePreference, { secret: SECRET, conversationId: "missing", channel: "email", windows: "Tuesday afternoon" })).toEqual({
+      ok: false,
+      reason: "missing",
+    });
+  });
+
+  it("refuses banned screen observations and leaves prior draft content intact", async () => {
+    const t = await seed();
+    await t.mutation(captureBeat, { secret: SECRET, conversationId: "conv1", beat: "goal", text: "Ship the intake" });
+    for (const text of ["$50 fixed price", "2026-11-01", "two engineers", "per week"]) {
+      expect(await t.mutation(observeScreen, { secret: SECRET, conversationId: "conv1", text })).toEqual({
+        ok: false,
+        reason: "blocked",
+      });
+    }
+    expect(await t.mutation(observeScreen, { secret: SECRET, conversationId: "conv1", text: "" })).toEqual({
+      ok: false,
+      reason: "empty",
+    });
+    expect(await t.query(publicCard, { token: TOKEN })).toMatchObject({ goal: "Ship the intake" });
+    expect(await t.query(publicCard, { token: TOKEN })).not.toMatchObject({ observedOnScreen: expect.anything() });
+    expect(await t.mutation(observeScreen, { secret: SECRET, conversationId: "missing", text: "dashboard: revenue chart" })).toEqual({
+      ok: false,
+      reason: "missing",
     });
   });
 
@@ -369,5 +398,18 @@ describe("draft card", () => {
       ok: false,
       reason: "missing",
     });
+  });
+
+  it("resolves the same visitor tag through either conversation id", async () => {
+    const t = await seed();
+    const expected = await participantTag("ada@example.com");
+    expect(await t.query(visitorTag, { secret: SECRET, conversationId: "conv1" })).toEqual({ tag: expected });
+    expect(await t.query(visitorTag, { secret: SECRET, conversationId: "voice1" })).toEqual({ tag: expected });
+  });
+
+  it("returns null for an unknown conversation and rejects a wrong secret", async () => {
+    const t = await seed();
+    expect(await t.query(visitorTag, { secret: SECRET, conversationId: "unknown" })).toBeNull();
+    await expect(t.query(visitorTag, { secret: "wrong", conversationId: "conv1" })).rejects.toThrow(/unauthorized/);
   });
 });

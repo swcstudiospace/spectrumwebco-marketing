@@ -44,7 +44,6 @@ export type DraftCard = {
   preferredContact?: string;
   preferredTimes?: string;
   confirmed?: string;
-  checklistProgress?: string;
 };
 export const SAY = {
   captured: "That's on the draft card. It's a draft, not agreed scope. Ove confirms it in writing.",
@@ -138,7 +137,6 @@ export function readbackSay(draft: DraftCard) {
       ? `You'd like Ove to follow up${draft.preferredContact ? ` by ${draft.preferredContact}` : ""}${draft.preferredTimes ? ` around ${draft.preferredTimes}` : ""}`
       : "",
     draft.confirmed ? `You confirmed ${draft.confirmed}` : "",
-    draft.checklistProgress ? `${draft.checklistProgress}` : "",
   ].filter(Boolean);
   if (!bits.length) return SAY.readbackEmpty;
   return `${bits.join(". ")}.${READBACK_TAIL}`;
@@ -231,7 +229,6 @@ export function buildPlanPdfLines(input: BuildPlanPdfInput): string[] {
       draft.preferredContact,
       draft.preferredTimes,
       draft.confirmed,
-      draft.checklistProgress,
     ];
     for (const beat of beats) {
       if (typeof beat === "string" && beat.length > 0) lines.push(beat);
