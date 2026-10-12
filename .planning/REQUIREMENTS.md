@@ -152,9 +152,9 @@
 
 ### 3D clarity (owner request 2026-10-12)
 
-- [ ] **GFX-01**: The WebGL stage renders at min(devicePixelRatio, 2) for the whole visit; frame-time adaptive resolution removed; ratio holds at 2.0 on a DPR 2 viewport under 4x CPU throttling while scrolling
-- [ ] **GFX-02**: A devicePixelRatio change (other screen, browser zoom) re-applies min(new ratio, 2) without a reload
-- [ ] **GFX-03**: 3D stage labels land on whole device pixels so their text stays sharp at DPR 1, 2 and 3
+- [x] **GFX-01**: The WebGL stage renders at min(devicePixelRatio, 2) for the whole visit; frame-time adaptive resolution removed; ratio holds at 2.0 on a DPR 2 viewport under 4x CPU throttling while scrolling
+- [x] **GFX-02**: A devicePixelRatio change (other screen, browser zoom) re-applies min(new ratio, 2) without a reload
+- [x] **GFX-03**: 3D stage labels land on whole device pixels so their text stays sharp at DPR 1, 2 and 3
 
 ## Milestone v2.1 Requirements: archived
 
@@ -273,9 +273,9 @@ Milestone v2.1 (Immersive Call Experience, phases 22-29, 37 requirements) was co
 | OVL-05 | Phase 31 | Pending |
 | OVL-06 | Phase 31 | Pending |
 | OVL-07 | Phase 31 | Pending |
-| GFX-01 | Phase 32 | Pending |
-| GFX-02 | Phase 32 | Pending |
-| GFX-03 | Phase 32 | Pending |
+| GFX-01 | Phase 32 | Complete |
+| GFX-02 | Phase 32 | Complete |
+| GFX-03 | Phase 32 | Complete |
 
 **Coverage:**
 - v1 and v2.0 requirements: 97 total, in this file (82 earlier plus 15 added on 2026-10-12 for phases 30-32)

@@ -91,13 +91,13 @@
     {
       "number": "32",
       "name": "Crystal-Clear 3D Rendering",
-      "status": "pending"
+      "status": "complete"
     }
   ],
   "next": {
     "command": "/gsd:plan-phase 31",
-    "label": "Plan phase 31 (in-video overlays) from its UI-SPEC; finish phase 32 review and verification",
-    "reason": "Phase 30 complete; phase 32 in review fixes; phases 3-10 and 15 are human-deferred and wait for the Tavus allocation, so they are not the next step"
+    "label": "Finish the phase 31 UI-SPEC revision, then plan and execute phase 31 (in-video overlays)",
+    "reason": "Phases 30 and 32 complete; phases 3-10 and 15 are human-deferred and wait for the Tavus allocation, so they are not the next step"
   },
-  "updated_at": "2026-10-12T11:30:00.000Z"
+  "updated_at": "2026-10-12T11:36:00.000Z"
 }

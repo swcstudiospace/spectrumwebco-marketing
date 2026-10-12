@@ -36,7 +36,7 @@ User decision: drop the Google Meet fallback entirely for a uniform experience. 
 - [ ] **Phase 15: Live Provisioning and Cutover** - Create Ming's PALs in the Spectrum Web Co workspace, link connectors, check drift, cut Convex over, run the live Meet tests and retire the old PAL
 - [x] **Phase 30: SI Wording Across Meeting and Site** - Everywhere the site describes its own host, services or products it says SI (Super Intelligence), not AI: the meeting journey, the blog tags, the remaining brand labels and Ming's knowledge base (completed 2026-10-12)
 - [ ] **Phase 31: In-Video Generative UI Overlays** - While joined, every room element that sat around the video floats on top of it on transparent frosted-glass surfaces arranged around Ming, so the generative UI is in the video rather than around it in the page
-- [ ] **Phase 32: Crystal-Clear 3D Rendering** - The WebGL stage on every page renders at the screen's full pixel density for the whole visit, follows density changes, and keeps its labels on whole device pixels
+- [x] **Phase 32: Crystal-Clear 3D Rendering** - The WebGL stage on every page renders at the screen's full pixel density for the whole visit, follows density changes, and keeps its labels on whole device pixels (completed 2026-10-12)
 
 ## Phase Details
 
@@ -344,7 +344,7 @@ Plans:
   3. 3D stage labels land on whole device pixels, so their text stays sharp at DPR 1, 2 and 3.
   4. Render-only-when-visible, idle sleep and the reduced-motion still frame are unchanged; no new dependency; npm run lint, npm test and npm run build pass.
 
-**Plans**: 0 plans
+**Plans**: 1/1 plans complete
 
 Plans:
 - [ ] TBD (run /gsd-plan-phase 32 to break down)
@@ -373,7 +373,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 15. Live Provisioning and Cutover | 0/1 | Cut over 2026-10-10 — PALs checked, Convex live, room probe passed, Linear oauth linked; VER-04 human call still open. pf4fee2148aa and r2821874203e already 400/404, so do not roll back to them | - |
 | 30. SI Wording Across Meeting and Site | 1/1 | Complete    | 2026-10-12 |
 | 31. In-Video Generative UI Overlays | 0/? | Not started | - |
-| 32. Crystal-Clear 3D Rendering | 0/? | Not started | - |
+| 32. Crystal-Clear 3D Rendering | 1/1 | Complete    | 2026-10-12 |
 
 ### Embedded-room batch recorded as phases 16-21 (no phase directories)
 
