@@ -137,11 +137,11 @@ const previews: Preview[] = [
   },
   {
     name: "NewsletterIssue",
-    subject: newsletterIssueSubject({ title: "Agents that ship, and the ones that don't" }),
+    subject: newsletterIssueSubject({ title: "Bots vs agents: what's the difference and why bots are the future" }),
     element: (
       <NewsletterIssue
-        title="Agents that ship, and the ones that don't"
-        intro="This month: what separates a coding agent demo from one you'd trust in production, plus notes from the products we've been shipping."
+        title="Bots vs agents: what's the difference and why bots are the future"
+        intro="This month: the bots-versus-agents post, the KanbanOS platform page, and a plain-English guide to dApps."
         items={[
           {
             title: "Bots vs agents: what's the difference and why bots are the future",
@@ -150,15 +150,16 @@ const previews: Preview[] = [
             url: "https://www.spectrumweb.co/blog/bots-vs-agents",
           },
           {
-            title: "Shipping notes: KanbanOS",
-            summary: "What changed when we let a planning chat orchestrate CLI coding agents on a Kanban board.",
-            url: "https://www.spectrumweb.co/products",
+            title: "KanbanOS: Agentic SDLC Platform",
+            summary:
+              "KanbanOS plans work before your SI coding agents start, shares memory and skills across every runtime, and runs delivery on a board your team controls.",
+            url: "https://www.spectrumweb.co/products/kanbanos",
           },
           {
-            title: "Web3 without the hype",
+            title: "What is a dApp (decentralised application) and why it's beneficial",
             summary:
-              "Where on-chain components genuinely earn their place in a product, and where a database does the job better.",
-            url: "https://www.spectrumweb.co/blog",
+              "A plain-English guide to decentralised applications. How dApps work, where they beat traditional apps, the honest trade-offs, and Ethereum vs Solana.",
+            url: "https://www.spectrumweb.co/blog/what-is-a-dapp",
           },
         ]}
         unsubscribeUrl={unsubscribeUrl}

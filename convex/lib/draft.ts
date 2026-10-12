@@ -9,6 +9,13 @@ export type PlanId = (typeof PLAN_IDS)[number];
 export const PACE_CUES = ["rushed", "detail", "unclear"] as const;
 export type PaceCue = (typeof PACE_CUES)[number];
 
+export const PREFERENCE_CHANNELS = ["email", "phone", "video"] as const;
+export type PreferenceChannel = (typeof PREFERENCE_CHANNELS)[number];
+
+export function isPreferenceChannel(value: string): value is PreferenceChannel {
+  return (PREFERENCE_CHANNELS as readonly string[]).includes(value);
+}
+
 export const TEXT_MAX = 400;
 
 // Nothing stored for a meeting may carry a price, date, effort or team size. Classes, in order:

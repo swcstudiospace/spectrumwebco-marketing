@@ -1008,8 +1008,8 @@ async function cueCells() {
           src: iframe ? iframe.getAttribute("src") : null,
         };
       });
-      const pass = st.frame && st.pipLive && st.src === "/ming/presentations/video-intake.pdf#page=1";
-      scenarios.push({ name, expect: "frame-pip-live-page-1", pass, pageErrors, ...st });
+      const pass = st.frame && st.pipLive && st.src === "/ming/presentations/video-intake.pdf#page=1" && pageErrors.length === 0;
+      scenarios.push({ name, expect: "frame-pip-live-page-1", pass, pageErrors: [...pageErrors], ...st });
       console.log(`${pass ? "ok" : "FAIL"} cues ${name} frame=${st.frame} pipLive=${st.pipLive} src=${st.src}`);
       if (!pass) errors++;
       await page.screenshot({ path: join(resultsDir, `cue-frame-open-${vp.name}.png`) });
@@ -1025,6 +1025,11 @@ async function cueCells() {
   // chapter and Ming is back on the main video, with no session restart.
   if (openPage) {
     const name = "cue-frame-stop @ 1440x900";
+    // Own listener: the open cell's listener is still attached to this
+    // page, and its record was frozen above, so stop errors are booked
+    // here and never to cue-frame-open.
+    const stopPageErrors = [];
+    openPage.on("pageerror", (err) => stopPageErrors.push(`pageerror: ${String(err).slice(0, 200)}`));
     try {
       await openPage.evaluate(() => window.__qaCue?.("canvas_stop"));
       await openPage.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') == null, { timeout: 15000 });
@@ -1032,8 +1037,8 @@ async function cueCells() {
       const m = await mediaState(openPage);
       const presenting = await openPage.evaluate(() => document.querySelector("[data-room-stage]")?.getAttribute("data-presenting") === "true");
       const frameGone = await openPage.evaluate(() => document.querySelector('[data-zone="frame"]') == null && document.querySelector('[data-zone="pip"]') == null);
-      const pass = mediaPass(m) && !presenting && frameGone;
-      scenarios.push({ name, expect: "frame-pip-gone-main-live", pass, presenting, frameGone, media: m });
+      const pass = mediaPass(m) && !presenting && frameGone && stopPageErrors.length === 0;
+      scenarios.push({ name, expect: "frame-pip-gone-main-live", pass, pageErrors: stopPageErrors, presenting, frameGone, media: m });
       console.log(`${pass ? "ok" : "FAIL"} cues ${name} presenting=${presenting} frameGone=${frameGone} videos=${m.videos.length}`);
       if (!pass) errors++;
       await openPage.screenshot({ path: join(resultsDir, "cue-frame-stop-1440x900.png") });
@@ -1062,7 +1067,7 @@ async function cueCells() {
         const iframe = document.querySelector('iframe[title^="Chapter deck:"]');
         return { title: iframe ? iframe.getAttribute("title") : null, src: iframe ? iframe.getAttribute("src") : null };
       });
-      const pass = st.title === "Chapter deck: Video intake" && st.src != null && st.src.endsWith("#page=1");
+      const pass = st.title === "Chapter deck: Video intake" && st.src != null && st.src.endsWith("#page=1") && pageErrors.length === 0;
       scenarios.push({ name, expect: "plain-title-page-1", pass, pageErrors, ...st });
       console.log(`${pass ? "ok" : "FAIL"} cues ${name} title=${st.title} src=${st.src}`);
       if (!pass) errors++;
@@ -1090,11 +1095,14 @@ async function cueCells() {
       await new Promise((r) => setTimeout(r, 700));
       await page.evaluate(() => window.scrollTo(0, 0));
       await new Promise((r) => setTimeout(r, 300));
-      await page.screenshot({ path: join(resultsDir, "cue-camera-error-1440x900.png") });
+      await page.screenshot({ path: join(resultsDir, "cue-camera-error-1440x900.png"), fullPage: true });
       const checks = await page.evaluate(collectChecks);
-      const pass = checks.alertFit != null && checks.alertFit.inSlot === true;
-      scenarios.push({ name, expect: "alert-plate-in-slot", pass, pageErrors, alertFit: checks.alertFit });
-      console.log(`${pass ? "ok" : "FAIL"} cues ${name} inSlot=${checks.alertFit && checks.alertFit.inSlot}`);
+      const fit = checks.alertFit;
+      const pass = fit != null && fit.present === true && fit.withinStage !== false
+        && fit.noHOverflow === true && fit.heightOk === true && fit.inSlot === true
+        && pageErrors.length === 0;
+      scenarios.push({ name, expect: "alert-plate-fits-slot-clean", pass, pageErrors, alertFit: checks.alertFit });
+      console.log(`${pass ? "ok" : "FAIL"} cues ${name} inSlot=${fit && fit.inSlot} heightOk=${fit && fit.heightOk} errors=${pageErrors.length}`);
       if (!pass) errors++;
     } catch (err) {
       await recordScenarioError(name, "cue-camera-error-1440x900.png", page, err);

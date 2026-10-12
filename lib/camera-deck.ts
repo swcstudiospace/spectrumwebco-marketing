@@ -26,6 +26,13 @@ export function chapterTitle(slug: string): string {
   return CAMERA_CHAPTERS.find((chapter) => chapter.slug === slug)?.title ?? slug;
 }
 
+// One title rule for both chapter frames (regular and compact): the chapter
+// title, with `, page N` only when the clamped page is past page 1. A
+// 1-page deck never names a page.
+export function chapterFrameTitle(slug: string, page: number): string {
+  return `Chapter deck: ${chapterTitle(slug)}${page > 1 ? `, page ${page}` : ""}`;
+}
+
 export function openChapter(slug: string): CameraDeck | null {
   const safe = chapterSlug(slug);
   return safe ? { slug: safe, page: 1 } : null;

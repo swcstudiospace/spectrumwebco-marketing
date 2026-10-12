@@ -46,3 +46,8 @@ The executor ran no tests, type-checks, lint, build or harness per the assignmen
 
 - Banned windows and observation text return `ok: false` with reason and leave `publicCard` unchanged; clean windows and observations store as before; no `noteChecklist` mutation or `checklistProgress` member remains; the PDF input type compiles without the field.
 - Unresolvable conversations return FAIL with no fetch call; resolvable ones send the deterministic visitor tag with `any_strict`; the same email derives the same tag through either conversation id; the address never appears in logs; recall stays dormant on blank env.
+
+## Validation fixes
+
+- Gate fix: restored the dropped `if (!memory) return speak({ ok: false, reason: "empty", say: FAIL });` guard in `app/api/tavus/tools/recall-hindsight/route.ts` POST (the same replace-instead-of-insert slip as before). Full handler and test file re-read; no other dropped lines.
+- Nyquist DEBT-08 gap: `notePreference` stored the model-supplied `channel` verbatim, so a probe channel of `"$50 fixed price"` was stored as `preferredContact`. Fix: new shared `PREFERENCE_CHANNELS` (`email`, `phone`, `video`) plus `isPreferenceChannel` type guard in `convex/lib/draft.ts`, used by both `notePreference` (returns `{ ok: false, reason: "channel" }`, stores nothing) and the followup-preference route (visitor-facing behaviour unchanged). Test added: probe channel refused with the card left without `preferredContact`/`preferredTimes`; `video` stored.

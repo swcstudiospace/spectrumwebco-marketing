@@ -235,6 +235,11 @@ export function diffPal(expected: PalExpectation, live: PalLive): DriftRow[] {
     conferencing && typeof conferencing === "object" && "username" in conferencing ? conferencing.username : null;
   const liveAllowlist: unknown =
     conferencing && typeof conferencing === "object" && "allowlist" in conferencing ? conferencing.allowlist : null;
+  // Documents compare by name set: a duplicated ready name is not drift,
+  // only a missing or extra name is. Tool and other name rows keep the
+  // strict sameSet behaviour (counts included).
+  const expectedDocumentNames = [...new Set(expected.documentNames)];
+  const liveDocumentNames = isStringList(live.liveReadyDocumentNames) ? [...new Set(live.liveReadyDocumentNames)] : null;
 
   const rows: DriftRow[] = [
     text("pal_name", expected.palName, pal.pal_name),
@@ -272,7 +277,7 @@ export function diffPal(expected: PalExpectation, live: PalLive): DriftRow[] {
     ...toolRows(expected.tools, live.liveTools),
     set("skills.attached", expected.attachedSkills, live.liveAttachedSkills),
     text("tts.pronunciation_dictionary", expected.dictionaryName, live.liveDictionaryName),
-    set("documents", expected.documentNames, live.liveReadyDocumentNames),
+    set("documents", expectedDocumentNames, liveDocumentNames),
     set("layers.mcp.connectors", expected.mcpConnectors, live.liveMcpConnectors),
   ];
   return rows;

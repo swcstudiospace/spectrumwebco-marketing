@@ -64,6 +64,17 @@ Scene-keyed genui caching with a mismatched-response guard, per-deck page clamps
 - Each map now evicts its own oldest key via `boundSceneMap`: the throttle map on model-call entry, the scene map on scene write. Previously the scene map shared the throttle map's eviction, so failed calls (throttle stamp, no cached scene) let it grow without bound. The private `genuiRememberToken` helper is gone; both call sites use `boundSceneMap` directly.
 - The in-flight set is intentionally unbounded-by-eviction (comment at declaration): entries live only for the concurrent model call and are removed in the `finally`, so evicting a live key would wrongly admit a second model call for the same scene.
 - New route tests: "never grows either map past the cap after many failed-then-successful keys" (cap+1 failing keys stamp with zero scenes, then cap+1 successes past the interval keep both maps within the cap via the `genuiSceneCacheSizesForTest` seam) and "keeps a recently used key while older ones go" (newest key replays its model scene with no new call; oldest key re-runs the model). `docs/ming/27-call-visuals.md` bound reworded to 2000 scenes.
+
+## UI review fixes (22/24, no blockers)
+
+- Camera-error capture now uses `fullPage: true` (same as the QA_ALERT cell), so the alert slot and call bar below the 900 px fold are captured instead of only the viewport.
+- `, page N` title deduplicated: new exported pure `chapterFrameTitle(slug, page)` in `lib/camera-deck.ts` carries the one rule (suffix only when N > 1); both MingRoom frames call it with byte-identical rendered strings. New `chapterFrameTitle` unit tests: page-1 plan deck has no suffix, how-we-build page 6 reads "…, page 6", and out-of-range cues title the clamped last page (video-intake 7 → plain title, how-we-build 400 → page 6).
+- Every cue pass now requires zero page errors: `cue-frame-open` and `cue-page-clamp` add `pageErrors.length === 0`; `cue-frame-stop` gets its own `stopPageErrors` listener (the open record is frozen with a copy at push time, so stop errors are never booked to `cue-frame-open`); `camera-error-alert` requires all recorded `alertFit` checks (`present`, `withinStage`, `noHOverflow`, `heightOk`, `inSlot`) plus zero page errors. All five cells and their names are unchanged.
+
+## Nyquist audit fix (DEBT-17 gap: only the lead fixture item was real)
+
+- `scripts/render-emails.tsx` NewsletterIssue preview now uses only real site content: item 2 is the real KanbanOS product (seo title "KanbanOS: Agentic SDLC Platform" with its catalogue description, `/products/kanbanos`); item 3 is the real `content/blog/what-is-a-dapp.md` post (frontmatter title with its own description, `/blog/what-is-a-dapp`); the issue title follows the lead post and the intro is a factual one-liner naming the three real items. No brand AI, no price/date/effort/team-size, no invented clients; the meeting fixture is untouched.
+
 ## Deviations
 
 - `PAGES` lookup implemented as `Record<string, number>` via `Object.fromEntries` instead of the `Map` in the PATTERNS analog, per the project `ts-set-map` rule (static string-keyed tables use `Record`). Same lookup semantics.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyDeckCue, CAMERA_CHAPTERS, chapterSlug, openChapter, reportChapterPick, slideView } from "@/lib/camera-deck";
+import { applyDeckCue, CAMERA_CHAPTERS, chapterFrameTitle, chapterSlug, openChapter, reportChapterPick, slideView } from "@/lib/camera-deck";
 import { BUILD_PLANS } from "@/lib/ming-plans";
 
 describe("camera chapters", () => {
@@ -18,6 +18,25 @@ describe("camera chapters", () => {
     for (const id of Object.keys(BUILD_PLANS)) {
       expect(CAMERA_CHAPTERS.find((chapter) => chapter.slug === id)?.pages).toBe(1);
     }
+  });
+});
+
+describe("chapterFrameTitle", () => {
+  it("names no page on a 1-page deck", () => {
+    expect(chapterFrameTitle("video-intake", 1)).toBe("Chapter deck: Video intake");
+  });
+
+  it("appends the page above page 1", () => {
+    expect(chapterFrameTitle("how-we-build", 6)).toBe("Chapter deck: How we build, page 6");
+  });
+
+  it("titles the clamped page, never a page the deck lacks", () => {
+    const planCue = applyDeckCue("canvas_show_page", { slug: "video-intake", page: 7 }, null, null);
+    expect(planCue).toEqual({ slug: "video-intake", page: 1 });
+    if (planCue) expect(chapterFrameTitle(planCue.slug, planCue.page)).toBe("Chapter deck: Video intake");
+    const overviewCue = applyDeckCue("canvas_show_page", { slug: "how-we-build", page: 400 }, null, null);
+    expect(overviewCue).toEqual({ slug: "how-we-build", page: 6 });
+    if (overviewCue) expect(chapterFrameTitle(overviewCue.slug, overviewCue.page)).toBe("Chapter deck: How we build, page 6");
   });
 });
 
@@ -64,6 +83,30 @@ describe("applyDeckCue", () => {
     expect(applyDeckCue("canvas_show_page", { slug: "consented-voice", page_number: "2" }, null, null)?.page).toBe(1);
     expect(applyDeckCue("canvas_show_page", { slug: "how-we-build", page: 400 }, null, null)?.page).toBe(6);
     expect(applyDeckCue("canvas_show_page", { slug: "how-we-build", page: 7 }, null, null)?.page).toBe(6);
+  });
+
+  it("never resolves a page outside the chapter's PDF on any cue path", () => {
+    const asked: unknown[] = [undefined, null, "", "abc", Number.NaN, Number.POSITIVE_INFINITY, -1, 0, 0.5, 1, 1.9, 2, 5, 6, 6.5, 7, 30, 31, 400, "2", "7", "1e3"];
+    for (const chapter of CAMERA_CHAPTERS) {
+      const routes: [Record<string, unknown>, { slug: string; page: number } | null, string | null][] = [
+        [{ slug: chapter.slug }, null, null],
+        [{ document_name: chapter.slug }, null, null],
+        [{ url: `https://www.spectrumweb.co/ming/presentations/${chapter.slug}.pdf#page=9` }, null, null],
+        [{ document_id: "df-unknown" }, { slug: chapter.slug, page: 1 }, null],
+        [{ document_id: "df-unknown" }, null, chapter.slug],
+      ];
+      for (const [args, current, activePlanId] of routes) {
+        for (const page of asked) {
+          for (const key of ["page", "page_number"]) {
+            const deck = applyDeckCue("canvas_show_page", { ...args, [key]: page }, current, activePlanId);
+            expect(deck?.slug, `${chapter.slug} ${key}=${String(page)}`).toBe(chapter.slug);
+            expect(deck?.page, `${chapter.slug} ${key}=${String(page)}`).toBeGreaterThanOrEqual(1);
+            expect(deck?.page, `${chapter.slug} ${key}=${String(page)}`).toBeLessThanOrEqual(chapter.pages);
+            expect(Number.isInteger(deck?.page), `${chapter.slug} ${key}=${String(page)}`).toBe(true);
+          }
+        }
+      }
+    }
   });
 });
 

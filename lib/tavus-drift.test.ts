@@ -373,6 +373,26 @@ describe("diffPal", () => {
     expect(hasDrift(rows)).toBe(false);
   });
 
+  it("flags a wrong HTTP method and a moved auth location", () => {
+    const current = live();
+    const api = recapApi(current);
+    api.method = "GET";
+    expect(diffPal(expected, current).find((row) => row.field === `tools.${RECAP}.method`)).toMatchObject({
+      status: "drift",
+      expected: "POST",
+      live: "GET",
+    });
+    api.method = "POST";
+    if (!api.auth) throw new Error("recap auth missing");
+    api.auth.location = "query";
+    expect(diffPal(expected, current).find((row) => row.field === `tools.${RECAP}.auth`)).toMatchObject({
+      status: "drift",
+      expected: "x-site-key (header)",
+      live: "x-site-key (query)",
+    });
+    expect(hasDrift(diffPal(expected, current))).toBe(true);
+  });
+
   it("flags a missing or extra attached skill", () => {
     const current = live();
     current.liveAttachedSkills = ["presentation", "internet_search", "memory"];
@@ -428,6 +448,31 @@ describe("diffPal", () => {
     });
     expect(reordered.find((row) => row.field === "documents")).toMatchObject({ status: "ok" });
     expect(hasDrift(reordered)).toBe(false);
+  });
+
+  it("ignores duplicated ready names but flags a missing or extra name", () => {
+    const duplicated = diffPal(expected, {
+      ...live(),
+      liveReadyDocumentNames: ["00-ming-brief", "01-what-we-build", "how-we-build", "how-we-build"],
+    });
+    expect(duplicated.find((row) => row.field === "documents")).toMatchObject({ status: "ok" });
+    expect(hasDrift(duplicated)).toBe(false);
+    const missing = diffPal(expected, {
+      ...live(),
+      liveReadyDocumentNames: ["00-ming-brief", "01-what-we-build"],
+    });
+    expect(missing.find((row) => row.field === "documents")).toMatchObject({
+      status: "drift",
+      expected: "00-ming-brief, 01-what-we-build, how-we-build",
+      live: "00-ming-brief, 01-what-we-build",
+    });
+    expect(hasDrift(missing)).toBe(true);
+    const extra = diffPal(expected, {
+      ...live(),
+      liveReadyDocumentNames: ["00-ming-brief", "01-what-we-build", "how-we-build", "how-we-build", "stale-deck"],
+    });
+    expect(extra.find((row) => row.field === "documents")).toMatchObject({ status: "drift" });
+    expect(hasDrift(extra)).toBe(true);
   });
 
   it("reports documents unknown when the document list could not be read", () => {

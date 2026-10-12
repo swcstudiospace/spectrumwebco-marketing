@@ -15,7 +15,7 @@ import { GLASS_BORDER, GLASS_CONTROL_BORDER, GLASS_CSS, GLASS_STAGE_BG, GLASS_TE
 import { CallWhiteboard } from "@/components/draft/CallWhiteboard";
 import { BrandPanel, PanelShell, PlanPanel } from "@/components/draft/OrbitPanels";
 import { acceptGenuiScene, buildCallScene, callSceneCardSignature, type CallScene } from "@/lib/call-scene";
-import { applyDeckCue, CAMERA_CHAPTERS, chapterTitle, openChapter, reportChapterPick, slideView, type CameraDeck, type SlideScreen } from "@/lib/camera-deck";
+import { applyDeckCue, CAMERA_CHAPTERS, chapterFrameTitle, chapterTitle, openChapter, reportChapterPick, slideView, type CameraDeck, type SlideScreen } from "@/lib/camera-deck";
 import { applyAppMessage, parseRoomMessage, type TranscriptLine } from "@/lib/room-events";
 import { initialRoomState, RoomSession, type RoomState } from "@/lib/room-session";
 import { canJoinInBrowser, JOIN_COPY } from "@/lib/room-support";
@@ -1391,7 +1391,7 @@ function MingRoomOwner({
             <iframe
               key={`${chapter.slug}:${chapter.page}`}
               src={`/ming/presentations/${chapter.slug}.pdf#page=${chapter.page}`}
-              title={`Chapter deck: ${chapterTitle(chapter.slug)}${chapter.page > 1 ? `, page ${chapter.page}` : ""}`}
+              title={chapterFrameTitle(chapter.slug, chapter.page)}
               style={{ width: "100%", height: layout.iframeH, border: 0, borderRadius: 8, background: "#ffffff" }}
             />
           </div>
@@ -1401,7 +1401,7 @@ function MingRoomOwner({
             <iframe
               key={`${chapter.slug}:${chapter.page}`}
               src={`/ming/presentations/${chapter.slug}.pdf#page=${chapter.page}`}
-              title={`Chapter deck: ${chapterTitle(chapter.slug)}${chapter.page > 1 ? `, page ${chapter.page}` : ""}`}
+              title={chapterFrameTitle(chapter.slug, chapter.page)}
               style={{ width: "100%", height: "100%", border: 0, background: "#ffffff" }}
             />
           </div>

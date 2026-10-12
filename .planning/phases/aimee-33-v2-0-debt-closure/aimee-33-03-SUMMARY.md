@@ -71,6 +71,12 @@ Wave-1 review (IN-04) found no automated check pinning the 5,000-token prompt bu
 - `lib/tavus-pal-script.test.ts` gains "keeps both dry-run prompts within the 5,000-token budget": runs the real `node scripts/tavus-pal.mjs --dry-run --skip-documents` with and without `--outbound` via `execFileSync` (repo root cwd, `TAVUS_*` stripped from env so it stays offline and keyless), parses the script's own `System prompt: N characters, about T tokens` line, and asserts T ≤ 5000 for both profiles. Uses the script output as the source of truth, not a re-implementation.
 - `lib/tavus-drift.test.ts` typing: the `live()` factory returns `PalLive & { liveTools: FixtureTool[] }` so the `recapApi`/`recapParameters` helpers narrow real optional properties with throw guards (no assertions); the missing/extra-tool test uses plain `PalLive` since it reassigns `liveTools` and needs no narrowed helpers.
 
+## Validation fixes
+
+Nyquist audit caught a DEBT-13 gap: `sameSet` counts as well as names, so a duplicated ready document name reported `documents: drift`, contradicting locked D-13 (name set, not strict count) and Task 3 acceptance (count-only differences do not drift).
+- `lib/tavus-drift.ts` (`diffPal`): both name lists are deduped (`[...new Set(...)]`) before the `documents` row, so drift means a missing or extra name and duplicates alone are ok. Null still yields `unknown`. `sameSet`/`set` untouched, so tool, objective, guardrail, skill and connector rows keep strict counts-included behaviour.
+- `lib/tavus-drift.test.ts`: new "ignores duplicated ready names but flags a missing or extra name" case (duplicate set ok with no drift; missing name drift with expected/live text; extra name alongside a duplicate drift).
+
 ## Verify (orchestrator runs; executor ran nothing per wave contract)
 
 - `npx vitest run lib/ming-kb.test.ts app/ming/kb/route.test.ts`

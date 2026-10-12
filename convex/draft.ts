@@ -4,6 +4,7 @@ import {
   cleanBeat,
   isBeat,
   isPlanId,
+  isPreferenceChannel,
   isShapeChoice,
   TEXT_MAX,
   type DraftCard,
@@ -181,6 +182,7 @@ export const notePreference = mutation({
     guard(args.secret);
     const meeting = await byConversation(ctx, args.conversationId);
     if (!meeting) return { ok: false as const, reason: "missing" as const };
+    if (!isPreferenceChannel(args.channel)) return { ok: false as const, reason: "channel" as const };
     const cleaned = cleanBeat(args.windows, TEXT_MAX);
     if (!cleaned.ok) return { ok: false as const, reason: cleaned.reason };
     await ctx.db.patch(meeting._id, { draft: mergeDraft(meeting.draft, { preferredContact: args.channel, preferredTimes: cleaned.text }) });
