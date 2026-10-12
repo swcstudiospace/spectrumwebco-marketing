@@ -13,6 +13,7 @@ import { stateFor } from "@/lib/rigs/states";
 import type { RigName, RigState, Unit } from "@/lib/rigs/types";
 import { engineReady } from "@/lib/motion/transition";
 import { clamp, offsetWithin, pad, qs, qsa } from "@/lib/motion/dom";
+import { snapToDevicePixel } from "@/lib/motion/snap";
 
 const PAPER = "#ffffff";
 const NIGHT = "#12082b";
@@ -177,6 +178,32 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   if (nameEl) nameEl.textContent = first.name;
 
   const anchors = labels.map((l) => (rig ? rig.anchors[l.dataset.stageLabel ?? ""] ?? null : null));
+  // Label sizes are cached outside the frame loop: .stage__labels is
+  // display:none until the stage gains is-engine, so measuring earlier
+  // would cache 0 and mis-center every label by half its width. Zeros are
+  // never cached; measureLabels runs right after is-engine lands and on
+  // resize, and draw only ever reads the cache, never layout.
+  const labelWidths: number[] = labels.map(() => 0);
+  const labelHeights: number[] = labels.map(() => 0);
+  const measureLabels = () => {
+    for (let n = 0; n < labels.length; n++) {
+      const w = labels[n].offsetWidth;
+      const h = labels[n].offsetHeight;
+      if (w > 0) labelWidths[n] = w;
+      if (h > 0) labelHeights[n] = h;
+    }
+  };
+  // A zero that survives to frame time (fonts still loading, late layout)
+  // schedules one out-of-band re-measure instead of reading layout in draw.
+  let measureQueued = false;
+  const queueMeasure = () => {
+    if (measureQueued) return;
+    measureQueued = true;
+    requestAnimationFrame(() => {
+      measureQueued = false;
+      measureLabels();
+    });
+  };
   const labelsFor = (s: RigState) => labels.filter((l) => (s.labels ?? []).includes(l.dataset.stageLabel ?? ""));
 
   const aspect = vp ? vp.width() / vp.height() : 1.4;
@@ -209,13 +236,15 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   let frame = 0;
   let ready = false;
   let disposed = false;
-  let lastDraw = 0;
+  // Web-font loads change label sizes without resizing the host, so neither
+  // ResizeObserver fires; re-cache once when fonts settle. Guarded: a
+  // disposed engine never touches labels.
+  document.fonts?.ready.then(() => {
+    if (!disposed) measureLabels();
+  });
   let live: Live | null = null;
   const draw = () => {
     if (!vp || !ready) return;
-    const now = performance.now();
-    if (lastDraw) vp.adapt(now - lastDraw);
-    lastDraw = now;
     live?.frame();
     if (timeline) {
       const time = timeline.currentTime;
@@ -230,12 +259,16 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
     }
     if (writeUnits) writeUnits(instances, reduce || !loop ? 0 : loop.currentTime / 1000, reduce ? 0 : 1, live?.offsets);
     vp.render();
+    const dpr = window.devicePixelRatio || 1;
     for (let n = 0; n < labels.length; n++) {
       const label = labels[n];
       const anchor = anchors[n];
       if (!anchor) continue;
+      if (labelWidths[n] === 0 || labelHeights[n] === 0) queueMeasure();
       const p = vp.project(anchor);
-      label.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, calc(-100% - 10px))`;
+      const sx = snapToDevicePixel(p.x - labelWidths[n] / 2, dpr);
+      const sy = snapToDevicePixel(p.y - labelHeights[n] - 10, dpr);
+      label.style.transform = `translate3d(${sx}px, ${sy}px, 0)`;
     }
     frame++;
     if (telemetry && frame % 6 === 0 && !live?.busy()) {
@@ -247,6 +280,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
 
   const cleanup = () => {
     disposed = true;
+    measureObserver?.disconnect();
     header?.removeAttribute("data-dark");
     spine.removeAttribute("data-dark");
     stage.classList.remove("is-engine");
@@ -256,6 +290,12 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
     vp?.dispose();
   };
 
+  // Re-cache label sizes whenever the engine host changes size (fonts,
+  // viewport or layout shifts). The initial fire happens while labels are
+  // still display:none, which measureLabels ignores by never caching zeros.
+  const measureObserver = host ? new ResizeObserver(() => measureLabels()) : null;
+  if (host && measureObserver) measureObserver.observe(host);
+
   if (reduce) {
     if (!vp || !rig) engineReady();
     vp
@@ -264,6 +304,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
         if (disposed) return;
         ready = true;
         if (vp && rig) stage.classList.add("is-engine");
+        measureLabels();
         draw();
         engineReady();
       })
@@ -271,7 +312,10 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
         stage.classList.add("is-fallback");
         engineReady();
       });
-    const observer = new ResizeObserver(() => draw());
+    const observer = new ResizeObserver(() => {
+      measureLabels();
+      draw();
+    });
     if (host) observer.observe(host);
     setDark(Boolean(first.dark));
     return () => {
@@ -456,6 +500,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
         if (disposed) return;
         ready = true;
         stage.classList.add("is-engine");
+        measureLabels();
         const intro = createTimeline({ defaults: { ease: "out(4)" } }).add(viewport.dolly, { z: 0, duration: 2200, ease: "out(3)" }, 0);
         if (built.intro.length) {
           intro.add(built.intro, { y: 0, duration: 1200, ease: "outBack(1.25)", delay: stagger(90) }, 250);
