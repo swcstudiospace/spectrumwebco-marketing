@@ -442,10 +442,12 @@ Plans:
   3. docs/ming 09 (tool count and the confirm tool), 27 (AI scene on Vercel through OIDC or a key, the agenda), 28 and 31 (confirmation capture, the copy to Ove), README and MEETINGS-SETUP.md (env names `AI_GATEWAY_API_KEY` optional on Vercel and `GENUI_MODEL`, the blind copy, the unrun publication, recrawl and PAL provisioning steps, and a human QA script for what automation cannot check) match the merged code. BANNED clean; existing doc tests pass.
   4. npm test, lint and build pass; no provider write, Tavus call, live email or SMS.
 
-**Plans**: 0 plans
+**Plans**: 3/3 plans complete
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 28 to break down)
+- [x] 28-01: room visual QA harness on a production-faithful page shell, three rounds of defect fixes (touch targets, face-safe floating deck from the measured stage width, wide breakout, fold-fit stage, header and HUD clearance, pinned phone stage with compact agenda, deck controls, review fixes)
+- [x] 28-02: seven Build Plan PDFs rendered and read page by page, visitor-neutral checklist copy, automated two-page guard
+- [x] 28-03: docs 09, 27, 28, 31, README and MEETINGS-SETUP aligned to the shipped code, environment names, harness section, unrun steps and a nine-step human QA script
 
 ### Milestone v2.1 progress (2026-10-11)
 
@@ -457,5 +459,6 @@ Plans:
 | 25. Branded Invitation, SMS Join Flow and Mobile Polish | 1/1 | Complete, verified passed; scheduled reminder texts deferred (25-VERIFICATION.md) |
 | 26. Documentation and Knowledge Base Upgrade | 1/1 | Complete, verified passed; web publication and Tavus recrawl not run (26-VERIFICATION.md) |
 | 27. Interactive Overlay Completion and Delivery Hardening | 4/4 | Code complete, human_needed: provisioned PAL calls the confirm tool, live AI scene on Vercel OIDC, real Build Plan email with the blind copy, agenda on a real call (27-VERIFICATION.md) |
+| 28. Visual QA, Documentation and Knowledge Base Upgrade | 3/3 | Code complete, human_needed: real Tavus video and audio, iOS Safari and Android Chrome engines, live email and SMS, PAL provisioning, publication and recrawl (28-VERIFICATION.md) |
 
 Stale verification refreshed 2026-10-11: phases 1, 2, 7 and 14 now passed. Phases 3, 4, 5, 6, 8, 9, 10 and 15 stay human-deferred (see STATE.md Deferred Verification). Real client case studies remain unshipped: CASE_STUDIES is empty until Ove supplies approved, consented stories.

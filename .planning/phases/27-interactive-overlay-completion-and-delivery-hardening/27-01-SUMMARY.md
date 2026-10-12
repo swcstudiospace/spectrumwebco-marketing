@@ -69,3 +69,10 @@ All messages end `Refs SPE-10237`. Explicit-path `git add` only; nothing pushed.
 - Final tokens after restore: meet 4,992 / outbound 4,982, both `node scripts/tavus-pal.mjs --dry-run [--outbound]` exit 0 and at most 5,000. No compensating trim needed (+5 tokens each vs pre-review figures).
 - Verification re-run: owned tests 205/205 pass (`lib/tavus-drift.test.ts`, all `app/api/tavus/tools`, `convex/lib/draft`); owned files lint clean; `tsc` clean. Full `npm test` shows 10–11 failures confined to `app/api/meetings/genui/route.test.ts` (plan 27-02's file, modified in the working tree by its executor mid-run — totals shifted 833→835 between runs) and `npm run lint` shows 1 error in `components/draft/MingRoom.tsx` (plan 27-04's file): both re-run-confirmed as not this plan's, left untouched.
 - Commit: `f251447` fix(27-01) (`Refs SPE-10237`).
+
+## Review fixes 2 (phase 27 follow-up gap fix, SPE-10237)
+
+- `send-resource` route already supported kind `sms-plan` (authorised plan-PDF link text, consent kind `plan`, shared once-only marker with the automatic post-call send) but Ming could not ask for it. Added `sms-plan` to the `swc_send_resource` kind enum (`["plan-deck", "overview", "card", "plan-pdf", "sms-card", "sms-deck", "sms-plan"]`), to the tool description (`"a text of the card, overview, or plan link"`), and to the prompt sentence (`"Pass kind overview, card, sms-card, sms-deck or sms-plan only when they asked for that one"` — same asked-for-it condition as the other texts). No docs edited (another executor owns docs).
+- Budget: enum/description changes sit outside the system prompt; only the prompt sentence (+10 chars) moves the token figure. Final: meet 4,994 / outbound 4,984, both dry runs exit 0 and at most 5,000. No compensating trim needed.
+- Verification: targeted drift + tavus-tools tests 195/195 pass; full `npm test` 860/860 pass; `npm run lint` 0 errors (4 warnings, all untracked `convex/_generated/*`); `npx tsc --noEmit --incremental false` clean.
+- Commit: `0475d7e` feat(27-01) (`Refs SPE-10237`).
