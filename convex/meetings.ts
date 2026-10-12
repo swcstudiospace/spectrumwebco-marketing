@@ -21,13 +21,6 @@ export const RECAP_WAIT_MS = 10 * 60_000;
 export const RECAP_RETRY_MS = 10 * 60_000;
 export const RECAP_LEASE_MS = 90_000;
 export const MAX_RECAP_ATTEMPTS = 6;
-// In-flight grace for the shared plan-text claim: the SMS provider call
-// times out at 4.5s (lib/sms.ts sendSms) and the send path settles within
-// seconds, so a claim younger than this still belongs to a live send. Five
-// minutes is comfortably above that worst case while far below the retry
-// window; the sweep runs every minute, so an in-flight send costs at most a
-// few skipped passes and is re-evaluated next pass.
-export const PLAN_CLAIM_GRACE_MS = 5 * 60_000;
 // Post-email plan text retry window: never texts a visitor days later.
 export const PLAN_SMS_MAX_AGE_MS = 2 * 24 * 3_600_000;
 const DAY_MS = 24 * 3_600_000;
@@ -741,27 +734,18 @@ export const sweep = internalMutation({
       if (!m.draft?.planId || !m.phone) continue;
       // Exhausted retries also skip before any lookup below.
       if ((m.planSmsAttempts ?? 0) >= MAX_RECAP_ATTEMPTS) continue;
-      // At-most-once is the SMS contract: only a stuck claim row for the
-      // shared plan key blocks it for good. Never delete or take over a row.
+      // Deliberate at-most-once trade-off: if ANY claim row exists for the
+      // shared plan key — in flight, confirmed, or stuck — this pass cannot
+      // know whether the text went out, so it skips silently without spending
+      // an attempt, writing a marker, or logging. An in-flight send is left
+      // alone; if it fails and releases its claim the next pass retries with
+      // the budget intact, and a confirmed or stuck claim never sends twice.
+      // One cheap indexed lookup per pass, bounded by the two-day window.
       const planClaim = await ctx.db
         .query("smsInvites")
         .withIndex("by_meeting", (q) => q.eq("meetingId", `${m._id}:plan-pdf`))
         .first();
-      if (planClaim) {
-        // A confirmed claim means the text went out: skip quietly, no log and
-        // no marking — the sent marker already owns the rest.
-        if (planClaim.sentAt !== undefined) continue;
-        // A young claim still belongs to a live send (provider timeout 4.5s):
-        // skip this pass without marking anything and re-evaluate next pass.
-        // If that send fails and releases, the next sweep finds no claim and
-        // the retry budget is intact; if it succeeds the sent marker appears.
-        // Only an old, still-unconfirmed claim is stuck: log once (id only)
-        // and mark terminal.
-        if (now - planClaim._creationTime < PLAN_CLAIM_GRACE_MS) continue;
-        console.warn("meeting plan sms terminally held", { hop: "plan-sms", id: m._id });
-        await ctx.db.patch(m._id, { planSmsAttempts: MAX_RECAP_ATTEMPTS });
-        continue;
-      }
+      if (planClaim) continue;
       // Permanent ineligibility burns no attempt: a STOPped number, a number
       // without the `plan` kind, or an already-used two-text budget can never
       // send, so hold like quiet hours do.

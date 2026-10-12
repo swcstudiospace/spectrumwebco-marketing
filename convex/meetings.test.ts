@@ -680,58 +680,7 @@ describe("meetings", () => {
     expect(notifyBodies()).toContainEqual({ id: res.id, kind: "plan-sms" });
     expect(notifyBodies()).not.toContainEqual({ id: res.id, kind: "attendee-pdf" });
   });
-  it("sweep tells an in-flight plan claim from a stuck one", async () => {
-    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
-    const t = convexTest(schema, modules);
-    const res = await t.action(book, now());
-    await t.run(async (ctx) => {
-      const id = ctx.db.normalizeId("meetings", res.id);
-      if (!id) throw new Error("missing");
-      await ctx.db.patch(id, {
-        status: "completed",
-        phone: "0412 345 678",
-        transcript: [{ role: "user", content: "Hello from the intro call" }],
-        draft: { planId: "video-intake", goal: "Shape the intake flow" },
-        recapSentAt: Date.now(),
-        buildPlanPdfSentAt: Date.now(),
-      });
-      await ctx.db.insert("smsConsents", {
-        phone: "61412345678",
-        consentedAt: Date.now(),
-        kinds: ["invite", "plan"],
-        stopped: false,
-        updatedAt: Date.now(),
-      });
-      // A send is in flight right now: claimed, provider pending.
-      await ctx.db.insert("smsInvites", { meetingId: `${res.id}:plan-pdf`, phone: "61412345678" });
-    });
-    const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      // Fresh claim: skip this pass with nothing marked and no attempt spent.
-      await t.mutation(sweep, {});
-      await t.finishAllScheduledFunctions(vi.runAllTimers);
-      expect(notifyBodies()).toEqual([]);
-      expect(warned).not.toHaveBeenCalled();
-      expect((await t.query(get, { secret: SECRET, id: res.id })).planSmsAttempts).toBeUndefined();
-      // That send fails and releases: the next sweep finds no claim and the
-      // retry budget is intact, so the text is scheduled.
-      await t.run(async (ctx) => {
-        const row = await ctx.db
-          .query("smsInvites")
-          .withIndex("by_meeting", (q) => q.eq("meetingId", `${res.id}:plan-pdf`))
-          .first();
-        if (row) await ctx.db.delete(row._id);
-      });
-      await t.mutation(sweep, {});
-      await t.finishAllScheduledFunctions(vi.runAllTimers);
-      expect(notifyBodies()).toContainEqual({ id: res.id, kind: "plan-sms" });
-      expect(warned).not.toHaveBeenCalled();
-    } finally {
-      warned.mockRestore();
-    }
-  });
-
-  it("sweep marks only an old unconfirmed plan claim terminal, skipping confirmed ones quietly", async () => {
+  it("sweep skips silently while any plan-claim row exists, whatever its age or state", async () => {
     vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
     const t = convexTest(schema, modules);
     const complete = async (email: string) => {
@@ -759,31 +708,75 @@ describe("meetings", () => {
         updatedAt: Date.now(),
       });
     });
-    const stuck = await complete("claim-stuck@example.com");
+    const fresh = await complete("claim-fresh@example.com");
+    const old = await complete("claim-old@example.com");
     const confirmed = await complete("claim-confirmed@example.com");
     await t.run(async (ctx) => {
-      await ctx.db.insert("smsInvites", { meetingId: `${stuck}:plan-pdf`, phone: "61412345678" });
+      await ctx.db.insert("smsInvites", { meetingId: `${fresh}:plan-pdf`, phone: "61412345678" });
+      await ctx.db.insert("smsInvites", { meetingId: `${old}:plan-pdf`, phone: "61412345678" });
       const done = await ctx.db.insert("smsInvites", { meetingId: `${confirmed}:plan-pdf`, phone: "61412345678" });
       await ctx.db.patch(done, { sentAt: Date.now() });
     });
-    // Age both rows past the grace: only the unconfirmed one is stuck.
-    vi.setSystemTime(Date.now() + 6 * 60_000);
+    // Age the rows well past any in-flight window: every kind still skips.
+    vi.setSystemTime(Date.now() + 60 * 60_000);
     const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       await t.mutation(sweep, {});
       await t.finishAllScheduledFunctions(vi.runAllTimers);
       expect(notifyBodies()).toEqual([]);
-      expect(warned).toHaveBeenCalledTimes(1);
-      expect(warned).toHaveBeenCalledWith("meeting plan sms terminally held", { hop: "plan-sms", id: stuck });
-      expect(await t.query(get, { secret: SECRET, id: stuck })).toMatchObject({ planSmsAttempts: 6 });
-      expect((await t.query(get, { secret: SECRET, id: confirmed })).planSmsAttempts).toBeUndefined();
-      await t.mutation(sweep, {});
-      await t.finishAllScheduledFunctions(vi.runAllTimers);
-      expect(notifyBodies()).toEqual([]);
-      expect(warned).toHaveBeenCalledTimes(1);
+      expect(warned).not.toHaveBeenCalled();
+      for (const id of [fresh, old, confirmed]) {
+        const doc = await t.query(get, { secret: SECRET, id });
+        expect(doc.planSmsAttempts).toBeUndefined();
+        expect(doc.planSmsSentAt).toBeUndefined();
+        expect(doc.resourcesSent ?? []).not.toContain("sms:plan");
+      }
     } finally {
       warned.mockRestore();
     }
+  });
+
+  it("sweep retries with the budget intact once the plan claim is released", async () => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, {
+        status: "completed",
+        phone: "0412 345 678",
+        transcript: [{ role: "user", content: "Hello from the intro call" }],
+        draft: { planId: "video-intake", goal: "Shape the intake flow" },
+        recapSentAt: Date.now(),
+        buildPlanPdfSentAt: Date.now(),
+      });
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: Date.now(),
+        kinds: ["invite", "plan"],
+        stopped: false,
+        updatedAt: Date.now(),
+      });
+      await ctx.db.insert("smsInvites", { meetingId: `${res.id}:plan-pdf`, phone: "61412345678" });
+    });
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toEqual([]);
+    expect((await t.query(get, { secret: SECRET, id: res.id })).planSmsAttempts).toBeUndefined();
+    // The in-flight send fails and releases its claim: the next pass finds
+    // no row and schedules with the retry budget intact.
+    await t.run(async (ctx) => {
+      const row = await ctx.db
+        .query("smsInvites")
+        .withIndex("by_meeting", (q) => q.eq("meetingId", `${res.id}:plan-pdf`))
+        .first();
+      if (row) await ctx.db.delete(row._id);
+    });
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id: res.id, kind: "plan-sms" });
+    expect(await t.query(get, { secret: SECRET, id: res.id })).toMatchObject({ planSmsAttempts: 1 });
   });
 
   it("sweep anchors the plan-text window on the call, never the booking", async () => {

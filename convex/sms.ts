@@ -83,8 +83,8 @@ export const recordStop = mutation({
 // Deliberate at-most-once trade-off: ANY existing row — confirmed or still
 // unconfirmed — reads duplicate and is never reclaimed, because the provider
 // may already have accepted the text while only the confirm write failed.
-// A stuck unconfirmed claim therefore blocks its key for good; the sweep
-// treats that as terminal for the plan-text key instead of retrying it.
+// A stuck unconfirmed claim therefore blocks its key; the sweep skips such
+// meetings silently for that pass instead of retrying them.
 export const recordInviteSms = mutation({
   args: { secret: v.string(), meetingId: v.string(), phone: v.string() },
   handler: async (ctx, args) => {
