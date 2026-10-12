@@ -34,6 +34,9 @@ User decision: drop the Google Meet fallback entirely for a uniform experience. 
 - [x] **Phase 13: Meeting Pipeline Wiring** - Convex and Next.js carry the new pipeline: memory participant tags, perception analysis in the recap, the send-resource, follow-up-preference and screen-observed tool routes with header auth, new draft fields on the card and recap, tests (completed 2026-10-09)
 - [x] **Phase 14: Documentation and Privacy Copy** - Knowledge docs, MEETINGS-SETUP.md, the runbook and the visitor-facing copy describe the enterprise PAL: capabilities, connectors, env switches, memory and perception honesty (completed 2026-10-09)
 - [ ] **Phase 15: Live Provisioning and Cutover** - Create Ming's PALs in the Spectrum Web Co workspace, link connectors, check drift, cut Convex over, run the live Meet tests and retire the old PAL
+- [ ] **Phase 30: SI Wording Across Meeting and Site** - Everywhere the site describes its own host, services or products it says SI (Super Intelligence), not AI: the meeting journey, the blog tags, the remaining brand labels and Ming's knowledge base
+- [ ] **Phase 31: In-Video Generative UI Overlays** - While joined, every room element that sat around the video floats on top of it on transparent frosted-glass surfaces arranged around Ming, so the generative UI is in the video rather than around it in the page
+- [ ] **Phase 32: Crystal-Clear 3D Rendering** - The WebGL stage on every page renders at the screen's full pixel density for the whole visit, follows density changes, and keeps its labels on whole device pixels
 
 ## Phase Details
 
@@ -294,10 +297,62 @@ Plans:
 Plans:
 - [ ] 15-01: Workspace auth, create and check, connector linking, cutover, live tests, retirement
 
+### Phase 30: SI Wording Across Meeting and Site
+
+**Goal**: Everywhere Spectrum Web Co describes its own host, services or products, the site says SI (Super Intelligence), not AI: in the meeting journey, on the blog tags, in the remaining brand labels and in Ming's knowledge base. Requested by the owner on 2026-10-12.
+**Depends on**: Nothing (independent; lands before Phase 31 because both edit components/draft/MingRoom.tsx)
+**Requirements**: SIW-01, SIW-02, SIW-03, SIW-04, SIW-05
+**Success Criteria** (what must be TRUE):
+  1. Meeting journey: the room eyebrow reads "SI Solutions Architect"; the join card says Ming is "an SI (Super Intelligence) host, not a person"; the booking hint says "our SI (Super Intelligence) host"; the /book stage label and the booth rig label say SI host; the calendar invite description says "our SI video host"; the plan-flow step reads "SI video meeting" and its host line says SI host; the room's discovery question asks about "SI or Web3 parts"; the email preview fixture has Ming introduce herself as the SI host.
+  2. Blog: bots-vs-agents, cowork-applications and typesafe-jev-decision-model carry the tag SI instead of AI, so post pages, post cards and the RSS categories show SI; article bodies are unchanged.
+  3. Brand labels say SI: the social-card image line, the deck page lines and product categories, the account page and members studio labels, the console rig label and the news desk label.
+  4. Ming's knowledge base says SI wherever a document describes Spectrum Web Co's own work as AI; the KB manifest still lists 33 documents; the Tavus recrawl that carries the change into calls stays owner-run.
+  5. Unchanged on purpose: third-party names (Vercel AI Gateway, AI SDK, OpenAI, xAI, Azure OpenAI), vendor categories (AI providers, a third-party AI video provider), visitors' quoted words, the "As an AI language model" ban, code comments, blog article bodies and the guide's URL slug. A scan of the built HTML and RSS for a standalone "AI" finds only those; npm run lint, npm test and npm run build pass.
+
+**Plans**: 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 30 to break down)
+
+### Phase 31: In-Video Generative UI Overlays
+
+**Goal**: While a visitor is in the call, the whole room lives inside Ming's video. Every element that sat around the video (brand mark, name label, close control, agenda, generative deck, resource board, plan and brand panels, chapter picker, whiteboard, transcript, media status and call bar) floats on top of the video on transparent frosted-glass surfaces arranged around Ming, so the generative UI reads as part of the video instead of page furniture. Requested by the owner on 2026-10-12; this is the v2.0 intent "Ming centered, overlays orbit, no background change".
+**Depends on**: Phase 30 (copy lines in MingRoom.tsx)
+**Requirements**: OVL-01, OVL-02, OVL-03, OVL-04, OVL-05, OVL-06, OVL-07
+**Success Criteria** (what must be TRUE):
+  1. Joined on tablet and desktop: the video stage is the container. Brand mark, name label and Close sit in the top corners; a left orbit column holds the agenda, chapter picker and transcript panel; a right orbit column holds the generative deck, plan panel and resource board with the whiteboard; a bottom strip holds live captions and the call bar. No room element renders in page flow beside or below the video; the draft notes below the room are unchanged.
+  2. Transparent surfaces: overlays have no opaque card. They use a translucent dark tint with a background blur and a hairline border, so the video stays visible through every panel, and their text and controls meet WCAG AA contrast on both dark and bright video frames.
+  3. Around Ming: the central 40% of the stage width stays clear above the bottom strip in every state and viewport; columns scroll inside themselves rather than growing into it; only captions and the call bar cross the band, inside the bottom strip.
+  4. Phones (640px and under): the pinned stage grows to hold the overlays while the call bar stays visible; a row of glass tabs at the bottom of the video opens one panel at a time as a sheet over the lower part of the video, never over Ming's face; touch targets are at least 44px; no horizontal scroll at 360px; short landscape keeps the call bar reachable.
+  5. Presentation: picking a chapter puts its deck in the stage and moves Ming to picture-in-picture, like the slide-share mode; while a chapter or a shared slide fills the stage the orbit columns collapse to the tab row so the slide stays readable; Hide chapter restores Ming; no layout switch restarts the call.
+  6. Parity: keyboard order runs top bar, left column, right column, bottom strip; toggles expose their name and expanded state; the transcript stays a role="log" region and media status stays announced; join and leave focus and scroll-into-view behave as before; reduced motion shows no panel animation.
+  7. Room copy, docs/ming/09-tools-slides-and-voice.md, docs/ming/27-call-visuals.md and MEETINGS-SETUP.md describe the in-video positions; lib/stage-float rules and tests describe the new zones; the phase-28 QA harness checks the new geometry across states and viewports; npm run lint, npm test and npm run build pass.
+
+**Plans**: 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 31 to break down)
+
+### Phase 32: Crystal-Clear 3D Rendering
+
+**Goal**: The 3D objects on every page stay crystal clear: the WebGL stage renders at the screen's full pixel density for the whole visit and never lowers its resolution. Requested by the owner on 2026-10-12. Reproduced on the live site at DPR 2 before the change: the canvas fell from 2.0x to 1.5x after 6 s idle, to 1.0x under load, and stayed at 1.0x after 12 s calm at a 16.7 ms frame cadence, because the frame-time adapter drops on slow averages and only rises below 12 ms.
+**Depends on**: Nothing (independent)
+**Requirements**: GFX-01, GFX-02, GFX-03
+**Success Criteria** (what must be TRUE):
+  1. lib/engine/viewport.ts renders at min(devicePixelRatio, 2) from the first frame to the end of the visit; the frame-time adaptive resolution and its call in lib/motion/spine.ts are removed. On a DPR 2 viewport under 4x CPU throttling while scrolling, canvas.width / clientWidth stays 2.0.
+  2. When devicePixelRatio changes (window moved to another screen, browser zoom), the renderer follows without a reload: the backing store becomes min(new ratio, 2) times the CSS size.
+  3. 3D stage labels land on whole device pixels, so their text stays sharp at DPR 1, 2 and 3.
+  4. Render-only-when-visible, idle sleep and the reduced-motion still frame are unchanged; no new dependency; npm run lint, npm test and npm run build pass.
+
+**Plans**: 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 32 to break down)
+
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 → 13 → 14 → 15 (12 and 13 may run in parallel after 11)
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 → 13 → 14 → 15 (12 and 13 may run in parallel after 11), then 30 → 31 → 32 (30 and 32 may run in parallel; 31 follows 30)
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -316,6 +371,9 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 13. Meeting Pipeline Wiring | 1/1 | Complete    | 2026-10-09 |
 | 14. Documentation and Privacy Copy | 1/1 | Complete    | 2026-10-09 |
 | 15. Live Provisioning and Cutover | 0/1 | Cut over 2026-10-10 — PALs checked, Convex live, room probe passed, Linear oauth linked; VER-04 human call still open. pf4fee2148aa and r2821874203e already 400/404, so do not roll back to them | - |
+| 30. SI Wording Across Meeting and Site | 0/? | Not started | - |
+| 31. In-Video Generative UI Overlays | 0/? | Not started | - |
+| 32. Crystal-Clear 3D Rendering | 0/? | Not started | - |
 
 ### Embedded-room batch recorded as phases 16-21 (no phase directories)
 

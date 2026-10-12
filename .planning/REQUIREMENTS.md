@@ -132,6 +132,30 @@
 - [ ] **LIVE-03**: Convex env cut over; live Meet tests passed; presentation attempt recorded
 - [ ] **LIVE-04**: pf4fee2148aa and swc-aimee documents retired; retirement note removed
 
+### SI wording (owner request 2026-10-12)
+
+- [ ] **SIW-01**: The meeting journey says SI, not AI: room eyebrow "SI Solutions Architect", join-card disclosure "an SI (Super Intelligence) host, not a person", booking hint, /book and booth stage labels, calendar invite description, plan-flow step and host line, the room's discovery question ("SI or Web3 parts"), and the email preview fixture's self-introduction
+- [ ] **SIW-02**: The three blog posts tagged AI are tagged SI, so post pages, post cards and RSS categories show SI; article bodies unchanged
+- [ ] **SIW-03**: Brand labels say SI: social-card image line, deck page lines and product categories, account page and members studio labels, console rig label, news desk label
+- [ ] **SIW-04**: Ming's knowledge base says SI wherever it describes Spectrum Web Co's own work as AI; 33 documents still served; recrawl stays owner-run
+- [ ] **SIW-05**: Third-party names, vendor categories, visitor quotes, the "As an AI language model" ban, code comments, article bodies and the guide slug keep AI; a scan of built HTML and RSS finds no other standalone AI
+
+### In-video room overlays (owner request 2026-10-12)
+
+- [ ] **OVL-01**: While joined, every room element that sat around the video renders on top of it inside the stage (top corners, left and right orbit columns, bottom strip); nothing of the room stays in page flow beside or below the video
+- [ ] **OVL-02**: Overlay surfaces are transparent frosted glass (translucent tint, background blur, hairline border, no opaque card) with WCAG AA contrast on dark and bright frames
+- [ ] **OVL-03**: The central 40% of the stage width stays clear above the bottom strip in every state and viewport; columns scroll inside themselves
+- [ ] **OVL-04**: Phones get a taller pinned stage and an in-video tab row that opens one panel at a time over the lower part of the video, 44px targets, no horizontal scroll at 360px, call bar reachable in short landscape
+- [ ] **OVL-05**: A picked chapter fills the stage with Ming in picture-in-picture; a chapter or shared slide collapses the columns to the tab row; Hide chapter restores Ming; no layout switch restarts the call
+- [ ] **OVL-06**: Keyboard order, toggle names and expanded state, the transcript log, announced media status, join/leave focus, scroll-into-view and reduced motion keep working
+- [ ] **OVL-07**: Room copy, docs/ming 09 and 27, MEETINGS-SETUP.md, lib/stage-float and its tests, and the phase-28 QA harness describe and check the in-video layout
+
+### 3D clarity (owner request 2026-10-12)
+
+- [ ] **GFX-01**: The WebGL stage renders at min(devicePixelRatio, 2) for the whole visit; frame-time adaptive resolution removed; ratio holds at 2.0 on a DPR 2 viewport under 4x CPU throttling while scrolling
+- [ ] **GFX-02**: A devicePixelRatio change (other screen, browser zoom) re-applies min(new ratio, 2) without a reload
+- [ ] **GFX-03**: 3D stage labels land on whole device pixels so their text stays sharp at DPR 1, 2 and 3
+
 ## Milestone v2.1 Requirements: archived
 
 Milestone v2.1 (Immersive Call Experience, phases 22-29, 37 requirements) was completed on 2026-10-12 as an override closeout. Its definitions and final traceability are archived in `.planning/milestones/v2.1-REQUIREMENTS.md` (that file is a copy of this one at the time of closing, so it also lists the v2.0 requirements below). Four of its phases (23, 24, 27, 28) are verified at code level and `human_needed`; their requirements are listed under Known Gaps in `.planning/MILESTONES.md`. This file now tracks only the open milestone v2.0.
@@ -237,13 +261,28 @@ Milestone v2.1 (Immersive Call Experience, phases 22-29, 37 requirements) was co
 | LIVE-02 | Phase 15 | Pending |
 | LIVE-03 | Phase 15 | Pending |
 | LIVE-04 | Phase 15 | Pending |
+| SIW-01 | Phase 30 | Pending |
+| SIW-02 | Phase 30 | Pending |
+| SIW-03 | Phase 30 | Pending |
+| SIW-04 | Phase 30 | Pending |
+| SIW-05 | Phase 30 | Pending |
+| OVL-01 | Phase 31 | Pending |
+| OVL-02 | Phase 31 | Pending |
+| OVL-03 | Phase 31 | Pending |
+| OVL-04 | Phase 31 | Pending |
+| OVL-05 | Phase 31 | Pending |
+| OVL-06 | Phase 31 | Pending |
+| OVL-07 | Phase 31 | Pending |
+| GFX-01 | Phase 32 | Pending |
+| GFX-02 | Phase 32 | Pending |
+| GFX-03 | Phase 32 | Pending |
 
 **Coverage:**
-- v1 and v2.0 requirements: 82 total, in this file
+- v1 and v2.0 requirements: 97 total, in this file (82 earlier plus 15 added on 2026-10-12 for phases 30-32)
 - Milestone v2.1 requirements: 37 total, archived in `.planning/milestones/v2.1-REQUIREMENTS.md`
-- Mapped to phases: 82 in this file (119 including the archived v2.1 set)
+- Mapped to phases: 97 in this file (134 including the archived v2.1 set)
 - Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-10-08*
-*Last updated: 2026-10-12 after completing milestone v2.1 (its requirements are archived; v2.0 stays open)*
+*Last updated: 2026-10-12 after adding phases 30-32 (SI wording, in-video overlays, 3D clarity) to the open milestone v2.0*

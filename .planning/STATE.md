@@ -2,22 +2,22 @@
 gsd_state_version: "1.0"
 milestone: v2.0
 milestone_name: All-in Embedded Room (approved 2026-10-09)
-status: awaiting_human
-stopped_at: Milestone v2.1 completed (override closeout, 2026-10-12); milestone v2.0 stays open until the live verifications run (Phase 15 and phases 3, 4, 5, 6, 8, 9, 10); PR 27 carries phase 29 and these closeout records
-last_updated: "2026-10-12T08:37:20.578Z"
+status: executing
+stopped_at: Phases 30-32 added to milestone v2.0 on 2026-10-12 (SI wording, in-video overlays, 3D clarity); planning starts; Phase 15 and phases 3, 4, 5, 6, 8, 9, 10 still await the live verifications
+last_updated: "2026-10-12T10:58:00.000Z"
 last_activity: 2026-10-12
-last_activity_desc: Milestone v2.1 completed and archived
-state_head: 2141917215c2814ba7440a7602ff953678b616e2
+last_activity_desc: Phases 30, 31 and 32 added from the owner's request; branch gsd/v2.0-in-video-room from main 0789789
+state_head: 0789789
 progress:
-  total_phases: 15
+  total_phases: 18
   completed_phases: 7
   total_plans: 15
   completed_plans: 14
   percent: 47
   v1_phases: 7/15
   v2_phases: 6/6
-current_phase: 15
-current_phase_name: Live Provisioning and Cutover
+current_phase: 30
+current_phase_name: SI Wording Across Meeting and Site
 ---
 
 # Project State
@@ -31,10 +31,10 @@ See: .planning/PROJECT.md (updated 2026-10-08)
 
 ## Current Position
 
-Phase: 15 — Live Provisioning and Cutover (v2.0 open, verification_deferred_human); v2.1 complete
-Plan: none runnable without the reserved Tavus allocation
-Status: Awaiting live verification (owner); v2.1 archived 2026-10-12
-Last activity: 2026-10-12 — Milestone v2.1 completed as an override closeout; v2.0 left open on purpose
+Phase: 30 — SI Wording Across Meeting and Site (31 and 32 queued; 30 and 32 may run in parallel, 31 follows 30); Phase 15 still awaits the live verifications
+Plan: phases 30-32 not yet planned
+Status: Executing new owner request (2026-10-12) on branch gsd/v2.0-in-video-room
+Last activity: 2026-10-12 — Phases 30-32 added to v2.0; baseline green on main 0789789 (tsc 0, lint 0 errors, 1039/1039 tests)
 
 ## Performance Metrics
 
@@ -133,6 +133,14 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 - Owner decisions still open: (1) when to run the live verifications and then close v2.0 (the audit and `--dry-run` are ready); (2) SMS consent is not verified by double opt-in (pre-existing, recorded as U-1 in `29-SECURITY.md` and the v2.1 audit); (3) enabling texts in production needs the provider credentials, a sender, the Webhook Signing Secret as `MOBILE_MESSAGE_WEBHOOK_SECRET` and registering `https://<site>/api/sms/inbound` in the provider dashboard.
 - Still unrun: any provider write, Tavus provisioning or recrawl, publication, live call, real email or text, deployment.
 
+### Owner Request — 2026-10-12 (phases 30-32)
+
+- Request, verbatim in substance: the meeting and the blog tags still say "AI" where the brand term is SI; the room was expected to have everything around the embedded video on transparent backgrounds on top of the video, around Ming, so the generative UI is in the video rather than around it in the page; 3D objects on every page drop resolution and must stay crystal clear.
+- Roadmap Evolution: phases 30 (SI wording), 31 (in-video overlays) and 32 (3D clarity) added to the open milestone v2.0 with requirements SIW-01..05, OVL-01..07 and GFX-01..03. Discuss is skipped by config (`workflow.skip_discuss: true`), so each phase's ROADMAP goal and success criteria are the spec.
+- Design choices made under skip_discuss (recorded in each CONTEXT.md): SI wording covers every place the site describes its own host, services or products, keeping third-party names, vendor categories, visitor quotes, the "As an AI language model" ban, code comments and article bodies; the room overlays use frosted glass (translucent tint and blur, no opaque card), keep the central 40% face band clear, use an in-video tab row on phones, and put a picked chapter in the stage with Ming in picture-in-picture; the 3D stage renders at min(devicePixelRatio, 2) with no frame-time resolution drop.
+- 3D reproduction before the change (live site, DPR 2, SwiftShader, 16.7 ms cadence): canvas ratio 2.0 at load, 1.5 after 6 s idle, 1.0 after a throttled scroll, still 1.0 after 12 s calm.
+- The ultrathink plan for this prompt was never produced (the plan file on disk belongs to another session), so the GSD autonomous flow runs directly.
+
 ### Pending Todos
 
 - Closeout batch merged to main with the full stack (PR #21 + PR #25; gates green 2026-10-10) — the live call now grades it
@@ -186,8 +194,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-10-12
-Stopped at: Milestone v2.1 completed (override closeout); milestone v2.0 open
-Resume with: `/gsd-verify-work 15` only after allocation and user readiness return; then `3`, `4`, `5`, `6`, `8`, `9` and `10` individually. The v2.1 live checks (phases 23, 24, 27, 28: provisioned PAL calling the confirm tool, live AI scene on Vercel OIDC, real Build Plan email with the blind copy, devices, the human QA script in MEETINGS-SETUP.md) can run in the same live session; their phase directories were kept in `.planning/phases/` so `/gsd-verify-work 23`, `24`, `27` and `28` still resolve. Enabling texts in production is a separate operator step (provider credentials, a sender, the Webhook Signing Secret as `MOBILE_MESSAGE_WEBHOOK_SECRET`, `https://<site>/api/sms/inbound` registered in the provider dashboard). Autonomous re-entry must skip every row in Deferred Verification. Do not restore pf4fee2148aa or r2821874203e.
+Stopped at: Phases 30-32 added; planning starts
+Resume with: `/gsd-plan-phase 30` and `/gsd-plan-phase 32` (parallel), then 31 after 30 lands. The live verifications still resume with `/gsd-verify-work 15` only after allocation and user readiness return; then `3`, `4`, `5`, `6`, `8`, `9` and `10` individually. The v2.1 live checks (phases 23, 24, 27, 28) can run in the same live session; their phase directories were kept so `/gsd-verify-work 23`, `24`, `27` and `28` still resolve. Enabling texts in production is a separate operator step (provider credentials, a sender, the Webhook Signing Secret as `MOBILE_MESSAGE_WEBHOOK_SECRET`, `https://<site>/api/sms/inbound` registered in the provider dashboard).
 
 ## Operator Next Steps
 
