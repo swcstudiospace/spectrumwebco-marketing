@@ -1,12 +1,18 @@
 # Ming room visual-QA harness
 
 Rerunnable sweep of the real `LiveCompanionDraft` / `MingRoom` components in
-headless Chrome: 10 states x 4 viewports (40 screenshots + `results.json` with
-programmatic geometry checks). Product code is never edited to make the
-harness work; the bundle resolves the real components through esbuild aliases.
+headless Chrome: 10 states x 4 viewports (40 screenshots + `results.json`
+with programmatic geometry checks), plus scrolled captures for the narrow
+pinned stage. Product code is never edited to make the harness work; the
+bundle resolves the real components through esbuild aliases.
 
 ## Prerequisites
 
+- `npm run build` must have run first: `shell.mjs` derives the page shell
+  from the prerendered `.next/server/app/about.html` (production `<html>`
+  classes, inlined globals/cyber/members CSS, SiteHeader/SiteFooter/Hud
+  markup), and the runner serves `.next/static` (fonts, media) plus the
+  chapter PDFs from `docs/ming/presentations`.
 - `node_modules/.bin/esbuild` (repo dependency, no new package).
 - Headless Chrome at `/usr/bin/google-chrome`, driven with
   `executablePath: '/usr/bin/google-chrome'`, `headless: 'new'`,
@@ -22,6 +28,7 @@ harness work; the bundle resolves the real components through esbuild aliases.
 
 ```sh
 cd qa-harness
+node shell.mjs   # writes shell.html from about.html (generated, not committed)
 node build.mjs   # writes dist/bundle.js (generated, never committed)
 ```
 
@@ -43,6 +50,16 @@ The esbuild config:
   module scope (`lib/content.ts`, `lib/convex/region.ts`,
   `components/ConvexProvider.tsx`).
 
+`shell.mjs` keeps the prerendered `<head>` (font preload, inlined CSS),
+`<html>`/`<body>` chrome (skip link, fixed `.site-header`, footer, Hud,
+`.veil` forced hidden as the layout's own noscript rule does), drops all
+Next runtime scripts, and replaces the page's `<main>` with the exact
+meetings-page wrapper
+(`max-width:1040px;margin:48px auto;padding:0 24px 64px;color:#1a0f33`)
+containing the harness root div. The runner serves `shell.html`,
+`dist/bundle.js`, `/_next/static/*`, the logo file for the BrandFrame URL,
+and the real chapter PDFs for the ChapterStage iframe.
+
 ## Run
 
 ```sh
@@ -52,8 +69,10 @@ QA_OUT=/tmp/qa.json node run.mjs            # custom results path
 ```
 
 Screenshots land in `results/<state>-<viewport>.png` (stays out of the repo;
-only these sources plus this README are committed). `results/results.json`
-holds the per-cell programmatic checks (see `checks.mjs`).
+only these sources plus this README are committed). Full-page captures
+reset to scroll-top first: Chrome's tiled capture otherwise ghosts the
+off-screen fixed skip link across tiles. `results/results.json` holds the
+per-cell programmatic checks (see `checks.mjs`).
 
 ## How each URL query selects fixtures
 
@@ -80,26 +99,36 @@ deletes `window.RTCPeerConnection` / `mediaDevices` before mount so
 
 `run.mjs` then follows the real UI: clicks Join/Rejoin, waits for the
 connected/waiting text, clicks the "How we build" chapter chip for `chapter`,
-and waits for two video elements for `sharing`.
+and waits for two video elements for `sharing`. For the four live states on
+390x844 and 360x740 it additionally scrolls to 600px and 1200px, capturing
+each depth, to prove the pinned stage holds.
 
 ## Viewports
 
-- `390x844`: mobile emulation, touch, deviceScaleFactor 3.
+- `390x844`: mobile emulation, touch, deviceScaleFactor 3. Measured:
+  header 60px, stage 296px.
 - `360x740`: narrow floor, mobile emulation, touch, deviceScaleFactor 2.
-- `768x1024`: tablet, deviceScaleFactor 2.
-- `1440x900`: desktop, deviceScaleFactor 1.
+  Measured: header 60px, stage 266px.
+- `768x1024`: tablet, deviceScaleFactor 2. Measured: header 60px,
+  stage 399px.
+- `1440x900`: desktop, deviceScaleFactor 1. Measured: header 64px,
+  content 1040px, stage 590px.
 
 ## Reading the geometry JSON
 
-Per cell: `hScroll` (`documentElement.scrollWidth <= innerWidth`), `clipped`
-(text containers with `scrollWidth > clientWidth` under non-visible
-overflow), `overlayHits` (absolutely positioned elements covering the
-stand-in face rect `window.__FACE_RECT__`, PiP and the wide floating deck
-excluded by design), `videoHits` (normal-flow blocks covering the video),
-`smallTargets` (buttons/links under 44x44 on narrow viewports), `focusChecks`
-(keyboard-equivalent focus outline on join/leave/mute/camera/chapter
-controls), `deck` (rendered slide title + counter + floating flag),
-`chapterTitle`, `genuiUsed`, plus a `prefers-reduced-motion` pass on desktop.
+Per cell: `hScroll`, `clipped` (screen-reader-only `.visually-hidden`
+spans excluded — they intentionally collapse to 1px), `headerH`,
+`contentW`, `stageW` (joined cells), `bandHits` (floating deck or
+BrandFrame intersecting the protected central-40% stage band; PiP and the
+call bar are the only exclusions), legacy `overlayHits`/`videoHits`,
+`inScopeTargets` (sub-44px buttons/links inside `#main`) vs
+`chromeTargets` (site header/footer links — reported, owned elsewhere),
+`focusChecks` (keyboard-equivalent focus outline on room controls), `deck`
+(slide title + counter + floating flag), `sticky` (pinned wrapper top/rect),
+`scrollMargin`, `compact` (pinned agenda line), `chapterTitle`,
+`genuiUsed`, `scrollAtCapture` (scroll position after the join effect —
+proves scroll-into-view fired), plus a `prefers-reduced-motion` pass on
+desktop.
 
 ## Honest limits
 

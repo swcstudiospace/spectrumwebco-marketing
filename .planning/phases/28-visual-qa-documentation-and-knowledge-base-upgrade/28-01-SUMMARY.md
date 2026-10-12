@@ -1,104 +1,139 @@
 # Phase 28 Plan 01: Room Visual QA Sweep Summary
 
-Real `LiveCompanionDraft`/`MingRoom` proven in headless Chrome across ten
-states and four viewports, with every screenshot looked at and geometry checks
-per cell. One defect class found (sub-44px touch targets on narrow viewports),
-fixed in owned files, re-proven to zero. No blocker, no clipping, no scroll,
-no overlay cover, no contrast failure anywhere.
+> Round 1 (unfaithful shell: no site CSS/chrome) is void and retained below
+> only as method history. The verdict that counts is Round 2, run on the
+> production-faithful shell (real prerendered chrome, CSS, header, footer,
+> Hud, meetings-page wrapper).
 
-## Verdict table
+## Round 2 verdict table (faithful shell)
 
 Rows are states, columns are viewports. PASS = screenshot looked at and all
-programmatic checks green on first sweep. FIXED = defect found, fixed,
-re-proven with before/after evidence named below.
+programmatic checks green. FIXED = defect found, fixed in owned files,
+re-proven with before/after evidence named below. 24 PASS, 16 FIXED, 0 OPEN.
 
 | State | 390x844 | 360x740 | 768x1024 | 1440x900 |
 |---|---|---|---|---|
 | early | PASS | PASS | PASS | PASS |
 | open | PASS | PASS | PASS | PASS |
 | joining | PASS | PASS | PASS | PASS |
-| live-empty | FIXED (touch-size orbit toggles, service links) | FIXED (touch-size orbit toggles, service links) | PASS | PASS |
-| live-plan | FIXED (touch-size orbit toggles, service links, Show-chapter) | FIXED (touch-size orbit toggles, service links, Show-chapter) | PASS | PASS |
-| chapter open | FIXED (touch-size orbit toggles, service links) | FIXED (touch-size orbit toggles, service links) | PASS | PASS |
-| screen sharing | FIXED (touch-size orbit toggles, service links) | FIXED (touch-size orbit toggles, service links) | PASS | PASS |
-| over | FIXED (touch-size notice link) | FIXED (touch-size notice link) | PASS | PASS |
-| unsupported | FIXED (touch-size notice link) | FIXED (touch-size notice link) | PASS | PASS |
+| live-empty | FIXED (B2 pinned stage + compact agenda; B1 deck/brand flow) | FIXED (B2 pinned stage + compact agenda; B1 deck/brand flow) | FIXED (B1 deck/brand flow) | FIXED (B1 deck/brand flow) |
+| live-plan | FIXED (B2 + B1; round-1 touch rows) | FIXED (B2 + B1; round-1 touch rows) | FIXED (B1 deck covered face) | FIXED (B1 deck flow) |
+| chapter open | FIXED (B2 + B1) | FIXED (B2 + B1) | FIXED (B1) | FIXED (B1) |
+| screen sharing | FIXED (B2 + B1) | FIXED (B2 + B1) | FIXED (B1) | FIXED (B1) |
+| over | PASS | PASS | PASS | PASS |
+| unsupported | PASS | PASS | PASS | PASS |
 | join failed | PASS | PASS | PASS | PASS |
 
-OPEN count: 0. The sub-44px flags on 768x1024 are out-of-scope observations,
-not verdicts: the 44px rule applies to the 390/360 narrow viewports and 768
-renders the intended desktop layout (noted, unchanged).
+The 768x1024 sub-44px flags are out-of-scope observations, not verdicts: the
+44px rule applies to the 390/360 narrow viewports and 768 renders the
+intended desktop control sizes (unchanged).
 
-## What changed
+## Round 2 defects and fixes
 
-- `components/draft/OrbitPanels.tsx`: `toggle` is now a narrow-aware function
-  (44px min-height, 13px font on <=640px via a local matchMedia hook mirroring
-  MingRoom); BrandPanel service links become 44px rows on narrow with the
-  booking status stacked on its own line; PlanPanel "Show this chapter" uses
-  the same touch toggle. Desktop styles byte-identical.
-- `components/draft/MingRoom.tsx`: over/unsupported notice links become
-  44px inline-block touch rows on narrow only.
-- `qa-harness/`: rerunnable sources (build, entry, fixtures, stubs, checks,
-  runner) plus README. No screenshots committed.
+**B1 — floating deck covered Ming (major).** At stage widths the layout
+actually produces (296/266/399/590px), the `min(220px, 42%)` floating deck
+sat over the video's central band; at 768 the deck clipped the face
+stand-in ("face sta"). Fix: `lib/stage-float.ts`
+(`floatingDeckWidth`/`brandFrameFits`, unit-tested boundaries) decides from
+the measured stage width (ResizeObserver in `MingRoom`, never the viewport);
+overlays float only while fully clear of the protected central-40% band
+(deck needs stage ≥ 774px, brand ≥ 600px — unreachable inside the
+max-1040px layout, so both render in flow: deck below the video exactly as
+narrow always did, brand as a block above the canvas). Desktop keeps no
+overlay; nothing regressed. Before
+(`/tmp/ming-qa/results/crops/live-plan-768x1024.png`, viewed) vs after
+(`/tmp/ming-qa/results/live-plan-768x1024.png` and
+`/tmp/ming-qa/results/crops2/before-after-deck768.png`, both viewed);
+geometry `bandHits` is empty in all 40 cells.
 
-## Evidence (all viewed)
+**B2 — phone lost Ming on scroll (major).** The stage started ~343px down
+and everything lived below it. Fix: while joined on narrow (≤640px) the
+video (36vh capped, cover), call bar and a new `CallAgenda compact`
+one-liner (`Discovery · 5 of 8 · About 60 minutes left`: phase, N of 8,
+whole minutes, count-only live region, no seconds) pin sticky directly
+under the real header (`--header-h`, measured 60px; z 40 under header 60),
+everything else scrolls beneath; the aside hides its full agenda while
+pinned (no double live announcement); on join (narrow only) the room
+scrolls into view once (smooth unless reduced motion, `scroll-margin-top`
+72px). Wide layouts never pin. Before
+(`/tmp/ming-qa/results/before-live-plan-390x844.png`, viewed) vs after
+(`/tmp/ming-qa/results/live-plan-390x844-s1200.png` and
+`/tmp/ming-qa/results/crops2/mont-s1.png`, `mont-s2.png`, viewed):
+video+controls pinned at y≈114 under the 60px header at scroll 600 and
+1200, geometry identical; `scrollAtCapture` 135/174 proves the join scroll;
+unjoined cells have no sticky/compact/deck (verified in data).
 
-Full sweep (fixed harness, pre-fix code):
-`results/early-{390x844,360x740,768x1024,1440x900}.png`,
-`results/open-{...}.png`, `results/joining-{...}.png`,
-`results/live-empty-{...}.png`, `results/live-plan-{...}.png`,
-`results/chapter-{...}.png`, `results/sharing-{...}.png`,
-`results/over-{...}.png`, `results/unsupported-{...}.png`,
-`results/join-failed-{...}.png` (40 files), plus first-viewport crops
-`results/crops/<same-40>.png`, montages `results/crops/mont-m1.png` ..
-`mont-m7.png`, and `results/results.json` (zero runner errors, zero page
-errors; genui remote scene rendered in all live cells; 1 video element live,
-2 when sharing; chapter iframe `Chapter deck: How we build` present).
+**Round-1 touch rows (major, carried).** Orbit Hide/Show-chapter buttons,
+BrandPanel service links (status stacked below on narrow), over/unsupported
+notice links are 44px rows on narrow; desktop unchanged. Before
+(`/tmp/ming-qa/results/before-live-plan-390x844.png`, 6 small targets)
+vs after (`/tmp/ming-qa/results/crops/before-after-orbit3.png`, viewed):
+zero in-scope small targets on 390/360 in the faithful run.
 
-Before/after for the fix: `results/before-live-plan-390x844.png` (6 small
-targets: Hide x2, 3 service links, Show this chapter) against
-`results/after-live-plan-390x844.png` and the final re-runs
-(`results/final-*.json`, 9 cells, zero small targets, no clipping, no
-h-scroll); `results/crops/before-after-orbit3.png` shows the taller Hide
-button and 44px service rows.
+## Measurements per viewport
 
-Programmatic proofs: no `scrollWidth > innerWidth` in any cell; zero clipped
-text nodes; zero absolute overlays on the face rect (PiP and wide floating
-deck excluded by design); zero normal-flow blocks covering video; keyboard
-focus outline `auto 1px` with `:focus-visible` on all join/leave/mute/camera/
-chapter controls; muted-text contrast 4.49-16.78 (all body pairs >= 4.5;
-violet300 only decorative/disabled); `prefers-reduced-motion` pass finds zero
-CSS animations (nothing to disable).
+Header 60/60/60/64px; content 390/360/768/1040px; stage (live-plan) 296,
+266, 399, 590px. No horizontal scroll, no clipped text (the only flags
+were `.visually-hidden` spans, excluded by the checker), no band/overlay
+intrusion, zero page errors in 40 cells + 16 scroll captures. Focus outline
+`auto 1px` with `:focus-visible` on all room controls; muted-text contrast
+4.49–16.78 (all body pairs ≥ 4.5; violet300 decorative/disabled only);
+`prefers-reduced-motion` finds zero CSS animations (nothing to disable).
 
-## Deviations from plan
+## Evidence viewed (faithful run)
 
-- Harness alias scope follows the plan-checker corrections, not the plan's
-  "exactly three families": `define` for both `process.env` keys (F1),
-  `next/link` passthrough + `next/navigation` stub (F2), `@` root alias (F3),
-  plus a ConvexProvider ready stub (the entry drives the ready path; the real
-  provider stays unready with an empty CONVEX_URL). Documented in the README.
-- Fetch stub uses `card.planId ?? null` so live-empty renders the empty-card
-  remote scene (`Ask next`, 1/2) rather than a plan scene.
-- Two harness fidelity fixes during bring-up (fake now emits
-  joined-meeting/participant/track-started; stand-in canvas animates because
-  captureStream emits no frames for a static bitmap). Evidence sweep ran after.
-- No regression tests added: the fix is layout classes, which the plan
-  forbids unit-testing via source assertion; the harness re-run is the proof.
-- Rule 4 architectural changes: none. Bugs in unrelated files: none observed.
+40 full pages `/tmp/ming-qa/results/<state>-<viewport>.png`, first-viewport
+crops `/tmp/ming-qa/results/crops2/<same-40>.png`, montages
+`crops2/mont-f1.png` … `mont-f10.png`, 16 scroll captures
+`<state>-<vp>-s600/s1200.png` with montages `mont-s1.png` … `mont-s3.png`,
+plus `results/results.json` (zero runner/page errors; genui remote scene in
+every live cell; 1 video live, 2 when sharing; chapter iframe
+`Chapter deck: How we build` present; compact agenda text recorded).
+
+- Site header/footer links under 44px on narrow (e.g. nav toggle 34x36,
+  footer links 12–20px) — layout-owned chrome, out of this plan's files.
+- Chapter PDF iframe paints black headless (viewer limit); `src`, title,
+  presence asserted — pixels stay human-deferred.
+- Full-page captures ghosted the off-screen fixed skip link across tiles
+  when captured mid-scroll; captures now reset to top first (probe proved
+  the link hidden at top:-60 with focus correctly on Leave).
+- Top-of-page content is fully visible under the fixed header everywhere;
+  no z-index collision with the sticky stage (40 < header 60).
+- Agenda "Next:" wording is the sibling executor's active work
+  (`lib/discovery-checklist.ts` untouched); agenda tests reference
+  `DISCOVERY_CHECKLIST[i].question`, never literals.
+
+## Deviations and method notes
+
+- Harness alias scope follows the plan-checker corrections F1–F3 plus a
+  ConvexProvider ready stub (entry drives the ready path); documented in
+  the README. Fetch stub uses `card.planId ?? null` so live-empty stays
+  empty. The Daily fake emits join/track events and animates the stand-in
+  (static canvases emit no frames). No regression tests for layout classes
+  (plan forbids source-text assertions); the harness re-runs are the proof.
+- `floatingDeckWidth` keeps the `min(220px, 42%)` sizing and a strict band
+  rule, so production stages always flow; shrink-to-fit was rejected as
+  fragile (5px clearance). Floating remains for wider embeds, unit-tested.
+- No architectural changes; no bugs found in unrelated files.
 
 ## Human-deferred list
 
-Real Tavus video and Daily audio; iOS Safari and Android Chrome engines
-(emulation is not those engines); live email and SMS delivery; chapter PDF
-pixel rendering in a real browser (headless paints the iframe black; `src`,
-title and presence asserted); PiP/cover-crop feel on real handsets. Suggested
-one-call script for Ove is unchanged from the plan: join from a phone and a
-laptop, open a chapter, share a screen, confirm the deck, agenda, whiteboard
-and call bar never cover the speaker.
+Real Tavus video and Daily audio; iOS Safari and Android Chrome engines;
+live email and SMS delivery; chapter PDF pixels in a real browser; feel of
+the pinned stage, PiP and cover-crop on real handsets.
 
 ## Gates
 
-`npm test` 65 files / 844 tests pass; `npm run lint` 0 errors (4 pre-existing
-convex/_generated warnings untouched); `npx tsc --noEmit --incremental false`
-clean; `package.json` diff empty; no Tavus/Daily/booking/email/SMS/provider
-side effects; screenshots and bundle output only under /tmp (never committed).
+`npm test` 66 files / 856 tests pass; `npm run lint` 0 errors (4
+pre-existing convex/_generated warnings untouched); `npx tsc --noEmit
+--incremental false` clean; `package.json` diff empty; no Tavus/Daily/
+booking/email/SMS/provider side effects; screenshots and bundle output only
+under /tmp (never committed).
+
+## Round 1 (void method history)
+
+Unfaithful shell (no site CSS, chrome, or page wrapper) gave 28 PASS /
+12 FIXED / 0 OPEN for the narrow touch-target class only. The table is void
+because every width, wrap and overlap measurement was off from production
+(stage ~1037px at 1440 vs ~590 real). The touch-row fixes survive into
+Round 2 and re-proved clean on the faithful shell.

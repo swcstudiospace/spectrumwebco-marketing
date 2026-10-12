@@ -137,7 +137,7 @@ export class FakeCall {
     }
   }
 
-  async join(_options: { url: string }): Promise<void> {
+  async join(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 250));
     // The room subscribes in configure() before join() resolves, so emitting
     // here drives syncView/track attach through the real event path.
@@ -164,7 +164,7 @@ export class FakeCall {
     this.videoOn = enabled;
   }
 
-  sendAppMessage(_message: object, _recipient: string): void {}
+  sendAppMessage(): void {}
 
   participants(): Record<string, unknown> {
     const { face, slide } = canvases();
@@ -193,7 +193,7 @@ export class FakeCall {
 
 const Daily = {
   getCallInstance: (): null => null,
-  createCallObject: (_options: unknown): FakeCall => new FakeCall(),
+  createCallObject: (): FakeCall => new FakeCall(),
 };
 
 export default Daily;

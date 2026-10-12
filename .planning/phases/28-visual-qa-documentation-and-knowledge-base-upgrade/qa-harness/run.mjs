@@ -25,7 +25,7 @@ const dist = join(here, "dist");
 const resultsDir = join(here, "results");
 mkdirSync(resultsDir, { recursive: true });
 
-const INDEX = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:system-ui,sans-serif}</style></head><body><div id="root"></div><script src="/bundle.js"></script></body></html>`;
+const SHELL = await readFile(join(here, "shell.html"), "utf8").catch(() => null);
 
 const server = createServer(async (req, res) => {
   try {
@@ -45,8 +45,18 @@ const server = createServer(async (req, res) => {
       res.end(bytes);
       return;
     }
+    if (req.url?.startsWith("/_next/static/")) {
+      const rel = req.url.slice("/_next/static/".length).split("?")[0];
+      if (rel.includes("..")) { res.writeHead(403); res.end(); return; }
+      const bytes = await readFile(join(repo, ".next/static", rel));
+      const type = rel.endsWith(".css") ? "text/css" : rel.endsWith(".woff2") ? "font/woff2" : "application/octet-stream";
+      res.writeHead(200, { "content-type": type });
+      res.end(bytes);
+      return;
+    }
+    if (!SHELL) { res.writeHead(500); res.end("run shell.mjs first"); return; }
     res.writeHead(200, { "content-type": "text/html" });
-    res.end(INDEX);
+    res.end(SHELL);
   } catch (err) {
     res.writeHead(500);
     res.end(String(err));
@@ -160,9 +170,26 @@ try {
         });
         await page.goto(`${base}/?state=${state}`, { waitUntil: "networkidle0", timeout: 30000 });
         await driveState(page, state);
+        const scrollAtCapture = await page.evaluate(() => window.scrollY);
+        // Full-page capture stitches viewport tiles: reset to top first so a
+        // fixed element (e.g. the off-screen skip link) cannot ghost across tiles.
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await new Promise((r) => setTimeout(r, 300));
         const shot = join(resultsDir, `${state}-${vp.name}.png`);
         await page.screenshot({ path: shot, fullPage: true });
         const checks = await page.evaluate(collectChecks);
+        // Pinned-stage proof (narrow joined states): scroll down and assert
+        // the video and call bar stay visible at the top under the header.
+        const scrolled = {};
+        if (["live-empty", "live-plan", "chapter", "sharing"].includes(state) && (vp.name === "390x844" || vp.name === "360x740")) {
+          for (const y of [600, 1200]) {
+            await page.evaluate((to) => window.scrollTo(0, to), y);
+            await new Promise((r) => setTimeout(r, 700));
+            await page.screenshot({ path: join(resultsDir, `${state}-${vp.name}-s${y}.png`) });
+            scrolled[y] = await page.evaluate(collectChecks);
+          }
+          await page.evaluate(() => window.scrollTo(0, 0));
+        }
         // prefers-reduced-motion path: re-emulate once per state on desktop.
         let motion = null;
         if (vp.name === "1440x900") {
@@ -182,7 +209,7 @@ try {
             return { animated, samples };
           });
         }
-        results[key] = { state, viewport: vp.name, pageErrors, checks, motion };
+        results[key] = { state, viewport: vp.name, pageErrors, checks, scrolled, scrollAtCapture, motion };
         console.log(`ok ${key} errors=${pageErrors.length}`);
       } catch (err) {
         errors++;

@@ -60,5 +60,5 @@ export function ConvexProvider({ children }: { children: ReactNode }): ReactNode
 }
 
 export class ConvexReactClient {
-  constructor(_url?: string) {}
+  constructor() {}
 }

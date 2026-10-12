@@ -11,9 +11,6 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
-// Repository root: four levels above qa-harness
-// (qa-harness -> phase dir -> phases -> .planning -> repo).
-// Override with REPO_ROOT when running from a copy elsewhere.
 const repo = process.env.REPO_ROOT ?? resolve(here, "../../../..");
 
 await build({
