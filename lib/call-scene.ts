@@ -2,9 +2,10 @@ import type { BuildPlanScene } from "@/lib/ming-build-plan-scene";
 import { BANNED, cleanBeat } from "@/convex/lib/draft";
 import { chapterSlug as knownChapter, chapterTitle } from "@/lib/camera-deck";
 import { caseStudyForPlan, type CaseStudy } from "@/lib/case-studies";
-import { DISCOVERY_PROMPTS, nextPrompt, type DiscoveryBeats } from "@/lib/discovery-prompts";
+import { DISCOVERY_PROMPTS, deckLivePrompt } from "@/lib/discovery-prompts";
 import { site } from "@/lib/content";
 import { lookupPlan } from "@/lib/ming-plans";
+import { checklistNextIndex, type DiscoveryInput } from "@/lib/discovery-checklist";
 
 // Longer names first so "Vercel AI Gateway" is not also counted as "Vercel".
 const STACK = ["Vercel AI Gateway", "Next.js", "Vercel", "Convex", "Supabase", "Tavus", "Resend"] as const;
@@ -45,7 +46,7 @@ export type CallSceneInput = {
   planId?: string | null;
   shapeChoice?: string;
   chapterSlug?: string | null;
-  beats?: DiscoveryBeats & { openQuestion?: string };
+  beats?: DiscoveryInput;
   studies?: readonly CaseStudy[];
 };
 
@@ -101,14 +102,26 @@ export function sceneIsSafe(scene: CallScene): boolean {
 export function buildCallScene(input: CallSceneInput = {}): CallScene {
   const plan = input.planId ? lookupPlan(input.planId) : null;
   const chapter = knownChapter(input.chapterSlug);
-  const beats: DiscoveryBeats = {
+  // D-10: the live line derives from checklistProgress of the stored beats,
+  // the same next topic the agenda shows. Cleaned first so the line agrees
+  // with what the board actually displays (banned or blank beats are off).
+  const stored: DiscoveryInput = {
     goal: kept(input.beats?.goal) ?? undefined,
     constraints: kept(input.beats?.constraints) ?? undefined,
+    observedOnScreen: kept(input.beats?.observedOnScreen) ?? undefined,
     candidateArchitecture: kept(input.beats?.candidateArchitecture) ?? undefined,
     firstSlice: kept(input.beats?.firstSlice) ?? undefined,
+    preferredTimes: kept(input.beats?.preferredTimes) ?? undefined,
+    preferredContact: kept(input.beats?.preferredContact) ?? undefined,
+  };
+  const beats = {
+    goal: stored.goal,
+    constraints: stored.constraints,
+    candidateArchitecture: stored.candidateArchitecture,
+    firstSlice: stored.firstSlice,
   };
   const openQuestion = kept(input.beats?.openQuestion);
-  const live = nextPrompt(beats);
+  const live = deckLivePrompt(checklistNextIndex(stored));
   const questions = [live, ...DISCOVERY_PROMPTS.filter((prompt) => prompt !== live)];
 
   const whiteboard: BoardItem[] = [];
@@ -159,7 +172,46 @@ export function buildCallScene(input: CallSceneInput = {}): CallScene {
   return { source: "catalogue", planId: plan?.id ?? null, slides, whiteboard: shown };
 }
 
-export function applyEmphasis(scene: CallScene, emphasis: { order?: string[]; liveQuestion?: number }): CallScene {
+// Every beat key the scene reads: goal, constraints, candidateArchitecture
+// and firstSlice feed the "What we heard" slide and the board, openQuestion
+// and observedOnScreen feed the board, and preferredTimes/preferredContact
+// feed the checklist behind the live question. A stored beat can advance the
+// checklist without any transcript line changing, so the room stamps the
+// remote scene with this signature and falls back to the fresh local scene
+// once it differs.
+const SCENE_BEAT_KEYS = [
+  "goal",
+  "constraints",
+  "candidateArchitecture",
+  "firstSlice",
+  "openQuestion",
+  "observedOnScreen",
+  "preferredContact",
+  "preferredTimes",
+] as const;
+
+// Compact stable signature of the scene-read beats. Fixed key order makes it
+// independent of object key order; a missing card and a blank card hash the
+// same, matching the scene (whitespace-only beats count as unanswered).
+export function callSceneCardSignature(card?: DiscoveryInput): string {
+  const body = SCENE_BEAT_KEYS.map((key) => {
+    const raw = card?.[key];
+    return typeof raw === "string" ? raw.trim() : "";
+  }).join("|");
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < body.length; i++) {
+    hash ^= body.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+// The checklist owns the live question (buildCallScene derives it from the
+// stored beats): emphasis may only reorder slides that already exist, so the
+// deck's live question and the agenda's next question always resolve to the
+// same checklist item. Unknown or absent kinds are dropped; a no-op reorder
+// returns the input scene.
+export function applyEmphasis(scene: CallScene, emphasis: { order?: string[] }): CallScene {
   const present = new Set(scene.slides.map((slide) => slide.kind));
   const seen = new Set<string>();
   const ordered: SceneSlide[] = [];
@@ -173,18 +225,8 @@ export function applyEmphasis(scene: CallScene, emphasis: { order?: string[]; li
   for (const slide of scene.slides) {
     if (!seen.has(slide.kind)) ordered.push(slide);
   }
-  let liveChanged = false;
-  const liveQuestion = emphasis.liveQuestion;
-  const slides = ordered.map((slide) => {
-    if (slide.kind !== "questions" || typeof liveQuestion !== "number" || !Number.isInteger(liveQuestion)) return slide;
-    if (liveQuestion < 0 || liveQuestion >= slide.lines.length) return slide;
-    const live = slide.lines[liveQuestion];
-    if (!live || live === slide.live) return slide;
-    liveChanged = true;
-    return { ...slide, live, lines: [live, ...slide.lines.filter((line) => line !== live)] };
-  });
-  const orderChanged = slides.some((slide, index) => slide.kind !== scene.slides[index]?.kind);
-  if (!orderChanged && !liveChanged) return scene;
-  const next: CallScene = { ...scene, source: "model", slides };
+  const orderChanged = ordered.some((slide, index) => slide.kind !== scene.slides[index]?.kind);
+  if (!orderChanged) return scene;
+  const next: CallScene = { ...scene, source: "model", slides: ordered };
   return sceneIsSafe(next) ? next : scene;
 }

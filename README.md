@@ -131,7 +131,7 @@ Verify `spectrumweb.co` in Resend, then add `RESEND_API_KEY`. Templates live in 
 
 ### Meetings (Ming Chen in the embedded Tavus room, run by Convex)
 
-The intro call takes place on the visitor's draft-notes page, `/meetings/<cardToken>`, with Ming as the Tavus SI host. Convex owns meeting data, room creation, scheduling and callbacks (`convex/meetings.ts`, `convex/room.ts`, `convex/voice.ts`); Next.js validates booking requests and sends the emails through Resend. There is no Google Calendar event, Google Meet link, Zoom or Teams fallback in this booking pipeline.
+The intro call takes place on the visitor's draft-notes page, `/meeting/<cardToken>`, with Ming as the Tavus SI host. Convex owns meeting data, room creation, scheduling and callbacks (`convex/meetings.ts`, `convex/room.ts`, `convex/voice.ts`); Next.js validates booking requests and sends the emails through Resend. There is no Google Calendar event, Google Meet link, Zoom or Teams fallback in this booking pipeline.
 
 Flow: `/book` → `/api/meetings` → Convex `meetings:book` stores the booking and queues the embedded room. Start now attempts room creation immediately; scheduled creation is queued one minute before the slot, backed by `meetings:sweep`. The confirmation email links the notes page and includes an `.ics` invite, not a Meet link. Opening the page's room uses `room:joinRoom` to create or rejoin the token holder's room. Tavus callbacks store the transcript and structured recap; Ove's recap uses a labelled transcript-excerpt fallback when analysis is missing.
 
@@ -143,7 +143,7 @@ Audio-only follow-up requires a current native boolean `consent: true`, not book
 
 Setup, tool contracts, delivery limits and troubleshooting: see `MEETINGS-SETUP.md`. Ming's authored PAL configuration comes from `scripts/tavus-pal.mjs`; local configuration evaluation is not proof that a live PAL adopted the new consent schema.
 
-The public desktop/mobile header and footer intentionally do not advertise Docs; documentation content and routes are preserved, not deleted. PAL knowledge documentation remains available through the `/ming/kb` manifest, Markdown files such as `/ming/kb/00-ming-brief.md`, and PDFs such as `/ming/presentations/how-we-build.pdf`. The inventory remains 32 Markdown documents and six presentation PDFs, served with `X-Robots-Tag: noindex`.
+The public desktop/mobile header and footer intentionally do not advertise Docs; documentation content and routes are preserved, not deleted. PAL knowledge documentation remains available through the `/ming/kb` manifest, Markdown files such as `/ming/kb/00-ming-brief.md`, and PDFs such as `/ming/presentations/how-we-build.pdf`. The inventory remains 33 Markdown documents and six presentation PDFs, served with `X-Robots-Tag: noindex`.
 
 The user explicitly deferred allocation-consuming live testing until more meeting quota is available. Phase 15 VER-04 (the human browser-room verification call) and the original milestone remain open; the deferral is recorded in `.planning/STATE.md`. Current proof covers actual source and rendered components with isolated provider stand-ins, not real PAL consent elicitation/native boolean delivery, Daily permissions/remote media, Tavus voice callbacks or Resend delivery. The dated verification boundary and remaining live-only checks are in `MEETINGS-SETUP.md`; local evidence is not an all-green release or production-readiness certification.
 

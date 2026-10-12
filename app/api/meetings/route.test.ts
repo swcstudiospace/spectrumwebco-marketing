@@ -16,7 +16,8 @@ vi.mock("@/lib/sms", () => ({
   smsConfig: vi.fn(() => ({ username: "u", password: "p", sender: "SpectrumWeb" })),
   smsFitsBudget: vi.fn(() => true),
   smsIdempotencyKey: vi.fn((kind: string, id: string) => `swc-sms-${kind}-${id}`),
-  smsInviteText: vi.fn((url: string) => `Your Spectrum Web Co meeting room is ready: ${url} Reply STOP to end.`),
+  smsInviteText: vi.fn((url: string) => `Your Spectrum Web Co meeting is booked: ${url}{optout}`),
+  expandOptOutToken: vi.fn((text: string) => text.replace("{optout}", "XXXXXXXXXXXXXXXXXXXX")),
   smsQuietHours: vi.fn(() => false),
 }));
 
@@ -24,7 +25,7 @@ import { convexCall } from "@/lib/convex/server";
 import { booking } from "@/lib/content";
 import { bookingStatus, openSlots } from "@/lib/meetings";
 import { mailMeeting } from "@/lib/mailers";
-import { sendSms } from "@/lib/sms";
+import { expandOptOutToken, sendSms, smsInviteText } from "@/lib/sms";
 import { POST } from "./route";
 
 const call = vi.mocked(convexCall);
@@ -80,6 +81,10 @@ beforeEach(() => {
   mail.mockResolvedValue([true, true]);
   sms.mockReset();
   sms.mockResolvedValue({ ok: true, id: "msg1" });
+  vi.mocked(smsInviteText).mockReset();
+  vi.mocked(smsInviteText).mockImplementation((url: string) => `Your Spectrum Web Co meeting is booked: ${url}{optout}`);
+  vi.mocked(expandOptOutToken).mockReset();
+  vi.mocked(expandOptOutToken).mockImplementation((text: string) => text.replace("{optout}", "XXXXXXXXXXXXXXXXXXXX"));
   slots.mockReset();
   slots.mockResolvedValue([]);
   status.mockResolvedValue({ db: true, now: true, tavus: true, voice: false });
@@ -101,17 +106,39 @@ describe("POST /api/meetings sms opt-in", () => {
     expect(sms).toHaveBeenCalledTimes(1);
     expect(sms.mock.calls[0]?.[0]).toBe("61412345678");
     expect(sms.mock.calls[0]?.[1]).toContain("https://www.spectrumweb.co");
-    expect(sms.mock.calls[0]?.[1]).toContain("Reply STOP to end");
+    expect(sms.mock.calls[0]?.[1]).not.toMatch(/reply stop/i);
   });
 
-  it("texts the /meeting/<token> link shape with STOP wording on opt-in", async () => {
+  it("forwards the checkbox as an explicit boolean into meetings:book", async () => {
+    await POST(request({ ...base, smsOptIn: true }));
+    expect(call.mock.calls.find(([, n]) => n === "meetings:book")?.[2]).toMatchObject({ smsOptIn: true });
+    call.mockClear();
+    installCalls();
+    await POST(request({ ...base, smsOptIn: false }));
+    expect(call.mock.calls.find(([, n]) => n === "meetings:book")?.[2]).toMatchObject({ smsOptIn: false });
+    call.mockClear();
+    installCalls();
+    await POST(request(base));
+    expect(call.mock.calls.find(([, n]) => n === "meetings:book")?.[2]).toMatchObject({ smsOptIn: false });
+  });
+
+  it("texts the /meeting/<token> link shape with the token tail on opt-in", async () => {
     const res = await POST(request({ ...base, smsOptIn: true }));
     expect(res.status).toBe(200);
     expect(sms).toHaveBeenCalledTimes(1);
     const text = sms.mock.calls[0]?.[1] as string;
     expect(text).toMatch(/\/meeting\/[a-f0-9]{32}/);
-    expect(text).toContain("Reply STOP to end");
+    expect(text).not.toMatch(/reply stop/i);
     expect(text).not.toMatch(/\/meetings\//);
+    expect(expandOptOutToken).toHaveBeenCalled();
+  });
+
+  it("budgets the expanded form before claiming the invite key", async () => {
+    const res = await POST(request({ ...base, smsOptIn: true }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true });
+    expect(sms).toHaveBeenCalledTimes(1);
+    expect(names()).toContain("sms:recordInviteSms");
   });
 
   it("never writes consent nor sends a text when the box is left unchecked", async () => {

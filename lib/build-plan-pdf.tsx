@@ -57,20 +57,21 @@ const styles = StyleSheet.create({
   footer: { position: "absolute", bottom: 32, left: 48, right: 48, fontSize: 9, color: colors.muted },
 });
 
-const CONFIRMED_MARKER = "Confirmed";
+const CONFIRMED_MARKER = "Your pick:";
 
 // Attendee outcome line for the discovery checklist, read after the call:
 // plain words, no repeated heading, no "Next:" pointer. Fixed words plus
 // the stored beat state, so every string it emits is already BANNED-checked
 // upstream.
 export function sceneChecklistLine(checklist: ChecklistProgress): string {
-  if (checklist.done) return `We covered all ${checklist.total} discovery questions on the call.`;
+  const total = checklist.total;
+  if (checklist.done) return `Your draft card has notes on all ${total} discovery topics.`;
   if (checklist.answered === 0) {
     const first = checklist.next ? ` To start with: ${checklist.next}` : "";
-    return `We have not covered the discovery questions yet.${first}`;
+    return `Your draft card has no discovery notes yet.${first}`;
   }
   const rest = checklist.next ? ` Still to cover with Ove: ${checklist.next}` : "";
-  return `We covered ${checklist.answered} of ${checklist.total} discovery questions on the call.${rest}`;
+  return `Your draft card has notes on ${checklist.answered} of ${total} discovery topics.${rest}`;
 }
 
 function draftBeats(draft: BuildPlanPdfInput["draft"]): string[] {
@@ -259,7 +260,7 @@ export function BuildPlanSceneDocument({ input, logo }: { input: BuildPlanSceneI
           <Text style={styles.heading}>Two shapes</Text>
           {scene.alternatives.map((alt) => (
             <Text key={alt.id} style={styles.paragraph}>
-              {alt.chosen ? <Text style={styles.confirmed}>{CONFIRMED_MARKER}: </Text> : null}
+              {alt.chosen ? <Text style={styles.confirmed}>{CONFIRMED_MARKER} </Text> : null}
               {alt.label}: {alt.spoken}
             </Text>
           ))}

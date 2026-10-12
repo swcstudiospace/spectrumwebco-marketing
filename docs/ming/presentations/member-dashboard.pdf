@@ -3,7 +3,7 @@
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
 endobj
 2 0 obj
-<< /Length 474 >>
+<< /Length 484 >>
 stream
 BT
 /F1 20 Tf
@@ -19,9 +19,9 @@ BT
 0 -26 Td
 (Convex for live status. Sign-in has no password.) Tj
 0 -26 Td
-(First slice: one screen that replaces the spreadsheet,) Tj
+(First slice: one role, one screen that replaces the) Tj
 0 -26 Td
-(and one workflow with its approval step.) Tj
+(spreadsheet, and one workflow with its approval step.) Tj
 0 -26 Td
 (A draft, not agreed scope. Ove confirms it in writing.) Tj
 ET
@@ -41,11 +41,11 @@ xref
 0000000000 65535 f 
 0000000009 00000 n 
 0000000079 00000 n 
-0000000604 00000 n 
-0000000730 00000 n 
-0000000787 00000 n 
+0000000614 00000 n 
+0000000740 00000 n 
+0000000797 00000 n 
 trailer
 << /Size 6 /Root 5 0 R >>
 startxref
-836
+846
 %%EOF

@@ -1,21 +1,23 @@
 ---
 gsd_state_version: "1.0"
 milestone: v2.0
-current_phase: 15
-current_phase_name: Live Provisioning and Cutover
+milestone_name: All-in Embedded Room (approved 2026-10-09)
 status: awaiting_human
-stopped_at: Original autonomous milestone run stopped at Phase 15 verification_deferred_human on 2026-10-10 by explicit user quota decision; reserve Tavus meeting allocation and continue the separately authorized seven-improvement programming batch. Automated cutover evidence remains recorded below; VER-04 is not passed. Resume human verification with /gsd-verify-work 15 only after allocation and user readiness return. Previous PAL pf4fee2148aa and face r2821874203e are already absent; do not run the historical rollback.
-last_updated: "2026-10-10T04:44:46.000Z"
-last_activity: 2026-10-11
-last_activity_desc: Swarm skipped; milestone v2.1 phases 22-26 planned, executed with GSD agents and verified (22, 25, 26 passed; 23, 24 human_needed); phases 1, 2, 7, 14 re-verified passed; human-deferred phases unchanged
-state_head: 547a2d8
+stopped_at: Milestone v2.1 completed (override closeout, 2026-10-12); milestone v2.0 stays open until the live verifications run (Phase 15 and phases 3, 4, 5, 6, 8, 9, 10); PR 27 carries phase 29 and these closeout records
+last_updated: "2026-10-12T08:37:20.578Z"
+last_activity: 2026-10-12
+last_activity_desc: Milestone v2.1 completed and archived
+state_head: 2141917215c2814ba7440a7602ff953678b616e2
 progress:
   total_phases: 15
   completed_phases: 7
   total_plans: 15
   completed_plans: 14
-  v1_phases: "7/15"
-  v2_phases: "6/6"
+  percent: 47
+  v1_phases: 7/15
+  v2_phases: 6/6
+current_phase: 15
+current_phase_name: Live Provisioning and Cutover
 ---
 
 # Project State
@@ -25,21 +27,19 @@ progress:
 See: .planning/PROJECT.md (updated 2026-10-08)
 
 **Core value:** Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified lead and a draft architecture, without ever quoting prices, dates or binding scope.
-**Current focus:** Continue the separately authorized AgentSwarm seven-improvement booking/room/consented-follow-up/recap programming batch on `swarm/MFB1010-footer-navigation` (draft PR #26), without spending Tavus meeting allocation. This is not a resumed original GSD milestone run or a completed GSD quick-batch. Phase 15 is `verification_deferred_human`; automated PAL checks and Sydney Convex cutover evidence remain recorded, but VER-04 is still open.
+**Current focus:** Milestone v2.1 (Immersive Call Experience, phases 22-29) is complete as an override closeout, archived under `.planning/milestones/` (PR #26 shipped it on 6ac56ff; PR #27 carries phase 29 and the audit records). Milestone v2.0 stays open: its live provisioning and cutover (Phase 15, LIVE-01 to LIVE-04) and seven deferred verifications (3, 4, 5, 6, 8, 9, 10) need your Tavus allocation and real calls. v2.1's own live checks (phases 23, 24, 27, 28) are acknowledged deferrals, not passes. No Tavus allocation is spent.
 
 ## Current Position
 
-Phase: 15 — Live Provisioning and Cutover (verification_deferred_human; original autonomous run stopped)
-Plan: Continue independent AgentSwarm programming on `swarm/MFB1010-footer-navigation` (draft PR #26); keep the original GSD milestone halted. Historical cutover evidence: meet PAL p3d4964b89c3 and voice PAL p59f24f7ac73 checked drift-free; Sydney Convex loyal-scorpion-703 holds TAVUS_PAL_ID, TAVUS_OUTBOUND_PAL_ID and TAVUS_FACE_ID r16378524035.
-Status: Historical automated cutover verified (slots live:true, meetings:status tavus+voice true, Start-now probe joined on that PAL and face, draft card 200, conversation ended, meeting completed, Linear oauth linked). Human VER-04 remains open and is explicitly deferred to reserve allocation; the closed probe was not the human sign-off. Independent programming continues separately. Do not roll back to pf4fee2148aa or r2821874203e; both are already gone.
-Last activity: 2026-10-10 — Recorded the user's allocation decision under autonomous.md human-needed deferral routing; no new live verification performed
-
-Progress: v1.0 47% (7 of 15; 8 deferred human verifications including Phase 15) · v2.0 6 of 6 complete; original milestone remains open
+Phase: 15 — Live Provisioning and Cutover (v2.0 open, verification_deferred_human); v2.1 complete
+Plan: none runnable without the reserved Tavus allocation
+Status: Awaiting live verification (owner); v2.1 archived 2026-10-12
+Last activity: 2026-10-12 — Milestone v2.1 completed as an override closeout; v2.0 left open on purpose
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 7
+- Total plans completed: 15
 - Average duration: —
 - Total execution time: 0h
 
@@ -54,6 +54,7 @@ Progress: v1.0 47% (7 of 15; 8 deferred human verifications including Phase 15) 
 | 12 | 1 | - | - |
 | 13 | 1 | - | - |
 | 14 | 1 | - | - |
+| 29 | 8 | - | - |
 
 **Recent Trend:**
 - —
@@ -112,12 +113,33 @@ Request: the full Ming immersive-call brief (overlays, reactive GenUI, branded s
 - Phases 27 (overlay completion and delivery hardening) and 28 (visual QA, docs and knowledge base) added to milestone v2.1.
 - Outcome 2026-10-12: phase 27 shipped the confirm tool, the key-or-Vercel AI gate with a real-meeting check, the blind copy to Ove, the call agenda and the trimmed prompt (4,994 meet and 4,984 outbound tokens, with `sms-plan` now in the tool enum). Phase 28's first browser sweep passed on a harness without the site CSS, header or page wrapper; rebuilt on the production shell it showed the floating deck could never float (the real stage is about 590px under the 1040px page cap), the call bar fell below the fold on desktop, the fixed header clipped the page top, the global HUD sat across the call controls and the phone stage scrolled away. All five were fixed (joined room breakout on wide viewports, face-safe floating deck decided from the measured stage width, fold-fit stage with scroll-into-view on join, header and HUD clearance on the meeting pages, pinned phone stage with a compact agenda), and the checklist's seventh question was reworded because it reached visitors in Ming-facing wording. Lesson: a visual harness must use the production shell (CSS, chrome, wrapper) and a true post-scroll viewport capture, or its PASS results mislead.
 
+### Closeout Request — 2026-10-12
+
+User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and complete our Milestones". PR #26 (milestone v2.1 plus the booking hardening) merged to main as 6ac56ff after Greptile 5/5 on round 4; production deployed with the Convex functions.
+
+- This request lifts the 2026-10-10 "no audit" restriction for the audit and preparation steps only. It does not lift the allocation boundary: no Tavus conversation, preview, Daily join, live email or text, PAL provisioning, docs publication, recrawl or manual deployment is authorised, and no human-deferred verification is marked passed by anyone but the user.
+- Closing a milestone while human verification is open is an override closeout and needs the user's explicit choice (the 2026-10-10 note below says not to close the milestone while a human criterion is unresolved). The audit and the choice are recorded here once made.
+- GSD bookkeeping fixed for the closeout: the 30 v2.1 requirement IDs and their traceability rows are in REQUIREMENTS.md; stale verification reports (covered files changed after the verifier ran) are re-run through the verifier.
+- Owner decision, 2026-10-12 (answers to the closeout question, verbatim): closeout "Close v2.1 only"; merge "Merge after the closeout commits". This is an override closeout of v2.1 only. Its four human_needed verifications (phases 23, 24, 27, 28) were acknowledged through `audit-open acknowledge` and are listed under Deferred Items; they stay unverified until the live checks run. v2.0 stays open: Phase 15 has no verification and LIVE-01 to LIVE-04 are unsatisfied, so its seven deferred verifications (3, 4, 5, 6, 8, 9, 10) were deliberately NOT acknowledged and still show in `audit-open`.
+- Deviations from the standard complete-milestone procedure, both because v2.0 is still open: the v2.1 phase directories stay in `.planning/phases/` (`--no-archive-phases`) so `/gsd-verify-work 23`, `24`, `27` and `28` still resolve, and `.planning/REQUIREMENTS.md` is trimmed to the v2.0 scope instead of `git rm`-ed because it still carries v2.0's open requirements. The full file is archived as `.planning/milestones/v2.1-REQUIREMENTS.md`.
+
+### Phase 29 and Audit Outcome — 2026-10-12
+
+- Audit: two integration checkers and a three-source requirements cross-reference found real defects behind passing per-phase verification (STOP never recorded, a plan switch defeating the plan binding, the owner recap not showing the confirmation, the knowledge base still describing Google Meet). Phase 29 (8 plans, GAP-01 to GAP-07) fixed them; `29-VERIFICATION.md` passed 8 of 8.
+- SMS design amended after wave 1, on the provider's primary documentation: consent texts end with the platform's `{optout}` token (no configured opt-out line, no `MOBILE_MESSAGE_OPT_OUT_URL`), and `POST /api/sms/inbound` verifies the provider's `X-MM-Timestamp` and `X-MM-Signature` with `MOBILE_MESSAGE_WEBHOOK_SECRET` and reads the sender only. Plan 29-08 replaced the first design built in 29-01 and 29-02.
+- Review and security: `29-REVIEW.md` (1 blocker, 2 warnings, 7 info, all fixed or declined with reasons) and `29-SECURITY.md` (35 threats: 32 closed, 3 superseded, 0 open). The security audit found a defect the tests had missed (`chooseShape` kept a stale confirmation across a plan change); fixed in b3da1fc.
+- Hooks not run, by choice: Nyquist validate-phase (research is disabled, so no VALIDATION.md exists; each plan's tests were specified, plan-checked and verified) and ui-review (the only UI change is agenda wording, with no layout or styling change).
+- Audits: `.planning/v2.0-MILESTONE-AUDIT.md` (`gaps_found`, milestone still open) and `.planning/milestones/v2.1-MILESTONE-AUDIT.md` (`tech_debt`, archived when v2.1 was completed). `gsd-tools milestone complete v2.1 --confirm` was run on the owner's explicit choice of an override closeout of v2.1 only; it was NOT run for v2.0, which stays open.
+- Owner decisions still open: (1) when to run the live verifications and then close v2.0 (the audit and `--dry-run` are ready); (2) SMS consent is not verified by double opt-in (pre-existing, recorded as U-1 in `29-SECURITY.md` and the v2.1 audit); (3) enabling texts in production needs the provider credentials, a sender, the Webhook Signing Secret as `MOBILE_MESSAGE_WEBHOOK_SECRET` and registering `https://<site>/api/sms/inbound` in the provider dashboard.
+- Still unrun: any provider write, Tavus provisioning or recrawl, publication, live call, real email or text, deployment.
+
 ### Pending Todos
 
 - Closeout batch merged to main with the full stack (PR #21 + PR #25; gates green 2026-10-10) — the live call now grades it
 
 - Human VER-04 is deferred until allocation and user readiness return, then resume with `/gsd-verify-work 15`. The real room call must confirm Ming joins and follows the knowledge/guardrail flow, agreed beats land on the draft card, screen observation is consented, a requested deck arrives without a duplicate, follow-up preference lands on the card, and the chapter slide appears on the room screen. Confirm the intro recap's draft fields/perception, memory and correction on a second call, and the separately consented audio-only room/voice recap where required by the deferred phase criteria.
-- After those human results are recorded, resume `/gsd-verify-work 3`, `4`, `5`, `6`, `8`, `9` and `10` individually; do not close the milestone while any human criterion remains unresolved. No audit → complete → cleanup in this quota-safe continuation. Do not env-set TAVUS_PAL_ID back to pf4fee2148aa or TAVUS_FACE_ID back to r2821874203e: both already 400/404, and the swc-aimee documents are already gone.
+- The 2026-10-12 closeout ran the audit and completed v2.1 as an override closeout (see Phase 29 and Audit Outcome above). Closing v2.0 needs the owner's explicit override too, because human criteria remain unresolved. After the human results are recorded, resume `/gsd-verify-work 3`, `4`, `5`, `6`, `8`, `9` and `10` individually. Do not env-set TAVUS_PAL_ID back to pf4fee2148aa or TAVUS_FACE_ID back to r2821874203e: both already 400/404, and the swc-aimee documents are already gone.
+- Owner decision pending: close milestone v2.0 as an override closeout, or keep it open until the live checks run (its audit is `.planning/v2.0-MILESTONE-AUDIT.md`).
 - Optional: recreate the Ming face from a widened (16:9) source image. Phoenix-4.5 faces cannot use green screen. Not required for the cutover that is already live.
 
 ### Blockers/Concerns
@@ -152,10 +174,21 @@ Milestone v2.1 (phases 22-28) code-level checks are tracked in each phase's VERI
 
 ## Deferred Items
 
-None.
+Items acknowledged and deferred at milestone close, most recent first:
+
+| Category | Item | Status | Deferred At | Milestone |
+|----------|------|--------|-------------|-----------|
+| verification_gaps | 28/28-VERIFICATION.md | human_needed | 2026-10-12 | v2.1 |
+| verification_gaps | 27/27-VERIFICATION.md | human_needed | 2026-10-12 | v2.1 |
+| verification_gaps | 24/24-VERIFICATION.md | human_needed | 2026-10-12 | v2.1 |
+| verification_gaps | 23/23-VERIFICATION.md | human_needed | 2026-10-12 | v2.1 |
 
 ## Session Continuity
 
-Last session: 2026-10-10T04:44:46.000Z
-Stopped at: Original autonomous milestone run stopped at Phase 15 `verification_deferred_human` by the user's explicit allocation decision. Continue the separate authorized AgentSwarm seven-improvement programming batch, not a live test retry or formal GSD quick-batch execution. Historical automated cutover and closed probe evidence are retained; human VER-04 remains open. The previous PAL and face are already absent.
-Resume with: `/gsd-verify-work 15` only after allocation and user readiness return; then reconcile the remaining human criteria through `/gsd-verify-work 3`, `4`, `5`, `6`, `8`, `9` and `10`. Autonomous re-entry must skip all rows in Deferred Verification. Do not audit, complete or clean up the original milestone as part of this continuation; do not restore pf4fee2148aa or r2821874203e.
+Last session: 2026-10-12
+Stopped at: Milestone v2.1 completed (override closeout); milestone v2.0 open
+Resume with: `/gsd-verify-work 15` only after allocation and user readiness return; then `3`, `4`, `5`, `6`, `8`, `9` and `10` individually. The v2.1 live checks (phases 23, 24, 27, 28: provisioned PAL calling the confirm tool, live AI scene on Vercel OIDC, real Build Plan email with the blind copy, devices, the human QA script in MEETINGS-SETUP.md) can run in the same live session; their phase directories were kept in `.planning/phases/` so `/gsd-verify-work 23`, `24`, `27` and `28` still resolve. Enabling texts in production is a separate operator step (provider credentials, a sender, the Webhook Signing Secret as `MOBILE_MESSAGE_WEBHOOK_SECRET`, `https://<site>/api/sms/inbound` registered in the provider dashboard). Autonomous re-entry must skip every row in Deferred Verification. Do not restore pf4fee2148aa or r2821874203e.
+
+## Operator Next Steps
+
+- Run the live verifications when allocation returns (start with `/gsd-verify-work 15`), then close milestone v2.0 with `gsd-tools milestone complete v2.0 --dry-run` and, only on the owner's explicit approval, `--confirm`.

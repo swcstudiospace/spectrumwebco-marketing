@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BANNED } from "@/convex/lib/draft";
-import { DISCOVERY_CHECKLIST, DISCOVERY_MINUTES, checklistProgress } from "./discovery-checklist";
+import { DISCOVERY_CHECKLIST, DISCOVERY_MINUTES, checklistNextIndex, checklistProgress } from "./discovery-checklist";
 import { DISCOVERY_PROMPTS } from "./discovery-prompts";
 
 describe("DISCOVERY_CHECKLIST", () => {
@@ -102,5 +102,34 @@ describe("DISCOVERY_CHECKLIST", () => {
 
   it("keeps every checklist question inside the BANNED guard", () => {
     for (const item of DISCOVERY_CHECKLIST) expect(BANNED.test(item.question), item.id).toBe(false);
+  });
+});
+
+describe("checklistNextIndex", () => {
+  it("returns the first unanswered topic as an index", () => {
+    expect(checklistNextIndex()).toBe(0);
+    expect(checklistNextIndex({})).toBe(0);
+    expect(checklistNextIndex({ goal: "One recap lands in the inbox" })).toBe(1);
+    expect(checklistNextIndex({ goal: "One recap lands in the inbox", constraints: "Only the studio crew may use it" })).toBe(2);
+  });
+
+  it("returns null once every topic is noted", () => {
+    expect(
+      checklistNextIndex({
+        goal: "One recap lands in the inbox",
+        constraints: "Only the studio crew may use it",
+        observedOnScreen: "A landing page with a signup form",
+        candidateArchitecture: "A small service beside the site",
+        firstSlice: "A single recap email",
+        preferredTimes: "Evenings suit us",
+        preferredContact: "Email suits us",
+      }),
+    ).toBeNull();
+  });
+
+  it("agrees with the next question of checklistProgress", () => {
+    const draft = { goal: "One recap lands in the inbox" };
+    const progress = checklistProgress(draft);
+    expect(progress.next).toBe(DISCOVERY_CHECKLIST[checklistNextIndex(draft)!]?.question);
   });
 });

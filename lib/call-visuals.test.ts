@@ -51,6 +51,15 @@ describe("deckSignature", () => {
     expect(deckSignature(focused)).not.toBe(deckSignature(base));
     expect(deckSignature(buildCallScene({ planId: "video-intake" }))).toBe(deckSignature(base));
   });
+
+  it("renders stored beats and the What we heard slide with no server scene", () => {
+    const base = buildCallScene({ planId: "video-intake" });
+    const stored = buildCallScene({ planId: "video-intake", beats: { goal: "One recap lands in the inbox" } });
+    expect(deckSignature(stored)).not.toBe(deckSignature(base));
+    expect(stored.slides.some((slide) => slide.kind === "outcome" && slide.title === "What we heard")).toBe(true);
+    expect(base.slides.some((slide) => slide.kind === "outcome")).toBe(false);
+    expect(stored.whiteboard.map((item) => item.id)).toContain("beat-goal");
+  });
 });
 
 describe("GenDeck", () => {

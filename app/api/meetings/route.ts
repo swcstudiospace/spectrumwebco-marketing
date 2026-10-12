@@ -8,6 +8,7 @@ import { mailMeeting } from "@/lib/mailers";
 import { bookingStatus, clientHash, openSlots, serverSecret } from "@/lib/meetings";
 import { auMobile } from "@/lib/phone";
 import {
+  expandOptOutToken,
   sendSms,
   smsConfig,
   smsFitsBudget,
@@ -77,8 +78,11 @@ async function sendSmsInvite(
     const consent = await convexCall<Consent>("query", "sms:consentFor", { secret, phone: to });
     if (!consent || consent.stopped || !consent.kinds.includes("invite")) return;
     if (smsQuietHours()) return;
+    // D-01 (amended): the literal {optout} token rides in the provider
+    // request body and the platform expands it; the budget runs on the
+    // 20-character expanded form.
     const text = smsInviteText(cardUrl);
-    if (!smsFitsBudget(text, 1)) return;
+    if (!smsFitsBudget(expandOptOutToken(text), 1)) return;
     const config = smsConfig();
     if (!config) return;
     // Claim first: insert-if-absent with sentAt unset, so a duplicate booking
@@ -177,6 +181,9 @@ export async function POST(request: Request) {
       timezone: zone,
       siteUrl: base,
       ...(ipHash ? { ipHash } : {}),
+      // D-03: this request's checkbox as an explicit boolean, so the
+      // repeat-booking latest-wins rule sees false too.
+      smsOptIn,
     });
   } catch (err) {
     console.error("meeting book failed", {

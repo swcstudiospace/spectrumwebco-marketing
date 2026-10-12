@@ -80,9 +80,9 @@
     }
   ],
   "next": {
-    "command": "/gsd:progress",
-    "label": "Show progress",
-    "reason": "Unsure of state — showing progress"
+    "command": "/gsd:verify-work 15",
+    "label": "Run the live verifications (start with /gsd:verify-work 15), then decide the v2.0 closeout",
+    "reason": "Milestone v2.1 is complete (override closeout); milestone v2.0 stays open until Phase 15 and the deferred human verifications run"
   },
-  "updated_at": "2026-10-11T22:24:35.614Z"
+  "updated_at": "2026-10-12T08:37:20.592Z"
 }

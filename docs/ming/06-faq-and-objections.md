@@ -10,7 +10,7 @@ Spectrum Web Co is a Software Engineering Collective in Sydney, Australia, that 
 
 ## Where is Spectrum Web Co based, and does it work remotely?
 
-Headquartered in Sydney, working with teams right across Australia. Discovery, planning, demos and releases all run remotely, so teams in Melbourne, Brisbane, Perth and regional Australia get the same service. Intro calls are hosted in Google Meet and the booking page shows open times in the visitor's own timezone.
+Headquartered in Sydney, working with teams right across Australia. Discovery, planning, demos and releases all run remotely, so teams in Melbourne, Brisbane, Perth and regional Australia get the same service. Intro calls run in an embedded video room on this site, and the booking page shows open times in the visitor's own timezone.
 
 ## What SI and Web3 software does Spectrum Web Co build?
 
@@ -42,7 +42,7 @@ Four live products. KanbanOS is an agentic software-delivery platform that plans
 
 ## What happens on an intro call?
 
-A 30-minute Google Meet, booked for later or started straight away. Ming, an SI video host powered by Tavus, joins on time, asks about what the visitor is building or who they need to hire, sketches a draft architecture where it helps, and captures the detail. The call is transcribed but video is not recorded, and Ming never quotes prices or makes commitments. Ove reads every call and follows up personally in writing, usually within one business day, Sydney time.
+A 30-minute embedded video call, booked for later or started straight away. Ming, an SI video host powered by Tavus, joins on time, asks about what the visitor is building or who they need to hire, sketches a draft architecture where it helps, and captures the detail. The call is transcribed but video is not recorded, and Ming never quotes prices or makes commitments. Ove reads every call and follows up personally in writing, usually within one business day, Sydney time.
 
 ## What does a free member account include?
 

@@ -99,10 +99,10 @@ describe("scene-driven build-plan PDF", () => {
     expect(pdf.bytes.subarray(0, 5).toString()).toBe("%PDF-");
     const text = pdfText(pdf.bytes);
     expect(text).toContain(scene.nodes[0].label);
-    expect(text).toContain("Confirmed");
+    expect(text).toContain("Your pick:");
     expect(text).toContain(scene.patterns[0]);
-    expect(text).toContain("We covered 6 of 8 discovery questions on the call.");
-    expect(text).toContain("Still to cover with Ove:");
+    expect(text).toContain("Your draft card has notes on 6 of 8 discovery topics. Still to cover with Ove:");
+    expect(text).toContain("What timing do you have in mind, in your words?");
     expect(text).not.toContain("Next:");
     expect(text).toContain("The intake form matters");
     expect(text).toContain(BUILD_PLAN_PDF_DRAFT_LINE);
@@ -134,13 +134,13 @@ describe("scene-driven build-plan PDF", () => {
 });
 
 describe("sceneChecklistLine attendee wording", () => {
-  it("reports all covered without a follow-up", () => {
+  it("reports all noted without a follow-up", () => {
     expect(sceneChecklistLine({ answered: 8, total: 8, next: null, done: true })).toBe(
-      "We covered all 8 discovery questions on the call.",
+      "Your draft card has notes on all 8 discovery topics.",
     );
   });
 
-  it("reports none covered with the first question to start", () => {
+  it("reports none noted with the first question to start", () => {
     expect(
       sceneChecklistLine({
         answered: 0,
@@ -149,11 +149,11 @@ describe("sceneChecklistLine attendee wording", () => {
         done: false,
       }),
     ).toBe(
-      "We have not covered the discovery questions yet. To start with: What is the one job the product must do?",
+      "Your draft card has no discovery notes yet. To start with: What is the one job the product must do?",
     );
   });
 
-  it("reports partial coverage with the remaining question for Ove", () => {
+  it("reports partial notes with the remaining question for Ove", () => {
     expect(
       sceneChecklistLine({
         answered: 6,
@@ -162,9 +162,20 @@ describe("sceneChecklistLine attendee wording", () => {
         done: false,
       }),
     ).toBe(
-      "We covered 6 of 8 discovery questions on the call. Still to cover with Ove: What timing do you have in mind, in your words?",
+      "Your draft card has notes on 6 of 8 discovery topics. Still to cover with Ove: What timing do you have in mind, in your words?",
     );
   });
+  it("counts against the passed total when the checklist grows", () => {
+    expect(sceneChecklistLine({ answered: 10, total: 10, next: null, done: true })).toBe(
+      "Your draft card has notes on all 10 discovery topics.",
+    );
+    expect(
+      sceneChecklistLine({ answered: 3, total: 10, next: "What is the one job the product must do?", done: false }),
+    ).toBe(
+      "Your draft card has notes on 3 of 10 discovery topics. Still to cover with Ove: What is the one job the product must do?",
+    );
+  });
+
 });
 
 describe("scene PDF page budget", () => {

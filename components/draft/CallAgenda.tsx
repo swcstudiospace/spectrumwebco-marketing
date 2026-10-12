@@ -31,7 +31,7 @@ const PHASE_COPY = {
 
 export function CallAgenda({ agenda, narrow, compact = false }: { agenda: CallAgendaData | null; narrow: boolean; compact?: boolean }) {
   if (agenda === null) return null;
-  const count = `${agenda.answered} of ${agenda.total} questions covered`;
+  const count = `${agenda.answered} of ${agenda.total} topics noted`;
   // Never a zero/negative or post-call minutes line: past the end the phase
   // ("Call time over") carries the meaning on its own.
   const minutes =

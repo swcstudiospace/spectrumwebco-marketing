@@ -54,6 +54,9 @@ export default defineSchema({
     timezone: v.string(),
     siteUrl: v.string(),
     ipHash: v.optional(v.string()),
+    // D-03: this booking's SMS opt-in checkbox. Optional so rows created
+    // before the field read as not opted in.
+    smsOptIn: v.optional(v.boolean()),
     status: v.union(
       v.literal("requested"),
       v.literal("scheduled"),

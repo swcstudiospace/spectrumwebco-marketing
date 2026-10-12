@@ -9,6 +9,7 @@ import { candidateSlots, overlaps, SLOT_MINUTES } from "@/lib/slots";
 import { auMobile } from "@/lib/phone";
 import {
   SMS_MAX_PER_CALL,
+  expandOptOutToken,
   sendSms,
   smsConfig,
   smsFitsBudget,
@@ -24,6 +25,9 @@ export type Meeting = {
   name: string;
   email: string;
   phone?: string;
+  // D-03: this booking's SMS opt-in checkbox; undefined on rows created
+  // before the field reads as not opted in.
+  smsOptIn?: boolean;
   company?: string;
   topic: string;
   notes?: string;
@@ -50,6 +54,9 @@ export type Meeting = {
     observedOnScreen?: string;
     preferredContact?: string;
     preferredTimes?: string;
+    // Visitor's confirmation of the draft card (29-05 cross-plan need:
+    // lib/recap.ts reads it through this shared type).
+    confirmed?: string;
   };
   perceptionAnalysis?: string;
   resourcesSent?: string[];
@@ -240,6 +247,9 @@ export async function sendPlanLinkText(meeting: Meeting): Promise<void> {
     const m = (await getMeeting(meeting._id).catch(() => null)) ?? meeting;
     if (m.planSmsSentAt) return;
     if ((m.resourcesSent ?? []).includes("sms:plan")) return;
+    // Per-booking opt-in (D-03): this booking's checkbox, stored as
+    // meetings.smsOptIn. Rows created before the field read as not opted in.
+    if (m.smsOptIn !== true) return;
     // The plan link is dead without a stored, supported plan (the PDF route
     // 404s without draft.planId): refuse before claiming, mirroring the
     // in-call sms-plan gate.
@@ -250,15 +260,24 @@ export async function sendPlanLinkText(meeting: Meeting): Promise<void> {
     const consent = await convexCall<{ kinds: string[]; stopped: boolean } | null>("query", "sms:consentFor", {
       secret,
       phone: to,
-    }).catch(() => null);
+    }).catch(() => undefined);
+    // A transport failure stays fail-closed, but it is an outage rather
+    // than genuine non-consent, so it logs (id only, never the number).
+    if (consent === undefined) {
+      console.error("meeting plan sms consent lookup failed", { hop: "plan-sms", id: meeting._id });
+      return;
+    }
     if (!consent || consent.stopped || !consent.kinds.includes("plan")) return;
     if (smsQuietHours()) return;
     if ((m.resourcesSent ?? []).filter((entry) => entry.startsWith("sms:")).length >= SMS_MAX_PER_CALL) return;
     const token = m.cardToken ?? "";
     if (!/^[a-f0-9]{32}$/.test(token)) return;
     const origin = (m.siteUrl || site.url).replace(/\/$/, "");
+    // D-01 (amended): the literal {optout} token rides in the provider
+    // request body and the platform expands it; the budget runs on the
+    // 20-character expanded form.
     const text = smsPlanPdfText(`${origin}${cardPath(token)}/plan.pdf`);
-    if (!smsFitsBudget(text, 1)) return;
+    if (!smsFitsBudget(expandOptOutToken(text), 1)) return;
     const config = smsConfig();
     if (!config) return;
     const key = `${m._id}:plan-pdf`;

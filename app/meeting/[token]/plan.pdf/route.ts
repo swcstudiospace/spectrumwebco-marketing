@@ -1,5 +1,6 @@
-import { isPlanId, type DraftCard } from "@/convex/lib/draft";
+import { cardPath, isPlanId, type DraftCard } from "@/convex/lib/draft";
 import { renderBuildPlanPdf, renderSceneBuildPlanPdf } from "@/lib/build-plan-pdf";
+import { site } from "@/lib/content";
 import { convexCall } from "@/lib/convex/server";
 import { checklistProgress } from "@/lib/discovery-checklist";
 import { buildPlanScene } from "@/lib/ming-build-plan-scene";
@@ -27,6 +28,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
   // Narrowed once for the closures below: card is a let-bound query result,
   // so property narrowing would not survive into the fallback closure.
   const planId = card.planId;
+  // Byte parity with the mailed PDF (D-08, T-29-19): the mailer renders with
+  // the same cardUrl, built the same way, so the token download equals the
+  // emailed attachment for the same draft.
+  const cardUrl = `${(card.siteUrl || site.url).replace(/\/$/, "")}${cardPath(token)}`;
   // The same document the attendee email carries: the Phase 22 scene when it
   // builds, otherwise the text layout. Blocked content never leaks bytes.
   const scene = buildPlanScene(planId, card.draft ?? undefined);
@@ -35,6 +40,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
         name: card.name,
         scene,
         draft: card.draft,
+        cardUrl,
         checklist: checklistProgress(card.draft),
       })
     : await (async () => {
@@ -49,6 +55,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
           boundaries: plan.boundaries,
           shapes: plan.shapes.map((shape) => ({ label: shape.label, spoken: shape.spoken })),
           draft: card.draft,
+          cardUrl,
         });
       })();
   if (!pdf.ok) return notFound();

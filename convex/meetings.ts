@@ -49,6 +49,9 @@ type MeetingDoc = {
   name: string;
   email: string;
   phone?: string;
+  // D-03: this booking's SMS opt-in checkbox; undefined on rows created
+  // before the field reads as not opted in.
+  smsOptIn?: boolean;
   company?: string;
   topic: string;
   notes?: string;
@@ -101,6 +104,8 @@ type CreateArgs = {
   name: string;
   email: string;
   phone?: string;
+  // D-03: this booking's SMS opt-in checkbox, forwarded by the booking route.
+  smsOptIn?: boolean;
   company?: string;
   topic: string;
   notes?: string;
@@ -205,6 +210,7 @@ export const create = internalMutation({
     name: v.string(),
     email: v.string(),
     phone: v.optional(v.string()),
+    smsOptIn: v.optional(v.boolean()),
     company: v.optional(v.string()),
     topic: v.string(),
     notes: v.optional(v.string()),
@@ -234,6 +240,18 @@ export const create = internalMutation({
         : mine.find((m) => m.mode === "now" && isActive(m.status) && m.endsAt > now);
     if (same) {
       if (!same.cardToken) await ctx.db.patch(same._id, { cardToken: newToken() });
+      // Latest-checkbox-wins (D-03), but only from the same phone: the
+      // request matches on email and slot alone, so a different (or
+      // missing) phone must not flip the stored opt-in (U-2). Both sides
+      // normalise through the same helper, so formatting differences do
+      // not block a genuine same-phone repeat.
+      if (args.smsOptIn !== undefined && same.smsOptIn !== args.smsOptIn) {
+        const asked = args.phone ? normalizeAuMobile(args.phone) : null;
+        const stored = same.phone ? normalizeAuMobile(same.phone) : null;
+        if (asked && stored && asked === stored) {
+          await ctx.db.patch(same._id, { smsOptIn: args.smsOptIn });
+        }
+      }
       return { ok: true as const, id: same._id, existing: true };
     }
     if (mine.length >= EMAIL_LIMIT) return { ok: false as const, reason: "rate_limited" as const };
@@ -430,6 +448,7 @@ export const book = action({
     name: v.string(),
     email: v.string(),
     phone: v.optional(v.string()),
+    smsOptIn: v.optional(v.boolean()),
     company: v.optional(v.string()),
     topic: v.string(),
     notes: v.optional(v.string()),
@@ -607,6 +626,11 @@ export const claimBuildPlanPdf = mutation({
     const meeting = id ? await ctx.db.get(id) : null;
     if (!meeting) return { claimed: false as const, duplicate: false as const, claimedAt: 0 };
     if (meeting.buildPlanPdfSentAt) return { claimed: false as const, duplicate: true as const, claimedAt: 0 };
+    // D-07: a sent-but-unconfirmed email (the mail landed; only the marker
+    // write failed) is never claimed again — a retry falls through to the
+    // link text instead of resending.
+    if (meeting.buildPlanPdfError === "sent_unconfirmed")
+      return { claimed: false as const, duplicate: true as const, claimedAt: 0 };
     const now = Date.now();
     // The lease is returned so the holder releases exactly what it stamped;
     // no re-read is needed on the failure path (WR-03).
@@ -757,6 +781,9 @@ export const sweep = internalMutation({
         .withIndex("by_phone", (q) => q.eq("phone", to))
         .first();
       if (!consent || consent.stopped || !consent.kinds.includes("plan")) continue;
+      // Per-booking opt-in (D-03): this booking's checkbox, stored as
+      // meetings.smsOptIn. Holds like quiet hours do, consuming no attempt.
+      if (m.smsOptIn !== true) continue;
       // The retry window anchors on the call, never the booking: the email
       // send time, else its claim time, else the call end. A meeting booked
       // days ahead still gets its full window after the call.

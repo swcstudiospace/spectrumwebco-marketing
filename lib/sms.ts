@@ -55,27 +55,40 @@ export function smsFitsBudget(text: string, segments = SMS_MAX_CONCAT_SEGMENTS) 
   return count !== null && count <= segments;
 }
 
-export function smsCardLinkText(cardUrl: string) {
-  return `Spectrum Web Co draft notes: ${cardUrl} Reply STOP to end.`;
-}
+// Provider opt-out token (D-01, amended): the Mobile Message send API
+// replaces this literal token with exactly 20 characters chosen for the
+// sender type (` Opt out: Reply Stop` for dedicated or shared numbers,
+// ` OptOut mb.st/XXXXXX` for alphanumeric or own-number senders). The
+// replacement carries its own leading space, so the token sits directly
+// after the link with no separating space. Consent texts always carry the
+// literal token; sign-in code texts never do.
+export const SMS_OPTOUT_TOKEN = "{optout}";
 
-export function smsDeckText(deckUrl: string) {
-  return `Spectrum Web Co overview deck: ${deckUrl} Reply STOP to end.`;
+// 20-character ASCII stand-in for the provider expansion. Every length,
+// GSM-7 and one-segment check on a token text MUST run on the expanded form
+// (expandOptOutToken): braces count double in GSM-7, so counting the raw
+// 8-character token under-counts by 10 septets.
+const OPTOUT_EXPANDED_STANDIN = "XXXXXXXXXXXXXXXXXXXX";
+
+export function expandOptOutToken(text: string) {
+  return text.split(SMS_OPTOUT_TOKEN).join(OPTOUT_EXPANDED_STANDIN);
 }
 
 // Booking-time invite: the room link by text at confirmation, fixed copy so a
 // name never lands in the text (keeps GSM-7 and the one-segment budget). No
-// WebOTP line here; the call site checks smsFitsBudget before sending.
+// WebOTP line here; the call site checks smsFitsBudget on the expanded form
+// before sending.
 export function smsInviteText(meetingUrl: string) {
-  return `Your Spectrum Web Co meeting room is ready: ${meetingUrl} Reply STOP to end.`;
+  return `Your Spectrum Web Co meeting is booked: ${meetingUrl}${SMS_OPTOUT_TOKEN}`;
 }
 
 // Post-call build-plan link: the PDF travels by email and this text carries
 // only its link, fixed copy so a name never lands in the text (keeps GSM-7
-// and the one-segment budget). No WebOTP line here; the call site checks
-// smsFitsBudget before sending.
+// and the one-segment budget). No WebOTP line here; same D-01 contract as
+// the invite: the caller budgets the expanded form and sends the literal
+// token text.
 export function smsPlanPdfText(pdfUrl: string) {
-  return `Your Spectrum Web Co build plan is ready: ${pdfUrl} Reply STOP to end.`;
+  return `Your Spectrum Web Co build plan is ready: ${pdfUrl}${SMS_OPTOUT_TOKEN}`;
 }
 
 export function smsQuietHours(now: Date = new Date()) {
@@ -88,7 +101,7 @@ export function smsQuietHours(now: Date = new Date()) {
 const STOP_WORDS = ["stop", "stopall", "unsubscribe", "cancel", "end", "quit", "opt out", "optout", "remove"];
 
 export function isStopMessage(text: string) {
-  const normalised = text.trim().toLowerCase().replace(/\s+/g, " ");
+  const normalised = text.trim().toLowerCase().replace(/\s+/g, " ").replace(/[^a-z ]/g, "");
   return STOP_WORDS.some((word) => normalised === word || normalised.startsWith(`${word} `));
 }
 

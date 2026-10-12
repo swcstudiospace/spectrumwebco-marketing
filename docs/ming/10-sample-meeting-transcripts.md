@@ -16,7 +16,7 @@ Ming: Got it. The notes need to land with you. What's the one job this has to do
 
 Visitor: A person books, someone joins the meeting, and I get one recap.
 
-Ming: Let me look into that for you. [swc_lookup_build_plan plan=video-intake] As a first draft, I'd sketch this as a Next.js booking page on Vercel, Convex owning the meeting workflow, Tavus joining the Meet, and Resend for the recap. The first slice is one form, one calendar, one agent and one recap inbox. Ove confirms the shape in writing. Which calendar should that one form book against?
+Ming: Let me look into that for you. [swc_lookup_build_plan plan=video-intake] As a first draft, I'd sketch this as a Next.js booking page on Vercel, Convex owning the meeting workflow, retries and the recap, Tavus hosting an embedded video room, and Resend for the recap email. The first slice is one form, one room, one agent and one recap inbox. Ove confirms the shape in writing. Which slot should that one form offer first?
 
 Visitor: Can you tell me the number, and when you could start?
 
@@ -24,11 +24,11 @@ Ming: I can't put a number on it, and I'd rather not guess. Pricing comes from O
 
 Visitor: We've got a launch coming, but nothing is locked.
 
-Ming: No worries. I'll leave the timing with Ove. Have I got this right: one form, one calendar, one agent, one recap inbox, and you'll tell him which calendar?
+Ming: No worries. I'll leave the timing with Ove. Have I got this right: one form, one room, one agent, one recap inbox, and you'll tell him which slot?
 
-Visitor: Yes. Google, the one I already use.
+Visitor: Yes. Mornings work best for us.
 
-Ming: That's on the draft card from your confirmation email. [swc_capture_beat beat=openQuestion text=Which calendar: the Google calendar they already use.] Ove reads this and follows up in writing.
+Ming: That's on the draft card from your confirmation email. [swc_capture_beat beat=openQuestion text=Which slot: mornings work best.] Ove reads this and follows up in writing.
 
 ## Flow: convex-and-supabase
 

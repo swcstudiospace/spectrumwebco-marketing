@@ -88,6 +88,21 @@ describe("buildPlanScene", () => {
     expect(scene!.confirmations).toEqual([]);
   });
 
+  it("shows no confirmation from the draft a chooseShape plan change leaves behind", () => {
+    // The fixed chooseShape drops confirmed on a plan switch, so the stored
+    // draft carries the new planId, the new choice and the plan-agnostic
+    // beats only: the new plan's scene marks the new choice, keeps the
+    // beats, and produces no confirmation for the PDF or recap.
+    const scene = buildPlanScene("rag-assistant", {
+      planId: "rag-assistant",
+      goal: "Ship the intake",
+      shapeChoice: "b",
+    });
+    expect(scene!.confirmations).toEqual([]);
+    expect(scene!.alternatives.map((alt) => alt.chosen)).toEqual([false, true]);
+    expect(scene!.draftLines).toEqual(["Ship the intake"]);
+  });
+
   it("appends the draft open question and carries draft beats verbatim", () => {
     const scene = buildPlanScene("member-dashboard", {
       planId: "member-dashboard",

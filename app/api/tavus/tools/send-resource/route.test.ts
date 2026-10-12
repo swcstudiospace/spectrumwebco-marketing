@@ -7,6 +7,7 @@ vi.mock("@/lib/mailers", () => ({
   mailResource: vi.fn(), mailResourceOverview: vi.fn(), mailCardLink: vi.fn(), mailBuildPlanPdf: vi.fn(),
 }));
 
+import { SMS_OPTOUT_TOKEN } from "@/lib/sms";
 import { convexCall } from "@/lib/convex/server";
 import { mailBuildPlanPdf, mailCardLink, mailResource, mailResourceOverview } from "@/lib/mailers";
 import { POST } from "./route";
@@ -245,11 +246,14 @@ describe("POST /api/tavus/tools/send-resource", () => {
 
 describe("POST /api/tavus/tools/send-resource sms kinds", () => {
   const smsContact = { ...contact, phone: "0412 345 678", resourcesSent: [] as string[], draft: { planId: "video-intake" } };
-  const consent = { phone: "61412345678", consentedAt: Date.now(), kinds: ["card", "deck"], stopped: false };
-  function mockSms(overrides: { contact?: Omit<typeof smsContact, "draft"> & { draft?: { planId?: string } }; consent?: typeof consent | null; claim?: unknown } = {}) {
+  const consent = { phone: "61412345678", consentedAt: Date.now(), kinds: ["plan"], stopped: false };
+  function mockSms(overrides: { contact?: Omit<typeof smsContact, "draft"> & { draft?: { planId?: string } }; consent?: typeof consent | null; claim?: unknown; stored?: { smsOptIn?: boolean } } = {}) {
     callTool.mockImplementation(async (_kind, name) => {
       if (name === "draft:contactForResource") return overrides.contact ?? smsContact;
       if (name === "sms:consentFor") return overrides.consent !== undefined ? overrides.consent : consent;
+      // D-03: the in-call sms-plan reads this booking's checkbox through
+      // meetings:get; pre-change rows carry no field.
+      if (name === "meetings:get") return overrides.stored !== undefined ? overrides.stored : { smsOptIn: true };
       if (name === "sms:recordInviteSms") return overrides.claim ?? { ok: true, duplicate: false };
       return { ok: true };
     });
@@ -279,7 +283,7 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
     mockSms({ contact: { ...smsContact, phone: "+1 415 555 0123" } });
     const fetcher = smsFetch();
     const body = await (
-      await POST(call({ conversation_id: "conv1", kind: "sms-card" }, siteKey("tavus")))
+      await POST(call({ conversation_id: "conv1", kind: "sms-plan" }, siteKey("tavus")))
     ).json();
     expect(body).toEqual({ ok: false, reason: "phone", say: SAY.smsNoPhone });
     expect(fetcher).not.toHaveBeenCalled();
@@ -289,7 +293,7 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
     mockSms({ consent: null });
     const fetcher = smsFetch();
     const body = await (
-      await POST(call({ conversation_id: "conv1", kind: "sms-card" }, siteKey("tavus")))
+      await POST(call({ conversation_id: "conv1", kind: "sms-plan" }, siteKey("tavus")))
     ).json();
     expect(body).toEqual({ ok: false, reason: "consent", say: SAY.smsConsent });
     expect(fetcher).not.toHaveBeenCalled();
@@ -300,7 +304,7 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
     mockSms({ consent: { ...consent, stopped: true } });
     const fetcher = smsFetch();
     const body = await (
-      await POST(call({ conversation_id: "conv1", kind: "sms-card" }, siteKey("tavus")))
+      await POST(call({ conversation_id: "conv1", kind: "sms-plan" }, siteKey("tavus")))
     ).json();
     expect(body).toEqual({ ok: false, reason: "stopped", say: SAY.smsStopped });
     expect(fetcher).not.toHaveBeenCalled();
@@ -311,31 +315,48 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
     const fetcher = smsFetch();
     vi.setSystemTime(new Date("2026-10-09T12:00:00Z"));
     const body = await (
-      await POST(call({ conversation_id: "conv1", kind: "sms-card" }, siteKey("tavus")))
+      await POST(call({ conversation_id: "conv1", kind: "sms-plan" }, siteKey("tavus")))
     ).json();
     expect(body).toEqual({ ok: false, reason: "quiet", say: SAY.smsQuiet });
     expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("refuses sms-plan without this booking's opt-in and never claims", async () => {
+    const planConsent = { phone: "61412345678", consentedAt: Date.now(), kinds: ["plan"], stopped: false };
+    const fetcher = smsFetch();
+    // An unchecked box stores false; a pre-change row carries no field.
+    for (const stored of [{ smsOptIn: false }, {}]) {
+      mockSms({ consent: planConsent, stored });
+      expect(await (await POST(call({ conversation_id: "conv1", kind: "sms-plan" }, siteKey("tavus")))).json()).toEqual({
+        ok: false,
+        reason: "consent",
+        say: SAY.smsConsent,
+      });
+    }
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(callTool.mock.calls.some(([, name]) => name === "sms:recordInviteSms")).toBe(false);
+    expect(callTool.mock.calls.some(([, name]) => name === "draft:markResourceSent")).toBe(false);
   });
 
   it("texts the link once with a per-kind idempotency key, then refuses the duplicate", async () => {
     mockSms();
     const fetcher = smsFetch();
     const first = await (
-      await POST(call({ conversation_id: "conv1", kind: "sms-card" }, siteKey("tavus")))
+      await POST(call({ conversation_id: "conv1", kind: "sms-plan" }, siteKey("tavus")))
     ).json();
     expect(first).toEqual({ ok: true, say: SAY.smsSent });
     expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(fetcher.mock.calls[0][1].headers["idempotency-key"]).toBe("swc-sms-sms-card-conv1");
+    expect(fetcher.mock.calls[0][1].headers["idempotency-key"]).toBe("swc-sms-sms-plan-conv1");
     expect(JSON.stringify(first)).not.toContain("61412345678");
     const markedSms = callTool.mock.calls.some(([, name, args]) => {
       if (name !== "draft:markResourceSent" || !args || typeof args !== "object" || !("plan" in args)) return false;
-      return args.plan === "sms:card";
+      return args.plan === "sms:plan";
     });
     expect(markedSms).toBe(true);
 
-    mockSms({ contact: { ...smsContact, resourcesSent: ["sms:card"] } });
+    mockSms({ contact: { ...smsContact, resourcesSent: ["sms:plan"] } });
     const second = await (
-      await POST(call({ conversation_id: "conv1", kind: "sms-card" }, siteKey("tavus")))
+      await POST(call({ conversation_id: "conv1", kind: "sms-plan" }, siteKey("tavus")))
     ).json();
     expect(second).toEqual({ ok: true, duplicate: true, say: SAY.smsDuplicate });
     expect(fetcher).toHaveBeenCalledTimes(1);
@@ -345,7 +366,7 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
     mockSms();
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ results: [{ status: "error", error: "Invalid sender" }] })));
     const body = await (
-      await POST(call({ conversation_id: "conv1", kind: "sms-deck" }, siteKey("tavus")))
+      await POST(call({ conversation_id: "conv1", kind: "sms-plan" }, siteKey("tavus")))
     ).json();
     expect(body).toEqual({ ok: false, reason: "sms", say: SAY.smsFailed });
   });
@@ -361,7 +382,9 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
     const sent = JSON.parse(String(fetcher.mock.calls[0][1].body)).messages[0];
     expect(sent.to).toBe("61412345678");
     expect(sent.message).toContain(`/meeting/${TOKEN}/plan.pdf`);
-    expect(sent.message).toContain("Reply STOP to end");
+    // The provider body carries the literal token, never a hard-coded tail.
+    expect(sent.message.endsWith(SMS_OPTOUT_TOKEN)).toBe(true);
+    expect(sent.message).not.toMatch(/reply stop/i);
     expect(JSON.stringify(first)).not.toContain("61412345678");
 
     mockSms({
@@ -398,7 +421,8 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
       say: SAY.smsQuiet,
     });
     vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
-    mockSms({ contact: { ...smsContact, resourcesSent: ["sms:card", "sms:deck"] }, consent: planConsent });
+    // The per-call budget counts any sms:-prefixed entry, whatever its kind.
+    mockSms({ contact: { ...smsContact, resourcesSent: ["sms:x", "sms:y"] }, consent: planConsent });
     expect(await (await POST(call({ conversation_id: "conv1", kind: "sms-plan" }, siteKey("tavus")))).json()).toEqual({
       ok: false,
       reason: "limited",
@@ -508,21 +532,17 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
     expect(callTool.mock.calls.some(([, name]) => name === "draft:markResourceSent")).toBe(false);
   });
 
-  it("counts an automatic plan text in the shared budget: card then deck cannot make three", async () => {
-    const planConsent = { phone: "61412345678", consentedAt: Date.now(), kinds: ["card", "deck", "plan"], stopped: false };
+  it("answers the removed sms-card and sms-deck kinds on the unknown-kind path", async () => {
+    mockSms();
     const fetcher = smsFetch();
-    // The automatic text already recorded `sms:plan` (via markPlanSmsSent).
-    mockSms({ contact: { ...smsContact, resourcesSent: ["sms:plan"] }, consent: planConsent });
-    expect(await (await POST(call({ conversation_id: "conv1", kind: "sms-card" }, siteKey("tavus")))).json()).toEqual({
-      ok: true,
-      say: SAY.smsSent,
-    });
-    mockSms({ contact: { ...smsContact, resourcesSent: ["sms:plan", "sms:card"] }, consent: planConsent });
-    expect(await (await POST(call({ conversation_id: "conv1", kind: "sms-deck" }, siteKey("tavus")))).json()).toEqual({
-      ok: false,
-      reason: "limited",
-      say: SAY.smsLimit,
-    });
-    expect(fetcher).toHaveBeenCalledTimes(1);
+    for (const kind of ["sms-card", "sms-deck"]) {
+      expect(await (await POST(call({ conversation_id: "conv1", kind }, siteKey("tavus")))).json()).toEqual({
+        ok: false,
+        reason: "kind",
+        say: SAY.sendUnknown,
+      });
+    }
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(callTool.mock.calls.some(([, name]) => name === "draft:markResourceSent")).toBe(false);
   });
 });

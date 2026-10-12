@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEmphasis, buildCallScene, sceneIsSafe, stackNodes } from "./call-scene";
+import { applyEmphasis, buildCallScene, callSceneCardSignature, sceneIsSafe, stackNodes } from "./call-scene";
 import type { CaseStudy } from "./case-studies";
 
 function kinds(input: Parameters<typeof buildCallScene>[0] = {}) {
@@ -82,21 +82,64 @@ describe("buildCallScene", () => {
 });
 
 describe("applyEmphasis", () => {
-  it("reorders existing slides and leads with the chosen question", () => {
+  it("reorders existing slides and drops unknown kinds", () => {
     const scene = buildCallScene({ planId: "video-intake" });
-    const before = scene.slides.find((slide) => slide.kind === "questions");
-    const picked = before?.kind === "questions" ? before.lines[2] : "";
-    const next = applyEmphasis(scene, { order: ["questions", "architecture", "case"], liveQuestion: 2 });
+    const next = applyEmphasis(scene, { order: ["questions", "architecture", "case"] });
     expect(next.source).toBe("model");
     expect(next.slides[0]?.kind).toBe("questions");
     expect(next.slides.some((slide) => slide.kind === "case")).toBe(false);
-    expect(next.slides.find((slide) => slide.kind === "questions")).toMatchObject({ live: picked });
     expect(sceneIsSafe(next)).toBe(true);
+  });
+
+  it("leaves the live question on the checklist selection", () => {
+    const scene = buildCallScene({ planId: "video-intake", beats: { goal: "One recap lands with me" } });
+    const live = scene.slides.find((slide) => slide.kind === "questions");
+    const next = applyEmphasis(scene, { order: ["questions", "brand", "architecture"] });
+    expect(next.slides.find((slide) => slide.kind === "questions")).toEqual(live);
   });
 
   it("leaves the catalogue scene when the model changes nothing", () => {
     const scene = buildCallScene();
-    expect(applyEmphasis(scene, { order: ["brand", "questions"], liveQuestion: -1 })).toBe(scene);
-    expect(applyEmphasis(scene, { order: ["case"], liveQuestion: 40 })).toBe(scene);
+    expect(applyEmphasis(scene, { order: ["brand", "questions"] })).toBe(scene);
+    expect(applyEmphasis(scene, { order: ["case"] })).toBe(scene);
+    expect(applyEmphasis(scene, {})).toBe(scene);
+  });
+});
+
+describe("callSceneCardSignature", () => {
+  const BEATS = {
+    goal: "One recap lands with me",
+    constraints: "Only the studio crew may use it",
+    candidateArchitecture: "A small service beside the site",
+    firstSlice: "A single recap email",
+    openQuestion: "Who reads the recap?",
+    observedOnScreen: "A landing page with a signup form",
+    preferredContact: "Email suits us",
+    preferredTimes: "Evenings suit us",
+  };
+
+  it("is stable for a missing card", () => {
+    expect(callSceneCardSignature()).toBe(callSceneCardSignature(undefined));
+    expect(callSceneCardSignature({})).toBe(callSceneCardSignature(undefined));
+    expect(callSceneCardSignature({ goal: "   " })).toBe(callSceneCardSignature(undefined));
+    expect(typeof callSceneCardSignature(undefined)).toBe("string");
+  });
+
+  it("changes when any scene-read beat changes", () => {
+    const base = callSceneCardSignature(BEATS);
+    for (const key of Object.keys(BEATS) as (keyof typeof BEATS)[]) {
+      expect(callSceneCardSignature({ ...BEATS, [key]: "Something else entirely" }), key).not.toBe(base);
+    }
+    expect(callSceneCardSignature({})).not.toBe(base);
+  });
+
+  it("ignores fields the scene never reads", () => {
+    expect(callSceneCardSignature({ ...BEATS, extra: "not a beat" } as typeof BEATS)).toBe(callSceneCardSignature(BEATS));
+  });
+
+  it("is independent of key order", () => {
+    expect(callSceneCardSignature({ goal: "a", constraints: "b", firstSlice: "c" })).toBe(
+      callSceneCardSignature({ firstSlice: "c", goal: "a", constraints: "b" }),
+    );
   });
 });

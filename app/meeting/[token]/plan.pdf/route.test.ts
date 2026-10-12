@@ -1,10 +1,15 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
 
+import { mailBuildPlanPdf } from "@/lib/mailers";
 import { convexCall } from "@/lib/convex/server";
 import { GET } from "./route";
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 const call = vi.mocked(convexCall);
 const TOKEN = "ab".repeat(16);
 
@@ -62,5 +67,37 @@ describe("GET /meeting/[token]/plan.pdf", () => {
     const res = await get(TOKEN);
     expect(res.status).toBe(404);
     expect(res.headers.get("content-type")).not.toContain("application/pdf");
+  });
+
+  it("serves bytes equal to the emailed PDF for the same draft", async () => {
+    call.mockReset();
+    call.mockResolvedValue(card);
+    let sent: Record<string, unknown> = {};
+    vi.stubEnv("RESEND_API_KEY", "isolated-test-key");
+    vi.stubEnv("EMAIL_FROM", "Spectrum <sender@example.test>");
+    vi.stubEnv("CONTACT_TO_EMAIL", "owner@example.test");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        sent = JSON.parse(await new Request(url, init).text()) as Record<string, unknown>;
+        return Response.json({ id: "isolated-email-parity" });
+      }),
+    );
+    const cardUrl = `https://example.test/meeting/${TOKEN}`;
+    expect(
+      await mailBuildPlanPdf({
+        name: card.name,
+        email: "ada@example.test",
+        planId: "video-intake",
+        deckUrl: "https://example.test/ming/presentations/video-intake.pdf",
+        draft: card.draft,
+        cardUrl,
+        idempotencyKey: "plan-pdf-parity-key",
+      }),
+    ).toBe(true);
+    const attachments = sent.attachments as { filename: string; content: string }[];
+    const emailed = Buffer.from(attachments[0].content, "base64");
+    const served = Buffer.from(await (await get(TOKEN)).arrayBuffer());
+    expect(served.equals(emailed)).toBe(true);
   });
 });

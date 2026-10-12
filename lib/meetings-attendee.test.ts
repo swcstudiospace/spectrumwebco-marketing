@@ -5,6 +5,7 @@ vi.mock("@/lib/mailers", () => ({ mailMeetingRecap: vi.fn(), mailBuildPlanPdf: v
 
 import { convexCall } from "@/lib/convex/server";
 import { mailBuildPlanPdf } from "@/lib/mailers";
+import { SMS_OPTOUT_TOKEN, expandOptOutToken, smsFitsBudget } from "./sms";
 import { sendAttendeePdf, type Meeting } from "./meetings";
 
 const call = vi.mocked(convexCall);
@@ -167,7 +168,9 @@ describe("sendAttendeePdf plan link text", () => {
   }
 
   function smsMeeting(over: Partial<Meeting> = {}) {
-    return meeting({ phone: "0412 345 678", tavusConversationId: "conv1", ...over });
+    // D-03: the plan-text suite books with the checkbox checked unless a
+    // case overrides it; pre-change rows (no field) are covered explicitly.
+    return meeting({ phone: "0412 345 678", tavusConversationId: "conv1", smsOptIn: true, ...over });
   }
 
   function sentMessage(fetcher: Mock) {
@@ -194,7 +197,11 @@ describe("sendAttendeePdf plan link text", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(sentMessage(fetcher).to).toBe("61412345678");
     expect(sentMessage(fetcher).message).toContain(`/meeting/${TOKEN}/plan.pdf`);
-    expect(sentMessage(fetcher).message).toContain("Reply STOP to end");
+    // The provider body carries the literal token; the one-segment budget
+    // holds on the 20-character expanded form.
+    expect(sentMessage(fetcher).message.endsWith(SMS_OPTOUT_TOKEN)).toBe(true);
+    expect(sentMessage(fetcher).message).not.toMatch(/reply stop/i);
+    expect(smsFitsBudget(expandOptOutToken(sentMessage(fetcher).message), 1)).toBe(true);
     expect(fetcher.mock.calls[0]?.[1]?.headers["idempotency-key"]).toBe("swc-sms-plan-pdf-conv1");
     expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(true);
     expect(call.mock.calls.some(([, name]) => name === "sms:confirmInviteSms")).toBe(true);
@@ -207,6 +214,18 @@ describe("sendAttendeePdf plan link text", () => {
     expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
   });
 
+  it("refuses the text without this booking's opt-in and keeps the email result", async () => {
+    // An unchecked box stores false; a pre-change row carries no field.
+    // Both read as not opted in and never claim.
+    for (const fresh of [{ smsOptIn: false } as Partial<Meeting>, { smsOptIn: undefined } as Partial<Meeting>]) {
+      const fetcher = mockSms({ fresh });
+      expect(await sendAttendeePdf(smsMeeting())).toBe(true);
+      expect(fetcher).not.toHaveBeenCalled();
+      expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
+      expect(call.mock.calls.some(([, name]) => name === "sms:recordInviteSms")).toBe(false);
+    }
+  });
+
   it("skips the text in quiet hours and keeps the email result", async () => {
     const fetcher = mockSms();
     vi.setSystemTime(new Date("2026-10-09T12:00:00Z"));
@@ -215,14 +234,15 @@ describe("sendAttendeePdf plan link text", () => {
   });
 
   it("skips the text over the per-call SMS budget", async () => {
-    const fetcher = mockSms({ fresh: { resourcesSent: ["sms:card", "sms:deck"] } });
+    // The budget counts any sms:-prefixed entry, whatever its kind.
+    const fetcher = mockSms({ fresh: { resourcesSent: ["sms:x", "sms:y"] } });
     expect(await sendAttendeePdf(smsMeeting())).toBe(true);
     expect(fetcher).not.toHaveBeenCalled();
   });
 
   it("budgets on the fresh snapshot, not the stale call", async () => {
     const fetcher = mockSms();
-    expect(await sendAttendeePdf(smsMeeting({ resourcesSent: ["sms:card", "sms:deck"] }))).toBe(true);
+    expect(await sendAttendeePdf(smsMeeting({ resourcesSent: ["sms:x", "sms:y"] }))).toBe(true);
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
@@ -263,7 +283,7 @@ describe("sendAttendeePdf plan link text", () => {
     expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
   });
   it("never claims when the fresh snapshot already used the two-text budget", async () => {
-    const fetcher = mockSms({ fresh: { resourcesSent: ["sms:card", "sms:deck"] } });
+    const fetcher = mockSms({ fresh: { resourcesSent: ["sms:x", "sms:y"] } });
     expect(await sendAttendeePdf(smsMeeting())).toBe(true);
     expect(fetcher).not.toHaveBeenCalled();
     expect(call.mock.calls.some(([, name]) => name === "sms:recordInviteSms")).toBe(false);
@@ -312,4 +332,26 @@ describe("sendAttendeePdf plan link text", () => {
       logged.mockRestore();
     }
   });
+  it("logs a consent transport failure without the number and keeps the email result", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      call.mockImplementation(async (_kind, name: string) => {
+        if (name === "meetings:claimBuildPlanPdf") return { claimed: true, duplicate: false, claimedAt: 111 };
+        if (name === "meetings:get") return { ...smsMeeting(), buildPlanPdfClaimedAt: 123 };
+        if (name === "sms:consentFor") throw new Error("convex down");
+        return { ok: true };
+      });
+      const fetcher = vi.fn().mockResolvedValue(
+        Response.json({ results: [{ to: "61412345678", status: "success", message_id: "sms-1" }] }),
+      );
+      vi.stubGlobal("fetch", fetcher);
+      expect(await sendAttendeePdf(smsMeeting())).toBe(true);
+      expect(fetcher).not.toHaveBeenCalled();
+      expect(logged).toHaveBeenCalledWith("meeting plan sms consent lookup failed", { hop: "plan-sms", id: "meet1" });
+      expect(JSON.stringify(logged.mock.calls)).not.toMatch(/61412345678|0412 ?345 ?678/);
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
 });

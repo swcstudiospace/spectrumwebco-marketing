@@ -132,6 +132,10 @@
 - [ ] **LIVE-03**: Convex env cut over; live Meet tests passed; presentation attempt recorded
 - [ ] **LIVE-04**: pf4fee2148aa and swc-aimee documents retired; retirement note removed
 
+## Milestone v2.1 Requirements: archived
+
+Milestone v2.1 (Immersive Call Experience, phases 22-29, 37 requirements) was completed on 2026-10-12 as an override closeout. Its definitions and final traceability are archived in `.planning/milestones/v2.1-REQUIREMENTS.md` (that file is a copy of this one at the time of closing, so it also lists the v2.0 requirements below). Four of its phases (23, 24, 27, 28) are verified at code level and `human_needed`; their requirements are listed under Known Gaps in `.planning/MILESTONES.md`. This file now tracks only the open milestone v2.0.
+
 ## v2 Requirements
 
 ### Later
@@ -235,10 +239,11 @@
 | LIVE-04 | Phase 15 | Pending |
 
 **Coverage:**
-- v1 requirements: 53 total
-- Mapped to phases: 53
+- v1 and v2.0 requirements: 82 total, in this file
+- Milestone v2.1 requirements: 37 total, archived in `.planning/milestones/v2.1-REQUIREMENTS.md`
+- Mapped to phases: 82 in this file (119 including the archived v2.1 set)
 - Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-10-08*
-*Last updated: 2026-10-08 after reconciling phases 6-8*
+*Last updated: 2026-10-12 after completing milestone v2.1 (its requirements are archived; v2.0 stays open)*

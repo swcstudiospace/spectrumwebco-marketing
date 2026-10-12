@@ -10,14 +10,14 @@ This is the pattern the Spectrum Web Co site runs for its own intro calls.
 
 Components:
 - Next.js on Vercel serves the booking page and the API routes.
-- Convex stores the meeting record and owns the workflow: validation, rate limits, calendar provisioning, timed joins, retries, a one-minute sweep cron, callbacks and recap state.
-- Google Calendar creates the event and Meet link; the Meet REST API opens the space so the agent joins without knocking.
+- Convex stores the meeting record and owns the workflow: validation, rate limits, timed joins, retries, a one-minute sweep cron, callbacks and recap state.
+- Tavus opens the embedded video room on /meeting/<token> so the agent joins without knocking.
 - Tavus runs the video agent (a PAL with a prompt, objectives, guardrails, a knowledge base and a post-call recap action).
 - Resend sends the recap email and action-needed alerts.
 
-Data flow: the visitor books or presses "Start now"; Next.js validates the form and calls a Convex action authenticated with a server secret; Convex stores the meeting, creates the calendar event (a retry reuses the same event), opens the Meet space and schedules the agent to join a minute before the call; each join creates a Tavus conversation with the Meet link and a per-call briefing, with the visitor's notes fenced off as untrusted text; after the call Tavus posts the transcript and a structured recap to a webhook, and the recap email goes out once both have arrived, with an excerpt-based fallback if the recap is late. The sweep re-queues missed joins, retries failed ones and emails the owner if the agent cannot join.
+Data flow: the visitor books or presses "Start now"; Next.js validates the form and calls a Convex action authenticated with a server secret; Convex stores the meeting and schedules the agent to join a minute before the call; each join creates a Tavus conversation in the embedded room on /meeting/<token> with a per-call briefing, with the visitor's notes fenced off as untrusted text; after the call Tavus posts the transcript and a structured recap to a webhook, and the recap email goes out once both have arrived, with an excerpt-based fallback if the recap is late. The sweep re-queues missed joins, retries failed ones and emails the owner if the agent cannot join.
 
-First slice: one booking form, one calendar integration, one agent that joins on time with a scripted greeting and a single discovery track, and one recap email to one inbox. Leave out multiple hosts, CRM sync and analytics.
+First slice: one booking form, one embedded video room, one agent that joins on time with a scripted greeting and a single discovery track, and one recap email to one inbox. Leave out multiple hosts, CRM sync and analytics.
 
 Open questions: Who receives the recap, and in what form? Which calendar and meeting platform is already in use? What must the agent never say? What is the fallback when the agent cannot join? How is a public booking page protected from abuse?
 

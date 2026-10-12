@@ -3,7 +3,7 @@
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
 endobj
 2 0 obj
-<< /Length 385 >>
+<< /Length 405 >>
 stream
 BT
 /F1 20 Tf
@@ -15,11 +15,11 @@ BT
 0 -26 Td
 (Models go through the Vercel AI Gateway.) Tj
 0 -26 Td
-(First slice: one document set and one question) Tj
+(First slice: one document set and one question path) Tj
 0 -26 Td
-(path that shows its source.) Tj
+(that shows where the answer came from, with no action) Tj
 0 -26 Td
-(No action that changes data.) Tj
+(that changes data.) Tj
 0 -26 Td
 (A draft, not agreed scope. Ove confirms it in writing.) Tj
 ET
@@ -39,11 +39,11 @@ xref
 0000000000 65535 f 
 0000000009 00000 n 
 0000000079 00000 n 
-0000000514 00000 n 
-0000000640 00000 n 
-0000000697 00000 n 
+0000000535 00000 n 
+0000000661 00000 n 
+0000000718 00000 n 
 trailer
 << /Size 6 /Root 5 0 R >>
 startxref
-746
+767
 %%EOF
