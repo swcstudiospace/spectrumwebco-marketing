@@ -253,23 +253,36 @@ export function GenDeck({
   );
 }
 
+// Keeps the visitor's open board row across list updates: a captured beat
+// must not close the plan or chapter being read. Falls back to the first
+// row only when the open id disappeared (or nothing was open).
+export function nextBoardOpen(open: string | null, items: readonly BoardItem[]): string | null {
+  if (open !== null && items.some((item) => item.id === open)) return open;
+  return items[0]?.id ?? null;
+}
+
 export function ResourceBoard({
   items,
   narrow,
   onAsk,
+  initialOpenId,
 }: {
   items: BoardItem[];
   narrow: boolean;
   onAsk: ((text: string) => boolean) | null;
+  initialOpenId?: string;
 }) {
-  const [open, setOpen] = useState<string | null>(items[0]?.id ?? null);
+  const [open, setOpen] = useState<string | null>(() =>
+    initialOpenId && items.some((item) => item.id === initialOpenId) ? initialOpenId : (items[0]?.id ?? null),
+  );
   const [seenIds, setSeenIds] = useState<string>(items.map((item) => item.id).join(","));
   const ids = items.map((item) => item.id).join(",");
   // A plan switch replaces the rows: follow the new list instead of pointing
-  // at a vanished row, but keep the visitor's open row while it still exists.
+  // at a vanished row, but keep the visitor's open row while it still exists
+  // (a captured beat must not close the plan or chapter being read).
   if (seenIds !== ids) {
     setSeenIds(ids);
-    setOpen(items[0]?.id ?? null);
+    setOpen(nextBoardOpen(open, items));
   } else if (open !== null && !items.some((item) => item.id === open)) {
     setOpen(items[0]?.id ?? null);
   }

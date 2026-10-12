@@ -5,7 +5,7 @@ import { brand, colors } from "../emails/theme";
 import { buildCallScene } from "./call-scene";
 import type { CaseStudy } from "./case-studies";
 import { site } from "./content";
-import { BrandFrame, GenDeck, SlideBody, deckSignature } from "../components/draft/CallVisuals";
+import { BrandFrame, GenDeck, SlideBody, deckSignature, nextBoardOpen, ResourceBoard } from "../components/draft/CallVisuals";
 
 const el = React.createElement;
 
@@ -155,5 +155,35 @@ describe("case slide", () => {
       studies: [{ ...CONSENTED, outcome: "The price is $500 a week" }],
     });
     expect(banned.slides.some((slide) => slide.kind === "case")).toBe(false);
+  });
+});
+
+describe("nextBoardOpen", () => {
+  const rows = [
+    { id: "plan", label: "Plan", detail: "The plan" },
+    { id: "slice", label: "Slice", detail: "The slice" },
+  ];
+  it("keeps the open row while it still exists", () => {
+    expect(nextBoardOpen("slice", rows)).toBe("slice");
+    expect(nextBoardOpen("slice", [...rows, { id: "beat", label: "Beat", detail: "A new beat" }])).toBe("slice");
+  });
+  it("falls back to the first row only when the open id disappeared", () => {
+    expect(nextBoardOpen("gone", rows)).toBe("plan");
+    expect(nextBoardOpen(null, rows)).toBe("plan");
+    expect(nextBoardOpen("plan", [])).toBeNull();
+  });
+});
+
+describe("ResourceBoard initial open", () => {
+  const rows = [
+    { id: "plan", label: "Plan", detail: "The plan" },
+    { id: "slice", label: "Slice", detail: "The slice" },
+  ];
+  it("opens the requested row when it exists and the first row otherwise", () => {
+    const picked = renderToStaticMarkup(el(ResourceBoard, { items: rows, narrow: false, onAsk: null, initialOpenId: "slice" }));
+    expect(picked).toContain("aria-expanded=\"true\"");
+    expect(picked).toContain("The slice");
+    const fallback = renderToStaticMarkup(el(ResourceBoard, { items: rows, narrow: false, onAsk: null, initialOpenId: "gone" }));
+    expect(fallback).toContain("The plan");
   });
 });
