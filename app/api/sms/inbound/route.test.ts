@@ -167,6 +167,89 @@ describe("POST /api/sms/inbound", () => {
     expect((await POST(forged)).status).toBe(413);
   });
 
+  it("verifies the HMAC over the received bytes, so a BOM and non-ASCII body is accepted", async () => {
+    // The provider signs the exact wire bytes. A UTF-8 BOM plus a non-ASCII
+    // note changes the bytes but not the meaning; a decode-then-re-encode
+    // verifier would strip the BOM and reject this legitimate STOP.
+    const raw = `{"type":"inbound","sender":"0412345678","message":"STOP","note":"caf\u00e9"}`;
+    const bom = `﻿${raw}`;
+    const res = await POST(signed({}, { raw: bom }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(call).toHaveBeenCalledWith("mutation", "sms:recordStop", { secret: "route-test-secret", phone: "61412345678" });
+  });
+
+  it("accepts an uppercase hex signature", async () => {
+    const raw = JSON.stringify({ type: "unsubscribe", sender: "0412345678" });
+    const timestamp = String(nowSeconds());
+    const req = new Request(INBOUND_URL, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-mm-timestamp": timestamp,
+        "x-mm-signature": sign(timestamp, raw).toUpperCase(),
+      },
+      body: raw,
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    expect(call).toHaveBeenCalledWith("mutation", "sms:recordStop", { secret: "route-test-secret", phone: "61412345678" });
+  });
+
+  it("rejects a signature computed over the decoded-and-re-encoded body", async () => {
+    // Invalid UTF-8 bytes decode to U+FFFD; a signature over that decoded
+    // string must not verify, proving the HMAC input is the received bytes.
+    const timestamp = String(nowSeconds());
+    const bytes = Buffer.concat([
+      Buffer.from(`{"type":"inbound","sender":"0412345678","message":"STOP","pad":"`, "utf8"),
+      Buffer.from([0xff, 0xfe]),
+      Buffer.from(`"}`, "utf8"),
+    ]);
+    const reencoded = createHmac("sha256", SECRET).update(`${timestamp}.${new TextDecoder().decode(bytes)}`).digest("hex");
+    const overBytes = createHmac("sha256", SECRET)
+      .update(Buffer.concat([Buffer.from(`${timestamp}.`, "utf8"), bytes]))
+      .digest("hex");
+    expect(reencoded).not.toBe(overBytes);
+    const req = new Request(INBOUND_URL, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-mm-timestamp": timestamp, "x-mm-signature": reencoded },
+      body: bytes,
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(401);
+    expect(await res.text()).toBe("");
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("413s a chunked body that exceeds the cap with no content-length and cancels the stream", async () => {
+    let cancelled = false;
+    const chunk = new TextEncoder().encode("x".repeat(1024));
+    let sent = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (sent >= 10) {
+          controller.close();
+          return;
+        }
+        controller.enqueue(chunk);
+        sent += 1;
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const req = new Request(INBOUND_URL, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: stream,
+      duplex: "half",
+    } as RequestInit);
+    const res = await POST(req);
+    expect(res.status).toBe(413);
+    expect(call).not.toHaveBeenCalled();
+    expect(cancelled).toBe(true);
+  });
+
   it("still answers 200 when Convex fails", async () => {
     call.mockRejectedValue(new Error("convex down"));
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
