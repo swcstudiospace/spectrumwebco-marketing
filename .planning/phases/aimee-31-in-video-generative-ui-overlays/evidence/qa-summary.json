@@ -71,6 +71,10 @@
     "pass": true
    },
    {
+    "name": "toggle-focus-survives-switch",
+    "pass": true
+   },
+   {
     "name": "transcript-follows",
     "pass": true
    },

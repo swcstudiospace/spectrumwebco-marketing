@@ -723,10 +723,14 @@ Reason: Greptile flagged that keyboard focus was lost on chapter picks during a 
 
 ### A8. Columns to tabs while focus is in a column
 
-Reason (Greptile G1): when the room switched from columns to tabs, focus could be left inside a hidden subtree.
+Reason: Greptile G1, then Greptile's approval-round finding "Panel toggles lose keyboard focus". When the room switched from columns to tabs, focus could be left inside a hidden subtree. Because sheets are bare (A12), the switch could also unmount the Show/Hide toggle that held focus.
 
 - Triggers: a resize, a shared slide or a chapter cue.
-- The fix: when the room is in tabs mode and `document.activeElement` is inside a `room-panel-*` container, a layout effect opens the tab holding that panel before paint. Focus itself never moves.
+- **Tracking:** the stage's `onFocus` records the last focused panel (`lastPanelFocus`, the tab that holds the panel containing the focused element), or `null` when the focused element is outside every panel. The stage's `onBlur` clears it only when focus moves to an element outside the stage. A null `relatedTarget` keeps it: the focused control was unmounted or the window lost focus.
+- One layout effect runs in tabs mode before paint and handles three cases:
+  - **Focus inside panel content:** when `document.activeElement` is inside a `room-panel-*` container, the tab holding that panel opens. Focus does not move.
+  - **The switch removed the focused Show/Hide toggle:** the toggle unmounts (sheets are bare, A12), so focus falls to `body` (or to nothing). The effect then opens `lastPanelFocus`'s tab and moves focus to that tab's button in the same commit, then clears `lastPanelFocus`.
+  - **Otherwise:** focus that sits anywhere else (Close room, the tab row, the call bar, the frame) is never moved.
 - Panel-to-tab mapping:
   - agenda → Agenda
   - chapters → Chapters
@@ -736,7 +740,10 @@ Reason (Greptile G1): when the room switched from columns to tabs, focus could b
   - plan → Plan
   - board or whiteboard → Board
 - This makes the approved "the panel holding focus opens as the sheet" rule concrete.
-- Evidence: FixRoom record G1 (the tab-follow layout effect in `MingRoom.tsx`). No harness scenario asserts it directly. `qa-resize.json` covers the mode switches, but for session continuity only (one session across 11 steps), not focus.
+- Evidence:
+  - Keyboard scenario `focus-survives-switch`: focus inside the Deck panel's content survives the switch; the Deck tab opens and the focused button keeps focus with a visible rect and no hidden ancestor.
+  - Keyboard scenario `toggle-focus-survives-switch`: focus on the Deck panel's Show/Hide toggle at 1440x900, resize to 390x844; focus lands on the Deck tab with its sheet open.
+  - Keyboard flow 11/11.
 
 ### A9. Glass control state rules
 

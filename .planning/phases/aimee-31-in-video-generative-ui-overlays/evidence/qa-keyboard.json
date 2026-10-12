@@ -60,6 +60,17 @@
       "deckExpanded": true
     },
     {
+      "name": "toggle-focus-survives-switch",
+      "expect": "deck-tab-takes-focus-sheet-opens",
+      "active": "BUTTON:Deck",
+      "pass": true,
+      "toggleFocused": true,
+      "onDeckTab": true,
+      "deckExpanded": true,
+      "deckShown": true,
+      "sheetPresent": true
+    },
+    {
       "name": "transcript-follows",
       "expect": "bounded-log-follows-speech",
       "active": "YouFollow-up note 12: the draft keeps the first release narr",

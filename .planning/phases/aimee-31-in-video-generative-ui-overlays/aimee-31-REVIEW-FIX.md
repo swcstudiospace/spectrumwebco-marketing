@@ -301,6 +301,15 @@ checkout (no worktree per contract), so the numbers reproduce from this tree.
   layout effect and a `ResizeObserver` on the scroller (guarded, disconnected
   on cleanup); initial intent stays true so the first open shows the newest
   line. Comment updated.
+- PR review (Greptile: panel toggles lose keyboard focus): stage tracks the
+  last focused panel (`MingRoom.tsx:552-564,685-689,1246-1260,821-855`):
+  `panelTabFor` hoisted to a module constant; a `lastPanelFocus` ref is set
+  from the stage's bubbling `onFocus` (panel ancestor's tab, or null outside
+  panels) and cleared on `onBlur` past the stage (null `relatedTarget` keeps
+  it). The tab-follow layout effect keeps its in-panel behaviour, and when
+  focus has fallen to body/null it reopens the last panel's tab and lands on
+  its tab button (same-commit refs, no follow-up needed); focus anywhere else
+  stays put. Comment covers both cases.
 
 ### Declined
 
@@ -504,5 +513,23 @@ contract). All five owned findings fixed.
   unchanged). Both signatures recorded. `QA_PROBE=1` run passes
   (`tab=true pressed=true`, rest white-0.14 layer vs pressed halo-0.4).
 
-Verification: `node --check run.mjs` and `node --check checks.mjs` pass;
-`QA_PROBE=1` run passes (`tab=true pressed=true`, errors=0). No commits.
+- Panel toggles keep keyboard focus (`run.mjs:560-606`, README Run
+  section): new `toggle-focus-survives-switch` keyboard scenario — join at
+  1440x900, focus the Deck Hide toggle (`button[aria-controls]`, asserted
+  as activeElement), narrow to 390x844 with no emulation flip, assert focus
+  lands on the Deck tab (`aria-expanded="true"`, panel unhidden, sheet
+  present). Screenshot `keyboard-toggle-focus-survives-switch.png`,
+  per-scenario catch, counted in errors. Passes against FixRoom's change:
+  `BUTTON:Deck toggle=true expanded=true deck=true sheet=true`.
+- Missing-shell fail-fast (`run.mjs:28-31`): two full keyboard runs failed
+  every wait because generated `shell.html` was absent (untracked build
+  artifact; the runner served HTTP 500, blank body, `navType: navigate`,
+  no stage — not a product regression and not FixRoom's edit, confirmed
+  with them). Regenerated via `node shell.mjs` from the prebuilt `.next`
+  output (no Next build); the runner now throws immediately with the fix
+  instead of timing out for three minutes. All 11 keyboard scenarios
+  green after rebuild.
+
+Verification: `node --check run.mjs` pass; keyboard flow 11/11 green
+including the new scenario. No commits.
+
