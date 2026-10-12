@@ -163,6 +163,10 @@ QA_KEYBOARD=1 node run.mjs                  # keyboard proof: activeElement
                                             # deck Hide toggle moves to the
                                             # Deck tab with its sheet open
                                             # after the same resize, plus
+                                            # toggle-focus-no-steal: after the
+                                            # toggle and a click on plain page
+                                            # text, the same resize opens no
+                                            # sheet and moves no focus, plus
                                             # transcript-follows: 12
                                             # stub-spoken lines
                                             # (`window.__qaSpeak(text, who)`)

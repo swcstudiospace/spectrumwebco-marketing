@@ -606,6 +606,57 @@ async function keyboardFlow() {
       await page.close().catch(() => {});
     }
   }
+  // Old panels must not steal focus: after focusing a panel toggle and then
+  // clicking plain page text, a columns-to-tabs switch opens no sheet and
+  // moves no focus.
+  {
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vpFor(1440, 900));
+      await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
+      await text(page, "h1");
+      await clickPat(page, "join in your browser|rejoin");
+      await page.waitForFunction(() => /connected to the browser call/i.test(document.body.innerText), { timeout: 20000 });
+      await new Promise((r) => setTimeout(r, 1200));
+      const toggleFocused = await page.evaluate(() => {
+        const btn = [...document.querySelectorAll("#room-panel-deck button[aria-controls]")].find((b) => /^hide$/i.test((b.textContent || "").trim()) && !b.disabled);
+        if (btn) btn.focus();
+        return !!btn && document.activeElement === btn;
+      });
+      // A real click on plain non-focusable page text outside the stage.
+      const clickedBody = await (async () => {
+        const h1 = await page.$("h1");
+        if (!h1) return false;
+        const box = await h1.boundingBox();
+        if (!box) return false;
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        await new Promise((r) => setTimeout(r, 300));
+        return await page.evaluate(() => document.activeElement === document.body);
+      })();
+      // Same mechanism as the resize flow: a plain setViewport width change
+      // only, no emulation flip, so the call survives the switch.
+      await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
+      await new Promise((r) => setTimeout(r, 1200));
+      const switched = await page.evaluate(() => {
+        const tabs = [...document.querySelectorAll('[data-zone="tabs"] button')];
+        return {
+          active: document.activeElement ? `${document.activeElement.tagName}:${(document.activeElement.textContent || "").trim().slice(0, 40)}` : "none",
+          bodyStill: document.activeElement === document.body,
+          noSheet: document.querySelector('[data-zone="sheet"]') == null,
+          noneExpanded: tabs.length > 0 && tabs.every((b) => b.getAttribute("aria-expanded") !== "true"),
+        };
+      });
+      const pass = toggleFocused && clickedBody && switched.bodyStill && switched.noSheet && switched.noneExpanded;
+      scenarios.push({ name: "toggle-focus-no-steal", expect: "no-sheet-no-focus-move", active: switched.active, pass, toggleFocused, clickedBody, ...switched });
+      console.log(`${pass ? "ok" : "FAIL"} keyboard toggle-focus-no-steal: ${switched.active} toggle=${toggleFocused} clicked=${clickedBody} body=${switched.bodyStill} sheet=${!switched.noSheet} expanded=${!switched.noneExpanded}`);
+      if (!pass) errors++;
+      await page.screenshot({ path: join(resultsDir, "keyboard-toggle-focus-no-steal.png") });
+    } catch (err) {
+      await recordScenarioError("toggle-focus-no-steal", "keyboard-toggle-focus-no-steal.png", page, err);
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
   // Transcript follow: the note sits first in the scroll area; new speech
   // shows at least a label row plus one text line (bottom edge inside
   // scroller, sheet and viewport) while at the bottom with the sheet never
