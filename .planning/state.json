@@ -80,9 +80,9 @@
     }
   ],
   "next": {
-    "command": "/gsd:progress",
-    "label": "Review the v2.0 and v2.1 milestone audits and decide the closeout",
-    "reason": "Phase 29 complete and verified; v2.0 audit gaps_found and v2.1 audit tech_debt written; closing a milestone with human_needed phases is an override closeout the owner must choose"
+    "command": "/gsd:verify-work 15",
+    "label": "Run the live verifications (start with /gsd:verify-work 15), then decide the v2.0 closeout",
+    "reason": "Milestone v2.1 is complete (override closeout); milestone v2.0 stays open until Phase 15 and the deferred human verifications run"
   },
-  "updated_at": "2026-10-12T07:02:59.989Z"
+  "updated_at": "2026-10-12T08:37:20.592Z"
 }

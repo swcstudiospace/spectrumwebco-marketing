@@ -23,6 +23,12 @@ Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified 
 - ✓ scripts/tavus-pal.mjs provisions prompt, objectives, guardrails, recap tool and conferencing identity from lib/content.ts
 - ✓ Solutions Architect knowledge base in docs/ming/*.md, written for RAG — Phase 1
 - ✓ Knowledge base served publicly at /ming/kb/<slug>.md with a JSON manifest, noindex — Phase 2
+- ✓ Every attendee link is `/meeting/<cardToken>` and one Build Plan scene model feeds the room, the PDF, the emails and the owner recap, guarded against price, date, effort and team-size text — v2.1
+- ✓ Reactive GenUI whiteboard, branded call stage, floating deck and call agenda; the AI picks slide order and focus from allowlists only and the checklist owns the live question; the catalogue scene is the fallback — v2.1 (code verified; live room check deferred)
+- ✓ Build Plan PDF with diagrams, sent once to the attendee after the call with a blind copy to Ove, plus an in-call request and a plan link text — v2.1 (code verified; real email and text delivery deferred)
+- ✓ Branded invitation email and SMS join flow, and join states for early, open, joining, over and unsupported browsers; the visitor's spoken confirmation is captured on the card — v2.1 (code verified; live PAL provisioning deferred)
+- ✓ Texts go only to someone who ticked this booking's checkbox; consent texts carry the SMS provider's own opt-out token and STOP is recorded through a signature-verified inbound webhook — v2.1 (phase 29)
+- ✓ Knowledge documents, chapter decks, blog and environment names describe the embedded room only, pinned by vitest guards — v2.1 (phases 26, 28, 29)
 
 ### Active
 
@@ -41,6 +47,9 @@ Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified 
 - [ ] Phase 13: pipeline wiring — participant tags for memory, perception analysis in the recap, send-resource / followup-preference / screen-observed routes, new draft fields on the card
 - [ ] Phase 14: documentation and honest visitor copy for everything above
 - [ ] Phase 15: live provisioning in the Spectrum Web Co workspace, connector linking, cutover, live Meet tests, retirement of pf4fee2148aa
+- [ ] v2.1 live checks, acknowledged as deferred at its override closeout: a provisioned PAL calling `swc_confirm_draft`, a live AI scene on Vercel OIDC, a real Build Plan email with the blind copy, a real room call on a phone and a desktop, iOS Safari and Android Chrome, and the nine-step human QA script in MEETINGS-SETUP.md
+- [ ] Enable texts in production: provider credentials, a sender, the Webhook Signing Secret as `MOBILE_MESSAGE_WEBHOOK_SECRET`, and `https://<site>/api/sms/inbound` registered in the provider dashboard (no `MOBILE_MESSAGE_*` names are set in production today, so no text can be sent)
+- [ ] Decide whether SMS consent needs double opt-in: a booking with a ticked box and any Australian mobile number records consent for a number the booker does not prove they own (pre-existing; see the v2.1 audit)
 
 ### Out of Scope
 
@@ -48,6 +57,7 @@ Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified 
 - In-app chat agent or AI SDK agent — the Tavus PAL is the agent
 - Vercel CLI upgrade and Supabase project consolidation — unrelated runbooks
 - Pricing, effort bands or dates spoken on the call — Ove only, in writing
+- Real client case studies — the catalogue stays empty until Ove supplies approved, consented stories; no invented client
 
 ## Context
 
@@ -83,6 +93,11 @@ Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified 
 | Tools authenticate with an x-site-key header, the webhook callback keeps its query key | Query-string keys leak into logs; Tavus callback_url has no header option | Decided 2026-10-09 (Phase 12/13) |
 | Connectors are configured from env, created with --connector-add, linked by the operator | OAuth linking needs a browser; scoping per PAL keeps the blast radius small | Decided 2026-10-09 (Phase 12) |
 | Chapters show on the room screenVideo track; no Meet fallback | The embedded Tavus room is the only venue since the v2 room-only decision, so the Meet slides experiment is retired | Decided 2026-10-09 (Phase 16) |
+| Reuse the repo's own token, draft card, scene catalogue and PDF renderer instead of rebuilding an overlay, token, Twilio and headless-Chromium stack | The equivalents already work (32-hex card token, Convex draft card, `@react-pdf/renderer`, the mobilemessage provider with consent) and rebuilding adds risk with no visible gain | Decided 2026-10-11 (v2.1) |
+| Auto-send the Build Plan PDF to the attendee and blind-copy Ove; case studies stay dark until approved | The owner's review decisions; no invented client | Decided 2026-10-11 (Phase 27) |
+| Consent texts end with the SMS provider's `{optout}` token and STOP is recorded by a signature-verified inbound webhook | The provider already expands the right opt-out instruction per sender type and signs webhooks; the first design (a configured opt-out line and a URL secret) was replaced after reading its documentation | Decided 2026-10-12 (Phase 29, plan 29-08) |
+| The booking checkbox is stored per booking and required by every plan text | Stored consent is per phone number and sticky, so a later unchecked booking would otherwise be texted | Decided 2026-10-12 (Phase 29) |
+| The AI may order existing slides and pick allowlisted focus but never the live question | The checklist must stay the single source of the next question, otherwise the deck and the agenda disagree | Decided 2026-10-12 (Phase 29) |
 
 ## History
 
@@ -94,4 +109,4 @@ The Meet-era PAL lineage (Phase 9 decision; the Phase 15 cutover retires it):
 | Create a new PAL instead of patching pf4fee2148aa | PAL Maker drafts silently reverted script fields; a fresh PAL is reproducible from the script and checkable with --check | Decided (Phase 9) |
 
 ---
-*Last updated: 2026-10-09 after adding phases 11-15*
+*Last updated: 2026-10-12 after milestone v2.1 (override closeout; v2.0 stays open)*

@@ -2,14 +2,12 @@
 gsd_state_version: "1.0"
 milestone: v2.0
 milestone_name: All-in Embedded Room (approved 2026-10-09)
-current_phase: 29
-current_phase_name: milestone-audit-gap-closure
 status: awaiting_human
-stopped_at: Phase 29 complete and verified; v2.0 and v2.1 milestone audits written; waiting for the owner's closeout decision (override closeout or keep the milestones open)
-last_updated: "2026-10-12T07:02:59.977Z"
+stopped_at: Milestone v2.1 completed (override closeout, 2026-10-12); milestone v2.0 stays open until the live verifications run (Phase 15 and phases 3, 4, 5, 6, 8, 9, 10); PR 27 merges after these closeout commits
+last_updated: "2026-10-12T08:37:20.578Z"
 last_activity: 2026-10-12
-last_activity_desc: Phase 29 (milestone audit gap closure) executed, code-reviewed, security-audited and verified 8 of 8; v2.0 (gaps_found) and v2.1 (tech_debt) audits written; no live action taken
-state_head: d9738837cb048e732d4ef2f8218d7cfb05449d15
+last_activity_desc: Milestone v2.1 completed and archived
+state_head: 2141917215c2814ba7440a7602ff953678b616e2
 progress:
   total_phases: 15
   completed_phases: 7
@@ -18,6 +16,8 @@ progress:
   percent: 47
   v1_phases: 7/15
   v2_phases: 6/6
+current_phase: 15
+current_phase_name: Live Provisioning and Cutover
 ---
 
 # Project State
@@ -27,16 +27,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-10-08)
 
 **Core value:** Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified lead and a draft architecture, without ever quoting prices, dates or binding scope.
-**Current focus:** Milestone closeout on branch `gsd/milestone-closeout-v2` (PR #26 is merged to main as 6ac56ff and deployed). Phase 29 closed the defects the two milestone audits found (signed STOP webhook, provider opt-out token, per-booking opt-in, plan-switch and recap fixes, knowledge base and environment docs). Both audits are written: v2.0 is `gaps_found` (LIVE-01 to LIVE-04 unsatisfied and 19 orphaned requirement ids, all behind deferred live verification) and v2.1 is `tech_debt`. Neither milestone is completed: 11 verification reports are `human_needed`, so completion is an override closeout that only the owner can choose. No Tavus allocation is spent; Phase 15 stays `verification_deferred_human`.
+**Current focus:** Milestone v2.1 (Immersive Call Experience, phases 22-29) is complete as an override closeout, archived under `.planning/milestones/` (PR #26 shipped it on 6ac56ff; PR #27 carries phase 29 and the audit records). Milestone v2.0 stays open: its live provisioning and cutover (Phase 15, LIVE-01 to LIVE-04) and seven deferred verifications (3, 4, 5, 6, 8, 9, 10) need your Tavus allocation and real calls. v2.1's own live checks (phases 23, 24, 27, 28) are acknowledged deferrals, not passes. No Tavus allocation is spent.
 
 ## Current Position
 
-Phase: 29 — Milestone Audit Gap Closure (complete, verification passed 8 of 8)
-Plan: 8 of 8 complete on `gsd/milestone-closeout-v2`; the branch is not yet pushed or opened as a PR
-Status: Awaiting the owner's closeout decision for milestones v2.0 and v2.1; nothing blocks further programming
-Last activity: 2026-10-12 — Phase 29 verified, security register closed, both milestone audits written
-
-Progress: v1.0 [█████░░░░░] 47% (7 of 15; 8 deferred human verifications including Phase 15) · v2.0 6 of 6 complete; original milestone remains open · v2.1 8 of 8 phases built: 22, 25, 26 and 29 verified passed, 23, 24, 27 and 28 human-deferred
+Phase: 15 — Live Provisioning and Cutover (v2.0 open, verification_deferred_human); v2.1 complete
+Plan: none runnable without the reserved Tavus allocation
+Status: Awaiting live verification (owner); v2.1 archived 2026-10-12
+Last activity: 2026-10-12 — Milestone v2.1 completed as an override closeout; v2.0 left open on purpose
 
 ## Performance Metrics
 
@@ -188,5 +186,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-10-12
-Stopped at: Phase 29 complete and verified; v2.0 and v2.1 milestone audits written; waiting for the owner's closeout decision
-Resume with: the owner's closeout decision. If overriding, run `node /root/.agents/gsd-core/bin/gsd-tools.cjs milestone complete v2.0 --dry-run`, then with `--confirm` only on the owner's explicit approval, then the same for v2.1. If keeping the milestones open, `/gsd-verify-work 15` after allocation and user readiness return, then `3`, `4`, `5`, `6`, `8`, `9` and `10`. Autonomous re-entry must skip every row in Deferred Verification. Do not restore pf4fee2148aa or r2821874203e.
+Stopped at: Milestone v2.1 completed (override closeout); milestone v2.0 open
+Resume with: `/gsd-verify-work 15` only after allocation and user readiness return; then `3`, `4`, `5`, `6`, `8`, `9` and `10` individually. The v2.1 live checks (phases 23, 24, 27, 28: provisioned PAL calling the confirm tool, live AI scene on Vercel OIDC, real Build Plan email with the blind copy, devices, the human QA script in MEETINGS-SETUP.md) can run in the same live session; their phase directories were kept in `.planning/phases/` so `/gsd-verify-work 23`, `24`, `27` and `28` still resolve. Enabling texts in production is a separate operator step (provider credentials, a sender, the Webhook Signing Secret as `MOBILE_MESSAGE_WEBHOOK_SECRET`, `https://<site>/api/sms/inbound` registered in the provider dashboard). Autonomous re-entry must skip every row in Deferred Verification. Do not restore pf4fee2148aa or r2821874203e.
+
+## Operator Next Steps
+
+- Run the live verifications when allocation returns (start with `/gsd-verify-work 15`), then close milestone v2.0 with `gsd-tools milestone complete v2.0 --dry-run` and, only on the owner's explicit approval, `--confirm`.
