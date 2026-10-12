@@ -11,15 +11,12 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// puppeteer-core comes from the existing global bun install; override with
-// PUPPETEER_CORE_DIR when yours lives elsewhere.
 const PC = process.env.PUPPETEER_CORE_DIR ?? "/root/.local/share/reflex/bun/install/global/node_modules/puppeteer-core";
 const requirePc = createRequire(join(PC, "package.json"));
 const puppeteer = requirePc("puppeteer-core");
 const { collectChecks } = await import("./checks.mjs");
 
 const here = dirname(fileURLToPath(import.meta.url));
-// Repository root: four levels above qa-harness (see build.mjs).
 const repo = process.env.REPO_ROOT ?? resolve(here, "../../../..");
 const dist = join(here, "dist");
 const resultsDir = join(here, "results");
@@ -70,11 +67,16 @@ const onlyState = process.env.QA_STATE || "";
 const onlyViewport = process.env.QA_VIEWPORT || "";
 
 const STATES = ["early", "open", "joining", "live-empty", "live-plan", "chapter", "sharing", "over", "unsupported", "join-failed"];
+const LIVE_ONLY = new Set(["live-empty", "live-plan", "chapter", "sharing"]);
 const VIEWPORTS = [
   { name: "390x844", width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 3 },
   { name: "360x740", width: 360, height: 740, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
   { name: "768x1024", width: 768, height: 1024, isMobile: false, hasTouch: false, deviceScaleFactor: 2 },
   { name: "1440x900", width: 1440, height: 900, isMobile: false, hasTouch: false, deviceScaleFactor: 1 },
+  { name: "1024x768", width: 1024, height: 768, isMobile: false, hasTouch: false, deviceScaleFactor: 1, liveOnly: true },
+  { name: "1280x800", width: 1280, height: 800, isMobile: false, hasTouch: false, deviceScaleFactor: 1, liveOnly: true },
+  { name: "1280x720", width: 1280, height: 720, isMobile: false, hasTouch: false, deviceScaleFactor: 1, liveOnly: true },
+  { name: "1920x1080", width: 1920, height: 1080, isMobile: false, hasTouch: false, deviceScaleFactor: 1, liveOnly: true },
 ];
 
 async function text(page, selector, timeout = 15000) {
@@ -146,6 +148,7 @@ try {
     if (onlyState && state !== onlyState) continue;
     for (const vp of VIEWPORTS) {
       if (onlyViewport && vp.name !== onlyViewport) continue;
+      if (vp.liveOnly && !LIVE_ONLY.has(state)) continue;
       const key = `${state} @ ${vp.name}`;
       const page = await browser.newPage();
       try {

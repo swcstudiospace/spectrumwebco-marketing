@@ -2,7 +2,7 @@
 // so the harness runs inside production chrome and CSS: same <html> classes,
 // same inlined CSS (globals + cyber + members), same SiteHeader / SiteFooter /
 // Hud markup. The page's <main> is replaced with the exact meetings-page
-// wrapper containing the harness root div. All Next runtime <script> tags are
+// wrapper containing the harness root div, with the page’s 76px top margin, data-meeting-page marker and Hud-off rule. All Next runtime <script> tags are
 // dropped: the harness bundle owns the page. Requires `npm run build` first.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -43,7 +43,7 @@ ${inlinedCss}
 </head>
 <body>
 ${preMain}
-<main id="main" style="max-width:1040px;margin:48px auto;padding:0 24px 64px;color:#1a0f33"><div id="root"></div></main>
+<main id="main" data-meeting-page="" style="max-width:1040px;margin:76px auto;padding:0 24px 64px;color:#1a0f33"><style>main[data-meeting-page] ~ .hud{display:none}</style><div id="root"></div></main>
 ${postMain}
 <script src="/bundle.js"></script>
 </body>

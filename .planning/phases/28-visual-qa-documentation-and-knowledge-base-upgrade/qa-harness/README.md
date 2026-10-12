@@ -54,27 +54,11 @@ The esbuild config:
 `<html>`/`<body>` chrome (skip link, fixed `.site-header`, footer, Hud,
 `.veil` forced hidden as the layout's own noscript rule does), drops all
 Next runtime scripts, and replaces the page's `<main>` with the exact
-meetings-page wrapper
-(`max-width:1040px;margin:48px auto;padding:0 24px 64px;color:#1a0f33`)
+meetings-page wrapper (`max-width:1040px;margin:76px auto` clearing the
+fixed header, `data-meeting-page` marker plus the page's Hud-off rule)
 containing the harness root div. The runner serves `shell.html`,
 `dist/bundle.js`, `/_next/static/*`, the logo file for the BrandFrame URL,
 and the real chapter PDFs for the ChapterStage iframe.
-
-## Run
-
-```sh
-node run.mjs                                # full sweep: 40 cells
-QA_STATE=live-plan QA_VIEWPORT=390x844 node run.mjs   # one cell
-QA_OUT=/tmp/qa.json node run.mjs            # custom results path
-```
-
-Screenshots land in `results/<state>-<viewport>.png` (stays out of the repo;
-only these sources plus this README are committed). Full-page captures
-reset to scroll-top first: Chrome's tiled capture otherwise ghosts the
-off-screen fixed skip link across tiles. `results/results.json` holds the
-per-cell programmatic checks (see `checks.mjs`).
-
-## How each URL query selects fixtures
 
 `entry.tsx` reads `?state=` (one of `early`, `open`, `joining`,
 `live-empty`, `live-plan`, `chapter`, `sharing`, `over`, `unsupported`,
@@ -111,8 +95,11 @@ each depth, to prove the pinned stage holds.
   Measured: header 60px, stage 266px.
 - `768x1024`: tablet, deviceScaleFactor 2. Measured: header 60px,
   stage 399px.
-- `1440x900`: desktop, deviceScaleFactor 1. Measured: header 64px,
-  content 1040px, stage 590px.
+- `1440x900`: desktop, deviceScaleFactor 1. Measured breakout: header
+  64px, section 1320px, stage 918px.
+- Live states only: `1024x768` (fallback check, stage 574px, in flow),
+  `1280x800` and `1280x720` (breakout, stage 830px, deck floats),
+  `1920x1080` (breakout capped, stage 918px, deck floats).
 
 ## Reading the geometry JSON
 
