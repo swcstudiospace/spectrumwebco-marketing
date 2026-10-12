@@ -132,70 +132,9 @@
 - [ ] **LIVE-03**: Convex env cut over; live Meet tests passed; presentation attempt recorded
 - [ ] **LIVE-04**: pf4fee2148aa and swc-aimee documents retired; retirement note removed
 
-## Milestone v2.1 Requirements: Immersive Call Experience
+## Milestone v2.1 Requirements: archived
 
-Added 2026-10-12 so milestone v2.1 (phases 22-28) is traceable in the same file as v2.0. Boxes stay unchecked until each phase's verification passes; a phase that is `human_needed` keeps its requirements pending.
-
-### Meeting link contract and Build Plan scene model
-
-- [x] **URL-01**: Every attendee link is `https://<site>/meeting/<cardToken>`, built through `cardPath()` (booking response, confirmation and invitation emails, resource and card-link emails, texts, ICS, PDF)
-- [x] **URL-02**: The plural `/meetings/<token>` page keeps rendering the same notes page, and robots keeps both paths disallowed
-- [x] **MODEL-01**: A typed, BANNED-guarded Build Plan scene model (`buildPlanScene`) is the single source the room, PDF and recap read
-- [x] **MODEL-02**: The eight-question discovery checklist and its 22/8 minute split exist as data with a pure progress function, consistent with the discovery prompts
-- [x] **MODEL-03**: The Convex draft card stores an optional confirmation and checklist progress, cleaned on every write; no price, date, effort or team size can be stored
-
-### Reactive GenUI, whiteboard and branded call stage
-
-- [ ] **UI-01**: Vercel AI SDK structured output chooses only among allowlisted scene elements; no model text reaches the screen and any failure falls back to the catalogue scene
-- [ ] **UI-02**: An interactive architecture whiteboard lets the visitor tap a node for its role, pin it and ask Ming about it, with no freehand drawing or stored visitor text
-- [ ] **UI-03**: A token-branded frame and floating deck transform as the call and plan progress; the case-study slide appears only for a consented catalogue row
-- [ ] **UI-04**: At 390px and 1440px nothing overlaps the video, call bar or transcript; touch targets are at least 44px; focus order and labels are valid
-- [ ] **UI-05**: Tests, lint and build pass and no Tavus call is made
-
-### Build Plan PDF and automatic attendee delivery
-
-- [ ] **PDF-01**: A scene-driven Build Plan PDF carries the diagram, patterns, alternatives with the confirmed one marked, confirmations and checklist outcome, and refuses to render any banned line
-- [ ] **PDF-02**: After the call the attendee receives the PDF once by email, claimed then confirmed, and the owner recap stays isolated from attendee failures
-- [ ] **PDF-03**: A token-addressed PDF route serves the same document for the plan text link
-- [ ] **DLV-01**: The in-call `plan-pdf` kind uses the same renderer as the automatic send
-- [ ] **DLV-02**: A plan text with the PDF link goes only to a stored `plan` consent, outside quiet hours, within the per-call budget, in one GSM-7 segment, and STOP is honoured
-
-### Branded invitation, SMS join flow and mobile polish
-
-- [x] **INV-01**: A matching branded invitation email carries the shared agenda, a join button, a join-from-phone line and the draft-not-quote line
-- [x] **INV-02**: A consented invitation text carries the `/meeting/<token>` link in one GSM-7 segment with STOP wording (scheduled reminder texts are deferred)
-- [x] **INV-03**: The join page shows early, open, joining, over and unsupported-browser states with mobile-sized controls
-
-### Documentation and knowledge base
-
-- [x] **DOC-10**: docs/ming and the knowledge documents match the merged implementation
-- [x] **DOC-11**: Stale Meet and delivery wording is gone and the chapter PDF says embedded room
-- [x] **DOC-12**: MEETINGS-SETUP.md documents the link shape, plan text kind, automatic delivery, the empty case-study catalogue recipe and the unrun publication and recrawl steps
-
-### Interactive overlay completion and delivery hardening
-
-- [ ] **OVL-01**: A `swc_confirm_draft` tool stores the visitor's confirmation on the card; it shows as "You confirmed" and fills the PDF
-- [ ] **OVL-02**: AI scene selection runs on a key or the Vercel runtime, only for a real meeting and at most once per token every few seconds
-- [ ] **OVL-03**: The attendee Build Plan email blind-copies Ove
-- [ ] **OVL-04**: The room shows a compact call agenda: questions covered, phase and time left
-- [ ] **OVL-05**: Ming's prompt knows the overlays and fits the 5,000-token guidance
-
-### Visual QA, documentation and knowledge base upgrade
-
-- [ ] **QA-01**: The room is proven in a real browser harness on a production-faithful page across phone, tablet and desktop, with defects fixed
-- [ ] **QA-02**: The Build Plan PDFs for every plan render in at most two pages with no clipped text and are inspected
-- [ ] **DOC-13**: docs/ming and MEETINGS-SETUP.md match the merged code (tool count, AI gating, blind copy, pinned stage, breakout, deck, HUD, harness)
-- [ ] **DOC-14**: Environment names and the human QA script for what automation cannot check are documented
-
-### Milestone audit gap closure
-
-- [x] **GAP-01**: Consent texts carry the SMS provider's own opt-out token, so the platform adds the correct opt-out instruction for the sender type and no text hard-codes a "Reply STOP" promise it cannot keep; sign-in code texts are unchanged
-- [x] **GAP-02**: `POST /api/sms/inbound` verifies the provider's webhook signature, records STOP for the provider's unsubscribe events and inbound STOP words through `sms:recordStop`, and ignores everything else
-- [x] **GAP-03**: The plan text, its retry and the in-call plan text require this booking's opt-in; invite and hint copy are truthful about timing; the unreachable `sms-card` and `sms-deck` kinds are removed
-- [x] **GAP-04**: No knowledge document describes Google Meet or Calendar as the intro-call venue; every chapter deck matches the build-plan catalogue; tests guard both
-- [x] **GAP-05**: A plan switch clears the plan-bound draft fields (chosen shape and confirmation); a sent-but-unconfirmed Build Plan email is never claimed again
-- [x] **GAP-06**: The owner recap shows the confirmation and chosen shape; `plan.pdf` equals the emailed PDF; the marker reads "Your pick"; the fallback room scene uses stored beats; the deck and the agenda agree on the next question; checklist wording says topics noted
-- [x] **GAP-07**: Environment names, the SMS provider setup, the publication note and stale runbook counts are corrected in `.env.example`, MEETINGS-SETUP.md and the runbooks
+Milestone v2.1 (Immersive Call Experience, phases 22-29, 37 requirements) was completed on 2026-10-12 as an override closeout. Its definitions and final traceability are archived in `.planning/milestones/v2.1-REQUIREMENTS.md` (that file is a copy of this one at the time of closing, so it also lists the v2.0 requirements below). Four of its phases (23, 24, 27, 28) are verified at code level and `human_needed`; their requirements are listed under Known Gaps in `.planning/MILESTONES.md`. This file now tracks only the open milestone v2.0.
 
 ## v2 Requirements
 
@@ -298,50 +237,13 @@ Added 2026-10-12 so milestone v2.1 (phases 22-28) is traceable in the same file 
 | LIVE-02 | Phase 15 | Pending |
 | LIVE-03 | Phase 15 | Pending |
 | LIVE-04 | Phase 15 | Pending |
-| URL-01 | Phase 22 | Complete |
-| URL-02 | Phase 22 | Complete |
-| MODEL-01 | Phase 22 | Complete |
-| MODEL-02 | Phase 22 | Complete |
-| MODEL-03 | Phase 22 | Complete |
-| UI-01 | Phase 23 | Pending (human gate: verified in code; live room check) |
-| UI-02 | Phase 23 | Pending (human gate: verified in code; live room check) |
-| UI-03 | Phase 23 | Pending (human gate: verified in code; live room check) |
-| UI-04 | Phase 23 | Pending (human gate: browser harness passed; real phone and desktop check) |
-| UI-05 | Phase 23 | Pending (human gate: tests, lint and build passed; phase awaits live check) |
-| PDF-01 | Phase 24 | Pending (human gate: verified in code; real PDF on a phone) |
-| PDF-02 | Phase 24 | Pending (human gate: verified in code; real post-call email) |
-| PDF-03 | Phase 24 | Pending (human gate: verified in code; real link on a phone) |
-| DLV-01 | Phase 24 | Pending (human gate: verified in code; real in-call email) |
-| DLV-02 | Phase 24 | Pending (human gate: verified in code; real text, STOP and quiet hours) |
-| INV-01 | Phase 25 | Complete |
-| INV-02 | Phase 25 | Complete |
-| INV-03 | Phase 25 | Complete |
-| DOC-10 | Phase 26 | Complete |
-| DOC-11 | Phase 26 | Complete |
-| DOC-12 | Phase 26 | Complete |
-| OVL-01 | Phase 27 | Pending (human gate: needs the PAL provisioned, then a real call) |
-| OVL-02 | Phase 27 | Pending (human gate: live AI scene on Vercel OIDC) |
-| OVL-03 | Phase 27 | Pending (human gate: real email with the blind copy) |
-| OVL-04 | Phase 27 | Pending (human gate: agenda on a real call) |
-| OVL-05 | Phase 27 | Pending (human gate: prompt only takes effect once the PAL is provisioned) |
-| QA-01 | Phase 28 | Pending (human gate: harness passed with a stand-in video; real engines and live video) |
-| QA-02 | Phase 28 | Pending (human gate: PDFs inspected here; real viewer and delivery) |
-| DOC-13 | Phase 28 | Pending (human gate: docs verified against code; publication and recrawl not run) |
-| DOC-14 | Phase 28 | Pending (human gate: names and script documented; script not yet run) |
-| GAP-01 | Phase 29 | Complete |
-| GAP-02 | Phase 29 | Complete |
-| GAP-03 | Phase 29 | Complete |
-| GAP-04 | Phase 29 | Complete |
-| GAP-05 | Phase 29 | Complete |
-| GAP-06 | Phase 29 | Complete |
-| GAP-07 | Phase 29 | Complete |
 
 **Coverage:**
-- v1 requirements: 82 total
-- Milestone v2.1 requirements: 37 total
-- Mapped to phases: 119
+- v1 and v2.0 requirements: 82 total, in this file
+- Milestone v2.1 requirements: 37 total, archived in `.planning/milestones/v2.1-REQUIREMENTS.md`
+- Mapped to phases: 82 in this file (119 including the archived v2.1 set)
 - Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-10-08*
-*Last updated: 2026-10-12 after adding the milestone v2.1 requirements*
+*Last updated: 2026-10-12 after completing milestone v2.1 (its requirements are archived; v2.0 stays open)*
