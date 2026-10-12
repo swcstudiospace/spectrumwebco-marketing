@@ -106,7 +106,6 @@ describe("POST /api/meetings sms opt-in", () => {
     expect(sms).toHaveBeenCalledTimes(1);
     expect(sms.mock.calls[0]?.[0]).toBe("61412345678");
     expect(sms.mock.calls[0]?.[1]).toContain("https://www.spectrumweb.co");
-    expect(sms.mock.calls[0]?.[1]).toContain("{optout}");
     expect(sms.mock.calls[0]?.[1]).not.toMatch(/reply stop/i);
   });
 
@@ -129,7 +128,6 @@ describe("POST /api/meetings sms opt-in", () => {
     expect(sms).toHaveBeenCalledTimes(1);
     const text = sms.mock.calls[0]?.[1] as string;
     expect(text).toMatch(/\/meeting\/[a-f0-9]{32}/);
-    expect(text).toContain("{optout}");
     expect(text).not.toMatch(/reply stop/i);
     expect(text).not.toMatch(/\/meetings\//);
     expect(expandOptOutToken).toHaveBeenCalled();

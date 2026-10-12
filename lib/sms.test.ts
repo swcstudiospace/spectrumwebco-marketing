@@ -54,6 +54,27 @@ describe("sendSms", () => {
     expect(JSON.parse(init.body)).toEqual({ messages: [{ to: "61412345678", message: "hi", sender: "SpectrumWeb" }] });
   });
 
+  it("posts both real builders with the literal token unmodified", async () => {
+    const fetcher = vi.fn().mockImplementation(() =>
+      Promise.resolve(
+        Response.json({ status: "complete", total_cost: 1, results: [{ to: "61412345678", status: "success", cost: 1, message_id: "abc-123" }] }),
+      ),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    const token = "ab".repeat(16);
+    for (const text of [
+      smsInviteText(`https://www.spectrumweb.co/meeting/${token}`),
+      smsPlanPdfText(`https://www.spectrumweb.co/meeting/${token}/plan.pdf`),
+    ]) {
+      expect(text.endsWith(SMS_OPTOUT_TOKEN)).toBe(true);
+      fetcher.mockClear();
+      expect(await sendSms("61412345678", text, CONFIG)).toEqual({ ok: true, id: "abc-123" });
+      const posted = JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body)).messages[0];
+      expect(posted.message).toBe(text);
+      expect(posted.message.endsWith(SMS_OPTOUT_TOKEN)).toBe(true);
+    }
+  });
+
   it("reports provider rejections and network errors", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ results: [{ status: "error", error: "Invalid sender" }] })));
     expect(await sendSms("61412345678", "hi", CONFIG)).toEqual({ ok: false, status: 200, reason: "Invalid sender" });

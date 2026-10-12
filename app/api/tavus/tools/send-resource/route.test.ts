@@ -7,6 +7,7 @@ vi.mock("@/lib/mailers", () => ({
   mailResource: vi.fn(), mailResourceOverview: vi.fn(), mailCardLink: vi.fn(), mailBuildPlanPdf: vi.fn(),
 }));
 
+import { SMS_OPTOUT_TOKEN } from "@/lib/sms";
 import { convexCall } from "@/lib/convex/server";
 import { mailBuildPlanPdf, mailCardLink, mailResource, mailResourceOverview } from "@/lib/mailers";
 import { POST } from "./route";
@@ -382,7 +383,7 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
     expect(sent.to).toBe("61412345678");
     expect(sent.message).toContain(`/meeting/${TOKEN}/plan.pdf`);
     // The provider body carries the literal token, never a hard-coded tail.
-    expect(sent.message).toContain("{optout}");
+    expect(sent.message.endsWith(SMS_OPTOUT_TOKEN)).toBe(true);
     expect(sent.message).not.toMatch(/reply stop/i);
     expect(JSON.stringify(first)).not.toContain("61412345678");
 

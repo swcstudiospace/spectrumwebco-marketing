@@ -5,7 +5,7 @@ vi.mock("@/lib/mailers", () => ({ mailMeetingRecap: vi.fn(), mailBuildPlanPdf: v
 
 import { convexCall } from "@/lib/convex/server";
 import { mailBuildPlanPdf } from "@/lib/mailers";
-import { expandOptOutToken, smsFitsBudget } from "./sms";
+import { SMS_OPTOUT_TOKEN, expandOptOutToken, smsFitsBudget } from "./sms";
 import { sendAttendeePdf, type Meeting } from "./meetings";
 
 const call = vi.mocked(convexCall);
@@ -199,7 +199,7 @@ describe("sendAttendeePdf plan link text", () => {
     expect(sentMessage(fetcher).message).toContain(`/meeting/${TOKEN}/plan.pdf`);
     // The provider body carries the literal token; the one-segment budget
     // holds on the 20-character expanded form.
-    expect(sentMessage(fetcher).message).toContain("{optout}");
+    expect(sentMessage(fetcher).message.endsWith(SMS_OPTOUT_TOKEN)).toBe(true);
     expect(sentMessage(fetcher).message).not.toMatch(/reply stop/i);
     expect(smsFitsBudget(expandOptOutToken(sentMessage(fetcher).message), 1)).toBe(true);
     expect(fetcher.mock.calls[0]?.[1]?.headers["idempotency-key"]).toBe("swc-sms-plan-pdf-conv1");
