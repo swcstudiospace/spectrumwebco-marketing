@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { auMobile } from "./phone";
-import { DEFAULT_SENDER, SMS_ENDPOINT, isGsm7, isStopMessage, resetSmsOptOutWarning, sendSms, smsCardLinkText, smsConfig, smsDeckText, smsFitsBudget, smsInviteText, smsOptOutLine, smsPlanPdfText, smsQuietHours, smsSegments, smsText, warnSmsOptOutMissingOnce } from "./sms";
+import { DEFAULT_SENDER, SMS_ENDPOINT, SMS_OPTOUT_TOKEN, expandOptOutToken, isGsm7, isStopMessage, sendSms, smsCardLinkText, smsConfig, smsDeckText, smsFitsBudget, smsInviteText, smsPlanPdfText, smsQuietHours, smsSegments, smsText } from "./sms";
 
 const CONFIG = { username: "api-user", password: "api-pass", sender: "SpectrumWeb" };
 
@@ -81,54 +81,72 @@ describe("non-OTP templates", () => {
     expect(isStopMessage("please stop now")).toBe(false);
   });
 
-  it("keeps the invite text name-free and inside one GSM segment", () => {
+  it("keeps the invite text name-free and inside one GSM segment on the expanded form", () => {
     const token = "ab".repeat(16);
-    const text = smsInviteText(`https://www.spectrumweb.co/meeting/${token}`, "Reply STOP to end.");
-    expect(text).toBe(`Your Spectrum Web Co meeting is booked: https://www.spectrumweb.co/meeting/${token} Reply STOP to end.`);
+    const text = smsInviteText(`https://www.spectrumweb.co/meeting/${token}`);
+    expect(text).toBe(`Your Spectrum Web Co meeting is booked: https://www.spectrumweb.co/meeting/${token}${SMS_OPTOUT_TOKEN}`);
     expect(text).not.toContain("Hi ");
-    expect(isGsm7(text)).toBe(true);
-    expect(smsSegments(text)).toBe(1);
-    expect(text.length).toBeLessThanOrEqual(160);
-    expect(smsFitsBudget(text, 1)).toBe(true);
-    expect(text).toContain("Reply STOP to end.");
+    expect(text).toContain(SMS_OPTOUT_TOKEN);
+    // No hard-coded opt-out tail: built from parts so the removal grep stays clean.
+    expect(text).not.toContain(["Reply", "STOP"].join(" "));
+    const expanded = expandOptOutToken(text);
+    expect(expanded.length).toBe(127);
+    expect(isGsm7(expanded)).toBe(true);
+    expect(smsSegments(expanded)).toBe(1);
+    expect(smsFitsBudget(expanded, 1)).toBe(true);
   });
 
-  it("keeps the plan link text name-free and inside one GSM segment", () => {
+  it("keeps the plan link text name-free and inside one GSM segment on the expanded form", () => {
     const token = "ab".repeat(16);
-    for (const optOut of ["Reply STOP to end.", "Opt out: mb.st/AbC123"]) {
-      const text = smsPlanPdfText(`https://www.spectrumweb.co/meeting/${token}/plan.pdf`, optOut);
-      expect(text).toBe(
-        `Your Spectrum Web Co build plan is ready: https://www.spectrumweb.co/meeting/${token}/plan.pdf ${optOut}`,
-      );
-      expect(text).not.toContain("Hi ");
-      expect(isGsm7(text)).toBe(true);
-      expect(smsSegments(text)).toBe(1);
-      expect(text.length).toBeLessThanOrEqual(160);
-      expect(smsFitsBudget(text, 1)).toBe(true);
-      expect(text).toContain(optOut);
-    }
+    const text = smsPlanPdfText(`https://www.spectrumweb.co/meeting/${token}/plan.pdf`);
+    expect(text).toBe(
+      `Your Spectrum Web Co build plan is ready: https://www.spectrumweb.co/meeting/${token}/plan.pdf${SMS_OPTOUT_TOKEN}`,
+    );
+    expect(text).not.toContain("Hi ");
+    expect(text).toContain(SMS_OPTOUT_TOKEN);
+    // No hard-coded opt-out tail: built from parts so the removal grep stays clean.
+    expect(text).not.toContain(["Reply", "STOP"].join(" "));
+    const expanded = expandOptOutToken(text);
+    expect(expanded.length).toBe(138);
+    expect(isGsm7(expanded)).toBe(true);
+    expect(smsSegments(expanded)).toBe(1);
+    expect(smsFitsBudget(expanded, 1)).toBe(true);
+  });
+
+  it("proves budgeting the raw token under-counts because braces cost two septets", () => {
+    const token = "ab".repeat(16);
+    const padded = `https://www.spectrumweb.co/meeting/${token}?ref=${"r".repeat(35)}`;
+    const text = smsInviteText(padded);
+    expect(text).toContain(SMS_OPTOUT_TOKEN);
+    // The raw 8-character token looks like one segment...
+    expect(smsSegments(text)).toBe(1);
+    expect(smsFitsBudget(text, 1)).toBe(true);
+    // ...but the provider-expanded form needs two, so call sites budget expanded.
+    expect(smsSegments(expandOptOutToken(text))).toBe(2);
+    expect(smsFitsBudget(expandOptOutToken(text), 1)).toBe(false);
   });
 
   it("flags over-budget and non-GSM invite input so the call site can skip", () => {
     const longUrl = `https://www.spectrumweb.co/meeting/${"cdefgh34".repeat(9)}`;
-    const long = smsInviteText(longUrl, "Reply STOP to end.");
+    const long = expandOptOutToken(smsInviteText(longUrl));
     expect(long.length).toBeGreaterThan(160);
     expect(smsSegments(long)).toBe(2);
     expect(smsFitsBudget(long, 1)).toBe(false);
-    const unicode = smsInviteText(`https://www.spectrumweb.co/meeting/caf\u00e9-${"ab".repeat(16)}`, "Reply STOP to end.");
+    const unicode = expandOptOutToken(smsInviteText(`https://www.spectrumweb.co/meeting/caf\u00e9-${"ab".repeat(16)}`));
     expect(isGsm7(unicode)).toBe(false);
     expect(smsSegments(unicode)).toBe(null);
     expect(smsFitsBudget(unicode, 1)).toBe(false);
   });
 
-  it("carries the /meeting/<token> link in one GSM-7 segment with STOP wording", () => {
+  it("carries the /meeting/<token> link in one GSM-7 segment with the token tail", () => {
     const token = "ab".repeat(16);
-    const text = smsInviteText(`https://www.spectrumweb.co/meeting/${token}`, "Reply STOP to end.");
+    const text = smsInviteText(`https://www.spectrumweb.co/meeting/${token}`);
     expect(text).toMatch(/\/meeting\/[a-f0-9]{32}/);
-    expect(isGsm7(text)).toBe(true);
-    expect(smsSegments(text)).toBe(1);
-    expect(smsFitsBudget(text, 1)).toBe(true);
-    expect(text).toContain("Reply STOP to end");
+    const expanded = expandOptOutToken(text);
+    expect(isGsm7(expanded)).toBe(true);
+    expect(smsSegments(expanded)).toBe(1);
+    expect(smsFitsBudget(expanded, 1)).toBe(true);
+    expect(text.endsWith(SMS_OPTOUT_TOKEN)).toBe(true);
     expect(text).not.toContain("Priya");
     expect(text).not.toContain("Jordan");
   });
@@ -140,64 +158,21 @@ describe("non-OTP templates", () => {
   });
 });
 
-
-describe("smsOptOutLine", () => {
-  it("yields the reply line for a numeric sender", () => {
-    expect(smsOptOutLine({ MOBILE_MESSAGE_SENDER: "0400111222" })).toBe("Reply STOP to end.");
-    expect(smsOptOutLine({ MOBILE_MESSAGE_SENDER: " +61412345678 " })).toBe("Reply STOP to end.");
+describe("sms opt-out token", () => {
+  it("is the literal provider token the send API expands", () => {
+    expect(SMS_OPTOUT_TOKEN).toBe("{optout}");
   });
 
-  it("prefers the numeric sender over an opt-out link", () => {
-    expect(
-      smsOptOutLine({ MOBILE_MESSAGE_SENDER: "0400111222", MOBILE_MESSAGE_OPT_OUT_URL: "https://mb.st/AbC123" }),
-    ).toBe("Reply STOP to end.");
-  });
-
-  it("yields host plus path for an https opt-out link", () => {
-    expect(smsOptOutLine({ MOBILE_MESSAGE_SENDER: "SpectrumWeb", MOBILE_MESSAGE_OPT_OUT_URL: "https://mb.st/AbC123" })).toBe(
-      "Opt out: mb.st/AbC123",
-    );
-    expect(smsOptOutLine({ MOBILE_MESSAGE_OPT_OUT_URL: "https://mb.st/AbC123/" })).toBe("Opt out: mb.st/AbC123");
-    expect(smsOptOutLine({ MOBILE_MESSAGE_OPT_OUT_URL: "https://example.test/" })).toBe("Opt out: example.test");
-  });
-
-  it("returns null without an opt-out channel", () => {
-    expect(smsOptOutLine({})).toBeNull();
-    expect(smsOptOutLine({ MOBILE_MESSAGE_SENDER: "SpectrumWeb" })).toBeNull();
-    expect(smsOptOutLine({ MOBILE_MESSAGE_SENDER: "0412 345 678" })).toBeNull();
-    expect(smsOptOutLine({ MOBILE_MESSAGE_OPT_OUT_URL: "http://mb.st/AbC123" })).toBeNull();
-    expect(smsOptOutLine({ MOBILE_MESSAGE_OPT_OUT_URL: "not a url" })).toBeNull();
-    expect(smsOptOutLine({ MOBILE_MESSAGE_SENDER: "", MOBILE_MESSAGE_OPT_OUT_URL: "  " })).toBeNull();
-  });
-
-  it("keeps the link line inside one GSM-7 segment", () => {
+  it("expands to exactly 20 ASCII characters for budget checks", () => {
     const token = "ab".repeat(16);
-    const line = smsOptOutLine({ MOBILE_MESSAGE_OPT_OUT_URL: "https://mb.st/AbC123" });
-    expect(line).toBe("Opt out: mb.st/AbC123");
-    const text = smsInviteText(`https://www.spectrumweb.co/meeting/${token}`, line as string);
-    expect(text).toBe(
-      `Your Spectrum Web Co meeting is booked: https://www.spectrumweb.co/meeting/${token} Opt out: mb.st/AbC123`,
-    );
-    expect(isGsm7(text)).toBe(true);
-    expect(smsSegments(text)).toBe(1);
-    expect(smsFitsBudget(text, 1)).toBe(true);
-  });
-
-  it("warns once per process and never logs a number", () => {
-    resetSmsOptOutWarning();
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      warnSmsOptOutMissingOnce();
-      warnSmsOptOutMissingOnce();
-      warnSmsOptOutMissingOnce();
-      expect(warn).toHaveBeenCalledTimes(1);
-      expect(warn).toHaveBeenCalledWith("sms opt-out channel missing", {
-        env: "MOBILE_MESSAGE_SENDER or MOBILE_MESSAGE_OPT_OUT_URL",
-      });
-      expect(JSON.stringify(warn.mock.calls)).not.toMatch(/\d/);
-    } finally {
-      warn.mockRestore();
-      resetSmsOptOutWarning();
+    for (const text of [
+      smsInviteText(`https://www.spectrumweb.co/meeting/${token}`),
+      smsPlanPdfText(`https://www.spectrumweb.co/meeting/${token}/plan.pdf`),
+    ]) {
+      const expanded = expandOptOutToken(text);
+      expect(expanded).not.toContain(SMS_OPTOUT_TOKEN);
+      expect(expanded.length - text.length).toBe(12);
+      expect(/^[\x20-\x7E]*$/.test(expanded)).toBe(true);
     }
   });
 });
