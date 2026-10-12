@@ -5,8 +5,10 @@
 The intro call is the embedded room on the draft-notes page. Ming stays in the centre of the video. Three things sit around her, and none of them is a second product:
 
 - A small frame on the video shows the Spectrum Web Co mark, the company name and the line "Software Engineering Collective". It is not a background behind Ming. Phoenix-4.5 faces cannot use a green screen, and the face background is fixed when the face is trained.
-- A deck shows one slide at a time. The visitor can move to the previous or next slide. On a wide screen the deck floats at the top right of the video, clear of the call bar and of Ming's picture-in-picture. On a narrow screen it sits under the chapter, so it never covers the video or the call bar.
+- A deck shows one slide at a time with Previous and Next on every slide (disabled at the first and last); the questions slide also carries Ask this. On a wide viewport (about 1100px and up) the joined room widens beyond the usual page width so the stage is large enough: the deck floats at the top right of the video and the brand chip sits over it, each always clear of the middle 40% of the stage where Ming's face is (decided from the measured stage width in `lib/stage-float.ts`, never the viewport). When the measured stage is too narrow the deck sits directly under the video instead and the brand frame sits above it. On a phone screen (640px and under) the joined stage pins under the site header with the call bar inside it and a one-line agenda beneath, while the deck, whiteboard and panels scroll underneath; on joining, the room scrolls into view once (no animation under reduced motion).
 - A resource board beside the video fills with the same material: the brand, the question to ask next, the plan, the two shapes, the open questions, the chapter on stage, and any beat already stored on the draft card. The visitor can open a row and ask Ming to look at that label.
+
+The global decorative HUD bar is hidden on the meeting pages so it cannot cover the call controls, and the meeting page content starts below the fixed site header.
 
 ## Where every line comes from
 
@@ -28,7 +30,7 @@ The board is a shared drawing surface: `CallWhiteboard` in `components/draft/Cal
 
 ## The call agenda
 
-The room shows a compact call agenda: `CallAgenda` in `components/draft/CallAgenda.tsx` over the pure `buildCallAgenda` in `lib/call-agenda.ts`, which reads `checklistProgress` and `DISCOVERY_MINUTES`. It shows N of 8 covered with a progress bar, the phase (Discovery, Wrap-up and playback, Call time over), the next question while one is unanswered, and the minutes left when the scheduled end is known. The count line uses polite live-region semantics, and the agenda hides entirely when there is no draft and no scheduled end.
+The room shows a compact call agenda: `CallAgenda` in `components/draft/CallAgenda.tsx` over the pure `buildCallAgenda` in `lib/call-agenda.ts`, which reads `checklistProgress` and `DISCOVERY_MINUTES`. It shows N of 8 covered with a progress bar, the phase (Discovery, Wrap-up and playback, Call time over), the next question while one is unanswered, and the minutes left when the scheduled end is known. The count line uses polite live-region semantics, and the agenda hides entirely when there is no draft and no scheduled end. On a phone while joined, the pinned stage carries the same agenda as one line: the phase, N of 8, and the minutes left when known.
 
 Sending is unchanged. When the visitor asks, `swc_send_resource` emails a chapter deck, the overview, the draft card link, or the build-plan PDF, or texts the card link, the overview link, or the build-plan PDF link. A text needs a stored opt-in, stays inside quiet hours, and stops after STOP. The deck on the page does not send anything by itself.
 
