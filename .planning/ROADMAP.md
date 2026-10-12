@@ -328,10 +328,13 @@ Plans:
   6. Parity: keyboard order runs top bar, left column, right column, bottom strip; toggles expose their name and expanded state; the transcript stays a role="log" region and media status stays announced; join and leave focus and scroll-into-view behave as before; reduced motion shows no panel animation.
   7. Room copy, docs/ming/09-tools-slides-and-voice.md, docs/ming/27-call-visuals.md and MEETINGS-SETUP.md describe the in-video positions; lib/stage-float rules and tests describe the new zones; the phase-28 QA harness checks the new geometry across states and viewports; npm run lint, npm test and npm run build pass.
 
-**Plans**: 0 plans
+**Plans**: 4/4 plans executed (verification: human_needed, deferred to the live session)
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 31 to break down)
+- [x] aimee-31-01: Glass tokens and pure stage geometry (stageHeight, stageLayout) with boundary-vector tests
+- [x] aimee-31-02: Panels restyled for glass (deck, board, agenda, whiteboard, brand and plan panels) with Show/Hide toggles
+- [x] aimee-31-03: MingRoom inside the video (zones, tab row and sheets, sticky root, captions and transcript, presenting with picture-in-picture, alert plate)
+- [x] aimee-31-04: In-video position wording in the KB and QA script; harness checks and the visual QA sweep
 
 ### Phase 32: Crystal-Clear 3D Rendering
 
@@ -372,7 +375,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 14. Documentation and Privacy Copy | 1/1 | Complete    | 2026-10-09 |
 | 15. Live Provisioning and Cutover | 0/1 | Cut over 2026-10-10 — PALs checked, Convex live, room probe passed, Linear oauth linked; VER-04 human call still open. pf4fee2148aa and r2821874203e already 400/404, so do not roll back to them | - |
 | 30. SI Wording Across Meeting and Site | 1/1 | Complete    | 2026-10-12 |
-| 31. In-Video Generative UI Overlays | 0/? | Not started | - |
+| 31. In-Video Generative UI Overlays | 4/4 | Code complete — verification deferred (human/live: real Tavus video legibility, iOS Safari and Android Chrome, owner's transparency sign-off) | - |
 | 32. Crystal-Clear 3D Rendering | 1/1 | Complete    | 2026-10-12 |
 
 ### Embedded-room batch recorded as phases 16-21 (no phase directories)

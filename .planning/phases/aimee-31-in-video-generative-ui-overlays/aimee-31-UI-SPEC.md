@@ -248,17 +248,17 @@ Returns `null` when `W` or `H` is not a finite number > 0 (the room then renders
     a. caption eligible and `iframeH(captionTop − g) ≥ 160` → frame bottom `captionTop − g`, caption shows;
     b. else `iframeH(tabRowY − g) ≥ 160` → frame bottom `tabRowY − g`, caption hidden while presenting;
     c. else the **compact** rule (step 11).
-    Frame: `x = m, width = W − 2m`; header row (height `c`) holds Hide chapter first, then the chapter title (Label, single line, ellipsis) and ends `g` before the PiP: header width `W − 2m − pipWidth − g`. Sheet: the below sheet of step 8 when its height ≥ 96, else the presenting side sheet `x = m, y = frameTop, width = min(320, W − 2m − pipWidth − g)`, bottom `tabRowY − g`.
-11. Presenting, **compact** rule (short landscape: 640x360, 568x320, 844x390). The slide gets the whole stage above one controls row:
-    - Chapter frame `x 0, y 0, width W, height callBarY − g`, no padding, no glass, no header row, background `#ffffff`; the iframe fills it, so `iframeH = callBarY − g` (≥ 160 for every stage at least 220px tall narrow / 216px wide; smaller stages are a backstop).
+    Frame: `x = m, width = W − 2m`; header row (height `c`) holds Hide chapter first, then the chapter title (Label, single line, ellipsis) and ends `g` before the PiP: header width `W − 2m − pipWidth − g`. Sheet: the below sheet of step 8 when its height ≥ 96, else the presenting side sheet `x = m, y = frameTop, width = min(320, W − 2m − pipWidth − g)`, bottom `tabRowY − g`. *(Frame and header geometry superseded, see Amendments A1–A3.)*
+11. Presenting, **compact** rule (short landscape: 640x360, 568x320, 844x390). The slide gets the whole stage above one controls row: *(superseded, see Amendments A1–A3)*
+    - Chapter frame `x 0, y 0, width W, height callBarY − g`, no padding, no glass, no header row, background `#ffffff`; the iframe fills it, so `iframeH = callBarY − g` (≥ 160 for every stage at least 220px tall narrow / 216px wide; smaller stages are a backstop). *(superseded, see Amendments A1–A3)*
     - Top row floats over the slide: Hide chapter at `(m, m)` in place of the brand mark (the identity plate keeps only its visually hidden name label), Close at the top-right. The chapter title is not shown (the iframe `title` carries it).
     - The tab row folds into the call-bar row: at `y = callBarY`, the tab group takes `x = m`, `width = tabW = floor((W − 2m − g) × 0.45)`, tabs left-aligned; the call-bar group takes `x = m + tabW + g` to `W − m`, end-aligned per step 5. DOM order stays tab group → sheet → call-bar group.
     - No caption. PiP per step 9. Sheet: the presenting side sheet `x = m, y = m + top + g, width = min(320, W − 2m − pipWidth − g)`, bottom `callBarY − g`.
-    - A shared slide in compact uses the same controls row and no caption; the slide keeps `objectFit: contain` over the whole stage.
+    - A shared slide in compact uses the same controls row and no caption; the slide keeps `objectFit: contain` over the whole stage. *(superseded, see Amendment A4)*
 12. Alert plate (`data-zone="alert"`, while `problem`, `audio.error` or `video.error` is set during a session): glass surface, Body `#ffffff`, padding `8px 12px`, `role="alert"` on each line as today. Slot: the caption slot when the caption is eligible (columns mode: always), replacing the caption while shown; otherwise (short landscape, compact presenting) the left zone `x = m, y = m + top + g, width = zoneW` (compact presenting: the presenting side-sheet width). The alert draws above an open sheet (z 6).
     - Size and overflow: at most 4 lines of Body (`maxHeight = min(96, slotHeight)`, where 96 = 4 × 20 + 2 × 8). In the caption slot the plate grows upward from the caption bottom and its top never goes above `faceSafeY` (tabs mode) or `callBarY − g − 96` (columns mode); in the left zone `slotHeight = (tabRowY, or callBarY in compact) − g − (m + top + g)`. Longer text is never truncated or ellipsized: the plate scrolls inside itself (`overflowY: auto`, `overscrollBehavior: contain`) and is keyboard-scrollable (`tabIndex={0}`, `role="region"`, `aria-label="Room alerts"`, focus ring per the token table). Example: at 568x320 (not presenting) the left-zone slot is 136 × 56, so a long `WHY` line shows two lines at a time and scrolls.
     - Band: outside presenting, the plate crosses the band only in the caption slot (part of the bottom strip); the left-zone slot lies outside the band. While presenting, the left-zone plate may cross the band (exempt, see Invariants).
-13. Shared slide (not compact): the main video element shows the slide with `objectFit: contain` over the whole stage (as today); the PiP shows Ming; overlays sit on top.
+13. Shared slide (not compact): the main video element shows the slide with `objectFit: contain` over the whole stage (as today); the PiP shows Ming; overlays sit on top. *(superseded, see Amendment A4)*
 
 Z-order inside the stage: video and slide 0, chapter frame 1, identity / Close / columns / caption 2, PiP 3, sheet 4, tab row and call bar (and the compact controls row) 5, alert plate 6.
 
@@ -285,14 +285,14 @@ All rects are stage coordinates (y from the stage top).
 | 640x360 short | 592 × 268 | yes | no | tabs | 157 | logo | call bar 216–260; tab row 164–208; caption hidden (76 < 134); side sheet x 8, y 8, 157 × 148 |
 | 568x320 short | 520 × 228 | yes | no | tabs | 136 | logo | call bar 176–220; tab row 124–168; caption hidden; side sheet x 8, y 8, 136 × 108 |
 | 844x390 landscape | 796 × 266 | no | no | tabs (H < 400) | 214 | full | call bar 222–254; tab row 178–210; caption hidden; side sheet x 12, y 12, 214 × 154 |
-| 1440x900 chapter | 1320 × 743 | no | yes | tabs, regular (a) | 372 | full | frame y 64–571, w 1296, iframe 459; PiP 238 × 134 at (1070, 64); caption 583–643; below sheet x 340, y 372, 640 × 271 |
-| 1280x720 chapter | 1232 × 592 | no | yes | tabs, regular (a) | 345 | full | frame y 64–420, iframe 308; PiP 222 × 125 at (998, 64); caption 432–492; below sheet x 296, y 296, 640 × 196 |
-| 768x1024 chapter | 720 × 540 | no | yes | tabs, regular (a) | 192 | full | frame y 64–368, iframe 256; PiP 144 × 81 at (564, 64); caption 380–440 |
-| 390x844 chapter | 342 × 523 | yes | yes | tabs, regular (a) | 82 | logo | frame y 60–323, iframe 203; PiP 144 × 81 at (190, 60); caption 331–411 |
-| 360x740 chapter | 312 × 459 | yes | yes | tabs, regular (b) | 73 | logo | with caption the iframe would be 139, so the caption hides: frame y 60–347, iframe 227; PiP 144 × 81 at (160, 60) |
-| 640x360 chapter | 592 × 268 | yes | yes | tabs, compact | 157 | logo | frame 592 × 208 at (0, 0), iframe 208; controls row 216–260 (tabs x 8, w 255; call bar x 271–584); PiP 144 × 81 at (440, 60); sheet x 8, y 60, 320 × 148 |
-| 568x320 chapter | 520 × 228 | yes | yes | tabs, compact | 136 | logo | frame 520 × 168 at (0, 0), iframe 168; controls row 176–220 (tabs x 8, w 223; call bar x 239–512); PiP 144 × 81 at (368, 60); sheet x 8, y 60, 320 × 108 |
-| 844x390 chapter | 796 × 266 | no | yes | tabs, compact | 214 | full | frame 796 × 210 at (0, 0), iframe 210; controls row 222–254 (tabs x 12, w 342; call bar x 366–784); PiP 144 × 81 at (640, 64); sheet x 12, y 64, 320 × 146 |
+| 1440x900 chapter | 1320 × 743 | no | yes | tabs, regular (a) | 372 | full | frame y 64–571, w 1296, iframe 459; PiP 238 × 134 at (1070, 64); caption 583–643; below sheet x 340, y 372, 640 × 271 *(superseded, see Amendments A1–A3)* |
+| 1280x720 chapter | 1232 × 592 | no | yes | tabs, regular (a) | 345 | full | frame y 64–420, iframe 308; PiP 222 × 125 at (998, 64); caption 432–492; below sheet x 296, y 296, 640 × 196 *(superseded, see Amendments A1–A3)* |
+| 768x1024 chapter | 720 × 540 | no | yes | tabs, regular (a) | 192 | full | frame y 64–368, iframe 256; PiP 144 × 81 at (564, 64); caption 380–440 *(superseded, see Amendments A1–A3)* |
+| 390x844 chapter | 342 × 523 | yes | yes | tabs, regular (a) | 82 | logo | frame y 60–323, iframe 203; PiP 144 × 81 at (190, 60); caption 331–411 *(superseded, see Amendments A1–A3)* |
+| 360x740 chapter | 312 × 459 | yes | yes | tabs, regular (b) | 73 | logo | with caption the iframe would be 139, so the caption hides: frame y 60–347, iframe 227; PiP 144 × 81 at (160, 60) *(superseded, see Amendments A1–A3)* |
+| 640x360 chapter | 592 × 268 | yes | yes | tabs, compact | 157 | logo | frame 592 × 208 at (0, 0), iframe 208; controls row 216–260 (tabs x 8, w 255; call bar x 271–584); PiP 144 × 81 at (440, 60); sheet x 8, y 60, 320 × 148 *(superseded, see Amendments A1–A3)* |
+| 568x320 chapter | 520 × 228 | yes | yes | tabs, compact | 136 | logo | frame 520 × 168 at (0, 0), iframe 168; controls row 176–220 (tabs x 8, w 223; call bar x 239–512); PiP 144 × 81 at (368, 60); sheet x 8, y 60, 320 × 108 *(superseded, see Amendments A1–A3)* |
+| 844x390 chapter | 796 × 266 | no | yes | tabs, compact | 214 | full | frame 796 × 210 at (0, 0), iframe 210; controls row 222–254 (tabs x 12, w 342; call bar x 366–784); PiP 144 × 81 at (640, 64); sheet x 12, y 64, 320 × 146 *(superseded, see Amendments A1–A3)* |
 | Unusable | 0, −10, NaN (W or H) | any | any | `null` | — | — | — |
 
 Invariants tested for every vector: (1) band, outside presenting: no rect except the caption, the alert plate in the caption slot, the below sheet, the tab row and the call bar intersects `x ∈ (0.3W, 0.7W)`, and none of those crossing rects starts above `stripTop`; while presenting the band rule does not apply to the chapter frame, the PiP, any sheet (below or presenting side sheet) or the alert plate, because Ming is in the PiP and invariant (2) protects it; (2) no sheet rect and no alert plate rect intersects the PiP rect; (3) every presenting vector has `iframeH ≥ 160`; (4) the call bar lies inside the stage. The viewport-fit table above is the matching harness check.
@@ -313,7 +313,7 @@ Invariants tested for every vector: (1) band, outside presenting: no rect except
 | Bottom strip | Caption plate or alert plate (centered between columns), call bar | Caption plate, alert plate or the open sheet, tab row, call bar (compact presenting: one controls row) |
 | Hidden for screen readers only | Room status line (while a session exists), media status (polite live region), the Agenda body while its panel is collapsed | Room status line, media status; Agenda and Transcript panels while their sheet is closed; the name label while `identity === "logo"` |
 
-Columns default open state (PanelShell toggles, labels "Show" / "Hide"): all open except Room notes and About Spectrum Web Co (collapsed). A collapsed Agenda keeps its body mounted with `.visually-hidden` (`PanelShell keepMounted`), so its polite count line keeps announcing; other collapsed panels unmount their body as today. Columns scroll as a whole (`overflowY: auto`); panels never grow a column past its zone. The transcript log keeps its own `maxHeight` (240px in a column, unlimited in a sheet, which scrolls) so follow-unless-scrolled-up works.
+Columns default open state (PanelShell toggles, labels "Show" / "Hide"): all open except Room notes and About Spectrum Web Co (collapsed). A collapsed Agenda keeps its body mounted with `.visually-hidden` (`PanelShell keepMounted`), so its polite count line keeps announcing; other collapsed panels unmount their body as today. Columns scroll as a whole (`overflowY: auto`); panels never grow a column past its zone. The transcript log keeps its own `maxHeight` (240px in a column, unlimited in a sheet, which scrolls) so follow-unless-scrolled-up works. *(Default open states, collapsed-body mounting and the sheet transcript height superseded, see Amendments A5–A6.)*
 
 ### Tab row (tabs mode)
 
@@ -485,7 +485,7 @@ Docs and comments (OVL-07) describe positions with these words only: top corners
 
 With no sheet open, the caption plate sits at y 331–411: first line "MING · SI SOLUTIONS ARCHITECT", then the speaker label and up to two caption lines.
 
-### Presenting: 1440x900, chapter picked (tabs mode, Ming in picture-in-picture)
+### Presenting: 1440x900, chapter picked (tabs mode, Ming in picture-in-picture) *(superseded, see Amendments A1–A3)*
 
 ```
  88 ┌─ stage 1320 × 743 · presenting ──────────────────────────────────────────────────────────┐
@@ -507,9 +507,9 @@ With no sheet open, the caption plate sits at y 331–411: first line "MING · S
     └───────────────────────────────────────────────────────────────────────────────────────────┘ 831
 ```
 
-A shared slide looks the same without the frame: the slide fills the stage (`contain`) and the PiP shows Ming. An open sheet here is 640 wide, centered, y 372–643, over the lower slide only; it never reaches the PiP.
+A shared slide looks the same without the frame: the slide fills the stage (`contain`) and the PiP shows Ming. An open sheet here is 640 wide, centered, y 372–643, over the lower slide only; it never reaches the PiP. *(Shared-slide placement superseded, see Amendment A4.)*
 
-### Presenting, compact: 568x320, chapter picked (short landscape)
+### Presenting, compact: 568x320, chapter picked (short landscape) *(superseded, see Amendments A1–A3)*
 
 ```
   0 ┌ site header (60) ──────────────────────────────────────┐
@@ -549,8 +549,8 @@ Applicable state considerations resolved: 26 covered (explicit), 6 backstop, 0 u
 | overflow | Tab row and call bar at 360px | ✅ covered | explicit | Rows scroll inside themselves; harness `hScroll` false at 360x740 and 390x844 |
 | overflow | Sheet content taller than the sheet | ✅ covered | explicit | Sheet `overflowY: auto`, `overscrollBehavior: contain`; sheet rect fixed by `stageLayout` |
 | overflow | Short landscape (640x360, 568x320, 844x390) | ✅ covered | explicit | Right after join the stage top is `headerH + 24` and the call bar sits at 300–344 (640x360), 260–304 (568x320), 306–338 (844x390), inside the viewport; on narrow it stays inside once the root sticks (276–320, 236–280); side sheet inside the left zone |
-| overflow | Presenting in short landscape (640x360, 568x320, 844x390) | ✅ covered | explicit | Compact rule: iframe 592 × 208, 520 × 168, 796 × 210 (all ≥ 160); tabs folded into the call-bar row; Hide chapter top-left; no sheet intersects the PiP |
-| overflow | Compact presenting on stages under 220px tall | 🧪 backstop | backstop | The iframe gets `H − 60` (narrow) / `H − 56` (wide), below 160; no supported viewport produces such a stage (unit vector only) |
+| overflow | Presenting in short landscape (640x360, 568x320, 844x390) | ✅ covered | explicit | Compact rule: iframe 592 × 208, 520 × 168, 796 × 210 (all ≥ 160); tabs folded into the call-bar row; Hide chapter top-left; no sheet intersects the PiP *(superseded, see Amendments A1–A3)* |
+| overflow | Compact presenting on stages under 220px tall | 🧪 backstop | backstop | The iframe gets `H − 60` (narrow) / `H − 56` (wide), below 160; no supported viewport produces such a stage (unit vector only) *(superseded, see Amendments A1–A3)* |
 | pinning | Narrow stage while the draft notes scroll | ✅ covered | explicit | MingRoom's root is `position: sticky; top: headerH` and its parent (LiveContent's wrapper) also holds the notes. Harness at 390x844, 360x740, 640x360, 568x320 scrolls 600 and 1200px; at each offset where the wrapper's bottom is still at least `headerH + root height` below the viewport top it asserts the root top equals the header height and the call bar is inside the viewport; at offsets past that point (short notes, e.g. live-empty and joining) it asserts only that the root bottom equals the wrapper bottom (normal sticky release) |
 | live region | Agenda count when its panel is collapsed or its sheet is closed | ✅ covered | explicit | The body stays mounted (`.visually-hidden`), so the polite count line exists in the DOM in every state (harness asserts one `[aria-label="Call agenda"] [aria-live="polite"]` per cell) |
 | long-text | Close room and Cancel joining on narrow | ✅ covered | explicit | Both wrap to at most two lines (40 + 2 border = 42, lifted to 44 by `minHeight`); harness asserts height exactly 44 and width ≤ `zoneW` at 360x740 (joining and joined cells) |
@@ -582,6 +582,183 @@ Harness checks to update (one harness, not a second): every `[data-zone]` inside
 | Registry | Blocks Used | Safety Gate |
 |----------|-------------|-------------|
 | none (no shadcn, no third-party registry) | none | not applicable: no registry code enters this phase; no new dependency |
+
+---
+
+## Amendments after review (2026-10-12)
+
+The approved contract above stays as approved; rows marked *superseded* are replaced by these amendments. Each amendment came out of the phase-31 code review, the UI audit (`aimee-31-UI-REVIEW.md`) or the Greptile rounds, and is written from the code as it stands (`lib/stage-float.ts`, `components/draft/MingRoom.tsx`, `components/draft/OrbitPanels.tsx`, `components/draft/glass.ts`; fix records in `aimee-31-REVIEW-FIX.md` sections FixPanels, FixRoom, FixHarness). Geometry numbers are copied from `lib/stage-float.test.ts`, not recomputed. "Harness" means the phase-28 QA harness; "72 cells" is the committed sweep in `evidence/qa-summary.json`.
+
+### A1. Picture-in-picture clearance
+
+Reason: WCAG 2.4.11 (focus not obscured). The approved frame ran under the PiP, which covered the right end of the PDF viewer's toolbar and the top-right corner of the slide (UI audit warning 5).
+
+- Rule: while presenting, no chapter frame, iframe, shared-slide rect, sheet or alert plate ever intersects the PiP rect.
+- Regular rule (step 10), where `frameTop = m + top + g` and `iframeH(bottom) = bottom − regFrameTop − 16 − c`:
+  - Narrow viewport: the frame starts below the PiP, `regFrameTop = frameTop + pipH + g`, at full width `W − 2m`.
+  - Wide viewport: the frame starts at `frameTop` and ends `g` before the PiP, `width = pip.x − g − m`.
+  - Rules (a) and (b) are tried in order with this `regFrameTop`. Any stage where neither keeps `iframeH ≥ 160` uses the compact rule (A2).
+- Frame header: the header row is the frame width minus its 8px padding on each side (`frame.w − 16`). The PiP gutter is already outside the frame, so it is not subtracted again.
+- Sheets are unchanged: the below sheet of step 8, or the presenting side sheet `width = min(320, W − 2m − pipW − g)`, which ends `g` before the PiP.
+- Evidence:
+  - Unit tests: `checkInvariants` asserts that no sheet, alert plate or frame rect overlaps the PiP on every presenting vector. The frame check also covers the shared slide, which uses the frame rect (A4).
+  - Unit tests: the `stageLayout PiP clearance` block covers 1440x900, 1280x720, 768x1024, 390x844, 360x740, 640x360, 568x320 and 844x390.
+  - Harness: `pipClearance` (the PiP intersects none of frame, iframe, shared slide or sheet) has 0 hits in 72 cells.
+
+### A2. Compact rule
+
+Reason: the approved compact frame filled the whole stage width under the PiP (A1). On a portrait phone a frame placed beside the PiP would be a strip about 160px wide with empty video below the PiP.
+
+Let `controlsBottom = callBarY − g` and `stackTop = pip.y + pip.h + g`.
+
+- **Stacked**, when `narrow && controlsBottom − stackTop ≥ 160`:
+  - Frame `x = m, y = stackTop, width = W − 2m, height = controlsBottom − stackTop`; the iframe fills it (`iframeH` = frame height).
+  - The code checks `narrow` and the height only, not orientation. On the supported short-landscape stages the height test fails (640x360: 59), so in practice only portrait phones stack.
+- **Side by side**, every other compact stage (short landscape and wide):
+  - Frame `x 0, y 0, width = pip.x, height = controlsBottom`; the iframe fills it.
+- Unchanged from step 11:
+  - Controls row (`compactTabs` 45%, `compactCallBar` the rest, both at `y = callBarY`).
+  - Presenting side sheet `x = m, y = frameTop, width = min(320, W − 2m − pipW − g)`, bottom `controlsBottom`.
+  - No caption.
+- Alert plate (compact, always the left slot at `x = m, y = frameTop`, side-sheet width):
+  - Side by side: `maxH = min(96, controlsBottom − frameTop)`.
+  - Stacked: `maxH = min(96, pip.h)`, the slot beside the PiP, so the plate never touches the frame.
+- Threshold vectors (`stageLayout compact stacking`):
+  - 312 × 368 stays side by side: frame `{0, 0, 160, 308}`.
+  - 312 × 369 stacks: frame `{8, 149, 296, 160}`, iframe 160.
+  - 520 × 228 stays side by side: `frame.w ≤ pip.x`.
+
+### A3. Presenting vector updates
+
+Reason: A1 and A2 change the presenting geometry. These rows replace the superseded presenting rows of the boundary-vector table. Evidence: the `stageLayout presenting vectors` tests (42/42 passing in `lib/stage-float.test.ts` per FixRoom).
+
+| Case | W × H | narrow | present | Frame `{x, y, w, h}` | iframe | PiP `{x, y, w, h}` | Other rects |
+|------|-------|--------|---------|----------------------|--------|--------------------|-------------|
+| 1440x900 chapter | 1320 × 743 | no | regular (a) | {12, 64, 1046, 507}, header 32 | 459 | {1070, 64, 238, 134} | caption y 583; below sheet {340, 372, 640, 271} |
+| 1280x720 chapter | 1232 × 592 | no | regular (a) | {12, 64, 974, 356} | 308 | {998, 64, 222, 125} | caption y 432; below sheet {296, 296, 640, 196} |
+| 768x1024 chapter | 720 × 540 | no | regular (a) | {12, 64, 540, 304} | 256 | {564, 64, 144, 81} | caption y 380 |
+| 390x844 chapter | 342 × 523 | yes | regular (b), below the PiP | {8, 149, 326, 262} | 202 | {190, 60, 144, 81} | caption hidden |
+| 360x740 chapter | 312 × 459 | yes | compact, stacked | {8, 149, 296, 250} | 250 | {160, 60, 144, 81} | tabs {8, 407, 129, 44}; call bar {145, 407, 159, 44}; side sheet {8, 60, 144, 339}; alert maxH 81 at y 60; caption hidden |
+| 640x360 chapter | 592 × 268 | yes | compact, side by side | {0, 0, 440, 208} | 208 | {440, 60, 144, 81} | tabs {8, 216, 255, 44}; call bar {271, 216, 313, 44}; side sheet {8, 60, 320, 148} |
+| 568x320 chapter | 520 × 228 | yes | compact, side by side | {0, 0, 368, 168} | 168 | {368, 60, 144, 81} | tabs {8, 176, 223, 44}; call bar {239, 176, 273, 44}; side sheet {8, 60, 320, 108}; alert (open) {8, 60, 320, 96} |
+| 844x390 chapter | 796 × 266 | no | compact, side by side | {0, 0, 640, 210} | 210 | {640, 64, 144, 81} | tabs {12, 222, 342, 32}; call bar {366, 222, 418, 32}; side sheet {12, 64, 320, 146} |
+
+Why 360x740 moved: with the frame below the PiP, the narrow regular iframe would be 138 (rule b, `347 − 149 − 16 − 44`), under 160, so the stage uses the compact rule and stacks.
+
+The wireframes "Presenting: 1440x900" and "Presenting, compact: 568x320" show the superseded geometry. Read their frame and iframe sizes from this table.
+
+### A4. Shared slide placement
+
+Reason: a slide placed over the whole stage put the PiP and the corner controls on top of slide content (UI audit warning 8). This replaces steps 11 (compact shared-slide line) and 13.
+
+- While sharing, the main video is positioned at `layout.frame` (regular or compact, per A1–A3) with `objectFit: contain`, the stage backdrop colour behind the letterbox, and z 1. It never sits under the PiP.
+- Only before the first stage measurement (`layout` is `null`) does the slide fill the whole stage (`inset: 0`, `contain`).
+- Evidence: the `checkInvariants` frame-vs-PiP assertion and harness `pipClearance` (shared slide included), 0 hits in 72 cells.
+
+### A5. Transcript in a column and in a sheet
+
+Reason: Greptile G2, then the harness. An unbounded log in a scrolling sheet never scrolled itself, so new speech was not followed. The first fix bounded the sheet log at 200px, but at 390x844 the sheet is about 148px tall, so that log was clipped and new speech was never on screen. This replaces "unlimited in a sheet" (line 316) and the earlier 200px rule.
+
+- **In a column (columns mode):**
+  - The `role="log"` element is the scroller, bounded at `maxHeight: 240`.
+  - The privacy note sits under the log, outside the scroller.
+- **In a sheet (tabs mode):**
+  - The transcript fills the sheet through the `PanelShell` `fill` option, which makes the open section and its region flex columns. The `#room-panel-transcript` wrapper is also a flex column while its tab is open.
+  - One scroll area (`data-transcript-scroll`) is the only scroller, filling the panel below its heading (`flex: 1 1 auto; minHeight: 0; overflowY: auto; overscrollBehavior: contain`). The sheet itself never scrolls for the transcript.
+  - Inside the scroll area the privacy note comes first (copy unchanged), then the `role="log"` element with the lines. The log keeps its `aria-label`; it has no overflow of its own.
+  - On open the visitor reads the note first. As speech arrives the area follows the newest line and the note scrolls away; scrolling up brings it back.
+- **Following new speech, both modes:**
+  - The scroller's own `onScroll` records whether it is within 24px of the bottom. This is read before new lines land: one utterance block is about 100px, so a check after the content grows would always read as "scrolled up".
+  - When lines change and the scroller was at the bottom, a layout effect pins it to the bottom before paint.
+  - A visitor who scrolls up stays put until they return to within 24px of the bottom. This replaces the approved 90px rule.
+- In columns the transcript is a `PanelShell` panel with its own Show/Hide toggle and `keepMounted` (see A6).
+- **Evidence:** the keyboard scenario `transcript-follows` (`run.mjs`), run at 390x844 in `live-plan` with the Transcript tab open. Every measurement is taken on `#room-panel-transcript [data-transcript-scroll]`.
+  - Pass requires all seven:
+    1. `noteFirst`: on open, before any speech, the privacy note sits inside the scroll area with at least 40px visible.
+    2. `overflows`: after 12 utterances the scroll area overflows.
+    3. `pinned`: the scroll area is within 4px of its bottom.
+    4. `newestVisiblePx >= 36`: at least 36px of the newest line shows (16px label row plus one 20px line), and its bottom edge is visible in the scroller, the sheet and the viewport.
+    5. `sheetFits`: the sheet does not scroll (its `scrollHeight` ≤ `clientHeight` + 1).
+    6. `staysPut`: after scrolling to the top and one new line, `scrollTop < 4` and the newest line is not visible.
+    7. `resumes`: back at the bottom, a new line pins again with at least 36px visible.
+  - The 40px and 36px thresholds measure different things: the note on open, and the newest line.
+  - Measured: `newestVisiblePx` 99, note 100px visible, `staysPut` and `resumes` true.
+  - Before these fixes the scenario failed twice: once on the follow check, once on the clipped sheet.
+
+### A6. Panel toggles and collapsed bodies
+
+Reason: code-review finding W2 and the harness check `ariaControlsMissing`. A collapsed panel used to unmount the element its toggle's `aria-controls` pointed at.
+
+- Every toggle's `aria-controls` target exists in both states:
+  - `PanelShell` without `keepMounted`: when collapsed it renders an empty region (`role="region"`, same id and name) with `hidden`; the children unmount.
+  - `PanelShell` with `keepMounted` (Call agenda and Live transcript): the children stay mounted in a `.visually-hidden` region, so the agenda count line and the `role="log"` keep announcing.
+  - `RoomPanel` in `MingRoom.tsx` (Chapters, Room notes): the body stays mounted with `hidden` when collapsed.
+- Every column panel has a Show/Hide toggle, including Deck, On the board and On the whiteboard (UI audit warning 3).
+- Default open states, as coded (replaces line 316's "all open except Room notes and About"): every column panel starts open except About Spectrum Web Co, which starts collapsed. Room notes now starts open.
+- Evidence: harness `ariaControlsMissing`, 0 hits in 72 cells; FixPanels tests assert each toggle's `aria-expanded` and an existing `aria-controls` region for Deck, On the board, Call agenda and On the whiteboard.
+
+### A7. Picking a chapter while Ming shares a slide
+
+Reason: Greptile flagged that keyboard focus was lost on chapter picks during a share, and code review W3 found the focus move was consumed before the frame existed. Closing the sheet during a share hid the chip that had focus and the "is sharing a slide" note, while no frame existed yet to take focus.
+
+- **Pick while sharing:** the open sheet stays open, so the focused chip (or the Plan panel's Show this chapter) and the sharing note stay visible. The move to Hide chapter waits.
+- **When sharing ends** and the chapter frame exists, the pending focus move runs. It applies only if focus is still on the pick source: inside `#room-panel-chapters` or `#room-panel-plan`, on `body`, or nowhere. In that case it focuses the frame's Hide chapter first, then closes the sheet, in one layout effect before paint. If the visitor has moved focus elsewhere, focus and sheet stay put.
+- **Pick without sharing:** `showChapter` closes the sheet at once, and Hide chapter takes focus under the same pick-source check. A pick from a room chip or Plan button therefore behaves as approved. A pick from the draft-notes buttons outside the room ("Show this chapter" in the notes) leaves focus where it is.
+- Tool-cue chapters never move focus (unchanged).
+- Evidence: harness keyboard scenario `chapter-while-sharing` (`run.mjs`, at 390x844 in `sharing`) asserts the chip keeps focus with the sheet and sharing note visible. After `__qaStopSharing()` it asserts focus lands on Hide chapter and the Chapters sheet closes (`sheetClosedAfter`). The committed `evidence/qa-keyboard.json` holds the six earlier scenarios; this scenario's result is not in it yet.
+
+### A8. Columns to tabs while focus is in a column
+
+Reason (Greptile G1): when the room switched from columns to tabs, focus could be left inside a hidden subtree.
+
+- Triggers: a resize, a shared slide or a chapter cue.
+- The fix: when the room is in tabs mode and `document.activeElement` is inside a `room-panel-*` container, a layout effect opens the tab holding that panel before paint. Focus itself never moves.
+- Panel-to-tab mapping:
+  - agenda → Agenda
+  - chapters → Chapters
+  - transcript → Transcript
+  - notes or about → About
+  - deck → Deck
+  - plan → Plan
+  - board or whiteboard → Board
+- This makes the approved "the panel holding focus opens as the sheet" rule concrete.
+- Evidence: FixRoom record G1 (the tab-follow layout effect in `MingRoom.tsx`). No harness scenario asserts it directly. `qa-resize.json` covers the mode switches, but for session continuity only (one session across 11 steps), not focus.
+
+### A9. Glass control state rules
+
+Reason (UI audit fix 1): `:hover` (0,3,0) beat the selected states (0,2,0), so selected controls turned grey under the pointer, and the pressed state never showed on click.
+
+- `:hover` (hover-capable devices only) and the plain `:active` rule exclude `:disabled`, `[aria-pressed="true"]`, `[aria-current="true"]` and `[data-glass-tab][aria-expanded="true"]`. A selected control keeps its violet fill under the pointer.
+- Selected controls get their own `:active` rule. While held down they show the pressed layer (`rgba(18,8,43,0.4)` over the tint), then return to violet. The danger-pressed rule (muted mic, camera off) comes later and still wins.
+- Controls use `minHeight` (32 wide / 44 narrow), not `height`, so labels that wrap (board rows, whiteboard rows, chapter chips) grow instead of spilling. Single-line controls still measure exactly 32/44.
+- Floating controls (`data-float`: call bar, tab row, Close room, compact Hide chapter) get the surface blur (`backdrop-filter: blur(16px) saturate(140%)`) and the float shadow (UI audit warning 6).
+- In-panel controls (chapter chips, the frame-header Hide chapter) no longer carry `data-float`.
+- The colour transition now animates `background` (the property hover, pressed and selected rewrite), not `background-color`. Reduced motion still sets `transition: none`.
+- Evidence: harness `control-probe @ 1440x900`, `pass: true` in `evidence/qa-summary.json`. It hovers a selected chip and an open tab and holds Mute pressed. Harness `glassOverflow` (no `[data-glass-control]` with clipped content) has 0 hits.
+
+### A10. Pre-join Cancel joining and the room stylesheet
+
+Reason (Greptile G3 and visual review): the pre-join Cancel joining rendered unstyled, and then as a glass pill on the light page.
+
+- **Pre-join Cancel joining** (`phase === "opening"` with no session yet) is a page control outside the stage, not glass. It uses the page chip style:
+  - White background, `1px solid #e2d9f7`, `#372c50` text, weight 600, radius 6, line height 20px.
+  - Wide: 12px text, padding `6px 10px`.
+  - Narrow: 13px text, padding `10px 14px`, `minHeight: 44`.
+  - It keeps `actionRef` and its copy.
+- **In-stage controls:** Cancel joining (session joining) and Close room keep the glass top-corner rules of the Controls section.
+- **Stylesheet:** `GLASS_CSS` is mounted once, at the room root (`data-room-root`), outside the session branch.
+- Evidence: FixRoom records G3 and the visual review; keyboard scenario `cancel-joining` passes (`evidence/qa-keyboard.json`).
+
+### A11. Caption and alert plates fit their content
+
+Reason (UI audit fix 4 and warning 7): fixed-size plates drew empty glass, and the focusable alert plate came after the call bar in Tab order.
+
+- The `stageLayout` caption and alert rects stay the slots, carrying `data-zone`. Inside each slot sits one plate carrying `data-glass-surface`.
+- Plate sizing: `width: fit-content`, `maxWidth: 100%` of the slot, centered, bottom-anchored (`alignItems: flex-end`). The alert plate is capped at `maxHeight: 96` and scrolls inside itself.
+- DOM order: caption and alert come before the call-bar group, so keyboard order matches the approved order lists. Positions are absolute, so nothing moves on screen.
+- Evidence:
+  - Harness checks `captionFit` / `alertFit` (plates no wider than the stage, no clipped overflow, alert ≤ 96px) and alert cells at 1440x900, 390x844 and 568x320 are implemented (FixHarness), but the committed `evidence/qa-summary.json` predates them and records neither.
+  - The DOM order is covered by the `escape-sheet` keyboard scenario (`orderOk: true` in `evidence/qa-keyboard.json`).
 
 ---
 

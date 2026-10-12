@@ -142,13 +142,13 @@
 
 ### In-video room overlays (owner request 2026-10-12)
 
-- [ ] **OVL-01**: While joined, every room element that sat around the video renders on top of it inside the stage (top corners, left and right orbit columns, bottom strip); nothing of the room stays in page flow beside or below the video
-- [ ] **OVL-02**: Overlay surfaces are transparent frosted glass (translucent tint, background blur, hairline border, no opaque card) with WCAG AA contrast on dark and bright frames
-- [ ] **OVL-03**: The central 40% of the stage width stays clear above the bottom strip in every state and viewport; columns scroll inside themselves
-- [ ] **OVL-04**: Phones get a taller pinned stage and an in-video tab row that opens one panel at a time over the lower part of the video, 44px targets, no horizontal scroll at 360px, call bar reachable in short landscape
-- [ ] **OVL-05**: A picked chapter fills the stage with Ming in picture-in-picture; a chapter or shared slide collapses the columns to the tab row; Hide chapter restores Ming; no layout switch restarts the call
-- [ ] **OVL-06**: Keyboard order, toggle names and expanded state, the transcript log, announced media status, join/leave focus, scroll-into-view and reduced motion keep working
-- [ ] **OVL-07**: Room copy, docs/ming 09 and 27, MEETINGS-SETUP.md, lib/stage-float and its tests, and the phase-28 QA harness describe and check the in-video layout
+- [x] **OVL-01**: While joined, every room element that sat around the video renders on top of it inside the stage (top corners, left and right orbit columns, bottom strip); nothing of the room stays in page flow beside or below the video
+- [x] **OVL-02**: Overlay surfaces are transparent frosted glass (translucent tint, background blur, hairline border, no opaque card) with WCAG AA contrast on dark and bright frames
+- [x] **OVL-03**: The central 40% of the stage width stays clear above the bottom strip in every state and viewport; columns scroll inside themselves
+- [x] **OVL-04**: Phones get a taller pinned stage and an in-video tab row that opens one panel at a time over the lower part of the video, 44px targets, no horizontal scroll at 360px, call bar reachable in short landscape
+- [x] **OVL-05**: A picked chapter fills the stage with Ming in picture-in-picture; a chapter or shared slide collapses the columns to the tab row; Hide chapter restores Ming; no layout switch restarts the call
+- [x] **OVL-06**: Keyboard order, toggle names and expanded state, the transcript log, announced media status, join/leave focus, scroll-into-view and reduced motion keep working
+- [x] **OVL-07**: Room copy, docs/ming 09 and 27, MEETINGS-SETUP.md, lib/stage-float and its tests, and the phase-28 QA harness describe and check the in-video layout
 
 ### 3D clarity (owner request 2026-10-12)
 
@@ -266,13 +266,13 @@ Milestone v2.1 (Immersive Call Experience, phases 22-29, 37 requirements) was co
 | SIW-03 | Phase 30 | Complete |
 | SIW-04 | Phase 30 | Complete |
 | SIW-05 | Phase 30 | Complete |
-| OVL-01 | Phase 31 | Pending |
-| OVL-02 | Phase 31 | Pending |
-| OVL-03 | Phase 31 | Pending |
-| OVL-04 | Phase 31 | Pending |
-| OVL-05 | Phase 31 | Pending |
-| OVL-06 | Phase 31 | Pending |
-| OVL-07 | Phase 31 | Pending |
+| OVL-01 | Phase 31 | Complete (code + harness); live check deferred |
+| OVL-02 | Phase 31 | Complete (code + harness); real-video legibility and owner sign-off deferred |
+| OVL-03 | Phase 31 | Complete (code + harness); live check deferred |
+| OVL-04 | Phase 31 | Complete (code + harness); iOS Safari and Android Chrome deferred |
+| OVL-05 | Phase 31 | Complete (code + harness); live check deferred |
+| OVL-06 | Phase 31 | Complete (code + harness); live check deferred |
+| OVL-07 | Phase 31 | Complete |
 | GFX-01 | Phase 32 | Complete |
 | GFX-02 | Phase 32 | Complete |
 | GFX-03 | Phase 32 | Complete |

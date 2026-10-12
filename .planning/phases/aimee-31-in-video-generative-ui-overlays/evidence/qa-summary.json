@@ -10,7 +10,9 @@
   "clipped": [],
   "ariaControlsMissing": [],
   "glassOverflow": [],
-  "pipClearance": []
+  "pipClearance": [],
+  "captionFit": [],
+  "alertFit": []
  },
  "acceptedByContract": {
   "inScopeTargetsUnder44_at_768x1024": [
@@ -26,61 +28,51 @@
    "join-failed @ 768x1024"
   ]
  },
- "controlProbe": {
-  "state": "control-probe",
-  "viewport": "1440x900",
-  "pageErrors": [],
-  "pass": true,
-  "chip": {
-   "before": "rgb(113, 55, 234)",
-   "text": "How we build",
-   "pressed": "true",
-   "expanded": null,
-   "background": "rgb(113, 55, 234)",
-   "outlineStyle": "none"
-  },
-  "tab": {
-   "text": "Chapters",
-   "pressed": null,
-   "expanded": "true",
-   "background": "rgb(113, 55, 234)",
-   "outlineStyle": "none"
-  },
-  "pressed": {
-   "text": "Mute",
-   "background": "rgba(15, 10, 31, 0.7)",
-   "active": true
-  },
-  "callFocus": {
-   "text": "Leave",
-   "background": "rgba(15, 10, 31, 0.7)",
-   "outlineStyle": "solid",
-   "outlineWidth": "2px",
-   "outlineColor": "rgb(255, 255, 255)",
-   "boxShadow": "present",
-   "ringInsideRow": true,
-   "clip": {
-    "x": 581.984375,
-    "y": 771.46875,
-    "width": 96.890625,
-    "height": 64
+ "controlProbe": true,
+ "resize": {
+  "errors": 0,
+  "steps": 11
+ },
+ "keyboard": {
+  "errors": 0,
+  "scenarios": [
+   {
+    "name": "joined",
+    "pass": true
+   },
+   {
+    "name": "after-leave",
+    "pass": true
+   },
+   {
+    "name": "cancel-joining",
+    "pass": true
+   },
+   {
+    "name": "after-cancel",
+    "pass": true
+   },
+   {
+    "name": "join-failed",
+    "pass": true
+   },
+   {
+    "name": "escape-sheet",
+    "pass": true
+   },
+   {
+    "name": "chapter-while-sharing",
+    "pass": true
+   },
+   {
+    "name": "focus-survives-switch",
+    "pass": true
+   },
+   {
+    "name": "transcript-follows",
+    "pass": true
    }
-  },
-  "tabFocus": {
-   "text": "Agenda",
-   "background": "rgba(15, 10, 31, 0.7)",
-   "outlineStyle": "solid",
-   "outlineWidth": "2px",
-   "outlineColor": "rgb(255, 255, 255)",
-   "boxShadow": "present",
-   "ringInsideRow": true,
-   "clip": {
-    "x": 56,
-    "y": 727.46875,
-    "width": 108.015625,
-    "height": 64
-   }
-  }
+  ]
  },
  "notes": "Regenerate with the phase-28 harness: node shell.mjs && node build.mjs && node run.mjs (plus QA_RESIZE=1, QA_KEYBOARD=1). 768x1024 tablets use the 32px wide-mode controls by contract (44px applies under 641px; WCAG 2.5.8 AA minimum is 24px); the page buttons flagged there predate this phase."
 }

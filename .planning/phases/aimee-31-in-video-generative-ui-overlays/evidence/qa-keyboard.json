@@ -38,6 +38,63 @@
       "pass": true,
       "sheetClosed": true,
       "orderOk": true
+    },
+    {
+      "name": "chapter-while-sharing",
+      "expect": "chip-stays-then-hide-chapter",
+      "active": "BUTTON:How we build",
+      "pass": true,
+      "panelOpen": true,
+      "onChip": true,
+      "noteVisible": true,
+      "sheetClosedAfter": true
+    },
+    {
+      "name": "focus-survives-switch",
+      "expect": "deck-tab-opens-focus-kept",
+      "active": "BUTTON:Next",
+      "pass": true,
+      "stillButton": true,
+      "hasRect": true,
+      "hiddenAncestor": false,
+      "deckExpanded": true
+    },
+    {
+      "name": "transcript-follows",
+      "expect": "bounded-log-follows-speech",
+      "active": "YouFollow-up note 12: the draft keeps the first release narr",
+      "pass": true,
+      "overflows": true,
+      "pinned": true,
+      "scrollTop": 1991,
+      "newestVisiblePx": 99,
+      "newestBottomOk": true,
+      "sheetFits": true,
+      "lastText": "YouFollow-up note 12: the draft keeps the first release narr",
+      "noteFirst": {
+        "present": true,
+        "visiblePx": 100
+      },
+      "staysRead": {
+        "overflows": true,
+        "pinned": false,
+        "scrollTop": 0,
+        "newestVisiblePx": -1999.09375,
+        "newestBottomOk": false,
+        "sheetFits": true,
+        "lastText": "MingScrolled-up note: this line must not pull the log down."
+      },
+      "stays": true,
+      "resumed": {
+        "overflows": true,
+        "pinned": true,
+        "scrollTop": 2160,
+        "newestVisiblePx": 63.59375,
+        "newestBottomOk": true,
+        "sheetFits": true,
+        "lastText": "YouBack-at-bottom note: the log follows again."
+      },
+      "resumes": true
     }
   ]
 }

@@ -93,6 +93,12 @@ MingRoom edits were mid-flight; zero errors in owned files).
   `keepMounted` renders it empty with `hidden` (children unmount, panels stay
   light); `keepMounted` keeps the visually-hidden children for live regions,
   as before. Contract comment updated. 3 test files 41/41 pass, `tsc` clean.
+- Follow-up (Main/FixRoom): `PanelShell` gained optional `fill?: boolean`
+  (default false) for the transcript sheet — when true and the body is open
+  (`bare || open`), section and region each add
+  `{ flex: "1 1 auto", minHeight: 0, display: "flex", flexDirection: "column" }`
+  so the log is the only scroller. No change when false or in any collapsed /
+  hidden branch. 3 test files 41/41 pass, `tsc` clean.
 
 ### Tests
 
@@ -204,6 +210,15 @@ checkout (no worktree per contract), so the numbers reproduce from this tree.
   log is now height-bounded in every mode (240 columns / 200 tabs-sheet) so
   the follow-unless-scrolled-up effect keeps working; `role=log` kept on the
   inner scroller.
+- Greptile: chapter picks lose keyboard focus, second half
+  (`MingRoom.tsx:555-561,662-667,685-699`): `sharingRef` mirrors the committed
+  sharing state for the `[]`-deps `showChapter`, which now skips
+  `setOpenTab(null)` while sharing so the focused chip/Plan button and the
+  sharing note stay visible (non-sharing behaviour unchanged); the
+  frame-focus effect still consumes the flag only when `chapter && !sharing`
+  and moves focus to Hide chapter only if focus is still on a pick source
+  (`#room-panel-chapters` / `#room-panel-plan`), on `body`, or nowhere —
+  otherwise the visitor has moved on and focus stays put.
 - G3 (Greptile) — unstyled Cancel joining (`MingRoom.tsx:1483-1486`): the
   single `<style>{GLASS_CSS}</style>` instance moved from the session stage to
   the `data-room-root` div, so pre-join controls are styled while opening.
@@ -212,6 +227,60 @@ checkout (no worktree per contract), so the numbers reproduce from this tree.
   `aria-label="Call deck"` (visible heading "Deck", matching GenDeck's
   restored `ariaLabel`), board `aria-label="On the board"` (heading "On the
   board") (`MingRoom.tsx:1078,1091`).
+- Visual review: portrait-phone compact presenting stacks under the PiP
+  (`lib/stage-float.ts:396-407,419-423`): when `narrow` and
+  `controlsBottom - stackTop >= 160`, the compact frame stacks under the PiP
+  at full width (`{x: m, y: stackTop, w: W - 2*m}`) instead of the
+  side-by-side strip; short landscape (and wide) keep the side-by-side frame
+  unchanged. Stacked alerts cap to the slot beside the PiP
+  (`maxH = min(96, pip.h)`, `y = frameTop`), never touching the frame; sheet,
+  tabs and call-bar rects unchanged. Tests: 360x740 vector updated to the
+  stacked frame `(8, 149, 296x250)`, `iframeH 250`; new `compact stacking`
+  block (portrait stacks with capped alert, 568x320-class stays side-by-side
+  with `frame.w <= pip.x`, 159/160 threshold pair at 312x368/369). MingRoom's
+  compact rendering verified rect-driven (PDF iframe, shared-slide video and
+  corner Hide chapter all follow `layout.frame`; the corner control no longer
+  overlaps the frame when stacked) — no change needed. Docs grep
+  (`27-call-visuals.md`, `09-tools-slides-and-voice.md`, `MEETINGS-SETUP.md`):
+  no compact/short-landscape wording to correct.
+- Visual review: chapter picked while sharing leaves the sheet covering the
+  frame (`MingRoom.tsx:689-711`): the frame-focus effect now focuses
+  `frameHideRef` first and then closes the sheet (`setOpenTab(null)`), so the
+  tab-follow effect never sees focus inside a room panel and reopens it;
+  `fromPick === false` leaves sheet and focus alone. Runs as a layout effect
+  so the focus-then-close ordering applies atomically before paint (also
+  satisfies `react-hooks/set-state-in-effect`).
+- Visual review: pre-join Cancel joining as a glass pill
+  (`MingRoom.tsx:80-83,1509-1516`): self-contained page-chip style
+  (`pageChip` constant — white, `#e2d9f7` border, `#372c50` text, radius 6,
+  12px/`6px 10px`, 13px/`10px 14px` + 44px target when narrow),
+  `data-glass-control`/`glassControl` dropped, `ref`/`onClick`/copy kept;
+  root `GLASS_CSS` comment updated (single room stylesheet, no longer tied to
+  Cancel joining). In-stage Close room stays glass.
+- Harness: transcript follow decided before the update (G2 completion)
+  (`MingRoom.tsx:377-409`): `TranscriptPanel` keeps follow intent in
+  `stickRef`, written only by the log's own `onScroll` (within 24px of the
+  bottom), instead of measuring after the DOM grows (one utterance block is
+  ~100px, so the old post-growth `< 90` check always read as scrolled up
+  once the log overflowed). Pinning runs in `useIsoLayoutEffect` on
+  `[lines]` with no painted intermediate frame; scrolled-up visitors stay
+  put until they return near the bottom. Page-section `Transcript` untouched.
+- Harness screenshot: transcript fills the sheet; the log is the only scroller
+  (`MingRoom.tsx:377-409,1095-1096`): `TranscriptPanel` takes `fill` and
+  passes it to PanelShell; the log uses `flex: 1 1 auto; minHeight: 0` with no
+  `maxHeight` when filling (columns keeps 240). The call site passes
+  `fill={mode === "tabs"}`; the open Transcript sheet wrapper
+  (`#room-panel-transcript`) fills the sheet container, closed it keeps only
+  `visually-hidden` so the live region announces. Sheet height is definite
+  from `zone(layout.sheet)`; other sheet panels keep today's scroll behaviour.
+  `stickRef` follow logic unchanged.
+- Harness screenshot: privacy note leads the sheet's scroll area
+  (`MingRoom.tsx:377-470`): fill mode now has one scroll area filling the
+  panel (`data-transcript-scroll`, the `stickRef`/`onScroll`/pin owner) holding
+  the privacy note first (copy word for word, margin 0) and the `role="log"`
+  lines div after it with no own overflow; columns mode unchanged (log is the
+  240-bounded scroller, note under it, both carrying `data-transcript-scroll`
+  on the scroller). Comment describes both structures.
 
 ### Declined
 
@@ -265,12 +334,68 @@ contract). All five owned findings fixed.
   runs only the three alert cells (writes `alert.json`), `QA_PROBE=1` only
   the desktop probe (writes `probe.json`), each with its own results file
   like the resize/keyboard proofs — no full sweep needed for a re-check.
+- Chapter-while-sharing keyboard scenario (`run.mjs:397-467`,
+  `stubs/daily-js.ts:20,186,228-250,263,296-307`, README Run section): at
+  390x844 in `sharing`, joins, focuses the Chapters tab + Enter, focuses
+  the first chapter chip + Enter, asserts `#room-panel-chapters` open with
+  focus on the chip and the sharing note visible, then ends the share via
+  the new `window.__qaStopSharing()` stub hook (flips Ming's screenVideo
+  slot to off and emits `participant-updated` + `track-stopped`, the two
+  events the room re-reads tracks on) and asserts focus lands on the
+  frame's Hide chapter button. Recorded as `chapter-while-sharing` with
+  screenshot `keyboard-chapter-while-sharing.png`, counted in errors.
+- `focus-survives-switch` (G1, `run.mjs:468-511`): joins `live-plan` at
+  1440x900, focuses the deck Next button in `#room-panel-deck`, narrows to
+  390x844 with a plain `setViewport` width change (resize-flow mechanism,
+  no emulation flip, call survives), asserts `activeElement` is still that
+  button with a non-empty client rect, no `hidden` ancestor, and the Deck
+  tab `aria-expanded="true"`. Screenshot
+  `keyboard-focus-survives-switch.png`, counted in errors.
+- `transcript-follows` (G2, `run.mjs:512-565`,
+  `stubs/daily-js.ts:153-171,187,240-248,308-310`): joins `live-plan`
+  with `?transcript=1` at 390x844, opens the Transcript tab, appends 12
+  lines via the new `window.__qaSpeak(text, who)` stub hook (fresh
+  inference id per line through the same app-message path; shared
+  `utterancePayload()` builder hoisted out of `transcriptPayloads()`),
+  waits for the 12th line, asserts the log overflows, stays pinned
+  (`scrollHeight - scrollTop - clientHeight < 4`) and shows the last line.
+  Screenshot `keyboard-transcript-follows.png`, counted in errors. README
+  keyboard list updated for both.
 - README docs (`README.md`): `?transcript=1` / `?alert=1`, alert cells,
   control probe, new check fields, and an "Evidence captures" section
   listing all `results/` files including `live-plan-390x844-sheet.png` and
   `live-plan-360x740-sheet.png`.
+- Chapter-while-sharing end state (`run.mjs:450-462`): after the Hide-chapter
+  focus assertion, records `sheetClosedAfter` — `#room-panel-chapters` has
+  `hidden` (or zero height) and the chapter iframe is visible — included in
+  `pass` and the scenario object; the screenshot is taken after this check.
+- `transcript-follows` both halves (`run.mjs:557-607`): screenshot moved to
+  right after the first pinned assertion; then scrolls the log to top, waits
+  300ms, appends a line and asserts `staysPut` (`scrollTop < 4`, new line
+  below the visible rect); scrolls back to bottom, waits 300ms, appends
+  another line and asserts `resumes` (pinned again). Both in `pass`, the
+  scenario object and the log line.
+- `transcript-follows` proves the newest line is shown (`run.mjs:544-623`):
+  `lastVisible` replaced with `newestInView` — the last line's bottom edge
+  inside the log rect, the sheet rect and the viewport (1px tolerance each,
+  top above bottom; bottom edge, not full containment, since one block can
+  exceed the visible log) — plus `sheetFits` (`sheet.scrollHeight <=
+  sheet.clientHeight + 1`, the sheet never scrolls, only the log does),
+  both read by one shared `readTranscript()` helper used for the first and
+  `resumes` assertions. `pass` = overflows && pinned && newestInView &&
+  sheetFits && staysPut && resumes; all recorded and logged.
+- `transcript-follows` follows the new structure (`run.mjs:531-639`):
+  scrolling measured on `#room-panel-transcript [data-transcript-scroll]`
+  (scrollTop, overflows, pinned); `newestInView` replaced with
+  `newestVisiblePx` (intersection of the last line with scroller, sheet
+  and viewport, ≥ 36 = label row + one text line) plus `newestBottomOk`
+  (bottom edge inside all three boxes, top above bottom) so a zero-height
+  log can no longer pass; `staysPut` requires visible px 0; new `noteFirst`
+  asserts the privacy note is inside the scroll area with ≥ 40px visible
+  before any stub-spoken line. `pass` = overflows && pinned &&
+  newestVisiblePx ≥ 36 && newestBottomOk && sheetFits && noteFirst &&
+  staysPut && resumes; all recorded and logged.
 
-Verification: `node --check run.mjs` pass; `node --check checks.mjs` pass
-(re-run after the probe reorder, columns removal and QA_ALERT/QA_PROBE
-gates); `npx tsc --noEmit -p .` clean (covers `entry.tsx` and the stubs).
-Harness itself not run (orchestrator runs it after the product fixes land).
+Verification: `node --check run.mjs` pass (re-run after the scroller-based
+rewrite); `node --check checks.mjs` pass; `npx tsc --noEmit -p .` clean.
+Harness itself not run (orchestrator runs it).
