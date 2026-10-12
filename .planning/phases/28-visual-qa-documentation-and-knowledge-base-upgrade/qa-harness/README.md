@@ -99,7 +99,9 @@ each depth, to prove the pinned stage holds.
   64px, section 1320px, stage 918px.
 - Live states only: `1024x768` (fallback check, stage 574px, in flow),
   `1280x800` and `1280x720` (breakout, stage 830px, deck floats),
-  `1920x1080` (breakout capped, stage 918px, deck floats).
+  `1920x1080` (breakout capped, stage 918px, deck floats),
+  `640x360` and `568x320` (short-landscape pin check: sticky capped at
+  viewport minus header, call bar reachable, agenda scrolls inside).
 
 ## Reading the geometry JSON
 

@@ -71,6 +71,8 @@ const LIVE_ONLY = new Set(["live-empty", "live-plan", "chapter", "sharing"]);
 const VIEWPORTS = [
   { name: "390x844", width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 3 },
   { name: "360x740", width: 360, height: 740, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  { name: "640x360", width: 640, height: 360, isMobile: true, hasTouch: true, deviceScaleFactor: 2, liveOnly: true },
+  { name: "568x320", width: 568, height: 320, isMobile: true, hasTouch: true, deviceScaleFactor: 2, liveOnly: true },
   { name: "768x1024", width: 768, height: 1024, isMobile: false, hasTouch: false, deviceScaleFactor: 2 },
   { name: "1440x900", width: 1440, height: 900, isMobile: false, hasTouch: false, deviceScaleFactor: 1 },
   { name: "1024x768", width: 1024, height: 768, isMobile: false, hasTouch: false, deviceScaleFactor: 1, liveOnly: true },

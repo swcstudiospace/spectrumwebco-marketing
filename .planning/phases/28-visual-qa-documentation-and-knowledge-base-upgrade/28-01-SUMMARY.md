@@ -153,9 +153,38 @@ geometry `deckControls` reports every deck button inside the card at
 (flex column, scroller, conditional cue, controls outside the live region
 by div-depth scan; in-flow unchanged).
 
+## Review fixes (28-REVIEW-ROOM.md: 0 BLOCKER, 0 HIGH)
+
+M-1 (breakout RTL): `marginLeft:0` pair became
+`marginInlineStart`/`marginInlineEnd: 0` — LTR pixel-identical (geometry
+unchanged: hScroll passes, breakout stages still 830/918px), correct
+centering under `dir="rtl"`.
+
+M-2 (deck scroller keyboard): the floating body scroller carries
+`tabIndex={0}`, `role="region"`, `aria-label="Deck body: <title>"` on the
+polite live region (review's exact snippet, floating-only; in-flow decks
+have no fold and no tab stop). Unit test asserts the attributes on
+floating and their absence in flow.
+
+M-3 (short-landscape pin cap): the sticky wrapper is capped at
+`maxHeight: calc(100svh - headerTop - 8px)` with `overflowY: auto`, so the
+agenda scrolls inside instead of clipping out of reach; the call bar sits
+above it and stays reachable. Measured: 640x360 sticky 292px
+(cap 360−68), Leave bottom 352/360; 568x320 sticky 252px (cap 320−68),
+Leave bottom 254/320 — viewed in
+`/tmp/ming-qa/results/probe-640x360.png` and `probe-568x320.png`.
+Harness gains both as live-only cells. I-1–I-6 skipped (none a one-line
+obvious win; I-4's `:has()` hardening and I-2's threshold bump explicitly
+not worth it per the review).
+
+Re-proved by true-viewport probe after join (1440x900 scrollY 167 Leave
+744/900; 1280x720 Leave 664/720; 390x844 scrollY 235 stage+bar+agenda in
+fold; deck controls inside and Hud none throughout) plus the short-port
+screenshots above.
+
 ## Gates
 
-`npm test` 66 files / 860 tests pass; `npm run lint` 0 errors (4
+`npm test` 66 files / 867 tests pass; `npm run lint` 0 errors (4
 pre-existing convex/_generated warnings untouched); `npx tsc --noEmit
 --incremental false` clean; `package.json` diff empty; no Tavus/Daily/
 booking/email/SMS/provider side effects; screenshots and bundle output only

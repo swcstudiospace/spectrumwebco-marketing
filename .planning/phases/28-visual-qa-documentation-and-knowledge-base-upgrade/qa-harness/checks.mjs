@@ -113,7 +113,7 @@ export function collectChecks() {
     (b) => !b.disabled && /join|leave|mute|camera|chapter|hide|previous|next/i.test(b.textContent || ""),
   );
   for (const btn of controls.slice(0, 4)) {
-    btn.focus({ focusVisible: true });
+    btn.focus({ focusVisible: true, preventScroll: true });
     const cs = window.getComputedStyle(btn);
     focusChecks.push({
       text: short(btn),
