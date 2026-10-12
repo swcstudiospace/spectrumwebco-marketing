@@ -10,7 +10,8 @@ export const site = {
   brand: "Spectrum Web Co",
   tagline: "Software Engineering Collective",
   location: "Sydney, Australia",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.spectrumweb.co",
+  // A blank template copy must not shadow the default: whitespace-only counts as unset.
+  url: process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://www.spectrumweb.co",
   meta: {
     title: "Spectrum Web Co — SI & Web3 Software Engineering Collective, Sydney",
     description:

@@ -43,6 +43,17 @@ function namesIn(text: string): string[] {
 // by the operator, so they stay out of .env.example.
 const ALLOWLIST: Record<string, true> = { NODE_ENV: true, VERCEL: true, VERCEL_ENV: true, NEXT_RUNTIME: true, CI: true };
 
+// Three NON-SECRET names whose .env.example line carries the documented
+// default, so copying the template cannot shadow code defaults with blanks
+// (blank NEXT_PUBLIC_SITE_URL made `new URL("")` throw in app/layout.tsx;
+// blank CONVEX_URL disabled the documented Convex fallback). Secrets never
+// carry values: anything not named here must stay blank.
+const VALUED_ALLOWLIST: Record<string, string> = {
+  NEXT_PUBLIC_SITE_URL: "https://www.spectrumweb.co",
+  EMAIL_FROM: "Spectrum Web Co <ove@spectrumweb.co>",
+  CONTACT_TO_EMAIL: "ove@spectrumweb.co",
+};
+
 function exampleNames(): Set<string> {
   const names = new Set<string>();
   for (const line of readFileSync(path.join(ROOT, ".env.example"), "utf8").split(/\r?\n/)) {
@@ -53,7 +64,7 @@ function exampleNames(): Set<string> {
 }
 
 describe("env example coverage", () => {
-  it("lists every code-read env name with no values", () => {
+  it("lists every code-read env name", () => {
     const example = exampleNames();
     const missing = new Map<string, string[]>();
     for (const dir of DIRS) {
@@ -73,13 +84,13 @@ describe("env example coverage", () => {
     ).toEqual([]);
   });
 
-  it("carries names only, never values", () => {
-    const valued: string[] = [];
+  it("carries values only for the documented non-secret defaults", () => {
+    const valued: Record<string, string> = {};
     for (const line of readFileSync(path.join(ROOT, ".env.example"), "utf8").split(/\r?\n/)) {
       const match = line.match(/^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=\s*(.*?)\s*$/);
-      if (match && match[2] !== "") valued.push(match[1]);
+      if (match && match[2] !== "") valued[match[1]] = match[2];
     }
-    expect(valued, ".env.example lines carrying values").toEqual([]);
+    expect(valued, ".env.example lines carrying values").toEqual(VALUED_ALLOWLIST);
   });
 
   it("never ships GOOGLE_CALENDAR_ID", () => {

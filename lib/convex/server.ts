@@ -7,7 +7,8 @@ let cached: ConvexHttpClient | null | undefined;
 
 export function convexClient(): ConvexHttpClient | null {
   if (cached !== undefined) return cached;
-  const url = process.env.CONVEX_URL ?? process.env.NEXT_PUBLIC_CONVEX_URL ?? "";
+  // Blank template values count as unset so CONVEX_URL falls through to NEXT_PUBLIC_CONVEX_URL.
+  const url = process.env.CONVEX_URL?.trim() || process.env.NEXT_PUBLIC_CONVEX_URL?.trim() || "";
   if (!url) {
     cached = null;
     return cached;
