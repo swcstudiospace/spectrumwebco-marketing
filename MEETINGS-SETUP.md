@@ -250,7 +250,7 @@ Run in order on a single live 30-minute call:
 6. Confirm the draft out loud and see the "You confirmed" row.
 7. End the call and confirm the Build Plan PDF arrives once and Ove receives the blind copy.
 8. Reply STOP and confirm no further texts arrive.
-9. Confirm no text is sent during quiet hours (8pm to 8am Sydney).
+9. Quiet hours: schedule the call to end after 8pm Sydney to watch the silence live, or record that the quiet-hours rule is covered by the unit-tested path and not observed live.
 Report anything that looks wrong before Phase 15 closes.
 
 ### Visual QA harness (what automation proved)
