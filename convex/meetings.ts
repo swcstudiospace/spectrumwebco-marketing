@@ -4,6 +4,7 @@ import { action, internalAction, internalMutation, internalQuery, mutation, quer
 import { siteKey } from "./lib/keys";
 import { findMeetingByConversation } from "./lib/conversation";
 import { BEATS, fillFromDraft, type DraftCard } from "./lib/draft";
+import { SMS_MAX_PER_CALL } from "./lib/sms";
 import { RECAP_EVENT, recapFields, type Recap } from "./lib/recap";
 import { AGENT } from "./lib/site";
 import { startRoom, tavusReady, voiceReady } from "./lib/tavus";
@@ -141,6 +142,15 @@ const errorText = (err: unknown) => (err instanceof Error ? err.message : String
 // the sendAttendeePdf email gate without importing server code.
 function hasDraftBeat(draft: DraftCard | undefined): boolean {
   return BEATS.some((beat) => typeof draft?.[beat] === "string" && (draft[beat] ?? "").length > 0);
+}
+// Convex-safe port of lib/phone.ts auMobile: the sweep pre-filters
+// permanently ineligible numbers (STOP / no plan consent) without importing
+// server-only code. The send path re-checks and stays the source of truth.
+function normalizeAuMobile(input: string): string | null {
+  let digits = input.replace(/[\s\-.()]/g, "").replace(/^\+/, "");
+  if (/^04\d{8}$/.test(digits)) digits = `61${digits.slice(1)}`;
+  if (/^6104\d{8}$/.test(digits)) digits = `61${digits.slice(3)}`;
+  return /^614\d{8}$/.test(digits) ? digits : null;
 }
 
 // Sydney hour for the plan-text retry hold (8pm–8am Sydney never texts).
@@ -703,19 +713,32 @@ export const sweep = internalMutation({
       await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "attendee-pdf" });
     }
     // Post-email Build Plan link text retry: meetings whose attendee email
-    // landed (buildPlanPdfSentAt set) but whose plan link text is unsent
-    // (planSmsSentAt unset, and no in-call `sms:plan` in resourcesSent) get
-    // their own bounded retry through the `plan-sms` notify kind, which
-    // texts only. Bounded by attempts and age (never texts a visitor days
-    // later); quiet hours hold without consuming an attempt — the next sweep
-    // after quiet hours ends schedules again. STOP, consent, budget,
-    // one-segment and once-only claim checks live in the send path, which
-    // re-reads the meeting before texting.
+    // landed — buildPlanPdfSentAt set, or the WR-01 ambiguity record
+    // (buildPlanPdfError "sent_unconfirmed", which is only ever written after
+    // the mail landed) — but whose plan link text is unsent (planSmsSentAt
+    // unset, and no in-call `sms:plan` in resourcesSent) get their own
+    // bounded retry through the `plan-sms` notify kind, which texts only and
+    // never resends the email. Bounded by attempts and age (never texts a
+    // visitor days later); quiet hours and permanent ineligibility (STOP, no
+    // `plan` consent, budget already used) hold without consuming an attempt
+    // — the next sweep schedules again. The consent/budget pre-checks mirror
+    // the send path, which re-reads and stays the source of truth.
     for (const m of completed) {
-      if (!m.buildPlanPdfSentAt || m.planSmsSentAt) continue;
+      if ((!m.buildPlanPdfSentAt && !m.buildPlanPdfError) || m.planSmsSentAt) continue;
       if ((m.resourcesSent ?? []).includes("sms:plan")) continue;
       if (!m.draft?.planId || !m.phone) continue;
-      if (now - m.buildPlanPdfSentAt > PLAN_SMS_MAX_AGE_MS) continue;
+      // Permanent ineligibility burns no attempt: a STOPped number, a number
+      // without the `plan` kind, or an already-used two-text budget can never
+      // send, so hold like quiet hours do.
+      if ((m.resourcesSent ?? []).filter((entry) => entry.startsWith("sms:")).length >= SMS_MAX_PER_CALL) continue;
+      const to = normalizeAuMobile(m.phone);
+      if (!to) continue;
+      const consent = await ctx.db
+        .query("smsConsents")
+        .withIndex("by_phone", (q) => q.eq("phone", to))
+        .first();
+      if (!consent || consent.stopped || !consent.kinds.includes("plan")) continue;
+      if (now - (m.buildPlanPdfSentAt ?? m.createdAt) > PLAN_SMS_MAX_AGE_MS) continue;
       if ((m.planSmsAttempts ?? 0) >= MAX_RECAP_ATTEMPTS) continue;
       if ((m.planSmsDueAt ?? 0) > now) continue;
       const hour = sydneyHour(now);

@@ -77,6 +77,15 @@ describe("POST /api/meetings/notify attendee kinds", () => {
     expect(attendeePdf).not.toHaveBeenCalled();
   });
 
+  it("texts for plan-sms on the landed-but-unconfirmed email record too", async () => {
+    get.mockResolvedValueOnce({ ...meeting, buildPlanPdfError: "sent_unconfirmed" });
+    const res = await POST(request({ id: "m1", kind: "plan-sms" }));
+    expect(await res.json()).toEqual({ ok: true });
+    expect(planText).toHaveBeenCalledTimes(1);
+    expect(recap).not.toHaveBeenCalled();
+    expect(attendeePdf).not.toHaveBeenCalled();
+  });
+
   it("skips the plan-sms text when the attendee email never landed", async () => {
     const res = await POST(request({ id: "m1", kind: "plan-sms" }));
     expect(await res.json()).toEqual({ ok: true });

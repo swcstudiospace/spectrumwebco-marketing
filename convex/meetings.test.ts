@@ -553,6 +553,13 @@ describe("meetings", () => {
         recapSentAt: Date.now(),
         buildPlanPdfSentAt: Date.now(),
       });
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: Date.now(),
+        kinds: ["invite", "plan"],
+        stopped: false,
+        updatedAt: Date.now(),
+      });
     });
     await t.mutation(sweep, {});
     await t.finishAllScheduledFunctions(vi.runAllTimers);
@@ -569,7 +576,7 @@ describe("meetings", () => {
     expect((await t.query(get, { secret: SECRET, id: res.id })).planSmsAttempts).toBe(2);
   });
 
-  it("sweep skips plan-text retries that are sent, texted in-call, phoneless, old, exhausted or quiet", async () => {
+  it("sweep skips plan-text retries that are sent, texted in-call, phoneless, old, exhausted, held or ineligible", async () => {
     vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
     const t = convexTest(schema, modules);
     const ids: string[] = [];
@@ -589,19 +596,49 @@ describe("meetings", () => {
       });
       ids.push(res.id);
     };
-    const PHONE = { phone: "0412 345 678" };
-    await complete({ ...PHONE, planSmsSentAt: Date.now() });
-    await complete({ ...PHONE, resourcesSent: ["sms:plan"] });
+    // Stored consent the sweep pre-check reads: A consented to plan, C STOPped.
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: Date.now(),
+        kinds: ["invite", "plan"],
+        stopped: false,
+        updatedAt: Date.now(),
+      });
+      await ctx.db.insert("smsConsents", {
+        phone: "61434567890",
+        consentedAt: Date.now(),
+        kinds: ["invite", "plan"],
+        stopped: true,
+        stoppedAt: Date.now(),
+        updatedAt: Date.now(),
+      });
+    });
+    const A = { phone: "0412 345 678" };
+    const NOCONSENT = { phone: "0423 456 789" };
+    const STOPPED = { phone: "0434 567 890" };
+    await complete({ ...A, planSmsSentAt: Date.now() });
+    await complete({ ...A, resourcesSent: ["sms:plan"] });
     await complete({});
-    await complete({ ...PHONE, buildPlanPdfSentAt: Date.now() - 3 * 24 * 3_600_000 });
-    await complete({ ...PHONE, planSmsAttempts: 6 });
-    await complete({ ...PHONE, planSmsDueAt: Date.now() + 10 * 60_000 });
-    await complete({ ...PHONE, draft: { goal: "No plan stored" } });
+    await complete({ ...A, buildPlanPdfSentAt: Date.now() - 3 * 24 * 3_600_000 });
+    await complete({ ...A, planSmsAttempts: 6 });
+    await complete({ ...A, planSmsDueAt: Date.now() + 10 * 60_000 });
+    await complete({ ...A, draft: { goal: "No plan stored" } });
+    await complete({ ...A, buildPlanPdfClaimedAt: Date.now() });
+    await complete({ ...A, resourcesSent: ["sms:card", "sms:deck"] });
+    await complete({ ...NOCONSENT });
+    await complete({ ...STOPPED });
     await t.mutation(sweep, {});
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     expect(notifyBodies()).toEqual([]);
+    // Permanent ineligibility and live-claim holds consume no attempt: every
+    // count stays as patched (the exhausted case keeps its preset 6).
+    for (const [n, id] of ids.entries()) {
+      const attempts = (await t.query(get, { secret: SECRET, id })).planSmsAttempts;
+      expect(attempts).toBe(n === 4 ? 6 : undefined);
+    }
     // Quiet hours hold without consuming an attempt: 12:00 UTC is 23:00 Sydney.
-    await complete({ ...PHONE });
+    await complete({ ...A });
     vi.setSystemTime(new Date("2026-10-09T12:00:00Z"));
     await t.mutation(sweep, {});
     await t.finishAllScheduledFunctions(vi.runAllTimers);
@@ -612,6 +649,36 @@ describe("meetings", () => {
     await t.mutation(sweep, {});
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     expect(notifyBodies()).toContainEqual({ id: ids[ids.length - 1], kind: "plan-sms" });
+  });
+
+  it("sweep earns the plan text for a landed-but-unconfirmed email without resending it", async () => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, {
+        status: "completed",
+        phone: "0412 345 678",
+        transcript: [{ role: "user", content: "Hello from the intro call" }],
+        draft: { planId: "video-intake", goal: "Shape the intake flow" },
+        recapSentAt: Date.now(),
+        buildPlanPdfError: "sent_unconfirmed",
+      });
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: Date.now(),
+        kinds: ["invite", "plan"],
+        stopped: false,
+        updatedAt: Date.now(),
+      });
+    });
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    // The text-only kind fires; the email leg never reschedules a landed mail.
+    expect(notifyBodies()).toContainEqual({ id: res.id, kind: "plan-sms" });
+    expect(notifyBodies()).not.toContainEqual({ id: res.id, kind: "attendee-pdf" });
   });
 
   it("sweep skips attendee retries that are sent, blocked, exhausted or contentless", async () => {
