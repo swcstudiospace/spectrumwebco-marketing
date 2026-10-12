@@ -59,6 +59,10 @@ human_verification:
   - test: "Run PAL provisioning, web publication and Tavus recrawl as separate authorised steps"
     expected: "node scripts/tavus-pal.mjs creates/updates the PAL; docs and decks publish; recrawl attaches swc-ming documents; --check exits 0"
     why_human: "Explicitly unrun in this phase; needs an authorised session with quota"
+audit_acknowledged:
+  milestone: v2.1
+  at: 2026-10-12
+  status: human_needed
 ---
 
 # Phase 28: Visual QA, Documentation and Knowledge Base Upgrade — Verification Report

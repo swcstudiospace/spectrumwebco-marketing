@@ -45,6 +45,10 @@ human_verification:
   - test: "Text STOP to the live number and confirm no further plan texts; send during Sydney quiet hours (20:00-08:00) and confirm hold"
     expected: "STOP blocks the plan text; quiet-hours send is held and retried inside the call-anchored window"
     why_human: "STOP and quiet-hours on a live number need a real provider round-trip"
+audit_acknowledged:
+  milestone: v2.1
+  at: 2026-10-12
+  status: human_needed
 ---
 
 # Phase 24: Build Plan PDF Diagrams and Automatic Attendee Delivery Verification Report

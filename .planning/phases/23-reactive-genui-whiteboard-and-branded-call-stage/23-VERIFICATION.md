@@ -33,6 +33,10 @@ human_verification:
   - test: "Join the embedded room live with real Tavus video, speak several transcript lines, and use the whiteboard (Pin, Ask Ming)"
     expected: "Deck index resets and whiteboard focus markers move as beats/plan/checklist change; overlays clear Ming's real face; pin reorders; Ask Ming sends through the existing ask channel exactly once"
     why_human: "Harness uses a labelled canvas.captureStream() stand-in ellipse; real face position, real Daily audio and the live transcript-driven scene path need a real call — no Tavus call is authorised in verification"
+audit_acknowledged:
+  milestone: v2.1
+  at: 2026-10-12
+  status: human_needed
 ---
 
 # Phase 23: Reactive GenUI Whiteboard and Branded Call Stage Verification Report

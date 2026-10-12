@@ -26,6 +26,10 @@ human_verification:
   - test: "Join a real room on phone (390px) and desktop (1440px): watch N-of-8 advance, the wrap-up label in the last eight minutes, 'Call time over' with no minutes line past endsAt, no overlap with video/call bar/transcript."
     expected: "Counts announce politely, the clock never announces, layout holds at both widths."
     why_human: "Needs a live Daily room and eyeballs on pixels. Semantics and copy are test-pinned."
+audit_acknowledged:
+  milestone: v2.1
+  at: 2026-10-12
+  status: human_needed
 ---
 
 # Phase 27: Interactive Overlay Completion and Delivery Hardening Verification Report
@@ -141,6 +145,7 @@ safe default, not a stub.
 ### Superseded Wording (intent judged, not gaps)
 
 - Token counts quoted in 27-01-SUMMARY (4,992 meet / 4,982 outbound) read 4,994 / 4,984 at HEAD: the
+
 +2-token drift comes from the later additive `sms-plan` tool-kind enum value
 (scripts/tavus-pal.mjs:811). Both figures remain ≤ 5,000 and match the orchestrator's independent
 measurement. Intent holds; no override needed, no gap.

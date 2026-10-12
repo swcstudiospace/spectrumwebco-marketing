@@ -122,6 +122,8 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 - This request lifts the 2026-10-10 "no audit" restriction for the audit and preparation steps only. It does not lift the allocation boundary: no Tavus conversation, preview, Daily join, live email or text, PAL provisioning, docs publication, recrawl or manual deployment is authorised, and no human-deferred verification is marked passed by anyone but the user.
 - Closing a milestone while human verification is open is an override closeout and needs the user's explicit choice (the 2026-10-10 note below says not to close the milestone while a human criterion is unresolved). The audit and the choice are recorded here once made.
 - GSD bookkeeping fixed for the closeout: the 30 v2.1 requirement IDs and their traceability rows are in REQUIREMENTS.md; stale verification reports (covered files changed after the verifier ran) are re-run through the verifier.
+- Owner decision, 2026-10-12 (answers to the closeout question, verbatim): closeout "Close v2.1 only"; merge "Merge after the closeout commits". This is an override closeout of v2.1 only. Its four human_needed verifications (phases 23, 24, 27, 28) were acknowledged through `audit-open acknowledge` and are listed under Deferred Items; they stay unverified until the live checks run. v2.0 stays open: Phase 15 has no verification and LIVE-01 to LIVE-04 are unsatisfied, so its seven deferred verifications (3, 4, 5, 6, 8, 9, 10) were deliberately NOT acknowledged and still show in `audit-open`.
+- Deviations from the standard complete-milestone procedure, both because v2.0 is still open: the v2.1 phase directories stay in `.planning/phases/` (`--no-archive-phases`) so `/gsd-verify-work 23`, `24`, `27` and `28` still resolve, and `.planning/REQUIREMENTS.md` is trimmed to the v2.0 scope instead of `git rm`-ed because it still carries v2.0's open requirements. The full file is archived as `.planning/milestones/v2.1-REQUIREMENTS.md`.
 
 ### Phase 29 and Audit Outcome — 2026-10-12
 
@@ -174,7 +176,14 @@ Milestone v2.1 (phases 22-28) code-level checks are tracked in each phase's VERI
 
 ## Deferred Items
 
-None.
+Items acknowledged and deferred at milestone close, most recent first:
+
+| Category | Item | Status | Deferred At | Milestone |
+|----------|------|--------|-------------|-----------|
+| verification_gaps | 28/28-VERIFICATION.md | human_needed | 2026-10-12 | v2.1 |
+| verification_gaps | 27/27-VERIFICATION.md | human_needed | 2026-10-12 | v2.1 |
+| verification_gaps | 24/24-VERIFICATION.md | human_needed | 2026-10-12 | v2.1 |
+| verification_gaps | 23/23-VERIFICATION.md | human_needed | 2026-10-12 | v2.1 |
 
 ## Session Continuity
 
