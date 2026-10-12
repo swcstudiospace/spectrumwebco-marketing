@@ -548,6 +548,20 @@ const TABS: { id: TabId; label: string; controls: string }[] = [
 // Tabs whose panels live in the left column container.
 const LEFT_TABS: TabId[] = ["agenda", "chapters", "transcript", "about"];
 
+// Maps a room-panel wrapper id to the tab that opens it as a sheet (shared
+// by the focus tracker on the stage and the tab-follow effect).
+const panelTabFor: Record<string, TabId> = {
+  "room-panel-agenda": "agenda",
+  "room-panel-chapters": "chapters",
+  "room-panel-transcript": "transcript",
+  "room-panel-notes": "about",
+  "room-panel-about": "about",
+  "room-panel-deck": "deck",
+  "room-panel-plan": "plan",
+  "room-panel-board": "board",
+  "room-panel-whiteboard": "board",
+};
+
 export function MingRoom(props: MingRoomProps) {
   const [lifecycle] = useState(() => new RoomLifecycle());
   // Each committed token change retires the previous UI owner, even A→B→A.
@@ -669,6 +683,10 @@ function MingRoomOwner({
   const [transcriptOpen, setTranscriptOpen] = useState(true);
   // (modeRef lives above with the layout derivation it tracks.)
   const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
+  // Last panel that held stage focus: the tab-follow effect's fallback when
+  // a mode switch unmounts the focused control (a `bare` panel toggle) and
+  // focus has already fallen to the body.
+  const lastPanelFocus = useRef<TabId | null>(null);
   const chipRefs = useRef(new Map<string, HTMLButtonElement | null>());
   const frameHideRef = useRef<HTMLButtonElement | null>(null);
   // Measured title slot in the presenting frame header (header row minus
@@ -808,28 +826,36 @@ function MingRoomOwner({
   // to tabs while focus sits inside a column panel. Before the browser can
   // paint the hidden columns, open the tab whose panel holds the focused
   // element, so the open sheet keeps it visible; focus itself never moves.
-  // A layout effect (same commit, before paint) keeps the focused control
-  // from momentarily landing in a hidden subtree.
+  // When the switch unmounts the focused control first (a panel Show/Hide
+  // toggle, gone once `bare`), focus has already fallen to the body: then
+  // the last panel seen by the stage focus tracker reopens as a sheet and
+  // focus lands on its tab button. Focus anywhere else stays put. A layout
+  // effect (same commit, before paint) keeps the focused control from
+  // momentarily landing in a hidden subtree.
   useIsoLayoutEffect(() => {
     if (typeof document === "undefined") return;
     if (mode !== "tabs") return;
     const active = document.activeElement;
-    if (!(active instanceof HTMLElement)) return;
-    const panel = active.closest("[id^='room-panel-']");
-    if (!panel) return;
-    const tabFor: Record<string, TabId> = {
-      "room-panel-agenda": "agenda",
-      "room-panel-chapters": "chapters",
-      "room-panel-transcript": "transcript",
-      "room-panel-notes": "about",
-      "room-panel-about": "about",
-      "room-panel-deck": "deck",
-      "room-panel-plan": "plan",
-      "room-panel-board": "board",
-      "room-panel-whiteboard": "board",
-    };
-    const tab = tabFor[panel.id];
-    if (tab && openTab !== tab) setOpenTab(tab);
+    if (active instanceof HTMLElement) {
+      const panel = active.closest("[id^='room-panel-']");
+      if (panel) {
+        const tab = panelTabFor[panel.id];
+        if (tab && openTab !== tab) setOpenTab(tab);
+        return;
+      }
+      if (active !== document.body) return;
+    } else if (active !== null) {
+      return;
+    }
+    // Focus fell out after its panel unmounted: reopen the last focused
+    // panel's tab and land on its tab button. The tab row renders in the
+    // same commit, so the button ref is already set.
+    const last = lastPanelFocus.current;
+    if (last) {
+      lastPanelFocus.current = null;
+      if (openTab !== last) setOpenTab(last);
+      tabRefs.current[last]?.focus({ preventScroll: true });
+    }
   }, [mode, openTab]);
 
   // Callback prop identities can change without changing call ownership.
@@ -1217,6 +1243,21 @@ function MingRoomOwner({
         data-mode={mode}
         data-presenting={presenting ? "true" : "false"}
         data-present={present ?? undefined}
+        onFocus={(e) => {
+          // Track the last panel holding stage focus for the tab-follow
+          // effect's fallback: a mode switch can unmount this control (a
+          // `bare` panel toggle) before the effect runs.
+          const target = e.target;
+          if (!(target instanceof HTMLElement)) return;
+          const panel = target.closest("[id^='room-panel-']");
+          lastPanelFocus.current = panel ? panelTabFor[panel.id] ?? null : null;
+        }}
+        onBlur={(e) => {
+          // Leaving the stage discards the fallback; a null relatedTarget
+          // (unmount or window blur) keeps it for the follow effect.
+          const next = e.relatedTarget;
+          if (next instanceof Node && !e.currentTarget.contains(next)) lastPanelFocus.current = null;
+        }}
         onKeyDown={(e) => {
           // Escape closes an open sheet and returns focus to its tab; it
           // never hides a chapter or leaves the call.
