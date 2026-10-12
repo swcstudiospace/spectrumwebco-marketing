@@ -64,13 +64,14 @@ const CONFIRMED_MARKER = "Your pick:";
 // the stored beat state, so every string it emits is already BANNED-checked
 // upstream.
 export function sceneChecklistLine(checklist: ChecklistProgress): string {
-  if (checklist.done) return `Your draft card has notes on all 8 discovery topics.`;
+  const total = checklist.total;
+  if (checklist.done) return `Your draft card has notes on all ${total} discovery topics.`;
   if (checklist.answered === 0) {
     const first = checklist.next ? ` To start with: ${checklist.next}` : "";
     return `Your draft card has no discovery notes yet.${first}`;
   }
   const rest = checklist.next ? ` Still to cover with Ove: ${checklist.next}` : "";
-  return `Your draft card has notes on ${checklist.answered} of 8 discovery topics.${rest}`;
+  return `Your draft card has notes on ${checklist.answered} of ${total} discovery topics.${rest}`;
 }
 
 function draftBeats(draft: BuildPlanPdfInput["draft"]): string[] {

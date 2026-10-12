@@ -165,6 +165,17 @@ describe("sceneChecklistLine attendee wording", () => {
       "Your draft card has notes on 6 of 8 discovery topics. Still to cover with Ove: What timing do you have in mind, in your words?",
     );
   });
+  it("counts against the passed total when the checklist grows", () => {
+    expect(sceneChecklistLine({ answered: 10, total: 10, next: null, done: true })).toBe(
+      "Your draft card has notes on all 10 discovery topics.",
+    );
+    expect(
+      sceneChecklistLine({ answered: 3, total: 10, next: "What is the one job the product must do?", done: false }),
+    ).toBe(
+      "Your draft card has notes on 3 of 10 discovery topics. Still to cover with Ove: What is the one job the product must do?",
+    );
+  });
+
 });
 
 describe("scene PDF page budget", () => {
