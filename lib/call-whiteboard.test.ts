@@ -100,14 +100,14 @@ describe("CallWhiteboard", () => {
     expect(renderToStaticMarkup(el(CallWhiteboard, { scene, narrow: false, onAsk: () => true }))).toBe("");
   });
 
-  it("marks narrow and wide layouts with 44px targets on narrow", () => {
+  it("stacks every layout with 44px targets on narrow", () => {
     const { scene } = sceneWithModel();
     const narrow = renderToStaticMarkup(el(CallWhiteboard, { scene, narrow: true, onAsk: () => true }));
     expect(narrow).toContain('data-layout="stacked"');
-    expect(narrow).toContain("min-height:44px");
+    expect(narrow).toContain("height:44px");
     const wide = renderToStaticMarkup(el(CallWhiteboard, { scene, narrow: false, onAsk: () => true }));
-    expect(wide).toContain('data-layout="side"');
-    expect(wide).not.toContain("min-height:44px");
+    expect(wide).toContain('data-layout="stacked"');
+    expect(wide).not.toContain("height:44px");
   });
 });
 
@@ -206,8 +206,9 @@ describe("CallWhiteboard focus", () => {
     const { scene } = sceneWithModel();
     const markup = renderToStaticMarkup(el(CallWhiteboard, { scene, narrow: false, onAsk: () => true }));
     expect(markup.split("<circle").length - 1).toBe(4);
-    for (const point of whiteboardPoints(4, false).points) {
+    for (const point of whiteboardPoints(4, true).points) {
       expect(markup).toContain(`cx="${point.x}"`);
+      expect(markup).toContain(`cy="${point.y}"`);
     }
     expect(markup).toContain("clip-path:inset(50%)");
   });

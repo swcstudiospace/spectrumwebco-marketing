@@ -10,14 +10,16 @@ import { CallAgenda } from "@/components/draft/CallAgenda";
 import { agendaForRender, buildCallAgenda } from "@/lib/call-agenda";
 import type { DiscoveryInput } from "@/lib/discovery-checklist";
 import { BrandFrame, GenDeck, ResourceBoard } from "@/components/draft/CallVisuals";
+import { brand } from "@/emails/theme";
+import { GLASS_CSS, glassControl, glassTopCorner, glassScroll, glassSurface } from "@/components/draft/glass";
 import { CallWhiteboard } from "@/components/draft/CallWhiteboard";
-import { OrbitPanels } from "@/components/draft/OrbitPanels";
+import { BrandPanel, PlanPanel } from "@/components/draft/OrbitPanels";
 import { buildCallScene, callSceneCardSignature, type CallScene } from "@/lib/call-scene";
 import { applyDeckCue, CAMERA_CHAPTERS, chapterTitle, openChapter, reportChapterPick, slideView, type CameraDeck, type SlideScreen } from "@/lib/camera-deck";
 import { applyAppMessage, parseRoomMessage, type TranscriptLine } from "@/lib/room-events";
 import { initialRoomState, RoomSession, type RoomState } from "@/lib/room-session";
 import { canJoinInBrowser, JOIN_COPY } from "@/lib/room-support";
-import { brandFrameFits, BREAKOUT_MIN_VIEWPORT, floatingDeckWidth, roomBreakout, stageCanvasHeight, stageCanvasMinHeight } from "@/lib/stage-float";
+import { roomBreakout, stageDensity, stageHeight, stageLayout } from "@/lib/stage-float";
 import { nextRoomFocus, roomFocusTarget } from "@/lib/room-focus";
 import type { BrowserRoom, RoomDependencies } from "@/lib/room-session";
 
@@ -25,7 +27,7 @@ import type { BrowserRoom, RoomDependencies } from "@/lib/room-session";
 // or the visitor just asked something (so a double click cannot stack two requests).
 export type AskMing = (text: string) => boolean;
 
-// Opens one allowlisted chapter under the video. Registered only while a browser room is open.
+// Puts one allowlisted chapter in the chapter frame. Registered only while a browser room is open.
 export type ShowChapter = (slug: string) => void;
 
 type RoomSnapshot = { state: RoomState; ask: AskMing | null };
@@ -112,9 +114,10 @@ function useNarrow() {
   return useSyncExternalStore(subscribeNarrow, narrowSnapshot, () => false);
 }
 
-// Wide viewports where the joined room breaks out of the page cap. Same
+// Wide viewports where the joined stage breaks out of the page cap (1100px,
+// formerly BREAKOUT_MIN_VIEWPORT in lib/stage-float, removed in wave 1). Same
 // hydration-safe pattern: server snapshot false, client value after mount.
-const WIDE_QUERY = `(min-width: ${BREAKOUT_MIN_VIEWPORT}px)`;
+const WIDE_QUERY = "(min-width: 1100px)";
 
 function useWide() {
   return useSyncExternalStore(
@@ -136,26 +139,27 @@ function headerOffset(): number {
   return Number.isFinite(px) && px > 0 ? px : 64;
 }
 
-// Measured stage-column width in px. Layout effects run before paint, so the
-// first paint already uses the measured width; the server render measures 0
-// (deck and brand render in flow, exactly as narrow layouts do).
+// Measured stage size in px. Layout effects run before paint, so the first
+// paint already uses the measured size; the server render measures 0x0 (the
+// room renders the tabs fallback with CSS insets, exactly as narrow layouts
+// do before measurement).
 // The alias is module-constant per environment (never conditional per render),
 // so server output stays warning-free while the client measures before paint.
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-function useStageWidth(dep: unknown) {
+function useStageSize(dep: unknown) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const [width, setWidth] = useState(0);
+  const [size, setSize] = useState({ width: 0, height: 0 });
   // Re-runs when the session mounts the stage div: the first mount happens
   // while unjoined (no stage div yet), so an empty dep list would measure
-  // nothing forever and the deck would never float.
+  // nothing forever and the layout would never leave the fallback.
   useIsoLayoutEffect(() => {
     const el = ref.current;
     if (!el) {
-      setWidth(0);
+      setSize({ width: 0, height: 0 });
       return;
     }
-    const measure = () => setWidth(el.clientWidth);
+    const measure = () => setSize({ width: el.clientWidth, height: el.clientHeight });
     measure();
     if (typeof ResizeObserver !== "undefined") {
       const observer = new ResizeObserver(() => measure());
@@ -165,7 +169,7 @@ function useStageWidth(dep: unknown) {
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
   }, [dep]);
-  return [ref, width] as const;
+  return [ref, size.width, size.height] as const;
 }
 
 function Notice({ title, children }: { title: string; children: ReactNode }) {
@@ -218,25 +222,200 @@ function Transcript({ lines }: { lines: TranscriptLine[] }) {
       </div>
       <p style={fine}>
         This transcript appears only in your browser. The call is also transcribed so Ove can follow up with you personally, and video isn&apos;t recorded.
-        The call bar under the video has Leave, Mute and Camera controls.
+        Leave, Mute and Camera sit in the call bar at the bottom of the video.
       </p>
     </section>
   );
 }
 
 
-const chip = (selected: boolean, narrow = false): CSSProperties => ({
-  fontSize: 12,
-  padding: "6px 10px",
-  borderRadius: 6,
-  border: selected ? "1.5px solid #7137ea" : "1px solid #e2d9f7",
-  background: selected ? "#f3eefa" : "#ffffff",
-  color: selected ? "#7137ea" : "#372c50",
-  cursor: "pointer",
-  fontWeight: selected ? 600 : 400,
-  // Touch target only on narrow viewports; desktop keeps the compact chip.
-  ...(narrow ? { fontSize: 13, padding: "10px 14px", minHeight: 44 } : {}),
-});
+// Shared header for the MingRoom-owned stage panels (Chapters, Live
+// transcript, Room notes): a glass panel heading with an optional Show/Hide
+// toggle. In a sheet the panel renders expanded with its heading but without
+// the toggle (bare). Typography per the UI-SPEC: Label 11/600 headings,
+// Control 13/600 toggles.
+function RoomPanel({
+  id,
+  label,
+  narrow,
+  bare,
+  open,
+  onToggle,
+  children,
+}: {
+  id: string;
+  label: string;
+  narrow: boolean;
+  bare: boolean;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-label={label} data-glass-surface="" style={{ ...glassSurface, padding: 12 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+        <p style={{ margin: 0, fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", lineHeight: "16px", color: "#e0d5ff" }}>{label}</p>
+        {bare ? null : (
+          <button
+            type="button"
+            data-glass-control
+            onClick={onToggle}
+            aria-expanded={open}
+            aria-controls={id}
+            style={{ ...glassControl(narrow), cursor: "pointer" }}
+          >
+            {open ? "Hide" : "Show"}
+          </button>
+        )}
+      </div>
+      {open ? (
+        <div id={id} style={{ marginTop: 8 }}>
+          {children}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+// Chapters panel: chapter chips with the sharing line, plus Hide chapter
+// while a chapter is open. The presenting frame itself lives in the stage.
+function ChaptersPanel({
+  chapter,
+  sharing,
+  narrow,
+  bare,
+  open,
+  onToggle,
+  onPick,
+  onHide,
+  chipRefs,
+}: {
+  chapter: CameraDeck | null;
+  sharing: boolean;
+  narrow: boolean;
+  bare: boolean;
+  open: boolean;
+  onToggle: () => void;
+  onPick: (slug: string) => void;
+  onHide: () => void;
+  chipRefs: { current: Map<string, HTMLButtonElement | null> };
+}) {
+  return (
+    <RoomPanel id="room-panel-chapters-body" label="Chapters" narrow={narrow} bare={bare} open={open} onToggle={onToggle}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        {CAMERA_CHAPTERS.map((item) => {
+          const selected = chapter?.slug === item.slug;
+          return (
+            <button
+              key={item.slug}
+              ref={(el) => {
+                chipRefs.current.set(item.slug, el);
+              }}
+              type="button"
+              data-glass-control
+              data-float
+              aria-pressed={selected}
+              onClick={() => onPick(item.slug)}
+              style={{ ...glassControl(narrow), cursor: "pointer", overflowWrap: "anywhere", whiteSpace: "normal", textAlign: "left" }}
+            >
+              {item.title}
+            </button>
+          );
+        })}
+      </div>
+      {sharing ? (
+        <p style={{ margin: "8px 0 0", fontSize: 13, lineHeight: "20px", color: "#ffffff", overflowWrap: "anywhere" }}>
+          {AGENT} is sharing a slide. Your chapter comes back when she stops.
+        </p>
+      ) : null}
+      {!chapter && !sharing ? (
+        <p style={{ margin: "8px 0 0", fontSize: 13, lineHeight: "20px", color: "#ffffff", overflowWrap: "anywhere" }}>
+          Pick a chapter to show it in the video while you talk.
+        </p>
+      ) : null}
+      {chapter ? (
+        <button
+          type="button"
+          data-glass-control
+          onClick={onHide}
+          style={{ ...glassControl(narrow), cursor: "pointer", marginTop: 8 }}
+        >
+          Hide chapter
+        </button>
+      ) : null}
+    </RoomPanel>
+  );
+}
+
+// Room notes panel: the fine-print guidance, reworded for the in-video
+// positions. Collapsed by default in the column; expanded without a toggle
+// in the About sheet.
+function NotesPanel({ narrow, bare, open, onToggle }: { narrow: boolean; bare: boolean; open: boolean; onToggle: () => void }) {
+  return (
+    <RoomPanel id="room-panel-notes-body" label="Room notes" narrow={narrow} bare={bare} open={open} onToggle={onToggle}>
+      <p style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: "#ffffff", overflowWrap: "anywhere" }}>
+        Pick a chapter in Chapters to put that build plan in the video, and Hide chapter brings {AGENT} back. The buttons on an example in the notes below
+        do the same, and {AGENT} can share a slide inside the call.
+      </p>
+      <p style={{ margin: "8px 0 0", fontSize: 13, lineHeight: "20px", color: "#ffffff", overflowWrap: "anywhere" }}>
+        Leave and Close room both disconnect this browser; neither cancels {AGENT}&apos;s remote conversation. This page stays open, and you can rejoin
+        while access still allows it.
+      </p>
+    </RoomPanel>
+  );
+}
+
+// Full transcript as a glass stage panel: the same role=log, aria-label and
+// follow-unless-scrolled-up behavior as the page section, with nested glass
+// blocks per line. Transcript text renders as text nodes only, never HTML.
+function TranscriptPanel({ lines, maxHeight }: { lines: TranscriptLine[]; maxHeight: number | null }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    // Follow the conversation unless the visitor has scrolled up to re-read something.
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 90) el.scrollTop = el.scrollHeight;
+  }, [lines]);
+
+  return (
+    <section aria-label="Live transcript" data-glass-surface="" style={{ ...glassSurface, padding: 12 }}>
+      <p style={{ margin: 0, fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", lineHeight: "16px", color: "#e0d5ff" }}>
+        Live transcript
+      </p>
+      <div
+        ref={scroller}
+        role="log"
+        aria-label={`Live transcript of your call with ${AGENT}`}
+        style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8, overflowY: "auto", ...(maxHeight !== null ? { maxHeight } : {}) }}
+      >
+        {lines.length === 0 ? (
+          <p style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: "#ffffff", overflowWrap: "anywhere" }}>
+            Words appear here as you and {AGENT} talk.
+          </p>
+        ) : null}
+        {lines.map((line) => (
+          <div
+            key={line.id}
+            style={{ border: "1px solid rgba(255,255,255,0.24)", borderRadius: 8, padding: 8 }}
+          >
+            <strong style={{ display: "block", marginBottom: 4, fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", lineHeight: "16px", color: "#e0d5ff" }}>
+              {line.who === "ming" ? AGENT : "You"}
+            </strong>
+            <span style={{ fontSize: 13, lineHeight: "20px", overflowWrap: "anywhere", color: line.final ? "#ffffff" : "#e0d5ff" }}>
+              {line.text}
+              {line.final ? "" : " …"}
+              {line.interrupted ? <em style={{ color: "#e0d5ff" }}> (interrupted)</em> : null}
+            </span>
+          </div>
+        ))}
+      </div>
+      <p style={{ margin: "8px 0 0", fontSize: 13, lineHeight: "20px", color: "#e0d5ff", overflowWrap: "anywhere" }}>
+        This transcript appears only in your browser. The call is also transcribed so Ove can follow up with you personally, and video isn&apos;t recorded.
+        Leave, Mute and Camera sit in the call bar at the bottom of the video.
+      </p>
+    </section>
+  );
+}
 
 // Points one media element at one Daily track, leaving it alone while nothing
 // changed so playback never restarts under a steady call. The slide and the
@@ -255,52 +434,23 @@ function palTrack(pal: DailyParticipant | undefined, kind: "video" | "audio" | "
   return track instanceof MediaStreamTrack ? track : null;
 }
 
-const barBtn: CSSProperties = {
-  padding: "6px 14px",
-  fontSize: 12,
-  fontWeight: 600,
-  color: "#ffffff",
-  background: "rgba(255,255,255,0.14)",
-  border: "1px solid rgba(255,255,255,0.3)",
-  borderRadius: 999,
-  cursor: "pointer",
-};
+// Tab row configuration: all seven tabs always present so the row never
+// reflows. Disclosure buttons, not ARIA tabs (the row can have no panel
+// open). Board opens two panels, About opens two panels.
+type TabId = "agenda" | "deck" | "plan" | "board" | "chapters" | "transcript" | "about";
 
-function ChapterStage({ chapter, onPick, onHide }: { chapter: CameraDeck | null; onPick: (slug: string) => void; onHide: () => void }) {
-  const narrow = useNarrow();
-  return (
-    <div style={{ marginTop: 12 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8 }}>
-        <p style={{ ...eyebrow, margin: 0 }}>Chapter on this page</p>
-        {chapter ? (
-          <button type="button" onClick={onHide} style={chip(false, narrow)}>
-            Hide chapter
-          </button>
-        ) : null}
-      </div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: narrow ? 8 : 6 }}>
-        {CAMERA_CHAPTERS.map((item) => {
-          const selected = chapter?.slug === item.slug;
-          return (
-            <button key={item.slug} type="button" aria-pressed={selected} onClick={() => onPick(item.slug)} style={chip(selected, narrow)}>
-              {item.title}
-            </button>
-          );
-        })}
-      </div>
-      {chapter ? (
-        <iframe
-          key={`${chapter.slug}:${chapter.page}`}
-          src={`/ming/presentations/${chapter.slug}.pdf#page=${chapter.page}`}
-          title={`Chapter deck: ${chapterTitle(chapter.slug)}${chapter.page > 1 ? `, page ${chapter.page}` : ""}`}
-          style={{ width: "100%", height: 360, marginTop: 10, border: "1px solid #d4c8ef", borderRadius: 8, background: "#ffffff" }}
-        />
-      ) : (
-        <p style={{ ...fine, margin: "8px 0 0" }}>Pick a build plan to show its chapter here while you talk.</p>
-      )}
-    </div>
-  );
-}
+const TABS: { id: TabId; label: string; controls: string }[] = [
+  { id: "agenda", label: "Agenda", controls: "room-panel-agenda" },
+  { id: "deck", label: "Deck", controls: "room-panel-deck" },
+  { id: "plan", label: "Plan", controls: "room-panel-plan" },
+  { id: "board", label: "Board", controls: "room-panel-board room-panel-whiteboard" },
+  { id: "chapters", label: "Chapters", controls: "room-panel-chapters" },
+  { id: "transcript", label: "Transcript", controls: "room-panel-transcript" },
+  { id: "about", label: "About", controls: "room-panel-notes room-panel-about" },
+];
+
+// Tabs whose panels live in the left column container.
+const LEFT_TABS: TabId[] = ["agenda", "chapters", "transcript", "about"];
 
 export function MingRoom(props: MingRoomProps) {
   const [lifecycle] = useState(() => new RoomLifecycle());
@@ -347,20 +497,17 @@ function MingRoomOwner({
   const busy = phase === "opening" || phase === "joining" || phase === "closing";
   const joined = phase === "joined";
   const [lines, setLines] = useState<TranscriptLine[]>([]);
-  // Stage-measured overlay fit: the floating deck and brand frame sit over the
-  // video only while they clear the protected face band (lib/stage-float).
-  const [stageRef, stageWidth] = useStageWidth(session);
-  const deckWidth = floatingDeckWidth(stageWidth);
-  const brandFloats = brandFrameFits(stageWidth);
-  // Narrow pinned stage: while joined on small screens the video, call bar
-  // and compact agenda stick under the fixed site header; everything else
-  // scrolls beneath. Wide layouts never pin.
-  const pinStage = narrow && joined;
-  // Wide breakout: while joined on wide viewports the room card leaves the
-  // 1040 page cap so the stage reaches overlay width. Transform-free
+  // Measured stage size: every overlay zone is placed by stageLayout from
+  // this rect (lib/stage-float). Before measurement the room renders the
+  // tabs fallback with CSS insets and no columns, which cannot cross the
+  // face band.
+  const [stageRef, stageW, stageH] = useStageSize(session);
+  // Wide breakout: while joined on wide viewports the stage leaves the
+  // 1040 page cap so it reaches overlay width. Transform-free
   // negative-margin centering; join/early/over states never break out.
   const wide = useWide();
   const breakout = roomBreakout({ joined, narrow, wide });
+  // (Presenting/layout derivation lives below with sharing and chapter.)
   // Real header height, read live like the narrow/capable gates above: server
   // snapshot 64, client value from the layout token, no render-phase update.
   const headerTop = useSyncExternalStore(
@@ -385,6 +532,20 @@ function MingRoomOwner({
   const ask = phase === "joined" ? snapshot.ask : null;
   const [remote, setRemote] = useState<{ session: BrowserRoom; stamp: string; scene: CallScene } | null>(null);
   const sharing = screen !== "off";
+  const modeRef = useRef<"columns" | "tabs">("tabs");
+  // Presenting: a shared slide wins over a picked chapter; either collapses
+  // the columns to the tab row with Ming in picture-in-picture.
+  const presenting = sharing || chapter !== null;
+  const alertOpen = problem !== null || audio.error !== null || video.error !== null;
+  const layout = stageW > 0 && stageH > 0 ? stageLayout({ W: stageW, H: stageH, narrow, presenting, alertOpen }) : null;
+  const mode = layout?.mode ?? "tabs";
+  const present = layout?.present ?? null;
+  // Track the committed layout mode for the Hide-chapter focus effect below.
+  // Written in a layout effect (before paint), so the passive effect reader
+  // never sees a stale mode.
+  useIsoLayoutEffect(() => {
+    modeRef.current = mode;
+  }, [mode]);
   // The card beats feed the live question and the "What we heard" slide, so a
   // stored beat can move the scene with no transcript line changing: the beat
   // signature retires a stale remote scene and retriggers the fetch effect.
@@ -396,6 +557,34 @@ function MingRoomOwner({
   const containerRef = useRef<HTMLDivElement>(null);
   const actionRef = useRef<HTMLButtonElement>(null);
   const leaveRef = useRef<HTMLButtonElement>(null);
+  // Tabs-mode sheet: one open tab at a time; activating the open tab closes
+  // it. Column panels keep their own open state in columns mode.
+  const [openTab, setOpenTab] = useState<TabId | null>(null);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [chaptersOpen, setChaptersOpen] = useState(true);
+  // (modeRef lives above with the layout derivation it tracks.)
+  const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
+  const chipRefs = useRef(new Map<string, HTMLButtonElement | null>());
+  const frameHideRef = useRef<HTMLButtonElement | null>(null);
+  // Measured title slot in the presenting frame header (header row minus
+  // the Hide chapter button and gap). Drives the under-64px visually-hidden
+  // rule so a stub never paints; arithmetic alone cannot know the button width.
+  const frameHeaderRef = useRef<HTMLDivElement | null>(null);
+  const [frameTitleW, setFrameTitleW] = useState<number | null>(null);
+  const regularFrameShown = present === "regular" && chapter !== null && !sharing;
+  const frameW = layout?.frame?.w ?? 0;
+  useIsoLayoutEffect(() => {
+    if (!regularFrameShown) return;
+    const row = frameHeaderRef.current;
+    const btn = frameHideRef.current;
+    if (!row || !btn) return;
+    setFrameTitleW(row.clientWidth - btn.offsetWidth - 8);
+  }, [regularFrameShown, stageW, stageH, narrow, frameW]);
+  // Manual chapter picks move focus to the frame's Hide chapter once the
+  // frame shows; Hide chapter returns focus to the chip (columns) or the
+  // Chapters tab (tabs). Cue chapters never move focus.
+  const frameFocusPending = useRef(false);
+  const hideFocusPending = useRef<string | null>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const focusPending = useRef(false);
   const mediaId = useId();
@@ -452,6 +641,9 @@ function MingRoomOwner({
     const next = openChapter(slug);
     if (next) {
       manualRef.current = true;
+      // Picking a chapter opens the frame and closes the open sheet.
+      frameFocusPending.current = true;
+      setOpenTab(null);
       setChapter(next);
     }
   }, []);
@@ -460,6 +652,30 @@ function MingRoomOwner({
     const slug = reportChapterPick(manualRef.current ? "manual" : "cue", chapter?.slug ?? null);
     manualRef.current = false;
     if (slug) onChapterRef.current(slug);
+  }, [chapter]);
+
+  // Hide chapter restores Ming and returns focus to that chapter's chip in
+  // the Chapters panel (columns mode) or to the Chapters tab (tabs mode).
+  const hideChapter = useCallback(() => {
+    hideFocusPending.current = chapter?.slug ?? null;
+    setChapter(null);
+  }, [chapter]);
+
+  // A manually picked chapter moves focus to the frame's Hide chapter once
+  // the frame shows (no shared slide holding the stage). Cue chapters never
+  // move focus.
+  useEffect(() => {
+    if (!frameFocusPending.current) return;
+    frameFocusPending.current = false;
+    if (chapter && !sharing) frameHideRef.current?.focus({ preventScroll: true });
+  }, [chapter, sharing]);
+
+  useEffect(() => {
+    if (hideFocusPending.current === null || chapter !== null) return;
+    const slug = hideFocusPending.current;
+    hideFocusPending.current = null;
+    if (modeRef.current === "columns") chipRefs.current.get(slug)?.focus({ preventScroll: true });
+    else tabRefs.current.chapters?.focus({ preventScroll: true });
   }, [chapter]);
 
   // Callback prop identities can change without changing call ownership.
@@ -640,11 +856,15 @@ function MingRoomOwner({
   }, [session, joined, lines, activePlanId, shapeChoice, chapter, token, sceneStamp]);
 
   // Points the stage elements at Ming's current tracks. Runs whenever her seat,
-  // her screen state, her track generations, or the elements themselves change:
-  // a layout switch replaces the video/audio elements, and the new ones pick
-  // up the live tracks without restarting the call. Never throws: a missing
-  // track just leaves its element empty while her face (or the joining note)
-  // holds the stage.
+  // her presenting state, her track generations, or the elements themselves
+  // change: a layout switch replaces the video/audio elements, and the new
+  // ones pick up the live tracks without restarting the call. Never throws:
+  // a missing track just leaves its element empty while her face (or the
+  // joining note) holds the stage.
+  // The main element stays mounted in every mode: screen track while she
+  // shares, nothing while a chapter holds the stage, otherwise her camera.
+  // The PiP mounts whenever presenting and always gets her camera track.
+  // Her voice element never unmounts during the session.
   useEffect(() => {
     const controller = controllerRef.current;
     const call = controller?.currentCall();
@@ -665,10 +885,10 @@ function MingRoomOwner({
     } catch {
       return;
     }
-    attachTrack(mainVideoEl, sharing ? palTrack(pal, "screenVideo") : palTrack(pal, "video"));
-    attachTrack(pipVideoEl, sharing ? palTrack(pal, "video") : null);
+    attachTrack(mainVideoEl, sharing ? palTrack(pal, "screenVideo") : chapter ? null : palTrack(pal, "video"));
+    attachTrack(pipVideoEl, presenting ? palTrack(pal, "video") : null);
     attachTrack(voiceEl, palTrack(pal, "audio"));
-  }, [session, joined, palId, sharing, trackGen, mainVideoEl, pipVideoEl, voiceEl]);
+  }, [session, joined, palId, sharing, chapter, presenting, trackGen, mainVideoEl, pipVideoEl, voiceEl]);
 
   const leave = useCallback(() => {
     if (!ownerActive.current) return;
@@ -731,8 +951,7 @@ function MingRoomOwner({
   }, [joined]);
 
   const transcript = lines.length ? <Transcript lines={lines} /> : null;
-  // Touch-sized call-bar buttons on narrow viewports; desktop keeps the compact bar.
-  const callBtn: CSSProperties = { ...(narrow ? { ...barBtn, padding: "10px 16px", fontSize: 13 } : barBtn), minHeight: narrow ? 44 : undefined, maxWidth: "100%", whiteSpace: "normal", overflowWrap: "anywhere" };
+
 
   const muted = audio.enabled === false;
   const camOff = video.enabled === false;
@@ -742,219 +961,373 @@ function MingRoomOwner({
   function renderRoom() {
   // A call in progress is never interrupted by the booking window closing around it.
   if (session) {
-    return (
+    const { m, g, c } = stageDensity(narrow);
+    const zone = (r: { x: number; y: number; w: number; h: number }): CSSProperties => ({
+      position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h,
+    });
+    const lastLine = lines.length > 0 ? lines[lines.length - 1] : undefined;
+    const compact = present === "compact";
+    // Caption slot: the eligible rect, hidden while a sheet is open, while
+    // the alert plate shows, or while presenting step 10 keeps it (the
+    // layout nulls the caption then).
+    const captionRect = !alertOpen && layout?.caption && (mode === "columns" || !openTab) ? layout.caption : null;
+    const showAlert = alertOpen && layout ? layout.alert : null;
+    const frameShown = present === "regular" && chapter !== null && !sharing;
+    const compactFrameShown = compact && chapter !== null && !sharing;
+    const sheetTab: TabId | null = mode === "tabs" && openTab && layout?.sheet ? openTab : null;
+    const leftSheet = sheetTab !== null && LEFT_TABS.includes(sheetTab);
+    const rightSheet = sheetTab !== null && !LEFT_TABS.includes(sheetTab);
+    const pipW = layout?.pip?.w ?? 0;
+    // Frame title slot: measured header row minus the Hide button and gap.
+    // Under 64px the title hides visually (stays in the accessibility tree
+    // via .visually-hidden) instead of painting a clipped stub. Before the
+    // first measurement, assume the Hide button takes ~132px.
+    const frameHeaderW = layout?.frame ? Math.max(0, layout.frame.w - 16 - pipW - g) : 0;
+    const frameTitleHidden = frameTitleW !== null ? frameTitleW < 64 : frameHeaderW - 132 < 64;
+    const tabsRect = compact ? layout?.compactTabs ?? null : layout?.tabRow ?? null;
+    const callBarRect = compact ? layout?.compactCallBar ?? null : layout?.callBar ?? null;
+    const panelHeading: CSSProperties = { margin: 0, fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", lineHeight: "16px", color: "#e0d5ff" };
+    const panelBody: CSSProperties = { margin: "8px 0 0", fontSize: 13, lineHeight: "20px", color: "#ffffff", overflowWrap: "anywhere" };
+    const alertLine: CSSProperties = { margin: 0, fontSize: 13, lineHeight: "20px", color: "#ffffff", overflowWrap: "anywhere" };
+    const columnScroll: CSSProperties = { overflowY: "auto", ...glassScroll };
+    // Same column containers in both modes, so panels never remount on a
+    // mode switch: deck slide index, open board row, whiteboard pins and
+    // transcript scroll survive chapter cues and resizes. In tabs mode the
+    // container holding the open tab's panels takes the sheet rect; the
+    // other container and every closed panel stay mounted but hidden (the
+    // hidden attribute for panels with controls, visually-hidden for the
+    // Agenda and Transcript live regions).
+    const leftPanels = (
       <>
-        <section
-          style={
-            breakout
-              ? {
-                  ...box,
-                  padding: 14,
-                  width: "min(1320px, calc(100vw - 48px))",
-                  // Logical sides: pixel-identical to marginLeft/0 in LTR,
-                  // and centers correctly under dir="rtl" (physical sides
-                  // would left-align and clip the inline-end side).
-                  marginInlineStart: "calc(50% - min(660px, calc(50vw - 24px)))",
-                  marginInlineEnd: 0,
-                }
-              : { ...box, padding: 14 }
+        <div id="room-panel-agenda" className={mode === "tabs" && openTab !== "agenda" ? "visually-hidden" : undefined}>
+          {agenda ? <CallAgenda agenda={agenda} narrow={narrow} /> : null}
+        </div>
+        <div id="room-panel-chapters" hidden={mode === "tabs" && openTab !== "chapters" ? true : undefined}>
+          <ChaptersPanel chapter={chapter} sharing={sharing} narrow={narrow} bare={mode !== "columns"} open={mode !== "columns" ? true : chaptersOpen} onToggle={() => setChaptersOpen((was) => !was)} onPick={showChapter} onHide={hideChapter} chipRefs={chipRefs} />
+        </div>
+        <div id="room-panel-transcript" className={mode === "tabs" && openTab !== "transcript" ? "visually-hidden" : undefined}>
+          <TranscriptPanel lines={lines} maxHeight={mode === "columns" ? 240 : null} />
+        </div>
+        <div id="room-panel-notes" hidden={mode === "tabs" && openTab !== "about" ? true : undefined}>
+          <NotesPanel narrow={narrow} bare={mode !== "columns"} open={mode !== "columns" ? true : notesOpen} onToggle={() => setNotesOpen((was) => !was)} />
+        </div>
+        <div id="room-panel-about" hidden={mode === "tabs" && openTab !== "about" ? true : undefined}>
+          <BrandPanel bare={mode !== "columns"} />
+        </div>
+      </>
+    );
+    const rightPanels = (
+      <>
+        <div id="room-panel-deck" hidden={mode === "tabs" && openTab !== "deck" ? true : undefined}>
+          {scene ? (
+            <GenDeck scene={scene} narrow={narrow} onAsk={ask} />
+          ) : (
+            <section aria-label="Call deck" data-glass-surface="" style={{ ...glassSurface, padding: 12 }}>
+              <p style={panelHeading}>Deck</p>
+              <p style={panelBody}>Slides appear here as the call takes shape.</p>
+            </section>
+          )}
+        </div>
+        <div id="room-panel-plan" hidden={mode === "tabs" && openTab !== "plan" ? true : undefined}>
+          <PlanPanel chapterSlug={chapter?.slug ?? null} planId={activePlanId} shapeChoice={shapeChoice} onShowChapter={showChapter} bare={mode !== "columns"} />
+        </div>
+        <div id="room-panel-board" hidden={mode === "tabs" && openTab !== "board" ? true : undefined}>
+          {scene ? (
+            <ResourceBoard items={scene.whiteboard} narrow={narrow} onAsk={ask} />
+          ) : (
+            <section aria-label="Resource board" data-glass-surface="" style={{ ...glassSurface, padding: 12 }}>
+              <p style={panelHeading}>On the board</p>
+              <p style={panelBody}>Nothing on the board yet. {AGENT} adds topics here as you talk.</p>
+            </section>
+          )}
+        </div>
+        <div id="room-panel-whiteboard" hidden={mode === "tabs" && openTab !== "board" ? true : undefined}>
+          {scene ? <CallWhiteboard scene={scene} narrow={narrow} onAsk={ask} /> : null}
+        </div>
+      </>
+    );
+    return (
+      <section
+        ref={stageRef}
+        aria-label={`Video call with ${AGENT}`}
+        data-room-stage=""
+        data-mode={mode}
+        data-presenting={presenting ? "true" : "false"}
+        data-present={present ?? undefined}
+        onKeyDown={(e) => {
+          // Escape closes an open sheet and returns focus to its tab; it
+          // never hides a chapter or leaves the call.
+          if (e.key === "Escape" && openTab) {
+            e.stopPropagation();
+            const tab = openTab;
+            setOpenTab(null);
+            tabRefs.current[tab]?.focus();
           }
-        >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, margin: "0 0 10px", flexWrap: "wrap" }}>
-            <p style={{ ...eyebrow, margin: 0 }}>{AGENT} · SI Solutions Architect</p>
+        }}
+        style={{
+          position: "relative",
+          overflow: "hidden",
+          borderRadius: 12,
+          background: "#0f0a1f",
+          height: stageHeight({ narrow, stageW, headerH: headerTop }),
+          minHeight: 200,
+          ...(breakout
+            ? {
+                width: "min(1320px, calc(100vw - 48px))",
+                // Logical sides: pixel-identical to marginLeft/0 in LTR,
+                // and centers correctly under dir="rtl" (physical sides
+                // would left-align and clip the inline-end side).
+                marginInlineStart: "calc(50% - min(660px, calc(50vw - 24px)))",
+                marginInlineEnd: 0,
+              }
+            : { width: "100%" }),
+        }}
+      >
+        <style>{GLASS_CSS}</style>
+        {palId ? (
+          <>
+            <video
+              ref={setMainVideo}
+              autoPlay
+              playsInline
+              aria-hidden={presenting && !sharing ? true : undefined}
+              aria-label={presenting && !sharing ? undefined : sharing ? "The slide Ming is sharing" : `Video of ${AGENT}`}
+              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: sharing ? "contain" : "cover", background: "#0f0a1f" }}
+            />
+            {presenting && layout?.pip ? (
+              <video
+                ref={setPipVideo}
+                autoPlay
+                playsInline
+                data-zone="pip"
+                aria-label={`Video of ${AGENT}`}
+                style={{
+                  position: "absolute",
+                  left: layout.pip.x,
+                  top: layout.pip.y,
+                  width: layout.pip.w,
+                  height: layout.pip.h,
+                  objectFit: "cover",
+                  borderRadius: 8,
+                  border: "1px solid rgba(255,255,255,0.4)",
+                  background: "#0f0a1f",
+                  zIndex: 3,
+                }}
+              />
+            ) : null}
+            <audio ref={setVoice} autoPlay aria-label={`Voice of ${AGENT}`} />
+          </>
+        ) : null}
+        <div data-zone="identity" style={{ position: "absolute", left: m, top: m, width: layout ? Math.min(320, layout.identityW) : undefined, maxWidth: 320, zIndex: 2, pointerEvents: "none" }}>
+          {compact ? (
+            <span className="visually-hidden">{AGENT} · SI Solutions Architect</span>
+          ) : layout && layout.identity === "logo" ? (
+            <div data-glass-surface="" style={{ ...glassSurface, width: c, height: c, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={brand.logo} alt="" style={{ width: 22, height: 24, display: "block" }} />
+              <span className="visually-hidden">{AGENT} · SI Solutions Architect</span>
+            </div>
+          ) : (
+            <BrandFrame />
+          )}
+        </div>
+        <div data-zone="close" style={{ position: "absolute", right: m, top: m, zIndex: 2 }}>
+          <button
+            type="button"
+            data-glass-control
+            data-float
+            ref={!joined ? actionRef : undefined}
+            onClick={leave}
+            style={narrow ? { ...glassTopCorner(layout?.zoneW ?? 73), cursor: "pointer" } : { ...glassControl(false), cursor: "pointer" }}
+          >
+            {joined ? "Close room" : "Cancel joining"}
+          </button>
+        </div>
+        {frameShown && layout?.frame && layout.iframeH !== null && chapter ? (
+          <div data-zone="frame" data-glass-surface="" style={{ ...zone(layout.frame), zIndex: 1, ...glassSurface, padding: 8 }}>
+            <div ref={frameHeaderRef} style={{ display: "flex", alignItems: "center", gap: 8, height: layout.frame.headerH, width: Math.max(0, layout.frame.w - 16 - pipW - g), marginBottom: 8 }}>
+              <button
+                ref={frameHideRef}
+                type="button"
+                data-glass-control
+                data-float
+                onClick={hideChapter}
+                style={{ ...glassControl(narrow), cursor: "pointer", flex: "none" }}
+              >
+                Hide chapter
+              </button>
+              {frameTitleHidden ? (
+                <span className="visually-hidden">{chapterTitle(chapter.slug)}</span>
+              ) : (
+                <span style={{ flex: "1 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", lineHeight: "16px", color: "#e0d5ff" }}>
+                  {chapterTitle(chapter.slug)}
+                </span>
+              )}
+            </div>
+            <iframe
+              key={`${chapter.slug}:${chapter.page}`}
+              src={`/ming/presentations/${chapter.slug}.pdf#page=${chapter.page}`}
+              title={`Chapter deck: ${chapterTitle(chapter.slug)}${chapter.page > 1 ? `, page ${chapter.page}` : ""}`}
+              style={{ width: "100%", height: layout.iframeH, border: 0, borderRadius: 8, background: "#ffffff" }}
+            />
+          </div>
+        ) : null}
+        {compactFrameShown && layout?.frame && chapter ? (
+          <div data-zone="frame" style={{ ...zone(layout.frame), zIndex: 1, background: "#ffffff" }}>
+            <iframe
+              key={`${chapter.slug}:${chapter.page}`}
+              src={`/ming/presentations/${chapter.slug}.pdf#page=${chapter.page}`}
+              title={`Chapter deck: ${chapterTitle(chapter.slug)}${chapter.page > 1 ? `, page ${chapter.page}` : ""}`}
+              style={{ width: "100%", height: "100%", border: 0, background: "#ffffff" }}
+            />
+          </div>
+        ) : null}
+        {compact && chapter ? (
+          <button
+            ref={frameHideRef}
+            type="button"
+            data-glass-control
+            data-float
+            onClick={hideChapter}
+            style={{ position: "absolute", left: m, top: m, zIndex: 5, ...(narrow ? glassTopCorner(layout?.zoneW ?? 73) : glassControl(false)), cursor: "pointer" }}
+          >
+            Hide chapter
+          </button>
+        ) : null}
+        {/* Tab row precedes the sheet in DOM so Tab moves from a tab straight
+        into the panel it opened. The null keeps the containers at a stable
+        child index in columns mode, so panels never remount on a mode
+        switch; visual position is unchanged (everything is absolute). */}
+        {mode === "tabs" ? (
+          <div data-zone="tabs" role="group" aria-label="Room panels" style={tabsRect ? { ...zone(tabsRect), zIndex: 5, display: "flex", gap: 8, overflowX: "auto" } : { position: "absolute", left: m, right: m, bottom: m + c + g, zIndex: 5, display: "flex", gap: 8, overflowX: "auto" }}>
+            {TABS.map((tab) => (
+              <button
+                key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[tab.id] = el;
+                }}
+                type="button"
+                data-glass-control
+                data-glass-tab
+                data-float
+                aria-expanded={openTab === tab.id}
+                aria-controls={tab.controls}
+                onClick={() => setOpenTab((current) => (current === tab.id ? null : tab.id))}
+                style={{ ...glassControl(narrow), cursor: "pointer", flex: "none" }}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {mode === "columns" && layout?.columns ? (
+          <>
+            <div data-zone="column-left" role="group" aria-label="Agenda, chapters and transcript" style={{ ...zone(layout.columns.left), zIndex: 2, display: "flex", flexDirection: "column", gap: g, ...columnScroll }}>
+              {leftPanels}
+            </div>
+            <div data-zone="column-right" role="group" aria-label="Deck, plan and board" style={{ ...zone(layout.columns.right), zIndex: 2, display: "flex", flexDirection: "column", gap: g, ...columnScroll }}>
+              {rightPanels}
+            </div>
+          </>
+        ) : (
+          <>
+            <div data-zone={leftSheet && layout?.sheet ? "sheet" : "column-left"} role="group" aria-label="Agenda, chapters and transcript" className={leftSheet ? undefined : "visually-hidden"} style={leftSheet && layout?.sheet ? { ...zone(layout.sheet), zIndex: 4, display: "flex", flexDirection: "column", gap: g, overflowY: "auto", overscrollBehavior: "contain", ...glassScroll } : undefined}>
+              {leftPanels}
+            </div>
+            <div data-zone={rightSheet && layout?.sheet ? "sheet" : "column-right"} role="group" aria-label="Deck, plan and board" className={rightSheet ? undefined : "visually-hidden"} style={rightSheet && layout?.sheet ? { ...zone(layout.sheet), zIndex: 4, display: "flex", flexDirection: "column", gap: g, overflowY: "auto", overscrollBehavior: "contain", ...glassScroll } : undefined}>
+              {rightPanels}
+            </div>
+          </>
+        )}
+        {callBarRect || !compact ? (
+          <div data-zone="callbar" role="group" aria-label="Call controls" style={callBarRect ? { ...zone(callBarRect), zIndex: 5, display: "flex", gap: 8, overflowX: "auto" } : { position: "absolute", left: m, right: m, bottom: m, zIndex: 5, display: "flex", gap: 8, overflowX: "auto" }}>
+            <button
+              ref={leaveRef}
+              type="button"
+              data-glass-control
+              data-float
+              onClick={leave}
+              style={{ ...glassControl(narrow), cursor: "pointer", flex: "none", marginInlineStart: "auto" }}
+            >
+              Leave
+            </button>
             <button
               type="button"
-              ref={!joined ? actionRef : undefined}
-              onClick={leave}
-              style={{ padding: narrow ? "10px 14px" : "4px 10px", fontSize: narrow ? 13 : 12, fontWeight: 600, color: "#7137ea", background: "#ffffff", border: "1px solid #7137ea", borderRadius: 6, cursor: "pointer", minHeight: narrow ? 44 : undefined }}
+              data-glass-control
+              data-float
+              onClick={toggleMute}
+              disabled={!joined || audio.pending || audio.enabled === null}
+              aria-label={audio.enabled === null ? "Microphone unavailable" : muted ? "Unmute microphone" : "Mute microphone"}
+              aria-describedby={`${mediaId}-audio`}
+              aria-pressed={audio.enabled === null ? undefined : muted}
+              data-tone="danger"
+              style={{ ...glassControl(narrow), cursor: "pointer", flex: "none" }}
             >
-              {joined ? "Close the room" : "Cancel joining"}
+              {audio.enabled === null ? "Microphone" : muted ? "Unmute" : "Mute"}
+            </button>
+            <button
+              type="button"
+              data-glass-control
+              data-float
+              onClick={toggleCam}
+              disabled={!joined || video.pending || video.enabled === null}
+              aria-describedby={`${mediaId}-video`}
+              aria-pressed={video.enabled === null ? undefined : camOff}
+              data-tone="danger"
+              style={{ ...glassControl(narrow), cursor: "pointer", flex: "none", marginInlineEnd: compact ? undefined : "auto" }}
+            >
+              {video.enabled === null ? "Camera unavailable" : camOff ? "Camera on" : "Camera off"}
             </button>
           </div>
-          {/* Orbit layout: the stage column (video, call bar, chapter) and the
-          panels column sit side by side in normal flow and stack into a single
-          column on narrow screens, so the panels can never cover the video,
-          the call bar, the chapter stage, or the transcript below. */}
-          <div style={narrow ? { display: "flex", flexDirection: "column", gap: 12 } : { display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-start" }}>
-            <div ref={stageRef} style={narrow ? { minWidth: 0 } : { flex: "2 1 320px", minWidth: 0 }}>
-            {/* Only the media canvas is height-capped. Waiting text and controls
-            have separate normal-flow rows that grow with text enlargement. */}
-            {pinStage ? (
-              <div
-                style={{
-                  position: "sticky",
-                  top: headerTop,
-                  zIndex: 40,
-                  background: "#0f0a1f",
-                  borderRadius: 10,
-                  padding: 8,
-                  // Short-landscape phones are shorter than the pinned stack:
-                  // cap at the viewport below the header and scroll inside
-                  // rather than clipping the agenda out of reach. The call
-                  // bar sits above the agenda, so controls stay reachable.
-                  maxHeight: `calc(100svh - ${headerTop + 8}px)`,
-                  overflowY: "auto",
-                }}
-              >
-                {!brandFloats ? <BrandFrame floating={false} /> : null}
-            <div style={{ borderRadius: 10, overflow: "hidden", background: "#0f0a1f" }}>
-            <div style={{ position: "relative", height: stageCanvasHeight({ narrow, joined }), minHeight: stageCanvasMinHeight({ narrow, joined }), maxHeight: "78vh" }}>
-            {palId ? (
-              <>
-                <video
-                  ref={setMainVideo}
-                  autoPlay
-                  playsInline
-                  aria-label={sharing ? "The slide Ming is sharing" : `Video of ${AGENT}`}
-                  style={{ width: "100%", height: "100%", objectFit: sharing ? "contain" : "cover", background: "#0f0a1f" }}
-                />
-                {sharing ? (
-                  <video
-                    ref={setPipVideo}
-                    autoPlay
-                    playsInline
-                    aria-label={`Video of ${AGENT}`}
-                    style={{
-                      position: "absolute",
-                      right: 12,
-                      // Controls live below the canvas, so the PiP no longer
-                      // needs a guessed offset for a wrapping call bar.
-                      bottom: 12,
-                      width: narrow ? 144 : 168,
-                      aspectRatio: "16 / 9",
-                      objectFit: "cover",
-                      borderRadius: 8,
-                      border: "1px solid rgba(255,255,255,0.4)",
-                      background: "#0f0a1f",
-                    }}
-                  />
-                ) : null}
-                <audio ref={setVoice} autoPlay aria-label={`Voice of ${AGENT}`} />
-              </>
-            ) : null}
-            {brandFloats ? <BrandFrame floating /> : null}
-            {scene && deckWidth !== null ? <GenDeck scene={scene} floatingWidth={deckWidth} narrow={narrow} onAsk={ask} /> : null}
-            </div>
+        ) : null}
+        {captionRect && !showAlert && (lastLine || !palId) ? (
+          <div data-zone="caption" data-glass-surface="" aria-hidden="true" style={{ ...zone(captionRect), zIndex: 2, ...glassSurface, padding: "8px 12px", display: "flex", flexDirection: "column", justifyContent: "center", gap: 4 }}>
             {!palId ? (
-              <p style={{ margin: 0, padding: "12px 14px", textAlign: "center", fontSize: 14, color: "#cfc6ea", overflowWrap: "anywhere" }}>
+              <p style={{ margin: 0, textAlign: "center", fontSize: 13, lineHeight: "20px", color: "#e0d5ff", overflowWrap: "anywhere" }}>
                 {joined ? `Waiting for ${AGENT}…` : `Joining ${AGENT}…`}
               </p>
-            ) : null}
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: 8,
-                justifyContent: "center",
-                padding: "10px 10px 12px",
-                background: "linear-gradient(180deg, transparent, rgba(15,10,31,0.8))",
-              }}
-            >
-              <button ref={leaveRef} type="button" onClick={leave} style={callBtn}>
-                Leave
-              </button>
-              <button type="button" onClick={toggleMute} disabled={!joined || audio.pending || audio.enabled === null} aria-label={audio.enabled === null ? "Microphone unavailable" : muted ? "Unmute microphone" : "Mute microphone"} aria-describedby={`${mediaId}-audio`} aria-pressed={audio.enabled === null ? undefined : muted} style={{ ...callBtn, background: muted ? "#b42318" : barBtn.background }}>
-                {audio.enabled === null ? "Microphone" : muted ? "Unmute" : "Mute"}
-              </button>
-              <button type="button" onClick={toggleCam} disabled={!joined || video.pending || video.enabled === null} aria-describedby={`${mediaId}-video`} aria-pressed={video.enabled === null ? undefined : camOff} style={{ ...callBtn, background: camOff ? "#b42318" : barBtn.background }}>
-                {video.enabled === null ? "Camera unavailable" : camOff ? "Camera on" : "Camera off"}
-              </button>
-            </div>
-          </div>
-                <CallAgenda agenda={agenda} narrow={narrow} compact />
-              </div>
-            ) : (
+            ) : lastLine ? (
               <>
-                {!brandFloats ? <BrandFrame floating={false} /> : null}
-            <div style={{ borderRadius: 10, overflow: "hidden", background: "#0f0a1f" }}>
-            <div style={{ position: "relative", height: stageCanvasHeight({ narrow, joined }), minHeight: stageCanvasMinHeight({ narrow, joined }), maxHeight: "78vh" }}>
-            {palId ? (
-              <>
-                <video
-                  ref={setMainVideo}
-                  autoPlay
-                  playsInline
-                  aria-label={sharing ? "The slide Ming is sharing" : `Video of ${AGENT}`}
-                  style={{ width: "100%", height: "100%", objectFit: sharing ? "contain" : "cover", background: "#0f0a1f" }}
-                />
-                {sharing ? (
-                  <video
-                    ref={setPipVideo}
-                    autoPlay
-                    playsInline
-                    aria-label={`Video of ${AGENT}`}
-                    style={{
-                      position: "absolute",
-                      right: 12,
-                      // Controls live below the canvas, so the PiP no longer
-                      // needs a guessed offset for a wrapping call bar.
-                      bottom: 12,
-                      width: narrow ? 144 : 168,
-                      aspectRatio: "16 / 9",
-                      objectFit: "cover",
-                      borderRadius: 8,
-                      border: "1px solid rgba(255,255,255,0.4)",
-                      background: "#0f0a1f",
-                    }}
-                  />
+                {captionRect.withNameTag ? (
+                  <p style={{ margin: 0, fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", lineHeight: "20px", color: "#e0d5ff" }}>
+                    {AGENT} · SI Solutions Architect
+                  </p>
                 ) : null}
-                <audio ref={setVoice} autoPlay aria-label={`Voice of ${AGENT}`} />
+                <div style={{ display: "flex", gap: 4, alignItems: "flex-start" }}>
+                  <span style={{ flex: "none", fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", lineHeight: "16px", paddingTop: 3, color: "#e0d5ff" }}>
+                    {lastLine.who === "ming" ? AGENT : "You"}
+                  </span>
+                  <span style={{ flex: "1 1 auto", minWidth: 0, maxHeight: 44, overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "flex-end", fontSize: 16, lineHeight: "22px", overflowWrap: "anywhere", color: lastLine.final ? "#ffffff" : "#e0d5ff" }}>
+                    <span>
+                      {lastLine.text}
+                      {lastLine.final ? "" : " …"}
+                      {lastLine.interrupted ? <em style={{ color: "#e0d5ff" }}> (interrupted)</em> : null}
+                    </span>
+                  </span>
+                </div>
               </>
             ) : null}
-            {brandFloats ? <BrandFrame floating /> : null}
-            {scene && deckWidth !== null ? <GenDeck scene={scene} floatingWidth={deckWidth} narrow={narrow} onAsk={ask} /> : null}
-            </div>
-            {!palId ? (
-              <p style={{ margin: 0, padding: "12px 14px", textAlign: "center", fontSize: 14, color: "#cfc6ea", overflowWrap: "anywhere" }}>
-                {joined ? `Waiting for ${AGENT}…` : `Joining ${AGENT}…`}
-              </p>
-            ) : null}
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: 8,
-                justifyContent: "center",
-                padding: "10px 10px 12px",
-                background: "linear-gradient(180deg, transparent, rgba(15,10,31,0.8))",
-              }}
-            >
-              <button ref={leaveRef} type="button" onClick={leave} style={callBtn}>
-                Leave
-              </button>
-              <button type="button" onClick={toggleMute} disabled={!joined || audio.pending || audio.enabled === null} aria-label={audio.enabled === null ? "Microphone unavailable" : muted ? "Unmute microphone" : "Mute microphone"} aria-describedby={`${mediaId}-audio`} aria-pressed={audio.enabled === null ? undefined : muted} style={{ ...callBtn, background: muted ? "#b42318" : barBtn.background }}>
-                {audio.enabled === null ? "Microphone" : muted ? "Unmute" : "Mute"}
-              </button>
-              <button type="button" onClick={toggleCam} disabled={!joined || video.pending || video.enabled === null} aria-describedby={`${mediaId}-video`} aria-pressed={video.enabled === null ? undefined : camOff} style={{ ...callBtn, background: camOff ? "#b42318" : barBtn.background }}>
-                {video.enabled === null ? "Camera unavailable" : camOff ? "Camera on" : "Camera off"}
-              </button>
-            </div>
           </div>
-              </>
-            )}
-          <div role="status" aria-live="polite" aria-atomic="true" style={fine}>
-            <p id={`${mediaId}-audio`} style={{ margin: 0 }}>{audioStatus}</p>
-            <p id={`${mediaId}-video`} style={{ margin: 0 }}>{videoStatus}</p>
+        ) : null}
+        {showAlert ? (
+          <div data-zone="alert" data-glass-surface="" role="region" aria-label="Room alerts" tabIndex={0} style={{ ...zone(showAlert.rect), zIndex: 6, ...glassSurface, padding: "8px 12px", display: "flex", flexDirection: "column", gap: 8, overflowY: "auto", overscrollBehavior: "contain", ...glassScroll }}>
+            {problem ? <p role="alert" style={alertLine}>{problem}</p> : null}
+            {audio.error ? <p role="alert" style={alertLine}>{audio.error}</p> : null}
+            {video.error ? <p role="alert" style={alertLine}>{video.error}</p> : null}
           </div>
-          <ChapterStage chapter={chapter} onPick={showChapter} onHide={() => setChapter(null)} />
-          {scene && deckWidth === null ? <GenDeck scene={scene} floatingWidth={null} narrow={narrow} onAsk={ask} /> : null}
-          {scene ? <CallWhiteboard scene={scene} narrow={narrow} onAsk={ask} /> : null}
-            </div>
-            <aside aria-label={`Orbit panels beside ${AGENT}'s video`} style={narrow ? { minWidth: 0, width: "100%" } : { flex: "1 1 240px", minWidth: 240, maxWidth: 360 }}>
-              {/* Pinned narrow stages carry the compact agenda; the full agenda
-              below would double-announce the same live count. */}
-              {pinStage ? null : <CallAgenda agenda={agenda} narrow={narrow} />}
-              {scene ? <ResourceBoard items={scene.whiteboard} narrow={narrow} onAsk={ask} /> : null}
-              <OrbitPanels chapterSlug={chapter?.slug ?? null} planId={activePlanId} shapeChoice={shapeChoice} onShowChapter={showChapter} />
-            </aside>
+        ) : null}
+        {alertOpen && !layout ? (
+          <div data-zone="alert" data-glass-surface="" role="region" aria-label="Room alerts" tabIndex={0} style={{ position: "absolute", left: m, right: m, bottom: m + c + g + c + g, zIndex: 6, ...glassSurface, padding: "8px 12px", maxHeight: 96, overflowY: "auto", overscrollBehavior: "contain" }}>
+            {problem ? <p role="alert" style={alertLine}>{problem}</p> : null}
+            {audio.error ? <p role="alert" style={alertLine}>{audio.error}</p> : null}
+            {video.error ? <p role="alert" style={alertLine}>{video.error}</p> : null}
           </div>
-          <p style={fine}>
-            Pick a chapter under the video to put that build plan on this page. The buttons on an example do the same, and {AGENT} can share a slide inside the call. Use
-            Leave or Close to disconnect this browser; neither cancels Ming&apos;s remote conversation. This page stays open, and you can rejoin while access still allows it.
-          </p>
-        </section>
-        {transcript}
-      </>
+        ) : null}
+        <div role="status" aria-live="polite" aria-atomic="true" className="visually-hidden">
+          <p id={`${mediaId}-audio`}>{audioStatus}</p>
+          <p id={`${mediaId}-video`}>{videoStatus}</p>
+        </div>
+      </section>
     );
   }
 
@@ -1019,7 +1392,7 @@ function MingRoomOwner({
         <p style={eyebrow}>Prefer your browser?</p>
         <h2 style={{ margin: "0 0 6px", fontSize: 20, lineHeight: 1.25, color: "#1a0f33" }}>Meet {AGENT} on this page</h2>
         <p style={{ margin: "0 0 14px", fontSize: 14, lineHeight: 1.5, color: "#372c50" }}>
-          Join a video room on this page. Her words appear live under the video, a build plan chapter can sit on this page while you talk, and her notes fill
+          Join a video room on this page. Her words appear as captions in the video, a build plan chapter can fill the video while you talk, and her notes fill
           in below.
         </p>
         <button
@@ -1042,16 +1415,16 @@ function MingRoomOwner({
   }
 
   return (
-    <div ref={containerRef}>
-      <p ref={statusRef} tabIndex={-1} role="status" aria-live="polite" aria-atomic="true" style={fine}>
+    <div ref={containerRef} data-room-root="" style={narrow && session ? { position: "sticky", top: headerTop, zIndex: 40 } : undefined}>
+      <p ref={statusRef} tabIndex={-1} role="status" aria-live="polite" aria-atomic="true" style={fine} className={session ? "visually-hidden" : undefined}>
         {phase === "opening" ? "Opening the room…" : phase === "joining" ? "Joining the browser call…" : phase === "joined" ? "Connected to the browser call" : phase === "closing" ? "Closing the room…" : phase === "error" ? "Browser room unavailable" : "Browser room closed"}
       </p>
-      {phase === "opening" ? (
-        <button ref={actionRef} type="button" onClick={leave} style={chip(false, narrow)}>Cancel joining</button>
+      {phase === "opening" && !session ? (
+        <button ref={actionRef} type="button" data-glass-control onClick={leave} style={{ ...glassControl(narrow), cursor: "pointer" }}>Cancel joining</button>
       ) : null}
-      {problem ? <p role="alert" style={fine}>{problem}</p> : null}
-      {audio.error ? <p role="alert" style={fine}>{audio.error}</p> : null}
-      {video.error ? <p role="alert" style={fine}>{video.error}</p> : null}
+      {!session && problem ? <p role="alert" style={fine}>{problem}</p> : null}
+      {!session && audio.error ? <p role="alert" style={fine}>{audio.error}</p> : null}
+      {!session && video.error ? <p role="alert" style={fine}>{video.error}</p> : null}
       {renderRoom()}
     </div>
   );
