@@ -158,23 +158,23 @@
 
 ### v2.0 debt closure (owner decision 2026-10-12, from the milestone audit)
 
-- [ ] **DEBT-01**: A meeting starts at most one paid Tavus conversation: concurrent summons (booking, sweep) and a visitor joining the room never both create one (audit F4)
-- [ ] **DEBT-02**: A plan or chapter switch inside the generated-deck throttle window never shows the previous plan's scene (audit F1)
-- [ ] **DEBT-03**: Ming's PAL system prompt describes the in-video room the visitor sees, matching docs/ming 09 and 27, within the 5,000-token prompt budget for both profiles (audit T1)
-- [ ] **DEBT-04**: The booking route and BookingFlow carry no dead roomUrl/meetUrl contract, and the owner-issue condition keys on a value that can be set (audit F2)
-- [ ] **DEBT-05**: No unreachable notify kind or mailer remains in the meeting pipeline (audit F3)
-- [ ] **DEBT-06**: The voice recap mails the call analysis when Tavus delivers it, with a bounded transcript-only fallback (audit F5)
-- [ ] **DEBT-07**: Hindsight recall only returns what the current visitor said before (audit F7)
-- [ ] **DEBT-08**: Every draft mutation that stores visitor or model text cleans it itself; the unused checklist mutation and field are removed (audit F8)
-- [ ] **DEBT-09**: The operator README is neither served at /ming/kb nor ingested as a knowledge document (audit F9)
-- [ ] **DEBT-10**: The sample build plans match the room-only venue, guarded by a test (audit F10)
-- [ ] **DEBT-11**: The meet PAL carries no Tavus invite identity; the embedded room is the only way into a call (audit F11)
-- [ ] **DEBT-12**: Deck cues never point at a page the PDF does not have (audit F13)
-- [ ] **DEBT-13**: `--check` compares tool definitions and knowledge documents precisely, not tool names and a strict count (audit F15)
-- [ ] **DEBT-14**: The dead OrbitPanels wrapper and its unused helpers are removed (audit T3)
-- [ ] **DEBT-15**: No comment, doc or harness note names the deleted ChapterStage (audit T4)
-- [ ] **DEBT-16**: The QA harness drives tool-call deck cues and Daily camera errors through the rendered zones (audit T5)
-- [ ] **DEBT-17**: Email preview fixtures use real site content and no brand "AI" (audit T6)
+- [x] **DEBT-01**: A meeting starts at most one paid Tavus conversation: concurrent summons (booking, sweep) and a visitor joining the room never both create one (audit F4)
+- [x] **DEBT-02**: A plan or chapter switch inside the generated-deck throttle window never shows the previous plan's scene (audit F1)
+- [x] **DEBT-03**: Ming's PAL system prompt describes the in-video room the visitor sees, matching docs/ming 09 and 27, within the 5,000-token prompt budget for both profiles (audit T1)
+- [x] **DEBT-04**: The booking route and BookingFlow carry no dead roomUrl/meetUrl contract, and the owner-issue condition keys on a value that can be set (audit F2)
+- [x] **DEBT-05**: No unreachable notify kind or mailer remains in the meeting pipeline (audit F3)
+- [x] **DEBT-06**: The voice recap mails the call analysis when Tavus delivers it, with a bounded transcript-only fallback (audit F5)
+- [x] **DEBT-07**: Hindsight recall only returns what the current visitor said before (audit F7)
+- [x] **DEBT-08**: Every draft mutation that stores visitor or model text cleans it itself; the unused checklist mutation and field are removed (audit F8)
+- [x] **DEBT-09**: The operator README is neither served at /ming/kb nor ingested as a knowledge document (audit F9)
+- [x] **DEBT-10**: The sample build plans match the room-only venue, guarded by a test (audit F10)
+- [x] **DEBT-11**: The meet PAL carries no Tavus invite identity; the embedded room is the only way into a call (audit F11)
+- [x] **DEBT-12**: Deck cues never point at a page the PDF does not have (audit F13)
+- [x] **DEBT-13**: `--check` compares tool definitions and knowledge documents precisely, not tool names and a strict count (audit F15)
+- [x] **DEBT-14**: The dead OrbitPanels wrapper and its unused helpers are removed (audit T3)
+- [x] **DEBT-15**: No comment, doc or harness note names the deleted ChapterStage (audit T4)
+- [x] **DEBT-16**: The QA harness drives tool-call deck cues and Daily camera errors through the rendered zones (audit T5)
+- [x] **DEBT-17**: Email preview fixtures use real site content and no brand "AI" (audit T6)
 
 ## Milestone v2.1 Requirements: archived
 
@@ -296,23 +296,23 @@ Milestone v2.1 (Immersive Call Experience, phases 22-29, 37 requirements) was co
 | GFX-01 | Phase 32 | Complete |
 | GFX-02 | Phase 32 | Complete |
 | GFX-03 | Phase 32 | Complete |
-| DEBT-01 | Phase 33 | Pending |
-| DEBT-02 | Phase 33 | Pending |
-| DEBT-03 | Phase 33 | Pending |
-| DEBT-04 | Phase 33 | Pending |
-| DEBT-05 | Phase 33 | Pending |
-| DEBT-06 | Phase 33 | Pending |
-| DEBT-07 | Phase 33 | Pending |
-| DEBT-08 | Phase 33 | Pending |
-| DEBT-09 | Phase 33 | Pending |
-| DEBT-10 | Phase 33 | Pending |
-| DEBT-11 | Phase 33 | Pending |
-| DEBT-12 | Phase 33 | Pending |
-| DEBT-13 | Phase 33 | Pending |
-| DEBT-14 | Phase 33 | Pending |
-| DEBT-15 | Phase 33 | Pending |
-| DEBT-16 | Phase 33 | Pending |
-| DEBT-17 | Phase 33 | Pending |
+| DEBT-01 | Phase 33 | Complete (code + tests); live round-trip deferred |
+| DEBT-02 | Phase 33 | Complete (code + tests); live round-trip deferred |
+| DEBT-03 | Phase 33 | Complete |
+| DEBT-04 | Phase 33 | Complete (code + tests); live round-trip deferred |
+| DEBT-05 | Phase 33 | Complete (code + tests); live round-trip deferred |
+| DEBT-06 | Phase 33 | Complete (code + tests); live round-trip deferred |
+| DEBT-07 | Phase 33 | Complete (code + tests); live check deferred |
+| DEBT-08 | Phase 33 | Complete |
+| DEBT-09 | Phase 33 | Complete (code + tests); live check deferred |
+| DEBT-10 | Phase 33 | Complete |
+| DEBT-11 | Phase 33 | Complete (code + tests); live check deferred |
+| DEBT-12 | Phase 33 | Complete (code + tests + harness); screen-reader check deferred |
+| DEBT-13 | Phase 33 | Complete (code + tests); live check deferred |
+| DEBT-14 | Phase 33 | Complete |
+| DEBT-15 | Phase 33 | Complete |
+| DEBT-16 | Phase 33 | Complete (code + harness); live round-trip deferred |
+| DEBT-17 | Phase 33 | Complete |
 
 **Coverage:**
 - v1 and v2.0 requirements: 114 total, in this file (82 earlier, 15 added on 2026-10-12 for phases 30-32, and 17 debt-closure requirements added the same day for phase 33)

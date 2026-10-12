@@ -100,9 +100,9 @@
     }
   ],
   "next": {
-    "command": "/gsd:plan-phase 33",
-    "label": "Plan phase 33 (v2.0 Debt Closure) from its CONTEXT.md decisions, execute it, then close v2.0 as an override closeout",
-    "reason": "The owner chose on 2026-10-12 to fix the 17 code-level debt items from the v2.0 audit before closing the milestone; the live checks (phases 3-10, 15, 31) stay human-deferred"
+    "command": "/gsd:ship",
+    "label": "Open and merge the v2.0 closeout PR (phase 33 and the re-verifications), confirm the production deploy, then close v2.0 as an override closeout",
+    "reason": "Phase 33 is executed and verified at code level (13/13); its live legs join the human-deferred phases 3-10, 15 and 31, which the owner carries into the Live launch milestone"
   },
-  "updated_at": "2026-10-12T21:15:00.000Z"
+  "updated_at": "2026-10-12T23:55:00.000Z"
 }
