@@ -266,7 +266,6 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
   beforeEach(() => {
     vi.stubEnv("MOBILE_MESSAGE_API_USERNAME", "api-user");
     vi.stubEnv("MOBILE_MESSAGE_API_PASSWORD", "api-pass");
-    vi.stubEnv("MOBILE_MESSAGE_SENDER", "0400111222");
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
   });
@@ -362,7 +361,9 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
     const sent = JSON.parse(String(fetcher.mock.calls[0][1].body)).messages[0];
     expect(sent.to).toBe("61412345678");
     expect(sent.message).toContain(`/meeting/${TOKEN}/plan.pdf`);
-    expect(sent.message).toContain("Reply STOP to end");
+    // The provider body carries the literal token, never a hard-coded tail.
+    expect(sent.message).toContain("{optout}");
+    expect(sent.message).not.toContain(["Reply", "STOP"].join(" "));
     expect(JSON.stringify(first)).not.toContain("61412345678");
 
     mockSms({
@@ -374,19 +375,6 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
     ).json();
     expect(second).toEqual({ ok: true, duplicate: true, say: SAY.smsDuplicate });
     expect(fetcher).toHaveBeenCalledTimes(1);
-  });
-
-  it("refuses sms-plan without an opt-out channel and never claims", async () => {
-    vi.stubEnv("MOBILE_MESSAGE_SENDER", "");
-    mockSms({ consent: { phone: "61412345678", consentedAt: Date.now(), kinds: ["plan"], stopped: false } });
-    const fetcher = smsFetch();
-    const body = await (
-      await POST(call({ conversation_id: "conv1", kind: "sms-plan" }, siteKey("tavus")))
-    ).json();
-    expect(body).toEqual({ ok: false, reason: "sms", say: SAY.smsFailed });
-    expect(fetcher).not.toHaveBeenCalled();
-    expect(callTool.mock.calls.some(([, name]) => name === "sms:recordInviteSms")).toBe(false);
-    expect(callTool.mock.calls.some(([, name]) => name === "draft:markResourceSent")).toBe(false);
   });
 
   it("gates sms-plan on the plan consent kind, STOP, quiet hours and budget", async () => {

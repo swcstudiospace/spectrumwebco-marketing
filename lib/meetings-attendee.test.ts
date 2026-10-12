@@ -5,6 +5,7 @@ vi.mock("@/lib/mailers", () => ({ mailMeetingRecap: vi.fn(), mailBuildPlanPdf: v
 
 import { convexCall } from "@/lib/convex/server";
 import { mailBuildPlanPdf } from "@/lib/mailers";
+import { expandOptOutToken, smsFitsBudget } from "./sms";
 import { sendAttendeePdf, type Meeting } from "./meetings";
 
 const call = vi.mocked(convexCall);
@@ -178,7 +179,6 @@ describe("sendAttendeePdf plan link text", () => {
   beforeEach(() => {
     vi.stubEnv("MOBILE_MESSAGE_API_USERNAME", "api-user");
     vi.stubEnv("MOBILE_MESSAGE_API_PASSWORD", "api-pass");
-    vi.stubEnv("MOBILE_MESSAGE_SENDER", "0400111222");
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
   });
@@ -195,19 +195,14 @@ describe("sendAttendeePdf plan link text", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(sentMessage(fetcher).to).toBe("61412345678");
     expect(sentMessage(fetcher).message).toContain(`/meeting/${TOKEN}/plan.pdf`);
-    expect(sentMessage(fetcher).message).toContain("Reply STOP to end");
+    // The provider body carries the literal token; the one-segment budget
+    // holds on the 20-character expanded form.
+    expect(sentMessage(fetcher).message).toContain("{optout}");
+    expect(sentMessage(fetcher).message).not.toContain(["Reply", "STOP"].join(" "));
+    expect(smsFitsBudget(expandOptOutToken(sentMessage(fetcher).message), 1)).toBe(true);
     expect(fetcher.mock.calls[0]?.[1]?.headers["idempotency-key"]).toBe("swc-sms-plan-pdf-conv1");
     expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(true);
     expect(call.mock.calls.some(([, name]) => name === "sms:confirmInviteSms")).toBe(true);
-  });
-
-  it("sends nothing and claims nothing without an opt-out channel", async () => {
-    vi.stubEnv("MOBILE_MESSAGE_SENDER", "");
-    const fetcher = mockSms();
-    expect(await sendAttendeePdf(smsMeeting())).toBe(true);
-    expect(fetcher).not.toHaveBeenCalled();
-    expect(call.mock.calls.some(([, name]) => name === "sms:recordInviteSms")).toBe(false);
-    expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
   });
 
   it("skips the text without plan consent and keeps the email result", async () => {

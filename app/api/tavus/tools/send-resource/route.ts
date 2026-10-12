@@ -5,16 +5,15 @@ import { mailBuildPlanPdf, mailCardLink, mailResource, mailResourceOverview } fr
 import { auMobile } from "@/lib/phone";
 import {
   SMS_MAX_PER_CALL,
+  expandOptOutToken,
   sendSms,
   smsCardLinkText,
   smsConfig,
   smsDeckText,
   smsFitsBudget,
   smsIdempotencyKey,
-  smsOptOutLine,
   smsPlanPdfText,
   smsQuietHours,
-  warnSmsOptOutMissingOnce,
 } from "@/lib/sms";
 import { authorised, loadTool, readToolBody, speak, toolSecret, toolText, unauthorised } from "@/lib/tavus-tool-body";
 
@@ -194,24 +193,20 @@ async function sendSmsKind(kind: string, conversationId: string) {
 
   const origin = (meeting.siteUrl || site.url).replace(/\/$/, "");
   const cardUrl = cardUrlFor(meeting, origin);
-  // D-01: the plan text needs a configured opt-out channel. Resolve it
-  // before the shared plan-pdf claim so a no-channel config burns no key.
-  const planOptOut = kind === "sms-plan" ? (smsOptOutLine() ?? "") : "";
-  if (kind === "sms-plan" && !planOptOut) {
-    warnSmsOptOutMissingOnce();
-    return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
-  }
+  // D-01 (amended): the sms-plan text carries the literal {optout} token
+  // and the platform expands it; the one-segment budget runs on the
+  // 20-character expanded form.
   const text =
     kind === "sms-deck"
       ? smsDeckText(`${origin}/ming/presentations/${OVERVIEW_DECK}`)
       : kind === "sms-plan" && cardUrl
-        ? smsPlanPdfText(`${cardUrl}/plan.pdf`, planOptOut)
+        ? smsPlanPdfText(`${cardUrl}/plan.pdf`)
         : cardUrl
           ? smsCardLinkText(cardUrl)
           : "";
-  // The plan link must stay a single segment; the card and deck kinds keep
-  // the existing two-segment budget untouched.
-  const withinBudget = kind === "sms-plan" ? smsFitsBudget(text, 1) : smsFitsBudget(text);
+  // The plan link must stay a single segment on the expanded form; the card
+  // and deck kinds keep the existing two-segment budget untouched.
+  const withinBudget = kind === "sms-plan" ? smsFitsBudget(expandOptOutToken(text), 1) : smsFitsBudget(text);
   if (!text || !withinBudget) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
   const config = smsConfig();
   if (!config) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });

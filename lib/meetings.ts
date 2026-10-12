@@ -9,14 +9,13 @@ import { candidateSlots, overlaps, SLOT_MINUTES } from "@/lib/slots";
 import { auMobile } from "@/lib/phone";
 import {
   SMS_MAX_PER_CALL,
+  expandOptOutToken,
   sendSms,
   smsConfig,
   smsFitsBudget,
   smsIdempotencyKey,
-  smsOptOutLine,
   smsPlanPdfText,
   smsQuietHours,
-  warnSmsOptOutMissingOnce,
 } from "@/lib/sms";
 
 export type MeetingStatus = "requested" | "scheduled" | "joining" | "live" | "completed" | "failed";
@@ -259,16 +258,11 @@ export async function sendPlanLinkText(meeting: Meeting): Promise<void> {
     const token = m.cardToken ?? "";
     if (!/^[a-f0-9]{32}$/.test(token)) return;
     const origin = (m.siteUrl || site.url).replace(/\/$/, "");
-    // D-01: same fail-closed contract as the invite — resolve the opt-out
-    // line before the plan-pdf claim so a no-channel config claims nothing,
-    // sends nothing and consumes no marker.
-    const optOut = smsOptOutLine();
-    if (!optOut) {
-      warnSmsOptOutMissingOnce();
-      return;
-    }
-    const text = smsPlanPdfText(`${origin}${cardPath(token)}/plan.pdf`, optOut);
-    if (!smsFitsBudget(text, 1)) return;
+    // D-01 (amended): the literal {optout} token rides in the provider
+    // request body and the platform expands it; the budget runs on the
+    // 20-character expanded form.
+    const text = smsPlanPdfText(`${origin}${cardPath(token)}/plan.pdf`);
+    if (!smsFitsBudget(expandOptOutToken(text), 1)) return;
     const config = smsConfig();
     if (!config) return;
     const key = `${m._id}:plan-pdf`;
