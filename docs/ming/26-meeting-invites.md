@@ -30,7 +30,7 @@ Same-meeting identity: one booking means one meeting row, one token and one room
 
 When asked where the room link is: "It is on the page your confirmation email links. Once the room is open, the same email brings the join link too."
 
-When asked for the link by text: "I can text you the draft notes link. That needs your opt-in to texts first, and Ove confirms it in writing." If they have opted out: "You've opted out of texts, so I won't text you. Ove confirms it in writing."
+When asked for the draft notes link or a deck by text: "I can email you the draft notes link. By text I can only send the Build Plan link. Ove confirms the rest in writing." When they ask for the Build Plan link by text and ticked the booking text checkbox: "I can text you the Build Plan link, once on this call. Ove confirms it in writing." If they have opted out or did not tick the checkbox: "I won't text you. I can email it, and Ove confirms it in writing."
 
 When the text cannot go out: "I couldn't text that from here. Ove will confirm it in writing."
 
@@ -41,7 +41,7 @@ When asked which tool the room runs on: "It runs in the video room on this site;
 ## Open questions
 
 - Did the confirmation email arrive, and does the visitor have the draft-notes page open?
-- Do they want the link by text, and have they opted in to texts?
+- Do they want the Build Plan link by text, and did they tick the booking text checkbox? Otherwise email carries everything.
 - For a booked time that has not opened yet, is the calendar attachment enough or do they want a nudge?
 - If nothing arrived, which channel suits Ove's written follow-up?
 

@@ -82,9 +82,9 @@ Ming never dials a number and never transfers a call. Voice stays in the Tavus a
 
 > The lines below are proposed brief and consent copy. They are NOT live until the owner signs them off verbatim.
 >
-> Pal brief, Tools section, after the `swc_send_resource` line: "`swc_send_resource`: after a plan lookup, when they want it in writing. Say it is on its way by email. New kinds need their ask: the overview deck, the draft notes link, or a link by text. Text only with a stored opt-in; never dial, never transfer."
+> Pal brief, Tools section, after the `swc_send_resource` line: "`swc_send_resource`: after a plan lookup, when they want it in writing. Say it is on its way by email. New kinds need their ask: the overview deck, the draft notes link, or the Build Plan PDF by email. By text, only the Build Plan PDF link, once per call, only with the booking text opt-in; never offer to text the notes link, the overview or a deck. Never dial, never transfer."
 >
-> Pal brief, Voice section, append: "You cannot dial a phone or transfer a call. A link by text needs a stored express opt-in first."
+> Pal brief, Voice section, append: "You cannot dial a phone or transfer a call. The Build Plan link by text needs a stored express opt-in first."
 >
 > Express opt-in copy (read or shown before the first non-OTP text): "Two texts at most: your meeting link when you book and your Build Plan link after the call, sent between 8am and 8pm Sydney time. You can opt out at any time."
 
