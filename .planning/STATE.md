@@ -4,12 +4,12 @@ milestone: v2.0
 milestone_name: All-in Embedded Room (approved 2026-10-09)
 current_phase: 31
 current_phase_name: In-Video Generative UI Overlays
-status: executing
-stopped_at: Phases 30 and 32 complete (reviewed, verified, secured); Phase 31 UI-SPEC in revision 1 after the UI checker blocked 4 issues; then plan, execute, visual QA. Phases 3-10 and 15 still await the live verifications
-last_updated: "2026-10-12T11:36:00.000Z"
+status: awaiting_human
+stopped_at: Phases 30 and 32 complete (verified, secured); phase 31 code complete (4/4 plans, review, UI-audit and PR-review findings fixed, re-verification human_needed with 26/26 code must-haves, security 0 open) with its live checks deferred; PR 28 open for review. Phases 3-10, 15 and now 31 await live verification
+last_updated: "2026-10-12T15:15:00.000Z"
 last_activity: 2026-10-12
-last_activity_desc: Phase 32 complete; phase 31 UI-SPEC revision 1 in progress
-state_head: e572baf0f7573d558458086887ce142bb6b4ce03
+last_activity_desc: Phase 31 re-verified human_needed (26/26) and secured; PR 28 Greptile threads answered
+state_head: e669ec0
 progress:
   total_phases: 18
   completed_phases: 9
@@ -31,10 +31,10 @@ See: .planning/PROJECT.md (updated 2026-10-08)
 
 ## Current Position
 
-Phase: 31 — In-Video Generative UI Overlays (UI-SPEC revision 1 of 2, then plan); Phases 30 and 32 complete
-Plan: phase 31 not yet planned
-Status: Executing owner request (2026-10-12) on branch gsd/v2.0-in-video-room. phase.complete auto-advanced to Phase 3 again and was reverted: phases 3-10 and 15 are human-deferred and not runnable without the Tavus allocation
-Last activity: 2026-10-12 — Phase 32 complete (review 2 warnings + 3 info all fixed, verification passed, security 0 open, proof: canvas ratio 2.0 throughout)
+Phase: 31 — In-Video Generative UI Overlays (code complete; verification_deferred_human); Phases 30 and 32 complete
+Plan: all 4 phase-31 plans executed; nothing runnable remains in phases 30-32
+Status: Awaiting the owner: PR #28 review and merge decision (production deploy), and the live checks (phase 31: real Tavus video legibility, iOS Safari and Android Chrome, transparency sign-off; plus phases 3-10 and 15)
+Last activity: 2026-10-12 — Phase 31 fix rounds (code review W1-W3, UI audit fixes 1-8, Greptile findings, then the harness-found transcript follow and clipping, chapter-while-sharing focus and portrait compact stacking) gated green: tsc 0, lint 0 errors, 1082 tests, build OK; harness 72 cells with no failing check, control probe pass, resize 11/11, keyboard 9/9
 
 ## Performance Metrics
 
@@ -142,6 +142,8 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 - Design choices made under skip_discuss (recorded in each CONTEXT.md): SI wording covers every place the site describes its own host, services or products, keeping third-party names, vendor categories, visitor quotes, the "As an AI language model" ban, code comments and article bodies; the room overlays use frosted glass (translucent tint and blur, no opaque card), keep the central 40% face band clear, use an in-video tab row on phones, and put a picked chapter in the stage with Ming in picture-in-picture; the 3D stage renders at min(devicePixelRatio, 2) with no frame-time resolution drop.
 - 3D reproduction before the change (live site, DPR 2, SwiftShader, 16.7 ms cadence): canvas ratio 2.0 at load, 1.5 after 6 s idle, 1.0 after a throttled scroll, still 1.0 after 12 s calm.
 - The ultrathink plan for this prompt was never produced (the plan file on disk belongs to another session), so the GSD autonomous flow runs directly.
+- Outcome: phase 30 complete (verification 5/5, security 2/2 closed; a scan of the built HTML, RSS and `llms.txt` finds no brand "AI"). Phase 32 complete (verification 4/4, security 3/3 closed): the stage keeps min(devicePixelRatio, 2) in every sample under 4× CPU throttling while scrolling, follows density changes 2 → 1 → 2 without a reload, and snaps label boxes to device pixels. Phase 31 code complete at e669ec0 (re-verification human_needed with 26/26 code must-haves against the amended UI-SPEC A1-A11, security 5/5 closed): phase-28 harness 72 cells with no face-band, page-flow, out-of-stage, horizontal-scroll, clipping, overflow, PiP, caption-fit, alert-fit or aria-controls hits, resize 11/11 on one session, keyboard 9/9, control probe pass.
+- Glass tint: 0.70 is the lowest single tint that keeps every text and control state at WCAG AA over a white frame (hover controls need at least 0.687, lilac text at least 0.655). A 0.60 tint is possible only on the caption, identity, alert and frame plates, and only if their lilac text turns white. That is an open owner taste call; collapsible panels and content-fit plates already give back the most video.
 
 ### Pending Todos
 
@@ -177,8 +179,9 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 | 9 | verification_deferred_human | /gsd-verify-work 9 |
 | 10 | verification_deferred_human | /gsd-verify-work 10 |
 | 15 | verification_deferred_human | /gsd-verify-work 15 |
+| 31 | verification_deferred_human | /gsd-verify-work 31 |
 
-All eight phases remain human-deferred. The user's explicit 2026-10-10 quota decision adds Phase 15; it does not invalidate the historical code-level checks, PAL create/`--check`, voice profile or Sydney Convex cutover evidence (see MEETINGS-SETUP.md "Production ids"), and does not convert any human result to a pass. Phase 15/VER-04 and the original milestone stay open until actual human acceptance. The current room-only roadmap supersedes historical Meet/retired-PAL instructions in older reports; do not reprovision or roll back to those absent ids. No new live calls or retirement API calls are part of this deferral.
+All nine phases remain human-deferred. The user's explicit 2026-10-10 quota decision adds Phase 15; it does not invalidate the historical code-level checks, PAL create/`--check`, voice profile or Sydney Convex cutover evidence (see MEETINGS-SETUP.md "Production ids"), and does not convert any human result to a pass. Phase 15/VER-04 and the original milestone stay open until actual human acceptance. The current room-only roadmap supersedes historical Meet/retired-PAL instructions in older reports; do not reprovision or roll back to those absent ids. No new live calls or retirement API calls are part of this deferral. Phase 31 joined on 2026-10-12: its code-checkable must-haves pass (26/26 at e669ec0, harness evidence in its phase directory). Still open: real Tavus video legibility through the glass, iOS Safari and Android Chrome rendering, and the owner's transparency sign-off.
 
 Milestone v2.1 (phases 22-28) code-level checks are tracked in each phase's VERIFICATION.md. Human-deferred, none runnable without the reserved Tavus allocation or authorised provider writes: (a) provisioning the PAL with `node scripts/tavus-pal.mjs` so Ming gets `swc_confirm_draft` and the Overlays prompt (phase 27); (b) the live AI scene on Vercel through OIDC (phase 27); (c) real Build Plan email with Ove's blind copy and the authorised plan link text (phases 24, 27); (d) a real room call on a phone and a desktop (phases 23, 27). Phase 28 adds browser-rendered proof of the room and PDF layout; real-device and live-video checks stay in the human QA script in MEETINGS-SETUP.md.
 
@@ -196,9 +199,10 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-10-12
-Stopped at: Phase 32 complete, ready to plan Phase 3
-Resume with: `/gsd-plan-phase 30` and `/gsd-plan-phase 32` (parallel), then 31 after 30 lands. The live verifications still resume with `/gsd-verify-work 15` only after allocation and user readiness return; then `3`, `4`, `5`, `6`, `8`, `9` and `10` individually. The v2.1 live checks (phases 23, 24, 27, 28) can run in the same live session; their phase directories were kept so `/gsd-verify-work 23`, `24`, `27` and `28` still resolve. Enabling texts in production is a separate operator step (provider credentials, a sender, the Webhook Signing Secret as `MOBILE_MESSAGE_WEBHOOK_SECRET`, `https://<site>/api/sms/inbound` registered in the provider dashboard).
+Stopped at: Phases 30-32 delivered on branch gsd/v2.0-in-video-room (PR #28); phase 31 live checks deferred
+Resume with: the owner's PR #28 decision (merge deploys production; no Convex schema change, no new env var). Then, when allocation returns, `/gsd-verify-work 31` (real Tavus video legibility through the 0.70 glass, iOS Safari and Android Chrome backdrop-filter, the owner's transparency sign-off; harness evidence in `.planning/phases/aimee-31-in-video-generative-ui-overlays/evidence/`) alongside `/gsd-verify-work 15`, then `3`, `4`, `5`, `6`, `8`, `9` and `10` individually. Phases 30 and 32 are complete; never re-plan them. The v2.1 live checks (phases 23, 24, 27, 28) can run in the same live session; their phase directories were kept so `/gsd-verify-work 23`, `24`, `27` and `28` still resolve. The KB wording change (phase 30) and the in-video position wording (phase 31) reach Ming's spoken answers only after the owner-run Tavus recrawl. Enabling texts in production is a separate operator step (provider credentials, a sender, the Webhook Signing Secret as `MOBILE_MESSAGE_WEBHOOK_SECRET`, `https://<site>/api/sms/inbound` registered in the provider dashboard).
 
 ## Operator Next Steps
 
-- Run the live verifications when allocation returns (start with `/gsd-verify-work 15`), then close milestone v2.0 with `gsd-tools milestone complete v2.0 --dry-run` and, only on the owner's explicit approval, `--confirm`.
+- Decide on PR #28 (phases 30-32). Merging deploys production through Vercel only: no Convex schema change, no new dependency or env var. After the merge, run the Tavus knowledge-base recrawl so Ming speaks the SI wording and the in-video positions.
+- Run the live verifications when allocation returns (start with `/gsd-verify-work 15`, with `/gsd-verify-work 31` in the same live session), then close milestone v2.0 with `gsd-tools milestone complete v2.0 --dry-run` and, only on the owner's explicit approval, `--confirm`.

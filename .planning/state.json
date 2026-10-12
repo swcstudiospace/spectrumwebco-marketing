@@ -95,9 +95,9 @@
     }
   ],
   "next": {
-    "command": "/gsd:plan-phase 31",
-    "label": "Finish the phase 31 UI-SPEC revision, then plan and execute phase 31 (in-video overlays)",
-    "reason": "Phases 30 and 32 complete; phases 3-10 and 15 are human-deferred and wait for the Tavus allocation, so they are not the next step"
+    "command": "/gsd:verify-work 31",
+    "label": "Owner: decide on PR #28 (phases 30-32), then run phase 31's live checks with /gsd:verify-work 15 when the Tavus allocation returns",
+    "reason": "Phases 30 and 32 are complete; phase 31 is code complete with verification human_needed (real Tavus video legibility, iOS Safari and Android Chrome, transparency sign-off); phases 3-10 and 15 are human-deferred and wait for the Tavus allocation"
   },
-  "updated_at": "2026-10-12T11:36:00.000Z"
+  "updated_at": "2026-10-12T14:40:00.000Z"
 }
