@@ -28,6 +28,10 @@ export async function POST(request: Request) {
   }
   // The attendee Build Plan PDF never changes the response: owner 500s come
   // only from the owner send above, and sendAttendeePdf never throws.
-  if (out && out.channel === "meet") await sendAttendeePdf(out.meeting);
+  // Automatic delivery fires only on the end-of-call signal that makes the
+  // owner recap claimable (both transcript and analysis present) — never on
+  // mid-call callbacks such as canvas.interaction, which would email an
+  // unfinished draft and block the completed one.
+  if (out && out.channel === "meet" && out.recap && !out.duplicate) await sendAttendeePdf(out.meeting);
   return Response.json({ ok: true });
 }

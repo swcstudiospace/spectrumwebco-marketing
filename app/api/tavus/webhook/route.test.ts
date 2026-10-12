@@ -3,14 +3,15 @@ import type { Meeting } from "@/lib/meetings";
 import { legacyTavusKey, siteKey } from "@/lib/tavus";
 
 vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
-vi.mock("@/lib/mailers", () => ({ mailMeetingRecap: vi.fn() }));
+vi.mock("@/lib/mailers", () => ({ mailMeetingRecap: vi.fn(), mailBuildPlanPdf: vi.fn() }));
 
 import { convexCall } from "@/lib/convex/server";
-import { mailMeetingRecap } from "@/lib/mailers";
+import { mailBuildPlanPdf, mailMeetingRecap } from "@/lib/mailers";
 import { POST } from "./route";
 
 const call = vi.mocked(convexCall);
 const mail = vi.mocked(mailMeetingRecap);
+const mailPdf = vi.mocked(mailBuildPlanPdf);
 
 const meeting: Meeting = {
   _id: "m1",
@@ -57,6 +58,8 @@ beforeEach(() => {
   call.mockReset();
   mail.mockReset();
   mail.mockResolvedValue(true);
+  mailPdf.mockReset();
+  mailPdf.mockResolvedValue(true);
 });
 
 afterEach(() => {
@@ -133,5 +136,34 @@ describe("POST /api/tavus/webhook", () => {
     const res = await POST(request(ready("conv1"), siteKey("tavus")));
     expect(res.status).toBe(500);
     expect(markCalls()).toEqual(["meetings:tavusEvent"]);
+  });
+  it("sends the attendee PDF only on the end-of-call signal, never on a mid-call callback", async () => {
+    const TOKEN = "ab".repeat(16);
+    const withPlan: Meeting = {
+      ...meeting,
+      cardToken: TOKEN,
+      draft: { planId: "video-intake", goal: "Shape the intake flow" },
+    };
+    call.mockImplementation(async () => null);
+    // Mid-call canvas interaction: transcript and analysis are not both in,
+    // so no owner claim and no attendee email for the unfinished draft.
+    call.mockImplementationOnce(async () => ({ duplicate: false, recap: false, channel: "meet", meeting: withPlan }));
+    const mid = await POST(
+      request({ conversation_id: "conv1", event_type: "canvas.interaction", properties: {} }, siteKey("tavus")),
+    );
+    expect(await mid.json()).toEqual({ ok: true });
+    expect(mailPdf).not.toHaveBeenCalled();
+    // End of call: both artifacts present, the owner recap is claimable, and
+    // the attendee email goes out on the same signal.
+    call.mockImplementation(async (_kind, name: string) => {
+      if (name === "meetings:tavusEvent") return { duplicate: false, recap: true, channel: "meet", meeting: withPlan };
+      if (name === "meetings:claimBuildPlanPdf") return { claimed: true, duplicate: false, claimedAt: 111 };
+      if (name === "meetings:get") return { ...withPlan, planSmsSentAt: 1 };
+      if (name === "sms:consentFor") return null;
+      return null;
+    });
+    const end = await POST(request(ready("conv1"), siteKey("tavus")));
+    expect(await end.json()).toEqual({ ok: true });
+    expect(mailPdf).toHaveBeenCalledTimes(1);
   });
 });
