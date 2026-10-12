@@ -149,17 +149,22 @@ describe("CallAgenda end-of-call boundaries", () => {
 });
 
 describe("CallAgenda compact variant", () => {
-  it("renders one live line with phase, count and minutes, never the next question", () => {
+  it("keeps phase and count in the live region with the clock outside it", () => {
     const markup = renderToStaticMarkup(
       el(CallAgenda, { agenda: agendaFor(PARTIAL, NOW + 14 * MIN), narrow: true, compact: true }),
     );
     expect(markup).toContain('data-compact="true"');
     expect(markup).toContain("Discovery");
     expect(markup).toContain("3 of 8");
-    expect(markup).toContain("About 14 minutes left");
     expect(markup).not.toContain("Next:");
     expect(markup).not.toContain('role="progressbar"');
     expect(markup.match(/aria-live="polite"/g)).toHaveLength(1);
+    const region = liveRegion(markup);
+    expect(region).toContain("Discovery");
+    expect(region).toContain("3 of 8");
+    expect(region).not.toContain("minutes left");
+    expect(region).not.toContain("minute left");
+    expect(markup).toContain("About 14 minutes left");
   });
 
   it("drops the minutes part when the scheduled end is unknown", () => {

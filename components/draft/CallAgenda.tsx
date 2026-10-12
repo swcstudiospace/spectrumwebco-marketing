@@ -40,17 +40,21 @@ export function CallAgenda({ agenda, narrow, compact = false }: { agenda: CallAg
       : agenda.minutesLeft === 1
         ? "About 1 minute left"
         : `About ${agenda.minutesLeft} minutes left`;
-  // Pinned-stage variant: one count-only live line (phase, N of 8, minutes;
-  // never a seconds ticker) for the narrow sticky region. The full variant
-  // below keeps the progress bar and next question.
+  // Pinned-stage variant: the live region carries phase and count only (never
+  // the clock, exactly as the full variant keeps minutes outside its live
+  // region); minutes render as a separate plain line beneath it.
   if (compact) {
     const short = `${agenda.answered} of ${agenda.total}`;
-    const line = minutes ? `${PHASE_COPY[agenda.phase]} · ${short} · ${minutes}` : `${PHASE_COPY[agenda.phase]} · ${short}`;
     return (
       <section aria-label="Call agenda" data-layout={narrow ? "stacked" : "side"} data-compact="true" style={{ ...frame, padding: "8px 12px" }}>
         <p role="status" aria-live="polite" aria-atomic="true" style={{ margin: 0, fontSize: 13, lineHeight: 1.5, overflowWrap: "anywhere", color: colors.ink, fontFamily: fonts.sans }}>
-          {line}
+          {PHASE_COPY[agenda.phase]} · {short}
         </p>
+        {minutes ? (
+          <p style={{ margin: "2px 0 0", fontSize: 12, lineHeight: 1.5, overflowWrap: "anywhere", color: colors.inkSoft, fontFamily: fonts.sans }}>
+            {minutes}
+          </p>
+        ) : null}
       </section>
     );
   }
