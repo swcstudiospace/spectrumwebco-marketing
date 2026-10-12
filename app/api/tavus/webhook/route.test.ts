@@ -166,4 +166,24 @@ describe("POST /api/tavus/webhook", () => {
     expect(await end.json()).toEqual({ ok: true });
     expect(mailPdf).toHaveBeenCalledTimes(1);
   });
+  it("still attempts the attendee email when the owner send fails, keeping the 500 owner retry signal", async () => {
+    const TOKEN = "ab".repeat(16);
+    const withPlan: Meeting = {
+      ...meeting,
+      cardToken: TOKEN,
+      draft: { planId: "video-intake", goal: "Shape the intake flow" },
+    };
+    call.mockImplementation(async (_kind, name: string) => {
+      if (name === "meetings:tavusEvent") return { duplicate: false, recap: true, channel: "meet", meeting: withPlan };
+      if (name === "meetings:claimBuildPlanPdf") return { claimed: true, duplicate: false, claimedAt: 111 };
+      if (name === "meetings:get") return { ...withPlan, planSmsSentAt: 1 };
+      if (name === "sms:consentFor") return null;
+      return null;
+    });
+    mail.mockResolvedValueOnce(false);
+    const res = await POST(request(ready("conv1"), siteKey("tavus")));
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ ok: false });
+    expect(mailPdf).toHaveBeenCalledTimes(1);
+  });
 });

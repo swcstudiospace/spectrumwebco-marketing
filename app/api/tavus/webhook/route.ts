@@ -21,17 +21,15 @@ export async function POST(request: Request) {
 
   if (out?.recap && !out.duplicate) {
     const sent = await (out.channel === "voice" ? sendVoiceRecap : sendRecap)(out.meeting);
+    // Attendee delivery is independent of the owner result: the end-of-call
+    // signal fires the attendee leg even when the owner send failed (the
+    // 500 below still signals the owner retry). Mid-call callbacks never
+    // reach here — only the recap-claimable signal does.
+    if (out.channel === "meet") await sendAttendeePdf(out.meeting);
     if (!sent) {
       console.error("tavus webhook failed", { hop: "mail", id: out.meeting._id, channel: out.channel });
       return Response.json({ ok: false }, { status: 500 });
     }
   }
-  // The attendee Build Plan PDF never changes the response: owner 500s come
-  // only from the owner send above, and sendAttendeePdf never throws.
-  // Automatic delivery fires only on the end-of-call signal that makes the
-  // owner recap claimable (both transcript and analysis present) — never on
-  // mid-call callbacks such as canvas.interaction, which would email an
-  // unfinished draft and block the completed one.
-  if (out && out.channel === "meet" && out.recap && !out.duplicate) await sendAttendeePdf(out.meeting);
   return Response.json({ ok: true });
 }

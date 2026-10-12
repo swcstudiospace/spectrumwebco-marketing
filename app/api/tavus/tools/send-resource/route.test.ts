@@ -246,7 +246,7 @@ describe("POST /api/tavus/tools/send-resource", () => {
 describe("POST /api/tavus/tools/send-resource sms kinds", () => {
   const smsContact = { ...contact, phone: "0412 345 678", resourcesSent: [] as string[], draft: { planId: "video-intake" } };
   const consent = { phone: "61412345678", consentedAt: Date.now(), kinds: ["card", "deck"], stopped: false };
-  function mockSms(overrides: { contact?: typeof smsContact; consent?: typeof consent | null; claim?: unknown } = {}) {
+  function mockSms(overrides: { contact?: Omit<typeof smsContact, "draft"> & { draft?: { planId?: string } }; consent?: typeof consent | null; claim?: unknown } = {}) {
     callTool.mockImplementation(async (_kind, name) => {
       if (name === "draft:contactForResource") return overrides.contact ?? smsContact;
       if (name === "sms:consentFor") return overrides.consent !== undefined ? overrides.consent : consent;
@@ -469,7 +469,7 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
     const planConsent = { phone: "61412345678", consentedAt: Date.now(), kinds: ["plan"], stopped: false };
     const fetcher = smsFetch();
     for (const draft of [undefined, {}, { planId: "not-a-plan" }]) {
-      mockSms({ contact: { ...smsContact, draft } as typeof smsContact, consent: planConsent });
+      mockSms({ contact: { ...smsContact, draft }, consent: planConsent });
       expect(await (await POST(call({ conversation_id: "conv1", kind: "sms-plan" }, siteKey("tavus")))).json()).toEqual({
         ok: false,
         reason: "plan",
@@ -480,6 +480,19 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
     expect(fetcher).not.toHaveBeenCalled();
     expect(callTool.mock.calls.some(([, name]) => name === "sms:recordInviteSms")).toBe(false);
     expect(callTool.mock.calls.some(([, name]) => name === "draft:markResourceSent")).toBe(false);
+  });
+
+  it("answers the missing plan before the quiet-hours hold, so Ming learns the real blocker", async () => {
+    const planConsent = { phone: "61412345678", consentedAt: Date.now(), kinds: ["plan"], stopped: false };
+    const fetcher = smsFetch();
+    mockSms({ contact: { ...smsContact, draft: undefined }, consent: planConsent });
+    vi.setSystemTime(new Date("2026-10-09T12:00:00Z"));
+    expect(await (await POST(call({ conversation_id: "conv1", kind: "sms-plan" }, siteKey("tavus")))).json()).toEqual({
+      ok: false,
+      reason: "plan",
+      say: SAY.smsPlanMissing,
+    });
+    expect(fetcher).not.toHaveBeenCalled();
   });
 
   it("answers a failed plan claim with the failure line, not the duplicate success", async () => {
