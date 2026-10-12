@@ -10,7 +10,7 @@ All thirteen tools authenticate to the site with the `x-site-key` header, derive
 
 ## Overlays and prompt budget
 
-The prompt carries a one-paragraph Overlays section: the whiteboard, the floating deck and the call agenda, pointed at only once a plan lookup has loaded a plan, never claimed on screen before it is, never a URL read aloud. Measured on 2026-10-12, `node scripts/tavus-pal.mjs --dry-run` reports 4,994 tokens for the meet profile and 4,984 for the outbound profile against the 5,000 guidance; the figure drifts with every prompt or catalogue edit, so the dry run (and `--dry-run --outbound`) is the live check.
+The prompt carries a one-paragraph Overlays section: the whiteboard, the floating deck and the call agenda, pointed at only once a plan lookup has loaded a plan, never claimed on screen before it is, never a URL read aloud. Measured on 2026-10-12, `node scripts/tavus-pal.mjs --dry-run` reports 4,989 tokens for the meet profile and 4,979 for the outbound profile against the 5,000 guidance; the figure drifts with every prompt or catalogue edit, so the dry run (and `--dry-run --outbound`) is the live check.
 
 ## Build plan: swc_lookup_build_plan
 
@@ -56,13 +56,13 @@ Ming does not tell the visitor she is filing the recap as if it were a contract.
 
 ## In-call sends: swc_send_resource
 
-`swc_send_resource` runs only when the visitor asks for something in writing. It takes a `kind`: `plan-deck` (with one allowlisted plan id, the chapter deck plus the draft card link), `overview` (the how-we-build deck plus the draft card link), `card` (the draft card link on its own), `plan-pdf` (the build-plan PDF for that plan, plus the draft card link), `sms-card` (the draft notes link by text), `sms-deck` (the overview deck link by text), or `sms-plan` (the build-plan PDF link by text, only with stored `plan` consent, sharing its once-only marker with the automatic post-call send). Omitting `kind` with a plan keeps the old behaviour: a plan chapter deck. An unknown kind is refused: "I can't send that from here. Ove will confirm it in writing."
+`swc_send_resource` runs only when the visitor asks for something in writing. It takes a `kind`: `plan-deck` (with one allowlisted plan id, the chapter deck plus the draft card link), `overview` (the how-we-build deck plus the draft card link), `card` (the draft card link on its own), `plan-pdf` (the build-plan PDF for that plan, plus the draft card link), or `sms-plan` (the build-plan PDF link by text, only with this booking's opt-in plus stored `plan` consent, sharing its once-only marker with the automatic post-call send). Omitting `kind` with a plan keeps the old behaviour: a plan chapter deck. An unknown kind is refused: "I can't send that from here. Ove will confirm it in writing."
 
 She sends only the resource they asked for. The ledger records each plan's chapter deck, each plan's generated PDF, the overview and the card separately; intro and voice calls for the same meeting share those records. An already-recorded request returns the duplicate response without resending. The deck, generated PDF and notes remain drafts Ove confirms in writing, never quotes or commitments. The tool never returns an email address or a phone number; it answers only ok, a reason, and the say line.
 
 When `kind` is `plan-pdf` with an allowlisted plan id, the email carries the build-plan PDF rendered by the same renderer as the post-call send: `mailBuildPlanPdf` in `lib/mailers.tsx` builds the scene with `buildPlanScene` from `lib/ming-build-plan-scene.ts` and the checklist outcome with `checklistProgress` from `lib/discovery-checklist.ts`, falling back to the text layout when the scene is null, and refuses blocked lines with no bytes sent. The PDF carries the draft line on every page.
 
-After the call the attendee send is automatic: `sendAttendeePdf` in `lib/meetings.ts` emails the Build Plan PDF to the attendee when an email address, a catalogue plan id and a transcript or a stored beat exist, claimed once-only through `claimBuildPlanPdf` and marked with the Convex sent marker, so a duplicate webhook and a sweep retry collapse to one email. The owner recap is unchanged, and a failed send never blocks the recap. Where `plan` SMS consent is stored, the same send attempts the PDF link text (`smsPlanPdfText` in `lib/sms.ts`, one segment, STOP line) without changing the email result.
+After the call the attendee send is automatic: `sendAttendeePdf` in `lib/meetings.ts` emails the Build Plan PDF to the attendee when an email address, a catalogue plan id and a transcript or a stored beat exist, claimed once-only through `claimBuildPlanPdf` and marked with the Convex sent marker, so a duplicate webhook and a sweep retry collapse to one email. The owner recap is unchanged, and a failed send never blocks the recap. Where this booking opted in and `plan` SMS consent is stored, the same send attempts the PDF link text (`smsPlanPdfText` in `lib/sms.ts`, one segment, carrying the `{optout}` token the platform expands) without changing the email result.
 
 Email requests use a stable opaque meeting/resource key at the provider, including the same key for `pdf` and `plan-pdf`. Generated PDFs keep stable bytes for unchanged inputs, while preserving the content guard and draft disclaimer. The ledger stores unique keys, not a new entry for each attempt. Provider replay protection is bounded by Resend's documented 24-hour window, not an exactly-once-forever promise. A changed draft with the same key or a matching request still in progress can fail with 409; Ming must not claim a new send succeeded or silently try another key.
 
@@ -70,11 +70,11 @@ Mail can be accepted before the ledger mark fails. A failure response therefore 
 
 ## Text messages: express opt-in only
 
-SMS never goes out without a stored express opt-in for that Australian mobile: the number, when they consented, and which kinds (`invite` and `plan` at booking; `card`, `deck` and `plan` for in-call texts) they agreed to. Consent is recorded before any non-OTP text is sent. One-time sign-in codes are exempt; everything else needs the stored opt-in first.
+SMS never goes out without a stored express opt-in for that Australian mobile: the number, when they consented, and which kinds (`invite` and `plan` at booking) they agreed to. This booking's checkbox is also stored on the meeting (`meetings.smsOptIn`), and the plan text needs both that flag and the stored `plan` kind. In-call texts are `sms-plan` only. Consent is recorded before any non-OTP text is sent. One-time sign-in codes are exempt; everything else needs the stored opt-in first.
 
-A text is refused when the number is not an Australian mobile, when no opt-in is stored, when the visitor texted STOP, during quiet hours (8pm to 8am Sydney time), when that kind already went out on the call, or when the call already used its text budget (two). Provider errors come back as speak lines, never as technical detail: "I couldn't text that from here. Ove will confirm it in writing."
+A text is refused when the number is not an Australian mobile, when no opt-in is stored, when this booking's checkbox was unchecked, when the visitor texted STOP, during quiet hours (8pm to 8am Sydney time), when that kind already went out on the call, or when the call already used its text budget (two). Provider errors come back as speak lines, never as technical detail: "I couldn't text that from here. Ove will confirm it in writing."
 
-Every text ends with "Reply STOP to end." A STOP reply is stored against the number and future texts stay off until they opt in again.
+Every consent text carries the `{optout}` token directly after the link. The Mobile Message send API expands it to exactly 20 characters chosen for the sender type (` Opt out: Reply Stop` for dedicated or shared numbers, ` OptOut mb.st/XXXXXX` with the account's own 6-character opt-out code for alphanumeric or own-number senders). A STOP reply arrives at `POST /api/sms/inbound`, verified by the timestamped HMAC-SHA256 signature (`X-MM-Timestamp` within 5 minutes, `X-MM-Signature` over `<timestamp>.<raw body>` keyed with `MOBILE_MESSAGE_WEBHOOK_SECRET`); provider `unsubscribe` events and inbound STOP words record through `sms:recordStop` from the sender number only, and future texts stay off until they opt in again.
 
 Ming never dials a number and never transfers a call. Voice stays in the Tavus audio room. If they want a person to ring them, she says Ove handles that, and she does not promise a time.
 
@@ -86,7 +86,7 @@ Ming never dials a number and never transfers a call. Voice stays in the Tavus a
 >
 > Pal brief, Voice section, append: "You cannot dial a phone or transfer a call. A link by text needs a stored express opt-in first."
 >
-> Express opt-in copy (read or shown before the first non-OTP text): "Can Ove text you links from this call on this number? Up to two texts per call, between 8am and 8pm Sydney time. Reply STOP to end texts at any time."
+> Express opt-in copy (read or shown before the first non-OTP text): "Two texts at most: your meeting link when you book and your Build Plan link after the call, sent between 8am and 8pm Sydney time. You can opt out at any time."
 
 ## Follow-up preference: swc_followup_preference
 

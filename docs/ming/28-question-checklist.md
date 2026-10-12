@@ -31,7 +31,7 @@ Only then does she speak a draft architecture, in two or three sentences, drawn 
 
 ## The checklist module
 
-The order above is code: `DISCOVERY_CHECKLIST` in `lib/discovery-checklist.ts` holds the eight questions as `q1`..`q8` in this product-build order, with `DISCOVERY_MINUTES = { total: 30, questions: 22, wrap: 8 }` pinning the 22 and 8 split. `checklistProgress` reads the stored beats (goal answers q1; constraints answer q2 and q5; the screen note answers q3; the draft stack answers q4; the first slice answers q6; the timing line answers q7; the contact line answers q8; an open question marks nothing) and returns the answered count, the next unanswered question and whether the list is done. The same outcome line lands in the Build Plan PDF and on the call visuals.
+The order above is code: `DISCOVERY_CHECKLIST` in `lib/discovery-checklist.ts` holds the eight questions as `q1`..`q8` in this product-build order, with `DISCOVERY_MINUTES = { total: 30, questions: 22, wrap: 8 }` pinning the 22 and 8 split. `checklistProgress` reads the stored beats (goal answers q1; constraints answer q2 and q5; the screen note answers q3; the draft stack answers q4; the first slice answers q6; the timing line answers q7; the contact line answers q8; an open question marks nothing) and returns the answered count, the next unanswered question and whether the list is done. The count reads as N of 8 topics noted on the call visuals, and the same outcome lands in the Build Plan PDF in its plain words.
 
 ## Other tracks
 
