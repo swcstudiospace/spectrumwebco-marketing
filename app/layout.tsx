@@ -7,8 +7,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { MotionRuntime } from "@/components/MotionRuntime";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
+import { Telemetry } from "@/components/Telemetry";
 import { site } from "@/lib/content";
 import { siteSchema } from "@/lib/schema";
 import { ROBOTS } from "@/lib/seo";
@@ -86,8 +85,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Hud />
           <div className="veil" data-veil aria-hidden="true" />
           <MotionRuntime />
-          <Analytics />
-          <SpeedInsights />
+          <Telemetry />
           <ToastLazy />
         </ConvexClientProvider>
       </body>

@@ -12,6 +12,7 @@ const call = vi.mocked(convexCall);
 const mailPdf = vi.mocked(mailBuildPlanPdf);
 
 const TOKEN = "ab".repeat(16);
+const KEY = "c".repeat(32);
 
 function meeting(over: Partial<Meeting> = {}): Meeting {
   return {
@@ -25,6 +26,7 @@ function meeting(over: Partial<Meeting> = {}): Meeting {
     timezone: "Australia/Sydney",
     siteUrl: "https://example.test",
     cardToken: TOKEN,
+    emailKey: KEY,
     status: "completed",
     lastError: "",
     draft: { planId: "video-intake", goal: "Shape the intake flow" },
@@ -74,6 +76,7 @@ describe("sendAttendeePdf", () => {
       cardUrl: `https://example.test/meeting/${TOKEN}`,
       idempotencyKey: "swc-build-plan-meet1",
     });
+    expect(String(mailPdf.mock.calls[0]?.[0].cardUrl)).not.toContain("#k=");
     expect(call.mock.calls.map(([, name]) => name)).toEqual([
       "meetings:claimBuildPlanPdf",
       "meetings:markBuildPlanPdfSent",
@@ -203,6 +206,7 @@ describe("sendAttendeePdf plan link text", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(sentMessage(fetcher).to).toBe("61412345678");
     expect(sentMessage(fetcher).message).toContain(`/meeting/${TOKEN}/plan.pdf`);
+    expect(sentMessage(fetcher).message).not.toContain(KEY);
     // The provider body carries the literal token; the one-segment budget
     // holds on the 20-character expanded form.
     expect(sentMessage(fetcher).message.endsWith(SMS_OPTOUT_TOKEN)).toBe(true);

@@ -1,4 +1,4 @@
-import { cardPath } from "@/convex/lib/draft";
+import { cardPath, emailCardPath } from "@/convex/lib/draft";
 import { AGENT } from "@/convex/lib/site";
 import { booking, contact, site } from "@/lib/content";
 import { convexCall, ConvexUnavailable } from "@/lib/convex/server";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 type Booked =
   | { ok: false; reason: "slot_taken" | "rate_limited" | "busy" }
-  | { ok: true; id: string; status: string; cardToken?: string; cardUrl?: string; existing?: boolean; error: string };
+  | { ok: true; id: string; status: string; cardToken?: string; emailKey?: string; cardUrl?: string; existing?: boolean; error: string };
 
 const notice = {
   rate_limited: "You’ve booked a few calls already today. Reply to your confirmation email or send us a message and we’ll find a time.",
@@ -104,6 +104,9 @@ export async function POST(request: Request) {
   // join), so the dead contract is gone from the type, the mails and the reply.
   const when = whenLabel(start, zone);
   const cardUrl = result.cardToken && /^[a-f0-9]{32}$/.test(result.cardToken) ? `${base}${cardPath(result.cardToken)}` : undefined;
+  // The visitor's invitation mail alone carries the key, inside the URL
+  // fragment. The ICS, the reply and the owner mail keep the plain cardUrl.
+  const visitorUrl = cardUrl && result.cardToken ? `${base}${emailCardPath(result.cardToken, result.emailKey)}` : undefined;
   if (result.error) console.error("meeting needs attention", { hop: "convex", id: result.id, state: result.status, error: result.error });
 
   const mailed = await mailMeeting(
@@ -114,7 +117,7 @@ export async function POST(request: Request) {
       timezone: zone,
       mode,
       topic: need.label,
-      cardUrl,
+      cardUrl: visitorUrl,
       ics: {
         filename: "intro-call.ics",
         content: icsInvite({

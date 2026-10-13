@@ -24,10 +24,11 @@ const slots = vi.mocked(openSlots);
 const status = vi.mocked(bookingStatus);
 
 const CARD_TOKEN = "a".repeat(32);
+const EMAIL_KEY = "b".repeat(32);
 
 type CallMock = { mockImplementation: (fn: (kind: string, name: string, args: unknown) => Promise<unknown>) => unknown };
 
-function installCalls(opts: { existing?: boolean; requestOptinFails?: boolean } = {}) {
+function installCalls(opts: { existing?: boolean; requestOptinFails?: boolean; emailKey?: string | null } = {}) {
   (call as unknown as CallMock).mockImplementation(async (_kind, name: string) => {
     if (name === "meetings:book") {
       return {
@@ -35,6 +36,9 @@ function installCalls(opts: { existing?: boolean; requestOptinFails?: boolean } 
         id: "m1",
         status: "requested",
         cardToken: CARD_TOKEN,
+        // A null opt models a legacy book result with no key; the default
+        // models a fresh keyed booking.
+        ...(opts.emailKey === null ? {} : { emailKey: opts.emailKey ?? EMAIL_KEY }),
         error: "",
         ...(opts.existing ? { existing: true } : {}),
       };
@@ -159,10 +163,62 @@ describe("POST /api/meetings booking contract", () => {
     expect(mail).toHaveBeenCalledTimes(1);
     expect(mail.mock.calls[0][0]).toMatchObject({
       email: "priya@example.com",
-      cardUrl: `https://www.spectrumweb.co/meeting/${CARD_TOKEN}`,
+      cardUrl: `https://www.spectrumweb.co/meeting/${CARD_TOKEN}#k=${EMAIL_KEY}`,
     });
     // The confirmation still flows through the stored meeting, not the reply.
     expect(names()).toContain("sms:requestOptin");
+  });
+
+  it("keys the visitor mail while the reply and owner mail stay plain", async () => {
+    const res = await POST(request(base));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toMatchObject({ ok: true, cardUrl: `https://www.spectrumweb.co/meeting/${CARD_TOKEN}` });
+    expect(JSON.stringify(body)).not.toContain(EMAIL_KEY);
+    expect(JSON.stringify(body)).not.toContain("#k=");
+    expect(mail.mock.calls[0][0]).toMatchObject({
+      email: "priya@example.com",
+      cardUrl: `https://www.spectrumweb.co/meeting/${CARD_TOKEN}#k=${EMAIL_KEY}`,
+    });
+    expect(JSON.stringify(mail.mock.calls[0][1])).not.toContain(EMAIL_KEY);
+  });
+
+  it("keeps the ICS description and url plain on a scheduled booking", async () => {
+    const start = new Date("2026-10-12T00:00:00.000Z");
+    slots.mockResolvedValueOnce([start]);
+    const res = await POST(request({ ...base, mode: "scheduled", starts_at: start.toISOString() }));
+    expect(res.status).toBe(200);
+    const visitor = mail.mock.calls[0][0] as { cardUrl: string; ics: { content: string } };
+    expect(visitor.cardUrl).toBe(`https://www.spectrumweb.co/meeting/${CARD_TOKEN}#k=${EMAIL_KEY}`);
+    expect(visitor.ics.content).not.toContain(EMAIL_KEY);
+    expect(visitor.ics.content).not.toContain("#k=");
+  });
+
+  it("mails the plain link for a legacy result without a key and for a malformed key", async () => {
+    installCalls({ emailKey: null });
+    await POST(request(base));
+    expect(mail.mock.calls[0][0]).toMatchObject({ cardUrl: `https://www.spectrumweb.co/meeting/${CARD_TOKEN}` });
+    expect(String(mail.mock.calls[0][0].cardUrl)).not.toContain("#");
+    mail.mockClear();
+    installCalls({ emailKey: "XYZ" });
+    await POST(request(base));
+    expect(mail.mock.calls[0][0]).toMatchObject({ cardUrl: `https://www.spectrumweb.co/meeting/${CARD_TOKEN}` });
+    expect(String(mail.mock.calls[0][0].cardUrl)).not.toContain("#");
+  });
+
+  it("logs no key on the error path", async () => {
+    (call as unknown as CallMock).mockImplementation(async (_kind, name: string) => {
+      if (name === "meetings:book")
+        return { ok: true, id: "m1", status: "live", cardToken: CARD_TOKEN, emailKey: EMAIL_KEY, error: "tavus_not_configured" };
+      return { ok: true };
+    });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await POST(request(base));
+      expect(JSON.stringify(logged.mock.calls)).not.toContain(EMAIL_KEY);
+    } finally {
+      logged.mockRestore();
+    }
   });
 
   it("carries the owner issue whenever the booking result has an error", async () => {

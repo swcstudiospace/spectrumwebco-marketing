@@ -19,11 +19,13 @@ const mailCard = vi.mocked(mailCardLink);
 const mailPdf = vi.mocked(mailBuildPlanPdf);
 
 const TOKEN = "ab".repeat(16);
+const KEY = "c".repeat(32);
 const contact = {
   id: "meet1",
   name: "Ada Lovelace",
   email: "ada@example.com",
   cardToken: TOKEN,
+  emailKey: KEY,
   resourcesSent: [] as string[],
   siteUrl: "https://example.test",
 };
@@ -180,6 +182,8 @@ describe("POST /api/tavus/tools/send-resource", () => {
     expect(sent).toEqual({ ok: true, say: SAY.cardSent });
     expect(mailCard).toHaveBeenCalledTimes(1);
     expect(mailCard.mock.calls[0][0].cardUrl).toContain("/meeting/");
+    expect(String(mailCard.mock.calls[0][0].cardUrl)).not.toContain("#");
+    expect(JSON.stringify(mailCard.mock.calls[0][0])).not.toContain(KEY);
     expect(JSON.stringify(sent)).not.toContain("@");
 
     callTool.mockReset();
@@ -192,6 +196,27 @@ describe("POST /api/tavus/tools/send-resource", () => {
     ).json();
     expect(missing).toEqual({ ok: false, reason: "mail", say: SAY.cardFailed });
     expect(mailCard).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps every in-call mail link plain even when the contact carries a key", async () => {
+    callTool.mockImplementation(async (_kind, name) => (name === "draft:contactForResource" ? contact : { ok: true }));
+    const payloads = [
+      await (await POST(call({ conversation_id: "conv1", plan: "video-intake" }, siteKey("tavus")))).json(),
+      await (await POST(call({ conversation_id: "conv1", kind: "overview" }, siteKey("tavus")))).json(),
+      await (await POST(call({ conversation_id: "conv1", kind: "card" }, siteKey("tavus")))).json(),
+      await (await POST(call({ conversation_id: "conv1", kind: "plan-pdf", plan: "video-intake" }, siteKey("tavus")))).json(),
+    ];
+    expect(mail).toHaveBeenCalledTimes(1);
+    expect(mailOverview).toHaveBeenCalledTimes(1);
+    expect(mailCard).toHaveBeenCalledTimes(1);
+    expect(mailPdf).toHaveBeenCalledTimes(1);
+    for (const mailer of [mail, mailOverview, mailCard, mailPdf]) {
+      for (const args of mailer.mock.calls) {
+        expect(JSON.stringify(args)).not.toContain("#");
+        expect(JSON.stringify(args)).not.toContain(KEY);
+      }
+    }
+    expect(JSON.stringify(payloads)).not.toContain(KEY);
   });
 
   it.each(["plan-pdf", "pdf"])("dispatches a plan-PDF request for %s and records its distinct resource identity", async (kind) => {
@@ -388,6 +413,7 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
     const sent = JSON.parse(String(fetcher.mock.calls[0][1].body)).messages[0];
     expect(sent.to).toBe("61412345678");
     expect(sent.message).toContain(`/meeting/${TOKEN}/plan.pdf`);
+    expect(sent.message).not.toContain(KEY);
     // The provider body carries the literal token, never a hard-coded tail.
     expect(sent.message.endsWith(SMS_OPTOUT_TOKEN)).toBe(true);
     expect(sent.message).not.toMatch(/reply stop/i);

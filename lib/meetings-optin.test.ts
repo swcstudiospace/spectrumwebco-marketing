@@ -10,6 +10,7 @@ import { sendInviteText, sendOptinText, type Meeting } from "./meetings";
 const call = vi.mocked(convexCall);
 
 const TOKEN = "ab".repeat(16);
+const KEY = "c".repeat(32);
 const SENDER = "0412000000";
 
 function meeting(over: Partial<Meeting> = {}): Meeting {
@@ -24,6 +25,7 @@ function meeting(over: Partial<Meeting> = {}): Meeting {
     timezone: "Australia/Sydney",
     siteUrl: "https://example.test",
     cardToken: TOKEN,
+    emailKey: KEY,
     status: "scheduled",
     lastError: "",
     phone: "0412 345 678",
@@ -251,6 +253,7 @@ describe("sendInviteText", () => {
     expect(body.shorten_urls).toBe(false);
     expect(body.messages[0].to).toBe("61412345678");
     expect(body.messages[0].message).toContain(`/meeting/${TOKEN}`);
+    expect(body.messages[0].message).not.toContain(KEY);
     expect(body.messages[0].custom_ref).toBeUndefined();
     expect(mutations()).toContain("sms:confirmInviteSms");
     expect(mutations()).not.toContain("sms:releaseInviteSms");

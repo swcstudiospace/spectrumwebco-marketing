@@ -54,10 +54,14 @@ type MingRoomProps = {
   activePlanId: string | null;
   shapeChoice?: string;
   card?: DiscoveryInput;
+  // Reads the emailed-link key captured on first render, or undefined when
+  // the visitor arrived without one. A getter, never a value, so the room
+  // effect below keeps depending on token and lifecycle only.
+  emailKey?: () => string | undefined;
 };
 
 const roomInfoRef = makeFunctionReference<"query", { token: string }, RoomInfo | null>("room:roomInfo");
-const joinRoomRef = makeFunctionReference<"action", { token: string }, JoinResult>("room:joinRoom");
+const joinRoomRef = makeFunctionReference<"action", { token: string; emailKey?: string }, JoinResult>("room:joinRoom");
 
 
 const WHY: Record<Exclude<JoinFailure, "early">, string> = {
@@ -605,6 +609,7 @@ function MingRoomOwner({
   activePlanId,
   shapeChoice,
   card,
+  emailKey,
   lifecycle,
 }: MingRoomProps & { lifecycle: RoomLifecycle }) {
   const info = useQuery(roomInfoRef, { token });
@@ -820,6 +825,7 @@ function MingRoomOwner({
   const joinRef = useRef(join);
   const onShowChapterRef = useRef(onShowChapter);
   const onChapterRef = useRef(onChapter);
+  const emailKeyRef = useRef(emailKey);
   const manualRef = useRef(false);
   // Set only by the visitor-facing `showChapter` below. Automatic tool cues
   // (deckCue) move only the cue slot without setting it, so they never steal
@@ -831,7 +837,8 @@ function MingRoomOwner({
     activePlanRef.current = activePlanId;
     onShowChapterRef.current = onShowChapter;
     onChapterRef.current = onChapter;
-  }, [activePlanId, onAsk, onShowChapter, onChapter, join]);
+    emailKeyRef.current = emailKey;
+  }, [activePlanId, onAsk, onShowChapter, onChapter, join, emailKey]);
 
   const showChapter = useCallback<ShowChapter>((slug) => {
     const next = openChapter(slug);
@@ -984,7 +991,8 @@ function MingRoomOwner({
     let liveAsk: AskMing | null = null;
     const dependencies: RoomDependencies<DailyCall> = {
       openRoom: async () => {
-        const result = await joinRef.current({ token }).catch(() => { throw new Error(WHY.failed); });
+        const key = emailKeyRef.current?.();
+        const result = await joinRef.current({ token, ...(key ? { emailKey: key } : {}) }).catch(() => { throw new Error(WHY.failed); });
         if (!result.ok) throw new Error(result.reason === "early" ? `The room opens at ${when(result.opensAt)}.` : WHY[result.reason]);
         return { url: result.url, name: result.name, conversationId: result.conversationId, chapterDocuments: result.chapterDocuments ?? {} };
       },

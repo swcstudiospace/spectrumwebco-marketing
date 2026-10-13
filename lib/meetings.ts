@@ -42,6 +42,7 @@ export type Meeting = {
   roomUrl?: string;
   siteUrl?: string;
   cardToken?: string;
+  emailKey?: string;
   tavusConversationId?: string;
   voiceUrl?: string;
   draft?: {
