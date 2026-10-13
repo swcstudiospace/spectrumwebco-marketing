@@ -34,38 +34,53 @@ Out of scope:
 
 ### The key
 - **D-01:** Each meeting gets a random 32-hex `emailKey` when the meeting row is created, generated the same way `cardToken` is. It is never rotated. A repeat booking reuses its meeting's key.
-- **D-02:** The meeting row gains `emailKey?: string` and `emailVerifiedAt?: number`. Both are optional, so the schema needs no migration. Legacy rows have neither and stay unverified forever (fail closed). Storing a hash instead of the raw key is the planner's call. Either way, comparison is constant-time, and the key never reaches a log line, an error body or a client other than through the visitor's email.
+- **D-02:** The meeting row gains `emailKey?: string` and `emailVerifiedAt?: number`. Both are optional, so the schema needs no migration. Legacy rows have neither and stay unverified forever (fail closed). The key is stored raw, like `cardToken`, because the repeat-booking resend must rebuild the same link from `book`'s return without rotating the key, which a hash cannot do (amended after pattern mapping). Comparison is constant-time. The key never reaches a log line, an error body, a validator error, or any client other than through the visitor's invitation email.
 
 ### Where the key travels
-- **D-03:** The key travels only inside the URL fragment of the meeting link, as `/meeting/<cardToken>#k=<emailKey>`, and only in emails sent to the booking's own address: the visitor's confirmation or card email and the repeat-booking resend to the matched address. The fragment never reaches a server, an access log or a referrer.
+- **D-03:** The key travels only inside the URL fragment of the meeting link, as `/meeting/<cardToken>#k=<emailKey>`, and only in the visitor's invitation email that the booking route sends to the booking's own address. That covers both the fresh booking and the repeat-booking resend. The in-call `MeetingCardLink` email (`mailCardLink`) stays plain (amended after research, Open Question 2). The fragment never reaches a server, an access log or a referrer.
 - **D-04:** The key is NEVER in:
   - the booking JSON reply (`cardUrl` stays plain, so the booking page's Join now opens an unverified call);
   - any SMS text, including the meeting-link text sent after YES (a confirmed phone proves the phone, not the email);
   - the owner's notification or recap emails;
   - calendar invites or ICS attachments;
   - push or webhook payloads;
-  - logs.
-  The plans must enumerate every place a meeting URL is built and prove each one.
+  - logs;
+  - the attendee plan PDF email, which BCCs the owner.
+  The plans must enumerate every place a meeting URL is built (the research inventory has 22 rows) and prove each one. In the booking route, the keyed visitor link and the plain `cardUrl` used by the reply and the ICS file are two separate values.
 
 ### Verification on join
 - **D-05:** The room page reads `k` from `location.hash` and removes the fragment with `history.replaceState` before or at the join, so it is not bookmarked, shared or kept in history. It passes the value to `joinRoom` as `emailKey`. A malformed value is dropped; reading and parsing live in a small pure helper with unit tests.
 - **D-06:** On every successful `joinRoom` path (new, rejoin, adopted), a presented key that matches marks `emailVerifiedAt = now` if it is unset. This is idempotent. On the new path, the mark lands before the Tavus conversation is created, so that conversation can carry memory tags. A missing or wrong key never fails or changes the join and never logs anything about the key. The join result does not echo the key.
 
 ### Memory gates (all fail closed)
-- **D-07:** Room conversations send `participant_tags` only when memory is on (`memoryOff()` false) and the meeting is email-verified when the conversation is created. A conversation created unverified keeps no tags for its whole life. A later verified rejoin reuses the existing conversation and does not re-create it.
+- **D-07:** Room conversations send `participant_tags` only when memory is on (`memoryOff()` false) and the meeting is email-verified when the conversation is created. This applies to every creator: the summon inside `book`, the scheduled summon and its cron sweep, and `joinRoom`'s new and adopted paths. The gate fails closed (`verified !== true`), because `convex/` is not type-checked. A conversation created unverified keeps no tags for its whole life. A later verified rejoin reuses the existing conversation and never re-creates it.
+  - Accepted consequence (amended after pattern mapping): the server summons the conversation before the visitor joins, inside `book` for Start now and about 60 s before start for scheduled calls. So native Tavus memory tags apply only when the visitor verified before the summon.
+  - Cross-call recall therefore rests on Hindsight (D-09, D-10), which checks verification when it runs. CALL-07 still holds.
+  - The owner is told this in the milestone report.
 - **D-08:** The consented voice follow-up sends `participant_tags` only when memory is on and its originating meeting is email-verified.
 - **D-09:** The Hindsight writer (`memory:notes` / `remember`) retains nothing unless the meeting is email-verified when the write runs. An impersonator's call therefore cannot plant notes under the victim's tag.
 - **D-10:** `draft:visitorTag` returns null unless the meeting resolved from the conversation is email-verified. The recall route then answers its existing "no note" line. There is no new spoken copy and no log line.
 
 ### Copy and docs
-- **D-11:** No booking-page copy changes. The existing "We've emailed your video room link to {email}" stands.
-  - MEETINGS-SETUP (operator) explains that memory works only for calls joined through the emailed link and how CALL-07 is graded.
-  - Ming's knowledge base gets one short, guarded line she may use if a visitor asks whether she remembers them and recall finds nothing: she keeps notes between calls only when the visitor joins from the link in their email.
+- **D-11:** The booking flow is unchanged and the existing "We've emailed your video room link to {email}" stands. Every claim that memory carries across calls "with the same email" must stay true, so each one is amended to require the emailed link (amended after research, Open Question 3). The rule is: notes carry across calls the visitor joins from the link in their email.
+  - **Booking page host copy (`lib/content.ts`):** the body's "keeps notes between calls booked with the same email address" becomes "keeps notes between calls you join from the link in your email". The point "Keeps notes between calls booked with the same email address" becomes "Keeps notes between calls you join from the link in your email".
+  - **Confirmation email:** its matching fact says the same. Update the pinned fact in `lib/meeting-confirmed-email.test.ts` to the new wording.
+  - **Ming's knowledge base:**
+    - `docs/ming/21-privacy-memory-and-data.md` (the scope line and the spoken "Outcome" line) and `docs/ming/09-tools-slides-and-voice.md` (the `memory` paragraph) say notes carry across calls joined from the link in the visitor's email.
+    - The spoken line becomes "I remember notes between our calls when you join from the link in your email, and I will say when I am using one."
+    - Add one guarded line she may use when recall finds nothing: she keeps notes between calls only when the visitor joins from the link in their email.
+    - Do not add a new `docs/ming` file, because the index count is pinned.
+  - **PAL prompt and guardrail (`scripts/tavus-pal.mjs`):** "Notes carry across calls with the same email" becomes "Notes carry across calls joined from the emailed link", in both lines and in every profile that carries them. `npm run preflight` must still show both prompts under 5,000 tokens (meet sits at 4,987). If the meet prompt would exceed the budget, keep the guardrail change and report the prompt line to the orchestrator instead of trimming other prompt text.
+  - **MEETINGS-SETUP (operator):** explains that memory works only for calls joined through the emailed link, the native-Tavus-tags consequence of D-07, and how CALL-07 is graded.
   - No price, date, effort or team size anywhere, and the brand says SI.
 - **D-12:** Past memories are not re-keyed. The product has not launched; production holds only QA history.
+- **D-13:** MEM-03 covers third-party page scripts.
+  - `<Analytics/>` and `<SpeedInsights/>` in the root layout build event URLs from `location.href`, fragment included. Both get a `beforeSend` that strips the URL fragment from every event, through a small client wrapper, because the server layout cannot pass function props.
+  - The key is also read and cleared as early as possible: in `LiveCompanionDraft`'s mount effect, before `MingRoom` mounts, guarded against React Strict Mode's double run.
+  - The harness URL has no hash, so the harness only needs a rebuild.
 
 ### Claude's Discretion
-- Whether to store a hash of the key, and the exact helper names and file split.
+- The exact helper names and file split. The key is stored raw (D-02).
 - How the meeting page hands the key to `MingRoom` and `joinRoom`, following the existing pattern for the card token.
 - Whether the harness join fixture needs an `emailKey` pass-through. The scenario counts stay as they are (sweep 72, resize 11, keyboard 12, cue 9, speech 4).
 - Test placement, following the existing suites: convex-test for D-06 to D-10, route and lib suites for D-03 and D-04, and a unit suite for the fragment helper.
