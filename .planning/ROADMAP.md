@@ -79,7 +79,7 @@ Owner ordering decision (2026-10-13): every code phase (34-37) lands and passes 
 
 - [ ] **Phase 34: In-Room Presentation Cues and Speech Guard** - Code: chapter frame follows Ming's screenVideo track and the uploaded document ids; her transcript and captions pass the banned-content guard (F12, F14)
 - [x] **Phase 35: Hindsight Call Memory Writer** - Code: call notes are retained under the visitor's participant tag, and memory failures are logged without blocking the recap (FIX-05, IN-05) (completed 2026-10-13)
-- [ ] **Phase 36: Booking Link Privacy and SMS Double Opt-in** - Code: a repeat booking never returns a card link, and texts go only to a number that replied YES and never said STOP (U-2b, U-1)
+- [x] **Phase 36: Booking Link Privacy and SMS Double Opt-in** - Code: a repeat booking never returns a card link, and texts go only to a number that replied YES and never said STOP (U-2b, U-1) (completed 2026-10-13)
 - [ ] **Phase 37: Voice Consent Payload and Pre-Provisioning Gate** - Code: the voice tool sends a native boolean consent, and the whole code set passes the gate before any re-provisioning (F6, FIX-08)
 - [ ] **Phase 38: PAL Re-provisioning and Knowledge Base** - Live (operator): both PALs re-provisioned from the script, stale README removed, knowledge recrawled, `--check` clean, Convex env pointed at the new PALs
 - [ ] **Phase 39: Production SMS Enablement** - Live (operator): a dedicated sender, credentials and the signed inbound webhook, proven by a real phone completing the double opt-in
@@ -233,7 +233,7 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 |-------|-----------|----------------|--------|-----------|
 | 34. In-Room Presentation Cues and Speech Guard | v2.2 | 0/TBD | Not started | - |
 | 35. Hindsight Call Memory Writer | v2.2 | 2/2 | Complete    | 2026-10-13 |
-| 36. Booking Link Privacy and SMS Double Opt-in | v2.2 | 0/TBD | Not started | - |
+| 36. Booking Link Privacy and SMS Double Opt-in | v2.2 | 3/3 | Complete    | 2026-10-13 |
 | 37. Voice Consent Payload and Pre-Provisioning Gate | v2.2 | 0/TBD | Not started | - |
 | 38. PAL Re-provisioning and Knowledge Base | v2.2 | 0/TBD | Not started | - |
 | 39. Production SMS Enablement | v2.2 | 0/TBD | Not started | - |

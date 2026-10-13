@@ -22,16 +22,16 @@ Order: FIX and OPTIN land and pass the gate before PROV; PROV, SMS-01 and SMS-02
 - [ ] **FIX-04** [code]: Ming's lines in the room transcript and captions pass the same banned-content guard as the draft card before they render, so a price, date, effort or team-size phrase she speaks is never shown as text on the page; her audio is unchanged (F14)
 - [x] **FIX-05** [code]: After an intro call ends, that call's notes (passed through the banned-content guard, with no email address) are retained in the Hindsight bank that recall reads, tagged only with the visitor's participant tag, so a returning visitor's recall finds their own notes and never another visitor's; with `TAVUS_MEMORY=off` nothing is retained
 - [x] **FIX-06** [code]: A failed Hindsight retain or recall is logged with the meeting id and the failure reason, never the visitor's email, tag or note text, and never blocks or delays the owner recap or the attendee emails (IN-05)
-- [ ] **FIX-07** [code]: A caller who submits an existing booking's email and exact slot gets a response with no card token and no `/meeting/<cardToken>` link; the meeting link reaches only the booking's email address and, after double opt-in, its confirmed number (U-2b)
+- [x] **FIX-07** [code]: A caller who submits an existing booking's email and exact slot gets a response with no card token and no `/meeting/<cardToken>` link; the meeting link reaches only the booking's email address and, after double opt-in, its confirmed number (U-2b)
 - [ ] **FIX-08** [code]: With FIX-01 to FIX-07 and OPTIN-01 to OPTIN-05 in place, tests, lint, build and `node scripts/tavus-pal.mjs --dry-run` (meet and `--outbound`) pass and both system prompts stay under 5,000 tokens, before any re-provisioning
 
 ### SMS double opt-in (OPTIN)
 
-- [ ] **OPTIN-01** [code]: The booking checkbox copy tells the visitor they will get one text asking them to reply to confirm, and that no meeting or plan text is sent until they do
-- [ ] **OPTIN-02** [code]: A booking with the box ticked and a valid Australian mobile sends exactly one confirmation text that names Spectrum Web Co, asks for a reply of YES and carries no link, and stores the number as pending, not consented
-- [ ] **OPTIN-03** [code]: A YES reply from that number, verified through the signed inbound webhook, records consent for the `invite` and `plan` kinds and then sends the meeting link text once
-- [ ] **OPTIN-04** [code]: A number that has not replied YES receives no text other than the single confirmation request: no meeting link text, no plan link text and no mid-call `sms-plan` text, and Ming's mid-call text request says a text needs a confirmed number
-- [ ] **OPTIN-05** [code]: A STOP reply or a provider unsubscribe at any point, before or after confirmation, records the opt-out and no further text goes to that number; a later booking with the box ticked does not clear a stored STOP and sends no confirmation request to it
+- [x] **OPTIN-01** [code]: The booking checkbox copy tells the visitor they will get one text asking them to reply to confirm, and that no meeting or plan text is sent until they do
+- [x] **OPTIN-02** [code]: A booking with the box ticked and a valid Australian mobile sends exactly one confirmation text that names Spectrum Web Co, asks for a reply of YES and carries no link, and stores the number as pending, not consented
+- [x] **OPTIN-03** [code]: A YES reply from that number, verified through the signed inbound webhook, records consent for the `invite` and `plan` kinds and then sends the meeting link text once
+- [x] **OPTIN-04** [code]: A number that has not replied YES receives no text other than the single confirmation request: no meeting link text, no plan link text and no mid-call `sms-plan` text, and Ming's mid-call text request says a text needs a confirmed number
+- [x] **OPTIN-05** [code]: A STOP reply or a provider unsubscribe at any point, before or after confirmation, records the opt-out and no further text goes to that number; a later booking with the box ticked does not clear a stored STOP and sends no confirmation request to it
 
 ### Production SMS enablement (SMS)
 
@@ -120,13 +120,13 @@ Which phases cover which requirements. Filled by the roadmapper.
 | FIX-04 | Phase 34 | Pending |
 | FIX-05 | Phase 35 | Complete |
 | FIX-06 | Phase 35 | Complete |
-| FIX-07 | Phase 36 | Pending |
+| FIX-07 | Phase 36 | Complete |
 | FIX-08 | Phase 37 | Pending |
-| OPTIN-01 | Phase 36 | Pending |
-| OPTIN-02 | Phase 36 | Pending |
-| OPTIN-03 | Phase 36 | Pending |
-| OPTIN-04 | Phase 36 | Pending |
-| OPTIN-05 | Phase 36 | Pending |
+| OPTIN-01 | Phase 36 | Complete |
+| OPTIN-02 | Phase 36 | Complete |
+| OPTIN-03 | Phase 36 | Complete |
+| OPTIN-04 | Phase 36 | Complete |
+| OPTIN-05 | Phase 36 | Complete |
 | SMS-01 | Phase 39 | Pending |
 | SMS-02 | Phase 39 | Pending |
 | SMS-03 | Phase 39 | Pending |
