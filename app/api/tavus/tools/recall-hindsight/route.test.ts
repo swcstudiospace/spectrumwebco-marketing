@@ -29,13 +29,21 @@ describe("recall-hindsight", () => {
     fetchMock.mockReset();
   });
 
-  it("says it does not have the note when Hindsight is not configured", async () => {
+  it("says it does not have the note when Hindsight is not configured, and logs nothing", async () => {
     vi.stubEnv("SITE_SERVER_SECRET", "route-test-secret");
     vi.stubGlobal("fetch", fetchMock);
-    const res = await POST(call({ conversation_id: "conv1", bank: "swc-solutions-architect", query: "default stack" }));
-    expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ ok: false, say: expect.stringContaining("Ove will confirm") });
-    expect(fetchMock).not.toHaveBeenCalled();
+    vi.stubEnv("HINDSIGHT_API_URL", "");
+    vi.stubEnv("HINDSIGHT_API_KEY", "");
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const res = await POST(call({ conversation_id: "conv1", bank: "swc-solutions-architect", query: "default stack" }));
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ ok: false, say: expect.stringContaining("Ove will confirm") });
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(logged).not.toHaveBeenCalled();
+    } finally {
+      logged.mockRestore();
+    }
   });
 
   it("returns no note without calling Hindsight when no visitor resolves", async () => {

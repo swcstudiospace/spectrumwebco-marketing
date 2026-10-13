@@ -745,6 +745,8 @@ describe("meetings", () => {
       await ctx.db.insert("smsConsents", {
         phone: "61434567890",
         consentedAt: Date.now(),
+        // Confirmed by YES, then STOP: the sweep must still skip it.
+        confirmedAt: Date.now(),
         kinds: ["invite", "plan"],
         stopped: true,
         stoppedAt: Date.now(),

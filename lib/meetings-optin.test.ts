@@ -284,6 +284,15 @@ describe("sendInviteText", () => {
     }
   });
 
+  it("sends nothing to a confirmed number that later replied STOP", async () => {
+    const m = meeting();
+    const fetcher = mockSms(m, { consent: inviteConsent({ stopped: true }) });
+    await sendInviteText(m);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(mutations()).not.toContain("sms:recordInviteSms");
+    expect(mutations()).not.toContain("sms:confirmInviteSms");
+  });
+
   it("holds in quiet hours and records STOP when blocked", async () => {
     const m = meeting();
     vi.setSystemTime(new Date("2026-10-09T12:00:00Z"));

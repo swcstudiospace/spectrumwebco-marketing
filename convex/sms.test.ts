@@ -119,6 +119,38 @@ describe("sms requestOptin", () => {
     expect(notifyBodies()).toEqual([]);
   });
 
+  it("returns stopped for a confirmed number that later replied STOP, scheduling no invite", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true });
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: Date.now(),
+        confirmedAt: Date.now(),
+        kinds: ["invite", "plan"],
+        stopped: false,
+        updatedAt: Date.now(),
+      });
+    });
+    await t.mutation(recordStop, { secret: SECRET, phone: "61412345678" });
+    expect(await t.mutation(requestOptin, { secret: SECRET, meetingId: id })).toEqual({ action: "stopped" });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await rowFor(t, "61412345678")).toMatchObject({ stopped: true });
+    expect(notifyBodies()).toEqual([]);
+  });
+
+  it("no longer serves sms:recordConsent, so no caller can clear a STOP through it", async () => {
+    const t = convexTest(schema, modules);
+    const recordConsent = makeFunctionReference<"mutation", Record<string, unknown>, unknown>("sms:recordConsent");
+    await t.mutation(recordStop, { secret: SECRET, phone: "61412345678" });
+    await expect(
+      t.mutation(recordConsent, { secret: SECRET, phone: "61412345678", kinds: ["invite", "plan"] }),
+    ).rejects.toThrow();
+    expect(await rowFor(t, "61412345678")).toMatchObject({ stopped: true, kinds: [] });
+  });
+
   it("returns invite and schedules invite-sms at the window for a confirmed row", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
@@ -152,6 +184,23 @@ describe("sms requestOptin", () => {
     // One YES covers both bookings: a single confirmation text went out.
     expect(notifyBodies().filter((b) => b.kind === "optin-sms")).toHaveLength(1);
     expect(await rowFor(t, "61412345678")).toMatchObject({ pendingMeetings: [second, first] });
+  });
+
+  it("keeps at most three pending meetings, newest first", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
+    const t = convexTest(schema, modules);
+    const ids: string[] = [];
+    for (const email of ["a@example.com", "b@example.com", "c@example.com", "d@example.com"]) {
+      ids.push(await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true, email }));
+    }
+    expect(await t.mutation(requestOptin, { secret: SECRET, meetingId: ids[0] })).toEqual({ action: "request" });
+    for (const id of ids.slice(1)) {
+      expect(await t.mutation(requestOptin, { secret: SECRET, meetingId: id })).toEqual({ action: "pending" });
+    }
+    expect(await rowFor(t, "61412345678")).toMatchObject({ pendingMeetings: [ids[3], ids[2], ids[1]] });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies().filter((b) => b.kind === "optin-sms")).toHaveLength(1);
   });
 
   it("returns capped past the unanswered cap, scheduling nothing", async () => {

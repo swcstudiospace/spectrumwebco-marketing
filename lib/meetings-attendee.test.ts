@@ -227,6 +227,14 @@ describe("sendAttendeePdf plan link text", () => {
     expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
   });
 
+  it("skips the text for a confirmed number that later replied STOP and keeps the email result", async () => {
+    const fetcher = mockSms({ consent: { ...consent, stopped: true } });
+    expect(await sendAttendeePdf(smsMeeting())).toBe(true);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(call.mock.calls.some(([, name]) => name === "sms:recordInviteSms")).toBe(false);
+    expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
+  });
+
   it("refuses the text without this booking's opt-in and keeps the email result", async () => {
     // An unchecked box stores false; a pre-change row carries no field.
     // Both read as not opted in and never claim.

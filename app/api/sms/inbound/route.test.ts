@@ -100,7 +100,12 @@ describe("POST /api/sms/inbound", () => {
       headers: { "content-type": "application/json", "x-mm-timestamp": ts, "x-mm-signature": sign(ts, `${raw} `) },
       body: raw,
     });
-    for (const req of [wrongSecret, tampered]) {
+    // A YES bound to the opt-in ref but signed with another secret never confirms.
+    const forgedYes = signed(
+      { type: "inbound", sender: "0412345678", message: "YES", original_custom_ref: "swc-optin" },
+      { secret: "another-secret" },
+    );
+    for (const req of [wrongSecret, tampered, forgedYes]) {
       const res = await POST(req);
       expect(res.status).toBe(401);
       expect(await res.text()).toBe("");
