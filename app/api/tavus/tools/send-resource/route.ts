@@ -7,6 +7,7 @@ import {
   SMS_MAX_PER_CALL,
   expandOptOutToken,
   sendSms,
+  smsAllowed,
   smsConfig,
   smsFitsBudget,
   smsIdempotencyKey,
@@ -43,6 +44,7 @@ type Consent = {
   phone: string;
   consentedAt: number;
   kinds: string[];
+  confirmedAt?: number;
   stopped: boolean;
 } | null;
 
@@ -170,8 +172,8 @@ async function sendSmsKind(kind: string, conversationId: string) {
 
   const consent = await loadTool<Consent>("query", "sms:consentFor", { secret: toolSecret(), phone: to });
   if (!consent.ok) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
-  if (!consent.value || consent.value.stopped || !consent.value.kinds.includes(SMS_KINDS[kind].smsKind)) {
-    if (consent.value?.stopped) return speak({ ok: false, reason: "stopped", say: SAY.smsStopped });
+  if (consent.value?.stopped) return speak({ ok: false, reason: "stopped", say: SAY.smsStopped });
+  if (!smsAllowed(consent.value, SMS_KINDS[kind].smsKind)) {
     return speak({ ok: false, reason: "consent", say: SAY.smsConsent });
   }
   // Per-booking opt-in (D-03, T6): this booking's checkbox, read through the

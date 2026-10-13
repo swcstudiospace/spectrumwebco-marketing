@@ -8,7 +8,7 @@ export type SendSmsHookPayload = { user?: { id?: string; phone?: string }; sms?:
 
 export type SmsConfig = { username: string; password: string; sender: string };
 
-export type SmsResult = { ok: true; id: string } | { ok: false; status: number; reason: string };
+export type SmsResult = { ok: true; id: string } | { ok: false; status: number; reason: string; blocked: boolean };
 
 const HOST = new URL(site.url).hostname;
 
@@ -19,12 +19,10 @@ export function smsText(otp: string) {
 export const SMS_SINGLE_SEGMENT = 160;
 export const SMS_CONCAT_SEGMENT = 153;
 export const SMS_MAX_CONCAT_SEGMENTS = 2;
-export const SMS_QUIET_START_HOUR = 20;
-export const SMS_QUIET_END_HOUR = 8;
 export const SMS_TIME_ZONE = "Australia/Sydney";
 // Single source of truth lives in convex/lib/sms.ts so the Convex sweep can
-// share the budget without importing server-only code.
-export { SMS_MAX_PER_CALL } from "@/convex/lib/sms";
+import { SMS_QUIET_END_HOUR, SMS_QUIET_START_HOUR } from "@/convex/lib/sms";
+export { SMS_MAX_PER_CALL, SMS_QUIET_END_HOUR, SMS_QUIET_START_HOUR, smsAllowed } from "@/convex/lib/sms";
 
 const GSM_BASIC = "@£$¥èùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà";
 const GSM_EXTENDED = "^{}\\[~]|€";
@@ -82,6 +80,18 @@ export function smsInviteText(meetingUrl: string) {
   return `Your Spectrum Web Co meeting is booked: ${meetingUrl}${SMS_OPTOUT_TOKEN}`;
 }
 
+// Double opt-in confirmation: one link-free text naming Spectrum Web Co and
+// asking for YES, sent with custom_ref swc-optin so the inbound YES matcher
+// can bind the reply to this message. The plan-only variant goes out when,
+// at send time, no meeting in the number's pendingMeetings is still active:
+// a night-time Start-now booking has ended before its morning confirmation.
+export const SMS_OPTIN_REF = "swc-optin";
+
+export function smsOptinText(variant: "meeting" | "plan" = "meeting") {
+  const link = variant === "plan" ? "your Build Plan link" : "your meeting link";
+  return `Spectrum Web Co: reply YES to get ${link} by text. If you did not book with us, ignore this.${SMS_OPTOUT_TOKEN}`;
+}
+
 // Post-call build-plan link: the PDF travels by email and this text carries
 // only its link, fixed copy so a name never lands in the text (keeps GSM-7
 // and the one-segment budget). No WebOTP line here; same D-01 contract as
@@ -98,11 +108,19 @@ export function smsQuietHours(now: Date = new Date()) {
   return hour >= SMS_QUIET_START_HOUR || hour < SMS_QUIET_END_HOUR;
 }
 
-const STOP_WORDS = ["stop", "stopall", "unsubscribe", "cancel", "end", "quit", "opt out", "optout", "remove"];
+const STOP_WORDS = ["stop", "stopall", "unsubscribe", "cancel", "end", "quit", "opt out", "optout", "remove", "reply stop"];
 
 export function isStopMessage(text: string) {
   const normalised = text.trim().toLowerCase().replace(/\s+/g, " ").replace(/[^a-z ]/g, "");
   return STOP_WORDS.some((word) => normalised === word || normalised.startsWith(`${word} `));
+}
+
+// Double opt-in YES: exactly yes or y after NFKC, lowercase and collapsing
+// every run of non-letters to one space. Yes with an emoji or a bang
+// matches; yes please, yeah and yes stop do not. The STOP check runs first.
+export function isYesMessage(text: string) {
+  const normalised = text.normalize("NFKC").toLowerCase().replace(/[^a-z]+/g, " ").trim();
+  return normalised === "yes" || normalised === "y";
 }
 
 export function smsIdempotencyKey(kind: string, conversationId: string) {
@@ -116,7 +134,7 @@ export function smsConfig(env: Record<string, string | undefined> = process.env)
   return username && password ? { username, password, sender } : null;
 }
 
-export async function sendSms(to: string, message: string, config: SmsConfig, key?: string): Promise<SmsResult> {
+export async function sendSms(to: string, message: string, config: SmsConfig, key?: string, customRef?: string): Promise<SmsResult> {
   try {
     const res = await fetch(SMS_ENDPOINT, {
       method: "POST",
@@ -126,14 +144,14 @@ export async function sendSms(to: string, message: string, config: SmsConfig, ke
         accept: "application/json",
         ...(key ? { "idempotency-key": key } : {}),
       },
-      body: JSON.stringify({ messages: [{ to, message, sender: config.sender }] }),
+      body: JSON.stringify({ shorten_urls: false, messages: [{ to, message, sender: config.sender, ...(customRef ? { custom_ref: customRef } : {}) }] }),
       signal: AbortSignal.timeout(4500),
     });
     const data = (await res.json().catch(() => ({}))) as { results?: { status?: string; message_id?: string | number; error?: string }[]; error?: string; message?: string };
     const result = data.results?.[0];
     if (res.ok && result?.status === "success") return { ok: true, id: String(result.message_id ?? "") };
-    return { ok: false, status: res.status, reason: String(result?.error ?? result?.status ?? data.error ?? data.message ?? res.statusText) };
+    return { ok: false, status: res.status, reason: String(result?.error ?? result?.status ?? data.error ?? data.message ?? res.statusText), blocked: result?.status === "blocked" };
   } catch (err) {
-    return { ok: false, status: 0, reason: err instanceof Error ? err.name : "network" };
+    return { ok: false, status: 0, reason: err instanceof Error ? err.name : "network", blocked: false };
   }
 }

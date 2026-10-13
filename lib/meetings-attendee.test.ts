@@ -143,7 +143,13 @@ describe("sendAttendeePdf", () => {
 });
 
 describe("sendAttendeePdf plan link text", () => {
-  const consent = { phone: "61412345678", consentedAt: Date.now(), kinds: ["invite", "plan"], stopped: false };
+  const consent: { phone: string; consentedAt: number; confirmedAt?: number; kinds: string[]; stopped: boolean } = {
+    phone: "61412345678",
+    consentedAt: Date.now(),
+    confirmedAt: Date.now(),
+    kinds: ["invite", "plan"],
+    stopped: false,
+  };
 
   function mockSms(overrides: {
     consent?: typeof consent | null;
@@ -209,6 +215,13 @@ describe("sendAttendeePdf plan link text", () => {
 
   it("skips the text without plan consent and keeps the email result", async () => {
     const fetcher = mockSms({ consent: { ...consent, kinds: ["invite"] } });
+    expect(await sendAttendeePdf(smsMeeting())).toBe(true);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
+  });
+
+  it("skips the text for a legacy row with kinds but no confirmedAt", async () => {
+    const fetcher = mockSms({ consent: { ...consent, confirmedAt: undefined } });
     expect(await sendAttendeePdf(smsMeeting())).toBe(true);
     expect(fetcher).not.toHaveBeenCalled();
     expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);

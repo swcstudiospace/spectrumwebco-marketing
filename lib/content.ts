@@ -1158,7 +1158,7 @@ export const booking = {
     pending: "We’ve got your request and will email your video room link shortly.",
     smsOptIn: {
       label: "Text me the meeting link",
-      hint: "Two texts at most: your meeting link when you book and your Build Plan link after the call, sent between 8am and 8pm Sydney time. You can opt out at any time.",
+      hint: "We’ll text this number once to ask you to reply YES. We send no meeting or Build Plan text until you do. After that: your meeting link, and your Build Plan link after the call. Texts go out between 8am and 8pm Sydney time, and you can reply STOP at any time to opt out.",
     },
   },
   offline: "Live booking is warming up — pick a time and we’ll confirm your invite by email.",

@@ -40,7 +40,7 @@ beforeEach(() => {
   call.mockReset();
   call.mockResolvedValue({ ok: true });
 });
-afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); vi.useRealTimers(); });
 
 describe("POST /api/sms/inbound", () => {
   it("answers an empty 401 when the secret is unset and never touches Convex", async () => {
@@ -52,6 +52,10 @@ describe("POST /api/sms/inbound", () => {
   });
 
   it("rejects missing, non-numeric, stale and future timestamps with an empty 401", async () => {
+    // Pinned clock: the route compares against its own Date.now, so signing
+    // at now plus 301 must read as 301 on both sides, never 300.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
     const body = { type: "unsubscribe", sender: "0412345678" };
     const now = nowSeconds();
     const stale = signed(body, { at: now - 301 });
@@ -75,6 +79,14 @@ describe("POST /api/sms/inbound", () => {
       const res = await POST(req);
       expect(res.status).toBe(401);
       expect(await res.text()).toBe("");
+    }
+    // The window edge is inclusive: exactly 300 s either way still verifies.
+    // The benign body acks without touching Convex, keeping the no-call pin.
+    const benign = { type: "inbound", sender: "0412345678", message: "hello there" };
+    for (const at of [now - 300, now + 300]) {
+      const res = await POST(signed(benign, { at }));
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ ok: true });
     }
     expect(call).not.toHaveBeenCalled();
   });
@@ -250,24 +262,73 @@ describe("POST /api/sms/inbound", () => {
     expect(cancelled).toBe(true);
   });
 
-  it("still answers 200 when Convex fails", async () => {
+  it("answers an empty 503 when Convex fails so the provider retries", async () => {
     call.mockRejectedValue(new Error("convex down"));
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    const res = await POST(signed({ type: "unsubscribe", sender: "0412345678", message: "" }));
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true });
-    expect(call).toHaveBeenCalledTimes(1);
-    expect(errors).toHaveBeenCalledTimes(1);
+    try {
+      const res = await POST(signed({ type: "unsubscribe", sender: "0412345678", message: "" }));
+      expect(res.status).toBe(503);
+      expect(await res.text()).toBe("");
+      expect(call).toHaveBeenCalledTimes(1);
+      expect(errors).toHaveBeenCalledTimes(1);
+    } finally {
+      errors.mockRestore();
+    }
+  });
+
+  it("confirms a signed YES bound to the opt-in ref and ignores any other YES", async () => {
+    const yes = await POST(
+      signed({ type: "inbound", sender: "0412345678", message: "YES", original_custom_ref: "swc-optin" }),
+    );
+    expect(yes.status).toBe(200);
+    expect(await yes.json()).toEqual({ ok: true });
+    expect(call).toHaveBeenCalledWith("mutation", "sms:confirmOptin", {
+      secret: "route-test-secret",
+      phone: "61412345678",
+    });
+    call.mockClear();
+    for (const body of [
+      { type: "inbound", sender: "0412345678", message: "YES" },
+      { type: "inbound", sender: "0412345678", message: "YES", original_custom_ref: "other" },
+      { type: "inbound", sender: "0412345678", message: "hello there", original_custom_ref: "swc-optin" },
+    ]) {
+      const res = await POST(signed(body));
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ ok: true });
+    }
+    expect(call).not.toHaveBeenCalled();
+    // STOP wins over YES even when the ref matches.
+    const stop = await POST(
+      signed({ type: "inbound", sender: "0412345678", message: "STOP", original_custom_ref: "swc-optin" }),
+    );
+    expect(stop.status).toBe(200);
+    expect(call).toHaveBeenCalledWith("mutation", "sms:recordStop", {
+      secret: "route-test-secret",
+      phone: "61412345678",
+    });
+    expect(call).not.toHaveBeenCalledWith(
+      "mutation",
+      "sms:confirmOptin",
+      expect.anything(),
+    );
   });
 
   it("never logs a phone number or message text", async () => {
     const spies = [vi.spyOn(console, "error"), vi.spyOn(console, "log"), vi.spyOn(console, "warn")].map((s) =>
       s.mockImplementation(() => {}),
     );
-    call.mockRejectedValueOnce(new Error("convex down"));
-    await POST(signed({ type: "unsubscribe", sender: "0412345678", message: "STOP" }));
-    await POST(signed({ type: "inbound", sender: "0412345678", message: "hello there" }));
-    const out = JSON.stringify(spies.flatMap((s) => s.mock.calls));
-    expect(out).not.toMatch(/61412345678|0412345678|0412 345 678|STOP/);
+    try {
+      call.mockRejectedValueOnce(new Error("convex down"));
+      await POST(signed({ type: "unsubscribe", sender: "0412345678", message: "STOP" }));
+      call.mockRejectedValueOnce(new Error("convex down"));
+      await POST(
+        signed({ type: "inbound", sender: "0412345678", message: "YES", original_custom_ref: "swc-optin" }),
+      );
+      await POST(signed({ type: "inbound", sender: "0412345678", message: "hello there" }));
+      const out = JSON.stringify(spies.flatMap((s) => s.mock.calls));
+      expect(out).not.toMatch(/61412345678|0412345678|0412 345 678|STOP|YES/);
+    } finally {
+      spies.forEach((s) => s.mockRestore());
+    }
   });
 });

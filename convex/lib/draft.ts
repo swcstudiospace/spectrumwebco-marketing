@@ -108,7 +108,7 @@ export const SAY = {
   smsDuplicate: "I've already texted you that link. Ove confirms it in writing.",
   smsPlanMissing: "There's no build plan on the card yet. Pull up a build plan first, and I'll text the link.",
   smsFailed: "I couldn't text that from here. Ove will confirm it in writing.",
-  smsConsent: "I can only text you if you've opted in to texts. Ove confirms it in writing.",
+  smsConsent: "I can only text a number you've confirmed by replying YES to our text. Ove confirms it in writing.",
   smsStopped: "You've opted out of texts, so I won't text you. Ove confirms it in writing.",
   smsQuiet: "I can't text just now. Ove confirms it in writing.",
   smsLimit: "I've already texted you on this call. Ove confirms it in writing.",
