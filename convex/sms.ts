@@ -51,6 +51,18 @@ const notifyRef = makeFunctionReference<
   null
 >("meetings:notify");
 
+// The start of the current request's 24 h window. A sent mark belongs to
+// the current request only when it is at or after the current due time:
+// after an expired cycle a new booking sets a fresh unsent due while the
+// old sent mark is still stored, and that stale mark must neither start
+// the window nor lift the hold.
+function currentWindowStart(row: { optinSentAt?: number; optinDueAt?: number } | null | undefined): number | undefined {
+  const currentSent =
+    row?.optinSentAt !== undefined && row?.optinDueAt !== undefined && row.optinSentAt >= row.optinDueAt
+      ? row.optinSentAt
+      : undefined;
+  return currentSent ?? row?.optinDueAt;
+}
 export const requestOptin = mutation({
   args: { secret: v.string(), meetingId: v.string() },
   handler: async (ctx, args) => {
@@ -92,11 +104,11 @@ export const requestOptin = mutation({
       return { action: "request" as const };
     }
     await ctx.db.patch(row._id, { pendingMeetings: pending, updatedAt: now });
-    // A sent request holds re-requests until sentAt plus the window; an
-    // unsent one holds until dueAt plus the window, so a late text still
-    // earns its full 24 h before a new confirmation goes out.
-    const outstandingSince = row.optinSentAt ?? row.optinDueAt;
-    if (outstandingSince !== undefined && now < outstandingSince + OPTIN_TTL_MS) {
+    // The hold runs from the current request's window start: a sent text
+    // holds re-requests for its full 24 h, and an unsent future due holds
+    // as pending so overlapping schedules never double-send.
+    const start = currentWindowStart(row);
+    if (start !== undefined && now < start + OPTIN_TTL_MS) {
       return { action: "pending" as const };
     }
     if (
@@ -123,9 +135,11 @@ export const confirmOptin = mutation({
     const confirmed = typeof row?.confirmedAt === "number";
     // A signed YES bound to our confirmation already proves the text reached
     // the handset, so an unset sent mark (text accepted, mark write lost)
-    // falls back to the due time for the window start.
-    const windowStart = row?.optinSentAt ?? row?.optinDueAt;
-    if (!row || row.stopped || confirmed || windowStart === undefined || now - windowStart > OPTIN_TTL_MS) {
+    // falls back to the due time for the window start. The YES must also
+    // arrive at or after the start: a late YES to an old message counts for
+    // nothing while the new request is still unsent.
+    const start = currentWindowStart(row);
+    if (!row || row.stopped || confirmed || start === undefined || now < start || now - start > OPTIN_TTL_MS) {
       return { ok: true as const, confirmed };
     }
     await ctx.db.patch(row._id, {

@@ -141,3 +141,9 @@ while unsent, so a late text earns its full 24 h; new test refuses a
 re-request one second inside the new window. The sendOptinText per-due
 duplicate check already matches this rule and stands. The MEETINGS-SETUP
 IN-01 note now says an early YES counts, keeping the IN-03 ref note.
+
+Greptile round 2: the window start is shared as current-sent-at-or-after-due
+else due, so a stale sent mark neither starts the window nor lifts the hold;
+confirm also requires now at or after the start, ignoring a late YES to an
+old message while the new request is unsent. New tests pin the night-due
+hold and the old-YES ignore; the lost-mark confirm and late-send hold stand.

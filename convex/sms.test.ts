@@ -260,6 +260,40 @@ describe("sms requestOptin", () => {
     expect(now - sentAt).toBeLessThan(24 * 3_600_000);
   });
 
+  it("holds a second booking as pending when a new night due follows an expired send", async () => {
+    // Expired cycle first: text sent at its due weeks ago, never answered.
+    const oldDue = Date.parse("2026-06-20T02:00:00Z");
+    // Night booking sets a fresh unsent due for 08:00 Sydney.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-01T12:00:00Z"));
+    const t = convexTest(schema, modules);
+    const first = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true, email: "first@example.com" });
+    const second = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true, email: "second@example.com" });
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: 0,
+        kinds: [],
+        stopped: false,
+        optinDueAt: oldDue,
+        optinSentAt: oldDue,
+        optinCount: 1,
+        pendingMeetings: [],
+        updatedAt: oldDue,
+      });
+    });
+    expect(await t.mutation(requestOptin, { secret: SECRET, meetingId: first })).toEqual({ action: "request" });
+    const due = Date.parse("2026-07-01T22:00:00Z");
+    expect(await rowFor(t, "61412345678")).toMatchObject({ optinDueAt: due });
+    // A second booking before the new due holds: the stale sent mark must
+    // not lift the hold, or two morning jobs would double-send.
+    vi.setSystemTime(new Date(due - 3_600_000));
+    expect(await t.mutation(requestOptin, { secret: SECRET, meetingId: second })).toEqual({ action: "pending" });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies().filter((b) => b.kind === "optin-sms")).toHaveLength(1);
+    expect(await rowFor(t, "61412345678")).toMatchObject({ optinDueAt: due, pendingMeetings: [second, first] });
+  });
+
   it("returns request and schedules optin-sms at once for a midday booking", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
@@ -457,6 +491,37 @@ describe("sms confirmOptin", () => {
         optinCount: 1,
         pendingMeetings: [id],
         updatedAt: now - 24 * 3_600_000 - 1_000,
+      });
+    });
+    expect(await t.mutation(confirmOptin, { secret: SECRET, phone: "61412345678" })).toEqual({
+      ok: true,
+      confirmed: false,
+    });
+    expect((await rowFor(t, "61412345678"))?.confirmedAt).toBeUndefined();
+    expect(await rowFor(t, "61412345678")).toMatchObject({ pendingMeetings: [id] });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toEqual([]);
+  });
+
+  it("ignores a YES to the old message while the new request is still unsent", async () => {
+    // The old text went out an hour ago, but the current due is two hours
+    // out and unsent: a YES now answers the old message, not the new one.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true });
+    const now = Date.now();
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: 0,
+        kinds: [],
+        stopped: false,
+        optinDueAt: now + 2 * 3_600_000,
+        optinSentAt: now - 3_600_000,
+        optinCount: 1,
+        pendingMeetings: [id],
+        updatedAt: now,
       });
     });
     expect(await t.mutation(confirmOptin, { secret: SECRET, phone: "61412345678" })).toEqual({
