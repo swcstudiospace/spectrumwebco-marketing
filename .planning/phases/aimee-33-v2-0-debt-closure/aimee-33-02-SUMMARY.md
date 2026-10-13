@@ -64,6 +64,7 @@ Scene-keyed genui caching with a mismatched-response guard, per-deck page clamps
 - Each map now evicts its own oldest key via `boundSceneMap`: the throttle map on model-call entry, the scene map on scene write. Previously the scene map shared the throttle map's eviction, so failed calls (throttle stamp, no cached scene) let it grow without bound. The private `genuiRememberToken` helper is gone; both call sites use `boundSceneMap` directly.
 - The in-flight set is intentionally unbounded-by-eviction (comment at declaration): entries live only for the concurrent model call and are removed in the `finally`, so evicting a live key would wrongly admit a second model call for the same scene.
 - New route tests: "never grows either map past the cap after many failed-then-successful keys" (cap+1 failing keys stamp with zero scenes, then cap+1 successes past the interval keep both maps within the cap via the `genuiSceneCacheSizesForTest` seam) and "keeps a recently used key while older ones go" (newest key replays its model scene with no new call; oldest key re-runs the model). `docs/ming/27-call-visuals.md` bound reworded to 2000 scenes.
+- Greptile P2 on the same doc line: the earlier reword had written the read tool's display "…" into the file, truncating the paragraph. Restored the base ending verbatim ("The model may also name allowlisted scene elements…" through "…is thrown away.") keeping the per-scene/2000-scene wording; verified zero "…" remain and line 21 matches base plus the two wording changes.
 
 ## UI review fixes (22/24, no blockers)
 
@@ -74,6 +75,11 @@ Scene-keyed genui caching with a mismatched-response guard, per-deck page clamps
 ## Nyquist audit fix (DEBT-17 gap: only the lead fixture item was real)
 
 - `scripts/render-emails.tsx` NewsletterIssue preview now uses only real site content: item 2 is the real KanbanOS product (seo title "KanbanOS: Agentic SDLC Platform" with its catalogue description, `/products/kanbanos`); item 3 is the real `content/blog/what-is-a-dapp.md` post (frontmatter title with its own description, `/blog/what-is-a-dapp`); the issue title follows the lead post and the intro is a factual one-liner naming the three real items. No brand AI, no price/date/effort/team-size, no invented clients; the meeting fixture is untouched.
+
+## Integration re-trace fix (W-A: shape/beat staleness inside the throttle)
+
+- The scene cache now stores an input signature alongside each scene (`plan|shape|chapter|callSceneCardSignature(card)`), reusing the existing card-beats signature the room stamp already uses. The D-06 key stays token|plan|chapter with its bounds; the signature gates the replay instead of widening the key space. A throttled request replays only on signature equality, otherwise answers the fresh deterministic scene for the current card with no model call; unthrottled requests refresh as before.
+- New route tests: a shape pick inside the window returns the catalogue scene with the new shape marked (`[false, true]`) and zero extra model calls; a new goal beat inside the window returns the catalogue scene carrying the new goal; the identical-card replay is covered by the existing "replays the cached model scene while throttled" test. `docs/ming/27-call-visuals.md` cache sentence now states the signature-match rule (raw-read verified, no "…").
 
 ## Deviations
 

@@ -1,5 +1,5 @@
 import { convexCall } from "@/lib/convex/server";
-import { buildCallScene, sceneIsSafe, type CallScene } from "@/lib/call-scene";
+import { buildCallScene, callSceneCardSignature, sceneIsSafe, type CallScene } from "@/lib/call-scene";
 import { refineCallScene } from "@/lib/call-scene-ai";
 import { chapterSlug as knownChapter } from "@/lib/camera-deck";
 import { lookupPlan } from "@/lib/ming-plans";
@@ -14,7 +14,8 @@ import { buildPlanScene } from "@/lib/ming-build-plan-scene";
 // cost.
 export const GENUI_MIN_INTERVAL_MS = 5000;
 // 30 s scene TTL: covers several debounce cycles, so a throttled request
-// replays the last model ordering instead of flickering back to catalogue.
+// with unchanged card inputs replays the last model ordering instead of
+// flickering back to catalogue.
 export const GENUI_SCENE_TTL_MS = 30000;
 // 2000-entry cap with per-map insertion-order eviction of the oldest key
 // when full. One meeting can address dozens of scene keys (every plan ×
@@ -29,7 +30,7 @@ export const GENUI_SCENE_TTL_MS = 30000;
 export const GENUI_SCENE_CACHE_MAX = 2000;
 
 const genuiLastCall = new Map<string, number>();
-const genuiScenes = new Map<string, { scene: CallScene; at: number }>();
+const genuiScenes = new Map<string, { scene: CallScene; at: number; input: string }>();
 // Needs no eviction: an entry is added only on model-call entry and removed
 // in the finally when that call settles, so the size never exceeds the
 // concurrent in-flight requests. Evicting a live key would wrongly let a
@@ -97,6 +98,12 @@ export async function POST(request: Request) {
   // alone. A repeat of the same request still replays the cached scene.
   const key = `${token}|${plan?.id ?? "-"}|${knownChapter(body?.chapterSlug) ?? "-"}`;
   const shape = plan && stored && plan.id === stored.id && (card?.shapeChoice === "a" || card?.shapeChoice === "b") ? card.shapeChoice : undefined;
+  // Input signature: the scene also depends on the card's shape pick and
+  // beats, so a shape or beat change inside the throttle must not replay a
+  // scene computed from the old card. The key stays token|plan|chapter per
+  // D-06 and keeps its bounds; the signature gates the replay instead of
+  // widening the key space.
+  const input = `${plan?.id ?? "-"}|${shape ?? "-"}|${knownChapter(body?.chapterSlug) ?? "-"}|${callSceneCardSignature(card ?? undefined)}`;
   const scene = buildCallScene({
     planId: plan?.id ?? null,
     shapeChoice: shape,
@@ -141,12 +148,12 @@ export async function POST(request: Request) {
     // sceneIsSafe, so a banned model output can never be replayed.
     if (refined !== scene && sceneIsSafe(refined)) {
       boundSceneMap(genuiScenes, key);
-      genuiScenes.set(key, { scene: refined, at: now });
+      genuiScenes.set(key, { scene: refined, at: now, input });
     }
     safe = sceneIsSafe(refined) ? refined : scene;
   } else if (throttled) {
     const cached = genuiScenes.get(key);
-    safe = cached && now - cached.at < GENUI_SCENE_TTL_MS && sceneIsSafe(cached.scene) ? cached.scene : scene;
+    safe = cached && now - cached.at < GENUI_SCENE_TTL_MS && cached.input === input && sceneIsSafe(cached.scene) ? cached.scene : scene;
   } else {
     safe = scene;
   }

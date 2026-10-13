@@ -181,6 +181,41 @@ describe("POST /api/meetings/genui", () => {
     expect(refine).toHaveBeenCalledTimes(2);
   });
 
+  it("returns the fresh deterministic scene when the shape is picked inside the throttle", async () => {
+    call.mockResolvedValueOnce({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
+    call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "b" });
+    refine.mockResolvedValueOnce(modelSceneFor("video-intake"));
+    const first = await POST(request({ token: TOKEN }));
+    expect((await first.json()).source).toBe("model");
+    expect(refine).toHaveBeenCalledTimes(1);
+    // Same plan and chapter, new shape pick: still throttled, so no new
+    // model call, but the cached scene was computed from the old shape and
+    // must not replay. The deterministic scene shows the new shape.
+    const second = await POST(request({ token: TOKEN }));
+    const body = await second.json();
+    expect(refine).toHaveBeenCalledTimes(1);
+    expect(body.source).toBe("catalogue");
+    const shapes = body.slides.find((slide: { kind: string }) => slide.kind === "shapes");
+    expect(shapes?.shapes.map((shape: { chosen: boolean }) => shape.chosen)).toEqual([false, true]);
+  });
+
+  it("returns the fresh deterministic scene when a beat lands inside the throttle", async () => {
+    call.mockResolvedValueOnce({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
+    call.mockResolvedValue({ planId: "video-intake", goal: "Two recaps land", shapeChoice: "a" });
+    refine.mockResolvedValueOnce(modelSceneFor("video-intake"));
+    await POST(request({ token: TOKEN }));
+    expect(refine).toHaveBeenCalledTimes(1);
+    // Same plan, chapter and shape, new goal beat: throttled with no new
+    // model call, and the cached scene carries the old goal, so the
+    // deterministic scene with the new goal answers instead.
+    const second = await POST(request({ token: TOKEN }));
+    const body = await second.json();
+    expect(refine).toHaveBeenCalledTimes(1);
+    expect(body.source).toBe("catalogue");
+    const outcome = body.slides.find((slide: { kind: string }) => slide.kind === "outcome");
+    expect(outcome?.lines).toEqual(["Two recaps land"]);
+  });
+
   it("calls the model for a new plan while the previous plan's call is still in flight", async () => {
     call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
     // The model echoes the scene it was given, so every plan id in a reply
