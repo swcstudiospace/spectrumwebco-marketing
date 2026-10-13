@@ -193,23 +193,30 @@ QA_CUES=1 node run.mjs                       # only the share, cue and Daily-err
                                             # cue-doc-open, cue-page-clamp,
                                             # cue-unmapped, cue-share-stop
                                             # (mapped cue, share start, share
-                                            # stop) and cue-legacy-ignored,
-                                            # plus camera-error-alert, all at
+                                            # stop on the Chapters toggle) and
+                                            # cue-legacy-ignored, plus
+                                            # camera-error-alert, all at
                                             # 1440x900 (writes cue.json with
                                             # per-scenario records plus
-                                            # cue-*.png screenshots; cues go
-                                            # through `window.__qaCue(name,
-                                            # args)` with a neutral name and
+                                            # cue-*.png and share-frame-*.png
+                                            # screenshots; cues go through
+                                            # `window.__qaCue(name, args)`
+                                            # with a neutral name and
                                             # a `document_id`, except the
                                             # legacy cell)
 QA_SPEECH=1 node run.mjs                     # only the speech-guard cells:
                                             # speech-caption and speech-log
                                             # at 1440x900 and 390x844 (stub
                                             # `window.__qaSpeak(text, who)`;
-                                            # writes speech.json with
-                                            # per-scenario records plus
-                                            # speech-*.png screenshots)
-
+                                            # a partly held pal line, a fully
+                                            # held pal line, the blocked card
+                                            # line rendering without its
+                                            # placeholder, and a verbatim
+                                            # visitor line; writes speech.json
+                                            # with per-scenario records plus
+                                            # speech-*.png screenshots,
+                                            # including the held-caption and
+                                            # held-sheet captures)
 ## Viewports
 
 - `390x844`: mobile emulation, touch, deviceScaleFactor 3. Header 60px.
@@ -285,17 +292,19 @@ Every file below lands in `results/` on a full sweep:
   depths on the four live states over 390x844, 360x740, 640x360, 568x320.
 - `alert-1440x900.png`, `alert-390x844.png`, `alert-568x320.png`: the
   in-room alert plate after the failing microphone toggle.
-- `cue-frame-open-1440x900.png`, `cue-frame-open-390x844.png`,
-  `cue-frame-stop-1440x900.png`, `cue-doc-open-1440x900.png`,
+- `share-frame-open-1440x900.png`, `share-frame-open-390x844.png`,
+  `share-frame-stop-1440x900.png`, `cue-doc-open-1440x900.png`,
   `cue-page-clamp-1440x900.png`, `cue-unmapped-1440x900.png`,
   `cue-share-stop-1440x900.png`, `cue-legacy-ignored-1440x900.png`,
   `cue-camera-error-1440x900.png`, `cue.json`: the `QA_CUES=1` proof driving
   the production screenVideo track, tool-call cue and camera-error paths
   through the stub hooks.
-- `speech-1440x900.png`, `speech-390x844.png`, `speech.json`: the
-  `QA_SPEECH=1` proof driving the production transcript path through the
-  stub speak hook, asserting the held words never reach the caption or the
-  Live log while the placeholder, the clean sentence and the visitor line do.
+- `speech-1440x900.png`, `speech-390x844.png`,
+  `speech-held-1440x900.png`, `speech-held-390x844.png`,
+  `speech-held-sheet-390x844.png`, `speech.json`: the `QA_SPEECH=1` proof
+  driving the production transcript path through the stub speak hook,
+  asserting the held words never reach the caption or the Live log while
+  the placeholder, the clean sentence and the visitor line do.
 
 ## Honest limits
 

@@ -1018,12 +1018,12 @@ async function cueCells() {
       scenarios.push({ name, expect: "one-frame-no-iframe-bare-label-pip-live-presenting", pass, pageErrors: [...pageErrors], ...st });
       console.log(`${pass ? "ok" : "FAIL"} cues ${name} frames=${st.frameCount} iframe=${st.chapterIframe} label=${st.label} pipLive=${st.pipLive} presenting=${st.presenting}`);
       if (!pass) errors++;
-      await page.screenshot({ path: join(resultsDir, `cue-frame-open-${vp.name}.png`) });
+      await page.screenshot({ path: join(resultsDir, `share-frame-open-${vp.name}.png`) });
       if (vpName === "1440x900") openPage = page;
       else await page.close().catch(() => {});
     } catch (err) {
       if (vpName === "1440x900") openPage = null;
-      await recordScenarioError(name, `cue-frame-open-${vp.name}.png`, page, err);
+      await recordScenarioError(name, `share-frame-open-${vp.name}.png`, page, err);
       await page.close().catch(() => {});
     }
   }
@@ -1048,9 +1048,9 @@ async function cueCells() {
       scenarios.push({ name, expect: "frame-pip-gone-main-live", pass, pageErrors: stopPageErrors, presenting, frameGone, media: m });
       console.log(`${pass ? "ok" : "FAIL"} cues ${name} presenting=${presenting} frameGone=${frameGone} videos=${m.videos.length}`);
       if (!pass) errors++;
-      await openPage.screenshot({ path: join(resultsDir, "cue-frame-stop-1440x900.png") });
+      await openPage.screenshot({ path: join(resultsDir, "share-frame-stop-1440x900.png") });
     } catch (err) {
-      await recordScenarioError(name, "cue-frame-stop-1440x900.png", openPage, err);
+      await recordScenarioError(name, "share-frame-stop-1440x900.png", openPage, err);
     } finally {
       await openPage.close().catch(() => {});
     }
@@ -1203,11 +1203,18 @@ async function cueCells() {
       const after = await page.evaluate(() => ({
         presenting: document.querySelector("[data-room-stage]")?.getAttribute("data-presenting") === "true",
         frameGone: document.querySelector('[data-zone="frame"]') == null && document.querySelector('[data-zone="pip"]') == null,
+        active: (() => { const a = document.activeElement; return a ? `${a.tagName}:${(a.textContent || "").trim().slice(0, 40)}` : "none"; })(),
+        activeControls: (() => { const a = document.activeElement; return a != null && a.tagName === "BUTTON" ? a.getAttribute("aria-controls") : null; })(),
+        focusTarget: (() => {
+          const a = document.activeElement;
+          const toggle = document.querySelector("#room-panel-chapters button");
+          return !!a && a.tagName === "BUTTON" && a === toggle && a.getAttribute("aria-controls") === "room-panel-chapters-body";
+        })(),
       }));
       const pass = during.label === "The slide Ming is sharing: Member dashboard" && during.chipPressed === true && during.rescued === true
-        && mediaPass(m) && !after.presenting && after.frameGone && pageErrors.length === 0;
-      scenarios.push({ name, expect: "mapped-label-pressed-chip-rescued-then-face-live", pass, pageErrors: [...pageErrors], during, media: m, ...after });
-      console.log(`${pass ? "ok" : "FAIL"} cues ${name} label=${during.label} chip=${during.chipPressed} rescued=${during.rescued} presenting=${after.presenting} frameGone=${after.frameGone}`);
+        && mediaPass(m) && !after.presenting && after.frameGone && after.focusTarget === true && pageErrors.length === 0;
+      scenarios.push({ name, expect: "mapped-label-pressed-chip-rescued-then-face-live-chapters-toggle", pass, pageErrors: [...pageErrors], during, media: m, ...after });
+      console.log(`${pass ? "ok" : "FAIL"} cues ${name} label=${during.label} chip=${during.chipPressed} rescued=${during.rescued} presenting=${after.presenting} frameGone=${after.frameGone} active=${after.active} controls=${after.activeControls}`);
       if (!pass) errors++;
       await page.screenshot({ path: join(resultsDir, "cue-share-stop-1440x900.png") });
     } catch (err) {
@@ -1317,6 +1324,7 @@ async function speechCells() {
           text: zone.textContent || "",
           labelMing: [...zone.querySelectorAll("span")].some((s) => (s.textContent || "") === "Ming"),
           heldExact: [...zone.querySelectorAll("em")].some((e) => (e.textContent || "") === "(Ove confirms that in writing.)"),
+          emCount: zone.querySelectorAll("em").length,
         };
       });
       const readLog = () => page.evaluate(() => {
@@ -1332,7 +1340,7 @@ async function speechCells() {
         };
       });
       // Partly held pal line: the banned sentence holds, the clean one shows.
-      await page.evaluate(() => window.__qaSpeak?.("The first slice takes about two weeks. Then Ove confirms the plan in writing.", "pal"));
+      await page.evaluate(() => window.__qaSpeak?.("The first slice takes about two weeks. Then we look at the first slice together.", "pal"));
       await page.waitForFunction(() => {
         const log = document.querySelector('#room-panel-transcript [role="log"]');
         return log != null && /Ove confirms that in writing/.test(log.textContent || "");
@@ -1352,6 +1360,34 @@ async function speechCells() {
       await new Promise((r) => setTimeout(r, 600));
       const cap2 = await readCaption();
       const log2 = await readLog();
+      // Screenshot while the caption still shows the placeholder. On the
+      // narrow viewport also open the Transcript sheet for the held row.
+      await page.screenshot({ path: join(resultsDir, `speech-held-${vp.name}.png`) });
+      if (vpName === "390x844") {
+        await clickButton(page, "^transcript$");
+        await page.waitForFunction(() => document.querySelector('[data-zone="sheet"]') != null, { timeout: 15000 });
+        await new Promise((r) => setTimeout(r, 700));
+        await page.screenshot({ path: join(resultsDir, "speech-held-sheet-390x844.png") });
+        // Close the sheet again: while it is open the caption zone is not
+        // rendered, so the blocked and visitor caption reads need it gone.
+        await clickButton(page, "^transcript$");
+        await page.waitForFunction(() => document.querySelector('[data-zone="sheet"]') == null, { timeout: 15000 });
+        await new Promise((r) => setTimeout(r, 500));
+      }
+      // SAY.blocked as Ming: the held sentence defers to Ove in the kept
+      // neighbour, so the placeholder drops and only that sentence shows,
+      // with no placeholder and none of the held words.
+      await page.waitForFunction(() => document.querySelector('[data-zone="caption"]') != null, { timeout: 15000 });
+      await page.evaluate(() => window.__qaSpeak?.("I can't put a price or a date on the card. Ove confirms that in writing.", "pal"));
+      await page.waitForFunction(() => {
+        const log = document.querySelector('#room-panel-transcript [role="log"]');
+        const rows = log ? [...log.querySelectorAll("[data-line-id]")] : [];
+        const last = rows.length > 0 ? rows[rows.length - 1] : null;
+        return last != null && (last.lastElementChild?.textContent || "") === "Ove confirms that in writing.";
+      }, { timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 600));
+      const capB = await readCaption();
+      const logB = await readLog();
       // Visitor line: verbatim in both surfaces.
       await page.evaluate(() => window.__qaSpeak?.("Our budget is about $50k.", "visitor"));
       await page.waitForFunction(() => {
@@ -1361,19 +1397,25 @@ async function speechCells() {
       await new Promise((r) => setTimeout(r, 600));
       const cap3 = await readCaption();
       const log3 = await readLog();
+      const capBlockedOk = capB != null && capB.text.includes("Ove confirms that in writing.")
+        && !capB.text.includes("(Ove confirms") && capB.emCount === 0 && !/price/i.test(capB.text);
       const capPass = cap1 != null && !/two weeks/.test(cap1.text)
-        && cap1.text.includes("(Ove confirms that in writing.)") && cap1.text.includes("Then Ove confirms the plan in writing.")
-        && cap2 != null && cap2.labelMing && cap2.heldExact
+        && cap1.text.includes("(Ove confirms that in writing.)") && cap1.text.includes("Then we look at the first slice together.")
+        && cap2 != null && cap2.labelMing && cap2.heldExact && cap2.emCount === 1
+        && capBlockedOk
         && cap3 != null && cap3.text.includes("Our budget is about $50k.");
-      scenarios.push({ name: `speech-caption @ ${vp.name}`, expect: "held-hidden-placeholder-clean-visitor-verbatim", pass: capPass, pageErrors: [...pageErrors], first: cap1, held: cap2, visitor: cap3 });
-      console.log(`${capPass ? "ok" : "FAIL"} speech speech-caption @ ${vp.name} clean=${cap1 && cap1.text.includes("Then Ove confirms the plan in writing.")} held=${cap2 && cap2.heldExact} visitor=${cap3 && cap3.text.includes("Our budget is about $50k.")}`);
+      scenarios.push({ name: `speech-caption @ ${vp.name}`, expect: "held-hidden-placeholder-clean-blocked-dropped-visitor-verbatim", pass: capPass, pageErrors: [...pageErrors], first: cap1, held: cap2, blocked: capB, visitor: cap3 });
+      console.log(`${capPass ? "ok" : "FAIL"} speech speech-caption @ ${vp.name} clean=${cap1 && cap1.text.includes("Then we look at the first slice together.")} held=${cap2 && cap2.heldExact && cap2.emCount === 1} blocked=${capBlockedOk} visitor=${cap3 && cap3.text.includes("Our budget is about $50k.")}`);
       if (!capPass) errors++;
+      const logBlockedOk = logB != null && logB.lastLabel === "Ming" && logB.lastText === "Ove confirms that in writing."
+        && !logB.lastText.includes("(") && !/price/i.test(logB.lastText);
       const logPass = log1 != null && !/two weeks/.test(log1.text)
-        && log1.text.includes("(Ove confirms that in writing.)") && log1.text.includes("Then Ove confirms the plan in writing.")
+        && log1.text.includes("(Ove confirms that in writing.)") && log1.text.includes("Then we look at the first slice together.")
         && log2 != null && log2.lastLabel === "Ming" && log2.lastText === "(Ove confirms that in writing.)"
+        && logBlockedOk
         && log3 != null && log3.text.includes("Our budget is about $50k.");
-      scenarios.push({ name: `speech-log @ ${vp.name}`, expect: "held-hidden-placeholder-clean-visitor-verbatim", pass: logPass, pageErrors: [...pageErrors], first: log1, held: log2, visitor: log3 });
-      console.log(`${logPass ? "ok" : "FAIL"} speech speech-log @ ${vp.name} clean=${log1 && log1.text.includes("Then Ove confirms the plan in writing.")} held=${log2 && log2.lastText === "(Ove confirms that in writing.)"} visitor=${log3 && log3.text.includes("Our budget is about $50k.")}`);
+      scenarios.push({ name: `speech-log @ ${vp.name}`, expect: "held-hidden-placeholder-clean-blocked-dropped-visitor-verbatim", pass: logPass, pageErrors: [...pageErrors], first: log1, held: log2, blocked: logB, visitor: log3 });
+      console.log(`${logPass ? "ok" : "FAIL"} speech speech-log @ ${vp.name} clean=${log1 && log1.text.includes("Then we look at the first slice together.")} held=${log2 && log2.lastText === "(Ove confirms that in writing.)"} blocked=${logBlockedOk} visitor=${log3 && log3.text.includes("Our budget is about $50k.")}`);
       if (!logPass) errors++;
       await page.screenshot({ path: join(resultsDir, `speech-${vp.name}.png`) });
     } catch (err) {

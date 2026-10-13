@@ -104,4 +104,14 @@ status: complete
 - `QA_KEYBOARD=1 node run.mjs` (12 cells, chapter-while-sharing unchanged)
 - `QA_RESIZE=1 node run.mjs` (11 cells, unchanged)
 - Full sweep from the qa-harness directory (72 cells, unchanged), then `rm -rf dist results shell.html` before `npm run lint`
+
 - Gates owned by the orchestrator: lint, full suite, build.
+
+## UI review fixes (post-gate, 2026-10-13)
+
+The phase 34 UI review (21/24) brought two product fixes from Exec34P01, proven here with no new scenarios (cue stays 9, speech stays 4):
+
+- **Share-end focus rescue (review fix b, tightened):** `cue-share-stop` asserts `document.activeElement` is the first `button` inside `#room-panel-chapters` with `aria-controls="room-panel-chapters-body"` (the Chapters column panel toggle), recording `active`, `activeControls` and `focusTarget` in the scenario record alongside the mapped-label, pressed-chip, rescue, media, presenting and frame assertions.
+- **Screenshot names (review note):** the share-frame cells save as `share-frame-open-<viewport>.png` and `share-frame-stop-1440x900.png`; the README evidence list and Run block match.
+- **Pre-gate harness result incorporated:** `cue-doc-open` compared tab `aria-expanded` arrays across the columns-to-tabs mode switch, which cannot hold (tabs do not exist until presenting). The cell now asserts no tab expands, pre-existing tab states keep, and focus does not move, recording `before.mode`/`after.mode` as evidence.
+- **Speech gate fixes (3/4 cells failing, harness-only):** the blocked log check now tests only the last row (`lastText` without `(` or held words) instead of the whole log, which legitimately keeps earlier placeholders; the 390x844 flow closes the Transcript sheet after the held-row screenshot and waits for the caption zone before the blocked probe, since the caption is not rendered while the sheet is open.
