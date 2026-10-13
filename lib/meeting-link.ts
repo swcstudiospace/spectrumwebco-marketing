@@ -1,7 +1,7 @@
 // Emailed-link key hand-off: the per-meeting emailKey rides the meeting URL
 // fragment (`/meeting/<cardToken>#k=<emailKey>`), never a server, a log or
-// telemetry. Pure on purpose — no window, document or Convex server import —
-// so the node test project covers it and client components call it in effects.
+// telemetry. No window, document or Convex server import — only a per-token
+// remount store — so the node test project covers it and client components call it in effects.
 
 import { EMAIL_KEY } from "@/convex/lib/room";
 
@@ -20,14 +20,22 @@ export function readEmailKey(hash: string): EmailKeyRead {
 type FragmentLocation = Pick<Location, "hash" | "pathname" | "search">;
 type FragmentHistory = Pick<History, "replaceState">;
 
-// Read once and clear: when the hash carries k, remove the fragment through
-// the live pathname plus search (never a rebuilt card path) and return the
-// valid key or null. Touches history only when k is present.
-export function takeEmailKey(location: FragmentLocation, history: FragmentHistory): string | null {
+// Remount-safe capture: the provider tree changes shape once the lazy Convex
+// client resolves, remounting the page and wiping component refs. The first
+// mount's key survives here, keyed by card token, so the remount re-reads it.
+const capturedKeys = new Map<string, string>();
+
+// Capture once and survive remounts: when the hash carries k, clear the
+// fragment through the live pathname plus search and remember a valid key
+// for that token. Always returns the remembered key for the token, or null:
+// a different token gets null, and a malformed key is cleared but never stored.
+export function captureEmailKey(token: string, location: FragmentLocation, history: FragmentHistory): string | null {
   const found = readEmailKey(location.hash);
-  if (!found.present) return null;
-  history.replaceState(null, "", location.pathname + location.search);
-  return found.key;
+  if (found.present) {
+    history.replaceState(null, "", location.pathname + location.search);
+    if (found.key !== null) capturedKeys.set(token, found.key);
+  }
+  return capturedKeys.get(token) ?? null;
 }
 
 // Telemetry redaction: every analytics event carries the page URL, fragment

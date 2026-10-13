@@ -61,8 +61,8 @@ status: complete
 
 ## Task 1: Fragment helpers and their node suite
 
-- `lib/meeting-link.ts` (new): imports only `EMAIL_KEY` from `@/convex/lib/room` — no window, document or Convex server import, so the node project covers it. `readEmailKey` parses the hash minus its leading mark with `URLSearchParams`; `present` is true whenever `k` exists, `key` is the first value only when it matches the shape. `takeEmailKey` takes a minimal location/history pair, calls `replaceState(null, "", pathname + search)` only when `k` is present, and otherwise touches nothing. `stripFragment` is generic over `{ url: string }` and cuts everything from the first hash.
-- `lib/meeting-link.test.ts` (new): valid key, empty/bare-hash, malformed table, other-params, missing-mark, duplicated-k, fake location/history proving the exact `replaceState` args and the no-k no-call case, plus strip proofs.
+- `lib/meeting-link.ts` (new): imports only `EMAIL_KEY` from `@/convex/lib/room` — no window, document or Convex server import, so the node project covers it. `readEmailKey` parses the hash minus its leading mark with `URLSearchParams`; `present` is true whenever `k` exists, `key` is the first value only when it matches the shape. `stripFragment` is generic over `{ url: string }` and cuts everything from the first hash. Key capture moved to `captureEmailKey` (see "Greptile round 2" below); `takeEmailKey` was removed with its tests.
+- `lib/meeting-link.test.ts` (new): parser table, fake location/history proving the exact `replaceState` args and the no-k no-call case, strip proofs, and the `captureEmailKey` remount suite (see "Greptile round 2" below).
 
 ## Task 2: Keyed visitor mail with absence proofs on every sink
 
@@ -74,7 +74,7 @@ status: complete
 
 ## Task 3: Room hand-off and telemetry redaction
 
-- `components/draft/LiveCompanionDraft.tsx`: `emailKeyRef` plus a mount effect before the Convex-ready early return calls `takeEmailKey(window.location, window.history)` and assigns only a non-null key (`??=` survives the Strict Mode remount); a stable `useCallback` getter flows through `LiveSubscriber` into `MingRoom`. No setState in the effect, no ref read during render.
+- `components/draft/LiveCompanionDraft.tsx`: `emailKeyRef` plus a mount effect before the Convex-ready early return calls `captureEmailKey(token, window.location, window.history)` (remount-safe store; see "Greptile round 2") and assigns only a non-null key; a stable `useCallback` getter flows through the token-keyed `LiveSubscriber` into `MingRoom`. No setState in the effect, no ref read during render.
 - `components/draft/MingRoom.tsx`: `MingRoomProps.emailKey` getter, widened `joinRoomRef` args, getter mirrored into `emailKeyRef` inside the existing sync effect (dep added), `openRoom` sends `{ token, ...(key ? { emailKey: key } : {}) }` — keyless calls stay exactly `{ token }`, and the room effect deps stay `[token, lifecycle]`.
 - `components/Telemetry.tsx` (new, `"use client"`): `Analytics` 2.0.1 and `SpeedInsights` 2.0.0, both verified in `node_modules` to expose `beforeSend` over events carrying `url`, each set through an arrow into `stripFragment` so the installed event types instantiate the generic. `app/layout.tsx` mounts `<Telemetry />` instead of the two tags and drops their imports. Harness stub untouched (ignores join args, no fragment on its URLs).
 
@@ -101,3 +101,11 @@ status: complete
 - `npx vitest run app/api/meetings/route.test.ts lib/meetings-optin.test.ts lib/meetings-attendee.test.ts app/api/tavus/tools/send-resource/route.test.ts`
 - `npx tsc --noEmit -p .`
 - Gates owned by the orchestrator: lint, full suite, build, harness rebuild + sweep with pinned counts, push-absence grep.
+
+## Greptile round 2: remount-safe key capture (P1 fix)
+
+- **Cause:** `ConvexProvider` renders `children` under `ConvexReadyContext.Provider` until the lazy client resolves, then under `<Provider><ConvexReadyContext.Provider>`. The root element type change remounts `LiveCompanionDraft`: the first mount read and cleared the hash into a ref that the remount discarded, so `joinRoom` never got the key on real first loads. The harness stub is ready from the first render, which is why smoke missed it.
+- **`lib/meeting-link.ts`:** new exported `captureEmailKey(token, location, history): string | null` backed by a module-level per-token `Map` (dynamic runtime insertion, so a `Map` per the collection rule). With `k` in the hash it clears the fragment and stores a valid key for that token; it always returns the remembered key for the token or null, so a different token gets null and a malformed key is cleared but never stored. `takeEmailKey` is removed with its tests (clean cutover; the component was its only consumer). `readEmailKey` and `stripFragment` unchanged.
+- **`components/draft/LiveCompanionDraft.tsx`:** the capture effect calls `captureEmailKey(token, window.location, window.history)` with `[token]` deps, so the provider remount and the Strict Mode remount re-read the remembered key. Subscriber stays keyed by token; no setState in the effect.
+- **`lib/meeting-link.test.ts`:** new `captureEmailKey` suite using isolated module instances (`vi.resetModules` plus dynamic import, the `env-blank-fallback.test.ts` convention, with a comment saying why a static import cannot isolate the store): remount re-read, other-token null, malformed cleared-and-unstored, never-captured null. No test-only export.
+- **Harness untouched** for Exec34P04's late-provider browser proof. Verify with the usual `lib/meeting-link.test.ts` run plus `tsc --noEmit -p .`.

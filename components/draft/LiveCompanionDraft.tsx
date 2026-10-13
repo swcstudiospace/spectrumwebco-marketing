@@ -9,7 +9,7 @@ import { AGENT } from "@/convex/lib/site";
 import { convexRegion } from "@/lib/convex/region";
 import { PLAN_FLOWS, type FlowStep } from "@/lib/ming-plan-flows";
 import { BUILD_PLANS, lookupPlan, type BuildPlan } from "@/lib/ming-plans";
-import { takeEmailKey } from "@/lib/meeting-link";
+import { captureEmailKey } from "@/lib/meeting-link";
 
 export type CardData = {
   goal?: string;
@@ -394,14 +394,15 @@ function LiveSubscriber({ token, initialCard, emailKey }: { token: string; initi
 
 export function LiveCompanionDraft({ token, initialCard }: { token: string; initialCard: CardData }) {
   const ready = useConvexReady();
-  // The emailed-link key lives only in the URL fragment, so read and clear
-  // it on first client render, before MingRoom mounts. No setState: the
-  // second Strict Mode mount finds an empty hash and must not wipe the key.
+  // The emailed-link key lives only in the URL fragment, so capture and
+  // clear it on first client render, before MingRoom mounts. No setState:
+  // the provider remount and the second Strict Mode mount both find an
+  // empty hash and re-read the remembered key instead of wiping it.
   const emailKeyRef = useRef<string | null>(null);
   useEffect(() => {
-    const key = takeEmailKey(window.location, window.history);
+    const key = captureEmailKey(token, window.location, window.history);
     if (key !== null) emailKeyRef.current ??= key;
-  }, []);
+  }, [token]);
   const readEmailKey = useCallback(() => emailKeyRef.current ?? undefined, []);
   // Server render, or no Convex client yet: show the stored card and no browser room (it needs the live client).
   if (!ready) return <OfflineDraft card={initialCard} />;
