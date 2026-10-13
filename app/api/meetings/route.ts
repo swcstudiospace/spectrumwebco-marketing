@@ -164,11 +164,9 @@ export async function POST(request: Request) {
     }
   }
 
-  // Repeat bookings (FIX-07) answer exactly like the honeypot path: the
-  // mutation matched the submitted email to an active booking, so the mail
-  // above re-sends the link to its own address while this body carries no
-  // card, no status and no time — a probe learns nothing beyond what the
-  // honeypot reply already says. The done card keys on empty cardUrl alone.
+  // Repeat bookings (FIX-07) answer exactly like the honeypot path, so the
+  // reply never carries the card link. An email-only Start-now probe can still
+  // tell an active call from none against a fresh reply or a 409/429/503 (AR-36-02).
   if (result.existing) return reply({ ok: true, message: booking.states.pending });
   return reply({
     ok: true,

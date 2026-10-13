@@ -139,9 +139,12 @@ was not touched.
 ## Review fixes (aimee-36-REVIEW.md, post-verify rounds)
 
 **WR-01, booking-existence oracle.** The repeat reply now answers exactly
-like the honeypot path, with no status and no when. Verified client-safe
-first: BookingFlow keys the done card entirely on an empty cardUrl. The
-repeat test now deep-equals the repeat body against a live honeypot body.
+like the honeypot path, with no status and no when, so the reply never
+carries the card link. Verified client-safe first: BookingFlow keys the done
+card entirely on an empty cardUrl. The repeat test now deep-equals the repeat
+body against a live honeypot body. Residual accepted as AR-36-02: an
+email-only Start-now probe can still tell an active call from none against a
+fresh reply or a 409/429/503. The audit is SECURED 17/17 with this advisory.
 
 **WR-02, D-11 gap on the plan-text paths.** sendPlanLinkText keeps the full
 provider result, still releases the claim on failure, and records
