@@ -409,7 +409,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 30. SI Wording Across Meeting and Site | 1/1 | Complete    | 2026-10-12 |
 | 31. In-Video Generative UI Overlays | 4/4 | Code complete — verification deferred (human/live: real Tavus video legibility, iOS Safari and Android Chrome, owner's transparency sign-off) | - |
 | 32. Crystal-Clear 3D Rendering | 1/1 | Complete    | 2026-10-12 |
-| 33. v2.0 Debt Closure | 0/4 | Planned (UI-SPEC approved, plan check approved) | - |
+| 33. v2.0 Debt Closure | 4/4 | Code complete — verification deferred (human/live: meet PAL re-provisioning, stale README document removal, --check against live payloads, real Hindsight recall, live booking round-trip, screen-reader frame title) | - |
 
 ### Embedded-room batch recorded as phases 16-21 (no phase directories)
 
