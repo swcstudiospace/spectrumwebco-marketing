@@ -63,6 +63,7 @@ const expected: PalExpectation = {
   verbalDisclosure: "Just so you know, I'm Ming, not a person.",
   visualDisclosure: "You're speaking with Ming. This call is transcribed.",
   defaultFaceId: "r-face-fixture",
+  chapterDocuments: "how-we-build=d123,video-intake=d456",
   documentTag: "swc-ming",
   layers: {
     llm: { model: "tavus-gemma-4", speculative_inference: true, extra_body: { temperature: 0.6 } },
@@ -105,6 +106,7 @@ const live = (): PalLive & { liveTools: FixtureTool[] } => ({
   liveAttachedSkills: ["presentation", "magic_canvas", "internet_search", "memory"],
   liveDictionaryName: "Spectrum Web Co terms",
   liveReadyDocumentNames: ["00-ming-brief", "01-what-we-build", "how-we-build"],
+  liveChapterDocuments: { d123: "how-we-build", d456: "video-intake" },
   liveMcpConnectors: [],
 });
 
@@ -141,6 +143,7 @@ const FIELDS = [
   "skills.attached",
   "tts.pronunciation_dictionary",
   "documents",
+  "chapter_documents",
   "layers.mcp.connectors",
 ];
 
@@ -189,6 +192,7 @@ describe("diffPal", () => {
       liveAttachedSkills: null,
       liveDictionaryName: null,
       liveReadyDocumentNames: null,
+      liveChapterDocuments: null,
       liveMcpConnectors: null,
     });
     const unknown = rows.filter((row) => row.status === "unknown").map((row) => row.field);
@@ -211,6 +215,7 @@ describe("diffPal", () => {
       "skills.attached",
       "tts.pronunciation_dictionary",
       "documents",
+      "chapter_documents",
       "layers.mcp.connectors",
     ]);
     expect(rows.find((row) => row.field === "verbal_disclosure")?.live).toBe("not reported by the API");
@@ -536,5 +541,54 @@ describe("diffPal", () => {
     const rows = diffPal(withoutFace, current);
     expect(rows.find((row) => row.field === "document_tags")).toMatchObject({ status: "drift", expected: "contains swc-ming", live: "other" });
     expect(rows.find((row) => row.field === "default_face_id")?.status).toBe("unknown");
+  });
+
+  it("reports chapter documents ok when the env map equals the live map", () => {
+    const row = diffPal(expected, live()).find((item) => item.field === "chapter_documents");
+    expect(row).toMatchObject({
+      status: "ok",
+      expected: "how-we-build=d123,video-intake=d456",
+      live: "how-we-build=d123,video-intake=d456",
+    });
+    expect(hasDrift(diffPal(expected, live()))).toBe(false);
+  });
+
+  it("compares chapter documents as a map, not as a string", () => {
+    const reordered = { ...expected, chapterDocuments: "video-intake=d456,how-we-build=d123" };
+    expect(diffPal(reordered, live()).find((row) => row.field === "chapter_documents")).toMatchObject({ status: "ok" });
+    const drifted = { ...expected, chapterDocuments: "how-we-build=d123,video-intake=d999" };
+    expect(diffPal(drifted, live()).find((row) => row.field === "chapter_documents")).toMatchObject({
+      status: "drift",
+      expected: "how-we-build=d123,video-intake=d999",
+      live: "how-we-build=d123,video-intake=d456",
+    });
+    expect(hasDrift(diffPal(drifted, live()))).toBe(true);
+  });
+
+  it("reports chapter documents unknown with the live value when the env is absent", () => {
+    const withoutEnv = { ...expected };
+    delete withoutEnv.chapterDocuments;
+    const row = diffPal(withoutEnv, live()).find((item) => item.field === "chapter_documents");
+    expect(row?.status).toBe("unknown");
+    expect(row?.expected).toBe("(unset)");
+    expect(row?.live).toBe("how-we-build=d123,video-intake=d456 (not compared: TAVUS_CHAPTER_DOCUMENTS is not set)");
+    expect(hasDrift(diffPal(withoutEnv, live()))).toBe(false);
+  });
+
+  it("reports chapter documents unknown when the live list could not be read", () => {
+    const rows = diffPal(expected, { ...live(), liveChapterDocuments: null });
+    expect(rows.find((row) => row.field === "chapter_documents")).toMatchObject({
+      status: "unknown",
+      expected: "how-we-build=d123,video-intake=d456",
+    });
+    expect(hasDrift(rows)).toBe(false);
+  });
+
+  it("skips the chapter documents row when neither side is present", () => {
+    const withoutEnv = { ...expected };
+    delete withoutEnv.chapterDocuments;
+    const rows = diffPal(withoutEnv, { ...live(), liveChapterDocuments: null });
+    expect(rows.map((row) => row.field)).not.toContain("chapter_documents");
+    expect(hasDrift(rows)).toBe(false);
   });
 });
