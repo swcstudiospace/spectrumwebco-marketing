@@ -16,6 +16,7 @@ declare global {
     __QA__?: { screen?: string };
     __QA_TRANSCRIPT__?: boolean;
     __QA_ALERT__?: boolean;
+    __qaStartSharing?: () => void;
     __qaStopSharing?: () => void;
     __qaSpeak?: (text: string, who?: string) => void;
     __qaCue?: (name: string, args?: Record<string, unknown>) => void;
@@ -193,6 +194,7 @@ export class FakeCall {
   private handlers = new Map<string, Array<(...args: never[]) => void>>();
   private audioOn = true;
   private videoOn = true;
+  private shareOn = false;
   private shareOff = false;
 
   private emit(event: string, payload: object = {}): void {
@@ -225,12 +227,24 @@ export class FakeCall {
     count("__DESTROY_COUNT__");
   }
 
+  // QA hook: start Ming's screen share through the production track path.
+  // Sets the shareOn flag so participants reports screenVideo playable with
+  // the slide track, then emits both events the room re-reads tracks on
+  // (participant-updated → syncView, track-started → syncView plus track
+  // re-attach).
+  startSharing(): void {
+    this.shareOn = true;
+    this.emit("participant-updated", { participant: { session_id: "ming" } });
+    this.emit("track-started", { participant: { session_id: "ming" } });
+  }
+
   // QA hook: end Ming's screen share through the production track path.
   // Flips the screenVideo slot to off, then emits both events the room
   // re-reads tracks on (participant-updated → syncView, track-stopped →
   // syncView plus track re-attach).
   stopSharing(): void {
     this.shareOff = true;
+    this.shareOn = false;
     this.emit("participant-updated", { participant: { session_id: "ming" } });
     this.emit("track-stopped", { participant: { session_id: "ming" } });
   }
@@ -299,7 +313,7 @@ export class FakeCall {
 
   participants(): Record<string, unknown> {
     const { face, slide } = canvases();
-    const screen = !this.shareOff && window.__QA__?.screen === "playable" ? "playable" : "off";
+    const screen = this.shareOn || (!this.shareOff && window.__QA__?.screen === "playable") ? "playable" : "off";
     const video: TrackSlot = { state: "playable", track: capture(face) };
     const audio: TrackSlot = { state: "playable", track: voice() };
     const screenVideo: TrackSlot = { state: screen, track: screen === "playable" ? capture(slide) : null };
@@ -325,6 +339,14 @@ export class FakeCall {
 const Daily = {
   getCallInstance: (): null => null,
   createCallObject: (): FakeCall => new FakeCall(),
+};
+
+// Share-start hook: the runner starts Ming's share mid-call without
+// touching product code. startSharing sets the shareOn flag so the
+// screenVideo slot reports playable with the slide track, then emits the
+// track events, so the room re-reads tracks through its own listeners.
+window.__qaStartSharing = () => {
+  for (const call of liveCalls) call.startSharing();
 };
 
 // Keyboard-proof hook: the runner ends Ming's share mid-call without
