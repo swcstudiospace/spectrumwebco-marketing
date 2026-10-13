@@ -714,6 +714,13 @@ function MingRoomOwner({
       if (active === null || active === document.body) tabRefs.current.chapters?.focus({ preventScroll: true });
     }
   }, [sharing]);
+  // Committed-value mirror of `deck` for `showChapter` below, whose [] deps
+  // freeze every render value (same pattern as `sharingRef`): a redundant
+  // pick must see the current slots, not the mount-time ones.
+  const deckRef = useRef<StageDeck>(EMPTY_STAGE);
+  useIsoLayoutEffect(() => {
+    deckRef.current = deck;
+  }, [deck]);
   // The card beats feed the live question and the "What we heard" slide, so a
   // stored beat can move the scene with no transcript line changing: the beat
   // signature retires a stale remote scene and retriggers the fetch effect.
@@ -836,6 +843,16 @@ function MingRoomOwner({
       // visible; the chapter frame appears when she stops.
       frameFocusPending.current = true;
       if (!sharingRef.current) setOpenTab(null);
+      // A redundant pick keeps the deck object, so the focus effect below
+      // never re-runs: move focus to Hide chapter here under its same
+      // fromPick rule, then clear the pending flag. While sharing the flag
+      // stays set until the frame actually exists.
+      if (pickChapter(deckRef.current, slug) === deckRef.current && !sharingRef.current) {
+        frameFocusPending.current = false;
+        const active = typeof document === "undefined" ? null : document.activeElement;
+        const fromPick = active === null || active === document.body || active?.closest?.("#room-panel-chapters, #room-panel-plan") != null;
+        if (fromPick) frameHideRef.current?.focus({ preventScroll: true });
+      }
       setDeck((previous) => pickChapter(previous, slug));
     }
   }, []);
