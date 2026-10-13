@@ -1,7 +1,7 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v2.0 — All-in Embedded Room (approved 2026-10-09)",
+  "milestone": "v2.0 — All-in Embedded Room",
   "phases": [
     {
       "number": "1",
@@ -100,9 +100,9 @@
     }
   ],
   "next": {
-    "command": "/gsd:ship",
-    "label": "Open and merge the v2.0 closeout PR (phase 33 and the re-verifications), confirm the production deploy, then close v2.0 as an override closeout",
-    "reason": "Phase 33 is executed and verified at code level (13/13); its live legs join the human-deferred phases 3-10, 15 and 31, which the owner carries into the Live launch milestone"
+    "command": "/gsd-new-milestone",
+    "label": "Create the Live launch milestone (requirements and roadmap) from the v2.0 deferred live checks",
+    "reason": "v2.0 closed 2026-10-13 as an override closeout; its live checks carry forward"
   },
-  "updated_at": "2026-10-12T23:55:00.000Z"
+  "updated_at": "2026-10-13T00:58:20.877Z"
 }
