@@ -1,108 +1,12 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v2.0 — All-in Embedded Room",
-  "phases": [
-    {
-      "number": "1",
-      "name": "Aimee Knowledge Base",
-      "status": "complete"
-    },
-    {
-      "number": "2",
-      "name": "Public KB Route",
-      "status": "complete"
-    },
-    {
-      "number": "3",
-      "name": "PAL Provisioning",
-      "status": "pending"
-    },
-    {
-      "number": "4",
-      "name": "App Wiring",
-      "status": "pending"
-    },
-    {
-      "number": "5",
-      "name": "Verification",
-      "status": "pending"
-    },
-    {
-      "number": "6",
-      "name": "Mid-call Tools and Draft Card",
-      "status": "pending"
-    },
-    {
-      "number": "7",
-      "name": "Build Plans, Chapter Decks and Practice Transcripts",
-      "status": "complete"
-    },
-    {
-      "number": "8",
-      "name": "Consented Voice Follow-up",
-      "status": "pending"
-    },
-    {
-      "number": "9",
-      "name": "New PAL Hardening",
-      "status": "pending"
-    },
-    {
-      "number": "10",
-      "name": "Ming Chen Persona, Deployment Knowledge and Guardrails",
-      "status": "pending"
-    },
-    {
-      "number": "11",
-      "name": "Rename aimee to ming",
-      "status": "complete"
-    },
-    {
-      "number": "12",
-      "name": "Enterprise PAL Configuration",
-      "status": "complete"
-    },
-    {
-      "number": "13",
-      "name": "Meeting Pipeline Wiring",
-      "status": "complete"
-    },
-    {
-      "number": "14",
-      "name": "Documentation and Privacy Copy",
-      "status": "complete"
-    },
-    {
-      "number": "15",
-      "name": "Live Provisioning and Cutover",
-      "status": "pending"
-    },
-    {
-      "number": "30",
-      "name": "SI Wording Across Meeting and Site",
-      "status": "complete"
-    },
-    {
-      "number": "31",
-      "name": "In-Video Generative UI Overlays",
-      "status": "pending"
-    },
-    {
-      "number": "32",
-      "name": "Crystal-Clear 3D Rendering",
-      "status": "complete"
-    },
-    {
-      "number": "33",
-      "name": "v2.0 Debt Closure",
-      "status": "pending"
-    }
-  ],
+  "milestone": "v2.2",
+  "phases": [],
   "next": {
-    "command": "/gsd-new-milestone",
-    "label": "Create the Live launch milestone (requirements and roadmap) from the v2.0 deferred live checks",
-    "reason": "v2.0 closed 2026-10-13 as an override closeout; its live checks carry forward"
+    "command": "/gsd:plan-phase 34",
+    "label": "Plan phase 34 (In-Room Presentation Cues and Speech Guard)",
+    "reason": "Milestone v2.2 Live Launch roadmap created (phases 34-42); skip_discuss is on and the owner chose code fixes before the live call"
   },
-  "updated_at": "2026-10-13T00:58:20.877Z"
+  "updated_at": "2026-10-13T02:13:05.669Z"
 }
