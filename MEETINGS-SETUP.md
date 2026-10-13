@@ -63,6 +63,20 @@ Preview the whole payload without calling Tavus:
 node scripts/tavus-pal.mjs --dry-run
 ```
 
+### Pre-provisioning gate
+
+Run the gate on the merged and deployed commit before any re-provisioning:
+
+```
+npm run preflight
+```
+
+The gate runs five steps in order and stops at the first failure: the meet dry run, the voice dry run (each must print a System prompt budget line strictly under 5,000 tokens), `npm run lint`, `npm test`, then `npm run build`. Each step prints `ok <step>` or `FAIL <step> (exit N)`; the gate exits 0 only when every step passes, and exits 1 on the first failed step, a missing budget line, or a prompt at or over 5,000 tokens. Lint, test and build stream their output as they run; the dry-run output stays captured and only the two budget lines are printed. At the end the gate prints the gated commit and notes when tracked files are modified.
+
+Every step runs offline with provider credentials stripped from its environment: every `TAVUS_*`, `MOBILE_MESSAGE_*` and `HINDSIGHT_*` key plus `CONVEX_DEPLOY_KEY`, `RESEND_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `AI_GATEWAY_API_KEY`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` and `CONTACT_WEBHOOK_URL`. The dry runs use `--skip-documents` with no Tavus key, and the build runs `next build` only without the deploy key, so it cannot deploy Convex. Delete leftover `qa-harness` `dist/`, `results/` and `shell.html` before the gate; they break lint.
+
+The gate does not prove live tool delivery, the document recrawl, or live calls. Re-provisioning, the recrawl and `--check` against the live PALs start only after `npm run preflight` exits 0.
+
 Create Ming (the primary path; a fresh PAL is reproducible from the script and checkable with `--check`):
 
 ```
@@ -91,7 +105,7 @@ Keep `TAVUS_API_KEY`, `TAVUS_PAL_ID` and `TAVUS_CHAPTER_DOCUMENTS` in Convex. `T
 `node scripts/tavus-pal.mjs --check` (add `--outbound` for the voice profile) is read-only: it only GETs, never POSTs, PATCHes or DELETEs. It needs `TAVUS_API_KEY` and `TAVUS_PAL_ID` (or `TAVUS_OUTBOUND_PAL_ID` with `--outbound`), builds the expected PAL from the repo and prints one line per field: `ok  <field>`, `DRIFT  <field>: expected <x> | live <y>` or `?  <field> (not reported by the API)`, then a summary line, and exits 1 when any field drifted. It compares the name, system prompt (hash and length), greeting, disclosure settings, face, `swc-ming` document tag, the absence of any conferencing identity, the authored keys of the `llm`, `stt`, `knowledge_base`, `conversational_flow` and `perception` layers (so a PAL Maker reset of the model or the RAG settings shows up), objectives and guardrail names, the detached skills and the presentation skill. Per tool it compares the delivery URL, HTTP method, auth header name and location, the parameter and required name sets, and the declared parameter types, ignoring body template text; for documents it compares the ready `swc-ming` name set against the `/ming/kb` manifest names. For chapter documents (meet profile only) it compares the exported `TAVUS_CHAPTER_DOCUMENTS` value against the live map built from the ready tagged chapter documents, and reports unknown unless that variable is exported for the check. A live conferencing layer reports drift until the next provisioning run PATCHes it away. Run it after every script run and whenever PAL Maker was opened, because Maker drafts can silently revert fields the script set.
 
 ### Cutting over to a new PAL
-1. Create the new PAL with the command above (`TAVUS_API_KEY`, `TAVUS_FACE_ID=<Ming's face id>`, `SITE_URL`, `SITE_SERVER_SECRET`, no `TAVUS_PAL_ID`).
+1. After `npm run preflight` exits 0, create the new PAL with the command above (`TAVUS_API_KEY`, `TAVUS_FACE_ID=<Ming's face id>`, `SITE_URL`, `SITE_SERVER_SECRET`, no `TAVUS_PAL_ID`).
 2. Run the `Then:` line the create printed (`TAVUS_PAL_ID=<new id> node scripts/tavus-pal.mjs --check`); every row must be `ok`.
 3. Swap the Sydney production deployment. The project's default `--prod` is still Virginia `doting-goshawk-680`, so target Sydney explicitly: `npx convex env set --prod --deployment loyal-scorpion-703 TAVUS_PAL_ID <new id>`. Bookings from that moment summon the new PAL. Do the same for `TAVUS_OUTBOUND_PAL_ID`. Set `TAVUS_CHAPTER_DOCUMENTS` from the provisioning output the same way: `npx convex env set --prod --deployment loyal-scorpion-703 TAVUS_CHAPTER_DOCUMENTS <map the create printed>`.
 4. Do a live "Start now" call from `/book` and confirm Ming joins, answers from the knowledge base and the recap email arrives.
