@@ -92,7 +92,11 @@ export const requestOptin = mutation({
       return { action: "request" as const };
     }
     await ctx.db.patch(row._id, { pendingMeetings: pending, updatedAt: now });
-    if (row.optinDueAt !== undefined && now < row.optinDueAt + OPTIN_TTL_MS) {
+    // A sent request holds re-requests until sentAt plus the window; an
+    // unsent one holds until dueAt plus the window, so a late text still
+    // earns its full 24 h before a new confirmation goes out.
+    const outstandingSince = row.optinSentAt ?? row.optinDueAt;
+    if (outstandingSince !== undefined && now < outstandingSince + OPTIN_TTL_MS) {
       return { action: "pending" as const };
     }
     if (
@@ -117,7 +121,11 @@ export const confirmOptin = mutation({
       .withIndex("by_phone", (q) => q.eq("phone", args.phone))
       .first();
     const confirmed = typeof row?.confirmedAt === "number";
-    if (!row || row.stopped || confirmed || row.optinSentAt === undefined || now - row.optinSentAt > OPTIN_TTL_MS) {
+    // A signed YES bound to our confirmation already proves the text reached
+    // the handset, so an unset sent mark (text accepted, mark write lost)
+    // falls back to the due time for the window start.
+    const windowStart = row?.optinSentAt ?? row?.optinDueAt;
+    if (!row || row.stopped || confirmed || windowStart === undefined || now - windowStart > OPTIN_TTL_MS) {
       return { ok: true as const, confirmed };
     }
     await ctx.db.patch(row._id, {

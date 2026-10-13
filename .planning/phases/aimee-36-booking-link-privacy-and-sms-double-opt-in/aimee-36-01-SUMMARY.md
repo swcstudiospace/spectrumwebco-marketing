@@ -129,3 +129,15 @@ orchestrator.
 
 - `npx vitest run convex/meetings.test.ts`
 - `npx vitest run convex/sms.test.ts convex/meetings.test.ts`
+
+## Greptile fixes (PR #30)
+
+P1: confirmOptin starts the YES window at optinSentAt with fallback to
+optinDueAt, so a YES counts when the sent mark was lost but the due time
+is inside the window; every other condition stands. markOptinSent is
+unchanged. New tests cover confirm-without-mark and ignore-past-due.
+P2: the re-request hold runs from optinSentAt once sent, optinDueAt only
+while unsent, so a late text earns its full 24 h; new test refuses a
+re-request one second inside the new window. The sendOptinText per-due
+duplicate check already matches this rule and stands. The MEETINGS-SETUP
+IN-01 note now says an early YES counts, keeping the IN-03 ref note.
