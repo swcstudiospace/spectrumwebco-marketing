@@ -506,6 +506,23 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
     });
     expect(callTool.mock.calls.some(([, name]) => name === "draft:markResourceSent")).toBe(false);
   });
+
+  it("records STOP when the provider blocks the in-call text, still answering failure", async () => {
+    const planConsent = { phone: "61412345678", consentedAt: Date.now(), confirmedAt: Date.now(), kinds: ["plan"], stopped: false };
+    mockSms({ consent: planConsent });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ results: [{ status: "blocked" }] })));
+    expect(await (await POST(call({ conversation_id: "conv1", kind: "sms-plan" }, siteKey("tavus")))).json()).toEqual({
+      ok: false,
+      reason: "sms",
+      say: SAY.smsFailed,
+    });
+    expect(callTool).toHaveBeenCalledWith("mutation", "sms:recordStop", {
+      secret: "route-test-secret",
+      phone: "61412345678",
+    });
+    expect(callTool.mock.calls.some(([, name]) => name === "draft:markResourceSent")).toBe(false);
+  });
+
   it("refuses sms-plan without a stored, supported plan and never claims", async () => {
     const planConsent = { phone: "61412345678", consentedAt: Date.now(), confirmedAt: Date.now(), kinds: ["plan"], stopped: false };
     const fetcher = smsFetch();

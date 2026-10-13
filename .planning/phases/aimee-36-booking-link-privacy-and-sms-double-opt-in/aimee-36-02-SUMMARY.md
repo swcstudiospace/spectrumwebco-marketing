@@ -135,3 +135,24 @@ was not touched.
 - `npx vitest run lib/meetings-optin.test.ts lib/sms.test.ts`
 - `npx vitest run app/api/meetings/route.test.ts app/api/sms/inbound/route.test.ts`
 - `npx vitest run app/api/tavus/tools/send-resource/route.test.ts lib/meetings-attendee.test.ts lib/meetings-optin.test.ts app/api/meetings/notify/route.test.ts lib/sms.test.ts`
+
+## Review fixes (aimee-36-REVIEW.md, post-verify rounds)
+
+**WR-01, booking-existence oracle.** The repeat reply now answers exactly
+like the honeypot path, with no status and no when. Verified client-safe
+first: BookingFlow keys the done card entirely on an empty cardUrl. The
+repeat test now deep-equals the repeat body against a live honeypot body.
+
+**WR-02, D-11 gap on the plan-text paths.** sendPlanLinkText keeps the full
+provider result, still releases the claim on failure, and records
+sms:recordStop for the stored phone on blocked. The in-call sendSmsKind
+captures blocked the same way through loadTool while the visitor still hears
+the failure line. One behavioural test per path posts a blocked result and
+expects the recordStop call for the stored number.
+
+**IN-02.** The smsFitsBudget refusal in sendOptinText now calls
+sms:releaseOptin like the refusals below it; no test, unreachable with
+todays pinned one-segment copy.
+
+MEETINGS-SETUP.md untouched (Exec34P03 owns it); IN-01/IN-03 doc lines
+routed via Main.

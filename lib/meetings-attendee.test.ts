@@ -275,6 +275,21 @@ describe("sendAttendeePdf plan link text", () => {
     expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
   });
 
+  it("records STOP when the provider blocks the plan text", async () => {
+    mockSms();
+    const blocked = vi.fn().mockResolvedValue(
+      Response.json({ results: [{ to: "61412345678", status: "blocked" }] }),
+    );
+    vi.stubGlobal("fetch", blocked);
+    expect(await sendAttendeePdf(smsMeeting())).toBe(true);
+    expect(blocked).toHaveBeenCalledTimes(1);
+    expect(call.mock.calls.some(([, name]) => name === "sms:releaseInviteSms")).toBe(true);
+    expect(call.mock.calls.find(([, name]) => name === "sms:recordStop")?.[2]).toMatchObject({
+      phone: "61412345678",
+    });
+    expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
+  });
+
   it("never texts twice on retry once the sent marker is set", async () => {
     const fetcher = mockSms();
     call.mockImplementation(async (_kind, name: string) => {

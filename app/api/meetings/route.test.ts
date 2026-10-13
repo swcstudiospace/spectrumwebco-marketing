@@ -150,7 +150,12 @@ describe("POST /api/meetings booking contract", () => {
     expect(body).not.toHaveProperty("cardUrl");
     expect(JSON.stringify(body)).not.toMatch(/[a-f0-9]{32}/);
     expect(JSON.stringify(body)).not.toMatch(/\/meeting\//);
-    expect(body).toMatchObject({ ok: true, message: booking.states.pending });
+    // A repeat is indistinguishable from the honeypot path: the same body
+    // a probe gets without any booking, so existence leaks no bit.
+    const honeypot = await POST(request({ ...base, website: "https://example.test" }));
+    expect(honeypot.status).toBe(200);
+    expect(body).toEqual(await honeypot.json());
+    expect(body).toEqual({ ok: true, message: booking.states.pending });
     expect(mail).toHaveBeenCalledTimes(1);
     expect(mail.mock.calls[0][0]).toMatchObject({
       email: "priya@example.com",

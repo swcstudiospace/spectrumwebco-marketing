@@ -309,13 +309,13 @@ export async function sendPlanLinkText(meeting: Meeting): Promise<void> {
       return;
     }
     if (claim.duplicate) return;
-    let ok = false;
+    let result: { ok: boolean; blocked?: boolean } | null = null;
     try {
-      ok = (await sendSms(to, text, config, smsIdempotencyKey("plan-pdf", m.tavusConversationId ?? m._id))).ok;
+      result = await sendSms(to, text, config, smsIdempotencyKey("plan-pdf", m.tavusConversationId ?? m._id));
     } catch {
-      ok = false;
+      result = null;
     }
-    if (!ok) {
+    if (!result?.ok) {
       await convexCall("mutation", "sms:releaseInviteSms", { secret, meetingId: key }).catch((err) =>
         console.error("meeting plan sms release failed", {
           hop: "plan-sms",
@@ -323,6 +323,9 @@ export async function sendPlanLinkText(meeting: Meeting): Promise<void> {
           reason: err instanceof Error ? err.message : String(err),
         }),
       );
+      if (result && !result.ok && result.blocked) {
+        await convexCall("mutation", "sms:recordStop", { secret, phone: to }).catch(() => undefined);
+      }
       console.error("meeting plan sms failed", { hop: "plan-sms", id: meeting._id });
       return;
     }
@@ -418,7 +421,10 @@ export async function sendOptinText(meeting: Meeting): Promise<void> {
       }
     }
     const text = smsOptinText(active ? "meeting" : "plan");
-    if (!smsFitsBudget(expandOptOutToken(text), 1)) return;
+    if (!smsFitsBudget(expandOptOutToken(text), 1)) {
+      await convexCall("mutation", "sms:releaseOptin", { secret, phone: to }).catch(() => undefined);
+      return;
+    }
     const key = `optin:${m._id}:${due}`;
     const claim = await convexCall<{ ok: boolean; duplicate: boolean }>("mutation", "sms:recordInviteSms", {
       secret,

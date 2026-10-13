@@ -164,10 +164,12 @@ export async function POST(request: Request) {
     }
   }
 
-  // Repeat bookings (FIX-07) never carry the card: the mutation matched the
-  // submitted email to an active booking, so the mail above re-sends the
-  // link to its own address while this body stays free of tokens and paths.
-  if (result.existing) return reply({ ok: true, status: result.status, when, message: booking.states.pending });
+  // Repeat bookings (FIX-07) answer exactly like the honeypot path: the
+  // mutation matched the submitted email to an active booking, so the mail
+  // above re-sends the link to its own address while this body carries no
+  // card, no status and no time — a probe learns nothing beyond what the
+  // honeypot reply already says. The done card keys on empty cardUrl alone.
+  if (result.existing) return reply({ ok: true, message: booking.states.pending });
   return reply({
     ok: true,
     status: result.status,
