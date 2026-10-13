@@ -1685,7 +1685,7 @@ describe("browser room", () => {
     expect(tavusCreates()).toHaveLength(1);
   });
 
-  it("never marks on early, over or pending joins even with the key", async () => {
+  it("never marks on early, over or lease-pending joins", async () => {
     const t = convexTest(schema, modules);
     const res = await t.action(book, at(FIVE_MIN, { name: "Grace Hopper", email: "grace@example.com" }));
     expect(await t.mutation(claimSummon, { id: res.id })).toMatchObject({ status: "joining" });
@@ -1702,6 +1702,26 @@ describe("browser room", () => {
     expect(await t.action(joinRoom, { token, emailKey: key })).toEqual({ ok: false, reason: "over" });
     expect((await t.query(get, { secret: SECRET, id: future.id })).emailVerifiedAt).toBeUndefined();
     expect(tavusCalls()).toHaveLength(0);
+  });
+
+  it("keeps the claim-time mark when an uncertain lookup fails", async () => {
+    tavusHangs = 1;
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    const token = String(res.cardToken);
+    const key = String(res.emailKey);
+    // The keyed claim marks before the create hangs: the reply is lost, so
+    // the attempt is uncertain and the visitor waits.
+    expect(await t.action(joinRoom, { token, emailKey: key })).toEqual({ ok: false, reason: "pending" });
+    expect(tavusCreates()).toHaveLength(1);
+    expect(typeof (await t.query(get, { secret: SECRET, id: res.id })).emailVerifiedAt).toBe("number");
+    // After the lease lapses the retry reconciles, the listing fails, and
+    // nothing is created — but the earlier mark stands.
+    roomListFails = true;
+    vi.setSystemTime(Date.now() + 91_000);
+    expect(await t.action(joinRoom, { token, emailKey: key })).toEqual({ ok: false, reason: "pending" });
+    expect(tavusCreates()).toHaveLength(1);
+    expect(typeof (await t.query(get, { secret: SECRET, id: res.id })).emailVerifiedAt).toBe("number");
   });
 
   it("treats a wrong, malformed or missing key like no key with an identical result", async () => {

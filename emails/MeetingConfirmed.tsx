@@ -7,6 +7,7 @@ import {
   Panel,
   PanelText,
   Paragraph,
+  SmallPrint,
   TextLink,
   Title,
 } from "./components/ui";
@@ -86,6 +87,9 @@ export default function MeetingConfirmed({ name, when, timezone, mode, topic, ca
         {live ? "Can't make it right now?" : "Need a different time?"} Just reply to this email and we&apos;ll
         reschedule. Rather speak with a person first? Say so in your reply and Ove will be in touch.
       </Paragraph>
+      <SmallPrint>
+        Didn&apos;t book this call? Ignore this email and don&apos;t join it.
+      </SmallPrint>
     </Shell>
   );
 }

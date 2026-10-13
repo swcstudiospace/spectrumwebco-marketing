@@ -79,6 +79,14 @@ status: complete
 - None from the plan's copy or scope. Two mechanical notes: the 21 Remembered edit replaced the whole paragraph line (single-line file) with only the clause changed, verified against the raw read; the 09/setup edits anchored on code text with raw re-reads throughout.
 - Copy hygiene checked inline: curly apostrophes preserved where the file uses them, SI voice kept, no price/date/effort/team-size phrase added (durations like "minute"/"window" match existing setup usage).
 
+## Review and security fixes
+
+- **IN-01:** `LiveCompanionDraft` renders `<LiveSubscriber key={token} …/>`, mirroring `MingRoomOwner`'s keyed replacement so a token change retires the previous subscriber. Effect dependencies unchanged.
+- **IN-02:** the pending test is narrowed to "never marks on early, over or lease-pending joins", plus a new uncertain-lookup case proving the claim-time mark is load-bearing: hung Tavus plus a keyed claim answers `pending` with `emailVerifiedAt` set, and after the lease lapses a failed list still answers `pending` with the mark standing and no second create. The mark itself did not move.
+- **IN-03:** `emailCardPath` validates the token too (32-hex) and falls back to the plain path otherwise, with a malformed-token case in `convex/lib/draft.test.ts`. The booking route already builds the keyed URL only from a valid `cardToken`, so its behaviour is unchanged.
+- **A2 residual broadened:** the setup residual now states that any keyed join inside the window verifies the whole meeting for every card-link holder, including a recipient joining an invite for a call they did not book. Mitigation in place: both key-carrying visitor templates (`MeetingInvite`, `MeetingConfirmed`) carry a `SmallPrint` line, "Didn't book this call? Ignore this email and don't join it.", pinned by `book this call` render assertions in both email suites; hiding `cardUrl` from the booking reply is recorded as the owner's open option to close it fully.
+- **Operator notes:** replies quote the keyed link into the reply-to inbox, so meeting links from replies are never opened; verifying Resend click tracking is off for the sending domain is an explicit pre-phase-40 check. One sentence each, no em dashes.
+
 ## Verify commands for the orchestrator
 
 - `npx vitest run lib/meeting-confirmed-email.test.ts lib/meeting-invite-email.test.ts`

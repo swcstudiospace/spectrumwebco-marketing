@@ -139,10 +139,11 @@ export function cardPath(token: string) {
 }
 
 // The visitor's emailed link: the per-meeting email key rides the URL
-// fragment, never the query string. A missing or malformed key falls back
-// to the plain card path, so legacy rows mail a working link.
+// fragment, never the query string. A missing or malformed key or token
+// falls back to the plain card path, so legacy rows mail a working link.
 export function emailCardPath(token: string, emailKey: string | undefined) {
-  return /^[a-f0-9]{32}$/.test(emailKey ?? "") ? `${cardPath(token)}#k=${emailKey}` : cardPath(token);
+  const shape = /^[a-f0-9]{32}$/;
+  return shape.test(token) && shape.test(emailKey ?? "") ? `${cardPath(token)}#k=${emailKey}` : cardPath(token);
 }
 
 export function isBeat(value: string): value is Beat {

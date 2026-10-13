@@ -405,7 +405,7 @@ export function LiveCompanionDraft({ token, initialCard }: { token: string; init
   const readEmailKey = useCallback(() => emailKeyRef.current ?? undefined, []);
   // Server render, or no Convex client yet: show the stored card and no browser room (it needs the live client).
   if (!ready) return <OfflineDraft card={initialCard} />;
-  return <LiveSubscriber token={token} initialCard={initialCard} emailKey={readEmailKey} />;
+  return <LiveSubscriber key={token} token={token} initialCard={initialCard} emailKey={readEmailKey} />;
 }
 
 function OfflineDraft({ card }: { card: CardData }) {

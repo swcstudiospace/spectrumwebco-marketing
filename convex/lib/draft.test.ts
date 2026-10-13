@@ -112,6 +112,11 @@ describe("emailCardPath", () => {
     expect(emailCardPath(token, `k=${key}`)).toBe(plain);
   });
 
+  it("falls back to the plain path for a malformed token", () => {
+    expect(emailCardPath("XYZ", key)).toBe(cardPath("XYZ"));
+    expect(emailCardPath("", key)).toBe(cardPath(""));
+  });
+
   it("never emits a query string", () => {
     for (const result of [emailCardPath(token, key), emailCardPath(token, undefined)]) {
       expect(result).not.toContain("?");

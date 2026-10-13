@@ -32,6 +32,7 @@ describe("MeetingInvite render", () => {
     expect(html).toContain("join from your phone");
     expect(html).toContain("not a quote or a commitment");
     expect(html).toContain("link in your email");
+    expect(html).toContain("book this call");
   });
 
   it("keeps the link, agenda and phone line without startsAt", async () => {
