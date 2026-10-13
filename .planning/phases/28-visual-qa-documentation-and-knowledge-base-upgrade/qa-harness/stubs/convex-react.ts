@@ -34,12 +34,15 @@ export function useQuery(ref: unknown): unknown {
   return undefined;
 }
 
-export function useAction(ref: unknown): (args: { token: string }) => Promise<unknown> {
+export function useAction(ref: unknown): (args: { token: string; emailKey?: string }) => Promise<unknown> {
   const name = refName(ref);
-  return async () => {
+  return async (args) => {
     if (name === "room:joinRoom") {
-      const w = window as unknown as Record<string, number>;
-      w.__JOIN_COUNT__ = (w.__JOIN_COUNT__ ?? 0) + 1;
+      const w = window as unknown as Record<string, unknown>;
+      w.__JOIN_COUNT__ = ((w.__JOIN_COUNT__ as number | undefined) ?? 0) + 1;
+      // Greptile round 2: keep a shallow copy of the join arguments so the
+      // late-provider cell can prove the emailed key survives the remount.
+      w.__JOIN_ARGS__ = { ...args };
       const behavior = qa().join;
       if (behavior === "hang") return new Promise(() => {});
       if (behavior === "fail") return { ok: false, reason: "failed" };

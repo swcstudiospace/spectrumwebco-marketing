@@ -194,10 +194,17 @@ QA_CUES=1 node run.mjs                       # only the share, cue and Daily-err
                                             # then share-frame-stop on the
                                             # same 1440x900 page (stub
                                             # `window.__qaStopSharing()`),
-                                            # cue-doc-open, cue-page-clamp,
-                                            # cue-unmapped, cue-share-stop
-                                            # (mapped cue, share start, share
-                                            # stop on the Chapters toggle) and
+                                            # cue-doc-open, cue-page-clamp
+                                            # (loaded with `&lateprovider=1`
+                                            # and a `#k=` fragment, proving
+                                            # the emailed key survives the
+                                            # provider remount: the join args
+                                            # on `window.__JOIN_ARGS__`
+                                            # carry it with the fragment
+                                            # cleared), cue-unmapped,
+                                            # cue-share-stop (mapped cue,
+                                            # share start, share stop on the
+                                            # Chapters toggle) and
                                             # cue-legacy-ignored, plus
                                             # camera-error-alert, all at
                                             # 1440x900 (writes cue.json with

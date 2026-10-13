@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import { ConvexClientProvider } from "@/components/ConvexProvider";
 import { LiveCompanionDraft } from "@/components/draft/LiveCompanionDraft";
 import { buildCallScene, type CallScene } from "@/lib/call-scene";
 import { cardFor, joinFor, QA_TOKEN, roomFor, type QAState } from "./fixtures/cards";
@@ -80,6 +81,11 @@ window.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Re
 }) as typeof window.fetch;
 
 const root = document.getElementById("root");
+// ?lateprovider=1 mounts under the stub provider so its lazy-client swap
+// remounts the room exactly as production does; every other run renders the
+// room directly, as before.
+const lateProviderMount = new URLSearchParams(window.location.search).get("lateprovider") === "1";
+const app = <LiveCompanionDraft token={QA_TOKEN} initialCard={card} />;
 if (root) {
-  createRoot(root).render(<LiveCompanionDraft token={QA_TOKEN} initialCard={card} />);
+  createRoot(root).render(lateProviderMount ? <ConvexClientProvider>{app}</ConvexClientProvider> : app);
 }

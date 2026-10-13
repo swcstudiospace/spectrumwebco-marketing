@@ -1088,16 +1088,20 @@ async function cueCells() {
   }
   // cue-page-clamp: a document_id cue with a page past the deck's last page
   // never names a page the 1-page deck lacks: the plain chapter title with
-  // the page-1 fragment.
+  // the page-1 fragment. It also carries the emailed-key proof: loading with
+  // ?lateprovider=1 and a #k= fragment, the late provider swap remounts the
+  // room, and the join must still carry the emailed key with the fragment
+  // cleared and no page errors.
   {
     const vp = VIEWPORTS.find((v) => v.name === "1440x900");
     const name = "cue-page-clamp @ 1440x900";
+    const emailKey = "0123456789abcdef0123456789abcdef";
     const page = await browser.newPage();
     try {
       await emulate(page, vp);
       const pageErrors = [];
       page.on("pageerror", (err) => pageErrors.push(`pageerror: ${String(err).slice(0, 200)}`));
-      await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
+      await page.goto(urlFor("live-plan", `&lateprovider=1#k=${emailKey}`), { waitUntil: "networkidle0", timeout: 30000 });
       await driveState(page, "live-plan");
       await page.evaluate(() => window.__qaCue?.("present_document", { document_id: "qa-doc-video-intake", page: 7 }));
       await page.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') != null, { timeout: 15000 });
@@ -1106,11 +1110,17 @@ async function cueCells() {
         const iframe = document.querySelector('iframe[title^="Chapter deck:"]');
         return { title: iframe ? iframe.getAttribute("title") : null, src: iframe ? iframe.getAttribute("src") : null };
       });
-      const pass = st.title === "Chapter deck: Video intake" && st.src != null && st.src.endsWith("#page=1") && pageErrors.length === 0;
-      scenarios.push({ name, expect: "plain-title-page-1", pass, pageErrors, ...st });
-      console.log(`${pass ? "ok" : "FAIL"} cues ${name} title=${st.title} src=${st.src}`);
-      if (!pass) errors++;
-      await page.screenshot({ path: join(resultsDir, "cue-page-clamp-1440x900.png") });
+      const key = await page.evaluate((expected) => {
+        const args = window.__JOIN_ARGS__ ?? {};
+        return {
+          emailKey: args.emailKey ?? null,
+          hash: window.location.hash,
+          keyOk: args.emailKey === expected && window.location.hash === "",
+        };
+      }, emailKey);
+      const pass = st.title === "Chapter deck: Video intake" && st.src != null && st.src.endsWith("#page=1") && key.keyOk && pageErrors.length === 0;
+      scenarios.push({ name, expect: "plain-title-page-1-email-key-survives-remount", pass, pageErrors, ...st, ...key });
+      console.log(`${pass ? "ok" : "FAIL"} cues ${name} title=${st.title} src=${st.src} emailKey=${key.emailKey} hash=${key.hash === "" ? "empty" : key.hash}`);
     } catch (err) {
       await recordScenarioError(name, "cue-page-clamp-1440x900.png", page, err);
     } finally {
