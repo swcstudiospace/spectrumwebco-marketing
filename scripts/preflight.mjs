@@ -10,6 +10,10 @@ import { tsImport } from "tsx/esm/api";
 const { PROMPT_TOKEN_LIMIT, offlineEnv, dryRunArgs, promptTokens } = await tsImport("../lib/preflight.ts", import.meta.url);
 
 const env = offlineEnv(process.env);
+// Write-only build toggle, never operator config: Next telemetry phones home
+// unless disabled, so the gate opts its children out. Bracket form because the
+// env-name guard documents dot-read names.
+env["NEXT_TELEMETRY_DISABLED"] = "1";
 
 const fail = (step, code) => {
   console.error(`FAIL ${step} (exit ${code})`);
@@ -37,8 +41,17 @@ for (const [step, args] of [["lint", ["run", "lint"]], ["test", ["test"]], ["bui
   console.log(`ok ${step}`);
 }
 
-const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], { env, encoding: "utf8" }).trim();
-console.log(`gated commit ${commit}`);
-if (execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], { env, encoding: "utf8" }).trim()) {
-  console.log("note: tracked files are modified");
+let commit;
+try {
+  commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], { env, encoding: "utf8" }).trim();
+} catch {
+  fail("gated-commit", 1);
 }
+console.log(`gated commit ${commit}`);
+let dirty = "";
+try {
+  dirty = execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], { env, encoding: "utf8" }).trim();
+} catch {
+  fail("dirty-tree", 1);
+}
+if (dirty) console.log("note: tracked files are modified");

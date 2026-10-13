@@ -435,6 +435,29 @@ describe("diffPal", () => {
     expect(hasDrift(rows)).toBe(false);
   });
 
+  it("ignores an authored property without a declared type", () => {
+    const authoredTools = toolBodies();
+    const authoredRecap = authoredTools.find((tool) => tool.name === RECAP);
+    if (!authoredRecap?.parameters?.properties) throw new Error("recap properties missing");
+    const authoredProps: Record<string, unknown> = authoredRecap.parameters.properties;
+    authoredProps.notes = { description: "Free text." };
+    const authored: PalExpectation = { ...expected, tools: authoredTools };
+    const current = live();
+    const liveParameters = recapParameters(current);
+    if (!liveParameters.properties) throw new Error("recap properties missing");
+    const liveProps: Record<string, unknown> = liveParameters.properties;
+    liveProps.notes = { type: "string", description: "Free text." };
+    const rows = diffPal(authored, current);
+    const row = rows.find((item) => item.field === `tools.${RECAP}.types`);
+    expect(row).toMatchObject({
+      status: "ok",
+      expected: "constraints:string, summary:string",
+      live: "constraints:string, summary:string",
+    });
+    expect(JSON.stringify(row)).not.toContain("null");
+    expect(hasDrift(rows)).toBe(false);
+  });
+
   it("reports an unreported tool field unknown, never drift", () => {
     const current = live();
     const api = recapApi(current);

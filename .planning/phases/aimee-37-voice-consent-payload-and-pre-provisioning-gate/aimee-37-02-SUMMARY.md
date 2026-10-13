@@ -76,8 +76,8 @@ the gate as phase 38's entry criterion. No dependency or lockfile change; no pro
   test proving the input is unmutated; both argument lists; parse and no-match cases. No
   subprocess, no `process.env` mutation.
 - `scripts/preflight.mjs` (new): loads the helpers via `tsImport`, strips once, runs the meet
-  and voice dry runs captured (only the two budget lines printed, strict below-limit, missing
-  line fails), then lint, test and build with inherited stdio, stopping at the first failure
+  and voice dry runs captured (only the token counts from the two budget lines printed,
+  strict below-limit, missing line fails), then lint, test and build with inherited stdio, stopping at the first failure
   with `FAIL <step> (exit N)`; prints the gated commit plus an informational dirty-tree note.
   `run.error` checked, generous `maxBuffer`, win32 shell flag for npm per `build.mjs`.
 - `package.json`: added `"preflight": "node scripts/preflight.mjs"` only; no dependency change.
@@ -133,3 +133,23 @@ commands for the orchestrator:
 
 Only the plan's six files plus this summary were edited; the phase-28 QA harness and all
 other neighbours untouched.
+
+## Review fixes (aimee-37-REVIEW.md: 0 critical, 2 warnings, 3 info)
+
+- WR-01 (`lib/tavus-drift.ts`): `wantCarried`/`liveCarried` now derive from `carriedTyped`,
+  the carried names filtered to typed-only authored entries as `wantTypes` does; the
+  `as string` casts are gone. New case in `lib/tavus-drift.test.ts` proves an authored
+  property without a type stays out of the row text (no `null`) with status `ok`.
+- WR-02 (`scripts/preflight.mjs`): the closing `git rev-parse` and `git status` calls are
+  wrapped so a git failure reports `FAIL gated-commit` / `FAIL dirty-tree` through `fail()`,
+  never a stack trace.
+- IN-01 (`MEETINGS-SETUP.md`, this summary): the gate prints derived token counts
+  (`ok dry-run meet/voice: about N tokens`), not the raw budget lines; wording corrected
+  in both places.
+- IN-02 (`scripts/preflight.mjs`, `MEETINGS-SETUP.md`): the gate sets
+  `NEXT_TELEMETRY_DISABLED` on the child env (bracket form, since the env-name guard
+  documents dot-read names and this is a write-only build toggle, never operator config);
+  the gate subsection notes the build fetches Google Fonts with no credential leaving
+  the machine.
+- IN-03 (`lib/tavus-pal-script.test.ts`): both dry-run `execFileSync` calls pass
+  `maxBuffer: 16 * 1024 * 1024` like the gate, keeping the 120 s timeouts.

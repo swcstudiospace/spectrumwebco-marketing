@@ -75,6 +75,7 @@ describe("tavus-pal.mjs prompt and conferencing (source scan)", () => {
         env,
         encoding: "utf8",
         timeout: 120_000,
+        maxBuffer: 16 * 1024 * 1024,
       });
       const tokens = promptTokens(output);
       if (tokens === null) throw new Error(`budget line missing for ${args.join(" ")}`);
@@ -91,7 +92,7 @@ describe("tavus-pal.mjs prompt and conferencing (source scan)", () => {
     env.TAVUS_INVITE_ALLOWLIST = "hello@spectrumwebco.com.au";
     for (const outbound of [false, true]) {
       const args = dryRunArgs(outbound);
-      const output = execFileSync("node", args, { cwd: process.cwd(), env, encoding: "utf8", timeout: 120_000 });
+      const output = execFileSync("node", args, { cwd: process.cwd(), env, encoding: "utf8", timeout: 120_000, maxBuffer: 16 * 1024 * 1024 });
       const prompt = output.slice(0, output.indexOf("\n--- greeting"));
       const palStart = output.indexOf("--- pal (system_prompt above)\n");
       if (palStart < 0) throw new Error(`pal section missing for ${args.join(" ")}`);

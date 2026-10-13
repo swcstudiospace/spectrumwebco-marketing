@@ -203,8 +203,9 @@ function oneToolRows(tool: AuthoredTool, live: Record<string, unknown> | null): 
   // and extra names belong to the parameters row, so one rename cannot drift twice.
   const carriedNames = liveSchemas === null || wantSchemas === null ? [] : Object.keys(wantSchemas).filter((key) => key in liveSchemas);
   const liveReadable = liveSchemas !== null && Object.values(liveSchemas).every((schema) => declaredType(schema) !== null);
-  const wantCarried = carriedNames.map((key) => `${key}:${declaredType(wantSchemas?.[key]) as string}`);
-  const liveCarried = carriedNames.map((key) => `${key}:${declaredType(liveSchemas?.[key]) as string}`);
+  const carriedTyped = carriedNames.filter((key) => declaredType((wantSchemas as Record<string, unknown>)[key]) !== null);
+  const wantCarried = carriedTyped.map((key) => `${key}:${declaredType((wantSchemas as Record<string, unknown>)[key])}`);
+  const liveCarried = carriedTyped.map((key) => `${key}:${declaredType((liveSchemas as Record<string, unknown>)[key])}`);
   // Trailing slashes are normalised before the URL comparison; template
   // placeholders inside body_template are never compared at all.
   const sameUrl =
