@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { useAction, useQuery } from "convex/react";
 import { makeFunctionReference } from "convex/server";
 import type { DailyCall, DailyEventObjectAppMessage, DailyEventObjectCameraError, DailyEventObjectNonFatalError, DailyParticipant } from "@daily-co/daily-js";
@@ -16,7 +16,7 @@ import { CallWhiteboard } from "@/components/draft/CallWhiteboard";
 import { BrandPanel, PanelShell, PlanPanel } from "@/components/draft/OrbitPanels";
 import { acceptGenuiScene, buildCallScene, callSceneCardSignature, type CallScene } from "@/lib/call-scene";
 import { CAMERA_CHAPTERS, chapterFrameTitle, chapterTitle, cueStage, deckCue, EMPTY_STAGE, hideStage, openChapter, pickChapter, reportChapterPick, shareEnded, sharedSlideLabel, shownChapter, slideView, type CameraDeck, type SlideScreen, type StageDeck } from "@/lib/camera-deck";
-import { applyAppMessage, parseRoomMessage, type TranscriptLine } from "@/lib/room-events";
+import { applyAppMessage, parseRoomMessage, speechParts, type TranscriptLine } from "@/lib/room-events";
 import { initialRoomState, RoomSession, type RoomState } from "@/lib/room-session";
 import { canJoinInBrowser, JOIN_COPY } from "@/lib/room-support";
 import { roomBreakout, stageDensity, stageHeight, stageLayout } from "@/lib/stage-float";
@@ -191,6 +191,26 @@ function Notice({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+// One render choke point for Ming's speech guard (FIX-04): every surface
+// that prints her words renders the line through speechParts here, as React
+// text nodes and emphasis, never HTML. Parts keep spoken order with a single
+// space between them; the streaming ellipsis and the interrupted suffix stay
+// siblings at each call site, and the row, caption, speaker label, key and
+// data-line-id are untouched.
+function SpeechText({ line, heldColor }: { line: TranscriptLine; heldColor: string }) {
+  const parts = speechParts(line);
+  return (
+    <>
+      {parts.map((part, index) => (
+        <Fragment key={`${index}:${part.held ? "held" : "kept"}`}>
+          {index > 0 ? " " : null}
+          {part.held ? <em style={{ color: heldColor }}>{part.text}</em> : part.text}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
 function Transcript({ lines }: { lines: TranscriptLine[] }) {
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -223,7 +243,7 @@ function Transcript({ lines }: { lines: TranscriptLine[] }) {
               {line.who === "ming" ? AGENT : "You"}
             </strong>
             <span style={{ fontSize: 14, lineHeight: 1.45, color: line.final ? "#1a0f33" : "#665880" }}>
-              {line.text}
+              <SpeechText line={line} heldColor="#7c7094" />
               {line.final ? "" : " …"}
               {line.interrupted ? <em style={{ color: "#7c7094" }}> (interrupted)</em> : null}
             </span>
@@ -451,7 +471,7 @@ function TranscriptPanel({ lines, maxHeight, fill, bare, open, onToggle }: { lin
         {line.who === "ming" ? AGENT : "You"}
       </strong>
       <span style={{ fontSize: 13, lineHeight: "20px", overflowWrap: "anywhere", color: line.final ? GLASS_TEXT : GLASS_TEXT_SECONDARY }}>
-        {line.text}
+        <SpeechText line={line} heldColor={GLASS_TEXT_SECONDARY} />
         {line.final ? "" : " …"}
         {line.interrupted ? <em style={{ color: GLASS_TEXT_SECONDARY }}> (interrupted)</em> : null}
       </span>
@@ -1552,7 +1572,7 @@ function MingRoomOwner({
                       </span>
                       <span style={{ flex: "1 1 auto", minWidth: 0, maxHeight: 44, overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "flex-end", fontSize: 16, lineHeight: "22px", overflowWrap: "anywhere", color: lastLine.final ? GLASS_TEXT : GLASS_TEXT_SECONDARY }}>
                         <span>
-                          {lastLine.text}
+                          <SpeechText line={lastLine} heldColor={GLASS_TEXT_SECONDARY} />
                           {lastLine.final ? "" : " …"}
                           {lastLine.interrupted ? <em style={{ color: GLASS_TEXT_SECONDARY }}> (interrupted)</em> : null}
                         </span>
