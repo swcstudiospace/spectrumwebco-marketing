@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { callContext, participantTag, startConsentedVoice, startRoom } from "./tavus";
+import { callContext, memoryOff, participantTag, startConsentedVoice, startRoom } from "./tavus";
 
 const visit = {
   name: "Ove Hansen",
@@ -47,6 +47,19 @@ describe("participantTag", () => {
     expect(a).toBe(b);
     expect(a).toMatch(/^swc-[0-9a-f]{24}$/);
     expect(a).not.toContain("@");
+  });
+});
+
+describe("memoryOff", () => {
+  it("is true only for exact off", () => {
+    delete process.env.TAVUS_MEMORY;
+    expect(memoryOff()).toBe(false);
+    process.env.TAVUS_MEMORY = "OFF";
+    expect(memoryOff()).toBe(false);
+    process.env.TAVUS_MEMORY = "  ";
+    expect(memoryOff()).toBe(false);
+    process.env.TAVUS_MEMORY = "off";
+    expect(memoryOff()).toBe(true);
   });
 });
 

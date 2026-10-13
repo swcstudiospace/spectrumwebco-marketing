@@ -8,7 +8,7 @@ import type { DraftCard } from "./lib/draft";
 
 const modules = {
   "./_generated/api.js": async () => ({}),
-  ...import.meta.glob(["./meetings.ts", "./lib/*.ts", "./crons.ts", "./voice.ts", "./room.ts"]),
+  ...import.meta.glob(["./meetings.ts", "./memory.ts", "./lib/*.ts", "./crons.ts", "./voice.ts", "./room.ts"]),
 };
 
 type Booked = { ok: boolean; id: string; status: string; error: string; reason?: string; cardToken?: string };
@@ -162,6 +162,8 @@ beforeEach(() => {
   process.env.TAVUS_PAL_ID = "pal_1";
   delete process.env.SITE_URL;
   delete process.env.TAVUS_OUTBOUND_PAL_ID;
+  delete process.env.HINDSIGHT_API_URL;
+  delete process.env.HINDSIGHT_API_KEY;
   installFetch();
 });
 

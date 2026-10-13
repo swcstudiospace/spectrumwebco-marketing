@@ -44,6 +44,7 @@ const ref = {
   taken: makeFunctionReference<"query", { from: number; to: number }, { start: number; end: number }[]>("meetings:takenInternal"),
   summon: makeFunctionReference<"action", { id: Id }, string>("meetings:summon"),
   notify: makeFunctionReference<"action", { id: Id; kind: "failed" | "recap" | "voice-recap" | "attendee-pdf" | "plan-sms" }, null>("meetings:notify"),
+  remember: makeFunctionReference<"action", { id: Id; attempt?: number }, null>("memory:remember"),
 };
 
 type MeetingDoc = {
@@ -649,6 +650,10 @@ export const tavusEvent = mutation({
         ...(!meeting.transcript || send ? { recapDueAt: now + (analysed ? RECAP_RETRY_MS : RECAP_WAIT_MS) } : {}),
       };
       if (Object.keys(fields).length) await ctx.db.patch(meeting._id, fields);
+      // D-01: the post-call writer runs after this mutation commits, so the
+      // recap and attendee sends never wait on Hindsight. First arrival only:
+      // a duplicate transcription_ready never schedules a second write.
+      if (!meeting.transcript) await ctx.scheduler.runAfter(0, ref.remember, { id: meeting._id });
       return { duplicate: Boolean(meeting.recapSentAt), recap: send, channel, meeting: { ...meeting, ...fields, transcript, status: "completed" as const } };
     }
     if (args.event === RECAP_EVENT) {

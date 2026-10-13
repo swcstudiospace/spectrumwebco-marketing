@@ -2,6 +2,7 @@ import { AGENT, BRAND, FOUNDER } from "./site";
 
 export const tavusReady = () => Boolean(process.env.TAVUS_API_KEY && process.env.TAVUS_PAL_ID);
 export const voiceReady = () => Boolean(process.env.TAVUS_API_KEY && process.env.TAVUS_OUTBOUND_PAL_ID);
+export const memoryOff = () => process.env.TAVUS_MEMORY === "off";
 
 export type Visit = {
   name: string;
@@ -134,7 +135,7 @@ export async function startRoom(visit: Visit) {
       body: JSON.stringify({
         pal_id: process.env.TAVUS_PAL_ID,
         ...(process.env.TAVUS_FACE_ID ? { face_id: process.env.TAVUS_FACE_ID } : {}),
-        ...(process.env.TAVUS_MEMORY === "off" ? {} : { participant_tags: [await participantTag(visit.email)] }),
+        ...(memoryOff() ? {} : { participant_tags: [await participantTag(visit.email)] }),
         conversation_name: conversationName,
       conversational_context: callContext({ ...visit, channel: "room" }),
       custom_greeting: greeting(visit),
@@ -210,7 +211,7 @@ export async function startConsentedVoice(visit: Visit) {
     body: JSON.stringify({
       pal_id: palId,
       audio_only: true,
-      ...(process.env.TAVUS_MEMORY === "off" ? {} : { participant_tags: [await participantTag(visit.email)] }),
+      ...(memoryOff() ? {} : { participant_tags: [await participantTag(visit.email)] }),
       conversation_name: `Voice follow-up — ${visitorText(visit.name, 120)}`.slice(0, 120),
       conversational_context: callContext({ ...visit, channel: "voice" }),
       custom_greeting: voiceGreeting(visit),
