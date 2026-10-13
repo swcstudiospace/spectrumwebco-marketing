@@ -219,10 +219,16 @@ export function BookingFlow() {
               <input id="book-phone" className="field__input" type="tel" name="phone" maxLength={40} autoComplete="tel" />
             </label>
             <label className="form__consent" htmlFor="book-sms-optin" style={{ minHeight: 44 }}>
-              <input id="book-sms-optin" type="checkbox" name="smsOptIn" />
+              <input
+                id="book-sms-optin"
+                type="checkbox"
+                name="smsOptIn"
+                aria-labelledby="book-sms-optin-label"
+                aria-describedby="book-sms-optin-hint"
+              />
               <span>
-                {booking.states.smsOptIn.label}
-                <span className="booking__hint" style={{ display: "block" }}>
+                <span id="book-sms-optin-label">{booking.states.smsOptIn.label}</span>
+                <span className="booking__hint" id="book-sms-optin-hint" style={{ display: "block" }}>
                   {booking.states.smsOptIn.hint}
                 </span>
               </span>

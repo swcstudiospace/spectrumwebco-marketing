@@ -25,7 +25,7 @@ Out of scope:
 
 - **D-01 [owner] (FIX-07):** A repeat booking replies without the card.
   - `meetings:book` returns `existing: created.existing === true` alongside today's fields. It keeps returning `cardToken` to the server route, because the route still emails the link.
-  - In `app/api/meetings/route.ts`, when `result.existing` is true the reply is `{ ok: true, status, when, message: booking.states.pending }` with no `cardUrl` key. No 32-hex token and no `/meeting/` path appears anywhere in the body.
+  - In `app/api/meetings/route.ts`, when `result.existing` is true the reply is `{ ok: true, message: booking.states.pending }`, honeypot-identical with no `cardUrl`, `status` or `when` key (amended after review WR-01, commit 2a9288d). No 32-hex token and no `/meeting/` path appears anywhere in the body.
   - The route still sends `mailMeeting` exactly as today, with the card link, to `email`. `create` only matches a row whose stored email equals the submitted, lowercased email, so this address is the booking's own. The pending copy ("We’ve got your request and will email your video room link shortly.") is therefore true, and BookingFlow already renders it when `cardUrl` is empty, so no component change is needed.
   - A fresh booking is unchanged: it still replies with `cardUrl`, so the person who just booked gets the join button.
   - Rejected:

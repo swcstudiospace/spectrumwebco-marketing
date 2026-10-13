@@ -159,3 +159,12 @@ todays pinned one-segment copy.
 
 MEETINGS-SETUP.md untouched (Exec34P03 owns it); IN-01/IN-03 doc lines
 routed via Main.
+
+## UI review fixes (21/24, no blocker)
+
+Fix 2: input#book-sms-optin takes its accessible name from the label text
+and its description from the hint, via fixed ids with labelledby and
+describedby; layout, DOM order, copy and class names unchanged. Warning 6:
+UI-SPEC repeat section and CONTEXT D-01 amended to the shipped
+honeypot-identical reply with the WR-01 note, and the a11y row records the
+new naming. Fixes 1 and 3 and warnings 4 and 5 untouched per the brief.

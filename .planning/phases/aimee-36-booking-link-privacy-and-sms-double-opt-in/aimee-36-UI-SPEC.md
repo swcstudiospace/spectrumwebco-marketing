@@ -157,7 +157,7 @@ The hint grows from 158 to 269 characters. At 900px and wider the consent box is
 
 ### 2. Repeat-booking done card (D-01, FIX-07)
 
-A repeat booking is the same email and exact slot, or the same email during an active "Start now" meeting. It gets the reply `{ ok: true, status, when, message: booking.states.pending }`, with no `cardUrl` key. No 32-hex token and no `/meeting/` path appears anywhere in the body.
+A repeat booking is the same email and exact slot, or the same email during an active "Start now" meeting. It gets the reply `{ ok: true, message: booking.states.pending }`, honeypot-identical with no `cardUrl`, `status` or `when` key (amended after review WR-01, commit 2a9288d). No 32-hex token and no `/meeting/` path appears anywhere in the body.
 
 `BookingFlow` reads `cardUrl` as `""`, so it renders its existing no-card branch (`BookingFlow.tsx:174-193`):
 - eyebrow `03 — Confirmed` (`booking.confirm.eyebrow`, unchanged);
@@ -284,7 +284,7 @@ Applicable state considerations resolved: 25 covered (explicit), 5 backstop, 0 u
 | honesty | Late YES: the reply arrives after the meeting has ended (RESEARCH Pitfall 3) | ✅ covered | explicit | `lib/meetings-optin.test.ts`: `sendInviteText` skips an ended meeting; `convex/meetings.test.ts`: the plan text still flows for a confirmed number. Accepted limit |
 | honesty | Deploy gap: the hint promises a confirmation text before phase 39 sets up the sender (Known limits) | 🧪 backstop | backstop | No code test can prove a provider setup. Production has no SMS sender or credentials until phase 39 (SMS-01 to SMS-03); today's hint has the same gap. Phase 39's live check closes it |
 | long-text | The 269-character hint at 1440x900 (half-width consent box) and 390x844 (full width) | 🧪 backstop | backstop | No visual harness covers `/book`, and this phase runs no dev server. Checkable truth: a grep finds no `line-clamp`, `text-overflow` or `overflow: hidden` on `.booking__hint` or `.form__consent`, so the hint wraps and the box grows in height only. Both widths are left to the later `gsd-ui-review` pass |
-| a11y | Checkbox accessible name and hint contrast | 🧪 backstop | backstop | Unchanged structure: the hint sits inside the `<label>`, so it is read with the checkbox name, as today. `--muted` `#776c93` on the panel over white is 4.57:1 (AA). Over a dark scene behind the cell it would be about 4.29:1; that case is unverified, predates this phase, and is left to `gsd-ui-review`. The done card title still takes focus through `doneRef` (`BookingFlow.tsx:86-88`) |
+| a11y | Checkbox accessible name and hint contrast | ✅ covered | explicit | The checkbox takes its name from the label text (`aria-labelledby`) and its description from the hint (`aria-describedby`); fixed ids on `input#book-sms-optin`, visual layout and DOM order unchanged. `--muted` `#776c93` on the panel over white is 4.57:1 (AA). Over a dark scene behind the cell it would be about 4.29:1; that case is unverified, predates this phase, and is left to `gsd-ui-review`. The done card title still takes focus through `doneRef` (`BookingFlow.tsx:86-88`) |
 
 ---
 
