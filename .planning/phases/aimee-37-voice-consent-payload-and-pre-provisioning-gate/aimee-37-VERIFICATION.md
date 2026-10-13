@@ -4,9 +4,15 @@ verified: 2026-10-13T00:00:00Z
 status: passed
 score: 10/10 must-haves verified
 covered_files: [".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-01-PLAN.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-02-PLAN.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-01-SUMMARY.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-02-SUMMARY.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-CONTEXT.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-REVIEW.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-SECURITY.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-VALIDATION.md", "app/api/tavus/tools/voice-followup/route.ts", "app/api/tavus/tools/voice-followup/route.test.ts", "scripts/tavus-pal.mjs", "lib/tavus-drift.ts", "lib/tavus-drift.test.ts", "lib/preflight.ts", "lib/preflight.test.ts", "lib/tavus-pal-script.test.ts", "scripts/preflight.mjs", "package.json", "MEETINGS-SETUP.md", ".planning/REQUIREMENTS.md", ".planning/ROADMAP.md"]
-covered_digest: "v3:sha256:ac4ec80a6e38b09be76f1a00dcbd005df12ce80e4d49c2503e4ae17126698309"
+covered_digest: "v3:sha256:6f1c8fc78fc329e3121f547f13940bf2c627659c1825b508fadc006b94791036"
 behavior_unverified: 0
 overrides_applied: 0
+re_verification:
+  previous_status: passed
+  previous_score: 10/10
+  gaps_closed: []
+  gaps_remaining: []
+  regressions: []
 human_verification: []
 ---
 
@@ -15,7 +21,7 @@ human_verification: []
 **Phase Goal:** The provisioned voice tool sends consent the route accepts, and the complete v2.2 code set passes the gate that must be green before any PAL is re-provisioned (FIX-01 as reworded by D-07, FIX-08).
 **Verified:** 2026-10-13T00:00:00Z
 **Status:** passed
-**Re-verification:** No — initial verification (covers all phase commits at HEAD: 4c5138e, 1b7e428, cb7a15d, dfdcfd1, plus the cf46fcc validation and 15a9262 security docs)
+**Re-verification:** Yes — second pass at HEAD 2f3d090. Previous: passed 10/10. Changes since: dfdcfd1 review fixes (WR-01 typed-only carried names, WR-02 guarded git steps, IN-02 telemetry off — in scope, re-checked), phase 37.1 bb160e5 (one memory sentence in the PAL prompt and guardrail in `scripts/tavus-pal.mjs`, memory sections in MEETINGS-SETUP.md), phase-36 SMS/Greptile doc notes in MEETINGS-SETUP.md. No regressions; all 10 truths still VERIFIED.
 
 ## Goal Achievement
 
@@ -81,6 +87,8 @@ No commands run by the verifier (read-only mandate; the orchestrator owns all ga
 | Review-fix suites | dfdcfd1 follow-up run | 50/50 (drift, preflight, pal-script, env-example) | ✓ PASS (orchestrator run) |
 | Pre-provisioning gate | `/tmp/v22-preflight-evidence.log` at 1b7e428 | exit 0, meet 4,987 / voice 4,979, lint/test/build ok | ✓ PASS (orchestrator run) |
 | Full gate | `/tmp/v22-fin1/` at 1b7e428 | tsc, lint, 1,277/1,277 tests, Convex type-check, build, harness at exact counts GREEN | ✓ PASS (orchestrator run) |
+| Final pre-provisioning gate | `/tmp/v22-preflight-prepush.log` at acda27c (clean tree) | exit 0, meet 4,990 / voice 4,982 (both strictly under 5,000), lint/test/build ok | ✓ PASS (orchestrator run) |
+| Full gate at HEAD code | `/tmp/v22-r2/` | tsc, lint, 1,333/1,333 tests, Convex type-check, build GREEN | ✓ PASS (orchestrator run) |
 
 ### Probe Execution
 
@@ -105,6 +113,10 @@ No phase-declared `probe-*.sh` files; the plan-declared verify chains are the vi
 ### Human Verification Required
 
 None. Every phase-37 truth is proven in code and tests with no provider call; nothing in scope needs a live run. Out of scope (recorded, not human items): the live `--check` against the real tool payload is phase 38 (PROV-05), and live native-true delivery with the audio-only room opening is phase 40 (CALL-05). A fresh `npm run preflight` at the final HEAD is part of the pre-ship gate per security advisory A4 — pending orchestrator evidence, not a gap.
+
+### Re-verification Notes
+
+Covered code files (`route.ts`, `route.test.ts`, `lib/tavus-drift.ts`, `lib/tavus-drift.test.ts`, `lib/preflight.ts`, `lib/preflight.test.ts`, `lib/tavus-pal-script.test.ts`, `scripts/preflight.mjs`, `package.json`) are byte-unchanged since dfdcfd1 — confirmed via empty `git log dfdcfd1..HEAD` on those paths. The two covered files that did change carry only out-of-scope prose: `scripts/tavus-pal.mjs` (bb160e5, two memory-claim lines in the prompt and the `memory_transparency` guardrail; voice tool template at `:798`, schema and `--check` wiring untouched) and MEETINGS-SETUP.md (37.1 memory sections, phase-36 SMS YES/Greptile notes, QA-script note; gate subsection, voice paragraph with docs link, check paragraph with declared types, and gated cutover step all intact at HEAD). FIX-08 budget truth re-checked against the final evidence: meet 4,990 and voice 4,982, headroom 10/18 tokens under the strict limit. No regressions.
 
 ### Gaps Summary
 
