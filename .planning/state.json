@@ -1,12 +1,58 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v2.2",
-  "phases": [],
+  "milestone": "v2.2 — Live Launch",
+  "phases": [
+    {
+      "number": "34",
+      "name": "In-Room Presentation Cues and Speech Guard",
+      "status": "complete"
+    },
+    {
+      "number": "35",
+      "name": "Hindsight Call Memory Writer",
+      "status": "complete"
+    },
+    {
+      "number": "36",
+      "name": "Booking Link Privacy and SMS Double Opt-in",
+      "status": "complete"
+    },
+    {
+      "number": "37",
+      "name": "Voice Consent Payload and Pre-Provisioning Gate",
+      "status": "complete"
+    },
+    {
+      "number": "38",
+      "name": "PAL Re-provisioning and Knowledge Base",
+      "status": "pending"
+    },
+    {
+      "number": "39",
+      "name": "Production SMS Enablement",
+      "status": "pending"
+    },
+    {
+      "number": "40",
+      "name": "Live Intro Call and Email Round Trip",
+      "status": "pending"
+    },
+    {
+      "number": "41",
+      "name": "Real-Device and Glass Sign-off",
+      "status": "pending"
+    },
+    {
+      "number": "42",
+      "name": "Opt-out, Quiet Hours, Newsletter and Verification Closeout",
+      "status": "pending"
+    }
+  ],
   "next": {
-    "command": "/gsd:plan-phase 34",
-    "label": "Plan phase 34 (In-Room Presentation Cues and Speech Guard)",
-    "reason": "Milestone v2.2 Live Launch roadmap created (phases 34-42); skip_discuss is on and the owner chose code fixes before the live call"
+    "command": "/gsd:progress --next",
+    "label": "Advance to the next step (plan phase 38)",
+    "reason": "Phase 38 of 9 — needs a plan"
   },
-  "updated_at": "2026-10-13T02:13:05.669Z"
+  "updated_at": "2026-10-13T06:08:48.121Z"
 }

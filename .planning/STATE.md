@@ -2,19 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v2.2
 milestone_name: Live Launch
-current_phase: 34
-current_phase_name: In-Room Presentation Cues and Speech Guard
+current_phase: 38
+current_phase_name: PAL Re-provisioning and Knowledge Base
 status: planning
-stopped_at: v2.2 Live Launch roadmap created (phases 34-42, 43/43 requirements mapped); phase 34 ready to plan
-last_updated: "2026-10-13T02:27:37.997Z"
+stopped_at: Code phases 34-37 complete and verified (preflight exit 0 at 535523a); ship the v2.2 code PR, then phase 38 (operator)
+last_updated: "2026-10-13T06:08:48.107Z"
 last_activity: 2026-10-13
-state_head: a9c09f7c437faaf7276111c8d3f9d56b45827a57
+last_activity_desc: Phase 34 complete, transitioned to Phase 38
+state_head: 2361248f0708e5e7f2970a61116b401264cdb81a
 progress:
   total_phases: 9
-  completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  completed_phases: 4
+  total_plans: 11
+  completed_plans: 11
+  percent: 44
 ---
 
 # Project State
@@ -28,17 +29,17 @@ See: .planning/PROJECT.md (updated 2026-10-13)
 
 ## Current Position
 
-Phase: 34 of 42 (In-Room Presentation Cues and Speech Guard)
+Phase: 38 of 42 (PAL Re-provisioning and Knowledge Base)
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-10-13
+Last activity: 2026-10-13 — Phase 34 complete, transitioned to Phase 38
 
-Progress: [███░░░░░░░] 33%
+Progress: [████░░░░░░] 44%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 17
+- Total plans completed: 28
 - Average duration: —
 - Total execution time: 0h
 
@@ -56,6 +57,10 @@ Progress: [███░░░░░░░] 33%
 | 29 | 8 | - | - |
 | 30 | 1 | - | - |
 | 32 | 1 | - | - |
+| 34 | 4 | - | - |
+| 35 | 2 | - | - |
+| 36 | 3 | - | - |
+| 37 | 2 | - | - |
 
 **Recent Trend:**
 - —
@@ -237,12 +242,12 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-10-13
-Stopped at: v2.2 Live Launch roadmap created (phases 34-42, 43/43 requirements mapped); phase 34 ready to plan
-Resume with: `/gsd-plan-phase 34`. Phases 35 and 36 are independent of 34 and can be planned and executed in any order; phase 37 (FIX-01 plus the FIX-08 gate) comes last among the code phases. No Tavus allocation, provisioning, recrawl or provider write runs until the phase 37 gate is green and the v2.2 code is deployed; then phase 38 (re-provisioning and recrawl) and phase 39 (production SMS), then the live QA session graded as phases 40-42, which resumes `/gsd-verify-work 15`, `33`, `31`, `3`, `4`, `5`, `6`, `8`, `9`, `10` and the v2.1 checks `23`, `24`, `27` and `28`. Phases 30-33 are executed; never re-plan them.
+Stopped at: Code phases 34-37 complete and verified (preflight exit 0 at 535523a); ship the v2.2 code PR, then phase 38 (operator)
+Resume with: merge the v2.2 code PR (`gsd/live-launch`) and confirm the production deploy. Then phase 38 (re-provisioning and recrawl, with `TAVUS_CHAPTER_DOCUMENTS` set from the provisioning output) and phase 39 (production SMS on the dedicated number), then the live QA session graded as phases 40-42. That session resumes `/gsd-verify-work 15`, `33`, `31`, `3`, `4`, `5`, `6`, `8`, `9`, `10` and the v2.1 checks `23`, `24`, `27` and `28`. No Tavus allocation, provisioning, recrawl or provider write runs before `npm run preflight` exits 0 on the merged code. Phases 30-37 are executed; never re-plan them.
 
 ## Operator Next Steps
 
-- Plan and execute the code phases 34, 35 and 36, then phase 37 and its gate (tests, lint, build, `--dry-run` for meet and `--outbound`, both prompts under 5,000 tokens)
+- Code phases 34-37 are done: planned, executed, reviewed, secured, validated and verified. Ship the PR, then rerun `npm run preflight` on the merged main before phase 38
 - Merge and deploy the v2.2 code, then run phase 38 (PAL re-provisioning, README removal, recrawl, `--check`, Convex env) and phase 39 (dedicated Mobile Message sender, credentials, `MOBILE_MESSAGE_WEBHOOK_SECRET`, `https://<site>/api/sms/inbound` registered)
 - Schedule the owner's live QA session (phases 40-42) on the reserved Tavus allocation with a real iPhone, a real Android phone and a laptop
 - Keep `intake:recentIntake` owner-deferred; do not change it without the owner's decision
