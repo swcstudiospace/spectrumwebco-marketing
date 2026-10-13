@@ -442,7 +442,8 @@ async function keyboardFlow() {
   // Chapters sheet stays open with focus on the picked chip (plus the
   // sharing note), and when the share ends the sheet closes like a
   // non-sharing pick, the chapter frame shows, and focus moves to its
-  // Hide chapter button.
+  // Hide chapter button. Picking the open chapter again from the reopened
+  // sheet then closes the sheet and returns focus to Hide chapter.
   {
     const page = await browser.newPage();
     try {
@@ -500,9 +501,39 @@ async function keyboardFlow() {
         const frame = document.querySelector('iframe[title^="Chapter deck:"]');
         return hidden && frame != null && frame.getBoundingClientRect().height > 0;
       });
-      const pass = sharing.panelOpen && sharing.onChip && sharing.noteVisible && /^button:hide chapter$/i.test(active) && sheetClosedAfter;
-      scenarios.push({ name: "chapter-while-sharing", expect: "chip-stays-then-hide-chapter", ...sharing, active, pass, sheetClosedAfter });
-      console.log(`${pass ? "ok" : "FAIL"} keyboard chapter-while-sharing: ${active} onChip=${sharing.onChip} note=${sharing.noteVisible} sheetClosed=${sheetClosedAfter}`);
+      // Redundant pick: with the chapter open and Ming not sharing, reopen
+      // the Chapters sheet from the keyboard, focus the shown chapter's chip
+      // and activate it again; the sheet closes and focus moves to the
+      // frame's Hide chapter button.
+      await page.evaluate(() => {
+        const tab = [...document.querySelectorAll("button")].find((b) => /^chapters$/i.test((b.textContent || "").trim()) && !b.disabled);
+        if (tab) tab.focus();
+      });
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => document.querySelector('[data-zone="sheet"]') != null, { timeout: 15000 });
+      await page.evaluate(() => {
+        const chip = [...document.querySelectorAll("#room-panel-chapters button")].find((b) => b.getAttribute("aria-pressed") === "true" && !b.disabled);
+        if (chip) chip.focus();
+      });
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(
+        () => {
+          const hide = [...document.querySelectorAll("button")].find((b) => /^hide chapter$/i.test((b.textContent || "").trim()));
+          return hide != null && document.activeElement === hide && document.querySelector('[data-zone="sheet"]') == null;
+        },
+        { timeout: 15000 },
+      );
+      const repick = await page.evaluate(() => {
+        const a = document.activeElement;
+        return {
+          active: a ? `${a.tagName}:${(a.textContent || "").trim().slice(0, 40)}` : "none",
+          sheetClosed: document.querySelector('[data-zone="sheet"]') == null,
+          onHide: !!a && a.tagName === "BUTTON" && /^hide chapter$/i.test((a.textContent || "").trim()),
+        };
+      });
+      const pass = sharing.panelOpen && sharing.onChip && sharing.noteVisible && /^button:hide chapter$/i.test(active) && sheetClosedAfter && repick.sheetClosed && repick.onHide;
+      scenarios.push({ name: "chapter-while-sharing", expect: "chip-stays-then-hide-chapter-then-repick-hide-chapter", ...sharing, active, pass, sheetClosedAfter, repick });
+      console.log(`${pass ? "ok" : "FAIL"} keyboard chapter-while-sharing: ${active} onChip=${sharing.onChip} note=${sharing.noteVisible} sheetClosed=${sheetClosedAfter} repick=${repick.active} repickClosed=${repick.sheetClosed}`);
       if (!pass) errors++;
       await page.screenshot({ path: join(resultsDir, "keyboard-chapter-while-sharing.png") });
     } catch (err) {
@@ -1403,7 +1434,7 @@ async function speechCells() {
         && cap1.text.includes("(Ove confirms that in writing.)") && cap1.text.includes("Then we look at the first slice together.")
         && cap2 != null && cap2.labelMing && cap2.heldExact && cap2.emCount === 1
         && capBlockedOk
-        && cap3 != null && cap3.text.includes("Our budget is about $50k.");
+        && cap3 != null && cap3.text.includes("Our budget is about $50k.") && pageErrors.length === 0;
       scenarios.push({ name: `speech-caption @ ${vp.name}`, expect: "held-hidden-placeholder-clean-blocked-dropped-visitor-verbatim", pass: capPass, pageErrors: [...pageErrors], first: cap1, held: cap2, blocked: capB, visitor: cap3 });
       console.log(`${capPass ? "ok" : "FAIL"} speech speech-caption @ ${vp.name} clean=${cap1 && cap1.text.includes("Then we look at the first slice together.")} held=${cap2 && cap2.heldExact && cap2.emCount === 1} blocked=${capBlockedOk} visitor=${cap3 && cap3.text.includes("Our budget is about $50k.")}`);
       if (!capPass) errors++;
@@ -1413,7 +1444,7 @@ async function speechCells() {
         && log1.text.includes("(Ove confirms that in writing.)") && log1.text.includes("Then we look at the first slice together.")
         && log2 != null && log2.lastLabel === "Ming" && log2.lastText === "(Ove confirms that in writing.)"
         && logBlockedOk
-        && log3 != null && log3.text.includes("Our budget is about $50k.");
+        && log3 != null && log3.text.includes("Our budget is about $50k.") && pageErrors.length === 0;
       scenarios.push({ name: `speech-log @ ${vp.name}`, expect: "held-hidden-placeholder-clean-blocked-dropped-visitor-verbatim", pass: logPass, pageErrors: [...pageErrors], first: log1, held: log2, blocked: logB, visitor: log3 });
       console.log(`${logPass ? "ok" : "FAIL"} speech speech-log @ ${vp.name} clean=${log1 && log1.text.includes("Then we look at the first slice together.")} held=${log2 && log2.lastText === "(Ove confirms that in writing.)"} blocked=${logBlockedOk} visitor=${log3 && log3.text.includes("Our budget is about $50k.")}`);
       if (!logPass) errors++;

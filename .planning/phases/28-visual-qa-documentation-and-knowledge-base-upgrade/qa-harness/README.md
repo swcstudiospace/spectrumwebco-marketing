@@ -154,7 +154,11 @@ QA_KEYBOARD=1 node run.mjs                  # keyboard proof: activeElement
                                             # share (stub
                                             # `window.__qaStopSharing()`)
                                             # moves focus to Hide chapter
-                                            # with the sheet closed, plus
+                                            # with the sheet closed, and
+                                            # picking the open chapter again
+                                            # from the reopened sheet closes
+                                            # it with focus on Hide chapter,
+                                            # plus
                                             # focus-survives-switch: focus on
                                             # the deck Next button survives a
                                             # 1440→390 resize (Deck tab opens
@@ -217,6 +221,7 @@ QA_SPEECH=1 node run.mjs                     # only the speech-guard cells:
                                             # speech-*.png screenshots,
                                             # including the held-caption and
                                             # held-sheet captures)
+```
 ## Viewports
 
 - `390x844`: mobile emulation, touch, deviceScaleFactor 3. Header 60px.
