@@ -134,7 +134,7 @@ Owner ordering decision (2026-10-13): every code phase (34-37) lands and passes 
 **Depends on**: Phase 34, Phase 35, Phase 36
 **Requirements**: FIX-01, FIX-08
 **Success Criteria** (what must be TRUE):
-  1. When a visitor agrees aloud to keep talking, the `swc_prepare_voice_followup` request the provisioned tool delivers carries `consent` as a native boolean `true` (no `"{consent}"` string template), and the voice route opens the audio-only room for it
+  1. When a visitor agrees aloud to keep talking, the `swc_prepare_voice_followup` request the provisioned tool delivers carries `consent` as a native boolean `true` (the body template carries `consent` only as the exact `"{consent}"` placeholder, which Tavus renders as the argument's native boolean), and the voice route opens the audio-only room for it
   2. A string, missing or false `consent` is refused by the voice route before any provider work
   3. With phases 34-37 in place, tests, lint and build pass, and `node scripts/tavus-pal.mjs --dry-run` and `node scripts/tavus-pal.mjs --dry-run --outbound` succeed with both system prompts under 5,000 tokens
 **Plans**: TBD

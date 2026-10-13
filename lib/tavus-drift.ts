@@ -10,7 +10,7 @@ export type AuthoredTool = {
   name: string;
   /** HTTPS delivery; only url, method and the auth name/location enter the comparison. */
   delivery?: { api?: { url?: unknown; method?: unknown; auth?: { name?: unknown; location?: unknown } } };
-  /** JSON Schema of the tool arguments; only the property and required name sets enter the comparison. */
+  /** JSON Schema of the tool arguments; only the property and required name sets and the declared parameter types enter the comparison. */
   parameters?: { properties?: unknown; required?: unknown };
 };
 
@@ -135,12 +135,20 @@ const set = (field: string, expected: string[], live: unknown): DriftRow =>
 
 // Per-tool definition comparison. Only documented GET /v2/pals/{pal_id}/tools
 // response fields enter the comparison: name, delivery.api.{url, method,
-// auth.{name, location}} and the parameter and required name sets.
+// auth.{name, location}}, the parameter and required name sets, and the
+// declared parameter types.
 // body_template text and schema ordering never count, and extra server fields
 // (tool_id, created_at, ...) are ignored.
 
-// Five definition rows for one authored tool. A tool the live payload does
+// Six definition rows for one authored tool. A tool the live payload does
 // not carry gets unknown rows; the tools name-set row already reports drift.
+// Declared JSON Schema type of one parameter, or null when the schema does not
+// declare one. A live property without a string type is unreadable, never drift.
+const declaredType = (schema: unknown): string | null =>
+  schema && typeof schema === "object" && !Array.isArray(schema) && "type" in schema && typeof schema.type === "string"
+    ? schema.type
+    : null;
+
 function oneToolRows(tool: AuthoredTool, live: Record<string, unknown> | null): DriftRow[] {
   const name = tool.name;
   const delivery: unknown = live && "delivery" in live ? live.delivery : null;
@@ -174,6 +182,29 @@ function oneToolRows(tool: AuthoredTool, live: Record<string, unknown> | null): 
   const wantRequired = isStringList(tool.parameters?.required) ? tool.parameters.required : [];
   const required: unknown =
     parameters && typeof parameters === "object" && "required" in parameters ? parameters.required : undefined;
+  const wantSchemas =
+    tool.parameters?.properties && typeof tool.parameters.properties === "object" && !Array.isArray(tool.parameters.properties)
+      ? (tool.parameters.properties as Record<string, unknown>)
+      : null;
+  // Declared name:type pairs for every authored property with a string type,
+  // covering boolean and array types alike rather than string-typed parameters only.
+  const wantTypes =
+    wantSchemas === null
+      ? []
+      : Object.entries(wantSchemas).flatMap(([key, schema]) => {
+          const type = declaredType(schema);
+          return type === null ? [] : [`${key}:${type}`];
+        });
+  const liveSchemas: Record<string, unknown> | null =
+    properties && typeof properties === "object" && !Array.isArray(properties)
+      ? (properties as Record<string, unknown>)
+      : null;
+  // Only authored names the live payload carries enter the comparison; missing
+  // and extra names belong to the parameters row, so one rename cannot drift twice.
+  const carriedNames = liveSchemas === null || wantSchemas === null ? [] : Object.keys(wantSchemas).filter((key) => key in liveSchemas);
+  const liveReadable = liveSchemas !== null && Object.values(liveSchemas).every((schema) => declaredType(schema) !== null);
+  const wantCarried = carriedNames.map((key) => `${key}:${declaredType(wantSchemas?.[key]) as string}`);
+  const liveCarried = carriedNames.map((key) => `${key}:${declaredType(liveSchemas?.[key]) as string}`);
   // Trailing slashes are normalised before the URL comparison; template
   // placeholders inside body_template are never compared at all.
   const sameUrl =
@@ -199,6 +230,13 @@ function oneToolRows(tool: AuthoredTool, live: Record<string, unknown> | null): 
     required === undefined && wantRequired.length === 0
       ? compare(`tools.${name}.required`, true, "(none)", "(none)")
       : set(`tools.${name}.required`, wantRequired, required),
+    // A type map where both sides declare nothing stays ok; anything unreadable
+    // stays unknown, never drift, so a re-typed consent fails --check here.
+    liveSchemas === null && wantTypes.length === 0
+      ? compare(`tools.${name}.types`, true, "(none)", "(none)")
+      : !liveReadable
+        ? unknown(`tools.${name}.types`, show(wantTypes))
+        : set(`tools.${name}.types`, wantCarried, liveCarried),
   ];
 }
 

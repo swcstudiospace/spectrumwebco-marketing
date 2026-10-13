@@ -135,11 +135,13 @@ const FIELDS = [
   `tools.${RECAP}.auth`,
   `tools.${RECAP}.parameters`,
   `tools.${RECAP}.required`,
+  `tools.${RECAP}.types`,
   `tools.${LOOKUP}.url`,
   `tools.${LOOKUP}.method`,
   `tools.${LOOKUP}.auth`,
   `tools.${LOOKUP}.parameters`,
   `tools.${LOOKUP}.required`,
+  `tools.${LOOKUP}.types`,
   "skills.attached",
   "tts.pronunciation_dictionary",
   "documents",
@@ -207,11 +209,13 @@ describe("diffPal", () => {
       `tools.${RECAP}.auth`,
       `tools.${RECAP}.parameters`,
       `tools.${RECAP}.required`,
+      `tools.${RECAP}.types`,
       `tools.${LOOKUP}.url`,
       `tools.${LOOKUP}.method`,
       `tools.${LOOKUP}.auth`,
       `tools.${LOOKUP}.parameters`,
       `tools.${LOOKUP}.required`,
+      `tools.${LOOKUP}.types`,
       "skills.attached",
       "tts.pronunciation_dictionary",
       "documents",
@@ -361,6 +365,74 @@ describe("diffPal", () => {
     parameters.required = ["summary", "constraints", "extra"];
     expect(diffPal(expected, current).find((row) => row.field === `tools.${RECAP}.required`)).toMatchObject({ status: "drift" });
     expect(hasDrift(diffPal(expected, current))).toBe(true);
+  });
+
+  it("flags a re-typed parameter but not a reworded description", () => {
+    const current = live();
+    const parameters = recapParameters(current);
+    if (!parameters.properties) throw new Error("recap properties missing");
+    (parameters.properties as Record<string, { type?: string }>).summary.type = "number";
+    expect(diffPal(expected, current).find((row) => row.field === `tools.${RECAP}.types`)).toMatchObject({
+      status: "drift",
+      expected: "constraints:string, summary:string",
+      live: "constraints:string, summary:number",
+    });
+    expect(hasDrift(diffPal(expected, current))).toBe(true);
+    (parameters.properties as Record<string, { type?: string }>).summary.type = "string";
+    const api = recapApi(current);
+    api.body_template = { conversation_id: "other-template", summary: "{other}" };
+    const rows = diffPal(expected, current);
+    expect(rows.find((row) => row.field === `tools.${RECAP}.types`)).toMatchObject({ status: "ok" });
+    expect(hasDrift(rows)).toBe(false);
+  });
+
+  it("reports a live property without a string type unknown, never drift", () => {
+    const current = live();
+    const parameters = recapParameters(current);
+    if (!parameters.properties) throw new Error("recap properties missing");
+    delete (parameters.properties as Record<string, { type?: string }>).summary.type;
+    const rows = diffPal(expected, current);
+    expect(rows.find((row) => row.field === `tools.${RECAP}.types`)).toMatchObject({
+      status: "unknown",
+      expected: "constraints:string, summary:string",
+      live: "not reported by the API",
+    });
+    expect(hasDrift(rows)).toBe(false);
+  });
+
+  it("reports a renamed parameter on the parameters row only", () => {
+    const current = live();
+    const parameters = recapParameters(current);
+    if (!parameters.properties) throw new Error("recap properties missing");
+    const summary = parameters.properties.summary;
+    delete parameters.properties.summary;
+    parameters.properties.synopsis = summary;
+    const rows = diffPal(expected, current);
+    expect(rows.find((row) => row.field === `tools.${RECAP}.parameters`)).toMatchObject({ status: "drift" });
+    expect(rows.find((row) => row.field === `tools.${RECAP}.types`)).toMatchObject({ status: "ok" });
+    expect(hasDrift(rows)).toBe(true);
+  });
+
+  it("reports a tool with no typed parameter ok on the types row", () => {
+    const readback: PalExpectation = {
+      ...expected,
+      tools: [
+        {
+          name: "swc_readback",
+          parameters: { properties: {}, required: [] },
+          delivery: { api: { url: "https://example.test/api/tavus/tools/readback", method: "POST" } },
+        },
+      ],
+    };
+    const presented = live();
+    presented.liveTools = [{ name: "swc_readback", parameters: { properties: {} } }];
+    const rows = diffPal(readback, presented);
+    expect(rows.find((row) => row.field === "tools.swc_readback.types")).toMatchObject({
+      status: "ok",
+      expected: "(none)",
+      live: "(none)",
+    });
+    expect(hasDrift(rows)).toBe(false);
   });
 
   it("reports an unreported tool field unknown, never drift", () => {
