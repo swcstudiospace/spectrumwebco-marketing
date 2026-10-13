@@ -1,6 +1,6 @@
 ---
 phase: 14-documentation-and-privacy-copy
-verified: 2026-10-12T23:50:00Z
+verified: 2026-10-13T00:50:18Z
 status: passed
 score: 5/5 must-haves verified
 covered_files:
@@ -23,7 +23,7 @@ covered_files:
   - lib/ming-kb.ts
   - lib/stage-float.ts
   - scripts/tavus-pal.mjs
-covered_digest: "v3:sha256:1bdeafbb9932f4ac260a1d5e53a673c1996177b6b4c3a22dbf24b14e97c47035"
+covered_digest: "v3:sha256:995993080e09524390bd950658b695f8fd4b1b58a67b8ff713a82945faac9c4d"
 behavior_unverified: 0
 overrides_applied: 1
 overrides:
@@ -42,9 +42,9 @@ re_verification:
 # Phase 14: Documentation and Privacy Copy Verification Report
 
 **Phase Goal:** Everything an operator or visitor reads matches the enterprise PAL: the knowledge documents teach Ming the new tools, perception, memory, web search and connector rules; MEETINGS-SETUP.md and the runbook explain the capabilities, env switches, connector linking and the Meet limits; the confirmation email and the intro-call guide tell visitors honestly what Ming sees, remembers and sends.
-**Verified:** 2026-10-12T23:50:00Z
+**Verified:** 2026-10-13T00:50:18Z
 **Status:** passed
-**Re-verification:** Yes — staleness refresh at HEAD f6bf36c (branch gsd/v2.0-closeout). Previous report was `passed` 5/5 with no gaps at base 65ad200. The drift since is Phase 33 (D-03, D-11, D-12, D-15): MEETINGS-SETUP.md conferencing-identity removal, doc-09 in-video Overlays sentence, README 33→32 count, email-test roomUrl removal + ICS test. This run re-checked every truth those files touch; unchanged truths carried forward with prior evidence intact.
+**Re-verification:** Yes — staleness refresh at HEAD 9dea2bb (branch gsd/v2.0-closeout) after PR #29 review fixes (delta a289061, 17c6ca4, 45bfcc1, 4e94cb1, 9dea2bb over f6bf36c). Previous report was `passed` 5/5 with the D-12 override at f6bf36c. The new drift in phase-14-covered files: `emails/MeetingConfirmed.tsx` roomUrl branches removed, `lib/meeting-confirmed-email.test.ts` rewritten to no-link assertions, `scripts/render-emails.tsx` MeetingConfirmed previews drop roomUrl, MEETINGS-SETUP.md uncertain-create recovery paragraph + voice recap arrival orders, `scripts/tavus-pal.mjs` cwd-independent KB resolution. This run re-checked every truth those files touch, with emphasis on honesty/privacy copy; unchanged truths carried forward with prior evidence intact.
 
 ## Goal Achievement
 
@@ -52,69 +52,72 @@ re_verification:
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | Knowledge docs teach the current PAL: doc 09 documents the tools, capabilities (presentation + Magic Canvas Tavus-surface-only, web search scope, memory with correction), perception (screens, extra participants, consent) and connectors (confirm-before-write, never-delete); doc 08 carries the secrets / disagreement / external-write / wrong-memory / tool-failure edge cases; doc 00 carries the matching may-nots; README indexes every document | ✓ VERIFIED | Re-checked at HEAD: 13 distinct `swc_*` ids (incl. `swc_confirm_draft`, `swc_recall_hindsight`); "Tavus surface only" 2 hits; consent rules present; doc09:156 confirm-before-write + never-delete intact; `stays off` 0 hits in doc 09; Overlays sentence now "inside the video sit the whiteboard, the deck and the call agenda" per D-11. Doc 08: 4 new H2s + exactly 1 "Tool failure" H2. Doc 00: 0 stale phrases, same-email + chapter-deck may-nots present. README: "Documents (32)", indexes 00-31; self-count change per D-15 (see note) |
-| 2 | MEETINGS-SETUP.md has model/perception, capabilities + `TAVUS_SKILLS_OFF`, `TAVUS_SLIDES_TRIGGER`, `TAVUS_MEMORY`, `TAVUS_CONNECTORS` + connector-add with the Linear `save_issue` example, pronunciation dictionary, `x-site-key` auth, and honest room-only venue limits; both runbooks carry the `swc-ming` / `spectrumweb-ming` create sequence, connector linking and the five live tests | ✓ VERIFIED (1 override: D-12) | Re-checked at HEAD: all seven tokens hit (SKILLS_OFF 4, SLIDES_TRIGGER 3, MEMORY 3, CONNECTORS 4, connector-add 2, pronunciation 3, x-site-key 2; Linear `--connector-add` example at :122-126). The only `stay(s) off` hits are SMS-provisioning prose ("Texts stay off until a human completes these steps", :232; "future texts stay off", doc09:77) — unrelated to the memory/search/canvas prohibition. Conferencing-username reservation flow removed → D-12 override above. Runbooks untouched since phase 14: all six tokens hit in both files (spectrumweb-ming 14/11) |
-| 3 | Email, guide and booking copy state the shared screen, same-email memory and in-call deck facts; no copy promises transcript-only; the rendered email test passes | ✓ VERIFIED | Re-checked at HEAD: all five honesty sentences 1:1 in `emails/MeetingConfirmed.tsx` and the guide; `lib/content.ts` booking hits intact; `transcript-only\|transcript only` 0 hits across all three. `npx vitest run lib/meeting-confirmed-email.test.ts` → 1 file, 10/10 pass (verifier-ran 2026-10-12; was 9/9 — D-03 added the ICS-attach test and dropped `roomUrl`, both passing). Email/guide/lib/content.ts byte-unchanged since phase 14 |
-| 4 | Lint, tests, build and both dry runs pass | ✓ VERIFIED | Carried per assignment (read-only contract: no full suite, lint, build, or harness; targeted vitest allowed). Phase 33 final gate at this HEAD: tsc, lint, 1,153/1,153 tests, Convex type-check, next build, harness sweep 72/72 + resize 11/11 + keyboard 12/12 + cues 5/5 (`/tmp/phase33-final/*.log`). No product code in this phase's scope changed — drift is docs/prose/test-only |
-| 5 | Visitor-facing copy describes the current room-only venue (no Meet promises) | ✓ VERIFIED | Re-checked at HEAD: MEETINGS-SETUP.md:55 "there is no Meet, Zoom or Teams fallback"; :8 "Booking creates no Google Calendar event or Meet link"; doc09:107 "The intro venue is the embedded room …, not Google Meet, Calendar, Zoom or Teams"; doc09:132 "never on Google Meet". Zero stale `under the video` / `beside the video` / `floating deck` / `brand chip` hits across MEETINGS-SETUP.md, doc 09, guide, email and booking copy |
+| 1 | Knowledge docs teach the current PAL: doc 09 documents the tools, capabilities (presentation + Magic Canvas Tavus-surface-only, web search scope, memory with correction), perception (screens, extra participants, consent) and connectors (confirm-before-write, never-delete); doc 08 carries the secrets / disagreement / external-write / wrong-memory / tool-failure edge cases; doc 00 carries the matching may-nots; README indexes every document | ✓ VERIFIED | Carried — doc 09, doc 08, doc 00, README byte-unchanged since f6bf36c (`git diff` names none of them). `scripts/tavus-pal.mjs` drift is additive only (KB_DIR from `import.meta.url`, `listDocuments(KB_DIR)`); no cited tool/capability/env name touched, so the doc09↔script key link holds |
+| 2 | MEETINGS-SETUP.md has model/perception, capabilities + `TAVUS_SKILLS_OFF`, `TAVUS_SLIDES_TRIGGER`, `TAVUS_MEMORY`, `TAVUS_CONNECTORS` + connector-add with the Linear `save_issue` example, pronunciation dictionary, `x-site-key` auth, and honest room-only venue limits; both runbooks carry the `swc-ming` / `spectrumweb-ming` create sequence, connector linking and the five live tests | ✓ VERIFIED (1 override: D-12, carried) | Re-checked at HEAD: new :144 "Uncertain room creation (intro room only)" paragraph documents the `tavus_timeout` / `roomUncertainAt` / 90 s lease / List-Conversations reconcile flow, explicitly scoped to the intro room; voice section documents both recap arrival orders (`transcription_ready` arms-or-sends, `recap_ready` sends the voice recap) with no recovery claim for voice. Seven setup tokens and runbook sequences untouched by the delta (runbooks byte-unchanged). D-12 override stands unchanged |
+| 3 | Email, guide and booking copy state the shared screen, same-email memory and in-call deck facts; no copy promises transcript-only; the rendered email test passes | ✓ VERIFIED | Re-checked at HEAD: all five honesty sentences 1:1 in `emails/MeetingConfirmed.tsx` PanelText (unchanged hunk); `roomUrl` prop, join button, `FallbackUrl`, and every "link follows / follows shortly / email it to you / link to follow" promise removed — "Where" now reads "Video room on this site"; both modes say "just reply to this email" with no follow-up-link promise, matching the D-03 removal of the `confirmed` notify kind (honest: no link email exists to promise). Zero `transcript-only` hits; zero `daily.co`/`Join the video room` in the component. `npx vitest run lib/meeting-confirmed-email.test.ts` → 1 file, 8/8 pass (verifier-ran 2026-10-13; was 10/10 — the 4 roomUrl-variant tests became 2 no-link tests asserting no button, no daily.co, no follows-promise). Guide + `lib/content.ts` byte-unchanged, facts intact |
+| 4 | Lint, tests, build and both dry runs pass | ✓ VERIFIED | Carried per assignment (read-only contract: no full suite, lint, build, or harness; targeted vitest allowed). PR #29 gate evidence at this HEAD: `/tmp/phase33-pr29b/test.log` → 78 files, 1,163/1,163 pass; `/tmp/phase33-pr29a/tsc.log` empty (clean), lint 0 errors (4 warnings); `/tmp/phase33-pr29a/` holds build, convex-tsc, sweep/resize/keyboard/cues logs. Phase-14-scope drift is copy/test/docs-only |
+| 5 | Visitor-facing copy describes the current room-only venue (no Meet promises) | ✓ VERIFIED | Re-checked at HEAD: the roomUrl removal strengthens this truth — the email no longer references an external `daily.co` room link at all. "Video room on this site" in Details; no Meet/Zoom/Teams fallback language added by the delta; guide + booking copy byte-unchanged and room-only |
 
 **Score:** 5/5 truths verified (0 present, behavior-unverified)
 
-### Drift detail (Phase 33 — all intentional supersessions or accuracy improvements, no regressions)
+### Drift detail (PR #29 review fixes over f6bf36c — all consistent with locked decisions, no regressions)
 
-- **D-12 / MEETINGS-SETUP.md + `.env.example` + `scripts/tavus-pal.mjs`:** conferencing identity removed. `TAVUS_CONFERENCING`, `TAVUS_CONFERENCING_USERNAME`, `TAVUS_INVITE_ALLOWLIST` lines gone from `.env.example`; create command drops `TAVUS_CONFERENCING_USERNAME=spectrumweb-ming`; "Optional script variables" paragraph now leads with `TAVUS_LLM_MODEL`/`TAVUS_SKILLS_OFF`; `--check` compares "the absence of any conferencing identity"; error table drops the "PAL without a conferencing username" cause; voice-profile publication drops `TAVUS_CONFERENCING=off`. Recorded as the D-12 override (supersedes the phase-14-era reservation flow), not a gap.
-- **D-11 / doc 09 + script Overlays sentence:** "the whiteboard, the deck and the call agenda" → "inside the video sit the whiteboard, the deck and the call agenda" (doc09) / "Inside your video the visitor sees a whiteboard …, a deck and a call agenda" (script voice prompt). In-video accuracy improvement; tool/capability content untouched.
-- **D-15 / `docs/ming/README.md` + `lib/ming-kb.ts`:** README header "Documents (33)" → "(32)", "Thirty-three documents in all (00-31 plus this README)" → "Thirty-two documents in all (00-31)". The manifest filter (`ming-kb.ts:33`) excludes `readme.md` in any casing and the KB test pins "serves exactly the documents the operator README indexes, and never the README itself" (`ming-kb.test.ts:70`). README still indexes every content document, so the phase-14 "README lists every document" intent holds; the count wording reflects the deliberate KB exclusion, not a gap.
-- **D-03 / `lib/meeting-confirmed-email.test.ts`:** `roomUrl` fixture removed from the visitor-email test (booking response no longer carries roomUrl/meetUrl); new "attaches the ICS invite to a scheduled booking" test added (ICS still attaches to scheduled bookings). 10/10 pass. The `confirmed` notify-kind removal touches `convex/meetings.ts` + notify route, not phase-14-owned copy — no phase-14 truth affected.
+- **`emails/MeetingConfirmed.tsx` (−45/+~17):** `roomUrl` prop, `open` branch, `Actions`/`PrimaryButton`/`FallbackUrl` block, and all "link follows / email it to you" fallback paragraphs removed. Preview/title/lede now mode-only ("starting now" vs "booked in"). Five-sentence honesty panel untouched. The no-cardUrl branch renders nothing (no draft-notes paragraph) and promises no follow-up email — correct, since no link email exists post-D-03.
+- **`lib/meeting-confirmed-email.test.ts`:** `roomUrl` fixture gone; "room/mode variants" suite → "no-link fallback" suite asserting absence of button, daily.co, and follows-promises plus presence of "starting now"/"booked in"/"reply to this email". ICS-attach test from D-03 retained. 8/8 pass.
+- **`scripts/render-emails.tsx`:** the two MeetingConfirmed previews pass explicit props with no roomUrl (typechecks clean); the shared `meeting` fixture keeps `roomUrl` for the owner-side `MeetingNotification` previews, which legitimately still carry the room link to Ove — not visitor copy, out of phase-14 scope.
+- **MEETINGS-SETUP.md:** +uncertain-create recovery paragraph (intro room only, :144); voice paragraph extended with both recap arrival orders. No setup token, venue statement, or honesty wording altered.
+- **`scripts/tavus-pal.mjs`:** `KB_DIR` resolved from `import.meta.url` so `--check` reads the real corpus from any cwd (fix 45bfcc1); cited names unchanged.
+- **`docs/ming/27-call-visuals.md`:** genui replay-cache paragraph extended with the card-input-match guard (fix 17c6ca4). Not a phase-14 artifact (phase 14 covers 00/08/09/README); no phase-14 truth references it. Recorded, not a gap.
 
 ### Superseded wording (intent judged, not gaps — carried from previous verification)
 
 - **"Eleven tools" → thirteen.** The SC/PLAN text quoting "eleven tools" is superseded by Phase 26 (added `swc_recall_hindsight`) and later work (added `swc_confirm_draft`). Doc 09 documents all 13 with exact script names; the intent (every tool documented) holds and is exceeded.
-- **PLAN artifact `emails/MeetingConfirmed.test.tsx` → `lib/meeting-confirmed-email.test.ts`.** The test lives under the vitest include path as documented in the SUMMARY; the PLAN path never existed. Same coverage plus the D-03 ICS test.
+- **PLAN artifact `emails/MeetingConfirmed.test.tsx` → `lib/meeting-confirmed-email.test.ts`.** The test lives under the vitest include path as documented in the SUMMARY; the PLAN path never existed. Coverage now: honesty sentences, ICS attach, no-link/no-follows-promise, agenda/card variants.
 - **Doc 08 "email one thing" framing vs doc 09's expanded send kinds.** Doc 08 (`:73`) still says "Ming can email one thing … the chapter deck … plus the draft card link" while doc 09 documents the newer `overview`/`card`/`plan-pdf`/SMS kinds. Defensive and harmless (deck-only is the narrowest true claim); no visitor copy affected.
 
 ### Required Artifacts
 
 | Artifact | Expected | Status | Details |
 |----------|----------|--------|---------|
-| `docs/ming/09-tools-slides-and-voice.md` | Tools, capabilities, perception, connector rules matching the script | ✓ VERIFIED | Re-checked: 13 tools, capability/env/auth names match `scripts/tavus-pal.mjs`; consent + SMS opt-in rules current; Overlays sentence now in-video per D-11 |
-| `docs/ming/08-speech-and-edge-cases.md` | Four new H2s + exactly one Tool-failure H2, deck email section | ✓ VERIFIED | Unchanged since previous verification (not in drift) |
-| `docs/ming/00-ming-brief.md` | Matching may-dos / may-nots, no stale promises | ✓ VERIFIED | Unchanged since previous verification (not in drift) |
-| `docs/ming/README.md` | Index of every document | ✓ VERIFIED | Re-checked: indexes 00-31; 33→32 count + self-exclusion per D-15, manifest + KB test agree |
-| `MEETINGS-SETUP.md` | Model, perception, env switches, connectors, dictionary, auth, venue limits | ✓ VERIFIED | Re-checked: room-only framing current; conferencing-username flow removed per D-12 (override); SMS `stay(s) off` hits are provisioning prose, not capability prohibitions |
-| `.planning/phases/05-verification/05-USER-SETUP.md` | Create sequence + connector linking + five live tests | ✓ VERIFIED | Unchanged since previous verification (not in drift); all six tokens hit |
-| `.planning/tavus/mutation-plan.md` | Same create sequence + five live tests | ✓ VERIFIED | Unchanged since previous verification (not in drift); all six tokens hit |
-| `emails/MeetingConfirmed.tsx` | Five honesty sentences, room-correct venue | ✓ VERIFIED | Unchanged since previous verification (not in drift) |
-| `content/guides/ai-hosted-intro-call.md` | Five honesty facts, room-correct venue | ✓ VERIFIED | Unchanged since previous verification (not in drift) |
-| `lib/content.ts` | Booking copy honesty facts, room-correct venue | ✓ VERIFIED | Unchanged since previous verification (not in drift) |
-| `lib/meeting-confirmed-email.test.ts` | Render test asserting honesty copy | ✓ VERIFIED | 10/10 pass (verifier-ran 2026-10-12); D-03 ICS test added, roomUrl dropped |
-| `lib/ming-kb.ts` | KB manifest ground truth for the D-15 exclusion (newly covered) | ✓ VERIFIED | `:33` excludes readme.md in any casing; manifest/test/README agree |
-| `scripts/tavus-pal.mjs` | Key-link target: tool/capability/env names docs cite | ✓ VERIFIED | Re-checked: names docs cite intact; conferencing logic removed per D-12, Overlays sentence in-video per D-11 |
-| `components/draft/MingRoom.tsx` | Position ground truth for in-video prose | ✓ VERIFIED | Unchanged since previous verification (not in drift) |
-| `lib/stage-float.ts` | Geometry ground truth for in-video prose | ✓ VERIFIED | Unchanged since previous verification (not in drift) |
-| `.env.example` | Env ground truth for the D-12 removal (newly covered) | ✓ VERIFIED | TAVUS_CONFERENCING* lines gone per D-12; remaining phase-14-cited flags intact |
+| `docs/ming/09-tools-slides-and-voice.md` | Tools, capabilities, perception, connector rules matching the script | ✓ VERIFIED | Unchanged since f6bf36c (not in delta) |
+| `docs/ming/08-speech-and-edge-cases.md` | Four new H2s + exactly one Tool-failure H2, deck email section | ✓ VERIFIED | Unchanged since f6bf36c (not in delta) |
+| `docs/ming/00-ming-brief.md` | Matching may-dos / may-nots, no stale promises | ✓ VERIFIED | Unchanged since f6bf36c (not in delta) |
+| `docs/ming/README.md` | Index of every document | ✓ VERIFIED | Unchanged since f6bf36c (not in delta); D-15 exclusion still pinned by KB test |
+| `MEETINGS-SETUP.md` | Model, perception, env switches, connectors, dictionary, auth, venue limits | ✓ VERIFIED | Re-checked: uncertain-create (intro-only) + voice arrival orders added; tokens/venue intact; D-12 override stands |
+| `.planning/phases/05-verification/05-USER-SETUP.md` | Create sequence + connector linking + five live tests | ✓ VERIFIED | Unchanged since f6bf36c (not in delta) |
+| `.planning/tavus/mutation-plan.md` | Same create sequence + five live tests | ✓ VERIFIED | Unchanged since f6bf36c (not in delta) |
+| `emails/MeetingConfirmed.tsx` | Five honesty sentences, room-correct venue | ✓ VERIFIED | Re-checked: honesty panel intact; roomUrl/follows-promises removed; "Video room on this site"; no follow-up promise in no-cardUrl branch |
+| `content/guides/ai-hosted-intro-call.md` | Five honesty facts, room-correct venue | ✓ VERIFIED | Unchanged since f6bf36c (not in delta) |
+| `lib/content.ts` | Booking copy honesty facts, room-correct venue | ✓ VERIFIED | Unchanged since f6bf36c (not in delta) |
+| `lib/meeting-confirmed-email.test.ts` | Render test asserting honesty copy | ✓ VERIFIED | 8/8 pass (verifier-ran 2026-10-13); no-link suite replaces roomUrl variants |
+| `lib/ming-kb.ts` | KB manifest ground truth for the D-15 exclusion | ✓ VERIFIED | Unchanged since f6bf36c (not in delta) |
+| `scripts/tavus-pal.mjs` | Key-link target: tool/capability/env names docs cite | ✓ VERIFIED | Re-checked: additive KB_DIR change only; cited names intact |
+| `components/draft/MingRoom.tsx` | Position ground truth for in-video prose | ✓ VERIFIED | Unchanged since f6bf36c (not in delta) |
+| `lib/stage-float.ts` | Geometry ground truth for in-video prose | ✓ VERIFIED | Unchanged since f6bf36c (not in delta) |
+| `.env.example` | Env ground truth for the D-12 removal | ✓ VERIFIED | Unchanged since f6bf36c (not in delta) |
 
 ### Key Link Verification
 
 | From | To | Via | Status | Details |
 |------|----|-----|--------|---------|
-| `docs/ming/09-tools-slides-and-voice.md` | `scripts/tavus-pal.mjs` | Tool / capability / env / auth names match exactly | ✓ WIRED | Re-checked; drift touched only overlay prose + conferencing removal, not cited names |
-| `emails/MeetingConfirmed.tsx` | `content/guides/ai-hosted-intro-call.md` | Same five honesty sentences + same venue | ✓ WIRED | Unchanged; facts match 1:1, both room-only |
-| `.planning/tavus/mutation-plan.md` | `.planning/phases/05-verification/05-USER-SETUP.md` | Same create sequence, tag, usernames, connector linking, env flags | ✓ WIRED | Unchanged since previous verification (not in drift) |
-| Docs say-lines | `convex/lib/draft.ts` | Quoted tool say-lines equal SAY constants | ✓ WIRED | Unchanged since previous verification; neither side in drift |
-| README index | `lib/ming-kb.ts` manifest | Manifest serves exactly the README-indexed slugs, never README | ✓ WIRED | Pinned by `lib/ming-kb.test.ts:70` ("serves exactly the documents the operator README indexes, and never the README itself") |
-| Drifted setup prose (venue + removal notes) | `scripts/tavus-pal.mjs` + `.env.example` | No conferencing identity / env in code or example env | ✓ WIRED | Script no longer reads TAVUS_CONFERENCING*; .env.example lines gone; setup prose matches |
+| `docs/ming/09-tools-slides-and-voice.md` | `scripts/tavus-pal.mjs` | Tool / capability / env / auth names match exactly | ✓ WIRED | Re-checked; script delta is additive (KB_DIR), cited names untouched |
+| `emails/MeetingConfirmed.tsx` | `content/guides/ai-hosted-intro-call.md` | Same five honesty sentences + same venue | ✓ WIRED | Re-checked; email panel 1:1 with guide, both room-only; removal of link-follows copy affects neither |
+| `.planning/tavus/mutation-plan.md` | `.planning/phases/05-verification/05-USER-SETUP.md` | Same create sequence, tag, usernames, connector linking, env flags | ✓ WIRED | Unchanged (neither file in delta) |
+| Docs say-lines | `convex/lib/draft.ts` | Quoted tool say-lines equal SAY constants | ✓ WIRED | Unchanged (neither side in delta) |
+| README index | `lib/ming-kb.ts` manifest | Manifest serves exactly the README-indexed slugs, never README | ✓ WIRED | Unchanged; still pinned by `lib/ming-kb.test.ts:70` |
+| MeetingConfirmed previews | `scripts/render-emails.tsx` | Previews render without roomUrl, typecheck clean | ✓ WIRED | Both previews pass explicit no-roomUrl props; tsc.log clean |
+| Uncertain-create prose | `convex/room.ts` + `convex/lib/tavus.ts` | Lease/marker/reconcile claims exist in code | ✓ WIRED | Prose claims (`tavus_timeout`, `roomUncertainAt`, 90 s lease, List-Conversations reconcile, one paid conversation) match the a289061 reconcile path; full behavioral proof owned by phase 33, not phase 14 |
 
 ### Data-Flow Trace (Level 4)
 
-Not applicable — documentation and copy strings only; no runtime data flows added or changed by this phase. The drift is prose/test-only.
+Not applicable — documentation and copy strings only; no runtime data flows added or changed by this phase. The delta is copy/test/docs-only.
 
 ### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
 |----------|---------|--------|--------|
-| Email render test (incl. D-03 ICS test) | `npx vitest run lib/meeting-confirmed-email.test.ts` | 1 file, 10/10 pass | ✓ PASS (verifier-ran 2026-10-12) |
-| KB manifest excludes README | `grep -n "readme" lib/ming-kb.ts` + KB test pin | `:33` filter excludes readme.md; test asserts never-listed | ✓ PASS (static) |
+| Email render test (honesty + ICS + no-link) | `npx vitest run lib/meeting-confirmed-email.test.ts` | 1 file, 8/8 pass | ✓ PASS (verifier-ran 2026-10-13) |
+| Full suite (carried gate evidence) | `/tmp/phase33-pr29b/test.log` | 78 files, 1,163/1,163 pass | ✓ PASS (gate-ran, not verifier) |
 
 ### Probe Execution
 
@@ -136,11 +139,9 @@ Note: `.planning/REQUIREMENTS.md` labels these DOC-05..DOC-09 (Complete); the PL
 
 | File | Line | Pattern | Severity | Impact |
 |------|------|---------|----------|--------|
-| — | — | `TBD`/`FIXME`/`XXX` in phase-touched files | None | No hits |
-| — | — | `TODO`/`HACK`/`PLACEHOLDER` in phase-touched files | None | No hits |
-| — | — | Stale venue promises in Phase-14-owned copy | None remaining | Zero hits for under/beside-the-video, floating deck, brand chip; no Meet-venue promises |
+| — | — | `TBD`/`FIXME`/`XXX`/`TODO`/`HACK`/`PLACEHOLDER` in delta-touched files | None | No hits in MeetingConfirmed.tsx, email test, MEETINGS-SETUP.md, render-emails.tsx |
 
-**Noted observations (not gaps, carried):** (1) `content/blog/introducing-spectrum-web-co.md` still mentions Google Meet — a dated historical launch post, Phase-11-owned. (2) `.planning/tavus/mutation-plan.md:113` retains the "one live Google Meet call" cutover step and the `spectrumweb-ming` invite-identity create flow for an already-completed cutover — operator history, not visitor-facing copy; MEETINGS-SETUP.md (the live doc) carries the D-12 removal notes.
+**Noted observations (not gaps, carried):** (1) `content/blog/introducing-spectrum-web-co.md` still mentions Google Meet — a dated historical launch post, Phase-11-owned. (2) `.planning/tavus/mutation-plan.md:113` retains the "one live Google Meet call" cutover step and the `spectrumweb-ming` invite-identity create flow for an already-completed cutover — operator history, not visitor-facing copy; MEETINGS-SETUP.md (the live doc) carries the D-12 removal notes. (3) `docs/ming/27-call-visuals.md` genui replay-guard paragraph (17c6ca4) and the `meeting` fixture `roomUrl` retained for owner-side `MeetingNotification` previews are out of phase-14 scope; recorded here for traceability.
 
 ### Human Verification Required
 
@@ -148,9 +149,9 @@ None. Every criterion is statically verifiable at code level; nothing in this ph
 
 ### Gaps Summary
 
-No gaps. The Phase 33 drift in phase-14-covered files is four intentional supersessions/accuracy improvements (D-03 ICS test + roomUrl removal, D-11 in-video Overlays sentence, D-12 conferencing-identity removal with override, D-15 README KB exclusion), each verified against code at HEAD; privacy/disclosure copy is byte-intact and the email suite passes 10/10. Status is `passed`.
+No gaps. The PR #29 delta in phase-14-covered files removes the last external-link promises from the visitor email (honesty strengthened, matching the locked D-03 removal), documents the intro-only uncertain-create recovery and both voice recap arrival orders in the setup guide, and makes `--check` cwd-independent — each verified against code at HEAD 9dea2bb. Privacy/disclosure copy is intact, the email suite passes 8/8, and the full gate holds 1,163/1,163. Status is `passed`.
 
 ---
 
-_Verified: 2026-10-12T23:50:00Z_
+_Verified: 2026-10-13T00:50:18Z_
 _Verifier: Claude (gsd-verifier)_
