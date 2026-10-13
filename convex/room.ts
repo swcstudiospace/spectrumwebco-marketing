@@ -2,7 +2,7 @@ import { makeFunctionReference } from "convex/server";
 import { v, type GenericId } from "convex/values";
 import { action, internalMutation, query, type ActionCtx, type QueryCtx } from "./lib/fn";
 import { siteKey } from "./lib/keys";
-import { ROOM_LEASE_MS, roomAccess, type JoinResult, type RoomFacts, type RoomInfo } from "./lib/room";
+import { parseChapterDocuments, ROOM_LEASE_MS, roomAccess, type JoinResult, type RoomFacts, type RoomInfo } from "./lib/room";
 import { findRoom, firstName, roomMarker, startRoom, tavusReady } from "./lib/tavus";
 
 // The browser room: the visitor opens the draft-notes page (the card token is the only credential, like publicCard) and
@@ -139,10 +139,15 @@ export const saveRoom = internalMutation({
 export const joinRoom = action({
   args: { token: v.string() },
   handler: async (ctx: ActionCtx, args): Promise<JoinResult> => {
+    // The provisioning script prints this map from the chapter documents it
+    // uploads. It rides every ok return below and stays absent when unset,
+    // so the existing exact join assertions keep matching.
+    const chapters = parseChapterDocuments(process.env.TAVUS_CHAPTER_DOCUMENTS);
+    const chapterMap = Object.keys(chapters).length > 0 ? { chapterDocuments: chapters } : {};
     const claim = await ctx.runMutation(claimRoomRef, { token: args.token });
     if (claim.state === "missing") return { ok: false, reason: "missing" };
     if (claim.state === "blocked") return { ok: false, reason: claim.reason, ...(claim.opensAt ? { opensAt: claim.opensAt } : {}) };
-    if (claim.state === "open") return { ok: true, url: claim.url, name: claim.name, conversationId: claim.conversationId };
+    if (claim.state === "open") return { ok: true, url: claim.url, name: claim.name, conversationId: claim.conversationId, ...chapterMap };
     if (claim.state === "pending") return { ok: false, reason: "pending" };
     const meeting = claim.meeting;
     // An earlier attempt may have created the room before its reply was lost:
@@ -163,7 +168,7 @@ export const joinRoom = action({
         // Adopt the room this meeting already owns through the existing save
         // path and winner rules. No create.
         await ctx.runMutation(saveRoomRef, { id: meeting._id, conversationId: found.id, url: found.url, claimedAt: meeting.claimedAt });
-        return { ok: true, url: found.url, name: firstName(meeting.name), conversationId: found.id };
+        return { ok: true, url: found.url, name: firstName(meeting.name), conversationId: found.id, ...chapterMap };
       }
       await ctx.runMutation(clearUncertainRef, { id: meeting._id });
     }
@@ -203,10 +208,9 @@ export const joinRoom = action({
     }
     // If this save throws, the claim lapses after ROOM_LEASE_MS and the unjoined room is closed by Tavus's absent timeout.
     await ctx.runMutation(saveRoomRef, { id: meeting._id, conversationId: conversation.id, url: conversation.url, claimedAt: meeting.claimedAt });
-    return { ok: true, url: conversation.url, name: firstName(meeting.name), conversationId: conversation.id };
+    return { ok: true, url: conversation.url, name: firstName(meeting.name), conversationId: conversation.id, ...chapterMap };
   },
 });
-
 // What the draft-notes page needs to decide whether to offer the button. The time window is applied on the page with the
 // same roomAccess rules, because a query does not re-run as the clock moves.
 export const roomInfo = query({

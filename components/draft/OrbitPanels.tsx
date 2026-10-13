@@ -20,7 +20,7 @@ import {
 
 // Orbit panels on the stage. Pure functions of the same two feeds as the
 // chapter frame in MingRoom (no AI SDK): `chapterSlug` carries the room
-// (applyDeckCue/openChapter in MingRoom) and `planId`/`shapeChoice` carry the
+// (deckCue/openChapter in MingRoom) and `planId`/`shapeChoice` carry the
 // Convex card subscription (via activePlanId). All copy is read from
 // lib/content.ts and lib/ming-plans.ts; nothing is invented here.
 export type OrbitPanelsProps = {

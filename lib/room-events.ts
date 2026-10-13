@@ -1,5 +1,5 @@
 // Turns the Tavus messages that arrive on a video room's data channel into a live transcript for the notes page.
-// Pure and dependency-free so it is unit-tested against payloads captured from a real room (lib/room-events.test.ts).
+// Pure so it is unit-tested against payloads captured from a real room (lib/room-events.test.ts).
 //
 // What a room sends (Daily "app-message" events, `data` is the object parsed here):
 // - conversation.utterance.streaming: progressive text for one turn, with `final` and `is_interrupted`. When the visitor
@@ -24,7 +24,7 @@ export type TranscriptLine = {
 export type RoomMessage =
   | { kind: "utterance"; id: string; who: RoomSpeaker; text: string }
   | { kind: "streaming"; id: string; who: RoomSpeaker; text: string; index: number; final: boolean; interrupted: boolean }
-  | { kind: "tool_call"; name: string; arguments: Record<string, unknown> | null }
+  | { kind: "tool_call"; arguments: Record<string, unknown> | null }
   | { kind: "other" };
 
 // A call is at most an hour; this keeps a long one from growing the page without bound.
@@ -71,7 +71,8 @@ export function parseRoomMessage(payload: unknown): RoomMessage {
   if (event === "conversation.tool_call") {
     const name = str(props.name);
     // The transcript ignores tool calls. The arguments stay so the notes page can open the chapter she started.
-    return name ? { kind: "tool_call", name, arguments: toolArguments(props.arguments) } : OTHER;
+    // The name only gates the event shape and is never carried: no tool-call name opens or closes anything.
+    return name ? { kind: "tool_call", arguments: toolArguments(props.arguments) } : OTHER;
   }
   if (event !== "conversation.utterance" && event !== "conversation.utterance.streaming") return OTHER;
 

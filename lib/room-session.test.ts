@@ -10,7 +10,7 @@ function deferred<T>(): Deferred<T> {
   const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; });
   return { promise, resolve, reject };
 }
-const room: BrowserRoom = { url: "https://isolated.invalid/room", name: "Visitor", conversationId: "conversation-A" };
+const room: BrowserRoom = { url: "https://isolated.invalid/room", name: "Visitor", conversationId: "conversation-A", chapterDocuments: {} };
 
 // A controllable SDK boundary, not a mock of the production owner. In particular
 // setters return the call synchronously without changing observations until the

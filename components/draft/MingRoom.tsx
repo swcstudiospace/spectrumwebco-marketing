@@ -15,7 +15,7 @@ import { GLASS_BORDER, GLASS_CONTROL_BORDER, GLASS_CSS, GLASS_STAGE_BG, GLASS_TE
 import { CallWhiteboard } from "@/components/draft/CallWhiteboard";
 import { BrandPanel, PanelShell, PlanPanel } from "@/components/draft/OrbitPanels";
 import { acceptGenuiScene, buildCallScene, callSceneCardSignature, type CallScene } from "@/lib/call-scene";
-import { applyDeckCue, CAMERA_CHAPTERS, chapterFrameTitle, chapterTitle, openChapter, reportChapterPick, slideView, type CameraDeck, type SlideScreen } from "@/lib/camera-deck";
+import { CAMERA_CHAPTERS, chapterFrameTitle, chapterTitle, cueStage, deckCue, EMPTY_STAGE, hideStage, openChapter, pickChapter, reportChapterPick, shareEnded, sharedSlideLabel, shownChapter, slideView, type CameraDeck, type SlideScreen, type StageDeck } from "@/lib/camera-deck";
 import { applyAppMessage, parseRoomMessage, type TranscriptLine } from "@/lib/room-events";
 import { initialRoomState, RoomSession, type RoomState } from "@/lib/room-session";
 import { canJoinInBrowser, JOIN_COPY } from "@/lib/room-support";
@@ -634,7 +634,10 @@ function MingRoomOwner({
     () => canJoinInBrowser(),
     () => true,
   );
-  const [chapter, setChapter] = useState<CameraDeck | null>(null);
+  const [deck, setDeck] = useState<StageDeck>(EMPTY_STAGE);
+  // The shown chapter is the cue slot over the pick slot; every stage reader
+  // below keeps reading this derived value.
+  const chapter = shownChapter(deck);
   const [view, setView] = useState<{ session: BrowserRoom | null; palId: string | null; screen: SlideScreen }>({ session: null, palId: null, screen: "off" });
   const palId = view.session === session ? view.palId : null;
   const screen = view.session === session ? view.screen : "off";
@@ -658,10 +661,31 @@ function MingRoomOwner({
   }, [mode]);
   // Same-committed-value mirror of `sharing` for `showChapter` below, whose
   // [] deps freeze every render value: a pick made while Ming shares must
-  // see the sharing state, not the mount-time one.
+  // see the sharing state, not the mount-time one. The same effect applies
+  // the share transitions in a layout effect (same commit, before paint), so
+  // a share ending never paints the cleared cue's iframe for a frame.
   const sharingRef = useRef(false);
   useIsoLayoutEffect(() => {
+    const was = sharingRef.current;
     sharingRef.current = sharing;
+    if (was === sharing) return;
+    if (was && !sharing) {
+      // The share ended: the cue clears and a pick made before or during
+      // the share comes back.
+      setDeck((previous) => shareEnded(previous));
+      return;
+    }
+    // The share started and unmounted the chapter frame. When the visitor's
+    // focus sat on a frame control, it fell to the body: move it to the
+    // Chapters tab, one stop from that sheet's Hide chapter. Presenting is
+    // always tabs mode, so the tab exists. A cue never moves focus; only a
+    // share unmounting the focused frame does.
+    const lost = shareFrameFocus.current;
+    shareFrameFocus.current = null;
+    if (lost && !lost.isConnected) {
+      const active = typeof document === "undefined" ? null : document.activeElement;
+      if (active === null || active === document.body) tabRefs.current.chapters?.focus({ preventScroll: true });
+    }
   }, [sharing]);
   // The card beats feed the live question and the "What we heard" slide, so a
   // stored beat can move the scene with no transcript line changing: the beat
@@ -711,6 +735,10 @@ function MingRoomOwner({
   // frame shows; Hide chapter returns focus to the chip (columns) or the
   // Chapters tab (tabs). Cue chapters never move focus.
   const frameFocusPending = useRef(false);
+  // Last focused frame control (the regular frame subtree or the compact
+  // floating Hide chapter) for the share-start focus rescue. Cleared whenever
+  // focus lands anywhere else.
+  const shareFrameFocus = useRef<HTMLElement | null>(null);
   const hideFocusPending = useRef<string | null>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const focusPending = useRef(false);
@@ -753,7 +781,7 @@ function MingRoomOwner({
   const onChapterRef = useRef(onChapter);
   const manualRef = useRef(false);
   // Set only by the visitor-facing `showChapter` below. Automatic tool cues
-  // (applyDeckCue) move the stage without setting it, so they never steal
+  // (deckCue) move only the cue slot without setting it, so they never steal
   // the notes pick and a cleared stage never reports.
 
   useEffect(() => {
@@ -774,22 +802,31 @@ function MingRoomOwner({
       // visible; the chapter frame appears when she stops.
       frameFocusPending.current = true;
       if (!sharingRef.current) setOpenTab(null);
-      setChapter(next);
+      setDeck((previous) => pickChapter(previous, slug));
     }
   }, []);
 
   useEffect(() => {
-    const slug = reportChapterPick(manualRef.current ? "manual" : "cue", chapter?.slug ?? null);
+    const manual = manualRef.current;
     manualRef.current = false;
+    // Only a visitor pick reports: a cue, or a cue clearing back to a
+    // still-set pick, changes the shown chapter without a manual pick and
+    // must not move the notes.
+    if (!manual || deck.cue !== null) return;
+    const slug = reportChapterPick("manual", chapter?.slug ?? null);
     if (slug) onChapterRef.current(slug);
-  }, [chapter]);
+  }, [chapter, deck]);
 
   // Hide chapter restores Ming and returns focus to that chapter's chip in
   // the Chapters panel (columns mode) or to the Chapters tab (tabs mode).
   const hideChapter = useCallback(() => {
-    hideFocusPending.current = chapter?.slug ?? null;
-    setChapter(null);
-  }, [chapter]);
+    // Read the shown chapter off the deck state: `chapter` is a derived
+    // call result, which the compiler cannot preserve as a memo dependency.
+    hideFocusPending.current = shownChapter(deck)?.slug ?? null;
+    // A hidden pick leaves no pending frame move behind.
+    frameFocusPending.current = false;
+    setDeck((previous) => hideStage(previous));
+  }, [deck]);
 
   // A manually picked chapter moves focus to the frame's Hide chapter once
   // the frame shows and closes the sheet behind it — unless the visitor has
@@ -799,8 +836,10 @@ function MingRoomOwner({
   useIsoLayoutEffect(() => {
     // Consume the pending move only when the frame can take focus: picking
     // a chapter while Ming shares a slide leaves the flag set until sharing
-    // ends and the frame actually exists.
+    // ends and the frame actually exists. A cue never moves focus, so the
+    // flag is consumed only while the shown chapter is the pick.
     if (!frameFocusPending.current) return;
+    if (deck.cue !== null) return;
     if (chapter && !sharing) {
       frameFocusPending.current = false;
       const active = typeof document === "undefined" ? null : document.activeElement;
@@ -813,7 +852,7 @@ function MingRoomOwner({
         setOpenTab(null);
       }
     }
-  }, [chapter, sharing]);
+  }, [chapter, sharing, deck]);
 
   useEffect(() => {
     if (hideFocusPending.current === null || chapter !== null) return;
@@ -889,7 +928,7 @@ function MingRoomOwner({
       openRoom: async () => {
         const result = await joinRef.current({ token }).catch(() => { throw new Error(WHY.failed); });
         if (!result.ok) throw new Error(result.reason === "early" ? `The room opens at ${when(result.opensAt)}.` : WHY[result.reason]);
-        return { url: result.url, name: result.name, conversationId: result.conversationId };
+        return { url: result.url, name: result.name, conversationId: result.conversationId, chapterDocuments: result.chapterDocuments ?? {} };
       },
       load: async () => {
         // Browser-only SDK, loaded on demand: static evaluation during SSR is
@@ -912,6 +951,8 @@ function MingRoomOwner({
           liveAsk = null;
           onAskRef.current(null);
           onShowChapterRef.current(null);
+          // The session left: clear the cue next to the unmounted stage.
+          setDeck((previous) => shareEnded(previous));
         }
         setSnapshot({ state: next, ask: liveAsk });
         if (next.phase === "closing") {
@@ -934,10 +975,13 @@ function MingRoomOwner({
           setLines((previous) => current() ? applyAppMessage(previous, event) : previous);
           const message = parseRoomMessage(event?.data);
           if (message.kind !== "tool_call") return;
-          setChapter((open) => {
+          // A cue never names a tool: only a document_id argument moves the
+          // cue slot, resolved through the session chapter map. It never
+          // moves focus and never closes a sheet.
+          setDeck((open) => {
             if (!current()) return open;
-            const next = applyDeckCue(message.name, message.arguments, open, activePlanRef.current);
-            return next === undefined ? open : next;
+            const docs = controller.state.session?.chapterDocuments ?? {};
+            return cueStage(open, deckCue(message.arguments, docs, shownChapter(open), activePlanRef.current));
           });
         };
         const trackChanged = () => {
@@ -1255,6 +1299,12 @@ function MingRoomOwner({
           const panel = target.closest("[id^='room-panel-']");
           const tab = panel ? panelTabFor[panel.id] ?? null : null;
           lastPanelFocus.current = tab ? { tab, el: target } : null;
+          // Remember a focused frame control for the share-start rescue: a
+          // share unmounts the chapter frame (and the compact floating Hide
+          // chapter), so only a control inside the frame zone or the frame's
+          // Hide chapter can strand focus when it goes.
+          shareFrameFocus.current =
+            target === frameHideRef.current || target.closest('[data-zone="frame"]') !== null ? target : null;
         }}
         onBlur={(e) => {
           // Focus left the stage for somewhere real: the visitor is done with
@@ -1262,6 +1312,9 @@ function MingRoomOwner({
           const next = e.relatedTarget;
           if (next instanceof Node) {
             if (!e.currentTarget.contains(next)) lastPanelFocus.current = null;
+            // Focus landed somewhere real; the stage onFocus re-records when
+            // it is another frame control.
+            shareFrameFocus.current = null;
             return;
           }
           if (next !== null) return;
@@ -1270,6 +1323,15 @@ function MingRoomOwner({
           // blurred (forget). Decide once removal has settled; a still
           // connected element means the visitor moved away.
           const saved = lastPanelFocus.current;
+          // Same rule for the share-start record: a still-connected frame
+          // control means the visitor clicked away from it, so forget it. An
+          // unmounted one keeps the record for the share-start rescue.
+          const frameSaved = shareFrameFocus.current;
+          if (frameSaved) {
+            queueMicrotask(() => {
+              if (shareFrameFocus.current === frameSaved && frameSaved.isConnected) shareFrameFocus.current = null;
+            });
+          }
           if (!saved) return;
           queueMicrotask(() => {
             if (lastPanelFocus.current === saved && saved.el.isConnected) lastPanelFocus.current = null;
@@ -1313,8 +1375,9 @@ function MingRoomOwner({
               ref={setMainVideo}
               autoPlay
               playsInline
+              data-zone={sharing ? "frame" : undefined}
               aria-hidden={presenting && !sharing ? true : undefined}
-              aria-label={presenting && !sharing ? undefined : sharing ? "The slide Ming is sharing" : `Video of ${AGENT}`}
+              aria-label={presenting && !sharing ? undefined : sharing ? sharedSlideLabel(deck.cue) : `Video of ${AGENT}`}
               style={sharing && layout?.frame
                 ? { position: "absolute", left: layout.frame.x, top: layout.frame.y, width: layout.frame.w, height: layout.frame.h, objectFit: "contain", background: GLASS_STAGE_BG, zIndex: 1 }
                 : { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: sharing ? "contain" : "cover", background: GLASS_STAGE_BG }}
@@ -1406,7 +1469,7 @@ function MingRoomOwner({
             />
           </div>
         ) : null}
-        {compact && chapter ? (
+        {compactFrameShown && chapter ? (
           <button
             ref={frameHideRef}
             type="button"

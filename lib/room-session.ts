@@ -1,4 +1,4 @@
-export type BrowserRoom = { url: string; name: string; conversationId: string };
+export type BrowserRoom = { url: string; name: string; conversationId: string; chapterDocuments: Readonly<Record<string, string>> };
 export type RoomPhase = "idle" | "opening" | "joining" | "joined" | "closing" | "error";
 export type Device = "audio" | "video";
 export type DeviceState = { enabled: boolean | null; pending: boolean; error: string | null };

@@ -1,5 +1,7 @@
+import { PLAN_IDS } from "./draft";
+
 // Rules for the browser room: the visitor meets Ming in a Tavus video room on the draft-notes page. The room is the
-// only venue. Pure and dependency-free so the Convex claim and the page button apply the same rules.
+// only venue. Pure so the Convex claim and the page button apply the same rules (`./draft` only carries plan ids here).
 
 // The room opens this long before the booked start; joining days early would only burn call minutes.
 export const ROOM_LEAD_MS = 10 * 60_000;
@@ -40,5 +42,51 @@ export type JoinFailure = "missing" | "early" | "over" | "pending" | "not_config
 // `name` is the visitor's first name, so the video room can skip its "Enter your name" step; `conversationId` lets the page
 // send the visitor's typed requests ("pull up this build plan") to Ming over the call's data channel.
 export type JoinResult =
-  | { ok: true; url: string; name: string; conversationId: string }
+  | { ok: true; url: string; name: string; conversationId: string; chapterDocuments?: Record<string, string> }
   | { ok: false; reason: JoinFailure; opensAt?: number };
+
+// Chapters the provisioning script uploads as Tavus presentation documents:
+// `how-we-build` plus every allowlisted plan. The only writer of the
+// `slug=document_id` pair format below is formatChapterDocuments.
+export const CHAPTER_SLUGS = ["how-we-build", ...PLAN_IDS] as const;
+
+// Null-prototype lookups: a slug like `__proto__` or `constructor` must read
+// as absent, never as Object.prototype.
+const CHAPTER_SLUG_SET: Readonly<Record<string, true>> = Object.assign(
+  Object.create(null),
+  Object.fromEntries(CHAPTER_SLUGS.map((slug) => [slug, true])),
+);
+const DOCUMENT_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+// Parses the operator-set TAVUS_CHAPTER_DOCUMENTS env value
+// (`slug=document_id` pairs separated by commas) into a document_id to slug
+// map. Skips blank or malformed pairs, unknown slugs and bad ids; when a
+// slug or an id repeats, the first occurrence wins. Builds on a
+// null-prototype object so `__proto__` ids stay data, and never throws.
+export function parseChapterDocuments(raw: string | undefined): Record<string, string> {
+  const out: Record<string, string> = Object.create(null);
+  try {
+    if (typeof raw !== "string") return out;
+    const text = raw.trim();
+    if (!text) return out;
+    const seenSlugs: Record<string, true> = Object.create(null);
+    for (const pair of text.split(",")) {
+      const at = pair.indexOf("=");
+      if (at === -1) continue;
+      const slug = pair.slice(0, at).trim();
+      const id = pair.slice(at + 1).trim();
+      if (!CHAPTER_SLUG_SET[slug] || !DOCUMENT_ID.test(id)) continue;
+      if (Object.prototype.hasOwnProperty.call(out, id) || seenSlugs[slug]) continue;
+      out[id] = slug;
+      seenSlugs[slug] = true;
+    }
+    return out;
+  } catch {
+    return out;
+  }
+}
+
+// The only writer of the `slug=document_id` pair format the parser reads.
+export function formatChapterDocuments(pairs: { slug: string; id: string }[]): string {
+  return pairs.map((pair) => `${pair.slug}=${pair.id}`).join(",");
+}

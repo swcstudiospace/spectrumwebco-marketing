@@ -51,17 +51,15 @@ describe("parseRoomMessage", () => {
     expect(parseRoomMessage({ ...payload, turn_idx: undefined })).toEqual({ kind: "other" });
   });
 
-  it("keeps a tool call's name and its parsed arguments", () => {
-    const call = { ...base, event_type: "conversation.tool_call", properties: { name: "canvas_show_page", arguments: '{"document_id":"df-343eb12a328d","page":1}' } };
-    expect(parseRoomMessage(call)).toEqual({ kind: "tool_call", name: "canvas_show_page", arguments: { document_id: "df-343eb12a328d", page: 1 } });
-    expect(parseRoomMessage({ ...call, properties: { name: "canvas_show_page", arguments: { page: 2 } } })).toEqual({
+  it("keeps a tool call's parsed arguments without carrying its name", () => {
+    const call = { ...base, event_type: "conversation.tool_call", properties: { name: "present_document", arguments: '{"document_id":"df-343eb12a328d","page":1}' } };
+    expect(parseRoomMessage(call)).toEqual({ kind: "tool_call", arguments: { document_id: "df-343eb12a328d", page: 1 } });
+    expect(parseRoomMessage({ ...call, properties: { name: "present_document", arguments: { page: 2 } } })).toEqual({
       kind: "tool_call",
-      name: "canvas_show_page",
       arguments: { page: 2 },
     });
-    expect(parseRoomMessage({ ...call, properties: { name: "canvas_stop", arguments: "not json" } })).toEqual({
+    expect(parseRoomMessage({ ...call, properties: { name: "present_document", arguments: "not json" } })).toEqual({
       kind: "tool_call",
-      name: "canvas_stop",
       arguments: null,
     });
     expect(parseRoomMessage({ ...call, properties: { name: "" } })).toEqual({ kind: "other" });
@@ -125,7 +123,7 @@ describe("applyRoomMessage", () => {
   it("leaves lines untouched for messages it does not use", () => {
     const lines = feed([utterance("user", "Hello", "a")]);
     expect(applyRoomMessage(lines, { kind: "other" })).toBe(lines);
-    expect(applyRoomMessage(lines, { kind: "tool_call", name: "canvas_show_page", arguments: { document_id: "df-343eb12a328d", page: 1 } })).toBe(lines);
+    expect(applyRoomMessage(lines, { kind: "tool_call", arguments: { document_id: "df-343eb12a328d", page: 1 } })).toBe(lines);
     expect(applyAppMessage(lines, { data: { event_type: "conversation.started_speaking" } })).toBe(lines);
     expect(applyAppMessage(lines, "not an event")).toBe(lines);
   });

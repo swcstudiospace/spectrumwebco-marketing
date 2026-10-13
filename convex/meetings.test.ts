@@ -162,6 +162,7 @@ beforeEach(() => {
   process.env.TAVUS_PAL_ID = "pal_1";
   delete process.env.SITE_URL;
   delete process.env.TAVUS_OUTBOUND_PAL_ID;
+  delete process.env.TAVUS_CHAPTER_DOCUMENTS;
   delete process.env.HINDSIGHT_API_URL;
   delete process.env.HINDSIGHT_API_KEY;
   installFetch();
@@ -1801,6 +1802,43 @@ describe("browser room", () => {
       conversationId: "conv-adopted",
     });
     expect(tavusCreates()).toHaveLength(1);
+  });
+
+  it("returns chapterDocuments on the new, rejoin and adopted paths when the env map is set", async () => {
+    process.env.TAVUS_CHAPTER_DOCUMENTS = "how-we-build=d123,video-intake=d456";
+    const map = { d123: "how-we-build", d456: "video-intake" };
+    const t = convexTest(schema, modules);
+    // Short first slot: the second meeting needs an overlapping-free,
+    // immediately joinable window, and booking rejects clashing schedules.
+    const res = await t.action(book, at(FIVE_MIN, { endsAt: Date.now() + FIVE_MIN + 60_000 }));
+    const token = String(res.cardToken);
+
+    // New room carries the map.
+    expect(await t.action(joinRoom, { token })).toEqual({ ok: true, url: URL1, name: "Ada", conversationId: "conv1", chapterDocuments: map });
+    // Rejoin returns the same room with the same map and creates nothing.
+    expect(await t.action(joinRoom, { token })).toEqual({ ok: true, url: URL1, name: "Ada", conversationId: "conv1", chapterDocuments: map });
+    expect(tavusCreates()).toHaveLength(1);
+
+    // Adopted uncertain room on a second meeting carries it too. The second
+    // booking uses a different visitor and slot: booking dedupes on email
+    // and slot and rejects overlapping scheduled slots, so identical inputs
+    // would return the first meeting (or slot_taken) instead.
+    tavusHangs = 1;
+    const res2 = await t.action(book, at(2 * FIVE_MIN, { name: "Grace Hopper", email: "grace@example.com" }));
+    const token2 = String(res2.cardToken);
+    expect(await t.action(joinRoom, { token: token2 })).toEqual({ ok: false, reason: "pending" });
+    roomList = [
+      { conversation_id: "conv-adopted", conversation_name: `Browser call — Grace · m:${res2.id}`, conversation_url: "https://tavus.daily.co/conv-adopted" },
+    ];
+    vi.setSystemTime(Date.now() + 91_000);
+    expect(await t.action(joinRoom, { token: token2 })).toEqual({
+      ok: true,
+      url: "https://tavus.daily.co/conv-adopted",
+      name: "Grace",
+      conversationId: "conv-adopted",
+      chapterDocuments: map,
+    });
+    expect(tavusCreates()).toHaveLength(2);
   });
 
   it("creates once when the reconcile lookup finds nothing", async () => {
