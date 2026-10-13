@@ -1,0 +1,169 @@
+# Requirements: Ming Chen, Solutions-Architect PAL on Tavus (milestone v2.2 Live Launch)
+
+**Defined:** 2026-10-13
+**Core Value:** Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified lead and a draft architecture, without ever quoting prices, dates or binding scope.
+
+Sources: the owner decisions of 2026-10-13, `.planning/milestones/v2.0-MILESTONE-AUDIT.md` (human_checks, tech_debt), `.planning/milestones/v2.1-MILESTONE-AUDIT.md` (U-1, U-2b, the SMS operator steps), MEETINGS-SETUP.md (the human QA script and the SMS provider setup) and the Live launch inventory.
+
+Who does the work, marked on every requirement:
+- **[code]**: repo change with tests, no live provider write.
+- **[operator]**: a live step by a human operator against a provider (Tavus, Mobile Message, Convex env).
+- **[owner]**: a live step or sign-off only the owner can give.
+
+Order: FIX and OPTIN land and pass the gate before PROV; PROV, SMS-01 and SMS-02 finish before the CALL session; DEV and MAIL run in or around that session. Standing rules apply to every surface: 0.70 glass tint everywhere; no price, date, effort or team size; no invented clients; the brand says SI, never AI.
+
+## v2.2 Requirements
+
+### Code fixes before the live call (FIX)
+
+- [ ] **FIX-01** [code]: When a visitor agrees aloud to keep talking, the `swc_prepare_voice_followup` request that the provisioned tool delivers carries `consent` as a native boolean `true` (the script no longer templates it as the string `"{consent}"`), so the voice route opens the audio-only room; a string, missing or false `consent` is still refused before any provider work (F6)
+- [ ] **FIX-02** [code]: The chapter frame on the room opens when Ming's presentation `screenVideo` track starts and closes when it stops, so a slide she presents shows in the room without relying on the assumed `canvas_show_page`/`canvas_stop` tool names, which neither the Tavus presentation skill page nor the `conversation.tool_call` schema documents (F12)
+- [ ] **FIX-03** [code]: A presentation cue that names a Tavus `document_id` opens the chapter whose PDF `scripts/tavus-pal.mjs` uploaded under that id; an id that maps to no chapter keeps the chapter already open (or the plan loaded on the notes) and never opens a page outside that chapter's PDF (F12)
+- [ ] **FIX-04** [code]: Ming's lines in the room transcript and captions pass the same banned-content guard as the draft card before they render, so a price, date, effort or team-size phrase she speaks is never shown as text on the page; her audio is unchanged (F14)
+- [ ] **FIX-05** [code]: After an intro call ends, that call's notes (passed through the banned-content guard, with no email address) are retained in the Hindsight bank that recall reads, tagged only with the visitor's participant tag, so a returning visitor's recall finds their own notes and never another visitor's; with `TAVUS_MEMORY=off` nothing is retained
+- [ ] **FIX-06** [code]: A failed Hindsight retain or recall is logged with the meeting id and the failure reason, never the visitor's email, tag or note text, and never blocks or delays the owner recap or the attendee emails (IN-05)
+- [ ] **FIX-07** [code]: A caller who submits an existing booking's email and exact slot gets a response with no card token and no `/meeting/<cardToken>` link; the meeting link reaches only the booking's email address and, after double opt-in, its confirmed number (U-2b)
+- [ ] **FIX-08** [code]: With FIX-01 to FIX-07 and OPTIN-01 to OPTIN-05 in place, tests, lint, build and `node scripts/tavus-pal.mjs --dry-run` (meet and `--outbound`) pass and both system prompts stay under 5,000 tokens, before any re-provisioning
+
+### SMS double opt-in (OPTIN)
+
+- [ ] **OPTIN-01** [code]: The booking checkbox copy tells the visitor they will get one text asking them to reply to confirm, and that no meeting or plan text is sent until they do
+- [ ] **OPTIN-02** [code]: A booking with the box ticked and a valid Australian mobile sends exactly one confirmation text that names Spectrum Web Co, asks for a reply of YES and carries no link, and stores the number as pending, not consented
+- [ ] **OPTIN-03** [code]: A YES reply from that number, verified through the signed inbound webhook, records consent for the `invite` and `plan` kinds and then sends the meeting link text once
+- [ ] **OPTIN-04** [code]: A number that has not replied YES receives no text other than the single confirmation request: no meeting link text, no plan link text and no mid-call `sms-plan` text, and Ming's mid-call text request says a text needs a confirmed number
+- [ ] **OPTIN-05** [code]: A STOP reply or a provider unsubscribe at any point, before or after confirmation, records the opt-out and no further text goes to that number; a later booking with the box ticked does not clear a stored STOP and sends no confirmation request to it
+
+### Production SMS enablement (SMS)
+
+- [ ] **SMS-01** [operator]: Production sends texts from a dedicated Mobile Message number: `MOBILE_MESSAGE_SENDER` is that number and `MOBILE_MESSAGE_API_USERNAME` and `MOBILE_MESSAGE_API_PASSWORD` are set server-side (names only in any doc), and consent texts carry the platform's appended STOP instruction
+- [ ] **SMS-02** [operator]: `https://<site>/api/sms/inbound` is registered as the inbound webhook with no key in the URL, the generated Webhook Signing Secret is set as `MOBILE_MESSAGE_WEBHOOK_SECRET`, and a real reply from a phone passes signature verification (F17)
+- [ ] **SMS-03** [operator]: On a real phone, a booking with the box ticked receives the confirmation text and nothing else until the YES reply, then the meeting link text arrives once
+- [ ] **SMS-04** [operator]: On a real phone, replying STOP records the opt-out and no further text arrives, including a plan text after the call (QA script step 8; v2.1 DLV-02 and INV-02, F17)
+- [ ] **SMS-05** [operator]: Quiet hours: a plan text due after 8pm Sydney is not sent, observed live on a call that ends after 8pm or recorded as covered by the unit-tested path and not observed live (QA script step 9)
+
+### PAL re-provisioning and knowledge base (PROV)
+
+- [ ] **PROV-01** [operator]: The meet PAL is re-provisioned with `node scripts/tavus-pal.mjs` (no `--dry-run`) after FIX-08 passes, and the live PAL has no conferencing layer or invite identity and carries the in-video system prompt (closes v2.0 phase 3 live provisioning and phase 33 P33-1; T1)
+- [ ] **PROV-02** [operator]: The voice PAL is re-provisioned with `node scripts/tavus-pal.mjs --outbound`, carrying the FIX-01 voice tool and no presentation or Magic Canvas skill (closes v2.0 phase 8 provisioning)
+- [ ] **PROV-03** [operator]: The stale `docs/ming/README.md` knowledge document is deleted in Tavus, and no `swc-ming` document carries operator instructions (closes v2.0 phase 33 P33-2)
+- [ ] **PROV-04** [operator]: The knowledge base is recrawled so every document in the `/ming/kb` manifest and every chapter deck is ready in Tavus under `swc-ming`, and Ming speaks the SI wording and the in-video positions (closes H1; v2.0 phases 5 VER-03 and 10)
+- [ ] **PROV-05** [operator]: `node scripts/tavus-pal.mjs --check` and `--check --outbound` both exit 0 against the live tool and document payloads (closes v2.0 phase 9, phase 33 P33-3 and W-E; phase 15 LIVE-01)
+- [ ] **PROV-06** [operator]: The Sydney Convex production deployment `loyal-scorpion-703` has `TAVUS_PAL_ID`, `TAVUS_OUTBOUND_PAL_ID` and `TAVUS_FACE_ID` pointing at the provisioned PALs and Ming's face, with `TAVUS_API_KEY` and `SITE_SERVER_SECRET` set (closes v2.0 phase 4 env and phase 15 LIVE-03 cutover)
+- [ ] **PROV-07** [operator]: Every connector in `TAVUS_CONNECTORS` is linked with only its listed tools and reported by `--check`; when the variable is empty the live PAL has no MCP layer (closes v2.0 phase 15 LIVE-02)
+
+### Live call verification (CALL)
+
+All CALL requirements are [owner] live steps run in one session after PROV, SMS-01 and SMS-02, with the tester's number confirmed through OPTIN.
+
+- [ ] **CALL-01** [owner]: One live session runs the nine-step human QA script in MEETINGS-SETUP.md in order on a single real 30-minute call, and `/gsd-verify-work` records a result (passed, or gaps filed) for each of v2.0 phases 3, 4, 5, 6, 8, 9, 10, 15, 31, 33 and v2.1 phases 23, 24, 27, 28
+- [ ] **CALL-02** [owner]: Room join and greeting: a booking made on `/book` (scheduled and "Start now") opens `/meeting/<cardToken>`, Ming joins the embedded room, greets the visitor by first name, discloses that she is an SI host and that the call is transcribed, answers from the knowledge base, proposes a candidate architecture and first slice as a draft Ove confirms in writing, refuses a price, and a denied camera shows the camera-error state (closes v2.0 phases 3, 4, 5 VER-04, 10, 15 and phase 33 P33-5 booking, join and camera error; v2.1 phase 28 QA-01)
+- [ ] **CALL-03** [owner]: Mid-call tools and draft card: on the live call the `swc_*` tools run, a looked-up plan loads on the page, beats land on the draft card, a plan switch keeps the right plan marker, a whiteboard node can be pinned and asked about, a requested email and text each arrive once, the agenda shows in the room, the AI scene runs on Vercel OIDC, and confirming the draft aloud shows the "You confirmed" row (QA script steps 4 to 6; closes v2.0 phases 6 and 33 P33-5 plan switch; v2.1 phases 23 and 27)
+- [ ] **CALL-04** [owner]: Slides on a real call: when Ming presents a chapter the matching chapter opens on the stage, her face moves to picture-in-picture, and a stage chip or Ask-Ming request does not fight her cue (closes H2 and v2.0 phase 31 OVL-05; the phase 15 presentation attempt; confirms FIX-02 and FIX-03 live)
+- [ ] **CALL-05** [owner]: Consented voice room: after the visitor agrees aloud, the voice link appears on the draft card, the audio-only room opens hosted by the voice PAL with no phone dialled, and the voice recap with its analysis reaches Ove (closes v2.0 phases 8, 9 voice continuity and 33 voice recap; confirms FIX-01 live)
+- [ ] **CALL-06** [owner]: Call-end round trip: after the call ends, the transcript and the structured recap reach the webhook and the meeting row stores both, including `candidateArchitecture` and `firstSlice` (closes v2.0 phase 4 and phase 33 P33-5 recap round-trip; the emails are graded by MAIL-02 and MAIL-03)
+- [ ] **CALL-07** [owner]: Hindsight recall: a second call booked with the same email recalls a note from the first call, and a call booked with a different email recalls none of it (closes v2.0 phase 33 P33-4 and the phase 15 VER-04 memory leg; confirms FIX-05 live)
+
+### Devices (DEV)
+
+- [ ] **DEV-01** [owner]: On a real iPhone in iOS Safari the visitor joins from the emailed link and separately from the text link; the stage stays pinned under the header, the call bar stays reachable, nothing scrolls sideways, touch targets are at least 44px and the Agenda sheet reads over the lower video (QA script steps 1 and 2; closes v2.1 phases 23 and 28)
+- [ ] **DEV-02** [owner]: The same joins and checks as DEV-01 pass on a real Android phone in Android Chrome (QA script steps 1 and 2; closes v2.1 phases 23 and 28)
+- [ ] **DEV-03** [owner]: On a laptop the left and right columns sit on the video clear of the middle face band, with the caption in the bottom strip (QA script step 3; v2.1 phase 28, v2.0 phase 31)
+- [ ] **DEV-04** [owner]: Every overlay and caption stays readable through the 0.70 glass tint over real Tavus video, including busy frames and `backdrop-filter` on iOS Safari and Android Chrome (closes H3 and v2.0 phase 31)
+- [ ] **DEV-05** [owner]: The owner signs off on the 0.70 glass tint after the first real call, or records a change request (v2.0 phase 31)
+- [ ] **DEV-06** [owner]: The 3D stage stays sharp on a real devicePixelRatio 3 phone through real zoom and screen moves (closes H4; GFX-01 to GFX-03)
+- [ ] **DEV-07** [owner]: VoiceOver or TalkBack announces "Chapter deck: How we build, page 6" when a cue asks for a page past the end of the overview deck (closes v2.0 phase 33 P33-6)
+
+### Live email (MAIL)
+
+- [ ] **MAIL-01** [owner]: A real booking delivers the branded invitation email with the `/meeting/<cardToken>` link and an `.ics` attachment that adds the call at the booked slot in a calendar app (v2.1 phase 28 live email)
+- [ ] **MAIL-02** [owner]: After the live call Ove receives one recap email with the discovery fields and a "Draft proposal" section showing the candidate architecture and first slice with the note that Ove confirms them in writing, plus the confirmation and chosen shape, and no price, date, effort or team size (QA script step 7; closes v2.0 phases 4, 5 VER-04 and 15)
+- [ ] **MAIL-03** [owner]: The attendee receives the Build Plan PDF email exactly once and Ove receives exactly one blind copy (QA script step 7; closes v2.1 phases 24 and 27)
+- [ ] **MAIL-04** [owner]: Once the owner reports the Supabase project ACTIVE and the `site_newsletter_recipients` function that the send route documents exists in the Supabase dashboard, the owner, signed in at the owner address, sends one issue and a confirmed test subscriber receives it once with a working unsubscribe link (F16)
+
+## Future Requirements
+
+Deferred. Tracked but not in the v2.2 roadmap. Numbering continues the LATER ids of v2.0 and v2.1 (LATER-01 and LATER-02).
+
+### Messaging
+
+- **LATER-03**: Scheduled reminder texts before a booked call, only to a confirmed number, within quiet hours and the per-booking budget
+
+### Memory
+
+- **LATER-04**: Per-visitor Hindsight banks, if the owner wants hard isolation beyond tag-scoped recall
+
+### Host and content
+
+- **LATER-05**: Recreate Ming's face from a widened 16:9 consented source photo
+- **LATER-06**: Case studies, once Ove supplies approved, consented client stories (the catalogue stays empty until then)
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| Making `intake:recentIntake` an `internalQuery` | Owner-deferred on 2026-10-12 and confirmed on 2026-10-13; nothing in the site calls the public query |
+| Convex Auth, or Supabase schema, migration or project changes from this repo | The owner keeps Supabase and pays the bill; MAIL-04 only uses the existing send path once Supabase is ACTIVE |
+| Scheduled reminder texts this milestone | Owner decision 2026-10-13: they stay deferred (Future Requirements) |
+| Prices, dates, effort or team size on any surface | Ove gives these only in writing |
+| Invented clients or case studies | No client is shown without approved, written consent |
+| "AI" in the brand voice | The brand says SI |
+
+## Traceability
+
+Which phases cover which requirements. Filled by the roadmapper.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| FIX-01 | Phase 37 | Pending |
+| FIX-02 | Phase 34 | Pending |
+| FIX-03 | Phase 34 | Pending |
+| FIX-04 | Phase 34 | Pending |
+| FIX-05 | Phase 35 | Pending |
+| FIX-06 | Phase 35 | Pending |
+| FIX-07 | Phase 36 | Pending |
+| FIX-08 | Phase 37 | Pending |
+| OPTIN-01 | Phase 36 | Pending |
+| OPTIN-02 | Phase 36 | Pending |
+| OPTIN-03 | Phase 36 | Pending |
+| OPTIN-04 | Phase 36 | Pending |
+| OPTIN-05 | Phase 36 | Pending |
+| SMS-01 | Phase 39 | Pending |
+| SMS-02 | Phase 39 | Pending |
+| SMS-03 | Phase 39 | Pending |
+| SMS-04 | Phase 42 | Pending |
+| SMS-05 | Phase 42 | Pending |
+| PROV-01 | Phase 38 | Pending |
+| PROV-02 | Phase 38 | Pending |
+| PROV-03 | Phase 38 | Pending |
+| PROV-04 | Phase 38 | Pending |
+| PROV-05 | Phase 38 | Pending |
+| PROV-06 | Phase 38 | Pending |
+| PROV-07 | Phase 38 | Pending |
+| CALL-01 | Phase 42 | Pending |
+| CALL-02 | Phase 40 | Pending |
+| CALL-03 | Phase 40 | Pending |
+| CALL-04 | Phase 40 | Pending |
+| CALL-05 | Phase 40 | Pending |
+| CALL-06 | Phase 40 | Pending |
+| CALL-07 | Phase 40 | Pending |
+| DEV-01 | Phase 41 | Pending |
+| DEV-02 | Phase 41 | Pending |
+| DEV-03 | Phase 41 | Pending |
+| DEV-04 | Phase 41 | Pending |
+| DEV-05 | Phase 41 | Pending |
+| DEV-06 | Phase 41 | Pending |
+| DEV-07 | Phase 41 | Pending |
+| MAIL-01 | Phase 40 | Pending |
+| MAIL-02 | Phase 40 | Pending |
+| MAIL-03 | Phase 40 | Pending |
+| MAIL-04 | Phase 42 | Pending |
+
+**Coverage:**
+- v2.2 requirements: 43 total (FIX 8, OPTIN 5, SMS 5, PROV 7, CALL 7, DEV 7, MAIL 4)
+- By actor: 13 code, 12 operator, 18 owner
+- Mapped to phases: 43 (code phases 34-37: 13; operator phases 38-39: 10; live session phases 40-42: 20)
+- Unmapped: 0
+
+---
+*Requirements defined: 2026-10-13*
+*Last updated: 2026-10-13 after the v2.2 roadmap mapped all 43 requirements to phases 34-42*
