@@ -119,6 +119,9 @@ Four capabilities attach by default: `presentation`, `magic_canvas`, `internet_s
 ### TAVUS_MEMORY
 `TAVUS_MEMORY` is on by default: both conversation creates send `participant_tags` with a hashed tag (`swc-` plus 24 hex chars of the lowercased booking email, so no address ever reaches Tavus) and notes carry across calls booked with the same email. Set `TAVUS_MEMORY=off` and the `participant_tags` key is omitted entirely, making every call stateless.
 
+### Hindsight call memory
+After an intro call ends, the draft card's notes are written to the two Hindsight banks the recall tool already reads: `swc-customer-communication` (goal, constraints, open question, confirmation) and `swc-solutions-architect` (candidate architecture, first slice). Each beat passes the same banned-content guard as the card, and any beat carrying an email address is dropped whole, so no address ever leaves Convex. Every write carries exactly one tag — the visitor's hashed participant tag — with document id `call-<meetingId>` and no timestamp, so a retry or a duplicate replaces the same document instead of adding a second copy. `TAVUS_MEMORY=off` stops the writer and recall together, keeping every call stateless. A failed retain logs `hindsight retain failed` with `{ id, reason }` and a failed recall logs `hindsight recall failed` with `{ id, reason }`, where the id is the meeting id and the reason is a status code, `timeout`, `network` (or `bad_response` for recall); note text, addresses and tags never reach the logs. A recall against a bank with no write yet answers 404 and logs `status_404`, which is expected until the first call is retained.
+
 ### TAVUS_CONNECTORS and --connector-add
 `TAVUS_CONNECTORS` is a JSON array of connector id plus tools (for example `[{"id":"c8-abc123","tools":["save_issue"]}]`) that becomes `layers.mcp` with `spoken_updates: "outcome"` and `visual_updates: "none"`. Empty or unset means no `layers.mcp` at all. Create a connector first, then link it:
 
@@ -165,7 +168,10 @@ npx convex env set TAVUS_API_KEY ...
 npx convex env set TAVUS_PAL_ID <id printed by the last create>
 npx convex env set TAVUS_FACE_ID <Ming's face id>
 npx convex env set TAVUS_OUTBOUND_PAL_ID <id printed by the last --outbound create>
+npx convex env set HINDSIGHT_API_URL ...
+npx convex env set HINDSIGHT_API_KEY ...
 ```
+Set both Hindsight names in Vercel as well: the recall route reads them there.
 
 Or put them in a local file and run `npm run convex:env -- .env.meetings` (add `--prod` for the production deployment). `SITE_SERVER_SECRET` must be identical in Convex, Vercel and the PAL script run: it authenticates every Next.js → Convex call, and separate HMAC-SHA256 keys derived from it sign the Tavus webhook URL, the recap action and the Convex → Next.js notify call. The webhook still accepts the previous key format, so calls queued before an upgrade keep verifying. If you rotate it, rerun the PAL script so the recap action gets the new key.
 

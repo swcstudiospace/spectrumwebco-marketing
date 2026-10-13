@@ -36,11 +36,12 @@ const observeScreen = makeFunctionReference<"mutation", Record<string, unknown>,
 const confirmCard = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; reason?: string }>(
   "draft:confirmCard",
 );
-const visitorTag = makeFunctionReference<"query", Record<string, unknown>, { tag: string } | null>("draft:visitorTag");
+const visitorTag = makeFunctionReference<"query", Record<string, unknown>, { tag: string; id: string } | null>("draft:visitorTag");
 const TOKEN = "ab".repeat(16);
 
 beforeEach(() => {
   process.env.SITE_SERVER_SECRET = SECRET;
+  delete process.env.TAVUS_MEMORY;
 });
 
 async function seed() {
@@ -403,8 +404,18 @@ describe("draft card", () => {
   it("resolves the same visitor tag through either conversation id", async () => {
     const t = await seed();
     const expected = await participantTag("ada@example.com");
-    expect(await t.query(visitorTag, { secret: SECRET, conversationId: "conv1" })).toEqual({ tag: expected });
-    expect(await t.query(visitorTag, { secret: SECRET, conversationId: "voice1" })).toEqual({ tag: expected });
+    const first = await t.query(visitorTag, { secret: SECRET, conversationId: "conv1" });
+    const second = await t.query(visitorTag, { secret: SECRET, conversationId: "voice1" });
+    expect(first).toMatchObject({ tag: expected });
+    expect(second).toMatchObject({ tag: expected });
+    expect(typeof first?.id).toBe("string");
+    expect(second?.id).toBe(first?.id);
+  });
+
+  it("returns null when memory is off", async () => {
+    const t = await seed();
+    process.env.TAVUS_MEMORY = "off";
+    expect(await t.query(visitorTag, { secret: SECRET, conversationId: "conv1" })).toBeNull();
   });
 
   it("returns null for an unknown conversation and rejects a wrong secret", async () => {
@@ -442,7 +453,7 @@ describe("draft card", () => {
     const adaLater = await t.query(visitorTag, { secret: SECRET, conversationId: "conv-ada-later" });
     expect(ada?.tag).toMatch(/^swc-[0-9a-f]{24}$/);
     expect(grace?.tag).not.toBe(ada?.tag);
-    expect(adaLater).toEqual(ada);
+    expect(adaLater?.tag).toBe(ada?.tag);
     expect(JSON.stringify([ada, grace, adaLater])).not.toContain("@");
   });
 
