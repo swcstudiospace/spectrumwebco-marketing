@@ -28,6 +28,17 @@ export default defineSchema({
     kinds: v.array(v.string()),
     stopped: v.boolean(),
     stoppedAt: v.optional(v.number()),
+    // Double opt-in (OPTIN-02/03): consent counts only when confirmedAt is
+    // set by a verified YES. Legacy rows carry kinds but no confirmedAt and
+    // read as unconfirmed, so no migration is needed. optinDueAt is when the
+    // outstanding confirmation is due, optinSentAt starts the YES window,
+    // optinCount bounds unanswered confirmations, and pendingMeetings holds
+    // the meeting ids awaiting their link after YES, newest first.
+    confirmedAt: v.optional(v.number()),
+    optinDueAt: v.optional(v.number()),
+    optinSentAt: v.optional(v.number()),
+    optinCount: v.optional(v.number()),
+    pendingMeetings: v.optional(v.array(v.string())),
     updatedAt: v.number(),
   }).index("by_phone", ["phone"]),
 

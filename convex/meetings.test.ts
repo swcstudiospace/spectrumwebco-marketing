@@ -253,13 +253,19 @@ describe("meetings", () => {
   it("returns the existing meeting when the same booking is submitted twice", async () => {
     const t = convexTest(schema, modules);
     const first = await t.action(book, input());
+    expect(first).toMatchObject({ ok: true, existing: false });
     const again = await t.action(book, input());
-    expect(again).toMatchObject({ ok: true, id: first.id, status: "scheduled" });
+    expect(again).toMatchObject({ ok: true, id: first.id, status: "scheduled", existing: true });
 
     const live = await t.action(book, now({ email: "grace@example.com" }));
+    expect(live).toMatchObject({ ok: true, existing: false });
     const liveAgain = await t.action(book, now({ email: "grace@example.com" }));
-    expect(liveAgain.id).toBe(live.id);
+    expect(liveAgain).toMatchObject({ ok: true, id: live.id, existing: true });
     expect(tavusCalls()).toHaveLength(1);
+    // A different email never matches: it books a fresh meeting.
+    const stranger = await t.action(book, now({ email: "stranger@example.com" }));
+    expect(stranger).toMatchObject({ ok: true, existing: false });
+    expect(stranger.id).not.toBe(live.id);
   });
 
   it("stores this booking's SMS opt-in through book, checked and unchecked", async () => {
@@ -280,10 +286,10 @@ describe("meetings", () => {
     // Same phone in different formats still wins: both sides normalise.
     const first = await t.action(book, input({ phone: "0412 345 678", smsOptIn: true }));
     const again = await t.action(book, input({ phone: "0412345678", smsOptIn: false }));
-    expect(again).toMatchObject({ ok: true, id: first.id });
+    expect(again).toMatchObject({ ok: true, id: first.id, existing: true });
     expect(await t.query(get, { secret: SECRET, id: first.id })).toMatchObject({ smsOptIn: false });
     const third = await t.action(book, input({ phone: "+61412345678", smsOptIn: true }));
-    expect(third).toMatchObject({ ok: true, id: first.id });
+    expect(third).toMatchObject({ ok: true, id: first.id, existing: true });
     expect(await t.query(get, { secret: SECRET, id: first.id })).toMatchObject({ smsOptIn: true });
   });
 
@@ -650,6 +656,7 @@ describe("meetings", () => {
       await ctx.db.insert("smsConsents", {
         phone: "61412345678",
         consentedAt: Date.now(),
+        confirmedAt: Date.now(),
         kinds: ["invite", "plan"],
         stopped: false,
         updatedAt: Date.now(),
@@ -670,6 +677,38 @@ describe("meetings", () => {
     expect((await t.query(get, { secret: SECRET, id: res.id })).planSmsAttempts).toBe(2);
   });
 
+
+  it("sweep sends no plan text for a legacy row with kinds but no confirmedAt", async () => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, {
+        status: "completed",
+        phone: "0412 345 678",
+        transcript: [{ role: "user", content: "Hello from the intro call" }],
+        draft: { planId: "video-intake", goal: "Shape the intake flow" },
+        recapSentAt: Date.now(),
+        buildPlanPdfSentAt: Date.now(),
+        smsOptIn: true,
+      });
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: Date.now(),
+        kinds: ["invite", "plan"],
+        stopped: false,
+        updatedAt: Date.now(),
+      });
+    });
+    await t.mutation(sweep, {});
+
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toEqual([]);
+    expect((await t.query(get, { secret: SECRET, id: res.id })).planSmsAttempts).toBeUndefined();
+
+  });
   it("sweep skips plan-text retries that are sent, texted in-call, phoneless, old, exhausted, held or ineligible", async () => {
     vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
     const t = convexTest(schema, modules);
@@ -697,6 +736,7 @@ describe("meetings", () => {
       await ctx.db.insert("smsConsents", {
         phone: "61412345678",
         consentedAt: Date.now(),
+        confirmedAt: Date.now(),
         kinds: ["invite", "plan"],
         stopped: false,
         updatedAt: Date.now(),
@@ -754,6 +794,7 @@ describe("meetings", () => {
       await ctx.db.insert("smsConsents", {
         phone: "61412345678",
         consentedAt: Date.now(),
+        confirmedAt: Date.now(),
         kinds: ["invite", "plan"],
         stopped: false,
         updatedAt: Date.now(),
@@ -807,6 +848,7 @@ describe("meetings", () => {
       await ctx.db.insert("smsConsents", {
         phone: "61412345678",
         consentedAt: Date.now(),
+        confirmedAt: Date.now(),
         kinds: ["invite", "plan"],
         stopped: false,
         updatedAt: Date.now(),
@@ -841,6 +883,7 @@ describe("meetings", () => {
       await ctx.db.insert("smsConsents", {
         phone: "61412345678",
         consentedAt: Date.now(),
+        confirmedAt: Date.now(),
         kinds: ["invite", "plan"],
         stopped: false,
         updatedAt: Date.now(),
@@ -893,6 +936,7 @@ describe("meetings", () => {
       await ctx.db.insert("smsConsents", {
         phone: "61412345678",
         consentedAt: Date.now(),
+        confirmedAt: Date.now(),
         kinds: ["invite", "plan"],
         stopped: false,
         updatedAt: Date.now(),
@@ -942,6 +986,7 @@ describe("meetings", () => {
       await ctx.db.insert("smsConsents", {
         phone: "61412345678",
         consentedAt: Date.now(),
+        confirmedAt: Date.now(),
         kinds: ["invite", "plan"],
         stopped: false,
         updatedAt: Date.now(),

@@ -1,27 +1,70 @@
 /// <reference types="vite/client" />
-import { convexTest } from "convex-test";
+import { convexTest, type TestConvex } from "convex-test";
 import { makeFunctionReference } from "convex/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import schema from "./schema";
+
+type T = TestConvex<typeof schema>;
 const modules = {
   "./_generated/api.js": async () => ({}),
-  ...import.meta.glob(["./sms.ts", "./lib/*.ts"]),
+  ...import.meta.glob(["./sms.ts", "./meetings.ts", "./lib/*.ts"]),
 };
 
 const SECRET = "sms-test-secret";
 const consentFor = makeFunctionReference<"query", Record<string, unknown>, Record<string, unknown> | null>("sms:consentFor");
-const recordConsent = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean }>("sms:recordConsent");
 const recordStop = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean }>("sms:recordStop");
+const requestOptin = makeFunctionReference<"mutation", Record<string, unknown>, { action: string }>("sms:requestOptin");
+const confirmOptin = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; confirmed: boolean }>("sms:confirmOptin");
+const markOptinSent = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean }>("sms:markOptinSent");
+const releaseOptin = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean }>("sms:releaseOptin");
 const recordInviteSms = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; duplicate: boolean }>("sms:recordInviteSms");
 const confirmInviteSms = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean }>("sms:confirmInviteSms");
 const releaseInviteSms = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean }>("sms:releaseInviteSms");
 
+type Call = { url: string; init?: RequestInit };
+let calls: Call[];
+const notifyBodies = () =>
+  calls.filter((c) => c.url.includes("/api/meetings/notify")).map((c) => JSON.parse(String(c.init?.body)));
+
+const rowFor = async (t: T, phone: string) =>
+  t.run((ctx) => ctx.db.query("smsConsents").withIndex("by_phone", (q) => q.eq("phone", phone)).first());
+
+const seedMeeting = (t: T, over: Record<string, unknown> = {}) =>
+  t.run(async (ctx) => {
+    const now = Date.now();
+    const id = await ctx.db.insert("meetings", {
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      topic: "Ship a Product",
+      mode: "scheduled",
+      startsAt: now + 7 * 24 * 3_600_000,
+      endsAt: now + 7 * 24 * 3_600_000 + 1_800_000,
+      timezone: "Australia/Sydney",
+      siteUrl: "https://example.test",
+      status: "scheduled",
+      attempts: 0,
+      lastError: "",
+      createdAt: now,
+      ...over,
+    });
+    return String(id);
+  });
+
 beforeEach(() => {
   process.env.SITE_SERVER_SECRET = SECRET;
+  calls = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url: String(url), init });
+      return Response.json({ ok: true });
+    }),
+  );
 });
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe("sms express opt-in", () => {
@@ -30,43 +73,336 @@ describe("sms express opt-in", () => {
     expect(await t.query(consentFor, { secret: SECRET, phone: "61412345678" })).toBeNull();
   });
 
-  it("stores kinds per number and keeps STOP sticky until a fresh opt-in", async () => {
-    const t = convexTest(schema, modules);
-    expect(await t.mutation(recordConsent, { secret: SECRET, phone: "61412345678", kinds: ["card"] })).toEqual({ ok: true });
-    expect(await t.query(consentFor, { secret: SECRET, phone: "61412345678" })).toMatchObject({
-      phone: "61412345678",
-      kinds: ["card"],
-      stopped: false,
-    });
-    expect(await t.mutation(recordStop, { secret: SECRET, phone: "61412345678" })).toEqual({ ok: true });
-    expect(await t.query(consentFor, { secret: SECRET, phone: "61412345678" })).toMatchObject({ stopped: true });
-    expect(await t.mutation(recordConsent, { secret: SECRET, phone: "61412345678", kinds: ["deck"] })).toEqual({ ok: true });
-    expect(await t.query(consentFor, { secret: SECRET, phone: "61412345678" })).toMatchObject({
-      kinds: ["card", "deck"],
-      stopped: false,
-    });
-  });
-
   it("records STOP even for numbers that never opted in", async () => {
     const t = convexTest(schema, modules);
     expect(await t.mutation(recordStop, { secret: SECRET, phone: "61499999999" })).toEqual({ ok: true });
     expect(await t.query(consentFor, { secret: SECRET, phone: "61499999999" })).toMatchObject({ stopped: true, kinds: [] });
   });
+});
 
-  it("merges the plan kind through the existing store and honours STOP", async () => {
+describe("sms requestOptin", () => {
+  it("returns none for a missing meeting, an unticked box or an unparseable phone, writing nothing", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
     const t = convexTest(schema, modules);
-    expect(await t.mutation(recordConsent, { secret: SECRET, phone: "61412345678", kinds: ["invite"] })).toEqual({
-      ok: true,
+    expect(await t.mutation(requestOptin, { secret: SECRET, meetingId: "missing" })).toEqual({ action: "none" });
+    const unticked = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: false });
+    expect(await t.mutation(requestOptin, { secret: SECRET, meetingId: unticked })).toEqual({ action: "none" });
+    const badPhone = await seedMeeting(t, { phone: "not-a-number", smsOptIn: true });
+    expect(await t.mutation(requestOptin, { secret: SECRET, meetingId: badPhone })).toEqual({ action: "none" });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await rowFor(t, "61412345678")).toBeNull();
+    expect(notifyBodies()).toEqual([]);
+  });
+
+  it("reads the meeting's stored phone, so a repeat caller's number is never texted", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
+    const t = convexTest(schema, modules);
+    // The mutation takes only the meeting id: there is no phone argument to divert.
+    const id = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true });
+    expect(await t.mutation(requestOptin, { secret: SECRET, meetingId: id })).toEqual({ action: "request" });
+    expect(await rowFor(t, "61412345678")).toMatchObject({ phone: "61412345678", pendingMeetings: [id] });
+    expect(await t.query(consentFor, { secret: SECRET, phone: "61400000000" })).toBeNull();
+  });
+
+  it("returns stopped with no write and no schedule after a stored STOP", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true });
+    await t.mutation(recordStop, { secret: SECRET, phone: "61412345678" });
+    expect(await t.mutation(requestOptin, { secret: SECRET, meetingId: id })).toEqual({ action: "stopped" });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await rowFor(t, "61412345678")).toMatchObject({ stopped: true });
+    expect((await rowFor(t, "61412345678"))?.optinDueAt).toBeUndefined();
+    expect(notifyBodies()).toEqual([]);
+  });
+
+  it("returns invite and schedules invite-sms at the window for a confirmed row", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true });
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: Date.now(),
+        confirmedAt: Date.now(),
+        kinds: ["invite", "plan"],
+        stopped: false,
+        updatedAt: Date.now(),
+      });
     });
-    expect(await t.mutation(recordConsent, { secret: SECRET, phone: "61412345678", kinds: ["plan"] })).toEqual({
-      ok: true,
+    expect(await t.mutation(requestOptin, { secret: SECRET, meetingId: id })).toEqual({ action: "invite" });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id, kind: "invite-sms" });
+    expect(notifyBodies().filter((b) => b.kind === "optin-sms")).toEqual([]);
+  });
+
+  it("returns pending with no second schedule while a request is outstanding", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
+    const t = convexTest(schema, modules);
+    const first = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true, email: "first@example.com" });
+    const second = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true, email: "second@example.com" });
+    expect(await t.mutation(requestOptin, { secret: SECRET, meetingId: first })).toEqual({ action: "request" });
+    expect(await t.mutation(requestOptin, { secret: SECRET, meetingId: second })).toEqual({ action: "pending" });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    // One YES covers both bookings: a single confirmation text went out.
+    expect(notifyBodies().filter((b) => b.kind === "optin-sms")).toHaveLength(1);
+    expect(await rowFor(t, "61412345678")).toMatchObject({ pendingMeetings: [second, first] });
+  });
+
+  it("returns capped past the unanswered cap, scheduling nothing", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true });
+    const now = Date.now();
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: 0,
+        kinds: [],
+        stopped: false,
+        optinDueAt: now - 24 * 3_600_000 - 1_000,
+        optinSentAt: now - 1_000,
+        optinCount: 3,
+        pendingMeetings: [],
+        updatedAt: now,
+      });
     });
-    expect(await t.query(consentFor, { secret: SECRET, phone: "61412345678" })).toMatchObject({
-      kinds: ["invite", "plan"],
+    expect(await t.mutation(requestOptin, { secret: SECRET, meetingId: id })).toEqual({ action: "capped" });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toEqual([]);
+    // The cap holds: no new due time was written.
+    expect((await rowFor(t, "61412345678"))?.optinDueAt).toBeLessThan(now);
+  });
+
+  it("returns request and schedules optin-sms at once for a midday booking", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true });
+    expect(await t.mutation(requestOptin, { secret: SECRET, meetingId: id })).toEqual({ action: "request" });
+    expect(await rowFor(t, "61412345678")).toMatchObject({
+      consentedAt: 0,
+      kinds: [],
       stopped: false,
+      optinDueAt: Date.parse("2026-07-01T02:00:00Z"),
+      optinCount: 0,
+      pendingMeetings: [id],
     });
-    expect(await t.mutation(recordStop, { secret: SECRET, phone: "61412345678" })).toEqual({ ok: true });
-    expect(await t.query(consentFor, { secret: SECRET, phone: "61412345678" })).toMatchObject({ stopped: true });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id, kind: "optin-sms" });
+  });
+
+  it("schedules a 22:00 AEST booking at the next 08:00 Sydney", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-01T12:00:00Z"));
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true });
+    expect(await t.mutation(requestOptin, { secret: SECRET, meetingId: id })).toEqual({ action: "request" });
+    expect(await rowFor(t, "61412345678")).toMatchObject({ optinDueAt: Date.parse("2026-07-01T22:00:00Z") });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id, kind: "optin-sms" });
+  });
+
+  it("schedules a 21:00 AEDT booking at the next 08:00 Sydney", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-01T10:00:00Z"));
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true });
+    expect(await t.mutation(requestOptin, { secret: SECRET, meetingId: id })).toEqual({ action: "request" });
+    expect(await rowFor(t, "61412345678")).toMatchObject({ optinDueAt: Date.parse("2026-12-01T21:00:00Z") });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id, kind: "optin-sms" });
+  });
+
+  it("pins the opt-in fields on a consentFor read-back", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true });
+    await t.mutation(requestOptin, { secret: SECRET, meetingId: id });
+    expect(await t.query(consentFor, { secret: SECRET, phone: "61412345678" })).toMatchObject({
+      phone: "61412345678",
+      optinDueAt: Date.parse("2026-07-01T02:00:00Z"),
+      pendingMeetings: [id],
+    });
+  });
+});
+
+describe("sms confirmOptin", () => {
+  it("confirms within 24 h, unions the kinds and schedules invite-sms for each pending meeting", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
+    const t = convexTest(schema, modules);
+    const first = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true, email: "first@example.com" });
+    const second = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true, email: "second@example.com" });
+    const now = Date.now();
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: 0,
+        kinds: [],
+        stopped: false,
+        optinDueAt: now,
+        optinSentAt: now,
+        optinCount: 2,
+        pendingMeetings: [second, first],
+        updatedAt: now,
+      });
+    });
+    expect(await t.mutation(confirmOptin, { secret: SECRET, phone: "61412345678" })).toEqual({
+      ok: true,
+      confirmed: true,
+    });
+    expect(await rowFor(t, "61412345678")).toMatchObject({
+      confirmedAt: now,
+      consentedAt: now,
+      kinds: ["invite", "plan"],
+      optinCount: 0,
+      pendingMeetings: [],
+    });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id: first, kind: "invite-sms" });
+    expect(notifyBodies()).toContainEqual({ id: second, kind: "invite-sms" });
+  });
+
+  it("writes nothing for expired, stopped, already-confirmed and missing rows", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
+    const t = convexTest(schema, modules);
+    const now = Date.now();
+    const expired = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true, email: "expired@example.com" });
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: 0,
+        kinds: [],
+        stopped: false,
+        optinDueAt: now - 24 * 3_600_000 - 1_000,
+        optinSentAt: now - 24 * 3_600_000 - 1_000,
+        optinCount: 1,
+        pendingMeetings: [expired],
+        updatedAt: now,
+      });
+      await ctx.db.insert("smsConsents", {
+        phone: "61400000001",
+        consentedAt: 0,
+        kinds: [],
+        stopped: true,
+        stoppedAt: now,
+        optinDueAt: now,
+        optinSentAt: now,
+        optinCount: 1,
+        pendingMeetings: [],
+        updatedAt: now,
+      });
+    });
+    expect(await t.mutation(confirmOptin, { secret: SECRET, phone: "61412345678" })).toEqual({
+      ok: true,
+      confirmed: false,
+    });
+    // The expired YES changed nothing: the window, count and pending list stand.
+    expect(await rowFor(t, "61412345678")).toMatchObject({ optinCount: 1, pendingMeetings: [expired] });
+    expect((await rowFor(t, "61412345678"))?.confirmedAt).toBeUndefined();
+    // A YES after STOP stays stopped.
+    expect(await t.mutation(confirmOptin, { secret: SECRET, phone: "61400000001" })).toEqual({
+      ok: true,
+      confirmed: false,
+    });
+    expect(await rowFor(t, "61400000001")).toMatchObject({ stopped: true });
+    expect((await rowFor(t, "61400000001"))?.confirmedAt).toBeUndefined();
+    // A YES for an unknown number is a no-op.
+    expect(await t.mutation(confirmOptin, { secret: SECRET, phone: "61499999999" })).toEqual({
+      ok: true,
+      confirmed: false,
+    });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toEqual([]);
+  });
+
+  it("schedules nothing on a second YES for an already-confirmed row", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true });
+    const now = Date.now();
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: 0,
+        kinds: [],
+        stopped: false,
+        optinDueAt: now,
+        optinSentAt: now,
+        optinCount: 1,
+        pendingMeetings: [id],
+        updatedAt: now,
+      });
+    });
+    expect(await t.mutation(confirmOptin, { secret: SECRET, phone: "61412345678" })).toEqual({
+      ok: true,
+      confirmed: true,
+    });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    const scheduled = notifyBodies().length;
+    expect(scheduled).toBeGreaterThan(0);
+    // A retried webhook re-confirms idempotently: no new schedule, no rewrite.
+    expect(await t.mutation(confirmOptin, { secret: SECRET, phone: "61412345678" })).toEqual({
+      ok: true,
+      confirmed: true,
+    });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toHaveLength(scheduled);
+    expect(await rowFor(t, "61412345678")).toMatchObject({ confirmedAt: now, pendingMeetings: [] });
+  });
+});
+
+describe("sms opt-in send bookkeeping", () => {
+  it("marks the send, counting once per window, and releases the due time", async () => {
+    const t = convexTest(schema, modules);
+    const now = Date.now();
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: 0,
+        kinds: [],
+        stopped: false,
+        optinDueAt: now,
+        optinCount: 0,
+        pendingMeetings: [],
+        updatedAt: now,
+      });
+    });
+    expect(await t.mutation(markOptinSent, { secret: SECRET, phone: "61412345678" })).toEqual({ ok: true });
+    expect(await rowFor(t, "61412345678")).toMatchObject({ optinCount: 1 });
+    expect((await rowFor(t, "61412345678"))?.optinSentAt).toBeGreaterThanOrEqual(now);
+    expect(await t.mutation(releaseOptin, { secret: SECRET, phone: "61412345678" })).toEqual({ ok: true });
+    expect((await rowFor(t, "61412345678"))?.optinDueAt).toBeUndefined();
+  });
+
+  it("resets the unanswered count when the last send is older than the count window", async () => {
+    const t = convexTest(schema, modules);
+    const now = Date.now();
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: 0,
+        kinds: [],
+        stopped: false,
+        optinDueAt: now,
+        optinSentAt: now - 30 * 24 * 3_600_000 - 1_000,
+        optinCount: 3,
+        pendingMeetings: [],
+        updatedAt: now,
+      });
+    });
+    expect(await t.mutation(markOptinSent, { secret: SECRET, phone: "61412345678" })).toEqual({ ok: true });
+    expect(await rowFor(t, "61412345678")).toMatchObject({ optinCount: 1 });
   });
 });
 

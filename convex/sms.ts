@@ -1,5 +1,14 @@
-import { v } from "convex/values";
+import { makeFunctionReference } from "convex/server";
+import { v, type GenericId } from "convex/values";
 import { mutation, query } from "./lib/fn";
+import {
+  OPTIN_COUNT_WINDOW_MS,
+  OPTIN_MAX_UNANSWERED,
+  OPTIN_PENDING_MAX,
+  OPTIN_TTL_MS,
+  nextSmsWindow,
+  normalizeAuMobile,
+} from "./lib/sms";
 
 function guard(secret: string) {
   const expected = process.env.SITE_SERVER_SECRET ?? "";
@@ -18,34 +27,147 @@ export const consentFor = query({
       .withIndex("by_phone", (q) => q.eq("phone", args.phone))
       .first();
     if (!found) return null;
-    return { phone: found.phone, consentedAt: found.consentedAt, kinds: found.kinds, stopped: found.stopped };
+    return {
+      phone: found.phone,
+      consentedAt: found.consentedAt,
+      kinds: found.kinds,
+      stopped: found.stopped,
+      confirmedAt: found.confirmedAt,
+      optinDueAt: found.optinDueAt,
+      optinSentAt: found.optinSentAt,
+      pendingMeetings: found.pendingMeetings,
+    };
   },
 });
 
-export const recordConsent = mutation({
-  args: { secret: v.string(), phone: v.string(), kinds: v.array(v.string()) },
+// Double opt-in state machine (OPTIN-02/03/05): a ticked booking calls
+// requestOptin with the meeting id only, so the text always goes to the
+// meeting's stored phone. STOP is sticky: the only stopped:false write in
+// this file is the fresh-row insert below, and requestOptin checks stopped
+// before any write while confirmOptin ignores YES after STOP.
+const notifyRef = makeFunctionReference<
+  "action",
+  { id: GenericId<"meetings">; kind: "optin-sms" | "invite-sms" },
+  null
+>("meetings:notify");
+
+export const requestOptin = mutation({
+  args: { secret: v.string(), meetingId: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const id = ctx.db.normalizeId("meetings", args.meetingId);
+    const meeting = id ? await ctx.db.get(id) : null;
+    const phone =
+      meeting?.smsOptIn === true && meeting.phone ? normalizeAuMobile(meeting.phone) : null;
+    if (!meeting || !phone) return { action: "none" as const };
+    const now = Date.now();
+    const row = await ctx.db
+      .query("smsConsents")
+      .withIndex("by_phone", (q) => q.eq("phone", phone))
+      .first();
+    if (row?.stopped) return { action: "stopped" as const };
+    const due = nextSmsWindow(now);
+    if (due === null) return { action: "none" as const };
+    if (typeof row?.confirmedAt === "number") {
+      await ctx.scheduler.runAt(due, notifyRef, { id: meeting._id, kind: "invite-sms" });
+      return { action: "invite" as const };
+    }
+    const meetingKey = meeting._id as string;
+    const pending = [meetingKey, ...(row?.pendingMeetings ?? []).filter((entry) => entry !== meetingKey)].slice(
+      0,
+      OPTIN_PENDING_MAX,
+    );
+    if (!row) {
+      await ctx.db.insert("smsConsents", {
+        phone,
+        consentedAt: 0,
+        kinds: [],
+        stopped: false,
+        optinDueAt: due,
+        optinCount: 0,
+        pendingMeetings: pending,
+        updatedAt: now,
+      });
+      await ctx.scheduler.runAt(due, notifyRef, { id: meeting._id, kind: "optin-sms" });
+      return { action: "request" as const };
+    }
+    await ctx.db.patch(row._id, { pendingMeetings: pending, updatedAt: now });
+    if (row.optinDueAt !== undefined && now < row.optinDueAt + OPTIN_TTL_MS) {
+      return { action: "pending" as const };
+    }
+    if (
+      (row.optinCount ?? 0) >= OPTIN_MAX_UNANSWERED &&
+      now - (row.optinSentAt ?? 0) < OPTIN_COUNT_WINDOW_MS
+    ) {
+      return { action: "capped" as const };
+    }
+    await ctx.db.patch(row._id, { optinDueAt: due, updatedAt: now });
+    await ctx.scheduler.runAt(due, notifyRef, { id: meeting._id, kind: "optin-sms" });
+    return { action: "request" as const };
+  },
+});
+
+export const confirmOptin = mutation({
+  args: { secret: v.string(), phone: v.string() },
   handler: async (ctx, args) => {
     guard(args.secret);
     const now = Date.now();
-    const found = await ctx.db
+    const row = await ctx.db
       .query("smsConsents")
       .withIndex("by_phone", (q) => q.eq("phone", args.phone))
       .first();
-    if (!found) {
-      await ctx.db.insert("smsConsents", {
-        phone: args.phone,
-        consentedAt: now,
-        kinds: args.kinds,
-        stopped: false,
-        updatedAt: now,
-      });
-      return { ok: true as const };
+    const confirmed = typeof row?.confirmedAt === "number";
+    if (!row || row.stopped || confirmed || row.optinSentAt === undefined || now - row.optinSentAt > OPTIN_TTL_MS) {
+      return { ok: true as const, confirmed };
     }
-    await ctx.db.patch(found._id, {
-      kinds: [...new Set([...found.kinds, ...args.kinds])],
-      stopped: false,
+    await ctx.db.patch(row._id, {
+      confirmedAt: now,
+      consentedAt: now,
+      kinds: [...new Set([...row.kinds, "invite", "plan"])],
+      optinCount: 0,
+      pendingMeetings: [],
       updatedAt: now,
     });
+    const due = nextSmsWindow(now) ?? now;
+    for (const entry of row.pendingMeetings ?? []) {
+      const id = ctx.db.normalizeId("meetings", entry);
+      if (!id) continue;
+      await ctx.scheduler.runAt(due, notifyRef, { id, kind: "invite-sms" });
+    }
+    return { ok: true as const, confirmed: true as const };
+  },
+});
+
+export const markOptinSent = mutation({
+  args: { secret: v.string(), phone: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const now = Date.now();
+    const row = await ctx.db
+      .query("smsConsents")
+      .withIndex("by_phone", (q) => q.eq("phone", args.phone))
+      .first();
+    if (!row || row.stopped || typeof row.confirmedAt === "number") return { ok: true as const };
+    const fresh = row.optinSentAt === undefined || now - row.optinSentAt >= OPTIN_COUNT_WINDOW_MS;
+    await ctx.db.patch(row._id, {
+      optinSentAt: now,
+      optinCount: fresh ? 1 : (row.optinCount ?? 0) + 1,
+      updatedAt: now,
+    });
+    return { ok: true as const };
+  },
+});
+
+export const releaseOptin = mutation({
+  args: { secret: v.string(), phone: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const row = await ctx.db
+      .query("smsConsents")
+      .withIndex("by_phone", (q) => q.eq("phone", args.phone))
+      .first();
+    if (!row || row.stopped || typeof row.confirmedAt === "number") return { ok: true as const };
+    await ctx.db.patch(row._id, { optinDueAt: undefined, updatedAt: Date.now() });
     return { ok: true as const };
   },
 });
