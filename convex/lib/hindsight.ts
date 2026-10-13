@@ -5,6 +5,10 @@ import { cleanBeat, TEXT_MAX, type DraftCard } from "./draft";
 export const HINDSIGHT_BANKS = ["swc-customer-communication", "swc-solutions-architect"] as const;
 export type HindsightBank = (typeof HINDSIGHT_BANKS)[number];
 
+export function isHindsightBank(bank: string): bank is HindsightBank {
+  return (HINDSIGHT_BANKS as readonly string[]).includes(bank);
+}
+
 export type HindsightFailure = `status_${number}` | "timeout" | "network" | "bad_response";
 
 // Blank-safe read of the shared Hindsight env. Null means dormant: no fetch,
@@ -109,7 +113,7 @@ export type RecallResult = { ok: true; text: string | null } | { ok: false; reas
 // (a result without tags is dropped: fail closed).
 export async function recallNotes(
   config: { base: string; key: string },
-  bank: HindsightBank | string,
+  bank: HindsightBank,
   query: string,
   tag: string,
 ): Promise<RecallResult> {
@@ -123,14 +127,21 @@ export async function recallNotes(
       signal: controller.signal,
     });
     if (!res.ok) return { ok: false, reason: failureReason(res) };
-    let data: { results?: { text?: unknown; tags?: unknown }[] };
+    let results: unknown;
     try {
-      data = (await res.json()) as { results?: { text?: unknown; tags?: unknown }[] };
+      results = (await res.json())?.results;
     } catch {
       return { ok: false, reason: "bad_response" };
     }
-    const text = (data.results ?? [])
-      .filter((item) => Array.isArray(item.tags) && (item.tags as unknown[]).includes(tag))
+    // Fail closed on any shape problem: a non-array results or a null item
+    // must not throw into the transport catch and log network.
+    if (!Array.isArray(results)) return { ok: false, reason: "bad_response" };
+    if (results.some((item: unknown) => typeof item !== "object" || item === null)) return { ok: false, reason: "bad_response" };
+    const isTagged = (item: object): item is { text?: unknown; tags: unknown[] } =>
+      "tags" in item && Array.isArray(item.tags);
+    const text = results
+      .filter(isTagged)
+      .filter((item) => item.tags.includes(tag))
       .map((item) => (typeof item.text === "string" ? item.text.trim() : ""))
       .filter(Boolean)
       .slice(0, 2)

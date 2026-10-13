@@ -1,5 +1,5 @@
 import { cleanBeat } from "@/convex/lib/draft";
-import { HINDSIGHT_BANKS, hindsightConfig, recallNotes } from "@/convex/lib/hindsight";
+import { hindsightConfig, isHindsightBank, recallNotes } from "@/convex/lib/hindsight";
 import { authorised, loadTool, readToolBody, speak, toolSecret, toolText, unauthorised } from "@/lib/tavus-tool-body";
 
 export const runtime = "nodejs";
@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   const { conversationId, args } = readToolBody(await request.json().catch(() => null));
   const bank = toolText(args.bank);
   const query = toolText(args.query).slice(0, 300);
-  if (!conversationId || !query || !(HINDSIGHT_BANKS as readonly string[]).includes(bank)) {
+  if (!conversationId || !query || !isHindsightBank(bank)) {
     return speak({ ok: false, reason: "missing", say: FAIL });
   }
   const found = await loadTool<{ tag: string; id: string } | null>("query", "draft:visitorTag", { secret: toolSecret(), conversationId });

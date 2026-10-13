@@ -5,6 +5,7 @@ import {
   failureReason,
   HINDSIGHT_BANKS,
   hindsightConfig,
+  isHindsightBank,
   isTransientHindsightFailure,
   recallNotes,
   retainNotes,
@@ -80,6 +81,14 @@ describe("callNotes", () => {
     for (const item of callNotes(DRAFT)) {
       expect(BANNED.test(item.content)).toBe(false);
     }
+  });
+});
+
+describe("isHindsightBank", () => {
+  it("accepts only the two recall banks", () => {
+    for (const bank of HINDSIGHT_BANKS) expect(isHindsightBank(bank)).toBe(true);
+    expect(isHindsightBank("swc-other")).toBe(false);
+    expect(isHindsightBank("")).toBe(false);
   });
 });
 
@@ -227,5 +236,15 @@ describe("recallNotes", () => {
       ok: false,
       reason: "timeout",
     });
+  });
+
+  it("fails closed with bad_response on null, non-array or null-item results", async () => {
+    for (const results of [null, { text: "Ada note", tags: ["t"] }, [{ text: "Ada note", tags: ["t"] }, null]]) {
+      installFetch(() => Response.json({ results }));
+      expect(await recallNotes({ base: "https://hindsight.example.test", key: "k" }, "swc-customer-communication", "q", "t")).toEqual({
+        ok: false,
+        reason: "bad_response",
+      });
+    }
   });
 });

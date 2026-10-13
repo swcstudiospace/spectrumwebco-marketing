@@ -81,6 +81,12 @@ status: complete
 - **None — plan executed as written.** No new dependency; `package.json` and the lockfile untouched. No live provider calls; all Hindsight traffic stays behind the stubbed fetch. Tests prove behaviour, never source text. No `process.env.NAME`-style illustrative literals in comments, keeping the env-example scanner green.
 - **Out of scope, left for its owner:** `lib/legal.ts` still does not list Hindsight as a service provider (RESEARCH open question, owner-gated); the live CALL-07 check stays in phase 40.
 
+## Review fixes (WR-01, IN-01, IN-02)
+
+- **WR-01 malformed recall results fail closed as bad_response:** `recallNotes` now validates `Array.isArray(results)` after parsing and rejects any non-object or null item with `bad_response`, so a 200 with null, object or scalar `results` (or null items) no longer throws a TypeError into the transport catch and logs `network`. Item filtering uses an `in`-narrowed `isTagged` guard instead of inline casts. New unit cases pin null `results`, object `results` and a null item, each asserting `bad_response` and no note.
+- **IN-01 timestamp wording:** the MEETINGS-SETUP.md call-memory section now says the request sends `timestamp: "unset"` (no event date), matching `retainNotes`.
+- **IN-02 narrowed bank type:** `recallNotes` takes `HindsightBank` (not `HindsightBank | string`); new exported `isHindsightBank` predicate guards the recall route's call site, replacing the inline tuple check with identical allowlist behaviour. Unit tests cover the predicate; all existing bank arguments were already valid literals.
+
 ## Verify commands for the orchestrator
 
 - `npx vitest run app/api/tavus/tools/recall-hindsight/route.test.ts convex/draft.test.ts`
