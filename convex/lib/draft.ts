@@ -9,6 +9,13 @@ export type PlanId = (typeof PLAN_IDS)[number];
 export const PACE_CUES = ["rushed", "detail", "unclear"] as const;
 export type PaceCue = (typeof PACE_CUES)[number];
 
+export const PREFERENCE_CHANNELS = ["email", "phone", "video"] as const;
+export type PreferenceChannel = (typeof PREFERENCE_CHANNELS)[number];
+
+export function isPreferenceChannel(value: string): value is PreferenceChannel {
+  return (PREFERENCE_CHANNELS as readonly string[]).includes(value);
+}
+
 export const TEXT_MAX = 400;
 
 // Nothing stored for a meeting may carry a price, date, effort or team size. Classes, in order:
@@ -44,8 +51,29 @@ export type DraftCard = {
   preferredContact?: string;
   preferredTimes?: string;
   confirmed?: string;
-  checklistProgress?: string;
 };
+
+// Draft-card keys the owner recap email renders: lib/recap.ts cardFrom builds
+// its card from exactly these keys (plus the meeting voiceUrl and the derived
+// chosenShape label), so hasRecapCardContent below and the email share one
+// source and can't drift.
+export const RECAP_CARD_KEYS = [
+  "candidateArchitecture",
+  "firstSlice",
+  "openQuestion",
+  "askNext",
+  "splitA",
+  "splitB",
+  "observedOnScreen",
+  "preferredContact",
+  "preferredTimes",
+  "confirmed",
+] as const;
+
+// Whether the draft card holds anything the owner recap email would render.
+export function hasRecapCardContent(draft: DraftCard | undefined, voiceUrl?: string): boolean {
+  return Boolean(voiceUrl) || RECAP_CARD_KEYS.some((key) => Boolean(draft?.[key]));
+}
 export const SAY = {
   captured: "That's on the draft card. It's a draft, not agreed scope. Ove confirms it in writing.",
   confirmed: "I've noted that you confirmed it. It's a draft, not agreed scope. Ove confirms it in writing.",
@@ -138,7 +166,6 @@ export function readbackSay(draft: DraftCard) {
       ? `You'd like Ove to follow up${draft.preferredContact ? ` by ${draft.preferredContact}` : ""}${draft.preferredTimes ? ` around ${draft.preferredTimes}` : ""}`
       : "",
     draft.confirmed ? `You confirmed ${draft.confirmed}` : "",
-    draft.checklistProgress ? `${draft.checklistProgress}` : "",
   ].filter(Boolean);
   if (!bits.length) return SAY.readbackEmpty;
   return `${bits.join(". ")}.${READBACK_TAIL}`;
@@ -231,7 +258,6 @@ export function buildPlanPdfLines(input: BuildPlanPdfInput): string[] {
       draft.preferredContact,
       draft.preferredTimes,
       draft.confirmed,
-      draft.checklistProgress,
     ];
     for (const beat of beats) {
       if (typeof beat === "string" && beat.length > 0) lines.push(beat);

@@ -20,7 +20,7 @@ tech-stack:
   patterns: [second PAL id per channel, say-only tool responses, link delivered via draft card not speech, constant-time secret guard, upsert Tavus tools by name]
 key-files:
   created: [convex/voice.ts, app/api/tavus/tools/voice-followup/route.ts, app/api/tavus/tools/voice-followup/route.test.ts]
-  modified: [convex/lib/tavus.ts, convex/schema.ts, convex/draft.ts, convex/lib/draft.ts, convex/meetings.test.ts, app/meetings/[token]/page.tsx, scripts/tavus-pal.mjs, MEETINGS-SETUP.md, docs/aimee/09-tools-slides-and-voice.md, docs/aimee/07-sample-build-plans.md]
+  modified: [convex/lib/tavus.ts, convex/schema.ts, convex/draft.ts, convex/lib/draft.ts, convex/meetings.test.ts, "app/meetings/[token]/page.tsx", scripts/tavus-pal.mjs, MEETINGS-SETUP.md, docs/aimee/09-tools-slides-and-voice.md, docs/aimee/07-sample-build-plans.md]
 key-decisions:
   - "The voice room is a Tavus conversation with audio_only: true, never a PSTN or phone-network call; nothing dials a number"
   - "startVoice only runs for an existing meeting, i.e. someone who already booked or asked to keep talking; no cold calls anywhere in code or prompts"

@@ -91,7 +91,6 @@ function draftBeats(draft: BuildPlanPdfInput["draft"]): string[] {
     draft.preferredContact,
     draft.preferredTimes,
     draft.confirmed,
-    draft.checklistProgress,
   ];
   return beats.filter((beat): beat is string => typeof beat === "string" && beat.length > 0);
 }

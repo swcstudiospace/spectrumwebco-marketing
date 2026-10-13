@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEmphasis, buildCallScene, callSceneCardSignature, sceneIsSafe, stackNodes } from "./call-scene";
+import { acceptGenuiScene, applyEmphasis, buildCallScene, callSceneCardSignature, sceneIsSafe, stackNodes } from "./call-scene";
 import type { CaseStudy } from "./case-studies";
 
 function kinds(input: Parameters<typeof buildCallScene>[0] = {}) {
@@ -141,5 +141,15 @@ describe("callSceneCardSignature", () => {
     expect(callSceneCardSignature({ goal: "a", constraints: "b", firstSlice: "c" })).toBe(
       callSceneCardSignature({ firstSlice: "c", goal: "a", constraints: "b" }),
     );
+  });
+});
+
+describe("acceptGenuiScene", () => {
+  it("accepts a null response plan and an equal plan, and rejects anything else", () => {
+    expect(acceptGenuiScene("video-intake", null)).toBe(true);
+    expect(acceptGenuiScene(null, null)).toBe(true);
+    expect(acceptGenuiScene("video-intake", "video-intake")).toBe(true);
+    expect(acceptGenuiScene("video-intake", "rag-assistant")).toBe(false);
+    expect(acceptGenuiScene(null, "video-intake")).toBe(false);
   });
 });

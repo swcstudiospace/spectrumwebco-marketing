@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeFunctionReference } from "convex/server";
 import { siteKey } from "./lib/keys";
 import schema from "./schema";
+import type { DraftCard } from "./lib/draft";
 
 const modules = {
   "./_generated/api.js": async () => ({}),
@@ -27,6 +28,8 @@ type Doc = {
   voiceRecapError?: string;
   voiceRecapSentAt?: number;
   voiceRecapClaimedAt?: number;
+  voiceRecapDueAt?: number;
+  voiceRecapAttempts?: number;
   voiceClaimedAt?: number;
   buildPlanPdfClaimedAt?: number;
   buildPlanPdfSentAt?: number;
@@ -37,8 +40,10 @@ type Doc = {
   planSmsAttempts?: number;
   planSmsDueAt?: number;
   resourcesSent?: string[];
+  draft?: DraftCard;
   roomUrl?: string;
   roomClaimedAt?: number;
+  roomUncertainAt?: number;
 };
 type TavusOut = { duplicate: boolean; recap: boolean; channel: "meet" | "voice"; meeting: Doc } | null;
 
@@ -67,6 +72,11 @@ const joinRoom = makeFunctionReference<
   { token: string },
   { ok: boolean; url?: string; reason?: string; opensAt?: number }
 >("room:joinRoom");
+const claimSummon = makeFunctionReference<"mutation", Record<string, unknown>, Record<string, unknown> | null>("meetings:claimSummon");
+const finishSummon = makeFunctionReference<"mutation", Record<string, unknown>, { retry: boolean }>("meetings:finishSummon");
+const claimRoom = makeFunctionReference<"mutation", { token: string }, { state: string }>("room:claimRoom");
+const saveRoom = makeFunctionReference<"mutation", Record<string, unknown>, null>("room:saveRoom");
+const releaseRoom = makeFunctionReference<"mutation", Record<string, unknown>, null>("room:releaseRoom");
 const roomInfo = makeFunctionReference<"query", { token: string }, Record<string, unknown> | null>("room:roomInfo");
 
 const SECRET = "test-secret";
@@ -93,8 +103,19 @@ const now = (over: Record<string, unknown> = {}) => at(0, { mode: "now", ...over
 type Call = { url: string; init?: RequestInit };
 let calls: Call[];
 let tavusFails = 0;
+// D-01/D-02: every Tavus conversation creation gets a distinct id, so race
+// tests can tell the summon's room from the visitor's. The first call of a
+// test is still conv1, keeping the existing single-room assertions.
+let tavusSeq = 0;
+// Uncertain-create reconciliation: tavusHangs simulates a create whose reply
+// is lost, roomList is the List Conversations answer, and roomListFails a
+// failed lookup.
+let tavusHangs = 0;
+let roomList: { conversation_id: string; conversation_name: string; conversation_url: string }[] = [];
+let roomListFails = false;
 
 const tavusCalls = () => calls.filter((c) => c.url.includes("tavusapi.com"));
+const tavusCreates = () => tavusCalls().filter((c) => !c.url.includes("conversations?"));
 const tavusBody = (n = 0) => JSON.parse(String(tavusCalls()[n]?.init?.body));
 const notifyBodies = () => calls.filter((c) => c.url.includes("/api/meetings/notify")).map((c) => JSON.parse(String(c.init?.body)));
 
@@ -106,11 +127,22 @@ function installFetch() {
       calls.push({ url: String(url), init });
       const u = String(url);
       if (u.includes("tavusapi.com")) {
+        if (u.includes("conversations?")) {
+          if (roomListFails) return new Response("nope", { status: 500 });
+          return Response.json({ data: roomList });
+        }
+        if (tavusHangs > 0) {
+          tavusHangs--;
+          const timedOut = new Error("The operation timed out");
+          timedOut.name = "TimeoutError";
+          throw timedOut;
+        }
         if (tavusFails > 0) {
           tavusFails--;
           return new Response("nope", { status: 500 });
         }
-        return Response.json({ conversation_id: "conv1", conversation_url: "https://tavus.daily.co/conv1" });
+        tavusSeq += 1;
+        return Response.json({ conversation_id: `conv${tavusSeq}`, conversation_url: `https://tavus.daily.co/conv${tavusSeq}` });
       }
       if (u.includes("/api/meetings/notify")) return Response.json({ ok: true });
       return new Response("unexpected", { status: 500 });
@@ -121,6 +153,10 @@ function installFetch() {
 beforeEach(() => {
   vi.useFakeTimers();
   tavusFails = 0;
+  tavusSeq = 0;
+  tavusHangs = 0;
+  roomList = [];
+  roomListFails = false;
   process.env.SITE_SERVER_SECRET = SECRET;
   process.env.TAVUS_API_KEY = "tavus-key";
   process.env.TAVUS_PAL_ID = "pal_1";
@@ -320,6 +356,16 @@ describe("meetings", () => {
     expect(await t.query(get, { secret: SECRET, id: res.id })).toMatchObject({ status: "failed", lastError: "tavus_not_configured" });
     expect(tavusCalls()).toHaveLength(0);
     expect(calls.some((c) => c.url.includes("/api/meetings/notify"))).toBe(true);
+  });
+
+  it("only dispatches notify kinds the notify route serves, refusing the removed confirmed kind", async () => {
+    const notify = makeFunctionReference<"action", Record<string, unknown>, null>("meetings:notify");
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(WEEK));
+    await expect(t.action(notify, { id: res.id, kind: "confirmed" })).rejects.toThrow();
+    expect(notifyBodies()).toEqual([]);
+    for (const kind of ["failed", "recap", "voice-recap", "attendee-pdf", "plan-sms"]) await t.action(notify, { id: res.id, kind });
+    expect(notifyBodies().map((body) => body.kind)).toEqual(["failed", "recap", "voice-recap", "attendee-pdf", "plan-sms"]);
   });
 
   it("alerts Ove when a scheduled call misses its window", async () => {
@@ -1160,7 +1206,7 @@ describe("meetings", () => {
     expect(await t.action(status, { secret: SECRET })).toMatchObject({ tavus: true, voice: true });
   });
 
-  it("keeps voice-room events apart from the intro transcript and claims one voice recap send", async () => {
+  it("holds the voice recap until the analysis lands, then sends once", async () => {
     const t = convexTest(schema, modules);
     const res = await t.action(book, now());
     const introTranscript = [{ role: "user", content: "Hello from the intro call" }];
@@ -1175,40 +1221,264 @@ describe("meetings", () => {
     const ready = { secret: SECRET, conversationId: "voice1", event: "application.transcription_ready" };
     const analysed = { secret: SECRET, conversationId: "voice1", event: "spectrum.intro_call_recap" };
 
+    // Transcript-first arms the fallback without sending: the analysis has
+    // not landed, so the recap waits instead of mailing the fallback excerpt.
     const first = await t.mutation(tavusEvent, { ...ready, transcript: voiceTranscript });
-    expect(first).toMatchObject({ duplicate: false, recap: true, channel: "voice", meeting: { voiceTranscript, transcript: introTranscript } });
+    expect(first).toMatchObject({ duplicate: false, recap: false, channel: "voice", meeting: { voiceTranscript, transcript: introTranscript } });
     expect(first?.meeting.recap).toBeUndefined();
-    // The send is claimed: a retried transcript and a recap landing while the email goes out do not mail again.
+    const dueAt = first?.meeting.voiceRecapDueAt ?? 0;
+    expect(dueAt).toBe(Date.now() + 10 * 60_000);
+    expect(first?.meeting.voiceRecapClaimedAt).toBeUndefined();
+
+    // A retried transcript neither sends nor moves the armed due date.
     const retried = await t.mutation(tavusEvent, { ...ready, transcript: [{ role: "user", content: "Different" }] });
     expect(retried).toMatchObject({ duplicate: false, recap: false, channel: "voice" });
     expect(retried?.meeting.voiceTranscript).toEqual(voiceTranscript);
-    const arrived = await t.mutation(tavusEvent, { ...analysed, recap: { summary: "Deeper dive" } });
-    expect(arrived).toMatchObject({ duplicate: false, recap: false, channel: "voice", meeting: { voiceRecap: { summary: "Deeper dive" } } });
+    expect(retried?.meeting.voiceRecapDueAt).toBe(dueAt);
 
-    // A release with a stale claim time (an older send failing after a newer callback claimed) changes nothing...
-    const claimedAt = first?.meeting.voiceRecapClaimedAt ?? 0;
-    expect(claimedAt).toBeGreaterThan(0);
-    await t.mutation(releaseVoiceRecap, { secret: SECRET, id: res.id, claimedAt: claimedAt - 1 });
-    expect(await t.mutation(tavusEvent, { ...ready, transcript: voiceTranscript })).toMatchObject({ recap: false });
-    // ...while the failed send handing back its own claim lets Tavus's early retry send straight away...
-    await t.mutation(releaseVoiceRecap, { secret: SECRET, id: res.id, claimedAt });
-    expect(await t.mutation(tavusEvent, { ...ready, transcript: voiceTranscript })).toMatchObject({ duplicate: false, recap: true, channel: "voice" });
-    expect(await t.mutation(tavusEvent, { ...analysed, recap: { summary: "Echo" } })).toMatchObject({ recap: false });
-    // ...and a claim nobody settled lapses on its own after the lease.
-    vi.setSystemTime(Date.now() + 91_000);
-    expect(await t.mutation(tavusEvent, { ...analysed, recap: { summary: "Echo" } })).toMatchObject({ recap: true, meeting: { voiceRecap: { summary: "Deeper dive" } } });
+    // The analysis landing after the transcript sends once and claims the send.
+    const arrived = await t.mutation(tavusEvent, { ...analysed, recap: { summary: "Deeper dive" } });
+    expect(arrived).toMatchObject({ duplicate: false, recap: true, channel: "voice", meeting: { voiceRecap: { summary: "Deeper dive" } } });
+    expect(arrived?.meeting.voiceRecapClaimedAt).toBeGreaterThan(0);
 
     const stored = await t.query(get, { secret: SECRET, id: res.id });
     expect(stored).toMatchObject({ transcript: introTranscript, voiceTranscript, voiceRecap: { summary: "Deeper dive" }, status: "completed" });
     expect(stored.recap).toBeUndefined();
     expect(stored.voiceRecapError).toBeUndefined();
 
+    // A late recap after the send stays a duplicate and mails nothing more.
     await t.mutation(markVoiceRecapSent, { secret: SECRET, id: res.id });
     vi.setSystemTime(Date.now() + 91_000);
     expect(await t.mutation(tavusEvent, { ...ready, transcript: voiceTranscript })).toMatchObject({ duplicate: true, recap: false, channel: "voice" });
     expect(await t.mutation(tavusEvent, { ...analysed, recap: { summary: "Echo" } })).toMatchObject({ duplicate: true, recap: false, channel: "voice" });
     expect((await t.query(get, { secret: SECRET, id: res.id })).voiceRecapSentAt).toBeGreaterThan(0);
     expect(await t.mutation(tavusEvent, { secret: SECRET, conversationId: "conv1", event: "system.shutdown" })).toMatchObject({ channel: "meet" });
+  });
+
+  it("sends straight away when the voice analysis lands before the transcript", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, { voiceConversationId: "voice1", voiceUrl: "https://tavus.daily.co/voice1" });
+    });
+    // Analysis-first stores the recap without sending: no transcript yet.
+    const stored = await t.mutation(tavusEvent, { secret: SECRET, conversationId: "voice1", event: "spectrum.intro_call_recap", recap: { summary: "Deeper dive" } });
+    expect(stored).toMatchObject({ duplicate: false, recap: false, channel: "voice", meeting: { voiceRecap: { summary: "Deeper dive" } } });
+    // The transcript arriving with the analysis already stored sends at once.
+    const ready = await t.mutation(tavusEvent, {
+      secret: SECRET,
+      conversationId: "voice1",
+      event: "application.transcription_ready",
+      transcript: [{ role: "user", content: "Hello" }],
+    });
+    expect(ready).toMatchObject({ duplicate: false, recap: true, channel: "voice" });
+    expect(ready?.meeting.voiceRecapClaimedAt).toBeGreaterThan(0);
+  });
+
+  it("sweeps a transcript-only voice fallback after the due date, bounded by attempts", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.mutation(tavusEvent, {
+      secret: SECRET,
+      conversationId: "conv1",
+      event: "application.transcription_ready",
+      transcript: [{ role: "user", content: "We need an MVP by March." }],
+    });
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, { voiceConversationId: "voice1", voiceUrl: "https://tavus.daily.co/voice1" });
+    });
+    await t.mutation(tavusEvent, {
+      secret: SECRET,
+      conversationId: "voice1",
+      event: "application.transcription_ready",
+      transcript: [{ role: "user", content: "Voice-only follow-up" }],
+    });
+    const voiceOnly = () => notifyBodies().filter((b) => b.kind === "voice-recap");
+    expect(voiceOnly()).toHaveLength(0);
+
+    vi.setSystemTime(Date.now() + 10 * 60_000 + 1_000);
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(voiceOnly()).toContainEqual({ id: res.id, kind: "voice-recap" });
+
+    for (let n = 0; n < 10; n++) {
+      vi.setSystemTime(Date.now() + 10 * 60_000 + 1_000);
+      await t.mutation(sweep, {});
+    }
+    expect((await t.query(get, { secret: SECRET, id: res.id })).voiceRecapAttempts).toBe(6);
+
+    await t.mutation(markVoiceRecapSent, { secret: SECRET, id: res.id });
+    vi.setSystemTime(Date.now() + 60 * 60_000);
+    await t.mutation(sweep, {});
+    expect(voiceOnly()).toHaveLength(1);
+  });
+
+  it("releases a failed claimed voice send so the sweep fallback can claim it again", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.mutation(tavusEvent, {
+      secret: SECRET,
+      conversationId: "conv1",
+      event: "application.transcription_ready",
+      transcript: [{ role: "user", content: "Intro words" }],
+    });
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, { voiceConversationId: "voice1", voiceUrl: "https://tavus.daily.co/voice1" });
+    });
+    // Transcript-first arms the fallback; the analysis then claims the send.
+    await t.mutation(tavusEvent, {
+      secret: SECRET,
+      conversationId: "voice1",
+      event: "application.transcription_ready",
+      transcript: [{ role: "user", content: "Voice words" }],
+    });
+    const claimed = await t.mutation(tavusEvent, {
+      secret: SECRET,
+      conversationId: "voice1",
+      event: "spectrum.intro_call_recap",
+      recap: { summary: "Deeper dive" },
+    });
+    expect(claimed).toMatchObject({ duplicate: false, recap: true, channel: "voice" });
+    const claimedAt = claimed?.meeting.voiceRecapClaimedAt ?? 0;
+    expect(claimedAt).toBeGreaterThan(0);
+    // A stale claim time hands nothing back; the failed send releases exactly
+    // the claim it held.
+    await t.mutation(releaseVoiceRecap, { secret: SECRET, id: res.id, claimedAt: claimedAt + 1 });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).voiceRecapClaimedAt).toBe(claimedAt);
+    await t.mutation(releaseVoiceRecap, { secret: SECRET, id: res.id, claimedAt });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).voiceRecapClaimedAt).toBeUndefined();
+    // Past the due date the sweep claims the fallback again and dispatches it.
+    vi.setSystemTime(Date.now() + 10 * 60_000 + 1_000);
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies().filter((b) => b.kind === "voice-recap")).toContainEqual({ id: res.id, kind: "voice-recap" });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).voiceRecapAttempts).toBe(1);
+  });
+
+  it("sweeps nothing when there is nothing to report on either channel", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.mutation(tavusEvent, { secret: SECRET, conversationId: "conv1", event: "application.transcription_ready", transcript: [] });
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, { voiceConversationId: "voice1" });
+    });
+    await t.mutation(tavusEvent, { secret: SECRET, conversationId: "voice1", event: "application.transcription_ready", transcript: [] });
+    // The fixture carries no recap, no voiceRecap, no draft beats and no
+    // booked voice room: both due dates arm, but neither leg dispatches a
+    // content-free fallback nor consumes an attempt.
+    const setup = await t.query(get, { secret: SECRET, id: res.id });
+    expect(setup).toMatchObject({ transcript: [], voiceTranscript: [] });
+    expect(setup.recap).toBeUndefined();
+    expect(setup.voiceRecap).toBeUndefined();
+    expect(setup.draft).toBeUndefined();
+    vi.setSystemTime(Date.now() + 10 * 60_000 + 1_000);
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies().filter((b) => b.kind === "recap" || b.kind === "voice-recap")).toHaveLength(0);
+    const stored = await t.query(get, { secret: SECRET, id: res.id });
+    expect(stored.recapAttempts).toBeUndefined();
+    expect(stored.voiceRecapAttempts).toBeUndefined();
+  });
+
+  it("sends the owner recap for a booked voice room when the transcript came back empty", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.mutation(tavusEvent, { secret: SECRET, conversationId: "conv1", event: "application.transcription_ready", transcript: [] });
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, { voiceConversationId: "voice1", voiceUrl: "https://tavus.daily.co/voice1" });
+    });
+    // No transcript turns, no analysis and no beats — but the booked voice
+    // room renders in the owner recap, so Ove hears about the follow-up.
+    vi.setSystemTime(Date.now() + 10 * 60_000 + 1_000);
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies().filter((b) => b.kind === "recap")).toContainEqual({ id: res.id, kind: "recap" });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).recapAttempts).toBe(1);
+  });
+
+  it("retries a failed analysis send when the transcript came back empty", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.mutation(tavusEvent, { secret: SECRET, conversationId: "conv1", event: "application.transcription_ready", transcript: [] });
+    // The analysis arrives and the callback claims the send; the mail fails,
+    // so no sent marker is ever written.
+    const claimed = await t.mutation(tavusEvent, { secret: SECRET, conversationId: "conv1", event: "spectrum.intro_call_recap", recap: { summary: "Analysis without turns" } });
+    expect(claimed).toMatchObject({ recap: true, channel: "meet" });
+    // The claim lapses and the due date passes: the stored recap is
+    // reportable, so the sweep retries the owner send.
+    vi.setSystemTime(Date.now() + 10 * 60_000 + 1_000);
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id: res.id, kind: "recap" });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).recapAttempts).toBe(1);
+  });
+
+  it("retries a failed voice analysis send when the voice transcript came back empty", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.mutation(tavusEvent, { secret: SECRET, conversationId: "conv1", event: "application.transcription_ready", transcript: [{ role: "user", content: "Intro words" }] });
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, { voiceConversationId: "voice1", voiceUrl: "https://tavus.daily.co/voice1" });
+    });
+    await t.mutation(tavusEvent, { secret: SECRET, conversationId: "voice1", event: "application.transcription_ready", transcript: [] });
+    const claimed = await t.mutation(tavusEvent, { secret: SECRET, conversationId: "voice1", event: "spectrum.intro_call_recap", recap: { summary: "Voice analysis without turns" } });
+    expect(claimed).toMatchObject({ recap: true, channel: "voice" });
+    vi.setSystemTime(Date.now() + 10 * 60_000 + 1_000);
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies().filter((b) => b.kind === "voice-recap")).toContainEqual({ id: res.id, kind: "voice-recap" });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).voiceRecapAttempts).toBe(1);
+  });
+
+  it("sends the fallback recap from a rendered draft beat when the transcript came back empty", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.mutation(tavusEvent, { secret: SECRET, conversationId: "conv1", event: "application.transcription_ready", transcript: [] });
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, { draft: { candidateArchitecture: "Next.js on Vercel" } });
+    });
+    // No transcript turns and no analysis, but the rendered beat is
+    // reportable: the sweep sends the fallback recap.
+    vi.setSystemTime(Date.now() + 10 * 60_000 + 1_000);
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id: res.id, kind: "recap" });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).recapAttempts).toBe(1);
+  });
+
+  it("sends the fallback recap from saved follow-up notes when the transcript came back empty", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.mutation(tavusEvent, { secret: SECRET, conversationId: "conv1", event: "application.transcription_ready", transcript: [] });
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, {
+        draft: { preferredContact: "email", preferredTimes: "Weekday afternoons", confirmed: "Shaping the intake" },
+      });
+    });
+    // No transcript turns, no analysis and no beats — but the saved
+    // preference and confirmation render in the owner recap, so the sweep
+    // sends the fallback instead of dropping the notes.
+    vi.setSystemTime(Date.now() + 10 * 60_000 + 1_000);
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id: res.id, kind: "recap" });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).recapAttempts).toBe(1);
   });
 
   it("records a voice recap error without a transcript and does not send yet", async () => {
@@ -1300,7 +1570,7 @@ describe("browser room", () => {
     expect(tavusCalls()).toHaveLength(1);
   });
 
-  it("frees the claim when Tavus fails and lets the summon open the room meanwhile", async () => {
+  it("skips the summon while an uncompleted visitor claim is live, then opens the one room after the lease", async () => {
     const t = convexTest(schema, modules);
     const res = await t.action(book, at(FIVE_MIN));
     const token = String(res.cardToken);
@@ -1310,6 +1580,9 @@ describe("browser room", () => {
     expect((await t.query(get, { secret: SECRET, id: res.id })).roomClaimedAt).toBeUndefined();
     expect(tavusCalls()).toHaveLength(1);
 
+    // Join then summon: the page holds a live claim whose room creation never
+    // completed (no roomUrl stored), so the summon stands down instead of
+    // opening a second paid conversation.
     await t.run(async (ctx) => {
       const id = ctx.db.normalizeId("meetings", res.id);
       if (!id) throw new Error("missing");
@@ -1318,14 +1591,210 @@ describe("browser room", () => {
     expect(await t.action(joinRoom, { token })).toEqual({ ok: false, reason: "pending" });
     expect(tavusCalls()).toHaveLength(1);
 
-    // No room stand-down: the summon opens the room even while the page holds a claim.
-    expect(await t.action(summon, { id: res.id })).toBe("joined");
-    expect(tavusCalls()).toHaveLength(2);
-    expect(await t.query(get, { secret: SECRET, id: res.id })).toMatchObject({ status: "live", roomUrl: URL1 });
+    expect(await t.action(summon, { id: res.id })).toBe("skipped");
+    expect(tavusCalls()).toHaveLength(1);
+    expect(await t.query(get, { secret: SECRET, id: res.id })).toMatchObject({ status: "scheduled" });
 
+    // The lease expiry is the recovery: no room was ever stored, so the
+    // visitor claims and opens the meeting's one room. The earlier failed
+    // attempt never created a conversation (it never consumed an id), so the
+    // room is conv1 and only one paid conversation ever exists.
     vi.setSystemTime(Date.now() + 91_000);
     expect(await t.action(joinRoom, { token })).toEqual({ ok: true, url: URL1, name: "Ada", conversationId: "conv1" });
     expect(tavusCalls()).toHaveLength(2);
+  });
+
+  it("waits while a summon claim is in flight instead of opening a second room", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    const token = String(res.cardToken);
+
+    // Summon then join: the summon claim stamps the lease, so the visitor
+    // join waits instead of creating a second paid conversation.
+    expect(await t.mutation(claimSummon, { id: res.id })).toMatchObject({ status: "joining" });
+    expect(await t.mutation(claimRoom, { token })).toMatchObject({ state: "pending" });
+    expect(await t.action(joinRoom, { token })).toEqual({ ok: false, reason: "pending" });
+    expect(tavusCalls()).toHaveLength(0);
+  });
+
+  it("keeps the visitor room when finishSummon arrives after saveRoom", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+
+    const stamp = Number((await t.mutation(claimSummon, { id: res.id }))?.roomClaimedAt ?? 0);
+    expect(stamp).toBeGreaterThan(0);
+    await t.mutation(saveRoom, { id: res.id, conversationId: "conv-visitor", url: "https://tavus.daily.co/conv-visitor", claimedAt: stamp });
+    expect(await t.mutation(finishSummon, { id: res.id, conversationId: "conv-summon", roomUrl: "https://tavus.daily.co/conv-summon" })).toEqual({
+      retry: false,
+    });
+    const stored = await t.query(get, { secret: SECRET, id: res.id });
+    expect(stored).toMatchObject({ tavusConversationId: "conv-visitor", roomUrl: "https://tavus.daily.co/conv-visitor" });
+    expect(stored.roomClaimedAt).toBeUndefined();
+    // A losing finishSummon with a mismatched stamp still no-ops on the id
+    // guard without touching the row.
+    expect(
+      await t.mutation(finishSummon, { id: res.id, conversationId: "conv-summon", roomUrl: "https://tavus.daily.co/conv-summon", claimedAt: stamp + 1 }),
+    ).toEqual({ retry: false });
+    expect(await t.query(get, { secret: SECRET, id: res.id })).toMatchObject({ tavusConversationId: "conv-visitor" });
+  });
+
+  it("sweeps nothing while the visitor claim is live", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(0));
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, { roomClaimedAt: Date.now() });
+    });
+    expect((await t.mutation(sweep, {})).summoned).toBe(0);
+    expect(tavusCalls()).toHaveLength(0);
+  });
+
+  it("a stale summon failure never clears a newer attempt's lease", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    // Attempt A claims the lease, then its creation hangs.
+    const stampA = Number((await t.mutation(claimSummon, { id: res.id }))?.roomClaimedAt ?? 0);
+    expect(stampA).toBeGreaterThan(0);
+    // The lease lapses and the stalled row is reset, so attempt B claims.
+    vi.setSystemTime(Date.now() + 3 * 60_000 + 1_000);
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, { status: "scheduled" });
+    });
+    const stampB = Number((await t.mutation(claimSummon, { id: res.id }))?.roomClaimedAt ?? 0);
+    expect(stampB).toBeGreaterThan(stampA);
+    // A's hung creation finally fails with its stale stamp: the error is
+    // recorded with a total retry answer, but B's lease is untouched.
+    expect(await t.mutation(finishSummon, { id: res.id, error: "tavus_500", claimedAt: stampA })).toEqual({ retry: true });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).roomClaimedAt).toBe(stampB);
+    // A mismatched releaseRoom also leaves the lease intact, while the
+    // matching stamp clears exactly its own claim.
+    await t.mutation(releaseRoom, { id: res.id, claimedAt: stampA });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).roomClaimedAt).toBe(stampB);
+    await t.mutation(releaseRoom, { id: res.id, claimedAt: stampB });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).roomClaimedAt).toBeUndefined();
+  });
+
+  it("opens one paid conversation when the booking summon, a sweep summon and the visitor join overlap", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    const token = String(res.cardToken);
+    // The booking's scheduled summon, a sweep re-queue and the visitor's
+    // join all race for the same meeting: only one may create a conversation.
+    const outcomes = await Promise.all([t.action(summon, { id: res.id }), t.action(summon, { id: res.id }), t.action(joinRoom, { token })]);
+    expect(tavusCalls()).toHaveLength(1);
+    // Nobody fails: a losing summon stands down, and a visitor who arrives
+    // after the winner rejoins that same room rather than opening another.
+    const [first, second, join] = outcomes;
+    expect([first, second].filter((outcome) => outcome === "joined").length).toBeLessThanOrEqual(1);
+    expect([first, second]).not.toContain("failed");
+    if (typeof join === "object" && join.ok) expect(join).toMatchObject({ url: URL1 });
+    else expect(join).toMatchObject({ ok: false, reason: "pending" });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect((await t.mutation(sweep, {})).summoned).toBe(0);
+    // Whoever won, the visitor lands in that one room.
+    expect(await t.action(joinRoom, { token })).toEqual({ ok: true, url: URL1, name: "Ada", conversationId: "conv1" });
+    expect(tavusCalls()).toHaveLength(1);
+    expect(await t.query(get, { secret: SECRET, id: res.id })).toMatchObject({ status: "live", tavusConversationId: "conv1", roomUrl: URL1 });
+  });
+
+  it("keeps the lease and marks uncertainty when the create times out", async () => {
+    tavusHangs = 1;
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    const token = String(res.cardToken);
+    // The reply is lost, so the attempt is ambiguous — not a confirmed
+    // failure: the lease is kept and the row is marked uncertain.
+    expect(await t.action(summon, { id: res.id })).toBe("failed");
+    const stored = await t.query(get, { secret: SECRET, id: res.id });
+    expect(stored).toMatchObject({ status: "scheduled" });
+    expect(stored.roomClaimedAt).toBeGreaterThan(0);
+    expect(stored.roomUncertainAt).toBeGreaterThan(0);
+    // Before the lease expires nothing creates again: the summon skips and
+    // the visitor waits, and the create carried the per-meeting marker.
+    expect(await t.action(summon, { id: res.id })).toBe("skipped");
+    expect(await t.action(joinRoom, { token })).toEqual({ ok: false, reason: "pending" });
+    expect(tavusCreates()).toHaveLength(1);
+    expect(JSON.stringify(tavusBody())).toContain(`m:${res.id}`);
+  });
+
+  it("adopts the timed-out room on the summon path without creating again", async () => {
+    tavusHangs = 1;
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    expect(await t.action(summon, { id: res.id })).toBe("failed");
+    roomList = [
+      { conversation_id: "conv-adopted", conversation_name: `Browser call — Ada · m:${res.id}`, conversation_url: "https://tavus.daily.co/conv-adopted" },
+    ];
+    vi.setSystemTime(Date.now() + 91_000);
+    expect(await t.action(summon, { id: res.id })).toBe("joined");
+    expect(tavusCreates()).toHaveLength(1);
+    const stored = await t.query(get, { secret: SECRET, id: res.id });
+    expect(stored).toMatchObject({ status: "live", tavusConversationId: "conv-adopted", roomUrl: "https://tavus.daily.co/conv-adopted" });
+    expect(stored.roomUncertainAt).toBeUndefined();
+  });
+
+  it("adopts the timed-out room on the visitor path without creating again", async () => {
+    tavusHangs = 1;
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    const token = String(res.cardToken);
+    expect(await t.action(joinRoom, { token })).toEqual({ ok: false, reason: "pending" });
+    expect(tavusCreates()).toHaveLength(1);
+    roomList = [
+      { conversation_id: "conv-adopted", conversation_name: `Browser call — Ada · m:${res.id}`, conversation_url: "https://tavus.daily.co/conv-adopted" },
+    ];
+    vi.setSystemTime(Date.now() + 91_000);
+    expect(await t.action(joinRoom, { token })).toEqual({
+      ok: true,
+      url: "https://tavus.daily.co/conv-adopted",
+      name: "Ada",
+      conversationId: "conv-adopted",
+    });
+    expect(tavusCreates()).toHaveLength(1);
+  });
+
+  it("creates once when the reconcile lookup finds nothing", async () => {
+    tavusHangs = 1;
+    roomList = [];
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    expect(await t.action(summon, { id: res.id })).toBe("failed");
+    expect(tavusCreates()).toHaveLength(1);
+    vi.setSystemTime(Date.now() + 91_000);
+    expect(await t.action(summon, { id: res.id })).toBe("joined");
+    expect(tavusCreates()).toHaveLength(2);
+    const stored = await t.query(get, { secret: SECRET, id: res.id });
+    expect(stored).toMatchObject({ status: "live", tavusConversationId: "conv1" });
+    expect(stored.roomUncertainAt).toBeUndefined();
+  });
+
+  it("creates nothing when the reconcile lookup fails", async () => {
+    tavusHangs = 1;
+    roomListFails = true;
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    expect(await t.action(summon, { id: res.id })).toBe("failed");
+    vi.setSystemTime(Date.now() + 91_000);
+    expect(await t.action(summon, { id: res.id })).toBe("failed");
+    // The new claim's lease is kept and the uncertainty refreshed: no second
+    // paid conversation is risked on an unreadable listing.
+    expect(tavusCreates()).toHaveLength(1);
+    const stored = await t.query(get, { secret: SECRET, id: res.id });
+    expect(stored.roomClaimedAt).toBeGreaterThan(0);
+    expect(stored.roomUncertainAt).toBeGreaterThan(0);
+  });
+
+  it("tags the create with a per-meeting marker that survives long names", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN, { name: "Ada Lovelace Anderson Johnson Smith Williams Brown Davis Miller Wilson Moore Taylor Thomas".repeat(3) }));
+    expect(await t.action(summon, { id: res.id })).toBe("joined");
+    const name = String(tavusBody().conversation_name);
+    expect(name.startsWith("Browser call — ")).toBe(true);
+    expect(name.length).toBeLessThanOrEqual(120);
+    expect(name.endsWith(`· m:${res.id}`)).toBe(true);
   });
 
   it("reports not_configured and frees the claim when no PAL is set", async () => {

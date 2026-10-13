@@ -1,7 +1,6 @@
-import { cardPath } from "@/convex/lib/draft";
 import { site } from "@/lib/content";
-import { mailMeetingIssue, mailMeetingLink } from "@/lib/mailers";
-import { getMeeting, sendAttendeePdf, sendPlanLinkText, sendRecap } from "@/lib/meetings";
+import { mailMeetingIssue } from "@/lib/mailers";
+import { getMeeting, sendAttendeePdf, sendPlanLinkText, sendRecap, sendVoiceRecap } from "@/lib/meetings";
 import { whenLabel, ZONE } from "@/lib/slots";
 import { sameKey, siteKey } from "@/lib/tavus";
 
@@ -12,9 +11,9 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { id?: string; kind?: string };
   if (
     !body.id ||
-    (body.kind !== "confirmed" &&
-      body.kind !== "failed" &&
+    (body.kind !== "failed" &&
       body.kind !== "recap" &&
+      body.kind !== "voice-recap" &&
       body.kind !== "attendee-pdf" &&
       body.kind !== "plan-sms")
   ) {
@@ -32,6 +31,12 @@ export async function POST(request: Request) {
     await sendAttendeePdf(meeting);
     return Response.json({ ok });
   }
+  if (body.kind === "voice-recap") {
+    // D-05: the sweep's voice fallback sends the voice recap only — never
+    // the attendee PDF, which is meet-only.
+    const ok = meeting.voiceRecapSentAt ? true : await sendVoiceRecap(meeting);
+    return Response.json({ ok });
+  }
   if (body.kind === "attendee-pdf") {
     const sent = await sendAttendeePdf(meeting);
     return Response.json({ ok: sent });
@@ -47,23 +52,6 @@ export async function POST(request: Request) {
   }
 
   const start = new Date(meeting.startsAt);
-  const when = whenLabel(start, meeting.timezone);
-  if (body.kind === "confirmed" && meeting.roomUrl) {
-    const token = meeting.cardToken ?? "";
-    const origin = (meeting.siteUrl || site.url).replace(/\/$/, "");
-    const cardUrl = /^[a-f0-9]{32}$/.test(token) ? `${origin}${cardPath(token)}` : undefined;
-    const sent = await mailMeetingLink({
-      name: meeting.name,
-      email: meeting.email,
-      when,
-      timezone: meeting.timezone,
-      roomUrl: meeting.roomUrl,
-      mode: meeting.mode,
-      topic: meeting.topic,
-      cardUrl,
-    });
-    return Response.json({ ok: sent });
-  }
   const sent = await mailMeetingIssue({
     name: meeting.name,
     email: meeting.email,

@@ -18,8 +18,8 @@ import {
   glassSurface,
 } from "./glass";
 
-// Orbit panels on the stage. Pure functions of the same two feeds as
-// ChapterStage (no AI SDK): `chapterSlug` carries the room events
+// Orbit panels on the stage. Pure functions of the same two feeds as the
+// chapter frame in MingRoom (no AI SDK): `chapterSlug` carries the room
 // (applyDeckCue/openChapter in MingRoom) and `planId`/`shapeChoice` carry the
 // Convex card subscription (via activePlanId). All copy is read from
 // lib/content.ts and lib/ming-plans.ts; nothing is invented here.
@@ -340,11 +340,3 @@ export function PlanPanel({ chapterSlug, planId, shapeChoice, onShowChapter, bar
   );
 }
 
-export function OrbitPanels({ chapterSlug, planId, shapeChoice, onShowChapter }: OrbitPanelsProps) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <BrandPanel />
-      <PlanPanel chapterSlug={chapterSlug} planId={planId} shapeChoice={shapeChoice} onShowChapter={onShowChapter} />
-    </div>
-  );
-}

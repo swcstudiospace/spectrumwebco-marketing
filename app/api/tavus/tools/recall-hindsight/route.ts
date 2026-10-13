@@ -1,5 +1,5 @@
 import { cleanBeat } from "@/convex/lib/draft";
-import { authorised, readToolBody, speak, toolText, unauthorised } from "@/lib/tavus-tool-body";
+import { authorised, loadTool, readToolBody, speak, toolSecret, toolText, unauthorised } from "@/lib/tavus-tool-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 const BANKS = ["swc-customer-communication", "swc-solutions-architect"] as const;
 const FAIL = "I don't have that in front of me. Ove will confirm it in writing.";
 
-export async function recallHindsight(bank: string, query: string): Promise<string | null> {
+export async function recallHindsight(bank: string, query: string, tag: string): Promise<string | null> {
   const base = process.env.HINDSIGHT_API_URL?.trim().replace(/\/$/, "");
   const key = process.env.HINDSIGHT_API_KEY?.trim();
   if (!base || !key) return null;
@@ -17,7 +17,7 @@ export async function recallHindsight(bank: string, query: string): Promise<stri
     const res = await fetch(`${base}/v1/default/banks/${bank}/memories/recall`, {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ query, types: ["world", "experience"] }),
+      body: JSON.stringify({ query, types: ["world", "experience"], tags: [tag], tags_match: "any_strict" }),
       signal: controller.signal,
     });
     if (!res.ok) return null;
@@ -43,7 +43,9 @@ export async function POST(request: Request) {
   if (!conversationId || !query || !(BANKS as readonly string[]).includes(bank)) {
     return speak({ ok: false, reason: "missing", say: FAIL });
   }
-  const memory = await recallHindsight(bank, query);
+  const found = await loadTool<{ tag: string } | null>("query", "draft:visitorTag", { secret: toolSecret(), conversationId });
+  if (!found.ok || !found.value) return speak({ ok: false, reason: "missing", say: FAIL });
+  const memory = await recallHindsight(bank, query, found.value.tag);
   if (!memory) return speak({ ok: false, reason: "empty", say: FAIL });
   const cleaned = cleanBeat(memory);
   if (!cleaned.ok) return speak({ ok: false, reason: cleaned.reason, say: FAIL });

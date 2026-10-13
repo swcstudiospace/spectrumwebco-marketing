@@ -39,6 +39,10 @@ human_verification:
   - test: "Book a meeting and open /meetings/<cardToken> from the confirmation email"
     expected: "Card renders only stored beats, labelled 'This is a draft, not agreed scope. Ove confirms it in writing.'"
     why_human: "Requires a live booking/Convex round-trip; code path verified statically only"
+audit_acknowledged:
+  milestone: v2.0
+  at: 2026-10-13
+  status: human_needed
 ---
 
 # Phase 6: Mid-call Tools and Draft Card Verification Report

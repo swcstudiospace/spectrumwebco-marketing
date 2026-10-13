@@ -14,6 +14,10 @@ human_verification:
   - test: "Run the live provisioning against PAL pf4fee2148aa and confirm with tavus_pal_get (ROADMAP criterion 5)"
     expected: "node scripts/tavus-pal.mjs with TAVUS_API_KEY, SITE_URL=https://www.spectrumweb.co, TAVUS_PAL_ID=pf4fee2148aa, TAVUS_FACE_ID=r2821874203e succeeds; tavus_pal_get shows Solutions Architect prompt, objectives_id, architecture_is_draft guardrail, document_tags swc-aimee, face r2821874203e, no memory/internet_search/magic_canvas skills; tavus_document_list tag swc-aimee all ready"
     why_human: "No live credentials in this environment (no TAVUS_API_KEY, no Tavus MCP); requires live Tavus state and cannot be checked in code"
+audit_acknowledged:
+  milestone: v2.0
+  at: 2026-10-13
+  status: human_needed
 ---
 
 # Phase 03: PAL Provisioning Verification Report

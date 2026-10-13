@@ -99,6 +99,16 @@ export function sceneIsSafe(scene: CallScene): boolean {
   return sceneStrings(scene).every((line) => !BANNED.test(line));
 }
 
+// Defence in depth for a stale genui reply: a response scene is accepted
+// when its plan is null (catalogue) or equals the requested plan. A non-null
+// response plan that differs — including a stored-card plan answering a
+// no-plan request — is a cross-plan replay and is ignored, keeping the
+// catalogue scene the stamp gate already shows.
+export function acceptGenuiScene(requestedPlanId: string | null, responsePlanId: string | null): boolean {
+  if (responsePlanId === null) return true;
+  return responsePlanId === requestedPlanId;
+}
+
 export function buildCallScene(input: CallSceneInput = {}): CallScene {
   const plan = input.planId ? lookupPlan(input.planId) : null;
   const chapter = knownChapter(input.chapterSlug);

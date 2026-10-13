@@ -1,37 +1,49 @@
 import { convexCall } from "@/lib/convex/server";
-import { buildCallScene, sceneIsSafe, type CallScene } from "@/lib/call-scene";
+import { buildCallScene, callSceneCardSignature, sceneIsSafe, type CallScene } from "@/lib/call-scene";
 import { refineCallScene } from "@/lib/call-scene-ai";
 import { chapterSlug as knownChapter } from "@/lib/camera-deck";
 import { lookupPlan } from "@/lib/ming-plans";
 import { buildPlanScene } from "@/lib/ming-build-plan-scene";
 
-// 5 s per-token minimum interval between model calls: comfortably above the
-// client's 900 ms debounce (components/draft/MingRoom.tsx), so a normal
-// settled-transcript burst never trips the throttle and the model actually
-// runs, and at or above the 4 s model timeout (lib/call-scene-ai.ts), so a
-// second request for the same token cannot fire while the first model call
-// is still in flight and stack cost.
+// 5 s per-scene (token, plan, chapter) minimum interval between model calls:
+// comfortably above the client's 900 ms debounce
+// (components/draft/MingRoom.tsx), so a normal settled-transcript burst
+// never trips the throttle and the model actually runs, and at or above the
+// 4 s model timeout (lib/call-scene-ai.ts), so a second request for the same
+// scene cannot fire while the first model call is still in flight and stack
+// cost.
 export const GENUI_MIN_INTERVAL_MS = 5000;
 // 30 s scene TTL: covers several debounce cycles, so a throttled request
-// replays the last model ordering instead of flickering back to catalogue.
+// with unchanged card inputs replays the last model ordering instead of
+// flickering back to catalogue.
 export const GENUI_SCENE_TTL_MS = 30000;
-// 200-entry cap with Map insertion-order eviction of the oldest key when
-// full. Best effort across serverless instances per the fixed contract:
-// each instance holds its own bounded map of scenes that already passed
-// sceneIsSafe, never a promise to share state.
-export const GENUI_SCENE_CACHE_MAX = 200;
+// 2000-entry cap with per-map insertion-order eviction of the oldest key
+// when full. One meeting can address dozens of scene keys (every plan ×
+// chapter combination plus the null halves — on the order of seventy), so
+// 200 holds only a few concurrent meetings before eviction re-runs the
+// model inside the 5 s throttle. 2000 holds roughly 28 meetings' full key
+// spaces per serverless instance, comfortably above the handful sharing one
+// instance, while each entry stays a small scene object. Best effort across
+// serverless instances per the fixed contract: each instance holds its own
+// bounded maps of scenes that already passed sceneIsSafe, never a promise
+// to share state.
+export const GENUI_SCENE_CACHE_MAX = 2000;
 
 const genuiLastCall = new Map<string, number>();
-const genuiScenes = new Map<string, { scene: CallScene; at: number }>();
+const genuiScenes = new Map<string, { scene: CallScene; at: number; input: string }>();
+// Needs no eviction: an entry is added only on model-call entry and removed
+// in the finally when that call settles, so the size never exceeds the
+// concurrent in-flight requests. Evicting a live key would wrongly let a
+// second model call for the same scene through the overlap guard.
 const genuiInFlight = new Set<string>();
 
-function genuiRememberToken(token: string): void {
-  if (!genuiLastCall.has(token) && genuiLastCall.size >= GENUI_SCENE_CACHE_MAX) {
-    const oldest = genuiLastCall.keys().next();
-    if (!oldest.done) {
-      genuiLastCall.delete(oldest.value);
-      genuiScenes.delete(oldest.value);
-    }
+// Bound one map by its own oldest key, so a map that never received an
+// entry for an evicted key (scenes after failed calls, which stamp the
+// throttle but cache nothing) can never grow without bound.
+function boundSceneMap<K, V>(map: Map<K, V>, key: K): void {
+  if (!map.has(key) && map.size >= GENUI_SCENE_CACHE_MAX) {
+    const oldest = map.keys().next();
+    if (!oldest.done) map.delete(oldest.value);
   }
 }
 
@@ -39,6 +51,12 @@ export function clearGenuiSceneCache(): void {
   genuiLastCall.clear();
   genuiScenes.clear();
   genuiInFlight.clear();
+}
+
+// Test seam (mirrors clearGenuiSceneCache): current entry counts, so the
+// cap tests can prove each map stays bounded without reading internals.
+export function genuiSceneCacheSizesForTest(): { lastCall: number; scenes: number; inFlight: number } {
+  return { lastCall: genuiLastCall.size, scenes: genuiScenes.size, inFlight: genuiInFlight.size };
 }
 
 export const runtime = "nodejs";
@@ -75,7 +93,17 @@ export async function POST(request: Request) {
   const requested = lookupPlan(text(body?.planId));
   const stored = card?.planId ? lookupPlan(card.planId) : null;
   const plan = requested ?? stored;
+  // Scene identity: a plan or chapter switch is a new scene, so the
+  // throttle, in-flight set and scene cache all key on it, never the token
+  // alone. A repeat of the same request still replays the cached scene.
+  const key = `${token}|${plan?.id ?? "-"}|${knownChapter(body?.chapterSlug) ?? "-"}`;
   const shape = plan && stored && plan.id === stored.id && (card?.shapeChoice === "a" || card?.shapeChoice === "b") ? card.shapeChoice : undefined;
+  // Input signature: the scene also depends on the card's shape pick and
+  // beats, so a shape or beat change inside the throttle must not replay a
+  // scene computed from the old card. The key stays token|plan|chapter per
+  // D-06 and keeps its bounds; the signature gates the replay instead of
+  // widening the key space.
+  const input = `${plan?.id ?? "-"}|${shape ?? "-"}|${knownChapter(body?.chapterSlug) ?? "-"}|${callSceneCardSignature(card ?? undefined)}`;
   const scene = buildCallScene({
     planId: plan?.id ?? null,
     shapeChoice: shape,
@@ -95,36 +123,37 @@ export async function POST(request: Request) {
   }) : [];
   const now = Date.now();
   const hasCard = card !== null && typeof card === "object" && !Array.isArray(card);
-  const lastCall = genuiLastCall.get(token) ?? Number.NEGATIVE_INFINITY;
-  const throttled = genuiInFlight.has(token) || now - lastCall < GENUI_MIN_INTERVAL_MS;
+  const lastCall = genuiLastCall.get(key) ?? Number.NEGATIVE_INFINITY;
+  const throttled = genuiInFlight.has(key) || now - lastCall < GENUI_MIN_INTERVAL_MS;
   let safe: CallScene;
   if (hasCard && !throttled) {
     // The last-call timestamp is written synchronously before the await
     // (never after it resolves) and the in-flight flag is held until the
-    // call settles, so two overlapping requests for one token cannot both
+    // call settles, so two overlapping requests for one scene cannot both
     // reach the model: the second is throttled to the cached scene or the
     // deterministic scene below.
-    genuiRememberToken(token);
-    genuiLastCall.set(token, now);
-    genuiInFlight.add(token);
+    boundSceneMap(genuiLastCall, key);
+    genuiLastCall.set(key, now);
+    genuiInFlight.add(key);
     let refined: CallScene;
     try {
       refined = await refineCallScene(scene, lines);
     } catch {
       refined = scene;
     } finally {
-      genuiInFlight.delete(token);
+      genuiInFlight.delete(key);
     }
     // Cache only scenes that came back from the model (a failed call
     // returns the identical deterministic scene) and already passed
     // sceneIsSafe, so a banned model output can never be replayed.
     if (refined !== scene && sceneIsSafe(refined)) {
-      genuiScenes.set(token, { scene: refined, at: now });
+      boundSceneMap(genuiScenes, key);
+      genuiScenes.set(key, { scene: refined, at: now, input });
     }
     safe = sceneIsSafe(refined) ? refined : scene;
   } else if (throttled) {
-    const cached = genuiScenes.get(token);
-    safe = cached && now - cached.at < GENUI_SCENE_TTL_MS && sceneIsSafe(cached.scene) ? cached.scene : scene;
+    const cached = genuiScenes.get(key);
+    safe = cached && now - cached.at < GENUI_SCENE_TTL_MS && cached.input === input && sceneIsSafe(cached.scene) ? cached.scene : scene;
   } else {
     safe = scene;
   }

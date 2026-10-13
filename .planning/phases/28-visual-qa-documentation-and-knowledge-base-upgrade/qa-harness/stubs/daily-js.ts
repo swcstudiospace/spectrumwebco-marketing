@@ -18,6 +18,8 @@ declare global {
     __QA_ALERT__?: boolean;
     __qaStopSharing?: () => void;
     __qaSpeak?: (text: string, who?: string) => void;
+    __qaCue?: (name: string, args?: Record<string, unknown>) => void;
+    __qaDailyError?: (kind: string) => void;
   }
 }
 
@@ -242,6 +244,31 @@ export class FakeCall {
     this.emit("app-message", { data });
   }
 
+  // QA hook: fire one presentation tool call through the production
+  // app-message path, shaped exactly like the real Tavus
+  // conversation.tool_call event the room parses (see
+  // lib/room-events.test.ts). The arguments stay an object or a JSON
+  // string, as the production parser accepts both.
+  cue(name: string, args: Record<string, unknown> | null): void {
+    const data = {
+      conversation_id: "qa-conv-1",
+      message_type: "conversation",
+      event_type: "conversation.tool_call",
+      properties: { name, arguments: JSON.stringify(args ?? {}) },
+    };
+    this.emit("app-message", { data });
+  }
+
+  // QA hook: fail the camera or the video track through the production
+  // Daily error paths. `camera-error` carries the errorMsg the room reads
+  // (MingRoom cameraFailed: video down, audio up, so only the plate shows);
+  // `nonfatal-video` carries the video-prefixed type the room reads
+  // (MingRoom mediaFailed) for manual runs.
+  dailyError(kind: string): void {
+    if (kind === "camera-error") this.emit("camera-error", { errorMsg: { videoOk: false, audioOk: true } });
+    else if (kind === "nonfatal-video") this.emit("nonfatal-error", { type: "video-unknown-error" });
+  }
+
   localAudio(): boolean {
     return this.audioOn;
   }
@@ -311,6 +338,19 @@ window.__qaStopSharing = () => {
 // same app-message path, so the log's follow behaviour is exercised.
 window.__qaSpeak = (text: string, who?: string) => {
   for (const call of liveCalls) call.speak(text, who ?? "pal");
+};
+
+// Cue hook: the runner fires presentation tool calls mid-call through the
+// same app-message path, so the chapter frame opens through the event the
+// real Tavus room sends.
+window.__qaCue = (name: string, args?: Record<string, unknown>) => {
+  for (const call of liveCalls) call.cue(name, args ?? null);
+};
+
+// Daily-error hook: the runner fails the camera mid-call through the same
+// camera-error path, so the alert plate renders through production code.
+window.__qaDailyError = (kind: string) => {
+  for (const call of liveCalls) call.dailyError(kind);
 };
 
 export default Daily;

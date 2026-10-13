@@ -3,7 +3,7 @@ import { v, type GenericId } from "convex/values";
 import { action, internalMutation, query, type ActionCtx, type QueryCtx } from "./lib/fn";
 import { siteKey } from "./lib/keys";
 import { ROOM_LEASE_MS, roomAccess, type JoinResult, type RoomFacts, type RoomInfo } from "./lib/room";
-import { firstName, startRoom, tavusReady } from "./lib/tavus";
+import { findRoom, firstName, roomMarker, startRoom, tavusReady } from "./lib/tavus";
 
 // The browser room: the visitor opens the draft-notes page (the card token is the only credential, like publicCard) and
 // meets Ming in a Tavus video room. It is the same intro call, so the
@@ -42,6 +42,12 @@ type Brief = {
   endsAt: number;
   timezone: string;
   siteUrl: string;
+  // WR-01: the lease stamp this claim holds; releaseRoom and saveRoom clear
+  // the lease only while it still equals this stamp.
+  claimedAt: number;
+  // Whether an earlier attempt may already own a room: the action reconciles
+  // against Tavus before creating again.
+  roomUncertainAt?: number;
 };
 
 type Claim =
@@ -52,8 +58,10 @@ type Claim =
   | { state: "claimed"; meeting: Brief };
 
 const claimRoomRef = makeFunctionReference<"mutation", { token: string }, Claim>("room:claimRoom");
-const releaseRoomRef = makeFunctionReference<"mutation", { id: Id }, null>("room:releaseRoom");
-const saveRoomRef = makeFunctionReference<"mutation", { id: Id; conversationId: string; url: string }, null>("room:saveRoom");
+const releaseRoomRef = makeFunctionReference<"mutation", { id: Id; claimedAt?: number }, null>("room:releaseRoom");
+const saveRoomRef = makeFunctionReference<"mutation", { id: Id; conversationId: string; url: string; claimedAt?: number }, null>("room:saveRoom");
+const markUncertainRef = makeFunctionReference<"mutation", { id: Id }, { retry: boolean }>("meetings:markRoomUncertain");
+const clearUncertainRef = makeFunctionReference<"mutation", { id: Id }, null>("meetings:clearRoomUncertain");
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 300);
 
@@ -71,6 +79,10 @@ export const claimRoom = internalMutation({
     }
     if (access.state === "early") return { state: "blocked", reason: "early", opensAt: access.opensAt };
     if (access.state !== "open") return { state: "blocked", reason: "over" };
+    // A live lease means a summon claim or a visitor join is creating the room
+    // right now — the visitor waits and rejoins instead of opening a second
+    // paid conversation. A lapsed lease is the recovery: the summon died, so
+    // the visitor claims.
     if ((meeting.roomClaimedAt ?? 0) > now - ROOM_LEASE_MS) return { state: "pending" };
     await ctx.db.patch(meeting._id, { roomClaimedAt: now });
     return {
@@ -87,27 +99,37 @@ export const claimRoom = internalMutation({
         endsAt: meeting.endsAt,
         timezone: meeting.timezone,
         siteUrl: meeting.siteUrl,
+        claimedAt: now,
+        roomUncertainAt: meeting.roomUncertainAt,
       },
     };
   },
 });
 
 export const releaseRoom = internalMutation({
-  args: { id: v.id("meetings") },
+  args: { id: v.id("meetings"), claimedAt: v.optional(v.number()) },
   handler: async (ctx, args) => {
-    await ctx.db.patch(args.id, { roomClaimedAt: undefined });
+    // WR-01: clear exactly the caller's claim, mirroring releaseVoiceRecap.
+    const meeting = await ctx.db.get(args.id);
+    if (meeting && meeting.roomClaimedAt === args.claimedAt) await ctx.db.patch(args.id, { roomClaimedAt: undefined });
     return null;
   },
 });
 
 export const saveRoom = internalMutation({
-  args: { id: v.id("meetings"), conversationId: v.string(), url: v.string() },
+  args: { id: v.id("meetings"), conversationId: v.string(), url: v.string(), claimedAt: v.optional(v.number()) },
   handler: async (ctx, args) => {
+    // D-02: the visitor's room wins — it always stores the visitor's
+    // conversation even when a summon id exists. WR-01: the lease clear is
+    // compare-and-clear, so a stale save never wipes a newer claim's lease.
+    const meeting = await ctx.db.get(args.id);
     await ctx.db.patch(args.id, {
       tavusConversationId: args.conversationId,
       roomUrl: args.url,
-      roomClaimedAt: undefined,
+      ...(meeting && meeting.roomClaimedAt === args.claimedAt ? { roomClaimedAt: undefined as undefined } : {}),
       status: "live",
+      // A stored room resolves any uncertainty: the canonical room exists.
+      roomUncertainAt: undefined,
       lastError: "",
     });
     return null;
@@ -123,8 +145,30 @@ export const joinRoom = action({
     if (claim.state === "open") return { ok: true, url: claim.url, name: claim.name, conversationId: claim.conversationId };
     if (claim.state === "pending") return { ok: false, reason: "pending" };
     const meeting = claim.meeting;
+    // An earlier attempt may have created the room before its reply was lost:
+    // reconcile against Tavus before creating again.
+    if (meeting.roomUncertainAt) {
+      let found: { id: string; url: string } | null = null;
+      let lookedUp = false;
+      try {
+        found = await findRoom(roomMarker(String(meeting._id)));
+        lookedUp = true;
+      } catch (err) {
+        console.error("room lookup failed", { id: meeting._id, error: errorText(err) });
+      }
+      // A failed lookup is still uncertain: create nothing and keep the
+      // lease — the visitor retries into pending and reconciles again.
+      if (!lookedUp) return { ok: false, reason: "pending" };
+      if (found) {
+        // Adopt the room this meeting already owns through the existing save
+        // path and winner rules. No create.
+        await ctx.runMutation(saveRoomRef, { id: meeting._id, conversationId: found.id, url: found.url, claimedAt: meeting.claimedAt });
+        return { ok: true, url: found.url, name: firstName(meeting.name), conversationId: found.id };
+      }
+      await ctx.runMutation(clearUncertainRef, { id: meeting._id });
+    }
     if (!tavusReady()) {
-      await ctx.runMutation(releaseRoomRef, { id: meeting._id });
+      await ctx.runMutation(releaseRoomRef, { id: meeting._id, claimedAt: meeting.claimedAt });
       return { ok: false, reason: "not_configured" };
     }
     const base = (process.env.SITE_URL || meeting.siteUrl).replace(/\/$/, "");
@@ -141,16 +185,24 @@ export const joinRoom = action({
         startsAt: meeting.startsAt,
         endsAt: meeting.endsAt,
         timezone: meeting.timezone,
+        meetingId: String(meeting._id),
         callbackUrl: `${base}/api/tavus/webhook?key=${await siteKey("tavus")}`,
         maxSeconds: seconds,
       });
     } catch (err) {
       console.error("room start failed", { id: meeting._id, error: errorText(err) });
-      await ctx.runMutation(releaseRoomRef, { id: meeting._id });
+      if (err instanceof Error && err.message === "tavus_timeout") {
+        // Uncertain, not failed: the room may exist without an id. Keep the
+        // lease and mark the uncertainty — the visitor retries into pending
+        // while the lease is live and reconciles after it lapses.
+        await ctx.runMutation(markUncertainRef, { id: meeting._id });
+        return { ok: false, reason: "pending" };
+      }
+      await ctx.runMutation(releaseRoomRef, { id: meeting._id, claimedAt: meeting.claimedAt });
       return { ok: false, reason: "failed" };
     }
     // If this save throws, the claim lapses after ROOM_LEASE_MS and the unjoined room is closed by Tavus's absent timeout.
-    await ctx.runMutation(saveRoomRef, { id: meeting._id, conversationId: conversation.id, url: conversation.url });
+    await ctx.runMutation(saveRoomRef, { id: meeting._id, conversationId: conversation.id, url: conversation.url, claimedAt: meeting.claimedAt });
     return { ok: true, url: conversation.url, name: firstName(meeting.name), conversationId: conversation.id };
   },
 });

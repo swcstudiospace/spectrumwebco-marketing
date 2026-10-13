@@ -50,6 +50,13 @@ const ready = (conversation_id: string) => ({
   event_type: "application.transcription_ready",
   properties: { transcript: [{ role: "user", content: "Hello" }] },
 });
+// D-05: the voice recap sends on the recap event with the transcript
+// present (the two-step flow), not on the transcript alone.
+const voiceRecapReady = (conversation_id: string) => ({
+  conversation_id,
+  event_type: "spectrum.intro_call_recap",
+  properties: { recap: { summary: "Voice recap" } },
+});
 
 const markCalls = () => call.mock.calls.filter(([kind]) => kind === "mutation").map(([, name]) => name);
 
@@ -91,11 +98,11 @@ describe("POST /api/tavus/webhook", () => {
 
   it("sends the voice recap and marks the voice channel", async () => {
     call.mockResolvedValueOnce({ duplicate: false, recap: true, channel: "voice", meeting }).mockResolvedValueOnce(null);
-    const res = await POST(request(ready("voice1"), siteKey("tavus")));
+    const res = await POST(request(voiceRecapReady("voice1"), siteKey("tavus")));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
     expect(call.mock.calls[0]?.slice(0, 2)).toEqual(["mutation", "meetings:tavusEvent"]);
-    expect(call.mock.calls[0]?.[2]).toMatchObject({ conversationId: "voice1", event: "application.transcription_ready" });
+    expect(call.mock.calls[0]?.[2]).toMatchObject({ conversationId: "voice1", event: "spectrum.intro_call_recap" });
     expect(mail).toHaveBeenCalledTimes(1);
     expect(mail.mock.calls[0][0]).toMatchObject({ channel: "voice", analysis: { summary: "Voice recap" }, transcript: meeting.voiceTranscript });
     expect(markCalls()).toEqual(["meetings:tavusEvent", "meetings:markVoiceRecapSent"]);

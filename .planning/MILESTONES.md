@@ -1,5 +1,45 @@
 # Milestones
 
+## v2.0 All-in Embedded Room (Shipped: 2026-10-13)
+
+**Phases completed:** 19 phases (1-15, 30-33), 25 plans, 69 tasks
+**Closeout type:** override_closeout (owner decision 2026-10-12: "Fix the debt, then close"; phase 33 closed the debt, and every open item is a human or live check carried into the next milestone, Live launch)
+**Known verification overrides:** 9 newly acknowledged, 4 carried forward from a prior close (see STATE.md Deferred Items)
+**Shipped in:** PR #28 (phases 30-32, merged as 65ad200 and live on production) and PR #29 (phase 33 debt closure plus the re-verifications, branch `gsd/v2.0-closeout`, open at close); the earlier phases shipped in the PRs referenced by their phase directories.
+**Archive:** milestones/v2.0-ROADMAP.md, milestones/v2.0-REQUIREMENTS.md, milestones/v2.0-MILESTONE-AUDIT.md. Phase directories stay in .planning/phases/ so the deferred verifications can still run.
+
+**Key accomplishments:**
+- A Solutions Architect knowledge base written for RAG, served publicly at `/ming/kb/<slug>.md` with a JSON manifest and kept out of search (phases 1, 2).
+- The provisioning script briefs Ming as a Solutions Architect with a candidate-architecture step, a `propose_architecture` objective and an `architecture_is_draft` guardrail, and the candidate architecture and first slice flow through Convex into the recap email (phases 3, 4).
+- Seven key-gated mid-call tool routes backed by a Convex draft module, and a token-addressed draft card on every booking that shows only what Ming stored, labelled a draft rather than a quote (phase 6).
+- Five allowlisted sample build plans with two shapes each, a chapter deck per plan and five practice call flows, with every plan-id list derived from one catalogue and no price, date, effort or team-size text (phase 7).
+- A visitor who already booked or asked to keep talking can be handed a Tavus audio-only room hosted by a separate Voice Architect PAL, never on the phone network (phase 8).
+- A fresh Tavus PAL can be created from the script, checked for drift with a read-only `--check`, and kept wired to the audio-only follow-up room (phase 9).
+- Ming Chen replaces Aimee Kim everywhere the visitor meets her, the knowledge base gains vendor landscapes, mock meetings, probing how-tos and guardrails, and every aimee path, route and Tavus contract now says ming (phases 10, 11).
+- The script authors an enterprise PAL (stronger model, perception, pronunciation dictionary, env-switched capabilities, MCP connectors, header-authenticated tools, eight new guardrails); the pipeline carries memory participant tags, perception analysis in the recap and three new tool routes; visitor copy says honestly what Ming sees, remembers and sends (phases 12-14).
+- "SI (Super Intelligence)" replaces every self-descriptive "AI" across the meeting journey, blog tags, brand labels and the knowledge base (phase 30).
+- The whole room moved inside Ming's video on frosted-glass surfaces: glass zones around her face, a tab row and sheets on phones, captions, a transcript panel and picture-in-picture while presenting (phase 31).
+- The WebGL stage renders at min(devicePixelRatio, 2) for the whole visit, follows density changes without a reload and snaps labels to whole device pixels (phase 32).
+- All 17 code-level debt items from the 2026-10-12 audit closed: one paid Tavus conversation per meeting through a shared lease, scene-keyed generated scenes, a voice recap that mails the analysis, visitor-scoped Hindsight recall, self-cleaning draft mutations, the in-video prompt with no conferencing identity and a precise `--check` (phase 33; 13/13 code-level criteria, security 18/18 closed).
+
+### Known Gaps
+
+The audit (milestones/v2.0-MILESTONE-AUDIT.md) found no code gap: requirements 43/113 (8 satisfied, 35 partial on metadata only, 48 human-gated including the 17 DEBT ids complete at code level, 22 orphaned, 0 unsatisfied), phases 9/19 passed and fresh, integration 74/74 plus phase 33's 18/18 new points, flows 15/15. The following need a live room, a provisioned PAL, real email or text, or devices and were deliberately deferred by the owner (no Tavus allocation spent):
+
+- Phases 3, 4, 5, 6, 8, 9 and 10 are verified at code level and `human_needed` (owner-deferred on 2026-10-10): PAL provisioning without `--dry-run`, a real intro call in the embedded room, real confirmation, invitation, recap and Build Plan emails, the knowledge recrawl and device checks.
+  - Human-gated: PAL-01, PAL-07 (phase 3); APP-01 to APP-05 (phase 4); VER-01 to VER-04 (phase 5); TOOL-01, CARD-01, CARD-02 (phase 6); VOICE-01 to VOICE-03 (phase 8); HARD-01 to HARD-07 (phase 9)
+  - Orphaned because the owner-deferred report never names them: PAL-02 to PAL-06 and PAL-08 (phase 3); TOOL-02 to TOOL-07 (phase 6); DOC-01 to DOC-04, GUARD-01, SYNC-01 (phase 10)
+- Phase 15 (Live provisioning and cutover) has no verification report or summary, so LIVE-01 to LIVE-04 are orphaned. The 2026-10-10 cutover created and checked the PALs, put Convex live and passed a room probe; the VER-04 human call is still open (`/gsd-verify-work 15`).
+- Phase 31 (In-video generative UI overlays) is verified at code level (30/30 must-haves) and `human_needed` for OVL-01 to OVL-07: glass legibility on real Tavus video, iOS Safari and Android Chrome, the owner's transparency sign-off, and cue-versus-share interplay on a real call.
+- Phase 33 (v2.0 debt closure) is verified at code level (13/13) and `human_needed` for its six live legs: re-provision the meet PAL so the conferencing layer is gone (DEBT-11), delete the stale README knowledge document in Tavus (DEBT-09), run `--check` against live tool and document payloads (DEBT-13), real Hindsight recall scoped per visitor (DEBT-07), a live booking, join, plan switch, camera error and recap round-trip (DEBT-01, 02, 04, 05, 06, 16), and a screen reader announcing "How we build, page 6" (DEBT-12).
+- Other live checks from the audit: F6 (the voice tool sends consent as the string "{consent}" while the route requires a boolean), F12 (deck cues assume the Tavus tool names `canvas_show_page`/`canvas_stop`), F14 (transcript and captions render Ming's speech unfiltered), F16 (newsletter send needs the Supabase project active again), F17 (live STOP needs the Mobile Message webhook and secret), H1 (the SI and in-video wording reach Ming only after re-provisioning and a recrawl), H4 (3D sharpness on a real DPR 3 phone).
+
+Still open, no blocker: W-E (the live Tavus tool and document field paths `--check` reads, confirmable only on a live `--check`), IN-05 (Hindsight failure logging, deferred to the Hindsight writer work), two preview-only info items (an unconsumed `roomUrl` field in `scripts/render-emails.tsx` and a no-op `Omit` in `lib/mailers.tsx`), and the owner-deferred public `intake:recentIntake` query.
+
+Owner decisions recorded at this close: Supabase stays (the owner pays the bill; logins do not move to Convex Auth); the 0.70 glass tint stays everywhere; "Fix the debt, then close". The next milestone, Live launch, carries PAL re-provisioning and the knowledge recrawl, the v2.0 and v2.1 live verifications, SMS in production, live email and device checks, and the code-fixable F6, F12, F14 and the Hindsight writer; `intake:recentIntake` stays owner-deferred.
+
+---
+
 ## v2.1 Immersive Call Experience (Shipped: 2026-10-12)
 
 **Phases completed:** 8 phases (22-29), 22 plans, 25 tasks

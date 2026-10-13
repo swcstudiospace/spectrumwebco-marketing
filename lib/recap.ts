@@ -6,6 +6,7 @@ import {
   RECAP_TOOL,
   type Recap,
 } from "@/convex/lib/recap";
+import { RECAP_CARD_KEYS } from "@/convex/lib/draft";
 import type { MeetingRecapExcerpt, MeetingRecapProps } from "@/emails/MeetingRecap";
 import type { Meeting } from "@/lib/meetings";
 import { shapeSpoken } from "@/lib/ming-plans";
@@ -200,23 +201,18 @@ function fallbackReason(error?: string) {
 
 function cardFrom(meeting: Meeting): MeetingRecapProps["card"] {
   // The visitor's confirmation rides the shared Meeting draft type
-  // (lib/meetings.ts); no local extension.
+  // (lib/meetings.ts); no local extension. The rendered keys come from the
+  // shared RECAP_CARD_KEYS list, so the email and the sweep's content gate
+  // can't drift.
   const draft = meeting.draft ?? {};
   // Catalogue-titled chosen shape (D-08): shapeSpoken validates the stored
   // planId and choice, so a stale or unknown pair yields no label.
   const spoken = draft.planId && draft.shapeChoice ? shapeSpoken(draft.planId, draft.shapeChoice) : null;
+  const rendered: { [K in (typeof RECAP_CARD_KEYS)[number]]?: string } = {};
+  for (const key of RECAP_CARD_KEYS) rendered[key] = draft[key];
   const card = {
-    candidateArchitecture: meeting.draft?.candidateArchitecture,
-    firstSlice: meeting.draft?.firstSlice,
-    openQuestion: meeting.draft?.openQuestion,
-    askNext: meeting.draft?.askNext,
-    splitA: meeting.draft?.splitA,
-    splitB: meeting.draft?.splitB,
+    ...rendered,
     voiceUrl: meeting.voiceUrl,
-    observedOnScreen: meeting.draft?.observedOnScreen,
-    preferredContact: meeting.draft?.preferredContact,
-    preferredTimes: meeting.draft?.preferredTimes,
-    confirmed: draft.confirmed,
     chosenShape: spoken ? spoken.label : undefined,
   };
   return Object.values(card).some(Boolean) ? card : undefined;

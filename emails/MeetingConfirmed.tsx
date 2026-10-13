@@ -2,14 +2,11 @@ import { AGENT } from "../convex/lib/site";
 import Shell from "./components/Shell";
 import MeetingAgenda from "./components/MeetingAgenda";
 import {
-  Actions,
   Details,
-  FallbackUrl,
   Lede,
   Panel,
   PanelText,
   Paragraph,
-  PrimaryButton,
   TextLink,
   Title,
 } from "./components/ui";
@@ -19,7 +16,6 @@ export type MeetingConfirmedProps = {
   name: string;
   when: string;
   timezone: string;
-  roomUrl?: string;
   mode: "now" | "scheduled";
   topic: string;
   cardUrl?: string;
@@ -30,36 +26,29 @@ export const subject = ({ mode, when }: Pick<MeetingConfirmedProps, "mode" | "wh
     ? "Your intro call with Spectrum Web Co is starting now"
     : `Confirmed: your intro call with Spectrum Web Co, ${when}`;
 
-export default function MeetingConfirmed({ name, when, timezone, roomUrl, mode, topic, cardUrl }: MeetingConfirmedProps) {
+export default function MeetingConfirmed({ name, when, timezone, mode, topic, cardUrl }: MeetingConfirmedProps) {
   const first = firstName(name) ?? name;
   const live = mode === "now";
-  const open = live && Boolean(roomUrl);
 
   return (
     <Shell
       preview={
-        open
-          ? "The room is open. Join the video room whenever you're ready."
-          : live
-            ? "Your call room is being set up. Your video room link follows in a few minutes."
-            : roomUrl
-              ? `You're booked in for ${when} (${timezone}). Here's your video room link.`
-              : `You're booked in for ${when} (${timezone}). Your room link follows shortly.`
+        live
+          ? "Your call is starting now. Reply if you need a hand joining."
+          : `You're booked in for ${when} (${timezone}). Details below.`
       }
       eyebrow={live ? "Live — Intro call" : "Booked — Intro call"}
     >
-      <Title>{open ? `The room is open, ${first}.` : live ? `Your call is being set up, ${first}.` : `You're booked in, ${first}.`}</Title>
+      <Title>{live ? `Your call is starting now, ${first}.` : `You're booked in, ${first}.`}</Title>
       <Lede>
-        {open
-          ? "Your intro call is ready. Join the video room whenever you're set."
-          : live
-            ? "We're setting up your video room now. The link follows by email in a few minutes."
-            : "Your intro call with Spectrum Web Co is confirmed. The details are below."}
+        {live
+          ? "Your intro call is starting now. If you need a hand joining, just reply to this email."
+          : "Your intro call with Spectrum Web Co is confirmed. The details are below."}
       </Lede>
       <Details
         rows={[
           { label: "When", value: live ? `Now — ${when} (${timezone})` : `${when} (${timezone})` },
-          { label: "Where", value: roomUrl ? "Video room (link below)" : "Video room (link to follow)" },
+          { label: "Where", value: "Video room on this site" },
           { label: "Topic", value: topic },
           { label: "Host", value: `${AGENT}, our SI host` },
           ...(cardUrl ? [{ label: "Draft notes", value: "Open during the call" }] : []),
@@ -77,22 +66,14 @@ export default function MeetingConfirmed({ name, when, timezone, roomUrl, mode, 
         </PanelText>
         <MeetingAgenda />
       </Panel>
-      {roomUrl ? (
-        <>
-          <Actions>
-            <PrimaryButton href={roomUrl}>Join the video room</PrimaryButton>
-          </Actions>
-          <FallbackUrl href={roomUrl} />
-        </>
-      ) : live ? (
+      {live ? (
         <Paragraph>
-          Your video room link is still being created. We&apos;ll email it to you in a few minutes, and {AGENT} joins as
-          soon as the room is ready.
+          Your call is starting now. If you need a hand joining, just reply to this email and we&apos;ll get you in.
         </Paragraph>
       ) : (
         <Paragraph>
-          Your video room link is still being created. We&apos;ll email it to you as soon as it&apos;s ready, well ahead
-          of the call. A calendar file for the time is attached so it&apos;s already in your diary.
+          Your time is booked. If you need a hand joining on the day, just reply to this email. A calendar file for
+          the time is attached so it&apos;s already in your diary.
         </Paragraph>
       )}
       {cardUrl ? (

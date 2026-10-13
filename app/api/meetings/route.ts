@@ -22,7 +22,7 @@ export const dynamic = "force-dynamic";
 
 type Booked =
   | { ok: false; reason: "slot_taken" | "rate_limited" | "busy" }
-  | { ok: true; id: string; status: string; roomUrl?: string; cardToken?: string; cardUrl?: string; error: string };
+  | { ok: true; id: string; status: string; cardToken?: string; cardUrl?: string; error: string };
 
 const notice = {
   rate_limited: "You’ve booked a few calls already today. Reply to your confirmation email or send us a message and we’ll find a time.",
@@ -199,7 +199,8 @@ export async function POST(request: Request) {
     return reply({ ok: false, reason: result.reason, message: booking.states.taken }, 409);
   }
 
-  const roomUrl = result.roomUrl;
+  // D-03: book never returns a roomUrl (the room opens at slot start or on
+  // join), so the dead contract is gone from the type, the mails and the reply.
   const when = whenLabel(start, zone);
   const cardUrl = result.cardToken && /^[a-f0-9]{32}$/.test(result.cardToken) ? `${base}${cardPath(result.cardToken)}` : undefined;
   if (result.error) console.error("meeting needs attention", { hop: "convex", id: result.id, state: result.status, error: result.error });
@@ -210,7 +211,6 @@ export async function POST(request: Request) {
       email,
       when,
       timezone: zone,
-      roomUrl,
       mode,
       topic: need.label,
       cardUrl,
@@ -235,9 +235,8 @@ export async function POST(request: Request) {
       topic: need.label,
       notes: notes || undefined,
       when: whenLabel(start, ZONE),
-      roomUrl: roomUrl || undefined,
       mode,
-      issue: result.error && !roomUrl ? result.error : undefined,
+      issue: result.error ? result.error : undefined,
     },
   );
   if (mailed.some((sent) => !sent)) {
@@ -256,7 +255,6 @@ export async function POST(request: Request) {
   return reply({
     ok: true,
     status: result.status,
-    roomUrl,
     cardUrl,
     when,
     message: cardUrl ? (mode === "now" ? booking.states.joinNow : booking.confirm.title) : booking.states.pending,

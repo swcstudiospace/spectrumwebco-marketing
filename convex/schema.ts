@@ -74,6 +74,7 @@ export default defineSchema({
     voiceEndsAt: v.optional(v.number()),
     roomUrl: v.optional(v.string()),
     roomClaimedAt: v.optional(v.number()),
+    roomUncertainAt: v.optional(v.number()),
     cardToken: v.optional(v.string()),
     draft: v.optional(
       v.object({
@@ -91,7 +92,6 @@ export default defineSchema({
         preferredContact: v.optional(v.string()),
         preferredTimes: v.optional(v.string()),
         confirmed: v.optional(v.string()),
-        checklistProgress: v.optional(v.string()),
       }),
     ),
     transcript: v.optional(
@@ -120,6 +120,8 @@ export default defineSchema({
     voiceRecapError: v.optional(v.string()),
     voiceRecapSentAt: v.optional(v.number()),
     voiceRecapClaimedAt: v.optional(v.number()),
+    voiceRecapDueAt: v.optional(v.number()),
+    voiceRecapAttempts: v.optional(v.number()),
     resourcesSent: v.optional(v.array(v.string())),
     perceptionAnalysis: v.optional(v.string()),
     lastError: v.string(),
