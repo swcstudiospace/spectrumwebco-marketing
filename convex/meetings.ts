@@ -78,6 +78,8 @@ type MeetingDoc = {
   roomClaimedAt?: number;
   roomUncertainAt?: number;
   cardToken?: string;
+  emailKey?: string;
+  emailVerifiedAt?: number;
   draft?: DraftCard;
   transcript?: { role: "user" | "assistant"; content: string }[];
   recap?: Recap;
@@ -263,6 +265,7 @@ export const create = internalMutation({
     const id = await ctx.db.insert("meetings", {
       ...args,
       cardToken: newToken(),
+      emailKey: newToken(),
       status: "scheduled",
       attempts: 0,
       lastError: "",
@@ -467,6 +470,7 @@ async function summonMeeting(ctx: ActionCtx, id: Id): Promise<"joined" | "skippe
       endsAt: meeting.endsAt,
       timezone: meeting.timezone,
       meetingId: String(id),
+      verified: typeof meeting.emailVerifiedAt === "number",
       callbackUrl: `${base}/api/tavus/webhook?key=${await siteKey("tavus")}`,
       maxSeconds: Math.max(600, Math.min(3600, Math.round((meeting.endsAt - Math.max(Date.now(), meeting.startsAt)) / 1000) + 300)),
     });
@@ -536,6 +540,7 @@ export const book = action({
       id: created.id as string,
       status: final?.status ?? "scheduled",
       cardToken: final?.cardToken ?? "",
+      emailKey: final?.emailKey ?? "",
       error: final?.lastError ?? "",
       existing: created.existing === true,
     };

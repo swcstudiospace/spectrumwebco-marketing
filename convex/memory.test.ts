@@ -122,6 +122,7 @@ async function seedMeeting(over: Record<string, unknown> = {}) {
       timezone: "Australia/Sydney",
       siteUrl: "https://example.test",
       status: "live",
+      emailVerifiedAt: Date.now(),
       tavusConversationId: "conv1",
       draft: FULL_DRAFT,
       attempts: 0,
@@ -213,6 +214,7 @@ describe("memory writer", () => {
           timezone: "Australia/Sydney",
           siteUrl: "https://example.test",
           status: "live",
+          emailVerifiedAt: Date.now(),
           tavusConversationId: "conv2",
           draft: { goal: "Shape the draft card during the call" },
           attempts: 0,
@@ -369,5 +371,45 @@ describe("memory writer", () => {
     for (const recall of recalls) {
       expect(recall.body).toMatchObject({ tags_match: "any_strict" });
     }
+  });
+
+  it("retains nothing for an unverified meeting and logs nothing new", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { t, id } = await seedMeeting({ emailVerifiedAt: undefined, tavusConversationId: "conv-unverified" });
+      expect(await t.query(notes, { id })).toBeNull();
+      await t.mutation(tavusEvent, {
+        secret: SECRET,
+        conversationId: "conv-unverified",
+        event: "application.transcription_ready",
+        transcript: [{ role: "user", content: "Hello" }],
+      });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      expect(hindsightCalls()).toHaveLength(0);
+      expect(logged).not.toHaveBeenCalled();
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  it("retains nothing for an impersonator call while the verified meeting recalls its notes", async () => {
+    const ada = await seedMeeting({ draft: { goal: "Ada wants the intake shaped" } });
+    const impostor = await seedMeeting({
+      email: "ada@example.com",
+      tavusConversationId: "conv-impostor",
+      emailVerifiedAt: undefined,
+      draft: { goal: "Impostor plants a false note" },
+    });
+    expect(await impostor.t.query(notes, { id: impostor.id })).toBeNull();
+    await impostor.t.action(remember, { id: impostor.id });
+    await ada.t.action(remember, { id: ada.id });
+    expect(retainCalls()).toHaveLength(1);
+    const config = hindsightConfig();
+    expect(config).not.toBeNull();
+    const adaTag = await participantTag("ada@example.com");
+    const recalled = await recallNotes(config!, "swc-customer-communication", "What did we discuss", adaTag);
+    if (!recalled.ok) throw new Error("expected Ada recall to succeed");
+    expect(recalled.text).toContain("Ada wants the intake shaped");
+    expect(recalled.text).not.toContain("Impostor plants");
   });
 });

@@ -11,7 +11,7 @@ const modules = {
   ...import.meta.glob(["./meetings.ts", "./memory.ts", "./lib/*.ts", "./crons.ts", "./voice.ts", "./room.ts"]),
 };
 
-type Booked = { ok: boolean; id: string; status: string; error: string; reason?: string; cardToken?: string };
+type Booked = { ok: boolean; id: string; status: string; error: string; reason?: string; cardToken?: string; emailKey?: string };
 type Doc = {
   status: string;
   lastError: string;
@@ -44,6 +44,8 @@ type Doc = {
   roomUrl?: string;
   roomClaimedAt?: number;
   roomUncertainAt?: number;
+  emailKey?: string;
+  emailVerifiedAt?: number;
 };
 type TavusOut = { duplicate: boolean; recap: boolean; channel: "meet" | "voice"; meeting: Doc } | null;
 
@@ -69,7 +71,7 @@ const startVoice = makeFunctionReference<
 
 const joinRoom = makeFunctionReference<
   "action",
-  { token: string },
+  { token: string; emailKey?: string },
   { ok: boolean; url?: string; reason?: string; opensAt?: number }
 >("room:joinRoom");
 const claimSummon = makeFunctionReference<"mutation", Record<string, unknown>, Record<string, unknown> | null>("meetings:claimSummon");
@@ -78,6 +80,7 @@ const claimRoom = makeFunctionReference<"mutation", { token: string }, { state: 
 const saveRoom = makeFunctionReference<"mutation", Record<string, unknown>, null>("room:saveRoom");
 const releaseRoom = makeFunctionReference<"mutation", Record<string, unknown>, null>("room:releaseRoom");
 const roomInfo = makeFunctionReference<"query", { token: string }, Record<string, unknown> | null>("room:roomInfo");
+const buildPlanForToken = makeFunctionReference<"query", { token: string }, Record<string, unknown> | null>("meetings:buildPlanForToken");
 
 const SECRET = "test-secret";
 const HOUR = 3_600_000;
@@ -163,6 +166,7 @@ beforeEach(() => {
   delete process.env.SITE_URL;
   delete process.env.TAVUS_OUTBOUND_PAL_ID;
   delete process.env.TAVUS_CHAPTER_DOCUMENTS;
+  delete process.env.TAVUS_MEMORY;
   delete process.env.HINDSIGHT_API_URL;
   delete process.env.HINDSIGHT_API_KEY;
   installFetch();
@@ -1564,7 +1568,7 @@ describe("browser room", () => {
     expect(res.status).toBe("scheduled");
     const token = String(res.cardToken);
 
-    expect(await t.action(joinRoom, { token })).toEqual({ ok: true, url: URL1, name: "Ada", conversationId: "conv1" });
+    expect(await t.action(joinRoom, { token, emailKey: String(res.emailKey) })).toEqual({ ok: true, url: URL1, name: "Ada", conversationId: "conv1" });
     const body = tavusBody();
     expect(body).toMatchObject({ pal_id: "pal_1", properties: { enable_closed_captions: true, enable_recording: false } });
     expect(body.meeting_url).toBeUndefined();
@@ -1578,6 +1582,7 @@ describe("browser room", () => {
     const stored = await t.query(get, { secret: SECRET, id: res.id });
     expect(stored).toMatchObject({ status: "live", tavusConversationId: "conv1", roomUrl: URL1 });
     expect(stored.roomClaimedAt).toBeUndefined();
+    expect(typeof stored.emailVerifiedAt).toBe("number");
 
     // The summon that was queued for the start of the slot now finds the room already open.
     expect(await t.action(summon, { id: res.id })).toBe("skipped");
@@ -1587,6 +1592,248 @@ describe("browser room", () => {
     // A page refresh asks again and gets the same room back, not a second conversation.
     expect(await t.action(joinRoom, { token })).toEqual({ ok: true, url: URL1, name: "Ada", conversationId: "conv1" });
     expect(tavusCalls()).toHaveLength(1);
+  });
+
+  it("mints a 32-hex emailKey distinct from cardToken and reuses it on repeat", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, input());
+    expect(res.emailKey).toMatch(/^[a-f0-9]{32}$/);
+    expect(res.emailKey).not.toBe(res.cardToken);
+    const again = await t.action(book, input());
+    expect(again).toMatchObject({ ok: true, id: res.id, existing: true });
+    expect(again.emailKey).toBe(res.emailKey);
+    const stored = await t.query(get, { secret: SECRET, id: res.id });
+    expect(stored.emailKey).toBe(res.emailKey);
+    expect(stored.emailVerifiedAt).toBeUndefined();
+  });
+
+  it("verifies the meeting on a keyed new-path join with tags on the single create", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    const token = String(res.cardToken);
+    expect(await t.action(joinRoom, { token, emailKey: String(res.emailKey) })).toEqual({
+      ok: true,
+      url: URL1,
+      name: "Ada",
+      conversationId: "conv1",
+    });
+    expect(tavusCreates()).toHaveLength(1);
+    expect(tavusBody().participant_tags).toHaveLength(1);
+    const stored = await t.query(get, { secret: SECRET, id: res.id });
+    expect(typeof stored.emailVerifiedAt).toBe("number");
+  });
+
+  it("leaves a keyless new-path join untagged with an identical result and no mark", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    const token = String(res.cardToken);
+    expect(await t.action(joinRoom, { token })).toEqual({ ok: true, url: URL1, name: "Ada", conversationId: "conv1" });
+    expect(tavusCreates()).toHaveLength(1);
+    expect("participant_tags" in tavusBody()).toBe(false);
+    const stored = await t.query(get, { secret: SECRET, id: res.id });
+    expect(stored.emailVerifiedAt).toBeUndefined();
+  });
+
+  it("marks verified on a keyed rejoin of an untagged summon room without creating again", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    expect(res.status).toBe("live");
+    expect("participant_tags" in tavusBody()).toBe(false);
+    const token = String(res.cardToken);
+    expect(await t.action(joinRoom, { token, emailKey: String(res.emailKey) })).toEqual({
+      ok: true,
+      url: URL1,
+      name: "Ada",
+      conversationId: "conv1",
+    });
+    expect(tavusCreates()).toHaveLength(1);
+    expect(typeof (await t.query(get, { secret: SECRET, id: res.id })).emailVerifiedAt).toBe("number");
+  });
+
+  it("marks verified on a keyed adopted join without creating again", async () => {
+    tavusHangs = 1;
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    const token = String(res.cardToken);
+    expect(await t.action(joinRoom, { token })).toEqual({ ok: false, reason: "pending" });
+    expect(tavusCreates()).toHaveLength(1);
+    roomList = [
+      { conversation_id: "conv-adopted", conversation_name: `Browser call — Ada · m:${res.id}`, conversation_url: "https://tavus.daily.co/conv-adopted" },
+    ];
+    vi.setSystemTime(Date.now() + 91_000);
+    expect(await t.action(joinRoom, { token, emailKey: String(res.emailKey) })).toEqual({
+      ok: true,
+      url: "https://tavus.daily.co/conv-adopted",
+      name: "Ada",
+      conversationId: "conv-adopted",
+    });
+    expect(tavusCreates()).toHaveLength(1);
+    expect(typeof (await t.query(get, { secret: SECRET, id: res.id })).emailVerifiedAt).toBe("number");
+  });
+
+  it("keeps the first emailVerifiedAt on a second verified join", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    const token = String(res.cardToken);
+    const key = String(res.emailKey);
+    await t.action(joinRoom, { token, emailKey: key });
+    const first = (await t.query(get, { secret: SECRET, id: res.id })).emailVerifiedAt;
+    expect(typeof first).toBe("number");
+    vi.setSystemTime(Date.now() + 60_000);
+    await t.action(joinRoom, { token, emailKey: key });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).emailVerifiedAt).toBe(first);
+    expect(tavusCreates()).toHaveLength(1);
+  });
+
+  it("never marks on early, over or pending joins even with the key", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN, { name: "Grace Hopper", email: "grace@example.com" }));
+    expect(await t.mutation(claimSummon, { id: res.id })).toMatchObject({ status: "joining" });
+    expect(await t.action(joinRoom, { token: String(res.cardToken), emailKey: String(res.emailKey) })).toEqual({
+      ok: false,
+      reason: "pending",
+    });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).emailVerifiedAt).toBeUndefined();
+    const future = await t.action(book, input());
+    const token = String(future.cardToken);
+    const key = String(future.emailKey);
+    expect(await t.action(joinRoom, { token, emailKey: key })).toMatchObject({ ok: false, reason: "early" });
+    vi.setSystemTime(Date.now() + WEEK + 29 * 60_000);
+    expect(await t.action(joinRoom, { token, emailKey: key })).toEqual({ ok: false, reason: "over" });
+    expect((await t.query(get, { secret: SECRET, id: future.id })).emailVerifiedAt).toBeUndefined();
+    expect(tavusCalls()).toHaveLength(0);
+  });
+
+  it("treats a wrong, malformed or missing key like no key with an identical result", async () => {
+    const cases = [
+      { email: "wrong@example.com", emailKey: "b".repeat(32) },
+      { email: "malformed@example.com", emailKey: "XYZ" },
+      { email: "missing@example.com", emailKey: undefined },
+    ] as const;
+    let created = 0;
+    for (const { email, emailKey: presented } of cases) {
+      // A fresh instance per iteration: each booking needs the join window
+      // open now, and only the FIVE_MIN slot is joinable without time travel.
+      const t = convexTest(schema, modules);
+      const res = await t.action(book, at(FIVE_MIN, { email }));
+      const result =
+        presented === undefined
+          ? await t.action(joinRoom, { token: String(res.cardToken) })
+          : await t.action(joinRoom, { token: String(res.cardToken), emailKey: presented });
+      created += 1;
+      expect(result).toEqual({ ok: true, url: `https://tavus.daily.co/conv${created}`, name: "Ada", conversationId: `conv${created}` });
+      expect("participant_tags" in tavusBody(tavusCreates().length - 1)).toBe(false);
+      expect((await t.query(get, { secret: SECRET, id: res.id })).emailVerifiedAt).toBeUndefined();
+    }
+    expect(tavusCreates()).toHaveLength(3);
+  });
+
+  it("never logs the key when a keyed create fails", async () => {
+    tavusFails = 1;
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(await t.action(joinRoom, { token: String(res.cardToken), emailKey: String(res.emailKey) })).toEqual({
+        ok: false,
+        reason: "failed",
+      });
+      expect(JSON.stringify(logged.mock.calls)).not.toContain(String(res.emailKey));
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  it("gives a stranger a different key and leaves a legacy repeat keyless and unverifiable", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, input());
+    const stranger = await t.action(book, now({ email: "stranger@example.com" }));
+    expect(stranger.emailKey).toMatch(/^[a-f0-9]{32}$/);
+    expect(stranger.emailKey).not.toBe(res.emailKey);
+    const legacyId = await t.run((ctx) =>
+      ctx.db.insert("meetings", {
+        name: "Legacy Visitor",
+        email: "legacy@example.com",
+        topic: "Ship a Product",
+        mode: "scheduled",
+        startsAt: Date.now() + WEEK,
+        endsAt: Date.now() + WEEK + 1_800_000,
+        timezone: "Australia/Sydney",
+        siteUrl: "https://example.test",
+        status: "scheduled",
+        cardToken: "c".repeat(32),
+        attempts: 0,
+        lastError: "",
+        createdAt: Date.now(),
+      }),
+    );
+    const repeat = await t.action(book, input({ email: "legacy@example.com" }));
+    expect(repeat).toMatchObject({ ok: true, existing: true });
+    expect(String(repeat.id)).toBe(String(legacyId));
+    expect(repeat.emailKey).toBe("");
+    vi.setSystemTime(Date.now() + WEEK - FIVE_MIN);
+    expect(await t.action(joinRoom, { token: "c".repeat(32), emailKey: "d".repeat(32) })).toMatchObject({ ok: true });
+    expect((await t.query(get, { secret: SECRET, id: String(legacyId) })).emailVerifiedAt).toBeUndefined();
+  });
+
+  it("keeps emailKey and emailVerifiedAt out of public token queries and join results", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    const token = String(res.cardToken);
+    const key = String(res.emailKey);
+    const joined = await t.action(joinRoom, { token, emailKey: key });
+    expect(joined).toEqual({ ok: true, url: URL1, name: "Ada", conversationId: "conv1" });
+    const info = await t.query(roomInfo, { token });
+    const plan = await t.query(buildPlanForToken, { token });
+    for (const value of [joined, info, plan]) {
+      const serialised = JSON.stringify(value);
+      expect(serialised).not.toContain(key);
+      expect(serialised).not.toContain("emailKey");
+      expect(serialised).not.toContain("emailVerifiedAt");
+    }
+  });
+
+  it("summons tagless for an unverified row and tagged for a verified row", async () => {
+    const t = convexTest(schema, modules);
+    const fresh = await t.action(book, now());
+    expect(fresh.status).toBe("live");
+    expect("participant_tags" in tavusBody()).toBe(false);
+    const verifiedId = await t.run((ctx) =>
+      ctx.db.insert("meetings", {
+        name: "Verified Visitor",
+        email: "verified@example.com",
+        topic: "Ship a Product",
+        mode: "now",
+        startsAt: Date.now(),
+        endsAt: Date.now() + 1_800_000,
+        timezone: "Australia/Sydney",
+        siteUrl: "https://example.test",
+        status: "scheduled",
+        emailVerifiedAt: Date.now(),
+        attempts: 0,
+        lastError: "",
+        createdAt: Date.now(),
+      }),
+    );
+    expect(await t.action(summon, { id: String(verifiedId) })).toBe("joined");
+    expect(tavusCreates()).toHaveLength(2);
+    expect(tavusBody(1).participant_tags).toHaveLength(1);
+  });
+
+  it("sends voice tags only for a verified meeting", async () => {
+    process.env.TAVUS_OUTBOUND_PAL_ID = "pal_voice";
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, input());
+    expect(await t.action(startVoice, { secret: SECRET, id: res.id, consent: true })).toMatchObject({ ok: true });
+    expect("participant_tags" in tavusBody()).toBe(false);
+    const res2 = await t.action(book, at(WEEK + 2 * HOUR, { email: "grace@example.com" }));
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res2.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, { emailVerifiedAt: Date.now() });
+    });
+    expect(await t.action(startVoice, { secret: SECRET, id: res2.id, consent: true })).toMatchObject({ ok: true });
+    expect(tavusBody(1).participant_tags).toHaveLength(1);
   });
 
   it("keeps the room shut before the window opens and once the slot is nearly over", async () => {

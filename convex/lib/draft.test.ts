@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanBeat, paceLine, readbackSay, SAY, screenObserved } from "./draft";
+import { cardPath, cleanBeat, emailCardPath, paceLine, readbackSay, SAY, screenObserved } from "./draft";
 
 describe("cleanBeat", () => {
   it("rejects an empty line and a price or a week count", () => {
@@ -91,5 +91,30 @@ describe("paceLine", () => {
   it("plays back when only a few minutes remain", () => {
     const now = Date.now();
     expect(paceLine({ cue: "detail", endsAt: now + 3 * 60_000, now, draft: empty }).action).toBe("readback");
+  });
+});
+
+describe("emailCardPath", () => {
+  const token = "a".repeat(32);
+  const key = "b".repeat(32);
+
+  it("keys a valid key into the fragment", () => {
+    expect(emailCardPath(token, key)).toBe(`${cardPath(token)}#k=${key}`);
+  });
+
+  it("falls back to the plain path for missing or malformed keys", () => {
+    const plain = cardPath(token);
+    expect(emailCardPath(token, undefined)).toBe(plain);
+    expect(emailCardPath(token, "")).toBe(plain);
+    expect(emailCardPath(token, "B".repeat(32))).toBe(plain);
+    expect(emailCardPath(token, "b".repeat(31))).toBe(plain);
+    expect(emailCardPath(token, "b".repeat(33))).toBe(plain);
+    expect(emailCardPath(token, `k=${key}`)).toBe(plain);
+  });
+
+  it("never emits a query string", () => {
+    for (const result of [emailCardPath(token, key), emailCardPath(token, undefined)]) {
+      expect(result).not.toContain("?");
+    }
   });
 });

@@ -26,6 +26,7 @@ export const notes = internalQuery({
     if (memoryOff()) return null;
     const meeting = await ctx.db.get(args.id);
     if (!meeting?.email) return null;
+    if (typeof meeting.emailVerifiedAt !== "number") return null;
     const items = callNotes(meeting.draft);
     if (!items.length) return null;
     return { tag: await participantTag(meeting.email), items };

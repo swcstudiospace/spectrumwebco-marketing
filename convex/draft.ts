@@ -232,7 +232,7 @@ export const visitorTag = query({
     // D-08: memory off keeps every call stateless, so no tag leaves Convex.
     if (memoryOff()) return null;
     const meeting = await byConversation(ctx, args.conversationId);
-    if (!meeting?.email) return null;
+    if (!meeting?.email || typeof meeting.emailVerifiedAt !== "number") return null;
     return { tag: await participantTag(meeting.email), id: meeting._id };
   },
 });

@@ -18,6 +18,9 @@ type Meeting = {
   endsAt: number;
   timezone: string;
   siteUrl: string;
+  // Whether the originating meeting was email-verified when claimed;
+  // the voice room never marks verification itself.
+  verified: boolean;
 };
 
 // A claim older than this is treated as abandoned (the action died between claim and save), so the next request may create the room.
@@ -67,6 +70,7 @@ export const claimVoice = internalMutation({
         endsAt: meeting.endsAt,
         timezone: meeting.timezone,
         siteUrl: meeting.siteUrl,
+        verified: typeof meeting.emailVerifiedAt === "number",
       },
     };
   },
@@ -125,6 +129,7 @@ export const startVoice = action({
         startsAt: voiceStartsAt,
         endsAt: voiceEndsAt,
         timezone: meeting.timezone,
+        verified: meeting.verified,
         callbackUrl: `${base}/api/tavus/webhook?key=${await siteKey("tavus")}`,
         maxSeconds: seconds,
       });

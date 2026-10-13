@@ -87,6 +87,10 @@ export default defineSchema({
     roomClaimedAt: v.optional(v.number()),
     roomUncertainAt: v.optional(v.number()),
     cardToken: v.optional(v.string()),
+    // Optional so legacy rows read as unverified (fail closed).
+    emailKey: v.optional(v.string()),
+    // Optional so legacy rows read as unverified (fail closed).
+    emailVerifiedAt: v.optional(v.number()),
     draft: v.optional(
       v.object({
         goal: v.optional(v.string()),

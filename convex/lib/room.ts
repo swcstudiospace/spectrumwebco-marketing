@@ -11,6 +11,18 @@ export const ROOM_LEASE_MS = 90_000;
 export const ROOM_MIN_LEFT_MS = 2 * 60_000;
 // An existing room can be rejoined this long after the slot ends (Tavus allows a five-minute grace on call length).
 export const ROOM_GRACE_MS = 5 * 60_000;
+// The per-meeting email-ownership proof: a 32-hex secret minted at insert.
+// Shape-checked on both sides before the constant-time compare, so a
+// malformed value is silently "no key", never an error echo.
+export const EMAIL_KEY = /^[a-f0-9]{32}$/;
+
+export function emailKeyMatches(stored: string | undefined, presented: string | undefined): boolean {
+  if (!stored || !presented) return false;
+  if (!EMAIL_KEY.test(stored) || !EMAIL_KEY.test(presented)) return false;
+  let diff = 0;
+  for (let i = 0; i < stored.length; i++) diff |= stored.charCodeAt(i) ^ presented.charCodeAt(i);
+  return diff === 0;
+}
 
 export type RoomFacts = {
   status: string;
