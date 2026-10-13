@@ -43,6 +43,7 @@ type Doc = {
   draft?: DraftCard;
   roomUrl?: string;
   roomClaimedAt?: number;
+  roomUncertainAt?: number;
 };
 type TavusOut = { duplicate: boolean; recap: boolean; channel: "meet" | "voice"; meeting: Doc } | null;
 
@@ -106,8 +107,15 @@ let tavusFails = 0;
 // tests can tell the summon's room from the visitor's. The first call of a
 // test is still conv1, keeping the existing single-room assertions.
 let tavusSeq = 0;
+// Uncertain-create reconciliation: tavusHangs simulates a create whose reply
+// is lost, roomList is the List Conversations answer, and roomListFails a
+// failed lookup.
+let tavusHangs = 0;
+let roomList: { conversation_id: string; conversation_name: string; conversation_url: string }[] = [];
+let roomListFails = false;
 
 const tavusCalls = () => calls.filter((c) => c.url.includes("tavusapi.com"));
+const tavusCreates = () => tavusCalls().filter((c) => !c.url.includes("conversations?"));
 const tavusBody = (n = 0) => JSON.parse(String(tavusCalls()[n]?.init?.body));
 const notifyBodies = () => calls.filter((c) => c.url.includes("/api/meetings/notify")).map((c) => JSON.parse(String(c.init?.body)));
 
@@ -119,6 +127,16 @@ function installFetch() {
       calls.push({ url: String(url), init });
       const u = String(url);
       if (u.includes("tavusapi.com")) {
+        if (u.includes("conversations?")) {
+          if (roomListFails) return new Response("nope", { status: 500 });
+          return Response.json({ data: roomList });
+        }
+        if (tavusHangs > 0) {
+          tavusHangs--;
+          const timedOut = new Error("The operation timed out");
+          timedOut.name = "TimeoutError";
+          throw timedOut;
+        }
         if (tavusFails > 0) {
           tavusFails--;
           return new Response("nope", { status: 500 });
@@ -136,6 +154,9 @@ beforeEach(() => {
   vi.useFakeTimers();
   tavusFails = 0;
   tavusSeq = 0;
+  tavusHangs = 0;
+  roomList = [];
+  roomListFails = false;
   process.env.SITE_SERVER_SECRET = SECRET;
   process.env.TAVUS_API_KEY = "tavus-key";
   process.env.TAVUS_PAL_ID = "pal_1";
@@ -1347,12 +1368,12 @@ describe("meetings", () => {
     await t.run(async (ctx) => {
       const id = ctx.db.normalizeId("meetings", res.id);
       if (!id) throw new Error("missing");
-      await ctx.db.patch(id, { voiceConversationId: "voice1", voiceUrl: "https://tavus.daily.co/voice1" });
+      await ctx.db.patch(id, { voiceConversationId: "voice1" });
     });
     await t.mutation(tavusEvent, { secret: SECRET, conversationId: "voice1", event: "application.transcription_ready", transcript: [] });
-    // The fixture carries no recap, no voiceRecap and no draft beats: both
-    // due dates arm, but neither leg dispatches a content-free fallback nor
-    // consumes an attempt.
+    // The fixture carries no recap, no voiceRecap, no draft beats and no
+    // booked voice room: both due dates arm, but neither leg dispatches a
+    // content-free fallback nor consumes an attempt.
     const setup = await t.query(get, { secret: SECRET, id: res.id });
     expect(setup).toMatchObject({ transcript: [], voiceTranscript: [] });
     expect(setup.recap).toBeUndefined();
@@ -1365,6 +1386,24 @@ describe("meetings", () => {
     const stored = await t.query(get, { secret: SECRET, id: res.id });
     expect(stored.recapAttempts).toBeUndefined();
     expect(stored.voiceRecapAttempts).toBeUndefined();
+  });
+
+  it("sends the owner recap for a booked voice room when the transcript came back empty", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.mutation(tavusEvent, { secret: SECRET, conversationId: "conv1", event: "application.transcription_ready", transcript: [] });
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, { voiceConversationId: "voice1", voiceUrl: "https://tavus.daily.co/voice1" });
+    });
+    // No transcript turns, no analysis and no beats — but the booked voice
+    // room renders in the owner recap, so Ove hears about the follow-up.
+    vi.setSystemTime(Date.now() + 10 * 60_000 + 1_000);
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies().filter((b) => b.kind === "recap")).toContainEqual({ id: res.id, kind: "recap" });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).recapAttempts).toBe(1);
   });
 
   it("retries a failed analysis send when the transcript came back empty", async () => {
@@ -1403,17 +1442,38 @@ describe("meetings", () => {
     expect((await t.query(get, { secret: SECRET, id: res.id })).voiceRecapAttempts).toBe(1);
   });
 
-  it("sends the fallback recap from draft beats when the transcript came back empty", async () => {
+  it("sends the fallback recap from a rendered draft beat when the transcript came back empty", async () => {
     const t = convexTest(schema, modules);
     const res = await t.action(book, now());
     await t.mutation(tavusEvent, { secret: SECRET, conversationId: "conv1", event: "application.transcription_ready", transcript: [] });
     await t.run(async (ctx) => {
       const id = ctx.db.normalizeId("meetings", res.id);
       if (!id) throw new Error("missing");
-      await ctx.db.patch(id, { draft: { goal: "Shape the intake flow" } });
+      await ctx.db.patch(id, { draft: { candidateArchitecture: "Next.js on Vercel" } });
     });
-    // No transcript turns and no analysis, but the draft beat is reportable:
-    // the sweep sends the fallback recap.
+    // No transcript turns and no analysis, but the rendered beat is
+    // reportable: the sweep sends the fallback recap.
+    vi.setSystemTime(Date.now() + 10 * 60_000 + 1_000);
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id: res.id, kind: "recap" });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).recapAttempts).toBe(1);
+  });
+
+  it("sends the fallback recap from saved follow-up notes when the transcript came back empty", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.mutation(tavusEvent, { secret: SECRET, conversationId: "conv1", event: "application.transcription_ready", transcript: [] });
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, {
+        draft: { preferredContact: "email", preferredTimes: "Weekday afternoons", confirmed: "Shaping the intake" },
+      });
+    });
+    // No transcript turns, no analysis and no beats — but the saved
+    // preference and confirmation render in the owner recap, so the sweep
+    // sends the fallback instead of dropping the notes.
     vi.setSystemTime(Date.now() + 10 * 60_000 + 1_000);
     await t.mutation(sweep, {});
     await t.finishAllScheduledFunctions(vi.runAllTimers);
@@ -1638,6 +1698,103 @@ describe("browser room", () => {
     expect(await t.action(joinRoom, { token })).toEqual({ ok: true, url: URL1, name: "Ada", conversationId: "conv1" });
     expect(tavusCalls()).toHaveLength(1);
     expect(await t.query(get, { secret: SECRET, id: res.id })).toMatchObject({ status: "live", tavusConversationId: "conv1", roomUrl: URL1 });
+  });
+
+  it("keeps the lease and marks uncertainty when the create times out", async () => {
+    tavusHangs = 1;
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    const token = String(res.cardToken);
+    // The reply is lost, so the attempt is ambiguous — not a confirmed
+    // failure: the lease is kept and the row is marked uncertain.
+    expect(await t.action(summon, { id: res.id })).toBe("failed");
+    const stored = await t.query(get, { secret: SECRET, id: res.id });
+    expect(stored).toMatchObject({ status: "scheduled" });
+    expect(stored.roomClaimedAt).toBeGreaterThan(0);
+    expect(stored.roomUncertainAt).toBeGreaterThan(0);
+    // Before the lease expires nothing creates again: the summon skips and
+    // the visitor waits, and the create carried the per-meeting marker.
+    expect(await t.action(summon, { id: res.id })).toBe("skipped");
+    expect(await t.action(joinRoom, { token })).toEqual({ ok: false, reason: "pending" });
+    expect(tavusCreates()).toHaveLength(1);
+    expect(JSON.stringify(tavusBody())).toContain(`m:${res.id}`);
+  });
+
+  it("adopts the timed-out room on the summon path without creating again", async () => {
+    tavusHangs = 1;
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    expect(await t.action(summon, { id: res.id })).toBe("failed");
+    roomList = [
+      { conversation_id: "conv-adopted", conversation_name: `Browser call — Ada · m:${res.id}`, conversation_url: "https://tavus.daily.co/conv-adopted" },
+    ];
+    vi.setSystemTime(Date.now() + 91_000);
+    expect(await t.action(summon, { id: res.id })).toBe("joined");
+    expect(tavusCreates()).toHaveLength(1);
+    const stored = await t.query(get, { secret: SECRET, id: res.id });
+    expect(stored).toMatchObject({ status: "live", tavusConversationId: "conv-adopted", roomUrl: "https://tavus.daily.co/conv-adopted" });
+    expect(stored.roomUncertainAt).toBeUndefined();
+  });
+
+  it("adopts the timed-out room on the visitor path without creating again", async () => {
+    tavusHangs = 1;
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    const token = String(res.cardToken);
+    expect(await t.action(joinRoom, { token })).toEqual({ ok: false, reason: "pending" });
+    expect(tavusCreates()).toHaveLength(1);
+    roomList = [
+      { conversation_id: "conv-adopted", conversation_name: `Browser call — Ada · m:${res.id}`, conversation_url: "https://tavus.daily.co/conv-adopted" },
+    ];
+    vi.setSystemTime(Date.now() + 91_000);
+    expect(await t.action(joinRoom, { token })).toEqual({
+      ok: true,
+      url: "https://tavus.daily.co/conv-adopted",
+      name: "Ada",
+      conversationId: "conv-adopted",
+    });
+    expect(tavusCreates()).toHaveLength(1);
+  });
+
+  it("creates once when the reconcile lookup finds nothing", async () => {
+    tavusHangs = 1;
+    roomList = [];
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    expect(await t.action(summon, { id: res.id })).toBe("failed");
+    expect(tavusCreates()).toHaveLength(1);
+    vi.setSystemTime(Date.now() + 91_000);
+    expect(await t.action(summon, { id: res.id })).toBe("joined");
+    expect(tavusCreates()).toHaveLength(2);
+    const stored = await t.query(get, { secret: SECRET, id: res.id });
+    expect(stored).toMatchObject({ status: "live", tavusConversationId: "conv1" });
+    expect(stored.roomUncertainAt).toBeUndefined();
+  });
+
+  it("creates nothing when the reconcile lookup fails", async () => {
+    tavusHangs = 1;
+    roomListFails = true;
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN));
+    expect(await t.action(summon, { id: res.id })).toBe("failed");
+    vi.setSystemTime(Date.now() + 91_000);
+    expect(await t.action(summon, { id: res.id })).toBe("failed");
+    // The new claim's lease is kept and the uncertainty refreshed: no second
+    // paid conversation is risked on an unreadable listing.
+    expect(tavusCreates()).toHaveLength(1);
+    const stored = await t.query(get, { secret: SECRET, id: res.id });
+    expect(stored.roomClaimedAt).toBeGreaterThan(0);
+    expect(stored.roomUncertainAt).toBeGreaterThan(0);
+  });
+
+  it("tags the create with a per-meeting marker that survives long names", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, at(FIVE_MIN, { name: "Ada Lovelace Anderson Johnson Smith Williams Brown Davis Miller Wilson Moore Taylor Thomas".repeat(3) }));
+    expect(await t.action(summon, { id: res.id })).toBe("joined");
+    const name = String(tavusBody().conversation_name);
+    expect(name.startsWith("Browser call — ")).toBe(true);
+    expect(name.length).toBeLessThanOrEqual(120);
+    expect(name.endsWith(`· m:${res.id}`)).toBe(true);
   });
 
   it("reports not_configured and frees the claim when no PAL is set", async () => {

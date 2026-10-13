@@ -16,7 +16,6 @@ const base = {
   name: "Jordan Lee",
   when: "Thursday 9 October, 10:30 am",
   timezone: "Australia/Sydney",
-  roomUrl: "https://tavus.daily.co/c1",
   topic: "AI intake assistant for a clinic network",
 } as const;
 
@@ -82,34 +81,25 @@ describe("mailMeeting visitor email", () => {
   });
 });
 
-describe("MeetingConfirmed room/mode variants", () => {
+describe("MeetingConfirmed no-link fallback", () => {
   const cardUrl = `https://www.spectrumweb.co/meeting/${"ab".repeat(16)}`;
 
-  it("shows the join button and room link for now + roomUrl", async () => {
+  it("starts the call now for now mode with no room link and no follow-up promise", async () => {
     const html = await render(createElement(MeetingConfirmed, { ...base, mode: "now" }));
-    expect(html).toContain("Join the video room");
-    expect(html).toContain(base.roomUrl);
-    expect(html).toContain("The room is open");
+    expect(html).not.toContain("Join the video room");
+    expect(html).not.toContain("daily.co");
+    expect(html).not.toMatch(/link follows|follows shortly|email it to you|link to follow/i);
+    expect(html).toContain("starting now");
+    expect(html).toContain("reply to this email");
   });
 
-  it("shows the join button and room link for scheduled + roomUrl", async () => {
+  it("confirms the booking for scheduled mode with no room link and no follow-up promise", async () => {
     const html = await render(createElement(MeetingConfirmed, { ...base, mode: "scheduled" }));
-    expect(html).toContain("Join the video room");
-    expect(html).toContain(base.roomUrl);
-  });
-
-  it("says the link follows with no join button for now without roomUrl", async () => {
-    const noRoom = { ...base, roomUrl: undefined };
-    const html = await render(createElement(MeetingConfirmed, { ...noRoom, mode: "now" }));
     expect(html).not.toContain("Join the video room");
-    expect(html).toContain("link follows");
-  });
-
-  it("says the link follows with no join button for scheduled without roomUrl", async () => {
-    const noRoom = { ...base, roomUrl: undefined };
-    const html = await render(createElement(MeetingConfirmed, { ...noRoom, mode: "scheduled" }));
-    expect(html).not.toContain("Join the video room");
-    expect(html).toContain("link follows");
+    expect(html).not.toContain("daily.co");
+    expect(html).not.toMatch(/link follows|follows shortly|email it to you|link to follow/i);
+    expect(html).toContain("booked in");
+    expect(html).toContain("reply to this email");
   });
 
   it("shares the agenda, phone line and draft card paragraph on every variant", async () => {
@@ -117,8 +107,6 @@ describe("MeetingConfirmed room/mode variants", () => {
     const variants = [
       { ...base, mode: "now" as const },
       { ...base, mode: "scheduled" as const },
-      { ...base, mode: "now" as const, roomUrl: undefined },
-      { ...base, mode: "scheduled" as const, roomUrl: undefined },
     ];
     for (const variant of variants) {
       const html = await render(createElement(MeetingConfirmed, { ...variant, cardUrl }));

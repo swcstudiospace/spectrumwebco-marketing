@@ -52,6 +52,28 @@ export type DraftCard = {
   preferredTimes?: string;
   confirmed?: string;
 };
+
+// Draft-card keys the owner recap email renders: lib/recap.ts cardFrom builds
+// its card from exactly these keys (plus the meeting voiceUrl and the derived
+// chosenShape label), so hasRecapCardContent below and the email share one
+// source and can't drift.
+export const RECAP_CARD_KEYS = [
+  "candidateArchitecture",
+  "firstSlice",
+  "openQuestion",
+  "askNext",
+  "splitA",
+  "splitB",
+  "observedOnScreen",
+  "preferredContact",
+  "preferredTimes",
+  "confirmed",
+] as const;
+
+// Whether the draft card holds anything the owner recap email would render.
+export function hasRecapCardContent(draft: DraftCard | undefined, voiceUrl?: string): boolean {
+  return Boolean(voiceUrl) || RECAP_CARD_KEYS.some((key) => Boolean(draft?.[key]));
+}
 export const SAY = {
   captured: "That's on the draft card. It's a draft, not agreed scope. Ove confirms it in writing.",
   confirmed: "I've noted that you confirmed it. It's a draft, not agreed scope. Ove confirms it in writing.",

@@ -74,6 +74,7 @@ export default defineSchema({
     voiceEndsAt: v.optional(v.number()),
     roomUrl: v.optional(v.string()),
     roomClaimedAt: v.optional(v.number()),
+    roomUncertainAt: v.optional(v.number()),
     cardToken: v.optional(v.string()),
     draft: v.optional(
       v.object({

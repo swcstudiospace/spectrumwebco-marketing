@@ -174,7 +174,6 @@ const previews: Preview[] = [
         name={meeting.name}
         when={meeting.when}
         timezone={meeting.timezone}
-        roomUrl={meeting.roomUrl}
         mode="scheduled"
         topic={meeting.topic}
       />
@@ -188,7 +187,6 @@ const previews: Preview[] = [
         name={meeting.name}
         when="Wednesday 1 October, 2:15 pm"
         timezone={meeting.timezone}
-        roomUrl={meeting.roomUrl}
         mode="now"
         topic={meeting.topic}
       />
