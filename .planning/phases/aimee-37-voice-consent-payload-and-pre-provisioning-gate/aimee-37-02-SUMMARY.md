@@ -107,15 +107,18 @@ exported functions, but they are plan-mandated shared-contract names consumed in
 the gate script, both dry-run tests and the unit test, which is the rule's allowed case
 (exported stable names with three-plus call sites).
 
-## Gate evidence run (for Main to fill)
+## Gate evidence run
 
-Main owns the D-14 zero-exit run after all code is merged. Record here:
+The orchestrator ran the D-14 zero-exit run on 2026-10-13 with phases 34, 35, 36 and 37 all committed on `gsd/live-launch` and a clean tracked tree. No provider was called. Log: `/tmp/v22-preflight-evidence.log`.
 
-- Meet budget line: (to fill, e.g. `ok dry-run meet: about N tokens`)
-- Voice budget line: (to fill, e.g. `ok dry-run voice: about N tokens`)
-- Exit code: (to fill, must be 0)
-- Gated commit: (to fill, `git rev-parse --short HEAD` at run time)
-- Dirty-tree note: (to fill, present or absent)
+- Meet budget line: `ok dry-run meet: about 4987 tokens`
+- Voice budget line: `ok dry-run voice: about 4979 tokens`
+- Lint, tests and build: `ok lint`, `ok test` (82 files, 1,277 tests), `ok build`
+- Exit code: 0
+- Gated commit: `1b7e428`
+- Dirty-tree note: absent
+
+The full orchestrator gate before that run was GREEN across tsc, lint (0 errors, 4 baseline warnings), 1,277/1,277 tests, the Convex type-check, the build, and the phase-28 harness at exact counts: sweep 72, resize 11, keyboard 12, cue 9, speech 4.
 
 ## Verification
 
