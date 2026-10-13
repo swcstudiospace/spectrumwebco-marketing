@@ -20,8 +20,8 @@ Order: FIX and OPTIN land and pass the gate before PROV; PROV, SMS-01 and SMS-02
 - [ ] **FIX-02** [code]: The chapter frame on the room opens when Ming's presentation `screenVideo` track starts and closes when it stops, so a slide she presents shows in the room without relying on the assumed `canvas_show_page`/`canvas_stop` tool names, which neither the Tavus presentation skill page nor the `conversation.tool_call` schema documents (F12)
 - [ ] **FIX-03** [code]: A presentation cue that names a Tavus `document_id` opens the chapter whose PDF `scripts/tavus-pal.mjs` uploaded under that id; an id that maps to no chapter keeps the chapter already open (or the plan loaded on the notes) and never opens a page outside that chapter's PDF (F12)
 - [ ] **FIX-04** [code]: Ming's lines in the room transcript and captions pass the same banned-content guard as the draft card before they render, so a price, date, effort or team-size phrase she speaks is never shown as text on the page; her audio is unchanged (F14)
-- [ ] **FIX-05** [code]: After an intro call ends, that call's notes (passed through the banned-content guard, with no email address) are retained in the Hindsight bank that recall reads, tagged only with the visitor's participant tag, so a returning visitor's recall finds their own notes and never another visitor's; with `TAVUS_MEMORY=off` nothing is retained
-- [ ] **FIX-06** [code]: A failed Hindsight retain or recall is logged with the meeting id and the failure reason, never the visitor's email, tag or note text, and never blocks or delays the owner recap or the attendee emails (IN-05)
+- [x] **FIX-05** [code]: After an intro call ends, that call's notes (passed through the banned-content guard, with no email address) are retained in the Hindsight bank that recall reads, tagged only with the visitor's participant tag, so a returning visitor's recall finds their own notes and never another visitor's; with `TAVUS_MEMORY=off` nothing is retained
+- [x] **FIX-06** [code]: A failed Hindsight retain or recall is logged with the meeting id and the failure reason, never the visitor's email, tag or note text, and never blocks or delays the owner recap or the attendee emails (IN-05)
 - [ ] **FIX-07** [code]: A caller who submits an existing booking's email and exact slot gets a response with no card token and no `/meeting/<cardToken>` link; the meeting link reaches only the booking's email address and, after double opt-in, its confirmed number (U-2b)
 - [ ] **FIX-08** [code]: With FIX-01 to FIX-07 and OPTIN-01 to OPTIN-05 in place, tests, lint, build and `node scripts/tavus-pal.mjs --dry-run` (meet and `--outbound`) pass and both system prompts stay under 5,000 tokens, before any re-provisioning
 
@@ -118,8 +118,8 @@ Which phases cover which requirements. Filled by the roadmapper.
 | FIX-02 | Phase 34 | Pending |
 | FIX-03 | Phase 34 | Pending |
 | FIX-04 | Phase 34 | Pending |
-| FIX-05 | Phase 35 | Pending |
-| FIX-06 | Phase 35 | Pending |
+| FIX-05 | Phase 35 | Complete |
+| FIX-06 | Phase 35 | Complete |
 | FIX-07 | Phase 36 | Pending |
 | FIX-08 | Phase 37 | Pending |
 | OPTIN-01 | Phase 36 | Pending |

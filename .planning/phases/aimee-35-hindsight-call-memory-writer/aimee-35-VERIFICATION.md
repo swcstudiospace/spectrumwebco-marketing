@@ -4,6 +4,7 @@ verified: 2026-10-13T00:00:00Z
 status: passed
 score: 10/10 must-haves verified
 covered_files: [".planning/phases/aimee-35-hindsight-call-memory-writer/aimee-35-01-PLAN.md", ".planning/phases/aimee-35-hindsight-call-memory-writer/aimee-35-02-PLAN.md", ".planning/phases/aimee-35-hindsight-call-memory-writer/aimee-35-01-SUMMARY.md", ".planning/phases/aimee-35-hindsight-call-memory-writer/aimee-35-02-SUMMARY.md", ".planning/phases/aimee-35-hindsight-call-memory-writer/aimee-35-CONTEXT.md", ".planning/phases/aimee-35-hindsight-call-memory-writer/aimee-35-REVIEW.md", ".planning/phases/aimee-35-hindsight-call-memory-writer/aimee-35-SECURITY.md", ".planning/phases/aimee-35-hindsight-call-memory-writer/aimee-35-VALIDATION.md", "convex/lib/hindsight.ts", "convex/lib/hindsight.test.ts", "convex/memory.ts", "convex/memory.test.ts", "convex/lib/tavus.ts", "convex/lib/tavus.test.ts", "convex/meetings.ts", "convex/meetings.test.ts", "convex/draft.ts", "convex/draft.test.ts", "app/api/tavus/tools/recall-hindsight/route.ts", "app/api/tavus/tools/recall-hindsight/route.test.ts", "app/api/tavus/webhook/route.ts", "scripts/convex-env.mjs", ".env.example", "MEETINGS-SETUP.md", "docs/ming/09-tools-slides-and-voice.md", "lib/env-example.test.ts"]
+covered_digest: "v3:sha256:ee607af51006cb3c78dd6b436284e7996909742019e048c3a75e9c59a8c4ec78"
 behavior_unverified: 0
 overrides_applied: 0
 human_verification: []

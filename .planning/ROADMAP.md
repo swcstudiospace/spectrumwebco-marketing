@@ -78,7 +78,7 @@ Owner ordering decision (2026-10-13): every code phase (34-37) lands and passes 
 - **Live** phases need the reserved Tavus allocation, provider credentials or real devices. They are run by the operator or the owner, and each one closes deferred v2.0 and v2.1 verifications with `/gsd-verify-work N`.
 
 - [ ] **Phase 34: In-Room Presentation Cues and Speech Guard** - Code: chapter frame follows Ming's screenVideo track and the uploaded document ids; her transcript and captions pass the banned-content guard (F12, F14)
-- [ ] **Phase 35: Hindsight Call Memory Writer** - Code: call notes are retained under the visitor's participant tag, and memory failures are logged without blocking the recap (FIX-05, IN-05)
+- [x] **Phase 35: Hindsight Call Memory Writer** - Code: call notes are retained under the visitor's participant tag, and memory failures are logged without blocking the recap (FIX-05, IN-05) (completed 2026-10-13)
 - [ ] **Phase 36: Booking Link Privacy and SMS Double Opt-in** - Code: a repeat booking never returns a card link, and texts go only to a number that replied YES and never said STOP (U-2b, U-1)
 - [ ] **Phase 37: Voice Consent Payload and Pre-Provisioning Gate** - Code: the voice tool sends a native boolean consent, and the whole code set passes the gate before any re-provisioning (F6, FIX-08)
 - [ ] **Phase 38: PAL Re-provisioning and Knowledge Base** - Live (operator): both PALs re-provisioned from the script, stale README removed, knowledge recrawled, `--check` clean, Convex env pointed at the new PALs
@@ -90,6 +90,7 @@ Owner ordering decision (2026-10-13): every code phase (34-37) lands and passes 
 ## Phase Details
 
 ### Phase 34: In-Room Presentation Cues and Speech Guard
+
 **Goal**: A slide Ming presents shows in the room from the signals Tavus actually sends, and nothing she says reaches the page as a price, date, effort or team-size phrase
 **Type**: Code (executable now; no Tavus call)
 **Depends on**: Nothing (first v2.2 phase; independent of phases 35 and 36)
@@ -99,10 +100,12 @@ Owner ordering decision (2026-10-13): every code phase (34-37) lands and passes 
   2. A presentation cue that names a Tavus `document_id` opens the chapter whose PDF `scripts/tavus-pal.mjs` uploaded under that id
   3. A cue whose id maps to no chapter keeps the chapter already open (or the plan loaded on the notes), and no cue ever opens a page outside that chapter's PDF
   4. A line Ming speaks that contains a price, date, effort or team-size phrase never shows in the room transcript or captions, using the same guard as the draft card, while her audio is unchanged
+
 **Plans**: TBD
 **UI hint**: yes
 
 ### Phase 35: Hindsight Call Memory Writer
+
 **Goal**: A returning visitor's recall finds their own notes from earlier calls and never another visitor's, and a memory failure never holds up the recap or the emails
 **Type**: Code (executable now; no Tavus call)
 **Depends on**: Nothing (independent of phases 34 and 36)
@@ -112,9 +115,11 @@ Owner ordering decision (2026-10-13): every code phase (34-37) lands and passes 
   2. A recall for the same participant tag returns those notes, and a recall for another visitor's tag returns none of them
   3. With `TAVUS_MEMORY=off`, nothing is retained after a call
   4. A failed retain or recall is logged with the meeting id and the failure reason only (never the visitor's email, tag or note text), and the owner recap and attendee emails still go out without delay
+
 **Plans**: TBD
 
 ### Phase 36: Booking Link Privacy and SMS Double Opt-in
+
 **Goal**: The meeting link reaches only the booker's email and a number that confirmed by reply, and no text goes to a number that has not replied YES or has said STOP
 **Type**: Code (executable now; no live text sent)
 **Depends on**: Nothing (independent of phases 34 and 35)
@@ -125,10 +130,12 @@ Owner ordering decision (2026-10-13): every code phase (34-37) lands and passes 
   3. A YES reply from that number, verified through the signed inbound webhook, records consent for the `invite` and `plan` kinds and sends the meeting link text once
   4. A number that has not replied YES receives no meeting link text, plan link text or mid-call `sms-plan` text, and Ming's mid-call text request answers that a text needs a confirmed number
   5. A STOP reply or a provider unsubscribe, before or after confirmation, records the opt-out and no further text goes to that number; a later ticked booking neither clears the stored STOP nor sends it a confirmation request
+
 **Plans**: TBD
 **UI hint**: yes
 
 ### Phase 37: Voice Consent Payload and Pre-Provisioning Gate
+
 **Goal**: The provisioned voice tool sends consent the route accepts, and the complete v2.2 code set passes the gate that must be green before any PAL is re-provisioned
 **Type**: Code (executable now; the dry runs make no provider write). Last code phase: its gate is the entry criterion of phase 38
 **Depends on**: Phase 34, Phase 35, Phase 36
@@ -137,9 +144,11 @@ Owner ordering decision (2026-10-13): every code phase (34-37) lands and passes 
   1. When a visitor agrees aloud to keep talking, the `swc_prepare_voice_followup` request the provisioned tool delivers carries `consent` as a native boolean `true` (the body template carries `consent` only as the exact `"{consent}"` placeholder, which Tavus renders as the argument's native boolean), and the voice route opens the audio-only room for it
   2. A string, missing or false `consent` is refused by the voice route before any provider work
   3. With phases 34-37 in place, tests, lint and build pass, and `node scripts/tavus-pal.mjs --dry-run` and `node scripts/tavus-pal.mjs --dry-run --outbound` succeed with both system prompts under 5,000 tokens
+
 **Plans**: TBD
 
 ### Phase 38: PAL Re-provisioning and Knowledge Base
+
 **Goal**: Both live PALs carry the final v2.2 tool schema, prompts and knowledge base, Convex production points at them, and `--check` proves there is no drift
 **Type**: Live, operator (Tavus and Convex env provider writes; no Tavus conversation). Entry criterion: the phase 37 gate is green and the v2.2 code is merged and deployed to production
 **Closes deferred**: the provisioning and knowledge legs of v2.0 phases 3 (live provisioning), 5 (VER-03), 8 (voice PAL provisioning), 9 (live `--check`), 10 (knowledge sync), 15 (LIVE-01, LIVE-02, LIVE-03) and 33 (P33-1, P33-2, P33-3, W-E), and of v2.1 phases 27 and 28 (provisioned PAL, recrawl); audit item H1. Each is graded with `/gsd-verify-work N` once phases 40-42 have run
@@ -151,9 +160,11 @@ Owner ordering decision (2026-10-13): every code phase (34-37) lands and passes 
   3. `node scripts/tavus-pal.mjs --check` and `--check --outbound` both exit 0 against the live tool and document payloads, reporting every `TAVUS_CONNECTORS` connector with only its listed tools, or no MCP layer when the variable is empty
   4. The Sydney Convex production deployment `loyal-scorpion-703` has `TAVUS_PAL_ID`, `TAVUS_OUTBOUND_PAL_ID` and `TAVUS_FACE_ID` pointing at the provisioned PALs and Ming's face, with `TAVUS_API_KEY` and `SITE_SERVER_SECRET` set (names only in any record)
   5. On the first live call (phase 40), Ming speaks the SI wording and the in-video positions from the recrawled knowledge base
+
 **Plans**: TBD
 
 ### Phase 39: Production SMS Enablement
+
 **Goal**: Production sends texts from a dedicated number and verifies replies, and a real phone completes the double opt-in end to end
 **Type**: Live, operator (Mobile Message credentials, the provider dashboard, Convex env and a real phone; no Tavus allocation). Can run alongside phase 38
 **Closes deferred**: the webhook leg of F17 and the live leg of U-1; it provides the confirmed tester number that the text legs of v2.1 phases 24 and 28 need in phases 40-42
@@ -163,9 +174,11 @@ Owner ordering decision (2026-10-13): every code phase (34-37) lands and passes 
   1. Production sends from a dedicated Mobile Message number set as `MOBILE_MESSAGE_SENDER`, with `MOBILE_MESSAGE_API_USERNAME` and `MOBILE_MESSAGE_API_PASSWORD` set server-side (names only in any doc), and consent texts carry the platform's appended STOP instruction
   2. `https://<site>/api/sms/inbound` is registered as the inbound webhook with no key in the URL, the generated Webhook Signing Secret is set as `MOBILE_MESSAGE_WEBHOOK_SECRET`, and a real reply from a phone passes signature verification
   3. On a real phone, a booking with the box ticked receives the confirmation text and nothing else; after the YES reply the meeting link text arrives exactly once
+
 **Plans**: TBD
 
 ### Phase 40: Live Intro Call and Email Round Trip
+
 **Goal**: A real visitor books, joins and completes a 30-minute call with Ming on the final code, and every tool, slide, voice room, recap, memory note and email does what the deferred phases promised
 **Type**: Live, owner (spends the reserved Tavus allocation; QA script steps 4 to 7 in MEETINGS-SETUP.md, in the same session as phases 41 and 42)
 **Closes deferred**: v2.0 phases 3, 4, 5 (VER-04), 6, 8, 9 (voice continuity), 10, 15 (VER-04 room call), 31 (OVL-05, audit item H2) and 33 (P33-4, P33-5, voice recap); v2.1 phases 23, 24, 27 and 28 (live email); confirms FIX-01, FIX-02, FIX-03 and FIX-05 live
@@ -177,9 +190,11 @@ Owner ordering decision (2026-10-13): every code phase (34-37) lands and passes 
   3. When Ming presents a chapter, the matching chapter opens on the stage with her face in picture-in-picture and a stage chip or Ask-Ming request does not fight her cue; after the visitor agrees aloud, the voice link appears on the draft card and the audio-only room opens hosted by the voice PAL with no phone dialled
   4. After the call, the meeting row stores the transcript and the structured recap including `candidateArchitecture` and `firstSlice`; Ove receives one recap email with the discovery fields, the "Draft proposal" section with the confirm-in-writing note, the confirmation and chosen shape and no price, date, effort or team size, plus the voice recap with its analysis; the attendee receives the Build Plan PDF email exactly once and Ove exactly one blind copy
   5. A second call booked with the same email recalls a note from the first call, and a call booked with a different email recalls none of it
+
 **Plans**: TBD
 
 ### Phase 41: Real-Device and Glass Sign-off
+
 **Goal**: The room works and reads well on real phones and a laptop over real Tavus video, and the owner rules on the 0.70 glass tint
 **Type**: Live, owner (real iPhone, Android phone, laptop and screen reader; QA script steps 1 to 3, in the same session as phase 40)
 **Closes deferred**: v2.0 phases 31 (OVL-01 to OVL-07, audit item H3) and 33 (P33-6, DEBT-12); v2.1 phases 23 and 28; audit item H4 (GFX-01 to GFX-03 on a real device)
@@ -191,9 +206,11 @@ Owner ordering decision (2026-10-13): every code phase (34-37) lands and passes 
   3. Every overlay and caption stays readable through the 0.70 glass tint over real Tavus video, including busy frames and `backdrop-filter` on both phone browsers, and the owner records a sign-off on 0.70 or a change request after the first real call
   4. The 3D stage stays sharp on a real devicePixelRatio 3 phone through real zoom and screen moves
   5. VoiceOver or TalkBack announces "Chapter deck: How we build, page 6" when a cue asks for a page past the end of the overview deck
+
 **Plans**: TBD
 
 ### Phase 42: Opt-out, Quiet Hours, Newsletter and Verification Closeout
+
 **Goal**: Opt-out and quiet hours hold on a real phone, the newsletter sends once Supabase is ACTIVE, and every deferred v2.0 and v2.1 verification has a recorded result
 **Type**: Live, operator and owner (real phone, QA script steps 8 and 9, the Supabase-gated newsletter send and the `/gsd-verify-work` grading). MAIL-04 waits only on the owner reporting Supabase ACTIVE and does not hold up the other criteria
 **Closes deferred**: records results for v2.0 phases 3, 4, 5, 6, 8, 9, 10, 15, 31 and 33 and v2.1 phases 23, 24, 27 and 28 with `/gsd-verify-work N`; audit items F16 and F17; v2.1 DLV-02 and INV-02
@@ -204,6 +221,7 @@ Owner ordering decision (2026-10-13): every code phase (34-37) lands and passes 
   2. A plan text due after 8pm Sydney is not sent: observed live on a call that ends after 8pm, or recorded as covered by the unit-tested path and not observed live
   3. Once the owner reports the Supabase project ACTIVE and `site_newsletter_recipients` exists in the dashboard, the owner, signed in at the owner address, sends one issue and a confirmed test subscriber receives it once with a working unsubscribe link
   4. The nine-step QA script ran in order on a single real 30-minute call, and `/gsd-verify-work` recorded a result (passed, or gaps filed) for each of v2.0 phases 3, 4, 5, 6, 8, 9, 10, 15, 31 and 33 and v2.1 phases 23, 24, 27 and 28, with STATE.md Deferred Verification updated to match
+
 **Plans**: TBD
 
 ## Progress
@@ -214,7 +232,7 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 34. In-Room Presentation Cues and Speech Guard | v2.2 | 0/TBD | Not started | - |
-| 35. Hindsight Call Memory Writer | v2.2 | 0/TBD | Not started | - |
+| 35. Hindsight Call Memory Writer | v2.2 | 2/2 | Complete    | 2026-10-13 |
 | 36. Booking Link Privacy and SMS Double Opt-in | v2.2 | 0/TBD | Not started | - |
 | 37. Voice Consent Payload and Pre-Provisioning Gate | v2.2 | 0/TBD | Not started | - |
 | 38. PAL Re-provisioning and Knowledge Base | v2.2 | 0/TBD | Not started | - |
