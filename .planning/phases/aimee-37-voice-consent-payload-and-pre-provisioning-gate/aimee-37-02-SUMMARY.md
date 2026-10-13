@@ -120,6 +120,14 @@ The orchestrator ran the D-14 zero-exit run on 2026-10-13 with phases 34, 35, 36
 
 The full orchestrator gate before that run was GREEN across tsc, lint (0 errors, 4 baseline warnings), 1,277/1,277 tests, the Convex type-check, the build, and the phase-28 harness at exact counts: sweep 72, resize 11, keyboard 12, cue 9, speech 4.
 
+Final run at the pre-ship HEAD, closing security advisory A4. The orchestrator re-ran `npm run preflight` on a clean tracked tree at `535523a`, after the review fixes (dfdcfd1) and the phase 34 UI fixes (af264b9, 06c54a9). The result:
+- exit 0;
+- `ok dry-run meet: about 4987 tokens` and `ok dry-run voice: about 4979 tokens`;
+- `ok lint`, `ok test` (1,283/1,283) and `ok build`;
+- no dirty-tree note.
+
+Log: `/tmp/v22-preflight-final.log`.
+
 ## Verification
 
 Per the executor contract no gates were run here; the orchestrator runs them. Plan verify
