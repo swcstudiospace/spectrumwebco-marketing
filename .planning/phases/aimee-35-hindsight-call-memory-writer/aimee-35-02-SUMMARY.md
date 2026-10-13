@@ -87,6 +87,10 @@ status: complete
 - **IN-01 timestamp wording:** the MEETINGS-SETUP.md call-memory section now says the request sends `timestamp: "unset"` (no event date), matching `retainNotes`.
 - **IN-02 narrowed bank type:** `recallNotes` takes `HindsightBank` (not `HindsightBank | string`); new exported `isHindsightBank` predicate guards the recall route's call site, replacing the inline tuple check with identical allowlist behaviour. Unit tests cover the predicate; all existing bank arguments were already valid literals.
 
+## Security advisory fix
+
+- **Obfuscated-address leak closed:** `callNotes` checked the email shape on the raw beat before `cleanBeat` stripped `<>`, so `ada@<x>example.com` passed the check and was retained as a real address. The drop now runs on the cleaned text as well as the raw beat. New unit case proves `reach me at ada@<x>example.com` is dropped entirely and no retained line contains an address.
+
 ## Verify commands for the orchestrator
 
 - `npx vitest run app/api/tavus/tools/recall-hindsight/route.test.ts convex/draft.test.ts`

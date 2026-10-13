@@ -71,9 +71,11 @@ export function callNotes(draft: DraftCard | undefined): { bank: HindsightBank; 
     for (const [key, label] of lines) {
       const raw = draft[key];
       if (!raw) continue;
-      if (EMAIL.test(raw)) continue;
       const cleaned = cleanBeat(raw, TEXT_MAX);
       if (!cleaned.ok) continue;
+      // Check both: cleanBeat strips <>, so an obfuscated address in the raw
+      // beat can become a real one only after cleaning.
+      if (EMAIL.test(raw) || EMAIL.test(cleaned.text)) continue;
       kept.push(`${label}: ${cleaned.text}`);
     }
     if (kept.length) out.push({ bank, content: `${header}\n${kept.join("\n")}` });

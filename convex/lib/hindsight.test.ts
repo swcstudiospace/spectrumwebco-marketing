@@ -71,6 +71,17 @@ describe("callNotes", () => {
     expect(items[0].content).not.toContain("@");
   });
 
+  it("drops an address obfuscated with angle brackets before cleaning", () => {
+    const items = callNotes({
+      goal: "reach me at ada@<x>example.com after the call",
+      confirmed: "The draft stays editable",
+    });
+    expect(items).toHaveLength(1);
+    expect(items[0].content).toContain("The visitor confirmed: The draft stays editable");
+    expect(items[0].content).not.toContain("Goal:");
+    expect(items[0].content).not.toContain("@");
+  });
+
   it("yields no item for a bank with no surviving beat and none for an empty draft", () => {
     expect(callNotes({ splitA: "Two positions from the call", observedOnScreen: "Screen contents" })).toEqual([]);
     expect(callNotes({})).toEqual([]);
