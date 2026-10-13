@@ -33,6 +33,15 @@ Order: FIX and OPTIN land and pass the gate before PROV; PROV, SMS-01 and SMS-02
 - [x] **OPTIN-04** [code]: A number that has not replied YES receives no text other than the single confirmation request: no meeting link text, no plan link text and no mid-call `sms-plan` text, and Ming's mid-call text request says a text needs a confirmed number
 - [x] **OPTIN-05** [code]: A STOP reply or a provider unsubscribe at any point, before or after confirmation, records the opt-out and no further text goes to that number; a later booking with the box ticked does not clear a stored STOP and sends no confirmation request to it
 
+### Memory identity (MEM)
+
+Owner decision (2026-10-13), prompted by the Greptile P1 on PR #30. Call memory trusts a visitor only after they prove they own the booking email by joining through the emailed link.
+
+- [ ] **MEM-01** [code]: Each booking gets a secret email key. The key travels only in the meeting link of emails sent to the booking's own address, inside the URL fragment. Joining the room with that key marks the meeting email-verified, on the new, rejoin and adopted paths. A missing or wrong key joins normally without marking it.
+- [ ] **MEM-02** [code]: A call whose meeting is not email-verified starts with no Tavus memory tags and retains no Hindsight notes, and its recall tool answers as it does when no note exists. The consented voice follow-up uses memory tags only when its meeting is email-verified.
+- [ ] **MEM-03** [code]: The key never appears in the booking reply, an SMS text, an owner email, a calendar invite or a log line, and the room removes it from the address bar once it has read it.
+- [ ] **MEM-04** [code]: MEETINGS-SETUP and Ming's knowledge base say that call memory works only when the visitor joins through the link in their email.
+
 ### Production SMS enablement (SMS)
 
 - [ ] **SMS-01** [operator]: Production sends texts from a dedicated Mobile Message number: `MOBILE_MESSAGE_SENDER` is that number and `MOBILE_MESSAGE_API_USERNAME` and `MOBILE_MESSAGE_API_PASSWORD` are set server-side (names only in any doc), and consent texts carry the platform's appended STOP instruction
@@ -61,7 +70,7 @@ All CALL requirements are [owner] live steps run in one session after PROV, SMS-
 - [ ] **CALL-04** [owner]: Slides on a real call: when Ming presents a chapter the matching chapter opens on the stage, her face moves to picture-in-picture, and a stage chip or Ask-Ming request does not fight her cue (closes H2 and v2.0 phase 31 OVL-05; the phase 15 presentation attempt; confirms FIX-02 and FIX-03 live)
 - [ ] **CALL-05** [owner]: Consented voice room: after the visitor agrees aloud, the voice link appears on the draft card, the audio-only room opens hosted by the voice PAL with no phone dialled, and the voice recap with its analysis reaches Ove (closes v2.0 phases 8, 9 voice continuity and 33 voice recap; confirms FIX-01 live)
 - [ ] **CALL-06** [owner]: Call-end round trip: after the call ends, the transcript and the structured recap reach the webhook and the meeting row stores both, including `candidateArchitecture` and `firstSlice` (closes v2.0 phase 4 and phase 33 P33-5 recap round-trip; the emails are graded by MAIL-02 and MAIL-03)
-- [ ] **CALL-07** [owner]: Hindsight recall: a second call booked with the same email recalls a note from the first call, and a call booked with a different email recalls none of it (closes v2.0 phase 33 P33-4 and the phase 15 VER-04 memory leg; confirms FIX-05 live)
+- [ ] **CALL-07** [owner]: Hindsight recall. A second call booked with the same email and joined through its emailed link recalls a note from the first call, which was also joined through its emailed link. A call joined from the booking page's Join now link, or booked with a different email, recalls none of it. Closes v2.0 phase 33 P33-4 and the phase 15 VER-04 memory leg; confirms FIX-05 and MEM-02 live.
 
 ### Devices (DEV)
 
@@ -127,6 +136,10 @@ Which phases cover which requirements. Filled by the roadmapper.
 | OPTIN-03 | Phase 36 | Complete |
 | OPTIN-04 | Phase 36 | Complete |
 | OPTIN-05 | Phase 36 | Complete |
+| MEM-01 | Phase 37.1 | Pending |
+| MEM-02 | Phase 37.1 | Pending |
+| MEM-03 | Phase 37.1 | Pending |
+| MEM-04 | Phase 37.1 | Pending |
 | SMS-01 | Phase 39 | Pending |
 | SMS-02 | Phase 39 | Pending |
 | SMS-03 | Phase 39 | Pending |
@@ -159,11 +172,11 @@ Which phases cover which requirements. Filled by the roadmapper.
 | MAIL-04 | Phase 42 | Pending |
 
 **Coverage:**
-- v2.2 requirements: 43 total (FIX 8, OPTIN 5, SMS 5, PROV 7, CALL 7, DEV 7, MAIL 4)
-- By actor: 13 code, 12 operator, 18 owner
-- Mapped to phases: 43 (code phases 34-37: 13; operator phases 38-39: 10; live session phases 40-42: 20)
+- v2.2 requirements: 47 total (FIX 8, OPTIN 5, MEM 4, SMS 5, PROV 7, CALL 7, DEV 7, MAIL 4)
+- By actor: 17 code, 12 operator, 18 owner
+- Mapped to phases: 47 (code phases 34-37 and 37.1: 17; operator phases 38-39: 10; live session phases 40-42: 20)
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-10-13*
-*Last updated: 2026-10-13 after the v2.2 roadmap mapped all 43 requirements to phases 34-42*
+*Last updated: 2026-10-13 after phase 37.1 (memory identity verification) was inserted for the Greptile P1 on PR #30*

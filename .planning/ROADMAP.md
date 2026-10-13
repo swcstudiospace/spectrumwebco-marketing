@@ -147,12 +147,26 @@ Owner ordering decision (2026-10-13): every code phase (34-37) lands and passes 
 
 **Plans**: TBD
 
+### Phase 37.1: Memory Identity Verification (INSERTED)
+
+**Goal**: Call memory recognises a visitor only after they prove they own the booking email by joining through the emailed link. Anyone who books with someone else's email hears none of that person's notes.
+**Type**: Code (executable now; no provider write). Prompted by the Greptile P1 on PR #30. The owner chose verification through the emailed link (2026-10-13)
+**Depends on:** Phase 35, Phase 36, Phase 37
+**Requirements**: MEM-01, MEM-02, MEM-03, MEM-04
+**Success Criteria** (what must be TRUE):
+  1. A booking's confirmation email carries a secret key in the meeting link's fragment, and joining with it marks the meeting email-verified. The booking reply, SMS texts, owner emails and calendar invites never carry the key.
+  2. A call joined without a valid key starts with no Tavus memory tags and retains no Hindsight notes, and its recall answers as it does when no note exists. The consented voice follow-up follows its meeting.
+  3. A visitor who books with someone else's email and joins from the booking page hears none of that person's notes. The email's owner, joining through the emailed link, gets recall.
+  4. With phases 34 to 37.1 in place, tests, lint, build, the phase-28 harness and `npm run preflight` all pass.
+
+**Plans**: TBD
+
 ### Phase 38: PAL Re-provisioning and Knowledge Base
 
 **Goal**: Both live PALs carry the final v2.2 tool schema, prompts and knowledge base, Convex production points at them, and `--check` proves there is no drift
-**Type**: Live, operator (Tavus and Convex env provider writes; no Tavus conversation). Entry criterion: the phase 37 gate is green and the v2.2 code is merged and deployed to production
+**Type**: Live, operator (Tavus and Convex env provider writes; no Tavus conversation). Entry criterion: `npm run preflight` is green on the merged v2.2 code (phases 34 to 37.1), and that code is deployed to production
 **Closes deferred**: the provisioning and knowledge legs of v2.0 phases 3 (live provisioning), 5 (VER-03), 8 (voice PAL provisioning), 9 (live `--check`), 10 (knowledge sync), 15 (LIVE-01, LIVE-02, LIVE-03) and 33 (P33-1, P33-2, P33-3, W-E), and of v2.1 phases 27 and 28 (provisioned PAL, recrawl); audit item H1. Each is graded with `/gsd-verify-work N` once phases 40-42 have run
-**Depends on**: Phase 37
+**Depends on**: Phase 37, Phase 37.1
 **Requirements**: PROV-01, PROV-02, PROV-03, PROV-04, PROV-05, PROV-06, PROV-07
 **Success Criteria** (what must be TRUE):
   1. The meet PAL re-provisioned with `node scripts/tavus-pal.mjs` has no conferencing layer or invite identity and carries the in-video system prompt; the voice PAL re-provisioned with `--outbound` carries the FIX-01 voice tool and no presentation or Magic Canvas skill

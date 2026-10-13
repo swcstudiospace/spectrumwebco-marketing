@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v2.2
 milestone_name: Live Launch
-current_phase: 38
-current_phase_name: PAL Re-provisioning and Knowledge Base
+current_phase: 37.1
+current_phase_name: Memory Identity Verification
 status: planning
-stopped_at: Code phases 34-37 complete and verified (preflight exit 0 at 535523a); ship the v2.2 code PR, then phase 38 (operator)
-last_updated: "2026-10-13T06:08:48.107Z"
+stopped_at: Phase 37.1 inserted after the Greptile P1 on PR #30; owner chose verification through the emailed link; planning
+last_updated: "2026-10-13T21:08:03.556Z"
 last_activity: 2026-10-13
 last_activity_desc: Phase 34 complete, transitioned to Phase 38
-state_head: 2361248f0708e5e7f2970a61116b401264cdb81a
+state_head: 17add150701a02526ab35344292f21d3bb2ffa90
 progress:
-  total_phases: 9
+  total_phases: 10
   completed_phases: 4
   total_plans: 11
   completed_plans: 11
-  percent: 44
+  percent: 40
 ---
 
 # Project State
@@ -29,12 +29,12 @@ See: .planning/PROJECT.md (updated 2026-10-13)
 
 ## Current Position
 
-Phase: 38 of 42 (PAL Re-provisioning and Knowledge Base)
+Phase: 37.1 (Memory Identity Verification, inserted)
 Plan: Not started
-Status: Ready to plan
-Last activity: 2026-10-13 — Phase 34 complete, transitioned to Phase 38
+Status: Researching and planning
+Last activity: 2026-10-13 — Phase 37.1 inserted for the Greptile P1 on PR #30 (call memory trusted the typed booking email)
 
-Progress: [████░░░░░░] 44%
+Progress: [████░░░░░░] 40%
 
 ## Performance Metrics
 
@@ -195,6 +195,10 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 - 2026-10-10: Sydney Convex holds TAVUS_PAL_ID p3d4964b89c3 and TAVUS_OUTBOUND_PAL_ID p59f24f7ac73. A Start-now probe reached status live on that PAL and face r16378524035; the draft card returned 200; ending the Tavus conversation completed the meeting via the webhook. The meetings table has that one completed row. See MEETINGS-SETUP.md "Production ids".
 - Untracked stale Supabase artefacts in the working tree are out of scope; do not commit or delete
 
+### Roadmap Evolution
+
+- Phase 37.1 inserted after Phase 37: Memory identity verification: Greptile P1 on PR #30 (call memory trusted the typed booking email); owner chose verification through the emailed link (2026-10-13) (URGENT)
+
 ## Deferred Verification
 
 | Phase | State | Resume |
@@ -242,8 +246,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-10-13
-Stopped at: Code phases 34-37 complete and verified (preflight exit 0 at 535523a); ship the v2.2 code PR, then phase 38 (operator)
-Resume with: merge the v2.2 code PR (`gsd/live-launch`) and confirm the production deploy. Then phase 38 (re-provisioning and recrawl, with `TAVUS_CHAPTER_DOCUMENTS` set from the provisioning output) and phase 39 (production SMS on the dedicated number), then the live QA session graded as phases 40-42. That session resumes `/gsd-verify-work 15`, `33`, `31`, `3`, `4`, `5`, `6`, `8`, `9`, `10` and the v2.1 checks `23`, `24`, `27` and `28`. No Tavus allocation, provisioning, recrawl or provider write runs before `npm run preflight` exits 0 on the merged code. Phases 30-37 are executed; never re-plan them.
+Stopped at: Phase 37.1 inserted after the Greptile P1 on PR #30; owner chose verification through the emailed link; planning
+Resume with: finish phase 37.1 (plan, execute, gate, review, secure, validate, verify) on `gsd/live-launch`, then the Greptile loop on PR #30, merge, and confirm the production deploy. Then phase 38 (re-provisioning and recrawl, with `TAVUS_CHAPTER_DOCUMENTS` set from the provisioning output) and phase 39 (production SMS on the dedicated number), then the live QA session graded as phases 40-42. That session resumes `/gsd-verify-work 15`, `33`, `31`, `3`, `4`, `5`, `6`, `8`, `9`, `10` and the v2.1 checks `23`, `24`, `27` and `28`. No Tavus allocation, provisioning, recrawl or provider write runs before `npm run preflight` exits 0 on the merged code. Phases 30-37 are executed; never re-plan them.
 
 ## Operator Next Steps
 
