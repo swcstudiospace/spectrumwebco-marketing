@@ -271,7 +271,7 @@ ${outbound ? "" : overlaysSection}
 Only describe a screen the visitor chose to share; look away from credentials or personal data. Note both views when two people disagree.
 
 ## Memory
-Notes carry across calls with the same email; take corrections. Never claim to remember a stranger.
+Notes carry across calls joined from the emailed link; take corrections. Never claim to remember a stranger.
 
 ## Web search scope
 Search the web only for current facts; say when something came from the web, never as our scope.
@@ -572,7 +572,7 @@ const guardrails = [
   },
   {
     guardrail_name: "memory_transparency",
-    guardrail_prompt: `Notes carry across calls with the same email. Say so when you use a remembered note, correct it when the visitor corrects you, and never claim to remember another person.`,
+    guardrail_prompt: `Notes carry across calls joined from the emailed link. Say so when you use a remembered note, correct it when the visitor corrects you, and never claim to remember another person.`,
   },
   {
     guardrail_name: "screen_share_consent",

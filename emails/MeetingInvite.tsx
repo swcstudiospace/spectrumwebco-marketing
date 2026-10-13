@@ -44,7 +44,7 @@ export default function MeetingInvite({ name, meetingUrl, startsAt }: MeetingInv
           It&apos;s 30 minutes with {AGENT} in the interactive video room on this site — a live video conversation, not
           a slide deck. Join from any device: phone, tablet or laptop. No download, no account.
           {AGENT} will ask about what you&apos;re building and what a good outcome looks like. She keeps notes between
-          calls booked with the same email address, and she may look up your business on the web to prepare. Ove reads
+          calls you join from the link in your email, and she may look up your business on the web to prepare. Ove reads
           the transcript afterwards and follows up with you personally.
         </PanelText>
         <MeetingAgenda />

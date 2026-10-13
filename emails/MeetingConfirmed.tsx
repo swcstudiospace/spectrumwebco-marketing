@@ -59,7 +59,7 @@ export default function MeetingConfirmed({ name, when, timezone, mode, topic, ca
           Your intro call is hosted by {AGENT}, our SI video host (powered by Tavus), in the embedded video room on this site. {AGENT} joins the room on her own and will ask about what
           you&apos;re building and what a good outcome looks like.
           {AGENT} can see your shared screen when you share it.
-          She keeps notes between calls booked with the same email address.
+          She keeps notes between calls you join from the link in your email.
           She may look up your business on the web to prepare.
           She can email you a chapter deck during the call.
           Video is not recorded; the transcript goes to Ove at Spectrum Web Co, who follows up with you personally.

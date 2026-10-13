@@ -21,7 +21,7 @@ const base = {
 
 const facts = [
   "shared screen",
-  "same email",
+  "link in your email",
   "look up your business",
   "chapter deck",
   "Video is not recorded",
