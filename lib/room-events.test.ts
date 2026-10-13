@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BANNED } from "@/convex/lib/draft";
+import { BANNED, SAY } from "@/convex/lib/draft";
 import { applyAppMessage, applyRoomMessage, HELD_SPEECH, MAX_LINES, parseRoomMessage, speakerOf, speechParts, type TranscriptLine } from "@/lib/room-events";
 
 // Payload layouts below are copied from a real browser-room call (field names and nesting as Tavus sent them; speech trimmed).
@@ -161,9 +161,9 @@ describe("speechParts", () => {
     expect(HELD_SPEECH).toBe("(Ove confirms that in writing.)");
     expect(BANNED.test(HELD_SPEECH)).toBe(false);
     expect(speechParts(ming("The first slice takes about two weeks."))).toEqual([{ text: HELD_SPEECH, held: true }]);
-    expect(speechParts(ming("The first slice takes about two weeks. Then Ove confirms the plan in writing."))).toEqual([
+    expect(speechParts(ming("The first slice takes about two weeks. Shall we look at the first slice?"))).toEqual([
       { text: HELD_SPEECH, held: true },
-      { text: "Then Ove confirms the plan in writing.", held: false },
+      { text: "Shall we look at the first slice?", held: false },
     ]);
   });
 
@@ -252,5 +252,43 @@ describe("speechParts", () => {
     const snapshot = JSON.stringify(line);
     expect(speechParts(line)).toBe(speechParts(line));
     expect(JSON.stringify(line)).toBe(snapshot);
+  });
+});
+
+describe("speechParts echo drop (UI review fix 1)", () => {
+  const ming = (text: string): TranscriptLine => ({
+    id: "ming:echo",
+    who: "ming",
+    text,
+    final: true,
+    interrupted: false,
+    index: -1,
+  });
+
+  it("renders SAY.blocked as exactly one kept part, with no placeholder echo", () => {
+    expect(speechParts(ming(SAY.blocked))).toEqual([{ text: "Ove confirms that in writing.", held: false }]);
+  });
+
+  it("drops the placeholder when the next sentence already says it", () => {
+    expect(speechParts(ming("The first slice takes about two weeks. Then Ove confirms the plan in writing."))).toEqual([
+      { text: "Then Ove confirms the plan in writing.", held: false },
+    ]);
+  });
+
+  it("drops the placeholder when the previous sentence already says it", () => {
+    expect(speechParts(ming("Ove confirms that in writing. That would cost around $40k."))).toEqual([
+      { text: "Ove confirms that in writing.", held: false },
+    ]);
+  });
+
+  it("keeps the placeholder next to an unrelated clean sentence", () => {
+    expect(speechParts(ming("That would cost around $40k. Shall we look at the first slice?"))).toEqual([
+      { text: HELD_SPEECH, held: true },
+      { text: "Shall we look at the first slice?", held: false },
+    ]);
+  });
+
+  it("keeps the placeholder on a fully held line", () => {
+    expect(speechParts(ming("That would cost around $40k."))).toEqual([{ text: HELD_SPEECH, held: true }]);
   });
 });

@@ -115,11 +115,12 @@ Out of scope:
   - Invariant: the concatenated non-held text never matches `BANNED`.
   - Cache results per line object in a module `WeakMap`.
   - Rejected: masking only the regex match (`$` alone matches, so the amount would still show), and holding whole turns.
-- **D-15 [research]:** The placeholder is `HELD_SPEECH = "(Ove confirms that in writing.)"` (FIX-04).
+- **D-15 [research]:** The placeholder is `HELD_SPEECH = "(Ove confirms that in writing.)"` (FIX-04) (amended after UI review fix 1).
   - It mirrors the card's `SAY.blocked` ending "Ove confirms that in writing.", and a unit test asserts it is `BANNED`-clean.
   - It renders as `<em>` in the surface's secondary colour (`GLASS_TEXT_SECONDARY` on glass; `#7c7094` in the page section, as `(interrupted)` does), with a space between parts.
   - The streaming ` …` suffix and ` (interrupted)` stay after the parts.
   - A fully held line keeps its row or caption and its speaker label, so no turn disappears and transcript ids and scroll anchors are unchanged.
+  - A held part whose immediate kept neighbour already says what the placeholder says (an `Ove … in writing` follow-up matching `/\bove\b[^.!?]*\bin writing\b/i`) is dropped instead, so a refusal never prints twice. Only held parts go, so the invariant is untouched, and a lone held part always stays.
 - **D-16 [research]:** One render choke point (FIX-04).
   - One small renderer (for example `SpeechText`) built on `speechParts` replaces the three verbatim sites: `MingRoom.tsx:226` (page transcript), `:454` (stage transcript panel) and `:1492` (caption plate).
   - The `lines` state stays raw. `/api/meetings/genui` keeps receiving raw final lines, and the server already drops `BANNED` lines (`lib/call-scene-ai.ts:72`).

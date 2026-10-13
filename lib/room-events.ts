@@ -39,6 +39,11 @@ export type SpeechPart = { text: string; held: boolean };
 // in writing."). BANNED-clean by unit assertion in lib/room-events.test.ts.
 export const HELD_SPEECH = "(Ove confirms that in writing.)";
 
+// A kept neighbour that already says what the placeholder says: Ming pairs
+// nearly every refusal with an "Ove confirms … in writing" sentence, which
+// the placeholder would otherwise echo (UI review fix 1).
+const OVE_WRITING = /\bove\b[^.!?]*\bin writing\b/i;
+
 // Results per line object: applyRoomMessage replaces only the changed line,
 // so cached entries for untouched lines stay valid, and nothing here mutates
 // a line after it is cached.
@@ -99,6 +104,21 @@ function splitSpeech(line: TranscriptLine): SpeechPart[] {
     .map((part) => part.text)
     .join(" ");
   if (kept && BANNED.test(kept)) return [{ text: HELD_SPEECH, held: true }];
+  // Echo drop (UI review fix 1): a held part whose immediate neighbour
+  // already says what the placeholder says goes, so the refusal and its
+  // follow-up never print twice. Only held parts go, so the invariant is
+  // untouched, and a lone held part (the whole line) always stays, so no
+  // turn disappears.
+  if (parts.length > 1) {
+    return parts.filter((part, index) => {
+      if (!part.held) return true;
+      const prev = parts[index - 1];
+      const next = parts[index + 1];
+      if (prev && !prev.held && OVE_WRITING.test(prev.text)) return false;
+      if (next && !next.held && OVE_WRITING.test(next.text)) return false;
+      return true;
+    });
+  }
   return parts;
 }
 

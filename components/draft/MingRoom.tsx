@@ -271,6 +271,7 @@ function RoomPanel({
   bare,
   open,
   onToggle,
+  toggleRef,
   children,
 }: {
   id: string;
@@ -279,6 +280,9 @@ function RoomPanel({
   bare: boolean;
   open: boolean;
   onToggle: () => void;
+  // Focus target for the tabs-to-columns rescue: the panel toggle is always
+  // mounted when the panel is not bare, unlike the collapsible body.
+  toggleRef?: { current: HTMLButtonElement | null };
   children: ReactNode;
 }) {
   return (
@@ -287,6 +291,7 @@ function RoomPanel({
         <p style={{ margin: 0, fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", lineHeight: "16px", color: GLASS_TEXT_SECONDARY }}>{label}</p>
         {bare ? null : (
           <button
+            ref={toggleRef}
             type="button"
             data-glass-control
             onClick={onToggle}
@@ -316,6 +321,7 @@ function ChaptersPanel({
   bare,
   open,
   onToggle,
+  toggleRef,
   onPick,
   onHide,
   chipRefs,
@@ -326,12 +332,13 @@ function ChaptersPanel({
   bare: boolean;
   open: boolean;
   onToggle: () => void;
+  toggleRef?: { current: HTMLButtonElement | null };
   onPick: (slug: string) => void;
   onHide: () => void;
   chipRefs: { current: Map<string, HTMLButtonElement | null> };
 }) {
   return (
-    <RoomPanel id="room-panel-chapters-body" label="Chapters" narrow={narrow} bare={bare} open={open} onToggle={onToggle}>
+    <RoomPanel id="room-panel-chapters-body" label="Chapters" narrow={narrow} bare={bare} open={open} onToggle={onToggle} toggleRef={toggleRef}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         {CAMERA_CHAPTERS.map((item) => {
           const selected = chapter?.slug === item.slug;
@@ -733,6 +740,13 @@ function MingRoomOwner({
   // control apart from one the visitor simply walked away from.
   const lastPanelFocus = useRef<{ tab: TabId; el: HTMLElement } | null>(null);
   const chipRefs = useRef(new Map<string, HTMLButtonElement | null>());
+  // Focus target for the tabs-to-columns rescue below: the Chapters column
+  // toggle, always mounted in columns mode (bare is false there).
+  const chaptersToggleRef = useRef<HTMLButtonElement | null>(null);
+  // Last element focused inside the tab row, for the same rescue: a tab the
+  // columns switch unmounts strands focus on the body. Cleared whenever
+  // focus lands anywhere else.
+  const tabRowFocus = useRef<HTMLElement | null>(null);
   const frameHideRef = useRef<HTMLButtonElement | null>(null);
   // Measured title slot in the presenting frame header (header row minus
   // the Hide chapter button and gap). Drives the under-64px visually-hidden
@@ -881,20 +895,27 @@ function MingRoomOwner({
     if (modeRef.current === "columns") chipRefs.current.get(slug)?.focus({ preventScroll: true });
     else tabRefs.current.chapters?.focus({ preventScroll: true });
   }, [chapter]);
-
-  // A resize, shared slide or chapter cue can switch the room from columns
-  // to tabs while focus sits inside a column panel. Before the browser can
-  // paint the hidden columns, open the tab whose panel holds the focused
-  // element, so the open sheet keeps it visible; focus itself never moves.
-  // When the switch unmounts the focused control first (a panel Show/Hide
-  // toggle, gone once `bare`), focus has already fallen to the body: then
-  // the last tracked panel reopens as a sheet only if its control is gone
-  // from the DOM — a visitor who clicked away to plain text keeps their
-  // place and no old sheet steals the new slide. Focus anywhere else stays
-  // put. A layout effect (same commit, before paint) keeps the focused
-  // control from momentarily landing in a hidden subtree.
+  // Mode switches move focus only to rescue it, in a layout effect (same
+  // commit, before paint). Tabs to columns (a share ending, or a resize)
+  // unmounts the tab row with focus parked on a tab: that stranded focus
+  // moves to the Chapters column toggle. Columns to tabs opens the tab
+  // whose panel holds the focused element instead, without moving focus.
+  // Focus anywhere real (for example the call bar) stays put, and a visitor
+  // who never focused a tab keeps their place.
+  const prevModeRef = useRef<"columns" | "tabs" | null>(null);
   useIsoLayoutEffect(() => {
+    const was = prevModeRef.current;
+    prevModeRef.current = mode;
     if (typeof document === "undefined") return;
+    if (was === "tabs" && mode === "columns") {
+      const stranded = tabRowFocus.current;
+      tabRowFocus.current = null;
+      const active = document.activeElement;
+      if (stranded && !stranded.isConnected && (active === null || active === document.body)) {
+        chaptersToggleRef.current?.focus({ preventScroll: true });
+      }
+      return;
+    }
     if (mode !== "tabs") return;
     const active = document.activeElement;
     if (active instanceof HTMLElement) {
@@ -1259,7 +1280,7 @@ function MingRoomOwner({
           {agenda ? <CallAgenda agenda={agenda} narrow={narrow} bare={mode !== "columns"} /> : null}
         </div>
         <div id="room-panel-chapters" hidden={mode === "tabs" && openTab !== "chapters" ? true : undefined}>
-          <ChaptersPanel chapter={chapter} sharing={sharing} narrow={narrow} bare={mode !== "columns"} open={mode !== "columns" ? true : chaptersOpen} onToggle={() => setChaptersOpen((was) => !was)} onPick={showChapter} onHide={hideChapter} chipRefs={chipRefs} />
+          <ChaptersPanel chapter={chapter} sharing={sharing} narrow={narrow} bare={mode !== "columns"} open={mode !== "columns" ? true : chaptersOpen} onToggle={() => setChaptersOpen((was) => !was)} onPick={showChapter} onHide={hideChapter} chipRefs={chipRefs} toggleRef={chaptersToggleRef} />
         </div>
         <div id="room-panel-transcript" className={mode === "tabs" && openTab !== "transcript" ? "visually-hidden" : undefined} style={mode === "tabs" && openTab === "transcript" ? { flex: "1 1 auto", minHeight: 0, display: "flex", flexDirection: "column" } : undefined}>
           <TranscriptPanel lines={lines} maxHeight={240} fill={mode === "tabs"} bare={mode !== "columns"} open={mode !== "columns" ? true : transcriptOpen} onToggle={() => setTranscriptOpen((was) => !was)} />
@@ -1319,6 +1340,10 @@ function MingRoomOwner({
           const panel = target.closest("[id^='room-panel-']");
           const tab = panel ? panelTabFor[panel.id] ?? null : null;
           lastPanelFocus.current = tab ? { tab, el: target } : null;
+          // Remember a focused tab for the tabs-to-columns rescue below: the
+          // columns switch unmounts the tab row, stranding a parked focus on
+          // the body. Cleared whenever focus lands anywhere else.
+          tabRowFocus.current = target.closest("[data-glass-tab]") !== null ? target : null;
           // Remember a focused frame control for the share-start rescue: a
           // share unmounts the chapter frame (and the compact floating Hide
           // chapter), so only a control inside the frame zone or the frame's
@@ -1333,8 +1358,9 @@ function MingRoomOwner({
           if (next instanceof Node) {
             if (!e.currentTarget.contains(next)) lastPanelFocus.current = null;
             // Focus landed somewhere real; the stage onFocus re-records when
-            // it is another frame control.
+            // it is another frame control or another tab.
             shareFrameFocus.current = null;
+            tabRowFocus.current = null;
             return;
           }
           if (next !== null) return;

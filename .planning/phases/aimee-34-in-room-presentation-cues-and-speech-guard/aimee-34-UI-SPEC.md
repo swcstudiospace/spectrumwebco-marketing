@@ -170,7 +170,7 @@ During a share, the Chapters panel's Hide chapter (in the Chapters sheet) is the
 | Cue resolving to chapter C (Surface 3, D-09) | `cue = C` with its `mapped` value; pick untouched | S3, or S6 while sharing | **Never moves.** A cue never closes the open sheet | **Never reported** |
 | Cue that does not resolve, or a tool call without `document_id` | unchanged (same object) | none | none | none |
 | Share starts (`sharing` goes false → true) | unchanged | S4–S6. The chapter frame, its header and the compact floating Hide chapter unmount | **Focus rescue** (below). Otherwise focus does not move | none |
-| Share ends (`sharing` goes true → false) | `cue = null`, pick kept | S2 if a pick exists, else S1. Applied in a layout effect before paint, so no frame paints the cleared cue's iframe (G6) | Only the phase-31 A7 pending pick move can run, under the `deck.cue === null` gate | none |
+| Share ends (`sharing` goes true → false) | `cue = null`, pick kept | S2 if a pick exists, else S1. Applied in a layout effect before paint, so no frame paints the cleared cue's iframe (G6) | A7 pending pick move under the `deck.cue === null` gate, plus the **Focus rescue on share end** (below) when tabs return to columns | none |
 | Session leaves (not joined) | `cue = null` | The stage unmounts as today | unchanged | none |
 
 **Focus rescue on share start.** The rescue runs in the same layout effect that watches the `sharing` transition.
@@ -179,7 +179,12 @@ During a share, the Chapters panel's Hide chapter (in the Chapters sheet) is the
 - **Mechanism:** the phase-31 A8 remembered-element pattern. The stage's `onFocus` records whether the focused element is a frame control. The share-start branch checks that record, then checks that the recorded element is no longer connected. The exact field names are the planner's choice.
 - **Otherwise** focus does not move.
 
-This is the only share-driven focus move. D-03's lock ("a cue never moves focus") is untouched, because a share is not a cue.
+These are the only share-driven focus moves. D-03's lock ("a cue never moves focus") is untouched, because a share is not a cue.
+
+**Focus rescue on share end.** The rescue runs in the tab-follow layout effect, which watches the `mode` transition.
+- **When it fires:** the mode goes from `tabs` to `columns` (a share ending with no pick on a wide screen, or a resize) while the last element focused inside the tab row was unmounted by the switch and focus sits on `body` or `null`.
+- **The rule:** focus moves to the Chapters column toggle (`chaptersToggleRef`), the panel Show/Hide button that is always mounted in columns mode. Focus anywhere real (for example the call bar) stays put, and a visitor who never focused a tab keeps their place.
+- **Otherwise** focus does not move (amended after UI review fix 2).
 
 **Track start, shown.** The main video moves to `layout.frame` with `objectFit: contain`, the stage backdrop behind the letterbox and z 1 (phase-31 A4). The PiP mounts with Ming's camera track, and the layout is presenting (tabs mode).
 - The caption follows the presenting layout: shown at 1440x900 below the frame, hidden at 390x844 (phase-31 A3).
@@ -280,7 +285,7 @@ When nothing resolves:
 - **Over-block (accepted).** Harmless sentences that `BANNED` matches become the placeholder, even where no commitment was made. Examples: "Ove follows up this week.", "A first-rate stack.", "Do you have a rough cost in mind?". The visitor still hears them.
 - **Under-block (accepted, deferred).** Phrases `BANNED` does not match still render as text. Examples: "We could ship by March.", "I will check that next Tuesday.", "Costs vary.". Widening `BANNED` changes the card, the PDF, the scenes and the genui filter at once, so it is the owner's deferred decision (CONTEXT Deferred, RESEARCH Open Question 1).
 
-**What a held part shows.** Exactly `(Ove confirms that in writing.)`, the `HELD_SPEECH` constant, as an `<em>` in the surface's secondary colour (Color, last table). Nothing of the held sentence reaches the DOM: no text node, no visually hidden copy, no `title`, no `aria-label`, no `data-*` attribute. The caption plate's text is `aria-hidden`, but it is still DOM text, so it obeys the same rule.
+**What a held part shows.** Exactly `(Ove confirms that in writing.)`, the `HELD_SPEECH` constant, as an `<em>` in the surface's secondary colour (Color, last table). Nothing of the held sentence reaches the DOM: no text node, no visually hidden copy, no `title`, no `aria-label`, no `data-*` attribute. The caption plate's text is `aria-hidden`, but it is still DOM text, so it obeys the same rule. A held part whose immediate kept neighbour already says it (an `Ove … in writing` follow-up) is dropped instead, so a refusal never prints twice; a lone held part always stays (amended after UI review fix 1).
 
 **Assembly.** Within one line, the order is:
 1. the speech parts in their spoken order, separated by one space, with no leading or trailing space;
@@ -337,8 +342,9 @@ Rendered examples (Ming's speech as received, then what every guarded surface sh
   - Ming's own speech arrives in the polite log.
   - The media status region (`role="status"`, polite) is unchanged.
 - **Focus.**
-  - A cue never moves focus and never closes a sheet. A share end never moves focus, except through the phase-31 A7 pending pick move under the `deck.cue === null` gate.
+  - A cue never moves focus and never closes a sheet. A share end moves focus only through the phase-31 A7 pending pick move (under the `deck.cue === null` gate) or through the share-end rescue below.
   - A share start moves focus only to rescue it. When focus was on a frame control that the share unmounted, focus moves to the Chapters tab (Surface 1).
+  - A share end moves focus only to rescue it. When the stage returns from tabs to columns and the unmounted tab row strands focus on the body, focus moves to the Chapters column toggle (the panel Show/Hide button, always mounted in columns mode). Focus anywhere real stays put (amended after UI review fix 2).
   - Hide chapter clears `frameFocusPending`.
   - The other focus moves are the phase-31 ones: a visitor pick moves focus to Hide chapter (A7), and Hide chapter moves focus to the chip or the Chapters tab.
 - **Names.**
