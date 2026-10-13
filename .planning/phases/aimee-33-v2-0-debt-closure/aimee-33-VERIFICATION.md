@@ -32,6 +32,10 @@ human_verification:
   - test: "Screen-reader announcement of the clamped frame title (SC 9)"
     expected: "how-we-build cued past page 6 announces 'Chapter deck: How we build, page 6'; a plan deck announces no page"
     why_human: "Title is announced only to screen readers; needs VoiceOver or NVDA"
+audit_acknowledged:
+  milestone: v2.0
+  at: 2026-10-13
+  status: human_needed
 ---
 
 # Phase 33: v2.0 Debt Closure Verification Report

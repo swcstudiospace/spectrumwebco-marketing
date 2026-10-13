@@ -43,6 +43,10 @@ human_verification:
   - test: "Book a live Start-now call (VER-04)"
     expected: "Aimee joins the Meet; recap email shows Candidate architecture (draft) and First slice (draft)"
     why_human: "Live call with real Tavus/Convex production state"
+audit_acknowledged:
+  milestone: v2.0
+  at: 2026-10-13
+  status: human_needed
 ---
 
 # Phase 5: Verification Verification Report

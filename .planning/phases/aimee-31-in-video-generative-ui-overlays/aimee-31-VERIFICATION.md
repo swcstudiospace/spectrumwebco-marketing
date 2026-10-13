@@ -28,6 +28,10 @@ human_verification:
   - test: "Owner reviews how see-through the 0.70 glass reads and whether caption/identity plates should drop toward 0.60"
     expected: "Explicit taste sign-off on transparency; UI-REVIEW shows 0.60 is only viable for white-text-only plates with lilac recolored"
     why_human: "Aesthetic judgment, not code-checkable; the contract deliberately holds 0.70 until the owner says otherwise"
+audit_acknowledged:
+  milestone: v2.0
+  at: 2026-10-13
+  status: human_needed
 ---
 
 # Phase 31: In-Video Generative UI Overlays Verification Report (Re-verification 5 — post Phase 33)

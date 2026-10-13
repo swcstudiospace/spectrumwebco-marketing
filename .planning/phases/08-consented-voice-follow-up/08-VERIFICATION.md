@@ -39,6 +39,10 @@ human_verification:
   - test: "Trigger swc_prepare_voice_followup on a live call for an existing meeting and check the draft card"
     expected: "Visitor hears the voiceReady line, the tool response carries no URL, and /meetings/[token] shows the Voice room section"
     why_human: "Requires a live call, a real meeting, and production card access"
+audit_acknowledged:
+  milestone: v2.0
+  at: 2026-10-13
+  status: human_needed
 ---
 
 # Phase 8: Consented Voice Follow-up Verification Report

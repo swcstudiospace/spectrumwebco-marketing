@@ -21,6 +21,10 @@ human_verification:
   - test: "On an authenticated machine run `npx convex env list --prod` (names only) and confirm TAVUS_PAL_ID, TAVUS_FACE_ID, TAVUS_API_KEY and SITE_SERVER_SECRET are set; if missing run `npx convex env set --prod TAVUS_PAL_ID pf4fee2148aa` and `npx convex env set --prod TAVUS_FACE_ID r2821874203e`"
     expected: "Production env shows TAVUS_PAL_ID=pf4fee2148aa and TAVUS_FACE_ID=r2821874203e"
     why_human: "No live credentials on this machine (no CONVEX_DEPLOY_KEY); production env state is not observable from the codebase"
+audit_acknowledged:
+  milestone: v2.0
+  at: 2026-10-13
+  status: human_needed
 ---
 
 # Phase 4: App wiring Verification Report

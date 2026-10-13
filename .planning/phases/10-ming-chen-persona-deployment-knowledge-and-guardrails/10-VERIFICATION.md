@@ -14,6 +14,10 @@ human_verification:
   - test: "Make a live call to the new PAL and confirm Ming's behaviour"
     expected: "Ming introduces herself as Ming, follows guardrails and edge cases, draft card and recap work"
     why_human: "Real-time behaviour on a live call cannot be verified programmatically"
+audit_acknowledged:
+  milestone: v2.0
+  at: 2026-10-13
+  status: human_needed
 ---
 
 # Phase 10: Ming Chen Persona, Deployment Knowledge and Guardrails Verification Report

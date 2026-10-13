@@ -14,6 +14,10 @@ human_verification:
   - test: "Place a live audio-only voice follow-up call, then check Ove's inbox"
     expected: "One 'Voice follow-up recap' email arrives on the first voice transcript; no second send; the Meet transcript/recap are untouched"
     why_human: "Requires a real Tavus voice room and Resend delivery; unit tests prove routing and one-shot logic, not end-to-end delivery"
+audit_acknowledged:
+  milestone: v2.0
+  at: 2026-10-13
+  status: human_needed
 ---
 
 # Phase 9: New PAL Hardening Verification Report
