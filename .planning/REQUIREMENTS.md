@@ -37,10 +37,10 @@ Order: FIX and OPTIN land and pass the gate before PROV; PROV, SMS-01 and SMS-02
 
 Owner decision (2026-10-13), prompted by the Greptile P1 on PR #30. Call memory trusts a visitor only after they prove they own the booking email by joining through the emailed link.
 
-- [ ] **MEM-01** [code]: Each booking gets a secret email key. The key travels only in the meeting link of emails sent to the booking's own address, inside the URL fragment. Joining the room with that key marks the meeting email-verified, on the new, rejoin and adopted paths. A missing or wrong key joins normally without marking it.
-- [ ] **MEM-02** [code]: A call whose meeting is not email-verified starts with no Tavus memory tags and retains no Hindsight notes, and its recall tool answers as it does when no note exists. The consented voice follow-up uses memory tags only when its meeting is email-verified.
-- [ ] **MEM-03** [code]: The key never appears in the booking reply, an SMS text, an owner email, a calendar invite or a log line, and the room removes it from the address bar once it has read it.
-- [ ] **MEM-04** [code]: MEETINGS-SETUP and Ming's knowledge base say that call memory works only when the visitor joins through the link in their email.
+- [x] **MEM-01** [code]: Each booking gets a secret email key. The key travels only in the meeting link of emails sent to the booking's own address, inside the URL fragment. Joining the room with that key marks the meeting email-verified, on the new, rejoin and adopted paths. A missing or wrong key joins normally without marking it.
+- [x] **MEM-02** [code]: A call whose meeting is not email-verified starts with no Tavus memory tags and retains no Hindsight notes, and its recall tool answers as it does when no note exists. The consented voice follow-up uses memory tags only when its meeting is email-verified.
+- [x] **MEM-03** [code]: The key never appears in the booking reply, an SMS text, an owner email, a calendar invite or a log line, and the room removes it from the address bar once it has read it.
+- [x] **MEM-04** [code]: MEETINGS-SETUP and Ming's knowledge base say that call memory works only when the visitor joins through the link in their email.
 
 ### Production SMS enablement (SMS)
 
@@ -136,10 +136,10 @@ Which phases cover which requirements. Filled by the roadmapper.
 | OPTIN-03 | Phase 36 | Complete |
 | OPTIN-04 | Phase 36 | Complete |
 | OPTIN-05 | Phase 36 | Complete |
-| MEM-01 | Phase 37.1 | Pending |
-| MEM-02 | Phase 37.1 | Pending |
-| MEM-03 | Phase 37.1 | Pending |
-| MEM-04 | Phase 37.1 | Pending |
+| MEM-01 | Phase 37.1 | Complete |
+| MEM-02 | Phase 37.1 | Complete |
+| MEM-03 | Phase 37.1 | Complete |
+| MEM-04 | Phase 37.1 | Complete |
 | SMS-01 | Phase 39 | Pending |
 | SMS-02 | Phase 39 | Pending |
 | SMS-03 | Phase 39 | Pending |
