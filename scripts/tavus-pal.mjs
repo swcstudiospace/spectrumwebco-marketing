@@ -1335,7 +1335,7 @@ async function checkDrift() {
     if (!outbound) {
       const chapterSlugs = new Set(CHAPTERS);
       const seenSlugs = new Set();
-      const chapterMap = {};
+      const chapterMap = Object.create(null);
       for (const doc of readyDocs) {
         const name = doc?.document_name;
         const id = doc?.document_id;

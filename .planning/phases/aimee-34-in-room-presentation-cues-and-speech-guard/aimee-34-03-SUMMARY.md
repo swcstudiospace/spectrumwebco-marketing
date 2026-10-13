@@ -89,6 +89,8 @@ status: complete
 - **Edit-repair churn (no behaviour change):** three hashline range edits landed on shifted anchors (script loader duplication, `return pairs`/`return ids` overlap, swallowed `} catch (err) {`) and one test-list insert landed outside its array; each was repaired by re-reading the region raw and re-issuing, and the final full diff of all six files was re-reviewed hunk by hunk. No display ellipsis was written into any file.
 - **No commits:** per the executor contract the orchestrator owns commits and gates; all work sits uncommitted in the six plan files. Sibling modifications in the tree (`components/draft/MingRoom.tsx`, `lib/room-events.ts`, `lib/room-events.test.ts`, `aimee-34-02-SUMMARY.md`) belong to the parallel plan-02 executor and were not touched.
 
+- **Review fixes (WR-01):** `checkDrift` builds the live chapter map on `Object.create(null)` like `parseChapterDocuments`, so a `__proto__` document id stays an own entry instead of vanishing through the prototype setter. No new test: the builder is inline in `checkDrift` (unreachable from unit tests without a source-text scan, which test conventions forbid), and the drift side already reads own-properties only.
+
 ## Verify commands for the orchestrator
 
 - `npx vitest run lib/tavus-drift.test.ts`
