@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { PREFERENCE_CHANNELS } from "@/convex/lib/draft";
 
 // The PAL script runs on import (top-level await, argv handling, main()),
 // so these guards read it as text and evaluate single AST nodes, never the
@@ -116,5 +117,80 @@ describe("tavus-pal.mjs prompt and conferencing (source scan)", () => {
         );
       }
     }
+  });
+
+  it("resolves the knowledge base from the script location, not the cwd", () => {
+    // The offline dry run cannot observe the docs dir (with --skip-documents
+    // it prints "skipped"; without it fetches over the network), so this pins
+    // the fix structurally: every listDocuments call must pass an explicit
+    // dir, since the bare default reads <cwd>/docs/ming.
+    const { source, text } = readScript();
+    const calls: ts.CallExpression[] = [];
+    const visit = (node: ts.Node): void => {
+      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "listDocuments") {
+        calls.push(node);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+    expect(calls.length).toBeGreaterThan(0);
+    for (const call of calls) expect(call.arguments.length).toBe(1);
+    expect(text).toContain('fileURLToPath(new URL("../docs/ming/", import.meta.url))');
+  });
+
+  it("offers exactly the PREFERENCE_CHANNELS the mutation accepts", () => {
+    // Ordered: Ming offers the channels in this order, and the mutation and
+    // route refuse anything outside PREFERENCE_CHANNELS.
+    const { source } = readScript();
+    let preferenceTool: ts.ObjectLiteralExpression | undefined;
+    for (const statement of source.statements) {
+      if (!ts.isVariableStatement(statement)) continue;
+      for (const declaration of statement.declarationList.declarations) {
+        if (!ts.isIdentifier(declaration.name) || declaration.name.text !== "meetingTools") continue;
+        if (!declaration.initializer || !ts.isArrayLiteralExpression(declaration.initializer)) continue;
+        for (const element of declaration.initializer.elements) {
+          if (!ts.isCallExpression(element) || !ts.isIdentifier(element.expression) || element.expression.text !== "midCallTool") {
+            continue;
+          }
+          const spec = element.arguments[0];
+          if (!spec || !ts.isObjectLiteralExpression(spec)) continue;
+          if (
+            spec.properties.some(
+              (property) =>
+                ts.isPropertyAssignment(property) &&
+                property.name.getText(source) === "name" &&
+                ts.isStringLiteral(property.initializer) &&
+                property.initializer.text === "swc_followup_preference",
+            )
+          ) {
+            preferenceTool = spec;
+          }
+        }
+      }
+    }
+    if (!preferenceTool) throw new Error("swc_followup_preference tool missing");
+    const properties = preferenceTool.properties.find(
+      (property) => ts.isPropertyAssignment(property) && property.name.getText(source) === "properties",
+    );
+    if (!properties || !ts.isPropertyAssignment(properties) || !ts.isObjectLiteralExpression(properties.initializer)) {
+      throw new Error("followup-preference properties missing");
+    }
+    const channel = properties.initializer.properties.find(
+      (property) => ts.isPropertyAssignment(property) && property.name.getText(source) === "channel",
+    );
+    if (!channel || !ts.isPropertyAssignment(channel) || !ts.isObjectLiteralExpression(channel.initializer)) {
+      throw new Error("followup-preference channel missing");
+    }
+    const values = channel.initializer.properties.find(
+      (property) => ts.isPropertyAssignment(property) && property.name.getText(source) === "enum",
+    );
+    if (!values || !ts.isPropertyAssignment(values) || !ts.isArrayLiteralExpression(values.initializer)) {
+      throw new Error("followup-preference channel enum missing");
+    }
+    const channels = values.initializer.elements.map((element) => {
+      if (!ts.isStringLiteral(element)) throw new Error("channel enum carries a non-string entry");
+      return element.text;
+    });
+    expect(channels).toEqual([...PREFERENCE_CHANNELS]);
   });
 });

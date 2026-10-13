@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { tsImport } from "tsx/esm/api";
 
 const load = (path) => tsImport(path, import.meta.url);
@@ -16,6 +17,9 @@ const { RECAP_EVENT, RECAP_PARAMS, RECAP_QUESTIONS_PARAM, RECAP_TOOL } = recapMo
 
 const API = "https://tavusapi.com";
 const TAG = "swc-ming";
+// The knowledge base lives next to this script in the repo. Resolve it from
+// import.meta.url so --check reads the real corpus from any working directory.
+const KB_DIR = fileURLToPath(new URL("../docs/ming/", import.meta.url));
 // Capabilities attached by default; TAVUS_SKILLS_OFF (comma list of presentation, magic_canvas, internet_search, memory) detaches any of them.
 const MAGIC_CANVAS_GUIDANCE =
   "Narrate briefly what you place on the canvas as you place it, and keep each card to a few words. Never put prices, dates, effort or team size on the canvas.";
@@ -1280,8 +1284,8 @@ async function checkDrift() {
   // The RAG corpus is the /ming/kb manifest (listDocuments excludes the
   // operator README) plus the chapter PDFs (CHAPTERS), so the expectation
   // tracks the corpus instead of a hard-coded count that drifts whenever a
-  // document is added. This read is local and offline.
-  const manifestNames = (await listDocuments()).map((doc) => doc.slug);
+  // document is added. This read is local, offline, and independent of cwd.
+  const manifestNames = (await listDocuments(KB_DIR)).map((doc) => doc.slug);
   const expectedDocumentNames = [...new Set([...manifestNames, ...CHAPTERS])];
   let liveTools = null;
   try {

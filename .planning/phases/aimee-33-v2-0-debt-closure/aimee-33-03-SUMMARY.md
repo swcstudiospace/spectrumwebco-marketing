@@ -77,6 +77,13 @@ Nyquist audit caught a DEBT-13 gap: `sameSet` counts as well as names, so a dupl
 - `lib/tavus-drift.ts` (`diffPal`): both name lists are deduped (`[...new Set(...)]`) before the `documents` row, so drift means a missing or extra name and duplicates alone are ok. Null still yields `unknown`. `sameSet`/`set` untouched, so tool, objective, guardrail, skill and connector rows keep strict counts-included behaviour.
 - `lib/tavus-drift.test.ts`: new "ignores duplicated ready names but flags a missing or extra name" case (duplicate set ok with no drift; missing name drift with expected/live text; extra name alongside a duplicate drift).
 
+## PR #29 review fixes
+
+Greptile P2: `--check` read `<cwd>/docs/ming` via the bare `listDocuments()` default, so launching from `scripts/` (or any non-root cwd) yielded an empty manifest and false document drift.
+- `scripts/tavus-pal.mjs`: new `KB_DIR = fileURLToPath(new URL("../docs/ming/", import.meta.url))` (plus the `node:url` import) passed as `listDocuments(KB_DIR)` in `checkDrift`. Audit of the script found no other cwd-dependent read: every `load()` is already `import.meta.url`-relative and the manifest fetch is intentionally network (`SITE_URL`).
+- `lib/tavus-pal-script.test.ts`: the offline dry run cannot observe the local docs dir (with `--skip-documents` it prints "skipped"; without it fetches over the network), so no runtime test was forced. Instead "resolves the knowledge base from the script location, not the cwd" pins the fix structurally: every `listDocuments` call in the script AST must pass exactly one argument, and the source must contain the `fileURLToPath(new URL("../docs/ming/", import.meta.url))` resolution.
+- Integration re-trace (W-C): "offers exactly the PREFERENCE_CHANNELS the mutation accepts" extracts the `swc_followup_preference` channel enum from the script AST (same `meetingTools`/`midCallTool` idiom as the voice-followup test) and asserts ordered equality with `PREFERENCE_CHANNELS` from `@/convex/lib/draft`. Both lists are `["email", "phone", "video"]`, so the script is unchanged.
+
 ## Verify (orchestrator runs; executor ran nothing per wave contract)
 
 - `npx vitest run lib/ming-kb.test.ts app/ming/kb/route.test.ts`
