@@ -1,30 +1,38 @@
 ---
 phase: 35-hindsight-call-memory-writer
-verified: 2026-10-13T23:50:06Z
+verified: 2026-10-14T00:29:55Z
 status: passed
 score: 10/10 must-haves verified
 covered_files: [".env.example", ".planning/phases/aimee-35-hindsight-call-memory-writer/aimee-35-01-PLAN.md", ".planning/phases/aimee-35-hindsight-call-memory-writer/aimee-35-01-SUMMARY.md", ".planning/phases/aimee-35-hindsight-call-memory-writer/aimee-35-02-PLAN.md", ".planning/phases/aimee-35-hindsight-call-memory-writer/aimee-35-02-SUMMARY.md", ".planning/phases/aimee-35-hindsight-call-memory-writer/aimee-35-CONTEXT.md", ".planning/phases/aimee-35-hindsight-call-memory-writer/aimee-35-REVIEW.md", ".planning/phases/aimee-35-hindsight-call-memory-writer/aimee-35-SECURITY.md", ".planning/phases/aimee-35-hindsight-call-memory-writer/aimee-35-VALIDATION.md", "MEETINGS-SETUP.md", "app/api/tavus/tools/recall-hindsight/route.test.ts", "app/api/tavus/tools/recall-hindsight/route.ts", "app/api/tavus/webhook/route.ts", "convex/draft.test.ts", "convex/draft.ts", "convex/lib/hindsight.test.ts", "convex/lib/hindsight.ts", "convex/lib/tavus.test.ts", "convex/lib/tavus.ts", "convex/meetings.test.ts", "convex/meetings.ts", "convex/memory.test.ts", "convex/memory.ts", "docs/ming/09-tools-slides-and-voice.md", "lib/env-example.test.ts", "scripts/convex-env.mjs"]
-covered_digest: "v3:sha256:5ef108dc65288831b25c8161de0358dfca4a1bb115d3195248c4027e92e74791"
+covered_digest: "v3:sha256:ec5a796ade3f9ad7083c25b5def9e3c937a84c70890ed45cf49828c6002cb628"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
-  previous_status: passed
-  previous_score: 10/10
-  gaps_closed: []
-  gaps_remaining: []
-  regressions: []
-  narrowing:
-    - "Phase 37.1 (20b0375, MEM-02, by design): memory trusts only an email-verified meeting. memory:notes returns null and draft:visitorTag returns null when emailVerifiedAt is not a number, so the writer retains nothing and recall answers no-note for unverified meetings. Phase 35 truths now hold for verified meetings; unverified meetings fail closed."
-    - "Phase 37.1 docs (bb160e5, MEM-04): MEETINGS-SETUP.md gained the 'Memory needs the emailed link' section and docs/ming/09-tools-slides-and-voice.md says notes carry across calls joined from the emailed link."
+  - previous_status: passed
+    previous_score: 10/10
+    gaps_closed: []
+    gaps_remaining: []
+    regressions: []
+    narrowing:
+      - "Phase 37.1 (20b0375, MEM-02, by design): memory trusts only an email-verified meeting. memory:notes returns null and draft:visitorTag returns null when emailVerifiedAt is not a number, so the writer retains nothing and recall answers no-note for unverified meetings. Phase 35 truths now hold for verified meetings; unverified meetings fail closed."
+      - "Phase 37.1 docs (bb160e5, MEM-04): MEETINGS-SETUP.md gained the 'Memory needs the emailed link' section and docs/ming/09-tools-slides-and-voice.md says notes carry across calls joined from the emailed link."
+  - previous_status: passed
+    previous_score: 10/10
+    gaps_closed: []
+    gaps_remaining: []
+    regressions: []
+    delta: "e96a5c6 changed one MEETINGS-SETUP.md sentence in the SMS double-opt-in section (late-YES confirm window, phase 36 scope); zero memory-related lines. No other phase 35 file changed since 2f3d090. All 10 truths stand as previously verified; full gate GREEN (/tmp/v22-r3/, 1,334/1,334), Greptile round 4 reviewed all 151 files with 0 comments."
 human_verification: []
 ---
 
 # Phase 35: Hindsight Call Memory Writer Verification Report
 
 **Phase Goal:** A returning visitor's recall finds their own notes from earlier calls and never another visitor's, and a memory failure never holds up the recap or the emails (FIX-05, FIX-06).
-**Verified:** 2026-10-13T23:50:06Z
+**Verified:** 2026-10-14T00:29:55Z
 **Status:** passed
 **Re-verification:** Yes — after the phase 37.1 email-verification narrowing (20b0375 feat, d63d1c4 review/security follow-ups, bb160e5 memory wording; HEAD 2f3d090). Previous: passed 10/10. The 37.1 changes are intended narrowing (MEM-02), not regressions: every truth below was re-checked against HEAD, noting where the verified-meeting condition now applies.
+
+**Delta re-check:** e96a5c6 changed one MEETINGS-SETUP.md sentence in the SMS double-opt-in section (late-YES confirm window, phase 36 scope) with zero memory-related lines; no other phase 35 file changed since 2f3d090 (HEAD 88a3573). No truth changed — confirmed by diff, not re-judged.
 
 ## Goal Achievement
 
@@ -90,6 +98,7 @@ No commands run by the verifier (read-only mandate; the orchestrator owns all ga
 | Full gate at 5a458c2 | `/tmp/v22-35w2/` | tsc, lint, 1,189 tests, Convex type-check, build | ✓ PASS (all GREEN) |
 | Later phase-35 commits | 64294ec (obfuscated-email drop), e2bc6f6 (SECURITY 14/14), 0349d45 (dormant-recall no-log test) | targeted runs green | ✓ PASS (per task brief) |
 | Phase 37.1 narrowing | 20b0375 (unverified-retains-nothing + impostor tests; visitorTag unverified test), d63d1c4 follow-ups | suites green within the 1,333/1,333 gate | ✓ PASS (gate GREEN at HEAD) |
+| Delta gate at HEAD | `/tmp/v22-r3/` | tsc, lint, 1,334/1,334 tests, Convex type-check, build; Greptile round 4: all 151 files, 0 comments | ✓ PASS (all GREEN) |
 
 ### Probe Execution
 
@@ -111,7 +120,7 @@ No phase-declared `probe-*.sh` files; the plan-declared verify chains are the vi
 | `scripts/convex-env.mjs` | 35, 39 | `console.log` (`skip/set/FAIL <KEY>`) | ℹ️ Info | Operational CLI output, names only, pre-existing pattern — not a stub |
 | `convex/lib/hindsight.ts` | 12-29 | `bad_response`/`status_*` reason strings | ℹ️ Info | Closed-set failure taxonomy, not placeholders |
 
-37.1 touched `convex/memory.ts`, `convex/draft.ts`, their tests, and the two docs above — all re-checked. No other phase-35 file changed: `convex/lib/hindsight.ts`, the recall route, `convex/meetings.ts` schedule site, `convex/lib/tavus.ts` switch, env sync and `.env.example` are byte-stable in behavior. No regressions. (Working-tree modifications at re-verification time are sibling-phase VERIFICATION.md files, not phase-35 scope.)
+37.1 touched `convex/memory.ts`, `convex/draft.ts`, their tests, and the two docs above — all re-checked. No other phase-35 file changed: `convex/lib/hindsight.ts`, the recall route, `convex/meetings.ts` schedule site, `convex/lib/tavus.ts` switch, env sync and `.env.example` are byte-stable in behavior. No regressions. (Working-tree modifications at re-verification time are sibling-phase VERIFICATION.md files, not phase-35 scope. Delta pass: the e96a5c6 MEETINGS-SETUP.md hunk is one SMS confirm-window sentence at the SMS section with zero memory-related lines — confirmed by diff.)
 
 ### Human Verification Required
 
@@ -119,8 +128,8 @@ None. Every phase-35 truth is proven in code and tests with a stubbed fetch; not
 
 ### Gaps Summary
 
-No gaps. All 10 must-haves re-verified at HEAD 2f3d090 with file:line evidence and named tests. The phase 37.1 email-verification narrowing (20b0375/d63d1c4 code, bb160e5 docs) is intended fail-closed narrowing under MEM-02 — verified meetings keep every phase-35 truth, unverified meetings retain/recall nothing silently — with new tests pinning both the writer no-op (`convex/memory.test.ts:375`, impostor test) and the visitorTag null (`convex/draft.test.ts:462`). Full gate GREEN at HEAD (`/tmp/v22-r2/`, 1,333/1,333).
+No gaps. All 10 must-haves re-verified at HEAD 2f3d090 with file:line evidence and named tests. The phase 37.1 email-verification narrowing (20b0375/d63d1c4 code, bb160e5 docs) is intended fail-closed narrowing under MEM-02 — verified meetings keep every phase-35 truth, unverified meetings retain/recall nothing silently — with new tests pinning both the writer no-op (`convex/memory.test.ts:375`, impostor test) and the visitorTag null (`convex/draft.test.ts:462`). Full gate GREEN at HEAD (`/tmp/v22-r3/`, 1,334/1,334; prior `/tmp/v22-r2/`, 1,333/1,333). Delta re-check: no phase 35 truth changed — the only covered-file delta since 2f3d090 is the unrelated SMS sentence; Greptile round 4 gave 0 comments across all 151 files.
 
 ---
-_Verified: 2026-10-13T23:50:06Z_
+_Verified: 2026-10-14T00:29:55Z_
 _Verifier: Claude (gsd-verifier)_

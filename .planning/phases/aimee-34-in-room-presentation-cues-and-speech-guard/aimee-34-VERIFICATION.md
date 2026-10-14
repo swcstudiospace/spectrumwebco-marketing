@@ -4,7 +4,7 @@ verified: 2026-10-13T00:00:00Z
 status: passed
 score: 36/36 must-haves verified
 covered_files: [".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-01-PLAN.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-02-PLAN.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-03-PLAN.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-04-PLAN.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-01-SUMMARY.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-02-SUMMARY.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-03-SUMMARY.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-04-SUMMARY.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-CONTEXT.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-REVIEW.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-SECURITY.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-UI-REVIEW.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-VALIDATION.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-UI-SPEC.md", "lib/camera-deck.ts", "lib/room-events.ts", "lib/room-session.ts", "components/draft/MingRoom.tsx", "convex/lib/room.ts", "convex/room.ts", "lib/tavus-drift.ts", "scripts/tavus-pal.mjs", "scripts/convex-env.mjs", ".env.example", "MEETINGS-SETUP.md"]
-covered_digest: "v3:sha256:8d2bf96986fdd733d65503da4a0f98a84cca84f9dcdd31f93f8f81ce609a03a8"
+covered_digest: "v3:sha256:5cc22887d94650aa81c0e603ef07db185dd0fd684c55bd0758c599aacaed0e57"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
@@ -18,6 +18,9 @@ re_verification:
     - "ac34914: harness README fence restored, speech cells fail on page errors, keyboard chapter-while-sharing proves the re-pick focus"
     - "2f3d090: harness late-provider mode, __JOIN_ARGS__ recorder, conditional provider mount, key assertion in cue-page-clamp (phase 37.1)"
     - "dfdf42b: emailKey forwarding through MingRoom to joinRoom (phase 37.1)"
+    - "88a3573: cue-page-clamp failures count toward the QA_CUES exit code (if (!pass) errors++ restored, Greptile round 3)"
+    - "MEETINGS-SETUP.md: one SMS YES-window sentence (phase 36 territory, unrelated to phase 34)"
+    - "Greptile round 4: all 151 files reviewed with 0 comments (no changes)"
 human_verification: []
 ---
 
@@ -26,7 +29,7 @@ human_verification: []
 **Phase Goal:** A slide Ming presents shows in the room from the signals Tavus actually sends, and nothing she says reaches the page as a price, date, effort or team-size phrase (FIX-02, FIX-03, FIX-04).
 **Verified:** 2026-10-13T00:00:00Z
 **Status:** passed
-**Re-verification:** Yes — after Greptile fixes on PR #30 (b47179b, ac34914) plus phase-37.1 edits touching covered files (dfdf42b, 2f3d090). Previous verification passed 36/36; this pass re-checks the focus and harness truths at HEAD. No regressions.
+**Re-verification:** Yes — round 2 after Greptile round 3 (88a3573), an unrelated MEETINGS-SETUP.md SMS sentence, and a clean Greptile round 4 (0 comments on 151 files). Previous verification passed 36/36; this delta pass confirms no phase-34 truth changed (88a3573 only makes cue-page-clamp failures fail the run; the SMS sentence is outside FIX-02/03/04). No regressions.
 
 ## Goal Achievement
 
@@ -68,7 +71,7 @@ human_verification: []
 | 32 | Harness frame cells: share-frame-open at both viewports (one frame zone, bare label, no iframe, live PiP, presenting) and share-frame-stop continuing the page (no frame/PiP, face live, same session); prefix checks selector | ✓ VERIFIED | `run.mjs:987-1056`; `checks.mjs` prefix selector `video[aria-label^="The slide Ming is sharing"]`; `stubs/daily-js.ts` `startSharing` + `__qaStartSharing`; fixture `chapterDocuments` qa-doc ids × 6; all pass in `/tmp/v22-h2/cue.json` |
 | 33 | Harness cue cells: mapped open, page clamp, unmapped fallback, share-clearing with label/chip/rescue, legacy ignored, unchanged chapter-while-sharing and camera-error-alert | ✓ VERIFIED | `run.mjs:1058-1217`; all pass in `/tmp/v22-h2/cue.json` 9/9 (verified at the shell: 9 scenarios, every pass true) |
 | 34 | Harness speech cells at both viewports: banned pal sentences held in caption and log, placeholder + clean sentence present, fully held row exact, visitor verbatim | ✓ VERIFIED | `run.mjs` `speechCells` (now also gating on `pageErrors.length === 0`, ac34914); all pass in `/tmp/v22-r2/speech.json` 4/4 (verified at the shell: 4 scenarios, every pass true) |
-| 35 | Harness counts and sweeps unchanged: cue.json exactly 9, speech.json exactly 4, full sweep 72, QA_RESIZE 11, QA_KEYBOARD 12, no animated stage element in the reduced-motion pass, generated dist/results/shell.html deleted before lint | ✓ VERIFIED | `/tmp/v22-r2/`: sweep 72 errors 0, resize 11, keyboard 12 incl. the `chip-stays-then-hide-chapter-then-repick-hide-chapter` cell (orchestrator gate); REVIEW WR-02 hygiene honoured; reduced-motion covered by `glass.ts:185` + instant swaps (UI WARNING 4, non-blocking); 2f3d090 adds a late-provider emailed-key assertion to `cue-page-clamp` — phase-34 title/src assertions intact, counts unchanged |
+| 35 | Harness counts and sweeps unchanged: cue.json exactly 9, speech.json exactly 4, full sweep 72, QA_RESIZE 11, QA_KEYBOARD 12, no animated stage element in the reduced-motion pass, generated dist/results/shell.html deleted before lint | ✓ VERIFIED | `/tmp/v22-r2/`: sweep 72 errors 0, resize 11, keyboard 12 incl. the `chip-stays-then-hide-chapter-then-repick-hide-chapter` cell (orchestrator gate); REVIEW WR-02 hygiene honoured; reduced-motion covered by `glass.ts:185` + instant swaps (UI WARNING 4, non-blocking); 2f3d090 adds a late-provider emailed-key assertion to `cue-page-clamp` — phase-34 title/src assertions intact, counts unchanged; 88a3573 restores `if (!pass) errors++;` in cue-page-clamp so a lost key, wrong page or page error fails QA_CUES instead of passing silently (all other cue/speech cells audited, already counting) |
 | 36 | Review, security, UI and validation artefacts are closed: REVIEW WR-01 fixed in 51e3c3b (WR-02 hygiene), SECURITY secured 12/12, UI 21/24 with fixes 1+2 in af264b9/06c54a9, VALIDATION 19/19 | ✓ VERIFIED | 51e3c3b null-prototype live map confirmed in current `tavus-pal.mjs` (T-34-08); SECURITY `threats_open: 0`; UI fixes confirmed in current code (T26, T15) + post-fix harness `/tmp/v22-h2`; VALIDATION `/tmp/v34-validation-evidence-2.txt` 227/227 |
 
 **Score:** 36/36 truths verified (0 present-but-behavior-unverified)
@@ -126,11 +129,11 @@ No commands run by the verifier (read-only mandate; the orchestrator owns all ga
 
 | Behavior | Evidence | Result | Status |
 |----------|----------|--------|--------|
-| Phase suites | Full gate at HEAD code | 1,333/1,333 across 83 files | ✓ PASS (orchestrator run) |
-| Cue harness | `/tmp/v22-r2/cue.json` (re-read at the shell) | 9/9 pass true | ✓ PASS (orchestrator run) |
-| Speech harness | `/tmp/v22-r2/speech.json` (re-read at the shell) | 4/4 pass true | ✓ PASS (orchestrator run) |
-| Full gate | `/tmp/v22-r2/` at HEAD code | tsc, lint, 1,333/1,333, Convex type-check, build, sweep 72, resize 11, keyboard 12, cue 9, speech 4 | ✓ PASS (orchestrator run) |
-| Keyboard repick | `/tmp/v22-r2/keyboard.json` chapter-while-sharing | expect `chip-stays-then-hide-chapter-then-repick-hide-chapter`, pass | ✓ PASS (orchestrator run) |
+| Phase suites | Full gate at HEAD code | 1,334/1,334 across 83 files | ✓ PASS (orchestrator run) |
+| Cue harness | `/tmp/v22-r3/cue.json` (re-read at the shell) | 9/9 pass true | ✓ PASS (orchestrator run) |
+| Speech harness | `/tmp/v22-r3/speech.json` (re-read at the shell) | 4/4 pass true | ✓ PASS (orchestrator run) |
+| Full gate | `/tmp/v22-r3/` at HEAD code | tsc, lint, 1,334/1,334, Convex type-check, build, sweep 72 errors 0, resize 11, keyboard 12, cue 9, speech 4 | ✓ PASS (orchestrator run) |
+| Keyboard repick | `/tmp/v22-r3/keyboard.json` chapter-while-sharing | expect `chip-stays-then-hide-chapter-then-repick-hide-chapter`, pass | ✓ PASS (orchestrator run) |
 
 ### Probe Execution
 

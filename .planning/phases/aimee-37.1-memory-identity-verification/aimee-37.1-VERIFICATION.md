@@ -4,7 +4,7 @@ verified: 2026-10-13T00:00:00Z
 status: passed
 score: 14/14 must-haves verified
 covered_files: [".planning/phases/aimee-37.1-memory-identity-verification/aimee-37.1-01-PLAN.md", ".planning/phases/aimee-37.1-memory-identity-verification/aimee-37.1-02-PLAN.md", ".planning/phases/aimee-37.1-memory-identity-verification/aimee-37.1-03-PLAN.md", ".planning/phases/aimee-37.1-memory-identity-verification/aimee-37.1-01-SUMMARY.md", ".planning/phases/aimee-37.1-memory-identity-verification/aimee-37.1-02-SUMMARY.md", ".planning/phases/aimee-37.1-memory-identity-verification/aimee-37.1-03-SUMMARY.md", ".planning/phases/aimee-37.1-memory-identity-verification/aimee-37.1-CONTEXT.md", ".planning/phases/aimee-37.1-memory-identity-verification/aimee-37.1-REVIEW.md", ".planning/phases/aimee-37.1-memory-identity-verification/aimee-37.1-SECURITY.md", ".planning/phases/aimee-37.1-memory-identity-verification/aimee-37.1-VALIDATION.md", "convex/schema.ts", "convex/meetings.ts", "convex/room.ts", "convex/lib/room.ts", "convex/lib/tavus.ts", "convex/voice.ts", "convex/memory.ts", "convex/draft.ts", "convex/lib/draft.ts", "convex/lib/room.test.ts", "convex/lib/tavus.test.ts", "convex/lib/draft.test.ts", "convex/meetings.test.ts", "convex/memory.test.ts", "convex/draft.test.ts", "app/api/meetings/route.ts", "app/api/meetings/route.test.ts", "lib/meeting-link.ts", "lib/meeting-link.test.ts", "lib/meetings.ts", "lib/meetings-optin.test.ts", "lib/meetings-attendee.test.ts", "app/api/tavus/tools/send-resource/route.test.ts", "components/draft/LiveCompanionDraft.tsx", "components/draft/MingRoom.tsx", "components/Telemetry.tsx", "app/layout.tsx", "lib/content.ts", "emails/MeetingConfirmed.tsx", "emails/MeetingInvite.tsx", "lib/meeting-confirmed-email.test.ts", "lib/meeting-invite-email.test.ts", "docs/ming/21-privacy-memory-and-data.md", "docs/ming/09-tools-slides-and-voice.md", "docs/ming/00-ming-brief.md", "scripts/tavus-pal.mjs", "MEETINGS-SETUP.md", ".planning/phases/28-visual-qa-documentation-and-knowledge-base-upgrade/qa-harness/README.md", ".planning/phases/28-visual-qa-documentation-and-knowledge-base-upgrade/qa-harness/entry.tsx", ".planning/phases/28-visual-qa-documentation-and-knowledge-base-upgrade/qa-harness/run.mjs", ".planning/phases/28-visual-qa-documentation-and-knowledge-base-upgrade/qa-harness/stubs/convex-provider.tsx", ".planning/phases/28-visual-qa-documentation-and-knowledge-base-upgrade/qa-harness/stubs/convex-react.ts"]
-covered_digest: "v3:sha256:775d7e17314b7b7df0c7036a0bf6834919273ff769765a0175bc54dc3dfb52ff"
+covered_digest: "v3:sha256:03ee266ce5976fff500bfcb2728044495b2e7898b14eca0d38015ea67745b907"
 behavior_unverified: 0
 overrides_applied: 0
 human_verification: []
@@ -15,6 +15,8 @@ re_verification:
     - "The emailed key was lost on the Convex provider remount (Greptile round 2): the first mount read and cleared the fragment, the lazy-client swap remounted LiveCompanionDraft and wiped the ref, so joinRoom never received the key on real first loads. Closed in 58cae2f (captureEmailKey per-token store) and proven in 2f3d090 (harness late-provider mode + cue-page-clamp key assertion; FAILS on pre-fix acda27c with emailKey=null)."
   gaps_remaining: []
   regressions: []
+  delta_rechecks:
+    - "2026-10-14 delta (HEAD 88a3573): no 37.1 truth file changed since 2f3d090 except one unrelated SMS sentence in MEETINGS-SETUP.md:269 (e96a5c6, phase-36 YES-window scope; memory section :140-144 untouched) and one strengthening line in the harness (88a3573 restores `if (!pass) errors++;` so a cue-page-clamp key failure exits QA_CUES non-zero). Greptile round 4: 0 comments over all 151 files. Full gate GREEN at /tmp/v22-r3/: 1,334/1,334, harness at exact counts, cue-page-clamp passing with the key on the join args."
 ---
 
 # Phase 37.1: Memory Identity Verification Report
@@ -22,7 +24,7 @@ re_verification:
 **Phase Goal:** Call memory recognises a visitor only after they prove they own the booking email by joining through the emailed link. Anyone who books with someone else's email hears none of that person's notes.
 **Verified:** 2026-10-13T00:00:00Z
 **Status:** passed
-**Re-verification:** Yes — after Greptile round-2 gap closure (58cae2f fix + 2f3d090 harness proof; HEAD 2f3d090)
+**Re-verification:** Yes — round-2 gap closure (58cae2f + 2f3d090) plus 2026-10-14 delta re-check (HEAD 88a3573; no 37.1 truth changed)
 
 ## Goal Achievement
 
@@ -101,11 +103,11 @@ No commands run by the verifier (read-only mandate; the orchestrator owns all ga
 
 | Behavior | Evidence | Result | Status |
 |----------|----------|--------|--------|
-| Full gate at 2f3d090 | `/tmp/v22-r2/` (test.log, tsc.log, convex-tsc.log, lint.log, build.log, harness results) | 1,333/1,333, tsc clean, lint 0 errors, Convex type-check, build ok, harness at exact counts (sweep 72, resize 11, keyboard 12, cue 9, speech 4) | ✓ PASS (orchestrator run) |
+| Full gate at 88a3573 | `/tmp/v22-r3/` (test.log, tsc.log, convex-tsc.log, lint.log, build.log, harness results) | 1,334/1,334, tsc clean, lint 0 errors, Convex type-check, build ok, harness at exact counts (sweep 72, resize 11, keyboard 12, cue 9, speech 4) | ✓ PASS (orchestrator run) |
 | Phase suites | `/tmp/v371-validation-evidence.txt` | 307/307 across 13 files | ✓ PASS (orchestrator run) |
 | Pre-provisioning gate | `/tmp/v22-preflight-371.log` | exit 0, meet 4,990 / voice 4,982, lint/test/build ok | ✓ PASS (orchestrator run) |
 | Chrome smoke on real LiveCompanionDraft | Orchestrator run | Valid and malformed `#k=` cleared, unrelated fragments kept | ✓ PASS (orchestrator run) |
-| Harness late-provider remount proof | `cue-page-clamp` with `&lateprovider=1#k=<32-hex>` (`/tmp/v22-r2/cues.log`, `cue.json`) | `emailKey=0123…abcdef` on `window.__JOIN_ARGS__`, hash empty, no page errors; proven both ways (FAILS on pre-fix acda27c with `emailKey=null`) | ✓ PASS (orchestrator run) |
+| Harness late-provider remount proof | `cue-page-clamp` with `&lateprovider=1#k=<32-hex>` (`/tmp/v22-r3/cues.log`, `cue.json`) | `emailKey=0123456789abcdef0123456789abcdef` on `window.__JOIN_ARGS__`, hash empty, no page errors; proven both ways (FAILS on pre-fix acda27c with `emailKey=null`); failures now count toward the QA_CUES exit code (88a3573) | ✓ PASS (orchestrator run) |
 | Dev-server Analytics check | Orchestrator run | View URL logged without the fragment | ✓ PASS (orchestrator run) |
 
 ### Probe Execution

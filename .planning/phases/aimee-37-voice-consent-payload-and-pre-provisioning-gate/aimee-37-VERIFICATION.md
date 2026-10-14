@@ -4,7 +4,7 @@ verified: 2026-10-13T00:00:00Z
 status: passed
 score: 10/10 must-haves verified
 covered_files: [".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-01-PLAN.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-02-PLAN.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-01-SUMMARY.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-02-SUMMARY.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-CONTEXT.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-REVIEW.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-SECURITY.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-VALIDATION.md", "app/api/tavus/tools/voice-followup/route.ts", "app/api/tavus/tools/voice-followup/route.test.ts", "scripts/tavus-pal.mjs", "lib/tavus-drift.ts", "lib/tavus-drift.test.ts", "lib/preflight.ts", "lib/preflight.test.ts", "lib/tavus-pal-script.test.ts", "scripts/preflight.mjs", "package.json", "MEETINGS-SETUP.md", ".planning/REQUIREMENTS.md", ".planning/ROADMAP.md"]
-covered_digest: "v3:sha256:6f1c8fc78fc329e3121f547f13940bf2c627659c1825b508fadc006b94791036"
+covered_digest: "v3:sha256:40872230e4b1d45800391740a41a3eb543ad43bebb0e1e755867916d0f594201"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
@@ -13,6 +13,13 @@ re_verification:
   gaps_closed: []
   gaps_remaining: []
   regressions: []
+  delta_passes:
+    - at: 2f3d090
+      change: "dfdcfd1 review fixes, 37.1 memory prose, phase-36 doc notes; re-checked, no regressions"
+      result: "passed 10/10"
+    - at: 88a3573
+      change: "MEETINGS-SETUP.md one SMS sentence (e96a5c6 Greptile round 3); no other phase 37 file changed"
+      result: "no truth changed; passed 10/10"
 human_verification: []
 ---
 
@@ -21,7 +28,7 @@ human_verification: []
 **Phase Goal:** The provisioned voice tool sends consent the route accepts, and the complete v2.2 code set passes the gate that must be green before any PAL is re-provisioned (FIX-01 as reworded by D-07, FIX-08).
 **Verified:** 2026-10-13T00:00:00Z
 **Status:** passed
-**Re-verification:** Yes — second pass at HEAD 2f3d090. Previous: passed 10/10. Changes since: dfdcfd1 review fixes (WR-01 typed-only carried names, WR-02 guarded git steps, IN-02 telemetry off — in scope, re-checked), phase 37.1 bb160e5 (one memory sentence in the PAL prompt and guardrail in `scripts/tavus-pal.mjs`, memory sections in MEETINGS-SETUP.md), phase-36 SMS/Greptile doc notes in MEETINGS-SETUP.md. No regressions; all 10 truths still VERIFIED.
+**Re-verification:** Yes — third pass at HEAD 88a3573 (second pass was at 2f3d090). Previous: passed 10/10. Changes since: dfdcfd1 review fixes (WR-01 typed-only carried names, WR-02 guarded git steps, IN-02 telemetry off — in scope, re-checked), phase 37.1 bb160e5 (one memory sentence in the PAL prompt and guardrail in `scripts/tavus-pal.mjs`, memory sections in MEETINGS-SETUP.md), phase-36 SMS/Greptile doc notes in MEETINGS-SETUP.md. No regressions; all 10 truths still VERIFIED.
 
 ## Goal Achievement
 
@@ -115,6 +122,8 @@ No phase-declared `probe-*.sh` files; the plan-declared verify chains are the vi
 None. Every phase-37 truth is proven in code and tests with no provider call; nothing in scope needs a live run. Out of scope (recorded, not human items): the live `--check` against the real tool payload is phase 38 (PROV-05), and live native-true delivery with the audio-only room opening is phase 40 (CALL-05). A fresh `npm run preflight` at the final HEAD is part of the pre-ship gate per security advisory A4 — pending orchestrator evidence, not a gap.
 
 ### Re-verification Notes
+
+Delta at 88a3573: since 2f3d090 the only covered-file change is one SMS sentence in MEETINGS-SETUP.md (e96a5c6, Greptile round 3 — a YES on a later request whose sent mark failed to save is ignored until expiry). It sits in the phase-36 double-opt-in operator section and touches neither the voice consent proof nor the preflight gate; all phase-37 doc regions (gate subsection, voice paragraph with docs link, check paragraph with declared types, gated cutover step) verified intact at HEAD. Greptile round 4 reviewed all 151 files with 0 comments; full gate GREEN at `/tmp/v22-r3/` (1,334/1,334). No truth changed; no regressions.
 
 Covered code files (`route.ts`, `route.test.ts`, `lib/tavus-drift.ts`, `lib/tavus-drift.test.ts`, `lib/preflight.ts`, `lib/preflight.test.ts`, `lib/tavus-pal-script.test.ts`, `scripts/preflight.mjs`, `package.json`) are byte-unchanged since dfdcfd1 — confirmed via empty `git log dfdcfd1..HEAD` on those paths. The two covered files that did change carry only out-of-scope prose: `scripts/tavus-pal.mjs` (bb160e5, two memory-claim lines in the prompt and the `memory_transparency` guardrail; voice tool template at `:798`, schema and `--check` wiring untouched) and MEETINGS-SETUP.md (37.1 memory sections, phase-36 SMS YES/Greptile notes, QA-script note; gate subsection, voice paragraph with docs link, check paragraph with declared types, and gated cutover step all intact at HEAD). FIX-08 budget truth re-checked against the final evidence: meet 4,990 and voice 4,982, headroom 10/18 tokens under the strict limit. No regressions.
 
