@@ -71,6 +71,14 @@ export function shouldRestorePlanPanel(search: string, isKnown: (id: string) => 
   return raw !== null && raw !== "" && isKnown(raw);
 }
 
+/** True for this meeting's plan id or one of its catalogue aliases. */
+export function meetingHasPlan(
+  id: string,
+  plans: readonly { id: string; catalogueIds: readonly string[] }[],
+): boolean {
+  return plans.some((plan) => plan.id === id || plan.catalogueIds.includes(id));
+}
+
 /** Raw `plan` query value, or null when the parameter is absent. */
 export function planParam(search: string): string | null {
   const query = search.startsWith("?") ? search.slice(1) : search;

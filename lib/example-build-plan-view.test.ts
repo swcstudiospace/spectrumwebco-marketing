@@ -11,6 +11,7 @@ import {
   openPlanName,
   planBlocks,
   planButtonText,
+  meetingHasPlan,
   planParam,
   shouldRestorePlanPanel,
   type ExampleBuildPlanView,
@@ -76,6 +77,16 @@ describe("example build plan view", () => {
     expect(shouldRestorePlanPanel("?plan=", known)).toBe(false);
     expect(shouldRestorePlanPanel("?plan=missing", known)).toBe(false);
     expect(shouldRestorePlanPanel("?room=1&plan=omega", known)).toBe(true);
+  });
+
+  it("treats a catalogue alias as a plan this meeting has", () => {
+    const plans = [PLAN];
+    const known = (id: string) => meetingHasPlan(id, plans);
+    expect(meetingHasPlan("omega", plans)).toBe(true);
+    expect(meetingHasPlan("omega-prime", plans)).toBe(true);
+    expect(meetingHasPlan("missing", plans)).toBe(false);
+    expect(shouldRestorePlanPanel("?plan=omega-prime", known)).toBe(true);
+    expect(shouldRestorePlanPanel("?plan=missing", known)).toBe(false);
   });
 
   it("stacks visitor sections and leaves sources out", () => {

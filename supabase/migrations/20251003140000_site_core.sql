@@ -14,9 +14,9 @@
 --     qualified call is the same function and cannot mis-resolve.
 --  2. Adds public.site_newsletter_recipients(p_secret), which the old build
 --     lacks and app/api/newsletter/send/route.ts requires (it 503s without it).
---  3. Does not install site_dispatch_tick or the site-meetings-dispatch cron.
---     /api/meetings/dispatch is gone and bookings run on Convex. A restored
---     ticker would only call a route that is not there.
+--  3. Does not install site_dispatch_tick, the site-meetings-dispatch cron,
+--     pg_cron, or pg_net. /api/meetings/dispatch is gone and bookings run on
+--     Convex. A restored ticker would only call a route that is not there.
 --
 -- Does NOT seed site_config.server_secret_sha256 — that needs the live
 -- SITE_SERVER_SECRET value. Seed it after applying (see runbook):
@@ -25,9 +25,9 @@
 --   on conflict (key) do update set value = excluded.value;
 
 -- 0. Extensions ---------------------------------------------------------------
+-- pgcrypto backs extensions.digest and extensions.gen_random_uuid().
+-- Do not enable pg_cron or pg_net: they only served the retired ticker.
 create extension if not exists pgcrypto;
-create extension if not exists pg_cron;
-create extension if not exists pg_net;
 
 -- 1. Tables -------------------------------------------------------------------
 create table if not exists public.site_config (
@@ -349,10 +349,16 @@ $function$;
 -- 7. Retired dispatch ticker ---------------------------------------------------------
 -- Meetings run on Convex. Drop the old ticker and its cron if a previous
 -- apply or a dump left them behind. Do not schedule a replacement.
+-- cron.job is referenced only when pg_cron is already installed, so this
+-- file still applies on a database that never enabled that extension.
 do $retire_dispatch$
 begin
-  if exists (select 1 from cron.job where jobname = 'site-meetings-dispatch') then
-    perform cron.unschedule('site-meetings-dispatch');
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    execute $unschedule$
+      select cron.unschedule(jobname)
+      from cron.job
+      where jobname = 'site-meetings-dispatch'
+    $unschedule$;
   end if;
 end;
 $retire_dispatch$;

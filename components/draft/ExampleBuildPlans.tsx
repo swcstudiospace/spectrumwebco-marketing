@@ -13,6 +13,7 @@ import {
   planBlocks,
   planButtonText,
   planHeadingId,
+  meetingHasPlan,
   planParam,
   shouldRestorePlanPanel,
   type ExampleBuildPlanView,
@@ -46,8 +47,14 @@ const sectionHeading: CSSProperties = {
 
 const wrappingControl = (narrow: boolean): CSSProperties => ({
   ...glassControl(narrow),
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "flex-start",
   whiteSpace: "normal",
+  width: "100%",
   maxWidth: "100%",
+  minWidth: 0,
+  boxSizing: "border-box",
   textAlign: "left",
 });
 
@@ -189,7 +196,7 @@ export function ExampleBuildPlans({
     // reload with ?plan= still opens the panel, then never do this again.
     if (search !== live) return;
     restoredPanel.current = true;
-    if (shouldRestorePlanPanel(live, (id) => plans.some((plan) => plan.id === id))) onRestorePlan?.();
+    if (shouldRestorePlanPanel(live, (id) => meetingHasPlan(id, plans))) onRestorePlan?.();
   }, [onRestorePlan, plans, search]);
 
   useLayoutEffect(() => {
