@@ -262,21 +262,36 @@ In the ClippyOS project's **Authentication** section:
 
 ## 8. Rollback
 
-An environment-only revert leaves writes that landed on ClippyOS after
-`$CUTOVER` behind, and an unsubscribe that exists only there is missing on
-`recruitment-desk`, so that person can be mailed again. Copy those rows back
-before the env change.
+Do not point the env back and leave `recruitment-desk` as it was at
+`$CUTOVER`. Writes made on ClippyOS after that, including an unsubscribe,
+exist only there. A timestamp filter misses a change that clears
+`unsubscribed_at` or `confirmed_at`, and inserting the new row onto the old
+primary key fails, so the old row stays. Replace the six tables instead.
 
-1. Pause writes again (same routes as §5).
-2. From ClippyOS, copy rows changed at or after `$CUTOVER` and upsert them
-   by primary key onto `recruitment-desk`:
-   - `site_newsletter` where `created_at`, `confirmed_at`, or
-     `unsubscribed_at` is at or after `$CUTOVER`
-   - `site_profiles` where `created_at` or `updated_at` is at or after `$CUTOVER`
-   - `site_contacts` and `site_repo_requests` where `created_at` is at or
-     after `$CUTOVER`
+1. Pause writes again (same routes as §5) and wait for in-flight requests
+   to finish.
+2. Copy the current ClippyOS rows back over `recruitment-desk`. Do not
+   filter by `$CUTOVER`.
+   ```sh
+   pg_dump "$CLIPPY_DB_URL" --data-only -n public -t 'public.site_*' \
+     --no-owner --no-privileges --disable-triggers -f site-data-rollback.sql
+   ```
+   ```sql
+   truncate table
+     public.site_repo_requests,
+     public.site_profiles,
+     public.site_newsletter,
+     public.site_contacts,
+     public.site_meetings,
+     public.site_config;
+   ```
+   Run that truncate on `recruitment-desk`, with no `CASCADE`.
+   ```sh
+   psql "$OLD_DB_URL" -v ON_ERROR_STOP=1 -f site-data-rollback.sql
+   ```
 3. Point the three §5 vars back at `recruitment-desk` and redeploy.
-4. Turn writes back on.
+4. Turn writes back on only after that redeploy is serving
+   `recruitment-desk`.
 
 Delete nothing on `recruitment-desk` until §7 has been green for a full
 business cycle. The dispatch job stays unscheduled on both projects.
