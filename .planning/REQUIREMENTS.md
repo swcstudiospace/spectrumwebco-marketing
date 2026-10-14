@@ -50,6 +50,14 @@ Owner request (2026-10-14): scrolling a page with the wheel or trackpad on a des
 - [x] **SCR-02** [code]: The scroll-snapping engine is removed completely: `setupSticky` with its stop measurement, the detent engine and the tests that pin only them. No dead import, listener or constant remains. The unrelated device-pixel helper `lib/motion/snap.ts` and its test stay.
 - [x] **SCR-03** [code]: Every other scroll behaviour is unchanged (keyboard, scrollbar and touch scrolling, reduced motion, anchor and hash links under the fixed header, the load-time top pin, the FAQ pin, the spine's scroll-scrubbed timeline and reveals, the room's scroll-into-view), and tests, lint, build and `npm run preflight` pass.
 
+### Wording (WORD)
+
+Owner request (2026-10-14): "Can you remove some of the phrasing our saying Ming is an SI Host? It's already in the disclaimers, it doesn't really need to be stated further than that if i am being honest, it's just Ming". The nature of Ming is stated once, in the disclaimers (Tavus's spoken and on-screen disclosure, the room's pre-join notice, the booking consent line, the terms and privacy pages, the room name tag and her answer when asked); elsewhere she is "Ming". No existing requirement covers this wording, so these three are new.
+
+- [ ] **WORD-01** [code]: Visitor-facing copy says "Ming" and does not restate that she is an SI host: the booking page hint, stage and rig labels, the plan-flow step, the intro-call and booking copy in `lib/content.ts`, the confirmation, invitation and owner-notification emails, the calendar invite description, the guide, the introducing blog post and the README no longer say "our SI host", "an SI video host", "an SI Solutions Architect host" or "SI-hosted". Every disclaimer stays word for word.
+- [ ] **WORD-02** [code]: What Ming says does not restate it either: the per-call greeting opens "I'm Ming" with no title, the per-call context and the PAL system prompt tell her to introduce herself as just Ming and to say what she is only when asked, and the knowledge base's greeting examples, FAQ and invite description say Ming. Both PAL prompts stay under 5,000 tokens, and tests, lint, build and `npm run preflight` pass.
+- [ ] **WORD-03** [operator]: After the change is merged and deployed, both PALs are re-provisioned in place and the `swc-ming` documents recrawled so the new prompt and documents reach live calls; both `--check` commands exit 0 and every document is ready (authorised by the owner on 2026-10-14 under the phase 38 scope).
+
 ### Production SMS enablement (SMS)
 
 - [ ] **SMS-01** [operator]: Production sends texts from a dedicated Mobile Message number: `MOBILE_MESSAGE_SENDER` is that number and `MOBILE_MESSAGE_API_USERNAME` and `MOBILE_MESSAGE_API_PASSWORD` are set server-side (names only in any doc), and consent texts carry the platform's appended STOP instruction
@@ -73,7 +81,7 @@ Owner request (2026-10-14): scrolling a page with the wheel or trackpad on a des
 All CALL requirements are [owner] live steps run in one session after PROV, SMS-01 and SMS-02, with the tester's number confirmed through OPTIN.
 
 - [ ] **CALL-01** [owner]: One live session runs the nine-step human QA script in MEETINGS-SETUP.md in order on a single real 30-minute call, and `/gsd-verify-work` records a result (passed, or gaps filed) for each of v2.0 phases 3, 4, 5, 6, 8, 9, 10, 15, 31, 33 and v2.1 phases 23, 24, 27, 28
-- [ ] **CALL-02** [owner]: Room join and greeting: a booking made on `/book` (scheduled and "Start now") opens `/meeting/<cardToken>`, Ming joins the embedded room, greets the visitor by first name, discloses that she is an SI host and that the call is transcribed, answers from the knowledge base, proposes a candidate architecture and first slice as a draft Ove confirms in writing, refuses a price, and a denied camera shows the camera-error state (closes v2.0 phases 3, 4, 5 VER-04, 10, 15 and phase 33 P33-5 booking, join and camera error; v2.1 phase 28 QA-01)
+- [ ] **CALL-02** [owner]: Room join and greeting: a booking made on `/book` (scheduled and "Start now") opens `/meeting/<cardToken>`, Ming joins the embedded room, greets the visitor by first name with just "I'm Ming" after the Tavus spoken disclosure that she is an SI host, says that the call is transcribed, answers from the knowledge base, proposes a candidate architecture and first slice as a draft Ove confirms in writing, refuses a price, and a denied camera shows the camera-error state (closes v2.0 phases 3, 4, 5 VER-04, 10, 15 and phase 33 P33-5 booking, join and camera error; v2.1 phase 28 QA-01)
 - [ ] **CALL-03** [owner]: Mid-call tools and draft card: on the live call the `swc_*` tools run, a looked-up plan loads on the page, beats land on the draft card, a plan switch keeps the right plan marker, a whiteboard node can be pinned and asked about, a requested email and text each arrive once, the agenda shows in the room, the AI scene runs on Vercel OIDC, and confirming the draft aloud shows the "You confirmed" row (QA script steps 4 to 6; closes v2.0 phases 6 and 33 P33-5 plan switch; v2.1 phases 23 and 27)
 - [ ] **CALL-04** [owner]: Slides on a real call: when Ming presents a chapter the matching chapter opens on the stage, her face moves to picture-in-picture, and a stage chip or Ask-Ming request does not fight her cue (closes H2 and v2.0 phase 31 OVL-05; the phase 15 presentation attempt; confirms FIX-02 and FIX-03 live)
 - [ ] **CALL-05** [owner]: Consented voice room: after the visitor agrees aloud, the voice link appears on the draft card, the audio-only room opens hosted by the voice PAL with no phone dialled, and the voice recap with its analysis reaches Ove (closes v2.0 phases 8, 9 voice continuity and 33 voice recap; confirms FIX-01 live)
@@ -151,6 +159,9 @@ Which phases cover which requirements. Filled by the roadmapper.
 | SCR-01 | Phase 43 | Complete |
 | SCR-02 | Phase 43 | Complete |
 | SCR-03 | Phase 43 | Complete |
+| WORD-01 | Phase 44 | Pending |
+| WORD-02 | Phase 44 | Pending |
+| WORD-03 | Phase 44 | Pending |
 | SMS-01 | Phase 39 | Pending |
 | SMS-02 | Phase 39 | Pending |
 | SMS-03 | Phase 39 | Pending |
@@ -183,11 +194,11 @@ Which phases cover which requirements. Filled by the roadmapper.
 | MAIL-04 | Phase 42 | Pending |
 
 **Coverage:**
-- v2.2 requirements: 50 total (FIX 8, OPTIN 5, MEM 4, SCR 3, SMS 5, PROV 7, CALL 7, DEV 7, MAIL 4)
-- By actor: 20 code, 12 operator, 18 owner
-- Mapped to phases: 50 (code phases 34-37, 37.1 and 43: 20; operator phases 38-39: 10; live session phases 40-42: 20)
+- v2.2 requirements: 53 total (FIX 8, OPTIN 5, MEM 4, SCR 3, WORD 3, SMS 5, PROV 7, CALL 7, DEV 7, MAIL 4)
+- By actor: 22 code, 13 operator, 18 owner
+- Mapped to phases: 53 (code phases 34-37, 37.1, 43 and 44: 22; operator phases 38-39 and WORD-03 in phase 44: 11; live session phases 40-42: 20)
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-10-13*
-*Last updated: 2026-10-14 after phase 38 executed (PROV-01 to PROV-03 and PROV-05 to PROV-07 proven; PROV-04 waits for the spoken leg on the phase 40 call)*
+*Last updated: 2026-10-14 after phase 44 (drop the repeated "SI host" phrasing) was added at the owner's request*

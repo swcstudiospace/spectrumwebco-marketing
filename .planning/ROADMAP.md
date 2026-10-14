@@ -76,6 +76,8 @@ Owner ordering decision (2026-10-13): every code phase (34-37) lands and passes 
 
 Owner request (2026-10-14): phase 43 removes the desktop scroll snapping from the site's pages. It is a code phase with no dependency on phases 34-42, so it lands and deploys before the live QA session (phases 40-42) and the owner grades the final site.
 
+Owner request (2026-10-14, later the same day): phase 44 removes the repeated "SI host" phrasing from the site, the emails, Ming's per-call greeting, the PAL prompt and the knowledge base, and leaves every disclaimer untouched. The code lands first; the PAL and knowledge-base parts reach live calls after an owner-authorised re-provisioning, so phase 44 completes before the live QA session and the owner grades the final wording.
+
 - **Code** phases are executable now: repo changes with tests and no live provider write.
 - **Live** phases need the reserved Tavus allocation, provider credentials or real devices. They are run by the operator or the owner, and each one closes deferred v2.0 and v2.1 verifications with `/gsd-verify-work N`.
 
@@ -90,6 +92,7 @@ Owner request (2026-10-14): phase 43 removes the desktop scroll snapping from th
 - [ ] **Phase 41: Real-Device and Glass Sign-off** - Live (owner): iOS Safari, Android Chrome and laptop joins, glass legibility over real video, the 0.70 sign-off, DPR 3 sharpness and the screen-reader frame title
 - [ ] **Phase 42: Opt-out, Quiet Hours, Newsletter and Verification Closeout** - Live (operator and owner): STOP and quiet hours on a real phone, the newsletter send once Supabase is ACTIVE, and a recorded result for every deferred v2.0 and v2.1 verification
 - [x] **Phase 43: Remove Desktop Scroll Snapping** - Code: wheel and trackpad scrolling on a desktop is fully native on every page, because the scripted detent that catches a flick on each text block is deleted (SCR-01..03) (completed 2026-10-14; live on production and confirmed by the owner)
+- [ ] **Phase 44: Just Ming: Drop the Repeated SI Host Phrasing** - Code, then operator: Ming is just "Ming" except in the disclaimers: the site, emails, calendar invite, per-call greeting, PAL prompt and knowledge base stop restating that she is an SI host, and both PALs are re-provisioned so the change reaches calls (WORD-01..03)
 
 ## Phase Details
 
@@ -203,7 +206,7 @@ Owner request (2026-10-14): phase 43 removes the desktop scroll snapping from th
 **Depends on**: Phase 38, Phase 39
 **Requirements**: CALL-02, CALL-03, CALL-04, CALL-05, CALL-06, CALL-07, MAIL-01, MAIL-02, MAIL-03
 **Success Criteria** (what must be TRUE):
-  1. A booking on `/book` (scheduled and "Start now") delivers the branded invitation with the `/meeting/<cardToken>` link and an `.ics` that adds the call at the booked slot; the link opens the room, Ming joins, greets the visitor by first name, discloses that she is an SI host and that the call is transcribed, answers from the knowledge base, proposes a candidate architecture and first slice as a draft Ove confirms in writing, and refuses a price; a denied camera shows the camera-error state
+  1. A booking on `/book` (scheduled and "Start now") delivers the branded invitation with the `/meeting/<cardToken>` link and an `.ics` that adds the call at the booked slot; the link opens the room, Ming joins, greets the visitor by first name with just "I'm Ming" after the Tavus spoken disclosure that she is an SI host, says that the call is transcribed, answers from the knowledge base, proposes a candidate architecture and first slice as a draft Ove confirms in writing, and refuses a price; a denied camera shows the camera-error state
   2. During the call the `swc_*` tools run: a looked-up plan loads on the page, beats land on the draft card, a plan switch keeps the right plan marker, a pinned whiteboard node can be asked about, a requested email and text each arrive once, the agenda shows in the room, the AI scene runs on Vercel OIDC, and confirming the draft aloud shows the "You confirmed" row
   3. When Ming presents a chapter, the matching chapter opens on the stage with her face in picture-in-picture and a stage chip or Ask-Ming request does not fight her cue; after the visitor agrees aloud, the voice link appears on the draft card and the audio-only room opens hosted by the voice PAL with no phone dialled
   4. After the call, the meeting row stores the transcript and the structured recap including `candidateArchitecture` and `firstSlice`; Ove receives one recap email with the discovery fields, the "Draft proposal" section with the confirm-in-writing note, the confirmation and chosen shape and no price, date, effort or team size, plus the voice recap with its analysis; the attendee receives the Build Plan PDF email exactly once and Ove exactly one blind copy
@@ -255,10 +258,25 @@ Owner request (2026-10-14): phase 43 removes the desktop scroll snapping from th
 
 **Plans**: 1/1 complete (aimee-43-01 delete the scroll detent engine and unwire it from `initPage`, verified in a real browser before and after); verified: UAT passed, the owner confirmed scrolling is free on production
 
+### Phase 44: Just Ming: Drop the Repeated SI Host Phrasing
+
+**Goal**: Ming is just "Ming" everywhere except the disclaimers: the site, emails, calendar invite, per-call greeting, PAL prompt and knowledge base stop restating that she is an SI host, while every disclosure surface stays exactly as it is
+**Type**: Code, then one operator step. Added at the owner's request on 2026-10-14: "Can you remove some of the phrasing our saying Ming is an SI Host? It's already in the disclaimers, it doesn't really need to be stated further than that if i am being honest, it's just Ming". The code lands and deploys first; the PAL prompt and the knowledge base reach live calls only after both PALs are re-provisioned and the documents recrawled (WORD-03, authorised by the owner on 2026-10-14 under the phase 38 scope)
+**Depends on**: Nothing for the code (independent of phases 34-42); WORD-03 needs the code merged and deployed
+**Requirements**: WORD-01, WORD-02, WORD-03
+**Success Criteria** (what must be TRUE):
+  1. Visitor-facing copy says "Ming": the booking hint, stage and rig labels, the plan-flow step, the intro-call and booking copy in `lib/content.ts`, the confirmation, invitation and owner-notification emails, the calendar invite description, the guide, the introducing blog post and the README no longer call her "our SI host", "an SI video host", "an SI Solutions Architect host" or "SI-hosted"
+  2. Every disclaimer is unchanged word for word: Tavus's spoken and on-screen disclosure (`disclosure_type` always, `verbal_disclosure`, `visual_disclosure`), the room's pre-join notice, the booking consent line, the terms and privacy pages, the `llms.txt` line, the room name tag "Ming · SI Solutions Architect", and her answer when asked whether she is a person
+  3. What Ming says: the per-call greeting opens "I'm Ming" with no title, the per-call context and the PAL system prompt tell her to introduce herself as just Ming and say what she is only when asked, and the knowledge base's greeting examples, FAQ and invite description say Ming; both PAL prompts stay under the 5,000-token budget
+  4. Tests, lint, build and `npm run preflight` pass; the two assertions that pinned the old greeting and role wording are deleted, not re-pinned; a scan of the production build finds no restated host phrasing outside the disclaimers
+  5. After the owner-authorised re-provisioning and recrawl, both `--check` commands exit 0 and every `swc-ming` document is ready (WORD-03)
+
+**Plans**: TBD
+
 ## Progress
 
 **Execution Order:**
-Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisioning and SMS) → 40, 41 and 42 (one live QA session). Phase 43 (scroll snapping removal) is independent code: it can run at any point and lands and deploys before the live QA session
+Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisioning and SMS) → 40, 41 and 42 (one live QA session). Phase 43 (scroll snapping removal) is independent code: it can run at any point and lands and deploys before the live QA session. Phase 44 (wording) is independent code plus one re-provisioning run: it lands, is deployed and is re-provisioned before the live QA session so the owner grades the final wording
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -273,3 +291,4 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 | 41. Real-Device and Glass Sign-off | v2.2 | 0/TBD | Not started | - |
 | 42. Opt-out, Quiet Hours, Newsletter and Verification Closeout | v2.2 | 0/TBD | Not started | - |
 | 43. Remove Desktop Scroll Snapping | v2.2 | 1/1 | Complete    | 2026-10-14 |
+| 44. Just Ming: Drop the Repeated SI Host Phrasing | v2.2 | 0/TBD | Not started | - |

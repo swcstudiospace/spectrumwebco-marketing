@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v2.2
 milestone_name: Live Launch
-current_phase: 39
-current_phase_name: Production SMS Enablement
+current_phase: 44
+current_phase_name: "Just Ming: Drop the Repeated SI Host Phrasing"
 status: executing
-stopped_at: "Phase 43 is merged and confirmed by the owner; phase 38 is executed and verified (human_needed: Ming's spoken wording is observed on the phase 40 call); phase 39 (production SMS) is next and needs the owner's Mobile Message number, credentials and a real phone; v2.2 stays open for the owner's live session"
-last_updated: "2026-10-14T06:27:45.617Z"
+stopped_at: Phase 44 (drop the repeated SI host phrasing) registered with its CONTEXT on 2026-10-14 at the owner's request; planning and the parallel edits are next, then the owner-authorised re-provisioning; phase 39 (production SMS) still waits on the owner's credentials
+last_updated: "2026-10-14T08:10:18.666Z"
 last_activity: 2026-10-14
-last_activity_desc: "Phase 43 confirmed live by the owner (UAT passed); phase 38 verified (human_needed); phase 39 waits on the owner's credentials; the auto work ahead of the phase 40-42 checkpoints is done"
-state_head: 52a5f5f2feacf7885952e4b54dcf82934176cb88
+last_activity_desc: Phase 44 registered at the owner's request (WORD-01 to WORD-03); the owner authorised the re-provisioning and both ship steps; phase 39 still waits on the owner's credentials
+state_head: d55b86eb1e8dfd9da7d3b9989a3fb281a675fde0
 progress:
-  total_phases: 11
+  total_phases: 12
   completed_phases: 6
   total_plans: 27
   completed_plans: 18
-  percent: 55
+  percent: 50
 ---
 
 # Project State
@@ -25,16 +25,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-10-13)
 
 **Core value:** Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified lead and a draft architecture, without ever quoting prices, dates or binding scope.
-**Current focus:** Milestone v2.2 Live Launch. Phase 38 (PAL Re-provisioning and Knowledge Base) was executed on 2026-10-14: both PALs were re-provisioned in place, the stale README was deleted, all 38 `swc-ming` documents are ready, the chapter map is set on Sydney Convex and both `--check` commands exit 0; its one open item, Ming's spoken wording, is observed on the phase 40 call. Phase 39 (Production SMS Enablement) is next and needs the owner's Mobile Message number, credentials and a real phone. Phase 43 (Remove Desktop Scroll Snapping) was added on 2026-10-14 at the owner's request, shipped as its own pull request (#31, `f95d550`), is live on production and was confirmed by the owner. Code phases 34-37.1 are merged to main (PR #30, `302895c`) and deployed; the live session follows as phases 40-42, and v2.2 stays open until the owner has run it. Milestones v2.0 and v2.1 are archived under `.planning/milestones/`; their phase directories stay in `.planning/phases/` so the deferred `/gsd-verify-work` commands still resolve.
+**Current focus:** Milestone v2.2 Live Launch. Phase 44 (Just Ming: Drop the Repeated SI Host Phrasing) was added on 2026-10-14 at the owner's request: Ming is just "Ming" everywhere except the disclaimers, in the site, emails, calendar invite, per-call greeting, PAL prompt and knowledge base. The code lands first; the prompt and the knowledge base reach live calls after the owner-authorised re-provisioning (WORD-03). Phase 38 (PAL Re-provisioning and Knowledge Base) was executed on 2026-10-14 and verified with one open item, Ming's spoken wording, which is observed on the phase 40 call. Phase 39 (Production SMS Enablement) needs the owner's Mobile Message number, credentials and a real phone. Phase 43 (Remove Desktop Scroll Snapping) shipped as PR #31 (`f95d550`), is live on production and was confirmed by the owner. Code phases 34-37.1 are merged to main (PR #30, `302895c`) and deployed; the live session follows as phases 40-42, and v2.2 stays open until the owner has run it. Milestones v2.0 and v2.1 are archived under `.planning/milestones/`; their phase directories stay in `.planning/phases/` so the deferred `/gsd-verify-work` commands still resolve.
 
 ## Current Position
 
-Phase: 39 — Production SMS Enablement (phase 38 executed with its UAT pending; phase 43 done)
-Plan: 01 task 1 done (read-only starting point); tasks 2 and 3 are the owner's (credentials, webhook), then plan 02 (redeploy and the real-phone proof)
-Status: Executing (waiting on the owner's phase 39 inputs)
-Last activity: 2026-10-14 — Phase 43 confirmed live by the owner; phase 38 verified (human_needed); phase 39 waits on the owner
+Phase: 44 — Just Ming: Drop the Repeated SI Host Phrasing (phase 39 still waits on the owner; phase 43 is done)
+Plan: Not started (CONTEXT written; the plan and the five parallel edit groups are next)
+Status: Executing
+Last activity: 2026-10-14 — Phase 44 registered at the owner's request; the owner authorised the re-provisioning and both ship steps
 
-Progress: [██████░░░░] 55%
+Progress: [█████░░░░░] 50%
 
 ## Performance Metrics
 
@@ -217,6 +217,7 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 - Phase 38 outcome (2026-10-14): both PALs re-provisioned in place and the knowledge base recrawled. Meet PAL `p3d4964b89c3` has no conferencing identity, the Overlays prompt, 13 tools including `swc_confirm_draft` (`t77b77ce81f31`) and objectives `o8004efddf8e5`; voice PAL `p59f24f7ac73` has the `consent` parameter on `swc_prepare_voice_followup`, skills `memory` and `internet_search` only and objectives `od4c3ec01e00f`; both keep the Linear `save_issue` connector. The stale README (`d9-34c16767644f`) is deleted and Tavus holds 38 `swc-ming` documents, all ready (the new one is `31-build-plan-and-checklist`). `TAVUS_CHAPTER_DOCUMENTS` is set on Sydney `loyal-scorpion-703` with the six chapter ids and read back identical. Both `--check` commands exit 0 with no drift (meet 102 ok, voice 101 ok, the one unknown row being `layers.knowledge_base`, which the API does not report), re-run independently by the orchestrator. Security SECURED 9 of 9 (residual: the preserved Linear write connector is guarded only by the prompt-level confirmation guardrail). Verification is `human_needed` for one item, criterion 5, Ming's spoken wording, which only the phase 40 call can show; `aimee-38-UAT.md` holds it. No Tavus conversation, preview, email, text or deployment ran.
 - Phase 40 allocation correction (2026-10-14, from the Greptile reviews of PRs #31 and #32): every booking summons its own Tavus room whether or not anyone joins (`convex/meetings.ts` `arrange`), and plan 40-01 books both a scheduled and a Start-now booking before call 2 and the control booking, so phase 40 spends four video rooms and one audio-only voice room (not two calls and one voice room, and not three video rooms); the phase 40 entry gate asks for that full allocation.
 - Phase 43 final outcome (2026-10-14), superseding the `human_needed` note above: PR #31 merged as `f95d550` and production deployment `dpl_9wpacmXaRcvtFKNgnz2yzaQ7oDhN` is READY from it; the same real-browser probe against www.spectrumweb.co ends the 1,578px flick at 1,578 with 0 of 40 wheel events cancelled on `/`, `/services` and `/about`; the owner scrolled the live site and reported "Gone: it scrolls freely", so `aimee-43-UAT.md` is passed and `aimee-43-VERIFICATION.md` is `passed`.
+- Phase 44 added: Just Ming: Drop the Repeated SI Host Phrasing. Owner request 2026-10-14 (verbatim in `aimee-44-CONTEXT.md`): remove some of the phrasing that says Ming is an SI host, because the disclaimers already say it and elsewhere she is just Ming. Appended at the end of v2.2 as code plus one operator step; requirements WORD-01 to WORD-03 added because none covered this wording. A full-repo inventory found the restatements in site copy, emails, the calendar invite, the per-call greeting and context, the PAL prompt and the knowledge base; the disclaimers stay word for word (Tavus's spoken and on-screen disclosure, the room's pre-join notice, the booking consent line, the terms and privacy pages, the llms.txt line, the room name tag and her answer when asked). Three read-only reviews (coverage, disclosure integrity, test and gate impact) found no lost disclosure and only two wording assertions to delete. Owner answers on 2026-10-14: re-provision both PALs and recrawl after the merge ("Yes, same scope as phase 38"), ship the code PR and the follow-up docs PR ignoring the roadmap gate ("Yes, both PRs"), and keep the room name tag ("Keep the name tag"). The ultrathink planner never returned for this request, so no tracking rows exist for it.
 
 ## Deferred Verification
 
@@ -272,6 +273,7 @@ Resume with: the owner's phase 39 steps (Mobile Message number, three credential
 ## Operator Next Steps
 
 - Code phases 34-37.1 are done and merged. Phase 38 (PAL re-provisioning and recrawl) is executed and clean under the 2026-10-14 authorisation. Phase 43 (scroll snapping removal) is merged, live and confirmed by the owner
+- Phase 44 (agent, authorised by the owner on 2026-10-14): after the code is merged and deployed, re-provision both PALs and recrawl the knowledge base under the phase 38 scope, confirm both `--check` commands exit 0, and re-verify phase 38 (its covered files change)
 - Phase 39 (owner): dedicated Mobile Message number, API credentials, `MOBILE_MESSAGE_WEBHOOK_SECRET`, `https://www.spectrumweb.co/api/sms/inbound` registered in the dashboard, values entered by the owner and a production redeploy; also the Hindsight URL and key for phase 40's memory leg
 - Schedule the owner's live QA session (phases 40-42) on the reserved Tavus allocation with a real iPhone, a real Android phone and a laptop; phase 40 spends four video rooms and one audio-only voice room, because every booking summons its own room
 - Phase 42's newsletter check (MAIL-04) needs the Supabase project "Spectrum Web Co" (`xpfoidcvbwmpbwodjvqb`) reactivated: it reads INACTIVE (all four projects in the account do, read live on 2026-10-14); the owner decided on 2026-10-12 to pay the bill and keep Supabase
