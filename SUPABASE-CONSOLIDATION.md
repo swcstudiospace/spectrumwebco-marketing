@@ -128,10 +128,18 @@ select cron.unschedule(jobname) from cron.job where jobname = 'site-meetings-dis
 ```
 
 Reapply the rest of section 8 in
-`supabase/migrations/20251003140000_site_core.sql` (the app RPCs). Skip every
-`site_dispatch_tick` line: that function must stay absent. If a dumped
-function's argument types differ, revoke `PUBLIC` on the dumped signature
-before granting the role the app actually uses.
+`supabase/migrations/20251003140000_site_core.sql` for functions that already
+exist. Skip these lines until §4 creates the function, or the replay errors
+on a missing target:
+
+```sql
+revoke all on function public.site_newsletter_recipients(text) from public;
+grant execute on function public.site_newsletter_recipients(text) to anon, authenticated, service_role;
+```
+
+Also skip every `site_dispatch_tick` line: that function must stay absent.
+If a dumped function's argument types differ, revoke `PUBLIC` on the dumped
+signature before granting the role the app actually uses.
 
 Then verify every §0 object exists (compare counts against the old project)
 and that the ticker is gone:
@@ -141,15 +149,21 @@ select tablename from pg_tables where schemaname = 'public' and tablename like '
 select proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and proname like 'site\_%' order by 1;
 select * from site_config;
-select p.proname, p.proacl
+select p.proname
 from pg_proc p
 join pg_namespace n on n.oid = p.pronamespace
-where n.nspname = 'public' and p.proname in ('site_check', 'site_guard');
+where n.nspname = 'public'
+  and p.proname in ('site_check', 'site_guard')
+  and exists (
+    select 1 from aclexplode(p.proacl) a
+    where a.grantee = 0 and a.privilege_type = 'EXECUTE'
+  );
 ```
 
-`site_dispatch_tick` must not appear in the function list. Each helper
-`proacl` must be non-null and must not contain `=X` (that entry is
-`EXECUTE` for `PUBLIC`). If `pg_cron` is installed, `cron.job` must have no
+`site_dispatch_tick` must not appear in the function list. The last query
+must return zero rows: `grantee = 0` is `PUBLIC`, so a named grant such as
+`service_role=X/<owner>` does not fail it. `proacl` must also be non-null
+on both helpers. If `pg_cron` is installed, `cron.job` must have no
 `site-meetings-dispatch` row; if it is not installed, leave it that way.
 
 ## 4. Create the missing recipients function
@@ -159,6 +173,13 @@ send route but never created. Create it now against the real newsletter table
 revealed by the §2 dump, following the same `p_secret` convention as the other
 `site_*` functions (see the contract comment in
 `app/api/newsletter/send/route.ts`). Do not schedule a cron job in this step.
+
+Immediately after that `CREATE`, apply the two grants §3 skipped:
+
+```sql
+revoke all on function public.site_newsletter_recipients(text) from public;
+grant execute on function public.site_newsletter_recipients(text) to anon, authenticated, service_role;
+```
 
 ## 5. Pause writes, final sync, then swap env
 
