@@ -6,6 +6,7 @@ import { AGENT } from "@/convex/lib/site";
 import { chapterTitle } from "@/lib/camera-deck";
 import { home, services, site } from "@/lib/content";
 import { lookupPlan } from "@/lib/ming-plans";
+import { ExampleBuildPlans } from "./ExampleBuildPlans";
 import {
   GLASS_ACCENT,
   GLASS_BORDER,
@@ -336,6 +337,7 @@ export function PlanPanel({ chapterSlug, planId, shapeChoice, onShowChapter, bar
       ) : (
         <p style={body}>Nothing on stage yet. Pick a chapter in Chapters and its shapes show here.</p>
       )}
+      <ExampleBuildPlans activePlanId={effectiveId} narrow={narrow} />
     </PanelShell>
   );
 }
