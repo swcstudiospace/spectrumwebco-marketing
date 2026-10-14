@@ -92,7 +92,7 @@ Owner request (2026-10-14, later the same day): phase 44 removes the repeated "S
 - [ ] **Phase 41: Real-Device and Glass Sign-off** - Live (owner): iOS Safari, Android Chrome and laptop joins, glass legibility over real video, the 0.70 sign-off, DPR 3 sharpness and the screen-reader frame title
 - [ ] **Phase 42: Opt-out, Quiet Hours, Newsletter and Verification Closeout** - Live (operator and owner): STOP and quiet hours on a real phone, the newsletter send once Supabase is ACTIVE, and a recorded result for every deferred v2.0 and v2.1 verification
 - [x] **Phase 43: Remove Desktop Scroll Snapping** - Code: wheel and trackpad scrolling on a desktop is fully native on every page, because the scripted detent that catches a flick on each text block is deleted (SCR-01..03) (completed 2026-10-14; live on production and confirmed by the owner)
-- [ ] **Phase 44: Just Ming: Drop the Repeated SI Host Phrasing** - Code, then operator: Ming is just "Ming" except in the disclaimers: the site, emails, calendar invite, per-call greeting, PAL prompt and knowledge base stop restating that she is an SI host, and both PALs are re-provisioned so the change reaches calls (WORD-01..03)
+- [ ] **Phase 44: Just Ming: Drop the Repeated SI Host Phrasing** - Code, then operator: Ming is just "Ming" except in the disclaimers. WORD-01..03 are done (code merged as PR #33, both PALs re-provisioned, checks exit 0). The phase stays open for the owner's live-call grade and the D-14 keep decision
 
 ## Phase Details
 
@@ -271,7 +271,7 @@ Owner request (2026-10-14, later the same day): phase 44 removes the repeated "S
   4. Tests, lint, build and `npm run preflight` pass; the two assertions that pinned the old greeting and role wording are deleted, not re-pinned; a scan of the production build finds no restated host phrasing outside the disclaimers
   5. After the owner-authorised re-provisioning and recrawl, both `--check` commands exit 0 and every `swc-ming` document is ready (WORD-03)
 
-**Plans**: 5/6 done (aimee-44-01 site and UI copy, 02 mail and calendar, 03 editorial, 04 what Ming says, 05 knowledge base; executed 2026-10-14 in parallel). aimee-44-06 (re-provision both PALs and recrawl the knowledge base) runs after the code is merged and deployed. Verified 2026-10-14: review clean (0 critical, 0 warning), security audit SECURED (11 of 11 threats closed), verification `human_needed` with 8/8 code truths; Ming's spoken wording and the D-14 keep decision are graded by the owner
+**Plans**: 6/6 done. aimee-44-01 through 05 executed 2026-10-14 and merged as PR #33 (`5bdc8fb`), production deployment `dpl_HGG3DaSSLzk3QmKoxvPRtRTQyrfF` READY. aimee-44-06 re-provisioned both PALs in place and recrawled the changed knowledge documents on 2026-10-14: meet check 0 drift / 102 ok / 1 unknown, voice check 0 drift / 101 ok / 1 unknown, 38 `swc-ming` documents ready. Review clean, security audit SECURED, verification `human_needed`: the owner still grades the live greeting and the D-14 keep decision
 
 ## Progress
 
@@ -291,4 +291,4 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 | 41. Real-Device and Glass Sign-off | v2.2 | 0/TBD | Not started | - |
 | 42. Opt-out, Quiet Hours, Newsletter and Verification Closeout | v2.2 | 0/TBD | Not started | - |
 | 43. Remove Desktop Scroll Snapping | v2.2 | 1/1 | Complete    | 2026-10-14 |
-| 44. Just Ming: Drop the Repeated SI Host Phrasing | v2.2 | 5/6 | In progress (code done; WORD-03 after deploy) | - |
+| 44. Just Ming: Drop the Repeated SI Host Phrasing | v2.2 | 6/6 | Operator done (human_needed: live call, D-14) | - |

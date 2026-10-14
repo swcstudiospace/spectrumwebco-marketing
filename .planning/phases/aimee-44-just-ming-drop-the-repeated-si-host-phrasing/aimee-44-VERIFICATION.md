@@ -2,8 +2,62 @@
 phase: 44-just-ming-drop-the-repeated-si-host-phrasing
 verified: 2026-10-14T00:00:00Z
 status: human_needed
-score: 8/8 code truths verified (WORD-03 pending as the authorised operator step)
-covered_digest: "v3:sha256:ee314b6c9e7bdced22eb2676e5512a4bda929a7cecc15937f488902d8f4f8def"
+score: 8/8 code truths verified; WORD-03 satisfied on 2026-10-14 (operator)
+covered_files:
+  - .planning/phases/aimee-44-just-ming-drop-the-repeated-si-host-phrasing/aimee-44-CONTEXT.md
+  - .planning/phases/aimee-44-just-ming-drop-the-repeated-si-host-phrasing/aimee-44-01-PLAN.md
+  - .planning/phases/aimee-44-just-ming-drop-the-repeated-si-host-phrasing/aimee-44-02-PLAN.md
+  - .planning/phases/aimee-44-just-ming-drop-the-repeated-si-host-phrasing/aimee-44-03-PLAN.md
+  - .planning/phases/aimee-44-just-ming-drop-the-repeated-si-host-phrasing/aimee-44-04-PLAN.md
+  - .planning/phases/aimee-44-just-ming-drop-the-repeated-si-host-phrasing/aimee-44-05-PLAN.md
+  - .planning/phases/aimee-44-just-ming-drop-the-repeated-si-host-phrasing/aimee-44-06-PLAN.md
+  - .planning/phases/aimee-44-just-ming-drop-the-repeated-si-host-phrasing/aimee-44-01-SUMMARY.md
+  - .planning/phases/aimee-44-just-ming-drop-the-repeated-si-host-phrasing/aimee-44-02-SUMMARY.md
+  - .planning/phases/aimee-44-just-ming-drop-the-repeated-si-host-phrasing/aimee-44-03-SUMMARY.md
+  - .planning/phases/aimee-44-just-ming-drop-the-repeated-si-host-phrasing/aimee-44-04-SUMMARY.md
+  - .planning/phases/aimee-44-just-ming-drop-the-repeated-si-host-phrasing/aimee-44-05-SUMMARY.md
+  - .planning/phases/aimee-44-just-ming-drop-the-repeated-si-host-phrasing/aimee-44-06-SUMMARY.md
+  - README.md
+  - app/api/meetings/notify/route.ts
+  - app/api/meetings/route.ts
+  - app/book/page.tsx
+  - app/llms.txt/route.ts
+  - components/account/MemberStudio.tsx
+  - components/booking/BookingFlow.tsx
+  - components/draft/CallVisuals.tsx
+  - components/draft/MingRoom.tsx
+  - content/blog/introducing-spectrum-web-co.md
+  - content/guides/ai-hosted-intro-call.md
+  - convex/lib/site.ts
+  - convex/lib/tavus.ts
+  - convex/meetings.test.ts
+  - docs/ming/00-ming-brief.md
+  - docs/ming/01-what-we-build.md
+  - docs/ming/03-reference-architectures.md
+  - docs/ming/05-engagement-model-and-boundaries.md
+  - docs/ming/06-faq-and-objections.md
+  - docs/ming/08-speech-and-edge-cases.md
+  - docs/ming/13-mock-meeting-video-intake.md
+  - docs/ming/14-mock-meeting-convex-and-supabase.md
+  - docs/ming/15-mock-meeting-rag-assistant.md
+  - docs/ming/16-mock-meeting-consented-voice.md
+  - docs/ming/17-mock-meeting-member-dashboard.md
+  - docs/ming/18-how-to-probe-by-customer-type.md
+  - docs/ming/26-meeting-invites.md
+  - docs/ming/27-call-visuals.md
+  - docs/ming/README.md
+  - emails/MeetingConfirmed.tsx
+  - emails/MeetingInvite.tsx
+  - emails/MeetingNotification.tsx
+  - lib/call-visuals.test.ts
+  - lib/content.ts
+  - lib/legal.ts
+  - lib/ming-plan-flows.ts
+  - lib/rigs/meta.ts
+  - lib/rigs/states/booth.ts
+  - scripts/render-emails.tsx
+  - scripts/tavus-pal.mjs
+covered_digest: "v3:sha256:dd2bd2a3b5804da5bd6d7ecaac62e0f000b34a7465e51534fbc6b6dc62f0943d"
 behavior_unverified: 0
 overrides_applied: 0
 human_verification:
@@ -19,8 +73,8 @@ human_verification:
 
 **Phase Goal:** Ming is just "Ming" everywhere except the disclaimers: the site, emails, calendar invite, per-call greeting, PAL prompt and knowledge base stop restating that she is an SI host, while every disclosure surface stays exactly as it is
 **Verified:** 2026-10-14
-**Status:** human_needed (all 8 code truths verified against the working tree with read-only commands; the 2 remaining items need a human — the live-call grading owned by the phase 40 session and the D-14 kept-surfaces decision owned by the owner)
-**Re-verification:** No — initial verification
+**Status:** human_needed (all 8 code truths verified; WORD-03 satisfied by the 2026-10-14 re-provisioning. The 2 remaining items need a human — the live-call grading owned by the phase 40 session and the D-14 kept-surfaces decision owned by the owner)
+**Re-verification:** Yes — WORD-03 was pending at the first verification and is now satisfied. The code truths were not re-opened.
 
 ## Goal Achievement
 
@@ -34,14 +88,16 @@ human_verification:
 | 4 | Knowledge base says Ming; the 'if asked' answers and the 00 H1 are untouched | ✓ VERIFIED | `docs/ming/00-ming-brief.md:5` now `is the Solutions Architect who hosts intro calls` with the `Ming is an SI video host built on Tavus.` sentence deleted and the `She meets the visitor in an embedded Tavus room …` sentence kept; `06:45,77`, `13-17:13` (all five `Ming: Hi, I'm Ming. I'm here on behalf of …`), `26:17` (`names the topic, Ming, …`), `README:5` (`Solutions Architect on Tavus`) all match after-text. Untouched: H1 `# Ming Chen: SI Solutions Architect for Spectrum Web Co intro calls` (read `00:1`) and the if-asked answers `00:9,64`, `05:48`, `08:13`, `18:152` — `git diff HEAD` on `05`, `08`, `18` is empty |
 | 5 | Every disclaimer is unchanged word for word; the room name tag is unchanged | ✓ VERIFIED | `git diff HEAD` is byte-empty for `components/draft/MingRoom.tsx` (pre-join notice `:1777`, name tag `:1482,1487,1616`), `components/draft/CallVisuals.tsx` (`:93`), `lib/legal.ts` (all of it), `app/llms.txt/route.ts` (`:51`), `components/account/MemberStudio.tsx`, `app/api/meetings/notify/route.ts`, `lib/call-visuals.test.ts`, `docs/ming/01,03,27`. PAL side: `disclosure_type: "always"` (`tavus-pal.mjs:341`), `verbal_disclosure` (`:342`), `visual_disclosure` (`:343`), STT hotwords (`:295`), hard rule (`:221`), guardrail `honest_ai_disclosure` (`:498`) all confirmed present with original wording via read/grep |
 | 6 | Tests: only the two wording-pinning assertions deleted, nothing re-pinned, no new wording test | ✓ VERIFIED | `git diff HEAD -- convex/meetings.test.ts` deletes exactly the 2 `expect(…).toContain("…SI Solutions Architect…")` lines (`:205,211`); `grep -n "SI Solutions Architect" convex/meetings.test.ts` returns rc=1 (none left); added-`expect` count in the diff is 0; the diff adds no test file anywhere |
-| 7 | No new dependency and no provider call or secret added | ✓ VERIFIED | `git diff HEAD -- package.json package-lock.json` is empty. Added-line scan for `api[_-]?key|secret|password|token|sk-|Bearer` finds one hit only: the word "credentials" inside added KB prose (`06`, advising Ming never to ask for credentials) — no value, no call. No Tavus/Convex/Resend invocation was made by this verifier; plan 06 has not run |
+| 7 | No new dependency and no provider call or secret added | ✓ VERIFIED | `git diff HEAD -- package.json package-lock.json` is empty. The wording diff adds no dependency and no secret value. Plan 06 later called Tavus under the owner authorisation; that is the operator step, recorded in the WORD-03 section, not a code dependency |
 | 8 | Residual-phrase guard hits only kept files | ✓ VERIFIED | `git grep -n -i -E "SI host|SI video host|SI Solutions Architect host|SI-hosted|SI Solutions Architect powered|SI \(Super Intelligence\) host" -- . ':!.planning'` returns hits solely in: `lib/legal.ts` (disclaimers), `MingRoom.tsx:1777` (pre-join notice), `tavus-pal.mjs:295,342,343` (hotwords + both disclosures), `05:48` + `18:152` (if-asked answers), guide frontmatter `:2,3,7` + `:19` (kept/flagged per D-14), `lib/content.ts:1114` (flagged `booking.seo.description` per D-14). Zero hits in any edited visitor surface, email, greeting, prompt paragraph or KB greeting |
 
 **Score:** 8/8 code truths verified (0 present, behavior-unverified)
 
-### WORD-03 (operator step — pending, not a failure)
+### WORD-03 (operator step — satisfied 2026-10-14)
 
-Plan `aimee-44-06-PLAN.md` (re-provision both Tavus PALs in place and recrawl the `swc-ming` documents) has NOT run, by design: per CONTEXT D-09 and the assignment, it is an owner-authorised operator step that runs only after this code is merged and deployed (the recrawl reads documents from the production `/ming/kb`). No `--check` drift was triggered by this verifier (running `--check` is read-only but irrelevant pre-merge; no provider was contacted). Until WORD-03 runs, the live PALs still serve the old prompt — expected, recorded in D-08 alongside the stale-until-re-verified phase 38 note — and the phase 40 live session must happen after WORD-03 so the owner grades the final wording.
+Plan `aimee-44-06` ran after PR #33 (`5bdc8fb`) was merged and production deployment `dpl_HGG3DaSSLzk3QmKoxvPRtRTQyrfF` was READY (created 2026-10-14T09:14:06Z; `www.spectrumweb.co` points at it). Both PALs were updated in place, not created. Meet `p3d4964b89c3` `updated_at` 2026-10-14T09:43:13Z, prompt 19,904 characters (4,976 tokens). Voice `p59f24f7ac73` `updated_at` 2026-10-14T10:01:10Z, prompt 19,875 characters (4,969 tokens). Both prompts contain "the Solutions Architect who hosts intro calls", do not contain the old SI-host identity phrase, still contain "If asked whether you are a person", and keep `disclosure_type` `always` with both disclosure strings unchanged. Connector on both remains `cb-957c05c70ed8` / `save_issue`.
+
+Meet `--check` (face id and the Sydney chapter map set) exits 0: 0 drift, 102 ok, 1 unknown (`layers.knowledge_base`). Voice `--check --outbound` (face id set) exits 0: 0 drift, 101 ok, 1 unknown (same row; no chapter row). Tagged documents: 38 ready, none extra. The eight wording documents (`00`, `06`, `13`–`17`, `26`) were crawled from `https://www.spectrumweb.co/ming/kb/<slug>.md` after that deploy. Recorded in `aimee-44-06-SUMMARY.md`. The phase 40 grader now hears the live wording.
 
 ### Required Artifacts
 
@@ -64,7 +120,7 @@ Plan `aimee-44-06-PLAN.md` (re-provision both Tavus PALs in place and recrawl th
 | `AGENT` imports | `@/convex/lib/site` (`AGENT` = `"Ming"`) | 4 new imports (`app/book/page.tsx`, `lib/ming-plan-flows.ts`, `lib/rigs/meta.ts`, `lib/rigs/states/booth.ts`) | WIRED | Imports added in the same diff that uses them; pattern matches the existing convention (emails/`lib/content.ts` import relatively, app/components via `@/`) |
 | `callContext` role line | both channels | shared `callContext` used by meet + voice room | WIRED | D-05: single edit covers both; voice greeting untouched |
 | `mailMeeting` consent gate | all visitor mail/calendar | `app/api/meetings/route.ts:40-43` refuses booking without consent | WIRED | Unchanged code path (D-02 [live] note); every recipient of the trimmed emails/description already accepted the unchanged consent line |
-| Edited KB docs | live calls | WORD-03 recrawl (pending) | NOT YET | Expected: reaches production only after the operator step above |
+| Edited KB docs | live calls | WORD-03 recrawl | WIRED | Changed slugs crawled from production after deploy `dpl_HGG3DaSSLzk3QmKoxvPRtRTQyrfF`; both PAL checks exit 0 |
 
 ### Data-Flow Trace (Level 4)
 
@@ -91,7 +147,7 @@ No `scripts/*/tests/probe-*.sh` probes declared for this phase. The applicable c
 |-------------|-------------|-------------|--------|----------|
 | WORD-01 | plans 01-03, 05 | Visitor copy says "Ming"; disclaimers word for word; kept metadata flagged | ✓ SATISFIED | Truths 1, 2, 5, 8; D-14 keeps (`content.ts:1114`, guide `:2,3,7`) confirmed present and carried as human verification item 2 |
 | WORD-02 | plans 04-05 | Greeting/context/prompt/KB say Ming; person-answer untouched; budgets + gates | ✓ SATISFIED | Truths 3, 4, 6, 7; budgets independently confirmed; gates orchestrator-reported green |
-| WORD-03 | plan 06 (operator) | Re-provision both PALs + recrawl after merge/deploy; `--check` 0, docs ready | ⏳ PENDING (operator step, runs after merge and deploy) | Plan exists, authorised (D-09), not yet run — by design, not a gap |
+| WORD-03 | plan 06 (operator) | Re-provision both PALs + recrawl after merge/deploy; `--check` 0, docs ready | ✓ SATISFIED | `aimee-44-06-SUMMARY.md`: both runs exit 0 and update in place; meet check 0/102/1, voice check 0/101/1; 38 documents ready |
 
 ### Review and Security Gates
 
@@ -118,7 +174,7 @@ None introduced by this phase. The scan of changed files flags only pre-existing
 
 ### Gaps Summary
 
-No code gaps. All 8 code truths verified against the working tree with file:line evidence; disclaimers byte-identical; budgets independently confirmed; no dependency, secret or provider-call drift. WORD-03 is pending as the authorised post-merge operator step, not a failure. The status reads `human_needed` solely for the two items above, both of which by design only a human (the owner) can close.
+No code gaps. All 8 code truths verified against the working tree with file:line evidence; disclaimers byte-identical; budgets independently confirmed; no dependency, secret or provider-call drift. WORD-03 is satisfied. The status reads `human_needed` solely for the two items above, both of which by design only a human (the owner) can close.
 
 ---
 _Verified: 2026-10-14_

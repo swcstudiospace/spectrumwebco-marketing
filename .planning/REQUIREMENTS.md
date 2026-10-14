@@ -56,7 +56,7 @@ Owner request (2026-10-14): "Can you remove some of the phrasing our saying Ming
 
 - [x] **WORD-01** [code]: Visitor-facing copy says "Ming" and does not restate that she is an SI host: the booking page hint, stage and rig labels, the plan-flow step, the intro-call and booking copy in `lib/content.ts`, the confirmation, invitation and owner-notification emails, the calendar invite description, the guide's body, the introducing blog post and the README no longer say "our SI host", "an SI video host" or "an SI Solutions Architect host". Every disclaimer stays word for word, and share previews and metadata (the `/book` meta description and the guide's title, description and SEO title) are kept and flagged for the owner.
 - [x] **WORD-02** [code]: What Ming says does not restate it either: the per-call greeting opens "I'm Ming" with no title, the per-call context tells her to introduce herself as just Ming and to say what she is only when asked, the PAL system prompt's identity paragraph stops calling her an SI Solutions Architect host, and the knowledge base's greeting examples, FAQ and invite description say Ming. The instructions that answer "are you a person?" are untouched. Both PAL prompts stay under 5,000 tokens, and tests, lint, build and `npm run preflight` pass.
-- [ ] **WORD-03** [operator]: After the change is merged and deployed, both PALs are re-provisioned in place and the `swc-ming` documents recrawled so the new prompt and documents reach live calls; both `--check` commands exit 0 and every document is ready (authorised by the owner on 2026-10-14 under the phase 38 scope).
+- [x] **WORD-03** [operator]: After the change is merged and deployed, both PALs are re-provisioned in place and the `swc-ming` documents recrawled so the new prompt and documents reach live calls; both `--check` commands exit 0 and every document is ready (authorised by the owner on 2026-10-14 under the phase 38 scope). Done 2026-10-14: meet `p3d4964b89c3` and voice `p59f24f7ac73` updated in place, 38 `swc-ming` documents ready, meet check 0 drift / 102 ok / 1 unknown, voice check 0 drift / 101 ok / 1 unknown.
 
 ### Production SMS enablement (SMS)
 
@@ -161,7 +161,7 @@ Which phases cover which requirements. Filled by the roadmapper.
 | SCR-03 | Phase 43 | Complete |
 | WORD-01 | Phase 44 | Complete |
 | WORD-02 | Phase 44 | Complete |
-| WORD-03 | Phase 44 | Pending |
+| WORD-03 | Phase 44 | Complete |
 | SMS-01 | Phase 39 | Pending |
 | SMS-02 | Phase 39 | Pending |
 | SMS-03 | Phase 39 | Pending |
@@ -201,4 +201,4 @@ Which phases cover which requirements. Filled by the roadmapper.
 
 ---
 *Requirements defined: 2026-10-13*
-*Last updated: 2026-10-14 after phase 44 (drop the repeated "SI host" phrasing) was added at the owner's request*
+*Last updated: 2026-10-14 after WORD-03 (both PALs re-provisioned, knowledge base recrawled, both checks exit 0)*

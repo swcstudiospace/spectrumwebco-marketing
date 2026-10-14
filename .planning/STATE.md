@@ -5,16 +5,16 @@ milestone_name: Live Launch
 current_phase: 44
 current_phase_name: "Just Ming: Drop the Repeated SI Host Phrasing"
 status: executing
-stopped_at: Phase 44 code executed and verified on 2026-10-14 (review clean, security audit SECURED, verification human_needed with 8/8 code truths); shipping the code PR, then the owner-authorised re-provisioning (WORD-03) after deploy; phase 39 (production SMS) still waits on the owner's credentials
-last_updated: "2026-10-14T08:10:18.666Z"
+stopped_at: Phase 44 WORD-03 done on 2026-10-14 (both PALs re-provisioned, 38 documents ready, both checks exit 0). Verification stays human_needed for the live-call grade and the D-14 keep decision. Phase 39 still waits on the owner's credentials
+last_updated: "2026-10-14T10:18:53.000Z"
 last_activity: 2026-10-14
-last_activity_desc: Phase 44 code executed and verified (WORD-01 and WORD-02 done); the code PR and the post-deploy re-provisioning are next; phase 39 still waits on the owner's credentials
-state_head: d55b86eb1e8dfd9da7d3b9989a3fb281a675fde0
+last_activity_desc: Phase 44 operator step done (WORD-01..03). PR #33 is live. Phase 39 still waits on the owner's credentials
+state_head: 5bdc8fbab5c3313d536a61c124c999ed9203aa85
 progress:
   total_phases: 12
   completed_phases: 6
   total_plans: 33
-  completed_plans: 23
+  completed_plans: 24
   percent: 50
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-10-13)
 
 **Core value:** Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified lead and a draft architecture, without ever quoting prices, dates or binding scope.
-**Current focus:** Milestone v2.2 Live Launch. Phase 44 (Just Ming: Drop the Repeated SI Host Phrasing) was added on 2026-10-14 at the owner's request: Ming is just "Ming" everywhere except the disclaimers, in the site, emails, calendar invite, per-call greeting, PAL prompt and knowledge base. The code lands first; the prompt and the knowledge base reach live calls after the owner-authorised re-provisioning (WORD-03). Phase 38 (PAL Re-provisioning and Knowledge Base) was executed on 2026-10-14 and verified with one open item, Ming's spoken wording, which is observed on the phase 40 call. Phase 39 (Production SMS Enablement) needs the owner's Mobile Message number, credentials and a real phone. Phase 43 (Remove Desktop Scroll Snapping) shipped as PR #31 (`f95d550`), is live on production and was confirmed by the owner. Code phases 34-37.1 are merged to main (PR #30, `302895c`) and deployed; the live session follows as phases 40-42, and v2.2 stays open until the owner has run it. Milestones v2.0 and v2.1 are archived under `.planning/milestones/`; their phase directories stay in `.planning/phases/` so the deferred `/gsd-verify-work` commands still resolve.
+**Current focus:** Milestone v2.2 Live Launch. Phase 44 (Just Ming: Drop the Repeated SI Host Phrasing) is on production (PR #33, `5bdc8fb`) and both PALs were re-provisioned on 2026-10-14 so live calls get the Ming-only wording (WORD-03). The owner still grades the spoken greeting on the phase 40 call and decides the D-14 kept metadata. Phase 38 (PAL Re-provisioning and Knowledge Base) was executed on 2026-10-14 and verified with one open item, Ming's spoken wording, which is observed on the phase 40 call. Phase 39 (Production SMS Enablement) needs the owner's Mobile Message number, credentials and a real phone. Phase 43 (Remove Desktop Scroll Snapping) shipped as PR #31 (`f95d550`), is live on production and was confirmed by the owner. Code phases 34-37.1 are merged to main (PR #30, `302895c`) and deployed; the live session follows as phases 40-42, and v2.2 stays open until the owner has run it. Milestones v2.0 and v2.1 are archived under `.planning/milestones/`; their phase directories stay in `.planning/phases/` so the deferred `/gsd-verify-work` commands still resolve.
 
 ## Current Position
 
 Phase: 44 — Just Ming: Drop the Repeated SI Host Phrasing (phase 39 still waits on the owner; phase 43 is done)
-Plan: 6 plans (01-05 executed 2026-10-14 in parallel; 06 runs after merge and deploy)
-Status: Executing (code verified; shipping the code PR)
-Last activity: 2026-10-14 — Phase 44 code executed and verified; shipping next
+Plan: 6/6 plans complete. Plan 06 re-provisioned both PALs and recrawled the knowledge base on 2026-10-14
+Status: Operator step done. Verification remains human_needed for the live-call grade and the D-14 keep decision
+Last activity: 2026-10-14 — WORD-03 complete; both checks exit 0
 
 Progress: [█████░░░░░] 50%
 
@@ -267,13 +267,13 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-10-14
-Stopped at: Everything that does not need the owner is done. Phase 43 is merged (PR #31, `f95d550`), live and confirmed by the owner (UAT passed). Phase 38 is executed and verified with one human item (Ming's spoken wording, graded on the phase 40 call). Phase 39 plan 01 task 1 (read-only starting point) is recorded in `aimee-39-STARTING-POINT.md`; its tasks 2 and 3 and plan 02 are the owner's. The auto tasks ahead of the first owner checkpoint of phases 40, 41 and 42 are done (the phase 40 tracer found no disagreement; `aimee-41-RESULTS.md` and `aimee-41-RUNBOOK.md`; `aimee-42-01-RESULT.md`). The owner chose to wait: v2.2 stays open for the live session.
+Stopped at: Everything that does not need the owner is done. Phase 44 WORD-03 is done: PR #33 (`5bdc8fb`) is live and both PALs were re-provisioned on 2026-10-14 (both checks exit 0). Phase 43 is merged (PR #31, `f95d550`), live and confirmed by the owner (UAT passed). Phase 38 is executed and re-verified after the phase 44 prompt edit, with one human item (Ming's spoken wording, graded on the phase 40 call). Phase 39 plan 01 task 1 (read-only starting point) is recorded in `aimee-39-STARTING-POINT.md`; its tasks 2 and 3 and plan 02 are the owner's. The auto tasks ahead of the first owner checkpoint of phases 40, 41 and 42 are done (the phase 40 tracer found no disagreement; `aimee-41-RESULTS.md` and `aimee-41-RUNBOOK.md`; `aimee-42-01-RESULT.md`). The owner chose to wait: v2.2 stays open for the live session.
 Resume with: the owner's phase 39 steps (Mobile Message number, three credential names, inbound webhook and its signing secret, production redeploy), then the agent re-checks names and the owner runs the real-phone proof (plan 39-02). Then the live session: phase 40 plan 01 task 2 (entry checklist, which needs Hindsight env, the full allocation and two email addresses), then plans 40-02 and 40-03, phase 41 plan 01 task 3 and plan 02, phase 42 plan 01 task 2 onward and plan 42-02. That session resumes `/gsd-verify-work 38`, `43`, `15`, `33`, `31`, `3`, `4`, `5`, `6`, `8`, `9`, `10` and the v2.1 checks `23`, `24`, `27` and `28`. No Tavus conversation, preview, text or email runs outside the owner's session. Phases 30-38 and 43 are executed; never re-plan them.
 
 ## Operator Next Steps
 
 - Code phases 34-37.1 are done and merged. Phase 38 (PAL re-provisioning and recrawl) is executed and clean under the 2026-10-14 authorisation. Phase 43 (scroll snapping removal) is merged, live and confirmed by the owner
-- Phase 44 (agent, authorised by the owner on 2026-10-14): after the code is merged and deployed, re-provision both PALs and recrawl the knowledge base under the phase 38 scope, confirm both `--check` commands exit 0, and re-verify phase 38 (its covered files change)
+- Phase 44 WORD-03 is done (2026-10-14): both PALs updated in place, changed knowledge documents recrawled from production, both `--check` commands exit 0, phase 38 re-verified against the new prompt. Left for the owner: the phase 40 spoken grade and the D-14 keep decision
 - Phase 39 (owner): dedicated Mobile Message number, API credentials, `MOBILE_MESSAGE_WEBHOOK_SECRET`, `https://www.spectrumweb.co/api/sms/inbound` registered in the dashboard, values entered by the owner and a production redeploy; also the Hindsight URL and key for phase 40's memory leg
 - Schedule the owner's live QA session (phases 40-42) on the reserved Tavus allocation with a real iPhone, a real Android phone and a laptop; phase 40 spends four video rooms and one audio-only voice room, because every booking summons its own room
 - Phase 42's newsletter check (MAIL-04) needs the Supabase project "Spectrum Web Co" (`xpfoidcvbwmpbwodjvqb`) reactivated: it reads INACTIVE (all four projects in the account do, read live on 2026-10-14); the owner decided on 2026-10-12 to pay the bill and keep Supabase
