@@ -5,17 +5,17 @@ milestone_name: Live Launch
 current_phase: 38
 current_phase_name: PAL Re-provisioning and Knowledge Base
 status: planning
-stopped_at: Code phases 34-37.1 merged to main (PR #30, 302895c) and deployed; preflight green; phase 38 provider writes authorised and contexts written for phases 38-42; planning is next
-last_updated: "2026-10-14T04:58:04.000Z"
+stopped_at: Phases 38-42 planned (plan-checked); phase 43 (remove desktop scroll snapping) added at the owner's request, root cause reproduced and planning next; phase 38 execution under the 2026-10-14 authorisation is next
+last_updated: "2026-10-14T05:50:00.000Z"
 last_activity: 2026-10-14
-last_activity_desc: PR #30 merged and deployed, preflight green on 302895c, phase 38 provider writes authorised, contexts written for phases 38-42
+last_activity_desc: Phase 43 added (remove desktop scroll snapping); phases 38-42 planned and plan-checked
 state_head: 44e0aec70e83b696e608ea6c8516bf0cc4b44359
 progress:
-  total_phases: 10
+  total_phases: 11
   completed_phases: 5
   total_plans: 14
   completed_plans: 14
-  percent: 44
+  percent: 45
 ---
 
 # Project State
@@ -25,16 +25,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-10-13)
 
 **Core value:** Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified lead and a draft architecture, without ever quoting prices, dates or binding scope.
-**Current focus:** Milestone v2.2 Live Launch, Phase 38 (PAL Re-provisioning and Knowledge Base), ready to plan. Code phases 34-37.1 are merged to main (PR #30, `302895c`) and deployed; the live phases follow: PAL re-provisioning (38) and production SMS enablement (39), then one live QA session graded as phases 40-42. Milestones v2.0 and v2.1 are archived under `.planning/milestones/`; their phase directories stay in `.planning/phases/` so the deferred `/gsd-verify-work` commands still resolve. Phase 38 spends no Tavus allocation (provider writes only, no conversation).
+**Current focus:** Milestone v2.2 Live Launch. Phase 38 (PAL Re-provisioning and Knowledge Base) is planned and next to execute. Phase 43 (Remove Desktop Scroll Snapping) was added on 2026-10-14 at the owner's request and runs alongside it: independent code that lands and deploys before the live QA session. Code phases 34-37.1 are merged to main (PR #30, `302895c`) and deployed; the live phases follow: PAL re-provisioning (38) and production SMS enablement (39), then one live QA session graded as phases 40-42. Milestones v2.0 and v2.1 are archived under `.planning/milestones/`; their phase directories stay in `.planning/phases/` so the deferred `/gsd-verify-work` commands still resolve. Phase 38 spends no Tavus allocation (provider writes only, no conversation).
 
 ## Current Position
 
 Phase: 38 — PAL Re-provisioning and Knowledge Base
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-10-14 — PR #30 merged and deployed, preflight green on 302895c, phase 38 provider writes authorised; contexts written for phases 38-42
+Last activity: 2026-10-14 — Phase 43 added (remove desktop scroll snapping); phases 38-42 planned and plan-checked
 
-Progress: [████░░░░░░] 44%
+Progress: [████░░░░░░] 45%
 
 ## Performance Metrics
 
@@ -209,6 +209,7 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 ### Roadmap Evolution
 
 - Phase 37.1 inserted after Phase 37: Memory identity verification: Greptile P1 on PR #30 (call memory trusted the typed booking email); owner chose verification through the emailed link (2026-10-13) (URGENT)
+- Phase 43 added: Remove Desktop Scroll Snapping. Owner request 2026-10-14 ("When scrolling down the page on the desktop there's a snapping kinda logic which doesn't work really well. It snaps onto the text as you scroll. I would like for that to be removed"). Appended at the end of v2.2 as an independent code phase (no dependency on 34-42; it lands and deploys before the live QA session). Requirements SCR-01 to SCR-03 added because none covered scroll behaviour. Root cause by reproduction on the merged build in a real browser: not CSS scroll-snap and not a library, but the scripted scroll detent `setupSticky` (`lib/motion/sticky.ts`, with `lib/motion/detent.ts`, commit b5ee5c9, started from `lib/motion/index.ts`): on a fine-pointer desktop with motion enabled it cancels wheel events and glides the page onto each text block (a 40-event, 1,578px flick ended at 989 with 31 of 40 wheel events cancelled on `/`, `/services` and `/about`).
 
 ## Deferred Verification
 

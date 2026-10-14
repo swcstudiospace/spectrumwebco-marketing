@@ -4,7 +4,7 @@
 
 - ✅ **v2.0 All-in Embedded Room** — Phases 1-15 and 30-33 (shipped 2026-10-13 as an override closeout; its live checks carry into Live launch)
 - ✅ **v2.1 Immersive Call Experience** — Phases 22-29 (shipped 2026-10-12 as an override closeout; its live checks are acknowledged deferrals)
-- 🚧 **v2.2 Live Launch** — Phases 34-42 (in progress)
+- 🚧 **v2.2 Live Launch** — Phases 34-43 (in progress)
 
 ## Phases
 
@@ -74,6 +74,8 @@ Full phase detail, success criteria and the progress table: [milestones/v2.1-ROA
 
 Owner ordering decision (2026-10-13): every code phase (34-37) lands and passes the phase 37 gate before any live step, so re-provisioning sends the final tool schema and the live call tests final code. Then the live phases: PAL re-provisioning and the knowledge base (38) and production SMS enablement (39), then one live QA session graded as phases 40-42. Code phases 34, 35 and 36 are independent of each other and can run in any order or in parallel; phase 37 closes the code set.
 
+Owner request (2026-10-14): phase 43 removes the desktop scroll snapping from the site's pages. It is a code phase with no dependency on phases 34-42, so it lands and deploys before the live QA session (phases 40-42) and the owner grades the final site.
+
 - **Code** phases are executable now: repo changes with tests and no live provider write.
 - **Live** phases need the reserved Tavus allocation, provider credentials or real devices. They are run by the operator or the owner, and each one closes deferred v2.0 and v2.1 verifications with `/gsd-verify-work N`.
 
@@ -87,6 +89,7 @@ Owner ordering decision (2026-10-13): every code phase (34-37) lands and passes 
 - [ ] **Phase 40: Live Intro Call and Email Round Trip** - Live (owner): a real 30-minute call on the final code, from booking and invitation through tools, slides, voice room, recap, memory and the post-call emails
 - [ ] **Phase 41: Real-Device and Glass Sign-off** - Live (owner): iOS Safari, Android Chrome and laptop joins, glass legibility over real video, the 0.70 sign-off, DPR 3 sharpness and the screen-reader frame title
 - [ ] **Phase 42: Opt-out, Quiet Hours, Newsletter and Verification Closeout** - Live (operator and owner): STOP and quiet hours on a real phone, the newsletter send once Supabase is ACTIVE, and a recorded result for every deferred v2.0 and v2.1 verification
+- [ ] **Phase 43: Remove Desktop Scroll Snapping** - Code: wheel and trackpad scrolling on a desktop is fully native on every page, because the scripted detent that catches a flick on each text block is deleted (SCR-01..03)
 
 ## Phase Details
 
@@ -239,10 +242,23 @@ Owner ordering decision (2026-10-13): every code phase (34-37) lands and passes 
 
 **Plans**: TBD
 
+### Phase 43: Remove Desktop Scroll Snapping
+
+**Goal**: Scrolling a page with the mouse wheel or a trackpad on a desktop is fully native: no script cancels a wheel event or moves the page onto a text block, so the page stops exactly where the visitor's scroll ends
+**Type**: Code (executable now; no provider write). Added at the owner's request on 2026-10-14: "When scrolling down the page on the desktop there's a snapping kinda logic which doesn't work really well. It snaps onto the text as you scroll. I would like for that to be removed." Independent of phases 34-42; it lands and deploys before the live QA session so the owner grades the final site
+**Depends on**: Nothing (independent of phases 34-42)
+**Requirements**: SCR-01, SCR-02, SCR-03
+**Success Criteria** (what must be TRUE):
+  1. On a desktop (fine pointer, reduced motion off), a fast mouse-wheel or trackpad flick of any length on every page that mounts the spine ends where native scrolling would put it: no page script cancels a wheel event, no text block catches or holds the page, and nothing glides or springs the page after the input ends. Before the change, a 40-event flick totalling 1,578px on `/`, `/services` and `/about` at 1440 by 900 ended at 989 with 31 of the 40 wheel events cancelled; after it, the same flick ends at 1,578px with none cancelled
+  2. The scroll-snapping engine is gone: `lib/motion/sticky.ts`, `lib/motion/detent.ts` and `lib/motion/detent.test.ts` are deleted, `lib/motion/index.ts` no longer imports or starts `setupSticky`, and nothing else in the repo references them; the unrelated device-pixel helper `lib/motion/snap.ts` and its test stay
+  3. Every other scroll behaviour is unchanged: keyboard, scrollbar and touch scrolling, reduced motion, anchor and hash links under the fixed header, the load-time top pin, the FAQ pin, the spine's scroll-scrubbed timeline and reveals, and the room's scroll-into-view; tests, lint, build and `npm run preflight` pass
+
+**Plans**: TBD
+
 ## Progress
 
 **Execution Order:**
-Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisioning and SMS) → 40, 41 and 42 (one live QA session)
+Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisioning and SMS) → 40, 41 and 42 (one live QA session). Phase 43 (scroll snapping removal) is independent code: it can run at any point and lands and deploys before the live QA session
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -256,3 +272,4 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 | 40. Live Intro Call and Email Round Trip | v2.2 | 0/TBD | Not started | - |
 | 41. Real-Device and Glass Sign-off | v2.2 | 0/TBD | Not started | - |
 | 42. Opt-out, Quiet Hours, Newsletter and Verification Closeout | v2.2 | 0/TBD | Not started | - |
+| 43. Remove Desktop Scroll Snapping | v2.2 | 0/TBD | Not started | - |
