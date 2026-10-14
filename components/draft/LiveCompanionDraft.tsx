@@ -383,7 +383,7 @@ function LiveSubscriber({ token, initialCard, emailKey }: { token: string; initi
     <LiveContent
       card={card}
       isLive={liveCard !== undefined}
-      room={<MingRoom token={token} onAsk={register} onShowChapter={registerShow} onChapter={onChapter} activePlanId={activeId} shapeChoice={shapeChoice} card={card} emailKey={emailKey} />}
+      room={<MingRoom token={token} onAsk={register} onShowChapter={registerShow} onChapter={onChapter} activePlanId={activeId} callPlanId={card.planId ?? null} shapeChoice={shapeChoice} card={card} emailKey={emailKey} />}
       ask={ask}
       showChapter={showChapter}
       picked={picked}

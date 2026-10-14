@@ -12,6 +12,7 @@ import {
   planBlocks,
   planButtonText,
   planParam,
+  shouldRestorePlanPanel,
   type ExampleBuildPlanView,
 } from "./example-build-plan-view";
 
@@ -66,6 +67,15 @@ describe("example build plan view", () => {
     expect(hrefWithPlan("https://studio.example/meet?room=1", "ming")).toBe(
       "https://studio.example/meet?room=1&plan=ming",
     );
+  });
+
+  it("restores the plan panel only for a plan this meeting has", () => {
+    const known = (id: string) => id === "omega";
+    expect(shouldRestorePlanPanel("", known)).toBe(false);
+    expect(shouldRestorePlanPanel("?room=1", known)).toBe(false);
+    expect(shouldRestorePlanPanel("?plan=", known)).toBe(false);
+    expect(shouldRestorePlanPanel("?plan=missing", known)).toBe(false);
+    expect(shouldRestorePlanPanel("?room=1&plan=omega", known)).toBe(true);
   });
 
   it("stacks visitor sections and leaves sources out", () => {

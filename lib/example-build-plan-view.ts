@@ -61,6 +61,16 @@ export function sectionHeadingId(planId: string, key: PlanContentsKey | string):
   return `example-plan-${planId}-${key}`;
 }
 
+/**
+ * True when the URL names an example plan this meeting actually has.
+ * Used once on load to open the Plan panel; a later tab change must not
+ * read this again or the visitor cannot leave the panel.
+ */
+export function shouldRestorePlanPanel(search: string, isKnown: (id: string) => boolean): boolean {
+  const raw = planParam(search);
+  return raw !== null && raw !== "" && isKnown(raw);
+}
+
 /** Raw `plan` query value, or null when the parameter is absent. */
 export function planParam(search: string): string | null {
   const query = search.startsWith("?") ? search.slice(1) : search;

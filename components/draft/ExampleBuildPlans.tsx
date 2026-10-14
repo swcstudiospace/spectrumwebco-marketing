@@ -14,6 +14,7 @@ import {
   planButtonText,
   planHeadingId,
   planParam,
+  shouldRestorePlanPanel,
   type ExampleBuildPlanView,
   type PlanBlock,
 } from "@/lib/example-build-plan-view";
@@ -42,6 +43,13 @@ const sectionHeading: CSSProperties = {
   userSelect: "text",
   color: GLASS_TEXT,
 };
+
+const wrappingControl = (narrow: boolean): CSSProperties => ({
+  ...glassControl(narrow),
+  whiteSpace: "normal",
+  maxWidth: "100%",
+  textAlign: "left",
+});
 
 const searchListeners = new Set<() => void>();
 
@@ -131,7 +139,7 @@ function OpenPlan({
       </h3>
       <p style={text}>{plan.outcome}</p>
       <p style={secondary}>{plan.definitionOfDone}</p>
-      <button type="button" data-glass-control onClick={onClose} style={{ ...glassControl(narrow), marginTop: 8 }}>
+      <button type="button" data-glass-control onClick={onClose} style={{ ...wrappingControl(narrow), marginTop: 8 }}>
         {closePlanName(plan.name)}
       </button>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
@@ -154,7 +162,15 @@ function OpenPlan({
   );
 }
 
-export function ExampleBuildPlans({ activePlanId, narrow }: { activePlanId: string | null; narrow: boolean }) {
+export function ExampleBuildPlans({
+  activePlanId,
+  narrow,
+  onRestorePlan,
+}: {
+  activePlanId: string | null;
+  narrow: boolean;
+  onRestorePlan?: () => void;
+}) {
   const plans = EXAMPLE_BUILD_PLANS;
   const search = usePlanSearch();
   const raw = planParam(search);
@@ -164,6 +180,17 @@ export function ExampleBuildPlans({ activePlanId, narrow }: { activePlanId: stri
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const title = useRef<HTMLHeadingElement | null>(null);
   const pendingFocus = useRef<null | { kind: "title" } | { kind: "button"; id: string }>(null);
+  const restoredPanel = useRef(false);
+
+  useLayoutEffect(() => {
+    if (restoredPanel.current) return;
+    const live = window.location.search;
+    // The store's server snapshot is "". Wait until it matches the URL so a
+    // reload with ?plan= still opens the panel, then never do this again.
+    if (search !== live) return;
+    restoredPanel.current = true;
+    if (shouldRestorePlanPanel(live, (id) => plans.some((plan) => plan.id === id))) onRestorePlan?.();
+  }, [onRestorePlan, plans, search]);
 
   useLayoutEffect(() => {
     const intent = pendingFocus.current;
@@ -194,7 +221,7 @@ export function ExampleBuildPlans({ activePlanId, narrow }: { activePlanId: stri
       {plans.length === 0 ? <p style={text}>{EXAMPLE_PLANS_EMPTY}</p> : null}
       {unknown ? <p style={text}>{EXAMPLE_PLAN_UNKNOWN}</p> : null}
       {plans.length > 0 ? (
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 8, marginTop: 8 }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "stretch", gap: 8, marginTop: 8, width: "100%" }}>
           {plans.map((plan) => {
             const here = onThisCall(plan.catalogueIds, activePlanId);
             const expanded = open?.id === plan.id;
@@ -209,7 +236,7 @@ export function ExampleBuildPlans({ activePlanId, narrow }: { activePlanId: stri
                   else buttons.current.delete(plan.id);
                 }}
                 onClick={() => toggle(plan)}
-                style={glassControl(narrow)}
+                style={wrappingControl(narrow)}
               >
                 {planButtonText(plan.name, here)}
               </button>

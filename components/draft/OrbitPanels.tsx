@@ -263,7 +263,20 @@ export function BrandPanel({ bare = false }: { bare?: boolean }) {
 // The plan id resolves from card data first, then from the staged chapter
 // (room events); shapes, first slice, boundaries and open questions all come
 // from lib/ming-plans.ts via lookupPlan.
-export function PlanPanel({ chapterSlug, planId, shapeChoice, onShowChapter, bare = false }: Omit<OrbitPanelsProps, "chapterSlug"> & { chapterSlug: string | null; bare?: boolean }) {
+export function PlanPanel({
+  chapterSlug,
+  planId,
+  callPlanId = null,
+  shapeChoice,
+  onShowChapter,
+  onRestorePlan,
+  bare = false,
+}: Omit<OrbitPanelsProps, "chapterSlug"> & {
+  chapterSlug: string | null;
+  callPlanId?: string | null;
+  onRestorePlan?: () => void;
+  bare?: boolean;
+}) {
   const [open, setOpen] = useState(true);
   const narrow = useNarrow();
   const stagedPlanId = chapterSlug && lookupPlan(chapterSlug) ? chapterSlug : null;
@@ -337,7 +350,7 @@ export function PlanPanel({ chapterSlug, planId, shapeChoice, onShowChapter, bar
       ) : (
         <p style={body}>Nothing on stage yet. Pick a chapter in Chapters and its shapes show here.</p>
       )}
-      <ExampleBuildPlans activePlanId={effectiveId} narrow={narrow} />
+      <ExampleBuildPlans activePlanId={callPlanId} narrow={narrow} onRestorePlan={onRestorePlan} />
     </PanelShell>
   );
 }

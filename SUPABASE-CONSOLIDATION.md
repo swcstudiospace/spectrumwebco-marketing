@@ -22,17 +22,22 @@ RPCs (all in `public`, all prefixed `site_`):
 | `site_newsletter_confirm` | confirm page | token |
 | `site_newsletter_unsubscribe` | unsubscribe page | token |
 | `site_newsletter_recipients` | newsletter send route | none; returns `{email, token}` rows — **does not exist yet in either project** (see §5) |
-| `site_meetings_taken` | slots API (public, no secret) | `p_from`, `p_to` |
-| `site_meeting_create` | meetings API | `p` booking object |
-| `site_meeting_update` | meetings/dispatch/webhook | `p_id`, `p` patch object |
-| `site_meetings_claim_due` | dispatch cron | none |
-| `site_meeting_by_conversation` | Tavus webhook | `p_conversation` |
+| `site_meetings_taken` | retired; slots are Convex | do not recreate a caller |
+| `site_meeting_create` | retired; bookings are Convex | do not recreate a caller |
+| `site_meeting_update` | retired | do not recreate a caller |
+| `site_meetings_claim_due` | retired | do not recreate a caller |
+| `site_meeting_by_conversation` | retired | do not recreate a caller |
 
 Also moves: the `site_config` row (holds the SHA-256 of `SITE_SERVER_SECRET`),
-RLS policies on the above (they ship inside the dump), the `pg_cron` job
-`site-meetings-dispatch` (runs every minute), and whatever tables back the
-RPCs (meetings/newsletter/contact — names revealed by the dump in §2).
+RLS policies on the above (they ship inside the dump), and whatever tables
+back the RPCs (newsletter/contact/profiles — names revealed by the dump in §2).
 No Storage buckets and no Edge Functions are used by this repo.
+
+Does **not** move: `public.site_dispatch_tick` and the `pg_cron` job
+`site-meetings-dispatch`. `/api/meetings/dispatch` has been removed and
+bookings run on Convex. A copied row that becomes due must not call that
+route. If the old project still has the job, unschedule it there too; do not
+bring the function or the job across.
 
 Does NOT move with a database dump (redo by hand in §6): Auth users, Auth
 providers/URL config/SMTP/templates, API keys, extensions list.
@@ -51,17 +56,17 @@ providers/URL config/SMTP/templates, API keys, extensions list.
    with the database password) — the dump/apply steps need it as
    `$CLIPPY_DB_URL`. Copy `recruitment-desk`'s the same way as `$OLD_DB_URL`.
 3. Collision check — nothing this site needs may already exist there.
-   In the ClippyOS SQL editor, all three must return zero rows:
+   In the ClippyOS SQL editor, both must return zero rows:
    ```sql
    select tablename from pg_tables where schemaname = 'public' and tablename like 'site\_%';
    select proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and proname like 'site\_%';
-   select jobname from cron.job where jobname = 'site-meetings-dispatch';
    ```
-   If anything collides, stop and rename on one side before continuing.
-4. **Database → Extensions**: enable the same extensions `recruitment-desk`
-   has (at minimum `pg_cron` and `pg_net` if the dispatch job uses them —
-   compare the two Extensions pages).
+   A `site_*` table or function collision stops the move. Do not query
+   `cron.job` here: this project should not have `pg_cron` enabled (§1.4).
+4. **Database → Extensions**: enable the extensions the kept objects need
+   (`pgcrypto` at minimum). Do not enable `pg_cron` or `pg_net` for this
+   site. Nothing in the current app calls them.
 
 ## 2. Dump the site objects from recruitment-desk
 
@@ -74,18 +79,24 @@ pg_dump "$OLD_DB_URL" --schema-only -n public \
   --no-owner --no-privileges -f recruitment-public-schema.sql
 # …then keep ONLY site_* objects: open the file and delete every CREATE for
 # non-site_* tables/functions, keeping extension lines. When in doubt, keep a
-# CREATE — §4's verification query is the source of truth, and §0 lists every
+# CREATE — §3's verification query is the source of truth, and §0 lists every
 # object the site needs.
+# DELETE site_dispatch_tick and any cron.schedule for site-meetings-dispatch
+# before applying. --no-privileges also drops EXECUTE grants. PostgreSQL's
+# default is EXECUTE for PUBLIC, which would expose SECURITY DEFINER helpers.
+# §3 reapplies the reviewed grants before any traffic moves.
 
-# Data for the site_* tables (profiles, requests, meetings, newsletter, config):
+# Data for the site_* tables (profiles, requests, newsletter, contacts, config):
 pg_dump "$OLD_DB_URL" --data-only -n public -t 'public.site_*' \
   --no-owner --no-privileges --disable-triggers -f site-data.sql
 ```
 
-Also record the cron job definition (its exact command), from the old project:
+Do not record or copy the dispatch cron. If it is still scheduled on the old
+project, unschedule it after the final sync so a leftover job cannot call the
+removed route:
 
 ```sql
-select jobname, schedule, command from cron.job where jobname = 'site-meetings-dispatch';
+select cron.unschedule(jobname) from cron.job where jobname = 'site-meetings-dispatch';
 ```
 
 ## 3. Apply to the ClippyOS project
@@ -95,33 +106,76 @@ psql "$CLIPPY_DB_URL" -v ON_ERROR_STOP=1 -f recruitment-public-schema.sql
 psql "$CLIPPY_DB_URL" -v ON_ERROR_STOP=1 -f site-data.sql
 ```
 
-Then verify every §0 object exists (compare counts against the old project):
+Then drop the retired ticker if the dump still created it, and reapply
+execute grants **before any traffic uses this database**. `--no-privileges`
+omitted them. `site_check` and `site_guard` are `SECURITY DEFINER` and have
+no business being callable by `PUBLIC`.
+
+```sql
+drop function if exists public.site_dispatch_tick();
+
+revoke all on function public.site_check(text) from anon, authenticated, public;
+grant execute on function public.site_check(text) to service_role;
+revoke all on function public.site_guard(text) from anon, authenticated, public;
+grant execute on function public.site_guard(text) to service_role;
+```
+
+If a previous experiment enabled `pg_cron` on ClippyOS, unschedule the retired
+job too. Skip this when the extension is absent:
+
+```sql
+select cron.unschedule(jobname) from cron.job where jobname = 'site-meetings-dispatch';
+```
+
+Reapply the rest of section 8 in
+`supabase/migrations/20251003140000_site_core.sql` (the app RPCs). Skip every
+`site_dispatch_tick` line: that function must stay absent. If a dumped
+function's argument types differ, revoke `PUBLIC` on the dumped signature
+before granting the role the app actually uses.
+
+Then verify every §0 object exists (compare counts against the old project)
+and that the ticker is gone:
 
 ```sql
 select tablename from pg_tables where schemaname = 'public' and tablename like 'site\_%' order by 1;
 select proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and proname like 'site\_%' order by 1;
 select * from site_config;
+select p.proname, p.proacl
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public' and p.proname in ('site_check', 'site_guard');
 ```
 
-## 4. Recreate the cron job and the missing recipients function
+`site_dispatch_tick` must not appear in the function list. Each helper
+`proacl` must be non-null and must not contain `=X` (that entry is
+`EXECUTE` for `PUBLIC`). If `pg_cron` is installed, `cron.job` must have no
+`site-meetings-dispatch` row; if it is not installed, leave it that way.
 
-1. `pg_cron`: in the ClippyOS SQL editor, re-run the job definition copied
-   in §2 (adapted only if the site URL changes — it does not):
-   ```sql
-   select cron.schedule('site-meetings-dispatch', '* * * * *', '<command from §2>');
-   ```
-2. `site_newsletter_recipients(p_secret text)` was specified for the
-   newsletter send route but never created. Create it now against the real
-   newsletter table revealed by the §2 dump, following the same `p_secret`
-   convention as the other `site_*` functions (see the contract comment in
-   `app/api/newsletter/send/route.ts`).
+## 4. Create the missing recipients function
 
-## 5. Vercel env swap (the cutover)
+`site_newsletter_recipients(p_secret text)` was specified for the newsletter
+send route but never created. Create it now against the real newsletter table
+revealed by the §2 dump, following the same `p_secret` convention as the other
+`site_*` functions (see the contract comment in
+`app/api/newsletter/send/route.ts`). Do not schedule a cron job in this step.
 
-Either reconnect the Supabase Vercel integration to the ClippyOS project
-(rewrites the managed vars automatically) or set these by hand on
-**Production** (then redeploy):
+## 5. Pause writes, final sync, then swap env
+
+Production keeps accepting newsletter and account writes until this pause.
+An unsubscribe or profile change saved after the §2 dump and before the swap
+exists only on `recruitment-desk`, so the person can be mailed again from
+ClippyOS. Do not swap env against a stale copy.
+
+1. Record `$CUTOVER` as a UTC timestamp, then pause writes on the live site:
+   stop newsletter subscribe/confirm/unsubscribe, the contact form, and
+   account/profile writes (hold the deployment or disable those routes) and
+   wait until in-flight requests finish.
+2. Final sync: repeat the §2 **data** dump and apply `site-data.sql` onto
+   ClippyOS again. Schema and grants from §3 stay as they are.
+3. Either reconnect the Supabase Vercel integration to the ClippyOS project
+   (rewrites the managed vars automatically) or set these by hand on
+   **Production** (then redeploy):
 
 | Var | New value |
 |---|---|
@@ -132,6 +186,9 @@ Either reconnect the Supabase Vercel integration to the ClippyOS project
 
 `SITE_SERVER_SECRET` staying identical is load-bearing: every server RPC call
 authenticates against the hash in `site_config`.
+
+4. Turn writes back on only after that redeploy is serving ClippyOS. Keep
+   `$CUTOVER`. Rollback (§8) needs it.
 
 ## 6. Redo Auth configuration (does not transfer)
 
@@ -158,10 +215,26 @@ In the ClippyOS project's **Authentication** section:
    emails arrive.
 3. `/login` Google button is lit (up to ~5 min cache) and signs in.
 4. `/api/account/repo-access` from a signed-in session succeeds.
-5. `site-meetings-dispatch` run history shows successful recent runs.
+5. The §3 privilege query shows `site_check` and `site_guard` are not
+   executable by `PUBLIC`, and `site_dispatch_tick` is absent.
 
 ## 8. Rollback
 
-Point the three §5 vars back at `recruitment-desk` and redeploy.
-`recruitment-desk` is untouched by this plan — delete nothing there until §7
-has been green for a full business cycle.
+An environment-only revert leaves writes that landed on ClippyOS after
+`$CUTOVER` behind, and an unsubscribe that exists only there is missing on
+`recruitment-desk`, so that person can be mailed again. Copy those rows back
+before the env change.
+
+1. Pause writes again (same routes as §5).
+2. From ClippyOS, copy rows changed at or after `$CUTOVER` and upsert them
+   by primary key onto `recruitment-desk`:
+   - `site_newsletter` where `created_at`, `confirmed_at`, or
+     `unsubscribed_at` is at or after `$CUTOVER`
+   - `site_profiles` where `created_at` or `updated_at` is at or after `$CUTOVER`
+   - `site_contacts` and `site_repo_requests` where `created_at` is at or
+     after `$CUTOVER`
+3. Point the three §5 vars back at `recruitment-desk` and redeploy.
+4. Turn writes back on.
+
+Delete nothing on `recruitment-desk` until §7 has been green for a full
+business cycle. The dispatch job stays unscheduled on both projects.

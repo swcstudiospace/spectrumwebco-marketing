@@ -38,7 +38,24 @@ no secret — the server inherits it from the host process env.
 > var is missing from the parent env — it disables *all* MCP servers, not just
 > `supabase`. That is why this repo keeps `.mcp.json` free of `env`.)
 
-## 3. Verify the connection
+## 3. Register the server, then verify
+
+`.mcp.json` is gitignored, so a fresh clone has no server until you copy the
+secret-free template. The template passes `--read-only` and does not contain
+a token; the process inherits `SUPABASE_ACCESS_TOKEN` from §2.
+
+```bash
+cp mcp.example.json .mcp.json
+```
+
+Or register it without a file, still read-only:
+
+```bash
+claude mcp add supabase -- npx -y @supabase/mcp-server-supabase@latest --read-only
+```
+
+Do that before the check below. Exporting the token and restarting does not
+create a server entry on its own.
 
 Ask the agent, or run in the host:
 

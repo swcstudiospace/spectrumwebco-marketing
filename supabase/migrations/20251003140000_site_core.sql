@@ -7,13 +7,16 @@
 -- DROP POLICY IF EXISTS). Tables are created only when missing — never
 -- dropped, so existing data is preserved.
 --
--- Deliberate deviations from the old build (2):
+-- Deliberate deviations from the old build (3):
 --  1. extensions.gen_random_uuid() is schema-qualified in site_subscribe and
 --     in column defaults. The old build relies on unqualified resolution
 --     inside SECURITY DEFINER functions with an empty search_path; the
 --     qualified call is the same function and cannot mis-resolve.
 --  2. Adds public.site_newsletter_recipients(p_secret), which the old build
 --     lacks and app/api/newsletter/send/route.ts requires (it 503s without it).
+--  3. Does not install site_dispatch_tick or the site-meetings-dispatch cron.
+--     /api/meetings/dispatch is gone and bookings run on Convex. A restored
+--     ticker would only call a route that is not there.
 --
 -- Does NOT seed site_config.server_secret_sha256 — that needs the live
 -- SITE_SERVER_SECRET value. Seed it after applying (see runbook):
@@ -343,44 +346,26 @@ language sql stable security definer set search_path to '' as $function$
     and p_to - p_from <= interval '31 days';
 $function$;
 
--- 7. Dispatch ticker (called every minute by pg_cron) ------------------------------
-create or replace function public.site_dispatch_tick()
-returns void language plpgsql security definer set search_path to '' as $function$
-begin
-  if exists (
-    select 1 from public.site_meetings
-    where status = 'scheduled'
-      and meet_url is not null
-      and starts_at <= now() + interval '2 minutes'
-      and starts_at >= now() - interval '20 minutes'
-  ) then
-    perform net.http_post(
-      url := 'https://www.spectrumweb.co/api/meetings/dispatch',
-      body := '{}'::jsonb,
-      headers := '{"Content-Type": "application/json"}'::jsonb,
-      timeout_milliseconds := 8000
-    );
-  end if;
-end;
-$function$;
-
-do $cron$
+-- 7. Retired dispatch ticker ---------------------------------------------------------
+-- Meetings run on Convex. Drop the old ticker and its cron if a previous
+-- apply or a dump left them behind. Do not schedule a replacement.
+do $retire_dispatch$
 begin
   if exists (select 1 from cron.job where jobname = 'site-meetings-dispatch') then
     perform cron.unschedule('site-meetings-dispatch');
   end if;
-  perform cron.schedule('site-meetings-dispatch', '* * * * *', 'select public.site_dispatch_tick()');
 end;
-$cron$;
+$retire_dispatch$;
+
+drop function if exists public.site_dispatch_tick();
 
 -- 8. Grants (PostgREST roles) -------------------------------------------------------
--- Helpers: owner + service_role only (no anon/authenticated execute).
+-- Helpers: owner + service_role only. PostgreSQL grants EXECUTE to PUBLIC
+-- by default; these SECURITY DEFINER functions must not keep that.
 revoke all on function public.site_check(text) from anon, authenticated, public;
 grant execute on function public.site_check(text) to service_role;
 revoke all on function public.site_guard(text) from anon, authenticated, public;
 grant execute on function public.site_guard(text) to service_role;
-revoke all on function public.site_dispatch_tick() from anon, authenticated, public;
-grant execute on function public.site_dispatch_tick() to service_role;
 
 -- App RPCs: anon + authenticated + service_role.
 revoke all on function public.site_contact_create(text, jsonb) from public;
