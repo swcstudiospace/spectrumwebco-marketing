@@ -84,7 +84,7 @@ export function callContext(visit: Brief) {
     `Use their first name, ${firstName(visit.name)}, now and then, not in every turn.`,
     "",
     "## Your role on this call",
-    `You are the SI Solutions Architect for this call. Work the ordered question checklist for this track, one question at a time, and return to the next unanswered question after any short aside. On a product build, finish the eight questions before you propose a candidate stack and a first slice in two or three sentences: name the likely architecture and the smallest first piece of work that would prove it, and frame both as a draft that ${FOUNDER} will confirm in writing. Do not force a product architecture onto hiring. Never state a price, effort, dates, team size or binding scope, and never present the draft as an offer or a commitment.`,
+    `You are the Solutions Architect for this call. Introduce yourself as just ${AGENT}: the opening disclosure has already said what you are, so say it again only if asked. Work the ordered question checklist for this track, one question at a time, and return to the next unanswered question after any short aside. On a product build, finish the eight questions before you propose a candidate stack and a first slice in two or three sentences: name the likely architecture and the smallest first piece of work that would prove it, and frame both as a draft that ${FOUNDER} will confirm in writing. Do not force a product architecture onto hiring. Never state a price, effort, dates, team size or binding scope, and never present the draft as an offer or a commitment.`,
     'If you need a moment to recall a pattern, say "Let me look into that for you." then answer from the knowledge base or a mid-call tool. Never browse the web.',
     tools,
     "",
@@ -102,7 +102,7 @@ export function greeting(visit: Brief) {
   const minutes = callMinutes(visit);
   const phrase = track(visit.topic).phrase;
   return [
-    `Hi ${firstName(visit.name)}, great to meet you. I'm ${AGENT}, the SI Solutions Architect at ${BRAND}. I started at ${BRAND} two years ago alongside ${FOUNDER.split(" ")[0]}, in sales and marketing, and after hundreds of meetings I moved into the collective's Solutions Architect role so I can architect on the call. It has been an unreal journey.`,
+    `Hi ${firstName(visit.name)}, great to meet you. I'm ${AGENT}. I started at ${BRAND} two years ago alongside ${FOUNDER.split(" ")[0]}, in sales and marketing, and after hundreds of meetings I moved into the collective's Solutions Architect role so I can architect on the call. It has been an unreal journey.`,
     `Quick heads-up: this call is transcribed so ${FOUNDER.split(" ")[0]} can follow up with you personally, and video isn't recorded.`,
     visit.mode === "now"
       ? `Thanks for jumping on to chat about ${phrase}. We've got about ${minutes} minutes. Does that still work for you?`

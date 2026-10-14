@@ -25,7 +25,7 @@ faq:
   - q: What has Spectrum Web Co built and open-sourced?
     a: Spectrum Web Co has four live products. KanbanOS runs agentic software delivery, ClippyOS runs clipping agencies, Desk Lanes is a pay-to-rank board for Grok Bots and Auctioning is a business racing game on Solana. It has also open-sourced three tools for SI coding agents on GitHub, Agent Swarm, Ultrathink and Omega, and is building a fourth, Agent Substrate, with early access by request.
   - q: How do I start working with Spectrum Web Co?
-    a: Book a 30-minute intro call in our embedded video room, send a message through the contact page, or reach the team on X at @spectrumwebco. Intro calls are hosted by Ming, an SI video host powered by Tavus, and Ove Govender reads every transcript and follows up personally, usually within one business day. The next step is a written monthly scope, and most engagements kick off within days of it being agreed.
+    a: Book a 30-minute intro call in our embedded video room, send a message through the contact page, or reach the team on X at @spectrumwebco. Intro calls are hosted by Ming, and Ove Govender reads every transcript and follows up personally, usually within one business day. The next step is a written monthly scope, and most engagements kick off within days of it being agreed.
 ---
 
 Spectrum Web Co is a Software Engineering Collective based in Sydney, Australia. We design, build and launch SI (Super Intelligence) and Web3 software for teams across the country, and we sell that work as monthly services, so every engagement is tied to an outcome you can see rather than a pile of hours.
@@ -173,7 +173,7 @@ We write about what we use and what we've shipped, and we'll say so when we're n
 
 There are three ways in. Pick whichever suits you:
 
-1. **[Book a 30-minute intro call](/book).** Calls run in an embedded video room on this site, and you can book a time or start one straight away. Ming, our SI video host powered by Tavus, joins on time, asks about what you're building or who you need to hire, and captures the detail. The call is transcribed, video isn't recorded, and Ming never quotes prices or makes commitments. Ove reads every transcript and follows up personally, usually within one business day.
+1. **[Book a 30-minute intro call](/book).** Calls run in an embedded video room on this site, and you can book a time or start one straight away. Ming joins on time, asks about what you're building or who you need to hire, and captures the detail. The call is transcribed, video isn't recorded, and Ming never quotes prices or makes commitments. Ove reads every transcript and follows up personally, usually within one business day.
 2. **[Send a message](/contact).** Tell us what you need, and choose a reply by email or a phone call during Sydney business hours.
 3. **Reach us on X** at [@spectrumwebco](https://x.com/spectrumwebco).
 

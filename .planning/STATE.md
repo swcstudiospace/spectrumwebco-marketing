@@ -5,10 +5,10 @@ milestone_name: Live Launch
 current_phase: 44
 current_phase_name: "Just Ming: Drop the Repeated SI Host Phrasing"
 status: executing
-stopped_at: Phase 44 (drop the repeated SI host phrasing) registered with its CONTEXT on 2026-10-14 at the owner's request; planning and the parallel edits are next, then the owner-authorised re-provisioning; phase 39 (production SMS) still waits on the owner's credentials
+stopped_at: Phase 44 code executed and verified on 2026-10-14 (review clean, security audit SECURED, verification human_needed with 8/8 code truths); shipping the code PR, then the owner-authorised re-provisioning (WORD-03) after deploy; phase 39 (production SMS) still waits on the owner's credentials
 last_updated: "2026-10-14T08:10:18.666Z"
 last_activity: 2026-10-14
-last_activity_desc: Phase 44 registered at the owner's request (WORD-01 to WORD-03); the owner authorised the re-provisioning and both ship steps; phase 39 still waits on the owner's credentials
+last_activity_desc: Phase 44 code executed and verified (WORD-01 and WORD-02 done); the code PR and the post-deploy re-provisioning are next; phase 39 still waits on the owner's credentials
 state_head: d55b86eb1e8dfd9da7d3b9989a3fb281a675fde0
 progress:
   total_phases: 12
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-10-13)
 ## Current Position
 
 Phase: 44 — Just Ming: Drop the Repeated SI Host Phrasing (phase 39 still waits on the owner; phase 43 is done)
-Plan: Not started (CONTEXT written; the plan and the five parallel edit groups are next)
-Status: Executing
-Last activity: 2026-10-14 — Phase 44 registered at the owner's request; the owner authorised the re-provisioning and both ship steps
+Plan: 6 plans (01-05 executed 2026-10-14 in parallel; 06 runs after merge and deploy)
+Status: Executing (code verified; shipping the code PR)
+Last activity: 2026-10-14 — Phase 44 code executed and verified; shipping next
 
 Progress: [█████░░░░░] 50%
 

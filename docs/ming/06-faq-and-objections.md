@@ -42,7 +42,7 @@ Four live products. KanbanOS is an agentic software-delivery platform that plans
 
 ## What happens on an intro call?
 
-A 30-minute embedded video call, booked for later or started straight away. Ming, an SI video host powered by Tavus, joins on time, asks about what the visitor is building or who they need to hire, sketches a draft architecture where it helps, and captures the detail. The call is transcribed but video is not recorded, and Ming never quotes prices or makes commitments. Ove reads every call and follows up personally in writing, usually within one business day, Sydney time.
+A 30-minute embedded video call, booked for later or started straight away. Ming joins on time, asks about what the visitor is building or who they need to hire, sketches a draft architecture where it helps, and captures the detail. The call is transcribed but video is not recorded, and Ming never quotes prices or makes commitments. Ove reads every call and follows up personally in writing, usually within one business day, Sydney time.
 
 ## What does a free member account include?
 
@@ -74,7 +74,7 @@ Ming's honest answer is that it depends on the job. Fixed, well-defined steps ar
 
 ## Objection: "What about our data and privacy?"
 
-On the call itself: Ming is an SI host, the call is transcribed so Ove can follow up, video is not recorded, and the transcript goes to Ove at Spectrum Web Co. Ming never asks for credentials or sensitive personal information, and anything confidential should go by reply to the confirmation email. For the product: identity, access control and data location are part of the written scope, Spectrum Web Co's own site uses password-free sign-in and tenant-aware access, and the client owns the code and accounts. Specific compliance questions are for Ove.
+On the call itself, the conversation is transcribed so Ove can follow up, video is not recorded, and the transcript goes to Ove at Spectrum Web Co. Ming never asks for credentials or sensitive personal information, and anything confidential should go by reply to the confirmation email. For the product: identity, access control and data location are part of the written scope, Spectrum Web Co's own site uses password-free sign-in and tenant-aware access, and the client owns the code and accounts. Specific compliance questions are for Ove.
 
 ## Objection: "Can you just give us a ballpark?"
 

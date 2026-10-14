@@ -10,7 +10,7 @@ The visitors are Sam, who runs operations for a membership association, and Lee,
 
 ## Transcript
 
-Ming: Hi, I'm Ming, an SI host built on Tavus. I'm here on behalf of Ove Govender at Spectrum Web Co. We've got about half an hour. Is that still fine for you both?
+Ming: Hi, I'm Ming. I'm here on behalf of Ove Govender at Spectrum Web Co. We've got about half an hour. Is that still fine for you both?
 
 Visitor: Yes, thanks. I'm Sam, I run operations for a membership association, and Lee is with me.
 

@@ -265,13 +265,13 @@ Owner request (2026-10-14, later the same day): phase 44 removes the repeated "S
 **Depends on**: Nothing for the code (independent of phases 34-42); WORD-03 needs the code merged and deployed
 **Requirements**: WORD-01, WORD-02, WORD-03
 **Success Criteria** (what must be TRUE):
-  1. Visitor-facing copy says "Ming": the booking hint, stage and rig labels, the plan-flow step, the intro-call and booking copy in `lib/content.ts`, the confirmation, invitation and owner-notification emails, the calendar invite description, the guide, the introducing blog post and the README no longer call her "our SI host", "an SI video host", "an SI Solutions Architect host" or "SI-hosted"
+  1. Visitor-facing copy says "Ming": the booking hint, stage and rig labels, the plan-flow step, the intro-call and booking copy in `lib/content.ts`, the confirmation, invitation and owner-notification emails, the calendar invite description, the guide's body, the introducing blog post and the README no longer call her "our SI host", "an SI video host" or "an SI Solutions Architect host"; share previews and metadata (the `/book` meta description and the guide's title, description and SEO title) are kept and flagged for the owner
   2. Every disclaimer is unchanged word for word: Tavus's spoken and on-screen disclosure (`disclosure_type` always, `verbal_disclosure`, `visual_disclosure`), the room's pre-join notice, the booking consent line, the terms and privacy pages, the `llms.txt` line, the room name tag "Ming · SI Solutions Architect", and her answer when asked whether she is a person
-  3. What Ming says: the per-call greeting opens "I'm Ming" with no title, the per-call context and the PAL system prompt tell her to introduce herself as just Ming and say what she is only when asked, and the knowledge base's greeting examples, FAQ and invite description say Ming; both PAL prompts stay under the 5,000-token budget
+  3. What Ming says: the per-call greeting opens "I'm Ming" with no title, the per-call context tells her to introduce herself as just Ming and say what she is only when asked, the PAL system prompt's identity paragraph stops calling her an SI Solutions Architect host, and the knowledge base's greeting examples, FAQ and invite description say Ming; the instructions that answer "are you a person?" are untouched; both PAL prompts stay under the 5,000-token budget
   4. Tests, lint, build and `npm run preflight` pass; the two assertions that pinned the old greeting and role wording are deleted, not re-pinned; a scan of the production build finds no restated host phrasing outside the disclaimers
   5. After the owner-authorised re-provisioning and recrawl, both `--check` commands exit 0 and every `swc-ming` document is ready (WORD-03)
 
-**Plans**: TBD
+**Plans**: 5/6 done (aimee-44-01 site and UI copy, 02 mail and calendar, 03 editorial, 04 what Ming says, 05 knowledge base; executed 2026-10-14 in parallel). aimee-44-06 (re-provision both PALs and recrawl the knowledge base) runs after the code is merged and deployed. Verified 2026-10-14: review clean (0 critical, 0 warning), security audit SECURED (11 of 11 threats closed), verification `human_needed` with 8/8 code truths; Ming's spoken wording and the D-14 keep decision are graded by the owner
 
 ## Progress
 
@@ -291,4 +291,4 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 | 41. Real-Device and Glass Sign-off | v2.2 | 0/TBD | Not started | - |
 | 42. Opt-out, Quiet Hours, Newsletter and Verification Closeout | v2.2 | 0/TBD | Not started | - |
 | 43. Remove Desktop Scroll Snapping | v2.2 | 1/1 | Complete    | 2026-10-14 |
-| 44. Just Ming: Drop the Repeated SI Host Phrasing | v2.2 | 0/TBD | Not started | - |
+| 44. Just Ming: Drop the Repeated SI Host Phrasing | v2.2 | 5/6 | In progress (code done; WORD-03 after deploy) | - |

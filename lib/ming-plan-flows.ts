@@ -1,3 +1,4 @@
+import { AGENT } from "@/convex/lib/site";
 import type { PlanId } from "@/lib/ming-plans";
 
 export type FlowStep = { step: string; role: string; desc: string };
@@ -9,7 +10,7 @@ export const PLAN_FLOWS: Record<PlanId, readonly FlowStep[]> = {
   "video-intake": [
     { step: "1. Intake", role: "Next.js on Vercel", desc: "A booking page and one intake form" },
     { step: "2. Workflow", role: "Convex", desc: "Owns the meeting workflow, retries and the live draft notes" },
-    { step: "3. SI video meeting", role: "Tavus", desc: "The SI host meets the visitor in an embedded video room on this site" },
+    { step: "3. SI video meeting", role: "Tavus", desc: `${AGENT} meets the visitor in an embedded video room on this site` },
     { step: "4. Written recap", role: "Resend", desc: "One recap email and a notes page the visitor can open" },
   ],
   "convex-and-supabase": [

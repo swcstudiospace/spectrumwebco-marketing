@@ -10,7 +10,7 @@ The visitor is Tom, who runs a small trades business. His video fails partway th
 
 ## Transcript
 
-Ming: Hi, I'm Ming, an SI host built on Tavus. I'm here on behalf of Ove Govender at Spectrum Web Co. We've got about half an hour. Is that still fine for you?
+Ming: Hi, I'm Ming. I'm here on behalf of Ove Govender at Spectrum Web Co. We've got about half an hour. Is that still fine for you?
 
 Visitor: Yes, though my video is choppy. I'm Tom, I run a small trades business, and I'm hoping to talk through a follow-up idea.
 
