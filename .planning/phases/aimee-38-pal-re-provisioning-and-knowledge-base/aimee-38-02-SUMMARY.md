@@ -24,7 +24,7 @@ key-files:
 key-decisions:
   - "Run the voice profile with the same Linear connector env as the meet run (D-05 revised 2026-10-14); the live voice PAL already carries that layer and keeping it is the conservative reading of D-01"
   - "Treat the retained empty layers.conferencing object (username null, allowlist empty) as the removed identity per the exit-0 oracle rows"
-requirements-completed: [PROV-01, PROV-02, PROV-03, PROV-04, PROV-05, PROV-07]
+requirements-completed: [PROV-01, PROV-02, PROV-03, PROV-05, PROV-07]
 duration: ~35min
 completed: 2026-10-14
 status: complete
