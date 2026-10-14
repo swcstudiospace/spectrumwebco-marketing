@@ -14,7 +14,7 @@ MEETINGS-SETUP.md "Human QA script" steps 1 to 3 are the live legs this runbook 
 - Action A: join from the emailed link.
 - Action B: separately, join from the text link after the YES reply.
 - Expected observations (ROADMAP criterion 1; CONTEXT D-03): the stage stays pinned under the header; the call bar stays reachable; nothing scrolls sideways; touch targets are at least 44px; the Agenda sheet reads over the lower video (open the Agenda tab per QA script step 2 and confirm the sheet reads over the lower video).
-- Expected text-link memory sentence (D-04): the text-link join is unverified for memory by design — no memory tags, nothing retained, nothing recalled. That is expected, not a defect.
+- Expected text-link memory sentence (D-04): recall follows the meeting, not the link. A join through the emailed link stores `emailVerifiedAt` on the meeting (`claimRoom`) and `visitorTag` trusts that stored mark on every later join, so a text-link join of a meeting that Action A already verified keeps recall; a text-link join of a meeting that has never been joined through its emailed link carries no memory tags and recalls nothing. Either outcome is expected, not a defect; record which case applied.
 - Evidence to record: verdict plus exact device model, OS version, and browser version in the DEV-01 row, with an evidence reference pointing outside the repo or to a masked capture.
 
 ## 2. Android phone in Android Chrome (DEV-02; ROADMAP Phase 41 success criterion 1)
@@ -23,7 +23,7 @@ MEETINGS-SETUP.md "Human QA script" steps 1 to 3 are the live legs this runbook 
 - Action A: join from the emailed link.
 - Action B: separately, join from the text link after the YES reply.
 - Expected observations (ROADMAP criterion 1; CONTEXT D-03): the stage stays pinned under the header; the call bar stays reachable; nothing scrolls sideways; touch targets are at least 44px; the Agenda sheet reads over the lower video (open the Agenda tab per QA script step 2 and confirm the sheet reads over the lower video).
-- Expected text-link memory sentence (D-04): the text-link join is unverified for memory by design — no memory tags, nothing retained, nothing recalled. That is expected, not a defect.
+- Expected text-link memory sentence (D-04): recall follows the meeting, not the link. A join through the emailed link stores `emailVerifiedAt` on the meeting (`claimRoom`) and `visitorTag` trusts that stored mark on every later join, so a text-link join of a meeting that Action A already verified keeps recall; a text-link join of a meeting that has never been joined through its emailed link carries no memory tags and recalls nothing. Either outcome is expected, not a defect; record which case applied.
 - Evidence to record: verdict plus exact device model, OS version, and browser version in the DEV-02 row, with an evidence reference pointing outside the repo or to a masked capture.
 
 ## 3. Laptop (DEV-03; ROADMAP Phase 41 success criterion 2)
@@ -32,5 +32,5 @@ MEETINGS-SETUP.md "Human QA script" steps 1 to 3 are the live legs this runbook 
 - Action A: join from the emailed link.
 - Action B: separately, join from the text link after the YES reply.
 - Expected observations (ROADMAP criterion 2; CONTEXT D-03; QA script step 3): the left column and right column sit on the video clear of the middle face band, with the caption in the bottom strip.
-- Expected text-link memory sentence (D-04): the text-link join is unverified for memory by design — no memory tags, nothing retained, nothing recalled. That is expected, not a defect.
+- Expected text-link memory sentence (D-04): recall follows the meeting, not the link. A join through the emailed link stores `emailVerifiedAt` on the meeting (`claimRoom`) and `visitorTag` trusts that stored mark on every later join, so a text-link join of a meeting that Action A already verified keeps recall; a text-link join of a meeting that has never been joined through its emailed link carries no memory tags and recalls nothing. Either outcome is expected, not a defect; record which case applied.
 - Evidence to record: verdict plus exact device model, OS version, and browser name and version in the DEV-03 row, with an evidence reference pointing outside the repo or to a masked capture.

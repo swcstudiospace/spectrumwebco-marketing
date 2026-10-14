@@ -192,7 +192,7 @@ The 3 `?` rows are acceptable unknowns (oracle rule): `default_face_id` and `cha
 
 Exit code: `0`. Summary line: `voice PAL p59f24f7ac73 (Ming Chen - Spectrum Web Co Voice Architect): 0 drift, 100 ok, 2 unknown`.
 
-Rows: identical field list to the meet check except `conferencing.username` / `conferencing.allowlist` are `ok` (expected none, live none — the voice PAL never had the layer) and only 2 `?` rows (`default_face_id`, `layers.knowledge_base`; the chapter map is compared for the outbound profile since the ids resolve from the tagged documents). Every row `ok`, zero DRIFT.
+Rows: same field list as the meet check, except that `chapter_documents` is skipped for the outbound profile (the voice profile carries no presentations, so neither an expected map nor a live map exists and the row is omitted, never unknown) and that `conferencing.username` / `conferencing.allowlist` are `ok` (expected none, live none — the voice PAL never had the layer). The 2 `?` rows are `default_face_id` and `layers.knowledge_base`; every other row is `ok`, zero DRIFT. A clean voice check therefore says nothing about the chapter map.
 
 ## Live PAL reads (names and ids only)
 

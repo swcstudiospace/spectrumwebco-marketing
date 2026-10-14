@@ -15,7 +15,7 @@ human_verification:
 
 **Phase Goal:** Scrolling a page with the mouse wheel or a trackpad on a desktop is fully native: no script cancels a wheel event or moves the page onto a text block, so the page stops exactly where the visitor's scroll ends
 **Verified:** 2026-10-14
-**Status:** human_needed
+**Status:** passed (it read `human_needed` until the owner's desktop scroll-feel check, which the owner passed on 2026-10-14; see `aimee-43-UAT.md`)
 **Re-verification:** No — initial verification
 
 ## Goal Achievement
@@ -94,10 +94,11 @@ None. Diff is pure deletion (386 deletions, 0 insertions across the 4 files); no
 **Test:** On a desktop with a mouse or trackpad, scroll a few pages such as `/`, `/services` and `/about` with the wheel and trackpad, fast and slow, up and down
 **Expected:** The page moves freely and stops where the scroll stops, with no pull onto text blocks
 **Why human:** Scroll feel on the deployed site cannot be verified by any agent; only the owner on real desktop hardware (real trackpad inertia, notched/free-spin wheels, Safari/Firefox/Edge) can grade it
+**Result:** passed on 2026-10-14. The owner scrolled the live site and reported "Gone: it scrolls freely" (`aimee-43-UAT.md`, result pass).
 
 ### Gaps Summary
 
-No gaps. All 9 must-haves verified against the code with read-only commands. Status is `human_needed` solely because of the owner's desktop scroll-feel check, which by design (CONTEXT D-10) only the owner can perform after deploy.
+No gaps. All 9 must-haves verified against the code with read-only commands. The report read `human_needed` solely because of the owner's desktop scroll-feel check, which by design (CONTEXT D-10) only the owner can perform after deploy; the owner performed it on production on 2026-10-14 and passed it (`aimee-43-UAT.md`), so the final status is `passed`.
 
 ---
 _Verified: 2026-10-14_
