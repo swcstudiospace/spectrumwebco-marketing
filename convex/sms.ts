@@ -56,12 +56,20 @@ const notifyRef = makeFunctionReference<
 // after an expired cycle a new booking sets a fresh unsent due while the
 // old sent mark is still stored, and that stale mark must neither start
 // the window nor lift the hold.
+function currentSentAt(row: { optinSentAt?: number; optinDueAt?: number } | null | undefined): number | undefined {
+  return row?.optinSentAt !== undefined && row?.optinDueAt !== undefined && row.optinSentAt >= row.optinDueAt
+    ? row.optinSentAt
+    : undefined;
+}
 function currentWindowStart(row: { optinSentAt?: number; optinDueAt?: number } | null | undefined): number | undefined {
-  const currentSent =
-    row?.optinSentAt !== undefined && row?.optinDueAt !== undefined && row.optinSentAt >= row.optinDueAt
-      ? row.optinSentAt
-      : undefined;
-  return currentSent ?? row?.optinDueAt;
+  return currentSentAt(row) ?? row?.optinDueAt;
+}
+// The YES window start. The due-time fallback stays only while no earlier
+// send exists (a first-cycle lost mark): once a text has gone out, a YES
+// can only answer a marked send, never an unsent due, or a late YES to an
+// expired text would confirm the new request before its text goes out.
+function confirmWindowStart(row: { optinSentAt?: number; optinDueAt?: number } | null | undefined): number | undefined {
+  return currentSentAt(row) ?? (row?.optinSentAt === undefined ? row?.optinDueAt : undefined);
 }
 export const requestOptin = mutation({
   args: { secret: v.string(), meetingId: v.string() },
@@ -134,11 +142,11 @@ export const confirmOptin = mutation({
       .first();
     const confirmed = typeof row?.confirmedAt === "number";
     // A signed YES bound to our confirmation already proves the text reached
-    // the handset, so an unset sent mark (text accepted, mark write lost)
-    // falls back to the due time for the window start. The YES must also
-    // arrive at or after the start: a late YES to an old message counts for
-    // nothing while the new request is still unsent.
-    const start = currentWindowStart(row);
+    // the handset, so a first-cycle lost mark still counts through the due
+    // time. Once any text has gone out, though, only a marked send opens
+    // the window: a late YES to an expired text cannot confirm an unmarked
+    // newer request.
+    const start = confirmWindowStart(row);
     if (!row || row.stopped || confirmed || start === undefined || now < start || now - start > OPTIN_TTL_MS) {
       return { ok: true as const, confirmed };
     }

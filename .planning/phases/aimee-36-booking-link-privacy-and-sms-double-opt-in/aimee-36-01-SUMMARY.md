@@ -147,3 +147,10 @@ else due, so a stale sent mark neither starts the window nor lifts the hold;
 confirm also requires now at or after the start, ignoring a late YES to an
 old message while the new request is unsent. New tests pin the night-due
 hold and the old-YES ignore; the lost-mark confirm and late-send hold stand.
+
+Greptile round 3: the window start splits by use. The hold keeps
+current-sent-or-due; confirm uses current-sent, else due only while no
+earlier send exists, so a late YES to an expired text cannot confirm an
+unmarked newer request. New test pins the ignore with no writes and no
+schedule; lost-mark, current-mark, hold and old-YES cases stand. Operator
+note covers the unmarked-request wait.

@@ -534,6 +534,39 @@ describe("sms confirmOptin", () => {
     expect(notifyBodies()).toEqual([]);
   });
 
+  it("ignores a late YES to the expired text once a newer due has passed unmarked", async () => {
+    // The old text went out long ago; the new due passed an hour ago with
+    // no mark. The YES answers the expired text, so the unmarked request
+    // must not confirm.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true });
+    const now = Date.now();
+    const due = now - 3_600_000;
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: 0,
+        kinds: [],
+        stopped: false,
+        optinDueAt: due,
+        optinSentAt: due - 30 * 3_600_000,
+        optinCount: 1,
+        pendingMeetings: [id],
+        updatedAt: due,
+      });
+    });
+    expect(await t.mutation(confirmOptin, { secret: SECRET, phone: "61412345678" })).toEqual({
+      ok: true,
+      confirmed: false,
+    });
+    expect((await rowFor(t, "61412345678"))?.confirmedAt).toBeUndefined();
+    expect(await rowFor(t, "61412345678")).toMatchObject({ pendingMeetings: [id], optinDueAt: due });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toEqual([]);
+  });
+
   it("schedules nothing on a second YES for an already-confirmed row", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
