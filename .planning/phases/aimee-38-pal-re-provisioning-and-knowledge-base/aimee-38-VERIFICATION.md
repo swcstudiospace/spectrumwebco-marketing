@@ -15,7 +15,7 @@ covered_files:
   - scripts/tavus-pal.mjs
   - lib/tavus-drift.ts
   - convex/room.ts
-covered_digest: "v3:sha256:aac83ce1be721261ca7a85adf4e1c2fd636524d3dd903bfaf17640d29d5ccf75"
+covered_digest: "v3:sha256:eebbbf8ce5e81a99dbfc0d4c04377a3de1b61c593ab171841b6abd334b46eea3"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
@@ -24,6 +24,7 @@ re_verification:
   gaps_closed: []
   gaps_remaining: []
   regressions: []
+  note: "2026-10-14 fourth pass after phase 44 edited scripts/tavus-pal.mjs. Structural checks re-run against the live PALs; criterion 5 still deferred."
 human_verification:
   - test: "On the first live call (phase 40), listen to Ming and watch the stage: she speaks the SI wording and the in-video positions from the recrawled knowledge base."
     expected: "Ming's speech and on-screen positions match the recrawled KB content (criterion 5; the spoken leg of PROV-04)."
@@ -38,6 +39,7 @@ human_verification:
 1. 02 SUMMARY voice `--check --outbound` section rewritten (re-checked verbatim): `chapter_documents` is skipped for the outbound profile — the voice profile carries no presentations, so neither an expected nor a live map exists and the row is omitted, never unknown. The 2 `?` rows are `default_face_id` and `layers.knowledge_base`, and a clean voice check says nothing about the chapter map.
 2. The corrected claim verified directly in code (read, not trusted): `lib/tavus-drift.ts:122-131` `chapterDocumentsRow` returns `[]` when neither `want` nor `have` exists (comment at `:109-111`: "With neither side present (the outbound profile, which carries no presentations) the row is skipped, never unknown"); `scripts/tavus-pal.mjs:1333-1335` passes a null live map with no expectation for outbound, and `:1361` only sets the `chapterDocuments` expectation when `env("TAVUS_CHAPTER_DOCUMENTS") && !outbound`; `:1257` prints the chapter map only for the meet run. The face row (`lib/tavus-drift.ts:321-323`) is unknown when `TAVUS_FACE_ID` is unset and compared once passed.
 3. Rest of the evidence re-checked and still holding: the 03 SUMMARY evidence map (O-marked orchestrator re-checks), the meet 3-unknown versus voice 2-unknown arithmetic against the code above, the operator doc `MEETINGS-SETUP.md` Production ids (2026-10-14), `convex/room.ts:153` as the sole `TAVUS_CHAPTER_DOCUMENTS` reader, and the PROV marks in `.planning/REQUIREMENTS.md` (PROV-01, 02, 03, 05, 06, 07 complete; PROV-04 open with the corpus-done/spoken-on-phase-40 status note).
+4. Fourth pass, 2026-10-14, after phase 44 changed the identity paragraph in `scripts/tavus-pal.mjs` (a covered file, so the previous digest was stale). The chapter-row, conferencing, tool and connector code cited above was not part of that edit. Live re-check after WORD-03, with `TAVUS_FACE_ID=r16378524035` and the unchanged Sydney chapter map: meet `p3d4964b89c3` (`updated_at` 2026-10-14T09:43:13Z, prompt 19,904 characters / 4,976 tokens) `--check` exit 0, 0 drift, 102 ok, 1 unknown (`layers.knowledge_base`); voice `p59f24f7ac73` (`updated_at` 2026-10-14T10:01:10Z, prompt 19,875 characters / 4,969 tokens) `--check --outbound` exit 0, 0 drift, 101 ok, 1 unknown, chapter row still absent. `system_prompt` ok means the live prompt matches the authored prompt, which is now the phase 44 wording. The 06:02 and 06:04 timestamps in truth 1 are the phase 38 run record, not the current live timestamps. Criterion 5 stays deferred. The phase 40 grader should hear the Tavus disclosure before a greeting that opens "I'm Ming" (phase 44 D-12).
 
 ## Goal Achievement
 
