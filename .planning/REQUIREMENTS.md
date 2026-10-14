@@ -60,13 +60,13 @@ Owner request (2026-10-14): scrolling a page with the wheel or trackpad on a des
 
 ### PAL re-provisioning and knowledge base (PROV)
 
-- [ ] **PROV-01** [operator]: The meet PAL is re-provisioned with `node scripts/tavus-pal.mjs` (no `--dry-run`) after FIX-08 passes, and the live PAL has no conferencing layer or invite identity and carries the in-video system prompt (closes v2.0 phase 3 live provisioning and phase 33 P33-1; T1)
-- [ ] **PROV-02** [operator]: The voice PAL is re-provisioned with `node scripts/tavus-pal.mjs --outbound`, carrying the FIX-01 voice tool and no presentation or Magic Canvas skill (closes v2.0 phase 8 provisioning)
-- [ ] **PROV-03** [operator]: The stale `docs/ming/README.md` knowledge document is deleted in Tavus, and no `swc-ming` document carries operator instructions (closes v2.0 phase 33 P33-2)
-- [ ] **PROV-04** [operator]: The knowledge base is recrawled so every document in the `/ming/kb` manifest and every chapter deck is ready in Tavus under `swc-ming`, and Ming speaks the SI wording and the in-video positions (closes H1; v2.0 phases 5 VER-03 and 10)
-- [ ] **PROV-05** [operator]: `node scripts/tavus-pal.mjs --check` and `--check --outbound` both exit 0 against the live tool and document payloads (closes v2.0 phase 9, phase 33 P33-3 and W-E; phase 15 LIVE-01)
-- [ ] **PROV-06** [operator]: The Sydney Convex production deployment `loyal-scorpion-703` has `TAVUS_PAL_ID`, `TAVUS_OUTBOUND_PAL_ID` and `TAVUS_FACE_ID` pointing at the provisioned PALs and Ming's face, with `TAVUS_API_KEY` and `SITE_SERVER_SECRET` set (closes v2.0 phase 4 env and phase 15 LIVE-03 cutover)
-- [ ] **PROV-07** [operator]: Every connector in `TAVUS_CONNECTORS` is linked with only its listed tools and reported by `--check`; when the variable is empty the live PAL has no MCP layer (closes v2.0 phase 15 LIVE-02)
+- [x] **PROV-01** [operator]: The meet PAL is re-provisioned with `node scripts/tavus-pal.mjs` (no `--dry-run`) after FIX-08 passes, and the live PAL has no conferencing layer or invite identity and carries the in-video system prompt (closes v2.0 phase 3 live provisioning and phase 33 P33-1; T1)
+- [x] **PROV-02** [operator]: The voice PAL is re-provisioned with `node scripts/tavus-pal.mjs --outbound`, carrying the FIX-01 voice tool and no presentation or Magic Canvas skill (closes v2.0 phase 8 provisioning)
+- [x] **PROV-03** [operator]: The stale `docs/ming/README.md` knowledge document is deleted in Tavus, and no `swc-ming` document carries operator instructions (closes v2.0 phase 33 P33-2)
+- [ ] **PROV-04** [operator]: The knowledge base is recrawled so every document in the `/ming/kb` manifest and every chapter deck is ready in Tavus under `swc-ming`, and Ming speaks the SI wording and the in-video positions (closes H1; v2.0 phases 5 VER-03 and 10). Status 2026-10-14: the corpus leg is done (38 of 38 ready); the spoken-wording leg is observed on the phase 40 call
+- [x] **PROV-05** [operator]: `node scripts/tavus-pal.mjs --check` and `--check --outbound` both exit 0 against the live tool and document payloads (closes v2.0 phase 9, phase 33 P33-3 and W-E; phase 15 LIVE-01)
+- [x] **PROV-06** [operator]: The Sydney Convex production deployment `loyal-scorpion-703` has `TAVUS_PAL_ID`, `TAVUS_OUTBOUND_PAL_ID` and `TAVUS_FACE_ID` pointing at the provisioned PALs and Ming's face, with `TAVUS_API_KEY` and `SITE_SERVER_SECRET` set (closes v2.0 phase 4 env and phase 15 LIVE-03 cutover)
+- [x] **PROV-07** [operator]: Every connector in `TAVUS_CONNECTORS` is linked with only its listed tools and reported by `--check`; when the variable is empty the live PAL has no MCP layer (closes v2.0 phase 15 LIVE-02)
 
 ### Live call verification (CALL)
 
@@ -156,13 +156,13 @@ Which phases cover which requirements. Filled by the roadmapper.
 | SMS-03 | Phase 39 | Pending |
 | SMS-04 | Phase 42 | Pending |
 | SMS-05 | Phase 42 | Pending |
-| PROV-01 | Phase 38 | Pending |
-| PROV-02 | Phase 38 | Pending |
-| PROV-03 | Phase 38 | Pending |
+| PROV-01 | Phase 38 | Complete |
+| PROV-02 | Phase 38 | Complete |
+| PROV-03 | Phase 38 | Complete |
 | PROV-04 | Phase 38 | Pending |
-| PROV-05 | Phase 38 | Pending |
-| PROV-06 | Phase 38 | Pending |
-| PROV-07 | Phase 38 | Pending |
+| PROV-05 | Phase 38 | Complete |
+| PROV-06 | Phase 38 | Complete |
+| PROV-07 | Phase 38 | Complete |
 | CALL-01 | Phase 42 | Pending |
 | CALL-02 | Phase 40 | Pending |
 | CALL-03 | Phase 40 | Pending |
@@ -190,4 +190,4 @@ Which phases cover which requirements. Filled by the roadmapper.
 
 ---
 *Requirements defined: 2026-10-13*
-*Last updated: 2026-10-14 after phase 43 (desktop scroll snapping removal) was added at the owner's request*
+*Last updated: 2026-10-14 after phase 38 executed (PROV-01 to PROV-03 and PROV-05 to PROV-07 proven; PROV-04 waits for the spoken leg on the phase 40 call)*

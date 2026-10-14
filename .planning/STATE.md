@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v2.2
 milestone_name: Live Launch
-current_phase: 38
-current_phase_name: PAL Re-provisioning and Knowledge Base
+current_phase: 39
+current_phase_name: Production SMS Enablement
 status: executing
-stopped_at: "Phase 43 (remove desktop scroll snapping) code complete, reviewed, secured and verified at code level (human_needed: the owner's desktop scroll-feel check); shipping it as its own pull request; phase 38 plan 01 done and plan 02 (provider writes) executing"
-last_updated: "2026-10-14T06:18:09.753Z"
+stopped_at: "Phase 43 is merged and confirmed by the owner; phase 38 is executed and verified (human_needed: Ming's spoken wording is observed on the phase 40 call); phase 39 (production SMS) is next and needs the owner's Mobile Message number, credentials and a real phone; v2.2 stays open for the owner's live session"
+last_updated: "2026-10-14T06:27:45.617Z"
 last_activity: 2026-10-14
-last_activity_desc: Phase 43 complete at code level (gates green, real-browser before and after proof, review clean, security SECURED); phase 38 plan 01 baseline done, plan 02 running
-state_head: 9b912961dcf54904c2ccc3d51f016f4d7a98a3f9
+last_activity_desc: "Phase 43 confirmed live by the owner (UAT passed); phase 38 verified (human_needed); phase 39 waits on the owner's credentials; the auto work ahead of the phase 40-42 checkpoints is done"
+state_head: 52a5f5f2feacf7885952e4b54dcf82934176cb88
 progress:
   total_phases: 11
   completed_phases: 6
   total_plans: 27
-  completed_plans: 16
+  completed_plans: 18
   percent: 55
 ---
 
@@ -25,21 +25,21 @@ progress:
 See: .planning/PROJECT.md (updated 2026-10-13)
 
 **Core value:** Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified lead and a draft architecture, without ever quoting prices, dates or binding scope.
-**Current focus:** Milestone v2.2 Live Launch. Phase 38 (PAL Re-provisioning and Knowledge Base) is planned and next to execute. Phase 43 (Remove Desktop Scroll Snapping) was added on 2026-10-14 at the owner's request and runs alongside it: independent code that lands and deploys before the live QA session. Code phases 34-37.1 are merged to main (PR #30, `302895c`) and deployed; the live phases follow: PAL re-provisioning (38) and production SMS enablement (39), then one live QA session graded as phases 40-42. Milestones v2.0 and v2.1 are archived under `.planning/milestones/`; their phase directories stay in `.planning/phases/` so the deferred `/gsd-verify-work` commands still resolve. Phase 38 spends no Tavus allocation (provider writes only, no conversation).
+**Current focus:** Milestone v2.2 Live Launch. Phase 38 (PAL Re-provisioning and Knowledge Base) was executed on 2026-10-14: both PALs were re-provisioned in place, the stale README was deleted, all 38 `swc-ming` documents are ready, the chapter map is set on Sydney Convex and both `--check` commands exit 0; its one open item, Ming's spoken wording, is observed on the phase 40 call. Phase 39 (Production SMS Enablement) is next and needs the owner's Mobile Message number, credentials and a real phone. Phase 43 (Remove Desktop Scroll Snapping) was added on 2026-10-14 at the owner's request, shipped as its own pull request (#31, `f95d550`), is live on production and was confirmed by the owner. Code phases 34-37.1 are merged to main (PR #30, `302895c`) and deployed; the live session follows as phases 40-42, and v2.2 stays open until the owner has run it. Milestones v2.0 and v2.1 are archived under `.planning/milestones/`; their phase directories stay in `.planning/phases/` so the deferred `/gsd-verify-work` commands still resolve.
 
 ## Current Position
 
-Phase: 38 — PAL Re-provisioning and Knowledge Base (phase 43 is code complete and shipping separately)
-Plan: 01 of 3 done (zero-write baseline), 02 executing (provider writes), 03 next
-Status: Executing
-Last activity: 2026-10-14 — Phase 43 complete at code level (human_needed); phase 38 plan 02 running
+Phase: 39 — Production SMS Enablement (phase 38 executed with its UAT pending; phase 43 done)
+Plan: 01 task 1 done (read-only starting point); tasks 2 and 3 are the owner's (credentials, webhook), then plan 02 (redeploy and the real-phone proof)
+Status: Executing (waiting on the owner's phase 39 inputs)
+Last activity: 2026-10-14 — Phase 43 confirmed live by the owner; phase 38 verified (human_needed); phase 39 waits on the owner
 
 Progress: [██████░░░░] 55%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 31
+- Total plans completed: 32
 - Average duration: —
 - Total execution time: 0h
 
@@ -62,6 +62,7 @@ Progress: [██████░░░░] 55%
 | 36 | 3 | - | - |
 | 37 | 2 | - | - |
 | 37.1 | 3 | - | - |
+| 43 | 1 | - | - |
 
 **Recent Trend:**
 - —
@@ -183,6 +184,7 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 - Read-only findings, 2026-10-14: Sydney Convex holds `TAVUS_PAL_ID=p3d4964b89c3`, `TAVUS_OUTBOUND_PAL_ID=p59f24f7ac73`, `TAVUS_FACE_ID=r16378524035` and `SITE_URL=https://www.spectrumweb.co`, with `TAVUS_CHAPTER_DOCUMENTS` and `TAVUS_MEMORY` unset; the live meet PAL still carries a conferencing layer and the Linear connector `cb-957c05c70ed8` (`save_issue`); Tavus holds 38 `swc-ming` documents including the stale README (`d9-34c16767644f`). The Convex CLI login reads Sydney env with `--deployment loyal-scorpion-703`; the `CONVEX_DEPLOY_KEY` in `.env.vercel-prod` is a redacted placeholder and must not be used.
 - Gaps found by those reads, not covered by a v2.2 requirement: `HINDSIGHT_API_URL` and `HINDSIGHT_API_KEY` are set neither on Sydney Convex nor among the Vercel production env names (call memory is inert until the owner supplies them; phase 40's CALL-07 depends on it), and none of the four `MOBILE_MESSAGE_*` names is set in Vercel production (phase 39's starting point). Both need the owner's accounts or secrets.
 - Roadmap Evolution: phase contexts for 38-42 written the same day (`aimee-38` to `aimee-42` CONTEXT.md files).
+- Owner decisions, 2026-10-14, later in the same run (second clarification round, answers verbatim): scroll feel "Gone: it scrolls freely"; milestone path "Wait for my live session" (v2.2 stays open until the owner has done the phase 39 steps and the live session, so no audit, completion or cleanup runs yet); records "Ship them now, ignoring the roadmap gate again" (a docs-only pull request through the ship CLI with `--ignore-gsd`, approved for that pull request only).
 
 ### Pending Todos
 
@@ -212,6 +214,9 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 - Phase 43 added: Remove Desktop Scroll Snapping. Owner request 2026-10-14 ("When scrolling down the page on the desktop there's a snapping kinda logic which doesn't work really well. It snaps onto the text as you scroll. I would like for that to be removed"). Appended at the end of v2.2 as an independent code phase (no dependency on 34-42; it lands and deploys before the live QA session). Requirements SCR-01 to SCR-03 added because none covered scroll behaviour. Root cause by reproduction on the merged build in a real browser: not CSS scroll-snap and not a library, but the scripted scroll detent `setupSticky` (`lib/motion/sticky.ts`, with `lib/motion/detent.ts`, commit b5ee5c9, started from `lib/motion/index.ts`): on a fine-pointer desktop with motion enabled it cancels wheel events and glides the page onto each text block (a 40-event, 1,578px flick ended at 989 with 31 of 40 wheel events cancelled on `/`, `/services` and `/about`).
 - Phase 43 outcome (2026-10-14): code complete at `aee3eb7` and `824b72f`. `lib/motion/sticky.ts`, `lib/motion/detent.ts` and `lib/motion/detent.test.ts` are deleted and `lib/motion/index.ts` no longer starts `setupSticky`. Gates on the changed tree: `npm run preflight` exit 0 (82 test files and 1,323 tests, the 11 fewer being the deleted `detent.test.ts`; lint 0 errors; build ok); real-browser before and after probe on `/`, `/services` and `/about`: a 1,578px flick ended at 989 with 31 of 40 wheel events cancelled before, and ends at 1,578 with none cancelled after; code review clean, security SECURED 4 of 4, verification 9 of 9 at code level. Verification status is `human_needed` for one item no agent can do: the owner scrolling the deployed site on a desktop. Shipped as its own pull request. `lib/motion/snap.ts` (device-pixel helper) was deliberately kept.
 - Open owner question, not a blocker (found by phase 38 plan 01): the live voice PAL `p59f24f7ac73` already carries the Linear `save_issue` connector `cb-957c05c70ed8` (left by the 2026-10-10 provisioning). Phase 38 preserves it (the voice run uses the same `TAVUS_CONNECTORS` as the meet run) because removing it is not covered by the owner's authorisation. Say the word if the voice PAL should not have a Linear write connector.
+- Phase 38 outcome (2026-10-14): both PALs re-provisioned in place and the knowledge base recrawled. Meet PAL `p3d4964b89c3` has no conferencing identity, the Overlays prompt, 13 tools including `swc_confirm_draft` (`t77b77ce81f31`) and objectives `o8004efddf8e5`; voice PAL `p59f24f7ac73` has the `consent` parameter on `swc_prepare_voice_followup`, skills `memory` and `internet_search` only and objectives `od4c3ec01e00f`; both keep the Linear `save_issue` connector. The stale README (`d9-34c16767644f`) is deleted and Tavus holds 38 `swc-ming` documents, all ready (the new one is `31-build-plan-and-checklist`). `TAVUS_CHAPTER_DOCUMENTS` is set on Sydney `loyal-scorpion-703` with the six chapter ids and read back identical. Both `--check` commands exit 0 with no drift (meet 102 ok, voice 101 ok, the one unknown row being `layers.knowledge_base`, which the API does not report), re-run independently by the orchestrator. Security SECURED 9 of 9 (residual: the preserved Linear write connector is guarded only by the prompt-level confirmation guardrail). Verification is `human_needed` for one item, criterion 5, Ming's spoken wording, which only the phase 40 call can show; `aimee-38-UAT.md` holds it. No Tavus conversation, preview, email, text or deployment ran.
+- Phase 40 allocation correction (2026-10-14, from the Greptile reviews of PRs #31 and #32): every booking summons its own Tavus room whether or not anyone joins (`convex/meetings.ts` `arrange`), and plan 40-01 books both a scheduled and a Start-now booking before call 2 and the control booking, so phase 40 spends four video rooms and one audio-only voice room (not two calls and one voice room, and not three video rooms); the phase 40 entry gate asks for that full allocation.
+- Phase 43 final outcome (2026-10-14), superseding the `human_needed` note above: PR #31 merged as `f95d550` and production deployment `dpl_9wpacmXaRcvtFKNgnz2yzaQ7oDhN` is READY from it; the same real-browser probe against www.spectrumweb.co ends the 1,578px flick at 1,578 with 0 of 40 wheel events cancelled on `/`, `/services` and `/about`; the owner scrolled the live site and reported "Gone: it scrolls freely", so `aimee-43-UAT.md` is passed and `aimee-43-VERIFICATION.md` is `passed`.
 
 ## Deferred Verification
 
@@ -227,6 +232,7 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 | 15 | verification_deferred_human | /gsd-verify-work 15 |
 | 31 | verification_deferred_human | /gsd-verify-work 31 |
 | 33 | verification_deferred_human | /gsd-verify-work 33 |
+| 38 (v2.2) | verification_deferred_human | /gsd-verify-work 38 (after the phase 40 call) |
 
 All ten phases remain human-deferred. The user's explicit 2026-10-10 quota decision adds Phase 15; it does not invalidate the historical code-level checks, PAL create/`--check`, voice profile or Sydney Convex cutover evidence (see MEETINGS-SETUP.md "Production ids"), and does not convert any human result to a pass. Phase 15/VER-04 stays open until actual human acceptance; milestone v2.0 closed on 2026-10-13 as an override closeout with these checks carried into Live launch. The current room-only roadmap supersedes historical Meet/retired-PAL instructions in older reports; do not reprovision or roll back to those absent ids. No new live calls or retirement API calls are part of this deferral. Phase 31 joined on 2026-10-12: its code-checkable must-haves pass (30/30 at 1ef8939, harness evidence in its phase directory). Still open: real Tavus video legibility through the glass, iOS Safari and Android Chrome rendering, and the owner's transparency sign-off.
 
@@ -260,12 +266,13 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-10-14
-Stopped at: Code phases 34-37.1 merged (PR #30, 302895c) and deployed, preflight green, phase 38 provider writes authorised; contexts for phases 38-42 written, planning is next
-Resume with: plan phases 38-42 (contexts exist), then execute phase 38 (re-provisioning, README removal, recrawl, `--check`, Sydney Convex env) under the 2026-10-14 authorisation. Phase 39 needs the owner's Mobile Message number, credentials and a real phone; phases 40-42 are the owner's live session (CALL-07 graded through emailed links) and need Hindsight env first. That session resumes `/gsd-verify-work 15`, `33`, `31`, `3`, `4`, `5`, `6`, `8`, `9`, `10` and the v2.1 checks `23`, `24`, `27` and `28`. No Tavus conversation, preview, text or email runs outside the owner's session. Phases 30-37.1 are executed; never re-plan them.
+Stopped at: Everything that does not need the owner is done. Phase 43 is merged (PR #31, `f95d550`), live and confirmed by the owner (UAT passed). Phase 38 is executed and verified with one human item (Ming's spoken wording, graded on the phase 40 call). Phase 39 plan 01 task 1 (read-only starting point) is recorded in `aimee-39-STARTING-POINT.md`; its tasks 2 and 3 and plan 02 are the owner's. The auto tasks ahead of the first owner checkpoint of phases 40, 41 and 42 are done (the phase 40 tracer found no disagreement; `aimee-41-RESULTS.md` and `aimee-41-RUNBOOK.md`; `aimee-42-01-RESULT.md`). The owner chose to wait: v2.2 stays open for the live session.
+Resume with: the owner's phase 39 steps (Mobile Message number, three credential names, inbound webhook and its signing secret, production redeploy), then the agent re-checks names and the owner runs the real-phone proof (plan 39-02). Then the live session: phase 40 plan 01 task 2 (entry checklist, which needs Hindsight env, the full allocation and two email addresses), then plans 40-02 and 40-03, phase 41 plan 01 task 3 and plan 02, phase 42 plan 01 task 2 onward and plan 42-02. That session resumes `/gsd-verify-work 38`, `43`, `15`, `33`, `31`, `3`, `4`, `5`, `6`, `8`, `9`, `10` and the v2.1 checks `23`, `24`, `27` and `28`. No Tavus conversation, preview, text or email runs outside the owner's session. Phases 30-38 and 43 are executed; never re-plan them.
 
 ## Operator Next Steps
 
-- Code phases 34-37.1 are done and merged. The 2026-10-14 gate (`npm run preflight` on `302895c`) is green; phase 38's provider writes are authorised and run from `gsd/live-launch-ops`
+- Code phases 34-37.1 are done and merged. Phase 38 (PAL re-provisioning and recrawl) is executed and clean under the 2026-10-14 authorisation. Phase 43 (scroll snapping removal) is merged, live and confirmed by the owner
 - Phase 39 (owner): dedicated Mobile Message number, API credentials, `MOBILE_MESSAGE_WEBHOOK_SECRET`, `https://www.spectrumweb.co/api/sms/inbound` registered in the dashboard, values entered by the owner and a production redeploy; also the Hindsight URL and key for phase 40's memory leg
-- Schedule the owner's live QA session (phases 40-42) on the reserved Tavus allocation with a real iPhone, a real Android phone and a laptop
+- Schedule the owner's live QA session (phases 40-42) on the reserved Tavus allocation with a real iPhone, a real Android phone and a laptop; phase 40 spends four video rooms and one audio-only voice room, because every booking summons its own room
+- Phase 42's newsletter check (MAIL-04) needs the Supabase project "Spectrum Web Co" (`xpfoidcvbwmpbwodjvqb`) reactivated: it reads INACTIVE (all four projects in the account do, read live on 2026-10-14); the owner decided on 2026-10-12 to pay the bill and keep Supabase
 - Keep `intake:recentIntake` owner-deferred; do not change it without the owner's decision

@@ -89,7 +89,7 @@ Owner request (2026-10-14): phase 43 removes the desktop scroll snapping from th
 - [ ] **Phase 40: Live Intro Call and Email Round Trip** - Live (owner): a real 30-minute call on the final code, from booking and invitation through tools, slides, voice room, recap, memory and the post-call emails
 - [ ] **Phase 41: Real-Device and Glass Sign-off** - Live (owner): iOS Safari, Android Chrome and laptop joins, glass legibility over real video, the 0.70 sign-off, DPR 3 sharpness and the screen-reader frame title
 - [ ] **Phase 42: Opt-out, Quiet Hours, Newsletter and Verification Closeout** - Live (operator and owner): STOP and quiet hours on a real phone, the newsletter send once Supabase is ACTIVE, and a recorded result for every deferred v2.0 and v2.1 verification
-- [x] **Phase 43: Remove Desktop Scroll Snapping** - Code: wheel and trackpad scrolling on a desktop is fully native on every page, because the scripted detent that catches a flick on each text block is deleted (SCR-01..03) (code complete 2026-10-14; human_needed: the owner's desktop scroll-feel check on the deployed site)
+- [x] **Phase 43: Remove Desktop Scroll Snapping** - Code: wheel and trackpad scrolling on a desktop is fully native on every page, because the scripted detent that catches a flick on each text block is deleted (SCR-01..03) (completed 2026-10-14; live on production and confirmed by the owner)
 
 ## Phase Details
 
@@ -179,7 +179,7 @@ Owner request (2026-10-14): phase 43 removes the desktop scroll snapping from th
   4. The Sydney Convex production deployment `loyal-scorpion-703` has `TAVUS_PAL_ID`, `TAVUS_OUTBOUND_PAL_ID` and `TAVUS_FACE_ID` pointing at the provisioned PALs and Ming's face, with `TAVUS_API_KEY` and `SITE_SERVER_SECRET` set (names only in any record)
   5. On the first live call (phase 40), Ming speaks the SI wording and the in-video positions from the recrawled knowledge base
 
-**Plans**: TBD
+**Plans**: 3/3 executed (aimee-38-01 zero-write baseline, aimee-38-02 in-place provisioning of both PALs, README removal and recrawl, aimee-38-03 Sydney chapter map, operator doc and evidence map); verification `human_needed`: criteria 1 to 4 are proven (security SECURED 9/9) and criterion 5, Ming's spoken wording, is observed on the phase 40 call (UAT pending)
 
 ### Phase 39: Production SMS Enablement
 
@@ -253,7 +253,7 @@ Owner request (2026-10-14): phase 43 removes the desktop scroll snapping from th
   2. The scroll-snapping engine is gone: `lib/motion/sticky.ts`, `lib/motion/detent.ts` and `lib/motion/detent.test.ts` are deleted, `lib/motion/index.ts` no longer imports or starts `setupSticky`, and nothing else in the repo references them; the unrelated device-pixel helper `lib/motion/snap.ts` and its test stay
   3. Every other scroll behaviour is unchanged: keyboard, scrollbar and touch scrolling, reduced motion, anchor and hash links under the fixed header, the load-time top pin, the FAQ pin, the spine's scroll-scrubbed timeline and reveals, and the room's scroll-into-view; tests, lint, build and `npm run preflight` pass
 
-**Plans**: 1/1 complete (aimee-43-01 delete the scroll detent engine and unwire it from `initPage`, verified in a real browser before and after)
+**Plans**: 1/1 complete (aimee-43-01 delete the scroll detent engine and unwire it from `initPage`, verified in a real browser before and after); verified: UAT passed, the owner confirmed scrolling is free on production
 
 ## Progress
 
@@ -267,7 +267,7 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 | 36. Booking Link Privacy and SMS Double Opt-in | v2.2 | 3/3 | Complete    | 2026-10-13 |
 | 37. Voice Consent Payload and Pre-Provisioning Gate | v2.2 | 2/2 | Complete    | 2026-10-13 |
 | 37.1. Memory Identity Verification (INSERTED) | v2.2 | 3/3 | Complete    | 2026-10-13 |
-| 38. PAL Re-provisioning and Knowledge Base | v2.2 | 0/TBD | Not started | - |
+| 38. PAL Re-provisioning and Knowledge Base | v2.2 | 3/3 | In Progress | - |
 | 39. Production SMS Enablement | v2.2 | 0/TBD | Not started | - |
 | 40. Live Intro Call and Email Round Trip | v2.2 | 0/TBD | Not started | - |
 | 41. Real-Device and Glass Sign-off | v2.2 | 0/TBD | Not started | - |
