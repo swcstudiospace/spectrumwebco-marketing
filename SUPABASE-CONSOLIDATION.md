@@ -200,21 +200,18 @@ ClippyOS. Do not swap env against a stale copy.
    ```sh
    pg_dump "$OLD_DB_URL" --data-only -n public -t 'public.site_*' \
      --no-owner --no-privileges --disable-triggers -f site-data.sql
+   {
+     echo 'begin;'
+     echo 'truncate table public.site_repo_requests, public.site_profiles, public.site_newsletter, public.site_contacts, public.site_meetings, public.site_config;'
+     cat site-data.sql
+     echo 'commit;'
+   } > site-data-apply.sql
+   psql "$CLIPPY_DB_URL" -v ON_ERROR_STOP=1 -f site-data-apply.sql
    ```
-   ```sql
-   truncate table
-     public.site_repo_requests,
-     public.site_profiles,
-     public.site_newsletter,
-     public.site_contacts,
-     public.site_meetings,
-     public.site_config;
-   ```
-   ```sh
-   psql "$CLIPPY_DB_URL" -v ON_ERROR_STOP=1 -f site-data.sql
-   ```
-   `TRUNCATE` here has no `CASCADE`, so `auth.users` stays. Writes are still
-   paused, so this copy matches the old database.
+   The truncate and the load are one transaction, with no `CASCADE`, so
+   `auth.users` stays. If the load fails, psql stops before `commit` and
+   the open transaction rolls back, which puts the previous rows back.
+   Writes are still paused, so this copy matches the old database.
 3. Either reconnect the Supabase Vercel integration to the ClippyOS project
    (rewrites the managed vars automatically) or set these by hand on
    **Production** (then redeploy):
@@ -275,20 +272,17 @@ primary key fails, so the old row stays. Replace the six tables instead.
    ```sh
    pg_dump "$CLIPPY_DB_URL" --data-only -n public -t 'public.site_*' \
      --no-owner --no-privileges --disable-triggers -f site-data-rollback.sql
+   {
+     echo 'begin;'
+     echo 'truncate table public.site_repo_requests, public.site_profiles, public.site_newsletter, public.site_contacts, public.site_meetings, public.site_config;'
+     cat site-data-rollback.sql
+     echo 'commit;'
+   } > site-rollback-apply.sql
+   psql "$OLD_DB_URL" -v ON_ERROR_STOP=1 -f site-rollback-apply.sql
    ```
-   ```sql
-   truncate table
-     public.site_repo_requests,
-     public.site_profiles,
-     public.site_newsletter,
-     public.site_contacts,
-     public.site_meetings,
-     public.site_config;
-   ```
-   Run that truncate on `recruitment-desk`, with no `CASCADE`.
-   ```sh
-   psql "$OLD_DB_URL" -v ON_ERROR_STOP=1 -f site-data-rollback.sql
-   ```
+   Do not truncate in its own session. The truncate has no `CASCADE`. If
+   the load fails, psql stops before `commit` and the rollback restores the
+   rows that were on `recruitment-desk`.
 3. Point the three §5 vars back at `recruitment-desk` and redeploy.
 4. Turn writes back on only after that redeploy is serving
    `recruitment-desk`.
