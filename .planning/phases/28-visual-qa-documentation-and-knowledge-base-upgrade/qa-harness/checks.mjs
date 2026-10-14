@@ -392,7 +392,7 @@ export function collectChecks() {
   const frameZ = zoneRect("frame");
   const iframeEl = document.querySelector('iframe[title^="Chapter deck:"]');
   const iframeRect = iframeEl && iframeEl.getBoundingClientRect().width > 0 ? rectOf(iframeEl) : null;
-  const slideEl = document.querySelector('video[aria-label="The slide Ming is sharing"]');
+  const slideEl = document.querySelector('video[aria-label^="The slide Ming is sharing"]');
   const slideRect = slideEl && slideEl.getBoundingClientRect().width > 0 ? rectOf(slideEl) : null;
   const pipClearance = {
     pipPresent: pipZ != null,

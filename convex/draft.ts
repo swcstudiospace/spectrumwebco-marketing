@@ -9,7 +9,7 @@ import {
   TEXT_MAX,
   type DraftCard,
 } from "./lib/draft";
-import { participantTag } from "./lib/tavus";
+import { memoryOff, participantTag } from "./lib/tavus";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./lib/fn";
 
 function guard(secret: string) {
@@ -229,9 +229,11 @@ export const visitorTag = query({
   args: { secret: v.string(), conversationId: v.string() },
   handler: async (ctx, args) => {
     guard(args.secret);
+    // D-08: memory off keeps every call stateless, so no tag leaves Convex.
+    if (memoryOff()) return null;
     const meeting = await byConversation(ctx, args.conversationId);
-    if (!meeting?.email) return null;
-    return { tag: await participantTag(meeting.email) };
+    if (!meeting?.email || typeof meeting.emailVerifiedAt !== "number") return null;
+    return { tag: await participantTag(meeting.email), id: meeting._id };
   },
 });
 

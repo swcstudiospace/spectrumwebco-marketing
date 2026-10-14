@@ -4,6 +4,7 @@ import path from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { PREFERENCE_CHANNELS } from "@/convex/lib/draft";
+import { dryRunArgs, offlineEnv, PROMPT_TOKEN_LIMIT, promptTokens } from "./preflight";
 
 // The PAL script runs on import (top-level await, argv handling, main()),
 // so these guards read it as text and evaluate single AST nodes, never the
@@ -63,39 +64,35 @@ describe("tavus-pal.mjs prompt and conferencing (source scan)", () => {
     expect(text).not.toContain("TAVUS_INVITE_ALLOWLIST");
   });
 
-  it("keeps both dry-run prompts within the 5,000-token budget", () => {
+  it("keeps both dry-run prompts under the 5,000-token budget", () => {
     // The script's own chars/4 estimate is the source of truth; --skip-documents
     // keeps the dry run offline, and a keyless env keeps it from reaching Tavus.
-    const env = { ...process.env };
-    for (const key of Object.keys(env)) {
-      if (key.startsWith("TAVUS_")) delete env[key];
-    }
-    for (const args of [["--dry-run", "--skip-documents"], ["--dry-run", "--skip-documents", "--outbound"]]) {
-      const output = execFileSync("node", ["scripts/tavus-pal.mjs", ...args], {
+    const env = offlineEnv(process.env);
+    for (const outbound of [false, true]) {
+      const args = dryRunArgs(outbound);
+      const output = execFileSync("node", args, {
         cwd: process.cwd(),
         env,
         encoding: "utf8",
         timeout: 120_000,
+        maxBuffer: 16 * 1024 * 1024,
       });
-      const match = output.match(/System prompt:\s+(\d+)\s+characters,\s+about\s+(\d+)\s+tokens/);
-      if (!match) throw new Error(`budget line missing for ${args.join(" ")}`);
-      expect(Number(match[2])).toBeLessThanOrEqual(5000);
+      const tokens = promptTokens(output);
+      if (tokens === null) throw new Error(`budget line missing for ${args.join(" ")}`);
+      expect(tokens).toBeLessThan(PROMPT_TOKEN_LIMIT);
     }
   });
 
   it("dry-runs both profiles with no conferencing layer even with the old switches set, and the overlays only on meet", () => {
     // The removed switches are set on purpose: a script that still read them
     // would put a conferencing identity back into the PAL it builds.
-    const env = { ...process.env };
-    for (const key of Object.keys(env)) {
-      if (key.startsWith("TAVUS_")) delete env[key];
-    }
+    const env = offlineEnv(process.env);
     env.TAVUS_CONFERENCING = "on";
     env.TAVUS_CONFERENCING_USERNAME = "spectrumweb-ming";
     env.TAVUS_INVITE_ALLOWLIST = "hello@spectrumwebco.com.au";
     for (const outbound of [false, true]) {
-      const args = ["scripts/tavus-pal.mjs", "--dry-run", "--skip-documents", ...(outbound ? ["--outbound"] : [])];
-      const output = execFileSync("node", args, { cwd: process.cwd(), env, encoding: "utf8", timeout: 120_000 });
+      const args = dryRunArgs(outbound);
+      const output = execFileSync("node", args, { cwd: process.cwd(), env, encoding: "utf8", timeout: 120_000, maxBuffer: 16 * 1024 * 1024 });
       const prompt = output.slice(0, output.indexOf("\n--- greeting"));
       const palStart = output.indexOf("--- pal (system_prompt above)\n");
       if (palStart < 0) throw new Error(`pal section missing for ${args.join(" ")}`);

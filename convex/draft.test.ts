@@ -36,11 +36,12 @@ const observeScreen = makeFunctionReference<"mutation", Record<string, unknown>,
 const confirmCard = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; reason?: string }>(
   "draft:confirmCard",
 );
-const visitorTag = makeFunctionReference<"query", Record<string, unknown>, { tag: string } | null>("draft:visitorTag");
+const visitorTag = makeFunctionReference<"query", Record<string, unknown>, { tag: string; id: string } | null>("draft:visitorTag");
 const TOKEN = "ab".repeat(16);
 
 beforeEach(() => {
   process.env.SITE_SERVER_SECRET = SECRET;
+  delete process.env.TAVUS_MEMORY;
 });
 
 async function seed() {
@@ -58,6 +59,7 @@ async function seed() {
       timezone: "Australia/Sydney",
       siteUrl: "https://example.test",
       status: "live",
+      emailVerifiedAt: Date.now(),
       tavusConversationId: "conv1",
       voiceConversationId: "voice1",
       cardToken: TOKEN,
@@ -403,8 +405,18 @@ describe("draft card", () => {
   it("resolves the same visitor tag through either conversation id", async () => {
     const t = await seed();
     const expected = await participantTag("ada@example.com");
-    expect(await t.query(visitorTag, { secret: SECRET, conversationId: "conv1" })).toEqual({ tag: expected });
-    expect(await t.query(visitorTag, { secret: SECRET, conversationId: "voice1" })).toEqual({ tag: expected });
+    const first = await t.query(visitorTag, { secret: SECRET, conversationId: "conv1" });
+    const second = await t.query(visitorTag, { secret: SECRET, conversationId: "voice1" });
+    expect(first).toMatchObject({ tag: expected });
+    expect(second).toMatchObject({ tag: expected });
+    expect(typeof first?.id).toBe("string");
+    expect(second?.id).toBe(first?.id);
+  });
+
+  it("returns null when memory is off", async () => {
+    const t = await seed();
+    process.env.TAVUS_MEMORY = "off";
+    expect(await t.query(visitorTag, { secret: SECRET, conversationId: "conv1" })).toBeNull();
   });
 
   it("returns null for an unknown conversation and rejects a wrong secret", async () => {
@@ -430,6 +442,7 @@ describe("draft card", () => {
           timezone: "Australia/Sydney",
           siteUrl: "https://example.test",
           status: "completed",
+          emailVerifiedAt: Date.now(),
           tavusConversationId: conversationId,
           attempts: 0,
           lastError: "",
@@ -442,8 +455,56 @@ describe("draft card", () => {
     const adaLater = await t.query(visitorTag, { secret: SECRET, conversationId: "conv-ada-later" });
     expect(ada?.tag).toMatch(/^swc-[0-9a-f]{24}$/);
     expect(grace?.tag).not.toBe(ada?.tag);
-    expect(adaLater).toEqual(ada);
+    expect(adaLater?.tag).toBe(ada?.tag);
     expect(JSON.stringify([ada, grace, adaLater])).not.toContain("@");
+  });
+
+  it("returns null for an unverified meeting on either conversation id", async () => {
+    const t = await seed();
+    await t.run((ctx) =>
+      ctx.db.insert("meetings", {
+        name: "Unverified Visitor",
+        email: "unverified@example.com",
+        topic: "Ship a Product",
+        mode: "scheduled",
+        startsAt: Date.now(),
+        endsAt: Date.now() + 30 * 60_000,
+        timezone: "Australia/Sydney",
+        siteUrl: "https://example.test",
+        status: "live",
+        tavusConversationId: "conv-unverified",
+        voiceConversationId: "voice-unverified",
+        attempts: 0,
+        lastError: "",
+        createdAt: Date.now(),
+      }),
+    );
+    expect(await t.query(visitorTag, { secret: SECRET, conversationId: "conv-unverified" })).toBeNull();
+    expect(await t.query(visitorTag, { secret: SECRET, conversationId: "voice-unverified" })).toBeNull();
+    const expected = await participantTag("ada@example.com");
+    expect(await t.query(visitorTag, { secret: SECRET, conversationId: "conv1" })).toMatchObject({ tag: expected });
+    expect(await t.query(visitorTag, { secret: SECRET, conversationId: "voice1" })).toMatchObject({ tag: expected });
+  });
+
+  it("keeps emailKey and emailVerifiedAt out of the public card", async () => {
+    const t = await seed();
+    expect(await t.mutation(captureBeat, { secret: SECRET, conversationId: "conv1", beat: "goal", text: "Ship the intake" })).toMatchObject({
+      ok: true,
+    });
+    await t.run(async (ctx) => {
+      const meeting = await ctx.db
+        .query("meetings")
+        .withIndex("by_card", (q) => q.eq("cardToken", TOKEN))
+        .first();
+      if (!meeting) throw new Error("missing");
+      await ctx.db.patch(meeting._id, { emailKey: "b".repeat(32) });
+    });
+    const card = await t.query(publicCard, { token: TOKEN });
+    expect(card).toMatchObject({ goal: "Ship the intake" });
+    const serialised = JSON.stringify(card);
+    expect(serialised).not.toContain("b".repeat(32));
+    expect(serialised).not.toContain("emailKey");
+    expect(serialised).not.toContain("emailVerifiedAt");
   });
 
   it("refuses banned split text in any part and leaves the card without a split", async () => {

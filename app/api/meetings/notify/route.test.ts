@@ -3,21 +3,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/meetings", () => ({
   getMeeting: vi.fn(),
   sendAttendeePdf: vi.fn(),
+  sendInviteText: vi.fn(),
+  sendOptinText: vi.fn(),
   sendPlanLinkText: vi.fn(),
   sendRecap: vi.fn(),
   sendVoiceRecap: vi.fn(),
 }));
 vi.mock("@/lib/mailers", () => ({ mailMeetingIssue: vi.fn() }));
 import { mailMeetingIssue } from "@/lib/mailers";
-import { getMeeting, sendAttendeePdf, sendPlanLinkText, sendRecap, sendVoiceRecap, type Meeting } from "@/lib/meetings";
+import { getMeeting, sendAttendeePdf, sendInviteText, sendOptinText, sendPlanLinkText, sendRecap, sendVoiceRecap, type Meeting } from "@/lib/meetings";
 import { siteKey } from "@/lib/tavus";
 import { POST } from "./route";
 
 const get = vi.mocked(getMeeting);
 const attendeePdf = vi.mocked(sendAttendeePdf);
 const planText = vi.mocked(sendPlanLinkText);
+const optinText = vi.mocked(sendOptinText);
 const recap = vi.mocked(sendRecap);
 const voiceRecap = vi.mocked(sendVoiceRecap);
+const inviteText = vi.mocked(sendInviteText);
 
 const meeting: Meeting = {
   _id: "m1",
@@ -46,11 +50,14 @@ beforeEach(() => {
   attendeePdf.mockReset();
   planText.mockReset();
   recap.mockReset();
+  optinText.mockReset();
+  inviteText.mockReset();
   voiceRecap.mockReset();
   vi.mocked(mailMeetingIssue).mockReset();
   get.mockResolvedValue({ ...meeting });
   attendeePdf.mockResolvedValue(true);
-  planText.mockResolvedValue(undefined);
+  optinText.mockResolvedValue(undefined);
+  inviteText.mockResolvedValue(undefined);
   recap.mockResolvedValue(true);
   voiceRecap.mockResolvedValue(true);
 });
@@ -106,17 +113,32 @@ describe("POST /api/meetings/notify attendee kinds", () => {
     expect(recap).not.toHaveBeenCalled();
     expect(attendeePdf).not.toHaveBeenCalled();
     expect(planText).not.toHaveBeenCalled();
+    expect(optinText).not.toHaveBeenCalled();
+    expect(inviteText).not.toHaveBeenCalled();
     expect(voiceRecap).not.toHaveBeenCalled();
     expect(vi.mocked(mailMeetingIssue)).not.toHaveBeenCalled();
   });
 
   it("sends the voice recap alone for voice-recap, never the owner recap or attendee PDF", async () => {
+
     const res = await POST(request({ id: "m1", kind: "voice-recap" }));
     expect(await res.json()).toEqual({ ok: true });
     expect(voiceRecap).toHaveBeenCalledTimes(1);
     expect(recap).not.toHaveBeenCalled();
     expect(attendeePdf).not.toHaveBeenCalled();
     expect(planText).not.toHaveBeenCalled();
+  });
+
+  it("dispatches optin-sms and invite-sms to the double opt-in senders", async () => {
+    const optin = await POST(request({ id: "m1", kind: "optin-sms" }));
+    expect(await optin.json()).toEqual({ ok: true });
+    expect(optinText).toHaveBeenCalledTimes(1);
+    expect(inviteText).not.toHaveBeenCalled();
+    expect(planText).not.toHaveBeenCalled();
+    const invite = await POST(request({ id: "m1", kind: "invite-sms" }));
+    expect(await invite.json()).toEqual({ ok: true });
+    expect(inviteText).toHaveBeenCalledTimes(1);
+    expect(optinText).toHaveBeenCalledTimes(1);
   });
 
   it("short-circuits voice-recap once the voice recap is sent", async () => {

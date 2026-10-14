@@ -34,16 +34,19 @@ export function useQuery(ref: unknown): unknown {
   return undefined;
 }
 
-export function useAction(ref: unknown): (args: { token: string }) => Promise<unknown> {
+export function useAction(ref: unknown): (args: { token: string; emailKey?: string }) => Promise<unknown> {
   const name = refName(ref);
-  return async () => {
+  return async (args) => {
     if (name === "room:joinRoom") {
-      const w = window as unknown as Record<string, number>;
-      w.__JOIN_COUNT__ = (w.__JOIN_COUNT__ ?? 0) + 1;
+      const w = window as unknown as Record<string, unknown>;
+      w.__JOIN_COUNT__ = ((w.__JOIN_COUNT__ as number | undefined) ?? 0) + 1;
+      // Greptile round 2: keep a shallow copy of the join arguments so the
+      // late-provider cell can prove the emailed key survives the remount.
+      w.__JOIN_ARGS__ = { ...args };
       const behavior = qa().join;
       if (behavior === "hang") return new Promise(() => {});
       if (behavior === "fail") return { ok: false, reason: "failed" };
-      return { ok: true, url: "https://qa.invalid/room", name: "QA Visitor", conversationId: "qa-conv-1" };
+      return { ok: true, url: "https://qa.invalid/room", name: "QA Visitor", conversationId: "qa-conv-1", chapterDocuments: { "qa-doc-how-we-build": "how-we-build", "qa-doc-video-intake": "video-intake", "qa-doc-convex-and-supabase": "convex-and-supabase", "qa-doc-rag-assistant": "rag-assistant", "qa-doc-consented-voice": "consented-voice", "qa-doc-member-dashboard": "member-dashboard" } };
     }
     return null;
   };

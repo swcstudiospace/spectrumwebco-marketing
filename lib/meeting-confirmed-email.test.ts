@@ -21,7 +21,7 @@ const base = {
 
 const facts = [
   "shared screen",
-  "same email",
+  "link in your email",
   "look up your business",
   "chapter deck",
   "Video is not recorded",
@@ -32,6 +32,7 @@ describe("MeetingConfirmed honesty copy", () => {
   it("states the five honesty facts in scheduled mode", async () => {
     const html = await render(createElement(MeetingConfirmed, { ...base, mode: "scheduled" }));
     for (const fact of facts) expect(html).toContain(fact);
+    expect(html).toContain("book this call");
     expect(html).not.toMatch(/transcript-only/i);
   });
 

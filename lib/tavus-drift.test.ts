@@ -63,6 +63,7 @@ const expected: PalExpectation = {
   verbalDisclosure: "Just so you know, I'm Ming, not a person.",
   visualDisclosure: "You're speaking with Ming. This call is transcribed.",
   defaultFaceId: "r-face-fixture",
+  chapterDocuments: "how-we-build=d123,video-intake=d456",
   documentTag: "swc-ming",
   layers: {
     llm: { model: "tavus-gemma-4", speculative_inference: true, extra_body: { temperature: 0.6 } },
@@ -105,6 +106,7 @@ const live = (): PalLive & { liveTools: FixtureTool[] } => ({
   liveAttachedSkills: ["presentation", "magic_canvas", "internet_search", "memory"],
   liveDictionaryName: "Spectrum Web Co terms",
   liveReadyDocumentNames: ["00-ming-brief", "01-what-we-build", "how-we-build"],
+  liveChapterDocuments: { d123: "how-we-build", d456: "video-intake" },
   liveMcpConnectors: [],
 });
 
@@ -133,14 +135,17 @@ const FIELDS = [
   `tools.${RECAP}.auth`,
   `tools.${RECAP}.parameters`,
   `tools.${RECAP}.required`,
+  `tools.${RECAP}.types`,
   `tools.${LOOKUP}.url`,
   `tools.${LOOKUP}.method`,
   `tools.${LOOKUP}.auth`,
   `tools.${LOOKUP}.parameters`,
   `tools.${LOOKUP}.required`,
+  `tools.${LOOKUP}.types`,
   "skills.attached",
   "tts.pronunciation_dictionary",
   "documents",
+  "chapter_documents",
   "layers.mcp.connectors",
 ];
 
@@ -189,6 +194,7 @@ describe("diffPal", () => {
       liveAttachedSkills: null,
       liveDictionaryName: null,
       liveReadyDocumentNames: null,
+      liveChapterDocuments: null,
       liveMcpConnectors: null,
     });
     const unknown = rows.filter((row) => row.status === "unknown").map((row) => row.field);
@@ -203,14 +209,17 @@ describe("diffPal", () => {
       `tools.${RECAP}.auth`,
       `tools.${RECAP}.parameters`,
       `tools.${RECAP}.required`,
+      `tools.${RECAP}.types`,
       `tools.${LOOKUP}.url`,
       `tools.${LOOKUP}.method`,
       `tools.${LOOKUP}.auth`,
       `tools.${LOOKUP}.parameters`,
       `tools.${LOOKUP}.required`,
+      `tools.${LOOKUP}.types`,
       "skills.attached",
       "tts.pronunciation_dictionary",
       "documents",
+      "chapter_documents",
       "layers.mcp.connectors",
     ]);
     expect(rows.find((row) => row.field === "verbal_disclosure")?.live).toBe("not reported by the API");
@@ -356,6 +365,97 @@ describe("diffPal", () => {
     parameters.required = ["summary", "constraints", "extra"];
     expect(diffPal(expected, current).find((row) => row.field === `tools.${RECAP}.required`)).toMatchObject({ status: "drift" });
     expect(hasDrift(diffPal(expected, current))).toBe(true);
+  });
+
+  it("flags a re-typed parameter but not a reworded description", () => {
+    const current = live();
+    const parameters = recapParameters(current);
+    if (!parameters.properties) throw new Error("recap properties missing");
+    (parameters.properties as Record<string, { type?: string }>).summary.type = "number";
+    expect(diffPal(expected, current).find((row) => row.field === `tools.${RECAP}.types`)).toMatchObject({
+      status: "drift",
+      expected: "constraints:string, summary:string",
+      live: "constraints:string, summary:number",
+    });
+    expect(hasDrift(diffPal(expected, current))).toBe(true);
+    (parameters.properties as Record<string, { type?: string }>).summary.type = "string";
+    const api = recapApi(current);
+    api.body_template = { conversation_id: "other-template", summary: "{other}" };
+    const rows = diffPal(expected, current);
+    expect(rows.find((row) => row.field === `tools.${RECAP}.types`)).toMatchObject({ status: "ok" });
+    expect(hasDrift(rows)).toBe(false);
+  });
+
+  it("reports a live property without a string type unknown, never drift", () => {
+    const current = live();
+    const parameters = recapParameters(current);
+    if (!parameters.properties) throw new Error("recap properties missing");
+    delete (parameters.properties as Record<string, { type?: string }>).summary.type;
+    const rows = diffPal(expected, current);
+    expect(rows.find((row) => row.field === `tools.${RECAP}.types`)).toMatchObject({
+      status: "unknown",
+      expected: "constraints:string, summary:string",
+      live: "not reported by the API",
+    });
+    expect(hasDrift(rows)).toBe(false);
+  });
+
+  it("reports a renamed parameter on the parameters row only", () => {
+    const current = live();
+    const parameters = recapParameters(current);
+    if (!parameters.properties) throw new Error("recap properties missing");
+    const summary = parameters.properties.summary;
+    delete parameters.properties.summary;
+    parameters.properties.synopsis = summary;
+    const rows = diffPal(expected, current);
+    expect(rows.find((row) => row.field === `tools.${RECAP}.parameters`)).toMatchObject({ status: "drift" });
+    expect(rows.find((row) => row.field === `tools.${RECAP}.types`)).toMatchObject({ status: "ok" });
+    expect(hasDrift(rows)).toBe(true);
+  });
+
+  it("reports a tool with no typed parameter ok on the types row", () => {
+    const readback: PalExpectation = {
+      ...expected,
+      tools: [
+        {
+          name: "swc_readback",
+          parameters: { properties: {}, required: [] },
+          delivery: { api: { url: "https://example.test/api/tavus/tools/readback", method: "POST" } },
+        },
+      ],
+    };
+    const presented = live();
+    presented.liveTools = [{ name: "swc_readback", parameters: { properties: {} } }];
+    const rows = diffPal(readback, presented);
+    expect(rows.find((row) => row.field === "tools.swc_readback.types")).toMatchObject({
+      status: "ok",
+      expected: "(none)",
+      live: "(none)",
+    });
+    expect(hasDrift(rows)).toBe(false);
+  });
+
+  it("ignores an authored property without a declared type", () => {
+    const authoredTools = toolBodies();
+    const authoredRecap = authoredTools.find((tool) => tool.name === RECAP);
+    if (!authoredRecap?.parameters?.properties) throw new Error("recap properties missing");
+    const authoredProps: Record<string, unknown> = authoredRecap.parameters.properties;
+    authoredProps.notes = { description: "Free text." };
+    const authored: PalExpectation = { ...expected, tools: authoredTools };
+    const current = live();
+    const liveParameters = recapParameters(current);
+    if (!liveParameters.properties) throw new Error("recap properties missing");
+    const liveProps: Record<string, unknown> = liveParameters.properties;
+    liveProps.notes = { type: "string", description: "Free text." };
+    const rows = diffPal(authored, current);
+    const row = rows.find((item) => item.field === `tools.${RECAP}.types`);
+    expect(row).toMatchObject({
+      status: "ok",
+      expected: "constraints:string, summary:string",
+      live: "constraints:string, summary:string",
+    });
+    expect(JSON.stringify(row)).not.toContain("null");
+    expect(hasDrift(rows)).toBe(false);
   });
 
   it("reports an unreported tool field unknown, never drift", () => {
@@ -536,5 +636,54 @@ describe("diffPal", () => {
     const rows = diffPal(withoutFace, current);
     expect(rows.find((row) => row.field === "document_tags")).toMatchObject({ status: "drift", expected: "contains swc-ming", live: "other" });
     expect(rows.find((row) => row.field === "default_face_id")?.status).toBe("unknown");
+  });
+
+  it("reports chapter documents ok when the env map equals the live map", () => {
+    const row = diffPal(expected, live()).find((item) => item.field === "chapter_documents");
+    expect(row).toMatchObject({
+      status: "ok",
+      expected: "how-we-build=d123,video-intake=d456",
+      live: "how-we-build=d123,video-intake=d456",
+    });
+    expect(hasDrift(diffPal(expected, live()))).toBe(false);
+  });
+
+  it("compares chapter documents as a map, not as a string", () => {
+    const reordered = { ...expected, chapterDocuments: "video-intake=d456,how-we-build=d123" };
+    expect(diffPal(reordered, live()).find((row) => row.field === "chapter_documents")).toMatchObject({ status: "ok" });
+    const drifted = { ...expected, chapterDocuments: "how-we-build=d123,video-intake=d999" };
+    expect(diffPal(drifted, live()).find((row) => row.field === "chapter_documents")).toMatchObject({
+      status: "drift",
+      expected: "how-we-build=d123,video-intake=d999",
+      live: "how-we-build=d123,video-intake=d456",
+    });
+    expect(hasDrift(diffPal(drifted, live()))).toBe(true);
+  });
+
+  it("reports chapter documents unknown with the live value when the env is absent", () => {
+    const withoutEnv = { ...expected };
+    delete withoutEnv.chapterDocuments;
+    const row = diffPal(withoutEnv, live()).find((item) => item.field === "chapter_documents");
+    expect(row?.status).toBe("unknown");
+    expect(row?.expected).toBe("(unset)");
+    expect(row?.live).toBe("how-we-build=d123,video-intake=d456 (not compared: TAVUS_CHAPTER_DOCUMENTS is not set)");
+    expect(hasDrift(diffPal(withoutEnv, live()))).toBe(false);
+  });
+
+  it("reports chapter documents unknown when the live list could not be read", () => {
+    const rows = diffPal(expected, { ...live(), liveChapterDocuments: null });
+    expect(rows.find((row) => row.field === "chapter_documents")).toMatchObject({
+      status: "unknown",
+      expected: "how-we-build=d123,video-intake=d456",
+    });
+    expect(hasDrift(rows)).toBe(false);
+  });
+
+  it("skips the chapter documents row when neither side is present", () => {
+    const withoutEnv = { ...expected };
+    delete withoutEnv.chapterDocuments;
+    const rows = diffPal(withoutEnv, { ...live(), liveChapterDocuments: null });
+    expect(rows.map((row) => row.field)).not.toContain("chapter_documents");
+    expect(hasDrift(rows)).toBe(false);
   });
 });

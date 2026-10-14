@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { formatChapterDocuments, parseChapterDocuments } from "../convex/lib/room";
 
 // Pure comparison between the PAL authored in scripts/tavus-pal.mjs and the live GET /v2/pals/{id} payload.
 // Missing or unreadable live data is reported as "unknown", never as drift, so a partial API response cannot fail --check.
@@ -9,7 +10,7 @@ export type AuthoredTool = {
   name: string;
   /** HTTPS delivery; only url, method and the auth name/location enter the comparison. */
   delivery?: { api?: { url?: unknown; method?: unknown; auth?: { name?: unknown; location?: unknown } } };
-  /** JSON Schema of the tool arguments; only the property and required name sets enter the comparison. */
+  /** JSON Schema of the tool arguments; only the property and required name sets and the declared parameter types enter the comparison. */
   parameters?: { properties?: unknown; required?: unknown };
 };
 
@@ -22,6 +23,8 @@ export type PalExpectation = {
   visualDisclosure: string;
   /** Omitted when TAVUS_FACE_ID is not set; the row is then reported as unknown. */
   defaultFaceId?: string;
+  /** Omitted when TAVUS_CHAPTER_DOCUMENTS is not set for the check; the row is then reported as unknown. */
+  chapterDocuments?: string;
   documentTag: string;
   /** Authored PAL layers (llm, stt, knowledge_base, ...); only the keys the script sets are compared. */
   layers: Record<string, Record<string, unknown>>;
@@ -54,6 +57,8 @@ export type PalLive = {
   liveDictionaryName: string | null;
   /** Names of the tagged documents with status "ready"; null when the list could not be read. */
   liveReadyDocumentNames: string[] | null;
+  /** Chapter document ids to slugs from the ready tagged chapter documents; null when the list could not be read or the profile carries no presentations. */
+  liveChapterDocuments: Record<string, string> | null;
   /** Connector ids from the live layers.mcp; null when the layer is absent or unreadable. */
   liveMcpConnectors: string[] | null;
 };
@@ -99,17 +104,51 @@ const compare = (field: string, same: boolean, expected: string, live: string): 
 const text = (field: string, expected: string, live: unknown, render: (value: string) => string = (value) => value): DriftRow =>
   typeof live === "string" ? compare(field, live === expected, render(expected), render(live)) : unknown(field, render(expected));
 
+// Chapter documents compare as a map through the same parser the room uses:
+// the expected env string is parsed, the live map comes from the ready
+// tagged chapter documents only, and both render through the single writer
+// of the pair format. With neither side present (the outbound profile, which
+// carries no presentations) the row is skipped, never unknown.
+const showChapterMap = (map: Record<string, string>) =>
+  formatChapterDocuments(Object.entries(map).map(([id, slug]) => ({ slug, id })));
+
+const sameChapterMap = (a: Record<string, string>, b: Record<string, string>) => {
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((key) => Object.prototype.hasOwnProperty.call(b, key) && b[key] === a[key]);
+};
+
+const CHAPTER_DOCUMENTS_NOTE = "not compared: TAVUS_CHAPTER_DOCUMENTS is not set";
+
+function chapterDocumentsRow(expected: PalExpectation, live: PalLive): DriftRow[] {
+  const want = expected.chapterDocuments;
+  const have = live.liveChapterDocuments;
+  if (!want) {
+    if (!have) return [];
+    return [unknown("chapter_documents", "(unset)", `${showChapterMap(have)} (${CHAPTER_DOCUMENTS_NOTE})`)];
+  }
+  if (!have) return [unknown("chapter_documents", want)];
+  return [compare("chapter_documents", sameChapterMap(parseChapterDocuments(want), have), want, showChapterMap(have))];
+}
+
 const set = (field: string, expected: string[], live: unknown): DriftRow =>
   isStringList(live) ? compare(field, sameSet(expected, live), show(expected), show(live)) : unknown(field, show(expected));
 
 // Per-tool definition comparison. Only documented GET /v2/pals/{pal_id}/tools
 // response fields enter the comparison: name, delivery.api.{url, method,
-// auth.{name, location}} and the parameter and required name sets.
+// auth.{name, location}}, the parameter and required name sets, and the
+// declared parameter types.
 // body_template text and schema ordering never count, and extra server fields
 // (tool_id, created_at, ...) are ignored.
 
-// Five definition rows for one authored tool. A tool the live payload does
+// Six definition rows for one authored tool. A tool the live payload does
 // not carry gets unknown rows; the tools name-set row already reports drift.
+// Declared JSON Schema type of one parameter, or null when the schema does not
+// declare one. A live property without a string type is unreadable, never drift.
+const declaredType = (schema: unknown): string | null =>
+  schema && typeof schema === "object" && !Array.isArray(schema) && "type" in schema && typeof schema.type === "string"
+    ? schema.type
+    : null;
+
 function oneToolRows(tool: AuthoredTool, live: Record<string, unknown> | null): DriftRow[] {
   const name = tool.name;
   const delivery: unknown = live && "delivery" in live ? live.delivery : null;
@@ -143,6 +182,30 @@ function oneToolRows(tool: AuthoredTool, live: Record<string, unknown> | null): 
   const wantRequired = isStringList(tool.parameters?.required) ? tool.parameters.required : [];
   const required: unknown =
     parameters && typeof parameters === "object" && "required" in parameters ? parameters.required : undefined;
+  const wantSchemas =
+    tool.parameters?.properties && typeof tool.parameters.properties === "object" && !Array.isArray(tool.parameters.properties)
+      ? (tool.parameters.properties as Record<string, unknown>)
+      : null;
+  // Declared name:type pairs for every authored property with a string type,
+  // covering boolean and array types alike rather than string-typed parameters only.
+  const wantTypes =
+    wantSchemas === null
+      ? []
+      : Object.entries(wantSchemas).flatMap(([key, schema]) => {
+          const type = declaredType(schema);
+          return type === null ? [] : [`${key}:${type}`];
+        });
+  const liveSchemas: Record<string, unknown> | null =
+    properties && typeof properties === "object" && !Array.isArray(properties)
+      ? (properties as Record<string, unknown>)
+      : null;
+  // Only authored names the live payload carries enter the comparison; missing
+  // and extra names belong to the parameters row, so one rename cannot drift twice.
+  const carriedNames = liveSchemas === null || wantSchemas === null ? [] : Object.keys(wantSchemas).filter((key) => key in liveSchemas);
+  const liveReadable = liveSchemas !== null && Object.values(liveSchemas).every((schema) => declaredType(schema) !== null);
+  const carriedTyped = carriedNames.filter((key) => declaredType((wantSchemas as Record<string, unknown>)[key]) !== null);
+  const wantCarried = carriedTyped.map((key) => `${key}:${declaredType((wantSchemas as Record<string, unknown>)[key])}`);
+  const liveCarried = carriedTyped.map((key) => `${key}:${declaredType((liveSchemas as Record<string, unknown>)[key])}`);
   // Trailing slashes are normalised before the URL comparison; template
   // placeholders inside body_template are never compared at all.
   const sameUrl =
@@ -168,6 +231,13 @@ function oneToolRows(tool: AuthoredTool, live: Record<string, unknown> | null): 
     required === undefined && wantRequired.length === 0
       ? compare(`tools.${name}.required`, true, "(none)", "(none)")
       : set(`tools.${name}.required`, wantRequired, required),
+    // A type map where both sides declare nothing stays ok; anything unreadable
+    // stays unknown, never drift, so a re-typed consent fails --check here.
+    liveSchemas === null && wantTypes.length === 0
+      ? compare(`tools.${name}.types`, true, "(none)", "(none)")
+      : !liveReadable
+        ? unknown(`tools.${name}.types`, show(wantTypes))
+        : set(`tools.${name}.types`, wantCarried, liveCarried),
   ];
 }
 
@@ -278,6 +348,7 @@ export function diffPal(expected: PalExpectation, live: PalLive): DriftRow[] {
     set("skills.attached", expected.attachedSkills, live.liveAttachedSkills),
     text("tts.pronunciation_dictionary", expected.dictionaryName, live.liveDictionaryName),
     set("documents", expectedDocumentNames, liveDocumentNames),
+    ...chapterDocumentsRow(expected, live),
     set("layers.mcp.connectors", expected.mcpConnectors, live.liveMcpConnectors),
   ];
   return rows;

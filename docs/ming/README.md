@@ -32,7 +32,7 @@ This directory holds the documents Ming, Spectrum Web Co's SI Solutions Architec
 - 23-rescue-and-access-preconditions.md: rescue intake shape, review-before-build and safe-access preconditions, red flags.
 - 24-hiring-intake-depth.md: hiring-track intake questions and scorecard boundaries, without time-to-hire or availability promises.
 - 25-rag-and-model-choice-scoping.md: retrieval scoping for assistant builds, own-documents-only, cite-the-source, no data-changing first slices.
-- 26-meeting-invites.md: how an invite reaches the visitor: invitation email and calendar attachment, SMS links under stored opt-in, the /meeting/&lt;cardToken&gt; address and one identity per meeting.
+- 26-meeting-invites.md: how an invite reaches the visitor: invitation email and calendar attachment, SMS links only after a YES reply, the /meeting/&lt;cardToken&gt; address and one identity per meeting.
 - 27-call-visuals.md: the branded frame, the call deck, and the resource board. Every line comes from the plan catalogue, the discovery prompts, or a stored beat. Case studies render only from a consented catalogue, which ships empty.
 - 28-question-checklist.md: the ordered product-build checklist, the 22-minute question block and the 8-minute remainder, and how a short aside returns to the next unanswered question.
 - 29-products-services-tools.md: each service, product and tool with what it is, who it is for, the site path and the live address, drawn from the site catalogue.

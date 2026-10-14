@@ -12,6 +12,9 @@ const KEYS = [
   "TAVUS_OUTBOUND_PAL_ID",
   "TAVUS_FACE_ID",
   "TAVUS_MEMORY",
+  "TAVUS_CHAPTER_DOCUMENTS",
+  "HINDSIGHT_API_URL",
+  "HINDSIGHT_API_KEY",
 ];
 
 const file = process.argv[2];

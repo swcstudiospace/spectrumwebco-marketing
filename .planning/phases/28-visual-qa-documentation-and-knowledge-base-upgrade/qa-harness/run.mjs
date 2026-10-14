@@ -442,7 +442,8 @@ async function keyboardFlow() {
   // Chapters sheet stays open with focus on the picked chip (plus the
   // sharing note), and when the share ends the sheet closes like a
   // non-sharing pick, the chapter frame shows, and focus moves to its
-  // Hide chapter button.
+  // Hide chapter button. Picking the open chapter again from the reopened
+  // sheet then closes the sheet and returns focus to Hide chapter.
   {
     const page = await browser.newPage();
     try {
@@ -500,9 +501,39 @@ async function keyboardFlow() {
         const frame = document.querySelector('iframe[title^="Chapter deck:"]');
         return hidden && frame != null && frame.getBoundingClientRect().height > 0;
       });
-      const pass = sharing.panelOpen && sharing.onChip && sharing.noteVisible && /^button:hide chapter$/i.test(active) && sheetClosedAfter;
-      scenarios.push({ name: "chapter-while-sharing", expect: "chip-stays-then-hide-chapter", ...sharing, active, pass, sheetClosedAfter });
-      console.log(`${pass ? "ok" : "FAIL"} keyboard chapter-while-sharing: ${active} onChip=${sharing.onChip} note=${sharing.noteVisible} sheetClosed=${sheetClosedAfter}`);
+      // Redundant pick: with the chapter open and Ming not sharing, reopen
+      // the Chapters sheet from the keyboard, focus the shown chapter's chip
+      // and activate it again; the sheet closes and focus moves to the
+      // frame's Hide chapter button.
+      await page.evaluate(() => {
+        const tab = [...document.querySelectorAll("button")].find((b) => /^chapters$/i.test((b.textContent || "").trim()) && !b.disabled);
+        if (tab) tab.focus();
+      });
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => document.querySelector('[data-zone="sheet"]') != null, { timeout: 15000 });
+      await page.evaluate(() => {
+        const chip = [...document.querySelectorAll("#room-panel-chapters button")].find((b) => b.getAttribute("aria-pressed") === "true" && !b.disabled);
+        if (chip) chip.focus();
+      });
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(
+        () => {
+          const hide = [...document.querySelectorAll("button")].find((b) => /^hide chapter$/i.test((b.textContent || "").trim()));
+          return hide != null && document.activeElement === hide && document.querySelector('[data-zone="sheet"]') == null;
+        },
+        { timeout: 15000 },
+      );
+      const repick = await page.evaluate(() => {
+        const a = document.activeElement;
+        return {
+          active: a ? `${a.tagName}:${(a.textContent || "").trim().slice(0, 40)}` : "none",
+          sheetClosed: document.querySelector('[data-zone="sheet"]') == null,
+          onHide: !!a && a.tagName === "BUTTON" && /^hide chapter$/i.test((a.textContent || "").trim()),
+        };
+      });
+      const pass = sharing.panelOpen && sharing.onChip && sharing.noteVisible && /^button:hide chapter$/i.test(active) && sheetClosedAfter && repick.sheetClosed && repick.onHide;
+      scenarios.push({ name: "chapter-while-sharing", expect: "chip-stays-then-hide-chapter-then-repick-hide-chapter", ...sharing, active, pass, sheetClosedAfter, repick });
+      console.log(`${pass ? "ok" : "FAIL"} keyboard chapter-while-sharing: ${active} onChip=${sharing.onChip} note=${sharing.noteVisible} sheetClosed=${sheetClosedAfter} repick=${repick.active} repickClosed=${repick.sheetClosed}`);
       if (!pass) errors++;
       await page.screenshot({ path: join(resultsDir, "keyboard-chapter-while-sharing.png") });
     } catch (err) {
@@ -966,12 +997,15 @@ async function alertCells() {
   }
 }
 
-// Cue and Daily-error proof: drive the production conversation.tool_call
-// and camera-error paths through the stub hooks (window.__qaCue,
-// window.__qaDailyError), asserting the rendered frame, PiP, clamp and
-// alert zones. cue-frame-stop continues the 1440x900 cue-frame-open page,
-// before any chip click; every other cell starts on a fresh page. A crash
-// records { pass: false, error } and the proof continues to cue.json.
+// Cue, share and Daily-error proof: drive the production screenVideo track
+// (window.__qaStartSharing / window.__qaStopSharing), the
+// conversation.tool_call cue path (window.__qaCue) and the camera-error path
+// (window.__qaDailyError) through the stub hooks, asserting the shared-slide
+// frame, the mapped and clamped chapter frames, the share-clearing cue, the
+// legacy-name no-ops and the alert plate. share-frame-stop continues the
+// 1440x900 share-frame-open page, before any chip click; every other cell
+// starts on a fresh page. A crash records { pass: false, error } and the
+// proof continues to cue.json.
 async function cueCells() {
   const scenarios = [];
   async function recordScenarioError(name, shot, page, err) {
@@ -981,13 +1015,14 @@ async function cueCells() {
     errors++;
     await page.screenshot({ path: join(resultsDir, shot) }).catch(() => {});
   }
-  // cue-frame-open at both viewports: the tool cue opens the chapter frame
-  // with Ming live in the PiP on the video-intake page-1 deck. The
+  // share-frame-open at both viewports: the screenVideo track puts the
+  // shared slide in the frame zone with Ming live in the PiP and the stage
+  // presenting, with no chapter iframe and the bare slide label. The
   // 1440x900 page stays open for the stop cell below.
   let openPage = null;
   for (const vpName of ["1440x900", "390x844"]) {
     const vp = VIEWPORTS.find((v) => v.name === vpName);
-    const name = `cue-frame-open @ ${vp.name}`;
+    const name = `share-frame-open @ ${vp.name}`;
     const page = await browser.newPage();
     try {
       await emulate(page, vp);
@@ -995,44 +1030,47 @@ async function cueCells() {
       page.on("pageerror", (err) => pageErrors.push(`pageerror: ${String(err).slice(0, 200)}`));
       await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
       await driveState(page, "live-plan");
-      await page.evaluate(() => window.__qaCue?.("canvas_show_page", { slug: "video-intake", page: 1 }));
-      await page.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') != null, { timeout: 15000 });
+      await page.evaluate(() => window.__qaStartSharing?.());
+      await page.waitForFunction(() => document.querySelector('video[data-zone="frame"]') != null, { timeout: 15000 });
       await new Promise((r) => setTimeout(r, 1200));
       const st = await page.evaluate(() => {
-        const iframe = document.querySelector('iframe[title^="Chapter deck:"]');
+        const slide = document.querySelector('video[data-zone="frame"]');
         const pip = document.querySelector('video[data-zone="pip"]');
         const tracks = pip && pip.srcObject ? pip.srcObject.getTracks() : [];
         return {
-          frame: document.querySelector('[data-zone="frame"]') != null,
+          frameCount: document.querySelectorAll('[data-zone="frame"]').length,
+          chapterIframe: document.querySelector('iframe[title^="Chapter deck:"]') != null,
+          label: slide ? slide.getAttribute("aria-label") : null,
           pipLive: tracks.some((t) => t.kind === "video" && t.readyState === "live"),
-          src: iframe ? iframe.getAttribute("src") : null,
+          presenting: document.querySelector("[data-room-stage]")?.getAttribute("data-presenting") === "true",
         };
       });
-      const pass = st.frame && st.pipLive && st.src === "/ming/presentations/video-intake.pdf#page=1" && pageErrors.length === 0;
-      scenarios.push({ name, expect: "frame-pip-live-page-1", pass, pageErrors: [...pageErrors], ...st });
-      console.log(`${pass ? "ok" : "FAIL"} cues ${name} frame=${st.frame} pipLive=${st.pipLive} src=${st.src}`);
+      const pass = st.frameCount === 1 && !st.chapterIframe && st.label === "The slide Ming is sharing" && st.pipLive && st.presenting && pageErrors.length === 0;
+      scenarios.push({ name, expect: "one-frame-no-iframe-bare-label-pip-live-presenting", pass, pageErrors: [...pageErrors], ...st });
+      console.log(`${pass ? "ok" : "FAIL"} cues ${name} frames=${st.frameCount} iframe=${st.chapterIframe} label=${st.label} pipLive=${st.pipLive} presenting=${st.presenting}`);
       if (!pass) errors++;
-      await page.screenshot({ path: join(resultsDir, `cue-frame-open-${vp.name}.png`) });
+      await page.screenshot({ path: join(resultsDir, `share-frame-open-${vp.name}.png`) });
       if (vpName === "1440x900") openPage = page;
       else await page.close().catch(() => {});
     } catch (err) {
       if (vpName === "1440x900") openPage = null;
-      await recordScenarioError(name, `cue-frame-open-${vp.name}.png`, page, err);
+      await recordScenarioError(name, `share-frame-open-${vp.name}.png`, page, err);
       await page.close().catch(() => {});
     }
   }
-  // cue-frame-stop continues the 1440x900 open page: canvas_stop clears the
-  // chapter and Ming is back on the main video, with no session restart.
+  // share-frame-stop continues the 1440x900 open page: the track stop
+  // clears the frame zone and the PiP, Ming is back on the main video,
+  // with no session restart.
   if (openPage) {
-    const name = "cue-frame-stop @ 1440x900";
+    const name = "share-frame-stop @ 1440x900";
     // Own listener: the open cell's listener is still attached to this
     // page, and its record was frozen above, so stop errors are booked
-    // here and never to cue-frame-open.
+    // here and never to share-frame-open.
     const stopPageErrors = [];
     openPage.on("pageerror", (err) => stopPageErrors.push(`pageerror: ${String(err).slice(0, 200)}`));
     try {
-      await openPage.evaluate(() => window.__qaCue?.("canvas_stop"));
-      await openPage.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') == null, { timeout: 15000 });
+      await openPage.evaluate(() => window.__qaStopSharing?.());
+      await openPage.waitForFunction(() => document.querySelector('[data-zone="frame"]') == null, { timeout: 15000 });
       await new Promise((r) => setTimeout(r, 1200));
       const m = await mediaState(openPage);
       const presenting = await openPage.evaluate(() => document.querySelector("[data-room-stage]")?.getAttribute("data-presenting") === "true");
@@ -1041,18 +1079,60 @@ async function cueCells() {
       scenarios.push({ name, expect: "frame-pip-gone-main-live", pass, pageErrors: stopPageErrors, presenting, frameGone, media: m });
       console.log(`${pass ? "ok" : "FAIL"} cues ${name} presenting=${presenting} frameGone=${frameGone} videos=${m.videos.length}`);
       if (!pass) errors++;
-      await openPage.screenshot({ path: join(resultsDir, "cue-frame-stop-1440x900.png") });
+      await openPage.screenshot({ path: join(resultsDir, "share-frame-stop-1440x900.png") });
     } catch (err) {
-      await recordScenarioError(name, "cue-frame-stop-1440x900.png", openPage, err);
+      await recordScenarioError(name, "share-frame-stop-1440x900.png", openPage, err);
     } finally {
       await openPage.close().catch(() => {});
     }
   }
-  // cue-page-clamp: a page past the deck's last page never names a page the
-  // 1-page deck lacks: the plain chapter title with the page-1 fragment.
+  // cue-page-clamp: a document_id cue with a page past the deck's last page
+  // never names a page the 1-page deck lacks: the plain chapter title with
+  // the page-1 fragment. It also carries the emailed-key proof: loading with
+  // ?lateprovider=1 and a #k= fragment, the late provider swap remounts the
+  // room, and the join must still carry the emailed key with the fragment
+  // cleared and no page errors.
   {
     const vp = VIEWPORTS.find((v) => v.name === "1440x900");
     const name = "cue-page-clamp @ 1440x900";
+    const emailKey = "0123456789abcdef0123456789abcdef";
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vp);
+      const pageErrors = [];
+      page.on("pageerror", (err) => pageErrors.push(`pageerror: ${String(err).slice(0, 200)}`));
+      await page.goto(urlFor("live-plan", `&lateprovider=1#k=${emailKey}`), { waitUntil: "networkidle0", timeout: 30000 });
+      await driveState(page, "live-plan");
+      await page.evaluate(() => window.__qaCue?.("present_document", { document_id: "qa-doc-video-intake", page: 7 }));
+      await page.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') != null, { timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 1200));
+      const st = await page.evaluate(() => {
+        const iframe = document.querySelector('iframe[title^="Chapter deck:"]');
+        return { title: iframe ? iframe.getAttribute("title") : null, src: iframe ? iframe.getAttribute("src") : null };
+      });
+      const key = await page.evaluate((expected) => {
+        const args = window.__JOIN_ARGS__ ?? {};
+        return {
+          emailKey: args.emailKey ?? null,
+          hash: window.location.hash,
+          keyOk: args.emailKey === expected && window.location.hash === "",
+        };
+      }, emailKey);
+      const pass = st.title === "Chapter deck: Video intake" && st.src != null && st.src.endsWith("#page=1") && key.keyOk && pageErrors.length === 0;
+      scenarios.push({ name, expect: "plain-title-page-1-email-key-survives-remount", pass, pageErrors, ...st, ...key });
+      console.log(`${pass ? "ok" : "FAIL"} cues ${name} title=${st.title} src=${st.src} emailKey=${key.emailKey} hash=${key.hash === "" ? "empty" : key.hash}`);
+      if (!pass) errors++;
+    } catch (err) {
+      await recordScenarioError(name, "cue-page-clamp-1440x900.png", page, err);
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
+  // cue-doc-open: a document_id cue opens the mapped chapter deck at page 1
+  // without moving focus and without expanding any tab.
+  {
+    const vp = VIEWPORTS.find((v) => v.name === "1440x900");
+    const name = "cue-doc-open @ 1440x900";
     const page = await browser.newPage();
     try {
       await emulate(page, vp);
@@ -1060,20 +1140,160 @@ async function cueCells() {
       page.on("pageerror", (err) => pageErrors.push(`pageerror: ${String(err).slice(0, 200)}`));
       await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
       await driveState(page, "live-plan");
-      await page.evaluate(() => window.__qaCue?.("canvas_show_page", { slug: "video-intake", page: 7 }));
+      const before = await page.evaluate(() => ({
+        active: (() => { const a = document.activeElement; return a ? `${a.tagName}:${(a.textContent || "").trim().slice(0, 40)}` : "none"; })(),
+        mode: document.querySelector('[data-zone="tabs"]') != null ? "tabs" : "columns",
+        expanded: [...document.querySelectorAll("[data-glass-tab]")].map((b) => b.getAttribute("aria-expanded")),
+      }));
+      await page.evaluate(() => window.__qaCue?.("present_document", { document_id: "qa-doc-member-dashboard" }));
+      await page.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') != null, { timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 1200));
+      const st = await page.evaluate(() => ({
+        src: (() => { const f = document.querySelector('iframe[title^="Chapter deck:"]'); return f ? f.getAttribute("src") : null; })(),
+        active: (() => { const a = document.activeElement; return a ? `${a.tagName}:${(a.textContent || "").trim().slice(0, 40)}` : "none"; })(),
+        mode: document.querySelector('[data-zone="tabs"]') != null ? "tabs" : "columns",
+        expanded: [...document.querySelectorAll("[data-glass-tab]")].map((b) => b.getAttribute("aria-expanded")),
+      }));
+      // Opening the deck switches columns to tabs with every tab collapsed;
+      // the cue itself must expand no tab, change no pre-existing tab state
+      // and move no focus.
+      const tabsQuiet = st.expanded.every((v) => v === "false")
+        && before.expanded.every((v, i) => st.expanded[i] === v);
+      const pass = st.src === "/ming/presentations/member-dashboard.pdf#page=1" && st.active === before.active && tabsQuiet && pageErrors.length === 0;
+      scenarios.push({ name, expect: "member-dashboard-page-1-focus-kept-no-tab-expanded", pass, pageErrors, before, ...st });
+      console.log(`${pass ? "ok" : "FAIL"} cues ${name} src=${st.src} active=${st.active} kept=${st.active === before.active} mode=${before.mode}->${st.mode} tabs=${JSON.stringify(st.expanded)}`);
+      if (!pass) errors++;
+      await page.screenshot({ path: join(resultsDir, "cue-doc-open-1440x900.png") });
+    } catch (err) {
+      await recordScenarioError(name, "cue-doc-open-1440x900.png", page, err);
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
+  // cue-unmapped: an unknown document_id with nothing open falls through to
+  // the live-plan card's video-intake chapter.
+  {
+    const vp = VIEWPORTS.find((v) => v.name === "1440x900");
+    const name = "cue-unmapped @ 1440x900";
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vp);
+      const pageErrors = [];
+      page.on("pageerror", (err) => pageErrors.push(`pageerror: ${String(err).slice(0, 200)}`));
+      await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
+      await driveState(page, "live-plan");
+      await page.evaluate(() => window.__qaCue?.("present_document", { document_id: "qa-doc-no-such-chapter" }));
       await page.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') != null, { timeout: 15000 });
       await new Promise((r) => setTimeout(r, 1200));
       const st = await page.evaluate(() => {
         const iframe = document.querySelector('iframe[title^="Chapter deck:"]');
         return { title: iframe ? iframe.getAttribute("title") : null, src: iframe ? iframe.getAttribute("src") : null };
       });
-      const pass = st.title === "Chapter deck: Video intake" && st.src != null && st.src.endsWith("#page=1") && pageErrors.length === 0;
-      scenarios.push({ name, expect: "plain-title-page-1", pass, pageErrors, ...st });
+      const pass = st.title === "Chapter deck: Video intake" && st.src === "/ming/presentations/video-intake.pdf#page=1" && pageErrors.length === 0;
+      scenarios.push({ name, expect: "fallback-video-intake-page-1", pass, pageErrors, ...st });
       console.log(`${pass ? "ok" : "FAIL"} cues ${name} title=${st.title} src=${st.src}`);
       if (!pass) errors++;
-      await page.screenshot({ path: join(resultsDir, "cue-page-clamp-1440x900.png") });
+      await page.screenshot({ path: join(resultsDir, "cue-unmapped-1440x900.png") });
     } catch (err) {
-      await recordScenarioError(name, "cue-page-clamp-1440x900.png", page, err);
+      await recordScenarioError(name, "cue-unmapped-1440x900.png", page, err);
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
+  // cue-share-stop: a mapped cue, then a share start, then a share stop.
+  // During the share the slide carries the mapped label and the cue chip is
+  // pressed, with Hide-chapter focus rescued to the Chapters tab on share
+  // start; after the stop no iframe remains, the stage is not presenting
+  // and Ming's camera is back on the main video.
+  {
+    const vp = VIEWPORTS.find((v) => v.name === "1440x900");
+    const name = "cue-share-stop @ 1440x900";
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vp);
+      const pageErrors = [];
+      page.on("pageerror", (err) => pageErrors.push(`pageerror: ${String(err).slice(0, 200)}`));
+      await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
+      await driveState(page, "live-plan");
+      await page.evaluate(() => window.__qaCue?.("present_document", { document_id: "qa-doc-member-dashboard" }));
+      await page.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') != null, { timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 1200));
+      // Focus the frame's Hide chapter so the share start must rescue it to
+      // the Chapters tab when the frame unmounts.
+      await page.evaluate(() => {
+        const hide = [...document.querySelectorAll('[data-zone="frame"] button')].find((b) => /^hide chapter$/i.test((b.textContent || "").trim()));
+        if (hide) hide.focus();
+      });
+      await page.evaluate(() => window.__qaStartSharing?.());
+      await page.waitForFunction(() => document.querySelector('video[data-zone="frame"]') != null, { timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 1200));
+      const during = await page.evaluate(() => ({
+        label: (() => { const v = document.querySelector('video[data-zone="frame"]'); return v ? v.getAttribute("aria-label") : null; })(),
+        chipPressed: (() => {
+          const chip = [...document.querySelectorAll("#room-panel-chapters button")].find((b) => (b.textContent || "").trim() === "Member dashboard");
+          return chip ? chip.getAttribute("aria-pressed") === "true" : null;
+        })(),
+        rescued: (() => {
+          const a = document.activeElement;
+          return !!a && a.tagName === "BUTTON" && a.hasAttribute("data-glass-tab") && /^chapters$/i.test((a.textContent || "").trim());
+        })(),
+      }));
+      await page.evaluate(() => window.__qaStopSharing?.());
+      await page.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') == null, { timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 1200));
+      const m = await mediaState(page);
+      const after = await page.evaluate(() => ({
+        presenting: document.querySelector("[data-room-stage]")?.getAttribute("data-presenting") === "true",
+        frameGone: document.querySelector('[data-zone="frame"]') == null && document.querySelector('[data-zone="pip"]') == null,
+        active: (() => { const a = document.activeElement; return a ? `${a.tagName}:${(a.textContent || "").trim().slice(0, 40)}` : "none"; })(),
+        activeControls: (() => { const a = document.activeElement; return a != null && a.tagName === "BUTTON" ? a.getAttribute("aria-controls") : null; })(),
+        focusTarget: (() => {
+          const a = document.activeElement;
+          const toggle = document.querySelector("#room-panel-chapters button");
+          return !!a && a.tagName === "BUTTON" && a === toggle && a.getAttribute("aria-controls") === "room-panel-chapters-body";
+        })(),
+      }));
+      const pass = during.label === "The slide Ming is sharing: Member dashboard" && during.chipPressed === true && during.rescued === true
+        && mediaPass(m) && !after.presenting && after.frameGone && after.focusTarget === true && pageErrors.length === 0;
+      scenarios.push({ name, expect: "mapped-label-pressed-chip-rescued-then-face-live-chapters-toggle", pass, pageErrors: [...pageErrors], during, media: m, ...after });
+      console.log(`${pass ? "ok" : "FAIL"} cues ${name} label=${during.label} chip=${during.chipPressed} rescued=${during.rescued} presenting=${after.presenting} frameGone=${after.frameGone} active=${after.active} controls=${after.activeControls}`);
+      if (!pass) errors++;
+      await page.screenshot({ path: join(resultsDir, "cue-share-stop-1440x900.png") });
+    } catch (err) {
+      await recordScenarioError(name, "cue-share-stop-1440x900.png", page, err);
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
+  // cue-legacy-ignored: the retired canvas names open and close nothing: a
+  // canvas_show_page with slug arguments opens no frame, and with a chapter
+  // open a canvas_stop keeps it.
+  {
+    const vp = VIEWPORTS.find((v) => v.name === "1440x900");
+    const name = "cue-legacy-ignored @ 1440x900";
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vp);
+      const pageErrors = [];
+      page.on("pageerror", (err) => pageErrors.push(`pageerror: ${String(err).slice(0, 200)}`));
+      await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
+      await driveState(page, "live-plan");
+      await page.evaluate(() => window.__qaCue?.("canvas_show_page", { slug: "video-intake" }));
+      await new Promise((r) => setTimeout(r, 1500));
+      const noneOpened = await page.evaluate(() => document.querySelector('iframe[title^="Chapter deck:"]') == null && document.querySelector('[data-zone="frame"]') == null);
+      await clickButton(page, "^how we build$");
+      await page.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') != null, { timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 800));
+      await page.evaluate(() => window.__qaCue?.("canvas_stop"));
+      await new Promise((r) => setTimeout(r, 1200));
+      const kept = await page.evaluate(() => document.querySelector('iframe[title^="Chapter deck:"]') != null);
+      const pass = noneOpened && kept && pageErrors.length === 0;
+      scenarios.push({ name, expect: "legacy-opens-nothing-keeps-chapter", pass, pageErrors, noneOpened, kept });
+      console.log(`${pass ? "ok" : "FAIL"} cues ${name} noneOpened=${noneOpened} kept=${kept}`);
+      if (!pass) errors++;
+      await page.screenshot({ path: join(resultsDir, "cue-legacy-ignored-1440x900.png") });
+    } catch (err) {
+      await recordScenarioError(name, "cue-legacy-ignored-1440x900.png", page, err);
     } finally {
       await page.close().catch(() => {});
     }
@@ -1111,6 +1331,142 @@ async function cueCells() {
     }
   }
   writeFileSync(process.env.QA_OUT || join(resultsDir, "cue.json"), JSON.stringify({ errors, scenarios }, null, 2));
+}
+
+// Speech-guard proof: speak a partly held pal line, a fully held pal line
+// and a verbatim visitor line through the stub hook (window.__qaSpeak),
+// asserting the caption plate and the Live transcript log never show the
+// held words while the placeholder, the clean sentence and the visitor line
+// do. The caption zone is read before any sheet opens and before the visitor
+// speaks; the log is read through textContent even while its container is
+// visually hidden. A crash records { pass: false, error } and the proof
+// continues to speech.json.
+async function speechCells() {
+  const scenarios = [];
+  async function recordScenarioError(name, shot, page, err) {
+    const message = String((err && err.message) || err).slice(0, 200);
+    scenarios.push({ name, pass: false, error: message });
+    console.log(`FAIL speech ${name}: ${message}`);
+    errors++;
+    await page.screenshot({ path: join(resultsDir, shot) }).catch(() => {});
+  }
+  for (const vpName of ["1440x900", "390x844"]) {
+    const vp = VIEWPORTS.find((v) => v.name === vpName);
+    const page = await browser.newPage();
+    try {
+      await emulate(page, vp);
+      const pageErrors = [];
+      page.on("pageerror", (err) => pageErrors.push(`pageerror: ${String(err).slice(0, 200)}`));
+      await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
+      await driveState(page, "live-plan");
+      const readCaption = () => page.evaluate(() => {
+        const zone = document.querySelector('[data-zone="caption"]');
+        if (!zone) return null;
+        return {
+          text: zone.textContent || "",
+          labelMing: [...zone.querySelectorAll("span")].some((s) => (s.textContent || "") === "Ming"),
+          heldExact: [...zone.querySelectorAll("em")].some((e) => (e.textContent || "") === "(Ove confirms that in writing.)"),
+          emCount: zone.querySelectorAll("em").length,
+        };
+      });
+      const readLog = () => page.evaluate(() => {
+        const log = document.querySelector('#room-panel-transcript [role="log"]');
+        if (!log) return null;
+        const rows = [...log.querySelectorAll("[data-line-id]")];
+        const last = rows.length > 0 ? rows[rows.length - 1] : null;
+        const cell = last ? last.lastElementChild : null;
+        return {
+          text: log.textContent || "",
+          lastLabel: last ? (last.querySelector("strong")?.textContent ?? null) : null,
+          lastText: cell ? (cell.textContent || "") : null,
+        };
+      });
+      // Partly held pal line: the banned sentence holds, the clean one shows.
+      await page.evaluate(() => window.__qaSpeak?.("The first slice takes about two weeks. Then we look at the first slice together.", "pal"));
+      await page.waitForFunction(() => {
+        const log = document.querySelector('#room-panel-transcript [role="log"]');
+        return log != null && /Ove confirms that in writing/.test(log.textContent || "");
+      }, { timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 600));
+      const cap1 = await readCaption();
+      const log1 = await readLog();
+      // Fully held pal line: the row keeps its Ming label with exactly the
+      // placeholder text in the caption and in the last log row.
+      await page.evaluate(() => window.__qaSpeak?.("That would cost around $40k.", "pal"));
+      await page.waitForFunction(() => {
+        const log = document.querySelector('#room-panel-transcript [role="log"]');
+        const rows = log ? [...log.querySelectorAll("[data-line-id]")] : [];
+        const last = rows.length > 0 ? rows[rows.length - 1] : null;
+        return last != null && (last.lastElementChild?.textContent || "") === "(Ove confirms that in writing.)";
+      }, { timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 600));
+      const cap2 = await readCaption();
+      const log2 = await readLog();
+      // Screenshot while the caption still shows the placeholder. On the
+      // narrow viewport also open the Transcript sheet for the held row.
+      await page.screenshot({ path: join(resultsDir, `speech-held-${vp.name}.png`) });
+      if (vpName === "390x844") {
+        await clickButton(page, "^transcript$");
+        await page.waitForFunction(() => document.querySelector('[data-zone="sheet"]') != null, { timeout: 15000 });
+        await new Promise((r) => setTimeout(r, 700));
+        await page.screenshot({ path: join(resultsDir, "speech-held-sheet-390x844.png") });
+        // Close the sheet again: while it is open the caption zone is not
+        // rendered, so the blocked and visitor caption reads need it gone.
+        await clickButton(page, "^transcript$");
+        await page.waitForFunction(() => document.querySelector('[data-zone="sheet"]') == null, { timeout: 15000 });
+        await new Promise((r) => setTimeout(r, 500));
+      }
+      // SAY.blocked as Ming: the held sentence defers to Ove in the kept
+      // neighbour, so the placeholder drops and only that sentence shows,
+      // with no placeholder and none of the held words.
+      await page.waitForFunction(() => document.querySelector('[data-zone="caption"]') != null, { timeout: 15000 });
+      await page.evaluate(() => window.__qaSpeak?.("I can't put a price or a date on the card. Ove confirms that in writing.", "pal"));
+      await page.waitForFunction(() => {
+        const log = document.querySelector('#room-panel-transcript [role="log"]');
+        const rows = log ? [...log.querySelectorAll("[data-line-id]")] : [];
+        const last = rows.length > 0 ? rows[rows.length - 1] : null;
+        return last != null && (last.lastElementChild?.textContent || "") === "Ove confirms that in writing.";
+      }, { timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 600));
+      const capB = await readCaption();
+      const logB = await readLog();
+      // Visitor line: verbatim in both surfaces.
+      await page.evaluate(() => window.__qaSpeak?.("Our budget is about $50k.", "visitor"));
+      await page.waitForFunction(() => {
+        const log = document.querySelector('#room-panel-transcript [role="log"]');
+        return log != null && /Our budget is about \$50k\./.test(log.textContent || "");
+      }, { timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 600));
+      const cap3 = await readCaption();
+      const log3 = await readLog();
+      const capBlockedOk = capB != null && capB.text.includes("Ove confirms that in writing.")
+        && !capB.text.includes("(Ove confirms") && capB.emCount === 0 && !/price/i.test(capB.text);
+      const capPass = cap1 != null && !/two weeks/.test(cap1.text)
+        && cap1.text.includes("(Ove confirms that in writing.)") && cap1.text.includes("Then we look at the first slice together.")
+        && cap2 != null && cap2.labelMing && cap2.heldExact && cap2.emCount === 1
+        && capBlockedOk
+        && cap3 != null && cap3.text.includes("Our budget is about $50k.") && pageErrors.length === 0;
+      scenarios.push({ name: `speech-caption @ ${vp.name}`, expect: "held-hidden-placeholder-clean-blocked-dropped-visitor-verbatim", pass: capPass, pageErrors: [...pageErrors], first: cap1, held: cap2, blocked: capB, visitor: cap3 });
+      console.log(`${capPass ? "ok" : "FAIL"} speech speech-caption @ ${vp.name} clean=${cap1 && cap1.text.includes("Then we look at the first slice together.")} held=${cap2 && cap2.heldExact && cap2.emCount === 1} blocked=${capBlockedOk} visitor=${cap3 && cap3.text.includes("Our budget is about $50k.")}`);
+      if (!capPass) errors++;
+      const logBlockedOk = logB != null && logB.lastLabel === "Ming" && logB.lastText === "Ove confirms that in writing."
+        && !logB.lastText.includes("(") && !/price/i.test(logB.lastText);
+      const logPass = log1 != null && !/two weeks/.test(log1.text)
+        && log1.text.includes("(Ove confirms that in writing.)") && log1.text.includes("Then we look at the first slice together.")
+        && log2 != null && log2.lastLabel === "Ming" && log2.lastText === "(Ove confirms that in writing.)"
+        && logBlockedOk
+        && log3 != null && log3.text.includes("Our budget is about $50k.") && pageErrors.length === 0;
+      scenarios.push({ name: `speech-log @ ${vp.name}`, expect: "held-hidden-placeholder-clean-blocked-dropped-visitor-verbatim", pass: logPass, pageErrors: [...pageErrors], first: log1, held: log2, blocked: logB, visitor: log3 });
+      console.log(`${logPass ? "ok" : "FAIL"} speech speech-log @ ${vp.name} clean=${log1 && log1.text.includes("Then we look at the first slice together.")} held=${log2 && log2.lastText === "(Ove confirms that in writing.)"} blocked=${logBlockedOk} visitor=${log3 && log3.text.includes("Our budget is about $50k.")}`);
+      if (!logPass) errors++;
+      await page.screenshot({ path: join(resultsDir, `speech-${vp.name}.png`) });
+    } catch (err) {
+      await recordScenarioError(`speech @ ${vp.name}`, `speech-${vp.name}.png`, page, err);
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
+  writeFileSync(process.env.QA_OUT || join(resultsDir, "speech.json"), JSON.stringify({ errors, scenarios }, null, 2));
 }
 
 // Control-state probe at 1440x900: hover a selected chapter chip and an open
@@ -1291,8 +1647,8 @@ if (process.env.QA_KEYBOARD) {
 }
 // Single-capture re-checks without a full sweep: QA_ALERT runs only the
 // three alert cells, QA_PROBE only the desktop control-state probe, QA_CUES
-// only the cue and Daily-error cells. Each writes its own results file
-// like the resize/keyboard proofs do.
+// only the cue, share and Daily-error cells, QA_SPEECH only the speech-guard
+// cells. Each writes its own results file like the resize/keyboard proofs do.
 if (process.env.QA_ALERT) {
   await alertCells();
   writeFileSync(process.env.QA_OUT || join(resultsDir, "alert.json"), JSON.stringify({ errors, results }, null, 2));
@@ -1302,6 +1658,12 @@ if (process.env.QA_ALERT) {
 }
 if (process.env.QA_CUES) {
   await cueCells();
+  await browser.close();
+  server.close();
+  process.exit(errors === 0 ? 0 : 1);
+}
+if (process.env.QA_SPEECH) {
+  await speechCells();
   await browser.close();
   server.close();
   process.exit(errors === 0 ? 0 : 1);

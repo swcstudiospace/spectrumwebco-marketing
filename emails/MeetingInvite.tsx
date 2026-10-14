@@ -1,7 +1,7 @@
 import { AGENT } from "../convex/lib/site";
 import Shell from "./components/Shell";
 import MeetingAgenda from "./components/MeetingAgenda";
-import { Actions, Details, FallbackUrl, Lede, Panel, PanelText, Paragraph, PrimaryButton, Title } from "./components/ui";
+import { Actions, Details, FallbackUrl, Lede, Panel, PanelText, Paragraph, PrimaryButton, SmallPrint, Title } from "./components/ui";
 import { firstName } from "./theme";
 
 export type MeetingInviteProps = {
@@ -44,7 +44,7 @@ export default function MeetingInvite({ name, meetingUrl, startsAt }: MeetingInv
           It&apos;s 30 minutes with {AGENT} in the interactive video room on this site — a live video conversation, not
           a slide deck. Join from any device: phone, tablet or laptop. No download, no account.
           {AGENT} will ask about what you&apos;re building and what a good outcome looks like. She keeps notes between
-          calls booked with the same email address, and she may look up your business on the web to prepare. Ove reads
+          calls you join from the link in your email, and she may look up your business on the web to prepare. Ove reads
           the transcript afterwards and follows up with you personally.
         </PanelText>
         <MeetingAgenda />
@@ -61,6 +61,9 @@ export default function MeetingInvite({ name, meetingUrl, startsAt }: MeetingInv
         Need a different time? Just reply to this email and we&apos;ll reschedule. Rather speak with a person first? Say
         so in your reply and Ove will be in touch.
       </Paragraph>
+      <SmallPrint>
+        Didn&apos;t book this call? Ignore this email and don&apos;t join it.
+      </SmallPrint>
     </Shell>
   );
 }

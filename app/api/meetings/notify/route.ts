@@ -1,6 +1,6 @@
 import { site } from "@/lib/content";
 import { mailMeetingIssue } from "@/lib/mailers";
-import { getMeeting, sendAttendeePdf, sendPlanLinkText, sendRecap, sendVoiceRecap } from "@/lib/meetings";
+import { getMeeting, sendAttendeePdf, sendInviteText, sendOptinText, sendPlanLinkText, sendRecap, sendVoiceRecap } from "@/lib/meetings";
 import { whenLabel, ZONE } from "@/lib/slots";
 import { sameKey, siteKey } from "@/lib/tavus";
 
@@ -15,7 +15,9 @@ export async function POST(request: Request) {
       body.kind !== "recap" &&
       body.kind !== "voice-recap" &&
       body.kind !== "attendee-pdf" &&
-      body.kind !== "plan-sms")
+      body.kind !== "plan-sms" &&
+      body.kind !== "optin-sms" &&
+      body.kind !== "invite-sms")
   ) {
     return Response.json({ ok: false }, { status: 400 });
   }
@@ -48,6 +50,15 @@ export async function POST(request: Request) {
     if (!meeting.buildPlanPdfSentAt && meeting.buildPlanPdfError !== "sent_unconfirmed")
       return Response.json({ ok: true });
     await sendPlanLinkText(meeting);
+    return Response.json({ ok: true });
+  }
+
+  if (body.kind === "optin-sms") {
+    await sendOptinText(meeting);
+    return Response.json({ ok: true });
+  }
+  if (body.kind === "invite-sms") {
+    await sendInviteText(meeting);
     return Response.json({ ok: true });
   }
 

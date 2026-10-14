@@ -11,48 +11,42 @@ vi.mock("@/lib/meetings", () => ({
   bookingStatus: vi.fn(async () => ({ db: true, now: true })),
   openSlots: vi.fn(async () => []),
 }));
-vi.mock("@/lib/sms", () => ({
-  sendSms: vi.fn(),
-  smsConfig: vi.fn(() => ({ username: "u", password: "p", sender: "SpectrumWeb" })),
-  smsFitsBudget: vi.fn(() => true),
-  smsIdempotencyKey: vi.fn((kind: string, id: string) => `swc-sms-${kind}-${id}`),
-  smsInviteText: vi.fn((url: string) => `Your Spectrum Web Co meeting is booked: ${url}{optout}`),
-  expandOptOutToken: vi.fn((text: string) => text.replace("{optout}", "XXXXXXXXXXXXXXXXXXXX")),
-  smsQuietHours: vi.fn(() => false),
-}));
 
 import { convexCall } from "@/lib/convex/server";
 import { booking } from "@/lib/content";
 import { bookingStatus, openSlots } from "@/lib/meetings";
 import { mailMeeting } from "@/lib/mailers";
-import { expandOptOutToken, sendSms, smsInviteText } from "@/lib/sms";
 import { POST } from "./route";
 
 const call = vi.mocked(convexCall);
 const mail = vi.mocked(mailMeeting);
-const sms = vi.mocked(sendSms);
 const slots = vi.mocked(openSlots);
 const status = vi.mocked(bookingStatus);
 
 const CARD_TOKEN = "a".repeat(32);
-
-const consent = { phone: "61412345678", consentedAt: 1, kinds: ["invite"], stopped: false };
+const EMAIL_KEY = "b".repeat(32);
 
 type CallMock = { mockImplementation: (fn: (kind: string, name: string, args: unknown) => Promise<unknown>) => unknown };
 
-function installCalls(opts: { consentFor?: unknown; recordConsentFails?: boolean } = {}) {
+function installCalls(opts: { existing?: boolean; requestOptinFails?: boolean; emailKey?: string | null } = {}) {
   (call as unknown as CallMock).mockImplementation(async (_kind, name: string) => {
     if (name === "meetings:book") {
-      return { ok: true, id: "m1", status: "requested", cardToken: CARD_TOKEN, error: "" };
+      return {
+        ok: true,
+        id: "m1",
+        status: "requested",
+        cardToken: CARD_TOKEN,
+        // A null opt models a legacy book result with no key; the default
+        // models a fresh keyed booking.
+        ...(opts.emailKey === null ? {} : { emailKey: opts.emailKey ?? EMAIL_KEY }),
+        error: "",
+        ...(opts.existing ? { existing: true } : {}),
+      };
     }
-    if (name === "sms:recordConsent") {
-      if (opts.recordConsentFails) throw new Error("convex down");
-      return { ok: true };
+    if (name === "sms:requestOptin") {
+      if (opts.requestOptinFails) throw new Error("convex down");
+      return { action: "request" };
     }
-    if (name === "sms:consentFor") {
-      return opts.consentFor !== undefined ? opts.consentFor : consent;
-    }
-    if (name === "sms:recordInviteSms") return { ok: true, duplicate: false };
     return { ok: true };
   });
 }
@@ -79,12 +73,6 @@ beforeEach(() => {
   call.mockReset();
   mail.mockReset();
   mail.mockResolvedValue([true, true]);
-  sms.mockReset();
-  sms.mockResolvedValue({ ok: true, id: "msg1" });
-  vi.mocked(smsInviteText).mockReset();
-  vi.mocked(smsInviteText).mockImplementation((url: string) => `Your Spectrum Web Co meeting is booked: ${url}{optout}`);
-  vi.mocked(expandOptOutToken).mockReset();
-  vi.mocked(expandOptOutToken).mockImplementation((text: string) => text.replace("{optout}", "XXXXXXXXXXXXXXXXXXXX"));
   slots.mockReset();
   slots.mockResolvedValue([]);
   status.mockResolvedValue({ db: true, now: true, tavus: true, voice: false });
@@ -92,21 +80,14 @@ beforeEach(() => {
 });
 
 describe("POST /api/meetings sms opt-in", () => {
-  it("records the invite consent and sends the text when the checkbox is checked", async () => {
+  it("calls sms:requestOptin once with only the meeting id when the checkbox is checked", async () => {
     const res = await POST(request({ ...base, smsOptIn: true }));
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ ok: true });
-    expect(names()).toContain("sms:recordConsent");
-    expect(call.mock.calls.find(([, n]) => n === "sms:recordConsent")?.[2]).toMatchObject({
-      phone: "61412345678",
-      kinds: ["invite", "plan"],
-    });
-    // Consent is written before the invite gate reads it.
-    expect(names().indexOf("sms:recordConsent")).toBeLessThan(names().indexOf("sms:consentFor"));
-    expect(sms).toHaveBeenCalledTimes(1);
-    expect(sms.mock.calls[0]?.[0]).toBe("61412345678");
-    expect(sms.mock.calls[0]?.[1]).toContain("https://www.spectrumweb.co");
-    expect(sms.mock.calls[0]?.[1]).not.toMatch(/reply stop/i);
+    expect(names().filter((name) => name === "sms:requestOptin")).toHaveLength(1);
+    const args = call.mock.calls.find(([, n]) => n === "sms:requestOptin")?.[2] as Record<string, unknown>;
+    expect(args).toEqual({ secret: "meetings-test-secret", meetingId: "m1" });
+    expect(args).not.toHaveProperty("phone");
   });
 
   it("forwards the checkbox as an explicit boolean into meetings:book", async () => {
@@ -122,71 +103,36 @@ describe("POST /api/meetings sms opt-in", () => {
     expect(call.mock.calls.find(([, n]) => n === "meetings:book")?.[2]).toMatchObject({ smsOptIn: false });
   });
 
-  it("texts the /meeting/<token> link shape with the token tail on opt-in", async () => {
-    const res = await POST(request({ ...base, smsOptIn: true }));
-    expect(res.status).toBe(200);
-    expect(sms).toHaveBeenCalledTimes(1);
-    const text = sms.mock.calls[0]?.[1] as string;
-    expect(text).toMatch(/\/meeting\/[a-f0-9]{32}/);
-    expect(text).not.toMatch(/reply stop/i);
-    expect(text).not.toMatch(/\/meetings\//);
-    expect(expandOptOutToken).toHaveBeenCalled();
-  });
-
-  it("budgets the expanded form before claiming the invite key", async () => {
-    const res = await POST(request({ ...base, smsOptIn: true }));
-    expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ ok: true });
-    expect(sms).toHaveBeenCalledTimes(1);
-    expect(names()).toContain("sms:recordInviteSms");
-  });
-
-  it("never writes consent nor sends a text when the box is left unchecked", async () => {
-    installCalls({ consentFor: null });
+  it("never calls sms:requestOptin when the box is left unchecked", async () => {
     for (const body of [{ ...base, smsOptIn: false }, base]) {
       const res = await POST(request(body));
       expect(res.status).toBe(200);
       expect(await res.json()).toMatchObject({ ok: true });
     }
-    expect(names()).not.toContain("sms:recordConsent");
-    expect(sms).not.toHaveBeenCalled();
+    expect(names()).not.toContain("sms:requestOptin");
   });
 
-  it("does not record consent for a checked box without a valid AU mobile", async () => {
-    const res = await POST(request({ ...base, smsOptIn: true, phone: "0298765432" }));
-    expect(res.status).toBe(200);
-    expect(names()).not.toContain("sms:recordConsent");
-    expect(names()).not.toContain("sms:consentFor");
-    expect(sms).not.toHaveBeenCalled();
-  });
-
-  it("does not re-enable anything when the checked phone is not an AU mobile but consent already exists", async () => {
-    installCalls({ consentFor: { ...consent, phone: "61412345678" } });
-    const res = await POST(request({ ...base, smsOptIn: true, phone: "+441234567890" }));
-    expect(res.status).toBe(200);
-    expect(names()).not.toContain("sms:recordConsent");
-    expect(sms).not.toHaveBeenCalled();
-  });
-
-  it("a failed consent write never blocks the booking", async () => {
-    installCalls({ recordConsentFails: true, consentFor: null });
-    const res = await POST(request({ ...base, smsOptIn: true }));
-    expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ ok: true, status: "requested" });
-    expect(names()).toContain("meetings:book");
-    expect(sms).not.toHaveBeenCalled();
-  });
-
-  it("does not text a later unchecked booking even though invite consent is saved", async () => {
-    const first = await POST(request({ ...base, smsOptIn: true }));
-    expect(first.status).toBe(200);
-    expect(sms).toHaveBeenCalledTimes(1);
-    // A new meeting for the same number with the box unchecked: the stored
-    // consent alone must not text it — the checkbox gates every send.
-    const second = await POST(request({ ...base, smsOptIn: false }));
-    expect(second.status).toBe(200);
-    expect(await second.json()).toMatchObject({ ok: true });
-    expect(sms).toHaveBeenCalledTimes(1);
+  it("keeps the booking reply when the opt-in call fails, logging without a number", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      installCalls({ requestOptinFails: true });
+      const res = await POST(request({ ...base, smsOptIn: true }));
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      call.mockClear();
+      installCalls();
+      const clean = await POST(request({ ...base, smsOptIn: true }));
+      expect(clean.status).toBe(200);
+      expect(body).toEqual(await clean.json());
+      expect(logged).toHaveBeenCalledWith(
+        "sms optin request failed",
+        expect.objectContaining({ hop: "sms-optin", id: "m1" }),
+      );
+      expect(JSON.stringify(logged.mock.calls)).not.toContain("0412");
+      expect(JSON.stringify(logged.mock.calls)).not.toContain("61412345678");
+    } finally {
+      logged.mockRestore();
+    }
   });
 });
 
@@ -200,12 +146,85 @@ describe("POST /api/meetings booking contract", () => {
     expect(body).not.toHaveProperty("meetUrl");
   });
 
+  it("withholds the card link on a repeat booking but still emails it to the booking address", async () => {
+    installCalls({ existing: true });
+    const res = await POST(request({ ...base, email: "Priya@Example.COM", smsOptIn: true }));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).not.toHaveProperty("cardUrl");
+    expect(JSON.stringify(body)).not.toMatch(/[a-f0-9]{32}/);
+    expect(JSON.stringify(body)).not.toMatch(/\/meeting\//);
+    // A repeat is indistinguishable from the honeypot path: the same body
+    // a probe gets without any booking, so existence leaks no bit.
+    const honeypot = await POST(request({ ...base, website: "https://example.test" }));
+    expect(honeypot.status).toBe(200);
+    expect(body).toEqual(await honeypot.json());
+    expect(body).toEqual({ ok: true, message: booking.states.pending });
+    expect(mail).toHaveBeenCalledTimes(1);
+    expect(mail.mock.calls[0][0]).toMatchObject({
+      email: "priya@example.com",
+      cardUrl: `https://www.spectrumweb.co/meeting/${CARD_TOKEN}#k=${EMAIL_KEY}`,
+    });
+    // The confirmation still flows through the stored meeting, not the reply.
+    expect(names()).toContain("sms:requestOptin");
+  });
+
+  it("keys the visitor mail while the reply and owner mail stay plain", async () => {
+    const res = await POST(request(base));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toMatchObject({ ok: true, cardUrl: `https://www.spectrumweb.co/meeting/${CARD_TOKEN}` });
+    expect(JSON.stringify(body)).not.toContain(EMAIL_KEY);
+    expect(JSON.stringify(body)).not.toContain("#k=");
+    expect(mail.mock.calls[0][0]).toMatchObject({
+      email: "priya@example.com",
+      cardUrl: `https://www.spectrumweb.co/meeting/${CARD_TOKEN}#k=${EMAIL_KEY}`,
+    });
+    expect(JSON.stringify(mail.mock.calls[0][1])).not.toContain(EMAIL_KEY);
+  });
+
+  it("keeps the ICS description and url plain on a scheduled booking", async () => {
+    const start = new Date("2026-10-12T00:00:00.000Z");
+    slots.mockResolvedValueOnce([start]);
+    const res = await POST(request({ ...base, mode: "scheduled", starts_at: start.toISOString() }));
+    expect(res.status).toBe(200);
+    const visitor = mail.mock.calls[0][0] as { cardUrl: string; ics: { content: string } };
+    expect(visitor.cardUrl).toBe(`https://www.spectrumweb.co/meeting/${CARD_TOKEN}#k=${EMAIL_KEY}`);
+    expect(visitor.ics.content).not.toContain(EMAIL_KEY);
+    expect(visitor.ics.content).not.toContain("#k=");
+  });
+
+  it("mails the plain link for a legacy result without a key and for a malformed key", async () => {
+    installCalls({ emailKey: null });
+    await POST(request(base));
+    expect(mail.mock.calls[0][0]).toMatchObject({ cardUrl: `https://www.spectrumweb.co/meeting/${CARD_TOKEN}` });
+    expect(String(mail.mock.calls[0][0].cardUrl)).not.toContain("#");
+    mail.mockClear();
+    installCalls({ emailKey: "XYZ" });
+    await POST(request(base));
+    expect(mail.mock.calls[0][0]).toMatchObject({ cardUrl: `https://www.spectrumweb.co/meeting/${CARD_TOKEN}` });
+    expect(String(mail.mock.calls[0][0].cardUrl)).not.toContain("#");
+  });
+
+  it("logs no key on the error path", async () => {
+    (call as unknown as CallMock).mockImplementation(async (_kind, name: string) => {
+      if (name === "meetings:book")
+        return { ok: true, id: "m1", status: "live", cardToken: CARD_TOKEN, emailKey: EMAIL_KEY, error: "tavus_not_configured" };
+      return { ok: true };
+    });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await POST(request(base));
+      expect(JSON.stringify(logged.mock.calls)).not.toContain(EMAIL_KEY);
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
   it("carries the owner issue whenever the booking result has an error", async () => {
     (call as unknown as CallMock).mockImplementation(async (_kind, name: string) => {
       if (name === "meetings:book")
         return { ok: true, id: "m1", status: "live", cardToken: CARD_TOKEN, error: "tavus_not_configured" };
-      if (name === "sms:consentFor") return consent;
-      if (name === "sms:recordInviteSms") return { ok: true, duplicate: false };
       return { ok: true };
     });
     const res = await POST(request(base));
@@ -237,7 +256,7 @@ describe("POST /api/meetings scheduled availability", () => {
   const start = new Date("2026-10-12T00:00:00.000Z");
   const scheduled = { ...base, mode: "scheduled", starts_at: start.toISOString(), smsOptIn: true };
 
-  it("returns recoverable 503 without booking, email, SMS or consent effects after failed inventory", async () => {
+  it("returns recoverable 503 without booking, email or opt-in effects after failed inventory", async () => {
     slots.mockRejectedValueOnce(new Error("private occupancy provider details"));
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
@@ -246,7 +265,6 @@ describe("POST /api/meetings scheduled availability", () => {
       expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
       expect(call).not.toHaveBeenCalled();
       expect(mail).not.toHaveBeenCalled();
-      expect(sms).not.toHaveBeenCalled();
       // The cause stays server-side: reason string only, never the response.
       expect(logged).toHaveBeenCalledWith("meetings slots failed", { reason: "private occupancy provider details" });
     } finally {
@@ -260,7 +278,6 @@ describe("POST /api/meetings scheduled availability", () => {
     expect(await res.json()).toEqual({ ok: false, message: booking.states.taken });
     expect(call).not.toHaveBeenCalled();
     expect(mail).not.toHaveBeenCalled();
-    expect(sms).not.toHaveBeenCalled();
   });
 
   it("rejects a missing slot even when another slot remains open", async () => {
@@ -269,7 +286,6 @@ describe("POST /api/meetings scheduled availability", () => {
     expect(res.status).toBe(409);
     expect(call).not.toHaveBeenCalled();
     expect(mail).not.toHaveBeenCalled();
-    expect(sms).not.toHaveBeenCalled();
   });
 
   it("books the exact requested instant after a successful inventory retry", async () => {
@@ -284,9 +300,8 @@ describe("POST /api/meetings scheduled availability", () => {
       startsAt: start.getTime(),
       endsAt: start.getTime() + 30 * 60_000,
     });
-    expect(names()).toContain("sms:recordConsent");
+    expect(names()).toContain("sms:requestOptin");
     expect(mail).toHaveBeenCalledTimes(1);
-    expect(sms).toHaveBeenCalledTimes(1);
   });
 
   it("does not query scheduled inventory for an immediate booking", async () => {
@@ -306,6 +321,5 @@ describe("POST /api/meetings scheduled availability", () => {
     expect(slots).not.toHaveBeenCalled();
     expect(call).not.toHaveBeenCalled();
     expect(mail).not.toHaveBeenCalled();
-    expect(sms).not.toHaveBeenCalled();
   });
 });

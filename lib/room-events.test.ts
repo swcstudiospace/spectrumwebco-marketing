@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyAppMessage, applyRoomMessage, MAX_LINES, parseRoomMessage, speakerOf, type TranscriptLine } from "@/lib/room-events";
+import { BANNED, SAY } from "@/convex/lib/draft";
+import { applyAppMessage, applyRoomMessage, HELD_SPEECH, MAX_LINES, parseRoomMessage, speakerOf, speechParts, type TranscriptLine } from "@/lib/room-events";
 
 // Payload layouts below are copied from a real browser-room call (field names and nesting as Tavus sent them; speech trimmed).
 const INFERENCE = "8438c6ef-b4fd-4bb5-9d52-99d0da1d594f";
@@ -51,17 +52,15 @@ describe("parseRoomMessage", () => {
     expect(parseRoomMessage({ ...payload, turn_idx: undefined })).toEqual({ kind: "other" });
   });
 
-  it("keeps a tool call's name and its parsed arguments", () => {
-    const call = { ...base, event_type: "conversation.tool_call", properties: { name: "canvas_show_page", arguments: '{"document_id":"df-343eb12a328d","page":1}' } };
-    expect(parseRoomMessage(call)).toEqual({ kind: "tool_call", name: "canvas_show_page", arguments: { document_id: "df-343eb12a328d", page: 1 } });
-    expect(parseRoomMessage({ ...call, properties: { name: "canvas_show_page", arguments: { page: 2 } } })).toEqual({
+  it("keeps a tool call's parsed arguments without carrying its name", () => {
+    const call = { ...base, event_type: "conversation.tool_call", properties: { name: "present_document", arguments: '{"document_id":"df-343eb12a328d","page":1}' } };
+    expect(parseRoomMessage(call)).toEqual({ kind: "tool_call", arguments: { document_id: "df-343eb12a328d", page: 1 } });
+    expect(parseRoomMessage({ ...call, properties: { name: "present_document", arguments: { page: 2 } } })).toEqual({
       kind: "tool_call",
-      name: "canvas_show_page",
       arguments: { page: 2 },
     });
-    expect(parseRoomMessage({ ...call, properties: { name: "canvas_stop", arguments: "not json" } })).toEqual({
+    expect(parseRoomMessage({ ...call, properties: { name: "present_document", arguments: "not json" } })).toEqual({
       kind: "tool_call",
-      name: "canvas_stop",
       arguments: null,
     });
     expect(parseRoomMessage({ ...call, properties: { name: "" } })).toEqual({ kind: "other" });
@@ -125,7 +124,7 @@ describe("applyRoomMessage", () => {
   it("leaves lines untouched for messages it does not use", () => {
     const lines = feed([utterance("user", "Hello", "a")]);
     expect(applyRoomMessage(lines, { kind: "other" })).toBe(lines);
-    expect(applyRoomMessage(lines, { kind: "tool_call", name: "canvas_show_page", arguments: { document_id: "df-343eb12a328d", page: 1 } })).toBe(lines);
+    expect(applyRoomMessage(lines, { kind: "tool_call", arguments: { document_id: "df-343eb12a328d", page: 1 } })).toBe(lines);
     expect(applyAppMessage(lines, { data: { event_type: "conversation.started_speaking" } })).toBe(lines);
     expect(applyAppMessage(lines, "not an event")).toBe(lines);
   });
@@ -143,5 +142,153 @@ describe("applyRoomMessage", () => {
     const snapshot = JSON.stringify(first);
     applyAppMessage(first, { data: streaming("pal", 1, "Hello there") });
     expect(JSON.stringify(first)).toBe(snapshot);
+  });
+});
+
+describe("speechParts", () => {
+  const ming = (text: string, over: Partial<TranscriptLine> = {}): TranscriptLine => ({
+    id: "ming:test",
+    who: "ming",
+    text,
+    final: true,
+    interrupted: false,
+    index: -1,
+    ...over,
+  });
+  const visitor = (text: string): TranscriptLine => ({ ...ming(text), id: "visitor:test", who: "visitor" });
+
+  it("holds one banned Ming sentence to the exact placeholder", () => {
+    expect(HELD_SPEECH).toBe("(Ove confirms that in writing.)");
+    expect(BANNED.test(HELD_SPEECH)).toBe(false);
+    expect(speechParts(ming("The first slice takes about two weeks."))).toEqual([{ text: HELD_SPEECH, held: true }]);
+    expect(speechParts(ming("The first slice takes about two weeks. Shall we look at the first slice?"))).toEqual([
+      { text: HELD_SPEECH, held: true },
+      { text: "Shall we look at the first slice?", held: false },
+    ]);
+  });
+
+  it("renders a clean line as one part equal to its text", () => {
+    expect(speechParts(ming("Then Ove confirms the plan in writing."))).toEqual([
+      { text: "Then Ove confirms the plan in writing.", held: false },
+    ]);
+    expect(speechParts(ming("We could ship by March."))).toEqual([{ text: "We could ship by March.", held: false }]);
+  });
+
+  it("passes visitor lines through verbatim, including amounts and dates", () => {
+    expect(speechParts(visitor("Our budget is about $50k."))).toEqual([{ text: "Our budget is about $50k.", held: false }]);
+    expect(speechParts(visitor("The first slice takes about two weeks."))).toEqual([
+      { text: "The first slice takes about two weeks.", held: false },
+    ]);
+  });
+
+  it("merges adjacent held sentences and keeps clean ones separate", () => {
+    expect(
+      speechParts(ming("Thanks for joining. That would cost around $40k. It is a team of three. Shall we look at the first slice?")),
+    ).toEqual([
+      { text: "Thanks for joining.", held: false },
+      { text: HELD_SPEECH, held: true },
+      { text: "Shall we look at the first slice?", held: false },
+    ]);
+    // A clean sentence between two held ones stays its own part.
+    expect(speechParts(ming("It costs $40k. Thanks for joining. It is a team of three."))).toEqual([
+      { text: HELD_SPEECH, held: true },
+      { text: "Thanks for joining.", held: false },
+      { text: HELD_SPEECH, held: true },
+    ]);
+  });
+
+  it("keeps separate parts when the kept text is clean (straddle check passes through)", () => {
+    // The whole-line hold below only fires when dropping held sentences
+    // would assemble a banned phrase from clean neighbours. With
+    // terminator-faithful fragments no BANNED alternative can span a
+    // boundary, so a mixed line keeps its parts here.
+    expect(speechParts(ming("We could ship by March. The first slice takes about two weeks."))).toEqual([
+      { text: "We could ship by March.", held: false },
+      { text: HELD_SPEECH, held: true },
+    ]);
+  });
+
+  it("flips a growing streaming line to held exactly when the banned word arrives", () => {
+    const growing = feed([streaming("pal", 0, "The first slice takes about two")]);
+    expect(speechParts(growing[0])).toEqual([{ text: "The first slice takes about two", held: false }]);
+    const held = feed([streaming("pal", 1, "The first slice takes about two weeks", { final: true })], growing);
+    expect(speechParts(held[0])).toEqual([{ text: HELD_SPEECH, held: true }]);
+  });
+
+  it("never leaves BANNED-matching text in a rendered non-held part (Finding 6 sweep)", () => {
+    const probes = [
+      "The first slice takes about two weeks.",
+      "Ove follows up this week.",
+      "That would cost around $40k.",
+      "We could ship by March.",
+      "A first-rate stack.",
+      "It is a team of three.",
+      "Roughly 1.5m in revenue.",
+      "We need three engineers.",
+      "I will check that next Tuesday.",
+      "Ove confirms this in writing.",
+      "(Ove confirms this in writing.)",
+      "Costs vary.",
+      "about 6 sprints",
+      "2026-10-13",
+    ];
+    for (const text of probes) {
+      const rendered = speechParts(ming(text))
+        .filter((part) => !part.held)
+        .map((part) => part.text)
+        .join(" ");
+      expect(BANNED.test(rendered), text).toBe(false);
+    }
+  });
+
+  it("holds the accepted over-block trio to one held part each", () => {
+    for (const text of ["Ove follows up this week.", "A first-rate stack.", "Do you have a rough cost in mind?"]) {
+      expect(speechParts(ming(text)), text).toEqual([{ text: HELD_SPEECH, held: true }]);
+    }
+  });
+
+  it("caches per line object without mutating it", () => {
+    const line = ming("The first slice takes about two weeks.");
+    const snapshot = JSON.stringify(line);
+    expect(speechParts(line)).toBe(speechParts(line));
+    expect(JSON.stringify(line)).toBe(snapshot);
+  });
+});
+
+describe("speechParts echo drop (UI review fix 1)", () => {
+  const ming = (text: string): TranscriptLine => ({
+    id: "ming:echo",
+    who: "ming",
+    text,
+    final: true,
+    interrupted: false,
+    index: -1,
+  });
+
+  it("renders SAY.blocked as exactly one kept part, with no placeholder echo", () => {
+    expect(speechParts(ming(SAY.blocked))).toEqual([{ text: "Ove confirms that in writing.", held: false }]);
+  });
+
+  it("drops the placeholder when the next sentence already says it", () => {
+    expect(speechParts(ming("The first slice takes about two weeks. Then Ove confirms the plan in writing."))).toEqual([
+      { text: "Then Ove confirms the plan in writing.", held: false },
+    ]);
+  });
+
+  it("drops the placeholder when the previous sentence already says it", () => {
+    expect(speechParts(ming("Ove confirms that in writing. That would cost around $40k."))).toEqual([
+      { text: "Ove confirms that in writing.", held: false },
+    ]);
+  });
+
+  it("keeps the placeholder next to an unrelated clean sentence", () => {
+    expect(speechParts(ming("That would cost around $40k. Shall we look at the first slice?"))).toEqual([
+      { text: HELD_SPEECH, held: true },
+      { text: "Shall we look at the first slice?", held: false },
+    ]);
+  });
+
+  it("keeps the placeholder on a fully held line", () => {
+    expect(speechParts(ming("That would cost around $40k."))).toEqual([{ text: HELD_SPEECH, held: true }]);
   });
 });

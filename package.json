@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "convex:env": "node scripts/convex-env.mjs"
+    "convex:env": "node scripts/convex-env.mjs",
+    "preflight": "node scripts/preflight.mjs"
   },
   "dependencies": {
     "@daily-co/daily-js": "^0.93.0",

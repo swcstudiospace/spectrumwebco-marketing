@@ -2,6 +2,7 @@ import { AGENT, BRAND, FOUNDER } from "./site";
 
 export const tavusReady = () => Boolean(process.env.TAVUS_API_KEY && process.env.TAVUS_PAL_ID);
 export const voiceReady = () => Boolean(process.env.TAVUS_API_KEY && process.env.TAVUS_OUTBOUND_PAL_ID);
+export const memoryOff = () => process.env.TAVUS_MEMORY === "off";
 
 export type Visit = {
   name: string;
@@ -19,6 +20,9 @@ export type Visit = {
   // name with a per-meeting marker for uncertain-create reconciliation;
   // omit it and the name keeps its legacy shape (no marker).
   meetingId?: string;
+  // The meeting was email-verified when this conversation was created;
+  // absent means unverified, so no memory tags.
+  verified?: boolean;
 };
 
 // Web Crypto, not node:crypto: this module is bundled for the default Convex runtime (meetings.ts and voice.ts
@@ -134,7 +138,7 @@ export async function startRoom(visit: Visit) {
       body: JSON.stringify({
         pal_id: process.env.TAVUS_PAL_ID,
         ...(process.env.TAVUS_FACE_ID ? { face_id: process.env.TAVUS_FACE_ID } : {}),
-        ...(process.env.TAVUS_MEMORY === "off" ? {} : { participant_tags: [await participantTag(visit.email)] }),
+        ...(memoryOff() || visit.verified !== true ? {} : { participant_tags: [await participantTag(visit.email)] }),
         conversation_name: conversationName,
       conversational_context: callContext({ ...visit, channel: "room" }),
       custom_greeting: greeting(visit),
@@ -210,7 +214,7 @@ export async function startConsentedVoice(visit: Visit) {
     body: JSON.stringify({
       pal_id: palId,
       audio_only: true,
-      ...(process.env.TAVUS_MEMORY === "off" ? {} : { participant_tags: [await participantTag(visit.email)] }),
+      ...(memoryOff() || visit.verified !== true ? {} : { participant_tags: [await participantTag(visit.email)] }),
       conversation_name: `Voice follow-up — ${visitorText(visit.name, 120)}`.slice(0, 120),
       conversational_context: callContext({ ...visit, channel: "voice" }),
       custom_greeting: voiceGreeting(visit),

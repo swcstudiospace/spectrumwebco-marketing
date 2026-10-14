@@ -1118,12 +1118,12 @@ export const booking = {
   host: {
     eyebrow: "Your host",
     title: "An SI Solutions Architect host. A human follow-up.",
-    body: `${AGENT}, our SI Solutions Architect powered by Tavus, joins the embedded video room on time, asks the right questions, captures the detail and sketches a candidate architecture and first slice as a draft. She can see your shared screen when you share it, keeps notes between calls booked with the same email address, may look up your business on the web to prepare, and can email you a chapter deck during the call. She won’t quote prices or make commitments — scope comes from Ove, in writing.`,
+    body: `${AGENT}, our SI Solutions Architect powered by Tavus, joins the embedded video room on time, asks the right questions, captures the detail and sketches a candidate architecture and first slice as a draft. She can see your shared screen when you share it, keeps notes between calls you join from the link in your email, may look up your business on the web to prepare, and can email you a chapter deck during the call. She won’t quote prices or make commitments — scope comes from Ove, in writing.`,
     points: [
       "Hosted in an embedded video room — join from any browser",
       "Transcribed so nothing gets lost; video isn’t recorded",
       "Sees your shared screen when you share it",
-      "Keeps notes between calls booked with the same email address",
+      "Keeps notes between calls you join from the link in your email",
       "Can email you a chapter deck during the call",
       "Ove follows up personally, usually within one business day",
     ],
@@ -1158,7 +1158,7 @@ export const booking = {
     pending: "We’ve got your request and will email your video room link shortly.",
     smsOptIn: {
       label: "Text me the meeting link",
-      hint: "Two texts at most: your meeting link when you book and your Build Plan link after the call, sent between 8am and 8pm Sydney time. You can opt out at any time.",
+      hint: "We’ll text this number once to ask you to reply YES. We send no meeting or Build Plan text until you do. After that: your meeting link, and your Build Plan link after the call. Texts go out between 8am and 8pm Sydney time, and you can reply STOP at any time to opt out.",
     },
   },
   offline: "Live booking is warming up — pick a time and we’ll confirm your invite by email.",

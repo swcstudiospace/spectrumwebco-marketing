@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { callContext, participantTag, startConsentedVoice, startRoom } from "./tavus";
+import { callContext, memoryOff, participantTag, startConsentedVoice, startRoom } from "./tavus";
 
 const visit = {
   name: "Ove Hansen",
@@ -50,6 +50,19 @@ describe("participantTag", () => {
   });
 });
 
+describe("memoryOff", () => {
+  it("is true only for exact off", () => {
+    delete process.env.TAVUS_MEMORY;
+    expect(memoryOff()).toBe(false);
+    process.env.TAVUS_MEMORY = "OFF";
+    expect(memoryOff()).toBe(false);
+    process.env.TAVUS_MEMORY = "  ";
+    expect(memoryOff()).toBe(false);
+    process.env.TAVUS_MEMORY = "off";
+    expect(memoryOff()).toBe(true);
+  });
+});
+
 describe("startConsentedVoice", () => {
   const voice = {
     name: visit.name,
@@ -63,17 +76,25 @@ describe("startConsentedVoice", () => {
     maxSeconds: visit.maxSeconds,
   };
 
-  it("sends participant_tags by default", async () => {
+  it("sends participant_tags for a verified meeting", async () => {
     const calls = installFetch();
-    await startConsentedVoice(voice);
+    await startConsentedVoice({ ...voice, verified: true });
     const body = JSON.parse(String(calls[0]?.init?.body));
     expect(body.participant_tags).toEqual([await participantTag(visit.email)]);
+  });
+
+  it("omits participant_tags for an unverified meeting", async () => {
+    for (const candidate of [{ ...voice }, { ...voice, verified: false }]) {
+      const calls = installFetch();
+      await startConsentedVoice(candidate);
+      expect("participant_tags" in JSON.parse(String(calls[0]?.init?.body))).toBe(false);
+    }
   });
 
   it("omits participant_tags when TAVUS_MEMORY is off", async () => {
     process.env.TAVUS_MEMORY = "off";
     const calls = installFetch();
-    await startConsentedVoice(voice);
+    await startConsentedVoice({ ...voice, verified: true });
     const body = JSON.parse(String(calls[0]?.init?.body));
     expect("participant_tags" in body).toBe(false);
   });
@@ -94,7 +115,7 @@ describe("startRoom", () => {
 
   it("creates the intro call without a meeting URL, with live captions on and nothing recorded", async () => {
     const calls = installFetch();
-    expect(await startRoom(room)).toEqual({ id: "c1", url: "https://tavus.daily.co/c1" });
+    expect(await startRoom({ ...room, verified: true })).toEqual({ id: "c1", url: "https://tavus.daily.co/c1" });
     const body = JSON.parse(String(calls[0]?.init?.body));
     expect(body).toMatchObject({
       pal_id: "pal",
@@ -107,10 +128,18 @@ describe("startRoom", () => {
     expect(body.conversation_name).toBe("Browser call — Ove Hansen");
   });
 
+  it("omits participant_tags for an unverified meeting", async () => {
+    for (const candidate of [{ ...room }, { ...room, verified: false }]) {
+      const calls = installFetch();
+      await startRoom(candidate);
+      expect("participant_tags" in JSON.parse(String(calls[0]?.init?.body))).toBe(false);
+    }
+  });
+
   it("omits participant_tags when TAVUS_MEMORY is off", async () => {
     process.env.TAVUS_MEMORY = "off";
     const calls = installFetch();
-    await startRoom(room);
+    await startRoom({ ...room, verified: true });
     expect("participant_tags" in JSON.parse(String(calls[0]?.init?.body))).toBe(false);
   });
 

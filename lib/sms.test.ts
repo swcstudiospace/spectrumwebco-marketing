@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { BANNED, SAY } from "@/convex/lib/draft";
+import { booking } from "./content";
 import { auMobile } from "./phone";
-import { DEFAULT_SENDER, SMS_ENDPOINT, SMS_OPTOUT_TOKEN, expandOptOutToken, isGsm7, isStopMessage, sendSms, smsConfig, smsFitsBudget, smsInviteText, smsPlanPdfText, smsQuietHours, smsSegments, smsText } from "./sms";
+import { DEFAULT_SENDER, SMS_ENDPOINT, SMS_OPTIN_REF, SMS_OPTOUT_TOKEN, expandOptOutToken, isGsm7, isStopMessage, isYesMessage, sendSms, smsConfig, smsFitsBudget, smsInviteText, smsOptinText, smsPlanPdfText, smsQuietHours, smsSegments, smsText } from "./sms";
 
 const CONFIG = { username: "api-user", password: "api-pass", sender: "SpectrumWeb" };
 
@@ -51,7 +53,7 @@ describe("sendSms", () => {
     expect(url).toBe(SMS_ENDPOINT);
     expect(init.headers.authorization).toBe(`Basic ${btoa("api-user:api-pass")}`);
     expect(init.headers["idempotency-key"]).toBe("msg_1");
-    expect(JSON.parse(init.body)).toEqual({ messages: [{ to: "61412345678", message: "hi", sender: "SpectrumWeb" }] });
+    expect(JSON.parse(init.body)).toEqual({ shorten_urls: false, messages: [{ to: "61412345678", message: "hi", sender: "SpectrumWeb" }] });
   });
 
   it("posts both real builders with the literal token unmodified", async () => {
@@ -77,11 +79,31 @@ describe("sendSms", () => {
 
   it("reports provider rejections and network errors", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ results: [{ status: "error", error: "Invalid sender" }] })));
-    expect(await sendSms("61412345678", "hi", CONFIG)).toEqual({ ok: false, status: 200, reason: "Invalid sender" });
+    expect(await sendSms("61412345678", "hi", CONFIG)).toEqual({ ok: false, status: 200, reason: "Invalid sender", blocked: false });
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ error: "Unauthorised" }, { status: 401 })));
-    expect(await sendSms("61412345678", "hi", CONFIG)).toEqual({ ok: false, status: 401, reason: "Unauthorised" });
+    expect(await sendSms("61412345678", "hi", CONFIG)).toEqual({ ok: false, status: 401, reason: "Unauthorised", blocked: false });
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("fetch failed")));
-    expect(await sendSms("61412345678", "hi", CONFIG)).toEqual({ ok: false, status: 0, reason: "TypeError" });
+    expect(await sendSms("61412345678", "hi", CONFIG)).toEqual({ ok: false, status: 0, reason: "TypeError", blocked: false });
+  });
+
+  it("passes custom_ref only when given and pins shorten_urls false", async () => {
+    const fetcher = vi.fn().mockResolvedValue(
+      Response.json({ status: "complete", total_cost: 1, results: [{ to: "61412345678", status: "success", cost: 1, message_id: "abc-123" }] }),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    await sendSms("61412345678", "hi", CONFIG, "msg_1", SMS_OPTIN_REF);
+    expect(JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body))).toEqual({
+      shorten_urls: false,
+      messages: [{ to: "61412345678", message: "hi", sender: "SpectrumWeb", custom_ref: SMS_OPTIN_REF }],
+    });
+    expect(SMS_OPTIN_REF).toBe("swc-optin");
+  });
+
+  it("reports blocked only on a blocked result status", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ results: [{ status: "blocked" }] })));
+    expect(await sendSms("61412345678", "hi", CONFIG)).toEqual({ ok: false, status: 200, reason: "blocked", blocked: true });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ results: [{ status: "error", error: "Invalid sender" }] })));
+    expect(await sendSms("61412345678", "hi", CONFIG)).toEqual({ ok: false, status: 200, reason: "Invalid sender", blocked: false });
   });
 });
 
@@ -95,7 +117,7 @@ describe("non-OTP templates", () => {
   });
 
   it("treats punctuated STOP words as opt-out without matching STOP inside other words", () => {
-    for (const text of ["STOP!", "Stop.", "END!!", "stop,", "QUIT?", "Cancel...", "STOP!! please"]) {
+    for (const text of ["STOP!", "Stop.", "END!!", "stop,", "QUIT?", "Cancel...", "STOP!! please", "reply stop", "Reply STOP"]) {
       expect(isStopMessage(text), text).toBe(true);
     }
     for (const text of ["please stop now", "don't stop", "stopwatch", "unstop", "hello there"]) {
@@ -175,6 +197,65 @@ describe("non-OTP templates", () => {
     expect(smsQuietHours(new Date("2026-10-09T03:00:00Z"))).toBe(false);
     expect(smsQuietHours(new Date("2026-10-09T12:00:00Z"))).toBe(true);
     expect(smsQuietHours(new Date("2026-10-08T20:30:00Z"))).toBe(true);
+  });
+});
+
+describe("sms double opt-in copy", () => {
+  it("keeps the checkbox label while the hint names the one confirmation text", () => {
+    expect(booking.states.smsOptIn.label).toBe("Text me the meeting link");
+    expect(booking.states.smsOptIn.hint).toBe(
+      "We’ll text this number once to ask you to reply YES. We send no meeting or Build Plan text until you do. After that: your meeting link, and your Build Plan link after the call. Texts go out between 8am and 8pm Sydney time, and you can reply STOP at any time to opt out.",
+    );
+  });
+
+  it("keeps the meeting confirmation to one link-free GSM-7 segment", () => {
+    const text = smsOptinText();
+    expect(text).toBe(
+      `Spectrum Web Co: reply YES to get your meeting link by text. If you did not book with us, ignore this.${SMS_OPTOUT_TOKEN}`,
+    );
+    expect(text).toContain("Spectrum Web Co");
+    expect(text).toContain("YES");
+    expect(text).not.toMatch(/http/);
+    expect(text.split(SMS_OPTOUT_TOKEN)[0]).not.toMatch(/[0-9$/]/);
+    const expanded = expandOptOutToken(text);
+    expect(expanded.length).toBe(122);
+    expect(isGsm7(expanded)).toBe(true);
+    expect(smsSegments(expanded)).toBe(1);
+    expect(smsFitsBudget(expanded, 1)).toBe(true);
+  });
+
+  it("keeps the plan-only confirmation to one link-free GSM-7 segment", () => {
+    const text = smsOptinText("plan");
+    expect(text).toBe(
+      `Spectrum Web Co: reply YES to get your Build Plan link by text. If you did not book with us, ignore this.${SMS_OPTOUT_TOKEN}`,
+    );
+    expect(text).toContain("Spectrum Web Co");
+    expect(text).toContain("YES");
+    expect(text).toContain("Build Plan");
+    expect(text).not.toMatch(/http/);
+    expect(text.split(SMS_OPTOUT_TOKEN)[0]).not.toMatch(/[0-9$/]/);
+    const expanded = expandOptOutToken(text);
+    expect(expanded.length).toBe(125);
+    expect(isGsm7(expanded)).toBe(true);
+    expect(smsSegments(expanded)).toBe(1);
+    expect(smsFitsBudget(expanded, 1)).toBe(true);
+  });
+
+  it("matches exactly yes or y, never a STOP-charged message", () => {
+    for (const text of ["YES", "yes", " Yes! ", "y", "Y.", "YES \u{1F44B}"]) {
+      expect(isYesMessage(text), text).toBe(true);
+    }
+    for (const text of ["yes please", "yeah", "ok", "yes stop", "stop", ""]) {
+      expect(isYesMessage(text), text).toBe(false);
+    }
+  });
+
+  it("keeps price, date, effort and team size off the consent surfaces", () => {
+    expect(BANNED.test(booking.states.smsOptIn.hint)).toBe(false);
+    expect(BANNED.test(smsOptinText())).toBe(false);
+    expect(BANNED.test(smsOptinText("plan"))).toBe(false);
+    expect(SAY.smsConsent).toBe("I can only text a number you've confirmed by replying YES to our text. Ove confirms it in writing.");
+    expect(BANNED.test(SAY.smsConsent)).toBe(false);
   });
 });
 

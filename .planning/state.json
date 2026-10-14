@@ -1,108 +1,58 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v2.0 — All-in Embedded Room",
+  "milestone": "v2.2 — Live Launch",
   "phases": [
     {
-      "number": "1",
-      "name": "Aimee Knowledge Base",
+      "number": "34",
+      "name": "In-Room Presentation Cues and Speech Guard",
       "status": "complete"
     },
     {
-      "number": "2",
-      "name": "Public KB Route",
+      "number": "35",
+      "name": "Hindsight Call Memory Writer",
       "status": "complete"
     },
     {
-      "number": "3",
-      "name": "PAL Provisioning",
-      "status": "pending"
-    },
-    {
-      "number": "4",
-      "name": "App Wiring",
-      "status": "pending"
-    },
-    {
-      "number": "5",
-      "name": "Verification",
-      "status": "pending"
-    },
-    {
-      "number": "6",
-      "name": "Mid-call Tools and Draft Card",
-      "status": "pending"
-    },
-    {
-      "number": "7",
-      "name": "Build Plans, Chapter Decks and Practice Transcripts",
+      "number": "36",
+      "name": "Booking Link Privacy and SMS Double Opt-in",
       "status": "complete"
     },
     {
-      "number": "8",
-      "name": "Consented Voice Follow-up",
+      "number": "37",
+      "name": "Voice Consent Payload and Pre-Provisioning Gate",
+      "status": "complete"
+    },
+    {
+      "number": "38",
+      "name": "PAL Re-provisioning and Knowledge Base",
       "status": "pending"
     },
     {
-      "number": "9",
-      "name": "New PAL Hardening",
+      "number": "39",
+      "name": "Production SMS Enablement",
       "status": "pending"
     },
     {
-      "number": "10",
-      "name": "Ming Chen Persona, Deployment Knowledge and Guardrails",
+      "number": "40",
+      "name": "Live Intro Call and Email Round Trip",
       "status": "pending"
     },
     {
-      "number": "11",
-      "name": "Rename aimee to ming",
-      "status": "complete"
-    },
-    {
-      "number": "12",
-      "name": "Enterprise PAL Configuration",
-      "status": "complete"
-    },
-    {
-      "number": "13",
-      "name": "Meeting Pipeline Wiring",
-      "status": "complete"
-    },
-    {
-      "number": "14",
-      "name": "Documentation and Privacy Copy",
-      "status": "complete"
-    },
-    {
-      "number": "15",
-      "name": "Live Provisioning and Cutover",
+      "number": "41",
+      "name": "Real-Device and Glass Sign-off",
       "status": "pending"
     },
     {
-      "number": "30",
-      "name": "SI Wording Across Meeting and Site",
-      "status": "complete"
-    },
-    {
-      "number": "31",
-      "name": "In-Video Generative UI Overlays",
-      "status": "pending"
-    },
-    {
-      "number": "32",
-      "name": "Crystal-Clear 3D Rendering",
-      "status": "complete"
-    },
-    {
-      "number": "33",
-      "name": "v2.0 Debt Closure",
+      "number": "42",
+      "name": "Opt-out, Quiet Hours, Newsletter and Verification Closeout",
       "status": "pending"
     }
   ],
   "next": {
-    "command": "/gsd-new-milestone",
-    "label": "Create the Live launch milestone (requirements and roadmap) from the v2.0 deferred live checks",
-    "reason": "v2.0 closed 2026-10-13 as an override closeout; its live checks carry forward"
+    "command": "/gsd:progress --next",
+    "label": "Advance to the next step (plan phase 38)",
+    "reason": "Phase 38 of 10 — needs a plan"
   },
-  "updated_at": "2026-10-13T00:58:20.877Z"
+  "updated_at": "2026-10-13T23:09:55.125Z"
 }

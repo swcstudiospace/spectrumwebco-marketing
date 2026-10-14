@@ -154,7 +154,11 @@ QA_KEYBOARD=1 node run.mjs                  # keyboard proof: activeElement
                                             # share (stub
                                             # `window.__qaStopSharing()`)
                                             # moves focus to Hide chapter
-                                            # with the sheet closed, plus
+                                            # with the sheet closed, and
+                                            # picking the open chapter again
+                                            # from the reopened sheet closes
+                                            # it with focus on Hide chapter,
+                                            # plus
                                             # focus-survives-switch: focus on
                                             # the deck Next button survives a
                                             # 1440→390 resize (Deck tab opens
@@ -183,17 +187,48 @@ QA_ALERT=1 node run.mjs                     # only the three alert cells
                                             # (writes alert.json)
 QA_PROBE=1 node run.mjs                      # only the desktop control-state
                                             # probe (writes probe.json)
-QA_CUES=1 node run.mjs                       # only the cue and Daily-error
-                                            # cells: cue-frame-open at
-                                            # 1440x900 and 390x844, then
-                                            # cue-frame-stop on the same
-                                            # 1440x900 page, cue-page-clamp
-                                            # and camera-error-alert at
+QA_CUES=1 node run.mjs                       # only the share, cue and Daily-error
+                                            # cells: share-frame-open at
+                                            # 1440x900 and 390x844 (stub
+                                            # `window.__qaStartSharing()`),
+                                            # then share-frame-stop on the
+                                            # same 1440x900 page (stub
+                                            # `window.__qaStopSharing()`),
+                                            # cue-doc-open, cue-page-clamp
+                                            # (loaded with `&lateprovider=1`
+                                            # and a `#k=` fragment, proving
+                                            # the emailed key survives the
+                                            # provider remount: the join args
+                                            # on `window.__JOIN_ARGS__`
+                                            # carry it with the fragment
+                                            # cleared), cue-unmapped,
+                                            # cue-share-stop (mapped cue,
+                                            # share start, share stop on the
+                                            # Chapters toggle) and
+                                            # cue-legacy-ignored, plus
+                                            # camera-error-alert, all at
                                             # 1440x900 (writes cue.json with
                                             # per-scenario records plus
-                                            # cue-*.png screenshots)
+                                            # cue-*.png and share-frame-*.png
+                                            # screenshots; cues go through
+                                            # `window.__qaCue(name, args)`
+                                            # with a neutral name and
+                                            # a `document_id`, except the
+                                            # legacy cell)
+QA_SPEECH=1 node run.mjs                     # only the speech-guard cells:
+                                            # speech-caption and speech-log
+                                            # at 1440x900 and 390x844 (stub
+                                            # `window.__qaSpeak(text, who)`;
+                                            # a partly held pal line, a fully
+                                            # held pal line, the blocked card
+                                            # line rendering without its
+                                            # placeholder, and a verbatim
+                                            # visitor line; writes speech.json
+                                            # with per-scenario records plus
+                                            # speech-*.png screenshots,
+                                            # including the held-caption and
+                                            # held-sheet captures)
 ```
-
 ## Viewports
 
 - `390x844`: mobile emulation, touch, deviceScaleFactor 3. Header 60px.
@@ -223,7 +258,7 @@ left-zone sides, PiP intersection, scroll), `pip` (presence, live camera
 track on `video[data-zone="pip"]`, sheet/alert intersection; the main
 video is the video without that attribute), `pipClearance` (the PiP
 intersects none of the chapter frame, the chapter iframe, the shared slide
-(`video[aria-label="The slide Ming is sharing"]`), or the sheet),
+(`video[aria-label^="The slide Ming is sharing"]`), or the sheet),
 `alert` (96px cap, internal scroll), `captionFit`/`alertFit` (plates no
 wider than the stage with no clipped horizontal overflow; the alert at most
 96px tall and inside its slot; the caption carries `tailVisible`, the last
@@ -269,14 +304,19 @@ Every file below lands in `results/` on a full sweep:
   depths on the four live states over 390x844, 360x740, 640x360, 568x320.
 - `alert-1440x900.png`, `alert-390x844.png`, `alert-568x320.png`: the
   in-room alert plate after the failing microphone toggle.
-- `control-probe-chip-hover.png`, `control-probe-tab-hover.png`,
-  `control-probe-pressed.png`, `control-probe-focus-callbar.png`,
-  `control-probe-focus-tabs.png`: the control-state crops at 1440x900.
-- `resize-*.png`, `keyboard-*.png`: the `QA_RESIZE` / `QA_KEYBOARD` proofs.
-- `cue-frame-open-1440x900.png`, `cue-frame-open-390x844.png`,
-  `cue-frame-stop-1440x900.png`, `cue-page-clamp-1440x900.png`,
+- `share-frame-open-1440x900.png`, `share-frame-open-390x844.png`,
+  `share-frame-stop-1440x900.png`, `cue-doc-open-1440x900.png`,
+  `cue-page-clamp-1440x900.png`, `cue-unmapped-1440x900.png`,
+  `cue-share-stop-1440x900.png`, `cue-legacy-ignored-1440x900.png`,
   `cue-camera-error-1440x900.png`, `cue.json`: the `QA_CUES=1` proof driving
-  the production tool-call and camera-error paths through the stub hooks.
+  the production screenVideo track, tool-call cue and camera-error paths
+  through the stub hooks.
+- `speech-1440x900.png`, `speech-390x844.png`,
+  `speech-held-1440x900.png`, `speech-held-390x844.png`,
+  `speech-held-sheet-390x844.png`, `speech.json`: the `QA_SPEECH=1` proof
+  driving the production transcript path through the stub speak hook,
+  asserting the held words never reach the caption or the Live log while
+  the placeholder, the clean sentence and the visitor line do.
 
 ## Honest limits
 
@@ -286,5 +326,5 @@ Every file below lands in `results/` on a full sweep:
 - The chapter PDF iframe paints black under headless screenshots (headless
   PDF viewer); presence, title and `src` are asserted, pixels are not.
 - No email or SMS is sent; all tokens are synthetic 32-hex fixtures.
-- Tool cues and Daily errors are synthesized through the stub with real
-  payload shapes; no Tavus room sent them.
+- Tool cues, share starts and stops, spoken lines and Daily errors are
+  synthesized through the stub with real payload shapes; no Tavus room sent them.

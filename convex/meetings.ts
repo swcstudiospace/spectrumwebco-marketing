@@ -4,7 +4,7 @@ import { action, internalAction, internalMutation, internalQuery, mutation, quer
 import { siteKey } from "./lib/keys";
 import { findMeetingByConversation } from "./lib/conversation";
 import { BEATS, fillFromDraft, hasRecapCardContent, type DraftCard } from "./lib/draft";
-import { SMS_MAX_PER_CALL } from "./lib/sms";
+import { SMS_MAX_PER_CALL, normalizeAuMobile, sydneyHour, smsAllowed } from "./lib/sms";
 import { RECAP_EVENT, recapFields, type Recap } from "./lib/recap";
 import { AGENT } from "./lib/site";
 import { ROOM_LEASE_MS } from "./lib/room";
@@ -43,7 +43,8 @@ const ref = {
   clearUncertain: makeFunctionReference<"mutation", { id: Id }, null>("meetings:clearRoomUncertain"),
   taken: makeFunctionReference<"query", { from: number; to: number }, { start: number; end: number }[]>("meetings:takenInternal"),
   summon: makeFunctionReference<"action", { id: Id }, string>("meetings:summon"),
-  notify: makeFunctionReference<"action", { id: Id; kind: "failed" | "recap" | "voice-recap" | "attendee-pdf" | "plan-sms" }, null>("meetings:notify"),
+  notify: makeFunctionReference<"action", { id: Id; kind: "failed" | "recap" | "voice-recap" | "attendee-pdf" | "plan-sms" | "optin-sms" | "invite-sms" }, null>("meetings:notify"),
+  remember: makeFunctionReference<"action", { id: Id; attempt?: number }, null>("memory:remember"),
 };
 
 type MeetingDoc = {
@@ -77,6 +78,8 @@ type MeetingDoc = {
   roomClaimedAt?: number;
   roomUncertainAt?: number;
   cardToken?: string;
+  emailKey?: string;
+  emailVerifiedAt?: number;
   draft?: DraftCard;
   transcript?: { role: "user" | "assistant"; content: string }[];
   recap?: Recap;
@@ -153,31 +156,6 @@ const errorText = (err: unknown) => (err instanceof Error ? err.message : String
 // the sendAttendeePdf email gate without importing server code.
 function hasDraftBeat(draft: DraftCard | undefined): boolean {
   return BEATS.some((beat) => typeof draft?.[beat] === "string" && (draft[beat] ?? "").length > 0);
-}
-// Convex-safe port of lib/phone.ts auMobile: the sweep pre-filters
-// permanently ineligible numbers (STOP / no plan consent) without importing
-// server-only code. The send path re-checks and stays the source of truth.
-function normalizeAuMobile(input: string): string | null {
-  let digits = input.replace(/[\s\-.()]/g, "").replace(/^\+/, "");
-  if (/^04\d{8}$/.test(digits)) digits = `61${digits.slice(1)}`;
-  if (/^6104\d{8}$/.test(digits)) digits = `61${digits.slice(3)}`;
-  return /^614\d{8}$/.test(digits) ? digits : null;
-}
-
-// Sydney hour for the plan-text retry hold (8pm–8am Sydney never texts).
-// Mirrors lib/sms.ts SMS_QUIET_START_HOUR/END without importing server code.
-// Null when the runtime has no time-zone data: callers treat that as quiet
-// (hold, consume nothing) rather than risk a night-time text.
-function sydneyHour(now: number): number | null {
-  try {
-    const hour = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Sydney", hour: "numeric", hour12: false }).format(
-      new Date(now),
-    );
-    const parsed = Number.parseInt(hour, 10);
-    return Number.isFinite(parsed) ? parsed % 24 : null;
-  } catch {
-    return null;
-  }
 }
 
 export const status = action({
@@ -287,6 +265,7 @@ export const create = internalMutation({
     const id = await ctx.db.insert("meetings", {
       ...args,
       cardToken: newToken(),
+      emailKey: newToken(),
       status: "scheduled",
       attempts: 0,
       lastError: "",
@@ -491,6 +470,7 @@ async function summonMeeting(ctx: ActionCtx, id: Id): Promise<"joined" | "skippe
       endsAt: meeting.endsAt,
       timezone: meeting.timezone,
       meetingId: String(id),
+      verified: typeof meeting.emailVerifiedAt === "number",
       callbackUrl: `${base}/api/tavus/webhook?key=${await siteKey("tavus")}`,
       maxSeconds: Math.max(600, Math.min(3600, Math.round((meeting.endsAt - Math.max(Date.now(), meeting.startsAt)) / 1000) + 300)),
     });
@@ -560,13 +540,15 @@ export const book = action({
       id: created.id as string,
       status: final?.status ?? "scheduled",
       cardToken: final?.cardToken ?? "",
+      emailKey: final?.emailKey ?? "",
       error: final?.lastError ?? "",
+      existing: created.existing === true,
     };
   },
 });
 
 export const notify = internalAction({
-  args: { id: v.id("meetings"), kind: v.union(v.literal("failed"), v.literal("recap"), v.literal("voice-recap"), v.literal("attendee-pdf"), v.literal("plan-sms")) },
+  args: { id: v.id("meetings"), kind: v.union(v.literal("failed"), v.literal("recap"), v.literal("voice-recap"), v.literal("attendee-pdf"), v.literal("plan-sms"), v.literal("optin-sms"), v.literal("invite-sms")) },
   handler: async (ctx, args) => {
     const meeting = await ctx.runQuery(ref.get, { id: args.id });
     if (!meeting) return null;
@@ -649,6 +631,10 @@ export const tavusEvent = mutation({
         ...(!meeting.transcript || send ? { recapDueAt: now + (analysed ? RECAP_RETRY_MS : RECAP_WAIT_MS) } : {}),
       };
       if (Object.keys(fields).length) await ctx.db.patch(meeting._id, fields);
+      // D-01: the post-call writer runs after this mutation commits, so the
+      // recap and attendee sends never wait on Hindsight. First arrival only:
+      // a duplicate transcription_ready never schedules a second write.
+      if (!meeting.transcript) await ctx.scheduler.runAfter(0, ref.remember, { id: meeting._id });
       return { duplicate: Boolean(meeting.recapSentAt), recap: send, channel, meeting: { ...meeting, ...fields, transcript, status: "completed" as const } };
     }
     if (args.event === RECAP_EVENT) {
@@ -901,7 +887,7 @@ export const sweep = internalMutation({
         .query("smsConsents")
         .withIndex("by_phone", (q) => q.eq("phone", to))
         .first();
-      if (!consent || consent.stopped || !consent.kinds.includes("plan")) continue;
+      if (!smsAllowed(consent, "plan")) continue;
       // Per-booking opt-in (D-03): this booking's checkbox, stored as
       // meetings.smsOptIn. Holds like quiet hours do, consuming no attempt.
       if (m.smsOptIn !== true) continue;

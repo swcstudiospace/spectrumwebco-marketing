@@ -1,23 +1,21 @@
 ---
 gsd_state_version: "1.0"
-milestone: v2.0
-milestone_name: All-in Embedded Room
-status: Awaiting next milestone
-stopped_at: "Milestone v2.0 closed 2026-10-13 as an override closeout (phase 33 last); next: merge PR #29, then /gsd-new-milestone for Live launch"
-last_updated: "2026-10-13T00:58:20.861Z"
+milestone: v2.2
+milestone_name: Live Launch
+current_phase: 38
+current_phase_name: PAL Re-provisioning and Knowledge Base
+status: planning
+stopped_at: Code phases 34-37.1 complete and verified; PR #30 Greptile loop, merge and production deploy next, then phase 38 (operator)
+last_updated: "2026-10-13T23:09:55.112Z"
 last_activity: 2026-10-13
-last_activity_desc: Milestone v2.0 completed and archived
-state_head: 12ddb53c6e1a18dce03884704190b8b21059a565
+last_activity_desc: Phase 37.1 complete, transitioned to Phase 38
+state_head: 44e0aec70e83b696e608ea6c8516bf0cc4b44359
 progress:
-  total_phases: 19
-  completed_phases: 9
-  total_plans: 25
-  completed_plans: 24
-  percent: 47
-  v1_phases: 7/15
-  v2_phases: 6/6
-current_phase: 33
-current_phase_name: v2.0 Debt Closure (last v2.0 phase; milestone closed)
+  total_phases: 10
+  completed_phases: 5
+  total_plans: 14
+  completed_plans: 14
+  percent: 44
 ---
 
 # Project State
@@ -27,20 +25,21 @@ current_phase_name: v2.0 Debt Closure (last v2.0 phase; milestone closed)
 See: .planning/PROJECT.md (updated 2026-10-13)
 
 **Core value:** Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified lead and a draft architecture, without ever quoting prices, dates or binding scope.
-**Current focus:** Planning the next milestone, Live launch. Milestone v2.0 (All-in Embedded Room) closed on 2026-10-13 as the owner-approved override closeout ("Fix the debt, then close"): phase 33 closed all 17 code-level debt items, and every open item is a human or live check carried into Live launch. Next: merge PR #29 (branch `gsd/v2.0-closeout`), then `/gsd-new-milestone`. Milestones v2.0 and v2.1 are archived under `.planning/milestones/`; their phase directories stay in `.planning/phases/` so the deferred `/gsd-verify-work` commands still resolve. No Tavus allocation is spent.
+**Current focus:** Milestone v2.2 Live Launch, Phase 34 (In-Room Presentation Cues and Speech Guard), ready to plan. The roadmap has nine phases (34-42): code phases 34-37 land and pass the phase 37 gate before any live step, then PAL re-provisioning (38) and production SMS enablement (39), then one live QA session graded as phases 40-42. Milestones v2.0 and v2.1 are archived under `.planning/milestones/`; their phase directories stay in `.planning/phases/` so the deferred `/gsd-verify-work` commands still resolve. No Tavus allocation is spent until phase 38.
 
 ## Current Position
 
-Phase: Milestone v2.0 complete (last phase 33, v2.0 Debt Closure)
-Plan: —
-Status: Awaiting next milestone (Live launch, not yet created)
-Last activity: 2026-10-13 — Milestone v2.0 completed and archived as an override closeout
-Next: merge PR #29, then `/gsd-new-milestone` for Live launch
+Phase: 38 — PAL Re-provisioning and Knowledge Base
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-10-13 — Phase 37.1 complete, transitioned to Phase 38
+
+Progress: [████░░░░░░] 44%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 17
+- Total plans completed: 31
 - Average duration: —
 - Total execution time: 0h
 
@@ -58,6 +57,11 @@ Next: merge PR #29, then `/gsd-new-milestone` for Live launch
 | 29 | 8 | - | - |
 | 30 | 1 | - | - |
 | 32 | 1 | - | - |
+| 34 | 4 | - | - |
+| 35 | 2 | - | - |
+| 36 | 3 | - | - |
+| 37 | 2 | - | - |
+| 37.1 | 3 | - | - |
 
 **Recent Trend:**
 - —
@@ -163,13 +167,20 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 - Open with no blocker: the human-gated live checks in the audit's human_checks, W-E (live Tavus field paths), IN-05 (Hindsight failure logging), two preview-only info items, and the owner-deferred `intake:recentIntake`.
 - Next milestone, Live launch: PAL re-provisioning and the knowledge recrawl, the v2.0 and v2.1 live verifications, SMS in production, live email and device checks, plus the code-fixable F6 (consent string vs boolean), F12 (deck cue tool names), F14 (unfiltered transcript speech) and the Hindsight writer. `intake:recentIntake` stays owner-deferred.
 
+### Milestone v2.2 Roadmap — 2026-10-13
+
+- PR #29 merged to main as a9c09f7. Milestone v2.2 Live Launch started on branch `gsd/live-launch` with 43 requirements (FIX 8, OPTIN 5, SMS 5, PROV 7, CALL 7, DEV 7, MAIL 4); the roadmap maps all 43 to phases 34-42 (numbering continues from phase 33, no decimal phases).
+- Owner ordering decision: every code phase lands before any live step, so re-provisioning sends the final tool schema and the live call tests final code. Code phases, grouped by blast radius: 34 in-room presentation cues and speech guard (FIX-02 to FIX-04), 35 Hindsight writer (FIX-05, FIX-06), 36 booking link privacy and SMS double opt-in (FIX-07, OPTIN-01 to OPTIN-05), 37 voice consent payload and the pre-provisioning gate (FIX-01, FIX-08). Phases 34, 35 and 36 are independent; 37 depends on all three and its gate is the entry criterion of phase 38.
+- Live phases: 38 PAL re-provisioning and knowledge base (operator, PROV-01 to PROV-07), 39 production SMS enablement (operator, SMS-01 to SMS-03), then one live QA session graded as 40 live intro call and email round trip (owner, CALL-02 to CALL-07, MAIL-01 to MAIL-03), 41 real-device and glass sign-off (owner, DEV-01 to DEV-07) and 42 opt-out, quiet hours, newsletter and verification closeout (operator and owner, SMS-04, SMS-05, MAIL-04, CALL-01). Phase 42 records the `/gsd-verify-work` result for every deferred phase below; MAIL-04 waits only on the owner reporting Supabase ACTIVE.
+- Not covered by a requirement and recorded as phase 38's entry criterion: the v2.2 code is merged and deployed to production (Vercel and the Sydney Convex deployment) before re-provisioning, so the provisioned tools call the final routes.
+
 ### Pending Todos
 
 - Closeout batch merged to main with the full stack (PR #21 + PR #25; gates green 2026-10-10) — the live call now grades it
 
 - Human VER-04 is deferred until allocation and user readiness return, then resume with `/gsd-verify-work 15`. The real room call must confirm Ming joins and follows the knowledge/guardrail flow, agreed beats land on the draft card, screen observation is consented, a requested deck arrives without a duplicate, follow-up preference lands on the card, and the chapter slide appears on the room screen. Confirm the intro recap's draft fields/perception, memory and correction on a second call, and the separately consented audio-only room/voice recap where required by the deferred phase criteria.
 - v2.1 closed on 2026-10-12 and v2.0 on 2026-10-13, both as owner-approved override closeouts (see Milestone v2.0 Closeout above). In the Live launch session, after the human results are recorded, resume `/gsd-verify-work 3`, `4`, `5`, `6`, `8`, `9` and `10` individually. Do not env-set TAVUS_PAL_ID back to pf4fee2148aa or TAVUS_FACE_ID back to r2821874203e: both already 400/404, and the swc-aimee documents are already gone.
-- Merge PR #29 (phase 33 debt closure plus the re-verifications), then create the Live launch milestone with `/gsd-new-milestone`.
+- Done 2026-10-13: PR #29 merged (a9c09f7) and the Live launch milestone created as v2.2 (roadmap phases 34-42).
 - Optional: recreate the Ming face from a widened (16:9) source image. Phoenix-4.5 faces cannot use green screen. Not required for the cutover that is already live.
 
 ### Blockers/Concerns
@@ -184,6 +195,10 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 - 2026-10-09: Convex production moved to Sydney (`loyal-scorpion-703`, ap-southeast-2; Virginia `doting-goshawk-680` left untouched for rollback). The project's default production deployment is still Virginia, so `npx convex deploy --prod` without the Sydney key targets Virginia; Vercel Production's deploy key is what points production at Sydney. Vercel functions run in `syd1` from commit `06d9740` on. Preview Convex (observed: `clean-toad-847`, `preview/aimee-meeting-tools`) is `aws-us-east-1`, and preview Vercel deployments built before that commit still run in `iad1`. See CONVEX-SETUP.md "Region"
 - 2026-10-10: Sydney Convex holds TAVUS_PAL_ID p3d4964b89c3 and TAVUS_OUTBOUND_PAL_ID p59f24f7ac73. A Start-now probe reached status live on that PAL and face r16378524035; the draft card returned 200; ending the Tavus conversation completed the meeting via the webhook. The meetings table has that one completed row. See MEETINGS-SETUP.md "Production ids".
 - Untracked stale Supabase artefacts in the working tree are out of scope; do not commit or delete
+
+### Roadmap Evolution
+
+- Phase 37.1 inserted after Phase 37: Memory identity verification: Greptile P1 on PR #30 (call memory trusted the typed booking email); owner chose verification through the emailed link (2026-10-13) (URGENT)
 
 ## Deferred Verification
 
@@ -205,6 +220,8 @@ All ten phases remain human-deferred. The user's explicit 2026-10-10 quota decis
 Phase 33 joined on 2026-10-12 under the owner's "Fix the debt, then close" decision: all 13 success criteria pass at code level (`aimee-33-VERIFICATION.md`, 9adfabd). Its live legs belong to the Live launch milestone: re-provision the meet PAL so the conferencing layer is gone and `--check` is clean (DEBT-11); delete the stale README knowledge document in Tavus (DEBT-09); run `--check` against real tool and document payloads (DEBT-13); real Hindsight recall scoped to each visitor (DEBT-07); a live booking, join, plan switch, camera error and recap round-trip; and a screen reader announcing "How we build, page 6" (DEBT-12).
 
 Milestone v2.1 (phases 22-28) code-level checks are tracked in each phase's VERIFICATION.md. Human-deferred, none runnable without the reserved Tavus allocation or authorised provider writes: (a) provisioning the PAL with `node scripts/tavus-pal.mjs` so Ming gets `swc_confirm_draft` and the Overlays prompt (phase 27); (b) the live AI scene on Vercel through OIDC (phase 27); (c) real Build Plan email with Ove's blind copy and the authorised plan link text (phases 24, 27); (d) a real room call on a phone and a desktop (phases 23, 27). Phase 28 adds browser-rendered proof of the room and PDF layout; real-device and live-video checks stay in the human QA script in MEETINGS-SETUP.md.
+
+Milestone v2.2 schedules these: phase 38 runs the provisioning and knowledge legs (v2.0 phases 3, 5, 8, 9, 10, 15, 33; v2.1 phases 27, 28), phase 39 the production SMS prerequisites, phases 40 and 41 the live call, email and device legs, and phase 42 records the `/gsd-verify-work` result for every row above and for v2.1 phases 23, 24, 27 and 28.
 
 ## Deferred Items
 
@@ -230,11 +247,12 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-10-13
-Stopped at: milestone v2.0 closed as an override closeout (archived under `.planning/milestones/`); PR #29 open
-Resume with: merge PR #29, then `/gsd-new-milestone` to create the Live launch milestone from the v2.0 deferred live checks. In its live session run `/gsd-verify-work 15` (the VER-04 human room call), `/gsd-verify-work 33` after re-provisioning the meet PAL, `/gsd-verify-work 31` (real Tavus video legibility through the 0.70 glass, iOS Safari and Android Chrome backdrop-filter, the owner's transparency sign-off; harness evidence in `.planning/phases/aimee-31-in-video-generative-ui-overlays/evidence/`), then `3`, `4`, `5`, `6`, `8`, `9` and `10` individually, and the v2.1 checks `/gsd-verify-work 23`, `24`, `27` and `28`. Phases 30-33 are executed; never re-plan them. The KB wording change (phase 30) and the in-video position wording (phase 31) reach Ming's spoken answers only after the owner-run Tavus recrawl. Enabling texts in production is a separate operator step (provider credentials, a sender, the Webhook Signing Secret as `MOBILE_MESSAGE_WEBHOOK_SECRET`, `https://<site>/api/sms/inbound` registered in the provider dashboard).
+Stopped at: Code phases 34-37.1 complete and verified; PR #30 Greptile loop, merge and production deploy next, then phase 38 (operator)
+Resume with: finish the Greptile loop on PR #30 (`gsd/live-launch`), merge, and confirm the production deploy. Then phase 38 (re-provisioning and recrawl, with `TAVUS_CHAPTER_DOCUMENTS` set from the provisioning output) and phase 39 (production SMS on the dedicated number), then the live QA session graded as phases 40-42, with CALL-07 graded through emailed links. That session resumes `/gsd-verify-work 15`, `33`, `31`, `3`, `4`, `5`, `6`, `8`, `9`, `10` and the v2.1 checks `23`, `24`, `27` and `28`. No Tavus allocation, provisioning, recrawl or provider write runs before `npm run preflight` exits 0 on the merged code. Phases 30-37.1 are executed; never re-plan them.
 
 ## Operator Next Steps
 
-- Merge PR #29 (phase 33 debt closure plus the re-verifications, branch `gsd/v2.0-closeout`)
-- Start the Live launch milestone with /gsd-new-milestone: PAL re-provisioning and the knowledge recrawl, the v2.0 and v2.1 live verifications, SMS in production, live email and device checks, and the code-fixable F6, F12, F14 and the Hindsight writer
+- Code phases 34-37.1 are done: planned, executed, reviewed, secured, validated and verified. Ship PR #30, then rerun `npm run preflight` on the merged main before phase 38
+- Merge and deploy the v2.2 code, then run phase 38 (PAL re-provisioning, README removal, recrawl, `--check`, Convex env) and phase 39 (dedicated Mobile Message sender, credentials, `MOBILE_MESSAGE_WEBHOOK_SECRET`, `https://<site>/api/sms/inbound` registered)
+- Schedule the owner's live QA session (phases 40-42) on the reserved Tavus allocation with a real iPhone, a real Android phone and a laptop
 - Keep `intake:recentIntake` owner-deferred; do not change it without the owner's decision

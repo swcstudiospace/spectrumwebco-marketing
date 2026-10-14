@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { convexCall } from "@/lib/convex/server";
 import { auMobile } from "@/lib/phone";
-import { isStopMessage } from "@/lib/sms";
+import { SMS_OPTIN_REF, isStopMessage, isYesMessage } from "@/lib/sms";
 import { toolSecret, unauthorised } from "@/lib/tavus-tool-body";
 
 export const runtime = "nodejs";
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
   const actual = Buffer.from(signature, "utf8");
   const wanted = Buffer.from(expected, "utf8");
   if (actual.length !== wanted.length || !timingSafeEqual(actual, wanted)) return unauthorised();
-  let event: { type?: unknown; sender?: unknown; message?: unknown };
+  let event: { type?: unknown; sender?: unknown; message?: unknown; original_custom_ref?: unknown };
   try {
     event = JSON.parse(new TextDecoder("utf-8").decode(bytes));
   } catch {
@@ -78,16 +78,25 @@ export async function POST(request: Request) {
   if (!event || typeof event !== "object" || Array.isArray(event)) return ack();
   const type = typeof event.type === "string" ? event.type : "";
   const message = typeof event.message === "string" ? event.message : "";
-  const shouldRecord = type === "unsubscribe" || (type === "inbound" && isStopMessage(message));
-  if (!shouldRecord) return ack();
+  const ref = typeof event.original_custom_ref === "string" ? event.original_custom_ref : "";
+  // STOP first: an unsubscribe, or an inbound STOP word, records the
+  // opt-out. Otherwise an inbound YES bound to our confirmation text
+  // confirms; anything else is acknowledged and ignored.
+  const stop = type === "unsubscribe" || (type === "inbound" && isStopMessage(message));
+  const yes = !stop && type === "inbound" && isYesMessage(message) && ref === SMS_OPTIN_REF;
+  if (!stop && !yes) return ack();
   // Sender only: the provider-owned recipient number never identifies the
   // visitor, so a sender that is not an AU mobile is ignored with a 200.
   const phone = typeof event.sender === "string" ? auMobile(event.sender) : null;
   if (!phone) return ack();
   try {
-    await convexCall("mutation", "sms:recordStop", { secret: toolSecret(), phone });
+    await convexCall("mutation", stop ? "sms:recordStop" : "sms:confirmOptin", { secret: toolSecret(), phone });
   } catch {
+    // The provider retries non-2xx up to 10 times re-signed: a lost YES or
+    // STOP is redelivered, and both mutations are idempotent. The log
+    // carries no number or text.
     console.error("sms inbound failed", { hop: "convex" });
+    return new Response(null, { status: 503 });
   }
   return ack();
 }

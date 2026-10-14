@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ROOM_GRACE_MS, ROOM_LEAD_MS, ROOM_MIN_LEFT_MS, roomAccess, type RoomFacts } from "./room";
+import { emailKeyMatches, ROOM_GRACE_MS, ROOM_LEAD_MS, ROOM_MIN_LEFT_MS, roomAccess, type RoomFacts } from "./room";
 
 const START = 1_800_000_000_000;
 const END = START + 30 * 60_000;
@@ -60,5 +60,32 @@ describe("roomAccess join-state matrix", () => {
 
   it("closes a roomless slot inside the minimum-left window", () => {
     expect(roomAccess(facts(), END - ROOM_MIN_LEFT_MS + 1)).toEqual({ state: "over" });
+  });
+});
+
+describe("emailKeyMatches", () => {
+  const key = "a".repeat(32);
+
+  it("matches an identical pair", () => {
+    expect(emailKeyMatches(key, key)).toBe(true);
+  });
+
+  it("rejects a key that differs by one character", () => {
+    expect(emailKeyMatches(key, `${"a".repeat(31)}b`)).toBe(false);
+  });
+
+  it("rejects an absent stored or presented key", () => {
+    expect(emailKeyMatches(undefined, key)).toBe(false);
+    expect(emailKeyMatches(key, undefined)).toBe(false);
+    expect(emailKeyMatches(undefined, undefined)).toBe(false);
+  });
+
+  it("rejects malformed shapes on either side", () => {
+    expect(emailKeyMatches("A".repeat(32), "A".repeat(32))).toBe(false);
+    expect(emailKeyMatches("a".repeat(31), "a".repeat(31))).toBe(false);
+    expect(emailKeyMatches("a".repeat(33), "a".repeat(33))).toBe(false);
+    expect(emailKeyMatches(`k=${key}`, `k=${key}`)).toBe(false);
+    expect(emailKeyMatches("", "")).toBe(false);
+    expect(emailKeyMatches(key, "A".repeat(32))).toBe(false);
   });
 });

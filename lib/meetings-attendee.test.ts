@@ -12,6 +12,7 @@ const call = vi.mocked(convexCall);
 const mailPdf = vi.mocked(mailBuildPlanPdf);
 
 const TOKEN = "ab".repeat(16);
+const KEY = "c".repeat(32);
 
 function meeting(over: Partial<Meeting> = {}): Meeting {
   return {
@@ -25,6 +26,7 @@ function meeting(over: Partial<Meeting> = {}): Meeting {
     timezone: "Australia/Sydney",
     siteUrl: "https://example.test",
     cardToken: TOKEN,
+    emailKey: KEY,
     status: "completed",
     lastError: "",
     draft: { planId: "video-intake", goal: "Shape the intake flow" },
@@ -74,6 +76,7 @@ describe("sendAttendeePdf", () => {
       cardUrl: `https://example.test/meeting/${TOKEN}`,
       idempotencyKey: "swc-build-plan-meet1",
     });
+    expect(String(mailPdf.mock.calls[0]?.[0].cardUrl)).not.toContain("#k=");
     expect(call.mock.calls.map(([, name]) => name)).toEqual([
       "meetings:claimBuildPlanPdf",
       "meetings:markBuildPlanPdfSent",
@@ -143,7 +146,13 @@ describe("sendAttendeePdf", () => {
 });
 
 describe("sendAttendeePdf plan link text", () => {
-  const consent = { phone: "61412345678", consentedAt: Date.now(), kinds: ["invite", "plan"], stopped: false };
+  const consent: { phone: string; consentedAt: number; confirmedAt?: number; kinds: string[]; stopped: boolean } = {
+    phone: "61412345678",
+    consentedAt: Date.now(),
+    confirmedAt: Date.now(),
+    kinds: ["invite", "plan"],
+    stopped: false,
+  };
 
   function mockSms(overrides: {
     consent?: typeof consent | null;
@@ -197,6 +206,7 @@ describe("sendAttendeePdf plan link text", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(sentMessage(fetcher).to).toBe("61412345678");
     expect(sentMessage(fetcher).message).toContain(`/meeting/${TOKEN}/plan.pdf`);
+    expect(sentMessage(fetcher).message).not.toContain(KEY);
     // The provider body carries the literal token; the one-segment budget
     // holds on the 20-character expanded form.
     expect(sentMessage(fetcher).message.endsWith(SMS_OPTOUT_TOKEN)).toBe(true);
@@ -211,6 +221,21 @@ describe("sendAttendeePdf plan link text", () => {
     const fetcher = mockSms({ consent: { ...consent, kinds: ["invite"] } });
     expect(await sendAttendeePdf(smsMeeting())).toBe(true);
     expect(fetcher).not.toHaveBeenCalled();
+    expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
+  });
+
+  it("skips the text for a legacy row with kinds but no confirmedAt", async () => {
+    const fetcher = mockSms({ consent: { ...consent, confirmedAt: undefined } });
+    expect(await sendAttendeePdf(smsMeeting())).toBe(true);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
+  });
+
+  it("skips the text for a confirmed number that later replied STOP and keeps the email result", async () => {
+    const fetcher = mockSms({ consent: { ...consent, stopped: true } });
+    expect(await sendAttendeePdf(smsMeeting())).toBe(true);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(call.mock.calls.some(([, name]) => name === "sms:recordInviteSms")).toBe(false);
     expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
   });
 
@@ -259,6 +284,21 @@ describe("sendAttendeePdf plan link text", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(call.mock.calls.some(([, name]) => name === "meetings:markBuildPlanPdfSent")).toBe(true);
     expect(call.mock.calls.some(([, name]) => name === "sms:releaseInviteSms")).toBe(true);
+    expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
+  });
+
+  it("records STOP when the provider blocks the plan text", async () => {
+    mockSms();
+    const blocked = vi.fn().mockResolvedValue(
+      Response.json({ results: [{ to: "61412345678", status: "blocked" }] }),
+    );
+    vi.stubGlobal("fetch", blocked);
+    expect(await sendAttendeePdf(smsMeeting())).toBe(true);
+    expect(blocked).toHaveBeenCalledTimes(1);
+    expect(call.mock.calls.some(([, name]) => name === "sms:releaseInviteSms")).toBe(true);
+    expect(call.mock.calls.find(([, name]) => name === "sms:recordStop")?.[2]).toMatchObject({
+      phone: "61412345678",
+    });
     expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(false);
   });
 

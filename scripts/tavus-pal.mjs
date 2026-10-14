@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { tsImport } from "tsx/esm/api";
 
 const load = (path) => tsImport(path, import.meta.url);
-const [{ AGENT, AGENT_SURNAME, BRAND, FOUNDER, FOUNDER_ROLE }, content, recapModule, { siteKey }, { BUILD_PLANS }, { attachedSkills, diffPal, hasDrift }, { listDocuments }] =
+const [{ AGENT, AGENT_SURNAME, BRAND, FOUNDER, FOUNDER_ROLE }, content, recapModule, { siteKey }, { BUILD_PLANS }, { attachedSkills, diffPal, hasDrift }, { listDocuments }, { formatChapterDocuments }] =
   await Promise.all([
     load("../convex/lib/site.ts"),
     load("../lib/content.ts"),
@@ -11,6 +11,7 @@ const [{ AGENT, AGENT_SURNAME, BRAND, FOUNDER, FOUNDER_ROLE }, content, recapMod
     load("../lib/ming-plans.ts"),
     load("../lib/tavus-drift.ts"),
     load("../lib/ming-kb.ts"),
+    load("../convex/lib/room.ts"),
   ]);
 const { site, home, services, products, tools, booking, contact } = content;
 const { RECAP_EVENT, RECAP_PARAMS, RECAP_QUESTIONS_PARAM, RECAP_TOOL } = recapModule;
@@ -270,7 +271,7 @@ ${outbound ? "" : overlaysSection}
 Only describe a screen the visitor chose to share; look away from credentials or personal data. Note both views when two people disagree.
 
 ## Memory
-Notes carry across calls with the same email; take corrections. Never claim to remember a stranger.
+Notes carry across calls joined from the emailed link; take corrections. Never claim to remember a stranger.
 
 ## Web search scope
 Search the web only for current facts; say when something came from the web, never as our scope.
@@ -571,7 +572,7 @@ const guardrails = [
   },
   {
     guardrail_name: "memory_transparency",
-    guardrail_prompt: `Notes carry across calls with the same email. Say so when you use a remembered note, correct it when the visitor corrects you, and never claim to remember another person.`,
+    guardrail_prompt: `Notes carry across calls joined from the emailed link. Say so when you use a remembered note, correct it when the visitor corrects you, and never claim to remember another person.`,
   },
   {
     guardrail_name: "screen_share_consent",
@@ -1073,12 +1074,12 @@ async function upsertPresentationDoc(name, existing) {
 async function upsertPresentations() {
   try {
     const existing = await listTaggedDocuments();
-    const ids = [];
+    const pairs = [];
     for (const name of CHAPTERS) {
       const id = await upsertPresentationDoc(name, existing);
-      if (id) ids.push(id);
+      if (id) pairs.push({ slug: name, id });
     }
-    return ids;
+    return pairs;
   } catch (err) {
     console.warn(`Presentation documents skipped: ${err.message}`);
     return [];
@@ -1183,12 +1184,16 @@ async function main() {
   // With --skip-documents, keep whatever tagged documents already exist rather than uploading or recrawling.
   const documentIds = skipDocuments ? (await listTaggedDocuments()).map((doc) => doc.document_id) : await upsertDocuments();
   // Presentation accepts PDFs and images only. Markdown knowledge docs are not slides.
-  let presentationIds = [];
-  if (!skipDocuments) presentationIds = await upsertPresentations();
+  let presentationPairs = [];
+  if (!skipDocuments) presentationPairs = await upsertPresentations();
   else {
     const tagged = await listTaggedDocuments();
-    presentationIds = CHAPTERS.map((name) => tagged.find((doc) => doc.document_name === name)?.document_id).filter(Boolean);
+    presentationPairs = CHAPTERS.map((name) => {
+      const id = tagged.find((doc) => doc.document_name === name)?.document_id;
+      return typeof id === "string" && id ? { slug: name, id } : null;
+    }).filter(Boolean);
   }
+  const presentationIds = presentationPairs.map((pair) => pair.id);
   for (const presentationId of presentationIds) {
     if (!documentIds.includes(presentationId)) documentIds.push(presentationId);
   }
@@ -1249,6 +1254,11 @@ async function main() {
   console.log(lookupId ? `Build-plan lookup: ${lookupId} -> ${siteUrl}/api/tavus/tools/build-plan` : "Build-plan lookup: not configured");
   console.log(extraIds.filter(Boolean).length ? `Room tools: ${extraIds.filter(Boolean).join(", ")}` : "Room tools: not configured");
   console.log(presentationIds.length ? `Presentations: ${presentationIds.join(", ")}` : "Presentation: not attached");
+  if (!outbound && presentationPairs.length) {
+    const chapterDocuments = formatChapterDocuments(presentationPairs);
+    console.log(`TAVUS_CHAPTER_DOCUMENTS=${chapterDocuments}`);
+    console.log(`Next: npx convex env set --prod TAVUS_CHAPTER_DOCUMENTS ${chapterDocuments}`);
+  }
   console.log(`System prompt: about ${Math.round(systemPrompt.length / 4)} tokens.`);
   if (!current) {
     const idVar = outbound ? "TAVUS_OUTBOUND_PAL_ID" : "TAVUS_PAL_ID";
@@ -1314,13 +1324,28 @@ async function checkDrift() {
     console.warn(`Pronunciation dictionaries not readable: ${err.message}`);
   }
   let liveReadyDocumentNames = null;
+  let liveChapterDocuments = null;
   try {
     // document_name and status are the documented list fields; the tag
     // filter is already in the listTaggedDocuments query.
-    liveReadyDocumentNames = (await listTaggedDocuments())
-      .filter((doc) => doc.status === "ready")
-      .map((doc) => doc.document_name)
-      .filter((name) => typeof name === "string");
+    const readyDocs = (await listTaggedDocuments()).filter((doc) => doc.status === "ready");
+    liveReadyDocumentNames = readyDocs.map((doc) => doc.document_name).filter((name) => typeof name === "string");
+    // The outbound profile carries no presentations, so its check skips the
+    // chapter documents row by passing a null live map with no expectation.
+    if (!outbound) {
+      const chapterSlugs = new Set(CHAPTERS);
+      const seenSlugs = new Set();
+      const chapterMap = Object.create(null);
+      for (const doc of readyDocs) {
+        const name = doc?.document_name;
+        const id = doc?.document_id;
+        if (typeof name !== "string" || !chapterSlugs.has(name) || typeof id !== "string" || !id) continue;
+        if (seenSlugs.has(name) || Object.prototype.hasOwnProperty.call(chapterMap, id)) continue;
+        seenSlugs.add(name);
+        chapterMap[id] = name;
+      }
+      liveChapterDocuments = chapterMap;
+    }
   } catch (err) {
     console.warn(`Knowledge documents not readable: ${err.message}`);
   }
@@ -1333,6 +1358,7 @@ async function checkDrift() {
     verbalDisclosure: authored.verbal_disclosure,
     visualDisclosure: authored.visual_disclosure,
     ...(faceId ? { defaultFaceId: faceId } : {}),
+    ...(env("TAVUS_CHAPTER_DOCUMENTS") && !outbound ? { chapterDocuments: env("TAVUS_CHAPTER_DOCUMENTS") } : {}),
     documentTag: TAG,
     layers,
     objectiveNames: objectives.map((objective) => objective.objective_name),
@@ -1351,6 +1377,7 @@ async function checkDrift() {
     liveAttachedSkills,
     liveDictionaryName,
     liveReadyDocumentNames,
+    liveChapterDocuments,
     liveMcpConnectors: liveMcp && Array.isArray(liveMcp.connectors) ? liveMcp.connectors.filter((id) => typeof id === "string") : null,
   });
   for (const row of rows) {

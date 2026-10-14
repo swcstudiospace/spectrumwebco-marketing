@@ -15,6 +15,21 @@ Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified 
 - **Success metric**: Intro calls that end with a complete recap (goals, current state, constraints, candidate architecture, first slice, next step).
 - **Strategy notes**: /root/.claude/plans/so-please-firstly-clone-drifting-island.md (approved plan).
 
+## Current Milestone: v2.2 Live Launch
+
+**Goal:** Land the remaining code fixes, then put Ming in front of real visitors by re-provisioning both PALs, enabling production texts with double opt-in and grading every deferred v2.0 and v2.1 live verification in one live session on real devices and real email.
+
+**Target features:**
+- Code fixes before the live call: F6 (voice consent reaches the route as a native boolean), F12 (deck cues follow what Tavus actually sends, not the assumed `canvas_show_page`/`canvas_stop` names and slug or URL arguments), F14 (Ming's speech is guarded in the transcript and captions), the Hindsight writer under the visitor's participant tag with its failure logging (IN-05), and U-2b (the repeat-booking path no longer hands out a meeting's card link)
+- SMS double opt-in: a confirming reply before consent counts, STOP at any point, nothing sent without confirmation
+- Production SMS on a dedicated number (replies possible; the platform appends a STOP instruction), with credentials and the signed inbound webhook
+- PAL re-provisioning from `scripts/tavus-pal.mjs` (meet and `--outbound`) with no conferencing layer and the in-video prompt, the stale README document deleted, the knowledge base recrawled and `--check` clean for both profiles
+- One live verification session following the MEETINGS-SETUP.md human QA script, grading v2.0 phases 3-6, 8-10, 15, 31, 33 and v2.1 phases 23, 24, 27, 28
+- Device checks: iOS Safari and Android Chrome joins, glass legibility and the owner's 0.70 sign-off, 3D sharpness on a DPR 3 phone, a screen reader on the clamped chapter frame title
+- Live email: invitation with the `.ics`, owner recap, the attendee Build Plan once with Ove's blind copy, and the newsletter send once Supabase is ACTIVE
+
+Scheduled reminder texts stay deferred, and `intake:recentIntake` stays owner-deferred. Requirements: `.planning/REQUIREMENTS.md`.
+
 ## Requirements
 
 ### Validated
@@ -48,18 +63,15 @@ Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified 
 
 ### Active
 
-Next milestone: Live launch (scope agreed with the owner at the v2.0 close; requirements and roadmap come from `/gsd-new-milestone`).
+Milestone v2.2 Live Launch (owner decisions 2026-10-13; requirement ids in `.planning/REQUIREMENTS.md`):
 
-- [ ] Re-provision both PALs from the script (`node scripts/tavus-pal.mjs` and `--outbound`) so the meet PAL has no conferencing layer and `--check` is clean against live tool and document payloads (also confirms W-E), then recrawl the knowledge base and delete the stale README document in Tavus, so the SI and in-video wording reach Ming
-- [ ] v2.0 live verifications: the Phase 15 VER-04 human room call (Ming joins, reads a shared screen, captures beats, emails a deck, records a follow-up preference, memory on a second call, the chapter on the room screen) and `/gsd-verify-work` for phases 3, 4, 5, 6, 8, 9, 10, 15, 31 and 33, including glass legibility on real video, real Hindsight recall per visitor, a live booking, join, plan switch, camera error and recap round-trip, and a screen reader announcing "How we build, page 6"
-- [ ] v2.1 live checks, acknowledged as deferred at its override closeout: a provisioned PAL calling `swc_confirm_draft`, a live AI scene on Vercel OIDC, a real Build Plan email with the blind copy, a real room call on a phone and a desktop, iOS Safari and Android Chrome, and the nine-step human QA script in MEETINGS-SETUP.md
-- [ ] Enable texts in production: provider credentials, a sender, the Webhook Signing Secret as `MOBILE_MESSAGE_WEBHOOK_SECRET`, and `https://<site>/api/sms/inbound` registered in the provider dashboard (no `MOBILE_MESSAGE_*` names are set in production today, so no text can be sent); live STOP (F17) depends on it
-- [ ] Live email and device checks: real confirmation, invitation, recap and Build Plan emails, iOS Safari and Android Chrome, 3D sharpness on a real DPR 3 phone
-- [ ] F6: the voice tool sends consent as the string "{consent}" while the route requires a boolean true
-- [ ] F12: deck cues assume the Tavus tool names `canvas_show_page`/`canvas_stop` and slug or URL arguments
-- [ ] F14: transcript and captions render Ming's speech unfiltered; only the PAL's verbal guardrails cover it
-- [ ] The Hindsight writer, with its failure logging (IN-05)
-- [ ] Decide whether SMS consent needs double opt-in: a booking with a ticked box and any Australian mobile number records consent for a number the booker does not prove they own (pre-existing; see the v2.1 audit)
+- [ ] Code fixes land before the live call (FIX): F6, the voice tool's consent reaches the route as a native boolean; F12, deck cues follow the signals Tavus documents and the chapter document ids the script uploads, not the assumed `canvas_show_page`/`canvas_stop` names; F14, Ming's speech passes the banned-content guard before it shows in the transcript and captions; the Hindsight writer retains call notes under the visitor's participant tag, with its failure logging (IN-05); U-2b, a repeat booking with a known email and exact slot no longer returns that meeting's card link
+- [ ] SMS double opt-in (OPTIN): consent counts only after a confirming reply to one confirmation text, STOP works at any point, and no meeting or plan text goes to an unconfirmed number (closes U-1)
+- [ ] Production SMS on a dedicated number (SMS): provider credentials, the Webhook Signing Secret as `MOBILE_MESSAGE_WEBHOOK_SECRET`, `https://<site>/api/sms/inbound` registered in the provider dashboard (no `MOBILE_MESSAGE_*` names are set in production today, so no text can be sent), then live opt-in, STOP (F17) and quiet hours on a real phone
+- [ ] Re-provision both PALs from the script after the code fixes (PROV): `node scripts/tavus-pal.mjs` and `--outbound`, so the meet PAL has no conferencing layer and carries the in-video prompt, the stale README document is deleted in Tavus, the knowledge base is recrawled so the SI and in-video wording reach Ming, and `--check` is clean for both profiles against live tool and document payloads (also confirms W-E)
+- [ ] One live verification session (CALL) on the nine-step human QA script in MEETINGS-SETUP.md, grading the deferred verifications of v2.0 phases 3, 4, 5, 6, 8, 9, 10, 15, 31 and 33 (including the Phase 15 VER-04 room call, memory on a second call, the live booking, join, plan switch, camera error and recap round-trip) and v2.1 phases 23, 24, 27 and 28 (a provisioned PAL calling `swc_confirm_draft`, a live AI scene on Vercel OIDC, the agenda in a real room)
+- [ ] Device checks (DEV): iOS Safari and Android Chrome joins from the email and text links, glass legibility on real video and the owner's 0.70 sign-off, 3D sharpness on a real DPR 3 phone, a screen reader announcing "Chapter deck: How we build, page 6"
+- [ ] Live email (MAIL): the invitation with its `.ics`, Ove's recap with the draft proposal, the attendee Build Plan PDF once with Ove's blind copy, and the newsletter send (F16) once the owner reports Supabase ACTIVE
 
 ### Out of Scope
 
@@ -70,6 +82,7 @@ Next milestone: Live launch (scope agreed with the owner at the v2.0 close; requ
 - Real client case studies — the catalogue stays empty until Ove supplies approved, consented stories; no invented client
 - Moving logins to Convex Auth — the owner keeps Supabase and pays the bill (decided 2026-10-12)
 - Making `intake:recentIntake` an `internalQuery` — owner-deferred on 2026-10-12 and not part of Live launch (nothing in the site calls the public query)
+- Scheduled reminder texts — deferred again at the v2.2 start (owner decision 2026-10-13)
 
 ## Context
 
@@ -122,7 +135,8 @@ Next milestone: Live launch (scope agreed with the owner at the v2.0 close; requ
 | "Fix the debt, then close": close v2.0 only after its code-level debt is fixed, with the live checks carried forward | The owner's choice after the 2026-10-12 audit found 17 code-level debt items besides the live checks, which need the reserved Tavus allocation | ✓ Good: phase 33 closed all 17 items; v2.0 closed 2026-10-13 as an override closeout |
 | A meeting starts at most one paid Tavus conversation through a shared lease; a timed-out create reconciles by a meeting marker before creating again | Concurrent summons and joins could create two paid conversations, and a timeout alone does not prove nothing was created | ✓ Good (Phase 33 and the PR #29 review) |
 | The operator README is neither served at /ming/kb nor ingested, and the meet PAL carries no Tavus invite identity | Operator instructions are not visitor knowledge; the room is the only way in | Implemented (Phase 33); the live PAL and documents change at re-provisioning |
-| Next milestone is Live launch: re-provisioning and recrawl, the v2.0 and v2.1 live verifications, SMS in production, live email and device checks, plus the code-fixable F6, F12, F14 and the Hindsight writer | Every v2.0 open item is a live check or needs one; `intake:recentIntake` stays owner-deferred | — Pending |
+| Next milestone is Live launch: re-provisioning and recrawl, the v2.0 and v2.1 live verifications, SMS in production, live email and device checks, plus the code-fixable F6, F12, F14 and the Hindsight writer | Every v2.0 open item is a live check or needs one; `intake:recentIntake` stays owner-deferred | Started 2026-10-13 as milestone v2.2 Live Launch |
+| v2.2: the code fixes (F6, F12, F14, the Hindsight writer, U-2b) land before the live call; SMS consent needs a confirming reply; production texts use a dedicated number; reminder texts stay deferred | The live call should test final code and the provisioned tool payloads; a ticked box alone does not prove the booker owns the number; a dedicated number lets visitors reply | Owner decision 2026-10-13; — Pending |
 
 ## History
 
@@ -134,4 +148,4 @@ The Meet-era PAL lineage (Phase 9 decision; the Phase 15 cutover retires it):
 | Create a new PAL instead of patching pf4fee2148aa | PAL Maker drafts silently reverted script fields; a fresh PAL is reproducible from the script and checkable with --check | Decided (Phase 9) |
 
 ---
-*Last updated: 2026-10-13 after milestone v2.0 (override closeout; live checks carried into Live launch)*
+*Last updated: 2026-10-13 after starting milestone v2.2 Live Launch*

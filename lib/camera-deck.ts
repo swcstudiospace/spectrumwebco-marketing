@@ -1,4 +1,5 @@
 import { BUILD_PLANS } from "@/lib/ming-plans";
+import { AGENT } from "@/convex/lib/site";
 
 // Chapters Ming can put on the notes page during a browser-room call.
 // `how-we-build` plus every allowlisted plan. The PDF route serves the same set.
@@ -13,8 +14,54 @@ const MAX_PAGE = 30;
 
 export type CameraDeck = { slug: string; page: number };
 
-// `undefined` leaves the deck alone. `null` clears it. A deck shows that chapter.
-export type DeckDecision = CameraDeck | null | undefined;
+// A cue chapter carries how it resolved: `mapped` is true only for an
+// own-property hit in the session chapter map, false for the shown-chapter
+// and notes-plan fallbacks. It is a field on the cue, not a pick/cue origin
+// flag: which slot a chapter sits in still carries the origin.
+export type StageCue = CameraDeck & { mapped: boolean };
+
+// The stage holds two chapter slots. The shown chapter is `cue ?? pick`: a
+// visitor pick (chip, Plan panel, notes "Show this chapter") fills `pick`,
+// a document_id cue fills `cue`, and the screen track keeps the stage while
+// sharing regardless of either slot.
+export type StageDeck = { pick: CameraDeck | null; cue: StageCue | null };
+export const EMPTY_STAGE: StageDeck = { pick: null, cue: null };
+
+export const shownChapter = (deck: StageDeck): CameraDeck | null => deck.cue ?? deck.pick;
+
+// A visitor pick sets `pick` to the allowlisted chapter and clears `cue`.
+// An unknown slug leaves the deck unchanged (same object), so no effect
+// re-fires and nothing reports.
+export function pickChapter(deck: StageDeck, slug: string): StageDeck {
+  const next = openChapter(slug);
+  if (!next) return deck;
+  if (deck.cue === null && deck.pick?.slug === next.slug && deck.pick.page === next.page) return deck;
+  return { pick: next, cue: null };
+}
+
+// Hide chapter clears both slots. Returns the same object when already empty.
+export function hideStage(deck: StageDeck): StageDeck {
+  if (deck.pick === null && deck.cue === null) return deck;
+  return { pick: null, cue: null };
+}
+
+// A cue sets `cue` and never touches `pick`, so a pick made before or
+// during a share comes back when the share ends. `undefined` (a tool call
+// without a document_id, or an unresolvable one) leaves the deck unchanged
+// (same object).
+export function cueStage(deck: StageDeck, cue: StageCue | undefined): StageDeck {
+  if (cue === undefined) return deck;
+  const current = deck.cue;
+  if (current !== null && current.slug === cue.slug && current.page === cue.page && current.mapped === cue.mapped) return deck;
+  return { pick: deck.pick, cue };
+}
+
+// A share ending clears `cue` only and keeps `pick`. Returns the same object
+// when no cue is set.
+export function shareEnded(deck: StageDeck): StageDeck {
+  if (deck.cue === null) return deck;
+  return { pick: deck.pick, cue: null };
+}
 
 export function chapterSlug(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -48,44 +95,37 @@ function pageNumber(value: unknown, slug: string | null): number {
   return Math.min(page, slug ? PAGES[slug] ?? MAX_PAGE : MAX_PAGE);
 }
 
-function slugFromUrl(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const match = /\/ming\/presentations\/([a-z0-9-]+)(?:\.pdf)?(?:$|[?#])/i.exec(value);
-  return match ? chapterSlug(match[1]) : null;
-}
-
-function slugFromArgs(args: Record<string, unknown> | null): string | null {
-  if (!args) return null;
-  return (
-    chapterSlug(args.slug) ??
-    chapterSlug(args.chapter) ??
-    chapterSlug(args.name) ??
-    chapterSlug(args.document_name) ??
-    chapterSlug(args.document_id) ??
-    slugFromUrl(args.url) ??
-    slugFromUrl(args.document_url) ??
-    null
-  );
-}
-
-// Turns a presentation tool call into the chapter under the camera.
-// Tavus document ids are not written back by the provisioning script, so an unknown
-// `document_id` never guesses a chapter. It stays on the one already open, or the
-// plan loaded on the notes, and only the page number moves.
-export function applyDeckCue(
-  name: string,
+// Turns a presentation tool call into the cue chapter. Only a non-empty
+// trimmed top-level string `arguments.document_id` makes a cue; the tool
+// name is ignored, and slug, chapter, name, document_name, url and
+// document_url arguments open nothing. A mapped id (own-property lookup in
+// the session chapter map) resolves to its chapter with `mapped: true`; an
+// unmapped id keeps the shown chapter, else the plan loaded on the notes,
+// with `mapped: false`; with neither there is no cue. The page comes from
+// `page`, then `page_number`, clamped to the resolved chapter's own PDF, so
+// no cue names a page outside its chapter or a chapter outside the allowlist.
+export function deckCue(
   args: Record<string, unknown> | null,
-  current: CameraDeck | null,
+  documents: Readonly<Record<string, string>>,
+  shown: CameraDeck | null,
   activePlanId: string | null,
-): DeckDecision {
-  const tool = name.trim().toLowerCase();
-  if (tool === "canvas_stop") return null;
-  if (tool !== "canvas_show_page") return undefined;
-  const named = slugFromArgs(args);
-  if (named) return { slug: named, page: pageNumber(args?.page ?? args?.page_number, named) };
-  const fallback = chapterSlug(current?.slug) ?? chapterSlug(activePlanId);
+): StageCue | undefined {
+  const id = typeof args?.document_id === "string" ? args.document_id.trim() : "";
+  if (!id) return undefined;
+  const docs: Readonly<Record<string, string>> = documents ?? {};
+  const mapped = chapterSlug(Object.prototype.hasOwnProperty.call(docs, id) ? docs[id] : null);
+  if (mapped) return { slug: mapped, page: pageNumber(args?.page ?? args?.page_number, mapped), mapped: true };
+  const fallback = chapterSlug(shown?.slug) ?? chapterSlug(activePlanId);
   if (!fallback) return undefined;
-  return { slug: fallback, page: pageNumber(args?.page ?? args?.page_number, fallback) };
+  return { slug: fallback, page: pageNumber(args?.page ?? args?.page_number, fallback), mapped: false };
+}
+
+// Accessible name for the shared slide. Only a mapped cue names its chapter:
+// an unmapped id resolved to the shown chapter or the notes plan, which is
+// the room's best guess at a chapter, not a fact about what Ming shares.
+export function sharedSlideLabel(cue: StageCue | null): string {
+  const base = `The slide ${AGENT} is sharing`;
+  return cue?.mapped === true ? `${base}: ${chapterTitle(cue.slug)}` : base;
 }
 
 // A manual chapter open (stage chip, Ask-Ming button) takes the notes pick;
@@ -100,8 +140,9 @@ export function reportChapterPick(origin: "manual" | "cue", slug: string | null)
 // `screenVideo` track on the same Daily participant as her face video. These
 // helpers decide which participant is Ming and whether she is sharing, without
 // touching the call object, so the room can render the slide large with her
-// face in picture-in-picture and fall back to her face otherwise. A picked
-// chapter fills the stage in the chapter frame with Ming in picture-in-picture; nothing here changes the deck contract.
+// face in picture-in-picture and fall back to her face otherwise. The track is
+// the only start and stop signal for a presented slide; the two-slot stage
+// above decides which chapter the frame holds when no track is playing.
 
 // The screen track is lazy: `off` until she shares, then `loading` while the
 // first frame arrives and `playable` after. Anything else (interrupted,

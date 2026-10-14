@@ -7,6 +7,7 @@ import {
   SMS_MAX_PER_CALL,
   expandOptOutToken,
   sendSms,
+  smsAllowed,
   smsConfig,
   smsFitsBudget,
   smsIdempotencyKey,
@@ -43,6 +44,7 @@ type Consent = {
   phone: string;
   consentedAt: number;
   kinds: string[];
+  confirmedAt?: number;
   stopped: boolean;
 } | null;
 
@@ -170,8 +172,8 @@ async function sendSmsKind(kind: string, conversationId: string) {
 
   const consent = await loadTool<Consent>("query", "sms:consentFor", { secret: toolSecret(), phone: to });
   if (!consent.ok) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
-  if (!consent.value || consent.value.stopped || !consent.value.kinds.includes(SMS_KINDS[kind].smsKind)) {
-    if (consent.value?.stopped) return speak({ ok: false, reason: "stopped", say: SAY.smsStopped });
+  if (consent.value?.stopped) return speak({ ok: false, reason: "stopped", say: SAY.smsStopped });
+  if (!smsAllowed(consent.value, SMS_KINDS[kind].smsKind)) {
     return speak({ ok: false, reason: "consent", say: SAY.smsConsent });
   }
   // Per-booking opt-in (D-03, T6): this booking's checkbox, read through the
@@ -220,13 +222,14 @@ async function sendSmsKind(kind: string, conversationId: string) {
   if (!planClaim.ok || !planClaim.value.ok) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
   if (planClaim.value.duplicate) return speak({ ok: true, duplicate: true, say: SAY.smsDuplicate });
   let sent = false;
+  let blocked = false;
   try {
-    sent = (await sendSms(to, text, config, smsIdempotencyKey(kind, conversationId))).ok;
+    const result = await sendSms(to, text, config, smsIdempotencyKey(kind, conversationId));
+    sent = result.ok;
+    blocked = !result.ok && result.blocked;
   } catch {
     sent = false;
   }
-  // Settle writes still log with a short reason and no number; at-most-once
-  // means a lost write blocks the key, which the sweep then skips silently.
   if (sent) {
     await loadTool("mutation", "sms:confirmInviteSms", { secret: toolSecret(), meetingId: planClaimKey }).catch((err) =>
       console.error("send-resource plan sms confirm failed", {
@@ -239,6 +242,11 @@ async function sendSmsKind(kind: string, conversationId: string) {
         reason: err instanceof Error ? err.message : String(err),
       }),
     );
+    // A provider block means the number opted out: record STOP the way the
+    // invite and opt-in paths do. The visitor still hears the failure line.
+    if (blocked) {
+      await loadTool("mutation", "sms:recordStop", { secret: toolSecret(), phone: to }).catch(() => undefined);
+    }
   }
   if (!sent) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
   return markSent(conversationId, key, SAY.smsSent);

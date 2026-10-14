@@ -108,7 +108,7 @@ export const SAY = {
   smsDuplicate: "I've already texted you that link. Ove confirms it in writing.",
   smsPlanMissing: "There's no build plan on the card yet. Pull up a build plan first, and I'll text the link.",
   smsFailed: "I couldn't text that from here. Ove will confirm it in writing.",
-  smsConsent: "I can only text you if you've opted in to texts. Ove confirms it in writing.",
+  smsConsent: "I can only text a number you've confirmed by replying YES to our text. Ove confirms it in writing.",
   smsStopped: "You've opted out of texts, so I won't text you. Ove confirms it in writing.",
   smsQuiet: "I can't text just now. Ove confirms it in writing.",
   smsLimit: "I've already texted you on this call. Ove confirms it in writing.",
@@ -136,6 +136,14 @@ export function cleanBeat(text: string, max = TEXT_MAX): { ok: true; text: strin
 
 export function cardPath(token: string) {
   return `/meeting/${token}`;
+}
+
+// The visitor's emailed link: the per-meeting email key rides the URL
+// fragment, never the query string. A missing or malformed key or token
+// falls back to the plain card path, so legacy rows mail a working link.
+export function emailCardPath(token: string, emailKey: string | undefined) {
+  const shape = /^[a-f0-9]{32}$/;
+  return shape.test(token) && shape.test(emailKey ?? "") ? `${cardPath(token)}#k=${emailKey}` : cardPath(token);
 }
 
 export function isBeat(value: string): value is Beat {
