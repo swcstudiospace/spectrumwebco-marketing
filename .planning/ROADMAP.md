@@ -89,7 +89,7 @@ Owner request (2026-10-14): phase 43 removes the desktop scroll snapping from th
 - [ ] **Phase 40: Live Intro Call and Email Round Trip** - Live (owner): a real 30-minute call on the final code, from booking and invitation through tools, slides, voice room, recap, memory and the post-call emails
 - [ ] **Phase 41: Real-Device and Glass Sign-off** - Live (owner): iOS Safari, Android Chrome and laptop joins, glass legibility over real video, the 0.70 sign-off, DPR 3 sharpness and the screen-reader frame title
 - [ ] **Phase 42: Opt-out, Quiet Hours, Newsletter and Verification Closeout** - Live (operator and owner): STOP and quiet hours on a real phone, the newsletter send once Supabase is ACTIVE, and a recorded result for every deferred v2.0 and v2.1 verification
-- [x] **Phase 43: Remove Desktop Scroll Snapping** - Code: wheel and trackpad scrolling on a desktop is fully native on every page, because the scripted detent that catches a flick on each text block is deleted (SCR-01..03) (code complete 2026-10-14; human_needed: the owner's desktop scroll-feel check on the deployed site)
+- [x] **Phase 43: Remove Desktop Scroll Snapping** - Code: wheel and trackpad scrolling on a desktop is fully native on every page, because the scripted detent that catches a flick on each text block is deleted (SCR-01..03) (completed 2026-10-14; live on production and confirmed by the owner)
 
 ## Phase Details
 
@@ -253,7 +253,7 @@ Owner request (2026-10-14): phase 43 removes the desktop scroll snapping from th
   2. The scroll-snapping engine is gone: `lib/motion/sticky.ts`, `lib/motion/detent.ts` and `lib/motion/detent.test.ts` are deleted, `lib/motion/index.ts` no longer imports or starts `setupSticky`, and nothing else in the repo references them; the unrelated device-pixel helper `lib/motion/snap.ts` and its test stay
   3. Every other scroll behaviour is unchanged: keyboard, scrollbar and touch scrolling, reduced motion, anchor and hash links under the fixed header, the load-time top pin, the FAQ pin, the spine's scroll-scrubbed timeline and reveals, and the room's scroll-into-view; tests, lint, build and `npm run preflight` pass
 
-**Plans**: 1/1 complete (aimee-43-01 delete the scroll detent engine and unwire it from `initPage`, verified in a real browser before and after)
+**Plans**: 1/1 complete (aimee-43-01 delete the scroll detent engine and unwire it from `initPage`, verified in a real browser before and after); verified: UAT passed, the owner confirmed scrolling is free on production
 
 ## Progress
 
