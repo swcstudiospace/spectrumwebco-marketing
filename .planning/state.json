@@ -24,6 +24,11 @@
       "status": "complete"
     },
     {
+      "number": "37.1",
+      "name": "Memory Identity Verification (INSERTED)",
+      "status": "complete"
+    },
+    {
       "number": "38",
       "name": "PAL Re-provisioning and Knowledge Base",
       "status": "pending"
@@ -47,12 +52,17 @@
       "number": "42",
       "name": "Opt-out, Quiet Hours, Newsletter and Verification Closeout",
       "status": "pending"
+    },
+    {
+      "number": "43",
+      "name": "Remove Desktop Scroll Snapping",
+      "status": "complete"
     }
   ],
   "next": {
     "command": "/gsd:progress --next",
-    "label": "Advance to the next step (plan phase 38)",
-    "reason": "Phase 38 of 10 — needs a plan"
+    "label": "Advance to the next step",
+    "reason": "Phase 38 of 11 · 55% · executing"
   },
-  "updated_at": "2026-10-13T23:09:55.125Z"
+  "updated_at": "2026-10-14T06:18:37.892Z"
 }

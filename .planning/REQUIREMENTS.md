@@ -10,7 +10,7 @@ Who does the work, marked on every requirement:
 - **[operator]**: a live step by a human operator against a provider (Tavus, Mobile Message, Convex env).
 - **[owner]**: a live step or sign-off only the owner can give.
 
-Order: FIX and OPTIN land and pass the gate before PROV; PROV, SMS-01 and SMS-02 finish before the CALL session; DEV and MAIL run in or around that session. Standing rules apply to every surface: 0.70 glass tint everywhere; no price, date, effort or team size; no invented clients; the brand says SI, never AI.
+Order: FIX and OPTIN land and pass the gate before PROV; PROV, SMS-01 and SMS-02 finish before the CALL session; DEV and MAIL run in or around that session; SCR is independent code and lands and deploys before the CALL session. Standing rules apply to every surface: 0.70 glass tint everywhere; no price, date, effort or team size; no invented clients; the brand says SI, never AI.
 
 ## v2.2 Requirements
 
@@ -41,6 +41,14 @@ Owner decision (2026-10-13), prompted by the Greptile P1 on PR #30. Call memory 
 - [x] **MEM-02** [code]: A call whose meeting is not email-verified starts with no Tavus memory tags and retains no Hindsight notes, and its recall tool answers as it does when no note exists. The consented voice follow-up uses memory tags only when its meeting is email-verified.
 - [x] **MEM-03** [code]: The key never appears in the booking reply, an SMS text, an owner email, a calendar invite or a log line, and the room removes it from the address bar once it has read it.
 - [x] **MEM-04** [code]: MEETINGS-SETUP and Ming's knowledge base say that call memory works only when the visitor joins through the link in their email.
+
+### Desktop scrolling (SCR)
+
+Owner request (2026-10-14): scrolling a page with the wheel or trackpad on a desktop "snaps onto the text", and it should be removed. A reproduction on the merged build showed the cause is the scripted scroll detent in the motion layer (`setupSticky`): on a fine-pointer desktop with motion enabled it cancels wheel events and glides the page onto each text block. No existing requirement covers scroll behaviour, so these three are new.
+
+- [x] **SCR-01** [code]: Mouse-wheel and trackpad scrolling on a desktop is native on every page that mounts the spine: no page script cancels a wheel event, no text block catches or holds the page, and nothing glides or springs the page after the input ends, so a flick ends exactly where native scrolling would put it.
+- [x] **SCR-02** [code]: The scroll-snapping engine is removed completely: `setupSticky` with its stop measurement, the detent engine and the tests that pin only them. No dead import, listener or constant remains. The unrelated device-pixel helper `lib/motion/snap.ts` and its test stay.
+- [x] **SCR-03** [code]: Every other scroll behaviour is unchanged (keyboard, scrollbar and touch scrolling, reduced motion, anchor and hash links under the fixed header, the load-time top pin, the FAQ pin, the spine's scroll-scrubbed timeline and reveals, the room's scroll-into-view), and tests, lint, build and `npm run preflight` pass.
 
 ### Production SMS enablement (SMS)
 
@@ -140,6 +148,9 @@ Which phases cover which requirements. Filled by the roadmapper.
 | MEM-02 | Phase 37.1 | Complete |
 | MEM-03 | Phase 37.1 | Complete |
 | MEM-04 | Phase 37.1 | Complete |
+| SCR-01 | Phase 43 | Complete |
+| SCR-02 | Phase 43 | Complete |
+| SCR-03 | Phase 43 | Complete |
 | SMS-01 | Phase 39 | Pending |
 | SMS-02 | Phase 39 | Pending |
 | SMS-03 | Phase 39 | Pending |
@@ -172,11 +183,11 @@ Which phases cover which requirements. Filled by the roadmapper.
 | MAIL-04 | Phase 42 | Pending |
 
 **Coverage:**
-- v2.2 requirements: 47 total (FIX 8, OPTIN 5, MEM 4, SMS 5, PROV 7, CALL 7, DEV 7, MAIL 4)
-- By actor: 17 code, 12 operator, 18 owner
-- Mapped to phases: 47 (code phases 34-37 and 37.1: 17; operator phases 38-39: 10; live session phases 40-42: 20)
+- v2.2 requirements: 50 total (FIX 8, OPTIN 5, MEM 4, SCR 3, SMS 5, PROV 7, CALL 7, DEV 7, MAIL 4)
+- By actor: 20 code, 12 operator, 18 owner
+- Mapped to phases: 50 (code phases 34-37, 37.1 and 43: 20; operator phases 38-39: 10; live session phases 40-42: 20)
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-10-13*
-*Last updated: 2026-10-13 after phase 37.1 (memory identity verification) was inserted for the Greptile P1 on PR #30*
+*Last updated: 2026-10-14 after phase 43 (desktop scroll snapping removal) was added at the owner's request*
