@@ -1,0 +1,55 @@
+# Phase 40: Live Intro Call and Email Round Trip - Context
+
+**Gathered:** 2026-10-14
+**Status:** Ready for planning
+**Mode:** Auto-generated (discuss skipped via workflow.skip_discuss), curated by the orchestrator from ROADMAP.md, REQUIREMENTS.md, MEETINGS-SETUP.md ("Human QA script", "Voice follow-up", "Memory needs the emailed link") and read-only checks on 2026-10-14. Tags: [owner] decided by the owner, [live] observed on 2026-10-14, [orchestrator] made at the orchestrator's discretion from that evidence.
+
+<domain>
+## Phase Boundary
+
+Close CALL-02 to CALL-07 and MAIL-01 to MAIL-03: one real visitor books, joins and completes a 30-minute call with Ming on the final code, and every tool, slide, voice room, recap, memory note and email does what the deferred v2.0 and v2.1 phases promised. This is the owner's live session on the reserved Tavus allocation (QA script steps 4 to 7), run in the same sitting as phases 41 and 42.
+
+The call, the booking, the joins, the replies and the inbox checks are the owner's. The executor performs no live action: it never creates a booking, joins a room, starts a Tavus conversation or preview, or sends an email or text. Its work is the runbook, the results file, the read-only checks after each call and the gaps list.
+
+Out of scope: device and glass sign-off (phase 41), STOP, quiet hours and verification closeout (phase 42), and any code change. A defect found live is filed as a gap and fixed through `/gsd-plan-phase 40 --gaps`, never patched inside this phase.
+</domain>
+
+<decisions>
+## Implementation Decisions
+
+- **D-01 [owner]:** Phase 40 spends the reserved allocation and starts only when the entry prerequisites hold. The owner decided on 2026-10-10 not to burn allocation on tests; this single session is the sanctioned live check of everything deferred.
+- **D-02 [orchestrator]:** Entry prerequisites, each a checked item before the owner starts:
+  1. Phase 38 complete: both PALs `--check` clean and `TAVUS_CHAPTER_DOCUMENTS` set on Sydney.
+  2. Phase 39 complete: production texts on and the tester number confirmed by YES.
+  3. Hindsight configured: `HINDSIGHT_API_URL` and `HINDSIGHT_API_KEY` are missing from Sydney Convex and from the Vercel production env names as of 2026-10-14 (phase 38 D-13), so memory is inert. CALL-07 needs both set (Convex for the writer, Vercel for the recall route) with the owner's Hindsight URL and key, which only the owner can supply. If the owner chooses not to, CALL-07 is recorded as a gap, not a pass.
+  4. Two email addresses the owner controls: A for the first and second calls, B for the control booking; plus the confirmed tester phone and a laptop.
+  5. The owner's allocation decision for two 30-minute intro calls and one audio-only voice room.
+- **D-03 [orchestrator]:** The plan is an owner runbook made of `checkpoint:human-verify` tasks that follow the nine-step QA script in MEETINGS-SETUP.md and the CALL and MAIL success criteria. Every task states the owner's exact action, the expected observation and the evidence to record. Results go in one file in this phase directory, one row per requirement id (observed pass, fail or gap, evidence reference, notes), with emails and phone numbers masked and no transcript text copied into the repo.
+- **D-04 [orchestrator]:** Call order: call 1 booked with email A and joined through its emailed link (CALL-02 to CALL-06, MAIL-01 to MAIL-03); the voice room after Ming's prompt (CALL-05); call 2 booked with email A and joined through its emailed link to recall a note from call 1 (CALL-07); a control booking with email B (and a join from the booking page's Join now link) recalls nothing. Memory trusts only a meeting joined through the emailed key (phase 37.1), so every memory leg joins from the emailed link and the control legs do not.
+- **D-05 [orchestrator]:** Read-only checks after each call are defined only with queries or commands that already exist (Convex Sydney reads, the Resend dashboard, the owner's inbox). The meeting row should show status completed, a stored transcript, a structured recap with `candidateArchitecture` and `firstSlice`, and one attendee Build Plan PDF send with one blind copy. Their output is recorded as booleans and counts only. If no suitable existing query exists the owner's manual check stands in; adding code is out of scope.
+- **D-06 [owner]:** Standing rules hold on every surface and are checked in the room: 0.70 glass tint, no price, date, effort or team size, no invented clients, and the brand says SI, never AI. Ming greets by first name, discloses she is an SI host and that the call is transcribed, and refuses a price.
+- **D-07 [orchestrator]:** Failures and surprises are filed as gaps with the requirement id and the observation; the session continues unless a failure blocks the next step. Nothing is retried in a way that spends more allocation without the owner's say.
+
+### Claude's Discretion
+
+- The runbook's layout and the exact wording of each expected observation, taken from the CALL and MAIL success criteria in ROADMAP.md.
+</decisions>
+
+<code_context>
+## Existing Code Insights
+
+- MEETINGS-SETUP.md "Human QA script (one real call, once allocation returns)" is the nine-step sequence; "Memory needs the emailed link", "Hindsight call memory", "Voice follow-up" and "Draft card and mid-call tools" describe what each leg should produce.
+- The meeting row and recap fields live in `convex/meetings.ts`, `convex/lib/recap.ts` and `lib/recap.ts`; `lib/meetings.ts` `sendAttendeePdf` is the Build Plan email path.
+</code_context>
+
+<specifics>
+## Specific Ideas
+
+- Put the entry prerequisites at the top of the runbook as a checklist the owner ticks, so a missing one stops the session before allocation is spent.
+</specifics>
+
+<deferred>
+## Deferred Ideas
+
+- Provisioning Hindsight env is owner input, not executor work (D-02).
+</deferred>
