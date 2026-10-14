@@ -192,8 +192,29 @@ ClippyOS. Do not swap env against a stale copy.
    stop newsletter subscribe/confirm/unsubscribe, the contact form, and
    account/profile writes (hold the deployment or disable those routes) and
    wait until in-flight requests finish.
-2. Final sync: repeat the §2 **data** dump and apply `site-data.sql` onto
-   ClippyOS again. Schema and grants from §3 stay as they are.
+2. Final sync. A second apply of `site-data.sql` on top of the §3 load
+   does not update rows that are already there: the copy stops on the first
+   primary-key conflict, so an unsubscribe or profile change made after the
+   first dump never arrives. Replace the copied rows instead. Do not re-run
+   the schema file, and do not touch grants.
+   ```sh
+   pg_dump "$OLD_DB_URL" --data-only -n public -t 'public.site_*' \
+     --no-owner --no-privileges --disable-triggers -f site-data.sql
+   ```
+   ```sql
+   truncate table
+     public.site_repo_requests,
+     public.site_profiles,
+     public.site_newsletter,
+     public.site_contacts,
+     public.site_meetings,
+     public.site_config;
+   ```
+   ```sh
+   psql "$CLIPPY_DB_URL" -v ON_ERROR_STOP=1 -f site-data.sql
+   ```
+   `TRUNCATE` here has no `CASCADE`, so `auth.users` stays. Writes are still
+   paused, so this copy matches the old database.
 3. Either reconnect the Supabase Vercel integration to the ClippyOS project
    (rewrites the managed vars automatically) or set these by hand on
    **Production** (then redeploy):
