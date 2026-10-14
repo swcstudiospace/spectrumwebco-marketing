@@ -17,9 +17,47 @@ covered_files:
   - .planning/phases/aimee-44-just-ming-drop-the-repeated-si-host-phrasing/aimee-44-04-SUMMARY.md
   - .planning/phases/aimee-44-just-ming-drop-the-repeated-si-host-phrasing/aimee-44-05-SUMMARY.md
   - .planning/phases/aimee-44-just-ming-drop-the-repeated-si-host-phrasing/aimee-44-06-SUMMARY.md
+  - README.md
+  - app/api/meetings/notify/route.ts
+  - app/api/meetings/route.ts
+  - app/book/page.tsx
+  - app/llms.txt/route.ts
+  - components/account/MemberStudio.tsx
+  - components/booking/BookingFlow.tsx
+  - components/draft/CallVisuals.tsx
+  - components/draft/MingRoom.tsx
+  - content/blog/introducing-spectrum-web-co.md
+  - content/guides/ai-hosted-intro-call.md
+  - convex/lib/site.ts
   - convex/lib/tavus.ts
+  - convex/meetings.test.ts
+  - docs/ming/00-ming-brief.md
+  - docs/ming/01-what-we-build.md
+  - docs/ming/03-reference-architectures.md
+  - docs/ming/05-engagement-model-and-boundaries.md
+  - docs/ming/06-faq-and-objections.md
+  - docs/ming/08-speech-and-edge-cases.md
+  - docs/ming/13-mock-meeting-video-intake.md
+  - docs/ming/14-mock-meeting-convex-and-supabase.md
+  - docs/ming/15-mock-meeting-rag-assistant.md
+  - docs/ming/16-mock-meeting-consented-voice.md
+  - docs/ming/17-mock-meeting-member-dashboard.md
+  - docs/ming/18-how-to-probe-by-customer-type.md
+  - docs/ming/26-meeting-invites.md
+  - docs/ming/27-call-visuals.md
+  - docs/ming/README.md
+  - emails/MeetingConfirmed.tsx
+  - emails/MeetingInvite.tsx
+  - emails/MeetingNotification.tsx
+  - lib/call-visuals.test.ts
+  - lib/content.ts
+  - lib/legal.ts
+  - lib/ming-plan-flows.ts
+  - lib/rigs/meta.ts
+  - lib/rigs/states/booth.ts
+  - scripts/render-emails.tsx
   - scripts/tavus-pal.mjs
-covered_digest: "v3:sha256:81a381c27b50c4a6d977c432eef19c53c6f7976e0b0e5afe4ca6bb7b1baa35d1"
+covered_digest: "v3:sha256:dd2bd2a3b5804da5bd6d7ecaac62e0f000b34a7465e51534fbc6b6dc62f0943d"
 behavior_unverified: 0
 overrides_applied: 0
 human_verification:
