@@ -219,7 +219,7 @@ The old Supabase `site_meeting_*` functions and the pg_cron job that called `/ap
 
 ## Build-plan tool
 
-`POST /api/tavus/tools/build-plan` takes the same query `key` as the Tavus webhook. The plan id is one of `video-intake`, `convex-and-supabase`, `rag-assistant`, `consented-voice` or `member-dashboard`. If she needs a moment to recall a pattern she says "Let me look into that for you." The same beats are in `/ming/presentations/how-we-build.pdf`, shown in the embedded video room. Practice transcripts for those ids are in `docs/ming/10-sample-meeting-transcripts.md`. They are practice, not clients and not case studies.
+`POST /api/tavus/tools/build-plan` takes the same query `key` as the Tavus webhook. The plan id is one of `video-intake`, `convex-and-supabase`, `rag-assistant`, `consented-voice`, `member-dashboard`, `omega-prime`, `agent-substrate`, `agent-swarm`, `purple-team` or `ming`. If she needs a moment to recall a pattern she says "Let me look into that for you." The same beats are in `/ming/presentations/how-we-build.pdf`, shown in the embedded video room. Practice transcripts for those ids are in `docs/ming/10-sample-meeting-transcripts.md`. They are practice, not clients and not case studies.
 
 ## Draft card and mid-call tools
 
@@ -232,7 +232,7 @@ Each meeting gets a `cardToken`. The visitor opens `/meeting/<cardToken>` (`card
 - `POST /api/tavus/tools/note-split` stores both positions and who to ask next. It does not pick a winner.
 - `POST /api/tavus/tools/voice-followup` requires current native boolean `consent: true` for audio-only follow-up before meeting lookup or `voice:startVoice`. Prior booking/SMS consent, a phone preference or an already-open voice room does not substitute. It puts the link on the card, never dials a phone, and returns no room URL, email address or phone number.
 
-Chapter PDFs are shown in the embedded video room: `/ming/presentations/video-intake.pdf`, `convex-and-supabase.pdf`, `rag-assistant.pdf`, `consented-voice.pdf` and `member-dashboard.pdf`, plus the existing `how-we-build.pdf`.
+Chapter PDFs the site serves: `/ming/presentations/video-intake.pdf`, `convex-and-supabase.pdf`, `rag-assistant.pdf`, `consented-voice.pdf`, `member-dashboard.pdf`, `omega-prime.pdf`, `agent-substrate.pdf`, `agent-swarm.pdf`, `purple-team.pdf` and `ming.pdf`, plus `how-we-build.pdf`. The Sydney `TAVUS_CHAPTER_DOCUMENTS` map recorded above still names only the first five plus `how-we-build`. The five product chapters, and the practice documents `32-mock-meeting-omega-prime` through `36-mock-meeting-ming`, are in the repo and are not on Tavus until the next authorised provision. The 38-document count above is the live set from 2026-10-14, before those five documents existed.
 
 ### Requested resource emails
 

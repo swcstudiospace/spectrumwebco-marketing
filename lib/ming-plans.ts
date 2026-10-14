@@ -136,6 +136,133 @@ export const BUILD_PLANS = {
       },
     ],
   },
+  "omega-prime": {
+    id: "omega-prime",
+    title: "Omega Prime",
+    spoken:
+      "As a first draft, I'd sketch Omega Prime as one Python conversation loop: the Hermes loop and the oh-my-pi harness in one process, an MCP tool host, and Prime capabilities left off until you ask for one.",
+    firstSlice:
+      "The first slice is one conversation loop, one tool roster that shows what is enabled, and one local readiness check.",
+    openQuestions: [
+      "Which one tool must that first loop be able to call?",
+      "Should Prime capabilities stay off until Ove confirms one family?",
+    ],
+    boundaries: BOUNDARIES,
+    shapes: [
+      {
+        id: "a",
+        label: "One loop",
+        spoken:
+          "One Python process with the Hermes loop, the oh-my-pi harness and an MCP tool host. Prime capabilities stay off.",
+      },
+      {
+        id: "b",
+        label: "One Prime family",
+        spoken: "The same loop, with one Prime capability family switched on. Ove confirms which family.",
+      },
+    ],
+  },
+  "agent-substrate": {
+    id: "agent-substrate",
+    title: "Agent Substrate",
+    spoken:
+      "As a first draft, I'd sketch Agent Substrate as four planes in one MCP server: runtime, memory, skills and a ledger, with Notion and Linear kept as the source of truth and a Graph ID as the task key.",
+    firstSlice: "The first slice is one brief two agents can both read, and one event both can see, keyed by one Graph ID.",
+    openQuestions: [
+      "Which two agents should read that first brief?",
+      "Which event should both of them be able to see?",
+    ],
+    boundaries: BOUNDARIES,
+    shapes: [
+      {
+        id: "a",
+        label: "Brief and ledger",
+        spoken:
+          "One MCP server with a brief and an append-only event ledger, keyed by a Graph ID. Notion and Linear stay the source of truth.",
+      },
+      {
+        id: "b",
+        label: "Brief only",
+        spoken: "One brief keyed by a Graph ID. Ove confirms later whether the event ledger sits in the first slice.",
+      },
+    ],
+  },
+  "agent-swarm": {
+    id: "agent-swarm",
+    title: "Agent Swarm",
+    spoken:
+      "As a first draft, I'd sketch Agent Swarm as one orchestrator that turns a brief into a task graph, with one specialist writing each artifact and a fail-closed gate before anything is promoted.",
+    firstSlice:
+      "The first slice is one brief, one specialist, one artifact and one gate that refuses to promote without a verdict.",
+    openQuestions: [
+      "Which one artifact should that first specialist own?",
+      "Who should be able to override a refused gate?",
+    ],
+    boundaries: BOUNDARIES,
+    shapes: [
+      {
+        id: "a",
+        label: "Orchestrated",
+        spoken:
+          "One orchestrator, one specialist for the artifact, and a signed fail-closed gate. A person keeps the irreversible call.",
+      },
+      {
+        id: "b",
+        label: "Plan only",
+        spoken: "The orchestrator writes the task graph only. A person runs the tasks. Ove confirms before a specialist is added.",
+      },
+    ],
+  },
+  "purple-team": {
+    id: "purple-team",
+    title: "Purple Team",
+    spoken:
+      "As a first draft, I'd sketch Purple Team as one console for an engagement you already have written permission to test: it lines up a finding, the detection that should have seen it, and a verdict, and it writes one posture ledger.",
+    firstSlice: "The first slice is one finding, one detection row, one verdict and one posture ledger. It changes nothing on the target.",
+    openQuestions: [
+      "Which one system is named in the written permission for that engagement?",
+      "Who reviews the ledger before anyone treats a row as closed?",
+    ],
+    boundaries: BOUNDARIES,
+    shapes: [
+      {
+        id: "a",
+        label: "Posture ledger",
+        spoken:
+          "One console that correlates a finding, a detection and a verdict into a posture ledger. It runs only where written permission already exists, and it changes nothing on the target.",
+      },
+      {
+        id: "b",
+        label: "Leave the engagement",
+        spoken: "No console in the first slice. Ove confirms the engagement rules in writing before any test is sketched.",
+      },
+    ],
+  },
+  ming: {
+    id: "ming",
+    title: "Ming",
+    spoken:
+      "As a first draft, I'd sketch Ming as one booking page, one embedded room and one recap: Next.js on Vercel, Convex for the meeting and the draft card, Tavus for the room, and Resend for the recap.",
+    firstSlice: "The first slice is one booking form, one embedded room, one host and one recap inbox.",
+    openQuestions: [
+      "Which inbox should receive that one recap?",
+      "What must the host never promise on the call?",
+    ],
+    boundaries: BOUNDARIES,
+    shapes: [
+      {
+        id: "a",
+        label: "Room and draft card",
+        spoken:
+          "Next.js on Vercel for the booking page. Convex for the meeting and the draft card. Tavus for the embedded room. Resend for one recap.",
+      },
+      {
+        id: "b",
+        label: "Room only",
+        spoken: "The booking page and the embedded room only. Ove confirms later whether the draft card sits in the first slice.",
+      },
+    ],
+  },
 } as const satisfies Record<string, BuildPlan>;
 
 export type PlanId = keyof typeof BUILD_PLANS;

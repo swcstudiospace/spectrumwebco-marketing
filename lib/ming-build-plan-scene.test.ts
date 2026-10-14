@@ -11,7 +11,7 @@ const PLAN_IDS = Object.keys(BUILD_PLANS);
 
 describe("buildPlanScene", () => {
   it("builds a 4-node, 3-edge, 2-alternative scene for every plan id", () => {
-    expect(PLAN_IDS).toHaveLength(5);
+    expect(PLAN_IDS).toHaveLength(10);
     for (const id of PLAN_IDS) {
       const scene = buildPlanScene(id);
       expect(scene, id).not.toBeNull();

@@ -3,7 +3,18 @@ import type { Recap } from "./recap";
 export const BEATS = ["goal", "constraints", "candidateArchitecture", "firstSlice", "openQuestion"] as const;
 export type Beat = (typeof BEATS)[number];
 
-export const PLAN_IDS = ["video-intake", "convex-and-supabase", "rag-assistant", "consented-voice", "member-dashboard"] as const;
+export const PLAN_IDS = [
+  "video-intake",
+  "convex-and-supabase",
+  "rag-assistant",
+  "consented-voice",
+  "member-dashboard",
+  "omega-prime",
+  "agent-substrate",
+  "agent-swarm",
+  "purple-team",
+  "ming",
+] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 
 export const PACE_CUES = ["rushed", "detail", "unclear"] as const;

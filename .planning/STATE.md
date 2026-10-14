@@ -2,13 +2,13 @@
 gsd_state_version: "1.0"
 milestone: v2.2
 milestone_name: Live Launch
-current_phase: 44
-current_phase_name: "Just Ming: Drop the Repeated SI Host Phrasing"
+current_phase: 45
+current_phase_name: "Product Example Build Plans"
 status: executing
-stopped_at: Phase 44 WORD-03 done on 2026-10-14 (both PALs re-provisioned, 38 documents ready, both checks exit 0). Verification stays human_needed for the live-call grade and the D-14 keep decision. Phase 39 still waits on the owner's credentials
+stopped_at: Phase 45 code is in the repo (EX-01, EX-02), and the meeting Plan panel now opens ten example build plans. EX-03 waits for the next owner-authorised provision. Phases 39-42 still wait on the owner. v2.2 stays open
 last_updated: "2026-10-14T10:18:53.000Z"
 last_activity: 2026-10-14
-last_activity_desc: Phase 44 operator step done (WORD-01..03). PR #33 is live. Phase 39 still waits on the owner's credentials
+last_activity_desc: The meeting Plan panel opens ten example build plans. Live provision not run. Phase 39 still waits on the owner's credentials
 state_head: 5bdc8fbab5c3313d536a61c124c999ed9203aa85
 progress:
   total_phases: 12
@@ -209,6 +209,9 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 - Untracked stale Supabase artefacts in the working tree are out of scope; do not commit or delete
 
 ### Roadmap Evolution
+
+- Phase 45 added: Product Example Build Plans. Owner request 2026-10-14: build the example Build Plans out properly, using Spectrum Web Co's products (Omega Prime, Agent Substrate, Agent Swarm, Purple Team and Ming), on the model of the Notion page "Agent Substrate — Build Plan". The five generic plans stay. The five new plans are catalogue entries with flows, one-page chapter PDFs, practice flows and practice mocks. No Tavus write: the 2026-10-14 provision authorisation was for phase 44's wording, not for a new chapter upload. EX-03 waits for the next owner-authorised provision.
+- Meeting example plans, 2026-10-14: the same request asked for a build plan for every named product, readable from the meeting. `lib/example-build-plans.ts` holds ten client plans (KanbanOS, ClippyOS, Desk Lanes, Auctioning, Agent Swarm, Agent Substrate, Omega, Ultrathink, Ming, Purple Team), paraphrased from `lib/content.ts`, `docs/ming/29-products-services-tools.md` and the catalogue. The Plan panel in the room lists them and opens the full text. Commercial figures stay on the public site and out of the call. Services in doc 29 are not products and are not in the list. This does not provision Tavus and does not close phases 39-42.
 
 - Phase 37.1 inserted after Phase 37: Memory identity verification: Greptile P1 on PR #30 (call memory trusted the typed booking email); owner chose verification through the emailed link (2026-10-13) (URGENT)
 - Phase 43 added: Remove Desktop Scroll Snapping. Owner request 2026-10-14 ("When scrolling down the page on the desktop there's a snapping kinda logic which doesn't work really well. It snaps onto the text as you scroll. I would like for that to be removed"). Appended at the end of v2.2 as an independent code phase (no dependency on 34-42; it lands and deploys before the live QA session). Requirements SCR-01 to SCR-03 added because none covered scroll behaviour. Root cause by reproduction on the merged build in a real browser: not CSS scroll-snap and not a library, but the scripted scroll detent `setupSticky` (`lib/motion/sticky.ts`, with `lib/motion/detent.ts`, commit b5ee5c9, started from `lib/motion/index.ts`): on a fine-pointer desktop with motion enabled it cancels wheel events and glides the page onto each text block (a 40-event, 1,578px flick ended at 989 with 31 of 40 wheel events cancelled on `/`, `/services` and `/about`).

@@ -58,6 +58,14 @@ Owner request (2026-10-14): "Can you remove some of the phrasing our saying Ming
 - [x] **WORD-02** [code]: What Ming says does not restate it either: the per-call greeting opens "I'm Ming" with no title, the per-call context tells her to introduce herself as just Ming and to say what she is only when asked, the PAL system prompt's identity paragraph stops calling her an SI Solutions Architect host, and the knowledge base's greeting examples, FAQ and invite description say Ming. The instructions that answer "are you a person?" are untouched. Both PAL prompts stay under 5,000 tokens, and tests, lint, build and `npm run preflight` pass.
 - [x] **WORD-03** [operator]: After the change is merged and deployed, both PALs are re-provisioned in place and the `swc-ming` documents recrawled so the new prompt and documents reach live calls; both `--check` commands exit 0 and every document is ready (authorised by the owner on 2026-10-14 under the phase 38 scope). Done 2026-10-14: meet `p3d4964b89c3` and voice `p59f24f7ac73` updated in place, 38 `swc-ming` documents ready, meet check 0 drift / 102 ok / 1 unknown, voice check 0 drift / 101 ok / 1 unknown.
 
+### Product example build plans (EX)
+
+Owner request (2026-10-14): the example build plans should be built out properly, using Spectrum Web Co's own products the way the Notion "Agent Substrate — Build Plan" is a worked example. The five generic plans stay. Five product plans are added beside them.
+
+- [x] **EX-01** [code]: The catalogue has `omega-prime`, `agent-substrate`, `agent-swarm`, `purple-team` and `ming`, each with a spoken draft, a first slice, two open questions and two shapes. Each has a four-step flow, a one-page chapter PDF, a practice transcript and a practice mock. No price, date, effort or team size. Purple Team's plan changes nothing on a target and assumes written permission already exists.
+- [x] **EX-02** [code]: Plan ids, chapter slugs and the build-plan tool enum all come from that catalogue. Both PAL dry-run prompts stay under 5,000 tokens. Tests, lint and the typecheck pass.
+- [ ] **EX-03** [operator]: The five new chapter PDFs and the five new knowledge documents reach Tavus only on the next owner-authorised provision and recrawl. Until then `TAVUS_CHAPTER_DOCUMENTS` still names the original six chapters, and live calls do not have the new documents.
+
 ### Production SMS enablement (SMS)
 
 - [ ] **SMS-01** [operator]: Production sends texts from a dedicated Mobile Message number: `MOBILE_MESSAGE_SENDER` is that number and `MOBILE_MESSAGE_API_USERNAME` and `MOBILE_MESSAGE_API_PASSWORD` are set server-side (names only in any doc), and consent texts carry the platform's appended STOP instruction
@@ -162,6 +170,9 @@ Which phases cover which requirements. Filled by the roadmapper.
 | WORD-01 | Phase 44 | Complete |
 | WORD-02 | Phase 44 | Complete |
 | WORD-03 | Phase 44 | Complete |
+| EX-01 | Phase 45 | Complete |
+| EX-02 | Phase 45 | Complete |
+| EX-03 | Phase 45 | Pending |
 | SMS-01 | Phase 39 | Pending |
 | SMS-02 | Phase 39 | Pending |
 | SMS-03 | Phase 39 | Pending |
@@ -196,7 +207,7 @@ Which phases cover which requirements. Filled by the roadmapper.
 **Coverage:**
 - v2.2 requirements: 53 total (FIX 8, OPTIN 5, MEM 4, SCR 3, WORD 3, SMS 5, PROV 7, CALL 7, DEV 7, MAIL 4)
 - By actor: 22 code, 13 operator, 18 owner
-- Mapped to phases: 53 (code phases 34-37, 37.1, 43 and 44: 22; operator phases 38-39 and WORD-03 in phase 44: 11; live session phases 40-42: 20)
+- Mapped to phases: 56 (code phases 34-37, 37.1, 43, 44 and 45: 24; operator phases 38-39, WORD-03 and EX-03: 12; live session phases 40-42: 20)
 - Unmapped: 0
 
 ---

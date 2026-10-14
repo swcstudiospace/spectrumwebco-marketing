@@ -52,6 +52,9 @@ type MingRoomProps = {
   onShowChapter: (show: ShowChapter | null) => void;
   onChapter: (slug: string) => void;
   activePlanId: string | null;
+  // The plan Ming saved on the card. Distinct from activePlanId, which also
+  // follows a chapter the visitor is only browsing.
+  callPlanId?: string | null;
   shapeChoice?: string;
   card?: DiscoveryInput;
   // Reads the emailed-link key captured on first render, or undefined when
@@ -607,6 +610,7 @@ function MingRoomOwner({
   onShowChapter,
   onChapter,
   activePlanId,
+  callPlanId = null,
   shapeChoice,
   card,
   emailKey,
@@ -740,6 +744,7 @@ function MingRoomOwner({
   // Tabs-mode sheet: one open tab at a time; activating the open tab closes
   // it. Column panels keep their own open state in columns mode.
   const [openTab, setOpenTab] = useState<TabId | null>(null);
+  const openPlanTab = useCallback(() => setOpenTab("plan"), []);
   // Every column panel starts open; the transcript keeps its own toggle.
   const [notesOpen, setNotesOpen] = useState(true);
   const [chaptersOpen, setChaptersOpen] = useState(true);
@@ -1331,7 +1336,7 @@ function MingRoomOwner({
           )}
         </div>
         <div id="room-panel-plan" hidden={mode === "tabs" && openTab !== "plan" ? true : undefined}>
-          <PlanPanel chapterSlug={chapter?.slug ?? null} planId={activePlanId} shapeChoice={shapeChoice} onShowChapter={showChapter} bare={mode !== "columns"} />
+          <PlanPanel chapterSlug={chapter?.slug ?? null} planId={activePlanId} callPlanId={callPlanId} shapeChoice={shapeChoice} onShowChapter={showChapter} onRestorePlan={openPlanTab} bare={mode !== "columns"} />
         </div>
         <div id="room-panel-board" hidden={mode === "tabs" && openTab !== "board" ? true : undefined}>
           {scene ? (

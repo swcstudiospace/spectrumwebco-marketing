@@ -7,7 +7,7 @@ import { hostSummary, keyExcerpts, type Turn } from "./recap";
 
 const DIR = path.join(process.cwd(), "docs", "ming");
 const FILES = readdirSync(DIR)
-  .filter((name) => /^1[3-7]-mock-meeting-.*\.md$/.test(name))
+  .filter((name) => /^\d+-mock-meeting-.*\.md$/.test(name))
   .sort();
 
 type Mock = {
@@ -67,7 +67,7 @@ const PLAN_SECTIONS = [
 
 describe("mock meeting documents", () => {
   it("cover each build plan exactly once", () => {
-    expect(FILES).toHaveLength(5);
+    expect(FILES).toHaveLength(Object.keys(BUILD_PLANS).length);
     expect(MOCKS.map((mock) => mock.planId).sort()).toEqual(Object.keys(BUILD_PLANS).sort());
   });
 

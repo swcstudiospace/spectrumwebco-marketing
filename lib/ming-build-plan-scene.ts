@@ -48,6 +48,11 @@ const PLAN_PATTERNS: Record<PlanId, readonly string[]> = {
     "Live status in Convex",
     "One role, one screen",
   ],
+  "omega-prime": ["One conversation loop", "MCP tool host", "Prime capabilities left off"],
+  "agent-substrate": ["One Graph ID", "Shared brief", "Append-only event ledger"],
+  "agent-swarm": ["One specialist per artifact", "Fail-closed gate", "A person keeps the irreversible call"],
+  "purple-team": ["Written permission first", "Finding, detection and verdict", "Nothing written to the target"],
+  ming: ["One booking form", "Embedded room", "One recap inbox"],
 };
 
 function sceneStrings(scene: BuildPlanScene): string[] {
