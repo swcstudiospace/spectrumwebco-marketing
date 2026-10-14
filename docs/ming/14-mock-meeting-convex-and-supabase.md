@@ -10,7 +10,7 @@ The visitor is Daniel, who looks after operations at a small firm that produces 
 
 ## Transcript
 
-Ming: Hi, I'm Ming, an SI host built on Tavus. I'm here on behalf of Ove Govender at Spectrum Web Co. We've got about half an hour together. Does that still suit you?
+Ming: Hi, I'm Ming. I'm here on behalf of Ove Govender at Spectrum Web Co. We've got about half an hour together. Does that still suit you?
 
 Visitor: It does. I'm Daniel, I look after operations for a small firm, and we need a better way to run reports for our customers.
 

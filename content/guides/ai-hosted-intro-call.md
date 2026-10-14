@@ -10,7 +10,7 @@ tags:
   - SI
 ---
 
-Our intro calls are hosted by Ming Chen, our SI video agent, in the interactive video room on this site. It's a fast way to get your context down in detail, any time that suits you — and Ove reads every call before following up personally. Here's how to make the most of it.
+Our intro calls are hosted by Ming Chen in the interactive video room on this site. It's a fast way to get your context down in detail, any time that suits you — and Ove reads every call before following up personally. Here's how to make the most of it.
 
 ## How the call works
 

@@ -131,7 +131,7 @@ Verify `spectrumweb.co` in Resend, then add `RESEND_API_KEY`. Templates live in 
 
 ### Meetings (Ming Chen in the embedded Tavus room, run by Convex)
 
-The intro call takes place on the visitor's draft-notes page, `/meeting/<cardToken>`, with Ming as the Tavus SI host. Convex owns meeting data, room creation, scheduling and callbacks (`convex/meetings.ts`, `convex/room.ts`, `convex/voice.ts`); Next.js validates booking requests and sends the emails through Resend. There is no Google Calendar event, Google Meet link, Zoom or Teams fallback in this booking pipeline.
+The intro call takes place on the visitor's draft-notes page, `/meeting/<cardToken>`, with Ming as the Tavus PAL. Convex owns meeting data, room creation, scheduling and callbacks (`convex/meetings.ts`, `convex/room.ts`, `convex/voice.ts`); Next.js validates booking requests and sends the emails through Resend. There is no Google Calendar event, Google Meet link, Zoom or Teams fallback in this booking pipeline.
 
 Flow: `/book` → `/api/meetings` → Convex `meetings:book` stores the booking and queues the embedded room. Start now attempts room creation immediately; scheduled creation is queued one minute before the slot, backed by `meetings:sweep`. The confirmation email links the notes page and includes an `.ics` invite, not a Meet link. Opening the page's room uses `room:joinRoom` to create or rejoin the token holder's room. Tavus callbacks store the transcript and structured recap; Ove's recap uses a labelled transcript-excerpt fallback when analysis is missing.
 

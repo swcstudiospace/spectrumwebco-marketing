@@ -197,7 +197,7 @@ export const home = {
       },
       {
         q: "How much does Spectrum Web Co charge for SI and Web3 work?",
-        a: "Spectrum Web Co does not publish a price list, because a product rescue, a first build, an ongoing release rhythm and a hiring retainer are different shapes of work. Instead, you describe what needs to ship or who you need to hire, and we reply with a written monthly scope that sets out what is included, what ships and what it costs. Nothing on the website, and nothing said by the SI host on an intro call, is a quote or an offer: pricing only ever comes in writing from a person at Spectrum Web Co. To get a number, send a short message or book a 30-minute intro call.",
+        a: "Spectrum Web Co does not publish a price list, because a product rescue, a first build, an ongoing release rhythm and a hiring retainer are different shapes of work. Instead, you describe what needs to ship or who you need to hire, and we reply with a written monthly scope that sets out what is included, what ships and what it costs. Nothing on the website, and nothing said on an intro call, is a quote or an offer: pricing only ever comes in writing from a person at Spectrum Web Co. To get a number, send a short message or book a 30-minute intro call.",
       },
       {
         q: "Can Spectrum Web Co rescue a stalled or half-built product?",
@@ -217,7 +217,7 @@ export const home = {
       },
       {
         q: "What happens on a Spectrum Web Co intro call?",
-        a: `A Spectrum Web Co intro call is a 30-minute video call in an embedded room on this site that you can book for later or start straight away. ${AGENT}, an SI Solutions Architect host powered by Tavus, joins on time, asks about what you are building or who you need to hire, captures the detail and sketches a candidate architecture and first slice as a draft. The call is transcribed but video is not recorded, and the SI host never quotes prices or makes commitments. Founder Ove Govender reads every transcript and follows up personally, usually within one business day, with next steps and, where it fits, a written monthly scope.`,
+        a: `A Spectrum Web Co intro call is a 30-minute video call in an embedded room on this site that you can book for later or start straight away. ${AGENT} joins on time, asks about what you are building or who you need to hire, captures the detail and sketches a candidate architecture and first slice as a draft. The call is transcribed but video is not recorded, and ${AGENT} never quotes prices or makes commitments. Founder Ove Govender reads every transcript and follows up personally, usually within one business day, with next steps and, where it fits, a written monthly scope.`,
       },
       {
         q: "What does a free Spectrum Web Co member account include?",
@@ -1096,7 +1096,7 @@ export const contact = {
   book: {
     eyebrow: "Book a meeting",
     title: "Rather talk it through?",
-    body: `Book a 30-minute intro call in our embedded video room — or start one right now. ${AGENT}, our SI Solutions Architect host, takes the call, and Ove follows up personally.`,
+    body: `Book a 30-minute intro call in our embedded video room — or start one right now. ${AGENT} takes the call, and Ove follows up personally.`,
     cta: { label: "Book a meeting", href: "/book" },
   },
   follow: {
@@ -1114,11 +1114,11 @@ export const booking = {
       "Book a 30-minute intro call in our embedded video room with Spectrum Web Co. Our SI Solutions Architect host takes the brief, and founder Ove Govender follows up personally.",
   },
   intro:
-    `A 30-minute intro call in an embedded video room on this site, hosted by ${AGENT}, our SI Solutions Architect. Tell her what you’re building or who you need to hire — Ove reads every call and follows up personally.`,
+    `A 30-minute intro call in an embedded video room on this site, hosted by ${AGENT}. Tell her what you’re building or who you need to hire — Ove reads every call and follows up personally.`,
   host: {
     eyebrow: "Your host",
-    title: "An SI Solutions Architect host. A human follow-up.",
-    body: `${AGENT}, our SI Solutions Architect powered by Tavus, joins the embedded video room on time, asks the right questions, captures the detail and sketches a candidate architecture and first slice as a draft. She can see your shared screen when you share it, keeps notes between calls you join from the link in your email, may look up your business on the web to prepare, and can email you a chapter deck during the call. She won’t quote prices or make commitments — scope comes from Ove, in writing.`,
+    title: `${AGENT} on the call. A human follow-up.`,
+    body: `${AGENT} joins the embedded video room on time, asks the right questions, captures the detail and sketches a candidate architecture and first slice as a draft. She can see your shared screen when you share it, keeps notes between calls you join from the link in your email, may look up your business on the web to prepare, and can email you a chapter deck during the call. She won’t quote prices or make commitments — scope comes from Ove, in writing.`,
     points: [
       "Hosted in an embedded video room — join from any browser",
       "Transcribed so nothing gets lost; video isn’t recorded",
@@ -1136,7 +1136,7 @@ export const booking = {
     title: "Room, call, follow-up.",
     points: [
       "Your video room link lands in your inbox with the confirmation email",
-      `${AGENT}, our SI host, joins about a minute before your time`,
+      `${AGENT} joins about a minute before your time`,
       "Ove reads the transcript and replies with next steps",
     ],
   },

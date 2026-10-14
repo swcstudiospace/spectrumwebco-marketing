@@ -14,7 +14,7 @@ A booking exists: the visitor's name, email, topic, mode ("now" or "scheduled"),
 
 ## Dispatch truth
 
-A booking with a valid card URL sends the invitation template `MeetingInvite`, subject `You're invited: 30 minutes with Ming, <when>` (`mailMeeting` in `lib/mailers.tsx`). Only a booking without a card URL falls back to the confirmation template `MeetingConfirmed`. Calendar attachment: `intro-call.ics` is attached only to a scheduled confirmation that does not yet carry a room link. The file publishes one event whose UID is the meeting's own id at spectrumweb.co, whose organiser is the site's contact address, and whose description names the topic, the SI video host, the embedded video room on this site and the draft-notes address with the words "not a quote".
+A booking with a valid card URL sends the invitation template `MeetingInvite`, subject `You're invited: 30 minutes with Ming, <when>` (`mailMeeting` in `lib/mailers.tsx`). Only a booking without a card URL falls back to the confirmation template `MeetingConfirmed`. Calendar attachment: `intro-call.ics` is attached only to a scheduled confirmation that does not yet carry a room link. The file publishes one event whose UID is the meeting's own id at spectrumweb.co, whose organiser is the site's contact address, and whose description names the topic, Ming, the embedded video room on this site and the draft-notes address with the words "not a quote".
 
 ## SMS link and consent
 

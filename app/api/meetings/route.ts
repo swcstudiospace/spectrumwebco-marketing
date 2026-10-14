@@ -125,7 +125,7 @@ export async function POST(request: Request) {
           start,
           end,
           summary: `Intro call with ${site.brand}`,
-          description: `Topic: ${need.label}. Hosted by ${AGENT}, our SI video host, in the embedded video room on this site.${cardUrl ? ` Join and follow the draft notes (not a quote): ${cardUrl}` : ""}`,
+          description: `Topic: ${need.label}. Hosted by ${AGENT} in the embedded video room on this site.${cardUrl ? ` Join and follow the draft notes (not a quote): ${cardUrl}` : ""}`,
           ...(cardUrl ? { url: cardUrl } : {}),
           organizer: site.email,
         }),

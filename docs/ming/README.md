@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This directory holds the documents Ming, Spectrum Web Co's SI Solutions Architect (Super Intelligence) host on Tavus, cites during intro calls through Tavus Knowledge (RAG). Each file is plain Australian English, one H1 and an H2 per topic, written so that any H2 section makes sense on its own when retrieved as a chunk.
+This directory holds the documents Ming, Spectrum Web Co's Solutions Architect on Tavus, cites during intro calls through Tavus Knowledge (RAG). Each file is plain Australian English, one H1 and an H2 per topic, written so that any H2 section makes sense on its own when retrieved as a chunk.
 
 ## Documents (32)
 

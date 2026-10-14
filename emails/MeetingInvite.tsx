@@ -29,14 +29,14 @@ export default function MeetingInvite({ name, meetingUrl, startsAt }: MeetingInv
     >
       <Title>You&apos;re invited, {first}.</Title>
       <Lede>
-        Ove has set up a 30-minute call for you with {AGENT}, our SI host, in the interactive video room on this site.
+        Ove has set up a 30-minute call for you with {AGENT} in the interactive video room on this site.
         Your link is below.
       </Lede>
       <Details
         rows={[
           ...(startsAt ? [{ label: "When", value: startsAt }] : []),
           { label: "Where", value: "Interactive video room (link below)" },
-          { label: "Host", value: `${AGENT}, our SI host` },
+          { label: "Host", value: AGENT },
         ]}
       />
       <Panel label="What to expect">
