@@ -3,12 +3,12 @@ phase: 44-just-ming-drop-the-repeated-si-host-phrasing
 verified: 2026-10-14T00:00:00Z
 status: human_needed
 score: 8/8 code truths verified (WORD-03 pending as the authorised operator step)
-covered_digest: "v3:sha256:667e46e7faaedb6b09b681dd2ba2069ab430431d82a0f1b063999e6b541b7f2f"
+covered_digest: "v3:sha256:ee314b6c9e7bdced22eb2676e5512a4bda929a7cecc15937f488902d8f4f8def"
 behavior_unverified: 0
 overrides_applied: 0
 human_verification:
   - test: "On a live intro call (phase 40 session), listen to Ming's opening: the Tavus spoken disclosure plays first, then her greeting"
-    expected: "The disclosure says she is an SI host and not a person and that the call is transcribed; the greeting then opens 'I'm Ming' with no title, gives the transcription heads-up, and she says what she is again only if asked (without sounding evasive when asked)"
+    expected: "The spoken disclosure says she is an SI host and not a person (the transcription notice is in the on-screen disclosure and in her greeting); the greeting then opens 'I'm Ming' with no title, gives the transcription heads-up, and she says what she is again only if asked (without sounding evasive when asked)"
     why_human: "Ming's actual spoken behaviour on a live call cannot be verified by any agent; only the owner grading the phase 40 live session can hear whether the disclosure-before-greeting order lands and whether the per-call 'introduce yourself as just Ming' instruction sounds natural"
   - test: "Decide on the surfaces kept and flagged under D-14: the `/book` meta description (`lib/content.ts:1114`, still 'Our SI Solutions Architect host takes the brief') and the guide's frontmatter (`content/guides/ai-hosted-intro-call.md:2-3,7`, still 'SI-hosted'/'SI host')"
     expected: "Owner confirms keep (share previews and metadata reach people with no disclaimer in view) or asks for a follow-up edit"
@@ -107,7 +107,7 @@ None introduced by this phase. The scan of changed files flags only pre-existing
 ### 1. Live-call wording grade (phase 40 session)
 
 **Test:** On a live intro call, listen to Ming's opening: the Tavus spoken disclosure plays first, then her greeting
-**Expected:** The disclosure says she is an SI host and not a person and that the call is transcribed; the greeting then opens "I'm Ming" with no title, gives the transcription heads-up, and she says what she is again only if asked (without sounding evasive when asked)
+**Expected:** The spoken disclosure says she is an SI host and not a person, and the on-screen disclosure and her greeting say the call is transcribed; the greeting then opens "I'm Ming" with no title, gives the transcription heads-up, and she says what she is again only if asked (without sounding evasive when asked)
 **Why human:** Ming's actual spoken behaviour on a live call cannot be verified by any agent; only the owner grading the phase 40 live session (after WORD-03, so the new prompt is live) can hear whether the disclosure-before-greeting order lands and whether the just-Ming instruction sounds natural
 
 ### 2. D-14 kept-surfaces decision

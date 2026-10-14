@@ -85,7 +85,7 @@ status: complete
 - After: `Ming joins on time,`
 - `docs/ming/06-faq-and-objections.md` line 77:
 - Before: `On the call itself: Ming is an SI host, the call is transcribed so Ove can follow up,`
-- After: `On the call itself: the call is transcribed so Ove can follow up,`
+- After: `On the call itself, the conversation is transcribed so Ove can follow up,` (orchestrator copy polish at review, 2026-10-14: "the conversation is" replaces the planned "the call is" so the deletion does not double "call"; CONTEXT Claude's Discretion grammar rule)
 - Nothing else in the file differs (diff stat: 2 insertions, 2 deletions in this file).
 - Evidence: both after-text greps count 1; negated greps for `an SI video host powered by Tavus` and `Ming is an SI host` clean.
 

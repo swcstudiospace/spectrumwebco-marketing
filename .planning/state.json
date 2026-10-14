@@ -61,7 +61,7 @@
     {
       "number": "44",
       "name": "Just Ming: Drop the Repeated SI Host Phrasing",
-      "status": "pending"
+      "status": "in_progress"
     }
   ],
   "next": {
@@ -69,5 +69,5 @@
     "label": "Advance to the next step",
     "reason": "Phase 44 of 12 · 50% · executing"
   },
-  "updated_at": "2026-10-14T08:10:18.856Z"
+  "updated_at": "2026-10-14T09:06:57.250Z"
 }

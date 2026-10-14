@@ -159,8 +159,8 @@ Which phases cover which requirements. Filled by the roadmapper.
 | SCR-01 | Phase 43 | Complete |
 | SCR-02 | Phase 43 | Complete |
 | SCR-03 | Phase 43 | Complete |
-| WORD-01 | Phase 44 | Pending |
-| WORD-02 | Phase 44 | Pending |
+| WORD-01 | Phase 44 | Complete |
+| WORD-02 | Phase 44 | Complete |
 | WORD-03 | Phase 44 | Pending |
 | SMS-01 | Phase 39 | Pending |
 | SMS-02 | Phase 39 | Pending |

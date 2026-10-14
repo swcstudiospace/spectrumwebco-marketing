@@ -13,8 +13,8 @@ state_head: d55b86eb1e8dfd9da7d3b9989a3fb281a675fde0
 progress:
   total_phases: 12
   completed_phases: 6
-  total_plans: 27
-  completed_plans: 18
+  total_plans: 33
+  completed_plans: 23
   percent: 50
 ---
 
