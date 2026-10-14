@@ -46,9 +46,9 @@ Owner decision (2026-10-13), prompted by the Greptile P1 on PR #30. Call memory 
 
 Owner request (2026-10-14): scrolling a page with the wheel or trackpad on a desktop "snaps onto the text", and it should be removed. A reproduction on the merged build showed the cause is the scripted scroll detent in the motion layer (`setupSticky`): on a fine-pointer desktop with motion enabled it cancels wheel events and glides the page onto each text block. No existing requirement covers scroll behaviour, so these three are new.
 
-- [ ] **SCR-01** [code]: Mouse-wheel and trackpad scrolling on a desktop is native on every page that mounts the spine: no page script cancels a wheel event, no text block catches or holds the page, and nothing glides or springs the page after the input ends, so a flick ends exactly where native scrolling would put it.
-- [ ] **SCR-02** [code]: The scroll-snapping engine is removed completely: `setupSticky` with its stop measurement, the detent engine and the tests that pin only them. No dead import, listener or constant remains. The unrelated device-pixel helper `lib/motion/snap.ts` and its test stay.
-- [ ] **SCR-03** [code]: Every other scroll behaviour is unchanged (keyboard, scrollbar and touch scrolling, reduced motion, anchor and hash links under the fixed header, the load-time top pin, the FAQ pin, the spine's scroll-scrubbed timeline and reveals, the room's scroll-into-view), and tests, lint, build and `npm run preflight` pass.
+- [x] **SCR-01** [code]: Mouse-wheel and trackpad scrolling on a desktop is native on every page that mounts the spine: no page script cancels a wheel event, no text block catches or holds the page, and nothing glides or springs the page after the input ends, so a flick ends exactly where native scrolling would put it.
+- [x] **SCR-02** [code]: The scroll-snapping engine is removed completely: `setupSticky` with its stop measurement, the detent engine and the tests that pin only them. No dead import, listener or constant remains. The unrelated device-pixel helper `lib/motion/snap.ts` and its test stay.
+- [x] **SCR-03** [code]: Every other scroll behaviour is unchanged (keyboard, scrollbar and touch scrolling, reduced motion, anchor and hash links under the fixed header, the load-time top pin, the FAQ pin, the spine's scroll-scrubbed timeline and reveals, the room's scroll-into-view), and tests, lint, build and `npm run preflight` pass.
 
 ### Production SMS enablement (SMS)
 
@@ -148,9 +148,9 @@ Which phases cover which requirements. Filled by the roadmapper.
 | MEM-02 | Phase 37.1 | Complete |
 | MEM-03 | Phase 37.1 | Complete |
 | MEM-04 | Phase 37.1 | Complete |
-| SCR-01 | Phase 43 | Pending |
-| SCR-02 | Phase 43 | Pending |
-| SCR-03 | Phase 43 | Pending |
+| SCR-01 | Phase 43 | Complete |
+| SCR-02 | Phase 43 | Complete |
+| SCR-03 | Phase 43 | Complete |
 | SMS-01 | Phase 39 | Pending |
 | SMS-02 | Phase 39 | Pending |
 | SMS-03 | Phase 39 | Pending |

@@ -5,17 +5,17 @@ milestone_name: Live Launch
 current_phase: 38
 current_phase_name: PAL Re-provisioning and Knowledge Base
 status: planning
-stopped_at: Phases 38-42 planned (plan-checked); phase 43 (remove desktop scroll snapping) added at the owner's request, root cause reproduced and planning next; phase 38 execution under the 2026-10-14 authorisation is next
-last_updated: "2026-10-14T05:50:00.000Z"
+stopped_at: Phase 43 (remove desktop scroll snapping) code complete, reviewed, secured and verified at code level (human_needed: the owner's desktop scroll-feel check); shipping it as its own pull request; phase 38 plan 01 done and plan 02 (provider writes) executing
+last_updated: "2026-10-14T06:25:00.000Z"
 last_activity: 2026-10-14
-last_activity_desc: Phase 43 added (remove desktop scroll snapping); phases 38-42 planned and plan-checked
+last_activity_desc: Phase 43 complete at code level (gates green, real-browser before and after proof, review clean, security SECURED); phase 38 plan 01 baseline done, plan 02 running
 state_head: 44e0aec70e83b696e608ea6c8516bf0cc4b44359
 progress:
   total_phases: 11
-  completed_phases: 5
-  total_plans: 14
-  completed_plans: 14
-  percent: 45
+  completed_phases: 6
+  total_plans: 15
+  completed_plans: 15
+  percent: 55
 ---
 
 # Project State
@@ -29,12 +29,12 @@ See: .planning/PROJECT.md (updated 2026-10-13)
 
 ## Current Position
 
-Phase: 38 — PAL Re-provisioning and Knowledge Base
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-10-14 — Phase 43 added (remove desktop scroll snapping); phases 38-42 planned and plan-checked
+Phase: 38 — PAL Re-provisioning and Knowledge Base (phase 43 is code complete and shipping separately)
+Plan: 01 of 3 done (zero-write baseline), 02 executing (provider writes), 03 next
+Status: Executing
+Last activity: 2026-10-14 — Phase 43 complete at code level (human_needed); phase 38 plan 02 running
 
-Progress: [████░░░░░░] 45%
+Progress: [█████░░░░░] 55%
 
 ## Performance Metrics
 
@@ -210,6 +210,8 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 
 - Phase 37.1 inserted after Phase 37: Memory identity verification: Greptile P1 on PR #30 (call memory trusted the typed booking email); owner chose verification through the emailed link (2026-10-13) (URGENT)
 - Phase 43 added: Remove Desktop Scroll Snapping. Owner request 2026-10-14 ("When scrolling down the page on the desktop there's a snapping kinda logic which doesn't work really well. It snaps onto the text as you scroll. I would like for that to be removed"). Appended at the end of v2.2 as an independent code phase (no dependency on 34-42; it lands and deploys before the live QA session). Requirements SCR-01 to SCR-03 added because none covered scroll behaviour. Root cause by reproduction on the merged build in a real browser: not CSS scroll-snap and not a library, but the scripted scroll detent `setupSticky` (`lib/motion/sticky.ts`, with `lib/motion/detent.ts`, commit b5ee5c9, started from `lib/motion/index.ts`): on a fine-pointer desktop with motion enabled it cancels wheel events and glides the page onto each text block (a 40-event, 1,578px flick ended at 989 with 31 of 40 wheel events cancelled on `/`, `/services` and `/about`).
+- Phase 43 outcome (2026-10-14): code complete at `aee3eb7` and `824b72f`. `lib/motion/sticky.ts`, `lib/motion/detent.ts` and `lib/motion/detent.test.ts` are deleted and `lib/motion/index.ts` no longer starts `setupSticky`. Gates on the changed tree: `npm run preflight` exit 0 (82 test files and 1,323 tests, the 11 fewer being the deleted `detent.test.ts`; lint 0 errors; build ok); real-browser before and after probe on `/`, `/services` and `/about`: a 1,578px flick ended at 989 with 31 of 40 wheel events cancelled before, and ends at 1,578 with none cancelled after; code review clean, security SECURED 4 of 4, verification 9 of 9 at code level. Verification status is `human_needed` for one item no agent can do: the owner scrolling the deployed site on a desktop. Shipped as its own pull request. `lib/motion/snap.ts` (device-pixel helper) was deliberately kept.
+- Open owner question, not a blocker (found by phase 38 plan 01): the live voice PAL `p59f24f7ac73` already carries the Linear `save_issue` connector `cb-957c05c70ed8` (left by the 2026-10-10 provisioning). Phase 38 preserves it (the voice run uses the same `TAVUS_CONNECTORS` as the meet run) because removing it is not covered by the owner's authorisation. Say the word if the voice PAL should not have a Linear write connector.
 
 ## Deferred Verification
 
