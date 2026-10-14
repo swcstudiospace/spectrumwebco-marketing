@@ -1121,6 +1121,7 @@ async function cueCells() {
       const pass = st.title === "Chapter deck: Video intake" && st.src != null && st.src.endsWith("#page=1") && key.keyOk && pageErrors.length === 0;
       scenarios.push({ name, expect: "plain-title-page-1-email-key-survives-remount", pass, pageErrors, ...st, ...key });
       console.log(`${pass ? "ok" : "FAIL"} cues ${name} title=${st.title} src=${st.src} emailKey=${key.emailKey} hash=${key.hash === "" ? "empty" : key.hash}`);
+      if (!pass) errors++;
     } catch (err) {
       await recordScenarioError(name, "cue-page-clamp-1440x900.png", page, err);
     } finally {
