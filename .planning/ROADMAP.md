@@ -179,7 +179,7 @@ Owner request (2026-10-14): phase 43 removes the desktop scroll snapping from th
   4. The Sydney Convex production deployment `loyal-scorpion-703` has `TAVUS_PAL_ID`, `TAVUS_OUTBOUND_PAL_ID` and `TAVUS_FACE_ID` pointing at the provisioned PALs and Ming's face, with `TAVUS_API_KEY` and `SITE_SERVER_SECRET` set (names only in any record)
   5. On the first live call (phase 40), Ming speaks the SI wording and the in-video positions from the recrawled knowledge base
 
-**Plans**: TBD
+**Plans**: 3/3 executed (aimee-38-01 zero-write baseline, aimee-38-02 in-place provisioning of both PALs, README removal and recrawl, aimee-38-03 Sydney chapter map, operator doc and evidence map); verification `human_needed`: criteria 1 to 4 are proven (security SECURED 9/9) and criterion 5, Ming's spoken wording, is observed on the phase 40 call (UAT pending)
 
 ### Phase 39: Production SMS Enablement
 
@@ -267,7 +267,7 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 | 36. Booking Link Privacy and SMS Double Opt-in | v2.2 | 3/3 | Complete    | 2026-10-13 |
 | 37. Voice Consent Payload and Pre-Provisioning Gate | v2.2 | 2/2 | Complete    | 2026-10-13 |
 | 37.1. Memory Identity Verification (INSERTED) | v2.2 | 3/3 | Complete    | 2026-10-13 |
-| 38. PAL Re-provisioning and Knowledge Base | v2.2 | 0/TBD | Not started | - |
+| 38. PAL Re-provisioning and Knowledge Base | v2.2 | 3/3 | In Progress | - |
 | 39. Production SMS Enablement | v2.2 | 0/TBD | Not started | - |
 | 40. Live Intro Call and Email Round Trip | v2.2 | 0/TBD | Not started | - |
 | 41. Real-Device and Glass Sign-off | v2.2 | 0/TBD | Not started | - |
