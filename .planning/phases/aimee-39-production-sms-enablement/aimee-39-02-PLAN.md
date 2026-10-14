@@ -73,6 +73,8 @@ Redeploy production through the owner, re-check the four env names with the agen
     <automated>test -f .planning/phases/aimee-39-production-sms-enablement/aimee-39-SMS-PROOF.md && grep -c -i strategy .planning/phases/aimee-39-production-sms-enablement/aimee-39-SMS-PROOF.md</automated>
     <fails_when>the results file is missing, or the strategy word count is zero, meaning the D-07 strategy was never recorded</fails_when>
   </verify>
+  <done>The real-phone double opt-in is proven on an Australian mobile inside quiet hours with the strategy recorded and the masked evidence filed, closing SMS-03.</done>
+</task>
 
 </tasks>
 

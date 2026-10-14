@@ -17,10 +17,9 @@ affects: [aimee-38-02, aimee-38-03, phase-40-live-call]
 
 # Actuals (#2632)
 actuals:
-  tokens: 5200
+  tokens: 4400
   tasks: 2
   commits: 0
-  tokens: 4400
 # Tech tracking
 tech-stack:
   added: []
@@ -33,12 +32,12 @@ key-files:
 
 key-decisions:
   - "Record the voice-PAL layers.mcp as a D-05/D-11 stop for the owner; plan 02 must not run the voice profile until resolved"
-  - "Keep PROV-07 open; mark PROV-05 and PROV-06 evidenced by this baseline"
+  - "Keep PROV-05, PROV-06 and PROV-07 open: the baseline records the pre-write state (both --check commands exit 1), so it completes none of them; plans 02 and 03 carry the completion evidence"
 
 patterns-established:
   - "Sydney-only secret capture: env -u CONVEX_DEPLOY_KEY with --deployment loyal-scorpion-703, child-process env only, never printed"
 
-requirements-completed: [PROV-05, PROV-06]
+requirements-completed: []
 
 # Metrics
 duration: ~40min
@@ -227,7 +226,7 @@ Voice `p59f24f7ac73` (`Ming Chen - Spectrum Web Co Voice Architect`), `updated_a
 ## Decisions Made
 
 - Record the voice-PAL `layers.mcp` as a D-05/D-11 stop for the owner instead of proceeding; plan 02 voice writes are blocked until the owner decides.
-- Keep PROV-07 open (voice connector set does not match the D-05 expected empty set); mark PROV-05 (entry gate) and PROV-06 (Sydney secret path) as evidenced by this baseline.
+- Keep PROV-05, PROV-06 and PROV-07 open: this baseline records the entry gate, the Sydney secret path and the pre-write `--check` state (exit 1 for both profiles, with the voice connector set not matching the D-05 expected empty set), which is evidence for the later plans but completes none of them.
 - Compress the 78 repetitive per-tool `ok` rows per profile into grouped lines; every row name, status and drift value is preserved verbatim, no prompt text kept.
 
 ## Deviations from Plan
