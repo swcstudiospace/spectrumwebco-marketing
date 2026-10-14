@@ -4,7 +4,7 @@
 
 This directory holds the documents Ming, Spectrum Web Co's Solutions Architect on Tavus, cites during intro calls through Tavus Knowledge (RAG). Each file is plain Australian English, one H1 and an H2 per topic, written so that any H2 section makes sense on its own when retrieved as a chunk.
 
-## Documents (32)
+## Documents (37)
 
 - 00-ming-brief.md: who Ming is, what she may and may not do, disclosure and privacy rules.
 - 01-what-we-build.md: services, the default stack and when each part is chosen, Spectrum Web Co's products and tools.
@@ -13,10 +13,10 @@ This directory holds the documents Ming, Spectrum Web Co's Solutions Architect o
 - 04-discovery-questions.md: questions per booking track and the signal each surfaces.
 - 05-engagement-model-and-boundaries.md: monthly service, no published pricing, no commitments, exact phrasing when pushed.
 - 06-faq-and-objections.md: site FAQ answers and how Ming handles common objections.
-- 07-sample-build-plans.md: how Ming drafts a plan, and the five plan ids with first slices.
+- 07-sample-build-plans.md: how Ming drafts a plan, and the ten plan ids with first slices.
 - 08-speech-and-edge-cases.md: holding lines, turn-taking, and what she says when the call goes sideways, including shared screens, disagreements, connector writes, corrected memories and tool failures.
 - 09-tools-slides-and-voice.md: the thirteen fixed tools (eleven meeting tools, the build-plan lookup and the post-call recap, including the in-call deck email, the follow-up preference, the screen note and the draft confirmation), the draft card, the chapter decks, consented voice, capabilities, perception and connectors.
-- 10-sample-meeting-transcripts.md: five practice call flows, one per plan id. Practice only, not clients and not case studies.
+- 10-sample-meeting-transcripts.md: ten practice call flows, one per plan id. Practice only, not clients and not case studies.
 - 11-vendor-landscape-cloud-and-ai.md: cloud platforms and AI providers a visitor already runs (AWS, Azure, Google Cloud, OpenAI, Anthropic, Gemini, Azure OpenAI, Bedrock): what each offers and how a build sits beside it. Offerings only, never prices or comparisons.
 - 12-vendor-landscape-business-saas.md: business SaaS a visitor already runs (Stripe, Shopify, Salesforce, HubSpot, Atlassian, Xero, Auth0 and Okta, Twilio): what each offers and the follow-up questions. Offerings only, never prices or comparisons.
 - 13-mock-meeting-video-intake.md: practice transcript paired with its build plan (video intake).
@@ -38,6 +38,11 @@ This directory holds the documents Ming, Spectrum Web Co's Solutions Architect o
 - 29-products-services-tools.md: each service, product and tool with what it is, who it is for, the site path and the live address, drawn from the site catalogue.
 - 30-case-studies.md: the case-study catalogue ships empty. Practice transcripts are not case studies. Ming never invents a client. A later consented row may be spoken as client, title, outcome and shape only.
 - 31-build-plan-and-checklist.md: what the Build Plan contains, where each part comes from, the draft line on every page, automatic attendee delivery and the empty case-study rule.
+- 32-mock-meeting-omega-prime.md: practice transcript paired with its build plan (Omega Prime).
+- 33-mock-meeting-agent-substrate.md: practice transcript paired with its build plan (Agent Substrate).
+- 34-mock-meeting-agent-swarm.md: practice transcript paired with its build plan (Agent Swarm).
+- 35-mock-meeting-purple-team.md: practice transcript paired with its build plan (Purple Team).
+- 36-mock-meeting-ming.md: practice transcript paired with its build plan (Ming).
 Thirty-two documents in all (00-31). Mock meetings are practice only: not clients and not case studies.
 
 ## Sources

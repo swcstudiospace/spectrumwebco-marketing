@@ -53,6 +53,46 @@ const PRESETS: ProblemPreset[] = [
     defaultAi: ["tavus-voice", "meeting-intake"],
     defaultWeb3: [],
   },
+  {
+    id: "omega-prime",
+    name: "Omega Prime",
+    description: "One Python conversation loop: the Hermes loop and the oh-my-pi harness in one process, an MCP tool host, and Prime capabilities left off until one family is confirmed.",
+    recommendedPlan: "omega-prime",
+    defaultAi: ["meeting-intake"],
+    defaultWeb3: [],
+  },
+  {
+    id: "agent-substrate",
+    name: "Agent Substrate",
+    description: "Four planes in one MCP server: runtime, memory, skills and a ledger. Notion and Linear stay the source of truth. One Graph ID keys a brief two agents can both read.",
+    recommendedPlan: "agent-substrate",
+    defaultAi: ["meeting-intake"],
+    defaultWeb3: [],
+  },
+  {
+    id: "agent-swarm",
+    name: "Agent Swarm",
+    description: "One orchestrator turns a brief into a task graph. One specialist writes one artifact. A fail-closed gate refuses to promote without a verdict.",
+    recommendedPlan: "agent-swarm",
+    defaultAi: ["meeting-intake"],
+    defaultWeb3: [],
+  },
+  {
+    id: "purple-team",
+    name: "Purple Team",
+    description: "One console for an engagement that already has written permission. It lines up a finding, a detection and a verdict on one posture ledger, and it changes nothing on the target.",
+    recommendedPlan: "purple-team",
+    defaultAi: [],
+    defaultWeb3: [],
+  },
+  {
+    id: "ming-host",
+    name: "Ming",
+    description: "One booking page, one embedded room and one recap. Next.js on Vercel, Convex for the meeting and the draft card, Tavus for the room, Resend for the recap.",
+    recommendedPlan: "ming",
+    defaultAi: ["tavus-video", "meeting-intake"],
+    defaultWeb3: [],
+  },
 ];
 
 const AI_OPTIONS = [

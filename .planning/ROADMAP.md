@@ -4,7 +4,7 @@
 
 - ✅ **v2.0 All-in Embedded Room** — Phases 1-15 and 30-33 (shipped 2026-10-13 as an override closeout; its live checks carry into Live launch)
 - ✅ **v2.1 Immersive Call Experience** — Phases 22-29 (shipped 2026-10-12 as an override closeout; its live checks are acknowledged deferrals)
-- 🚧 **v2.2 Live Launch** — Phases 34-43 (in progress)
+- 🚧 **v2.2 Live Launch** — Phases 34-45 (in progress)
 
 ## Phases
 
@@ -93,6 +93,7 @@ Owner request (2026-10-14, later the same day): phase 44 removes the repeated "S
 - [ ] **Phase 42: Opt-out, Quiet Hours, Newsletter and Verification Closeout** - Live (operator and owner): STOP and quiet hours on a real phone, the newsletter send once Supabase is ACTIVE, and a recorded result for every deferred v2.0 and v2.1 verification
 - [x] **Phase 43: Remove Desktop Scroll Snapping** - Code: wheel and trackpad scrolling on a desktop is fully native on every page, because the scripted detent that catches a flick on each text block is deleted (SCR-01..03) (completed 2026-10-14; live on production and confirmed by the owner)
 - [ ] **Phase 44: Just Ming: Drop the Repeated SI Host Phrasing** - Code, then operator: Ming is just "Ming" except in the disclaimers. WORD-01..03 are done (code merged as PR #33, both PALs re-provisioned, checks exit 0). The phase stays open for the owner's live-call grade and the D-14 keep decision
+- [ ] **Phase 45: Product Example Build Plans** - Code, then operator: five worked examples (Omega Prime, Agent Substrate, Agent Swarm, Purple Team, Ming) sit beside the five generic plans. EX-01 and EX-02 are done in the repo. EX-03 waits for the next owner-authorised provision
 
 ## Phase Details
 
@@ -273,6 +274,20 @@ Owner request (2026-10-14, later the same day): phase 44 removes the repeated "S
 
 **Plans**: 6/6 done. aimee-44-01 through 05 executed 2026-10-14 and merged as PR #33 (`5bdc8fb`), production deployment `dpl_HGG3DaSSLzk3QmKoxvPRtRTQyrfF` READY. aimee-44-06 re-provisioned both PALs in place and recrawled the changed knowledge documents on 2026-10-14: meet check 0 drift / 102 ok / 1 unknown, voice check 0 drift / 101 ok / 1 unknown, 38 `swc-ming` documents ready. Review clean, security audit SECURED, verification `human_needed`: the owner still grades the live greeting and the D-14 keep decision
 
+### Phase 45: Product Example Build Plans
+
+**Goal**: Ming can sketch Spectrum Web Co's own products as worked examples, in the same shape as the five generic plans, without quoting a price, a date, effort or a team size
+**Type**: Code, then one operator step. Added at the owner's request on 2026-10-14: build the example Build Plans out properly, using the products (the Notion "Agent Substrate — Build Plan" is the model), including Omega Prime, Agent Substrate, Agent Swarm, Purple Team and Ming
+**Depends on**: Nothing for the code. The operator step needs a fresh owner authorisation; the 2026-10-14 phase 38 authorisation was for that re-provision only
+**Requirements**: EX-01, EX-02, EX-03
+**Success Criteria** (what must be TRUE):
+  1. `omega-prime`, `agent-substrate`, `agent-swarm`, `purple-team` and `ming` are catalogue plans, each with a spoken draft, a first slice, two open questions and two shapes, a four-step flow, a one-page chapter PDF, a short practice flow and a practice mock
+  2. The five generic plans are unchanged. Purple Team's plan is a posture ledger for an engagement that already has written permission, and it changes nothing on the target
+  3. Tests, lint and the typecheck pass, and both PAL dry-run prompts stay under 5,000 tokens
+  4. The new chapters and knowledge documents are not claimed to be on Tavus until the next owner-authorised provision
+
+**Plans**: 1/1 code complete in the repo on 2026-10-14. EX-03 (provision and recrawl) is not started
+
 ## Progress
 
 **Execution Order:**
@@ -292,3 +307,4 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 | 42. Opt-out, Quiet Hours, Newsletter and Verification Closeout | v2.2 | 0/TBD | Not started | - |
 | 43. Remove Desktop Scroll Snapping | v2.2 | 1/1 | Complete    | 2026-10-14 |
 | 44. Just Ming: Drop the Repeated SI Host Phrasing | v2.2 | 6/6 | Operator done (human_needed: live call, D-14) | - |
+| 45. Product Example Build Plans | v2.2 | 1/1 code | Code complete; EX-03 not provisioned | - |

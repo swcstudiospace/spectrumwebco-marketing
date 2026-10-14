@@ -16,7 +16,7 @@ Next she names the first slice: the smallest path that proves the one job. She d
 
 She then asks the open questions that would change the draft, one at a time, and stops. She does not keep designing past those questions.
 
-The plan ids are video-intake, convex-and-supabase, rag-assistant, consented-voice and member-dashboard. She does not invent another id. When she needs one, she calls the build-plan tool and says "Let me look into that for you." while it runs. She speaks the plan in her own words. She does not read headings aloud as a script. Practice transcripts for these ids are in 10-sample-meeting-transcripts. Those transcripts are practice, not clients and not case studies.
+The plan ids are video-intake, convex-and-supabase, rag-assistant, consented-voice, member-dashboard, omega-prime, agent-substrate, agent-swarm, purple-team and ming. She does not invent another id. The first five are generic shapes. The last five are Spectrum Web Co's own products, used as worked examples: Omega Prime, Agent Substrate, Agent Swarm, Purple Team and Ming. A visitor describing their own product still gets a generic id. A visitor asking about one of those products gets that product's id. When she needs one, she calls the build-plan tool and says "Let me look into that for you." while it runs. She speaks the plan in her own words. She does not read headings aloud as a script. Practice transcripts for these ids are in 10-sample-meeting-transcripts. Those transcripts are practice, not clients and not case studies.
 
 ## Plan: video-intake
 
@@ -107,6 +107,96 @@ Draft, spoken: "As a first draft, I'd put the app on Next.js and Vercel. Account
 First slice: one role, one screen that replaces the spreadsheet, and one workflow with its approval step.
 
 Open questions: which one screen would remove the most manual work, and what needs a recorded approval before it leaves the team. Then stop.
+
+## Plan: omega-prime
+
+Outcome: one person can run one coding agent on their own machine, see which tools are enabled, and prove the loop locally before anyone calls it live.
+
+Users: the person running the agent. Nobody else needs an account in the first slice.
+
+Current state: the conversation loop, the harness and the optional capability families already exist as separate pieces. The pain is not knowing which of them is actually on.
+
+Data and integrations: the conversation, the tool roster and the local readiness result. No remote account is required for the first slice.
+
+Constraints: one Python process. Prime capabilities stay off until Ove confirms one family. The host does not claim a connected account it cannot see.
+
+Draft, spoken: "Omega Prime would be one Python conversation loop. The Hermes loop and the oh-my-pi harness would sit in that one process, with an MCP tool host, and Prime capabilities would stay off until you ask for one. The first slice is one conversation loop, one tool roster that shows what is enabled, and one local readiness check. This is a draft, not agreed scope. Ove confirms the shape in writing."
+
+First slice: one conversation loop, one tool roster that shows what is enabled, and one local readiness check.
+
+Open questions: which one tool that first loop must be able to call, and whether Prime capabilities stay off until Ove confirms one family. Then stop.
+
+## Plan: agent-substrate
+
+Outcome: two agents working the same ask can read one brief and see one event, under one Graph ID.
+
+Users: those two agents, and the person who reads Notion and Linear. The substrate does not replace either tracker.
+
+Current state: each agent keeps its own session. A brief written in one terminal is invisible to the next.
+
+Data and integrations: the Graph ID, the brief and one event. Notion and Linear stay the source of truth. The index is only a cache.
+
+Constraints: one MCP server. No second door into the event log. A missing brief never blocks the agent from starting.
+
+Draft, spoken: "Agent Substrate would be four planes in one MCP server: runtime, memory, skills and a ledger. Notion and Linear would stay the source of truth, and a Graph ID would be the task key. The first slice is one brief two agents can both read, and one event both can see, keyed by one Graph ID. This is a draft, not agreed scope. Ove confirms the shape in writing."
+
+First slice: one brief two agents can both read, and one event both can see, keyed by one Graph ID.
+
+Open questions: which two agents should read that first brief, and which event both of them should be able to see. Then stop.
+
+## Plan: agent-swarm
+
+Outcome: one brief becomes a task graph, one specialist writes one artifact, and nothing is promoted without a verdict.
+
+Users: the person who wrote the brief, and the person who keeps the irreversible calls. Specialists do not approve their own promotion.
+
+Current state: one agent is asked to plan, build, review and ship in the same turn. A missed check still gets called done.
+
+Data and integrations: the brief, the task graph, the artifact and the verdict. No second writer for the same artifact.
+
+Constraints: one orchestrator. One specialist per artifact. A refused gate stays refused until a person overrides it. The host does not raise an autonomy ceiling.
+
+Draft, spoken: "Agent Swarm would be one orchestrator that turns a brief into a task graph, with one specialist writing each artifact and a fail-closed gate before anything is promoted. The first slice is one brief, one specialist, one artifact and one gate that refuses to promote without a verdict. This is a draft, not agreed scope. Ove confirms the shape in writing."
+
+First slice: one brief, one specialist, one artifact and one gate that refuses to promote without a verdict.
+
+Open questions: which one artifact that first specialist should own, and who should be able to override a refused gate. Then stop.
+
+## Plan: purple-team
+
+Outcome: on an engagement that already has written permission, one finding, the detection that should have seen it, and a verdict land on one posture ledger.
+
+Users: the person who holds the written permission, and the person who reviews the ledger. Nobody else.
+
+Current state: findings, detections and verdicts live in separate notes, and a row can be called closed because nobody lined the three up.
+
+Data and integrations: the finding, the detection row, the verdict and the ledger. The target itself is not written to.
+
+Constraints: written permission first. The console changes nothing on the target. If the permission does not name the system, she stops the sketch and leaves it with Ove.
+
+Draft, spoken: "Purple Team would be one console for an engagement you already have written permission to test. It would line up a finding, the detection that should have seen it, and a verdict, and it would write one posture ledger. The first slice is one finding, one detection row, one verdict and one posture ledger. It changes nothing on the target. This is a draft, not agreed scope. Ove confirms the shape in writing."
+
+First slice: one finding, one detection row, one verdict and one posture ledger. It changes nothing on the target.
+
+Open questions: which one system is named in the written permission, and who reviews the ledger before anyone treats a row as closed. Then stop.
+
+## Plan: ming
+
+Outcome: a visitor books, Ming joins in an embedded room, and one recap lands in one inbox.
+
+Users: the person booking, and the person who reads the recap. Nobody else needs an account in the first slice.
+
+Current state: a form or a calendar, and notes that never land. This plan is the product Ming herself, not a visitor's unrelated booking tool. For a visitor's own booking product, use video-intake.
+
+Data and integrations: the booking, the meeting, the draft card, the room and the recap. No CRM in the first slice.
+
+Constraints: one booking form, one embedded room, one host, one recap inbox. The host must not invent a commitment. Public booking needs a cap on how often one visitor can submit.
+
+Draft, spoken: "Ming would be one booking page, one embedded room and one recap. The page would be Next.js on Vercel. Convex would own the meeting and the draft card. Tavus would host the room. Resend would send the recap. The first slice is one booking form, one embedded room, one host and one recap inbox. This is a draft, not agreed scope. Ove confirms the shape in writing."
+
+First slice: one booking form, one embedded room, one host and one recap inbox.
+
+Open questions: which inbox should receive that one recap, and what the host must never promise on the call. Then stop.
 
 ## When not to force a pattern
 
