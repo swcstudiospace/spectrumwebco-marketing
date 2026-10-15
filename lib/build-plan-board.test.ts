@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { BuildPlanScene } from "./ming-build-plan-scene";
 import { buildPlanScene } from "./ming-build-plan-scene";
 import type { TranscriptLine } from "./room-events";
-import { boardChecklistLine, boardDraftBeats, projectBoard } from "./build-plan-board";
+import { boardChecklistLine, boardDraftBeats, boardNoticeKey, projectBoard } from "./build-plan-board";
 
 function line(id: string, text: string, final = true): TranscriptLine {
   return { id, who: "visitor", text, final, interrupted: false, index: 0 };
@@ -118,6 +118,15 @@ describe("projectBoard", () => {
     });
     expect(after.blocks.find((block) => block.id === constraints.id)?.text).toBe(constraints.text);
     expect(after.blocks.find((block) => block.text === "One recap lands")?.id).toBe("beat:goal");
+  });
+
+  it("changes the update notice when a saved note changes and nothing is focused", () => {
+    const quiet = { nodes: [] as string[], pattern: undefined };
+    const first = boardDraftBeats({ goal: "One recap lands" });
+    const edited = boardDraftBeats({ goal: "The recap stays editable" });
+    expect(boardNoticeKey(quiet, [])).toBe(boardNoticeKey(quiet, []));
+    expect(boardNoticeKey(quiet, first)).not.toBe(boardNoticeKey(quiet, []));
+    expect(boardNoticeKey(quiet, edited)).not.toBe(boardNoticeKey(quiet, first));
   });
 
   it("shows saved notes before a plan is selected", () => {

@@ -58,6 +58,31 @@ describe("solveBoardLayout", () => {
     }
   });
 
+  it("keeps a usable side rail when the caption clamp leaves no room", () => {
+    const squat = stageLayout({ W: 390, H: 432, narrow: true, presenting: false });
+    const placed = solveBoardLayout({ layout: squat, narrow: true, mingPresent: true });
+    expect(placed.dock).not.toBeNull();
+    expect(placed.dock?.h).toBeGreaterThanOrEqual(44);
+    expect(placed.dock?.w).toBeGreaterThanOrEqual(72);
+    if (squat?.caption && placed.dock) {
+      expect(placed.dock.y + placed.dock.h).toBeLessThanOrEqual(squat.caption.y);
+      expect(rectClearsCallBar(squat, placed.dock, 390)).toBe(true);
+    }
+    const rail = solveBoardLayout({ layout: squat, narrow: true, mingPresent: true, rail: true });
+    expect(rail.dock?.h).toBeGreaterThanOrEqual(44);
+    expect(rail.dock?.w).toBeGreaterThanOrEqual(72);
+
+    const landscape = stageLayout({ W: 608, H: 388, narrow: false, presenting: false });
+    const landed = solveBoardLayout({ layout: landscape, mingPresent: true });
+    expect(landed.dock).not.toBeNull();
+    expect(landed.dock?.h).toBeGreaterThanOrEqual(44);
+    expect(landed.dock?.w).toBeGreaterThanOrEqual(72);
+    if (landscape?.caption && landed.dock) {
+      expect(landed.dock.y + landed.dock.h).toBeLessThanOrEqual(landscape.caption.y);
+      expect(rectClearsCallBar(landscape, landed.dock, 608)).toBe(true);
+    }
+  });
+
   it("gives the collapsed rail enough width for a short label", () => {
     const rail = solveBoardLayout({ layout: phone, narrow: true, mingPresent: true, rail: true });
     expect(rail.dock).not.toBeNull();

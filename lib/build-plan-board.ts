@@ -32,6 +32,16 @@ export function boardChecklistLine(hasContent: boolean, next: string | null): st
   return hasContent ? next : null;
 }
 
+// Model focus plus the saved notes actually shown. A new or edited note
+// changes this even when Ming has not selected a node, so the room can show
+// the transient update notice.
+export function boardNoticeKey(focus?: SceneFocus | null, beats?: readonly BoardBeat[]): string {
+  const nodes = (focus?.nodes ?? []).join(",");
+  const pattern = focus?.pattern ?? "";
+  const notes = (beats ?? []).map((beat) => `${beat.id}=${beat.text}`).join("\n");
+  return `${nodes}|${pattern}|${notes}`;
+}
+
 export type BoardKind = "structure" | "decision" | "question" | "emphasis" | "change" | "risk";
 export type BoardGrounding = "mentioned" | "catalogue" | "tentative";
 export type BoardEmphasis = "now" | "next" | "settled";

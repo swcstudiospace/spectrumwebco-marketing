@@ -64,7 +64,7 @@ function BlockCard({
   onAsk: ((text: string) => boolean) | null;
 }) {
   return (
-    <li style={{ ...glassNested, padding: 8 }}>
+    <li data-board-block={block.id} style={{ ...glassNested, padding: 8 }}>
       <p style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: GLASS_TEXT, overflowWrap: "anywhere" }}>{block.text}</p>
       <p style={{ margin: "4px 0 0", fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: GLASS_TEXT_SECONDARY }}>
         {groundingLabel(block)}
@@ -74,6 +74,7 @@ function BlockCard({
         <button
           type="button"
           data-glass-control
+          data-board-control="pin"
           aria-pressed={pinned}
           aria-label={pinned ? `Unpin ${block.text}` : `Pin ${block.text}`}
           onClick={() => onPin(block.id)}
@@ -121,6 +122,7 @@ function BoardBody({
   groupedOpen,
   onGrouped,
   onRestore,
+  onFocusButton,
 }: {
   projection: BoardProjection;
   lane: "all" | "structure" | "live";
@@ -137,6 +139,7 @@ function BoardBody({
   groupedOpen: boolean;
   onGrouped: () => void;
   onRestore: (id: string) => void;
+  onFocusButton: (button: HTMLButtonElement) => void;
 }) {
   const blocks = projection.blocks.filter((block) => (lane === "all" ? true : block.lane === lane));
   const grouped = projection.grouped.filter((block) => (lane === "all" ? true : block.lane === lane));
@@ -144,6 +147,12 @@ function BoardBody({
   return (
     <div
       data-build-plan-board=""
+      onFocusCapture={(event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) return;
+        const button = target.closest("button");
+        if (button instanceof HTMLButtonElement) onFocusButton(button);
+      }}
       onKeyDown={(event) => {
         if (boardKeyAction(event.key, true) === "collapse") {
           event.preventDefault();
@@ -260,7 +269,8 @@ export function useFloatingBoard(input: {
   const [railOpen, setRailOpen] = useState(false);
   const showRef = useRef<HTMLButtonElement | null>(null);
   const prevShownRef = useRef(shown);
-  const transferFocus = useRef(false);
+  const lastButton = useRef<HTMLButtonElement | null>(null);
+  const pendingPin = useRef<string | null>(null);
   const placement = solveBoardLayout({
     layout: input.layout,
     preference,
@@ -270,16 +280,40 @@ export function useFloatingBoard(input: {
     reducedMotion: reduced,
     rail: !shown || !railOpen,
   });
+  const rememberButton = (button: HTMLButtonElement) => {
+    lastButton.current = button;
+  };
   useEffect(() => {
-    const active = document.activeElement;
-    const lost = active === null || active === document.body;
-    if (prevShownRef.current && !shown) showRef.current?.focus();
-    else if (transferFocus.current && lost) {
-      document.querySelector<HTMLButtonElement>("[data-build-plan-board] button")?.focus();
+    const pinId = pendingPin.current;
+    if (pinId) {
+      pendingPin.current = null;
+      const escaped = pinId.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
+      const button = document.querySelector<HTMLButtonElement>(`[data-board-block="${escaped}"] [data-board-control="pin"]`);
+      button?.focus();
+      if (button) lastButton.current = button;
+      prevShownRef.current = shown;
+      return;
     }
-    transferFocus.current = false;
+    if (prevShownRef.current && !shown) {
+      showRef.current?.focus();
+      if (showRef.current) lastButton.current = showRef.current;
+      prevShownRef.current = shown;
+      return;
+    }
+    const previous = lastButton.current;
+    const active = document.activeElement;
+    const detached = previous !== null && !previous.isConnected;
+    const idle = active === null || active === document.body || (active instanceof Element && !active.isConnected);
+    if (detached && idle) {
+      const label = previous.getAttribute("aria-label") ?? previous.textContent;
+      const buttons = [...document.querySelectorAll<HTMLButtonElement>("[data-build-plan-board] button")];
+      const match = label ? buttons.find((button) => (button.getAttribute("aria-label") ?? button.textContent) === label) : undefined;
+      const next = match ?? buttons[0] ?? showRef.current;
+      next?.focus();
+      if (next) lastButton.current = next;
+    }
     prevShownRef.current = shown;
-  }, [shown, railOpen, preference, placement.status]);
+  }, [shown, railOpen, preference, placement.status, pinnedIds, groupedOpen]);
   const projection = projectBoard({
     scene: input.scene,
     lines: input.lines,
@@ -298,7 +332,10 @@ export function useFloatingBoard(input: {
     placement.status === "stage-docked" || placement.status === "shared-content" || placement.status === "narrow"
       ? STATUS[placement.status]
       : null;
-  const onPin = (id: string) => setPinnedIds((current) => (current.includes(id) ? current.filter((pinned) => pinned !== id) : [...current, id]));
+  const onPin = (id: string) => {
+    pendingPin.current = id;
+    setPinnedIds((current) => (current.includes(id) ? current.filter((pinned) => pinned !== id) : [...current, id]));
+  };
   const onDismiss = (id: string) => setDismissedIds((current) => (current.includes(id) ? current : [...current, id]));
   const onRestore = (id: string) => setDismissedIds((current) => current.filter((dismissed) => dismissed !== id));
   const body = (lane: "all" | "structure" | "live") => (
@@ -316,13 +353,13 @@ export function useFloatingBoard(input: {
         onHide={() => setShown(false)}
         preference={preference}
         onPreference={(next) => {
-          transferFocus.current = true;
           setPreference(next);
           setShown(true);
         }}
         groupedOpen={groupedOpen}
         onGrouped={() => setGroupedOpen((open) => !open)}
         onRestore={onRestore}
+        onFocusButton={rememberButton}
       />
     </PanelShell>
   );
@@ -334,10 +371,8 @@ export function useFloatingBoard(input: {
       data-build-plan-show=""
       ref={showRef}
       aria-label={`Show build plan. ${STATUS.hidden}`}
-      onClick={() => {
-        transferFocus.current = true;
-        setShown(true);
-      }}
+      onFocus={(event) => rememberButton(event.currentTarget)}
+      onClick={() => setShown(true)}
       style={{ ...glassControl(input.narrow), cursor: "pointer" }}
     >
       {showLabel}
@@ -362,10 +397,8 @@ export function useFloatingBoard(input: {
             data-glass-control
             data-build-plan-show=""
             aria-label={`Build plan. ${STATUS[placement.status]}`}
-            onClick={() => {
-              transferFocus.current = true;
-              setRailOpen(true);
-            }}
+            onFocus={(event) => rememberButton(event.currentTarget)}
+            onClick={() => setRailOpen(true)}
             style={{ ...glassControl(input.narrow), cursor: "pointer" }}
           >
             Plan

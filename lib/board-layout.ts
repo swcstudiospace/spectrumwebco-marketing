@@ -1,4 +1,4 @@
-import type { StageLayoutResult, StageRect } from "@/lib/stage-float";
+import { COLUMN_MAX, type StageLayoutResult, type StageRect } from "@/lib/stage-float";
 
 // Places the floating board on rects stageLayout already computed.
 // A single side shows one combined plan. Both sides split structure and live.
@@ -22,16 +22,22 @@ function overlaps(a: StageRect, b: StageRect): boolean {
 // Wide enough for the short "Plan" label plus the wide control's inline padding.
 const RAIL_WIDTH = 88;
 const RAIL_HEIGHT = 44;
+const MIN_RAIL_W = 72;
 
 function clipBottom(rect: StageRect, limitY: number): StageRect {
   if (limitY >= rect.y + rect.h) return rect;
   return { ...rect, h: Math.max(0, limitY - rect.y) };
 }
 
+function fitsRail(rect: StageRect): boolean {
+  return rect.w >= MIN_RAIL_W && rect.h >= RAIL_HEIGHT;
+}
+
 // The tabs sheet runs through the caption strip. A columns stage has no
 // sheet, so a missing-Ming board uses the centre band under the face instead
-// of falling through onto a side column.
-function dockRect(layout: StageLayoutResult): StageRect | null {
+// of falling through onto a side column. A clip that leaves less than a rail
+// is not a dock: the caller then uses a side slot.
+function clampedDock(layout: StageLayoutResult): StageRect | null {
   const sheet = layout.sheet;
   const gap = layout.density.g;
   let rect: StageRect | null =
@@ -49,6 +55,36 @@ function dockRect(layout: StageLayoutResult): StageRect | null {
   rect = clipBottom(rect, layout.callBar.y);
   if (rect.w <= 0 || rect.h <= 0) return null;
   return rect;
+}
+
+// Right side first, so the control stays off the left sheet and the identity
+// plate. The slot starts under the top controls and stops above the captions.
+function sideSlot(layout: StageLayoutResult, side: "left" | "right"): StageRect | null {
+  const { m, g, top } = layout.density;
+  const width = Math.min(layout.zoneW, COLUMN_MAX);
+  if (width < MIN_RAIL_W) return null;
+  const y = m + top + g;
+  let bottom = layout.callBar.y - g;
+  if (layout.tabRow) bottom = Math.min(bottom, layout.tabRow.y - g);
+  if (layout.compactTabs) bottom = Math.min(bottom, layout.compactTabs.y - g);
+  if (layout.caption) bottom = Math.min(bottom, layout.caption.y - g);
+  if (layout.stripTop === layout.alert.rect.y) bottom = Math.min(bottom, layout.alert.rect.y - g);
+  if (bottom - y < RAIL_HEIGHT) return null;
+  const x = side === "left" ? m : layout.callBar.x + layout.callBar.w - width;
+  const rect = { x, y, w: width, h: bottom - y };
+  if (layout.caption && overlaps(rect, layout.caption)) return null;
+  if (layout.tabRow && overlaps(rect, layout.tabRow)) return null;
+  if (overlaps(rect, layout.callBar)) return null;
+  if (layout.compactCallBar && overlaps(rect, layout.compactCallBar)) return null;
+  if (layout.pip && overlaps(rect, layout.pip)) return null;
+  if (layout.frame && overlaps(rect, layout.frame)) return null;
+  return rect;
+}
+
+function dockRect(layout: StageLayoutResult): StageRect | null {
+  const primary = clampedDock(layout);
+  if (primary && fitsRail(primary)) return primary;
+  return sideSlot(layout, "right") ?? sideSlot(layout, "left");
 }
 
 function centerDock(layout: StageLayoutResult): StageRect | null {

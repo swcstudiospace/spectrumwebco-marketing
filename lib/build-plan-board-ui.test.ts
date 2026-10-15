@@ -84,9 +84,11 @@ describe("BuildPlanBoard", () => {
     expect(grouped.length).toBeGreaterThan(0);
     const markup = view({ scene, groupedOpen: true });
     for (const block of grouped) {
+      expect(markup).toContain(`data-board-block="${block.id}"`);
       expect(markup).toContain(`Dismiss ${block.text}`);
       expect(markup).toContain(`Pin ${block.text}`);
     }
+    expect(markup).toContain('data-board-control="pin"');
   });
 
   it("collapses on Escape only when focus is inside the board", () => {

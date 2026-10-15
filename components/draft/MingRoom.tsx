@@ -14,7 +14,7 @@ import { brand } from "@/emails/theme";
 import { GLASS_BORDER, GLASS_CONTROL_BORDER, GLASS_CSS, GLASS_STAGE_BG, GLASS_TEXT, GLASS_TEXT_SECONDARY, glassControl, glassTopCorner, glassScroll, glassSurface } from "@/components/draft/glass";
 import { CallWhiteboard } from "@/components/draft/CallWhiteboard";
 import { useFloatingBoard } from "@/components/draft/BuildPlanBoard";
-import { boardChecklistLine, boardDraftBeats } from "@/lib/build-plan-board";
+import { boardChecklistLine, boardDraftBeats, boardNoticeKey } from "@/lib/build-plan-board";
 import { BrandPanel, PanelShell, PlanPanel } from "@/components/draft/OrbitPanels";
 import { acceptGenuiScene, buildCallScene, callSceneCardSignature, type CallScene } from "@/lib/call-scene";
 import { buildPlanScene } from "@/lib/ming-build-plan-scene";
@@ -1282,7 +1282,7 @@ function MingRoomOwner({
     scene?.sceneModel ??
     (activePlanId ? buildPlanScene(activePlanId, { ...(card ?? {}), planId: callPlanId ?? activePlanId, shapeChoice: shapeChoice ?? undefined }) : null);
   const boardBeats = boardDraftBeats(card);
-  const focusKey = `${(scene?.focus?.nodes ?? []).join(",")}|${scene?.focus?.pattern ?? ""}|${boardBeats.map((beat) => `${beat.id}=${beat.text}`).join("\n")}`;
+  const focusKey = boardNoticeKey(scene?.focus, boardBeats);
   const [seenFocus, setSeenFocus] = useState(focusKey);
   const [emphasisChanged, setEmphasisChanged] = useState(false);
   if (seenFocus !== focusKey) {
