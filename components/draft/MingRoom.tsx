@@ -14,6 +14,7 @@ import { brand } from "@/emails/theme";
 import { GLASS_BORDER, GLASS_CONTROL_BORDER, GLASS_CSS, GLASS_STAGE_BG, GLASS_TEXT, GLASS_TEXT_SECONDARY, glassControl, glassTopCorner, glassScroll, glassSurface } from "@/components/draft/glass";
 import { CallWhiteboard } from "@/components/draft/CallWhiteboard";
 import { useFloatingBoard } from "@/components/draft/BuildPlanBoard";
+import { boardChecklistLine, boardDraftBeats } from "@/lib/build-plan-board";
 import { BrandPanel, PanelShell, PlanPanel } from "@/components/draft/OrbitPanels";
 import { acceptGenuiScene, buildCallScene, callSceneCardSignature, type CallScene } from "@/lib/call-scene";
 import { buildPlanScene } from "@/lib/ming-build-plan-scene";
@@ -58,7 +59,7 @@ type MingRoomProps = {
   // follows a chapter the visitor is only browsing.
   callPlanId?: string | null;
   shapeChoice?: string;
-  card?: DiscoveryInput;
+  card?: DiscoveryInput & { confirmed?: string };
   // Reads the emailed-link key captured on first render, or undefined when
   // the visitor arrived without one. A getter, never a value, so the room
   // effect below keeps depending on token and lifecycle only.
@@ -560,6 +561,12 @@ function attachTrack(element: HTMLMediaElement | null, track: MediaStreamTrack |
   if (track) void element.play().catch(() => undefined);
 }
 
+function mingVideoPlayable(pal: DailyParticipant | undefined): boolean {
+  const slot = pal?.tracks?.video;
+  const state = slot && typeof slot === "object" ? slot.state : null;
+  return state === "playable" && palTrack(pal, "video") !== null;
+}
+
 function palTrack(pal: DailyParticipant | undefined, kind: "video" | "audio" | "screenVideo"): MediaStreamTrack | null {
   const slot = pal?.tracks?.[kind];
   const track = slot && typeof slot === "object" ? (slot.persistentTrack ?? slot.track ?? null) : null;
@@ -677,8 +684,14 @@ function MingRoomOwner({
   // The shown chapter is the cue slot over the pick slot; every stage reader
   // below keeps reading this derived value.
   const chapter = shownChapter(deck);
-  const [view, setView] = useState<{ session: BrowserRoom | null; palId: string | null; screen: SlideScreen }>({ session: null, palId: null, screen: "off" });
+  const [view, setView] = useState<{ session: BrowserRoom | null; palId: string | null; screen: SlideScreen; mingVideo: boolean }>({
+    session: null,
+    palId: null,
+    screen: "off",
+    mingVideo: false,
+  });
   const palId = view.session === session ? view.palId : null;
+  const mingVideo = view.session === session && view.mingVideo;
   const screen = view.session === session ? view.screen : "off";
   const [trackGen, setTrackGen] = useState(0);
   const ask = phase === "joined" ? snapshot.ask : null;
@@ -1039,8 +1052,10 @@ function MingRoomOwner({
         const syncView = () => {
           if (!current()) return;
           try {
-            const view = slideView(call.participants());
-            setView((previous) => current() ? { session: controller.state.session, palId: view.palId, screen: view.screen } : previous);
+            const participants = call.participants();
+            const view = slideView(participants);
+            const mingVideo = view.palId ? mingVideoPlayable(participants[view.palId]) : false;
+            setView((previous) => current() ? { session: controller.state.session, palId: view.palId, screen: view.screen, mingVideo } : previous);
           } catch { /* A missing remote seat does not end the local call. */ }
           controller.syncMedia(call);
         };
@@ -1266,7 +1281,8 @@ function MingRoomOwner({
   const boardScene =
     scene?.sceneModel ??
     (activePlanId ? buildPlanScene(activePlanId, { ...(card ?? {}), planId: callPlanId ?? activePlanId, shapeChoice: shapeChoice ?? undefined }) : null);
-  const focusKey = `${(scene?.focus?.nodes ?? []).join(",")}|${scene?.focus?.pattern ?? ""}`;
+  const boardBeats = boardDraftBeats(card);
+  const focusKey = `${(scene?.focus?.nodes ?? []).join(",")}|${scene?.focus?.pattern ?? ""}|${boardBeats.map((beat) => `${beat.id}=${beat.text}`).join("\n")}`;
   const [seenFocus, setSeenFocus] = useState(focusKey);
   const [emphasisChanged, setEmphasisChanged] = useState(false);
   if (seenFocus !== focusKey) {
@@ -1283,14 +1299,15 @@ function MingRoomOwner({
     scene: boardScene,
     lines,
     focus: scene?.focus,
-    checklistLine: checklistProgress(card).next,
+    checklistLine: boardChecklistLine(Boolean(boardScene) || boardBeats.length > 0, checklistProgress(card).next),
+    beats: boardBeats,
     changed: emphasisChanged,
     updating: genuiNotice === "updating",
     failed: genuiNotice === "error",
     ended: Boolean(session) && !joined,
     layout,
     presenting,
-    mingPresent: Boolean(palId),
+    mingPresent: mingVideo,
     narrow,
     onAsk: ask,
   });

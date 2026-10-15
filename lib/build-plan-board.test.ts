@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { BuildPlanScene } from "./ming-build-plan-scene";
 import { buildPlanScene } from "./ming-build-plan-scene";
 import type { TranscriptLine } from "./room-events";
-import { projectBoard } from "./build-plan-board";
+import { boardChecklistLine, boardDraftBeats, projectBoard } from "./build-plan-board";
 
 function line(id: string, text: string, final = true): TranscriptLine {
   return { id, who: "visitor", text, final, interrupted: false, index: 0 };
@@ -99,9 +99,33 @@ describe("projectBoard", () => {
   });
 
   it("listens with no fabricated rows when there is no plan", () => {
-    const board = projectBoard({ scene: null, lines: [] });
+    const next = "What is the one job the product must do?";
+    const board = projectBoard({ scene: null, lines: [], beats: [], checklistLine: boardChecklistLine(false, next) });
+    expect(boardChecklistLine(false, next)).toBeNull();
     expect(board.listening).toBe(true);
     expect(board.blocks).toEqual([]);
+  });
+
+  it("keeps a saved note on the same beat when an earlier field arrives", () => {
+    const constraints = { id: "beat:constraints", text: "Only the crew may use it" };
+    const before = projectBoard({ scene: null, beats: [constraints], pinnedIds: [constraints.id] });
+    expect(before.blocks.map((block) => block.id)).toEqual([constraints.id]);
+
+    const after = projectBoard({
+      scene: null,
+      beats: [{ id: "beat:goal", text: "One recap lands" }, constraints],
+      pinnedIds: [constraints.id],
+    });
+    expect(after.blocks.find((block) => block.id === constraints.id)?.text).toBe(constraints.text);
+    expect(after.blocks.find((block) => block.text === "One recap lands")?.id).toBe("beat:goal");
+  });
+
+  it("shows saved notes before a plan is selected", () => {
+    const beats = boardDraftBeats({ constraints: "Only the crew may use it" });
+    const board = projectBoard({ scene: null, beats, checklistLine: boardChecklistLine(beats.length > 0, "Who uses it?") });
+    expect(board.listening).toBe(false);
+    expect(board.blocks.some((block) => block.id === "beat:constraints" && block.text === "Only the crew may use it")).toBe(true);
+    expect(board.blocks.some((block) => block.id === "checklist")).toBe(true);
   });
 
   it("puts structure and the chosen shape on one catalogue scene", () => {

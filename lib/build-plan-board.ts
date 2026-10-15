@@ -8,6 +8,30 @@ import type { TranscriptLine } from "@/lib/room-events";
 
 export const BOARD_CAP = 8;
 
+const DRAFT_BEAT_FIELDS = ["goal", "constraints", "candidateArchitecture", "firstSlice", "observedOnScreen"] as const;
+
+export type BoardBeat = { id: string; text: string };
+
+// Field name, not list position. A goal that arrives after constraints must
+// not move a pin that was saved against the constraints note.
+export function boardDraftBeats(
+  card?: Partial<Record<(typeof DRAFT_BEAT_FIELDS)[number], string | undefined>> | null,
+): BoardBeat[] {
+  if (!card) return [];
+  const beats: BoardBeat[] = [];
+  for (const field of DRAFT_BEAT_FIELDS) {
+    const text = card[field];
+    if (typeof text === "string" && text.trim()) beats.push({ id: `beat:${field}`, text });
+  }
+  return beats;
+}
+
+// An empty join has a next checklist question and nothing else. That question
+// is not a discussed note, so the board stays in the listening state.
+export function boardChecklistLine(hasContent: boolean, next: string | null): string | null {
+  return hasContent ? next : null;
+}
+
 export type BoardKind = "structure" | "decision" | "question" | "emphasis" | "change" | "risk";
 export type BoardGrounding = "mentioned" | "catalogue" | "tentative";
 export type BoardEmphasis = "now" | "next" | "settled";
@@ -76,6 +100,7 @@ export function projectBoard(input: {
   dismissedIds?: readonly string[];
   checklistLine?: string | null;
   changed?: boolean;
+  beats?: readonly BoardBeat[];
 }): BoardProjection {
   const lines = input.lines ?? [];
   const focusNodes = new Set(input.focus?.nodes ?? []);
@@ -159,11 +184,6 @@ export function projectBoard(input: {
       );
       if (row) rows.push(row);
     });
-    scene.draftLines.forEach((text, index) => {
-      const kind = riskKind(text, "decision");
-      const row = block({ id: `beat:${index}`, kind, lane: "live", text, emphasis: "settled" }, lines, false);
-      if (row) rows.push(row);
-    });
     scene.openQuestions.forEach((text, index) => {
       const row = block(
         { id: `question:${index}`, kind: "question", lane: "live", text, emphasis: "settled" },
@@ -172,6 +192,16 @@ export function projectBoard(input: {
       );
       if (row) rows.push(row);
     });
+  }
+
+  const beatSource: readonly BoardBeat[] =
+    input.beats ??
+    scene?.draftBeats ??
+    (scene ? scene.draftLines.map((text, index) => ({ id: `beat:${index}`, text })) : []);
+  for (const beat of beatSource) {
+    const kind = riskKind(beat.text, "decision");
+    const row = block({ id: beat.id, kind, lane: "live", text: beat.text, emphasis: "settled" }, lines, false);
+    if (row) rows.push(row);
   }
 
   if (input.checklistLine) {

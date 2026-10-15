@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, 
 import { PanelShell } from "@/components/draft/OrbitPanels";
 import { GLASS_TEXT, GLASS_TEXT_SECONDARY, glassControl, glassNested } from "@/components/draft/glass";
 import { solveBoardLayout, type BoardLayout, type BoardPreference } from "@/lib/board-layout";
-import { projectBoard, type BoardBlock, type BoardProjection } from "@/lib/build-plan-board";
+import { projectBoard, type BoardBeat, type BoardBlock, type BoardProjection } from "@/lib/build-plan-board";
 import type { SceneFocus } from "@/lib/call-scene";
 import type { BuildPlanScene } from "@/lib/ming-build-plan-scene";
 import type { TranscriptLine } from "@/lib/room-events";
@@ -46,6 +46,63 @@ function groundingLabel(block: BoardBlock): string {
   }
   if (block.grounding === "tentative") return "Tentative";
   return "Catalogue";
+}
+
+function BlockCard({
+  block,
+  narrow,
+  pinned,
+  onPin,
+  onDismiss,
+  onAsk,
+}: {
+  block: BoardBlock;
+  narrow: boolean;
+  pinned: boolean;
+  onPin: (id: string) => void;
+  onDismiss: (id: string) => void;
+  onAsk: ((text: string) => boolean) | null;
+}) {
+  return (
+    <li style={{ ...glassNested, padding: 8 }}>
+      <p style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: GLASS_TEXT, overflowWrap: "anywhere" }}>{block.text}</p>
+      <p style={{ margin: "4px 0 0", fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: GLASS_TEXT_SECONDARY }}>
+        {groundingLabel(block)}
+        {block.emphasis === "now" ? " · Now" : block.emphasis === "next" ? " · Next" : ""}
+      </p>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 8 }}>
+        <button
+          type="button"
+          data-glass-control
+          aria-pressed={pinned}
+          aria-label={pinned ? `Unpin ${block.text}` : `Pin ${block.text}`}
+          onClick={() => onPin(block.id)}
+          style={{ ...glassControl(narrow), cursor: "pointer" }}
+        >
+          {pinned ? "Unpin" : "Pin"}
+        </button>
+        <button
+          type="button"
+          data-glass-control
+          aria-label={`Dismiss ${block.text}`}
+          onClick={() => onDismiss(block.id)}
+          style={{ ...glassControl(narrow), cursor: "pointer" }}
+        >
+          Dismiss
+        </button>
+        {onAsk ? (
+          <button
+            type="button"
+            data-glass-control
+            onClick={() => onAsk(whiteboardAskText(block.text))}
+            style={{ ...glassControl(narrow), cursor: "pointer" }}
+          >
+            Ask Ming
+          </button>
+        ) : null}
+      </div>
+    </li>
+  );
 }
 
 function BoardBody({
@@ -120,62 +177,38 @@ function BoardBody({
       ) : null}
       {projection.listening ? <p style={text}>Listening for the build plan. Nothing has been discussed yet.</p> : null}
       <ul style={{ margin: "8px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8 }}>
-        {blocks.map((block) => {
-          const pinned = pinnedIds.includes(block.id);
-          return (
-            <li key={block.id} style={{ ...glassNested, padding: 8 }}>
-              <p style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: GLASS_TEXT, overflowWrap: "anywhere" }}>{block.text}</p>
-              <p style={{ margin: "4px 0 0", fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: GLASS_TEXT_SECONDARY }}>
-                {groundingLabel(block)}
-                {block.emphasis === "now" ? " · Now" : block.emphasis === "next" ? " · Next" : ""}
-              </p>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 8 }}>
-                <button
-                  type="button"
-                  data-glass-control
-                  aria-pressed={pinned}
-                  aria-label={pinned ? `Unpin ${block.text}` : `Pin ${block.text}`}
-                  onClick={() => onPin(block.id)}
-                  style={{ ...glassControl(narrow), cursor: "pointer" }}
-                >
-                  {pinned ? "Unpin" : "Pin"}
-                </button>
-                <button
-                  type="button"
-                  data-glass-control
-                  aria-label={`Dismiss ${block.text}`}
-                  onClick={() => onDismiss(block.id)}
-                  style={{ ...glassControl(narrow), cursor: "pointer" }}
-                >
-                  Dismiss
-                </button>
-                {onAsk ? (
-                  <button
-                    type="button"
-                    data-glass-control
-                    onClick={() => onAsk(whiteboardAskText(block.text))}
-                    style={{ ...glassControl(narrow), cursor: "pointer" }}
-                  >
-                    Ask Ming
-                  </button>
-                ) : null}
-              </div>
-            </li>
-          );
-        })}
+        {blocks.map((block) => (
+          <BlockCard
+            key={block.id}
+            block={block}
+            narrow={narrow}
+            pinned={pinnedIds.includes(block.id)}
+            onPin={onPin}
+            onDismiss={onDismiss}
+            onAsk={onAsk}
+          />
+        ))}
       </ul>
       {grouped.length > 0 ? (
         <button type="button" data-glass-control aria-expanded={groupedOpen} onClick={onGrouped} style={{ ...glassControl(narrow), cursor: "pointer", marginTop: 8 }}>
           {groupedOpen ? "Hide" : "Show"} {grouped.length} earlier {grouped.length === 1 ? "step" : "steps"}
         </button>
       ) : null}
-      {groupedOpen
-        ? grouped.map((block) => (
-            <p key={block.id} style={text}>
-              {block.text} · {groundingLabel(block)}
-            </p>
-          ))
-        : null}
+      {groupedOpen ? (
+        <ul style={{ margin: "8px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8 }}>
+          {grouped.map((block) => (
+            <BlockCard
+              key={block.id}
+              block={block}
+              narrow={narrow}
+              pinned={pinnedIds.includes(block.id)}
+              onPin={onPin}
+              onDismiss={onDismiss}
+              onAsk={onAsk}
+            />
+          ))}
+        </ul>
+      ) : null}
       {projection.dismissed.length > 0 ? (
         <ul style={{ margin: "8px 0 0", padding: 0, listStyle: "none" }}>
           {projection.dismissed.map((block) => (
@@ -197,6 +230,7 @@ export function useFloatingBoard(input: {
   lines: readonly TranscriptLine[];
   focus?: SceneFocus | null;
   checklistLine?: string | null;
+  beats?: readonly BoardBeat[];
   changed?: boolean;
   updating?: boolean;
   failed?: boolean;
@@ -210,6 +244,7 @@ export function useFloatingBoard(input: {
   initialPreference?: BoardPreference;
   initialPinnedIds?: readonly string[];
   initialDismissedIds?: readonly string[];
+  initialGroupedOpen?: boolean;
 }): {
   left: ReactNode;
   right: ReactNode;
@@ -221,14 +256,11 @@ export function useFloatingBoard(input: {
   const [preference, setPreference] = useState<BoardPreference>(input.initialPreference ?? "right");
   const [pinnedIds, setPinnedIds] = useState<string[]>(() => [...(input.initialPinnedIds ?? [])]);
   const [dismissedIds, setDismissedIds] = useState<string[]>(() => [...(input.initialDismissedIds ?? [])]);
-  const [groupedOpen, setGroupedOpen] = useState(false);
+  const [groupedOpen, setGroupedOpen] = useState(input.initialGroupedOpen ?? false);
   const [railOpen, setRailOpen] = useState(false);
   const showRef = useRef<HTMLButtonElement | null>(null);
   const prevShownRef = useRef(shown);
-  useEffect(() => {
-    if (prevShownRef.current && !shown) showRef.current?.focus();
-    prevShownRef.current = shown;
-  }, [shown]);
+  const transferFocus = useRef(false);
   const placement = solveBoardLayout({
     layout: input.layout,
     preference,
@@ -238,6 +270,16 @@ export function useFloatingBoard(input: {
     reducedMotion: reduced,
     rail: !shown || !railOpen,
   });
+  useEffect(() => {
+    const active = document.activeElement;
+    const lost = active === null || active === document.body;
+    if (prevShownRef.current && !shown) showRef.current?.focus();
+    else if (transferFocus.current && lost) {
+      document.querySelector<HTMLButtonElement>("[data-build-plan-board] button")?.focus();
+    }
+    transferFocus.current = false;
+    prevShownRef.current = shown;
+  }, [shown, railOpen, preference, placement.status]);
   const projection = projectBoard({
     scene: input.scene,
     lines: input.lines,
@@ -245,6 +287,7 @@ export function useFloatingBoard(input: {
     pinnedIds,
     dismissedIds,
     checklistLine: input.checklistLine,
+    beats: input.beats,
     changed: input.changed,
   });
   if (!input.joined) return { left: null, right: null, dock: null, placement };
@@ -273,6 +316,7 @@ export function useFloatingBoard(input: {
         onHide={() => setShown(false)}
         preference={preference}
         onPreference={(next) => {
+          transferFocus.current = true;
           setPreference(next);
           setShown(true);
         }}
@@ -282,9 +326,21 @@ export function useFloatingBoard(input: {
       />
     </PanelShell>
   );
+  const showLabel = placement.dock ? "Show" : `Show build plan. ${STATUS.hidden}`;
   const show = (
-    <button type="button" data-glass-control data-build-plan-show="" ref={showRef} onClick={() => setShown(true)} style={{ ...glassControl(input.narrow), cursor: "pointer" }}>
-      Show build plan. {STATUS.hidden}
+    <button
+      type="button"
+      data-glass-control
+      data-build-plan-show=""
+      ref={showRef}
+      aria-label={`Show build plan. ${STATUS.hidden}`}
+      onClick={() => {
+        transferFocus.current = true;
+        setShown(true);
+      }}
+      style={{ ...glassControl(input.narrow), cursor: "pointer" }}
+    >
+      {showLabel}
     </button>
   );
 
@@ -294,14 +350,25 @@ export function useFloatingBoard(input: {
     if (preference === "left") return { left: show, right: null, dock: null, placement: hidden };
     return { left: null, right: show, dock: null, placement: hidden };
   }
-  if (placement.dock && (placement.status === "narrow" || placement.status === "shared-content" || placement.status === "stage-docked")) {
+  if (placement.status === "narrow" || placement.status === "shared-content" || placement.status === "stage-docked") {
+    if (!placement.dock) return { left: null, right: null, dock: null, placement };
     if (!railOpen) {
       return {
         left: null,
         right: null,
         dock: (
-          <button type="button" data-glass-control data-build-plan-show="" onClick={() => setRailOpen(true)} style={{ ...glassControl(input.narrow), cursor: "pointer" }}>
-            Build plan. {STATUS[placement.status]}
+          <button
+            type="button"
+            data-glass-control
+            data-build-plan-show=""
+            aria-label={`Build plan. ${STATUS[placement.status]}`}
+            onClick={() => {
+              transferFocus.current = true;
+              setRailOpen(true);
+            }}
+            style={{ ...glassControl(input.narrow), cursor: "pointer" }}
+          >
+            Plan
           </button>
         ),
         placement,

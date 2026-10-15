@@ -37,16 +37,32 @@ describe("solveBoardLayout", () => {
     const narrow = solveBoardLayout({ layout: phone, narrow: true, mingPresent: true });
     expect(narrow.status).toBe("narrow");
     expect(narrow.dock).not.toBeNull();
-    if (phone && narrow.dock) expect(rectClearsCallBar(phone, narrow.dock, 390)).toBe(true);
+    if (phone?.caption && narrow.dock) {
+      expect(narrow.dock.y + narrow.dock.h).toBeLessThanOrEqual(phone.caption.y);
+      expect(rectClearsCallBar(phone, narrow.dock, 390)).toBe(true);
+    }
 
     const shared = solveBoardLayout({ layout: sharing, presenting: true, mingPresent: true });
     expect(shared.status).toBe("shared-content");
     expect(shared.dock).not.toBeNull();
+    if (sharing?.caption && shared.dock) expect(shared.dock.y + shared.dock.h).toBeLessThanOrEqual(sharing.caption.y);
 
     const missing = solveBoardLayout({ layout: wide, mingPresent: false });
     expect(missing.status).toBe("stage-docked");
     expect(missing.live).toBeNull();
-    if (wide && missing.dock) expect(rectClearsCallBar(wide, missing.dock, 1280)).toBe(true);
+    expect(missing.structure).toBeNull();
+    expect(missing.dock).not.toBeNull();
+    if (wide?.caption && missing.dock) {
+      expect(missing.dock.y + missing.dock.h).toBeLessThanOrEqual(wide.caption.y);
+      expect(rectClearsCallBar(wide, missing.dock, 1280)).toBe(true);
+    }
+  });
+
+  it("gives the collapsed rail enough width for a short label", () => {
+    const rail = solveBoardLayout({ layout: phone, narrow: true, mingPresent: true, rail: true });
+    expect(rail.dock).not.toBeNull();
+    expect(rail.dock?.w).toBeGreaterThanOrEqual(72);
+    expect(rail.dock?.h).toBeGreaterThanOrEqual(32);
   });
 
   it("hides without a rect and snaps when motion is reduced", () => {

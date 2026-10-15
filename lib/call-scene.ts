@@ -184,11 +184,11 @@ export function buildCallScene(input: CallSceneInput = {}): CallScene {
 
 // Every beat key the scene reads: goal, constraints, candidateArchitecture
 // and firstSlice feed the "What we heard" slide and the board, openQuestion
-// and observedOnScreen feed the board, and preferredTimes/preferredContact
-// feed the checklist behind the live question. A stored beat can advance the
-// checklist without any transcript line changing, so the room stamps the
-// remote scene with this signature and falls back to the fresh local scene
-// once it differs.
+// and observedOnScreen feed the board, preferredTimes/preferredContact feed
+// the checklist behind the live question, and confirmed feeds the build-plan
+// board. A stored beat can advance the checklist without any transcript line
+// changing, so the room and the genui cache stamp the remote scene with this
+// signature and fall back to the fresh local scene once it differs.
 const SCENE_BEAT_KEYS = [
   "goal",
   "constraints",
@@ -198,12 +198,15 @@ const SCENE_BEAT_KEYS = [
   "observedOnScreen",
   "preferredContact",
   "preferredTimes",
+  "confirmed",
 ] as const;
+
+type SceneStampCard = DiscoveryInput & { confirmed?: string };
 
 // Compact stable signature of the scene-read beats. Fixed key order makes it
 // independent of object key order; a missing card and a blank card hash the
 // same, matching the scene (whitespace-only beats count as unanswered).
-export function callSceneCardSignature(card?: DiscoveryInput): string {
+export function callSceneCardSignature(card?: SceneStampCard): string {
   const body = SCENE_BEAT_KEYS.map((key) => {
     const raw = card?.[key];
     return typeof raw === "string" ? raw.trim() : "";

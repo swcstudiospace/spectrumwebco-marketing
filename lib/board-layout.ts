@@ -19,27 +19,54 @@ function overlaps(a: StageRect, b: StageRect): boolean {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
 
+// Wide enough for the short "Plan" label plus the wide control's inline padding.
+const RAIL_WIDTH = 88;
+const RAIL_HEIGHT = 44;
+
+function clipBottom(rect: StageRect, limitY: number): StageRect {
+  if (limitY >= rect.y + rect.h) return rect;
+  return { ...rect, h: Math.max(0, limitY - rect.y) };
+}
+
+// The tabs sheet runs through the caption strip. A columns stage has no
+// sheet, so a missing-Ming board uses the centre band under the face instead
+// of falling through onto a side column.
 function dockRect(layout: StageLayoutResult): StageRect | null {
   const sheet = layout.sheet;
-  if (!sheet) return null;
-  const call = layout.callBar;
-  let rect: StageRect = { x: sheet.x, y: sheet.y, w: sheet.w, h: sheet.h };
+  const gap = layout.density.g;
+  let rect: StageRect | null =
+    sheet && sheet.w > 0 && sheet.h > 0 ? { x: sheet.x, y: sheet.y, w: sheet.w, h: sheet.h } : centerDock(layout);
+  if (!rect) return null;
   if (rect.y < layout.faceSafeY) {
     const nextY = layout.faceSafeY;
     const lost = nextY - rect.y;
     rect = { ...rect, y: nextY, h: Math.max(0, rect.h - lost) };
   }
-  if (overlaps(rect, call)) {
-    const nextH = Math.max(0, call.y - rect.y);
-    rect = { ...rect, h: nextH };
+  if (layout.caption) rect = clipBottom(rect, layout.caption.y - gap);
+  if (layout.stripTop === layout.alert.rect.y && layout.alert.rect.y > rect.y) {
+    rect = clipBottom(rect, layout.alert.rect.y - gap);
   }
+  rect = clipBottom(rect, layout.callBar.y);
   if (rect.w <= 0 || rect.h <= 0) return null;
   return rect;
 }
 
-function railRect(layout: StageLayoutResult, dock: StageRect): StageRect {
-  const width = Math.min(48, dock.w);
-  return { x: dock.x + dock.w - width, y: dock.y, w: width, h: Math.min(dock.h, 44) };
+function centerDock(layout: StageLayoutResult): StageRect | null {
+  const gap = layout.density.g;
+  const bottom = (layout.caption ? layout.caption.y : layout.callBar.y) - gap;
+  const top = layout.faceSafeY;
+  if (bottom <= top) return null;
+  const columns = layout.columns;
+  const x = columns ? columns.left.x + columns.left.w + gap : layout.callBar.x;
+  const right = columns ? columns.right.x - gap : layout.callBar.x + layout.callBar.w;
+  if (right <= x) return null;
+  return { x, y: top, w: right - x, h: bottom - top };
+}
+
+function railRect(_layout: StageLayoutResult, dock: StageRect): StageRect {
+  const width = Math.min(RAIL_WIDTH, dock.w);
+  const height = Math.min(RAIL_HEIGHT, dock.h);
+  return { x: dock.x + dock.w - width, y: dock.y, w: width, h: height };
 }
 
 export function solveBoardLayout(input: {
@@ -86,3 +113,4 @@ export function rectClearsCallBar(layout: StageLayoutResult, rect: StageRect, st
   const belowFace = rect.y >= layout.faceSafeY;
   return besideFace || belowFace;
 }
+

@@ -23,6 +23,8 @@ export type BuildPlanScene = {
   openQuestions: readonly string[];
   confirmations: readonly string[];
   draftLines: readonly string[];
+  // Stable field ids for the same strings as draftLines. Absent on older scenes.
+  draftBeats?: readonly { id: string; text: string }[];
 };
 
 function present(value: string | undefined): value is string {
@@ -121,18 +123,20 @@ export function buildPlanScene(planId: string, draft?: DraftCard): BuildPlanScen
             .filter((line) => line.length > 0)
         : [];
 
-    const draftLines: string[] = [];
+    const draftBeats: { id: string; text: string }[] = [];
     if (draft) {
-      for (const beat of [
-        draft.goal,
-        draft.constraints,
-        draft.candidateArchitecture,
-        draft.firstSlice,
-        draft.observedOnScreen,
-      ]) {
-        if (present(beat)) draftLines.push(beat);
+      const fields = [
+        ["goal", draft.goal],
+        ["constraints", draft.constraints],
+        ["candidateArchitecture", draft.candidateArchitecture],
+        ["firstSlice", draft.firstSlice],
+        ["observedOnScreen", draft.observedOnScreen],
+      ] as const;
+      for (const [field, beat] of fields) {
+        if (present(beat)) draftBeats.push({ id: `beat:${field}`, text: beat });
       }
     }
+    const draftLines = draftBeats.map((beat) => beat.text);
 
     const scene: BuildPlanScene = {
       planId: plan.id,
@@ -144,6 +148,7 @@ export function buildPlanScene(planId: string, draft?: DraftCard): BuildPlanScen
       openQuestions,
       confirmations,
       draftLines,
+      draftBeats,
     };
     if (isBuildPlanSceneBlocked(scene)) return null;
     return scene;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { projectBoard } from "@/lib/build-plan-board";
 import { acceptGenuiScene } from "@/lib/call-scene";
 import { buildPlanScene } from "@/lib/ming-build-plan-scene";
 import { stageLayout } from "@/lib/stage-float";
@@ -19,6 +20,7 @@ function view(input: {
   mingPresent?: boolean;
   preference?: BoardPreference;
   failed?: boolean;
+  groupedOpen?: boolean;
 }) {
   const narrow = input.narrow ?? false;
   const presenting = input.presenting ?? false;
@@ -36,6 +38,7 @@ function view(input: {
       failed: input.failed,
       initialShown: input.shown ?? true,
       initialPreference: input.preference,
+      initialGroupedOpen: input.groupedOpen,
       checklistLine: null,
     });
     return el(
@@ -66,8 +69,24 @@ describe("BuildPlanBoard", () => {
   });
 
   it("docks with a text status when Ming is missing or the stage is narrow", () => {
-    expect(view({ scene: buildPlanScene("video-intake"), mingPresent: false })).toContain("stage-docked");
-    expect(view({ scene: buildPlanScene("video-intake"), narrow: true })).toContain("stage is narrow");
+    const missing = view({ scene: buildPlanScene("video-intake"), mingPresent: false });
+    expect(missing).toContain("stage-docked");
+    expect(missing).toContain(">Plan<");
+    expect(missing).not.toContain("Hide build plan");
+    const narrow = view({ scene: buildPlanScene("video-intake"), narrow: true });
+    expect(narrow).toContain('aria-label="Build plan. Board is docked because the stage is narrow."');
+    expect(narrow).toContain(">Plan<");
+  });
+
+  it("keeps pin and dismiss on steps that were grouped past the cap", () => {
+    const scene = buildPlanScene("video-intake");
+    const grouped = projectBoard({ scene }).grouped;
+    expect(grouped.length).toBeGreaterThan(0);
+    const markup = view({ scene, groupedOpen: true });
+    for (const block of grouped) {
+      expect(markup).toContain(`Dismiss ${block.text}`);
+      expect(markup).toContain(`Pin ${block.text}`);
+    }
   });
 
   it("collapses on Escape only when focus is inside the board", () => {
