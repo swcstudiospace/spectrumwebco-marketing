@@ -29,6 +29,7 @@ export type RigName =
   | "prism"
   | "wire"
   | "lens"
+  | "paper"
   | "grid";
 
 export type Cam = { rot: number; pitch: number; dist: number; y: number };

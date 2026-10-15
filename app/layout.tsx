@@ -73,7 +73,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <style>{".veil{display:none}"}</style>
         </noscript>
       </head>
-      <body>
+      <body suppressHydrationWarning>
         <ConvexClientProvider>
           <JsonLd data={siteSchema()} />
           <a className="skip-link" href="#main">

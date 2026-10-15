@@ -1397,8 +1397,8 @@ export const news = {
   archive: "More stories",
   read: "Read the story",
   empty: {
-    title: "The first stories are on the wire.",
-    body: "We’re lining up the first SI, tech and Web3 stories now. Follow @spectrumwebco on X to see each one the moment it publishes.",
+    title: "Nothing on the wire yet.",
+    body: "SI, tech and Web3 stories will land here as they are filed. Follow @spectrumwebco on X to see each one the moment it publishes.",
   },
   desks: {
     eyebrow: "The desks",

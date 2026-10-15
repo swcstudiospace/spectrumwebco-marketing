@@ -35,6 +35,7 @@ const loaders: Record<RigName, () => Promise<Rig>> = {
   prism: () => import("@/lib/rigs/prism").then((m) => m.buildPrismRig()),
   wire: () => import("@/lib/rigs/wire").then((m) => m.buildWireRig()),
   lens: () => import("@/lib/rigs/lens").then((m) => m.buildLensRig()),
+  paper: () => import("@/lib/rigs/paper").then((m) => m.buildPaperRig()),
   grid: () => import("@/lib/rigs/grid").then((m) => m.buildGridRig()),
 };
 
