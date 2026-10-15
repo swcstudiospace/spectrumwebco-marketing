@@ -302,7 +302,7 @@ Owner request (2026-10-15): phase 46 adds a floating generative build-plan board
   3. Tests, lint and the typecheck pass, and both PAL dry-run prompts stay under 5,000 tokens
   4. The new chapters and knowledge documents are not claimed to be on Tavus until the next owner-authorised provision
 
-**Plans**: 1/1 code complete in the repo on 2026-10-14. EX-03 (provision and recrawl) is not started
+**Plans**: 1/1 code complete in the repo on 2026-10-14. Phase directory added 2026-10-15. EX-01 and EX-02 verified against the tree. EX-03 (provision and recrawl) is not started and is not authorised
 
 ### Phase 46: Floating generative build-plan board
 
@@ -338,5 +338,5 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 | 42. Opt-out, Quiet Hours, Newsletter and Verification Closeout | v2.2 | 0/TBD | Not started | - |
 | 43. Remove Desktop Scroll Snapping | v2.2 | 1/1 | Complete    | 2026-10-14 |
 | 44. Just Ming: Drop the Repeated SI Host Phrasing | v2.2 | 6/6 | Operator done (human_needed: live call, D-14) | - |
-| 45. Product Example Build Plans | v2.2 | 1/1 code | Code complete; EX-03 not provisioned | - |
+| 45. Product Example Build Plans | v2.2 | 1/1 code | Code verified; EX-03 human_needed | - |
 | 46. Floating generative build-plan board | v2.2 | 2/2 | Complete (code; no live Tavus call) | 2026-10-15 |

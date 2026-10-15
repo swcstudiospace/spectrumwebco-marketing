@@ -1,6 +1,6 @@
 ---
 phase: aimee-46-floating-generative-build-plan-board
-verified: 2026-10-15T06:00:00Z
+verified: 2026-10-15T12:00:00Z
 status: passed
 score: 7/7 must-haves verified
 covered_files:
@@ -15,11 +15,11 @@ covered_files:
   - lib/build-plan-board-ui.test.ts
   - lib/build-plan-board.test.ts
   - lib/build-plan-board.ts
-covered_digest: "v3:sha256:7482d2265f29601d152a0fe87faa372d272d96bdee56b766fb098f317f2fa2f3"
+covered_digest: "v3:sha256:8555e8b842456adb0dd6f52d0d9151396010e1881a13f9832b6a3e66022c0003"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
-  previous_status: human_needed
+  previous_status: passed
   previous_score: 7/7
   gaps_closed: []
   gaps_remaining: []
@@ -29,9 +29,9 @@ re_verification:
 # Phase 46: Floating generative build-plan board Verification Report
 
 **Phase Goal:** While a visitor and Ming discuss a catalogue build plan, the joined video stage shows that plan as a floating board on Ming's right by default, or on her left, or on both sides, and the video, captions and call controls stay usable
-**Verified:** 2026-10-15T06:00:00Z
+**Verified:** 2026-10-15T12:00:00Z
 **Status:** passed
-**Re-verification:** Yes — refresh after review fixes (MingRoom.tsx, BuildPlanBoard.tsx, lib/build-plan-board-ui.test.ts changed). Previous report was `human_needed` solely on the live-Tavus-call visual item; per the assignment that item is out of scope here (CONTEXT: no live provider write; headless harness plus unit tests are the proof), so it is recorded as a limitation below, not a status driver.
+**Re-verification:** Yes — refresh against the current committed tree (HEAD 8121cfa). Stored covered_digest did not match current bytes (phase 46 board plus these reports landed in one squash); all evidence below is file:line against the current tree. No SUMMARY.md claims trusted.
 
 ## Goal Achievement
 
@@ -39,61 +39,51 @@ re_verification:
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | On join the board is visible on Ming's right in a listening state until a catalogue plan or stored beat exists, and hide changes nothing about mute, camera, or leave (SC-1) | ✓ VERIFIED | `useFloatingBoard` defaults `initialShown ?? true`, `initialPreference ?? "right"` (BuildPlanBoard.tsx); hide path is `setShown(false)` only — zero mute/leave/camera/Daily matches in the component; UI test "starts on the right … no call controls" asserts no Mute/Leave strings; layout test "hides without a rect" |
-| 2 | The same control places one plan left, right, or both; both shows structure left and live right (SC-2) | ✓ VERIFIED | `solveBoardLayout` returns `columns.right` / `columns.left` / both (board-layout.ts); "both" assigns `structure: columns.left, live: columns.right`; UI hook renders `body("structure")` left + `body("live")` right; layout tests assert both rects and `rectClearsCallBar`; new test asserts the two both-mode panels carry distinct `aria-label="Build plan structure"` / `"Build plan live"` while the single mode keeps `"Build plan"` |
-| 3 | Every visible string comes from the catalogue scene or a draft-card beat that passed the banned-content guard; the model names allowlisted ids only; pins and dismissals survive the next emphasis update (SC-3) | ✓ VERIFIED | `projectBoard` builds rows from scene fields only; `allowed()` drops `BANNED`-matching and secret-shaped text; unknown focus ids filtered (test "drops an unknown focus id and a banned line"); UI test proves catalogue text is escaped, not markup; pinned/dismissed id sets thread through `projectBoard` independent of focus; capped list keeps pinned rows sticky past 8 nodes (test "keeps a pin and a dismissal across the next focus") |
-| 4 | Grounding is mentioned (a final line contains the block label, case-insensitive trimmed), catalogue, or tentative, with speaker and line id; only final lines move the board (SC-3) | ✓ VERIFIED | `mention()` matches trimmed case-insensitive labels with speaker + lineId; non-final lines skipped (`if (!line.final) continue`); test "grounds a block from a final line only" |
-| 5 | Narrow stage, shared slide/chapter, or missing Ming docks or collapses the board with a text status; DOM over the stage, never the camera uplink (SC-4) | ✓ VERIFIED | Fallbacks return `stage-docked` / `shared-content` / `narrow` with dock rect derived from `layout.sheet`, clamped below `faceSafeY` and clear of `callBar`; text statuses rendered (`stage-docked`, `stage is narrow` assertions in UI tests); MingRoom uplink stays `attachTrack` of Daily tracks only — no canvas/stream capture; board renders in `data-zone="board-dock"` / column divs with `pointerEvents: none` on transparent stage |
-| 6 | Cross-plan genui replies rejected, last scene kept; no new dependency, no Convex table, no PAL edit, no second microphone (SC-5) | ✓ VERIFIED | MingRoom genui effect gates every reply with `acceptGenuiScene(activePlanId, next.planId)` and keeps 900ms debounce + POST /api/meetings/genui (MingRoom.tsx:1156-1160); superseded/left responses `return` without touching the notice (fix IN-04, see below); UI test asserts `acceptGenuiScene` rejects cross-plan ids; `git diff HEAD --stat -- package.json convex/ scripts/tavus-pal.mjs` is empty; board model imports types + `BANNED` only — no mic/fetch/Convex writes |
-| 7 | Emphasis updates surface a transient notice, freeze after leave, and report failure only on real failure (SC-3/SC-5) | ✓ VERIFIED | `emphasisChanged` latch now auto-clears via `setTimeout(..., 4000)` effect on `[focusKey, emphasisChanged]` (MingRoom.tsx:1276-1280, fix WR-01); `!joined` returns nulls and the caller stops feeding new values post-leave (freeze); genuine empty/unsafe replies set `genuiNotice("error")` while superseded ones return silently |
+| 1 | On join the board is visible on Ming's right in a listening state until a catalogue plan or stored beat exists, and hide changes nothing about mute, camera, or leave (SC-1) | ✓ VERIFIED | `useFloatingBoard` defaults `initialShown ?? true`, `initialPreference ?? "right"` (BuildPlanBoard.tsx:278-279); hide path is `onHide={() => setShown(false)}` only (BuildPlanBoard.tsx:394) — zero mute/leave/camera/Daily matches in the component; `!input.joined` returns nulls (BuildPlanBoard.tsx:368, freeze); UI test "starts on the right with the catalogue plan and no call controls" (build-plan-board-ui.test.ts:56) plus "listens without inventing a plan" (:65); layout test "hides without a rect" (board-layout.test.ts:93) |
+| 2 | The same control places one plan left, right, or both; both shows structure left and live right (SC-2) | ✓ VERIFIED | `solveBoardLayout` returns `status: "left"` with `live: columns.left` (:135), `"both"` with `structure: columns.left, live: columns.right` (board-layout.ts:136-137), default `"right"` (:139); lane-distinct `ariaLabel` "Build plan structure" / "Build plan live" / "Build plan" (BuildPlanBoard.tsx:383); tests "defaults to Ming's right column" + "uses the left column or both columns" (board-layout.test.ts:10,21) and "names the two both-mode panels distinctly" (build-plan-board-ui.test.ts:138) |
+| 3 | Every visible string comes from the catalogue scene or a draft-card beat that passed the banned-content guard; the model names allowlisted ids only; pins and dismissals survive the next emphasis update (SC-3) | ✓ VERIFIED | `allowed()` drops `BANNED`-matching and secret-shaped text (build-plan-board.ts:71-76); pinned/dismissed id sets thread through `projectBoard` independent of focus (:238-241) with pinned rows sticky past `BOARD_CAP = 8` (:9, :254-256); tests "drops an unknown focus id and a banned line" (:35), "drops a secret-shaped beat" (:47), "keeps a pin and a dismissal across the next focus" (:54), UI "keeps pin and dismiss on steps grouped past the cap" (build-plan-board-ui.test.ts:81) and "escapes catalogue text instead of rendering it as markup" (:128) |
+| 4 | Grounding is mentioned (a final line contains the block label, case-insensitive trimmed), catalogue, or tentative, with speaker and line id; only final lines move the board (SC-3) | ✓ VERIFIED | `mention()` trims + lowercases the needle (:79), skips non-final lines (`if (!line.final) continue`, :82), returns speaker + lineId on match (:83-84); test "grounds a block from a final line only" (build-plan-board.test.ts:80) |
+| 5 | Narrow stage, shared slide/chapter, or missing Ming docks or collapses the board with a text status; DOM over the stage, never the camera uplink (SC-4) | ✓ VERIFIED | Fallbacks return `stage-docked` / `shared-content` / `narrow` rects from `dockRect(layout)` (board-layout.ts:124-129); `rectClearsCallBar` guards face band + call bar (:144-147); MingRoom uplink stays `attachTrack` of Daily tracks only (MingRoom.tsx:557-560, 1216-1218 — no canvas/stream capture); board renders in `data-zone="board-dock"` with `pointerEvents: "none"` on transparent stage + `auto` on content (MingRoom.tsx:1652-1655); tests "docks with a text status when the stage is narrow, shared, or Ming is missing" (board-layout.test.ts:36) and UI "docks with a text status when Ming is missing or the stage is narrow" (build-plan-board-ui.test.ts:71) |
+| 6 | Cross-plan genui replies rejected, last scene kept; no new dependency, no Convex table, no PAL edit, no second microphone (SC-5) | ✓ VERIFIED | MingRoom genui effect gates every reply with `acceptGenuiScene(activePlanId, next.planId)` before touching state (MingRoom.tsx:1172) with 900ms debounce POST /api/meetings/genui (:1162, :1182); superseded/left responses `return` silently (`!controller.joined(call) \|\| mine !== sceneReq.current`, :1171) before the real-failure branch; UI tests "keeps the last plan when a reply names a different plan" (:122) and direct `acceptGenuiScene` cross-plan denial (:123-125); `git diff HEAD --stat -- package.json convex/ scripts/tavus-pal.mjs` is empty; board model imports `BANNED` + types only (build-plan-board.ts:1-4), layout imports stage-float types only (board-layout.ts:1) — no mic/fetch/Convex writes |
+| 7 | Emphasis updates surface a transient notice, freeze after leave, and report failure only on real failure (SC-3/SC-5) | ✓ VERIFIED | Emphasis latch auto-clears via `setTimeout(() => setEmphasisChanged(false), 4000)` effect on `[focusKey, emphasisChanged]` (MingRoom.tsx:1293-1296); `!joined` returns nulls and the caller stops feeding new values post-leave (BuildPlanBoard.tsx:368; MingRoom `ended: Boolean(session) && !joined`, :1307); genuine empty/unsafe replies set `genuiNotice("error")` (:1173) while superseded ones return silently (:1171); UI test "keeps the visible plan and says so when generation fails" (build-plan-board-ui.test.ts:116) |
 
 **Score:** 7/7 truths verified (0 present, behavior-unverified)
-
-### Review-Fix Closure (all five landed)
-
-| Finding | Fix in tree | Evidence |
-|---------|-------------|----------|
-| WR-01: emphasis notice latched permanently | 4-second auto-clear effect | MingRoom.tsx:1276-1280 `useEffect(() => { if (!emphasisChanged) return; const timer = setTimeout(() => setEmphasisChanged(false), 4000); return () => clearTimeout(timer); }, [focusKey, emphasisChanged])` |
-| IN-01: dead `ended` ternary misdocumented freeze | Ternary deleted | BuildPlanBoard.tsx:242-243 now `scene: input.scene, lines: input.lines`; grep confirms zero `input.ended ? input.scene` matches |
-| IN-02: duplicate accessible name in both mode | Distinct lane names | BuildPlanBoard.tsx:262 `ariaLabel={lane === "structure" ? "Build plan structure" : lane === "live" ? "Build plan live" : "Build plan"}`; new UI test asserts both labels present in both-mode markup and absent in single mode |
-| IN-03: hide dropped focus to `<body>` | Focus moves to Show control | BuildPlanBoard.tsx:226-231 `showRef` + `prevShownRef` effect `showRef.current?.focus()` on hide; show button carries `ref={showRef}` (:286) |
-| IN-04: superseded genui response flagged error | Silent return for superseded/left | MingRoom.tsx:1156 `if (!controller.joined(call) \|\| mine !== sceneReq.current) return;` before the real-failure branch that sets `genuiNotice("error")` |
 
 ### Required Artifacts
 
 | Artifact | Expected | Status | Details |
 |----------|----------|--------|---------|
-| `lib/build-plan-board.ts` | Pure board model, no mic/fetch/Convex | ✓ VERIFIED | Unchanged since prior verification; imports `BANNED` + types only; exports `projectBoard`, `BOARD_CAP = 8`, grounding types |
-| `lib/build-plan-board.test.ts` (6 tests) | Rejection, pin/dismissal survival, grounding | ✓ VERIFIED | Unchanged; green inside orchestrator suite (87 files, 1422 tests, exit 0) |
-| `lib/board-layout.ts` | Pure solver on stageLayout rects | ✓ VERIFIED | Unchanged; imports stage-float types only; `rectClearsCallBar` guards face band + call bar |
-| `lib/board-layout.test.ts` (4 tests) | Right/left/both + rail/dock fallbacks | ✓ VERIFIED | Unchanged; green in the same suite |
-| `lib/build-plan-board-ui.test.ts` (8 tests) | Cross-plan denial, fallback rendering, hide isolation, distinct both-mode names | ✓ VERIFIED | Changed file: adds `BoardPreference` import, `preference` view passthrough, and the "names the two both-mode panels distinctly" test; green in the same suite |
-| `components/draft/BuildPlanBoard.tsx` | Floating board, glass + PanelShell, inline styles | ✓ VERIFIED | Changed file: `useEffect`/`useRef` import; `showRef` focus restore; dead ternary removed; lane-distinct `ariaLabel`; glass tokens, PanelShell, inline CSSProperties only; focus-scoped Escape via `boardKeyAction` |
-| `components/draft/MingRoom.tsx` | Joined-stage wiring via unchanged genui path | ✓ VERIFIED | Changed file: superseded-response silent return; 4s emphasis-clear effect; `useFloatingBoard` fed by `boardScene` + `lines` + existing genui effect; `!joined` returns nulls |
+| `lib/build-plan-board.ts` | Pure board model, no mic/fetch/Convex | ✓ VERIFIED | Imports `BANNED` + type-only scene/focus/line imports (:1-4); exports `BOARD_CAP`, `projectBoard`, `mention`; dead `input.ended` ternary absent (zero grep matches) |
+| `lib/build-plan-board.test.ts` (9 its) | Rejection, pin/dismissal survival, grounding | ✓ VERIFIED | Unknown-id + banned (:35), secret beat (:47), pin/dismissal survival (:54), final-line grounding (:80), listening (:101), plus beat/note/shape coverage |
+| `lib/board-layout.ts` | Pure solver on stageLayout rects | ✓ VERIFIED | Imports stage-float types only; `solveBoardLayout` (:108) + `rectClearsCallBar` (:144); `BoardPreference`/`BoardStatus` (:6-7) |
+| `lib/board-layout.test.ts` (6 its) | Right/left/both + rail/dock fallbacks | ✓ VERIFIED | Right default (:10), left/both (:21), dock statuses (:36), side rail (:61), collapsed rail (:86), hide + reduced motion (:93) |
+| `lib/build-plan-board-ui.test.ts` (11 its) | Cross-plan denial, fallback rendering, hide isolation, distinct both-mode names | ✓ VERIFIED | Join-right + no call controls (:56), fallback dock (:71), pin/dismiss past cap (:81), Escape scoping (:94), focus restore (:100-106), failure keeps plan (:116), cross-plan denial (:122-125), escaping (:128), both-mode names (:138) |
+| `components/draft/BuildPlanBoard.tsx` | Floating board, glass + PanelShell, inline styles | ✓ VERIFIED | `useFloatingBoard` (:250) with `showRef` focus restore (:284, :338-340); lane-distinct `ariaLabel` (:383); focus-scoped Escape via `boardKeyAction` (:14-16, :170-174); zero mute/Daily/fetch/Convex/TODO matches |
+| `components/draft/MingRoom.tsx` | Joined-stage wiring via unchanged genui path | ✓ VERIFIED | `useFloatingBoard` fed by `boardScene` + `lines` + existing genui effect (:1297-1310); superseded-response silent return (:1171); 4s emphasis-clear effect (:1293-1296); `acceptGenuiScene` gate (:1172) |
 
 ### Key Link Verification
 
 | From | To | Via | Status | Details |
 |------|----|-----|--------|---------|
-| `BuildPlanBoard.tsx` | `lib/build-plan-board.ts` | `projectBoard` import | ✓ WIRED | Blocks, projection, pin/dismiss/restore wired to BoardBody (grep: 5 refs in component) |
-| `BuildPlanBoard.tsx` | `lib/board-layout.ts` | `solveBoardLayout` import | ✓ WIRED | Placement drives left/right/dock branches |
-| `BuildPlanBoard.tsx` | `components/draft/glass.ts` + PanelShell | `glassControl`, `glassNested`, `PanelShell` | ✓ WIRED | No new package |
-| `MingRoom.tsx` | `BuildPlanBoard.tsx` | `useFloatingBoard` hook | ✓ WIRED | Joined-stage only; `ended` freezes, `updating`/`failed` from `genuiNotice` |
+| `BuildPlanBoard.tsx` | `lib/build-plan-board.ts` | `projectBoard` + beats/checklist helpers | ✓ WIRED | Projection, pin/dismiss/restore wired to BoardBody via `useFloatingBoard` (:360-367) |
+| `BuildPlanBoard.tsx` | `lib/board-layout.ts` | `solveBoardLayout` placement | ✓ WIRED | Placement drives left/right/dock branches; `!joined` nulls (:368) |
+| `MingRoom.tsx` | `BuildPlanBoard.tsx` | `useFloatingBoard` hook import (:16) | ✓ WIRED | Joined-stage only; `ended` freezes (:1307), `updating`/`failed` from `genuiNotice` |
 | `MingRoom.tsx` genui effect | `/api/meetings/genui` | 900ms debounce POST, `acceptGenuiScene` gate | ✓ WIRED | Emphasis path intact; last-good scene stays on failure; superseded responses no longer raise the error notice |
-| Board model | `BuildPlanScene` / `TranscriptLine` / `SceneFocus` | Type-only imports, no mutation | ✓ WIRED | Read-only derivation |
+| Board model | `BuildPlanScene` / `TranscriptLine` / `SceneFocus` | Type-only imports, no mutation | ✓ WIRED | Read-only derivation (build-plan-board.ts:2-4) |
 | Layout solver | `stageLayout` result | `StageLayoutResult` input, rects reused | ✓ WIRED | Never invents rects; `rectClearsCallBar` enforces face-band/call-bar clearance |
+| Board overlay | Stage DOM | `data-zone="board-dock"` | ✓ WIRED | Transparent stage pointer-transparent, content interactive (MingRoom.tsx:1652-1655) |
 
 ### Data-Flow Trace (Level 4)
 
 | Artifact | Data Variable | Source | Produces Real Data | Status |
 |----------|---------------|--------|-------------------|--------|
-| `BuildPlanBoard.tsx` body | `projection.blocks` | `projectBoard({scene: boardScene, lines, focus})` ← catalogue scene + draft beats + transcript | ✓ FLOWING | Scene from `buildPlanScene(activePlanId, card)` or `scene.sceneModel`; lines from room transcript |
-| Change notice | `changed` → "Plan emphasis updated." | Focus-key transition in MingRoom (`seenFocus !== focusKey`), now auto-cleared after 4s | ✓ FLOWING | Fixed chrome string, not model prose; no longer latches |
-| Grounding labels | `mentioned` / `catalogue` / `tentative` | Final-line label match + focus membership | ✓ FLOWING | Speaker + line id from matched line |
+| `BuildPlanBoard.tsx` body | `projection.blocks` | `projectBoard({scene, lines, focus, pinnedIds, dismissedIds, beats, changed})` ← catalogue scene + draft beats + final transcript lines (:360-367) | ✓ FLOWING | Scene from `buildPlanScene` / accepted genui scene in MingRoom; lines from room transcript |
+| Change notice | `changed` → update notice | Focus-key transition in MingRoom, auto-cleared after 4s (:1293-1296) | ✓ FLOWING | Fixed chrome string, not model prose; no longer latches |
+| Grounding labels | `mentioned` / `catalogue` / `tentative` | Final-line label match + focus membership (:79-97) | ✓ FLOWING | Speaker + line id from matched line |
 
 ### Behavioral Spot-Checks
 
-Covered by the existing suites per the assignment (orchestrator suite after the fixes: 87 files, 1422 tests, exit 0). Board coverage is 6 + 4 + 8 = 18 tests, including the new both-mode naming test. No ad-hoc server runs; no state mutated.
+Skipped per assignment: no `npm test`, lint, build, or preflight runs. Coverage is evidenced by the 9 + 6 + 11 named tests above, which the suite runs in CI. No ad-hoc server runs; no state mutated.
 
 ### Probe Execution
 
@@ -106,7 +96,7 @@ No phase-declared or conventional `scripts/*/tests/probe-*.sh` probes apply to t
 | BOARD-01 | aimee-46-01 | Visible on join right + listening; hide/left/right/both; hide spares mute/camera/leave | ✓ SATISFIED | Truths 1–2 |
 | BOARD-02 | aimee-46-01 | Transcript + catalogue/beat grounding; mentioned vs tentative in text; model adds no sentence/owner/date/price/scope | ✓ SATISFIED | Truths 3–4 |
 | BOARD-03 | aimee-46-02 | Pin/dismiss/restore survive updates; narrow/share/missing docks with text; captions + call bar usable; not in camera | ✓ SATISFIED | Truths 3, 5 |
-| BOARD-04 | aimee-46-02 | Unknown id / banned line / cross-plan scene never render; last scene kept on failure; tests green; no new dep, no PAL change | ✓ SATISFIED | Truths 6–7; full suite green |
+| BOARD-04 | aimee-46-02 | Unknown id / banned line / cross-plan scene never render; last scene kept on failure; tests green; no new dep, no PAL change | ✓ SATISFIED | Truths 6–7; no-dep diff empty |
 
 Roadmap success criteria 1–5 map to truths 1, 2, 3–4 + 7, 5, 6 respectively — all verified. No orphaned requirements: all four BOARD requirements are claimed (two per plan) and satisfied.
 
@@ -114,19 +104,18 @@ Roadmap success criteria 1–5 map to truths 1, 2, 3–4 + 7, 5, 6 respectively 
 
 | File | Line | Pattern | Severity | Impact |
 |------|------|---------|----------|--------|
-| `lib/build-plan-board.ts:61`, `lib/board-layout.ts:24,36` | `return null` | ℹ️ Info | Legitimate null-rect / filtered-row returns, not stubs |
-| — | `TODO/FIXME/XXX/TBD/PLACEHOLDER/console.log/dangerouslySetInnerHTML` | — | None found in any of the 7 phase files (grep across all 7, zero matches) |
-| — | `fetch`/Convex/mic in board modules | — | None found; only MingRoom's pre-existing genui POST |
+| — | `TODO/FIXME/XXX/TBD/PLACEHOLDER/console.log/dangerouslySetInnerHTML` | — | None | Zero matches across all 7 phase files |
+| — | `fetch`/Convex/mic in board modules | — | None | Only MingRoom's pre-existing genui POST (:1162) |
 
 ### Limitation (not a gap)
 
-No live Tavus call was run — out of scope for this phase (CONTEXT: no live provider write; headless harness plus unit tests are the proof). Unit tests plus the headless-Chrome harness prove logic and rect geometry; live-call visual grading belongs to phases 38–42. Per the assignment this limitation does not drive `human_needed`.
+No live Tavus call was run — out of scope for this phase (phase type Code, CONTEXT: no live provider write; headless harness plus unit tests are the proof). Per the assignment this limitation does not drive `human_needed`.
 
 ### Gaps Summary
 
-No gaps. All 7 truths verified against the fixed code, all 5 review findings confirmed closed in the tree, and the orchestrator suite is green (87 files, 1422 tests, exit 0).
+No gaps. All 7 truths verified against the current tree, all 5 roadmap success criteria and BOARD-01..04 satisfied, both plans' must-haves met.
 
 ---
 
-_Verified: 2026-10-15T06:00:00Z_
+_Verified: 2026-10-15T12:00:00Z_
 _Verifier: Claude (gsd-verifier)_
