@@ -66,6 +66,15 @@ Owner request (2026-10-14): the example build plans should be built out properly
 - [x] **EX-02** [code]: Plan ids, chapter slugs and the build-plan tool enum all come from that catalogue. Both PAL dry-run prompts stay under 5,000 tokens. Tests, lint and the typecheck pass.
 - [ ] **EX-03** [operator]: The five new chapter PDFs and the five new knowledge documents reach Tavus only on the next owner-authorised provision and recrawl. Until then `TAVUS_CHAPTER_DOCUMENTS` still names the original six chapters, and live calls do not have the new documents.
 
+### Floating build-plan board (BOARD)
+
+Owner request (2026-10-15): while a meeting discusses the build plan, a floating generative board on the video should show that plan to the left of Ming, the right of Ming, or both. The room already has side columns, a transcript, and a catalogue whiteboard. These requirements cover the floating board. No existing requirement covers a visitor-controlled side or a speech-grounded split of one plan.
+
+- [x] **BOARD-01** [code]: On a joined call the build-plan board starts visible on Ming's right in a listening state when no plan and no stored beat exist, and a control can hide it or place that one plan on the left, the right, or both sides. Both sides show structure on the left and decisions, questions and emphasis on the right. Hiding the board does not change mute, camera or leave.
+- [x] **BOARD-02** [code]: The board updates from the transcript the room already shows and from the catalogue scene plus the meeting's draft card. A block is grounded when a final line contains its label. Tentative emphasis and committed catalogue or beat text are distinct in text, not only in colour. The model cannot add a sentence, an owner, a date, a price, or a scope line that is not already in the catalogue or the card.
+- [x] **BOARD-03** [code]: The visitor can pin, dismiss and restore a block. Those choices survive the next emphasis update. A narrow stage, a shared slide or chapter, or a missing Ming video docks or collapses the board and says which layout is in use. Captions and the call bar stay usable, and the board is not part of the visitor's camera.
+- [x] **BOARD-04** [code]: An unknown id, a banned line, or a scene for a different plan never renders. The last accepted scene stays when generation fails. Tests, lint and the typecheck pass, with no new dependency and no PAL prompt change.
+
 ### Production SMS enablement (SMS)
 
 - [ ] **SMS-01** [operator]: Production sends texts from a dedicated Mobile Message number: `MOBILE_MESSAGE_SENDER` is that number and `MOBILE_MESSAGE_API_USERNAME` and `MOBILE_MESSAGE_API_PASSWORD` are set server-side (names only in any doc), and consent texts carry the platform's appended STOP instruction
@@ -173,6 +182,10 @@ Which phases cover which requirements. Filled by the roadmapper.
 | EX-01 | Phase 45 | Complete |
 | EX-02 | Phase 45 | Complete |
 | EX-03 | Phase 45 | Pending |
+| BOARD-01 | Phase 46 | Complete |
+| BOARD-02 | Phase 46 | Complete |
+| BOARD-03 | Phase 46 | Complete |
+| BOARD-04 | Phase 46 | Complete |
 | SMS-01 | Phase 39 | Pending |
 | SMS-02 | Phase 39 | Pending |
 | SMS-03 | Phase 39 | Pending |
@@ -205,11 +218,11 @@ Which phases cover which requirements. Filled by the roadmapper.
 | MAIL-04 | Phase 42 | Pending |
 
 **Coverage:**
-- v2.2 requirements: 53 total (FIX 8, OPTIN 5, MEM 4, SCR 3, WORD 3, SMS 5, PROV 7, CALL 7, DEV 7, MAIL 4)
-- By actor: 22 code, 13 operator, 18 owner
-- Mapped to phases: 56 (code phases 34-37, 37.1, 43, 44 and 45: 24; operator phases 38-39, WORD-03 and EX-03: 12; live session phases 40-42: 20)
+- v2.2 requirements: 60 total (FIX 8, OPTIN 5, MEM 4, SCR 3, WORD 3, EX 3, BOARD 4, SMS 5, PROV 7, CALL 7, DEV 7, MAIL 4)
+- By actor: 28 code, 14 operator, 18 owner
+- Mapped to phases: 60 (code phases 34-37, 37.1, 43, 44, 45 and 46: 28; operator phases 38-39, WORD-03 and EX-03: 12; live session phases 40-42: 20)
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-10-13*
-*Last updated: 2026-10-14 after WORD-03 (both PALs re-provisioned, knowledge base recrawled, both checks exit 0)*
+*Last updated: 2026-10-15 after BOARD-01..04 for the floating build-plan board*

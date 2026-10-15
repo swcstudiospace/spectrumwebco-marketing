@@ -1,0 +1,309 @@
+"use client";
+
+import { useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { PanelShell } from "@/components/draft/OrbitPanels";
+import { GLASS_TEXT, GLASS_TEXT_SECONDARY, glassControl, glassNested } from "@/components/draft/glass";
+import { solveBoardLayout, type BoardLayout, type BoardPreference } from "@/lib/board-layout";
+import { projectBoard, type BoardBlock, type BoardProjection } from "@/lib/build-plan-board";
+import type { SceneFocus } from "@/lib/call-scene";
+import type { BuildPlanScene } from "@/lib/ming-build-plan-scene";
+import type { TranscriptLine } from "@/lib/room-events";
+import { whiteboardAskText } from "@/components/draft/CallWhiteboard";
+import type { StageLayoutResult } from "@/lib/stage-float";
+
+export function boardKeyAction(key: string, focusInside: boolean): "collapse" | "passthrough" {
+  return key === "Escape" && focusInside ? "collapse" : "passthrough";
+}
+
+function useReducedMotion(): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+      query.addEventListener("change", onChange);
+      return () => query.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () => false,
+  );
+}
+
+const STATUS: Record<string, string> = {
+  hidden: "Build plan hidden",
+  "stage-docked": "Board is stage-docked. Ming is not on the stage.",
+  "shared-content": "Board is docked while something else is on the stage.",
+  narrow: "Board is docked because the stage is narrow.",
+  listening: "Listening for the build plan.",
+  updating: "Updating",
+  error: "Showing the last plan.",
+  ended: "Plan frozen.",
+  quiet: "Discussion has not arrived.",
+};
+
+function groundingLabel(block: BoardBlock): string {
+  if (block.grounding === "mentioned") {
+    const who = block.speaker === "ming" ? "Ming" : "You";
+    return `Mentioned by ${who}`;
+  }
+  if (block.grounding === "tentative") return "Tentative";
+  return "Catalogue";
+}
+
+function BoardBody({
+  projection,
+  lane,
+  narrow,
+  pinnedIds,
+  onPin,
+  onDismiss,
+  onAsk,
+  notice,
+  statusLine,
+  onHide,
+  preference,
+  onPreference,
+  groupedOpen,
+  onGrouped,
+  onRestore,
+}: {
+  projection: BoardProjection;
+  lane: "all" | "structure" | "live";
+  narrow: boolean;
+  pinnedIds: readonly string[];
+  onPin: (id: string) => void;
+  onDismiss: (id: string) => void;
+  onAsk: ((text: string) => boolean) | null;
+  notice: string | null;
+  statusLine: string | null;
+  onHide: () => void;
+  preference: BoardPreference;
+  onPreference: (next: BoardPreference) => void;
+  groupedOpen: boolean;
+  onGrouped: () => void;
+  onRestore: (id: string) => void;
+}) {
+  const blocks = projection.blocks.filter((block) => (lane === "all" ? true : block.lane === lane));
+  const grouped = projection.grouped.filter((block) => (lane === "all" ? true : block.lane === lane));
+  const text: CSSProperties = { margin: "8px 0 0", fontSize: 13, lineHeight: "20px", color: GLASS_TEXT, overflowWrap: "anywhere" };
+  return (
+    <div
+      data-build-plan-board=""
+      onKeyDown={(event) => {
+        if (boardKeyAction(event.key, true) === "collapse") {
+          event.preventDefault();
+          event.stopPropagation();
+          onHide();
+        }
+      }}
+    >
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+        {(["right", "left", "both"] as const).map((side) => (
+          <button
+            key={side}
+            type="button"
+            data-glass-control
+            aria-pressed={preference === side}
+            onClick={() => onPreference(side)}
+            style={{ ...glassControl(narrow), cursor: "pointer" }}
+          >
+            {side === "both" ? "Both" : side === "left" ? "Left" : "Right"}
+          </button>
+        ))}
+        <button type="button" data-glass-control onClick={onHide} style={{ ...glassControl(narrow), cursor: "pointer" }}>
+          Hide build plan
+        </button>
+      </div>
+      {statusLine ? <p style={text}>{statusLine}</p> : null}
+      {notice ? (
+        <p role="status" style={text}>
+          {notice}
+        </p>
+      ) : null}
+      {projection.listening ? <p style={text}>Listening for the build plan. Nothing has been discussed yet.</p> : null}
+      <ul style={{ margin: "8px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8 }}>
+        {blocks.map((block) => {
+          const pinned = pinnedIds.includes(block.id);
+          return (
+            <li key={block.id} style={{ ...glassNested, padding: 8 }}>
+              <p style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: GLASS_TEXT, overflowWrap: "anywhere" }}>{block.text}</p>
+              <p style={{ margin: "4px 0 0", fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: GLASS_TEXT_SECONDARY }}>
+                {groundingLabel(block)}
+                {block.emphasis === "now" ? " · Now" : block.emphasis === "next" ? " · Next" : ""}
+              </p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 8 }}>
+                <button
+                  type="button"
+                  data-glass-control
+                  aria-pressed={pinned}
+                  aria-label={pinned ? `Unpin ${block.text}` : `Pin ${block.text}`}
+                  onClick={() => onPin(block.id)}
+                  style={{ ...glassControl(narrow), cursor: "pointer" }}
+                >
+                  {pinned ? "Unpin" : "Pin"}
+                </button>
+                <button
+                  type="button"
+                  data-glass-control
+                  aria-label={`Dismiss ${block.text}`}
+                  onClick={() => onDismiss(block.id)}
+                  style={{ ...glassControl(narrow), cursor: "pointer" }}
+                >
+                  Dismiss
+                </button>
+                {onAsk ? (
+                  <button
+                    type="button"
+                    data-glass-control
+                    onClick={() => onAsk(whiteboardAskText(block.text))}
+                    style={{ ...glassControl(narrow), cursor: "pointer" }}
+                  >
+                    Ask Ming
+                  </button>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {grouped.length > 0 ? (
+        <button type="button" data-glass-control aria-expanded={groupedOpen} onClick={onGrouped} style={{ ...glassControl(narrow), cursor: "pointer", marginTop: 8 }}>
+          {groupedOpen ? "Hide" : "Show"} {grouped.length} earlier {grouped.length === 1 ? "step" : "steps"}
+        </button>
+      ) : null}
+      {groupedOpen
+        ? grouped.map((block) => (
+            <p key={block.id} style={text}>
+              {block.text} · {groundingLabel(block)}
+            </p>
+          ))
+        : null}
+      {projection.dismissed.length > 0 ? (
+        <ul style={{ margin: "8px 0 0", padding: 0, listStyle: "none" }}>
+          {projection.dismissed.map((block) => (
+            <li key={block.id}>
+              <button type="button" data-glass-control aria-label={`Restore ${block.text}`} onClick={() => onRestore(block.id)} style={{ ...glassControl(narrow), cursor: "pointer" }}>
+                Restore {block.text}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+export function useFloatingBoard(input: {
+  joined: boolean;
+  scene: BuildPlanScene | null;
+  lines: readonly TranscriptLine[];
+  focus?: SceneFocus | null;
+  checklistLine?: string | null;
+  changed?: boolean;
+  updating?: boolean;
+  failed?: boolean;
+  ended?: boolean;
+  layout: StageLayoutResult | null;
+  presenting: boolean;
+  mingPresent: boolean;
+  narrow: boolean;
+  onAsk: ((text: string) => boolean) | null;
+  initialShown?: boolean;
+  initialPreference?: BoardPreference;
+  initialPinnedIds?: readonly string[];
+  initialDismissedIds?: readonly string[];
+}): {
+  left: ReactNode;
+  right: ReactNode;
+  dock: ReactNode;
+  placement: BoardLayout;
+} {
+  const reduced = useReducedMotion();
+  const [shown, setShown] = useState(input.initialShown ?? true);
+  const [preference, setPreference] = useState<BoardPreference>(input.initialPreference ?? "right");
+  const [pinnedIds, setPinnedIds] = useState<string[]>(() => [...(input.initialPinnedIds ?? [])]);
+  const [dismissedIds, setDismissedIds] = useState<string[]>(() => [...(input.initialDismissedIds ?? [])]);
+  const [groupedOpen, setGroupedOpen] = useState(false);
+  const [railOpen, setRailOpen] = useState(false);
+  const placement = solveBoardLayout({
+    layout: input.layout,
+    preference,
+    presenting: input.presenting,
+    mingPresent: input.mingPresent,
+    narrow: input.narrow,
+    reducedMotion: reduced,
+    rail: !shown || !railOpen,
+  });
+  const projection = projectBoard({
+    scene: input.ended ? input.scene : input.scene,
+    lines: input.ended ? input.lines : input.lines,
+    focus: input.focus,
+    pinnedIds,
+    dismissedIds,
+    checklistLine: input.checklistLine,
+    changed: input.changed,
+  });
+  if (!input.joined) return { left: null, right: null, dock: null, placement };
+
+  const finals = input.lines.some((row) => row.final);
+  const notice = input.ended ? STATUS.ended : input.failed ? STATUS.error : input.updating ? STATUS.updating : !finals && input.scene ? STATUS.quiet : null;
+  const statusLine =
+    placement.status === "stage-docked" || placement.status === "shared-content" || placement.status === "narrow"
+      ? STATUS[placement.status]
+      : null;
+  const onPin = (id: string) => setPinnedIds((current) => (current.includes(id) ? current.filter((pinned) => pinned !== id) : [...current, id]));
+  const onDismiss = (id: string) => setDismissedIds((current) => (current.includes(id) ? current : [...current, id]));
+  const onRestore = (id: string) => setDismissedIds((current) => current.filter((dismissed) => dismissed !== id));
+  const body = (lane: "all" | "structure" | "live") => (
+    <PanelShell id={`build-plan-${lane}`} label="Build plan" open bare ariaLabel="Build plan" onToggle={() => undefined}>
+      <BoardBody
+        projection={projection}
+        lane={lane}
+        narrow={input.narrow}
+        pinnedIds={pinnedIds}
+        onPin={onPin}
+        onDismiss={onDismiss}
+        onAsk={input.ended ? null : input.onAsk}
+        notice={notice}
+        statusLine={statusLine}
+        onHide={() => setShown(false)}
+        preference={preference}
+        onPreference={(next) => {
+          setPreference(next);
+          setShown(true);
+        }}
+        groupedOpen={groupedOpen}
+        onGrouped={() => setGroupedOpen((open) => !open)}
+        onRestore={onRestore}
+      />
+    </PanelShell>
+  );
+  const show = (
+    <button type="button" data-glass-control data-build-plan-show="" onClick={() => setShown(true)} style={{ ...glassControl(input.narrow), cursor: "pointer" }}>
+      Show build plan. {STATUS.hidden}
+    </button>
+  );
+
+  if (!shown) {
+    const hidden = { ...placement, status: "hidden" as const, structure: null, live: null };
+    if (placement.dock) return { left: null, right: null, dock: show, placement: hidden };
+    if (preference === "left") return { left: show, right: null, dock: null, placement: hidden };
+    return { left: null, right: show, dock: null, placement: hidden };
+  }
+  if (placement.dock && (placement.status === "narrow" || placement.status === "shared-content" || placement.status === "stage-docked")) {
+    if (!railOpen) {
+      return {
+        left: null,
+        right: null,
+        dock: (
+          <button type="button" data-glass-control data-build-plan-show="" onClick={() => setRailOpen(true)} style={{ ...glassControl(input.narrow), cursor: "pointer" }}>
+            Build plan. {STATUS[placement.status]}
+          </button>
+        ),
+        placement,
+      };
+    }
+    return { left: null, right: null, dock: body("all"), placement };
+  }
+  if (placement.status === "both") return { left: body("structure"), right: body("live"), dock: null, placement };
+  if (placement.status === "left") return { left: body("all"), right: null, dock: null, placement };
+  return { left: null, right: body("all"), dock: null, placement };
+}

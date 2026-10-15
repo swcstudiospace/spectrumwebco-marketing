@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { acceptGenuiScene } from "@/lib/call-scene";
+import { buildPlanScene } from "@/lib/ming-build-plan-scene";
+import { stageLayout } from "@/lib/stage-float";
+import { boardKeyAction, useFloatingBoard } from "@/components/draft/BuildPlanBoard";
+import type { StageLayoutResult } from "@/lib/stage-float";
+import type { BuildPlanScene } from "@/lib/ming-build-plan-scene";
+
+const el = React.createElement;
+
+function view(input: {
+  scene: BuildPlanScene | null;
+  shown?: boolean;
+  narrow?: boolean;
+  presenting?: boolean;
+  mingPresent?: boolean;
+  failed?: boolean;
+}) {
+  const narrow = input.narrow ?? false;
+  const presenting = input.presenting ?? false;
+  const layout: StageLayoutResult | null = stageLayout({ W: narrow ? 390 : 1280, H: 720, narrow, presenting });
+  function Host() {
+    const board = useFloatingBoard({
+      joined: true,
+      scene: input.scene,
+      lines: [],
+      layout,
+      presenting,
+      mingPresent: input.mingPresent ?? true,
+      narrow,
+      onAsk: () => true,
+      initialShown: input.shown ?? true,
+      failed: input.failed,
+      checklistLine: null,
+    });
+    return el(
+      "div",
+      null,
+      el("div", { "data-slot": "left" }, board.left),
+      el("div", { "data-slot": "right" }, board.right),
+      el("div", { "data-slot": "dock" }, board.dock),
+    );
+  }
+  return renderToStaticMarkup(el(Host, {}));
+}
+
+describe("BuildPlanBoard", () => {
+  it("starts on the right with the catalogue plan and no call controls", () => {
+    const markup = view({ scene: buildPlanScene("video-intake") });
+    expect(markup).toContain("Hide build plan");
+    expect(markup).toContain("Catalogue");
+    expect(markup.indexOf("data-slot=\"right\"")).toBeLessThan(markup.indexOf("Hide build plan"));
+    expect(markup).not.toContain("Mute");
+    expect(markup).not.toContain("Leave");
+  });
+
+  it("listens without inventing a plan when none is selected", () => {
+    const markup = view({ scene: null });
+    expect(markup).toContain("Listening for the build plan");
+    expect(markup).not.toContain("Catalogue");
+  });
+
+  it("docks with a text status when Ming is missing or the stage is narrow", () => {
+    expect(view({ scene: buildPlanScene("video-intake"), mingPresent: false })).toContain("stage-docked");
+    expect(view({ scene: buildPlanScene("video-intake"), narrow: true })).toContain("stage is narrow");
+  });
+
+  it("collapses on Escape only when focus is inside the board", () => {
+    expect(boardKeyAction("Escape", true)).toBe("collapse");
+    expect(boardKeyAction("Escape", false)).toBe("passthrough");
+    expect(boardKeyAction("Enter", true)).toBe("passthrough");
+  });
+
+  it("keeps the visible plan and says so when generation fails", () => {
+    const markup = view({ scene: buildPlanScene("video-intake"), failed: true });
+    expect(markup).toContain("Showing the last plan.");
+    expect(markup).toContain("Hide build plan");
+  });
+
+  it("keeps the last plan when a reply names a different plan", () => {
+    expect(acceptGenuiScene("video-intake", "member-dashboard")).toBe(false);
+    expect(acceptGenuiScene("video-intake", "video-intake")).toBe(true);
+    expect(acceptGenuiScene("video-intake", null)).toBe(true);
+  });
+
+  it("escapes catalogue text instead of rendering it as markup", () => {
+    const scene = buildPlanScene("video-intake");
+    const marked = scene
+      ? { ...scene, nodes: [{ ...scene.nodes[0], label: "<b>Intake</b>" }, ...scene.nodes.slice(1)] }
+      : null;
+    const markup = view({ scene: marked });
+    expect(markup).toContain("&lt;b&gt;Intake&lt;/b&gt;");
+    expect(markup).not.toContain("<b>Intake</b>");
+  });
+});
