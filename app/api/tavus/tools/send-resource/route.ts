@@ -5,7 +5,7 @@ import { mailBuildPlanPdf, mailCardLink, mailResource, mailResourceOverview } fr
 import { auMobile } from "@/lib/phone";
 import {
   SMS_MAX_PER_CALL,
-  expandOptOutToken,
+
   sendSms,
   smsAllowed,
   smsConfig,
@@ -204,7 +204,7 @@ async function sendSmsKind(kind: string, conversationId: string) {
   // 20-character expanded form.
   const text = cardUrl ? smsPlanPdfText(`${cardUrl}/plan.pdf`) : "";
   // The plan link must stay a single segment on the expanded form.
-  const withinBudget = smsFitsBudget(expandOptOutToken(text), 1);
+  const withinBudget = smsFitsBudget(text, 1);
   if (!text || !withinBudget) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
   const config = smsConfig();
   if (!config) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });

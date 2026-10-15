@@ -70,13 +70,13 @@ Mail can be accepted before the ledger mark fails. A failure response therefore 
 
 ## Text messages: double opt-in only
 
-Nothing but one link-free confirmation text goes to a number until it confirms. Ticking the booking box asks for that confirmation; no meeting or Build Plan link goes out until the YES reply arrives. The confirmation names Spectrum Web Co, carries no link, and carries the provider opt-out token:
+Nothing but one link-free confirmation text goes to a number until it confirms. Ticking the booking box asks for that confirmation; no meeting or Build Plan link goes out until the YES reply arrives. The confirmation names Spectrum Web Co, carries no link, and ends with the STOP instruction:
 
-`Spectrum Web Co: reply YES to get your meeting link by text. If you did not book with us, ignore this.{optout}`
+`Spectrum Web Co: reply YES to get your meeting link by text. If you did not book with us, ignore this. Reply STOP to opt out`
 
 When, at send time, no pending meeting for the number is still active — a night-time "Start now" whose call ended before the morning window — the plan-only variant goes instead:
 
-`Spectrum Web Co: reply YES to get your Build Plan link by text. If you did not book with us, ignore this.{optout}`
+`Spectrum Web Co: reply YES to get your Build Plan link by text. If you did not book with us, ignore this. Reply STOP to opt out`
 
 The booking checkbox says: "We’ll text this number once to ask you to reply YES. We send no meeting or Build Plan text until you do. After that: your meeting link, and your Build Plan link after the call. Texts go out between 8am and 8pm Sydney time, and you can reply STOP at any time to opt out."
 
@@ -84,7 +84,7 @@ Consent counts only after the verified YES, which stores both the `invite` and t
 
 A text is refused when the number is not an Australian mobile, when the number has not confirmed by replying YES, when this booking's checkbox was unchecked, when the visitor texted STOP, while waiting for the 8am to 8pm Sydney window (texts wait for the morning instead of dropping), when that kind already went out on the call, or when the call already used its text budget (two). A STOP reply or a provider unsubscribe at any point opts the number out for good, and no later booking clears it or texts it again. The sender must be the dedicated number: an alphanumeric sender cannot receive YES, so nothing could ever confirm. Provider errors come back as speak lines, never as technical detail: "I couldn't text that from here. Ove will confirm it in writing."
 
-Every consent text carries the `{optout}` token. The Mobile Message send API expands it to exactly 20 characters chosen for the sender type (` Opt out: Reply Stop` for dedicated or shared numbers, ` OptOut mb.st/XXXXXX` with the account's own 6-character opt-out code for alphanumeric or own-number senders). A STOP or YES reply arrives at `POST /api/sms/inbound`, verified by the timestamped HMAC-SHA256 signature (`X-MM-Timestamp` within 5 minutes, `X-MM-Signature` over `<timestamp>.<raw body>` keyed with `MOBILE_MESSAGE_WEBHOOK_SECRET`); provider `unsubscribe` events and inbound STOP words record through `sms:recordStop` from the sender number only, a YES with `original_custom_ref` `swc-optin` confirms through `sms:confirmOptin`, and a stored STOP is never cleared by a later booking.
+Every consent text ends with ` Reply STOP to opt out`. Texts go through Twilio Programmable Messaging from a dedicated Australian mobile on the same account as sign-in codes. A STOP or YES reply arrives at `POST /api/sms/inbound`, verified by `X-Twilio-Signature` before Convex is touched. STOP words and Twilio `OptOutType=STOP` record through `sms:recordStop` from the sender number only. A YES reply confirms through `sms:confirmOptin`. Convex ignores unknown numbers, YES after STOP, and expired requests. A stored STOP is never cleared by a later booking.
 
 Ming never dials a number and never transfers a call. Voice stays in the Tavus audio room. If they want a person to ring them, she says Ove handles that, and she does not promise a time.
 

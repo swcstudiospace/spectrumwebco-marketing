@@ -5,7 +5,7 @@ vi.mock("@/lib/mailers", () => ({ mailMeetingRecap: vi.fn(), mailBuildPlanPdf: v
 
 import { convexCall } from "@/lib/convex/server";
 import { mailBuildPlanPdf } from "@/lib/mailers";
-import { SMS_OPTOUT_TOKEN, expandOptOutToken, smsFitsBudget } from "./sms";
+import { SMS_OPTOUT_SUFFIX, smsFitsBudget } from "./sms";
 import { sendAttendeePdf, type Meeting } from "./meetings";
 
 const call = vi.mocked(convexCall);
@@ -169,8 +169,8 @@ describe("sendAttendeePdf plan link text", () => {
     });
     const fetcher = vi.fn().mockResolvedValue(
       overrides.fetchOk === false
-        ? Response.json({ results: [{ status: "error", error: "No route" }] })
-        : Response.json({ results: [{ to: "61412345678", status: "success", message_id: "sms-1" }] }),
+        ? Response.json({ code: 21211, message: "No route" }, { status: 400 })
+        : Response.json({ sid: "SM123", status: "queued" }, { status: 201 }),
     );
     vi.stubGlobal("fetch", fetcher);
     return fetcher;
@@ -183,13 +183,13 @@ describe("sendAttendeePdf plan link text", () => {
   }
 
   function sentMessage(fetcher: Mock) {
-    const body = JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body));
-    return body.messages[0] as { to: string; message: string };
+    return new URLSearchParams(String(fetcher.mock.calls[0]?.[1]?.body)).get("Body") ?? "";
   }
 
   beforeEach(() => {
-    vi.stubEnv("MOBILE_MESSAGE_API_USERNAME", "api-user");
-    vi.stubEnv("MOBILE_MESSAGE_API_PASSWORD", "api-pass");
+    vi.stubEnv("TWILIO_ACCOUNT_SID", "ACtest");
+    vi.stubEnv("TWILIO_AUTH_TOKEN", "api-pass");
+    vi.stubEnv("TWILIO_FROM", "0412000000");
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
   });
@@ -204,14 +204,12 @@ describe("sendAttendeePdf plan link text", () => {
     const fetcher = mockSms();
     expect(await sendAttendeePdf(smsMeeting())).toBe(true);
     expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(sentMessage(fetcher).to).toBe("61412345678");
-    expect(sentMessage(fetcher).message).toContain(`/meeting/${TOKEN}/plan.pdf`);
-    expect(sentMessage(fetcher).message).not.toContain(KEY);
-    // The provider body carries the literal token; the one-segment budget
-    // holds on the 20-character expanded form.
-    expect(sentMessage(fetcher).message.endsWith(SMS_OPTOUT_TOKEN)).toBe(true);
-    expect(sentMessage(fetcher).message).not.toMatch(/reply stop/i);
-    expect(smsFitsBudget(expandOptOutToken(sentMessage(fetcher).message), 1)).toBe(true);
+    const message = sentMessage(fetcher);
+    expect(new URLSearchParams(String(fetcher.mock.calls[0]?.[1]?.body)).get("To")).toBe("+61412345678");
+    expect(message).toContain(`/meeting/${TOKEN}/plan.pdf`);
+    expect(message).not.toContain(KEY);
+    expect(message.endsWith(SMS_OPTOUT_SUFFIX)).toBe(true);
+    expect(smsFitsBudget(message, 1)).toBe(true);
     expect(fetcher.mock.calls[0]?.[1]?.headers["idempotency-key"]).toBe("swc-sms-plan-pdf-conv1");
     expect(call.mock.calls.some(([, name]) => name === "meetings:markPlanSmsSent")).toBe(true);
     expect(call.mock.calls.some(([, name]) => name === "sms:confirmInviteSms")).toBe(true);
@@ -290,7 +288,7 @@ describe("sendAttendeePdf plan link text", () => {
   it("records STOP when the provider blocks the plan text", async () => {
     mockSms();
     const blocked = vi.fn().mockResolvedValue(
-      Response.json({ results: [{ to: "61412345678", status: "blocked" }] }),
+      Response.json({ code: 21610, message: "unsubscribed" }, { status: 400 }),
     );
     vi.stubGlobal("fetch", blocked);
     expect(await sendAttendeePdf(smsMeeting())).toBe(true);
@@ -350,7 +348,7 @@ describe("sendAttendeePdf plan link text", () => {
         return { ok: true };
       });
       const fetcher = vi.fn().mockResolvedValue(
-        Response.json({ results: [{ to: "61412345678", status: "success", message_id: "sms-1" }] }),
+        Response.json({ sid: "SM123", status: "queued" }, { status: 201 }),
       );
       vi.stubGlobal("fetch", fetcher);
       expect(await sendAttendeePdf(smsMeeting())).toBe(true);
@@ -382,7 +380,7 @@ describe("sendAttendeePdf plan link text", () => {
         return { ok: true };
       });
       const fetcher = vi.fn().mockResolvedValue(
-        Response.json({ results: [{ to: "61412345678", status: "success", message_id: "sms-1" }] }),
+        Response.json({ sid: "SM123", status: "queued" }, { status: 201 }),
       );
       vi.stubGlobal("fetch", fetcher);
       expect(await sendAttendeePdf(smsMeeting())).toBe(true);

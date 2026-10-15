@@ -9,7 +9,7 @@ export const PROMPT_TOKEN_LIMIT = 5000;
 // Provider and deploy credentials the gate strips from every child process
 // env. Kept as string names and prefixes, never member reads, so the
 // env-name scanner stays quiet.
-const PROVIDER_ENV_PREFIXES = ["TAVUS_", "MOBILE_MESSAGE_", "HINDSIGHT_"];
+const PROVIDER_ENV_PREFIXES = ["TAVUS_", "TWILIO_", "HINDSIGHT_"];
 const CREDENTIAL_ENV_NAMES = [
   "CONVEX_DEPLOY_KEY",
   "RESEND_API_KEY",

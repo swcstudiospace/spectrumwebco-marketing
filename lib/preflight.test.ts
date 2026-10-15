@@ -8,7 +8,7 @@ describe("offlineEnv", () => {
       TAVUS_API_KEY: "live-key",
       TAVUS_PAL_ID: "p123",
       TAVUS_CONFERENCING: "on",
-      MOBILE_MESSAGE_API_KEY: "sms-key",
+      TWILIO_AUTH_TOKEN: "sms-key",
       HINDSIGHT_API_KEY: "recall-key",
       CONVEX_DEPLOY_KEY: "deploy-key",
       RESEND_API_KEY: "resend-key",
