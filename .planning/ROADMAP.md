@@ -78,6 +78,8 @@ Owner request (2026-10-14): phase 43 removes the desktop scroll snapping from th
 
 Owner request (2026-10-14, later the same day): phase 44 removes the repeated "SI host" phrasing from the site, the emails, Ming's per-call greeting, the PAL prompt and the knowledge base, and leaves every disclaimer untouched. The code lands first; the PAL and knowledge-base parts reach live calls after an owner-authorised re-provisioning, so phase 44 completes before the live QA session and the owner grades the final wording.
 
+Owner request (2026-10-15): phase 46 adds a floating generative build-plan board on the meeting video, to the left of Ming, the right of Ming, or both. It is independent code. It does not re-provision Tavus, and it does not close the owner-blocked live phases 38-42, the phase 44 spoken grade, or phase 45's EX-03.
+
 - **Code** phases are executable now: repo changes with tests and no live provider write.
 - **Live** phases need the reserved Tavus allocation, provider credentials or real devices. They are run by the operator or the owner, and each one closes deferred v2.0 and v2.1 verifications with `/gsd-verify-work N`.
 
@@ -94,6 +96,7 @@ Owner request (2026-10-14, later the same day): phase 44 removes the repeated "S
 - [x] **Phase 43: Remove Desktop Scroll Snapping** - Code: wheel and trackpad scrolling on a desktop is fully native on every page, because the scripted detent that catches a flick on each text block is deleted (SCR-01..03) (completed 2026-10-14; live on production and confirmed by the owner)
 - [ ] **Phase 44: Just Ming: Drop the Repeated SI Host Phrasing** - Code, then operator: Ming is just "Ming" except in the disclaimers. WORD-01..03 are done (code merged as PR #33, both PALs re-provisioned, checks exit 0). The phase stays open for the owner's live-call grade and the D-14 keep decision
 - [ ] **Phase 45: Product Example Build Plans** - Code, then operator: five worked examples (Omega Prime, Agent Substrate, Agent Swarm, Purple Team, Ming) sit beside the five generic plans. EX-01 and EX-02 are done in the repo. EX-03 waits for the next owner-authorised provision
+- [x] **Phase 46: Floating generative build-plan board** - Code: while a call discusses a catalogue build plan, a floating board on the video shows that plan to the left of Ming, the right of Ming, or both, grounded in the existing transcript and draft card (BOARD-01..04) (completed 2026-10-15; a live Tavus call was not run)
 
 ## Phase Details
 
@@ -104,6 +107,7 @@ Owner request (2026-10-14, later the same day): phase 44 removes the repeated "S
 **Depends on**: Nothing (first v2.2 phase; independent of phases 35 and 36)
 **Requirements**: FIX-02, FIX-03, FIX-04
 **Success Criteria** (what must be TRUE):
+
   1. When Ming's presentation `screenVideo` track starts, the chapter frame opens in the room with her face in picture-in-picture, and when the track stops the frame closes; no room behaviour depends on the undocumented `canvas_show_page` or `canvas_stop` tool names
   2. A presentation cue that names a Tavus `document_id` opens the chapter whose PDF `scripts/tavus-pal.mjs` uploaded under that id
   3. A cue whose id maps to no chapter keeps the chapter already open (or the plan loaded on the notes), and no cue ever opens a page outside that chapter's PDF
@@ -119,6 +123,7 @@ Owner request (2026-10-14, later the same day): phase 44 removes the repeated "S
 **Depends on**: Nothing (independent of phases 34 and 36)
 **Requirements**: FIX-05, FIX-06
 **Success Criteria** (what must be TRUE):
+
   1. After an intro call ends, that call's notes, passed through the banned-content guard and with no email address, are retained in the Hindsight bank that recall reads, tagged only with the visitor's participant tag
   2. A recall for the same participant tag returns those notes, and a recall for another visitor's tag returns none of them
   3. With `TAVUS_MEMORY=off`, nothing is retained after a call
@@ -133,6 +138,7 @@ Owner request (2026-10-14, later the same day): phase 44 removes the repeated "S
 **Depends on**: Nothing (independent of phases 34 and 35)
 **Requirements**: FIX-07, OPTIN-01, OPTIN-02, OPTIN-03, OPTIN-04, OPTIN-05
 **Success Criteria** (what must be TRUE):
+
   1. Submitting an existing booking's email and exact slot returns a response with no card token and no `/meeting/<cardToken>` link; the meeting link reaches only the booking's email and, after double opt-in, its confirmed number
   2. The booking checkbox tells the visitor they will get one text asking them to reply to confirm and that no meeting or plan text is sent until they do; a ticked booking with a valid Australian mobile sends exactly one confirmation text that names Spectrum Web Co, asks for YES, carries no link, and stores the number as pending, not consented
   3. A YES reply from that number, verified through the signed inbound webhook, records consent for the `invite` and `plan` kinds and sends the meeting link text once
@@ -149,6 +155,7 @@ Owner request (2026-10-14, later the same day): phase 44 removes the repeated "S
 **Depends on**: Phase 34, Phase 35, Phase 36
 **Requirements**: FIX-01, FIX-08
 **Success Criteria** (what must be TRUE):
+
   1. When a visitor agrees aloud to keep talking, the `swc_prepare_voice_followup` request the provisioned tool delivers carries `consent` as a native boolean `true` (the body template carries `consent` only as the exact `"{consent}"` placeholder, which Tavus renders as the argument's native boolean), and the voice route opens the audio-only room for it
   2. A string, missing or false `consent` is refused by the voice route before any provider work
   3. With phases 34-37 in place, tests, lint and build pass, and `node scripts/tavus-pal.mjs --dry-run` and `node scripts/tavus-pal.mjs --dry-run --outbound` succeed with both system prompts under 5,000 tokens
@@ -162,6 +169,7 @@ Owner request (2026-10-14, later the same day): phase 44 removes the repeated "S
 **Depends on:** Phase 35, Phase 36, Phase 37
 **Requirements**: MEM-01, MEM-02, MEM-03, MEM-04
 **Success Criteria** (what must be TRUE):
+
   1. A booking's confirmation email carries a secret key in the meeting link's fragment, and joining with it marks the meeting email-verified. The booking reply, SMS texts, owner emails and calendar invites never carry the key.
   2. A call joined without a valid key starts with no Tavus memory tags and retains no Hindsight notes, and its recall answers as it does when no note exists. The consented voice follow-up follows its meeting.
   3. A visitor who books with someone else's email and joins from the booking page hears none of that person's notes. The email's owner, joining through the emailed link, gets recall.
@@ -177,6 +185,7 @@ Owner request (2026-10-14, later the same day): phase 44 removes the repeated "S
 **Depends on**: Phase 37, Phase 37.1
 **Requirements**: PROV-01, PROV-02, PROV-03, PROV-04, PROV-05, PROV-06, PROV-07
 **Success Criteria** (what must be TRUE):
+
   1. The meet PAL re-provisioned with `node scripts/tavus-pal.mjs` has no conferencing layer or invite identity and carries the in-video system prompt; the voice PAL re-provisioned with `--outbound` carries the FIX-01 voice tool and no presentation or Magic Canvas skill
   2. Tavus holds no `docs/ming/README.md` document and no `swc-ming` document with operator instructions, and after the recrawl every document in the `/ming/kb` manifest and every chapter deck is ready under `swc-ming`
   3. `node scripts/tavus-pal.mjs --check` and `--check --outbound` both exit 0 against the live tool and document payloads, reporting every `TAVUS_CONNECTORS` connector with only its listed tools, or no MCP layer when the variable is empty
@@ -193,6 +202,7 @@ Owner request (2026-10-14, later the same day): phase 44 removes the repeated "S
 **Depends on**: Phase 37 (the double opt-in code must be live before production texts are enabled)
 **Requirements**: SMS-01, SMS-02, SMS-03
 **Success Criteria** (what must be TRUE):
+
   1. Production sends from a dedicated Mobile Message number set as `MOBILE_MESSAGE_SENDER`, with `MOBILE_MESSAGE_API_USERNAME` and `MOBILE_MESSAGE_API_PASSWORD` set server-side (names only in any doc), and consent texts carry the platform's appended STOP instruction
   2. `https://<site>/api/sms/inbound` is registered as the inbound webhook with no key in the URL, the generated Webhook Signing Secret is set as `MOBILE_MESSAGE_WEBHOOK_SECRET`, and a real reply from a phone passes signature verification
   3. On a real phone, a booking with the box ticked receives the confirmation text and nothing else; after the YES reply the meeting link text arrives exactly once
@@ -207,6 +217,7 @@ Owner request (2026-10-14, later the same day): phase 44 removes the repeated "S
 **Depends on**: Phase 38, Phase 39
 **Requirements**: CALL-02, CALL-03, CALL-04, CALL-05, CALL-06, CALL-07, MAIL-01, MAIL-02, MAIL-03
 **Success Criteria** (what must be TRUE):
+
   1. A booking on `/book` (scheduled and "Start now") delivers the branded invitation with the `/meeting/<cardToken>` link and an `.ics` that adds the call at the booked slot; the link opens the room, Ming joins, greets the visitor by first name with just "I'm Ming" after the Tavus spoken disclosure that she is an SI host, says that the call is transcribed, answers from the knowledge base, proposes a candidate architecture and first slice as a draft Ove confirms in writing, and refuses a price; a denied camera shows the camera-error state
   2. During the call the `swc_*` tools run: a looked-up plan loads on the page, beats land on the draft card, a plan switch keeps the right plan marker, a pinned whiteboard node can be asked about, a requested email and text each arrive once, the agenda shows in the room, the AI scene runs on Vercel OIDC, and confirming the draft aloud shows the "You confirmed" row
   3. When Ming presents a chapter, the matching chapter opens on the stage with her face in picture-in-picture and a stage chip or Ask-Ming request does not fight her cue; after the visitor agrees aloud, the voice link appears on the draft card and the audio-only room opens hosted by the voice PAL with no phone dialled
@@ -223,6 +234,7 @@ Owner request (2026-10-14, later the same day): phase 44 removes the repeated "S
 **Depends on**: Phase 39 (text-link joins need a confirmed number), Phase 40 (same session)
 **Requirements**: DEV-01, DEV-02, DEV-03, DEV-04, DEV-05, DEV-06, DEV-07
 **Success Criteria** (what must be TRUE):
+
   1. On a real iPhone in iOS Safari and a real Android phone in Android Chrome, the visitor joins from the emailed link and separately from the text link; the stage stays pinned under the header, the call bar stays reachable, nothing scrolls sideways, touch targets are at least 44px and the Agenda sheet reads over the lower video
   2. On a laptop the left and right columns sit on the video clear of the middle face band, with the caption in the bottom strip
   3. Every overlay and caption stays readable through the 0.70 glass tint over real Tavus video, including busy frames and `backdrop-filter` on both phone browsers, and the owner records a sign-off on 0.70 or a change request after the first real call
@@ -239,6 +251,7 @@ Owner request (2026-10-14, later the same day): phase 44 removes the repeated "S
 **Depends on**: Phase 40, Phase 41
 **Requirements**: SMS-04, SMS-05, MAIL-04, CALL-01
 **Success Criteria** (what must be TRUE):
+
   1. Replying STOP on a real phone records the opt-out, and no further text arrives on it, including a plan text after the call
   2. A plan text due after 8pm Sydney is not sent: observed live on a call that ends after 8pm, or recorded as covered by the unit-tested path and not observed live
   3. Once the owner reports the Supabase project ACTIVE and `site_newsletter_recipients` exists in the dashboard, the owner, signed in at the owner address, sends one issue and a confirmed test subscriber receives it once with a working unsubscribe link
@@ -253,6 +266,7 @@ Owner request (2026-10-14, later the same day): phase 44 removes the repeated "S
 **Depends on**: Nothing (independent of phases 34-42)
 **Requirements**: SCR-01, SCR-02, SCR-03
 **Success Criteria** (what must be TRUE):
+
   1. On a desktop (fine pointer, reduced motion off), a fast mouse-wheel or trackpad flick of any length on every page that mounts the spine ends where native scrolling would put it: no page script cancels a wheel event, no text block catches or holds the page, and nothing glides or springs the page after the input ends. Before the change, a 40-event flick totalling 1,578px on `/`, `/services` and `/about` at 1440 by 900 ended at 989 with 31 of the 40 wheel events cancelled; after it, the same flick ends at 1,578px with none cancelled
   2. The scroll-snapping engine is gone: `lib/motion/sticky.ts`, `lib/motion/detent.ts` and `lib/motion/detent.test.ts` are deleted, `lib/motion/index.ts` no longer imports or starts `setupSticky`, and nothing else in the repo references them; the unrelated device-pixel helper `lib/motion/snap.ts` and its test stay
   3. Every other scroll behaviour is unchanged: keyboard, scrollbar and touch scrolling, reduced motion, anchor and hash links under the fixed header, the load-time top pin, the FAQ pin, the spine's scroll-scrubbed timeline and reveals, and the room's scroll-into-view; tests, lint, build and `npm run preflight` pass
@@ -266,6 +280,7 @@ Owner request (2026-10-14, later the same day): phase 44 removes the repeated "S
 **Depends on**: Nothing for the code (independent of phases 34-42); WORD-03 needs the code merged and deployed
 **Requirements**: WORD-01, WORD-02, WORD-03
 **Success Criteria** (what must be TRUE):
+
   1. Visitor-facing copy says "Ming": the booking hint, stage and rig labels, the plan-flow step, the intro-call and booking copy in `lib/content.ts`, the confirmation, invitation and owner-notification emails, the calendar invite description, the guide's body, the introducing blog post and the README no longer call her "our SI host", "an SI video host" or "an SI Solutions Architect host"; share previews and metadata (the `/book` meta description and the guide's title, description and SEO title) are kept and flagged for the owner
   2. Every disclaimer is unchanged word for word: Tavus's spoken and on-screen disclosure (`disclosure_type` always, `verbal_disclosure`, `visual_disclosure`), the room's pre-join notice, the booking consent line, the terms and privacy pages, the `llms.txt` line, the room name tag "Ming · SI Solutions Architect", and her answer when asked whether she is a person
   3. What Ming says: the per-call greeting opens "I'm Ming" with no title, the per-call context tells her to introduce herself as just Ming and say what she is only when asked, the PAL system prompt's identity paragraph stops calling her an SI Solutions Architect host, and the knowledge base's greeting examples, FAQ and invite description say Ming; the instructions that answer "are you a person?" are untouched; both PAL prompts stay under the 5,000-token budget
@@ -281,6 +296,7 @@ Owner request (2026-10-14, later the same day): phase 44 removes the repeated "S
 **Depends on**: Nothing for the code. The operator step needs a fresh owner authorisation; the 2026-10-14 phase 38 authorisation was for that re-provision only
 **Requirements**: EX-01, EX-02, EX-03
 **Success Criteria** (what must be TRUE):
+
   1. `omega-prime`, `agent-substrate`, `agent-swarm`, `purple-team` and `ming` are catalogue plans, each with a spoken draft, a first slice, two open questions and two shapes, a four-step flow, a one-page chapter PDF, a short practice flow and a practice mock
   2. The five generic plans are unchanged. Purple Team's plan is a posture ledger for an engagement that already has written permission, and it changes nothing on the target
   3. Tests, lint and the typecheck pass, and both PAL dry-run prompts stay under 5,000 tokens
@@ -288,10 +304,25 @@ Owner request (2026-10-14, later the same day): phase 44 removes the repeated "S
 
 **Plans**: 1/1 code complete in the repo on 2026-10-14. EX-03 (provision and recrawl) is not started
 
+### Phase 46: Floating generative build-plan board
+
+**Goal**: While a visitor and Ming discuss a catalogue build plan, the joined video stage shows that plan as a floating board on Ming's right by default, or on her left, or on both sides, and the video, captions and call controls stay usable
+**Type**: Code. Added 2026-10-15 from the owner's request for a floating generative whiteboard on the meeting video. No live provider write
+**Depends on**: Shipped phases 22, 23 and 31 (scene model, whiteboard, in-video columns). Not on phase 45's operator step
+**Requirements**: BOARD-01, BOARD-02, BOARD-03, BOARD-04
+**Success Criteria** (what must be TRUE):
+  1. On join the board is visible on the right of Ming in a quiet listening state until a catalogue plan or a stored beat exists, and a control can hide it without changing mute, camera or leave
+  2. The same control places that one plan on the left, the right, or both sides. Both sides show structure on the left and decisions, questions and emphasis on the right
+  3. Every visible string comes from the catalogue scene or a draft-card beat that already passed the banned-content guard. The model may name allowlisted ids only. Pins and dismissals survive the next emphasis update
+  4. A narrow stage, a shared slide or a missing Ming tile docks or collapses the board and says so in text. The board is DOM over the stage, not part of the visitor camera
+  5. Tests cover unknown ids, pin and dismiss preservation, layout fallback, and a cross-plan scene being ignored. No new dependency and no PAL prompt edit
+
+**Plans**: 2/2 done. Pure board model and layout solver, then the joined-stage board. Browser harness on 2026-10-15: right, left, both, hide (mute and leave stay), narrow dock, shared-stage dock. No live Tavus call.
+
 ## Progress
 
 **Execution Order:**
-Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisioning and SMS) → 40, 41 and 42 (one live QA session). Phase 43 (scroll snapping removal) is independent code: it can run at any point and lands and deploys before the live QA session. Phase 44 (wording) is independent code plus one re-provisioning run: it lands, is deployed and is re-provisioned before the live QA session so the owner grades the final wording
+Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisioning and SMS) → 40, 41 and 42 (one live QA session). Phase 43 (scroll snapping removal) is independent code: it can run at any point and lands and deploys before the live QA session. Phase 44 (wording) is independent code plus one re-provisioning run: it lands, is deployed and is re-provisioned before the live QA session so the owner grades the final wording. Phase 46 (floating build-plan board) is independent code and can land before the live QA session
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -308,3 +339,4 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 | 43. Remove Desktop Scroll Snapping | v2.2 | 1/1 | Complete    | 2026-10-14 |
 | 44. Just Ming: Drop the Repeated SI Host Phrasing | v2.2 | 6/6 | Operator done (human_needed: live call, D-14) | - |
 | 45. Product Example Build Plans | v2.2 | 1/1 code | Code complete; EX-03 not provisioned | - |
+| 46. Floating generative build-plan board | v2.2 | 2/2 | Complete (code; no live Tavus call) | 2026-10-15 |

@@ -2,10 +2,10 @@
 gsd_state_version: "1.0"
 milestone: v2.2
 milestone_name: Live Launch
-current_phase: 45
-current_phase_name: "Product Example Build Plans"
+current_phase: 46
+current_phase_name: "Floating generative build-plan board"
 status: executing
-stopped_at: Phase 45 code is in the repo (EX-01, EX-02), and the meeting Plan panel now opens ten example build plans. EX-03 waits for the next owner-authorised provision. Phases 39-42 still wait on the owner. v2.2 stays open
+stopped_at: Phase 46 code is in the repo. The joined stage shows the build-plan board on Ming's right, left, or both. Phases 38-42, the phase 44 spoken grade, and phase 45 EX-03 still wait on the owner. v2.2 stays open
 last_updated: "2026-10-14T10:18:53.000Z"
 last_activity: 2026-10-14
 last_activity_desc: The meeting Plan panel opens ten example build plans. Live provision not run. Phase 39 still waits on the owner's credentials
@@ -210,6 +210,7 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 
 ### Roadmap Evolution
 
+- Phase 46 added (2026-10-15): Floating generative build-plan board. The owner's request is a floating board on the meeting video, left of Ming, right of Ming, or both, driven by the discussion. No incomplete phase owns the video stage: 38-42 and the phase 44 spoken grade are owner-blocked live work, and phase 45's remaining step is an unauthorised Tavus provision. The board extends the shipped overlay (`lib/stage-float.ts`, `lib/room-events.ts`, `lib/ming-build-plan-scene.ts`, `/api/meetings/genui`). Join default, taken from the non-blocking clarification: visible, listening, on Ming's right. Roadmap/state note: STATE frontmatter still said phase 45 while the body said phase 44, `state_head` was `5bdc8fb`, and `main` is `6eeb67e` (phase 45 code, PR #35) with no phase 45 directory. ROADMAP is the phase list. Milestone audit, complete and cleanup stay blocked on the live session the owner asked to wait for on 2026-10-14.
 - Phase 45 added: Product Example Build Plans. Owner request 2026-10-14: build the example Build Plans out properly, using Spectrum Web Co's products (Omega Prime, Agent Substrate, Agent Swarm, Purple Team and Ming), on the model of the Notion page "Agent Substrate — Build Plan". The five generic plans stay. The five new plans are catalogue entries with flows, one-page chapter PDFs, practice flows and practice mocks. No Tavus write: the 2026-10-14 provision authorisation was for phase 44's wording, not for a new chapter upload. EX-03 waits for the next owner-authorised provision.
 - Meeting example plans, 2026-10-14: the same request asked for a build plan for every named product, readable from the meeting. `lib/example-build-plans.ts` holds ten client plans (KanbanOS, ClippyOS, Desk Lanes, Auctioning, Agent Swarm, Agent Substrate, Omega, Ultrathink, Ming, Purple Team), paraphrased from `lib/content.ts`, `docs/ming/29-products-services-tools.md` and the catalogue. The Plan panel in the room lists them and opens the full text. Commercial figures stay on the public site and out of the call. Services in doc 29 are not products and are not in the list. This does not provision Tavus and does not close phases 39-42.
 

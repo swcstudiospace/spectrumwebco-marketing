@@ -137,6 +137,11 @@ describe("callSceneCardSignature", () => {
     expect(callSceneCardSignature({ ...BEATS, extra: "not a beat" } as typeof BEATS)).toBe(callSceneCardSignature(BEATS));
   });
 
+  it("changes when the stored confirmation changes", () => {
+    expect(callSceneCardSignature({ ...BEATS, confirmed: "The draft stays editable" })).not.toBe(callSceneCardSignature(BEATS));
+    expect(callSceneCardSignature({ confirmed: "   " })).toBe(callSceneCardSignature(undefined));
+  });
+
   it("is independent of key order", () => {
     expect(callSceneCardSignature({ goal: "a", constraints: "b", firstSlice: "c" })).toBe(
       callSceneCardSignature({ firstSlice: "c", goal: "a", constraints: "b" }),

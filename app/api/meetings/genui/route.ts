@@ -68,6 +68,10 @@ type Card = {
   candidateArchitecture?: string;
   firstSlice?: string;
   openQuestion?: string;
+  observedOnScreen?: string;
+  preferredContact?: string;
+  preferredTimes?: string;
+  confirmed?: string;
   planId?: string;
   shapeChoice?: string;
 };
