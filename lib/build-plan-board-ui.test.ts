@@ -6,6 +6,7 @@ import { buildPlanScene } from "@/lib/ming-build-plan-scene";
 import { stageLayout } from "@/lib/stage-float";
 import { boardKeyAction, useFloatingBoard } from "@/components/draft/BuildPlanBoard";
 import type { StageLayoutResult } from "@/lib/stage-float";
+import type { BoardPreference } from "@/lib/board-layout";
 import type { BuildPlanScene } from "@/lib/ming-build-plan-scene";
 
 const el = React.createElement;
@@ -16,6 +17,7 @@ function view(input: {
   narrow?: boolean;
   presenting?: boolean;
   mingPresent?: boolean;
+  preference?: BoardPreference;
   failed?: boolean;
 }) {
   const narrow = input.narrow ?? false;
@@ -31,8 +33,9 @@ function view(input: {
       mingPresent: input.mingPresent ?? true,
       narrow,
       onAsk: () => true,
-      initialShown: input.shown ?? true,
       failed: input.failed,
+      initialShown: input.shown ?? true,
+      initialPreference: input.preference,
       checklistLine: null,
     });
     return el(
@@ -93,5 +96,15 @@ describe("BuildPlanBoard", () => {
     const markup = view({ scene: marked });
     expect(markup).toContain("&lt;b&gt;Intake&lt;/b&gt;");
     expect(markup).not.toContain("<b>Intake</b>");
+  });
+
+  it("names the two both-mode panels distinctly and keeps the single name", () => {
+    const both = view({ scene: buildPlanScene("video-intake"), preference: "both" });
+    expect(both).toContain('aria-label="Build plan structure"');
+    expect(both).toContain('aria-label="Build plan live"');
+    const single = view({ scene: buildPlanScene("video-intake") });
+    expect(single).toContain('aria-label="Build plan"');
+    expect(single).not.toContain("Build plan structure");
+    expect(single).not.toContain("Build plan live");
   });
 });

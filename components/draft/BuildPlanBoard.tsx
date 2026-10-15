@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { PanelShell } from "@/components/draft/OrbitPanels";
 import { GLASS_TEXT, GLASS_TEXT_SECONDARY, glassControl, glassNested } from "@/components/draft/glass";
 import { solveBoardLayout, type BoardLayout, type BoardPreference } from "@/lib/board-layout";
@@ -223,6 +223,12 @@ export function useFloatingBoard(input: {
   const [dismissedIds, setDismissedIds] = useState<string[]>(() => [...(input.initialDismissedIds ?? [])]);
   const [groupedOpen, setGroupedOpen] = useState(false);
   const [railOpen, setRailOpen] = useState(false);
+  const showRef = useRef<HTMLButtonElement | null>(null);
+  const prevShownRef = useRef(shown);
+  useEffect(() => {
+    if (prevShownRef.current && !shown) showRef.current?.focus();
+    prevShownRef.current = shown;
+  }, [shown]);
   const placement = solveBoardLayout({
     layout: input.layout,
     preference,
@@ -233,8 +239,8 @@ export function useFloatingBoard(input: {
     rail: !shown || !railOpen,
   });
   const projection = projectBoard({
-    scene: input.ended ? input.scene : input.scene,
-    lines: input.ended ? input.lines : input.lines,
+    scene: input.scene,
+    lines: input.lines,
     focus: input.focus,
     pinnedIds,
     dismissedIds,
@@ -253,7 +259,7 @@ export function useFloatingBoard(input: {
   const onDismiss = (id: string) => setDismissedIds((current) => (current.includes(id) ? current : [...current, id]));
   const onRestore = (id: string) => setDismissedIds((current) => current.filter((dismissed) => dismissed !== id));
   const body = (lane: "all" | "structure" | "live") => (
-    <PanelShell id={`build-plan-${lane}`} label="Build plan" open bare ariaLabel="Build plan" onToggle={() => undefined}>
+    <PanelShell id={`build-plan-${lane}`} label="Build plan" open bare ariaLabel={lane === "structure" ? "Build plan structure" : lane === "live" ? "Build plan live" : "Build plan"} onToggle={() => undefined}>
       <BoardBody
         projection={projection}
         lane={lane}
@@ -277,7 +283,7 @@ export function useFloatingBoard(input: {
     </PanelShell>
   );
   const show = (
-    <button type="button" data-glass-control data-build-plan-show="" onClick={() => setShown(true)} style={{ ...glassControl(input.narrow), cursor: "pointer" }}>
+    <button type="button" data-glass-control data-build-plan-show="" ref={showRef} onClick={() => setShown(true)} style={{ ...glassControl(input.narrow), cursor: "pointer" }}>
       Show build plan. {STATUS.hidden}
     </button>
   );

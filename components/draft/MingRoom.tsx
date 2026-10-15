@@ -1153,7 +1153,8 @@ function MingRoomOwner({
         .then((res) => (res.ok ? res.json() : null))
         .then((next: CallScene | null) => {
           if (abort.signal.aborted) return;
-          if (!controller.joined(call) || mine !== sceneReq.current || !next || !Array.isArray(next.slides) || next.slides.length === 0 || !acceptGenuiScene(activePlanId, next.planId)) {
+          if (!controller.joined(call) || mine !== sceneReq.current) return;
+          if (!next || !Array.isArray(next.slides) || next.slides.length === 0 || !acceptGenuiScene(activePlanId, next.planId)) {
             setGenuiNotice("error");
             return;
           }
@@ -1272,6 +1273,11 @@ function MingRoomOwner({
     setSeenFocus(focusKey);
     setEmphasisChanged(true);
   }
+  useEffect(() => {
+    if (!emphasisChanged) return;
+    const timer = setTimeout(() => setEmphasisChanged(false), 4000);
+    return () => clearTimeout(timer);
+  }, [focusKey, emphasisChanged]);
   const floatingBoard = useFloatingBoard({
     joined,
     scene: boardScene,
