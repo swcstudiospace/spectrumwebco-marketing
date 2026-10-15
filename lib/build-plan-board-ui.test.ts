@@ -5,7 +5,7 @@ import { projectBoard } from "@/lib/build-plan-board";
 import { acceptGenuiScene } from "@/lib/call-scene";
 import { buildPlanScene } from "@/lib/ming-build-plan-scene";
 import { stageLayout } from "@/lib/stage-float";
-import { boardKeyAction, useFloatingBoard } from "@/components/draft/BuildPlanBoard";
+import { boardFocusMemory, boardKeyAction, shouldRestoreBoardFocus, useFloatingBoard } from "@/components/draft/BuildPlanBoard";
 import type { StageLayoutResult } from "@/lib/stage-float";
 import type { BoardPreference } from "@/lib/board-layout";
 import type { BuildPlanScene } from "@/lib/ming-build-plan-scene";
@@ -95,6 +95,22 @@ describe("BuildPlanBoard", () => {
     expect(boardKeyAction("Escape", true)).toBe("collapse");
     expect(boardKeyAction("Escape", false)).toBe("passthrough");
     expect(boardKeyAction("Enter", true)).toBe("passthrough");
+  });
+
+  it("forgets a board button once focus leaves it", () => {
+    expect(boardFocusMemory({ connected: true, holdsFocus: false, next: "page" })).toBe("clear");
+    expect(boardFocusMemory({ connected: true, holdsFocus: false, next: "plain" })).toBe("clear");
+    expect(boardFocusMemory({ connected: false, holdsFocus: false, next: "page" })).toBe("clear");
+  });
+
+  it("restores focus only for a button removed while it held focus", () => {
+    expect(boardFocusMemory({ connected: true, holdsFocus: true, next: "plain" })).toBe("keep");
+    expect(boardFocusMemory({ connected: true, holdsFocus: false, next: "board" })).toBe("keep");
+    expect(boardFocusMemory({ connected: false, holdsFocus: false, next: "plain" })).toBe("keep");
+    expect(shouldRestoreBoardFocus({ remembered: true, detached: true, active: "body" })).toBe(true);
+    expect(shouldRestoreBoardFocus({ remembered: false, detached: true, active: "body" })).toBe(false);
+    expect(shouldRestoreBoardFocus({ remembered: true, detached: false, active: "body" })).toBe(false);
+    expect(shouldRestoreBoardFocus({ remembered: true, detached: true, active: "other" })).toBe(false);
   });
 
   it("keeps the visible plan and says so when generation fails", () => {

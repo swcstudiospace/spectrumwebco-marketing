@@ -15,6 +15,20 @@ export function boardKeyAction(key: string, focusInside: boolean): "collapse" | 
   return key === "Escape" && focusInside ? "collapse" : "passthrough";
 }
 
+export function boardFocusMemory(input: {
+  connected: boolean;
+  holdsFocus: boolean;
+  next: "board" | "page" | "plain";
+}): "keep" | "clear" {
+  if (input.holdsFocus || input.next === "board") return "keep";
+  if (input.next === "page") return "clear";
+  return input.connected ? "clear" : "keep";
+}
+
+export function shouldRestoreBoardFocus(input: { remembered: boolean; detached: boolean; active: "body" | "other" }): boolean {
+  return input.remembered && input.detached && input.active === "body";
+}
+
 function useReducedMotion(): boolean {
   return useSyncExternalStore(
     (onChange) => {
@@ -284,6 +298,33 @@ export function useFloatingBoard(input: {
     lastButton.current = button;
   };
   useEffect(() => {
+    const destination = (next: EventTarget | null): "board" | "page" | "plain" => {
+      if (next instanceof Element && next.closest("[data-build-plan-board], [data-build-plan-show]")) return "board";
+      if (next instanceof Node) return "page";
+      return "plain";
+    };
+    const onFocusOut = (event: FocusEvent) => {
+      const button = lastButton.current;
+      if (!button || event.target !== button) return;
+      const next = destination(event.relatedTarget);
+      if (next !== "plain") {
+        if (boardFocusMemory({ connected: button.isConnected, holdsFocus: document.activeElement === button, next }) === "clear") {
+          lastButton.current = null;
+        }
+        return;
+      }
+      const saved = button;
+      queueMicrotask(() => {
+        if (lastButton.current !== saved) return;
+        if (boardFocusMemory({ connected: saved.isConnected, holdsFocus: document.activeElement === saved, next: "plain" }) === "clear") {
+          lastButton.current = null;
+        }
+      });
+    };
+    document.addEventListener("focusout", onFocusOut);
+    return () => document.removeEventListener("focusout", onFocusOut);
+  }, []);
+  useEffect(() => {
     const pinId = pendingPin.current;
     if (pinId) {
       pendingPin.current = null;
@@ -302,9 +343,9 @@ export function useFloatingBoard(input: {
     }
     const previous = lastButton.current;
     const active = document.activeElement;
-    const detached = previous !== null && !previous.isConnected;
-    const idle = active === null || active === document.body || (active instanceof Element && !active.isConnected);
-    if (detached && idle) {
+    const activeKind =
+      active === null || active === document.body || (active instanceof Element && !active.isConnected) ? "body" : "other";
+    if (previous && shouldRestoreBoardFocus({ remembered: true, detached: !previous.isConnected, active: activeKind })) {
       const label = previous.getAttribute("aria-label") ?? previous.textContent;
       const buttons = [...document.querySelectorAll<HTMLButtonElement>("[data-build-plan-board] button")];
       const match = label ? buttons.find((button) => (button.getAttribute("aria-label") ?? button.textContent) === label) : undefined;
