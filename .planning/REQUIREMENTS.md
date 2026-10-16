@@ -64,7 +64,7 @@ Owner request (2026-10-14): the example build plans should be built out properly
 
 - [x] **EX-01** [code]: The catalogue has `omega-prime`, `agent-substrate`, `agent-swarm`, `purple-team` and `ming`, each with a spoken draft, a first slice, two open questions and two shapes. Each has a four-step flow, a one-page chapter PDF, a practice transcript and a practice mock. No price, date, effort or team size. Purple Team's plan changes nothing on a target and assumes written permission already exists.
 - [x] **EX-02** [code]: Plan ids, chapter slugs and the build-plan tool enum all come from that catalogue. Both PAL dry-run prompts stay under 5,000 tokens. Tests, lint and the typecheck pass.
-- [ ] **EX-03** [operator]: The five new chapter PDFs and the five new knowledge documents reach Tavus only on the next owner-authorised provision and recrawl. Until then `TAVUS_CHAPTER_DOCUMENTS` still names the original six chapters, and live calls do not have the new documents.
+- [x] **EX-03** [operator]: The five new chapter PDFs and the five new knowledge documents reach Tavus on an owner-authorised provision and recrawl. Done 2026-10-15, authorised in this session ("1"): meet `p3d4964b89c3` and voice `p59f24f7ac73` updated in place, 48 `swc-ming` documents ready, Sydney `TAVUS_CHAPTER_DOCUMENTS` read back as the eleven-chapter map, meet check 0 drift / 102 ok / 1 unknown, voice check 0 drift / 101 ok / 1 unknown. No new PAL. No conversation.
 
 ### Floating build-plan board (BOARD)
 
@@ -77,8 +77,8 @@ Owner request (2026-10-15): while a meeting discusses the build plan, a floating
 
 ### Production SMS enablement (SMS)
 
-- [ ] **SMS-01** [operator]: Production sends texts from a dedicated Mobile Message number: `MOBILE_MESSAGE_SENDER` is that number and `MOBILE_MESSAGE_API_USERNAME` and `MOBILE_MESSAGE_API_PASSWORD` are set server-side (names only in any doc), and consent texts carry the platform's appended STOP instruction
-- [ ] **SMS-02** [operator]: `https://<site>/api/sms/inbound` is registered as the inbound webhook with no key in the URL, the generated Webhook Signing Secret is set as `MOBILE_MESSAGE_WEBHOOK_SECRET`, and a real reply from a phone passes signature verification (F17)
+- [ ] **SMS-01** [operator]: Production sends texts from a dedicated Australian Twilio mobile: `TWILIO_FROM` is that number and `TWILIO_ACCOUNT_SID` and `TWILIO_AUTH_TOKEN` are set server-side (names only in any doc). Login codes use the same account through the Send SMS hook. Consent texts end with ` Reply STOP to opt out`
+- [ ] **SMS-02** [operator]: `https://<site>/api/sms/inbound` is the number's inbound SMS webhook with no key in the URL, and a real reply from a phone passes `X-Twilio-Signature` verification (F17)
 - [ ] **SMS-03** [operator]: On a real phone, a booking with the box ticked receives the confirmation text and nothing else until the YES reply, then the meeting link text arrives once
 - [ ] **SMS-04** [operator]: On a real phone, replying STOP records the opt-out and no further text arrives, including a plan text after the call (QA script step 8; v2.1 DLV-02 and INV-02, F17)
 - [ ] **SMS-05** [operator]: Quiet hours: a plan text due after 8pm Sydney is not sent, observed live on a call that ends after 8pm or recorded as covered by the unit-tested path and not observed live (QA script step 9)
@@ -181,7 +181,7 @@ Which phases cover which requirements. Filled by the roadmapper.
 | WORD-03 | Phase 44 | Complete |
 | EX-01 | Phase 45 | Complete |
 | EX-02 | Phase 45 | Complete |
-| EX-03 | Phase 45 | Pending |
+| EX-03 | Phase 45 | Complete |
 | BOARD-01 | Phase 46 | Complete |
 | BOARD-02 | Phase 46 | Complete |
 | BOARD-03 | Phase 46 | Complete |
