@@ -7,7 +7,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { tsImport } from "tsx/esm/api";
 
-const { PROMPT_TOKEN_LIMIT, offlineEnv, dryRunArgs, promptTokens } = await tsImport("../lib/preflight.ts", import.meta.url);
+const { PROMPT_TOKEN_LIMIT, offlineEnv, dryRunArgs, promptTokens, voiceDryRunArgs } = await tsImport("../lib/preflight.ts", import.meta.url);
 
 const env = offlineEnv(process.env);
 // Write-only build toggle, never operator config: Next telemetry phones home
@@ -32,6 +32,16 @@ for (const outbound of [false, true]) {
   if (run.status !== 0) fail(step, run.status ?? 1);
   const tokens = promptTokens(run.stdout);
   if (tokens === null || tokens >= PROMPT_TOKEN_LIMIT) fail(`${step} budget (${tokens ?? "no budget line"})`, 1);
+  console.log(`ok ${step}: about ${tokens} tokens`);
+}
+
+{
+  const step = "dry-run phone";
+  const run = spawnSync("node", voiceDryRunArgs(), { env, encoding: "utf8", timeout: 120_000, maxBuffer: 16 * 1024 * 1024 });
+  if (run.error) fail(`${step} (${run.error.message})`, 1);
+  if (run.status !== 0) fail(step, run.status ?? 1);
+  const tokens = promptTokens(run.stdout);
+  if (tokens === null || tokens >= 3500) fail(`${step} budget (${tokens ?? "no budget line"})`, 1);
   console.log(`ok ${step}: about ${tokens} tokens`);
 }
 

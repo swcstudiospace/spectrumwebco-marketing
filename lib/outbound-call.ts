@@ -1,0 +1,294 @@
+import { lookupPlan } from "@/lib/ming-plans";
+import { twilioMessagesUrl, type SmsConfig } from "@/lib/sms";
+import { site } from "@/lib/content";
+import { voiceAgentInstructions, voiceAgentSession } from "@/lib/voice-agent";
+
+export const XAI_SIP_HOST = "sip.voice.x.ai";
+export const PHONE_VOICE = "eve";
+
+const XML: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" };
+
+export function xmlText(value: string) {
+  return value.replace(/[&<>"']/g, (ch) => XML[ch] ?? ch);
+}
+
+export function e164(au: string) {
+  return au.startsWith("+") ? au : `+${au}`;
+}
+
+export function sipUri(fromE164: string) {
+  return `sip:${fromE164}@${XAI_SIP_HOST};transport=tls`;
+}
+
+export function twimlUrl(meetingId: string, origin = site.url) {
+  const url = new URL("/api/voice/twiml", origin);
+  url.searchParams.set("meeting", meetingId);
+  return url.toString();
+}
+
+export function callsUrl(accountSid: string) {
+  return twilioMessagesUrl(accountSid).replace(/Messages\.json$/, "Calls.json");
+}
+
+export function outboundTwiml(fromE164: string, meetingId: string) {
+  const target = xmlText(sipUri(fromE164));
+  const meeting = xmlText(meetingId);
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Dial answerOnBridge="true" timeout="25"><Sip>${target}<Header name="X-Meeting-Id" value="${meeting}"/></Sip></Dial></Response>`;
+}
+
+export function sipHeader(headers: { name?: string; value?: string }[] | undefined, name: string) {
+  const wanted = name.toLowerCase();
+  const found = headers?.find((header) => header.name?.toLowerCase() === wanted);
+  return typeof found?.value === "string" ? found.value : "";
+}
+
+function sipHeaderItem(item: unknown) {
+  if (!item || typeof item !== "object") return [];
+  return [{
+    name: "name" in item && typeof item.name === "string" ? item.name : undefined,
+    value: "value" in item && typeof item.value === "string" ? item.value : undefined,
+  }];
+}
+
+export function incomingCall(body: unknown): { callId: string; meetingId: string } | null {
+  if (!body || typeof body !== "object" || !("data" in body)) return null;
+  const data = body.data;
+  if (!data || typeof data !== "object" || !("call_id" in data) || typeof data.call_id !== "string" || !data.call_id) return null;
+  const headers = "sip_headers" in data && Array.isArray(data.sip_headers) ? data.sip_headers.flatMap(sipHeaderItem) : undefined;
+  return { callId: data.call_id, meetingId: sipHeader(headers, "X-Meeting-Id") };
+}
+
+export function phoneInstructions(name: string, topic: string) {
+  return voiceAgentInstructions(name, topic);
+}
+
+export function phoneTools() {
+  return [
+    {
+      type: "function",
+      name: "lookup_build_plan",
+      description: "Look up one catalogue build plan. Say the returned say field. Do not invent another plan.",
+      parameters: { type: "object", properties: { plan: { type: "string" } }, required: ["plan"] },
+    },
+    {
+      type: "function",
+      name: "compare_shapes",
+      description: "Say both shapes for a plan, or store choice a or b after they pick.",
+      parameters: {
+        type: "object",
+        properties: { plan: { type: "string" }, choice: { type: "string" } },
+        required: ["plan"],
+      },
+    },
+    {
+      type: "function",
+      name: "capture_beat",
+      description: "Store one confirmed beat on the draft card.",
+      parameters: {
+        type: "object",
+        properties: { beat: { type: "string" }, text: { type: "string" } },
+        required: ["beat", "text"],
+      },
+    },
+    {
+      type: "function",
+      name: "readback",
+      description: "Read back only the beats stored on the draft card.",
+      parameters: { type: "object", properties: {} },
+    },
+    {
+      type: "function",
+      name: "confirm_draft",
+      description: "Record that they agree with the draft after a read-back. It is still not agreed scope.",
+      parameters: { type: "object", properties: { text: { type: "string" } }, required: ["text"] },
+    },
+    {
+      type: "function",
+      name: "send_plan_text",
+      description: "Text the build-plan link. Never read the URL aloud.",
+      parameters: { type: "object", properties: {} },
+    },
+  ];
+}
+
+export function phoneSession(name: string, topic: string, voice = PHONE_VOICE, collectionId = "") {
+  return voiceAgentSession({ name, topic, voice, collectionId });
+}
+
+type ToolCall = (kind: "query" | "mutation", name: string, args: Record<string, unknown>) => Promise<unknown>;
+
+function textArg(value: unknown) {
+  return typeof value === "string" ? value : "";
+}
+
+function said(say: string, extra: Record<string, unknown> = {}) {
+  return JSON.stringify({ say, ...extra });
+}
+
+function toolAccepted(value: unknown) {
+  return !!value && typeof value === "object" && "ok" in value && value.ok === true;
+}
+
+function toolReason(value: unknown) {
+  if (!value || typeof value !== "object" || !("reason" in value)) return "";
+  return typeof value.reason === "string" ? value.reason : "";
+}
+
+function stringField(value: unknown, key: string) {
+  if (!value || typeof value !== "object" || !(key in value)) return "";
+  const field = value[key as keyof typeof value];
+  return typeof field === "string" ? field : "";
+}
+
+function draftLines(value: unknown) {
+  if (!value || typeof value !== "object" || !("draft" in value) || !value.draft || typeof value.draft !== "object") return [];
+  const draft = value.draft;
+  return ["goal", "constraints", "candidateArchitecture", "firstSlice", "openQuestion"].flatMap((key) => {
+    const line = stringField(draft, key);
+    return line ? [line] : [];
+  });
+}
+
+export async function applyPhoneTool(
+  name: string,
+  args: Record<string, unknown>,
+  ctx: { conversationId: string; secret: string; call: ToolCall; sendPlan?: () => Promise<boolean> },
+): Promise<string> {
+  const planId = textArg(args.plan) || textArg(args.planId);
+  if (name === "lookup_build_plan") {
+    const plan = lookupPlan(planId);
+    if (!plan) return said("I don't have that plan. I'll leave it for Ove.");
+    if (ctx.conversationId) {
+      await ctx.call("mutation", "draft:setPlan", { secret: ctx.secret, conversationId: ctx.conversationId, planId: plan.id });
+    }
+    return said(`${plan.spoken} ${plan.firstSlice} ${plan.boundaries}`, { plan: plan.id });
+  }
+  if (name === "compare_shapes") {
+    const plan = lookupPlan(planId);
+    if (!plan) return said("I don't have that plan. I'll leave it for Ove.");
+    const choice = textArg(args.choice).toLowerCase();
+    if (choice === "a" || choice === "b") {
+      const stored = await ctx.call("mutation", "draft:chooseShape", {
+        secret: ctx.secret,
+        conversationId: ctx.conversationId,
+        planId: plan.id,
+        choice,
+      });
+      const picked = plan.shapes.find((shape) => shape.id === choice);
+      if (!toolAccepted(stored) || !picked) return said("I couldn't store that choice. Ove confirms it in writing.");
+      return said(`${picked.spoken} I'll put that on the card as the closer draft. It's not agreed scope.`);
+    }
+    return said(`${plan.shapes[0].spoken} Or: ${plan.shapes[1].spoken} Ove still confirms it in writing.`);
+  }
+  if (name === "capture_beat") {
+    const stored = await ctx.call("mutation", "draft:captureBeat", {
+      secret: ctx.secret,
+      conversationId: ctx.conversationId,
+      beat: textArg(args.beat),
+      text: textArg(args.text),
+    });
+    if (!toolAccepted(stored)) {
+      return said(toolReason(stored) === "blocked" ? "I can't store that. Ove confirms it in writing." : "I couldn't store that beat. Ove confirms it in writing.");
+    }
+    return said("I'll put that on the card. It's a draft, not agreed scope.");
+  }
+  if (name === "readback") {
+    const card = await ctx.call("query", "draft:readCard", { secret: ctx.secret, conversationId: ctx.conversationId });
+    const lines = draftLines(card);
+    return said(lines.length ? lines.join(" ") : "The card is still empty. Ove confirms it in writing.");
+  }
+  if (name === "confirm_draft") {
+    const stored = await ctx.call("mutation", "draft:confirmCard", {
+      secret: ctx.secret,
+      conversationId: ctx.conversationId,
+      text: textArg(args.text),
+    });
+    return said(toolAccepted(stored) ? "You confirmed that draft. Ove still confirms it in writing." : "I couldn't record that. Ove confirms it in writing.");
+  }
+  if (name === "send_plan_text") {
+    const sent = ctx.sendPlan ? await ctx.sendPlan() : false;
+    return said(sent ? "I've sent the build plan by text. I won't read the link out." : "I couldn't text that from here. Ove will confirm it in writing.");
+  }
+  return said("I can't do that from this call. Ove confirms it in writing.");
+}
+
+export async function placeOutboundCall(to: string, meetingId: string, config: SmsConfig, origin = site.url) {
+  const toNumber = e164(to);
+  const fromNumber = e164(config.sender);
+  try {
+    const res = await fetch(callsUrl(config.accountSid), {
+      method: "POST",
+      headers: {
+        authorization: `Basic ${btoa(`${config.accountSid}:${config.authToken}`)}`,
+        "content-type": "application/x-www-form-urlencoded",
+        accept: "application/json",
+      },
+      body: new URLSearchParams({ To: toNumber, From: fromNumber, Url: twimlUrl(meetingId, origin), Method: "POST" }).toString(),
+      signal: AbortSignal.timeout(4500),
+    });
+    const data: unknown = await res.json().catch(() => ({}));
+    const sid = stringField(data, "sid");
+    if (res.ok && sid) return { ok: true as const, id: sid };
+    return { ok: false as const, status: res.status, reason: stringField(data, "message") || res.statusText };
+  } catch (err) {
+    return { ok: false as const, status: 0, reason: err instanceof Error ? err.name : "network" };
+  }
+}
+
+type PhoneSocket = {
+  addEventListener(type: string, listener: (event: { data?: unknown }) => void): void;
+  send(data: string): void;
+  close(): void;
+};
+
+// undici's WebSocket accepts a headers init. The DOM lib only types protocol strings.
+const openVoiceSocket = WebSocket as unknown as new (url: string, options: { headers: Record<string, string> }) => PhoneSocket;
+
+export async function runPhoneSession(input: {
+  callId: string;
+  apiKey: string;
+  session: Record<string, unknown>;
+  onTool: (name: string, args: Record<string, unknown>) => Promise<string>;
+  connect?: (url: string, headers: Record<string, string>) => PhoneSocket;
+}) {
+  if (!input.apiKey || !input.callId) return;
+  const url = `wss://api.x.ai/v1/realtime?call_id=${encodeURIComponent(input.callId)}`;
+  const headers = { authorization: `Bearer ${input.apiKey}` };
+  const ws = input.connect ? input.connect(url, headers) : new openVoiceSocket(url, { headers });
+  await new Promise<void>((resolve, reject) => {
+    ws.addEventListener("open", () => resolve());
+    ws.addEventListener("error", () => reject(new Error("voice_socket")));
+  });
+  ws.send(JSON.stringify({ type: "session.update", session: input.session }));
+  ws.send(JSON.stringify({ type: "response.create" }));
+  await new Promise<void>((resolve) => {
+    ws.addEventListener("close", () => resolve());
+    ws.addEventListener("message", (event: { data?: unknown }) => {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(String(event.data ?? ""));
+      } catch {
+        return;
+      }
+      if (!parsed || typeof parsed !== "object" || !("type" in parsed) || parsed.type !== "response.function_call_arguments.done") return;
+      const toolName = "name" in parsed && typeof parsed.name === "string" ? parsed.name : "";
+      const toolCallId = "call_id" in parsed && typeof parsed.call_id === "string" ? parsed.call_id : "";
+      if (!toolName || !toolCallId) return;
+      let args: Record<string, unknown> = {};
+      const rawArgs = "arguments" in parsed && typeof parsed.arguments === "string" ? parsed.arguments : "{}";
+      try {
+        const raw: unknown = JSON.parse(rawArgs);
+        if (raw && typeof raw === "object" && !Array.isArray(raw)) args = raw as Record<string, unknown>;
+      } catch {
+        args = {};
+      }
+      void input.onTool(toolName, args).then((output) => {
+        ws.send(JSON.stringify({
+          type: "conversation.item.create",
+          item: { type: "function_call_output", call_id: toolCallId, output },
+        }));
+        ws.send(JSON.stringify({ type: "response.create" }));
+      });
+    });
+  });
+}

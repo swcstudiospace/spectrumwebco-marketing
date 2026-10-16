@@ -1,6 +1,8 @@
+import { outboundBlock, outboundStillOpen } from "./lib/outbound";
+import { normalizeAuMobile, SMS_QUIET_END_HOUR, SMS_QUIET_START_HOUR, sydneyHour } from "./lib/sms";
 import { makeFunctionReference } from "convex/server";
 import { v, type GenericId } from "convex/values";
-import { action, internalMutation, type ActionCtx } from "./lib/fn";
+import { action, internalMutation, mutation, type ActionCtx, type MutationCtx } from "./lib/fn";
 import { siteKey } from "./lib/keys";
 import { startConsentedVoice } from "./lib/tavus";
 
@@ -145,5 +147,96 @@ export const startVoice = action({
       voiceEndsAt,
     });
     return { ok: true as const, url: conversation.url };
+  },
+});
+
+function quietNow(now: number) {
+  const hour = sydneyHour(now);
+  if (hour === null) return true;
+  return hour >= SMS_QUIET_START_HOUR || hour < SMS_QUIET_END_HOUR;
+}
+
+async function latestOutbound(ctx: MutationCtx, meetingId: string) {
+  const rows = await ctx.db.query("outboundCalls").withIndex("by_meeting", (q) => q.eq("meetingId", meetingId)).collect();
+  return rows.sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null;
+}
+
+export const claimOutbound = mutation({
+  args: { secret: v.string(), meetingId: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const id = ctx.db.normalizeId("meetings", args.meetingId);
+    const meeting = id ? await ctx.db.get(id) : null;
+    const phone = meeting?.phone ? normalizeAuMobile(meeting.phone) : null;
+    const consent = phone
+      ? await ctx.db.query("smsConsents").withIndex("by_phone", (q) => q.eq("phone", phone)).first()
+      : null;
+    const now = Date.now();
+    const open = await latestOutbound(ctx, args.meetingId);
+    const block = outboundBlock({
+      phone,
+      smsOptIn: meeting?.smsOptIn === true,
+      stopped: consent?.stopped === true,
+      confirmed: typeof consent?.confirmedAt === "number",
+      quiet: quietNow(now),
+      open: !!open && outboundStillOpen(open.status, open.updatedAt, now),
+    });
+    if (!meeting || block) return { ok: false as const, reason: block ?? ("missing" as const) };
+    await ctx.db.insert("outboundCalls", {
+      meetingId: args.meetingId,
+      phone: phone ?? "",
+      status: "dialing",
+      createdAt: now,
+      updatedAt: now,
+    });
+    return { ok: true as const, phone: phone ?? "", name: meeting.name, topic: meeting.topic };
+  },
+});
+
+export const finishOutbound = mutation({
+  args: { secret: v.string(), meetingId: v.string(), status: v.union(v.literal("failed"), v.literal("ended")) },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const row = await latestOutbound(ctx, args.meetingId);
+    if (!row || !outboundStillOpen(row.status, row.updatedAt, Date.now())) return { ok: true as const };
+    await ctx.db.patch(row._id, { status: args.status, updatedAt: Date.now() });
+    return { ok: true as const };
+  },
+});
+
+export const markDialed = mutation({
+  args: { secret: v.string(), meetingId: v.string(), callSid: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const row = await latestOutbound(ctx, args.meetingId);
+    if (!row) return { ok: false as const, reason: "missing" as const };
+    await ctx.db.patch(row._id, { callSid: args.callSid, updatedAt: Date.now() });
+    return { ok: true as const };
+  },
+});
+
+export const markBridging = mutation({
+  args: { secret: v.string(), meetingId: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const row = await latestOutbound(ctx, args.meetingId);
+    if (!row || row.status === "failed" || row.status === "ended") return { ok: false as const, reason: "missing" as const };
+    await ctx.db.patch(row._id, { status: "bridging", updatedAt: Date.now() });
+    return { ok: true as const };
+  },
+});
+
+export const bindPhoneCall = mutation({
+  args: { secret: v.string(), meetingId: v.string(), xaiCallId: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const id = ctx.db.normalizeId("meetings", args.meetingId);
+    const meeting = id ? await ctx.db.get(id) : null;
+    const row = await latestOutbound(ctx, args.meetingId);
+    if (!meeting || !row || (row.status !== "dialing" && row.status !== "bridging")) return { ok: false as const, reason: "missing" as const };
+    const now = Date.now();
+    await ctx.db.patch(meeting._id, { phoneCallId: args.xaiCallId });
+    await ctx.db.patch(row._id, { status: "live", xaiCallId: args.xaiCallId, updatedAt: now });
+    return { ok: true as const, name: meeting.name, topic: meeting.topic };
   },
 });

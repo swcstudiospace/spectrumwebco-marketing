@@ -52,6 +52,16 @@ export default defineSchema({
     sentAt: v.optional(v.number()),
   }).index("by_meeting", ["meetingId"]),
 
+  outboundCalls: defineTable({
+    meetingId: v.string(),
+    phone: v.string(),
+    status: v.union(v.literal("dialing"), v.literal("bridging"), v.literal("live"), v.literal("ended"), v.literal("failed")),
+    callSid: v.optional(v.string()),
+    xaiCallId: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_meeting", ["meetingId"]),
+
   meetings: defineTable({
     name: v.string(),
     email: v.string(),
@@ -80,6 +90,7 @@ export default defineSchema({
     tavusConversationId: v.optional(v.string()),
     voiceConversationId: v.optional(v.string()),
     voiceUrl: v.optional(v.string()),
+    phoneCallId: v.optional(v.string()),
     voiceClaimedAt: v.optional(v.number()),
     voiceStartsAt: v.optional(v.number()),
     voiceEndsAt: v.optional(v.number()),
@@ -146,6 +157,7 @@ export default defineSchema({
     .index("by_status_start", ["status", "startsAt"])
     .index("by_conversation", ["tavusConversationId"])
     .index("by_voice_conversation", ["voiceConversationId"])
+    .index("by_phone_call", ["phoneCallId"])
     .index("by_card", ["cardToken"])
     .index("by_email", ["email", "createdAt"])
     .index("by_ip", ["ipHash", "createdAt"]),
