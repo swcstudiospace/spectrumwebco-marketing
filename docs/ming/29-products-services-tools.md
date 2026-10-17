@@ -32,16 +32,16 @@ Auctioning is a play-to-rank business racing game on Solana. Communities fuel th
 
 ## Agent Swarm
 
-Agent Swarm is an open-source multi-agent system that coordinates 15 specialised agents across the software development lifecycle, from planning and build through verification, release and maintenance. It is for engineering organisations that want parallel agents across the lifecycle without giving up code review, traceability or human control over what ships. Site path: /tools/agent-swarm. Code: https://github.com/swcstudiospace/agent-swarm.
+Agent Swarm is public code that coordinates 15 specialised agents, A01 to A15, across the software development lifecycle, from planning and build through verification, release and maintenance. The repository does not ship a licence. Package version in code is 1.0.0. It is for engineering organisations that want parallel agents across the lifecycle without giving up code review, traceability or human control over what ships. It can use Agent Substrate for events, memory, leases and Graph ID, and no swarm runtime behaviour depends on that today. Site path: /tools/agent-swarm. Code: https://github.com/swcstudiospace/agent-swarm.
 
 ## Agent Substrate
 
-Agent Substrate is the shared layer under every coding agent a team runs: durable memory, skills and tools synced across sessions, a sandbox per agent, and a ledger for claims, dispatch and results, over MCP and ACP. It is in build. It is for teams running several coding agents in parallel who need shared memory, shared skills, isolation and an audit trail. Site path: /tools/agent-substrate. There is no public repository yet. Early access is by request.
+Agent Substrate is private and in build: four planes, runtime, memory, skills and ledger. Agent-to-substrate is MCP. Client-to-agent is ACP. The task key is the Graph ID. Notion and Linear stay the source of truth. It is for teams running several coding agents in parallel who need shared memory, shared skills and an audit trail. Site path: /tools/agent-substrate. There is no public repository. Early access is by request.
 
-## Omega
+## Omega Prime
 
-Omega is an open-source Python programming agent, published as Omes Bot. It consolidates the Hermes Agent runtime and the oh-my-pi agent harness into one programming interface. A developer configures a single-seat desk from a skills folder, a tool roster and a prompt folder. It is for developers who want one configurable programming agent they can read end to end. Site path: /tools/omega. Code: https://github.com/swcstudiospace/omes-bot.
+Omega Prime is one Python process, package omega-prime 0.1.0, licence AGPL-3.0-only. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes. Prime capabilities default off. It ships an MCP tool host and a Grok Bot template; that template is not proof of a connected Grok account or a published listing. The optional Red Team pack stays off unless switched on. It is for developers who want one configurable programming agent. Site path: /tools/omega. Code: https://github.com/swcstudiospace/omes-bot.
 
 ## Ultrathink
 
-Ultrathink is an open-source planning plugin for coding agents, published as claude-ultrathink. It rewrites each prompt into an XML spec with a dependency graph, builds a graph of thought with parallel execution waves, and asks clarifying questions before the agent writes code. It is for developers and engineering teams who want coding agents to plan, ask and then execute. Site path: /tools/ultrathink. Code: https://github.com/swcstudiospace/claude-ultrathink.
+Ultrathink is a planning plugin for coding agents, package 1.4.0, licence AGPL-3.0-or-later. The only GitHub Release is still v0.3.0. It rewrites each prompt into an XML spec with a dependency graph, builds a graph of thought with parallel execution waves, and asks clarifying questions before the agent writes code. Hosts are Claude Code, Grok Build, Hermes Agent, Muse, Omp and Prime Agent. Bun 1.2 or newer is the engine. It is for developers and engineering teams who want coding agents to plan, ask and then execute. Site path: /tools/ultrathink. Code: https://github.com/swcstudiospace/claude-ultrathink.

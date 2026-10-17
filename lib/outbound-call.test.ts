@@ -36,9 +36,10 @@ describe("outbound TwiML", () => {
   it("bridges the answered call to the registered xAI SIP URI and names the meeting", () => {
     const xml = outboundTwiml(e164("61412000000"), "k123");
     expect(xml).toContain("sip:+61412000000@sip.voice.x.ai;transport=tls");
-    expect(xml).toContain('name="X-Meeting-Id" value="k123"');
+    expect(xml).toContain("sip:+61412000000@sip.voice.x.ai;transport=tls?X-Meeting-Id=k123");
     expect(xml).not.toContain("61412345678");
-    expect(outboundTwiml("+61412000000", 'k"1')).toContain("&quot;");
+    expect(xml).not.toContain("<Header");
+    expect(outboundTwiml("+61412000000", 'k"1')).toContain("X-Meeting-Id=k%221");
     expect(twimlUrl("k123", "https://www.spectrumweb.co")).toBe("https://www.spectrumweb.co/api/voice/twiml?meeting=k123");
     expect(callsUrl("ACtest")).toBe("https://api.twilio.com/2010-04-01/Accounts/ACtest/Calls.json");
   });
@@ -114,5 +115,59 @@ describe("phone agent", () => {
     socket.close();
     await running;
     expect(sent.find((line) => line.includes("function_call_output"))).toContain("draft only");
+  });
+});
+
+describe("phone session", () => {
+  function fakeSocket() {
+    const sent: string[] = [];
+    const listeners = new Map<string, (event: { data?: unknown }) => void>();
+    const socket = {
+      addEventListener(type: string, listener: (event: { data?: unknown }) => void) {
+        listeners.set(type, listener);
+        if (type === "open") listener({});
+      },
+      send(data: string) {
+        sent.push(data);
+      },
+      close() {
+        listeners.get("close")?.({});
+      },
+    };
+    const emit = (data: unknown) => listeners.get("message")?.({ data: JSON.stringify(data) });
+    return { sent, socket, emit };
+  }
+
+  it("sends a safe failure answer back on the socket when a tool throws", async () => {
+    const fake = fakeSocket();
+    const running = runPhoneSession({
+      callId: "call-1",
+      apiKey: "key",
+      session: {},
+      onTool: async () => {
+        throw new Error("backend down");
+      },
+      connect: () => fake.socket,
+    });
+    await vi.waitFor(() => expect(fake.sent.some((line) => line.includes("session.update"))).toBe(true));
+    fake.emit({ type: "response.function_call_arguments.done", name: "readback", call_id: "fn1", arguments: "{}" });
+    await vi.waitFor(() => expect(fake.sent.some((line) => line.includes("function_call_output"))).toBe(true));
+    expect(fake.sent.find((line) => line.includes("function_call_output"))).toContain("confirm it in writing");
+    fake.socket.close();
+    await running;
+  });
+
+  it("asks for a wrap-up and then hangs up, so the call ends inside the function limit", async () => {
+    const fake = fakeSocket();
+    await runPhoneSession({
+      callId: "call-1",
+      apiKey: "key",
+      session: {},
+      onTool: async () => "{}",
+      connect: () => fake.socket,
+      wrapUpAfterMs: 5,
+      closeAfterMs: 30,
+    });
+    expect(fake.sent.some((line) => line.includes("Time is nearly up"))).toBe(true);
   });
 });

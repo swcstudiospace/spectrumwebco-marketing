@@ -264,7 +264,7 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
     name: "Agent Swarm",
     catalogueIds: ["agent-swarm"],
     outcome:
-      "An open-source multi-agent system that coordinates 15 specialised agents across planning, build, verification, release and maintenance, with one writer per artifact and a fail-closed gate before anything is promoted.",
+      "A multi-agent system, public on GitHub with no licence file, that coordinates 15 specialised agents across planning, build, verification, release and maintenance, with one writer per artifact and a fail-closed gate before anything is promoted.",
     audience:
       "Engineering organisations that want parallel agents across the software lifecycle without giving up code review, traceability or human control over what ships.",
     goals: [
@@ -291,7 +291,7 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
       { title: "Person", detail: "A person keeps the merge, the release, and any call that cannot be undone." },
     ],
     deliverables: [
-      "Open source at https://github.com/swcstudiospace/agent-swarm",
+      "Public on GitHub at https://github.com/swcstudiospace/agent-swarm, with no licence file",
       "Architecture documentation, a seven-level validation protocol, and deployment and scalability guides in the repository",
       "A first slice of one brief, one specialist, one artifact and one gate",
     ],
@@ -310,12 +310,12 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
       },
     ],
     assumptions: [
-      "Agent Swarm is the SDLC swarm inside KanbanOS and runs on Agent Substrate.",
+      "Agent Swarm is the SDLC swarm inside KanbanOS. Agent Substrate can hold events, memory, leases and the Graph ID, and no Agent Swarm runtime behaviour depends on it today.",
       "The repository is in active development.",
     ],
     openDecisions: [COMMERCIAL],
     definitionOfDone:
-      "Open source and in active development at https://github.com/swcstudiospace/agent-swarm. The public page says to start with a dry run and a low autonomy level.",
+      "Public on GitHub with no licence file, and in active development at https://github.com/swcstudiospace/agent-swarm. The public page says to start with a dry run and a low autonomy level.",
     sources: [SITE, NAMES, CATALOGUE, FLOWS],
   },
   {
@@ -366,30 +366,30 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
       },
     ],
     assumptions: [
-      "Agent Swarm runs on Agent Substrate today, and it is the shared layer inside KanbanOS.",
+      "Agent Substrate can hold events, memory, leases and the Graph ID, and no Agent Swarm runtime behaviour depends on it today. It is the shared layer inside KanbanOS.",
       "Spectrum Web Co is releasing it layer by layer.",
     ],
     openDecisions: ["Whether the event ledger sits in the first slice, or only the brief.", COMMERCIAL],
     definitionOfDone:
-      "In build, already in use under Agent Swarm and KanbanOS, with early access by request. There is no public repository yet. Site path: /tools/agent-substrate.",
+      "In build, with early access by request. There is no public repository yet. Site path: /tools/agent-substrate.",
     sources: [SITE, NAMES, CATALOGUE, FLOWS],
   },
   {
     id: "omega",
-    name: "Omega",
+    name: "Omega Prime",
     catalogueIds: ["omega", "omega-prime"],
     outcome:
-      "One Python conversation loop: the Hermes Agent runtime and the oh-my-pi harness in one process, an MCP tool host, and Prime capabilities left off until someone asks for one.",
+      "One Python conversation loop: Hermes and oh-my-pi as behaviour ports in one Python process, an MCP tool host, and Prime capabilities left off until someone asks for one.",
     audience: "Developers who want one configurable programming agent they can read end to end, with behaviour defined in files.",
     goals: [
-      "Hermes Agent runtime and oh-my-pi harness behind one desk",
+      "Hermes and oh-my-pi as behaviour ports behind one desk",
       "A desk defined by a skills folder, a tool roster and a prompt folder",
       "Prime capabilities stay off until one family is confirmed",
     ],
     inScope: [
       "One Python process with a visible tool roster and one local readiness check",
       "Upstream projects credited in the repository vendor notes and kept out of the runtime path",
-      "Published on GitHub as Omes Bot",
+      "The public name is Omega Prime. The GitHub repository is still https://github.com/swcstudiospace/omes-bot, and the site path stays /tools/omega.",
     ],
     outOfScope: [
       "Prime capability families stay off until Ove confirms one family.",
@@ -397,7 +397,7 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
       BOUNDARY,
     ],
     sequence: [
-      { title: "Loop", detail: "The Hermes loop and the oh-my-pi harness run in one Python process." },
+      { title: "Loop", detail: "Hermes and oh-my-pi run as behaviour ports in one Python process." },
       { title: "Tools", detail: "One MCP roster shows what is enabled." },
       { title: "Prime", detail: "Prime capabilities stay off until one family is confirmed." },
       { title: "Readiness", detail: "One local readiness check before anyone calls it live." },
@@ -420,7 +420,7 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
       },
     ],
     assumptions: [
-      "Omega is the public name of the Omega Prime sketch, published as Omes Bot.",
+      "The public name is Omega Prime. Hermes and oh-my-pi are behaviour ports, not imported runtimes. Prime capabilities stay off until one family is confirmed.",
       "The public page says to treat it as a working tool, not a finished product.",
     ],
     openDecisions: ["Which Prime capability family, if any, is switched on.", COMMERCIAL],
@@ -441,10 +441,10 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
       "An optional ship flow through a pull request, Greptile review and merge",
     ],
     inScope: [
-      "Hooks rewrite the prompt before Claude Code, Grok Build, Hermes Agent, Muse Code or Omp acts on it",
+      "Hooks rewrite the prompt before Claude Code, Grok Build, Hermes Agent, Muse Code, Omp or Prime Agent acts on it",
       "Clarifying questions are asked before work starts",
       "Optional Linear and Notion sync, and an optional ship flow",
-      "Licensed AGPL-3.0-or-later. Version 0.3.0 is the first public release, tested on Linux and macOS.",
+      "Package version 1.4.0, AGPL-3.0-or-later. The GitHub Release is still v0.3.0, tested on Linux and macOS.",
     ],
     outOfScope: [
       "A prompt that does not need a plan can skip it with the quick command or a raw prefix, and goes straight through.",
@@ -480,7 +480,7 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
     ],
     openDecisions: [COMMERCIAL],
     definitionOfDone:
-      "Open source at version 0.3.0, AGPL-3.0-or-later, at https://github.com/swcstudiospace/claude-ultrathink. Site path: /tools/ultrathink.",
+      "Open source, package version 1.4.0, AGPL-3.0-or-later, at https://github.com/swcstudiospace/claude-ultrathink. The GitHub Release is still v0.3.0. Site path: /tools/ultrathink.",
     sources: [SITE, NAMES],
   },
   {

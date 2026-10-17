@@ -1,6 +1,6 @@
 ---
 title: "Introducing Spectrum Web Co: a Software Engineering Collective in Sydney"
-description: Who Spectrum Web Co is, what we build, how our monthly services work, the products and open-source tools we've shipped, and how to start working with us.
+description: Who Spectrum Web Co is, what we build, how our monthly services work, the products and tools we've shipped, and how to start working with us.
 date: 2026-09-30
 modified: 2026-10-08
 author: Ove Govender
@@ -23,20 +23,20 @@ faq:
   - q: Who owns the code Spectrum Web Co writes for clients?
     a: The client does. Code, accounts and documentation belong to the client from day one of a Spectrum Web Co engagement, and the terms of each engagement are set out in its written agreement. Documentation is written as the build progresses, so the whole product can move in-house or to another team at any time, with no lock-in.
   - q: What has Spectrum Web Co built and open-sourced?
-    a: Spectrum Web Co has four live products. KanbanOS runs agentic software delivery, ClippyOS runs clipping agencies, Desk Lanes is a pay-to-rank board for Grok Bots and Auctioning is a business racing game on Solana. It has also open-sourced three tools for SI coding agents on GitHub, Agent Swarm, Ultrathink and Omega, and is building a fourth, Agent Substrate, with early access by request.
+    a: Spectrum Web Co has four live products. KanbanOS runs agentic software delivery, ClippyOS runs clipping agencies, Desk Lanes is a pay-to-rank board for Grok Bots and Auctioning is a business racing game on Solana. It has also published three tools for SI coding agents, Agent Swarm, Ultrathink and Omega Prime. Agent Swarm's code is public on GitHub, and the repository does not ship a licence. Ultrathink and Omega Prime are open source. It is building a fourth, Agent Substrate, four planes still in build with no public repository, and early access is by request.
   - q: How do I start working with Spectrum Web Co?
     a: Book a 30-minute intro call in our embedded video room, send a message through the contact page, or reach the team on X at @spectrumwebco. Intro calls are hosted by Ming, and Ove Govender reads every transcript and follows up personally, usually within one business day. The next step is a written monthly scope, and most engagements kick off within days of it being agreed.
 ---
 
 Spectrum Web Co is a Software Engineering Collective based in Sydney, Australia. We design, build and launch SI (Super Intelligence) and Web3 software for teams across the country, and we sell that work as monthly services, so every engagement is tied to an outcome you can see rather than a pile of hours.
 
-This is our first post, so it's the long version of that sentence: what "collective" means here, what we build, how the services work, what we've shipped under our own name, which tools we've open-sourced, and how to start a conversation. If you only have thirty seconds, here's the short version:
+This is our first post, so it's the long version of that sentence: what "collective" means here, what we build, how the services work, what we've shipped under our own name, which tools we've published, and how to start a conversation. If you only have thirty seconds, here's the short version:
 
 - **Based in:** Sydney, working with teams right across Australia
 - **Specialism:** SI and Web3 software, on a modern web stack
 - **Services:** [Ship a Product](/services/ship-a-product), [Recruiting & Talent Placement](/services/recruiting) and [Social Narratives](/services/social-narratives) (coming soon)
 - **Products:** [KanbanOS](/products/kanbanos), [ClippyOS](/products/clippyos), [Desk Lanes](/products/desk-lanes) and [Auctioning](/products/auctioning)
-- **Open-source tools:** [Agent Swarm](/tools/agent-swarm), [Ultrathink](/tools/ultrathink) and [Omega](/tools/omega), with [Agent Substrate](/tools/agent-substrate) in build
+- **Tools:** [Agent Swarm](/tools/agent-swarm) (code public on GitHub), [Ultrathink](/tools/ultrathink) and [Omega Prime](/tools/omega), with [Agent Substrate](/tools/agent-substrate) in build and no public repository
 - **Founder:** [Ove Govender](/about#founder), Founder & Principal Software Engineer
 
 ## What is a Software Engineering Collective?
@@ -146,14 +146,14 @@ We have four live products, and each one was scoped, built and launched the same
 
 Two of these products run agentic operations, and two turn attention into a ranked, public game. Between them, they cover the stack we sell: SI agents, automations, Solana and real-time web.
 
-## What tools does Spectrum Web Co open-source?
+## What tools does Spectrum Web Co publish?
 
-We also build tooling for agentic software engineering and release it where we can. Three tools are open on GitHub under the [swcstudiospace organisation](https://github.com/swcstudiospace), and a fourth is in build. All four are on the [tools page](/tools).
+We also build tooling for agentic software engineering and release it where we can. Three of the tools have public code on GitHub under the [swcstudiospace organisation](https://github.com/swcstudiospace). Agent Substrate is in build, with no public repository. All four are on the [tools page](/tools).
 
-- **[Agent Swarm](/tools/agent-swarm)** coordinates 15 specialised SI agents across the software development lifecycle under one orchestrator. Every artifact has a single writer, quality gates fail closed, failed work gets at most two automatic retries before it escalates to a human, and autonomy is set per run from L0 to L4. It's open source and in active development.
-- **[Ultrathink](/tools/ultrathink)** is a planning plugin for SI coding agents, published as claude-ultrathink. It rewrites each prompt into an XML spec with a dependency graph, builds a graph of thought organised into parallel waves, and asks clarifying questions before the agent writes code. Version 0.3.0 is licensed under AGPL-3.0-or-later and supports Claude Code, Grok Build, Hermes Agent, Muse Code and Omp.
-- **[Omega](/tools/omega)**, published as Omes Bot, is a Python programming agent that brings the Hermes Agent runtime and the oh-my-pi harness together behind one configurable desk, defined by a skills folder, a tool roster and a prompt folder. It's pre-release, so pin a known commit if you depend on it.
-- **[Agent Substrate](/tools/agent-substrate)** is the shared layer beneath every coding agent a team runs: durable memory, synced skills, a sandbox per agent and a ledger for claims, dispatch and results, over MCP and ACP. It's in build, and early access is by request.
+- **[Agent Swarm](/tools/agent-swarm)** coordinates 15 specialised SI agents across the software development lifecycle under one orchestrator. Every artifact has a single writer, quality gates fail closed, failed work gets at most two automatic retries before it escalates to a human, and autonomy is set per run from L0 to L4. The code is public on GitHub, and the repository does not ship a licence. It is in active development.
+- **[Ultrathink](/tools/ultrathink)** is a planning plugin for SI coding agents, published as claude-ultrathink. It rewrites each prompt into an XML spec with a dependency graph, builds a graph of thought organised into parallel waves, and asks clarifying questions before the agent writes code. The package version is 1.4.0, licensed under AGPL-3.0-or-later. The only GitHub Release is still v0.3.0. It supports Claude Code, Grok Build, Hermes Agent, Muse, Omp and Prime Agent.
+- **[Omega Prime](/tools/omega)** is one Python process behind a configurable desk, defined by a skills folder, a tool roster and a prompt folder. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes. It's pre-release, so pin a known commit if you depend on it.
+- **[Agent Substrate](/tools/agent-substrate)** is four planes, runtime, memory, skills and a ledger. Agent-to-substrate is MCP and client-to-agent is ACP. It is private and in build, with no public repository, and early access is by request.
 
 The tools also fit together. Inside KanbanOS, Ultrathink is the planning layer, Agent Substrate is the shared layer and Agent Swarm is the SDLC swarm.
 

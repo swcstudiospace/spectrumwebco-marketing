@@ -45,6 +45,11 @@ export async function POST(request: Request) {
 
   const placed = await placeOutboundCall(claimed.phone, meetingId, config);
   if (!placed.ok) {
+    // A timeout or a 5xx can still mean Twilio created the call. Keep the claim open so a retry cannot ring the same number again; the lease expires on its own.
+    if (placed.status === 0 || placed.status >= 500) {
+      console.error("outbound call outcome unknown", { hop: "dial", status: placed.status });
+      return Response.json({ ok: false, reason: "dial_unknown" }, { status: 502 });
+    }
     await convexCall("mutation", "voice:finishOutbound", { secret: toolSecret(), meetingId, status: "failed" }).catch(() => undefined);
     console.error("outbound call failed", { hop: "dial", status: placed.status });
     return Response.json({ ok: false, reason: "dial" }, { status: 502 });

@@ -54,7 +54,7 @@ export default async function NewsArticlePage(props: PageProps<"/news/[slug]">) 
   const next = all.length > 1 ? all[(index + 1) % all.length] : null;
   const [media, nextMedia] = await Promise.all([getNewsMedia(item), next ? getNewsMedia(next) : null]);
   const { post, hero, gallery } = media;
-  const draft = post ? null : getXDraft(item.slug);
+  const draft = item.x ? null : getXDraft(item.slug);
   const url = new URL(`/news/${item.slug}`, site.url).toString();
   const shareText = draft ? draft.text.split("\n").find((line) => line.trim()) ?? item.title : item.title;
   const share = `https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(url)}&via=spectrumwebco`;

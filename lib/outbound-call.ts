@@ -5,6 +5,11 @@ import { voiceAgentInstructions, voiceAgentSession } from "@/lib/voice-agent";
 
 export const XAI_SIP_HOST = "sip.voice.x.ai";
 export const PHONE_VOICE = "eve";
+// Calls end before the 800 s function limit: prompt a wrap-up, then hang up.
+const WRAP_UP_AFTER_MS = 11 * 60_000;
+const CLOSE_AFTER_MS = 12.5 * 60_000;
+const WRAP_UP = "Time is nearly up. Play back what you have, ask if it is right, thank them, and say Ove follows up in writing. Then say goodbye.";
+const TOOL_FAILED = JSON.stringify({ say: "I don't have that in front of me. Ove will confirm it in writing." });
 
 const XML: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" };
 
@@ -16,8 +21,8 @@ export function e164(au: string) {
   return au.startsWith("+") ? au : `+${au}`;
 }
 
-export function sipUri(fromE164: string) {
-  return `sip:${fromE164}@${XAI_SIP_HOST};transport=tls`;
+export function sipUri(fromE164: string, meetingId: string) {
+  return `sip:${fromE164}@${XAI_SIP_HOST};transport=tls?X-Meeting-Id=${encodeURIComponent(meetingId)}`;
 }
 
 export function twimlUrl(meetingId: string, origin = site.url) {
@@ -31,9 +36,8 @@ export function callsUrl(accountSid: string) {
 }
 
 export function outboundTwiml(fromE164: string, meetingId: string) {
-  const target = xmlText(sipUri(fromE164));
-  const meeting = xmlText(meetingId);
-  return `<?xml version="1.0" encoding="UTF-8"?><Response><Dial answerOnBridge="true" timeout="25"><Sip>${target}<Header name="X-Meeting-Id" value="${meeting}"/></Sip></Dial></Response>`;
+  const target = xmlText(sipUri(fromE164, meetingId));
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Dial answerOnBridge="true" timeout="25"><Sip>${target}</Sip></Dial></Response>`;
 }
 
 export function sipHeader(headers: { name?: string; value?: string }[] | undefined, name: string) {
@@ -250,6 +254,8 @@ export async function runPhoneSession(input: {
   session: Record<string, unknown>;
   onTool: (name: string, args: Record<string, unknown>) => Promise<string>;
   connect?: (url: string, headers: Record<string, string>) => PhoneSocket;
+  wrapUpAfterMs?: number;
+  closeAfterMs?: number;
 }) {
   if (!input.apiKey || !input.callId) return;
   const url = `wss://api.x.ai/v1/realtime?call_id=${encodeURIComponent(input.callId)}`;
@@ -261,8 +267,17 @@ export async function runPhoneSession(input: {
   });
   ws.send(JSON.stringify({ type: "session.update", session: input.session }));
   ws.send(JSON.stringify({ type: "response.create" }));
+  const wrapUp = setTimeout(
+    () => ws.send(JSON.stringify({ type: "response.create", response: { instructions: WRAP_UP } })),
+    input.wrapUpAfterMs ?? WRAP_UP_AFTER_MS,
+  );
+  const hangUp = setTimeout(() => ws.close(), input.closeAfterMs ?? CLOSE_AFTER_MS);
   await new Promise<void>((resolve) => {
-    ws.addEventListener("close", () => resolve());
+    ws.addEventListener("close", () => {
+      clearTimeout(wrapUp);
+      clearTimeout(hangUp);
+      resolve();
+    });
     ws.addEventListener("message", (event: { data?: unknown }) => {
       let parsed: unknown;
       try {
@@ -278,17 +293,19 @@ export async function runPhoneSession(input: {
       const rawArgs = "arguments" in parsed && typeof parsed.arguments === "string" ? parsed.arguments : "{}";
       try {
         const raw: unknown = JSON.parse(rawArgs);
-        if (raw && typeof raw === "object" && !Array.isArray(raw)) args = raw as Record<string, unknown>;
+        if (raw && typeof raw === "object" && !Array.isArray(raw)) args = Object.fromEntries(Object.entries(raw));
       } catch {
         args = {};
       }
-      void input.onTool(toolName, args).then((output) => {
-        ws.send(JSON.stringify({
-          type: "conversation.item.create",
-          item: { type: "function_call_output", call_id: toolCallId, output },
-        }));
-        ws.send(JSON.stringify({ type: "response.create" }));
-      });
+      void input.onTool(toolName, args)
+        .catch(() => TOOL_FAILED)
+        .then((output) => {
+          ws.send(JSON.stringify({
+            type: "conversation.item.create",
+            item: { type: "function_call_output", call_id: toolCallId, output },
+          }));
+          ws.send(JSON.stringify({ type: "response.create" }));
+        });
     });
   });
 }

@@ -1,6 +1,7 @@
 import { animate } from "animejs";
 import { Group, type Object3D } from "three";
-import { createKit, frac, noise, ring, unit, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
+import { UNIT_COUNT } from "@/lib/engine/parts";
+import { createKit, frac, noise, unit, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
 import { PAPER } from "@/lib/rigs/states/paper";
 
 function lines(k: Kit, parent: Object3D, x: number, y: number, count: number) {
@@ -49,25 +50,28 @@ export function buildPaperRig(): Rig {
   k.anchor("lamp", lamp, [-1.25, 2.8, -0.7]);
 
   const orbit = k.part("blocks", { y: 2.4 });
-  const blockA = block(k, "blockA", [-1.55, 0.35, 1.15], 0.28);
-  const blockB = block(k, "blockB", [1.65, 0.85, 0.4], 0.22);
-  const blockC = block(k, "blockC", [0.35, 1.35, -1.35], 0.18);
+  const blockA = block(k, "blockA", [1.4, 0.35, 1.15], 0.28);
+  const blockB = block(k, "blockB", [2.25, 0.85, 0.4], 0.22);
+  const blockC = block(k, "blockC", [1.65, 1.35, -1.35], 0.18);
   orbit.add(blockA, blockB, blockC);
   k.anchor("blocks", orbit, [0, 1.1, 0.2]);
 
   k.units();
-  k.formations["paper:orbit"] = ring(3.15, 2.65, 0.24);
+  k.formations["paper:orbit"] = (n, step) => {
+    const a = ((n + step * 2) / UNIT_COUNT) * Math.PI * 2;
+    const radius = 3.15;
+    return unit([0.55 + radius * (1 + Math.sin(a)), 2.65 + Math.sin(a * 3) * 0.24, Math.cos(a) * radius], 34, n * 23 + step * 90, 17, 0.74);
+  };
   k.moving["paper:orbit"] = { frames: 6, reach: 0.4 };
   k.formations["paper:rise"] = (n, step) => {
-    const side = n % 2 ? 1 : -1;
-    const col = Math.floor(n / 2) % 4;
-    return unit([side * (0.7 + col * 0.42), 1.1 + (n % 5) * 0.28 + step * 0.4, -0.4 + (n % 3) * 0.55], step * 180, n * 24, 0, 0.7);
+    const col = n % 6;
+    return unit([0.9 + col * 0.36, 1.1 + (n % 5) * 0.28 + step * 0.4, -0.4 + (n % 3) * 0.55], 0, n * 12 + step * 18, 0, 0.7);
   };
   k.moving["paper:rise"] = { frames: 8, reach: 0.5 };
   k.formations["paper:ring"] = (n, step) => {
     const a = n * 0.55 + step * Math.PI * 2;
     const y = 1.2 + Math.sin(a * 2) * 0.35 + frac(noise(n, 3)) * 0.2;
-    return unit([Math.sin(a) * 2.5, y, Math.cos(a) * 2.2], 0, (a * 180) / Math.PI, 0, 0.74);
+    return unit([0.7 + 2.5 * (1 + Math.sin(a)), y, Math.cos(a) * 2.2], 0, (a * 180) / Math.PI, 0, 0.74);
   };
   k.moving["paper:ring"] = { frames: 8, reach: 0.5 };
 

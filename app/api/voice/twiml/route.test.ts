@@ -35,6 +35,6 @@ describe("outbound TwiML", () => {
     expect(res.status).toBe(200);
     const xml = await res.text();
     expect(xml).toContain("sip:+61412000000@sip.voice.x.ai;transport=tls");
-    expect(xml).toContain('value="k1"');
+    expect(xml).toContain("?X-Meeting-Id=k1");
   });
 });

@@ -48,11 +48,11 @@ const rigs: Record<string, { rig: RigName; mode: string; labels: StageLabel[] }>
   },
   omega: {
     rig: "omega",
-    mode: "Omega gate",
+    mode: "Omega Prime",
     labels: [
-      { key: "arch", text: "Omega" },
-      { key: "runtime", text: "Hermes Agent runtime" },
-      { key: "harness", text: "oh-my-pi harness" },
+      { key: "arch", text: "Omega Prime" },
+      { key: "runtime", text: "Hermes behaviour port" },
+      { key: "harness", text: "oh-my-pi behaviour port" },
       { key: "skills", text: "Skills" },
       { key: "tools", text: "Tools" },
       { key: "prompts", text: "Prompts" },

@@ -73,8 +73,8 @@ An agent is overkill when the work is a fixed sequence of known steps with no ju
 
 ## Decision rule: build versus adopt Spectrum Web Co's tools
 
-- If the visitor wants to run SI coding agents across their own software lifecycle, start by evaluating Ultrathink (planning), Agent Substrate (shared memory, skills and ledger; early access by request) and Agent Swarm (gated multi-agent delivery). Agent Swarm's own adoption path is: dry-run simulation first, a low autonomy level on a contained repository, then raise autonomy as the gates prove themselves.
-- If one developer wants a single configurable programming agent, Omega (Omes Bot) is the fit; it is pre-release, so pin a commit.
+- If the visitor wants to run SI coding agents across their own software lifecycle, start by evaluating Ultrathink (planning; package 1.4.0, GitHub Release still v0.3.0), Agent Substrate (four planes: runtime, memory, skills and ledger; Graph ID is the task key; early access by request; no public repository) and Agent Swarm (15 agents; public code on GitHub; the repository does not ship a licence; gated multi-agent delivery). Agent Swarm's own adoption path is: dry-run simulation first, a low autonomy level on a contained repository, then raise autonomy as the gates prove themselves.
+- If one developer wants a single configurable programming agent, Omega Prime is the fit (package omega-prime 0.1.0, AGPL-3.0-only, site path /tools/omega, code https://github.com/swcstudiospace/omes-bot). It is one Python process. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes. Prime capabilities default off.
 - If the visitor wants a board where people and agents share delivery, KanbanOS is the product; early access is open at kanbanos.app.
 - If the visitor wants something similar built around their own organisation, that is Ship a Product, and the tools above are components, not the whole answer.
 - Build from scratch when the visitor's constraints rule out the tools or their runtime is not one the tools support.

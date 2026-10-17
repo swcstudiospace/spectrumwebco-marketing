@@ -13,8 +13,8 @@ function turned(count: number): Record<string, PartPose> {
   for (let i = 0; i < PAPER.pages; i++) {
     parts[`page${i}`] =
       i < count
-        ? { rotateY: -174 + i * 0.6, y: 0.012 + i * 0.004 }
-        : { rotateY: 0, y: 0.02 + (PAPER.pages - i) * 0.007 };
+        ? { rotateZ: 174 - i * 0.6, y: 0.012 + i * 0.004 }
+        : { rotateZ: 0, y: 0.02 + (PAPER.pages - i) * 0.007 };
   }
   return parts;
 }

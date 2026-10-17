@@ -16,7 +16,7 @@ const labels = [
   { key: "bay-1", text: "Agent Swarm" },
   { key: "bay-2", text: "ClippyOS" },
   { key: "bay-3", text: "Desk Lanes" },
-  { key: "bay-4", text: "Omega" },
+  { key: "bay-4", text: "Omega Prime" },
   { key: "bay-5", text: "Auctioning" },
   { key: "ramp", text: "$100K · 12 months" },
 ];

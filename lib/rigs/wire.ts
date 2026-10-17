@@ -1,6 +1,6 @@
 import { animate } from "animejs";
 import { Group, type Material, type Object3D } from "three";
-import { createKit, deg, frac, noise, ring, unit, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
+import { createKit, deg, frac, noise, unit, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
 import { WIRE } from "@/lib/rigs/states/wire";
 
 const APOTHEM = WIRE.drumRadius * Math.cos(Math.PI / 6);
@@ -98,19 +98,23 @@ export function buildWireRig(): Rig {
 
   k.units();
 
-  k.formations["wire:orbit"] = ring(3.25, 3.2, 0.26);
+  k.formations["wire:orbit"] = (n, step) => {
+    const a = ((n + step * 2) / 27) * Math.PI * 2;
+    const radius = 3.25;
+    return unit([0.4 + radius * (1 + Math.sin(a)) * 0.5, 3.2 + Math.sin(a * 3) * 0.26, Math.cos(a) * radius], 34, n * 23 + step * 90, 17, 0.82);
+  };
   k.moving["wire:orbit"] = { frames: 6, reach: 0.4 };
 
   k.formations["wire:ticker"] = (n, step) => {
     const a = (n / 27) * Math.PI * 2 + step * Math.PI * 1.2;
-    return unit([Math.sin(a) * WIRE.railRadius, WIRE.railY + 0.17, Math.cos(a) * WIRE.railRadius], 0, deg(a) + 90, 0, 0.82);
+    return unit([0.4 + Math.abs(Math.sin(a)) * (WIRE.railRadius - 0.4), WIRE.railY + 0.17, Math.cos(a) * WIRE.railRadius], 0, deg(a) + 90, 0, 0.82);
   };
   k.moving["wire:ticker"] = { frames: 32, reach: 1 };
 
   k.formations["wire:flaps"] = (n, step) => {
     const c = n % 9;
     const r = Math.floor(n / 9);
-    return unit([-1.6 + c * 0.4, WIRE.boardY + WIRE.rows[r], 0.62], (step * 2 - c * 0.07 - r * 0.12) * 360, 0, 0, 0.82);
+    return unit([0.4 + c * 0.4, WIRE.boardY + WIRE.rows[r], 0.62], 0, n * 23 + step * 90, 0, 0.82);
   };
   k.moving["wire:flaps"] = { frames: 24, reach: 1 };
 
@@ -119,7 +123,7 @@ export function buildWireRig(): Rig {
     const a = n * 0.9 + t * Math.PI * 5;
     const r = 0.55 + t * 0.45;
     const lift = deck + 0.3 + t * (top - deck - 0.2);
-    return unit([Math.sin(a) * r, lift, WIRE.beacon[2] + Math.cos(a) * r], 0, deg(a), 0, 0.85 * Math.sqrt(Math.sin(Math.PI * t)));
+    return unit([0.4 + r * (1 + Math.sin(a)), lift, WIRE.beacon[2] + Math.cos(a) * r], 0, deg(a), 0, 0.82);
   };
   k.moving["wire:uplink"] = { frames: 32, reach: 1 };
 
@@ -128,7 +132,7 @@ export function buildWireRig(): Rig {
     const i = Math.floor(n / 3);
     const a = (i / 9) * Math.PI * 2 + step * Math.PI * 2 * (row === 1 ? -1 : 1);
     const y = WIRE.boardY + WIRE.rows[row] + Math.sin(a * 2 + row) * 0.05;
-    return unit([-2.45 + Math.sin(a) * 0.42, y, 0.1 + Math.cos(a) * 0.42], 0, deg(a), 0, 0.62);
+    return unit([0.4 + 0.42 * (1 + Math.sin(a)), y, 0.1 + Math.cos(a) * 0.42], 0, deg(a), 0, 0.82);
   };
   k.moving["wire:desks"] = { frames: 32, reach: 1 };
 
@@ -138,8 +142,8 @@ export function buildWireRig(): Rig {
     const r = Math.sqrt(1 - y * y);
     const a = n * 2.399963 + step * 0.8;
     const reach = 0.4 + t * 3.1;
-    const at: Vec = [WIRE.beacon[0] + Math.cos(a) * r * reach, top + y * reach * 0.7, WIRE.beacon[2] + Math.sin(a) * r * reach];
-    return unit(at, n * 31 + t * 240, n * 17 + t * 180, 0, 0.85 * Math.sqrt(Math.sin(Math.PI * t)));
+    const at: Vec = [Math.max(0.4, WIRE.beacon[0] + Math.cos(a) * r * reach), top + y * reach * 0.7, WIRE.beacon[2] + Math.sin(a) * r * reach];
+    return unit(at, n * 31 + t * 240, n * 17 + t * 180, 0, 0.82);
   };
   k.moving["wire:burst"] = { frames: 32, reach: 1 };
 

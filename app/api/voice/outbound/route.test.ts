@@ -52,4 +52,22 @@ describe("outbound dial route", () => {
     expect(JSON.stringify(body)).not.toContain("61412345678");
     expect(String(fetcher.mock.calls[0]?.[0])).toContain("/Calls.json");
   });
+
+  it("keeps the claim open when Twilio's outcome is unknown, so a retry cannot ring twice", async () => {
+    call.mockResolvedValueOnce({ ok: true, phone: "61412345678", name: "Ada", topic: "intake" });
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(Object.assign(new Error("timed out"), { name: "TimeoutError" })));
+    const res = await POST(request({ meetingId: "k1", consent: true }));
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ ok: false, reason: "dial_unknown" });
+    expect(call.mock.calls.some(([, name]) => name === "voice:finishOutbound")).toBe(false);
+  });
+
+  it("marks a definite Twilio refusal as failed", async () => {
+    call.mockResolvedValueOnce({ ok: true, phone: "61412345678", name: "Ada", topic: "intake" });
+    call.mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ code: 21211, message: "Invalid To" }, { status: 400 })));
+    const res = await POST(request({ meetingId: "k1", consent: true }));
+    expect(res.status).toBe(502);
+    expect(call.mock.calls.find(([, name]) => name === "voice:finishOutbound")?.[2]).toMatchObject({ status: "failed" });
+  });
 });

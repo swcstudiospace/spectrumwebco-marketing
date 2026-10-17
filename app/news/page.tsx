@@ -41,7 +41,7 @@ export default async function NewsPage() {
       </IntroChapter>
 
       {lead ? (
-        <Chapter scene="latest" chapter={news.latest} wide dark={isDark("wire", "latest")}>
+        <Chapter scene="latest" chapter={news.latest} dark={isDark("wire", "latest")}>
           <p className="eyebrow" data-reveal>
             {news.latest}
           </p>
@@ -67,7 +67,7 @@ export default async function NewsPage() {
       )}
 
       {more.length ? (
-        <Chapter scene="archive" chapter={news.archive} wide dark={isDark("wire", "archive")}>
+        <Chapter scene="archive" chapter={news.archive} dark={isDark("wire", "archive")}>
           <p className="eyebrow" data-reveal>
             {news.archive}
           </p>

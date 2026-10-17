@@ -49,10 +49,12 @@ export async function POST(request: Request) {
     return ack();
   }
   const session = phoneSession(bound.name ?? "", bound.topic ?? "", process.env.XAI_VOICE?.trim() || undefined, process.env.XAI_COLLECTION_ID?.trim() || "");
-  const start = () =>
+  // The subscription token can be refused by the voice API. Retry once with the API key when it is set.
+  const fallbackKey = process.env.XAI_API_KEY?.trim() ?? "";
+  const run = (token: string) =>
     runPhoneSession({
       callId: incoming.callId,
-      apiKey: bearer.token,
+      apiKey: token,
       session,
       onTool: (name, args) =>
         applyPhoneTool(name, args, {
@@ -71,9 +73,20 @@ export async function POST(request: Request) {
             return isMeeting(again) && typeof again.planSmsSentAt === "number";
           },
         }),
-    }).catch((err: unknown) => {
-      console.error("outbound voice failed", { hop: "session", reason: err instanceof Error ? err.name : "session" });
     });
+  const start = async () => {
+    let status: "ended" | "failed" = "ended";
+    try {
+      await run(bearer.token).catch((err: unknown) => {
+        if (bearer.source === "oauth" && fallbackKey) return run(fallbackKey);
+        throw err;
+      });
+    } catch (err) {
+      status = "failed";
+      console.error("outbound voice failed", { hop: "session", reason: err instanceof Error ? err.name : "session" });
+    }
+    await convexCall("mutation", "voice:finishOutbound", { secret: toolSecret(), meetingId: incoming.meetingId, status }).catch(() => undefined);
+  };
   try {
     after(() => start());
   } catch {
