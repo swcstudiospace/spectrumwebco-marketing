@@ -41,7 +41,7 @@ Google says Argon is built for long-horizon work across coding, finance, legal, 
 ## Pricing and limits
 
 - Introductory price: $2 per million input tokens and $10 per million output tokens, with cached input tokens 95% off[^1].
-- From 30 November 2026: $4 per million input tokens and $20 per million output tokens[^1].
+- After 30 November 2026: $4 per million input tokens and $20 per million output tokens[^1].
 - A 1 million token unified input-output limit via the Gemini API, with a new continuation protocol for long tasks[^1].
 
 ## What Google says it can do
