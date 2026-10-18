@@ -61,7 +61,7 @@
     {
       "number": "44",
       "name": "Just Ming: Drop the Repeated SI Host Phrasing",
-      "status": "in_progress"
+      "status": "pending"
     },
     {
       "number": "45",
@@ -72,12 +72,17 @@
       "number": "46",
       "name": "Floating generative build-plan board",
       "status": "complete"
+    },
+    {
+      "number": "47",
+      "name": "News Stage Parity",
+      "status": "complete"
     }
   ],
   "next": {
-    "command": "/gsd-progress --next",
-    "label": "Advance to the next step",
-    "reason": "Phase 46 code complete. Phases 38-42, 44 spoken grade, and 45 EX-03 still need the owner."
+    "command": "/gsd:progress --next",
+    "label": "Advance to the next step (plan phase 38)",
+    "reason": "Phase 38 of 15 — needs a plan"
   },
-  "updated_at": "2026-10-15T02:05:00.000Z"
+  "updated_at": "2026-10-18T23:01:09.196Z"
 }

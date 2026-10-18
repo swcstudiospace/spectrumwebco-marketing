@@ -97,6 +97,7 @@ Owner request (2026-10-15): phase 46 adds a floating generative build-plan board
 - [ ] **Phase 44: Just Ming: Drop the Repeated SI Host Phrasing** - Code, then operator: Ming is just "Ming" except in the disclaimers. WORD-01..03 are done (code merged as PR #33, both PALs re-provisioned, checks exit 0). The phase stays open for the owner's live-call grade and the D-14 keep decision
 - [ ] **Phase 45: Product Example Build Plans** - Code, then operator: five worked examples (Omega Prime, Agent Substrate, Agent Swarm, Purple Team, Ming) sit beside the five generic plans. EX-01, EX-02 and EX-03 are done. The phase stays open only because v2.2 live QA is still owner-blocked
 - [x] **Phase 46: Floating generative build-plan board** - Code: while a call discusses a catalogue build plan, a floating board on the video shows that plan to the left of Ming, the right of Ming, or both, grounded in the existing transcript and draft card (BOARD-01..04) (completed 2026-10-15; a live Tavus call was not run)
+- [x] **Phase 47: News Stage Parity** - Code: /news and /news/[slug] match the Blog stages. The article gets the Edition Stack, both news rigs use the centred Blog motion and size family, the cubes stay off the chapter text, the click ping draws on the visible surface, and the cards are product cards (NST-01..08) (completed 2026-10-18)
 
 ## Phase Details
 
@@ -340,3 +341,21 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 | 44. Just Ming: Drop the Repeated SI Host Phrasing | v2.2 | 6/6 | Operator done (human_needed: live call, D-14) | - |
 | 45. Product Example Build Plans | v2.2 | 2/2 | EX-03 executed 2026-10-15 | 2026-10-15 |
 | 46. Floating generative build-plan board | v2.2 | 2/2 | Complete (code; no live Tavus call) | 2026-10-15 |
+| 47. News Stage Parity | v2.2 | 1/1 | Complete    | 2026-10-18 |
+
+### Phase 47: News Stage Parity
+
+**Goal**: /news and /news/[slug] match the Blog stages in rig identity, content binding, motion and size, text clearance, click ping and cards
+**Type**: Code. Added 2026-10-18 from the owner's complaint about the news stages. No Tavus, PAL, Convex or env write
+**Depends on**: Nothing (independent of 38-46)
+**Requirements**: NST-01, NST-02, NST-03, NST-04, NST-05, NST-06, NST-07, NST-08
+**Success Criteria** (what must be TRUE):
+  1. /news/[slug] shows the Edition Stack, distinct from every other rig, and /news keeps the Newswire Tower
+  2. Both news pages bind content through scene keys and labels like the blog: lead desk lit, per-desk counts, section labels up to 16, and a fallback to the plain scene for unknown values
+  3. The geometry test shows zero text intrusion for every non-hero news chapter at 1280x800, 1366x768, 1440x900 and 1920x1080, and the hero and 1024x768 at or under the blog reference
+  4. Every news formation uses ORBIT_MOVE at scale 1 for the hero orbit or BODY_MOVE with BODY_SCALE for the body, centred, with no frac wrap and at most 45 degrees per keyframe, and book and library keep their values
+  5. A click on either news stage shows the ping on the plinth deck or the stack base, and other rigs ping exactly as before
+  6. News cards carry the product-card classes, only post and end are dark on the article, and tsc, lint, vitest, the Playwright e2e suite and the keyless build pass
+
+**Plans**: 1/1 plans complete
+- [x] aimee-47-01: News stages, cards and guards
