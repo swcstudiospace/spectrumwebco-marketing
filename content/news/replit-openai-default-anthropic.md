@@ -23,23 +23,23 @@ faq:
   - q: "How big is Replit's enterprise business?"
     a: "Masad said enterprise was about 2% of revenue last year and is about 15% this year, with more than half of revenue coming from B2B. He told TechCrunch he expects more than half of revenue to come from enterprise and government customers in 2027. Replit is not sharing annual recurring revenue figures yet."
 ---
-Replit has made OpenAI the default model provider for Replit Agent, its AI app builder, while keeping Anthropic's Claude models available to users who pick them[^1][^2]. The change came out in a confusing way: CEO Amjad Masad first said on stage that Replit had stopped working with Anthropic, then narrowed that claim two days later[^1][^2].
+Replit has made OpenAI the default model provider for Replit Agent, its AI app builder, while keeping Anthropic's Claude models available to users who pick them[[1]](https://x.com/amasad/status/2111494912562888939)[[2]](https://techcrunch.com/2026/10/17/replit-is-no-longer-working-with-anthropic-ceo-says/). The change came out in a confusing way: CEO Amjad Masad first said on stage that Replit had stopped working with Anthropic, then narrowed that claim two days later[[1]](https://x.com/amasad/status/2111494912562888939)[[2]](https://techcrunch.com/2026/10/17/replit-is-no-longer-working-with-anthropic-ceo-says/).
 
 ## What Masad said, and then said again
 
-Speaking at TechCrunch Disrupt on Thursday 15 October, Masad said Replit was no longer working with Anthropic, citing cost, partnership and performance[^2]. "I think ChatGPT is better now," he said, adding that on Replit's internal and public benchmarks, "consistently, Sol and Astra perform better on building vibe-coded applications from scratch"[^2].
+Speaking at TechCrunch Disrupt on Thursday 15 October, Masad said Replit was no longer working with Anthropic, citing cost, partnership and performance[[2]](https://techcrunch.com/2026/10/17/replit-is-no-longer-working-with-anthropic-ceo-says/). "I think ChatGPT is better now," he said, adding that on Replit's internal and public benchmarks, "consistently, Sol and Astra perform better on building vibe-coded applications from scratch"[[2]](https://techcrunch.com/2026/10/17/replit-is-no-longer-working-with-anthropic-ceo-says/).
 
-On 17 October he clarified on X: "Replit remains model agnostic. Our users can choose Anthropic models as well as many other supported models." What he meant at Disrupt, he wrote, is "that OpenAI is now our preferred partner powering Agent based on performance, cost, and strength of our partnership"[^1].
+On 17 October he clarified on X: "Replit remains model agnostic. Our users can choose Anthropic models as well as many other supported models." What he meant at Disrupt, he wrote, is "that OpenAI is now our preferred partner powering Agent based on performance, cost, and strength of our partnership"[[1]](https://x.com/amasad/status/2111494912562888939).
 
 ## Why the default matters
 
-TechCrunch points out that most Replit customers stick with the default model rather than choosing one, so moving the default to OpenAI could significantly reduce Replit's spend with Anthropic[^2]. Masad said Replit had been one of Anthropic's top five customers until recently[^2]. Replit announced its OpenAI partnership in August[^2].
+TechCrunch points out that most Replit customers stick with the default model rather than choosing one, so moving the default to OpenAI could significantly reduce Replit's spend with Anthropic[[2]](https://techcrunch.com/2026/10/17/replit-is-no-longer-working-with-anthropic-ceo-says/). Masad said Replit had been one of Anthropic's top five customers until recently[[2]](https://techcrunch.com/2026/10/17/replit-is-no-longer-working-with-anthropic-ceo-says/). Replit announced its OpenAI partnership in August[[2]](https://techcrunch.com/2026/10/17/replit-is-no-longer-working-with-anthropic-ceo-says/).
 
-The relationship with Anthropic is not settled in public. A person familiar with it told TechCrunch the partnership is still in place, and a late-September Replit blog post named Anthropic's Claude Fable 5 and Fable 5.1 as models running in Replit Agent's production environment[^2].
+The relationship with Anthropic is not settled in public. A person familiar with it told TechCrunch the partnership is still in place, and a late-September Replit blog post named Anthropic's Claude Fable 5 and Fable 5.1 as models running in Replit Agent's production environment[[2]](https://techcrunch.com/2026/10/17/replit-is-no-longer-working-with-anthropic-ceo-says/).
 
 ## Enterprise is a bigger share of the business
 
-Masad also said enterprise contracts went from about 2% of Replit's revenue last year to about 15% this year, and that more than half of revenue is now B2B[^2]. He told TechCrunch he expects enterprise and government customers to bring in more than half of revenue in 2027[^2].
+Masad also said enterprise contracts went from about 2% of Replit's revenue last year to about 15% this year, and that more than half of revenue is now B2B[[2]](https://techcrunch.com/2026/10/17/replit-is-no-longer-working-with-anthropic-ceo-says/). He told TechCrunch he expects enterprise and government customers to bring in more than half of revenue in 2027[[2]](https://techcrunch.com/2026/10/17/replit-is-no-longer-working-with-anthropic-ceo-says/).
 
 ## What it changes for shipping teams
 
