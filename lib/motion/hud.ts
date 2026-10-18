@@ -26,7 +26,7 @@ export function setupHud(root: HTMLElement, reduce: boolean) {
       return;
     }
     animate(labelEl, {
-      innerHTML: scrambleText({ text: names[index], chars: "lowercase", cursor: true }),
+      textContent: scrambleText({ text: names[index], chars: "lowercase", cursor: true }),
       duration: 480,
     });
   };

@@ -11,6 +11,7 @@ import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
 import { formatDate } from "@/lib/blog";
 import { news, site } from "@/lib/content";
 import { getNews, getNewsItem, getNewsMedia } from "@/lib/news";
+import { deskScene, newsArticleLabels } from "@/lib/news-stage";
 import { getXDraft } from "@/lib/x-draft";
 import { PAPER } from "@/lib/rigs/states/paper";
 import { isDark } from "@/lib/rigs/states";
@@ -59,17 +60,20 @@ export default async function NewsArticlePage(props: PageProps<"/news/[slug]">) 
   const shareText = draft ? draft.text.split("\n").find((line) => line.trim()) ?? item.title : item.title;
   const share = `https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(url)}&via=spectrumwebco`;
   const scene = (k: number) => `s${Math.min(k, PAPER.sections - 1)}`;
+  const heroScene = deskScene("hero", item.category);
   const updated = item.modified.slice(0, 10) !== item.published.slice(0, 10) ? item.modified.slice(0, 10) : null;
-  const labels = [
-    { key: "paper", text: `${item.category} desk` },
-    { key: "fold", text: news.article.story },
-    { key: "blocks", text: post ? `@${post.author.handle}` : site.social.x.handle },
-  ];
+  const labels = newsArticleLabels({
+    item,
+    sectionCount: PAPER.sections,
+    heroCredit: hero?.credit ?? null,
+    postHandle: post?.author.handle ?? null,
+    siteHandle: site.social.x.handle,
+  });
 
   return (
     <SpinePage rig="paper" mode="Newsroom" labels={labels} label={item.title}>
       <JsonLd data={newsArticleSchema(item, hero)} />
-      <IntroChapter scene="hero" chapter={item.title} eyebrow={`${news.eyebrow} · ${item.category}`} title={item.title}>
+      <IntroChapter scene={heroScene} chapter={item.title} eyebrow={`${news.eyebrow} · ${item.category}`} title={item.title}>
         {item.summary ? (
           <p className="lede" data-hero-item>
             {item.summary}
@@ -183,10 +187,10 @@ export default async function NewsArticlePage(props: PageProps<"/news/[slug]">) 
             {news.article.post}
           </p>
           <h2 className="chapter__title" data-split>
-            Ready to post
+            {news.article.draftTitle}
           </h2>
           <p className="body-copy" data-reveal>
-            This is the local post file for @spectrumwebco. It is not on X until someone publishes it and links the status URL.
+            {news.article.draftBody}
           </p>
           <figure className="news-figure" data-reveal>
             <div className="news-figure__frame">
@@ -196,7 +200,7 @@ export default async function NewsArticlePage(props: PageProps<"/news/[slug]">) 
               />
             </div>
           </figure>
-          <p className="body-copy" data-reveal style={{ whiteSpace: "pre-wrap" }}>
+          <p className="body-copy news-draft__text" data-reveal>
             {draft.text}
           </p>
           <div className="actions" data-reveal>
@@ -263,7 +267,7 @@ export default async function NewsArticlePage(props: PageProps<"/news/[slug]">) 
             <p className="eyebrow" data-reveal>
               {news.article.next}
             </p>
-            <NewsCard item={next} image={nextMedia.hero} />
+            <NewsCard item={next} image={nextMedia.hero} compact />
           </div>
         ) : null}
         <p className="back-link" data-reveal>

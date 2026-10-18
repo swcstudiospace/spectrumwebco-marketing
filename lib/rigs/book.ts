@@ -1,6 +1,6 @@
 import { animate } from "animejs";
 import { BoxGeometry, Group, type Object3D } from "three";
-import { createKit, frac, noise, ring, tilt, unit, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
+import { BODY_MOVE, createKit, frac, noise, ORBIT_MOVE, ring, tilt, unit, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
 import { BOOK } from "@/lib/rigs/states/book";
 
 const BASE = 0.56;
@@ -90,7 +90,7 @@ export function buildBookRig(): Rig {
   k.units();
 
   k.formations["book:orbit"] = ring(3.1, 2.7, 0.22);
-  k.moving["book:orbit"] = { frames: 6, reach: 0.4 };
+  k.moving["book:orbit"] = { ...ORBIT_MOVE };
   k.formations["book:rise"] = (n, step) => {
     const side = n % 2 ? 1 : -1;
     const col = Math.floor(n / 2) % 3;
@@ -99,12 +99,12 @@ export function buildBookRig(): Rig {
     const local: Vec = [side * (0.4 + col * 0.48), 0.35 + t * 2.3, -0.8 + (row % 5) * 0.4];
     return unit(bookPoint(local), 0, n * 40 + t * 180, 0, 0.62);
   };
-  k.moving["book:rise"] = { frames: 8, reach: 0.5 };
+  k.moving["book:rise"] = { ...BODY_MOVE };
   k.formations["book:spiral"] = (n, step) => {
     const a = n * 0.7 + step * Math.PI * 2;
     return unit([Math.sin(a) * 2.35, 0.9 + n * 0.14, Math.cos(a) * 2.35], 0, (a * 180) / Math.PI, 0, 0.72);
   };
-  k.moving["book:spiral"] = { frames: 8, reach: 0.5 };
+  k.moving["book:spiral"] = { ...BODY_MOVE };
 
   k.idle.push(
     () => animate(gearA, { rotateY: 360, duration: 9000, ease: "linear", loop: true }),

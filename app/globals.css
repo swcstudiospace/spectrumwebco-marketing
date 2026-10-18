@@ -692,16 +692,24 @@ textarea {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
+  max-width: calc(100% - 16px);
   box-shadow: 0 10px 24px -16px rgb(69 24 143 / 0.5);
   will-change: transform;
 }
 
 .stage-label i {
+  flex: none;
   width: 6px;
   height: 6px;
   border-radius: 2px;
   background: var(--violet-500);
   transform: rotate(45deg);
+}
+
+.stage-label::after {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .stage__spec {

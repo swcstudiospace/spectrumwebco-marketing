@@ -31,7 +31,7 @@ export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: nu
   tools: { title: "Toolbench", spec: ["4 tools", "1 beacon", "3 public repos", "agent-ready"], span: 1.7 },
   wire: { title: "Newswire Tower", spec: ["3 split-flap drums", "SI · Tech · Web3", "1 uplink", "posted to X"], span: 1.15 },
   lens: { title: "Photo Desk", spec: ["1 press lens", "6 iris blades", "3 prints drying", "photos from X"], span: 1.2 },
-  paper: { title: "Broadsheet", spec: ["6 turning pages", "1 centre fold", "3 spinning blocks", "cited stories"], span: 1.2 },
+  paper: { title: "Edition Stack", spec: ["8 folded sheets", "3 desk tabs", "1 masthead", "cited stories"], span: 1.2 },
   grid: { title: "Sandbox Grid", spec: ["1 control tower", "6 sandbox bays", "4 product lanes", "sub-90ms spawn"], span: 1.15 },
   press: { title: "Dispatch Press", spec: ["2 rollers", "1 press", "double opt-in", "monthly"], span: 1.4 },
 };

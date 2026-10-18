@@ -12,3 +12,7 @@ emails-preview
 .xai-oauth.json
 .login-entry-state.json
 .login-entry-override.json
+
+# Playwright output
+/test-results/
+/playwright-report/

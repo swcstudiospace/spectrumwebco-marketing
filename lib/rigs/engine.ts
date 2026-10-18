@@ -68,6 +68,7 @@ export function buildEngineRig(): Rig {
     materials: e.materials,
     grid: e.grid,
     shadow: e.shadow,
+    surface: 0,
     swarm: e.swarm,
     light: e.coreLight,
     parts,

@@ -1,6 +1,6 @@
 import { animate } from "animejs";
 import { Group, type Material, type Object3D } from "three";
-import { createKit, deg, frac, noise, unit, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
+import { BODY_MOVE, BODY_SCALE, ORBIT_MOVE, createKit, deg, ring, unit, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
 import { WIRE } from "@/lib/rigs/states/wire";
 
 const APOTHEM = WIRE.drumRadius * Math.cos(Math.PI / 6);
@@ -34,7 +34,7 @@ function drum(k: Kit, parent: Object3D, row: number) {
 }
 
 export function buildWireRig(): Rig {
-  const k = createKit({ floor: 3.6 });
+  const k = createKit({ floor: 3.6, surface: WIRE.deck });
   const { m } = k;
 
   const base = k.part("base");
@@ -68,11 +68,12 @@ export function buildWireRig(): Rig {
   for (const y of [-0.3, 0.3]) board.add(k.box(3.8, 0.03, 0.5, m.metal, [0, y, -0.02]));
   const drums = WIRE.rows.map((_, row) => drum(k, board, row));
   WIRE.desks.forEach((desk, row) => {
-    board.add(k.box(0.12, 0.34, 0.5, row === 1 ? m.violet : m.panel, [-2.12, WIRE.rows[row], 0]));
-    k.anchor(desk, board, [-2.35, WIRE.rows[row] + 0.12, 0.3]);
+    const tab = k.part(`tab-${desk}`, { x: -2.12, y: WIRE.rows[row] }, board, false);
+    tab.add(k.box(0.12, 0.34, 0.5, row === 1 ? m.violet : m.panel));
+    k.anchor(desk, board, [-1.45, WIRE.rows[row] + 0.12, 0.3]);
   });
   k.gem(board, [0, 1.36, 0], 0.11, 1.5);
-  k.anchor("board", board, [0.9, 1.45, 0.2]);
+  k.anchor("board", board, [1.3, 1.45, 0.2]);
 
   const mast = k.part("mast");
   const top = WIRE.beacon[1];
@@ -98,54 +99,50 @@ export function buildWireRig(): Rig {
 
   k.units();
 
-  k.formations["wire:orbit"] = (n, step) => {
-    const a = ((n + step * 2) / 27) * Math.PI * 2;
-    const radius = 3.25;
-    return unit([0.4 + radius * (1 + Math.sin(a)) * 0.5, 3.2 + Math.sin(a * 3) * 0.26, Math.cos(a) * radius], 34, n * 23 + step * 90, 17, 0.82);
-  };
-  k.moving["wire:orbit"] = { frames: 6, reach: 0.4 };
+  k.formations["wire:orbit"] = ring(3.25, 2.3, 0.26);
+  k.moving["wire:orbit"] = { ...ORBIT_MOVE };
 
   k.formations["wire:ticker"] = (n, step) => {
-    const a = (n / 27) * Math.PI * 2 + step * Math.PI * 1.2;
-    return unit([0.4 + Math.abs(Math.sin(a)) * (WIRE.railRadius - 0.4), WIRE.railY + 0.17, Math.cos(a) * WIRE.railRadius], 0, deg(a) + 90, 0, 0.82);
+    const a = (n / 27) * Math.PI * 2 + step * Math.PI * 2;
+    return unit([Math.sin(a) * WIRE.railRadius, WIRE.railY + 0.17, Math.cos(a) * WIRE.railRadius], 0, deg(a) + 90, 0, BODY_SCALE);
   };
-  k.moving["wire:ticker"] = { frames: 32, reach: 1 };
+  k.moving["wire:ticker"] = { ...BODY_MOVE };
 
   k.formations["wire:flaps"] = (n, step) => {
     const c = n % 9;
     const r = Math.floor(n / 9);
-    return unit([0.4 + c * 0.4, WIRE.boardY + WIRE.rows[r], 0.62], 0, n * 23 + step * 90, 0, 0.82);
+    const drift = Math.sin(step * Math.PI * 2 + (r * Math.PI * 2) / 3) * 0.12;
+    return unit([-1.6 + c * 0.4 + drift, WIRE.boardY + WIRE.rows[r], 0.62], 0, n * 23 + step * 360, 0, BODY_SCALE);
   };
-  k.moving["wire:flaps"] = { frames: 24, reach: 1 };
+  k.moving["wire:flaps"] = { ...BODY_MOVE };
 
   k.formations["wire:uplink"] = (n, step) => {
-    const t = frac(n / 27 + step * 0.8);
-    const a = n * 0.9 + t * Math.PI * 5;
-    const r = 0.55 + t * 0.45;
-    const lift = deck + 0.3 + t * (top - deck - 0.2);
-    return unit([0.4 + r * (1 + Math.sin(a)), lift, WIRE.beacon[2] + Math.cos(a) * r], 0, deg(a), 0, 0.82);
+    const t = (n + 0.5) / 27;
+    const a = n * 0.9 + step * Math.PI * 2;
+    const r = 0.3 + t * 0.18;
+    const lift = deck + 0.3 + t * (top - 0.4 - (deck + 0.3));
+    return unit([Math.sin(a) * r, lift, WIRE.beacon[2] + Math.cos(a) * r], 0, deg(a), 0, BODY_SCALE);
   };
-  k.moving["wire:uplink"] = { frames: 32, reach: 1 };
+  k.moving["wire:uplink"] = { ...BODY_MOVE };
 
   k.formations["wire:desks"] = (n, step) => {
     const row = n % 3;
     const i = Math.floor(n / 3);
-    const a = (i / 9) * Math.PI * 2 + step * Math.PI * 2 * (row === 1 ? -1 : 1);
-    const y = WIRE.boardY + WIRE.rows[row] + Math.sin(a * 2 + row) * 0.05;
-    return unit([0.4 + 0.42 * (1 + Math.sin(a)), y, 0.1 + Math.cos(a) * 0.42], 0, deg(a), 0, 0.82);
+    const a = ((i + row / 3) / 9) * Math.PI * 2 + step * Math.PI * 2;
+    return unit([-2.4 + Math.sin(a) * 0.36, WIRE.boardY + WIRE.rows[row], 0.86 + Math.cos(a) * 0.36], 0, deg(a), 0, BODY_SCALE);
   };
-  k.moving["wire:desks"] = { frames: 32, reach: 1 };
+  k.moving["wire:desks"] = { ...BODY_MOVE };
 
   k.formations["wire:burst"] = (n, step) => {
-    const t = frac(noise(n, 7) + step * 1.1);
-    const y = 1 - ((n + 0.5) / 27) * 2;
+    const t = (n + 0.5) / 27;
+    const y = 1 - t * 2;
     const r = Math.sqrt(1 - y * y);
-    const a = n * 2.399963 + step * 0.8;
-    const reach = 0.4 + t * 3.1;
-    const at: Vec = [Math.max(0.4, WIRE.beacon[0] + Math.cos(a) * r * reach), top + y * reach * 0.7, WIRE.beacon[2] + Math.sin(a) * r * reach];
-    return unit(at, n * 31 + t * 240, n * 17 + t * 180, 0, 0.82);
+    const a = n * 2.399963 + step * Math.PI * 2;
+    const reach = 0.6 + t * 1.3;
+    const at: Vec = [WIRE.beacon[0] + Math.cos(a) * r * reach, top + y * reach, WIRE.beacon[2] + Math.sin(a) * r * reach];
+    return unit(at, n * 31, deg(a), 0, BODY_SCALE);
   };
-  k.moving["wire:burst"] = { frames: 32, reach: 1 };
+  k.moving["wire:burst"] = { ...BODY_MOVE };
 
   const flips = (pause: number) =>
     Array.from({ length: 6 }, (_, i) => [

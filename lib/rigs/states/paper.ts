@@ -1,104 +1,108 @@
 import { st, type CamTuple, type StateTable } from "@/lib/rigs/states/util";
-import type { PartPose } from "@/lib/rigs/types";
+import type { PartPose, RigState } from "@/lib/rigs/types";
 
-export const PAPER = {
-  pages: 6,
-  sections: 6,
-  y: 2.15,
-  tilt: 16,
+export const PAPER = { sheets: 8, sections: 16, base: 0.34, fanStep: 11.25, gap: 0.085 };
+
+export const sheetY = (i: number) => PAPER.base + 0.04 + i * PAPER.gap;
+
+export const MAST = {
+  y: PAPER.base + 1.2,
+  z: -1.27,
+  tabY: PAPER.base + 1.75,
+  tabs: { ai: -0.8, tech: 0, web3: 0.8 },
 };
 
-function turned(count: number): Record<string, PartPose> {
+const DESK_NAMES = { ai: "SI", tech: "Tech", web3: "Web3" };
+
+function fanned(count: number, lift = 0): Record<string, PartPose> {
   const parts: Record<string, PartPose> = {};
-  for (let i = 0; i < PAPER.pages; i++) {
-    parts[`page${i}`] =
-      i < count
-        ? { rotateZ: 174 - i * 0.6, y: 0.012 + i * 0.004 }
-        : { rotateZ: 0, y: 0.02 + (PAPER.pages - i) * 0.007 };
+  // Sheets from the current one up rise together so the lifted sheet never cuts into the stack above it.
+  for (let i = 0; i < PAPER.sheets; i++) {
+    const open = count > 0 && i >= count - 1 ? 0.22 : 0;
+    parts[`sheet${i}`] = { rotateY: i < count ? (i + 1) * PAPER.fanStep : 0, y: sheetY(i) + lift + open };
   }
   return parts;
 }
 
+const hero: CamTuple = [22, -18, 19.5, 3.2];
+
 const cams: CamTuple[] = [
-  [28, -24, 17.2, 2.55],
-  [-24, -28, 16.8, 2.45],
-  [40, -20, 17.6, 2.6],
-  [-36, -26, 17, 2.5],
-  [14, -32, 16.4, 2.4],
-  [-12, -22, 17.4, 2.55],
+  [30, -26, 17.5, 2.7],
+  [-26, -30, 17, 2.6],
+  [40, -22, 18.4, 2.8],
+  [-38, -28, 17.5, 2.7],
+  [16, -34, 16.5, 2.5],
+  [-14, -24, 18.4, 2.7],
 ];
 
-const spin = { blockA: 180, blockB: -240, blockC: 120 };
+const heroState = (name: string, parts: Record<string, PartPose> = {}): RigState =>
+  st(name, hero, { formation: "paper:orbit", parts: { ...fanned(0), ...parts }, labels: ["masthead"], glow: 1.2, light: 8 });
 
 export const paperStates: StateTable = {
-  hero: st("The edition", [22, -16, 19.2, 2.7], {
-    formation: "paper:orbit",
-    parts: turned(0),
-    labels: ["paper"],
-    glow: 1.2,
-    light: 8,
-  }),
-  photo: st("The picture", [-18, -8, 16.8, 2.85], {
+  hero: heroState("The edition"),
+  photo: st("The picture", cams[1], {
     formation: "paper:rise",
-    parts: turned(1),
-    spin,
+    parts: { ...fanned(0), photo: { x: -0.3, y: PAPER.base + 1.55, z: 1.1, rotateX: -18, scale: 1 } },
     glow: 1.6,
     light: 11,
-    labels: ["fold"],
+    labels: ["photo"],
   }),
-  story: st("The story", [32, -14, 17.2, 2.55], {
-    formation: "paper:ring",
-    parts: turned(1),
-    spin,
+  story: st("The story", cams[0], {
+    formation: "paper:fan",
+    parts: fanned(1),
+    extra: { fanned: 1 },
     glow: 1.4,
     light: 9,
-    labels: ["paper"],
+    labels: ["masthead"],
   }),
-  post: st("On X", [18, -10, 18.4, 2.7], {
+  post: st("On X", cams[2], {
     dark: true,
-    formation: "paper:orbit",
-    parts: turned(4),
-    spin: { blockA: 360, blockB: -360, blockC: 240 },
+    formation: "paper:ring",
+    parts: { ...fanned(PAPER.sheets), post: { x: 0.75, y: PAPER.base + 1.75, z: 0.95, rotateX: -20, scale: 1 } },
     glow: 2.4,
     light: 14,
-    labels: ["blocks"],
+    labels: ["post"],
   }),
-  sources: st("Sources", [-42, -18, 20.5, 2.8], {
+  sources: st("Sources", cams[3], {
     blueprint: true,
     formation: "paper:rise",
-    parts: turned(5),
-    spin,
+    parts: { ...fanned(PAPER.sheets), clips: { x: 0.35, y: 1 } },
     glow: 1,
     light: 6,
-    labels: ["fold"],
+    labels: ["sources"],
   }),
-  faq: st("Answered", [-38, -22, 20, 2.7], {
-    formation: "paper:ring",
-    parts: turned(5),
-    spin,
+  faq: st("Answered", cams[5], {
+    formation: "paper:fan",
+    parts: fanned(PAPER.sheets),
+    extra: { fanned: PAPER.sheets },
     glow: 1.3,
     light: 8,
-    labels: ["paper"],
+    labels: ["faq"],
   }),
-  end: st("Next edition", [26, -12, 21, 2.9], {
+  end: st("Next edition", [26, -12, 21.8, 3], {
     dark: true,
     formation: "paper:orbit",
-    parts: turned(PAPER.pages),
-    spin: { blockA: 540, blockB: -540, blockC: 360 },
+    parts: fanned(0, 0.3),
     glow: 2.6,
     light: 15,
-    labels: ["blocks"],
+    labels: [],
   }),
 };
 
+for (const [desk, name] of Object.entries(DESK_NAMES)) {
+  paperStates[`hero.${desk}`] = heroState(`The ${name} desk`, { [`tab-${desk}`]: { y: MAST.tabY + 0.18, scale: 1.25 } });
+}
+
+const BODY = ["paper:fan", "paper:rise", "paper:ring"];
+
 for (let k = 0; k < PAPER.sections; k++) {
-  paperStates[`s${k}`] = st(`Page ${String(k + 1).padStart(2, "0")}`, cams[k % cams.length], {
-    dark: k % 3 === 2,
-    formation: k % 3 === 0 ? "paper:orbit" : k % 3 === 1 ? "paper:rise" : "paper:ring",
-    parts: turned(Math.min(k + 1, PAPER.pages)),
-    spin,
-    glow: 1.2 + (k % 3) * 0.35,
+  const count = Math.min(k + 1, PAPER.sheets);
+  paperStates[`s${k}`] = st(`Section ${String(k + 1).padStart(2, "0")}`, cams[k % cams.length], {
+    formation: BODY[k % 3],
+    parts: fanned(count),
+    extra: { fanned: count },
+    glow: 1.2 + (k % 3) * 0.3,
     light: 8 + (k % 3) * 2,
-    labels: ["fold"],
+    labels: [`sec-${k}`],
   });
 }

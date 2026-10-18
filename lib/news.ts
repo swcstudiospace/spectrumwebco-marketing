@@ -5,7 +5,7 @@ import { splitSections, slugify, toDate, toFaq, toHtml, toStamp, WORDS_PER_MINUT
 import { site, type Faq } from "@/lib/content";
 import { getXPost, xPostId, type XPost } from "@/lib/x-post";
 
-const DIR = path.join(process.cwd(), "content", "news");
+const DIR = process.env.NEWS_CONTENT_DIR ? path.resolve(process.env.NEWS_CONTENT_DIR) : path.join(process.cwd(), "content", "news");
 
 export const NEWS_CATEGORIES = ["SI", "Tech", "Web3"] as const;
 

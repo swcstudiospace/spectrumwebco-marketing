@@ -5,6 +5,7 @@ import { NewsCard } from "@/components/news/NewsCard";
 import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
 import { news, site } from "@/lib/content";
 import { getNewsWithMedia } from "@/lib/news";
+import { deskScene, newsIndexLabels } from "@/lib/news-stage";
 import { isDark } from "@/lib/rigs/states";
 import { newsIndexSchema } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
@@ -17,14 +18,12 @@ export const metadata = pageMetadata({ ...news.seo, path: "/news", feed: "/news/
 export default async function NewsPage() {
   const stories = await getNewsWithMedia();
   const [lead, ...more] = stories;
-  const labels = [
-    { key: "board", text: "The wire" },
-    { key: "uplink", text: site.social.x.handle },
-    { key: "ticker", text: news.archive },
-    { key: "ai", text: "SI desk" },
-    { key: "tech", text: "Tech desk" },
-    { key: "web3", text: "Web3 desk" },
-  ];
+  const labels = newsIndexLabels({
+    lead: lead ? lead.item : null,
+    moreCount: more.length,
+    items: stories.map(({ item }) => item),
+    handle: site.social.x.handle,
+  });
 
   return (
     <SpinePage rig="wire" mode="Newsroom" labels={labels} label="Spectrum Web Co news">
@@ -41,7 +40,7 @@ export default async function NewsPage() {
       </IntroChapter>
 
       {lead ? (
-        <Chapter scene="latest" chapter={news.latest} dark={isDark("wire", "latest")}>
+        <Chapter scene={deskScene("latest", lead.item.category)} chapter={news.latest} dark={isDark("wire", deskScene("latest", lead.item.category))}>
           <p className="eyebrow" data-reveal>
             {news.latest}
           </p>
@@ -71,9 +70,9 @@ export default async function NewsPage() {
           <p className="eyebrow" data-reveal>
             {news.archive}
           </p>
-          <div className="news-list">
+          <div className="post-list">
             {more.map(({ item, media }) => (
-              <NewsCard key={item.slug} item={item} image={media.hero} />
+              <NewsCard key={item.slug} item={item} image={media.hero} compact />
             ))}
           </div>
         </Chapter>
@@ -89,10 +88,10 @@ export default async function NewsPage() {
         <p className="body-copy" data-reveal>
           {news.desks.body}
         </p>
-        <ul className="news-desks" data-reveal>
+        <ul className="tick-blocks news-desks" data-reveal>
           {news.desks.items.map((desk) => (
             <li key={desk.name}>
-              <span className="news-chip">{desk.name}</span>
+              <span className="badge">{desk.name}</span>
               <span>{desk.line}</span>
             </li>
           ))}

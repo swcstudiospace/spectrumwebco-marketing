@@ -32,11 +32,17 @@ export const CARD_IDLE: UnitIdle = { spin: 32, tilt: 6, sway: 0, hover: 0.06 };
 export const SEAT_IDLE: UnitIdle = { spin: 45, tilt: 0, sway: 0, hover: 0.05 };
 export const CAR_IDLE: UnitIdle = { spin: 0, tilt: 0, sway: 0, hover: 0.025 };
 
+// The blog stages' motion family, shared so news stages move the same way.
+export const ORBIT_MOVE = { frames: 6, reach: 0.4 } as const;
+export const BODY_MOVE = { frames: 8, reach: 0.5 } as const;
+export const BODY_SCALE = 0.72;
+
 export type Rig = {
   root: Group;
   materials: EngineMaterials;
   grid: GridHelper;
   shadow: Mesh;
+  surface: number;
   swarm: InstancedMesh | null;
   light: PointLight | null;
   parts: Record<string, Object3D>;
@@ -66,7 +72,7 @@ export function applyPose(o: Object3D, p: PartPose) {
   if (p.scale !== undefined) o.scale.setScalar(Math.max(p.scale, 0.0001));
 }
 
-export function createKit(options: { floor?: number; unitGeometry?: BufferGeometry; unitIdle?: UnitIdle } = {}) {
+export function createKit(options: { floor?: number; unitGeometry?: BufferGeometry; unitIdle?: UnitIdle; surface?: number } = {}) {
   const m = createMaterials();
   const root = new Group();
   const parts: Record<string, Object3D> = {};
@@ -239,6 +245,7 @@ export function createKit(options: { floor?: number; unitGeometry?: BufferGeomet
     materials: m,
     grid,
     shadow,
+    surface: options.surface ?? 0,
     swarm,
     light,
     parts,
