@@ -34,6 +34,8 @@ For Omega Labs' WEB3-native operations, this enables secure, scalable red teamin
 
 ## How It Works
 
+**Clarification on Source:** Per the blocking clarification q1, capabilities and workflows are derived at high level from repository READMEs and documentation inspection. Structure uses prompt templates only; no low-level code details or invented facts are included.
+
 **Narrative Recount**
 
 Omega Labs, operating in the WEB3 space with decentralized protocols and agent-driven dApps, faced challenges in aligning security findings across teams for their authorized staging environments. Using Purple Team, an engagement begins with confirmed written permission for a specific system. The process captures a finding from red-team activity, aligns it with the expected blue-team detection, determines a verdict, and records everything in a single posture ledger. This bridges previously separate observations into collaborative flow, all while preserving target integrity — critical for WEB3 where on-chain changes carry high risk. The result is auditable documentation that supports enterprise compliance and joint decision-making. The framework supports an 8-operator kill chain with recon engine and arsenal for web/CTF/source/smart contract domains. All scaled outcomes remain projected.
@@ -99,7 +101,5 @@ Written permission is the non-negotiable foundation, scoping the exact system be
 ### What projected enterprise benefits does Purple Team offer?
 
 Purple Team projects benefits including streamlined red/blue collaboration, enhanced detection visibility without target impact, centralized auditable reporting for compliance, permission-first model for enterprise programs, and differentiation through unified orchestration.
-
-**Source Note:** Capabilities and workflows are derived at high level from repository READMEs and documentation inspection, structured using prompt templates for consistency. No low-level code details or invented facts are included.
 
 **META suggestions:** Incorporate natural keywords such as "purple team collaboration", "red blue team orchestration", "posture ledger security", "web3 decentralized threats", "collaborative security visibility", "written permission security testing". Structure with direct Q&A and benefits lists for answer engines. Frontmatter meta already reflects projections. Target queries on unified security for complex WEB3 environments.
