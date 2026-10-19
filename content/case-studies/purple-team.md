@@ -1,111 +1,220 @@
 ---
-title: "Purple Team: authorized multi-agent security testing with an existing coding agent"
+title: "Purple Team: an authorized offensive-security framework driven by your AI coding agent"
 product: "Purple Team"
-summary: "Purple Team is a multi-agent offensive-security framework for authorized testing. It runs a recon, exploit, and report kill chain driven by an AI coding agent the operator is already signed into, from a browser War Room or the CLI."
-problem: "Offensive security work sits behind years of practice and expensive tooling. Purple Team is designed to put authorized bug-hunting within reach of people who have not had that access."
+summary: "Purple Team is a multi-agent offensive-security framework for authorized testing. It is designed to run recon, exploit, and report as one mission, driven by an AI coding agent the operator already uses, from a browser War Room or the command line. The mission, recon, evidence, and approval stages are implemented, and the exploit operators are still in progress. Scope checks and retests are built into the workflow."
+problem: "Offensive security work sits behind years of practice and expensive tooling. An AI agent that can run commands and send traffic needs written scope, approval gates, and evidence before its results can be trusted."
 seoTitle: "Purple Team: authorized AI-agent security testing"
-seoDescription: "Purple Team is an offensive-security framework for authorized testing. A connected local AI coding agent drives recon, exploit and report."
+seoDescription: "Purple Team is an offensive-security framework for authorized testing. An AI agent drives recon and reporting with scope checks; exploits are in progress."
 modified: "2026-10-19"
 tags:
   - "offensive security"
   - "authorized testing"
   - "multi-agent"
   - "AI coding agents"
+  - "scope and approvals"
 sources:
   - title: "Purple Team README"
     path: "swcstudiospace/purple-team, README.md"
   - title: "Purple Team SECURITY.md"
     path: "swcstudiospace/purple-team, SECURITY.md"
+  - title: "Scope and authorization model"
+    path: "swcstudiospace/purple-team, docs/SCOPE_AND_AUTHORIZATION.md"
+  - title: "Getting started guide"
+    path: "swcstudiospace/purple-team, docs/GETTING_STARTED.md"
+  - title: "Arsenal gate and egress scope code"
+    path: "swcstudiospace/purple-team, src/arsenal/index.ts"
+  - title: "War Room HTTP server"
+    path: "swcstudiospace/purple-team, src/server.ts"
+  - title: "Command-line entry point"
+    path: "swcstudiospace/purple-team, src/cli.ts"
+  - title: "Package manifest"
+    path: "swcstudiospace/purple-team, package.json"
 faq:
   - q: "Does Purple Team need its own API key?"
-    a: "The README's quick start is keyless. After you connect a local agent in Settings (Claude Code, Codex, Hermes, OpenCode, or Oh My Pi), no key is required for the mission engine. You can instead set a provider key and skip the connect step."
-  - q: "Can it run without a hosted model?"
-    a: "Yes. The README describes running fully offline on a local model. It defaults to Ollama and can point at any OpenAI-compatible server, such as LM Studio, vLLM, or llama.cpp."
+    a: "No, not for the quick start. The README describes a keyless path: after the operator connects a local agent in Settings, such as Claude Code, Codex, Hermes, OpenCode, or Oh My Pi, the mission engine runs without a key. The operator can instead set a provider key and skip the connect step."
+  - q: "Can Purple Team run without a hosted model?"
+    a: "Yes. The README describes a fully offline run on the operator's own model. It defaults to Ollama and can point at any OpenAI-compatible server, such as LM Studio, vLLM, or llama.cpp. Tool calls are driven over text, so the built-in tools work even on local models without native function calling."
   - q: "Can Purple Team be pointed at any target?"
-    a: "No. The README says to point it only at systems you own or have explicit, written permission to test, and SECURITY.md asks for explicit written authorization from the system owner before use."
-published: true
+    a: "No. The README says to point it only at systems the operator owns or has explicit, written permission to test. SECURITY.md asks for written authorization from the system owner, a defined scope, and rules of engagement before use. Once a mission target is set, networked tools refuse hosts outside that scope."
+  - q: "Does a hosted model provider receive target data?"
+    a: "It can. Hosted providers receive the model id, prompts, context, generated output, and request metadata needed to serve a request. Novita is opt-in, and the README advises reviewing its privacy policy and terms before sending sensitive target data. A local model endpoint keeps requests on the host the operator configures."
+published: false
 ---
 
-## The problem
+# Purple Team: an authorized offensive-security framework driven by your AI coding agent
 
-Offensive security work, in the README's account, sits behind years of practice and expensive tooling. Purple Team's stated bet is that a coordinated agent swarm can put real bug-hunting within reach of people who have never had that access, across web apps, CTFs, smart contracts, source code, and embedded or robotics open-source projects. The README says its status sections separate what already works from what is still a bet.
+## What is Purple Team, and who is it for?
 
-## How it works
+Purple Team is a local, multi-agent offensive-security framework for authorized testing, designed to run recon, exploit, and report through an AI coding agent the operator already uses. Exploit operators are still in progress. It is for practitioners who test systems they own or are explicitly authorized to test.
 
-The README introduces Purple Team as "a multi-agent offensive-security framework, built to turn the AI coding agent you already run into a zero-day hunter." Pointed at an authorized target, the kill chain runs as recon → exploit → report. It runs from a browser War Room or from the CLI, and it is driven by the agent the operator is already signed into: Claude Code, Codex, Hermes, OpenCode, or Oh My Pi. The README describes the keyless path as "No new API keys, no cloud tenant, no second bill," and describes the connected agent as the brain, with Purple Team as the framework bolted around it.
+## What problem does it solve?
 
-In the War Room, the operator opens **Settings**, connects a local agent, and describes a target to **Op Admiral** in plain English before launching. The README states that the agent connected this way is the brain and that no key is required.
+### At a glance
 
-The README's architecture diagram places Mission Control, a Target Model, and an Arsenal of tools around an agent cell of eight operators: Recon, Scanner, Exploiter, Infiltrator, Exfiltrator, Ghost, Coordinator, and Analyst. Below the cell it lists an Evidence Vault, a Credential Store, and a Findings Ledger, above an OPSEC layer, a comms channel, and an LLM backbone. The operator table maps each operator to a MITRE ATT&CK tactic and a function:
+- Runs recon, exploit, and report as one mission, from a browser War Room or the command line.
+- Works with a local AI coding agent the operator is already signed into, or with a model the operator runs.
+- Refuses networked actions against hosts outside the written scope.
+- Records evidence and findings, and requires a retest before a finding is treated as confirmed.
+- Labels each component as stable, experimental, in development, or planned.
 
-- **Recon** covers OSINT, network discovery, and asset enumeration.
-- **Scanner** covers vulnerability scanning and service fingerprinting.
-- **Exploiter** covers exploitation and payload delivery.
-- **Infiltrator** covers post-exploitation and privilege escalation.
-- **Exfiltrator** covers data extraction and credential harvesting.
-- **Ghost** covers persistence, stealth, and cleanup.
-- **Coordinator** covers mission control and orchestration.
-- **Analyst** covers pattern analysis and reporting.
+Offensive security work sits behind years of practice and expensive tooling. The project's README says its bet is that a coordinated set of agents can put authorized bug-hunting within reach of more practitioners. The areas it names are web apps, capture-the-flag challenges, smart contracts, source code, and embedded or robotics open-source projects. The README also says its status sections separate what already works from what is still a bet.
 
-The Arsenal is the tool layer. Built-in tools are available by default, and an opt-in full set adds adapters. The README says the dangerous and catalog-only drivers, such as metasploit, hydra, pacu, and frida, sit "behind narrow approved paths rather than generic execution."
+An AI agent that can run commands and send network traffic creates a second problem. The operator has to show what was in scope, what ran, what evidence came back, and whether a fix held. The project's scope model says a mission may be aggressive, but the system must still keep scope, evidence, and operator accountability intact.
 
-## Operational flow
+## Why do existing approaches fall short?
 
-1. **Confirm written permission for each target.** The README says to point Purple Team "only at systems you own or have explicit, written permission to test." SECURITY.md asks the operator to obtain explicit written authorization from the system owner and to define clear scope and rules of engagement.
-2. **Connect a local agent or set a provider key.** In **Settings**, connect Claude Code, Codex, Hermes, OpenCode, or Oh My Pi. Alternatively, set `OPENROUTER_API_KEY`, `VENICE_API_KEY`, `ANTHROPIC_API_KEY`, or `OPENAI_API_KEY` and skip the connect step.
-3. **Describe the target and launch.** Describe the target to Op Admiral in plain English and launch. The README states the kill chain can be run from a browser War Room or from the CLI.
-4. **Recon.** The recon engine "drives nmap / DNS / HTTP / fingerprinting; every finding traces to real tool output."
-5. **Exploit and post-exploitation.** Exploiter, Infiltrator, Exfiltrator, and Ghost run the same tool-backed ReAct loop as recon. The README states that coordinated swarm exploitation across these operators is not yet proven.
-6. **Scope check during the run.** Once a mission target is set, built-in networked tools refuse off-scope public hosts and report `SCOPE DENIED`. The README says this containment is on by default and that the refusal does not apply to the target and its subdomains, or to loopback and private addresses.
-7. **Report.** The Analyst operator covers pattern analysis and reporting. The README says the coordinated-disclosure pipeline produces drafts only, and a human sends them.
-8. **Record results in the Findings Ledger.** Each discovered mission finding is mirrored into a persistent findings ledger. Mirroring deduplicates by title and target, so a finding re-emitted across ticks updates in place. Read-only API views, such as blue coverage gaps and hardening plans, read from the stored ledger.
+This page does not compare other products. It describes the gaps that Purple Team's own documents address.
 
-## Agents and models
+- **Broad execution with no scope record.** The scope model rules out a generic execution surface for broad exploitation or credential tooling.
+- **Findings that cannot be traced.** The same model says findings need evidence and retests before they become confident claims.
+- **A second bill for every run.** The README presents its keyless path as needing no new API keys, no cloud tenant, and no second bill.
+- **Reach beyond the target.** Once a mission target is set, the arsenal checks each networked call against the authorized scope before the tool runs.
 
-The keyless path works with five local agents named in the README: Claude Code, Codex, Hermes, OpenCode, and Oh My Pi. Slow local agents can be given more time through `T3MP3ST_LOCAL_AGENT_TIMEOUT_MS` for each CLI call, `T3MP3ST_TASK_TIMEOUT_MS` for mission tasks, and `T3MP3ST_GENERAL_TIMEOUT_MS` for planning requests, all in milliseconds.
+## The approach
 
-Claude Code session reuse is disabled by default. The README gives the reason: a resumed session "may retain provider-side context and ambient tool authority outside the Arsenal receipt boundary." An operator who trusts the local Claude Code configuration can set `T3MP3ST_TRUST_CLAUDE_SESSION=1`. The README adds that this choice "must not be treated as an Arsenal-enforced sandbox."
+Purple Team starts with a plain-language mission contract and records each step under it. The scope model lists seven layers in order: human intent, scope receipt, tool gate, evidence ledger, finding ledger, retest, and memory proposal. Each layer answers a reviewer's question: which target is in scope, which action class is approved, and which output supports each claim.
 
-Hosted providers use keys. The README lists OpenRouter, Venice, Anthropic, and OpenAI keys, and also names `XAI_API_KEY` for Grok Build (`grok-build-0.1`) and `NOVITA_API_KEY` for Novita AI. The README describes Novita as an opt-in third-party hosted provider: requests send the selected model id, prompts and context, generated output, and request metadata to Novita. It advises reviewing Novita's privacy policy and terms before sending sensitive target data, and states that Purple Team does not claim independent assurance for sensitive workloads.
+Each tool or adapter runs in one of four execution modes. Safe command covers local-read or lab-safe work. Receipt required covers active, networked, or credential-adjacent work. Catalog only covers known capabilities that should not run through generic command execution. Import only covers evidence brought in from outside.
 
-For a fully offline run, the README says to use your own model. It defaults to Ollama and can point at any OpenAI-compatible server, such as LM Studio, vLLM, or llama.cpp. After `npm run build` from a git clone, the README's setup is `npx tempest`, then "Change default provider," then local. The README says tool-calling is driven over text, so the Arsenal runs even on models without native function-calling.
+The framework uses eight operators in one agent cell: Recon, Scanner, Exploiter, Infiltrator, Exfiltrator, Ghost, Coordinator, and Analyst. The README maps each to a MITRE ATT&CK tactic. Recon is the live stage. The README describes the later operators as scaffolded or experimental, and it says the coordinated swarm is not yet proven.
 
-## Coverage and status
+Team archetypes add a defensive view of the same work. Black, blue, and white teams each have their own arsenal grant table. A purple orchestrator correlates their outputs into one posture ledger. Blue views show coverage gaps and a severity-tiered hardening plan, both read from the stored findings.
 
-The table below repeats the status words from the README's "What ships today" table. The README's "Coverage by domain" table uses its own labels, and this page does not merge the two. Benchmark results are not repeated here.
+## How does it work?
 
-| Component | Status |
-|---|---|
-| Recon engine | Stable |
-| Mission engine, War Room, and Op Admiral | Stable, keyless through a connected local agent |
-| Arsenal, MCP server, and HTTP API | Stable |
-| Egress-scope containment | Stable, on by default |
-| Coordinated-disclosure pipeline | Stable, drafts only |
-| White-box source analysis | Experimental |
-| DeFi (Damn Vulnerable DeFi) | Experimental, reproduces known exploit classes |
-| Exploiter, Infiltrator, Exfiltrator, Ghost | Experimental |
-| Advanced modules (cloud, persistence, swarm, cognition) | Planned, interface-only |
-| Self-improvement loop | Research |
+The README gives the kill chain as recon, exploit, and report. The steps below follow the code that enforces each stage. Each step is a control or a record.
 
-The README's "Coverage by domain" table lists the following:
+1. **Set the scope.** When a target is added, the server rebuilds the arsenal's egress scope from the mission's targets. The scope admits those target hosts and their subdomains, plus loopback and private addresses.
+2. **Request approval for an action.** An approval request names an action class and a target. Wildcard targets are refused for active actions, and a whole-subdomain wildcard needs explicit opt-in.
+3. **Approve for a set time.** An approval records who approved it and when it expires. The default window is 30 minutes.
+4. **Gate risky tools.** A tool in a gated risk tier cannot run until it is approved, either interactively or from a pre-authorized list. Built-in probes are ungated by default and rely on the egress gate.
+5. **Refuse out-of-scope hosts.** Before any tool handler runs, the arsenal checks the run's tool allowlist and then the egress scope. An out-of-scope target returns a SCOPE DENIED result.
+6. **Run recon.** The recon engine performs network discovery, DNS lookups, and HTTP fingerprinting. The README says each finding traces to real tool output.
+7. **Save evidence.** Evidence entries link to a mission, an operation, or a finding. Reads of the evidence list pass through a redaction step.
+8. **Mirror findings without duplicates.** Each mission finding is mirrored into the findings ledger. Matching uses title and target, so a finding that appears again on a later pass updates the existing record.
+9. **Retest before confirming.** A retest record starts as queued and can end as passed, failed, or blocked.
+10. **Report in draft.** Coordinated-disclosure output and bounty-platform connectors prepare drafts only. A human must review and confirm before anything is submitted.
 
-| Domain | Status |
-|---|---|
-| Network / Infra | Recon: Stable (live nmap, DNS and HTTP engine). Lateral and privilege escalation: Experimental. |
-| Blockchain, smart contracts | Reproduction only, not novel discovery |
-| Cloud | In development |
-| Mobile | In development |
-| Identity / AD | In development |
-| Binary / RE | In development, needs specialized tooling |
+### Example workflow (illustrative scenario)
 
-On the swarm, the README is direct: "The engine is real; the swarm is the part still earning its stripes." Each downstream operator runs the same tool-backed loop as recon, but the README says end-to-end swarm exploitation is unbenchmarked and still unreliable.
+This scenario is invented to show how the steps connect. It does not describe a real engagement.
 
-## Authorized use
+A practitioner has written permission to test a staging web application at staging.example.com. She opens the War Room, describes the application to Op Admiral in plain English, and adds the host as the mission target. The server rebuilds the egress scope from that target (step 1).
 
-The README opens its authorized-use section by describing Purple Team as "an **offensive** security tool, built for **authorized** testing, research, and education." It says to point the tool "only" at systems you own or have explicit, written permission to test, and it places responsibility on the operator: "you alone are responsible for how you use this software and for staying inside the law and your rules of engagement." The software is provided "as-is under the MIT license, with no warranty and no liability" for any damage, loss, or misuse.
+During a run, an agent proposes a networked action against a host the owner did not list. The arsenal refuses it before the handler runs and returns SCOPE DENIED (step 5). She then requests approval for a networked action against the staging host and approves it for 30 minutes (steps 2 and 3). Recon output is saved as evidence linked to the mission (step 7). One finding is mirrored into the findings ledger (step 8).
 
-SECURITY.md describes Purple Team as designed for "authorized penetration testing and red team operations only." Before use, it asks the operator to obtain explicit written authorization from the system owner, define clear scope and rules of engagement, ensure compliance with applicable laws and regulations, and document all testing activities. It also states the following:
+After the owner ships a fix, she opens a retest on that finding. The retest starts as queued. She saves fresh evidence and records whether the retest passed or failed (step 9). The report is a draft, and she reviews it before anything is sent (step 10).
 
-- Test only against authorized targets, and never exceed authorized scope.
-- Use test or dummy data for demonstrations, and do not exfiltrate real sensitive data.
-- SECURITY.md points to `docs/SCOPE_AND_AUTHORIZATION.md` as the working model for the API and UI. The file describes human intent, scope receipts, tool gates, evidence, findings, retests, and accepted memory.
+### Agents and models
+
+Purple Team connects to five local agents: Claude Code, Codex, Hermes, OpenCode, and Oh My Pi. Connecting one in Settings needs no API key.
+
+Slow local agents can be given more time. Three settings, in milliseconds, control the time allowed for each agent call (`T3MP3ST_LOCAL_AGENT_TIMEOUT_MS`), each mission task (`T3MP3ST_TASK_TIMEOUT_MS`), and each planning request (`T3MP3ST_GENERAL_TIMEOUT_MS`).
+
+Session reuse for Claude Code is off by default. A resumed session may keep provider-side context and tool authority outside the Arsenal's receipt boundary. An operator who trusts the local Claude Code configuration can set `T3MP3ST_TRUST_CLAUDE_SESSION=1`. The README says that choice must not be treated as an Arsenal-enforced sandbox.
+
+Hosted providers use API keys. The README names `OPENROUTER_API_KEY`, `VENICE_API_KEY`, `ANTHROPIC_API_KEY`, and `OPENAI_API_KEY`. It also names `XAI_API_KEY` for Grok Build and `NOVITA_API_KEY` for Novita AI.
+
+Novita is an opt-in third-party provider. Its requests send the selected model id, prompts and context, generated output, and request metadata to Novita. The README advises reviewing Novita's privacy policy and terms before sending sensitive target data. Purple Team does not claim independent assurance for sensitive workloads.
+
+For a fully offline run, the operator points Purple Team at a local model. The default is Ollama at a local address, and any OpenAI-compatible server works, such as LM Studio, vLLM, or llama.cpp. Tool calls are driven over text, so the built-in tools work on models without native function calling.
+
+## What is the integration and security posture?
+
+This section states what is signed, which operations use keys the operator holds, and what runs off-chain. Purple Team's package manifest lists no web3 or blockchain library. The README places smart-contract work in reproduction only, and it marks that area experimental.
+
+**Responsibility.** The software is licensed under MIT and provided as-is, with no warranty. The README says the operator alone is responsible for lawful use and for staying inside their rules of engagement. The security policy also asks operators to use test or dummy data for demonstrations, not to exfiltrate real sensitive data, and to keep records of all testing.
+
+**What is signed.** [NEEDS CONFIRMATION: whether any approval, scope receipt, evidence entry, or finding is cryptographically signed anywhere outside the paths reviewed.] In the paths reviewed, approvals, evidence, and findings live in server-side records. The approval handler sets a status, an approver, and an expiry. The server state file is plain JSON. No signing step appears in those paths.
+
+**What uses keys the operator holds.** Hosted model calls use provider keys that the operator sets as environment variables. Subscription sign-ins keep their credentials on the server. A server that listens beyond loopback will not start until the operator sets a bearer secret.
+
+**What runs off-chain.** Purple Team's operations are off-chain. Approvals, scope checks, evidence, findings, and retests are held by the local server. A model call goes to the provider the operator selected, and that provider receives the prompt and context. The code reviewed records no operation on a public ledger.
+
+**Controls in code.** The egress scope gate refuses out-of-scope networked calls before they run. Gated tools stay inert until approved. Evidence list responses pass through a redaction step. Bounty-platform connectors submit only after a human confirms.
+
+**Integrations.** The command line starts missions through the local HTTP API. An MCP server exposes a recon tool to MCP-aware agents. The Docker setup binds the API to 127.0.0.1, so it is reachable only from the local machine.
+
+## What is the current status?
+
+**Implemented**
+
+- Mission engine, War Room, and Op Admiral, keyless through a connected local agent. Cited in `src/server.ts` at the mission start route.
+- Recon engine. Cited in `src/recon/index.ts`.
+- Egress scope gate, on by default. Cited in `src/arsenal/index.ts`.
+- Approval gate for gated tools. Cited in `src/arsenal/approval.ts`.
+- Arsenal, MCP server, and HTTP API. Cited in `src/mcp-server.ts` and `src/server.ts`.
+- Evidence, findings, and retest records. Cited in `src/server.ts`.
+- Blue gap and hardening views. Cited in `src/server.ts`.
+- Coordinated-disclosure drafts. Cited in `src/integrations/bounty.ts` and `package.json`.
+- Local agent connections. Cited in `src/agent/local-agents.ts`.
+- Hosted and local model providers. Cited in `src/config/index.ts`.
+
+**In progress** (the README marks these as experimental or in development)
+
+- White-box source analysis. Cited in `src/recon/whitebox.ts`.
+- Smart-contract reproduction of known exploit classes. Cited in the README status table.
+- Exploiter, Infiltrator, Exfiltrator, and Ghost operators. Cited in the README status table. The swarm is not yet proven.
+- Network-domain stages beyond recon. Cited in the README coverage table.
+- Cloud, mobile, identity, and binary domains. Cited in the README coverage table.
+
+**Planned**
+
+- Advanced modules for cloud, persistence, swarm, and cognition. Interface-only in `src/stubs/`.
+- Self-improvement loop. It records lessons and proposals today. Feeding them back into planning is on the roadmap. Cited in the README status table.
+
+Maturity signals: the 20 most recent commits in the repository are dated from 2026-10-10 to 2026-10-19. The repository has 579 files whose names match test patterns, counted outside node_modules.
+
+## What outcomes are intended?
+
+- **Projected:** Authorized engagements keep scope, approvals, evidence, and findings in records a reviewer can read. Basis: the server records and checks described above, and the reviewer checklist in the scope model.
+- **Projected:** Findings get a retest before anyone treats them as confirmed. Basis: the retest states and the rule that findings need retests first in the scope model.
+- **Projected:** Owners of tested systems receive a fix plan and a retest record they can check. Basis: the scope model's example of a fix plan, and the blue hardening view.
+- **Projected:** Teams that run offense, detection, and oversight archetypes get one correlated posture view. Basis: the purple synthesis route and the team description in the getting started guide.
+
+## Frequently asked questions
+
+### Does Purple Team need its own API key?
+
+No, not for the quick start. The README describes a keyless path: after the operator connects a local agent in Settings, such as Claude Code, Codex, Hermes, OpenCode, or Oh My Pi, the mission engine runs without a key. The operator can instead set a provider key and skip the connect step.
+
+### Can Purple Team run without a hosted model?
+
+Yes. The README describes a fully offline run on the operator's own model. It defaults to Ollama and can point at any OpenAI-compatible server, such as LM Studio, vLLM, or llama.cpp. Tool calls are driven over text, so the built-in tools work even on local models without native function calling.
+
+### Can Purple Team be pointed at any target?
+
+No. The README says to point it only at systems the operator owns or has explicit, written permission to test. SECURITY.md asks for written authorization from the system owner, a defined scope, and rules of engagement before use. Once a mission target is set, networked tools refuse hosts outside that scope.
+
+### Does a hosted model provider receive target data?
+
+It can. Hosted providers receive the model id, prompts, context, generated output, and request metadata needed to serve a request. Novita is opt-in, and the README advises reviewing its privacy policy and terms before sending sensitive target data. A local model endpoint keeps requests on the host the operator configures.
+
+## What is the next step?
+
+Request a technical briefing or early access through the site's contact page. Ask for the scope model, the approval flow, and the current status list in writing. This page does not cover commercial terms.
+
+## Source notes
+
+Paths are relative to the `purpleteam` repository (`swcstudiospace/purple-team`) unless noted.
+
+- `README.md`
+- `SECURITY.md`
+- `docs/SCOPE_AND_AUTHORIZATION.md`
+- `docs/GETTING_STARTED.md`
+- `package.json`
+- `src/server.ts`
+- `src/cli.ts`
+- `src/index.ts`
+- `src/arsenal/index.ts`
+- `src/arsenal/approval.ts`
+- `src/llm/index.ts`
+- `src/config/index.ts`
+- `src/agent/local-agents.ts`
+- `src/integrations/bounty.ts`
+- `src/mcp-server.ts`
+- `src/recon/index.ts`
+- `src/recon/whitebox.ts`
+- `src/stubs/`
+- Git history: last 20 commits, read with `git log -n 20 --date=short`.
+- Test file count: `find` for `*.test.*` and `*.spec.*` outside `node_modules`.
