@@ -3,6 +3,7 @@ import { ButtonLink } from "@/components/ButtonLink";
 import { BookingFlow } from "@/components/booking/BookingFlow";
 import { JsonLd } from "@/components/JsonLd";
 import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
+import { AGENT } from "@/convex/lib/site";
 import { booking } from "@/lib/content";
 import { isDark } from "@/lib/rigs/states";
 import { ORG_ID, pageSchema } from "@/lib/schema";
@@ -11,7 +12,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata({ ...booking.seo, path: "/book" });
 
 const labels = [
-  { key: "host", text: "AI host · Google Meet" },
+  { key: "host", text: `${AGENT} · Embedded video room` },
   { key: "pad", text: "30-min intro call" },
   { key: "slots", text: "Pick a time" },
   { key: "mast", text: "Invite on its way" },

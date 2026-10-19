@@ -1,0 +1,249 @@
+# Requirements: Ming Chen, Solutions-Architect PAL on Tavus (milestone v2.2 Live Launch)
+
+**Defined:** 2026-10-13
+**Core Value:** Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified lead and a draft architecture, without ever quoting prices, dates or binding scope.
+
+Sources: the owner decisions of 2026-10-13, `.planning/milestones/v2.0-MILESTONE-AUDIT.md` (human_checks, tech_debt), `.planning/milestones/v2.1-MILESTONE-AUDIT.md` (U-1, U-2b, the SMS operator steps), MEETINGS-SETUP.md (the human QA script and the SMS provider setup) and the Live launch inventory.
+
+Who does the work, marked on every requirement:
+- **[code]**: repo change with tests, no live provider write.
+- **[operator]**: a live step by a human operator against a provider (Tavus, Mobile Message, Convex env).
+- **[owner]**: a live step or sign-off only the owner can give.
+
+Order: FIX and OPTIN land and pass the gate before PROV; PROV, SMS-01 and SMS-02 finish before the CALL session; DEV and MAIL run in or around that session; SCR is independent code and lands and deploys before the CALL session. Standing rules apply to every surface: 0.70 glass tint everywhere; no price, date, effort or team size; no invented clients; the brand says SI, never AI.
+
+## v2.2 Requirements
+
+### Code fixes before the live call (FIX)
+
+- [x] **FIX-01** [code]: When a visitor agrees aloud to keep talking, the `swc_prepare_voice_followup` request that the provisioned tool delivers carries `consent` as a native boolean `true` (the body template carries `consent` only as the exact `"{consent}"` placeholder, which Tavus renders as the argument's native boolean), so the voice route opens the audio-only room; a string, missing or false `consent` is still refused before any provider work (F6)
+- [x] **FIX-02** [code]: The chapter frame on the room opens when Ming's presentation `screenVideo` track starts and closes when it stops, so a slide she presents shows in the room without relying on the assumed `canvas_show_page`/`canvas_stop` tool names, which neither the Tavus presentation skill page nor the `conversation.tool_call` schema documents (F12)
+- [x] **FIX-03** [code]: A presentation cue that names a Tavus `document_id` opens the chapter whose PDF `scripts/tavus-pal.mjs` uploaded under that id; an id that maps to no chapter keeps the chapter already open (or the plan loaded on the notes) and never opens a page outside that chapter's PDF (F12)
+- [x] **FIX-04** [code]: Ming's lines in the room transcript and captions pass the same banned-content guard as the draft card before they render, so a price, date, effort or team-size phrase she speaks is never shown as text on the page; her audio is unchanged (F14)
+- [x] **FIX-05** [code]: After an intro call ends, that call's notes (passed through the banned-content guard, with no email address) are retained in the Hindsight bank that recall reads, tagged only with the visitor's participant tag, so a returning visitor's recall finds their own notes and never another visitor's; with `TAVUS_MEMORY=off` nothing is retained
+- [x] **FIX-06** [code]: A failed Hindsight retain or recall is logged with the meeting id and the failure reason, never the visitor's email, tag or note text, and never blocks or delays the owner recap or the attendee emails (IN-05)
+- [x] **FIX-07** [code]: A caller who submits an existing booking's email and exact slot gets a response with no card token and no `/meeting/<cardToken>` link; the meeting link reaches only the booking's email address and, after double opt-in, its confirmed number (U-2b)
+- [x] **FIX-08** [code]: With FIX-01 to FIX-07 and OPTIN-01 to OPTIN-05 in place, tests, lint, build and `node scripts/tavus-pal.mjs --dry-run` (meet and `--outbound`) pass and both system prompts stay under 5,000 tokens, before any re-provisioning
+
+### SMS double opt-in (OPTIN)
+
+- [x] **OPTIN-01** [code]: The booking checkbox copy tells the visitor they will get one text asking them to reply to confirm, and that no meeting or plan text is sent until they do
+- [x] **OPTIN-02** [code]: A booking with the box ticked and a valid Australian mobile sends exactly one confirmation text that names Spectrum Web Co, asks for a reply of YES and carries no link, and stores the number as pending, not consented
+- [x] **OPTIN-03** [code]: A YES reply from that number, verified through the signed inbound webhook, records consent for the `invite` and `plan` kinds and then sends the meeting link text once
+- [x] **OPTIN-04** [code]: A number that has not replied YES receives no text other than the single confirmation request: no meeting link text, no plan link text and no mid-call `sms-plan` text, and Ming's mid-call text request says a text needs a confirmed number
+- [x] **OPTIN-05** [code]: A STOP reply or a provider unsubscribe at any point, before or after confirmation, records the opt-out and no further text goes to that number; a later booking with the box ticked does not clear a stored STOP and sends no confirmation request to it
+
+### Memory identity (MEM)
+
+Owner decision (2026-10-13), prompted by the Greptile P1 on PR #30. Call memory trusts a visitor only after they prove they own the booking email by joining through the emailed link.
+
+- [x] **MEM-01** [code]: Each booking gets a secret email key. The key travels only in the meeting link of emails sent to the booking's own address, inside the URL fragment. Joining the room with that key marks the meeting email-verified, on the new, rejoin and adopted paths. A missing or wrong key joins normally without marking it.
+- [x] **MEM-02** [code]: A call whose meeting is not email-verified starts with no Tavus memory tags and retains no Hindsight notes, and its recall tool answers as it does when no note exists. The consented voice follow-up uses memory tags only when its meeting is email-verified.
+- [x] **MEM-03** [code]: The key never appears in the booking reply, an SMS text, an owner email, a calendar invite or a log line, and the room removes it from the address bar once it has read it.
+- [x] **MEM-04** [code]: MEETINGS-SETUP and Ming's knowledge base say that call memory works only when the visitor joins through the link in their email.
+
+### Desktop scrolling (SCR)
+
+Owner request (2026-10-14): scrolling a page with the wheel or trackpad on a desktop "snaps onto the text", and it should be removed. A reproduction on the merged build showed the cause is the scripted scroll detent in the motion layer (`setupSticky`): on a fine-pointer desktop with motion enabled it cancels wheel events and glides the page onto each text block. No existing requirement covers scroll behaviour, so these three are new.
+
+- [x] **SCR-01** [code]: Mouse-wheel and trackpad scrolling on a desktop is native on every page that mounts the spine: no page script cancels a wheel event, no text block catches or holds the page, and nothing glides or springs the page after the input ends, so a flick ends exactly where native scrolling would put it.
+- [x] **SCR-02** [code]: The scroll-snapping engine is removed completely: `setupSticky` with its stop measurement, the detent engine and the tests that pin only them. No dead import, listener or constant remains. The unrelated device-pixel helper `lib/motion/snap.ts` and its test stay.
+- [x] **SCR-03** [code]: Every other scroll behaviour is unchanged (keyboard, scrollbar and touch scrolling, reduced motion, anchor and hash links under the fixed header, the load-time top pin, the FAQ pin, the spine's scroll-scrubbed timeline and reveals, the room's scroll-into-view), and tests, lint, build and `npm run preflight` pass.
+
+### Wording (WORD)
+
+Owner request (2026-10-14): "Can you remove some of the phrasing our saying Ming is an SI Host? It's already in the disclaimers, it doesn't really need to be stated further than that if i am being honest, it's just Ming". The nature of Ming is stated once, in the disclaimers (Tavus's spoken and on-screen disclosure, the room's pre-join notice, the booking consent line, the terms and privacy pages, the room name tag and her answer when asked); elsewhere she is "Ming". No existing requirement covers this wording, so these three are new.
+
+- [x] **WORD-01** [code]: Visitor-facing copy says "Ming" and does not restate that she is an SI host: the booking page hint, stage and rig labels, the plan-flow step, the intro-call and booking copy in `lib/content.ts`, the confirmation, invitation and owner-notification emails, the calendar invite description, the guide's body, the introducing blog post and the README no longer say "our SI host", "an SI video host" or "an SI Solutions Architect host". Every disclaimer stays word for word, and share previews and metadata (the `/book` meta description and the guide's title, description and SEO title) are kept and flagged for the owner.
+- [x] **WORD-02** [code]: What Ming says does not restate it either: the per-call greeting opens "I'm Ming" with no title, the per-call context tells her to introduce herself as just Ming and to say what she is only when asked, the PAL system prompt's identity paragraph stops calling her an SI Solutions Architect host, and the knowledge base's greeting examples, FAQ and invite description say Ming. The instructions that answer "are you a person?" are untouched. Both PAL prompts stay under 5,000 tokens, and tests, lint, build and `npm run preflight` pass.
+- [x] **WORD-03** [operator]: After the change is merged and deployed, both PALs are re-provisioned in place and the `swc-ming` documents recrawled so the new prompt and documents reach live calls; both `--check` commands exit 0 and every document is ready (authorised by the owner on 2026-10-14 under the phase 38 scope). Done 2026-10-14: meet `p3d4964b89c3` and voice `p59f24f7ac73` updated in place, 38 `swc-ming` documents ready, meet check 0 drift / 102 ok / 1 unknown, voice check 0 drift / 101 ok / 1 unknown.
+
+### Product example build plans (EX)
+
+Owner request (2026-10-14): the example build plans should be built out properly, using Spectrum Web Co's own products the way the Notion "Agent Substrate — Build Plan" is a worked example. The five generic plans stay. Five product plans are added beside them.
+
+- [x] **EX-01** [code]: The catalogue has `omega-prime`, `agent-substrate`, `agent-swarm`, `purple-team` and `ming`, each with a spoken draft, a first slice, two open questions and two shapes. Each has a four-step flow, a one-page chapter PDF, a practice transcript and a practice mock. No price, date, effort or team size. Purple Team's plan changes nothing on a target and assumes written permission already exists.
+- [x] **EX-02** [code]: Plan ids, chapter slugs and the build-plan tool enum all come from that catalogue. Both PAL dry-run prompts stay under 5,000 tokens. Tests, lint and the typecheck pass.
+- [x] **EX-03** [operator]: The five new chapter PDFs and the five new knowledge documents reach Tavus on an owner-authorised provision and recrawl. Done 2026-10-15, authorised in this session ("1"): meet `p3d4964b89c3` and voice `p59f24f7ac73` updated in place, 48 `swc-ming` documents ready, Sydney `TAVUS_CHAPTER_DOCUMENTS` read back as the eleven-chapter map, meet check 0 drift / 102 ok / 1 unknown, voice check 0 drift / 101 ok / 1 unknown. No new PAL. No conversation.
+
+### Floating build-plan board (BOARD)
+
+Owner request (2026-10-15): while a meeting discusses the build plan, a floating generative board on the video should show that plan to the left of Ming, the right of Ming, or both. The room already has side columns, a transcript, and a catalogue whiteboard. These requirements cover the floating board. No existing requirement covers a visitor-controlled side or a speech-grounded split of one plan.
+
+- [x] **BOARD-01** [code]: On a joined call the build-plan board starts visible on Ming's right in a listening state when no plan and no stored beat exist, and a control can hide it or place that one plan on the left, the right, or both sides. Both sides show structure on the left and decisions, questions and emphasis on the right. Hiding the board does not change mute, camera or leave.
+- [x] **BOARD-02** [code]: The board updates from the transcript the room already shows and from the catalogue scene plus the meeting's draft card. A block is grounded when a final line contains its label. Tentative emphasis and committed catalogue or beat text are distinct in text, not only in colour. The model cannot add a sentence, an owner, a date, a price, or a scope line that is not already in the catalogue or the card.
+- [x] **BOARD-03** [code]: The visitor can pin, dismiss and restore a block. Those choices survive the next emphasis update. A narrow stage, a shared slide or chapter, or a missing Ming video docks or collapses the board and says which layout is in use. Captions and the call bar stay usable, and the board is not part of the visitor's camera.
+- [x] **BOARD-04** [code]: An unknown id, a banned line, or a scene for a different plan never renders. The last accepted scene stays when generation fails. Tests, lint and the typecheck pass, with no new dependency and no PAL prompt change.
+
+### News stage parity (phase 47)
+
+Owner complaint (2026-10-18): the news stages do not match the blog stages. On /news/[slug] the cubes cross the chapter text, the motion and size differ, the click ping looks missing, and the cards do not behave like blog cards. The Blog stages are the reference and win on any conflict.
+
+- [x] **NST-01** [code]: /news/[slug] renders the Edition Stack: folded broadsheets that fan per section, a masthead with three desk tabs, a photo frame, a post tile and source clips. It is distinct from every other rig, including the Dispatch Press and the book. /news keeps the Newswire Tower.
+- [x] **NST-02** [code]: Content binding mirrors the blog through scene keys and labels. The index shows the lead story title, "N more stories", per-desk counts and the lead desk lit through `latest.<desk>`. The article shows section-title labels for up to 16 sections, the desk tab lit through `hero.<desk>`, and photo, post, sources and FAQ labels. The fan progresses monotonically, and unknown values fall back to the plain scene.
+- [x] **NST-03** [code]: Units never put a cube into the text column for any non-hero news chapter at 1280x800, 1366x768, 1440x900 and 1920x1080; at 1024x768 they stay at or under the blog reference. Hero orbit units never cross the hero copy's real line boxes at 1024-1920, including a 70-character worst-wrap title. Stage labels never leave the stage or cover chapter copy at any tested width. Mobile (<=899px) keeps the shared stage-on-top layout. Proven by `lib/rigs/news-stage-geometry.test.ts`, `e2e/hero-clearance.spec.ts` and the e2e layout gates.
+- [x] **NST-04** [code]: The hero orbit is `ring()` at scale 1 with `ORBIT_MOVE` {6, 0.4}. Body formations use `BODY_MOVE` {8, 0.5} and `BODY_SCALE` 0.72, are centred, keep one size through a hold, have no `frac` wrap and turn at most 45 degrees per keyframe. The constants live in `lib/rigs/kit.ts` and book and library use them, value-identical.
+- [x] **NST-05** [code]: The click ping draws on the wire plinth deck and the stack base through an opt-in `Rig.surface` (default 0), and every news formation sits within the ping reach. Other rigs are unchanged. Rapid clicks keep the shared behaviour.
+- [x] **NST-06** [code]: News cards are product cards like /blog (spotlight, press, cut corners, arrow nudge). Archive and next-story cards are compact. Desk chips use `.tag`, and the duplicated news card CSS is deleted.
+- [x] **NST-07** [code]: The article's dark scenes match the blog: body chapters are light and only post and end are dark. Sources stays blueprint. The draft copy lives in `lib/content.ts`.
+- [x] **NST-08** [code]: Guards. Vitest covers the scene and label derivation and the geometry rule. Playwright e2e covers render, the aria-hidden canvas, a clean console, the stage ping, rapid clicks, reduced motion, the WebGL fallback, the unknown-slug 404 and the card classes, plus the hero clearance gate, the layout gates (5 widths), the 1280/1024 label sweep and the scramble-sink regression. Playwright uses its bundled Chromium. tsc, lint, vitest and the keyless build pass.
+
+### Production SMS enablement (SMS)
+
+- [ ] **SMS-01** [operator]: Production sends texts from a dedicated Australian Twilio mobile: `TWILIO_FROM` is that number and `TWILIO_ACCOUNT_SID` and `TWILIO_AUTH_TOKEN` are set server-side (names only in any doc). Login codes use the same account through the Send SMS hook. Consent texts end with ` Reply STOP to opt out`
+- [ ] **SMS-02** [operator]: `https://<site>/api/sms/inbound` is the number's inbound SMS webhook with no key in the URL, and a real reply from a phone passes `X-Twilio-Signature` verification (F17)
+- [ ] **SMS-03** [operator]: On a real phone, a booking with the box ticked receives the confirmation text and nothing else until the YES reply, then the meeting link text arrives once
+- [ ] **SMS-04** [operator]: On a real phone, replying STOP records the opt-out and no further text arrives, including a plan text after the call (QA script step 8; v2.1 DLV-02 and INV-02, F17)
+- [ ] **SMS-05** [operator]: Quiet hours: a plan text due after 8pm Sydney is not sent, observed live on a call that ends after 8pm or recorded as covered by the unit-tested path and not observed live (QA script step 9)
+
+### PAL re-provisioning and knowledge base (PROV)
+
+- [x] **PROV-01** [operator]: The meet PAL is re-provisioned with `node scripts/tavus-pal.mjs` (no `--dry-run`) after FIX-08 passes, and the live PAL has no conferencing layer or invite identity and carries the in-video system prompt (closes v2.0 phase 3 live provisioning and phase 33 P33-1; T1)
+- [x] **PROV-02** [operator]: The voice PAL is re-provisioned with `node scripts/tavus-pal.mjs --outbound`, carrying the FIX-01 voice tool and no presentation or Magic Canvas skill (closes v2.0 phase 8 provisioning)
+- [x] **PROV-03** [operator]: The stale `docs/ming/README.md` knowledge document is deleted in Tavus, and no `swc-ming` document carries operator instructions (closes v2.0 phase 33 P33-2)
+- [ ] **PROV-04** [operator]: The knowledge base is recrawled so every document in the `/ming/kb` manifest and every chapter deck is ready in Tavus under `swc-ming`, and Ming speaks the SI wording and the in-video positions (closes H1; v2.0 phases 5 VER-03 and 10). Status 2026-10-14: the corpus leg is done (38 of 38 ready); the spoken-wording leg is observed on the phase 40 call
+- [x] **PROV-05** [operator]: `node scripts/tavus-pal.mjs --check` and `--check --outbound` both exit 0 against the live tool and document payloads (closes v2.0 phase 9, phase 33 P33-3 and W-E; phase 15 LIVE-01)
+- [x] **PROV-06** [operator]: The Sydney Convex production deployment `loyal-scorpion-703` has `TAVUS_PAL_ID`, `TAVUS_OUTBOUND_PAL_ID` and `TAVUS_FACE_ID` pointing at the provisioned PALs and Ming's face, with `TAVUS_API_KEY` and `SITE_SERVER_SECRET` set (closes v2.0 phase 4 env and phase 15 LIVE-03 cutover)
+- [x] **PROV-07** [operator]: Every connector in `TAVUS_CONNECTORS` is linked with only its listed tools and reported by `--check`; when the variable is empty the live PAL has no MCP layer (closes v2.0 phase 15 LIVE-02)
+
+### Live call verification (CALL)
+
+All CALL requirements are [owner] live steps run in one session after PROV, SMS-01 and SMS-02, with the tester's number confirmed through OPTIN.
+
+- [ ] **CALL-01** [owner]: One live session runs the nine-step human QA script in MEETINGS-SETUP.md in order on a single real 30-minute call, and `/gsd-verify-work` records a result (passed, or gaps filed) for each of v2.0 phases 3, 4, 5, 6, 8, 9, 10, 15, 31, 33 and v2.1 phases 23, 24, 27, 28
+- [ ] **CALL-02** [owner]: Room join and greeting: a booking made on `/book` (scheduled and "Start now") opens `/meeting/<cardToken>`, Ming joins the embedded room, greets the visitor by first name with just "I'm Ming" after the Tavus spoken disclosure that she is an SI host, says that the call is transcribed, answers from the knowledge base, proposes a candidate architecture and first slice as a draft Ove confirms in writing, refuses a price, and a denied camera shows the camera-error state (closes v2.0 phases 3, 4, 5 VER-04, 10, 15 and phase 33 P33-5 booking, join and camera error; v2.1 phase 28 QA-01)
+- [ ] **CALL-03** [owner]: Mid-call tools and draft card: on the live call the `swc_*` tools run, a looked-up plan loads on the page, beats land on the draft card, a plan switch keeps the right plan marker, a whiteboard node can be pinned and asked about, a requested email and text each arrive once, the agenda shows in the room, the AI scene runs on Vercel OIDC, and confirming the draft aloud shows the "You confirmed" row (QA script steps 4 to 6; closes v2.0 phases 6 and 33 P33-5 plan switch; v2.1 phases 23 and 27)
+- [ ] **CALL-04** [owner]: Slides on a real call: when Ming presents a chapter the matching chapter opens on the stage, her face moves to picture-in-picture, and a stage chip or Ask-Ming request does not fight her cue (closes H2 and v2.0 phase 31 OVL-05; the phase 15 presentation attempt; confirms FIX-02 and FIX-03 live)
+- [ ] **CALL-05** [owner]: Consented voice room: after the visitor agrees aloud, the voice link appears on the draft card, the audio-only room opens hosted by the voice PAL with no phone dialled, and the voice recap with its analysis reaches Ove (closes v2.0 phases 8, 9 voice continuity and 33 voice recap; confirms FIX-01 live)
+- [ ] **CALL-06** [owner]: Call-end round trip: after the call ends, the transcript and the structured recap reach the webhook and the meeting row stores both, including `candidateArchitecture` and `firstSlice` (closes v2.0 phase 4 and phase 33 P33-5 recap round-trip; the emails are graded by MAIL-02 and MAIL-03)
+- [ ] **CALL-07** [owner]: Hindsight recall. A second call booked with the same email and joined through its emailed link recalls a note from the first call, which was also joined through its emailed link. A call joined from the booking page's Join now link, or booked with a different email, recalls none of it. Closes v2.0 phase 33 P33-4 and the phase 15 VER-04 memory leg; confirms FIX-05 and MEM-02 live.
+
+### Devices (DEV)
+
+- [ ] **DEV-01** [owner]: On a real iPhone in iOS Safari the visitor joins from the emailed link and separately from the text link; the stage stays pinned under the header, the call bar stays reachable, nothing scrolls sideways, touch targets are at least 44px and the Agenda sheet reads over the lower video (QA script steps 1 and 2; closes v2.1 phases 23 and 28)
+- [ ] **DEV-02** [owner]: The same joins and checks as DEV-01 pass on a real Android phone in Android Chrome (QA script steps 1 and 2; closes v2.1 phases 23 and 28)
+- [ ] **DEV-03** [owner]: On a laptop the left and right columns sit on the video clear of the middle face band, with the caption in the bottom strip (QA script step 3; v2.1 phase 28, v2.0 phase 31)
+- [ ] **DEV-04** [owner]: Every overlay and caption stays readable through the 0.70 glass tint over real Tavus video, including busy frames and `backdrop-filter` on iOS Safari and Android Chrome (closes H3 and v2.0 phase 31)
+- [ ] **DEV-05** [owner]: The owner signs off on the 0.70 glass tint after the first real call, or records a change request (v2.0 phase 31)
+- [ ] **DEV-06** [owner]: The 3D stage stays sharp on a real devicePixelRatio 3 phone through real zoom and screen moves (closes H4; GFX-01 to GFX-03)
+- [ ] **DEV-07** [owner]: VoiceOver or TalkBack announces "Chapter deck: How we build, page 6" when a cue asks for a page past the end of the overview deck (closes v2.0 phase 33 P33-6)
+
+### Live email (MAIL)
+
+- [ ] **MAIL-01** [owner]: A real booking delivers the branded invitation email with the `/meeting/<cardToken>` link and an `.ics` attachment that adds the call at the booked slot in a calendar app (v2.1 phase 28 live email)
+- [ ] **MAIL-02** [owner]: After the live call Ove receives one recap email with the discovery fields and a "Draft proposal" section showing the candidate architecture and first slice with the note that Ove confirms them in writing, plus the confirmation and chosen shape, and no price, date, effort or team size (QA script step 7; closes v2.0 phases 4, 5 VER-04 and 15)
+- [ ] **MAIL-03** [owner]: The attendee receives the Build Plan PDF email exactly once and Ove receives exactly one blind copy (QA script step 7; closes v2.1 phases 24 and 27)
+- [ ] **MAIL-04** [owner]: Once the owner reports the Supabase project ACTIVE and the `site_newsletter_recipients` function that the send route documents exists in the Supabase dashboard, the owner, signed in at the owner address, sends one issue and a confirmed test subscriber receives it once with a working unsubscribe link (F16)
+
+## Future Requirements
+
+Deferred. Tracked but not in the v2.2 roadmap. Numbering continues the LATER ids of v2.0 and v2.1 (LATER-01 and LATER-02).
+
+### Messaging
+
+- **LATER-03**: Scheduled reminder texts before a booked call, only to a confirmed number, within quiet hours and the per-booking budget
+
+### Memory
+
+- **LATER-04**: Per-visitor Hindsight banks, if the owner wants hard isolation beyond tag-scoped recall
+
+### Host and content
+
+- **LATER-05**: Recreate Ming's face from a widened 16:9 consented source photo
+- **LATER-06**: Case studies, once Ove supplies approved, consented client stories (the catalogue stays empty until then)
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| Making `intake:recentIntake` an `internalQuery` | Owner-deferred on 2026-10-12 and confirmed on 2026-10-13; nothing in the site calls the public query |
+| Convex Auth, or Supabase schema, migration or project changes from this repo | The owner keeps Supabase and pays the bill; MAIL-04 only uses the existing send path once Supabase is ACTIVE |
+| Scheduled reminder texts this milestone | Owner decision 2026-10-13: they stay deferred (Future Requirements) |
+| Prices, dates, effort or team size on any surface | Ove gives these only in writing |
+| Invented clients or case studies | No client is shown without approved, written consent |
+| "AI" in the brand voice | The brand says SI |
+
+## Traceability
+
+Which phases cover which requirements. Filled by the roadmapper.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| FIX-01 | Phase 37 | Complete |
+| FIX-02 | Phase 34 | Complete |
+| FIX-03 | Phase 34 | Complete |
+| FIX-04 | Phase 34 | Complete |
+| FIX-05 | Phase 35 | Complete |
+| FIX-06 | Phase 35 | Complete |
+| FIX-07 | Phase 36 | Complete |
+| FIX-08 | Phase 37 | Complete |
+| OPTIN-01 | Phase 36 | Complete |
+| OPTIN-02 | Phase 36 | Complete |
+| OPTIN-03 | Phase 36 | Complete |
+| OPTIN-04 | Phase 36 | Complete |
+| OPTIN-05 | Phase 36 | Complete |
+| MEM-01 | Phase 37.1 | Complete |
+| MEM-02 | Phase 37.1 | Complete |
+| MEM-03 | Phase 37.1 | Complete |
+| MEM-04 | Phase 37.1 | Complete |
+| SCR-01 | Phase 43 | Complete |
+| SCR-02 | Phase 43 | Complete |
+| SCR-03 | Phase 43 | Complete |
+| WORD-01 | Phase 44 | Complete |
+| WORD-02 | Phase 44 | Complete |
+| WORD-03 | Phase 44 | Complete |
+| EX-01 | Phase 45 | Complete |
+| EX-02 | Phase 45 | Complete |
+| EX-03 | Phase 45 | Complete |
+| BOARD-01 | Phase 46 | Complete |
+| BOARD-02 | Phase 46 | Complete |
+| BOARD-03 | Phase 46 | Complete |
+| BOARD-04 | Phase 46 | Complete |
+| NST-01 | Phase 47 | Complete |
+| NST-02 | Phase 47 | Complete |
+| NST-03 | Phase 47 | Complete |
+| NST-04 | Phase 47 | Complete |
+| NST-05 | Phase 47 | Complete |
+| NST-06 | Phase 47 | Complete |
+| NST-07 | Phase 47 | Complete |
+| NST-08 | Phase 47 | Complete |
+| SMS-01 | Phase 39 | Pending |
+| SMS-02 | Phase 39 | Pending |
+| SMS-03 | Phase 39 | Pending |
+| SMS-04 | Phase 42 | Pending |
+| SMS-05 | Phase 42 | Pending |
+| PROV-01 | Phase 38 | Complete |
+| PROV-02 | Phase 38 | Complete |
+| PROV-03 | Phase 38 | Complete |
+| PROV-04 | Phase 38 | Pending |
+| PROV-05 | Phase 38 | Complete |
+| PROV-06 | Phase 38 | Complete |
+| PROV-07 | Phase 38 | Complete |
+| CALL-01 | Phase 42 | Pending |
+| CALL-02 | Phase 40 | Pending |
+| CALL-03 | Phase 40 | Pending |
+| CALL-04 | Phase 40 | Pending |
+| CALL-05 | Phase 40 | Pending |
+| CALL-06 | Phase 40 | Pending |
+| CALL-07 | Phase 40 | Pending |
+| DEV-01 | Phase 41 | Pending |
+| DEV-02 | Phase 41 | Pending |
+| DEV-03 | Phase 41 | Pending |
+| DEV-04 | Phase 41 | Pending |
+| DEV-05 | Phase 41 | Pending |
+| DEV-06 | Phase 41 | Pending |
+| DEV-07 | Phase 41 | Pending |
+| MAIL-01 | Phase 40 | Pending |
+| MAIL-02 | Phase 40 | Pending |
+| MAIL-03 | Phase 40 | Pending |
+| MAIL-04 | Phase 42 | Pending |
+
+**Coverage:**
+- v2.2 requirements: 60 total (FIX 8, OPTIN 5, MEM 4, SCR 3, WORD 3, EX 3, BOARD 4, SMS 5, PROV 7, CALL 7, DEV 7, MAIL 4)
+- By actor: 28 code, 14 operator, 18 owner
+- Mapped to phases: 60 (code phases 34-37, 37.1, 43, 44, 45 and 46: 28; operator phases 38-39, WORD-03 and EX-03: 12; live session phases 40-42: 20)
+- Unmapped: 0
+
+---
+*Requirements defined: 2026-10-13*
+*Last updated: 2026-10-15 after BOARD-01..04 for the floating build-plan board*

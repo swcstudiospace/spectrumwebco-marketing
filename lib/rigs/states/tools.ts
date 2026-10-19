@@ -27,7 +27,7 @@ export const toolsStates: StateTable = {
     parts: lift(0.3),
     labels: ["substrate"],
   }),
-  desk: st("Omega", [-12, -10, 23.5, 2.2], {
+  desk: st("Omega Prime", [-12, -10, 23.5, 2.2], {
     formation: "tools:omega",
     glow: 1.8,
     light: 11,

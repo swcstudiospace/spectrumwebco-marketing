@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { BANNED, SAY } from "@/convex/lib/draft";
+import { booking } from "./content";
 import { auMobile } from "./phone";
-import { DEFAULT_SENDER, SMS_ENDPOINT, sendSms, smsConfig, smsText } from "./sms";
+import { SMS_OPTOUT_SUFFIX, isGsm7, isStopMessage, isYesMessage, sendSms, smsConfig, smsFitsBudget, smsInviteText, smsOptinText, smsPlanPdfText, smsQuietHours, smsSegments, smsText, twilioMessagesUrl } from "./sms";
 
-const CONFIG = { username: "api-user", password: "api-pass", sender: "SpectrumWeb" };
+const CONFIG = { accountSid: "ACtest", authToken: "api-pass", sender: "61412000000" };
 
 describe("auMobile", () => {
   it("normalises Australian mobile formats", () => {
@@ -29,37 +31,215 @@ describe("smsText", () => {
 });
 
 describe("smsConfig", () => {
-  it("needs both API credentials and defaults the sender", () => {
+  it("needs the account, token and an Australian mobile sender", () => {
     expect(smsConfig({})).toBe(null);
-    expect(smsConfig({ MOBILE_MESSAGE_API_USERNAME: "u" })).toBe(null);
-    expect(smsConfig({ MOBILE_MESSAGE_API_USERNAME: "u", MOBILE_MESSAGE_API_PASSWORD: "p" })).toEqual({ username: "u", password: "p", sender: DEFAULT_SENDER });
-    expect(smsConfig({ MOBILE_MESSAGE_API_USERNAME: "u", MOBILE_MESSAGE_API_PASSWORD: "p", MOBILE_MESSAGE_SENDER: "0400111222" })?.sender).toBe("0400111222");
+    expect(smsConfig({ TWILIO_ACCOUNT_SID: "ACtest", TWILIO_AUTH_TOKEN: "api-pass" })).toBe(null);
+    expect(smsConfig({ TWILIO_ACCOUNT_SID: "ACtest", TWILIO_AUTH_TOKEN: "api-pass", TWILIO_FROM: "SpectrumWeb" })).toBe(null);
+    expect(smsConfig({ TWILIO_ACCOUNT_SID: "ACtest", TWILIO_AUTH_TOKEN: "api-pass", TWILIO_FROM: "0412000000" })).toEqual(CONFIG);
   });
 });
 
 describe("sendSms", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("posts one message with basic auth and an idempotency key", async () => {
-    const fetcher = vi.fn().mockResolvedValue(
-      Response.json({ status: "complete", total_cost: 1, results: [{ to: "61412345678", status: "success", cost: 1, message_id: "abc-123" }] }),
-    );
+  it("posts one E.164 message with basic auth and an idempotency key", async () => {
+    const fetcher = vi.fn().mockResolvedValue(Response.json({ sid: "SM123", status: "queued" }, { status: 201 }));
     vi.stubGlobal("fetch", fetcher);
     const result = await sendSms("61412345678", "hi", CONFIG, "msg_1");
-    expect(result).toEqual({ ok: true, id: "abc-123" });
+    expect(result).toEqual({ ok: true, id: "SM123" });
     const [url, init] = fetcher.mock.calls[0];
-    expect(url).toBe(SMS_ENDPOINT);
-    expect(init.headers.authorization).toBe(`Basic ${btoa("api-user:api-pass")}`);
+    expect(url).toBe(twilioMessagesUrl("ACtest"));
+    expect(init.headers.authorization).toBe(`Basic ${btoa("ACtest:api-pass")}`);
     expect(init.headers["idempotency-key"]).toBe("msg_1");
-    expect(JSON.parse(init.body)).toEqual({ messages: [{ to: "61412345678", message: "hi", sender: "SpectrumWeb" }] });
+    expect(new URLSearchParams(init.body).get("To")).toBe("+61412345678");
+    expect(new URLSearchParams(init.body).get("From")).toBe("+61412000000");
+    expect(new URLSearchParams(init.body).get("Body")).toBe("hi");
+  });
+
+  it("posts the real builders with the STOP suffix unmodified", async () => {
+    const fetcher = vi.fn().mockImplementation(() => Promise.resolve(Response.json({ sid: "SM123", status: "queued" }, { status: 201 })));
+    vi.stubGlobal("fetch", fetcher);
+    const token = "ab".repeat(16);
+    for (const text of [
+      smsInviteText(`https://www.spectrumweb.co/meeting/${token}`),
+      smsPlanPdfText(`https://www.spectrumweb.co/meeting/${token}/plan.pdf`),
+    ]) {
+      expect(text.endsWith(SMS_OPTOUT_SUFFIX)).toBe(true);
+      fetcher.mockClear();
+      expect(await sendSms("61412345678", text, CONFIG)).toEqual({ ok: true, id: "SM123" });
+      expect(new URLSearchParams(String(fetcher.mock.calls[0]?.[1]?.body)).get("Body")).toBe(text);
+    }
   });
 
   it("reports provider rejections and network errors", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ results: [{ status: "error", error: "Invalid sender" }] })));
-    expect(await sendSms("61412345678", "hi", CONFIG)).toEqual({ ok: false, status: 200, reason: "Invalid sender" });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ error: "Unauthorised" }, { status: 401 })));
-    expect(await sendSms("61412345678", "hi", CONFIG)).toEqual({ ok: false, status: 401, reason: "Unauthorised" });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ code: 21211, message: "Invalid To" }, { status: 400 })));
+    expect(await sendSms("61412345678", "hi", CONFIG)).toEqual({ ok: false, status: 400, reason: "Invalid To", blocked: false });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ message: "Authenticate" }, { status: 401 })));
+    expect(await sendSms("61412345678", "hi", CONFIG)).toEqual({ ok: false, status: 401, reason: "Authenticate", blocked: false });
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("fetch failed")));
-    expect(await sendSms("61412345678", "hi", CONFIG)).toEqual({ ok: false, status: 0, reason: "TypeError" });
+    expect(await sendSms("61412345678", "hi", CONFIG)).toEqual({ ok: false, status: 0, reason: "TypeError", blocked: false });
+  });
+
+  it("reports an unsubscribed recipient as blocked", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(Response.json({ code: 21610, message: "Attempt to send to unsubscribed recipient" }, { status: 400 })),
+    );
+    expect(await sendSms("61412345678", "hi", CONFIG)).toEqual({
+      ok: false,
+      status: 400,
+      reason: "Attempt to send to unsubscribed recipient",
+      blocked: true,
+    });
+  });
+});
+
+describe("non-OTP templates", () => {
+  it("detects non-GSM text and STOP words", () => {
+    expect(isGsm7("caf\u00e9 \u2615")).toBe(false);
+    expect(smsSegments("caf\u00e9")).toBe(null);
+    expect(isStopMessage("STOP")).toBe(true);
+    expect(isStopMessage(" stopall ")).toBe(true);
+    expect(isStopMessage("please stop now")).toBe(false);
+  });
+
+  it("treats punctuated STOP words as opt-out without matching STOP inside other words", () => {
+    for (const text of ["STOP!", "Stop.", "END!!", "stop,", "QUIT?", "Cancel...", "STOP!! please", "reply stop", "Reply STOP"]) {
+      expect(isStopMessage(text), text).toBe(true);
+    }
+    for (const text of ["please stop now", "don't stop", "stopwatch", "unstop", "hello there"]) {
+      expect(isStopMessage(text), text).toBe(false);
+    }
+  });
+
+  it("keeps the invite text name-free and inside one GSM segment", () => {
+    const token = "ab".repeat(16);
+    const text = smsInviteText(`https://www.spectrumweb.co/meeting/${token}`);
+    expect(text).toBe(`Your Spectrum Web Co meeting is booked: https://www.spectrumweb.co/meeting/${token}${SMS_OPTOUT_SUFFIX}`);
+    expect(text).not.toContain("Hi ");
+    expect(text.endsWith(SMS_OPTOUT_SUFFIX)).toBe(true);
+    expect(text.length).toBe(129);
+    expect(isGsm7(text)).toBe(true);
+    expect(smsSegments(text)).toBe(1);
+    expect(smsFitsBudget(text, 1)).toBe(true);
+
+  });
+
+  it("keeps the plan link text name-free and inside one GSM segment", () => {
+    const token = "ab".repeat(16);
+    const text = smsPlanPdfText(`https://www.spectrumweb.co/meeting/${token}/plan.pdf`);
+    expect(text).toBe(
+      `Your Spectrum Web Co build plan is ready: https://www.spectrumweb.co/meeting/${token}/plan.pdf${SMS_OPTOUT_SUFFIX}`,
+    );
+    expect(text).not.toContain("Hi ");
+    expect(text.length).toBe(140);
+    expect(isGsm7(text)).toBe(true);
+    expect(smsSegments(text)).toBe(1);
+    expect(smsFitsBudget(text, 1)).toBe(true);
+  });
+
+  it("flags over-budget and non-GSM invite input so the call site can skip", () => {
+    const longUrl = `https://www.spectrumweb.co/meeting/${"cdefgh34".repeat(9)}`;
+    const long = smsInviteText(longUrl);
+    expect(long.length).toBeGreaterThan(160);
+    expect(smsSegments(long)).toBe(2);
+    expect(smsFitsBudget(long, 1)).toBe(false);
+    const unicode = smsInviteText(`https://www.spectrumweb.co/meeting/caf\u00e9-${"ab".repeat(16)}`);
+    expect(isGsm7(unicode)).toBe(false);
+    expect(smsSegments(unicode)).toBe(null);
+    expect(smsFitsBudget(unicode, 1)).toBe(false);
+  });
+
+  it("carries the /meeting/<token> link in one GSM-7 segment with the STOP suffix", () => {
+    const token = "ab".repeat(16);
+    const text = smsInviteText(`https://www.spectrumweb.co/meeting/${token}`);
+    expect(text).toMatch(/\/meeting\/[a-f0-9]{32}/);
+    expect(isGsm7(text)).toBe(true);
+    expect(smsSegments(text)).toBe(1);
+    expect(text.endsWith(SMS_OPTOUT_SUFFIX)).toBe(true);
+    expect(text).not.toContain("Priya");
+    expect(text).not.toContain("Jordan");
+  });
+
+  it("holds quiet hours overnight in Sydney", () => {
+    expect(smsQuietHours(new Date("2026-10-09T03:00:00Z"))).toBe(false);
+    expect(smsQuietHours(new Date("2026-10-09T12:00:00Z"))).toBe(true);
+    expect(smsQuietHours(new Date("2026-10-08T20:30:00Z"))).toBe(true);
+  });
+});
+
+describe("sms double opt-in copy", () => {
+  it("keeps the checkbox label while the hint names the one confirmation text", () => {
+    expect(booking.states.smsOptIn.label).toBe("Text me the meeting link");
+    expect(booking.states.smsOptIn.hint).toBe(
+      "We’ll text this number once to ask you to reply YES. We send no meeting or Build Plan text until you do. After that: your meeting link, and your Build Plan link after the call. Texts go out between 8am and 8pm Sydney time, and you can reply STOP at any time to opt out.",
+    );
+  });
+
+  it("keeps the meeting confirmation to one link-free GSM-7 segment", () => {
+    const text = smsOptinText();
+    expect(text).toBe(
+      `Spectrum Web Co: reply YES to get your meeting link by text. If you did not book with us, ignore this.${SMS_OPTOUT_SUFFIX}`,
+    );
+    expect(text).toContain("Spectrum Web Co");
+    expect(text).toContain("YES");
+    expect(text).not.toMatch(/http/);
+    expect(text.split(SMS_OPTOUT_SUFFIX)[0]).not.toMatch(/[0-9$/]/);
+    expect(text.length).toBe(124);
+    expect(isGsm7(text)).toBe(true);
+    expect(smsSegments(text)).toBe(1);
+    expect(smsFitsBudget(text, 1)).toBe(true);
+  });
+
+  it("keeps the plan-only confirmation to one link-free GSM-7 segment", () => {
+    const text = smsOptinText("plan");
+    expect(text).toBe(
+      `Spectrum Web Co: reply YES to get your Build Plan link by text. If you did not book with us, ignore this.${SMS_OPTOUT_SUFFIX}`,
+    );
+    expect(text).toContain("Spectrum Web Co");
+    expect(text).toContain("YES");
+    expect(text).toContain("Build Plan");
+    expect(text).not.toMatch(/http/);
+    expect(text.split(SMS_OPTOUT_SUFFIX)[0]).not.toMatch(/[0-9$/]/);
+    expect(text.length).toBe(127);
+    expect(isGsm7(text)).toBe(true);
+    expect(smsSegments(text)).toBe(1);
+    expect(smsFitsBudget(text, 1)).toBe(true);
+  });
+
+  it("matches exactly yes or y, never a STOP-charged message", () => {
+    for (const text of ["YES", "yes", " Yes! ", "y", "Y.", "YES \u{1F44B}"]) {
+      expect(isYesMessage(text), text).toBe(true);
+    }
+    for (const text of ["yes please", "yeah", "ok", "yes stop", "stop", ""]) {
+      expect(isYesMessage(text), text).toBe(false);
+    }
+  });
+
+  it("keeps price, date, effort and team size off the consent surfaces", () => {
+    expect(BANNED.test(booking.states.smsOptIn.hint)).toBe(false);
+    expect(BANNED.test(smsOptinText())).toBe(false);
+    expect(BANNED.test(smsOptinText("plan"))).toBe(false);
+    expect(SAY.smsConsent).toBe("I can only text a number you've confirmed by replying YES to our text. Ove confirms it in writing.");
+    expect(BANNED.test(SAY.smsConsent)).toBe(false);
+  });
+});
+
+describe("sms opt-out suffix", () => {
+  it("is the literal STOP instruction Twilio sends", () => {
+    expect(SMS_OPTOUT_SUFFIX).toBe(" Reply STOP to opt out");
+    expect(isGsm7(SMS_OPTOUT_SUFFIX)).toBe(true);
+  });
+
+  it("is already the budgeted text, with no hidden expansion", () => {
+    const token = "ab".repeat(16);
+    for (const text of [
+      smsInviteText(`https://www.spectrumweb.co/meeting/${token}`),
+      smsPlanPdfText(`https://www.spectrumweb.co/meeting/${token}/plan.pdf`),
+    ]) {
+
+      expect(text.endsWith(SMS_OPTOUT_SUFFIX)).toBe(true);
+      expect(/^[\x20-\x7E]*$/.test(text)).toBe(true);
+    }
   });
 });

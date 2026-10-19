@@ -19,7 +19,7 @@ export default function AccountWelcome({ name }: AccountWelcomeProps) {
         items={[
           {
             title: "Members-only guides",
-            body: "Practical, in-depth guides from the collective on building with AI and Web3.",
+            body: "Practical, in-depth guides from the collective on building with SI and Web3.",
           },
           {
             title: "Private repository access",
@@ -34,7 +34,7 @@ export default function AccountWelcome({ name }: AccountWelcomeProps) {
             title: "The newsletter, if you want it",
             body: (
               <>
-                AI updates, trends and shipping notes, roughly once a month. It&apos;s optional: subscribe on{" "}
+                SI updates, trends and shipping notes, roughly once a month. It&apos;s optional: subscribe on{" "}
                 <TextLink href={brand.url}>{brand.domain}</TextLink> whenever you like.
               </>
             ),

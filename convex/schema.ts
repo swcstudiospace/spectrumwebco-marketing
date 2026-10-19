@@ -22,6 +22,46 @@ export default defineSchema({
     receivedAt: v.number(),
   }).index("by_messageId", ["messageId"]),
 
+  smsConsents: defineTable({
+    phone: v.string(),
+    consentedAt: v.number(),
+    kinds: v.array(v.string()),
+    stopped: v.boolean(),
+    stoppedAt: v.optional(v.number()),
+    // Double opt-in (OPTIN-02/03): consent counts only when confirmedAt is
+    // set by a verified YES. Legacy rows carry kinds but no confirmedAt and
+    // read as unconfirmed, so no migration is needed. optinDueAt is when the
+    // outstanding confirmation is due, optinSentAt starts the YES window,
+    // optinCount bounds unanswered confirmations, and pendingMeetings holds
+    // the meeting ids awaiting their link after YES, newest first.
+    confirmedAt: v.optional(v.number()),
+    optinDueAt: v.optional(v.number()),
+    optinSentAt: v.optional(v.number()),
+    optinCount: v.optional(v.number()),
+    pendingMeetings: v.optional(v.array(v.string())),
+    updatedAt: v.number(),
+  }).index("by_phone", ["phone"]),
+
+  // One row per booking-confirmation SMS invite, so a duplicate or racing
+  // send never texts twice. The row is claimed (sentAt unset) before the
+  // provider call; sentAt is set only on provider success, and a failed send
+  // deletes the claim so a retry can claim again.
+  smsInvites: defineTable({
+    meetingId: v.string(),
+    phone: v.string(),
+    sentAt: v.optional(v.number()),
+  }).index("by_meeting", ["meetingId"]),
+
+  outboundCalls: defineTable({
+    meetingId: v.string(),
+    phone: v.string(),
+    status: v.union(v.literal("dialing"), v.literal("bridging"), v.literal("live"), v.literal("ended"), v.literal("failed")),
+    callSid: v.optional(v.string()),
+    xaiCallId: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_meeting", ["meetingId"]),
+
   meetings: defineTable({
     name: v.string(),
     email: v.string(),
@@ -35,6 +75,9 @@ export default defineSchema({
     timezone: v.string(),
     siteUrl: v.string(),
     ipHash: v.optional(v.string()),
+    // D-03: this booking's SMS opt-in checkbox. Optional so rows created
+    // before the field read as not opted in.
+    smsOptIn: v.optional(v.boolean()),
     status: v.union(
       v.literal("requested"),
       v.literal("scheduled"),
@@ -43,15 +86,44 @@ export default defineSchema({
       v.literal("completed"),
       v.literal("failed"),
     ),
-    meetUrl: v.optional(v.string()),
-    calendarEventId: v.optional(v.string()),
+    // Room-only: the intro call lives in roomUrl; the Calendar/Meet fields are gone.
     tavusConversationId: v.optional(v.string()),
+    voiceConversationId: v.optional(v.string()),
+    voiceUrl: v.optional(v.string()),
+    phoneCallId: v.optional(v.string()),
+    voiceClaimedAt: v.optional(v.number()),
+    voiceStartsAt: v.optional(v.number()),
+    voiceEndsAt: v.optional(v.number()),
+    roomUrl: v.optional(v.string()),
+    roomClaimedAt: v.optional(v.number()),
+    roomUncertainAt: v.optional(v.number()),
+    cardToken: v.optional(v.string()),
+    // Optional so legacy rows read as unverified (fail closed).
+    emailKey: v.optional(v.string()),
+    // Optional so legacy rows read as unverified (fail closed).
+    emailVerifiedAt: v.optional(v.number()),
+    draft: v.optional(
+      v.object({
+        goal: v.optional(v.string()),
+        constraints: v.optional(v.string()),
+        candidateArchitecture: v.optional(v.string()),
+        firstSlice: v.optional(v.string()),
+        openQuestion: v.optional(v.string()),
+        planId: v.optional(v.string()),
+        shapeChoice: v.optional(v.string()),
+        askNext: v.optional(v.string()),
+        splitA: v.optional(v.string()),
+        splitB: v.optional(v.string()),
+        observedOnScreen: v.optional(v.string()),
+        preferredContact: v.optional(v.string()),
+        preferredTimes: v.optional(v.string()),
+        confirmed: v.optional(v.string()),
+      }),
+    ),
     transcript: v.optional(
       v.array(v.object({ role: v.union(v.literal("user"), v.literal("assistant")), content: v.string() })),
     ),
     attempts: v.number(),
-    provisionAttempts: v.number(),
-    provisionTriedAt: v.optional(v.number()),
     joiningAt: v.optional(v.number()),
     recap: v.optional(recapFields),
     recapError: v.optional(v.string()),
@@ -59,12 +131,34 @@ export default defineSchema({
     recapClaimedAt: v.optional(v.number()),
     recapAttempts: v.optional(v.number()),
     recapSentAt: v.optional(v.number()),
+    buildPlanPdfClaimedAt: v.optional(v.number()),
+    buildPlanPdfSentAt: v.optional(v.number()),
+    buildPlanPdfError: v.optional(v.string()),
+    buildPlanPdfAttempts: v.optional(v.number()),
+    buildPlanPdfDueAt: v.optional(v.number()),
+    planSmsSentAt: v.optional(v.number()),
+    planSmsAttempts: v.optional(v.number()),
+    planSmsDueAt: v.optional(v.number()),
+    voiceTranscript: v.optional(
+      v.array(v.object({ role: v.union(v.literal("user"), v.literal("assistant")), content: v.string() })),
+    ),
+    voiceRecap: v.optional(recapFields),
+    voiceRecapError: v.optional(v.string()),
+    voiceRecapSentAt: v.optional(v.number()),
+    voiceRecapClaimedAt: v.optional(v.number()),
+    voiceRecapDueAt: v.optional(v.number()),
+    voiceRecapAttempts: v.optional(v.number()),
+    resourcesSent: v.optional(v.array(v.string())),
+    perceptionAnalysis: v.optional(v.string()),
     lastError: v.string(),
     createdAt: v.number(),
   })
     .index("by_start", ["startsAt"])
     .index("by_status_start", ["status", "startsAt"])
     .index("by_conversation", ["tavusConversationId"])
+    .index("by_voice_conversation", ["voiceConversationId"])
+    .index("by_phone_call", ["phoneCallId"])
+    .index("by_card", ["cardToken"])
     .index("by_email", ["email", "createdAt"])
     .index("by_ip", ["ipHash", "createdAt"]),
 });

@@ -1,0 +1,381 @@
+{
+  "errors": 0,
+  "steps": [
+    {
+      "width": 1440,
+      "height": 900,
+      "pass": true,
+      "media": {
+        "videos": [
+          {
+            "label": "Video of Ming",
+            "stream": true,
+            "tracks": [
+              {
+                "kind": "video",
+                "live": true
+              }
+            ],
+            "ready": 4,
+            "paused": false
+          }
+        ],
+        "audio": {
+          "stream": true,
+          "tracks": [
+            {
+              "kind": "audio",
+              "live": true
+            }
+          ]
+        },
+        "joinCount": 1,
+        "destroyCount": 0
+      },
+      "errors": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "pass": true,
+      "media": {
+        "videos": [
+          {
+            "label": "Video of Ming",
+            "stream": true,
+            "tracks": [
+              {
+                "kind": "video",
+                "live": true
+              }
+            ],
+            "ready": 4,
+            "paused": false
+          }
+        ],
+        "audio": {
+          "stream": true,
+          "tracks": [
+            {
+              "kind": "audio",
+              "live": true
+            }
+          ]
+        },
+        "joinCount": 1,
+        "destroyCount": 0
+      },
+      "errors": []
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "pass": true,
+      "media": {
+        "videos": [
+          {
+            "label": "Video of Ming",
+            "stream": true,
+            "tracks": [
+              {
+                "kind": "video",
+                "live": true
+              }
+            ],
+            "ready": 4,
+            "paused": false
+          }
+        ],
+        "audio": {
+          "stream": true,
+          "tracks": [
+            {
+              "kind": "audio",
+              "live": true
+            }
+          ]
+        },
+        "joinCount": 1,
+        "destroyCount": 0
+      },
+      "errors": []
+    },
+    {
+      "width": 1000,
+      "height": 700,
+      "pass": true,
+      "media": {
+        "videos": [
+          {
+            "label": "Video of Ming",
+            "stream": true,
+            "tracks": [
+              {
+                "kind": "video",
+                "live": true
+              }
+            ],
+            "ready": 4,
+            "paused": false
+          }
+        ],
+        "audio": {
+          "stream": true,
+          "tracks": [
+            {
+              "kind": "audio",
+              "live": true
+            }
+          ]
+        },
+        "joinCount": 1,
+        "destroyCount": 0
+      },
+      "errors": []
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "pass": true,
+      "media": {
+        "videos": [
+          {
+            "label": "Video of Ming",
+            "stream": true,
+            "tracks": [
+              {
+                "kind": "video",
+                "live": true
+              }
+            ],
+            "ready": 4,
+            "paused": false
+          }
+        ],
+        "audio": {
+          "stream": true,
+          "tracks": [
+            {
+              "kind": "audio",
+              "live": true
+            }
+          ]
+        },
+        "joinCount": 1,
+        "destroyCount": 0
+      },
+      "errors": []
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "chapter": "open",
+      "pass": true,
+      "media": {
+        "videos": [
+          {
+            "label": null,
+            "stream": false,
+            "tracks": null,
+            "ready": 0,
+            "paused": true
+          },
+          {
+            "label": "Video of Ming",
+            "stream": true,
+            "tracks": [
+              {
+                "kind": "video",
+                "live": true
+              }
+            ],
+            "ready": 4,
+            "paused": false
+          }
+        ],
+        "audio": {
+          "stream": true,
+          "tracks": [
+            {
+              "kind": "audio",
+              "live": true
+            }
+          ]
+        },
+        "joinCount": 1,
+        "destroyCount": 0
+      },
+      "presenting": true,
+      "pipLive": true,
+      "mainLabelOk": true,
+      "errors": []
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "chapter": "closed",
+      "pass": true,
+      "media": {
+        "videos": [
+          {
+            "label": "Video of Ming",
+            "stream": true,
+            "tracks": [
+              {
+                "kind": "video",
+                "live": true
+              }
+            ],
+            "ready": 4,
+            "paused": false
+          }
+        ],
+        "audio": {
+          "stream": true,
+          "tracks": [
+            {
+              "kind": "audio",
+              "live": true
+            }
+          ]
+        },
+        "joinCount": 1,
+        "destroyCount": 0
+      },
+      "presenting": false,
+      "errors": []
+    },
+    {
+      "width": 700,
+      "height": 700,
+      "pass": true,
+      "media": {
+        "videos": [
+          {
+            "label": "Video of Ming",
+            "stream": true,
+            "tracks": [
+              {
+                "kind": "video",
+                "live": true
+              }
+            ],
+            "ready": 4,
+            "paused": false
+          }
+        ],
+        "audio": {
+          "stream": true,
+          "tracks": [
+            {
+              "kind": "audio",
+              "live": true
+            }
+          ]
+        },
+        "joinCount": 1,
+        "destroyCount": 0
+      },
+      "errors": []
+    },
+    {
+      "width": 600,
+      "height": 700,
+      "pass": true,
+      "media": {
+        "videos": [
+          {
+            "label": "Video of Ming",
+            "stream": true,
+            "tracks": [
+              {
+                "kind": "video",
+                "live": true
+              }
+            ],
+            "ready": 4,
+            "paused": false
+          }
+        ],
+        "audio": {
+          "stream": true,
+          "tracks": [
+            {
+              "kind": "audio",
+              "live": true
+            }
+          ]
+        },
+        "joinCount": 1,
+        "destroyCount": 0
+      },
+      "errors": []
+    },
+    {
+      "width": 1200,
+      "height": 800,
+      "pass": true,
+      "media": {
+        "videos": [
+          {
+            "label": "Video of Ming",
+            "stream": true,
+            "tracks": [
+              {
+                "kind": "video",
+                "live": true
+              }
+            ],
+            "ready": 4,
+            "paused": false
+          }
+        ],
+        "audio": {
+          "stream": true,
+          "tracks": [
+            {
+              "kind": "audio",
+              "live": true
+            }
+          ]
+        },
+        "joinCount": 1,
+        "destroyCount": 0
+      },
+      "errors": []
+    },
+    {
+      "width": 1000,
+      "height": 800,
+      "pass": true,
+      "media": {
+        "videos": [
+          {
+            "label": "Video of Ming",
+            "stream": true,
+            "tracks": [
+              {
+                "kind": "video",
+                "live": true
+              }
+            ],
+            "ready": 4,
+            "paused": false
+          }
+        ],
+        "audio": {
+          "stream": true,
+          "tracks": [
+            {
+              "kind": "audio",
+              "live": true
+            }
+          ]
+        },
+        "joinCount": 1,
+        "destroyCount": 0
+      },
+      "errors": []
+    }
+  ]
+}

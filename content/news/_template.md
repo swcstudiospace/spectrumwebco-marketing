@@ -2,7 +2,7 @@
 title: "Headline in sentence case, under 70 characters"
 summary: "One or two sentences that say what happened and why it matters. Shown under the headline, in search results and on social cards."
 date: 2026-10-08T09:00:00+11:00
-category: AI
+category: SI
 x: https://x.com/spectrumwebco/status/0000000000000000000
 tags: ["Claude", "Agents"]
 sources:
@@ -27,7 +27,7 @@ Already posted on X first? Run `node scripts/news-from-x.mjs <the X post URL> --
 
 Fields:
 
-- `category` is one of AI, Tech or Web3.
+- `category` is one of SI, Tech or Web3. The SI desk is what this newsroom used to file as artificial intelligence: model releases, agents, coding assistants, pricing and regulation.
 - `x` is the X post URL. Photos come from the post itself, or from the post it quotes, or from its link preview.
 - `image` is optional and overrides the photo from X. Use a full https URL or a path in public/, for example `/news/opus.jpg`, with optional `image_alt` and `image_credit`.
 - `modified` is optional. Set it when you correct or update a story.

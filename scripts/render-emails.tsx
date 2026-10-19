@@ -11,6 +11,7 @@ import {
   Invite,
   MagicLink,
   MeetingConfirmed,
+  MeetingInvite,
   MeetingNotification,
   MeetingRecap,
   NewsletterConfirm,
@@ -29,6 +30,7 @@ import {
   inviteSubject,
   magicLinkSubject,
   meetingConfirmedSubject,
+  meetingInviteSubject,
   meetingNotificationSubject,
   meetingRecapSubject,
   newsletterConfirmSubject,
@@ -72,13 +74,13 @@ const meeting = {
   notes: "We run six clinics across Sydney and want to cut admin time on patient intake.",
   when: "Thursday 9 October, 10:30 am",
   timezone: "Australia/Sydney",
-  meetUrl: "https://meet.google.com/abc-defg-hij",
+  roomUrl: "https://tavus.daily.co/c1",
 };
 
 const transcript = [
   {
     role: "assistant" as const,
-    content: "Hi Jordan, thanks for joining. I'm Aimee, the AI host for Spectrum Web Co. What are you hoping to build?",
+    content: "Hi Jordan, thanks for joining. I'm Ming. What are you hoping to build?",
   },
   {
     role: "user" as const,
@@ -135,28 +137,29 @@ const previews: Preview[] = [
   },
   {
     name: "NewsletterIssue",
-    subject: newsletterIssueSubject({ title: "Agents that ship, and the ones that don't" }),
+    subject: newsletterIssueSubject({ title: "Bots vs agents: what's the difference and why bots are the future" }),
     element: (
       <NewsletterIssue
-        title="Agents that ship, and the ones that don't"
-        intro="This month: what separates a coding agent demo from one you'd trust in production, plus notes from the products we've been shipping."
+        title="Bots vs agents: what's the difference and why bots are the future"
+        intro="This month: the bots-versus-agents post, the KanbanOS platform page, and a plain-English guide to dApps."
         items={[
           {
-            title: "The boring parts of production AI",
+            title: "Bots vs agents: what's the difference and why bots are the future",
             summary:
-              "Evals, fallbacks and observability are where most agent projects succeed or stall. Here's the checklist we use.",
-            url: "https://www.spectrumweb.co/blog",
+              "An agent is a model in a loop inside your session. A bot is an agent with its own computer, memory, schedule and identity. Why we think bots win.",
+            url: "https://www.spectrumweb.co/blog/bots-vs-agents",
           },
           {
-            title: "Shipping notes: KanbanOS",
-            summary: "What changed when we let a planning chat orchestrate CLI coding agents on a Kanban board.",
-            url: "https://www.spectrumweb.co/products",
+            title: "KanbanOS: Agentic SDLC Platform",
+            summary:
+              "KanbanOS plans work before your SI coding agents start, shares memory and skills across every runtime, and runs delivery on a board your team controls.",
+            url: "https://www.spectrumweb.co/products/kanbanos",
           },
           {
-            title: "Web3 without the hype",
+            title: "What is a dApp (decentralised application) and why it's beneficial",
             summary:
-              "Where on-chain components genuinely earn their place in a product, and where a database does the job better.",
-            url: "https://www.spectrumweb.co/blog",
+              "A plain-English guide to decentralised applications. How dApps work, where they beat traditional apps, the honest trade-offs, and Ethereum vs Solana.",
+            url: "https://www.spectrumweb.co/blog/what-is-a-dapp",
           },
         ]}
         unsubscribeUrl={unsubscribeUrl}
@@ -171,7 +174,6 @@ const previews: Preview[] = [
         name={meeting.name}
         when={meeting.when}
         timezone={meeting.timezone}
-        meetUrl={meeting.meetUrl}
         mode="scheduled"
         topic={meeting.topic}
       />
@@ -185,9 +187,19 @@ const previews: Preview[] = [
         name={meeting.name}
         when="Wednesday 1 October, 2:15 pm"
         timezone={meeting.timezone}
-        meetUrl={meeting.meetUrl}
         mode="now"
         topic={meeting.topic}
+      />
+    ),
+  },
+  {
+    name: "MeetingInvite",
+    subject: meetingInviteSubject({ startsAt: meeting.when }),
+    element: (
+      <MeetingInvite
+        name={meeting.name}
+        meetingUrl="https://www.spectrumweb.co/meeting/sample-token"
+        startsAt={meeting.when}
       />
     ),
   },

@@ -6,7 +6,7 @@ author: Ove Govender
 seo_title: "What Are Cowork Apps? AI Coworkers Explained"
 seo_description: "Cowork apps are AI agents that use your files, apps and browser to finish long tasks. Compare Claude Cowork, ChatGPT Work, Copilot Cowork, Kimi and more."
 tags:
-  - AI
+  - SI
   - Agents
   - Productivity
   - Governance
@@ -74,7 +74,7 @@ This table covers the products we could verify on official pages. Access details
 | Microsoft | [Copilot Cowork](https://www.microsoft.com/en-us/microsoft-365/blog/2026/06/16/copilot-cowork-is-now-generally-available/) | Sandboxed cloud within the Microsoft 365 trust boundary | Work IQ grounding, partner plugins, model choice, Microsoft 365 compliance tooling | Microsoft 365 Copilot licence plus Copilot Credits ($0.01 per credit pay-as-you-go) |
 | Google | [Gemini Spark](https://gemini.google/overview/agent/spark/) | Google's cloud, 24/7 | Native Workspace connections, tasks, skills and schedules, multi-site browsing | Google AI Pro and Ultra (18+, select countries) |
 | Moonshot AI | [Kimi Work](https://www.kimi.com/products/kimi-work) and [Kimi Agent](https://www.kimi.com/en/help/agent/agent-overview) | Desktop app (Windows, Apple-silicon Mac); Kimi Agent on web and mobile | Cron engine, browser extension, agent swarm, ask-before-acting safeguard | Not listed on the product page |
-| ByteDance | [TraeWork](https://docs.trae.ai/solo/what-is-trae-solo?_lang=en), formerly TRAE SOLO | Web, desktop and mobile; local and cloud tasks | Work, Code and Design modes, a cloud agent, concurrent tasks across cloud and devices | Not listed on the product page |
+| ByteDance | [TraeWork](https://docs.trae.ai/solo/what-is-trae-solo?_lang=en) | Web, desktop and mobile; local and cloud tasks | Work, Code and Design modes, a cloud agent, concurrent tasks across cloud and devices | Not listed on the product page |
 | Manus (Meta) | [Manus 2.0](https://manus.im/blog/introducing-manus-2-0), My Computer, Cloud Computer | Cloud, desktop app (macOS, Windows), optional persistent cloud machine | Event-triggered automations, local terminal access with approvals | Pricing not verified |
 | Perplexity | [Computer](https://www.perplexity.ai/hub/blog/introducing-perplexity-computer) and [Personal Computer](https://www.perplexity.ai/hub/blog/personal-computer-is-available-to-all-mac-users) | Isolated cloud environment; Mac app | Sub-agents, multi-model orchestration, 400+ connectors, always-on Mac mini set-up | Launched for Max; Mac app for all users, with credits on Pro and Max |
 | SpaceXAI | [Grok Bot](https://x.ai/bot) | One persistent cloud computer shared by your bots | Always-on bots, routines learned by watching you, Auto Review for sensitive actions | Included with eligible SuperGrok and Cursor plans, with its own weekly usage; Enterprise via sales |
@@ -85,7 +85,7 @@ A few notes behind the table:
 - **OpenAI** launched ChatGPT Work on 9 July 2026 with a merged desktop app that puts Chat, Work and Codex in one place, and says Work can "stay with a project for hours if needed". For teams, [workspace agents](https://openai.com/index/introducing-workspace-agents-in-chatgpt/) are shared, Codex-powered agents that run in the cloud on a schedule or in Slack.
 - **Microsoft** built Copilot Cowork with Anthropic, integrating ["the technology behind Claude Cowork"](https://www.microsoft.com/en-us/microsoft-365/blog/2026/03/09/copilot-cowork-a-new-way-of-getting-work-done/) into Microsoft 365. At general availability on 16 June 2026 it ran on Anthropic models, with model choice for customers.
 - **Moonshot AI** ships several agent products: OK Computer (September 2025), Agent Swarm, Kimi Work on the desktop and Kimi Claw, a browser-hosted version of the open-source OpenClaw agent that entered public beta in February 2026.
-- **ByteDance** says TraeWork "builds upon the original TRAE IDE SOLO mode", and that when a connected computer goes offline, tasks switch to the cloud automatically.
+- **ByteDance** says TraeWork builds upon the original TRAE IDE mode, and that when a connected computer goes offline, tasks switch to the cloud automatically.
 - **SpaceXAI**'s Grok Bot is the most bot-like entry. Announced in beta in August, it's now generally available for Enterprise and for teams on Cursor and Grok plans. SpaceXAI says your bots share one persistent cloud computer, including "files, browser, logins", and that ["isolation is per user, not per Grok Bot"](https://x.ai/bot). That makes handoffs easy, and it's worth knowing when you decide what a bot may sign into.
 - **Google** doesn't use the word "cowork", but Gemini Spark is the same idea pushed further: Google says it works 24/7 [even when your devices are off](https://gemini.google/overview/agent/spark/), and on 29 July 2026 Google [announced it was rolling out in Australia](https://blog.google/intl/en-au/products/explore-get-answers/gemini-spark-australia/) to Google AI Pro subscribers over the following weeks.
 
@@ -133,9 +133,9 @@ Demos are designed to impress. Evaluate with your own work instead:
 
 The app that fits your systems and your governance usually beats the one with the best launch video.
 
-## How does Spectrum Web Co help teams adopt AI agents?
+## How does Spectrum Web Co help teams adopt SI agents?
 
-We build our own agent tooling first and run it under our own products, so we've learnt the hard parts first-hand. Our open-source [Ultrathink](/tools/ultrathink) plans work and asks clarifying questions before an agent starts. [Agent Substrate](/tools/agent-substrate) gives every agent shared memory, its own sandbox and an auditable ledger. [Agent Swarm](/tools/agent-swarm) runs the software lifecycle behind fail-closed gates with human escalation, and [Omega](/tools/omega) gives one developer a configurable programming desk. [KanbanOS](/products/kanbanos) brings them together on a board humans can operate.
+We build our own agent tooling first and run it under our own products, so we've learnt the hard parts first-hand. Our open-source [Ultrathink](/tools/ultrathink) plans work and asks clarifying questions before an agent starts. [Agent Substrate](/tools/agent-substrate) is four planes, runtime, memory, skills and a ledger, in build, with no public repository. [Agent Swarm](/tools/agent-swarm) runs the software lifecycle behind fail-closed gates with human escalation, and [Omega Prime](/tools/omega) gives one developer a configurable programming desk. [KanbanOS](/products/kanbanos) brings them together on a board humans can operate.
 
 If you want agents wired into how your team ships, with human approval where it counts, that's what [Ship a Product](/services/ship-a-product) is for. We'll help you choose the first workflows, design the gates and get something real into production. [Book a meeting](/book), and bring the task you'd hand to an AI coworker first. For more on where this is heading, read [Bots vs agents](/blog/bots-vs-agents) or browse the [blog](/blog).
 

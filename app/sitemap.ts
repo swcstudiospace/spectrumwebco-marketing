@@ -29,6 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/services", modified: site.updated, changeFrequency: "weekly", priority: 0.9 },
     { path: "/products", modified: site.updated, changeFrequency: "weekly", priority: 0.9 },
     { path: "/tools", modified: site.updated, changeFrequency: "weekly", priority: 0.9 },
+    { path: "/docs", modified: site.updated, changeFrequency: "weekly", priority: 0.8 },
     { path: "/about", modified: site.updated, changeFrequency: "monthly", priority: 0.6 },
     { path: "/blog", modified: blogModified, changeFrequency: "weekly", priority: 0.9 },
     { path: "/news", modified: newsModified, changeFrequency: "daily", priority: 0.9 },
@@ -61,11 +62,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       (g): Entry => ({ path: `/guides/${g.slug}`, modified: g.modified, changeFrequency: "monthly", priority: 0.7 }),
     ),
   ];
-  return pages.map(({ path, modified, changeFrequency, priority, images }) => ({
-    url: abs(path),
-    lastModified: new Date(modified),
-    changeFrequency,
-    priority,
-    ...(images ? { images } : {}),
-  }));
+  // The Ming Chen knowledge base under /ming/ is for the Tavus crawler only and is never listed.
+  return pages
+    .filter(({ path }) => !path.startsWith("/ming/"))
+    .map(({ path, modified, changeFrequency, priority, images }) => ({
+      url: abs(path),
+      lastModified: new Date(modified),
+      changeFrequency,
+      priority,
+      ...(images ? { images } : {}),
+    }));
 }

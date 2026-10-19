@@ -13,11 +13,16 @@ import { stateFor } from "@/lib/rigs/states";
 import type { RigName, RigState, Unit } from "@/lib/rigs/types";
 import { engineReady } from "@/lib/motion/transition";
 import { clamp, offsetWithin, pad, qs, qsa } from "@/lib/motion/dom";
+import { snapToDevicePixel } from "@/lib/motion/snap";
 
 const PAPER = "#ffffff";
 const NIGHT = "#12082b";
 const INK = "#1a0f33";
 const MOON = "#f1ecff";
+
+// Inset from the host edge for clamped labels; matches the 16px CSS cap
+// on .stage-label so a capped label still fits with this margin each side.
+const LABEL_EDGE = 8;
 
 function lookSteps(rig: Rig, s: RigState): [object, Record<string, number | string>][] {
   const m = rig.materials;
@@ -153,7 +158,12 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   if (labels.length) utils.set(labels, { opacity: 0 });
   if (steps) utils.set(steps, { opacity: 0 });
 
-  const vp: Viewport | null = host ? createViewport(host, { fov: 24 }) : null;
+  // Reduced-motion still frame has no per-frame draw, so a density change
+  // with no CSS resize must re-snap labels explicitly; the main path
+  // self-heals on the next frame. The closure runs after
+  // measureLabels/measureHostScreen/draw are defined (density changes only
+  // fire post-mount), so no TDZ issue.
+  const vp: Viewport | null = host ? createViewport(host, { fov: 24, onDensity: () => { if (reduce) { measureLabels(); measureHostScreen(); draw(); } } }) : null;
   if (!vp) stage.classList.add("is-fallback");
   const rig: Rig | null = vp ? loaded : null;
   const scanner: Scanner | null = rig && !reduce ? createScanner(rig) : null;
@@ -177,6 +187,50 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   if (nameEl) nameEl.textContent = first.name;
 
   const anchors = labels.map((l) => (rig ? rig.anchors[l.dataset.stageLabel ?? ""] ?? null : null));
+  // Label sizes are cached outside the frame loop: .stage__labels is
+  // display:none until the stage gains is-engine, so measuring earlier
+  // would cache 0 and mis-center every label by half its width. Zeros are
+  // never cached; measureLabels runs right after is-engine lands and on
+  // resize, and draw only ever reads the cache, never layout.
+  const labelWidths: number[] = labels.map(() => 0);
+  const labelHeights: number[] = labels.map(() => 0);
+  const measureLabels = () => {
+    for (let n = 0; n < labels.length; n++) {
+      const w = labels[n].offsetWidth;
+      const h = labels[n].offsetHeight;
+      if (w > 0) labelWidths[n] = w;
+      if (h > 0) labelHeights[n] = h;
+    }
+  };
+  // A zero that survives to frame time (fonts still loading, late layout)
+  // schedules one out-of-band re-measure instead of reading layout in draw.
+  let measureQueued = false;
+  const queueMeasure = () => {
+    if (measureQueued) return;
+    measureQueued = true;
+    requestAnimationFrame(() => {
+      if (disposed) return;
+      measureQueued = false;
+      measureLabels();
+    });
+  };
+  // Screen-space snap cache: the host (.stage__engine) starts at a
+  // fractional screen offset (a 34% inset is ~489.6px at a 1440px stage),
+  // so snapping host-relative coords still lands labels between device
+  // pixels. Cache the host's screen origin outside the frame loop — the
+  // labels layer is inset:0 of the host, so their origins coincide — and
+  // snap the final screen box instead. The stage is sticky (top:0) while
+  // the spine scrolls, so the origin is constant while stuck, but it moves
+  // with scroll outside the stuck range; refresh on scroll (one read per
+  // scroll event, never per frame), on host resize, and after is-engine.
+  let hostLeft = 0;
+  let hostTop = 0;
+  const measureHostScreen = () => {
+    if (disposed || !host) return;
+    const r = host.getBoundingClientRect();
+    hostLeft = r.left;
+    hostTop = r.top;
+  };
   const labelsFor = (s: RigState) => labels.filter((l) => (s.labels ?? []).includes(l.dataset.stageLabel ?? ""));
 
   const aspect = vp ? vp.width() / vp.height() : 1.4;
@@ -209,13 +263,19 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   let frame = 0;
   let ready = false;
   let disposed = false;
-  let lastDraw = 0;
+  // Web-font loads change label sizes without resizing the host, so neither
+  // ResizeObserver fires; re-cache once when fonts settle. Guarded: a
+  // disposed engine never touches labels.
+  document.fonts?.ready.then(() => {
+    if (disposed) return;
+    measureLabels();
+    // Reduced motion has no per-frame draw to pick up the new sizes, so
+    // redraw the still frame here; the animated path re-renders next frame.
+    if (reduce) draw();
+  });
   let live: Live | null = null;
   const draw = () => {
     if (!vp || !ready) return;
-    const now = performance.now();
-    if (lastDraw) vp.adapt(now - lastDraw);
-    lastDraw = now;
     live?.frame();
     if (timeline) {
       const time = timeline.currentTime;
@@ -230,12 +290,22 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
     }
     if (writeUnits) writeUnits(instances, reduce || !loop ? 0 : loop.currentTime / 1000, reduce ? 0 : 1, live?.offsets);
     vp.render();
+    const dpr = window.devicePixelRatio || 1;
     for (let n = 0; n < labels.length; n++) {
       const label = labels[n];
       const anchor = anchors[n];
       if (!anchor) continue;
+      if (labelWidths[n] === 0 || labelHeights[n] === 0) queueMeasure();
       const p = vp.project(anchor);
-      label.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, calc(-100% - 10px))`;
+      // Clamp inside the host so content-bound titles are never cut by the
+      // labels layer; a no-op whenever the centred label already fits.
+      const left = Math.min(Math.max(p.x - labelWidths[n] / 2, LABEL_EDGE), Math.max(LABEL_EDGE, vp.width() - labelWidths[n] - LABEL_EDGE));
+      // Snap the label's final screen box, not its host-relative offset:
+      // hostLeft/hostTop carry the host's fractional screen origin, so
+      // hostLeft + sx lands on a whole device pixel by construction.
+      const sx = snapToDevicePixel(hostLeft + left, dpr) - hostLeft;
+      const sy = snapToDevicePixel(hostTop + p.y - labelHeights[n] - 10, dpr) - hostTop;
+      label.style.transform = `translate3d(${sx}px, ${sy}px, 0)`;
     }
     frame++;
     if (telemetry && frame % 6 === 0 && !live?.busy()) {
@@ -245,8 +315,21 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
     }
   };
 
+  // Re-cache label sizes whenever the engine host changes size (fonts,
+  // viewport or layout shifts). The initial fire happens while labels are
+  // still display:none, which measureLabels ignores by never caching zeros.
+  // Declared before cleanup so the order is not TDZ-fragile.
+  const measureObserver = host ? new ResizeObserver(() => { measureLabels(); measureHostScreen(); }) : null;
+  if (host && measureObserver) measureObserver.observe(host);
+  // The stage sticks while the spine scrolls but moves with the page
+  // outside the stuck range; keep the cached screen origin fresh without
+  // per-frame layout reads.
+  if (host) window.addEventListener("scroll", measureHostScreen, { passive: true });
+
   const cleanup = () => {
     disposed = true;
+    window.removeEventListener("scroll", measureHostScreen);
+    measureObserver?.disconnect();
     header?.removeAttribute("data-dark");
     spine.removeAttribute("data-dark");
     stage.classList.remove("is-engine");
@@ -264,6 +347,8 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
         if (disposed) return;
         ready = true;
         if (vp && rig) stage.classList.add("is-engine");
+        measureLabels();
+        measureHostScreen();
         draw();
         engineReady();
       })
@@ -271,7 +356,11 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
         stage.classList.add("is-fallback");
         engineReady();
       });
-    const observer = new ResizeObserver(() => draw());
+    const observer = new ResizeObserver(() => {
+      measureLabels();
+      measureHostScreen();
+      draw();
+    });
     if (host) observer.observe(host);
     setDark(Boolean(first.dark));
     return () => {
@@ -293,7 +382,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
     if (index === current || !nameEl) return;
     current = index;
     animate(nameEl, {
-      innerHTML: scrambleText({ text: states[index].name, chars: "uppercase", cursor: true }),
+      textContent: scrambleText({ text: states[index].name, chars: "uppercase", cursor: true }),
       duration: 520,
     });
   };
@@ -456,6 +545,8 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
         if (disposed) return;
         ready = true;
         stage.classList.add("is-engine");
+        measureLabels();
+        measureHostScreen();
         const intro = createTimeline({ defaults: { ease: "out(4)" } }).add(viewport.dolly, { z: 0, duration: 2200, ease: "out(3)" }, 0);
         if (built.intro.length) {
           intro.add(built.intro, { y: 0, duration: 1200, ease: "outBack(1.25)", delay: stagger(90) }, 250);

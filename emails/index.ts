@@ -10,6 +10,8 @@ export { default as NewsletterIssue, subject as newsletterIssueSubject } from ".
 export type { NewsletterIssueItem, NewsletterIssueProps } from "./NewsletterIssue";
 export { default as MeetingConfirmed, subject as meetingConfirmedSubject } from "./MeetingConfirmed";
 export type { MeetingConfirmedProps } from "./MeetingConfirmed";
+export { default as MeetingInvite, subject as meetingInviteSubject } from "./MeetingInvite";
+export type { MeetingInviteProps } from "./MeetingInvite";
 export { default as MeetingNotification, subject as meetingNotificationSubject } from "./MeetingNotification";
 export type { MeetingNotificationProps } from "./MeetingNotification";
 export { default as MeetingRecap, subject as meetingRecapSubject } from "./MeetingRecap";

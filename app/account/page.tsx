@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { GuideCard } from "@/components/GuideCard";
+import { MemberStudio } from "@/components/account/MemberStudio";
 import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
 import { account } from "@/lib/content";
 import { getGuides } from "@/lib/guides";
@@ -18,6 +19,7 @@ export const metadata: Metadata = {
 
 const labels = [
   { key: "console", text: "Member console" },
+  { key: "studio", text: "SI & Web3 Studio" },
   { key: "guides", text: "Guides" },
   { key: "repos", text: "Private repos" },
   { key: "newsletter", text: "Newsletter" },
@@ -58,6 +60,21 @@ export default async function AccountPage() {
           {account.signedInAs} <strong>{identityLabel(user)}</strong>
         </p>
       </IntroChapter>
+
+      <Chapter scene="studio" id="studio" chapter={account.studio.eyebrow} wide dark={isDark("console", "studio")}>
+        <p className="eyebrow" data-reveal>
+          {account.studio.eyebrow}
+        </p>
+        <h2 className="chapter__title" data-split>
+          {account.studio.title}
+        </h2>
+        <p className="body-copy" data-reveal>
+          {account.studio.body}
+        </p>
+        <div data-reveal>
+          <MemberStudio />
+        </div>
+      </Chapter>
 
       <Chapter scene="guides" id="guides" chapter={account.guides.eyebrow} wide dark={isDark("console", "guides")}>
         <p className="eyebrow" data-reveal>

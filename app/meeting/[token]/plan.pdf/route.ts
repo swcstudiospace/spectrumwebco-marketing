@@ -1,0 +1,70 @@
+import { cardPath, isPlanId, type DraftCard } from "@/convex/lib/draft";
+import { renderBuildPlanPdf, renderSceneBuildPlanPdf } from "@/lib/build-plan-pdf";
+import { site } from "@/lib/content";
+import { convexCall } from "@/lib/convex/server";
+import { checklistProgress } from "@/lib/discovery-checklist";
+import { buildPlanScene } from "@/lib/ming-build-plan-scene";
+import { lookupPlan } from "@/lib/ming-plans";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+type PlanCard = { name: string; planId?: string; draft?: DraftCard; siteUrl: string } | null;
+
+function notFound() {
+  return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+}
+
+export async function GET(_request: Request, { params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  if (!/^[a-f0-9]{32}$/.test(token)) return notFound();
+  let card: PlanCard;
+  try {
+    card = await convexCall<PlanCard>("query", "meetings:buildPlanForToken", { token });
+  } catch {
+    return notFound();
+  }
+  if (!card || !card.planId || !isPlanId(card.planId)) return notFound();
+  // Narrowed once for the closures below: card is a let-bound query result,
+  // so property narrowing would not survive into the fallback closure.
+  const planId = card.planId;
+  // Byte parity with the mailed PDF (D-08, T-29-19): the mailer renders with
+  // the same cardUrl, built the same way, so the token download equals the
+  // emailed attachment for the same draft.
+  const cardUrl = `${(card.siteUrl || site.url).replace(/\/$/, "")}${cardPath(token)}`;
+  // The same document the attendee email carries: the Phase 22 scene when it
+  // builds, otherwise the text layout. Blocked content never leaks bytes.
+  const scene = buildPlanScene(planId, card.draft ?? undefined);
+  const pdf = scene
+    ? await renderSceneBuildPlanPdf({
+        name: card.name,
+        scene,
+        draft: card.draft,
+        cardUrl,
+        checklist: checklistProgress(card.draft),
+      })
+    : await (async () => {
+        const plan = lookupPlan(planId);
+        if (!plan) return { ok: false as const, reason: "blocked" as const };
+        return renderBuildPlanPdf({
+          name: card.name,
+          planTitle: plan.title,
+          spoken: plan.spoken,
+          firstSlice: plan.firstSlice,
+          openQuestions: [...plan.openQuestions],
+          boundaries: plan.boundaries,
+          shapes: plan.shapes.map((shape) => ({ label: shape.label, spoken: shape.spoken })),
+          draft: card.draft,
+          cardUrl,
+        });
+      })();
+  if (!pdf.ok) return notFound();
+  return new Response(new Uint8Array(pdf.bytes), {
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `inline; filename="${planId}-build-plan.pdf"`,
+      "X-Robots-Tag": "noindex",
+      "Cache-Control": "no-store",
+    },
+  });
+}

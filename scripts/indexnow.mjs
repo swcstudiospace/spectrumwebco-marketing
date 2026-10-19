@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 
-const site = process.env.SITE_URL ?? "https://www.spectrumweb.co";
+// A blank template copy counts as unset rather than shadowing the default.
+const site = process.env.SITE_URL?.trim() || "https://www.spectrumweb.co";
 const key = readdirSync(new URL("../public/", import.meta.url)).find((f) => /^[a-f0-9]{32}\.txt$/.test(f))?.replace(".txt", "");
 if (!key) throw new Error("IndexNow key file missing from public/");
 

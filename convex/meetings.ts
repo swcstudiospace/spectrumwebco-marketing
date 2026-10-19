@@ -1,18 +1,20 @@
 import { makeFunctionReference } from "convex/server";
 import { v, type GenericId } from "convex/values";
 import { action, internalAction, internalMutation, internalQuery, mutation, query, type ActionCtx } from "./lib/fn";
-import { busyTimes, createMeetEvent, googleReady } from "./lib/google";
-import { hexId, siteKey } from "./lib/keys";
+import { siteKey } from "./lib/keys";
+import { findMeetingByConversation } from "./lib/conversation";
+import { BEATS, fillFromDraft, hasRecapCardContent, type DraftCard } from "./lib/draft";
+import { SMS_MAX_PER_CALL, normalizeAuMobile, sydneyHour, smsAllowed } from "./lib/sms";
 import { RECAP_EVENT, recapFields, type Recap } from "./lib/recap";
-import { AGENT, BRAND } from "./lib/site";
-import { joinMeeting, tavusReady } from "./lib/tavus";
+import { AGENT } from "./lib/site";
+import { ROOM_LEASE_MS } from "./lib/room";
+import { findRoom, roomMarker, startRoom, tavusReady, voiceReady } from "./lib/tavus";
 
 type Id = GenericId<"meetings">;
 
 export const LEAD_MS = 60_000;
 export const RETRY_MS = 30_000;
 export const MAX_JOIN_ATTEMPTS = 4;
-export const MAX_PROVISION_ATTEMPTS = 12;
 export const MAX_LIVE = 3;
 export const EMAIL_LIMIT = 3;
 export const IP_LIMIT = 5;
@@ -20,6 +22,8 @@ export const RECAP_WAIT_MS = 10 * 60_000;
 export const RECAP_RETRY_MS = 10 * 60_000;
 export const RECAP_LEASE_MS = 90_000;
 export const MAX_RECAP_ATTEMPTS = 6;
+// Post-email plan text retry window: never texts a visitor days later.
+export const PLAN_SMS_MAX_AGE_MS = 2 * 24 * 3_600_000;
 const DAY_MS = 24 * 3_600_000;
 const ACTIVE = ["requested", "scheduled", "joining", "live"] as const;
 const isActive = (status: string) => (ACTIVE as readonly string[]).includes(status);
@@ -34,11 +38,13 @@ const ref = {
   patch: makeFunctionReference<"mutation", { id: Id; fields: Patch }, null>("meetings:patch"),
   claim: makeFunctionReference<"mutation", { id: Id }, MeetingDoc | null>("meetings:claimSummon"),
   fail: makeFunctionReference<"mutation", { id: Id; error: string }, boolean>("meetings:failSummon"),
-  finish: makeFunctionReference<"mutation", { id: Id; conversationId?: string; error?: string }, { retry: boolean }>("meetings:finishSummon"),
+  finish: makeFunctionReference<"mutation", { id: Id; conversationId?: string; roomUrl?: string; error?: string; claimedAt?: number }, { retry: boolean }>("meetings:finishSummon"),
+  markUncertain: makeFunctionReference<"mutation", { id: Id }, { retry: boolean }>("meetings:markRoomUncertain"),
+  clearUncertain: makeFunctionReference<"mutation", { id: Id }, null>("meetings:clearRoomUncertain"),
   taken: makeFunctionReference<"query", { from: number; to: number }, { start: number; end: number }[]>("meetings:takenInternal"),
   summon: makeFunctionReference<"action", { id: Id }, string>("meetings:summon"),
-  provision: makeFunctionReference<"action", { id: Id; notify: boolean }, null>("meetings:provision"),
-  notify: makeFunctionReference<"action", { id: Id; kind: "confirmed" | "failed" | "recap" }, null>("meetings:notify"),
+  notify: makeFunctionReference<"action", { id: Id; kind: "failed" | "recap" | "voice-recap" | "attendee-pdf" | "plan-sms" | "optin-sms" | "invite-sms" }, null>("meetings:notify"),
+  remember: makeFunctionReference<"action", { id: Id; attempt?: number }, null>("memory:remember"),
 };
 
 type MeetingDoc = {
@@ -47,6 +53,9 @@ type MeetingDoc = {
   name: string;
   email: string;
   phone?: string;
+  // D-03: this booking's SMS opt-in checkbox; undefined on rows created
+  // before the field reads as not opted in.
+  smsOptIn?: boolean;
   company?: string;
   topic: string;
   notes?: string;
@@ -57,9 +66,21 @@ type MeetingDoc = {
   siteUrl: string;
   ipHash?: string;
   status: "requested" | "scheduled" | "joining" | "live" | "completed" | "failed";
-  meetUrl?: string;
-  calendarEventId?: string;
+  // Room-only since the Meet fallback was removed: the intro call lives in the
+  // Tavus browser room (roomUrl), never on a Calendar event or Meet link.
   tavusConversationId?: string;
+  voiceConversationId?: string;
+  voiceUrl?: string;
+  voiceClaimedAt?: number;
+  voiceStartsAt?: number;
+  voiceEndsAt?: number;
+  roomUrl?: string;
+  roomClaimedAt?: number;
+  roomUncertainAt?: number;
+  cardToken?: string;
+  emailKey?: string;
+  emailVerifiedAt?: number;
+  draft?: DraftCard;
   transcript?: { role: "user" | "assistant"; content: string }[];
   recap?: Recap;
   recapError?: string;
@@ -67,10 +88,23 @@ type MeetingDoc = {
   recapClaimedAt?: number;
   recapAttempts?: number;
   attempts: number;
-  provisionAttempts: number;
-  provisionTriedAt?: number;
   joiningAt?: number;
   recapSentAt?: number;
+  buildPlanPdfClaimedAt?: number;
+  buildPlanPdfSentAt?: number;
+  buildPlanPdfError?: string;
+  buildPlanPdfAttempts?: number;
+  buildPlanPdfDueAt?: number;
+  planSmsSentAt?: number;
+  planSmsAttempts?: number;
+  planSmsDueAt?: number;
+  voiceRecapError?: string;
+  voiceRecapSentAt?: number;
+  voiceRecapClaimedAt?: number;
+  voiceRecapDueAt?: number;
+  voiceRecapAttempts?: number;
+  resourcesSent?: string[];
+  perceptionAnalysis?: string;
   lastError: string;
   createdAt: number;
 };
@@ -79,6 +113,8 @@ type CreateArgs = {
   name: string;
   email: string;
   phone?: string;
+  // D-03: this booking's SMS opt-in checkbox, forwarded by the booking route.
+  smsOptIn?: boolean;
   company?: string;
   topic: string;
   notes?: string;
@@ -90,21 +126,21 @@ type CreateArgs = {
   ipHash?: string;
 };
 
-type Patch = Partial<
-  Pick<MeetingDoc, "status" | "meetUrl" | "calendarEventId" | "tavusConversationId" | "lastError" | "provisionTriedAt" | "provisionAttempts">
->;
+type Patch = Partial<Pick<MeetingDoc, "status" | "tavusConversationId" | "lastError">>;
 
 const patchFields = v.object({
   status: v.optional(
     v.union(v.literal("requested"), v.literal("scheduled"), v.literal("joining"), v.literal("live"), v.literal("completed"), v.literal("failed")),
   ),
-  meetUrl: v.optional(v.string()),
-  calendarEventId: v.optional(v.string()),
   tavusConversationId: v.optional(v.string()),
   lastError: v.optional(v.string()),
-  provisionTriedAt: v.optional(v.number()),
-  provisionAttempts: v.optional(v.number()),
 });
+
+function newToken() {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
 
 function guard(secret: string) {
   const expected = process.env.SITE_SERVER_SECRET ?? "";
@@ -116,11 +152,17 @@ function guard(secret: string) {
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 300);
 
+// At least one stored draft beat exists: the sweep's attendee leg mirrors
+// the sendAttendeePdf email gate without importing server code.
+function hasDraftBeat(draft: DraftCard | undefined): boolean {
+  return BEATS.some((beat) => typeof draft?.[beat] === "string" && (draft[beat] ?? "").length > 0);
+}
+
 export const status = action({
   args: { secret: v.string() },
   handler: async (_ctx, args) => {
     guard(args.secret);
-    return { calendar: googleReady(), tavus: tavusReady(), agent: AGENT };
+    return { tavus: tavusReady(), voice: voiceReady(), agent: AGENT };
   },
 });
 
@@ -141,18 +183,9 @@ export const busy = action({
   args: { secret: v.string(), from: v.number(), to: v.number() },
   handler: async (ctx, args) => {
     guard(args.secret);
+    // Room-only: no Calendar freebusy. GOOGLE_* creds now gate Gmail inbound only.
     const taken = await ctx.runQuery(ref.taken, { from: args.from, to: args.to });
-    let google: { start: number; end: number }[] = [];
-    let calendarError = "";
-    if (googleReady()) {
-      try {
-        google = await busyTimes(args.from, args.to);
-      } catch (err) {
-        calendarError = errorText(err);
-        console.error("meetings busy: google freebusy failed", calendarError);
-      }
-    }
-    return { busy: [...taken, ...google], calendar: googleReady(), calendarError };
+    return { busy: taken };
   },
 });
 
@@ -161,6 +194,7 @@ export const create = internalMutation({
     name: v.string(),
     email: v.string(),
     phone: v.optional(v.string()),
+    smsOptIn: v.optional(v.boolean()),
     company: v.optional(v.string()),
     topic: v.string(),
     notes: v.optional(v.string()),
@@ -188,7 +222,22 @@ export const create = internalMutation({
       args.mode === "scheduled"
         ? near.find((m) => m.email === args.email && m.mode === "scheduled" && m.startsAt === args.startsAt && isActive(m.status))
         : mine.find((m) => m.mode === "now" && isActive(m.status) && m.endsAt > now);
-    if (same) return { ok: true as const, id: same._id, existing: true };
+    if (same) {
+      if (!same.cardToken) await ctx.db.patch(same._id, { cardToken: newToken() });
+      // Latest-checkbox-wins (D-03), but only from the same phone: the
+      // request matches on email and slot alone, so a different (or
+      // missing) phone must not flip the stored opt-in (U-2). Both sides
+      // normalise through the same helper, so formatting differences do
+      // not block a genuine same-phone repeat.
+      if (args.smsOptIn !== undefined && same.smsOptIn !== args.smsOptIn) {
+        const asked = args.phone ? normalizeAuMobile(args.phone) : null;
+        const stored = same.phone ? normalizeAuMobile(same.phone) : null;
+        if (asked && stored && asked === stored) {
+          await ctx.db.patch(same._id, { smsOptIn: args.smsOptIn });
+        }
+      }
+      return { ok: true as const, id: same._id, existing: true };
+    }
     if (mine.length >= EMAIL_LIMIT) return { ok: false as const, reason: "rate_limited" as const };
     const ipHash = args.ipHash;
     if (ipHash) {
@@ -215,9 +264,10 @@ export const create = internalMutation({
     }
     const id = await ctx.db.insert("meetings", {
       ...args,
-      status: "requested",
+      cardToken: newToken(),
+      emailKey: newToken(),
+      status: "scheduled",
       attempts: 0,
-      provisionAttempts: 0,
       lastError: "",
       createdAt: now,
     });
@@ -239,6 +289,42 @@ export const get = query({
   },
 });
 
+// Public-safe Build Plan source for the token-addressed PDF route: no
+// secret, strict token shape, and only the fields the attendee document
+// needs. Email, phone, transcript, recap and perception never leave Convex.
+export const buildPlanForToken = query({
+  args: { token: v.string() },
+  handler: async (ctx, args) => {
+    if (!/^[a-f0-9]{32}$/.test(args.token)) return null;
+    const meeting = await ctx.db
+      .query("meetings")
+      .withIndex("by_card", (q) => q.eq("cardToken", args.token))
+      .first();
+    if (!meeting) return null;
+    return { name: meeting.name, planId: meeting.draft?.planId, draft: meeting.draft, siteUrl: meeting.siteUrl };
+  },
+});
+
+// Post-call Build Plan link text: stamped only on provider success, so a
+// failed text stays retryable while a sent one is never repeated. The
+// confirm also records `sms:plan` in resourcesSent, so the automatic text
+// counts in the same two-text per-call budget as the in-call card/deck/plan
+// texts (and the in-call sms-plan duplicate check sees it).
+export const markPlanSmsSent = mutation({
+  args: { secret: v.string(), id: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const id = ctx.db.normalizeId("meetings", args.id);
+    if (!id) return null;
+    const meeting = await ctx.db.get(id);
+    if (!meeting) return null;
+    const seen = new Set<string>(meeting.resourcesSent ?? []);
+    seen.add("sms:plan");
+    await ctx.db.patch(id, { planSmsSentAt: Date.now(), resourcesSent: [...seen] });
+    return null;
+  },
+});
+
 export const patch = internalMutation({
   args: { id: v.id("meetings"), fields: patchFields },
   handler: async (ctx, args) => {
@@ -252,25 +338,78 @@ export const claimSummon = internalMutation({
   handler: async (ctx, args) => {
     const m = await ctx.db.get(args.id);
     const now = Date.now();
-    if (!m || m.status !== "scheduled" || !m.meetUrl || m.tavusConversationId || now >= m.endsAt) return null;
+    // D-01: the roomClaimedAt lease is the single conversation-creation lease
+    // shared with the visitor join (claimRoom stamps the same field), and a
+    // stored roomUrl means the room already exists. Either blocks a second
+    // paid Tavus conversation; the lease expiry is the recovery.
+    if (!m || m.status !== "scheduled" || m.tavusConversationId || m.roomUrl || (m.roomClaimedAt ?? 0) > now - ROOM_LEASE_MS) return null;
     if (m.attempts > 0 && m.joiningAt && now - m.joiningAt < RETRY_MS) return null;
-    await ctx.db.patch(args.id, { status: "joining", joiningAt: now, attempts: m.attempts + 1 });
-    return { ...m, status: "joining" as const, attempts: m.attempts + 1 };
+    await ctx.db.patch(args.id, { status: "joining", joiningAt: now, attempts: m.attempts + 1, roomClaimedAt: now });
+    // WR-01: hand the stamped lease back so the caller clears exactly this
+    // claim — a stale attempt must never wipe a newer attempt's lease.
+    return { ...m, status: "joining" as const, attempts: m.attempts + 1, roomClaimedAt: now };
   },
 });
 
 export const finishSummon = internalMutation({
-  args: { id: v.id("meetings"), conversationId: v.optional(v.string()), error: v.optional(v.string()) },
+  args: { id: v.id("meetings"), conversationId: v.optional(v.string()), roomUrl: v.optional(v.string()), error: v.optional(v.string()), claimedAt: v.optional(v.number()) },
   handler: async (ctx, args) => {
     const m = await ctx.db.get(args.id);
     if (!m) return { retry: false };
+    // WR-01: clear exactly the caller's claim, mirroring releaseVoiceRecap —
+    // a stale attempt whose lease already lapsed and was re-claimed keeps the
+    // newer attempt's lease intact.
+    const release = m.roomClaimedAt === args.claimedAt ? { roomClaimedAt: undefined as undefined } : {};
     if (args.conversationId) {
-      await ctx.db.patch(args.id, { status: "live", tavusConversationId: args.conversationId, lastError: "" });
+      // D-02: the visitor's room wins. Never overwrite a different stored
+      // conversation id (saveRoom already put a person in that room); the
+      // losing summon no-ops. The losing conversation ends on its own
+      // participant_absent_timeout.
+      if (m.tavusConversationId && m.tavusConversationId !== args.conversationId) {
+        if (Object.keys(release).length) await ctx.db.patch(args.id, release);
+        return { retry: false };
+      }
+      await ctx.db.patch(args.id, {
+        status: "live",
+        tavusConversationId: args.conversationId,
+        ...(args.roomUrl ? { roomUrl: args.roomUrl } : {}),
+        ...release,
+        // A stored room resolves any uncertainty: the canonical room exists.
+        roomUncertainAt: undefined,
+        lastError: "",
+      });
       return { retry: false };
     }
     const retry = m.attempts < MAX_JOIN_ATTEMPTS && Date.now() < m.endsAt - 2 * 60_000;
-    await ctx.db.patch(args.id, { status: retry ? "scheduled" : "failed", lastError: args.error ?? "unknown" });
+    // Clearing the caller's lease lets the retry (or the visitor join) claim
+    // at once; the RETRY_MS brake still paces the summon path.
+    await ctx.db.patch(args.id, { status: retry ? "scheduled" : "failed", lastError: args.error ?? "unknown", ...release });
     return { retry };
+  },
+});
+
+// An ambiguous room creation: the create request timed out (or the reconcile
+// lookup failed), so the room may exist without an id. The lease is kept and
+// the row is marked uncertain with the same attempt bounds as a failure; the
+// next claim reconciles against Tavus instead of creating blindly. Status
+// returns to scheduled under the live lease, so nothing creates again before
+// the lease expires.
+export const markRoomUncertain = internalMutation({
+  args: { id: v.id("meetings") },
+  handler: async (ctx, args) => {
+    const m = await ctx.db.get(args.id);
+    if (!m) return { retry: false };
+    const retry = m.attempts < MAX_JOIN_ATTEMPTS && Date.now() < m.endsAt - 2 * 60_000;
+    await ctx.db.patch(args.id, { roomUncertainAt: Date.now(), status: retry ? "scheduled" : "failed", lastError: "tavus_timeout" });
+    return { retry };
+  },
+});
+
+export const clearRoomUncertain = internalMutation({
+  args: { id: v.id("meetings") },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.id, { roomUncertainAt: undefined });
+    return null;
   },
 });
 
@@ -285,15 +424,44 @@ export const failSummon = internalMutation({
   },
 });
 
+// Room-only summon: Ming opens the Tavus browser room (via startRoom) instead of
+// joining a Meet. The room URL lands on the meeting so the draft-notes page rejoins
+// the same room; the transcript/recap/webhook pipeline is transport-agnostic.
 async function summonMeeting(ctx: ActionCtx, id: Id): Promise<"joined" | "skipped" | "failed"> {
   if (!tavusReady()) return (await ctx.runMutation(ref.fail, { id, error: "tavus_not_configured" })) ? "failed" : "skipped";
   const meeting = await ctx.runMutation(ref.claim, { id });
-  if (!meeting || !meeting.meetUrl) return "skipped";
+  if (!meeting) return "skipped";
+  // An earlier attempt may have created the room before its reply was lost:
+  // reconcile against Tavus before creating again.
+  if (meeting.roomUncertainAt) {
+    let found: { id: string; url: string } | null = null;
+    let lookedUp = false;
+    try {
+      found = await findRoom(roomMarker(String(id)));
+      lookedUp = true;
+    } catch (err) {
+      console.error("meetings room lookup failed", { id, error: errorText(err) });
+    }
+    if (!lookedUp) {
+      // Still uncertain: create nothing, keep the lease, retry after the lease.
+      const uncertain = await ctx.runMutation(ref.markUncertain, { id });
+      if (uncertain.retry) await ctx.scheduler.runAfter(ROOM_LEASE_MS, ref.summon, { id });
+      else await ctx.scheduler.runAfter(0, ref.notify, { id, kind: "failed" });
+      return "failed";
+    }
+    if (found) {
+      // Adopt the room this meeting already owns through the existing finish
+      // path and winner rules. No create.
+      await ctx.runMutation(ref.finish, { id, conversationId: found.id, roomUrl: found.url, claimedAt: meeting.roomClaimedAt });
+      return "joined";
+    }
+    await ctx.runMutation(ref.clearUncertain, { id });
+  }
   const base = (process.env.SITE_URL || meeting.siteUrl).replace(/\/$/, "");
   try {
-    const conversation = await joinMeeting({
-      meetingUrl: meeting.meetUrl,
+    const conversation = await startRoom({
       name: meeting.name,
+      email: meeting.email,
       company: meeting.company,
       topic: meeting.topic,
       notes: meeting.notes,
@@ -301,15 +469,25 @@ async function summonMeeting(ctx: ActionCtx, id: Id): Promise<"joined" | "skippe
       startsAt: meeting.startsAt,
       endsAt: meeting.endsAt,
       timezone: meeting.timezone,
+      meetingId: String(id),
+      verified: typeof meeting.emailVerifiedAt === "number",
       callbackUrl: `${base}/api/tavus/webhook?key=${await siteKey("tavus")}`,
       maxSeconds: Math.max(600, Math.min(3600, Math.round((meeting.endsAt - Math.max(Date.now(), meeting.startsAt)) / 1000) + 300)),
     });
-    await ctx.runMutation(ref.finish, { id, conversationId: conversation.id });
+    await ctx.runMutation(ref.finish, { id, conversationId: conversation.id, roomUrl: conversation.url, claimedAt: meeting.roomClaimedAt });
     return "joined";
   } catch (err) {
     const error = errorText(err);
     console.error("meetings summon failed", { id, attempt: meeting.attempts, error });
-    const { retry } = await ctx.runMutation(ref.finish, { id, error });
+    if (err instanceof Error && err.message === "tavus_timeout") {
+      // Uncertain, not failed: the room may exist without an id. Keep the
+      // lease, record the uncertainty, and retry after the lease lapses.
+      const uncertain = await ctx.runMutation(ref.markUncertain, { id });
+      if (uncertain.retry) await ctx.scheduler.runAfter(ROOM_LEASE_MS, ref.summon, { id });
+      else await ctx.scheduler.runAfter(0, ref.notify, { id, kind: "failed" });
+      return "failed";
+    }
+    const { retry } = await ctx.runMutation(ref.finish, { id, error, claimedAt: meeting.roomClaimedAt });
     if (retry) await ctx.scheduler.runAfter(RETRY_MS, ref.summon, { id });
     else await ctx.scheduler.runAfter(0, ref.notify, { id, kind: "failed" });
     return "failed";
@@ -321,51 +499,7 @@ export const summon = internalAction({
   handler: async (ctx, args) => summonMeeting(ctx, args.id),
 });
 
-async function provisionMeeting(ctx: ActionCtx, id: Id) {
-  const meeting = await ctx.runQuery(ref.get, { id });
-  if (!meeting) return null;
-  if (meeting.meetUrl) return meeting;
-  const tried = { provisionTriedAt: Date.now(), provisionAttempts: meeting.provisionAttempts + 1 };
-  if (!googleReady()) {
-    await ctx.runMutation(ref.patch, { id, fields: { ...tried, lastError: "calendar_not_configured" } });
-    return await ctx.runQuery(ref.get, { id });
-  }
-  try {
-    const event = await createMeetEvent({
-      eventId: hexId(id),
-      requestId: `${id}-${meeting.provisionAttempts}`,
-      summary: `Intro call — ${meeting.name}${meeting.company ? ` (${meeting.company})` : ""} × ${BRAND}`,
-      description: [
-        `Topic: ${meeting.topic}`,
-        "",
-        `This intro call is hosted by ${AGENT}, our AI video agent (powered by Tavus), in Google Meet. The conversation is transcribed and shared with Ove at ${BRAND}, who follows up personally. Video isn’t recorded.`,
-        "",
-        `Privacy: ${(process.env.SITE_URL || meeting.siteUrl).replace(/\/$/, "")}/privacy`,
-      ].join("\n"),
-      start: meeting.startsAt,
-      end: meeting.endsAt,
-      attendees: [meeting.email],
-    });
-    await ctx.runMutation(ref.patch, {
-      id,
-      fields: {
-        ...tried,
-        meetUrl: event.meetUrl,
-        calendarEventId: event.id,
-        status: "scheduled",
-        lastError: event.open ? "" : "meet_space_not_open",
-      },
-    });
-  } catch (err) {
-    const error = errorText(err);
-    console.error("meetings provision failed", { id, error });
-    await ctx.runMutation(ref.patch, { id, fields: { ...tried, lastError: error } });
-  }
-  return await ctx.runQuery(ref.get, { id });
-}
-
 async function arrange(ctx: ActionCtx, meeting: MeetingDoc) {
-  if (!meeting.meetUrl) return;
   if (!tavusReady()) {
     await ctx.runMutation(ref.patch, { id: meeting._id, fields: { lastError: "tavus_not_configured" } });
     return;
@@ -377,26 +511,13 @@ async function arrange(ctx: ActionCtx, meeting: MeetingDoc) {
   await ctx.scheduler.runAt(Math.max(Date.now(), meeting.startsAt - LEAD_MS), ref.summon, { id: meeting._id });
 }
 
-export const provision = internalAction({
-  args: { id: v.id("meetings"), notify: v.boolean() },
-  handler: async (ctx, args) => {
-    const before = await ctx.runQuery(ref.get, { id: args.id });
-    if (!before || before.meetUrl || before.status !== "requested") return null;
-    const meeting = await provisionMeeting(ctx, args.id);
-    if (meeting?.meetUrl) {
-      await arrange(ctx, meeting);
-      if (args.notify) await ctx.runAction(ref.notify, { id: args.id, kind: "confirmed" });
-    }
-    return null;
-  },
-});
-
 export const book = action({
   args: {
     secret: v.string(),
     name: v.string(),
     email: v.string(),
     phone: v.optional(v.string()),
+    smsOptIn: v.optional(v.boolean()),
     company: v.optional(v.string()),
     topic: v.string(),
     notes: v.optional(v.string()),
@@ -411,21 +532,23 @@ export const book = action({
     guard(secret);
     const created = await ctx.runMutation(ref.create, rest);
     if (!created.ok) return { ok: false as const, reason: created.reason };
-    const meeting = await provisionMeeting(ctx, created.id);
-    if (meeting?.meetUrl) await arrange(ctx, meeting);
+    const meeting = await ctx.runQuery(ref.get, { id: created.id });
+    if (meeting) await arrange(ctx, meeting);
     const final = await ctx.runQuery(ref.get, { id: created.id });
     return {
       ok: true as const,
       id: created.id as string,
-      status: final?.status ?? "requested",
-      meetUrl: final?.meetUrl ?? "",
+      status: final?.status ?? "scheduled",
+      cardToken: final?.cardToken ?? "",
+      emailKey: final?.emailKey ?? "",
       error: final?.lastError ?? "",
+      existing: created.existing === true,
     };
   },
 });
 
 export const notify = internalAction({
-  args: { id: v.id("meetings"), kind: v.union(v.literal("confirmed"), v.literal("failed"), v.literal("recap")) },
+  args: { id: v.id("meetings"), kind: v.union(v.literal("failed"), v.literal("recap"), v.literal("voice-recap"), v.literal("attendee-pdf"), v.literal("plan-sms"), v.literal("optin-sms"), v.literal("invite-sms")) },
   handler: async (ctx, args) => {
     const meeting = await ctx.runQuery(ref.get, { id: args.id });
     if (!meeting) return null;
@@ -452,14 +575,50 @@ export const tavusEvent = mutation({
     transcript: v.optional(v.array(v.object({ role: v.union(v.literal("user"), v.literal("assistant")), content: v.string() }))),
     recap: v.optional(recapFields),
     recapError: v.optional(v.string()),
+    perception: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     guard(args.secret);
-    const meeting = await ctx.db
-      .query("meetings")
-      .withIndex("by_conversation", (q) => q.eq("tavusConversationId", args.conversationId))
-      .first();
-    if (!meeting) return null;
+    const found = await findMeetingByConversation(ctx, args.conversationId);
+    if (!found) return null;
+    const { meeting, channel } = found;
+    if (channel === "voice") {
+      // The audio-only follow-up never touches the intro transcript, recap or status. Like the intro path, one callback
+      // claims the send for RECAP_LEASE_MS before the email goes out, so a transcript and a recap arriving together
+      // cannot both mail; a failed send is retried by the sweep after voiceRecapDueAt, bounded by voiceRecapAttempts.
+      const now = Date.now();
+      const duplicate = Boolean(meeting.voiceRecapSentAt);
+      const claimable = !duplicate && (meeting.voiceRecapClaimedAt ?? 0) <= now - RECAP_LEASE_MS;
+      if (args.event === "application.transcription_ready") {
+        // D-05: mirror of the meet branch. The transcript is stored; when the
+        // analysis already landed it sends straight away when claimable,
+        // otherwise the sweep's transcript-only fallback is armed — the due
+        // date is stamped only if unset, and nothing sends yet.
+        const voiceTranscript = meeting.voiceTranscript ?? args.transcript ?? [];
+        const analysed = Boolean(meeting.voiceRecap || meeting.voiceRecapError);
+        const send = analysed && claimable;
+        const fields = {
+          ...(meeting.voiceTranscript ? {} : { voiceTranscript }),
+          ...(send ? { voiceRecapClaimedAt: now } : {}),
+          ...(!meeting.voiceRecapDueAt ? { voiceRecapDueAt: now + RECAP_WAIT_MS } : {}),
+        };
+        if (Object.keys(fields).length) await ctx.db.patch(meeting._id, fields);
+        return { duplicate, recap: send, channel, meeting: { ...meeting, ...fields, voiceTranscript } };
+      }
+      if (args.event === RECAP_EVENT) {
+        const voiceRecap = meeting.voiceRecap ?? fillFromDraft(args.recap, meeting.draft);
+        const voiceRecapError = voiceRecap ? undefined : (meeting.voiceRecapError ?? args.recapError ?? "recap_empty");
+        const send = Boolean(meeting.voiceTranscript) && claimable;
+        const fields = {
+          ...(voiceRecap && !meeting.voiceRecap ? { voiceRecap } : {}),
+          ...(voiceRecapError && !meeting.voiceRecapError ? { voiceRecapError } : {}),
+          ...(send ? { voiceRecapClaimedAt: now } : {}),
+        };
+        if (Object.keys(fields).length) await ctx.db.patch(meeting._id, fields);
+        return { duplicate, recap: send, channel, meeting: { ...meeting, ...fields } };
+      }
+      return { duplicate: false, recap: false, channel, meeting };
+    }
     const now = Date.now();
     const claimable = (m: { recapSentAt?: number; recapClaimedAt?: number }) => !m.recapSentAt && (m.recapClaimedAt ?? 0) <= now - RECAP_LEASE_MS;
     if (args.event === "application.transcription_ready") {
@@ -472,10 +631,14 @@ export const tavusEvent = mutation({
         ...(!meeting.transcript || send ? { recapDueAt: now + (analysed ? RECAP_RETRY_MS : RECAP_WAIT_MS) } : {}),
       };
       if (Object.keys(fields).length) await ctx.db.patch(meeting._id, fields);
-      return { duplicate: Boolean(meeting.recapSentAt), recap: send, meeting: { ...meeting, ...fields, transcript, status: "completed" as const } };
+      // D-01: the post-call writer runs after this mutation commits, so the
+      // recap and attendee sends never wait on Hindsight. First arrival only:
+      // a duplicate transcription_ready never schedules a second write.
+      if (!meeting.transcript) await ctx.scheduler.runAfter(0, ref.remember, { id: meeting._id });
+      return { duplicate: Boolean(meeting.recapSentAt), recap: send, channel, meeting: { ...meeting, ...fields, transcript, status: "completed" as const } };
     }
     if (args.event === RECAP_EVENT) {
-      const recap = meeting.recap ?? args.recap;
+      const recap = meeting.recap ?? fillFromDraft(args.recap, meeting.draft);
       const recapError = recap ? undefined : (meeting.recapError ?? args.recapError ?? "recap_empty");
       const send = Boolean(meeting.transcript) && claimable(meeting);
       const fields = {
@@ -484,12 +647,40 @@ export const tavusEvent = mutation({
         ...(send ? { recapClaimedAt: now, recapDueAt: now + RECAP_RETRY_MS } : {}),
       };
       if (Object.keys(fields).length) await ctx.db.patch(meeting._id, fields);
-      return { duplicate: Boolean(meeting.recapSentAt), recap: send, meeting: { ...meeting, ...fields } };
+      return { duplicate: Boolean(meeting.recapSentAt), recap: send, channel, meeting: { ...meeting, ...fields } };
+    }
+    if (args.event === "application.perception_analysis" && args.perception) {
+      const perceptionAnalysis = meeting.perceptionAnalysis ?? args.perception;
+      if (!meeting.perceptionAnalysis) await ctx.db.patch(meeting._id, { perceptionAnalysis });
+      return { duplicate: false, recap: false, channel, meeting: { ...meeting, perceptionAnalysis } };
     }
     if (args.event === "system.shutdown" && meeting.status === "live") {
       await ctx.db.patch(meeting._id, { status: "completed" });
     }
-    return { duplicate: false, recap: false, meeting };
+    return { duplicate: false, recap: false, channel, meeting };
+  },
+});
+
+export const markVoiceRecapSent = mutation({
+  args: { secret: v.string(), id: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const id = ctx.db.normalizeId("meetings", args.id);
+    if (id) await ctx.db.patch(id, { voiceRecapSentAt: Date.now() });
+    return null;
+  },
+});
+
+// A failed voice recap email hands the send back, so Tavus's retry can mail even inside the lease. Only the claim that
+// send held is cleared: a newer callback that claimed after the lease lapsed keeps its claim while its email goes out.
+export const releaseVoiceRecap = mutation({
+  args: { secret: v.string(), id: v.string(), claimedAt: v.number() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const id = ctx.db.normalizeId("meetings", args.id);
+    const meeting = id ? await ctx.db.get(id) : null;
+    if (meeting && meeting.voiceRecapClaimedAt === args.claimedAt) await ctx.db.patch(meeting._id, { voiceRecapClaimedAt: undefined });
+    return null;
   },
 });
 
@@ -503,12 +694,68 @@ export const markRecapSent = mutation({
   },
 });
 
+// Post-call Build Plan PDF for the attendee: the same claim-then-confirm
+// shape as the owner recap. claimBuildPlanPdf stamps a lease before the
+// email goes out so a duplicate webhook and a sweep retry collapse to one
+// sender; markBuildPlanPdfSent is sticky once the mail lands; a failed send
+// hands the claim back via releaseBuildPlanPdf so the next retry can claim
+// again. Only the claim the failing send held is cleared.
+export const claimBuildPlanPdf = mutation({
+  args: { secret: v.string(), id: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const id = ctx.db.normalizeId("meetings", args.id);
+    const meeting = id ? await ctx.db.get(id) : null;
+    if (!meeting) return { claimed: false as const, duplicate: false as const, claimedAt: 0 };
+    if (meeting.buildPlanPdfSentAt) return { claimed: false as const, duplicate: true as const, claimedAt: 0 };
+    // D-07: a sent-but-unconfirmed email (the mail landed; only the marker
+    // write failed) is never claimed again — a retry falls through to the
+    // link text instead of resending.
+    if (meeting.buildPlanPdfError === "sent_unconfirmed")
+      return { claimed: false as const, duplicate: true as const, claimedAt: 0 };
+    const now = Date.now();
+    // The lease is returned so the holder releases exactly what it stamped;
+    // no re-read is needed on the failure path (WR-03).
+    if ((meeting.buildPlanPdfClaimedAt ?? 0) > now - RECAP_LEASE_MS)
+      return { claimed: false as const, duplicate: false as const, claimedAt: 0 };
+    await ctx.db.patch(meeting._id, { buildPlanPdfClaimedAt: now });
+    return { claimed: true as const, duplicate: false as const, claimedAt: now };
+  },
+});
+export const markBuildPlanPdfSent = mutation({
+  args: { secret: v.string(), id: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const id = ctx.db.normalizeId("meetings", args.id);
+    if (id) await ctx.db.patch(id, { buildPlanPdfSentAt: Date.now(), buildPlanPdfDueAt: undefined });
+    return null;
+  },
+});
+
+// The optional error records a landed-but-unconfirmed send (WR-01): the mail
+// went out but the sent marker write failed, so the sweep must not resend.
+// A plain mail failure releases without an error and stays retryable.
+export const releaseBuildPlanPdf = mutation({
+  args: { secret: v.string(), id: v.string(), claimedAt: v.number(), error: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const id = ctx.db.normalizeId("meetings", args.id);
+    const meeting = id ? await ctx.db.get(id) : null;
+    if (meeting && meeting.buildPlanPdfClaimedAt === args.claimedAt) {
+      await ctx.db.patch(meeting._id, {
+        buildPlanPdfClaimedAt: undefined,
+        ...(args.error ? { buildPlanPdfError: args.error } : {}),
+      });
+    }
+    return null;
+  },
+});
+
 export const sweep = internalMutation({
   args: {},
   handler: async (ctx) => {
     const now = Date.now();
     let summoned = 0;
-    let provisioned = 0;
     const due = await ctx.db
       .query("meetings")
       .withIndex("by_status_start", (q) => q.eq("status", "scheduled").lte("startsAt", now + LEAD_MS))
@@ -519,7 +766,13 @@ export const sweep = internalMutation({
         await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "failed" });
         continue;
       }
-      if (m.meetUrl && !m.tavusConversationId) {
+      // D-01: a live lease means the visitor join or a summon claim is in
+      // flight — do not schedule a second conversation. The lease expiry is
+      // the recovery; the stalled-joining leg below already waits 3 min.
+      if ((m.roomClaimedAt ?? 0) > now - ROOM_LEASE_MS) continue;
+      // Room-only: summon when no room exists yet. (Legacy "requested" rows from the
+      // Calendar era fail closed below instead of provisioning a Meet.)
+      if (!m.tavusConversationId && !m.roomUrl) {
         await ctx.scheduler.runAfter(0, ref.summon, { id: m._id });
         summoned++;
       }
@@ -543,22 +796,121 @@ export const sweep = internalMutation({
       .take(100);
     for (const m of completed) {
       if (!m.transcript || m.recapSentAt || !m.recapDueAt || m.recapDueAt > now) continue;
+      // IN-03: arrival gates the fallback, and content decides whether there
+      // is anything to send — transcript turns, a stored recap, or any card
+      // field the owner recap renders (hasRecapCardContent shares its field
+      // list with the email's cardFrom, so the two can't drift).
+      if (!m.transcript.length && !m.recap && !hasRecapCardContent(m.draft, m.voiceUrl)) continue;
       if ((m.recapAttempts ?? 0) >= MAX_RECAP_ATTEMPTS || (m.recapClaimedAt ?? 0) > now - RECAP_LEASE_MS) continue;
       await ctx.db.patch(m._id, { recapClaimedAt: now, recapDueAt: now + RECAP_RETRY_MS, recapAttempts: (m.recapAttempts ?? 0) + 1 });
       await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "recap" });
       recapped++;
     }
+    // Voice recap fallback (D-05): field-for-field mirror of the intro leg
+    // over the same completed meetings — a voice room is a follow-up after
+    // the intro, so waiting for the intro to complete is accepted. Past
+    // voiceRecapDueAt the sweep sends the transcript-only variant through
+    // the voice-recap notify kind (voice only, never the attendee PDF),
+    // bounded by MAX_RECAP_ATTEMPTS through voiceRecapAttempts.
+    for (const m of completed) {
+      if (!m.voiceTranscript || m.voiceRecapSentAt || !m.voiceRecapDueAt || m.voiceRecapDueAt > now) continue;
+      // IN-03: arrival gates the fallback; draft beats belong to the intro
+      // call and can't be attributed to the voice room, so only voice turns
+      // or a stored voice recap count as reportable.
+      if (!m.voiceTranscript.length && !m.voiceRecap) continue;
+      if ((m.voiceRecapAttempts ?? 0) >= MAX_RECAP_ATTEMPTS || (m.voiceRecapClaimedAt ?? 0) > now - RECAP_LEASE_MS) continue;
+      await ctx.db.patch(m._id, { voiceRecapClaimedAt: now, voiceRecapDueAt: now + RECAP_RETRY_MS, voiceRecapAttempts: (m.voiceRecapAttempts ?? 0) + 1 });
+      await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "voice-recap" });
+    }
+    // Attendee Build Plan PDF retry (CR-01): bounded like the owner recap and
+    // independent of it — an owner-recap-done meeting still retries its
+    // attendee email. It schedules the attendee-only `attendee-pdf` notify
+    // kind, which runs sendAttendeePdf alone: the owner `recap` handler, its
+    // recapDueAt wait and its claim are never reached by an attendee retry,
+    // so the two loops can never schedule two owner sends. The email gate
+    // inside still skips meetings with no email, plan or content. A
+    // landed-but-unconfirmed send (WR-01, buildPlanPdfError) never
+    // reschedules.
+    for (const m of completed) {
+      if (!m.draft?.planId || m.buildPlanPdfSentAt || m.buildPlanPdfError) continue;
+      if (!m.transcript?.length && !hasDraftBeat(m.draft)) continue;
+      if ((m.buildPlanPdfAttempts ?? 0) >= MAX_RECAP_ATTEMPTS) continue;
+      if ((m.buildPlanPdfClaimedAt ?? 0) > now - RECAP_LEASE_MS) continue;
+      if (m.buildPlanPdfDueAt != null && m.buildPlanPdfDueAt > now) continue;
+      await ctx.db.patch(m._id, {
+        buildPlanPdfDueAt: now + RECAP_RETRY_MS,
+        buildPlanPdfAttempts: (m.buildPlanPdfAttempts ?? 0) + 1,
+      });
+      await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "attendee-pdf" });
+    }
+    // Post-email Build Plan link text retry: meetings whose attendee email
+    // landed — buildPlanPdfSentAt set, or the WR-01 ambiguity record
+    // (buildPlanPdfError "sent_unconfirmed", which is only ever written after
+    // the mail landed) — but whose plan link text is unsent (planSmsSentAt
+    // unset, and no in-call `sms:plan` in resourcesSent) get their own
+    // bounded retry through the `plan-sms` notify kind, which texts only and
+    // never resends the email. Bounded by attempts and age (never texts a
+    // visitor days later); quiet hours and permanent ineligibility (STOP, no
+    // `plan` consent, budget already used) hold without consuming an attempt
+    // — the next sweep schedules again. The consent/budget pre-checks mirror
+    // the send path, which re-reads and stays the source of truth.
+    for (const m of completed) {
+      // The email landed when it was marked sent, or when the WR-01 ambiguity
+      // record says so — pinned to "sent_unconfirmed", the only value ever
+      // written after the mail landed, so a future error value can never earn
+      // the text for an email that never went out.
+      const emailLanded = Boolean(m.buildPlanPdfSentAt) || m.buildPlanPdfError === "sent_unconfirmed";
+      if (!emailLanded || m.planSmsSentAt) continue;
+      if ((m.resourcesSent ?? []).includes("sms:plan")) continue;
+      if (!m.draft?.planId || !m.phone) continue;
+      // Exhausted retries also skip before any lookup below.
+      if ((m.planSmsAttempts ?? 0) >= MAX_RECAP_ATTEMPTS) continue;
+      // Deliberate at-most-once trade-off: if ANY claim row exists for the
+      // shared plan key — in flight, confirmed, or stuck — this pass cannot
+      // know whether the text went out, so it skips silently without spending
+      // an attempt, writing a marker, or logging. An in-flight send is left
+      // alone; if it fails and releases its claim the next pass retries with
+      // the budget intact, and a confirmed or stuck claim never sends twice.
+      // One cheap indexed lookup per pass, bounded by the two-day window.
+      const planClaim = await ctx.db
+        .query("smsInvites")
+        .withIndex("by_meeting", (q) => q.eq("meetingId", `${m._id}:plan-pdf`))
+        .first();
+      if (planClaim) continue;
+      // Permanent ineligibility burns no attempt: a STOPped number, a number
+      // without the `plan` kind, or an already-used two-text budget can never
+      // send, so hold like quiet hours do.
+      if ((m.resourcesSent ?? []).filter((entry) => entry.startsWith("sms:")).length >= SMS_MAX_PER_CALL) continue;
+      const to = normalizeAuMobile(m.phone);
+      if (!to) continue;
+      const consent = await ctx.db
+        .query("smsConsents")
+        .withIndex("by_phone", (q) => q.eq("phone", to))
+        .first();
+      if (!smsAllowed(consent, "plan")) continue;
+      // Per-booking opt-in (D-03): this booking's checkbox, stored as
+      // meetings.smsOptIn. Holds like quiet hours do, consuming no attempt.
+      if (m.smsOptIn !== true) continue;
+      // The retry window anchors on the call, never the booking: the email
+      // send time, else its claim time, else the call end. A meeting booked
+      // days ahead still gets its full window after the call.
+      if (now - (m.buildPlanPdfSentAt ?? m.buildPlanPdfClaimedAt ?? m.endsAt) > PLAN_SMS_MAX_AGE_MS) continue;
+      if ((m.planSmsDueAt ?? 0) > now) continue;
+      const hour = sydneyHour(now);
+      if (hour === null || hour >= 20 || hour < 8) continue;
+      if ((m.buildPlanPdfClaimedAt ?? 0) > now - RECAP_LEASE_MS) continue;
+      await ctx.db.patch(m._id, {
+        planSmsDueAt: now + RECAP_RETRY_MS,
+        planSmsAttempts: (m.planSmsAttempts ?? 0) + 1,
+      });
+      await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "plan-sms" });
+    }
+    // Legacy "requested" rows predate room-only booking (no Calendar step creates them
+    // anymore): fail them closed once the window passes instead of provisioning.
     const requested = await ctx.db.query("meetings").withIndex("by_status_start", (q) => q.eq("status", "requested")).take(50);
     for (const m of requested) {
-      if (m.endsAt < now) {
-        await ctx.db.patch(m._id, { status: "failed", lastError: m.lastError || "never_provisioned" });
-        continue;
-      }
-      if (m.provisionAttempts >= MAX_PROVISION_ATTEMPTS || (m.provisionTriedAt ?? 0) > now - 5 * 60_000 || m.createdAt > now - 2 * 60_000) continue;
-      await ctx.db.patch(m._id, { provisionTriedAt: now });
-      await ctx.scheduler.runAfter(0, ref.provision, { id: m._id, notify: true });
-      provisioned++;
+      if (m.endsAt < now) await ctx.db.patch(m._id, { status: "failed", lastError: m.lastError || "never_provisioned" });
     }
-    return { summoned, provisioned, recapped };
+    return { summoned, recapped };
   },
 });

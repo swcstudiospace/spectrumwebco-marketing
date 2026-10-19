@@ -1,3 +1,4 @@
+import { safeReturnPath } from "@/lib/login-entry";
 import { site } from "@/lib/content";
 
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -26,6 +27,5 @@ export function wantsJson(request: Request) {
 }
 
 export function safeNext(value: string | null | undefined, fallback = "/account") {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return fallback;
-  return value;
+  return safeReturnPath(value, fallback);
 }

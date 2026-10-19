@@ -692,16 +692,24 @@ textarea {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
+  max-width: calc(100% - 16px);
   box-shadow: 0 10px 24px -16px rgb(69 24 143 / 0.5);
   will-change: transform;
 }
 
 .stage-label i {
+  flex: none;
   width: 6px;
   height: 6px;
   border-radius: 2px;
   background: var(--violet-500);
   transform: rotate(45deg);
+}
+
+.stage-label::after {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .stage__spec {
@@ -1720,6 +1728,17 @@ textarea {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 18px;
+}
+
+.form__consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgb(69 24 143 / 0.03);
+  cursor: pointer;
 }
 
 .field {

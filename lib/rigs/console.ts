@@ -168,6 +168,7 @@ export function buildConsoleRig(): Rig {
     [b, out((y0 + y1) / 2), open ? out(y1 + 0.1) : c].forEach((p) => tree.add(k.solid(small, m.violet, p, 1)));
   });
   tree.add(k.torus(0.62, 0.012, m.violet, [0, -0.05, 0]));
+  k.anchor("studio", holo, [0, 1.85, 0]);
   k.anchor("repos", holo, [0, 1.85, 0]);
   k.anchor("console", holo, [0, 1.85, 0]);
 

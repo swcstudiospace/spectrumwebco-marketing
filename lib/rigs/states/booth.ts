@@ -1,3 +1,4 @@
+import { AGENT } from "@/convex/lib/site";
 import { st, type StateTable } from "@/lib/rigs/states/util";
 import type { PartPose } from "@/lib/rigs/types";
 
@@ -37,7 +38,7 @@ export const boothStates: StateTable = {
     parts: booth([4, 6, 9, 11], "rest", 10),
     labels: ["host"],
   }),
-  host: st("Your AI host", [6, -5, 18.5, 2.8], {
+  host: st(`Meet ${AGENT}`, [6, -5, 18.5, 2.8], {
     formation: "booth:frame",
     glow: 1.6,
     light: 10,

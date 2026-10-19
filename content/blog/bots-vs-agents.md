@@ -6,7 +6,7 @@ author: Ove Govender
 seo_title: "Bots vs AI Agents: The Difference and Why Bots Win"
 seo_description: "An AI agent is a model in a loop inside your session. A bot is an agent with its own computer, memory, schedule and identity. Here's why bots win."
 tags:
-  - AI
+  - SI
   - Agents
   - Developer tooling
   - Governance
@@ -97,7 +97,7 @@ You don't need a vendor to run a bot. These are the open-source projects we'd lo
 
 **Hermes Agent** is where we'd send a developer who wants to understand bots. Its docs describe it as "not tied to your laptop": it can run on a cheap cloud server, a GPU cluster or serverless infrastructure, hibernating when idle.
 
-Disclosure: our own open-source [Omega](/tools/omega) desk is built on the Hermes Agent runtime and the oh-my-pi harness, and [Agent Swarm](/tools/agent-swarm) is open source too.
+Disclosure: our own open-source [Omega Prime](/tools/omega) desk treats Hermes and oh-my-pi as behaviour ports, not imported upstream runtimes. [Agent Swarm](/tools/agent-swarm)'s code is public on GitHub, and that repository does not ship a licence.
 
 ## How do the CLI coding agents rank in October 2026?
 
@@ -137,7 +137,7 @@ There's an identity gap, too. Anthropic's docs are candid that anything a Claude
 
 The controls we'd insist on:
 
-- **A sandbox per bot.** One VM or container per bot, disposable where possible. [Agent Substrate](/tools/agent-substrate) gives every agent its own sandbox while sharing memory, skills and a ledger.
+- **A sandbox per bot.** One VM or container per bot, disposable where possible. [Agent Substrate](/tools/agent-substrate) is four planes, runtime, memory, skills and a ledger. It is in build, with no public repository.
 - **Least-privilege identity.** Give the bot its own accounts and short-lived tokens. Never hand it your personal session.
 - **Default-deny egress.** Open only the domains the job needs.
 - **Fail-closed gates.** In [Agent Swarm](/tools/agent-swarm), a gate opens only when a result can be proven; failed work gets at most two automatic retries, then escalates to a human. Autonomy levels L0 to L4 are enforced by runtime policy, not by prompt.

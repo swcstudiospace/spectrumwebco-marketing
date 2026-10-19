@@ -10,7 +10,7 @@ export const constellationStates: StateTable = {
     light: 11,
     labels: ["perth", "darwin", "melbourne", "brisbane"],
   }),
-  stack: st("Web3 + AI", [62, -10, 21, 3.0], {
+  stack: st("Web3 + SI", [62, -10, 21, 3.0], {
     dark: true,
     formation: "constellation:chain",
     glow: 2.2,

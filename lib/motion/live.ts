@@ -135,7 +135,7 @@ export function setupLive(
 
   const raycaster = new Raycaster();
   const ndc = new Vector2();
-  const floor = new Plane(new Vector3(0, 1, 0), 0);
+  const floor = new Plane(new Vector3(0, 1, 0), -rig.surface);
   const hit = new Vector3();
   const point = new Vector3();
   const pickMatrix = new Matrix4();
@@ -196,7 +196,7 @@ export function setupLive(
     for (let k = 0; k < 2; k++) {
       const { mesh, material } = rings[ringTurn++ % RINGS];
       mesh.visible = true;
-      mesh.position.set(cx, 0.03 + k * 0.01, cz);
+      mesh.position.set(cx, rig.surface + 0.03 + k * 0.01, cz);
       animate(mesh.scale, { x: [0.15, reach], y: [0.15, reach], duration: 1300 + k * 300, delay: k * 170, ease: "out(3)" });
       animate(material, {
         opacity: [0.95, 0],
@@ -211,7 +211,7 @@ export function setupLive(
 
     const disc = discs[fxTurn++ % 2];
     disc.mesh.visible = true;
-    disc.mesh.position.set(cx, 0.02, cz);
+    disc.mesh.position.set(cx, rig.surface + 0.02, cz);
     animate(disc.mesh.scale, { x: [0.2, 1.1], y: [0.2, 1.1], duration: 700, ease: "out(3)" });
     animate(disc.material, { opacity: [0.5, 0], duration: 700, ease: "out(2)", onComplete: () => (disc.mesh.visible = false) });
 
@@ -254,7 +254,7 @@ export function setupLive(
 
     if (telemetry) {
       animate(telemetry, {
-        innerHTML: scrambleText({ text: `ping · x ${fmt(cx)} z ${fmt(cz)} · ${instances.length} units ok`, chars: "uppercase", cursor: true }),
+        textContent: scrambleText({ text: `ping · x ${fmt(cx)} z ${fmt(cz)} · ${instances.length} units ok`, chars: "uppercase", cursor: true }),
         duration: 620,
       });
     }
@@ -417,7 +417,7 @@ export function setupLive(
         reticle.style.setProperty("--fh", `${label.offsetHeight + 18}px`);
         if (lockText) {
           animate(lockText, {
-            innerHTML: scrambleText({ text: `lock · ${label.dataset.text ?? label.textContent ?? ""}`, chars: "uppercase" }),
+            textContent: scrambleText({ text: `lock · ${label.dataset.text ?? label.textContent ?? ""}`, chars: "uppercase" }),
             duration: 420,
           });
         }

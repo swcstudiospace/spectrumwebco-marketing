@@ -1,3 +1,4 @@
+import { cardPath, emailCardPath } from "@/convex/lib/draft";
 import { AGENT } from "@/convex/lib/site";
 import { booking, contact, site } from "@/lib/content";
 import { convexCall, ConvexUnavailable } from "@/lib/convex/server";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 type Booked =
   | { ok: false; reason: "slot_taken" | "rate_limited" | "busy" }
-  | { ok: true; id: string; status: string; meetUrl: string; error: string };
+  | { ok: true; id: string; status: string; cardToken?: string; emailKey?: string; cardUrl?: string; existing?: boolean; error: string };
 
 const notice = {
   rate_limited: "You’ve booked a few calls already today. Reply to your confirmation email or send us a message and we’ll find a time.",
@@ -37,6 +38,7 @@ export async function POST(request: Request) {
   const mode = text(body.mode, 20) === "now" ? "now" : "scheduled";
   const zone = validZone(text(body.timezone, 60)) ? text(body.timezone, 60) : ZONE;
   const consent = ["yes", "true", "on"].includes(text(body.consent, 10));
+  const smsOptIn = body.smsOptIn === true || ["yes", "true", "on"].includes(text(body.smsOptIn, 10));
 
   if (name.length < 2 || !EMAIL.test(email) || (phone && !PHONE.test(phone)) || !consent) {
     return reply({ ok: false, message: booking.states.failed }, 422);
@@ -49,7 +51,13 @@ export async function POST(request: Request) {
   let start = new Date();
   if (mode === "scheduled") {
     start = new Date(text(body.starts_at, 40));
-    const open = await openSlots();
+    let open: Date[];
+    try {
+      open = await openSlots();
+    } catch (err) {
+      console.error("meetings slots failed", { reason: err instanceof Error ? err.message : String(err) });
+      return reply({ ok: false, message: booking.states.failed }, 503);
+    }
     if (Number.isNaN(start.getTime()) || !open.some((s) => s.getTime() === start.getTime())) {
       return reply({ ok: false, message: booking.states.taken }, 409);
     }
@@ -74,6 +82,9 @@ export async function POST(request: Request) {
       timezone: zone,
       siteUrl: base,
       ...(ipHash ? { ipHash } : {}),
+      // D-03: this request's checkbox as an explicit boolean, so the
+      // repeat-booking latest-wins rule sees false too.
+      smsOptIn,
     });
   } catch (err) {
     console.error("meeting book failed", {
@@ -89,8 +100,13 @@ export async function POST(request: Request) {
     return reply({ ok: false, reason: result.reason, message: booking.states.taken }, 409);
   }
 
-  const meetUrl = result.meetUrl;
+  // D-03: book never returns a roomUrl (the room opens at slot start or on
+  // join), so the dead contract is gone from the type, the mails and the reply.
   const when = whenLabel(start, zone);
+  const cardUrl = result.cardToken && /^[a-f0-9]{32}$/.test(result.cardToken) ? `${base}${cardPath(result.cardToken)}` : undefined;
+  // The visitor's invitation mail alone carries the key, inside the URL
+  // fragment. The ICS, the reply and the owner mail keep the plain cardUrl.
+  const visitorUrl = cardUrl && result.cardToken ? `${base}${emailCardPath(result.cardToken, result.emailKey)}` : undefined;
   if (result.error) console.error("meeting needs attention", { hop: "convex", id: result.id, state: result.status, error: result.error });
 
   const mailed = await mailMeeting(
@@ -99,9 +115,9 @@ export async function POST(request: Request) {
       email,
       when,
       timezone: zone,
-      meetUrl,
       mode,
       topic: need.label,
+      cardUrl: visitorUrl,
       ics: {
         filename: "intro-call.ics",
         content: icsInvite({
@@ -109,7 +125,8 @@ export async function POST(request: Request) {
           start,
           end,
           summary: `Intro call with ${site.brand}`,
-          description: `Topic: ${need.label}. Hosted by ${AGENT}, our AI video host. Your Google Meet link follows by email.`,
+          description: `Topic: ${need.label}. Hosted by ${AGENT} in the embedded video room on this site.${cardUrl ? ` Join and follow the draft notes (not a quote): ${cardUrl}` : ""}`,
+          ...(cardUrl ? { url: cardUrl } : {}),
           organizer: site.email,
         }),
       },
@@ -122,20 +139,43 @@ export async function POST(request: Request) {
       topic: need.label,
       notes: notes || undefined,
       when: whenLabel(start, ZONE),
-      meetUrl: meetUrl || undefined,
       mode,
-      issue: result.error && !meetUrl ? result.error : undefined,
+      issue: result.error ? result.error : undefined,
     },
   );
   if (mailed.some((sent) => !sent)) {
     console.error("meeting mail failed", { hop: "mail", id: result.id, state: result.status, sent: mailed });
   }
 
+  // Double opt-in (OPTIN-02): after the mail, and only when this request's
+  // box was ticked, ask for one link-free confirmation through the
+  // meeting's stored phone. Best-effort: the mutation reads the row, so
+  // only the meeting id crosses the boundary; the log carries no number
+  // and the response never changes, for fresh and repeat bookings alike.
+  if (smsOptIn) {
+    try {
+      await convexCall<{ action: string }>("mutation", "sms:requestOptin", {
+        secret: serverSecret(),
+        meetingId: result.id,
+      });
+    } catch (err) {
+      console.error("sms optin request failed", {
+        hop: "sms-optin",
+        id: result.id,
+        reason: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  // Repeat bookings (FIX-07) answer exactly like the honeypot path, so the
+  // reply never carries the card link. An email-only Start-now probe can still
+  // tell an active call from none against a fresh reply or a 409/429/503 (AR-36-02).
+  if (result.existing) return reply({ ok: true, message: booking.states.pending });
   return reply({
     ok: true,
     status: result.status,
-    meetUrl,
+    cardUrl,
     when,
-    message: meetUrl ? (mode === "now" ? booking.states.joinNow : booking.confirm.title) : booking.states.pending,
+    message: cardUrl ? (mode === "now" ? booking.states.joinNow : booking.confirm.title) : booking.states.pending,
   });
 }

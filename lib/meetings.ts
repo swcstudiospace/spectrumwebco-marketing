@@ -1,9 +1,25 @@
 import { createHash } from "node:crypto";
+import { BEATS, cardPath, isPlanId } from "@/convex/lib/draft";
 import type { Recap } from "@/convex/lib/recap";
 import { convexCall, convexReady } from "@/lib/convex/server";
-import { mailMeetingRecap } from "@/lib/mailers";
-import { recapEmail } from "@/lib/recap";
+import { site } from "@/lib/content";
+import { mailBuildPlanPdf, mailMeetingRecap } from "@/lib/mailers";
+import { recapEmail, voiceRecapEmail } from "@/lib/recap";
 import { candidateSlots, overlaps, SLOT_MINUTES } from "@/lib/slots";
+import { auMobile } from "@/lib/phone";
+import {
+  SMS_MAX_PER_CALL,
+
+  sendSms,
+  smsAllowed,
+  smsConfig,
+  smsFitsBudget,
+  smsIdempotencyKey,
+  smsInviteText,
+  smsOptinText,
+  smsPlanPdfText,
+  smsQuietHours,
+} from "@/lib/sms";
 
 export type MeetingStatus = "requested" | "scheduled" | "joining" | "live" | "completed" | "failed";
 
@@ -12,6 +28,9 @@ export type Meeting = {
   name: string;
   email: string;
   phone?: string;
+  // D-03: this booking's SMS opt-in checkbox; undefined on rows created
+  // before the field reads as not opted in.
+  smsOptIn?: boolean;
   company?: string;
   topic: string;
   notes?: string;
@@ -19,13 +38,51 @@ export type Meeting = {
   startsAt: number;
   endsAt: number;
   timezone: string;
-  meetUrl?: string;
+  roomUrl?: string;
+  siteUrl?: string;
+  cardToken?: string;
+  emailKey?: string;
+  tavusConversationId?: string;
+  voiceUrl?: string;
+  draft?: {
+    goal?: string;
+    constraints?: string;
+    candidateArchitecture?: string;
+    firstSlice?: string;
+    openQuestion?: string;
+    planId?: string;
+    shapeChoice?: string;
+    askNext?: string;
+    splitA?: string;
+    splitB?: string;
+    observedOnScreen?: string;
+    preferredContact?: string;
+    preferredTimes?: string;
+    // Visitor's confirmation of the draft card (29-05 cross-plan need:
+    // lib/recap.ts reads it through this shared type).
+    confirmed?: string;
+  };
+  perceptionAnalysis?: string;
+  resourcesSent?: string[];
   status: MeetingStatus;
   lastError: string;
   transcript?: { role: "user" | "assistant"; content: string }[];
   recap?: Recap;
   recapError?: string;
   recapSentAt?: number;
+  buildPlanPdfClaimedAt?: number;
+  buildPlanPdfSentAt?: number;
+  buildPlanPdfError?: string;
+  planSmsSentAt?: number;
+  planSmsAttempts?: number;
+  planSmsDueAt?: number;
+  voiceConversationId?: string;
+  voiceStartsAt?: number;
+  voiceTranscript?: { role: "user" | "assistant"; content: string }[];
+  voiceRecap?: Recap;
+  voiceRecapError?: string;
+  voiceRecapSentAt?: number;
+  voiceRecapClaimedAt?: number;
 };
 
 export const serverSecret = () => process.env.SITE_SERVER_SECRET ?? "";
@@ -36,13 +93,14 @@ export function clientHash(request: Request) {
 }
 
 export async function bookingStatus() {
-  if (!convexReady()) return { db: false, calendar: false, tavus: false, now: false };
+  if (!convexReady()) return { db: false, tavus: false, voice: false, now: false };
   try {
-    const s = await convexCall<{ calendar: boolean; tavus: boolean }>("action", "meetings:status", { secret: serverSecret() });
-    return { db: true, calendar: s.calendar, tavus: s.tavus, now: s.calendar && s.tavus };
+    const s = await convexCall<{ tavus: boolean; voice: boolean }>("action", "meetings:status", { secret: serverSecret() });
+    // Room-only: starting a call right now needs the video room, nothing else.
+    return { db: true, tavus: s.tavus, voice: s.voice, now: s.tavus };
   } catch (err) {
     console.error("meetings status failed", err instanceof Error ? err.message : err);
-    return { db: false, calendar: false, tavus: false, now: false };
+    return { db: false, tavus: false, voice: false, now: false };
   }
 }
 
@@ -55,9 +113,6 @@ export async function openSlots() {
     secret: serverSecret(),
     from: from.getTime(),
     to: to.getTime(),
-  }).catch((err) => {
-    console.error("meetings busy failed", err instanceof Error ? err.message : err);
-    return { busy: [] as { start: number; end: number }[] };
   });
   return slots.filter((s) => !overlaps(s, out.busy.map((b) => ({ start: new Date(b.start), end: new Date(b.end) }))));
 }
@@ -66,16 +121,432 @@ export async function getMeeting(id: string) {
   return convexCall<Meeting | null>("query", "meetings:get", { secret: serverSecret(), id });
 }
 
-export async function sendRecap(meeting: Meeting) {
-  const sent = await mailMeetingRecap(recapEmail(meeting));
+async function settle(meeting: Meeting, channel: "meet" | "voice", name: string, args: Record<string, unknown> = {}) {
+  try {
+    await convexCall("mutation", name, { secret: serverSecret(), id: meeting._id, ...args });
+  } catch (err) {
+    console.error("meeting recap failed", { hop: "convex", id: meeting._id, channel, error: err instanceof Error ? err.message : String(err) });
+  }
+}
+
+async function deliverRecap(meeting: Meeting, channel: "meet" | "voice") {
+  const sent = await mailMeetingRecap(channel === "voice" ? voiceRecapEmail(meeting) : recapEmail(meeting));
   if (!sent) {
-    console.error("meeting recap failed", { hop: "mail", id: meeting._id });
+    console.error("meeting recap failed", { hop: "mail", id: meeting._id, channel });
+  // The sweep retries a voice recap after voiceRecapDueAt, and a Tavus callback retry may come back inside the send
+  // lease, so hand back the claim this send held (and no newer one). The intro recap keeps its claim: the sweep retries it after the lease.
+  if (channel === "voice") await settle(meeting, channel, "meetings:releaseVoiceRecap", { claimedAt: meeting.voiceRecapClaimedAt ?? 0 });
     return false;
   }
-  try {
-    await convexCall("mutation", "meetings:markRecapSent", { secret: serverSecret(), id: meeting._id });
-  } catch (err) {
-    console.error("meeting recap failed", { hop: "convex", id: meeting._id, error: err instanceof Error ? err.message : String(err) });
-  }
+  await settle(meeting, channel, channel === "voice" ? "meetings:markVoiceRecapSent" : "meetings:markRecapSent");
   return true;
+}
+
+export const sendRecap = (meeting: Meeting) => deliverRecap(meeting, "meet");
+
+// The audio-only follow-up gets its own one-shot recap; voiceRecapSentAt stops a second send.
+export const sendVoiceRecap = (meeting: Meeting) => deliverRecap(meeting, "voice");
+
+// Automatic post-call Build Plan PDF for the attendee (meet channel only;
+// the callers invoke this on the meet channel). Never throws: every failure
+// logs {hop:"build-plan-pdf", id} with no email, name or number, and returns
+// false. Skips silently (true, no Convex write) unless the meeting has an
+// email, a catalogue planId on the draft card, and a transcript or at least
+// one stored draft beat. Otherwise the send is claimed before the mail goes
+// out, confirmed only on mail success, and released on mail failure, so a
+// duplicate webhook and a sweep retry collapse to exactly one email.
+export async function sendAttendeePdf(meeting: Meeting): Promise<boolean> {
+  try {
+    const planId = meeting.draft?.planId;
+    const hasBeat = BEATS.some(
+      (beat) => typeof meeting.draft?.[beat] === "string" && (meeting.draft[beat] ?? "").length > 0,
+    );
+    if (!meeting.email || !planId || !isPlanId(planId) || !(meeting.transcript?.length || hasBeat)) return true;
+    const claimed = await convexCall<{ claimed: boolean; duplicate: boolean; claimedAt: number }>(
+      "mutation",
+      "meetings:claimBuildPlanPdf",
+      { secret: serverSecret(), id: meeting._id },
+    ).catch(() => null);
+    // Someone else holds a live claim: its send owns the link text too. An
+    // already-sent email (duplicate) still falls through to the link text
+    // below, which carries its own sent marker and claim.
+    if (!claimed?.claimed && !claimed?.duplicate) return true;
+    if (claimed.claimed) {
+      const origin = (meeting.siteUrl || site.url).replace(/\/$/, "");
+      const token = meeting.cardToken ?? "";
+      const cardUrl = /^[a-f0-9]{32}$/.test(token) ? `${origin}${cardPath(token)}` : undefined;
+      let sent = false;
+      try {
+        sent = await mailBuildPlanPdf({
+          name: meeting.name,
+          email: meeting.email,
+          planId,
+          deckUrl: `${origin}/ming/presentations/${planId}.pdf`,
+          draft: meeting.draft,
+          cardUrl,
+          idempotencyKey: `swc-build-plan-${meeting._id}`,
+        });
+      } catch {
+        sent = false;
+      }
+      const ownClaimedAt = claimed.claimedAt;
+      if (!sent) {
+        // Release exactly the lease this send stamped — no re-read, so a
+        // failed read can never leak the claim into the lease window (WR-03).
+        await convexCall("mutation", "meetings:releaseBuildPlanPdf", {
+          secret: serverSecret(),
+          id: meeting._id,
+          claimedAt: ownClaimedAt,
+        }).catch(() => undefined);
+        console.error("meeting build plan pdf failed", { hop: "build-plan-pdf", id: meeting._id });
+        return false;
+      }
+      try {
+        await convexCall("mutation", "meetings:markBuildPlanPdfSent", { secret: serverSecret(), id: meeting._id });
+      } catch {
+        // WR-01: the mail landed but the marker write failed. Release the
+        // claim with an ambiguity record so the sweep never resends a
+        // delivered email, then still attempt the link text below: the email
+        // result stands either way.
+        await convexCall("mutation", "meetings:releaseBuildPlanPdf", {
+          secret: serverSecret(),
+          id: meeting._id,
+          claimedAt: ownClaimedAt,
+          error: "sent_unconfirmed",
+        }).catch(() => undefined);
+        console.error("meeting build plan pdf marker failed after send", { hop: "build-plan-pdf", id: meeting._id });
+        await sendPlanLinkText(meeting);
+        return true;
+      }
+    }
+    // The email result stands: the link text below never throws and never
+    // changes the return value.
+    await sendPlanLinkText(meeting);
+    return true;
+  } catch {
+    console.error("meeting build plan pdf failed", { hop: "build-plan-pdf", id: meeting._id });
+    return false;
+  }
+}
+
+// Post-email Build Plan link text, attempted after the attendee email lands
+// (or was already sent). Never throws and never changes the email result:
+// every skip is silent and every failure logs {hop:"plan-sms", id} with no
+// number. The text goes out only with a stored opt-in of kind plan, outside
+// quiet hours, within the per-call SMS budget and in one GSM-7 segment, and
+// STOP always wins. Once-only across a racing webhook and sweep retry comes
+// from the sent marker plus a claim-then-confirm-or-release through the
+// invite claim table under a plan-scoped key: the claim row is inserted
+// before the provider call, confirmed only on provider success (alongside
+// markPlanSmsSent), and released on failure so a retry can claim again.
+// Exported for the `plan-sms` notify kind: the sweep schedules text-only
+// retries for email-sent meetings, and the route runs exactly this path.
+export async function sendPlanLinkText(meeting: Meeting): Promise<void> {
+  try {
+    // Fresh snapshot: the caller read this meeting before the owner send
+    // ran, and an in-call sms-plan may have landed since. The in-call text
+    // and this text share once-only state: the in-call marker
+    // ("sms:plan" in resourcesSent) plus the sent marker and the shared
+    // invite-claim key below (CR-02, WR-04).
+    const m = (await getMeeting(meeting._id).catch(() => null)) ?? meeting;
+    if (m.planSmsSentAt) return;
+    if ((m.resourcesSent ?? []).includes("sms:plan")) return;
+    // Per-booking opt-in (D-03): this booking's checkbox, stored as
+    // meetings.smsOptIn. Rows created before the field read as not opted in.
+    if (m.smsOptIn !== true) return;
+    // The plan link is dead without a stored, supported plan (the PDF route
+    // 404s without draft.planId): refuse before claiming, mirroring the
+    // in-call sms-plan gate.
+    if (!isPlanId(m.draft?.planId ?? "")) return;
+    const to = auMobile(m.phone ?? "");
+    if (!to) return;
+    const secret = serverSecret();
+    const consent = await convexCall<{
+      kinds: string[];
+      stopped: boolean;
+      confirmedAt?: number;
+      optinDueAt?: number;
+      optinSentAt?: number;
+      pendingMeetings?: string[];
+    } | null>("query", "sms:consentFor", {
+      secret,
+      phone: to,
+    }).catch(() => undefined);
+    // A transport failure stays fail-closed, but it is an outage rather
+    // than genuine non-consent, so it logs (id only, never the number).
+    if (consent === undefined) {
+      console.error("meeting plan sms consent lookup failed", { hop: "plan-sms", id: meeting._id });
+      return;
+    }
+    if (!smsAllowed(consent, "plan")) return;
+    if (smsQuietHours()) return;
+    if ((m.resourcesSent ?? []).filter((entry) => entry.startsWith("sms:")).length >= SMS_MAX_PER_CALL) return;
+    const token = m.cardToken ?? "";
+    if (!/^[a-f0-9]{32}$/.test(token)) return;
+    const origin = (m.siteUrl || site.url).replace(/\/$/, "");
+    // D-01 (amended): the text ends with the literal SMS_OPTOUT_SUFFIX, which
+    // Twilio sends as written, so the budget runs on this exact text.
+    const text = smsPlanPdfText(`${origin}${cardPath(token)}/plan.pdf`);
+    if (!smsFitsBudget(text, 1)) return;
+    const config = smsConfig();
+    if (!config) return;
+    const key = `${m._id}:plan-pdf`;
+    const claim = await convexCall<{ ok: boolean; duplicate: boolean }>("mutation", "sms:recordInviteSms", {
+      secret,
+      meetingId: key,
+      phone: to,
+    }).catch(() => null);
+    // Transport failure, claim rejection and a real duplicate are distinct:
+    // the first two burn a scheduled attempt with nothing sent, so they log
+    // (id only, never the number); only a duplicate is silent.
+    if (!claim) {
+      console.error("meeting plan sms claim failed", { hop: "plan-sms", id: meeting._id });
+      return;
+    }
+    if (!claim.ok) {
+      console.error("meeting plan sms claim rejected", { hop: "plan-sms", id: meeting._id });
+      return;
+    }
+    if (claim.duplicate) return;
+    let result: { ok: boolean; blocked?: boolean } | null = null;
+    try {
+      result = await sendSms(to, text, config, smsIdempotencyKey("plan-pdf", m.tavusConversationId ?? m._id));
+    } catch {
+      result = null;
+    }
+    if (!result?.ok) {
+      await convexCall("mutation", "sms:releaseInviteSms", { secret, meetingId: key }).catch((err) =>
+        console.error("meeting plan sms release failed", {
+          hop: "plan-sms",
+          id: meeting._id,
+          reason: err instanceof Error ? err.message : String(err),
+        }),
+      );
+      if (result && !result.ok && result.blocked) {
+        await convexCall("mutation", "sms:recordStop", { secret, phone: to }).catch(() => undefined);
+      }
+      console.error("meeting plan sms failed", { hop: "plan-sms", id: meeting._id });
+      return;
+    }
+    // Confirm the claim even if the marker write fails: the text already went
+    // out, so a retry must see the duplicate rather than text again. Settle
+    // failures log but never throw; at-most-once means a lost confirm blocks
+    // the key, which the sweep then skips silently.
+    await convexCall("mutation", "sms:confirmInviteSms", { secret, meetingId: key }).catch((err) =>
+      console.error("meeting plan sms confirm failed", {
+        hop: "plan-sms",
+        id: meeting._id,
+        reason: err instanceof Error ? err.message : String(err),
+      }),
+    );
+    await convexCall("mutation", "meetings:markPlanSmsSent", { secret, id: meeting._id }).catch((err) =>
+      console.error("meeting plan sms marker failed", {
+        hop: "plan-sms",
+        id: meeting._id,
+        reason: err instanceof Error ? err.message : String(err),
+      }),
+    );
+  } catch {
+    console.error("meeting plan sms failed", { hop: "plan-sms", id: meeting._id });
+  }
+}
+
+// Double opt-in confirmation send (OPTIN-02): exactly one link-free text
+// per outstanding request, claimed on optin:<id>:<due> so a retried notify
+// never texts twice. A refusal before the claim on quiet hours, a missing
+// config or an alphanumeric sender releases the due time instead of holding
+// the number for 24 h on a text that never went out.
+let optinSenderWarned = false;
+
+type OptinConsent = {
+  kinds: string[];
+  stopped: boolean;
+  confirmedAt?: number;
+  optinDueAt?: number;
+  optinSentAt?: number;
+  pendingMeetings?: string[];
+} | null;
+
+const MEETING_ACTIVE = ["requested", "scheduled", "joining", "live"];
+
+export async function sendOptinText(meeting: Meeting): Promise<void> {
+  try {
+    const m = (await getMeeting(meeting._id).catch(() => null)) ?? meeting;
+    if (m.smsOptIn !== true) return;
+    const to = auMobile(m.phone ?? "");
+    if (!to) return;
+    const secret = serverSecret();
+    const consent: OptinConsent | undefined = await convexCall<OptinConsent>("query", "sms:consentFor", {
+      secret,
+      phone: to,
+    }).catch(() => undefined);
+    if (consent === undefined) {
+      console.error("meeting optin sms consent lookup failed", { hop: "optin-sms", id: meeting._id });
+      return;
+    }
+    // A stopped or already-confirmed row returns without writing: STOP stays
+    // sticky and a confirmed number never gets a second confirmation.
+    if (!consent || consent.stopped || typeof consent.confirmedAt === "number") return;
+    const due = consent.optinDueAt;
+    // Only the outstanding request sends: nothing due, or this due already
+    // marked sent, means another notify owns the text.
+    if (due === undefined || (consent.optinSentAt !== undefined && consent.optinSentAt >= due)) return;
+    if (smsQuietHours()) {
+      await convexCall("mutation", "sms:releaseOptin", { secret, phone: to }).catch(() => undefined);
+      return;
+    }
+    const config = smsConfig();
+    if (!config || !auMobile(config.sender)) {
+      if (!optinSenderWarned) {
+        optinSenderWarned = true;
+        console.error("sms optin needs a number sender", { hop: "optin-sms", id: meeting._id });
+      }
+      await convexCall("mutation", "sms:releaseOptin", { secret, phone: to }).catch(() => undefined);
+      return;
+    }
+    // A1 variant: the meeting copy is false when every pending meeting has
+    // ended before the text goes out (a night-time Start-now whose
+    // confirmation waits for the morning), so those numbers get the
+    // plan-only text instead. Pending ids are read from the consentFor
+    // result only; an unreadable meeting counts as ended.
+    const ids = consent.pendingMeetings ?? [];
+    if (!ids.includes(m._id)) ids.unshift(m._id);
+    let active = false;
+    for (const entry of ids) {
+      const pending = await getMeeting(entry).catch(() => null);
+      if (pending && MEETING_ACTIVE.includes(pending.status) && pending.endsAt > Date.now()) {
+        active = true;
+        break;
+      }
+    }
+    const text = smsOptinText(active ? "meeting" : "plan");
+    if (!smsFitsBudget(text, 1)) {
+      await convexCall("mutation", "sms:releaseOptin", { secret, phone: to }).catch(() => undefined);
+      return;
+    }
+    const key = `optin:${m._id}:${due}`;
+    const claim = await convexCall<{ ok: boolean; duplicate: boolean }>("mutation", "sms:recordInviteSms", {
+      secret,
+      meetingId: key,
+      phone: to,
+    }).catch(() => null);
+    if (!claim) {
+      console.error("meeting optin sms claim failed", { hop: "optin-sms", id: meeting._id });
+      return;
+    }
+    if (!claim.ok) {
+      console.error("meeting optin sms claim rejected", { hop: "optin-sms", id: meeting._id });
+      return;
+    }
+    if (claim.duplicate) return;
+    const result = await sendSms(to, text, config, smsIdempotencyKey("optin", `${m._id}-${due}`)).catch(
+      () => null,
+    );
+    if (!result) {
+      await convexCall("mutation", "sms:releaseInviteSms", { secret, meetingId: key }).catch((err) =>
+        console.error("meeting optin sms release failed", {
+          hop: "optin-sms",
+          id: meeting._id,
+          reason: err instanceof Error ? err.message : String(err),
+        }),
+      );
+      await convexCall("mutation", "sms:releaseOptin", { secret, phone: to }).catch(() => undefined);
+      console.error("meeting optin sms failed", { hop: "optin-sms", id: meeting._id });
+      return;
+    }
+    if (!result.ok) {
+      await convexCall("mutation", "sms:releaseInviteSms", { secret, meetingId: key }).catch((err) =>
+        console.error("meeting optin sms release failed", {
+          hop: "optin-sms",
+          id: meeting._id,
+          reason: err instanceof Error ? err.message : String(err),
+        }),
+      );
+      await convexCall("mutation", "sms:releaseOptin", { secret, phone: to }).catch(() => undefined);
+      if (result.blocked) {
+        await convexCall("mutation", "sms:recordStop", { secret, phone: to }).catch(() => undefined);
+      }
+      console.error("meeting optin sms failed", { hop: "optin-sms", id: meeting._id });
+      return;
+    }
+    await convexCall("mutation", "sms:markOptinSent", { secret, phone: to }).catch((err) =>
+      console.error("meeting optin sms mark failed", {
+        hop: "optin-sms",
+        id: meeting._id,
+        reason: err instanceof Error ? err.message : String(err),
+      }),
+    );
+  } catch {
+    console.error("meeting optin sms failed", { hop: "optin-sms", id: meeting._id });
+  }
+}
+
+// Post-YES meeting link send (OPTIN-03): the stored phone, the stored
+// checkbox and the stored token replace the request values, so a repeat
+// booking can never divert the link. Once per meeting under the meeting-id
+// claim; silent holds in quiet hours and past the call end.
+export async function sendInviteText(meeting: Meeting): Promise<void> {
+  try {
+    const m = (await getMeeting(meeting._id).catch(() => null)) ?? meeting;
+    if (!MEETING_ACTIVE.includes(m.status) || m.endsAt <= Date.now()) return;
+    if (m.smsOptIn !== true) return;
+    const to = auMobile(m.phone ?? "");
+    if (!to) return;
+    const secret = serverSecret();
+    const consent: OptinConsent | undefined = await convexCall<OptinConsent>("query", "sms:consentFor", {
+      secret,
+      phone: to,
+    }).catch(() => undefined);
+    if (consent === undefined) {
+      console.error("meeting invite sms consent lookup failed", { hop: "invite-sms", id: meeting._id });
+      return;
+    }
+    if (!smsAllowed(consent, "invite")) return;
+    if (smsQuietHours()) return;
+    const token = m.cardToken ?? "";
+    if (!/^[a-f0-9]{32}$/.test(token)) return;
+    const origin = (m.siteUrl || site.url).replace(/\/$/, "");
+    const text = smsInviteText(`${origin}${cardPath(token)}`);
+    if (!smsFitsBudget(text, 1)) return;
+    const config = smsConfig();
+    if (!config) return;
+    const claim = await convexCall<{ ok: boolean; duplicate: boolean }>("mutation", "sms:recordInviteSms", {
+      secret,
+      meetingId: m._id,
+      phone: to,
+    }).catch(() => null);
+    if (!claim) {
+      console.error("meeting invite sms claim failed", { hop: "invite-sms", id: meeting._id });
+      return;
+    }
+    if (!claim.ok) {
+      console.error("meeting invite sms claim rejected", { hop: "invite-sms", id: meeting._id });
+      return;
+    }
+    if (claim.duplicate) return;
+    const result = await sendSms(to, text, config, smsIdempotencyKey("invite", m._id)).catch(() => null);
+    if (!result?.ok) {
+      await convexCall("mutation", "sms:releaseInviteSms", { secret, meetingId: m._id }).catch((err) =>
+        console.error("meeting invite sms release failed", {
+          hop: "invite-sms",
+          id: meeting._id,
+          reason: err instanceof Error ? err.message : String(err),
+        }),
+      );
+      if (result && !result.ok && result.blocked) {
+        await convexCall("mutation", "sms:recordStop", { secret, phone: to }).catch(() => undefined);
+      }
+      console.error("meeting invite sms failed", { hop: "invite-sms", id: meeting._id });
+      return;
+    }
+    await convexCall("mutation", "sms:confirmInviteSms", { secret, meetingId: m._id }).catch((err) =>
+      console.error("meeting invite sms confirm failed", {
+        hop: "invite-sms",
+        id: meeting._id,
+        reason: err instanceof Error ? err.message : String(err),
+      }),
+    );
+  } catch {
+    console.error("meeting invite sms failed", { hop: "invite-sms", id: meeting._id });
+  }
 }

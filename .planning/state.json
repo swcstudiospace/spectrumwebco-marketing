@@ -1,0 +1,88 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": "v2.2 — Live Launch",
+  "phases": [
+    {
+      "number": "34",
+      "name": "In-Room Presentation Cues and Speech Guard",
+      "status": "complete"
+    },
+    {
+      "number": "35",
+      "name": "Hindsight Call Memory Writer",
+      "status": "complete"
+    },
+    {
+      "number": "36",
+      "name": "Booking Link Privacy and SMS Double Opt-in",
+      "status": "complete"
+    },
+    {
+      "number": "37",
+      "name": "Voice Consent Payload and Pre-Provisioning Gate",
+      "status": "complete"
+    },
+    {
+      "number": "37.1",
+      "name": "Memory Identity Verification (INSERTED)",
+      "status": "complete"
+    },
+    {
+      "number": "38",
+      "name": "PAL Re-provisioning and Knowledge Base",
+      "status": "in_progress"
+    },
+    {
+      "number": "39",
+      "name": "Production SMS Enablement",
+      "status": "pending"
+    },
+    {
+      "number": "40",
+      "name": "Live Intro Call and Email Round Trip",
+      "status": "pending"
+    },
+    {
+      "number": "41",
+      "name": "Real-Device and Glass Sign-off",
+      "status": "pending"
+    },
+    {
+      "number": "42",
+      "name": "Opt-out, Quiet Hours, Newsletter and Verification Closeout",
+      "status": "pending"
+    },
+    {
+      "number": "43",
+      "name": "Remove Desktop Scroll Snapping",
+      "status": "complete"
+    },
+    {
+      "number": "44",
+      "name": "Just Ming: Drop the Repeated SI Host Phrasing",
+      "status": "pending"
+    },
+    {
+      "number": "45",
+      "name": "Product Example Build Plans",
+      "status": "pending"
+    },
+    {
+      "number": "46",
+      "name": "Floating generative build-plan board",
+      "status": "complete"
+    },
+    {
+      "number": "47",
+      "name": "News Stage Parity",
+      "status": "complete"
+    }
+  ],
+  "next": {
+    "command": "/gsd:progress",
+    "label": "Show progress",
+    "reason": "Unsure of state — showing progress"
+  },
+  "updated_at": "2026-10-19T02:20:28.575Z"
+}

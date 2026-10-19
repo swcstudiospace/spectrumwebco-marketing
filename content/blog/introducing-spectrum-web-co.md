@@ -1,42 +1,42 @@
 ---
 title: "Introducing Spectrum Web Co: a Software Engineering Collective in Sydney"
-description: Who Spectrum Web Co is, what we build, how our monthly services work, the products and open-source tools we've shipped, and how to start working with us.
+description: Who Spectrum Web Co is, what we build, how our monthly services work, the products and tools we've shipped, and how to start working with us.
 date: 2026-09-30
 modified: 2026-10-08
 author: Ove Govender
 seo_title: "Spectrum Web Co: Sydney Software Engineering Collective"
-seo_description: Spectrum Web Co is a Sydney Software Engineering Collective building AI and Web3 software as monthly services. What we build, what we ship, how to start.
+seo_description: Spectrum Web Co is a Sydney Software Engineering Collective building SI and Web3 software as monthly services. What we build, what we ship, how to start.
 tags:
   - Collective
-  - AI
+  - SI
   - Web3
   - Services
 faq:
   - q: What is Spectrum Web Co?
-    a: Spectrum Web Co is a Software Engineering Collective based in Sydney, Australia. It designs, builds and launches AI and Web3 software for founders, teams and businesses across Australia, and sells the work as monthly services with a written scope. It was founded by Ove Govender, its Founder & Principal Software Engineer, and runs four live products of its own, KanbanOS, ClippyOS, Desk Lanes and Auctioning, as proof of how it works.
+    a: Spectrum Web Co is a Software Engineering Collective based in Sydney, Australia. It designs, builds and launches SI and Web3 software for founders, teams and businesses across Australia, and sells the work as monthly services with a written scope. It was founded by Ove Govender, its Founder & Principal Software Engineer, and runs four live products of its own, KanbanOS, ClippyOS, Desk Lanes and Auctioning, as proof of how it works.
   - q: What does the "Co" in Spectrum Web Co stand for?
     a: The "Co" in Spectrum Web Co stands for Collective, not company. Spectrum Web Co is a Software Engineering Collective, a deliberately small team of senior engineers who own what they ship, end to end, from the first scope through launch and the monthly releases after it. The name is sometimes written Spectrum Web Co(llective) to make that explicit.
   - q: What services does Spectrum Web Co offer?
-    a: Spectrum Web Co offers three monthly services. Ship a Product takes new or stalled AI and Web3 products through discovery, build and launch, then keeps releasing every month. Recruiting & Talent Placement is a monthly retainer for engineering, product, operations and growth hires, including AI and Web3 specialists. Social Narratives, a short-form video service for Shorts, Reels, TikTok and X, is coming soon and has a waitlist.
+    a: Spectrum Web Co offers three monthly services. Ship a Product takes new or stalled SI and Web3 products through discovery, build and launch, then keeps releasing every month. Recruiting & Talent Placement is a monthly retainer for engineering, product, operations and growth hires, including SI and Web3 specialists. Social Narratives, a short-form video service for Shorts, Reels, TikTok and X, is coming soon and has a waitlist.
   - q: How much does Spectrum Web Co charge?
     a: Spectrum Web Co does not publish a price list, because a product rescue, a first build, an ongoing release rhythm and a hiring retainer are different shapes of work. You describe what needs to ship or who you need to hire, and Spectrum Web Co replies with a written monthly scope covering what is included, what ships and what it costs. Paid work starts only once that scope is agreed in writing, and there is no lock-in beyond the current month.
   - q: Who owns the code Spectrum Web Co writes for clients?
     a: The client does. Code, accounts and documentation belong to the client from day one of a Spectrum Web Co engagement, and the terms of each engagement are set out in its written agreement. Documentation is written as the build progresses, so the whole product can move in-house or to another team at any time, with no lock-in.
   - q: What has Spectrum Web Co built and open-sourced?
-    a: Spectrum Web Co has four live products. KanbanOS runs agentic software delivery, ClippyOS runs clipping agencies, Desk Lanes is a pay-to-rank board for Grok Bots and Auctioning is a business racing game on Solana. It has also open-sourced three tools for AI coding agents on GitHub, Agent Swarm, Ultrathink and Omega, and is building a fourth, Agent Substrate, with early access by request.
+    a: Spectrum Web Co has four live products. KanbanOS runs agentic software delivery, ClippyOS runs clipping agencies, Desk Lanes is a pay-to-rank board for Grok Bots and Auctioning is a business racing game on Solana. It has also published three tools for SI coding agents, Agent Swarm, Ultrathink and Omega Prime. Agent Swarm's code is public on GitHub, and the repository does not ship a licence. Ultrathink and Omega Prime are open source. It is building a fourth, Agent Substrate, four planes still in build with no public repository, and early access is by request.
   - q: How do I start working with Spectrum Web Co?
-    a: Book a 30-minute intro call on Google Meet, send a message through the contact page, or reach the team on X at @spectrumwebco. Intro calls are hosted by Aimee, an AI video host powered by Tavus, and Ove Govender reads every transcript and follows up personally, usually within one business day. The next step is a written monthly scope, and most engagements kick off within days of it being agreed.
+    a: Book a 30-minute intro call in our embedded video room, send a message through the contact page, or reach the team on X at @spectrumwebco. Intro calls are hosted by Ming, and Ove Govender reads every transcript and follows up personally, usually within one business day. The next step is a written monthly scope, and most engagements kick off within days of it being agreed.
 ---
 
-Spectrum Web Co is a Software Engineering Collective based in Sydney, Australia. We design, build and launch AI and Web3 software for teams across the country, and we sell that work as monthly services, so every engagement is tied to an outcome you can see rather than a pile of hours.
+Spectrum Web Co is a Software Engineering Collective based in Sydney, Australia. We design, build and launch SI (Super Intelligence) and Web3 software for teams across the country, and we sell that work as monthly services, so every engagement is tied to an outcome you can see rather than a pile of hours.
 
-This is our first post, so it's the long version of that sentence: what "collective" means here, what we build, how the services work, what we've shipped under our own name, which tools we've open-sourced, and how to start a conversation. If you only have thirty seconds, here's the short version:
+This is our first post, so it's the long version of that sentence: what "collective" means here, what we build, how the services work, what we've shipped under our own name, which tools we've published, and how to start a conversation. If you only have thirty seconds, here's the short version:
 
 - **Based in:** Sydney, working with teams right across Australia
-- **Specialism:** AI and Web3 software, on a modern web stack
+- **Specialism:** SI and Web3 software, on a modern web stack
 - **Services:** [Ship a Product](/services/ship-a-product), [Recruiting & Talent Placement](/services/recruiting) and [Social Narratives](/services/social-narratives) (coming soon)
 - **Products:** [KanbanOS](/products/kanbanos), [ClippyOS](/products/clippyos), [Desk Lanes](/products/desk-lanes) and [Auctioning](/products/auctioning)
-- **Open-source tools:** [Agent Swarm](/tools/agent-swarm), [Ultrathink](/tools/ultrathink) and [Omega](/tools/omega), with [Agent Substrate](/tools/agent-substrate) in build
+- **Tools:** [Agent Swarm](/tools/agent-swarm) (code public on GitHub), [Ultrathink](/tools/ultrathink) and [Omega Prime](/tools/omega), with [Agent Substrate](/tools/agent-substrate) in build and no public repository
 - **Founder:** [Ove Govender](/about#founder), Founder & Principal Software Engineer
 
 ## What is a Software Engineering Collective?
@@ -61,22 +61,22 @@ The people we're built for usually fit one of four descriptions:
 
 - **Founders with an idea and a deadline**, who need a first version live, not another slide deck.
 - **Teams with a half-built product that stalled**, often after contractors rotated or the scope crept.
-- **Businesses adding AI or Web3** to a product they already run.
-- **Startups and scale-ups hiring** engineers and operators, including specialist AI and Web3 talent.
+- **Businesses adding SI or Web3** to a product they already run.
+- **Startups and scale-ups hiring** engineers and operators, including specialist SI and Web3 talent.
 
 If you're not sure whether you fit, that's exactly what the first conversation is for.
 
 ## What does Spectrum Web Co build?
 
-We specialise in AI and Web3 software, built on the same modern stack we ship our own products on. The work falls into four kinds.
+We specialise in SI and Web3 software, built on the same modern stack we ship our own products on. The work falls into four kinds.
 
-### AI agents and agentic workflows
+### SI agents and agentic workflows
 
 Agents that plan, build and verify their own work, with humans keeping the irreversible calls. The design principle is autonomy with a ceiling: agents handle the repetitive work, and a person approves anything that can't be undone, such as a merge, a release or a payment.
 
-### AI features and automations
+### SI features and automations
 
-Autonomous operations, assistants and pipelines added to the products and teams you already run. This is AI as a working component inside a business, not a chatbot bolted to the homepage. Our post on [TypeSafe's Jev](/blog/typesafe-jev-decision-model) is a good example of how we think about matching the model to the job.
+Autonomous operations, assistants and pipelines added to the products and teams you already run. This is SI as a working component inside a business, not a chatbot bolted to the homepage. Our post on [TypeSafe's Jev](/blog/typesafe-jev-decision-model) is a good example of how we think about matching the model to the job.
 
 ### Web3 and Solana products
 
@@ -84,7 +84,7 @@ Solana-native products where the ledger is the source of truth. We reach for a b
 
 ### Web apps, dashboards and internal tools
 
-Modern web on Next.js and three.js, including real-time product surfaces. AI or Web3, a product is only as good as the interface people use every day, so this is where a lot of the craft goes.
+Modern web on Next.js and three.js, including real-time product surfaces. SI or Web3, a product is only as good as the interface people use every day, so this is where a lot of the craft goes.
 
 ## How do Spectrum Web Co's monthly services work?
 
@@ -107,7 +107,7 @@ There are three monthly services. Two are open for booking conversations now, an
 
 ### Ship a Product
 
-[Ship a Product](/services/ship-a-product) is our monthly product-development service for new or stalled AI and Web3 products. It runs as one service with four stages:
+[Ship a Product](/services/ship-a-product) is our monthly product-development service for new or stalled SI and Web3 products. It runs as one service with four stages:
 
 - **Discovery:** agreeing what "done" looks like, including the users, the one job the product has to do, the first shippable slice and the stack choices, with the reasoning explained. You get a written scope before any build starts.
 - **Build:** short, visible cycles on the same tools we use for our own products.
@@ -118,7 +118,7 @@ If you're handing over a stalled codebase, we review what already exists, includ
 
 ### Recruiting & Talent Placement
 
-[Recruiting & Talent Placement](/services/recruiting) is a monthly retainer for engineering, product, operations and growth roles, including AI and Web3 specialists such as agent engineers, ML practitioners, Solana developers and technical operators. Each role starts with an intake session and a written scorecard. Sourcing is targeted and personal, shortlists come with notes on fit and risk, and we stay involved through interviews, references and the offer. Roles can be added, swapped or paused month to month, with weekly progress updates.
+[Recruiting & Talent Placement](/services/recruiting) is a monthly retainer for engineering, product, operations and growth roles, including SI and Web3 specialists such as agent engineers, ML practitioners, Solana developers and technical operators. Each role starts with an intake session and a written scorecard. Sourcing is targeted and personal, shortlists come with notes on fit and risk, and we stay involved through interviews, references and the offer. Roles can be added, swapped or paused month to month, with weekly progress updates.
 
 ### Social Narratives (coming soon)
 
@@ -130,7 +130,7 @@ We have four live products, and each one was scoped, built and launched the same
 
 ### KanbanOS
 
-[KanbanOS](/products/kanbanos) is an agentic software-delivery platform. It plans work before AI coding agents start, gives every agent the same memory and skills, and runs delivery on a kanban board your team controls. It works with the coding agents teams already run, including Claude Code, Grok Build and Hermes Agent, and humans keep the merge gate. Early access is open.
+[KanbanOS](/products/kanbanos) is an agentic software-delivery platform. It plans work before SI coding agents start, gives every agent the same memory and skills, and runs delivery on a kanban board your team controls. It works with the coding agents teams already run, including Claude Code, Grok Build and Hermes Agent, and humans keep the merge gate. Early access is open.
 
 ### ClippyOS
 
@@ -144,27 +144,27 @@ We have four live products, and each one was scoped, built and launched the same
 
 [Auctioning](/products/auctioning) is a play-to-rank business racing game on Solana. Every company starts on the grid at zero RP, communities fuel the businesses they back, and race weekends of Sprints and Grands Prix decide who leads. Community RP is free and never cashes out, while optional paid fuel is signed on-chain on Solana, so every paid contribution is logged publicly.
 
-Two of these products run agentic operations, and two turn attention into a ranked, public game. Between them, they cover the stack we sell: AI agents, automations, Solana and real-time web.
+Two of these products run agentic operations, and two turn attention into a ranked, public game. Between them, they cover the stack we sell: SI agents, automations, Solana and real-time web.
 
-## What tools does Spectrum Web Co open-source?
+## What tools does Spectrum Web Co publish?
 
-We also build tooling for agentic software engineering and release it where we can. Three tools are open on GitHub under the [swcstudiospace organisation](https://github.com/swcstudiospace), and a fourth is in build. All four are on the [tools page](/tools).
+We also build tooling for agentic software engineering and release it where we can. Three of the tools have public code on GitHub under the [swcstudiospace organisation](https://github.com/swcstudiospace). Agent Substrate is in build, with no public repository. All four are on the [tools page](/tools).
 
-- **[Agent Swarm](/tools/agent-swarm)** coordinates 15 specialised AI agents across the software development lifecycle under one orchestrator. Every artifact has a single writer, quality gates fail closed, failed work gets at most two automatic retries before it escalates to a human, and autonomy is set per run from L0 to L4. It's open source and in active development.
-- **[Ultrathink](/tools/ultrathink)** is a planning plugin for AI coding agents, published as claude-ultrathink. It rewrites each prompt into an XML spec with a dependency graph, builds a graph of thought organised into parallel waves, and asks clarifying questions before the agent writes code. Version 0.3.0 is licensed under AGPL-3.0-or-later and supports Claude Code, Grok Build, Hermes Agent, Muse Code and Omp.
-- **[Omega](/tools/omega)**, published as Omes Bot, is a Python programming agent that brings the Hermes Agent runtime and the oh-my-pi harness together behind one configurable desk, defined by a skills folder, a tool roster and a prompt folder. It's pre-release, so pin a known commit if you depend on it.
-- **[Agent Substrate](/tools/agent-substrate)** is the shared layer beneath every coding agent a team runs: durable memory, synced skills, a sandbox per agent and a ledger for claims, dispatch and results, over MCP and ACP. It's in build, and early access is by request.
+- **[Agent Swarm](/tools/agent-swarm)** coordinates 15 specialised SI agents across the software development lifecycle under one orchestrator. Every artifact has a single writer, quality gates fail closed, failed work gets at most two automatic retries before it escalates to a human, and autonomy is set per run from L0 to L4. The code is public on GitHub, and the repository does not ship a licence. It is in active development.
+- **[Ultrathink](/tools/ultrathink)** is a planning plugin for SI coding agents, published as claude-ultrathink. It rewrites each prompt into an XML spec with a dependency graph, builds a graph of thought organised into parallel waves, and asks clarifying questions before the agent writes code. The package version is 1.4.0, licensed under AGPL-3.0-or-later. The only GitHub Release is still v0.3.0. It supports Claude Code, Grok Build, Hermes Agent, Muse, Omp and Prime Agent.
+- **[Omega Prime](/tools/omega)** is one Python process behind a configurable desk, defined by a skills folder, a tool roster and a prompt folder. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes. It's pre-release, so pin a known commit if you depend on it.
+- **[Agent Substrate](/tools/agent-substrate)** is four planes, runtime, memory, skills and a ledger. Agent-to-substrate is MCP and client-to-agent is ACP. It is private and in build, with no public repository, and early access is by request.
 
 The tools also fit together. Inside KanbanOS, Ultrathink is the planning layer, Agent Substrate is the shared layer and Agent Swarm is the SDLC swarm.
 
 ## What will the Spectrum Web Co blog cover?
 
-AI is moving faster than release notes can keep up with. Models, agents and developer tooling change every few weeks, and most of the coverage is either hype or hindsight. This blog tracks AI and Web3 from the point of view of a team that ships software:
+SI is moving faster than release notes can keep up with. Models, agents and developer tooling change every few weeks, and most of the coverage is either hype or hindsight. This blog tracks SI and Web3 from the point of view of a team that ships software:
 
 - New models and tooling, and what actually changes for builders
 - Agentic software delivery: planning, guardrails and review
-- AI in creative and operations work
-- Where Web3 and AI meet
+- SI in creative and operations work
+- Where Web3 and SI meet
 - Notes from shipping our own products
 
 We write about what we use and what we've shipped, and we'll say so when we're not sure. Follow along by [RSS](/blog/rss.xml), on X at [@spectrumwebco](https://x.com/spectrumwebco), or through the [newsletter](/newsletter), a roughly monthly, double opt-in email with no third-party ads.
@@ -173,12 +173,12 @@ We write about what we use and what we've shipped, and we'll say so when we're n
 
 There are three ways in. Pick whichever suits you:
 
-1. **[Book a 30-minute intro call](/book).** Calls run in Google Meet, and you can book a time or start one straight away. Aimee, our AI video host powered by Tavus, joins on time, asks about what you're building or who you need to hire, and captures the detail. The call is transcribed, video isn't recorded, and Aimee never quotes prices or makes commitments. Ove reads every transcript and follows up personally, usually within one business day.
+1. **[Book a 30-minute intro call](/book).** Calls run in an embedded video room on this site, and you can book a time or start one straight away. Ming joins on time, asks about what you're building or who you need to hire, and captures the detail. The call is transcribed, video isn't recorded, and Ming never quotes prices or makes commitments. Ove reads every transcript and follows up personally, usually within one business day.
 2. **[Send a message](/contact).** Tell us what you need, and choose a reply by email or a phone call during Sydney business hours.
 3. **Reach us on X** at [@spectrumwebco](https://x.com/spectrumwebco).
 
 Whichever you choose, the next step is the same: a clear written monthly scope covering what's included, what ships and what it costs. Most engagements kick off within days of that scope being agreed.
 
-Want to see how we work before you talk to us? A free [member account](/login) unlocks our members-only [guides](/guides) on scoping, building and shipping AI and Web3 software, and lets you request access to private repositories. You can sign in with Google, X, an email link, a mobile number or a Solana or Ethereum wallet, with no passwords to manage.
+Want to see how we work before you talk to us? A free [member account](/login) unlocks our members-only [guides](/guides) on scoping, building and shipping SI and Web3 software, and lets you request access to private repositories. You can sign in with Google, X, an email link, a mobile number or a Solana or Ethereum wallet, with no passwords to manage.
 
 We don't sell theatre. We sell solved problems.

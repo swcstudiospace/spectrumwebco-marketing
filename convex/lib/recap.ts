@@ -15,6 +15,8 @@ export const RECAP_TEXT_KEYS = [
   "decisionMakers",
   "risks",
   "nextStep",
+  "candidateArchitecture",
+  "firstSlice",
 ] as const;
 
 export type RecapTextKey = (typeof RECAP_TEXT_KEYS)[number];
@@ -31,6 +33,8 @@ export const RECAP_PARAMS: Record<RecapTextKey, string> = {
   decisionMakers: "decision_makers",
   risks: "risks",
   nextStep: "next_step",
+  candidateArchitecture: "candidate_architecture",
+  firstSlice: "first_slice",
 };
 
 export const RECAP_QUESTIONS_PARAM = "follow_up_questions";
@@ -47,6 +51,8 @@ export const recapFields = v.object({
   decisionMakers: v.optional(v.string()),
   risks: v.optional(v.string()),
   nextStep: v.optional(v.string()),
+  candidateArchitecture: v.optional(v.string()),
+  firstSlice: v.optional(v.string()),
   questions: v.optional(v.array(v.string())),
 });
 

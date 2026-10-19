@@ -6,8 +6,10 @@ import {
   RECAP_TOOL,
   type Recap,
 } from "@/convex/lib/recap";
+import { RECAP_CARD_KEYS } from "@/convex/lib/draft";
 import type { MeetingRecapExcerpt, MeetingRecapProps } from "@/emails/MeetingRecap";
 import type { Meeting } from "@/lib/meetings";
+import { shapeSpoken } from "@/lib/ming-plans";
 import { whenLabel, ZONE } from "@/lib/slots";
 
 export type Turn = { role: "user" | "assistant"; content: string };
@@ -18,6 +20,7 @@ export type TavusEvent = {
   transcript?: Turn[];
   recap?: Recap;
   recapError?: string;
+  perception?: string;
 };
 
 type Raw = {
@@ -26,6 +29,7 @@ type Raw = {
   properties?: {
     transcript?: unknown;
     recap?: unknown;
+    analysis?: unknown;
     tool_name?: unknown;
     status?: unknown;
     request?: { body?: unknown };
@@ -108,6 +112,12 @@ export function readTavusEvent(body: unknown): TavusEvent | null {
     return status === "success" ? { conversationId, event } : { conversationId, event: RECAP_EVENT, recapError: `recap_${status}` };
   }
 
+  if (event === "application.perception_analysis") {
+    const perception = typeof props.analysis === "string" ? props.analysis.trim().slice(0, 2000) : "";
+    return perception ? { conversationId, event, perception } : { conversationId, event };
+  }
+
+  if (event === "canvas.interaction") return { conversationId, event };
   return { conversationId, event };
 }
 
@@ -168,6 +178,9 @@ export function keyExcerpts(transcript: Turn[]) {
   return { excerpts, gaps };
 }
 
+// The last assistant turn that plays the call back: a spoken "have I got that right" style line, or the readback
+// tool's own tail ("... Correct one line if I've got that wrong."). The pace holding line ("... you can correct one
+// line.") promises a playback without giving one, so only the full tail counts.
 export function hostSummary(transcript: Turn[]) {
   const summary = [...transcript]
     .reverse()
@@ -175,7 +188,7 @@ export function hostSummary(transcript: Turn[]) {
       (turn) =>
         turn.role === "assistant" &&
         turn.content.length >= 60 &&
-        /\b(recap|summari[sz]e|to confirm|so you['’]re|so you are|play (?:it|that) back|sounds like|i['’]ve got (?:it|that) right|have i got (?:it|that) right)/i.test(turn.content),
+        /\b(recap|summari[sz]e|to confirm|so you['’]re|so you are|play (?:it|that) back|sounds like|i['’]ve got (?:it|that) right|have i got (?:it|that) right|correct one line if i['’]ve got (?:it|that) wrong)/i.test(turn.content),
     );
   return summary ? clip(summary.content.replace(/\s+/g, " ").trim(), 700) : undefined;
 }
@@ -186,8 +199,35 @@ function fallbackReason(error?: string) {
   return `Tavus's post-call analysis failed (${error.replace(/^recap_/, "")})`;
 }
 
-export function recapEmail(meeting: Meeting): MeetingRecapProps {
-  const transcript = (meeting.transcript ?? []).filter((turn) => turn.content.trim().length > 0);
+function cardFrom(meeting: Meeting): MeetingRecapProps["card"] {
+  // The visitor's confirmation rides the shared Meeting draft type
+  // (lib/meetings.ts); no local extension. The rendered keys come from the
+  // shared RECAP_CARD_KEYS list, so the email and the sweep's content gate
+  // can't drift.
+  const draft = meeting.draft ?? {};
+  // Catalogue-titled chosen shape (D-08): shapeSpoken validates the stored
+  // planId and choice, so a stale or unknown pair yields no label.
+  const spoken = draft.planId && draft.shapeChoice ? shapeSpoken(draft.planId, draft.shapeChoice) : null;
+  const rendered: { [K in (typeof RECAP_CARD_KEYS)[number]]?: string } = {};
+  for (const key of RECAP_CARD_KEYS) rendered[key] = draft[key];
+  const card = {
+    ...rendered,
+    voiceUrl: meeting.voiceUrl,
+    chosenShape: spoken ? spoken.label : undefined,
+  };
+  return Object.values(card).some(Boolean) ? card : undefined;
+}
+
+type RecapSource = {
+  transcript?: Turn[];
+  recap?: Recap;
+  recapError?: string;
+  channel?: "voice";
+};
+
+function recapProps(meeting: Meeting, source: RecapSource): MeetingRecapProps {
+  const transcript = (source.transcript ?? []).filter((turn) => turn.content.trim().length > 0);
+  const start = new Date(source.channel === "voice" ? meeting.voiceStartsAt ?? NaN : meeting.startsAt);
   const base = {
     name: meeting.name,
     email: meeting.email,
@@ -195,16 +235,34 @@ export function recapEmail(meeting: Meeting): MeetingRecapProps {
     company: meeting.company,
     topic: meeting.topic,
     notes: meeting.notes,
-    when: whenLabel(new Date(meeting.startsAt), ZONE),
+    when: source.channel === "voice" && !Number.isFinite(start.getTime())
+      ? "Voice start time unavailable (not recorded)"
+      : whenLabel(start, ZONE),
     transcript,
+    card: cardFrom(meeting),
+    ...(source.channel ? { channel: source.channel } : { perceptionAnalysis: meeting.perceptionAnalysis }),
   };
-  if (meeting.recap) return { ...base, analysis: meeting.recap };
+  if (source.recap) return { ...base, analysis: source.recap };
   const { excerpts, gaps } = keyExcerpts(transcript);
   return {
     ...base,
     excerpts,
     questions: gaps,
     hostSummary: hostSummary(transcript),
-    fallbackReason: fallbackReason(meeting.recapError),
+    fallbackReason: fallbackReason(source.recapError),
   };
+}
+
+export function recapEmail(meeting: Meeting): MeetingRecapProps {
+  return recapProps(meeting, { transcript: meeting.transcript, recap: meeting.recap, recapError: meeting.recapError });
+}
+
+// The audio-only follow-up room has its own transcript and analysis on the meeting.
+export function voiceRecapEmail(meeting: Meeting): MeetingRecapProps {
+  return recapProps(meeting, {
+    transcript: meeting.voiceTranscript,
+    recap: meeting.voiceRecap,
+    recapError: meeting.voiceRecapError,
+    channel: "voice",
+  });
 }

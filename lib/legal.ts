@@ -14,7 +14,7 @@ export const terms: LegalDoc = {
   eyebrow: "Legal",
   updated: "1 October 2026",
   summary:
-    "The rules for using spectrumweb.co — accounts, members-only Guides, private repositories and AI intro calls — in plain English, under NSW law.",
+    "The rules for using spectrumweb.co — accounts, members-only Guides, private repositories and SI intro calls — in plain English, under NSW law.",
   intro: [
     "These terms set out the rules for using spectrumweb.co, the website of Spectrum Web Co (sometimes written Spectrum Web Co(llective)), a Software Engineering Collective based in Sydney, New South Wales. “We”, “us” and “our” mean Spectrum Web Co. “You” means the person using the site — and, if you’re using it for work, the organisation you represent.",
     "We’ve kept them in plain English so they’re actually worth reading. They sit alongside our Privacy Policy, which explains how we handle personal information. If anything here is unclear, email ove@spectrumweb.co and we’ll talk you through it.",
@@ -34,7 +34,7 @@ export const terms: LegalDoc = {
       title: "Services and paid work",
       body: [
         "We offer our services as monthly services: Ship a Product, Recruiting & Talent Placement, and Social Narratives, which is coming soon. The descriptions on this site explain what each service is for and how we usually work, but they’re general in nature and may change.",
-        "Using the site doesn’t create an engagement. We don’t publish a price list, and nothing on the site — including anything said during an AI intro call — is an offer you can accept. Paid work only starts once you and Spectrum Web Co have agreed a separate written scope or agreement that sets out the work, the fees and the terms that apply.",
+        "Using the site doesn’t create an engagement. We don’t publish a price list, and nothing on the site — including anything said during an SI intro call — is an offer you can accept. Paid work only starts once you and Spectrum Web Co have agreed a separate written scope or agreement that sets out the work, the fees and the terms that apply.",
         "If that written agreement says something different from these terms, the written agreement applies to the engagement.",
       ],
     },
@@ -65,11 +65,11 @@ export const terms: LegalDoc = {
     },
     {
       id: "ai-intro-calls",
-      title: "AI intro calls",
+      title: "SI intro calls",
       body: [
-        "You can book a 30-minute intro call with us, or start one straight away. These calls take place in Google Meet and are hosted by an AI video agent powered by Tavus, a third-party AI video provider. We tell you this before you book, and a call only goes ahead once you’ve agreed to it.",
-        "The conversation is transcribed, and the transcript and your booking details are sent to Ove at Spectrum Web Co, who follows up with you personally. We don’t enable video recording of these calls. A calendar invite is sent from our Google Workspace calendar. Our Privacy Policy explains how transcripts and booking details are handled.",
-        "The AI host is there to understand what you need and answer general questions. It can make mistakes, misunderstand you or get details wrong. Nothing it says is a binding offer, a quote, a commitment or professional advice. Scope and pricing only ever come in writing from a person at Spectrum Web Co.",
+        "You can book a 30-minute intro call with us, or start one straight away. These calls take place in an embedded video room on this site and are hosted by an SI video agent powered by Tavus, a third-party video provider. We tell you this before you book, and a call only goes ahead once you’ve agreed to it.",
+        "The conversation is transcribed, and the transcript and your booking details are sent to Ove at Spectrum Web Co, who follows up with you personally. We don’t enable video recording of these calls. Booking confirmations arrive by email with a calendar file you can add to any calendar. Our Privacy Policy explains how transcripts and booking details are handled.",
+        "The SI host is there to understand what you need and answer general questions. It can make mistakes, misunderstand you or get details wrong. Nothing it says is a binding offer, a quote, a commitment or professional advice. Scope and pricing only ever come in writing from a person at Spectrum Web Co.",
         "Please treat the call like any other business meeting. Don’t share anything you wouldn’t want in a written transcript, such as passwords or private keys, and please don’t make bookings you don’t intend to keep.",
       ],
     },
@@ -87,7 +87,7 @@ export const terms: LegalDoc = {
         "Abuse our contact form, newsletter sign-up or meeting booking — for example, by sending spam, making fake or bulk bookings, or entering someone else’s details without their permission.",
         "Impersonate any person or organisation, or misrepresent your connection with anyone, including us.",
         "Upload or send malware, or anything else designed to damage or interfere with systems or data.",
-        "Use our AI host to generate content that is harmful, abusive, misleading or unlawful, or try to manipulate it into doing so.",
+        "Use our SI host to generate content that is harmful, abusive, misleading or unlawful, or try to manipulate it into doing so.",
         "Reverse-engineer, bulk-download, copy or strip protections from gated content, including Guides and private repositories.",
         "Overload, disrupt or interfere with the site, or with anyone else’s use of it.",
       ],
@@ -106,7 +106,7 @@ export const terms: LegalDoc = {
       id: "third-party-services",
       title: "Third-party links and services",
       body: [
-        "The site relies on, and links to, services run by other companies — including Google and X for signing in, Google Meet and Google Calendar for calls, Tavus for our AI host, GitHub for repositories, and whichever wallet software you choose to use. It may also link to other websites, including those of our own products.",
+        "The site relies on, and links to, services run by other companies — including Google and X for signing in, Tavus for our SI host, GitHub for repositories, and whichever wallet software you choose to use. It may also link to other websites, including those of our own products.",
         "We don’t control those services and aren’t responsible for their content, availability or practices. Your use of them is governed by their own terms and privacy policies, so it’s worth reading those too. A link to another site isn’t an endorsement of it.",
         "You’re responsible for the wallet software you use and for anything you sign with it. Always read what you’re being asked to sign before you approve it.",
       ],
@@ -115,7 +115,7 @@ export const terms: LegalDoc = {
       id: "general-information",
       title: "General information, not advice",
       body: [
-        "Our blog, Guides, service pages and anything said on an intro call are general information. They’re written to be useful, but they don’t take your particular circumstances into account and aren’t legal, financial, tax, investment or other professional advice. Nothing on the site about AI, Web3, crypto, tokens or blockchains is a recommendation to buy, sell or hold anything.",
+        "Our blog, Guides, service pages and anything said on an intro call are general information. They’re written to be useful, but they don’t take your particular circumstances into account and aren’t legal, financial, tax, investment or other professional advice. Nothing on the site about SI, Web3, crypto, tokens or blockchains is a recommendation to buy, sell or hold anything.",
         "We work to keep the site accurate, but technology moves quickly and some content may be out of date or incomplete. Before relying on something for an important decision, check it independently or get advice that suits your situation.",
         "We aim to keep the site running smoothly, but we can’t promise it will always be available, uninterrupted or free of errors. We may change, pause or remove any part of it — including Guides, sign-in options and meeting booking — at any time.",
       ],
@@ -130,8 +130,8 @@ export const terms: LegalDoc = {
       ],
       points: [
         "Indirect or consequential loss, or loss of profit, revenue, data, opportunity or goodwill.",
-        "Loss caused by relying on general information on the site, in a Guide or during an AI intro call.",
-        "Loss caused by third-party services, including sign-in providers, Google Meet, Tavus, GitHub or your wallet software.",
+        "Loss caused by relying on general information on the site, in a Guide or during an SI intro call.",
+        "Loss caused by third-party services, including sign-in providers, Tavus, GitHub or your wallet software.",
         "Loss caused by events outside our reasonable control, such as outages, cyber attacks or failures at our hosting and service providers.",
       ],
     },
@@ -188,7 +188,7 @@ export const privacy: LegalDoc = {
       id: "about-this-policy",
       title: "About this policy",
       body: [
-        "“We”, “us” and “our” mean Spectrum Web Co (sometimes written Spectrum Web Co(llective)). This policy covers personal information collected through our website, https://www.spectrumweb.co, including the contact form, newsletter, member accounts and AI intro calls.",
+        "“We”, “us” and “our” mean Spectrum Web Co (sometimes written Spectrum Web Co(llective)). This policy covers personal information collected through our website, https://www.spectrumweb.co, including the contact form, newsletter, member accounts and SI intro calls.",
         "Our own products — KanbanOS, ClippyOS, Desk Lanes and Auctioning — run on their own domains and have their own privacy policies. If you engage us for paid work, how we handle information during that engagement may also be covered by our written agreement with you.",
         "You can browse the site without telling us who you are. The name field on our contact form is optional, and you don’t need an account to read our public pages or blog. We do need an email address or phone number if you want a reply, and some features, such as Guides, need an account.",
       ],
@@ -198,7 +198,7 @@ export const privacy: LegalDoc = {
       title: "Contact form and newsletter",
       body: [
         "When you use our contact form, we collect your email address, your name (if you give it), your phone number (only if you choose to be called), your preferred contact method — email or a call — what you need, and your message. We use these details to reply to you and to discuss the work you’ve asked about. Your enquiry is stored in our database, and a copy is emailed to our inbox so we can respond quickly.",
-        "When you subscribe to our newsletter, we collect your email address. We then send you a confirmation email, and you’re only subscribed once you click the link in it. This double opt-in means nobody can sign you up without your say-so. The newsletter arrives roughly monthly, with AI updates, trends and notes on what we’ve been shipping.",
+        "When you subscribe to our newsletter, we collect your email address. We then send you a confirmation email, and you’re only subscribed once you click the link in it. This double opt-in means nobody can sign you up without your say-so. The newsletter arrives roughly monthly, with SI updates, trends and notes on what we’ve been shipping.",
         "We follow the Spam Act 2003 (Cth). In plain terms, that means:",
       ],
       points: [
@@ -227,12 +227,12 @@ export const privacy: LegalDoc = {
     },
     {
       id: "ai-intro-calls",
-      title: "AI intro calls",
+      title: "SI intro calls",
       body: [
-        "You can book a 30-minute intro call, or start one straight away. The call takes place in Google Meet and is hosted by an AI video agent powered by Tavus, a third-party AI video provider. We tell you this before you book, and a call only goes ahead with your consent.",
-        "To arrange the call, we collect booking details such as your name, email address and chosen time, and we send you a calendar invite from our Google Workspace calendar. During the call, Tavus processes the conversation in real time so the AI host can listen and respond. You’re welcome to keep your camera off.",
+        "You can book a 30-minute intro call, or start one straight away. The call takes place in an embedded video room on this site and is hosted by an SI video agent powered by Tavus, a third-party video provider. We tell you this before you book, and a call only goes ahead with your consent.",
+        "To arrange the call, we collect booking details such as your name, email address and chosen time, and we send a booking confirmation by email with a calendar file. During the call, Tavus processes the conversation in real time so the SI host can listen and respond. You’re welcome to keep your camera off.",
         "The conversation is transcribed. The transcript and your booking details are sent to Ove at Spectrum Web Co, who reads them and follows up with you personally. We don’t enable video recording of these calls.",
-        "The AI host can make mistakes, and nothing it says is a binding offer, quote or advice. Please don’t share anything during the call that you wouldn’t want in a written transcript, such as passwords, private keys, or health or financial details.",
+        "The SI host can make mistakes, and nothing it says is a binding offer, quote or advice. Please don’t share anything during the call that you wouldn’t want in a written transcript, such as passwords, private keys, or health or financial details.",
       ],
     },
     {
@@ -245,7 +245,7 @@ export const privacy: LegalDoc = {
         "Replying to your enquiry in the way you asked — by email or a call.",
         "Creating and running your account, signing you in, and providing Guides and repository access.",
         "Sending the newsletter, once you’ve confirmed your subscription.",
-        "Arranging intro calls, sending calendar invites and following up on what we discussed.",
+        "Arranging intro calls, sending booking confirmations and following up on what we discussed.",
         "Sending messages you need, such as sign-in links, one-time codes, subscription confirmations and meeting details.",
         "Keeping the site secure, and preventing spam, fraud and abuse of our forms, accounts and calls.",
         "Meeting our legal obligations and dealing with complaints.",
@@ -263,8 +263,8 @@ export const privacy: LegalDoc = {
         "Vercel — hosts the website on its global edge network. Based in the United States.",
         "Supabase — our database and authentication provider. Our project is hosted in Sydney, Australia.",
         "Resend — delivers the emails that go out from the site. Based in the United States.",
-        "Tavus — powers the AI host and transcription for intro calls. Based in the United States.",
-        "Google — Google Calendar and Google Meet for intro calls, and sign-in with Google.",
+        "Tavus — powers the SI host and transcription for intro calls. Based in the United States.",
+        "Google — sign-in with Google, and Gmail for inbox messages.",
         "X — sign-in with X.",
         "An SMS delivery provider — sends one-time sign-in codes to your mobile.",
         "GitHub — hosts our private repositories. If we grant you access, your GitHub username is added there.",

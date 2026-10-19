@@ -1,7 +1,7 @@
 import { animate } from "animejs";
 import { BoxGeometry, BufferGeometry, CylinderGeometry, Euler, Group, Matrix4, Mesh, Quaternion, Vector3, type Material } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { createKit, noise, rad, ring, unit, yaw, type Rig, type Vec } from "@/lib/rigs/kit";
+import { BODY_MOVE, createKit, noise, ORBIT_MOVE, rad, ring, unit, yaw, type Rig, type Vec } from "@/lib/rigs/kit";
 import type { RigState } from "@/lib/rigs/types";
 
 const BASE = 0.56;
@@ -137,19 +137,19 @@ export function buildLibraryRig(): Rig {
   k.units();
 
   k.formations["library:orbit"] = ring(3.25, 2.45);
-  k.moving["library:orbit"] = { frames: 6, reach: 0.4 };
+  k.moving["library:orbit"] = { ...ORBIT_MOVE };
   k.formations["library:feature"] = (n, step, s: RigState) => {
     const c = ((s.extra ?? {}) as { feature?: Vec }).feature ?? [0, 2.5, 2.4];
     const a = (n / 27) * Math.PI * 2 + step * Math.PI * 2;
     const r = 1.05 + (n % 3) * 0.14;
     return unit([c[0] + Math.sin(a) * r, c[1] + Math.sin(a * 2 + n) * 0.28, c[2] + Math.cos(a) * r], 0, (a * 180) / Math.PI, 0, 0.72);
   };
-  k.moving["library:feature"] = { frames: 8, reach: 0.5 };
+  k.moving["library:feature"] = { ...BODY_MOVE };
   k.formations["library:spiral"] = (n, step) => {
     const a = n * 0.75 + step * Math.PI * 2;
     return unit([Math.sin(a) * 2.0, 0.9 + n * 0.13, Math.cos(a) * 2.0], 0, (a * 180) / Math.PI, 0, 0.8);
   };
-  k.moving["library:spiral"] = { frames: 8, reach: 0.5 };
+  k.moving["library:spiral"] = { ...BODY_MOVE };
   const from: Vec = [CATALOG[0], 1.35, CATALOG[2]];
   k.formations["library:index"] = (n, step) => {
     const t = Math.min(1, (n / 27) * 0.6 + step * 0.55);

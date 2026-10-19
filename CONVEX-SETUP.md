@@ -61,3 +61,42 @@ without a client, so previews without Convex still work.
 - Gmail slice owns `inboundEmails` via `convex/inbound.ts:recordInbound`
   (idempotent on `messageId`).
 - Never commit `.env.local` or deployment URLs.
+
+## Region
+
+Production runs in Sydney (`ap-southeast-2`): deployment `loyal-scorpion-703`,
+`https://loyal-scorpion-703.ap-southeast-2.convex.cloud`. Regional deployments carry the
+region in the URL; a URL with no region segment (the old `doting-goshawk-680`, Virginia) is
+the legacy deployment. A deployment's region is fixed when it is created, so changing region
+means a new deployment and a data copy, not a setting.
+
+Moving to a new deployment (what the Virginia to Sydney move did):
+
+1. Create the deployment in the target region and mint a **production** deploy key for it.
+2. Copy the env vars across without printing them: read each with
+   `npx convex env get NAME --deployment <old>` and write it with
+   `npx convex env set NAME --deployment <new>`. Compare by hash, never echo a value.
+   (`npx convex login` reaches every deployment on your account; no deploy key is needed.)
+3. Copy the data if any tables hold rows: `npx convex export --deployment <old> --path backup.zip`,
+   then `npx convex import --deployment <new> backup.zip`.
+4. Point Vercel at it. `scripts/build.mjs` runs
+   `convex deploy --cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL`, so **the production
+   `CONVEX_DEPLOY_KEY` decides which deployment a build pushes to and which URL it bakes into
+   the client**. Changing only `NEXT_PUBLIC_CONVEX_URL` in Vercel does nothing.
+5. Redeploy production, then check the live site's JavaScript references the new
+   `*.convex.cloud` host, and that the build log shows the new deployment name.
+6. Leave the old deployment untouched for a rollback window (rollback = point the key back
+   and redeploy). Once you are sure, remove its secrets so a stale cron cannot act on old rows.
+
+Notes:
+
+- Never put `CONVEX_DEPLOY_KEY` in `.env.local`: `scripts/build.mjs` deploys whenever it is
+  set, so a local build would push to that deployment.
+- The Vercel **Preview** `CONVEX_DEPLOY_KEY` (set 3 Oct, not replaced in the Sydney cutover) is a preview key, so Preview builds push to preview deployments on this project, never to Sydney production. The `aimee-meeting-tools` preview is `clean-toad-847` in `aws-us-east-1`. The project's default production deployment is still Virginia `doting-goshawk-680`; Sydney `loyal-scorpion-703` is an extra production deployment (reference `sydney`, not the default). `npx convex deploy --prod` without the Sydney deploy key still targets Virginia. Dev (`coordinated-dolphin-490`) is also `aws-us-east-1`. A preview does not represent Sydney latency.
+- Vercel Functions run in `syd1` (`vercel.json` `regions`, and the project `serverlessFunctionRegion`). That landed in commit `06d9740` (09:51 UTC); production builds from then on are `syd1`. Preview deployments built earlier still run in `iad1` (latest is `aimee-meeting-tools`). The next preview of current `main` will run Vercel functions in `syd1`, while its Convex preview deployment stays in Virginia, as above. Tavus does not document where its workers run, so if tool calls ever feel slow, measure the Tavus-to-site leg first.
+
+## Deploy keys and deploy blockers (2026-10-10)
+
+- `npx convex deploy` with an admin login targets the project's **default** production deployment (`doting-goshawk-680`), never Sydney. Target Sydney with a deploy key scoped to it: `npx convex deployment token create <name> --deployment loyal-scorpion-703` (prints `prod:loyal-scorpion-703|…`). The current Vercel Production `CONVEX_DEPLOY_KEY` is the minted key `sydney-prod-vercel`.
+- `npx vercel env pull` masks Secret values as `[SENSITIVE]`, so a pulled file cannot validate `CONVEX_DEPLOY_KEY` locally; test a key with `CONVEX_DEPLOY_KEY=<key> npx convex deploy --dry-run` instead.
+- `convex deploy` validates existing rows against the incoming schema: the old e2e probe row in `meetings` (fields `provisionAttempts`/`provisionTriedAt`, dropped from the schema in the v2 stack) blocked every production build for an hour with a bare `Schema validation failed`. `npx convex data` cannot delete; clear a table with `npx convex import --table meetings --replace <empty.json> --prod --deployment loyal-scorpion-703 -y` (the table held only that row).
