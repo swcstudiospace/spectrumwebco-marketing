@@ -32,9 +32,6 @@ export function authorizeUrl(input: { challenge: string; state: string; nonce: s
   url.searchParams.set("plan", "generic");
   return url.toString();
 }
-<<<<<<< HEAD
-
-=======
 // provider-enforcement-component (maps to discovered xai-auth per scouts; file-disjoint from outbound-caller-state-machine)
 export const GROK_SUPER_HEAVY = "grok-super-heavy";
 const RUNTIME_PROVIDER_FLAG = "XAI_SUPER_HEAVY";
@@ -107,7 +104,6 @@ export function prepareProviderLock(env: Record<string, string | undefined> = pr
 export function providerStatus() {
   return { lastValidated: lastProviderValidation, provider: getProvider() };
 }
->>>>>>> origin/gsd/reverify-stale-phases
 function stringField(value: unknown, key: string) {
   if (!value || typeof value !== "object" || !(key in value)) return "";
   const field = value[key as keyof typeof value];
@@ -157,25 +153,6 @@ export function refreshAccessToken(refreshToken: string) {
 }
 
 export async function resolveVoiceBearer(env: Record<string, string | undefined> = process.env) {
-<<<<<<< HEAD
-  const refresh = env.XAI_OAUTH_REFRESH_TOKEN?.trim() ?? "";
-  if (refresh) {
-    const stamp = createHash("sha256").update(refresh).digest("hex").slice(0, 16);
-    const hit = cache.get(stamp);
-    if (hit && hit.exp > Date.now() + 60_000) return { token: hit.token, source: "oauth" as const };
-    try {
-      const next = await refreshAccessToken(refresh);
-      cache.set(stamp, { token: next.access, exp: Date.now() + next.expiresIn * 1000 });
-      return { token: next.access, source: "oauth" as const };
-    } catch (err) {
-      console.error("xai oauth refresh failed", { hop: "refresh", reason: err instanceof Error ? err.name : "refresh" });
-    }
-  }
-  const key = env.XAI_API_KEY?.trim() ?? "";
-  if (key) return { token: key, source: "api-key" as const };
-  return null;
-}
-=======
   // enforce at every resolve (before calls); reval on transient failure paths
   try {
     revalidateOnCall(env);
@@ -236,5 +213,3 @@ export function isolateRuntimeCredentials(env: Record<string, string | undefined
   if (api) return { source: "api-key" as const, token: api, isolated: true, runtime: true };
   return null;
 }
-
->>>>>>> origin/gsd/reverify-stale-phases

@@ -10,12 +10,9 @@ import {
   placeOutboundCall,
   runPhoneSession,
   twimlUrl,
-<<<<<<< HEAD
-=======
   OutboundCallerStateMachine,
   type OutboundCallerState,
   type RuntimeConfig,
->>>>>>> origin/gsd/reverify-stale-phases
 } from "./outbound-call";
 
 const CONFIG = { accountSid: "ACtest", authToken: "api-pass", sender: "61412000000" };
@@ -210,8 +207,6 @@ describe("phone session", () => {
     expect(close).toHaveBeenCalledOnce();
   });
 });
-<<<<<<< HEAD
-=======
 describe("outbound-caller-state-machine (SPE-16280 n2 states, SPE-16281 n4)", () => {
   it("transitions through all 6 states with entry, tts assert, logs, re-eval per clarifs q1/q4", () => {
     const sm = new OutboundCallerStateMachine({ useHeavyProvider: true, reEvaluatePerCall: true });
@@ -256,4 +251,3 @@ describe("outbound-caller-state-machine (SPE-16280 n2 states, SPE-16281 n4)", ()
     // note: sm logs internal, reach via run in other tests
   });
 });
->>>>>>> origin/gsd/reverify-stale-phases

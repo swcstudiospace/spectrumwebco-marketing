@@ -301,13 +301,7 @@ export async function applyPhoneTool(
     const plan = lookupPlan(planId);
     if (!plan) return said("I don't have that plan. I'll leave it for Ove.");
     if (ctx.conversationId) {
-<<<<<<< HEAD
-      await ctx.call("mutation", "draft:setPlan", { secret: ctx.secret, conversationId: ctx.conversationId, planId: plan.id });
-    }
-    return said(`${plan.spoken} ${plan.firstSlice} ${plan.boundaries}`, { plan: plan.id });
-  }
-=======
->>>>>>> origin/gsd/reverify-stale-phases
+
   if (name === "compare_shapes") {
     const plan = lookupPlan(planId);
     if (!plan) return said("I don't have that plan. I'll leave it for Ove.");
@@ -356,12 +350,6 @@ export async function applyPhoneTool(
   }
   return said("I can't do that from this call. Ove confirms it in writing.");
 }
-<<<<<<< HEAD
-
-export async function placeOutboundCall(to: string, meetingId: string, config: SmsConfig, origin = site.url) {
-  const toNumber = e164(to);
-  const fromNumber = e164(config.sender);
-=======
 export async function runPhoneSession(input: {
   callId: string;
   apiKey: string;
@@ -453,7 +441,6 @@ export async function placeOutboundCall(to: string, meetingId: string, config: S
   sm.transition("CONNECTING", { hop: "dial", meetingId });
   const toNumber = sanitizeTTSInput(e164(to)); // sanitize even for sip
   const fromNumber = sanitizeTTSInput(e164(config.sender));
->>>>>>> origin/gsd/reverify-stale-phases
   try {
     const res = await fetch(callsUrl(config.accountSid), {
       method: "POST",
@@ -467,12 +454,6 @@ export async function placeOutboundCall(to: string, meetingId: string, config: S
     });
     const data: unknown = await res.json().catch(() => ({}));
     const sid = stringField(data, "sid");
-<<<<<<< HEAD
-    if (res.ok && sid) return { ok: true as const, id: sid };
-    return { ok: false as const, status: res.status, reason: stringField(data, "message") || res.statusText };
-  } catch (err) {
-    return { ok: false as const, status: 0, reason: err instanceof Error ? err.name : "network" };
-=======
     if (res.ok && sid) {
       sm.transition("COMPLETED", { hop: "dial", id: sid });
       return { ok: true as const, id: sid };
@@ -486,7 +467,6 @@ export async function placeOutboundCall(to: string, meetingId: string, config: S
     sm.transition("ERROR", { hop: "dial", reason: err instanceof Error ? err.name : "network", degrade: deg });
     surfaceError(err, "place_dial_catch");
     return { ok: false as const, status: 0, reason: err instanceof Error ? err.name : "network", degrade: deg };
->>>>>>> origin/gsd/reverify-stale-phases
   }
 }
 
@@ -508,10 +488,6 @@ export async function runPhoneSession(input: {
   wrapUpAfterMs?: number;
   closeAfterMs?: number;
   closeGraceMs?: number;
-<<<<<<< HEAD
-}) {
-  if (!input.apiKey || !input.callId) return;
-=======
   runtimeConfig?: RuntimeConfig;
 }) {
   if (!input.apiKey || !input.callId) return;
@@ -530,7 +506,6 @@ export async function runPhoneSession(input: {
   // step 3 route to inference TTS (model enforced in session + assertTTS)
   sm.transition("TTS_GENERATION", { step: "ROUTE_TO_INFERENCE_TTS", hop: "run_route_tts", model: "inference" });
   sm.transition("CONNECTING", { hop: "voice_ws" });
->>>>>>> origin/gsd/reverify-stale-phases
   const url = `wss://api.x.ai/v1/realtime?call_id=${encodeURIComponent(input.callId)}`;
   const headers = { authorization: `Bearer ${input.apiKey}` };
   const ws = input.connect ? input.connect(url, headers) : new openVoiceSocket(url, { headers });
@@ -539,10 +514,6 @@ export async function runPhoneSession(input: {
     ws.addEventListener("error", () => reject(new Error("voice_socket")));
     ws.addEventListener("close", () => reject(new Error("voice_socket_closed")));
   });
-<<<<<<< HEAD
-  ws.send(JSON.stringify({ type: "session.update", session: input.session }));
-  ws.send(JSON.stringify({ type: "response.create" }));
-=======
   // model extraction with type guard (no any)
   let model: string | undefined;
   const s = input.session;
@@ -558,36 +529,21 @@ export async function runPhoneSession(input: {
     sanSess = { ...sanSess, instructions: sanitizeTTSInput(instr) };
   }
   ws.send(JSON.stringify({ type: "session.update", session: sanSess }));
->>>>>>> origin/gsd/reverify-stale-phases
   await new Promise<void>((resolve) => {
     let grace: NodeJS.Timeout | undefined;
     const settle = () => {
       clearTimeout(wrapUp);
       clearTimeout(hangUp);
       clearTimeout(grace);
-<<<<<<< HEAD
-      resolve();
-    };
-    const wrapUp = setTimeout(
-      () => ws.send(JSON.stringify({ type: "response.create", response: { instructions: WRAP_UP } })),
-=======
       sm.transition("COMPLETED", { hop: "settle" });
       resolve();
     };
     const wrapUp = setTimeout(
       () => ws.send(JSON.stringify({ type: "response.create", response: { instructions: sanitizeTTSInput(WRAP_UP) } })),
->>>>>>> origin/gsd/reverify-stale-phases
       input.wrapUpAfterMs ?? WRAP_UP_AFTER_MS,
     );
     const hangUp = setTimeout(() => {
       ws.close();
-<<<<<<< HEAD
-      // A close event may never arrive; the route's maxDuration (800s) would kill the function before finishOutbound runs.
-      grace = setTimeout(settle, input.closeGraceMs ?? 15_000);
-    }, input.closeAfterMs ?? CLOSE_AFTER_MS);
-    ws.addEventListener("close", settle);
-    ws.addEventListener("error", settle);
-=======
       grace = setTimeout(settle, input.closeGraceMs ?? 15_000);
     }, input.closeAfterMs ?? CLOSE_AFTER_MS);
     ws.addEventListener("close", settle);
@@ -597,7 +553,6 @@ export async function runPhoneSession(input: {
       surfaceError(new Error("ws_error"), "run_phone_ws");
       settle();
     });
->>>>>>> origin/gsd/reverify-stale-phases
     ws.addEventListener("message", (event: { data?: unknown }) => {
       let parsed: unknown;
       try {
