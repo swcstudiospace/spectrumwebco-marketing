@@ -1,6 +1,6 @@
 ---
 title: "Autonogrammer Case Study: Visual Multi-Agent Workflow Builder for Omega Labs WEB3 Development"
-description: "Omega Labs leverages Autonogrammer (OpenFlow) to solve manual coding bottlenecks in WEB3 environments. Visual canvas for planner-to-coder pipelines with parallel agents delivers state-of-the-art autonomous multi-agent development."
+description: "Omega Labs leverages Autonogrammer (OpenFlow) to solve manual coding bottlenecks in WEB3 environments. Visual canvas for planner-to-coder pipelines with parallel agents delivers state-of-the-art autonomous multi-agent development and web3 autonomous code generation."
 keywords:
   - autonogrammer case study
   - openflow visual builder
@@ -20,7 +20,7 @@ publishDate: "2026-10-19"
 
 **Executive Summary**
 
-Autonogrammer (OpenFlow) solves manual coding bottlenecks and WEB3 complexities via a visual builder for multi-agent AI workflows. For Omega Labs, it delivers state-of-the-art autonomous development for decentralized protocols and agent systems: drag role cards onto a canvas, wire pipelines such as planner → architect → coder, and run with real parallel agents. All specific enterprise impacts are projected.
+Autonogrammer (OpenFlow) solves manual coding bottlenecks and WEB3 complexities via a visual builder for multi-agent AI workflows. For Omega Labs, it delivers state-of-the-art autonomous development for decentralized protocols and agent systems: drag role cards onto a canvas, wire pipelines such as planner → architect → coder, and run with real parallel agents. Capabilities are drawn at high level from the project's public documentation. All specific enterprise impacts are projected.
 
 ## Problem
 
@@ -41,7 +41,7 @@ Omega Labs teams were manually stitching together planner, architect, and coder 
 OpenFlow is its own project. It is built on — and ships as a fork of — opencode, whose headless engine (opencode serve) drives the agents underneath. All of OpenFlow's own code lives in packages/flow; no upstream package is modified, so the OpenCode engine stays current and upstream merges stay clean. One command starts both the engine and the canvas. The builder reuses the AI coding agent the team is already using.
 
 ### Step 1: Canvas Setup
-Drag role cards for the needed capabilities (planner, architect, coder, etc.) onto the visual canvas.
+Drag role cards (planner, architect, coder, and others) onto the visual canvas.
 
 ### Step 2: Pipeline Wiring
 Connect the cards into a workflow (example: planner → architect → coder).
