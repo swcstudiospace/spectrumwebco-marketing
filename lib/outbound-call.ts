@@ -302,7 +302,9 @@ export async function applyPhoneTool(
   return said("I can't do that from this call. Ove confirms it in writing.");
 }
 
-export async function placeOutboundCall(to: string, meetingId: string, config: SmsConfig, origin = site.url) {
+export async function placeOutboundCall(to: string, meetingId: string, config: SmsConfig, origin = site.url, runtimeConfig?: RuntimeConfig) {
+  const sm = new OutboundCallerStateMachine(runtimeConfig);
+  sm.transition("CONNECTING", { hop: "dial", meetingId });
   const toNumber = e164(to);
   const fromNumber = e164(config.sender);
   try {
@@ -318,9 +320,14 @@ export async function placeOutboundCall(to: string, meetingId: string, config: S
     });
     const data: unknown = await res.json().catch(() => ({}));
     const sid = stringField(data, "sid");
-    if (res.ok && sid) return { ok: true as const, id: sid };
+    if (res.ok && sid) {
+      sm.transition("COMPLETED", { hop: "dial", id: sid });
+      return { ok: true as const, id: sid };
+    }
+    sm.transition("ERROR", { hop: "dial", status: res.status });
     return { ok: false as const, status: res.status, reason: stringField(data, "message") || res.statusText };
   } catch (err) {
+    sm.transition("ERROR", { hop: "dial", reason: err instanceof Error ? err.name : "network" });
     return { ok: false as const, status: 0, reason: err instanceof Error ? err.name : "network" };
   }
 }
@@ -343,8 +350,11 @@ export async function runPhoneSession(input: {
   wrapUpAfterMs?: number;
   closeAfterMs?: number;
   closeGraceMs?: number;
+  runtimeConfig?: RuntimeConfig;
 }) {
   if (!input.apiKey || !input.callId) return;
+  const sm = new OutboundCallerStateMachine(input.runtimeConfig);
+  sm.transition("CONNECTING", { hop: "voice_ws" });
   const url = `wss://api.x.ai/v1/realtime?call_id=${encodeURIComponent(input.callId)}`;
   const headers = { authorization: `Bearer ${input.apiKey}` };
   const ws = input.connect ? input.connect(url, headers) : new openVoiceSocket(url, { headers });
@@ -353,14 +363,24 @@ export async function runPhoneSession(input: {
     ws.addEventListener("error", () => reject(new Error("voice_socket")));
     ws.addEventListener("close", () => reject(new Error("voice_socket_closed")));
   });
+  // model extraction with type guard (no any)
+  let model: string | undefined;
+  const s = input.session;
+  if (s && typeof s === "object" && !Array.isArray(s) && "model" in s) {
+    const m = (s as Record<string, unknown>).model;
+    if (typeof m === "string") model = m;
+  }
+  sm.transition("TTS_GENERATION", { hop: "session_update", model: model ?? "inference" });
   ws.send(JSON.stringify({ type: "session.update", session: input.session }));
   ws.send(JSON.stringify({ type: "response.create" }));
+  sm.transition("IN_PROGRESS", { hop: "realtime" });
   await new Promise<void>((resolve) => {
     let grace: NodeJS.Timeout | undefined;
     const settle = () => {
       clearTimeout(wrapUp);
       clearTimeout(hangUp);
       clearTimeout(grace);
+      sm.transition("COMPLETED", { hop: "settle" });
       resolve();
     };
     const wrapUp = setTimeout(
@@ -369,11 +389,13 @@ export async function runPhoneSession(input: {
     );
     const hangUp = setTimeout(() => {
       ws.close();
-      // A close event may never arrive; the route's maxDuration (800s) would kill the function before finishOutbound runs.
       grace = setTimeout(settle, input.closeGraceMs ?? 15_000);
     }, input.closeAfterMs ?? CLOSE_AFTER_MS);
     ws.addEventListener("close", settle);
-    ws.addEventListener("error", settle);
+    ws.addEventListener("error", () => {
+      sm.transition("ERROR", { hop: "ws_error" });
+      settle();
+    });
     ws.addEventListener("message", (event: { data?: unknown }) => {
       let parsed: unknown;
       try {

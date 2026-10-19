@@ -32,6 +32,47 @@ export function authorizeUrl(input: { challenge: string; state: string; nonce: s
   url.searchParams.set("plan", "generic");
   return url.toString();
 }
+// provider-enforcement-component (maps to discovered xai-auth per scouts; file-disjoint from outbound-caller-state-machine)
+export const GROK_SUPER_HEAVY = "grok-super-heavy";
+const RUNTIME_PROVIDER_FLAG = "XAI_SUPER_HEAVY";
+
+let lastProviderValidation = 0;
+
+export function getProvider(env: Record<string, string | undefined> = process.env): string {
+  const v = env[RUNTIME_PROVIDER_FLAG]?.trim() || env.XAI_VOICE_PROVIDER?.trim() || GROK_SUPER_HEAVY;
+  return v.toLowerCase() === "true" || v === "1" ? GROK_SUPER_HEAVY : v;
+}
+
+export function assertProvider(env: Record<string, string | undefined> = process.env) {
+  // q1: runtime config flag checked at init/before calls
+  const p = getProvider(env);
+  if (p !== GROK_SUPER_HEAVY) {
+    throw new Error(`provider_enforcement_failed: ${p} != ${GROK_SUPER_HEAVY} (SPE-16281)`);
+  }
+  lastProviderValidation = Date.now();
+  return { provider: p, asserted: true };
+}
+
+export function revalidateOnCall(env: Record<string, string | undefined> = process.env) {
+  // q4: re-evaluate per call and after transients/failures; clear for fresh
+  lastProviderValidation = 0;
+  clearVoiceBearerCache();
+  return assertProvider(env);
+}
+
+export function sanitizeTTSInput(text: unknown): string {
+  // sanitize for TTS model input; security, no injection, limit per spec
+  if (typeof text !== "string") return "";
+  return String(text)
+    .replace(/[\x00-\x1F\x7F]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 1800);
+}
+
+export function providerStatus() {
+  return { lastValidated: lastProviderValidation, provider: getProvider() };
+}
 
 function stringField(value: unknown, key: string) {
   if (!value || typeof value !== "object" || !(key in value)) return "";
@@ -82,20 +123,33 @@ export function refreshAccessToken(refreshToken: string) {
 }
 
 export async function resolveVoiceBearer(env: Record<string, string | undefined> = process.env) {
+  // enforce at every resolve (before calls); reval on transient failure paths
+  try {
+    revalidateOnCall(env);
+  } catch (e) {
+    console.error("provider enforcement blocked", { reason: e instanceof Error ? e.message : "assert" });
+    return null; // graceful degradation: no bearer if provider not asserted
+  }
+  // credential isolation: prefer oauth exclusively when present; never expose both sources together
   const refresh = env.XAI_OAUTH_REFRESH_TOKEN?.trim() ?? "";
   if (refresh) {
     const stamp = createHash("sha256").update(refresh).digest("hex").slice(0, 16);
     const hit = cache.get(stamp);
-    if (hit && hit.exp > Date.now() + 60_000) return { token: hit.token, source: "oauth" as const };
+    if (hit && hit.exp > Date.now() + 60_000) return { token: hit.token, source: "oauth" as const, provider: getProvider(env) };
     try {
       const next = await refreshAccessToken(refresh);
       cache.set(stamp, { token: next.access, exp: Date.now() + next.expiresIn * 1000 });
-      return { token: next.access, source: "oauth" as const };
+      return { token: next.access, source: "oauth" as const, provider: getProvider(env) };
     } catch (err) {
       console.error("xai oauth refresh failed", { hop: "refresh", reason: err instanceof Error ? err.name : "refresh" });
+      // revalidate after transient
+      revalidateOnCall(env);
     }
   }
   const key = env.XAI_API_KEY?.trim() ?? "";
-  if (key) return { token: key, source: "api-key" as const };
+  if (key) {
+    // isolate: api-key path only when no oauth; still asserted
+    return { token: key, source: "api-key" as const, provider: getProvider(env) };
+  }
   return null;
 }

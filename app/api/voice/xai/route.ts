@@ -4,7 +4,7 @@ import { sendPlanLinkText, type Meeting } from "@/lib/meetings";
 import { applyPhoneTool, incomingCall, phoneSession, runPhoneSession } from "@/lib/outbound-call";
 import { toolSecret, unauthorised } from "@/lib/tavus-tool-body";
 import { verifyWebhook } from "@/lib/webhook";
-import { resolveVoiceBearer } from "@/lib/xai-auth";
+import { resolveVoiceBearer, revalidateOnCall, sanitizeTTSInput } from "@/lib/xai-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
