@@ -10,6 +10,12 @@ import {
   placeOutboundCall,
   runPhoneSession,
   twimlUrl,
+<<<<<<< HEAD
+=======
+  OutboundCallerStateMachine,
+  type OutboundCallerState,
+  type RuntimeConfig,
+>>>>>>> origin/gsd/reverify-stale-phases
 } from "./outbound-call";
 
 const CONFIG = { accountSid: "ACtest", authToken: "api-pass", sender: "61412000000" };
@@ -204,3 +210,50 @@ describe("phone session", () => {
     expect(close).toHaveBeenCalledOnce();
   });
 });
+<<<<<<< HEAD
+=======
+describe("outbound-caller-state-machine (SPE-16280 n2 states, SPE-16281 n4)", () => {
+  it("transitions through all 6 states with entry, tts assert, logs, re-eval per clarifs q1/q4", () => {
+    const sm = new OutboundCallerStateMachine({ useHeavyProvider: true, reEvaluatePerCall: true });
+    expect(sm.current).toBe("IDLE");
+    sm.transition("CONNECTING", { hop: "test" });
+    expect(sm.current).toBe("CONNECTING");
+    sm.transition("TTS_GENERATION", { model: "inference-realtime" });
+    expect(sm.current).toBe("TTS_GENERATION");
+    sm.transition("IN_PROGRESS");
+    expect(sm.current).toBe("IN_PROGRESS");
+    sm.transition("COMPLETED");
+    expect(sm.current).toBe("COMPLETED");
+    const logs = sm.getLogs();
+    expect(logs.length).toBeGreaterThan(6);
+    expect(logs.some((l) => l.includes("entry"))).toBe(true);
+    expect(logs.some((l) => l.includes("tts_assert"))).toBe(true);
+    expect(logs.some((l) => l.includes("re-evaluate"))).toBe(true);
+    expect(logs.some((l) => l.includes("transition"))).toBe(true);
+  });
+
+  it("mismatch and invalid trans go to ERROR with log", () => {
+    const sm = new OutboundCallerStateMachine();
+    sm.transition("IN_PROGRESS"); // invalid from IDLE
+    expect(sm.current).toBe("ERROR");
+    const logs = sm.getLogs();
+    expect(logs.some((l) => l.includes("mismatch"))).toBe(true);
+    sm.resetForTest();
+    expect(sm.current).toBe("IDLE");
+  });
+
+  it("TTS assert fails to ERROR if not inference model and no heavy", () => {
+    const sm = new OutboundCallerStateMachine({ useHeavyProvider: false });
+    sm.transition("TTS_GENERATION", { model: "bad-model" });
+    expect(sm.current).toBe("ERROR");
+  });
+
+  it("placeOutboundCall and run use sm (states reachable)", async () => {
+    const fetcher = vi.fn().mockResolvedValue(Response.json({ sid: "CA-sm" }));
+    vi.stubGlobal("fetch", fetcher);
+    const placed = await placeOutboundCall("61412345678", "k-sm", CONFIG, "https://example.com", { useHeavyProvider: true });
+    expect(placed.ok).toBe(true);
+    // note: sm logs internal, reach via run in other tests
+  });
+});
+>>>>>>> origin/gsd/reverify-stale-phases

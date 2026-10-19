@@ -1,10 +1,10 @@
 import { after } from "next/server";
 import { convexCall } from "@/lib/convex/server";
 import { sendPlanLinkText, type Meeting } from "@/lib/meetings";
-import { applyPhoneTool, incomingCall, phoneSession, runPhoneSession } from "@/lib/outbound-call";
+import { applyPhoneTool, incomingCall, phoneSession, runPhoneSession, workflowStepsOrchestrator } from "@/lib/outbound-call";
 import { toolSecret, unauthorised } from "@/lib/tavus-tool-body";
 import { verifyWebhook } from "@/lib/webhook";
-import { resolveVoiceBearer } from "@/lib/xai-auth";
+import { resolveVoiceBearer, revalidateOnCall, sanitizeTTSInput, assertProvider, surfaceError, degradeFromError, isolateRuntimeCredentials } from "@/lib/xai-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,43 +51,107 @@ export async function POST(request: Request) {
     await finish("failed");
     return ack();
   }
-  const session = phoneSession(bound.name ?? "", bound.topic ?? "", process.env.XAI_VOICE?.trim() || undefined, process.env.XAI_COLLECTION_ID?.trim() || "");
-  // The subscription token can be refused by the voice API. Retry once with the API key when it is set.
+  // runtime config flag at init/before calls (q1), re-eval per call (q4)
+  const runtimeConfig = {
+    useHeavyProvider: !!(process.env.XAI_SUPER_HEAVY || process.env.XAI_HEAVY_PROVIDER),
+    reEvaluatePerCall: true,
+  };
   const fallbackKey = process.env.XAI_API_KEY?.trim() ?? "";
-  const run = (token: string) =>
-    runPhoneSession({
-      callId: incoming.callId,
-      apiKey: token,
-      session,
-      onTool: (name, args) =>
-        applyPhoneTool(name, args, {
-          conversationId: incoming.callId,
-          secret: toolSecret(),
-          call: (kind, fn, fnArgs) => convexCall(kind, fn, fnArgs),
-          sendPlan: async () => {
-            const meeting = await convexCall<unknown>("query", "meetings:get", { secret: toolSecret(), id: incoming.meetingId });
-            if (!isMeeting(meeting)) return false;
-            try {
-              await sendPlanLinkText(meeting);
-            } catch {
-              return false;
-            }
-            const again = await convexCall<unknown>("query", "meetings:get", { secret: toolSecret(), id: incoming.meetingId });
-            return isMeeting(again) && typeof again.planSmsSentAt === "number";
-          },
-        }),
-    });
+  // wave3 security-degradation: runtime isolate check
+  const iso = isolateRuntimeCredentials(process.env);
+  if (!iso) {
+    surfaceError(new Error("no_runtime_isolated_creds"), "route_iso");
+    await finish("failed");
+    return ack();
+  }
+  // use workflow-steps-orchestrator (wave2) to sequence 5 steps: ... + wave3 degrade/surface
   const start = async () => {
     let status: "ended" | "failed" = "ended";
     try {
-      await run(bearer.token).catch((err: unknown) => {
-        if (bearer.source === "oauth" && fallbackKey) return run(fallbackKey);
-        throw err;
+      await workflowStepsOrchestrator({
+        runtimeConfig,
+        meetingId: incoming.meetingId,
+        callId: incoming.callId,
+        boundName: bound.name,
+        boundTopic: bound.topic,
+        providerEnv: process.env,
+        onExecute: async (sm, extra: unknown) => {
+          // step 3/4 inside: route to inference TTS + execute , wave3
+          let safeName = "";
+          let safeTopic = "";
+          let useModel = process.env.XAI_INFERENCE_MODEL || "inference";
+          if (extra && typeof extra === "object") {
+            const e = extra as Record<string, unknown>;
+            const s = e.safe;
+            if (s && typeof s === "object") {
+              const so = s as Record<string, unknown>;
+              safeName = typeof so.name === "string" ? so.name : "";
+              safeTopic = typeof so.topic === "string" ? so.topic : "";
+            } else if (typeof s === "string") {
+              safeName = s;
+            }
+            if (typeof e.model === "string") useModel = e.model;
+          }
+          if (!safeName && !safeTopic) {
+            safeName = bound.name ?? "";
+            safeTopic = bound.topic ?? "";
+          }
+          safeName = sanitizeTTSInput(safeName);
+          safeTopic = sanitizeTTSInput(safeTopic);
+          const model = useModel;
+          // ensure inference model for TTS per spec (heavy via runtime)
+          const sess = phoneSession(
+            safeName,
+            safeTopic,
+            process.env.XAI_VOICE?.trim() || undefined,
+            process.env.XAI_COLLECTION_ID?.trim() || "",
+            model
+          );
+          const runWith = (token: string) =>
+            runPhoneSession({
+              callId: incoming.callId,
+              apiKey: token,
+              session: sess,
+              onTool: (name, args) =>
+                applyPhoneTool(name, args, {
+                  conversationId: incoming.callId,
+                  secret: toolSecret(),
+                  call: (kind, fn, fnArgs) => convexCall(kind, fn, fnArgs),
+                  sendPlan: async () => {
+                    const meeting = await convexCall<unknown>("query", "meetings:get", { secret: toolSecret(), id: incoming.meetingId });
+                    if (!isMeeting(meeting)) return false;
+                    try {
+                      await sendPlanLinkText(meeting);
+                    } catch {
+                      return false;
+                    }
+                    const again = await convexCall<unknown>("query", "meetings:get", { secret: toolSecret(), id: incoming.meetingId });
+                    return isMeeting(again) && typeof again.planSmsSentAt === "number";
+                  },
+                }),
+              runtimeConfig,
+            });
+          try {
+            await runWith(bearer.token).catch((err: unknown) => {
+              const d = degradeFromError(err, sm.current);
+              if (d === "degraded" && bearer.source === "oauth" && fallbackKey) return runWith(fallbackKey);
+              throw err;
+            });
+          } catch (e) {
+            sm.transition("ERROR", { hop: "run", reason: e instanceof Error ? e.name : "run" });
+            surfaceError(e, "route_onexec");
+            throw e;
+          }
+          return { ok: true };
+        },
+        onCleanup: async (st, logs) => {
+          await finish(st);
+        },
       });
     } catch (err) {
       status = "failed";
-      console.error("outbound voice failed", { hop: "session", reason: err instanceof Error ? err.name : "session" });
-    } finally {
+      surfaceError(err, "route_orch_catch");
+      console.error("outbound voice failed", { hop: "orchestrator", reason: err instanceof Error ? err.name : "session" });
       await finish(status);
     }
   };

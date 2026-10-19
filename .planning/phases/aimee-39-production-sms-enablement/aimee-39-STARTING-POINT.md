@@ -14,6 +14,8 @@
 
 ## Texting environment names in Vercel production (`vercel env ls production`, names only)
 
+> Superseded: texting now goes through Twilio Programmable Messaging. The current env names are TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM. The MOBILE_MESSAGE_* rows below are the historical 2026-10-15 check made before that switch; they were not re-checked against the Twilio names.
+
 | Name | In the production list |
 |------|------------------------|
 | MOBILE_MESSAGE_API_USERNAME | absent |
