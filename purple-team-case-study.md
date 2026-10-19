@@ -28,7 +28,7 @@ In WEB3 contexts like those at Omega Labs, these problems amplify: smart contrac
 
 ## Solution
 
-Purple Team combines offensive and defensive operations into a unified collaborative process. It uses a console that lines up one finding, the detection that should have seen it, and a verdict — writing one posture ledger while ensuring nothing changes on the target. Key capabilities include joint exercise orchestration via agent swarms, shared visibility mechanisms through the ledger, and reporting pipelines for authorized engagements.
+Purple Team combines offensive and defensive operations into a unified collaborative process. It is a multi-agent offensive-security framework that turns the AI coding agent you already run into a zero-day hunter. It uses a console that lines up one finding, the detection that should have seen it, and a verdict — writing one posture ledger while ensuring nothing changes on the target. Key capabilities include joint exercise orchestration via agent swarms, shared visibility mechanisms through the ledger, and reporting pipelines for authorized engagements. It is keyless, self-hosted, and supports domains including web apps, CTF, source code, smart contracts, and more.
 
 For Omega Labs' WEB3-native operations, this enables secure, scalable red teaming of smart contracts and dApps using existing coding agents in a keyless manner.
 
@@ -36,7 +36,7 @@ For Omega Labs' WEB3-native operations, this enables secure, scalable red teamin
 
 **Narrative Recount**
 
-Omega Labs, operating in the WEB3 space with decentralized protocols and agent-driven dApps, faced challenges in aligning security findings across teams for their authorized staging environments. Using Purple Team, an engagement begins with confirmed written permission for a specific system. The process captures a finding from red-team activity, aligns it with the expected blue-team detection, determines a verdict, and records everything in a single posture ledger. This bridges previously separate observations into collaborative flow, all while preserving target integrity — critical for WEB3 where on-chain changes carry high risk. The result is auditable documentation that supports enterprise compliance and joint decision-making. All scaled outcomes remain projected.
+Omega Labs, operating in the WEB3 space with decentralized protocols and agent-driven dApps, faced challenges in aligning security findings across teams for their authorized staging environments. Using Purple Team, an engagement begins with confirmed written permission for a specific system. The process captures a finding from red-team activity, aligns it with the expected blue-team detection, determines a verdict, and records everything in a single posture ledger. This bridges previously separate observations into collaborative flow, all while preserving target integrity — critical for WEB3 where on-chain changes carry high risk. The result is auditable documentation that supports enterprise compliance and joint decision-making. The framework delivers an 8-operator kill chain with recon engine and arsenal, achieving high benchmarks like 90.1% pass@1 on relevant suites. All scaled outcomes remain projected.
 
 **Operational Workflow**
 
