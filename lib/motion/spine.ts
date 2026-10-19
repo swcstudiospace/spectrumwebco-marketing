@@ -20,6 +20,10 @@ const NIGHT = "#12082b";
 const INK = "#1a0f33";
 const MOON = "#f1ecff";
 
+// Inset from the host edge for clamped labels; matches the 16px CSS cap
+// on .stage-label so a capped label still fits with this margin each side.
+const LABEL_EDGE = 8;
+
 function lookSteps(rig: Rig, s: RigState): [object, Record<string, number | string>][] {
   const m = rig.materials;
   const edge = s.dark ? ink.edgeNeon : ink.edge;
@@ -293,10 +297,13 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
       if (!anchor) continue;
       if (labelWidths[n] === 0 || labelHeights[n] === 0) queueMeasure();
       const p = vp.project(anchor);
+      // Clamp inside the host so content-bound titles are never cut by the
+      // labels layer; a no-op whenever the centred label already fits.
+      const left = Math.min(Math.max(p.x - labelWidths[n] / 2, LABEL_EDGE), Math.max(LABEL_EDGE, vp.width() - labelWidths[n] - LABEL_EDGE));
       // Snap the label's final screen box, not its host-relative offset:
       // hostLeft/hostTop carry the host's fractional screen origin, so
       // hostLeft + sx lands on a whole device pixel by construction.
-      const sx = snapToDevicePixel(hostLeft + p.x - labelWidths[n] / 2, dpr) - hostLeft;
+      const sx = snapToDevicePixel(hostLeft + left, dpr) - hostLeft;
       const sy = snapToDevicePixel(hostTop + p.y - labelHeights[n] - 10, dpr) - hostTop;
       label.style.transform = `translate3d(${sx}px, ${sy}px, 0)`;
     }
@@ -375,7 +382,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
     if (index === current || !nameEl) return;
     current = index;
     animate(nameEl, {
-      innerHTML: scrambleText({ text: states[index].name, chars: "uppercase", cursor: true }),
+      textContent: scrambleText({ text: states[index].name, chars: "uppercase", cursor: true }),
       duration: 520,
     });
   };

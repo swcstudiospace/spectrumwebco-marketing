@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dryRunArgs, offlineEnv, PROMPT_TOKEN_LIMIT, promptTokens } from "./preflight";
+import { dryRunArgs, offlineEnv, PROMPT_TOKEN_LIMIT, promptTokens, voiceDryRunArgs } from "./preflight";
 
 describe("offlineEnv", () => {
   it("strips provider and credential keys while keeping unrelated keys", () => {
@@ -8,8 +8,9 @@ describe("offlineEnv", () => {
       TAVUS_API_KEY: "live-key",
       TAVUS_PAL_ID: "p123",
       TAVUS_CONFERENCING: "on",
-      MOBILE_MESSAGE_API_KEY: "sms-key",
+      TWILIO_AUTH_TOKEN: "sms-key",
       HINDSIGHT_API_KEY: "recall-key",
+      XAI_API_KEY: "voice-key",
       CONVEX_DEPLOY_KEY: "deploy-key",
       RESEND_API_KEY: "resend-key",
       SUPABASE_SERVICE_ROLE_KEY: "service-key",
@@ -36,6 +37,7 @@ describe("dryRunArgs", () => {
   it("always carries the dry-run and skip-documents flags, with outbound only for voice", () => {
     expect(dryRunArgs(false)).toEqual(["scripts/tavus-pal.mjs", "--dry-run", "--skip-documents"]);
     expect(dryRunArgs(true)).toEqual(["scripts/tavus-pal.mjs", "--dry-run", "--skip-documents", "--outbound"]);
+    expect(voiceDryRunArgs()).toEqual(["scripts/voice-agent.mjs", "--check"]);
   });
 });
 

@@ -12,7 +12,7 @@ const labels = [
   { key: "beacon", text: "Toolbench" },
   { key: "orchestrator", text: "Agent Swarm" },
   { key: "substrate", text: "Agent Substrate" },
-  { key: "harness", text: "Omega" },
+  { key: "harness", text: "Omega Prime" },
   { key: "spec", text: "Ultrathink" },
 ];
 

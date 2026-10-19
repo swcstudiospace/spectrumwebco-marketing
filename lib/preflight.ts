@@ -9,7 +9,7 @@ export const PROMPT_TOKEN_LIMIT = 5000;
 // Provider and deploy credentials the gate strips from every child process
 // env. Kept as string names and prefixes, never member reads, so the
 // env-name scanner stays quiet.
-const PROVIDER_ENV_PREFIXES = ["TAVUS_", "MOBILE_MESSAGE_", "HINDSIGHT_"];
+const PROVIDER_ENV_PREFIXES = ["TAVUS_", "TWILIO_", "HINDSIGHT_", "XAI_"];
 const CREDENTIAL_ENV_NAMES = [
   "CONVEX_DEPLOY_KEY",
   "RESEND_API_KEY",
@@ -34,6 +34,11 @@ export function offlineEnv(base: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 /** PAL script invocation for one offline dry-run profile. */
 export function dryRunArgs(outbound: boolean): string[] {
   return ["scripts/tavus-pal.mjs", "--dry-run", "--skip-documents", ...(outbound ? ["--outbound"] : [])];
+}
+
+/** Phone agent dry-run. No provider credentials. */
+export function voiceDryRunArgs(): string[] {
+  return ["scripts/voice-agent.mjs", "--check"];
 }
 
 const BUDGET_LINE = /System prompt:\s+(\d+)\s+characters,\s+about\s+(\d+)\s+tokens/;

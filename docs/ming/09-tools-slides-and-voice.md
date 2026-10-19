@@ -62,7 +62,7 @@ She sends only the resource they asked for. The ledger records each plan's chapt
 
 When `kind` is `plan-pdf` with an allowlisted plan id, the email carries the build-plan PDF rendered by the same renderer as the post-call send: `mailBuildPlanPdf` in `lib/mailers.tsx` builds the scene with `buildPlanScene` from `lib/ming-build-plan-scene.ts` and the checklist outcome with `checklistProgress` from `lib/discovery-checklist.ts`, falling back to the text layout when the scene is null, and refuses blocked lines with no bytes sent. The PDF carries the draft line on every page.
 
-After the call the attendee send is automatic: `sendAttendeePdf` in `lib/meetings.ts` emails the Build Plan PDF to the attendee when an email address, a catalogue plan id and a transcript or a stored beat exist, claimed once-only through `claimBuildPlanPdf` and marked with the Convex sent marker, so a duplicate webhook and a sweep retry collapse to one email. The owner recap is unchanged, and a failed send never blocks the recap. Where this booking opted in and confirmed `plan` SMS consent is stored, the same send attempts the PDF link text (`smsPlanPdfText` in `lib/sms.ts`, one segment, carrying the `{optout}` token the platform expands) without changing the email result.
+After the call the attendee send is automatic: `sendAttendeePdf` in `lib/meetings.ts` emails the Build Plan PDF to the attendee when an email address, a catalogue plan id and a transcript or a stored beat exist, claimed once-only through `claimBuildPlanPdf` and marked with the Convex sent marker, so a duplicate webhook and a sweep retry collapse to one email. The owner recap is unchanged, and a failed send never blocks the recap. Where this booking opted in and confirmed `plan` SMS consent is stored, the same send attempts the PDF link text (`smsPlanPdfText` in `lib/sms.ts`, one segment, carrying the literal ` Reply STOP to opt out` suffix) without changing the email result.
 
 Email requests use a stable opaque meeting/resource key at the provider, including the same key for `pdf` and `plan-pdf`. Generated PDFs keep stable bytes for unchanged inputs, while preserving the content guard and draft disclaimer. The ledger stores unique keys, not a new entry for each attempt. Provider replay protection is bounded by Resend's documented 24-hour window, not an exactly-once-forever promise. A changed draft with the same key or a matching request still in progress can fail with 409; Ming must not claim a new send succeeded or silently try another key.
 
@@ -70,13 +70,13 @@ Mail can be accepted before the ledger mark fails. A failure response therefore 
 
 ## Text messages: double opt-in only
 
-Nothing but one link-free confirmation text goes to a number until it confirms. Ticking the booking box asks for that confirmation; no meeting or Build Plan link goes out until the YES reply arrives. The confirmation names Spectrum Web Co, carries no link, and carries the provider opt-out token:
+Nothing but one link-free confirmation text goes to a number until it confirms. Ticking the booking box asks for that confirmation; no meeting or Build Plan link goes out until the YES reply arrives. The confirmation names Spectrum Web Co, carries no link, and ends with the STOP instruction:
 
-`Spectrum Web Co: reply YES to get your meeting link by text. If you did not book with us, ignore this.{optout}`
+`Spectrum Web Co: reply YES to get your meeting link by text. If you did not book with us, ignore this. Reply STOP to opt out`
 
 When, at send time, no pending meeting for the number is still active — a night-time "Start now" whose call ended before the morning window — the plan-only variant goes instead:
 
-`Spectrum Web Co: reply YES to get your Build Plan link by text. If you did not book with us, ignore this.{optout}`
+`Spectrum Web Co: reply YES to get your Build Plan link by text. If you did not book with us, ignore this. Reply STOP to opt out`
 
 The booking checkbox says: "We’ll text this number once to ask you to reply YES. We send no meeting or Build Plan text until you do. After that: your meeting link, and your Build Plan link after the call. Texts go out between 8am and 8pm Sydney time, and you can reply STOP at any time to opt out."
 
@@ -84,7 +84,7 @@ Consent counts only after the verified YES, which stores both the `invite` and t
 
 A text is refused when the number is not an Australian mobile, when the number has not confirmed by replying YES, when this booking's checkbox was unchecked, when the visitor texted STOP, while waiting for the 8am to 8pm Sydney window (texts wait for the morning instead of dropping), when that kind already went out on the call, or when the call already used its text budget (two). A STOP reply or a provider unsubscribe at any point opts the number out for good, and no later booking clears it or texts it again. The sender must be the dedicated number: an alphanumeric sender cannot receive YES, so nothing could ever confirm. Provider errors come back as speak lines, never as technical detail: "I couldn't text that from here. Ove will confirm it in writing."
 
-Every consent text carries the `{optout}` token. The Mobile Message send API expands it to exactly 20 characters chosen for the sender type (` Opt out: Reply Stop` for dedicated or shared numbers, ` OptOut mb.st/XXXXXX` with the account's own 6-character opt-out code for alphanumeric or own-number senders). A STOP or YES reply arrives at `POST /api/sms/inbound`, verified by the timestamped HMAC-SHA256 signature (`X-MM-Timestamp` within 5 minutes, `X-MM-Signature` over `<timestamp>.<raw body>` keyed with `MOBILE_MESSAGE_WEBHOOK_SECRET`); provider `unsubscribe` events and inbound STOP words record through `sms:recordStop` from the sender number only, a YES with `original_custom_ref` `swc-optin` confirms through `sms:confirmOptin`, and a stored STOP is never cleared by a later booking.
+Every consent text ends with ` Reply STOP to opt out`. Texts go through Twilio Programmable Messaging from a dedicated Australian mobile on the same account as sign-in codes. A STOP or YES reply arrives at `POST /api/sms/inbound`, verified by `X-Twilio-Signature` before Convex is touched. STOP words and Twilio `OptOutType=STOP` record through `sms:recordStop` from the sender number only. A YES reply confirms through `sms:confirmOptin`. Convex ignores unknown numbers, YES after STOP, and expired requests. A stored STOP is never cleared by a later booking.
 
 Ming never dials a number and never transfers a call. Voice stays in the Tavus audio room. If they want a person to ring them, she says Ove handles that, and she does not promise a time.
 

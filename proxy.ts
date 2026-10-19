@@ -1,7 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { loginEntry } from "./config/login-entry";
+import { entryRedirect } from "./lib/login-entry";
 
 export async function proxy(request: NextRequest) {
+  const canonical = entryRedirect({ method: request.method, url: request.url }, loginEntry);
+  if (canonical) return NextResponse.redirect(canonical.location, canonical.status);
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;

@@ -1396,9 +1396,18 @@ export const news = {
   latest: "Top story",
   archive: "More stories",
   read: "Read the story",
+  stage: {
+    board: "The wire",
+    desk: "desk",
+    more: "more",
+    story: "story",
+    stories: "stories",
+    source: "source",
+    sources: "sources",
+  },
   empty: {
-    title: "The first stories are on the wire.",
-    body: "We’re lining up the first SI, tech and Web3 stories now. Follow @spectrumwebco on X to see each one the moment it publishes.",
+    title: "Nothing on the wire yet.",
+    body: "SI, tech and Web3 stories will land here as they are filed. Follow @spectrumwebco on X to see each one the moment it publishes.",
   },
   desks: {
     eyebrow: "The desks",
@@ -1488,6 +1497,8 @@ export const news = {
     endBody: "Spectrum Web Co ships SI and Web3 products, places talent and builds social narratives as monthly services.",
     share: "Share on X",
     next: "Next story",
+    draftTitle: "Ready to post",
+    draftBody: "This is the local post file for @spectrumwebco. It is not on X until someone publishes it and links the status URL.",
     credit: "Image",
     viewOnX: "View on X",
     watchOnX: "Watch on X",
@@ -1534,10 +1545,10 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
   seo: {
     title: "Production Tooling for SI (Super Intelligence) Coding Agents",
     description:
-      "Agent Swarm, Agent Substrate, Omega and Ultrathink: Spectrum Web Co tooling that plans, coordinates and governs SI coding agents across the whole SDLC.",
+      "Agent Swarm, Agent Substrate, Omega Prime and Ultrathink: Spectrum Web Co tooling that plans, coordinates and governs SI coding agents across the whole SDLC.",
   },
   intro:
-    "Spectrum Web Co builds its own agent tooling first and runs it under its products. Four tools cover agentic software engineering end to end: Ultrathink plans before an agent codes, Agent Substrate gives every agent shared memory and a ledger, Agent Swarm runs the software lifecycle behind fail-closed gates, and Omega gives one developer a configurable programming desk.",
+    "Spectrum Web Co builds its own agent tooling first and runs it under its products. Four tools cover agentic software engineering end to end: Ultrathink plans before an agent codes, Agent Substrate holds runtime, memory, skills and a ledger across four planes, Agent Swarm runs the software lifecycle behind fail-closed gates, and Omega Prime gives one developer a configurable programming desk.",
   closing: {
     lead: "Want these tools wired into your team’s delivery workflow, with human approval where it counts?",
     link: { label: "Talk to us about agentic delivery.", href: "/contact?interest=ship" },
@@ -1549,11 +1560,11 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       focus: "swarm",
       repo: "https://github.com/swcstudiospace/agent-swarm",
       definition:
-        "Agent Swarm is an open-source multi-agent system that coordinates 15 specialised SI agents across the full software development lifecycle, from planning and build through verification, release and maintenance. An orchestrator delegates to specialists, every artifact has a single writer, quality gates fail closed and stalled work escalates to a human. Built by Spectrum Web Co in Sydney.",
+        "Agent Swarm coordinates 15 specialised SI agents, A01 to A15, across the full software development lifecycle, from planning and build through verification, release and maintenance. An orchestrator delegates to specialists, every artifact has a single writer, quality gates fail closed and stalled work escalates to a human. The code is public on GitHub and the repository does not ship a licence. Built by Spectrum Web Co in Sydney.",
       seo: {
         title: "Agent Swarm: 15 SI Agents Across the SDLC",
         description:
-          "Agent Swarm is an open-source multi-agent system: 15 SI coding agents run the SDLC with single-writer artifacts, fail-closed gates and human escalation.",
+          "Agent Swarm coordinates 15 SI coding agents across the SDLC with single-writer artifacts, fail-closed gates and human escalation. The code is public on GitHub; the repository does not ship a licence.",
       },
       faq: [
         {
@@ -1570,14 +1581,14 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
         },
         {
           q: "How does Agent Swarm integrate with Claude Code?",
-          a: "Agent Swarm runs its agents as Claude Code subagents, each defined with XML-tagged prompts and backed by Python tools. Agents communicate through a signed message protocol, swarm.v1, and task state is held in a SQLite-backed state machine you can inspect at any point. Orchestration is driven from the command line with plan and run scripts, supporting dry-run simulation to preview a plan and headless execution for unattended runs. Agents can also be registered with Trae SOLO. The swarm runs on Agent Substrate and is the SDLC swarm inside KanbanOS.",
+          a: "Agent Swarm runs its agents as Claude Code subagents, each defined with XML-tagged prompts and backed by Python tools. Agents communicate through a signed message protocol, swarm.v1, and task state is held in a SQLite-backed state machine you can inspect at any point. Orchestration is driven from the command line with plan and run scripts, supporting dry-run simulation to preview a plan and headless execution for unattended runs. Public main also has a tool registry of 23 registered tools and 4 shared tools, in-process ACP, and parallel disjoint lanes reviewed once with Greptile after they merge. It can use Agent Substrate for events, memory, leases and Graph ID, and no swarm runtime behaviour depends on that today. Agent Swarm is the SDLC swarm inside KanbanOS.",
         },
         {
-          q: "Is Agent Swarm open source and ready for production teams?",
-          a: "Agent Swarm is open source on GitHub and in active development. The repository ships more than code: architecture documentation, a seven-level validation test protocol, and deployment and scalability guides, so a platform team can evaluate how it behaves before trusting it with real work. A sensible adoption path is to start with dry-run simulation, run at a low autonomy level on a contained repository, and raise autonomy only as the gates prove themselves on your codebase. Teams that want it wired into their own delivery workflow can talk to Spectrum Web Co about Ship a Product.",
+          q: "Is the Agent Swarm code public, and is it ready for production teams?",
+          a: "The Agent Swarm code is public on GitHub and in active development. The repository does not ship a licence. It does ship more than code: architecture documentation, a seven-level validation test protocol, and deployment and scalability guides, so a platform team can evaluate how it behaves before trusting it with real work. A sensible adoption path is to start with dry-run simulation, run at a low autonomy level on a contained repository, and raise autonomy only as the gates prove themselves on your codebase. Teams that want it wired into their own delivery workflow can talk to Spectrum Web Co about Ship a Product.",
         },
       ],
-      tag: "Open source · Active development",
+      tag: "Public code · Active development",
       status: "open",
       category: "SI · Multi-agent orchestration",
       blurb: "Fifteen specialised SI agents run the software lifecycle under one orchestrator, with signed handoffs, fail-closed gates and human escalation.",
@@ -1586,7 +1597,7 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       highlights: ["15 specialised agents under the A01 Orchestrator", "Single-writer artifacts and fail-closed gates", "Autonomy levels L0–L4 enforced at runtime"],
       aboutTitle: "What is Agent Swarm?",
       about:
-        "Agent Swarm is the SDLC swarm inside KanbanOS, released as open source. It covers the whole lifecycle in one governed system, from requirements and design through backend, frontend and data engineering to QA, code review, security, DevOps, release, observability, maintenance and documentation, with correlation tracking from business request to release.",
+        "Agent Swarm is the SDLC swarm inside KanbanOS. The code is public on GitHub, package version 1.0.0, and the repository does not ship a licence. It covers the whole lifecycle in one governed system, from requirements and design through backend, frontend and data engineering to QA, code review, security, DevOps, release, observability, maintenance and documentation, with correlation tracking from business request to release.",
       sections: [
         {
           eyebrow: "The team",
@@ -1603,7 +1614,7 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
         {
           eyebrow: "Run it",
           title: "Simulate first, then execute.",
-          body: "Orchestration runs from the command line with plan and run scripts, through Claude Code subagents or via Trae SOLO agent registration. Dry-run simulation shows the plan before anything executes, headless execution handles real runs, and task state lives in an inspectable SQLite state machine. The repository ships architecture docs, a seven-level validation protocol and deployment and scalability guides.",
+          body: "Orchestration runs from the command line with plan and run scripts, through Claude Code subagents. Dry-run simulation shows the plan before anything executes, headless execution handles real runs, and task state lives in an inspectable SQLite state machine. Public main ships a tool registry of 23 registered tools and 4 shared tools, in-process ACP, and parallel disjoint lanes reviewed once with Greptile after they merge. The repository ships architecture docs, a seven-level validation protocol and deployment and scalability guides.",
           points: ["Dry-run simulation and headless execution", "Claude Code subagents with Python tools", "Seven-level validation test protocol"],
         },
         {
@@ -1627,11 +1638,11 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       focus: "substrate",
       repo: "",
       definition:
-        "Agent Substrate is the shared layer under every SI (Super Intelligence) coding agent a team runs: durable memory of what each agent has worked on, skills and tools synced across sessions, a sandbox per agent and a ledger for claims, dispatch and results, all over MCP and ACP. Built by Spectrum Web Co in Sydney and currently in build.",
+        "Agent Substrate is four planes for SI (Super Intelligence) coding agents: runtime, memory, skills and ledger. The task key is the Graph ID. Agent-to-substrate is MCP and client-to-agent is ACP. Notion and Linear stay the source of truth. It is private, in build, with early access by request, and there is no public repository. Built by Spectrum Web Co in Sydney.",
       seo: {
-        title: "Agent Substrate: Shared Memory for SI Agents",
+        title: "Agent Substrate: Four Planes for SI Agents",
         description:
-          "Agent Substrate gives every SI coding agent shared durable memory, synced skills, a sandbox per agent and an auditable ledger over MCP and ACP. In build.",
+          "Agent Substrate is four planes — runtime, memory, skills and ledger — with Graph ID as the task key, MCP from agent to substrate and ACP from client to agent. Private, in build, no public repository.",
       },
       faq: [
         {
@@ -1640,7 +1651,7 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
         },
         {
           q: "Which runtimes and protocols does Agent Substrate support?",
-          a: "Agent Substrate is built on two open protocols: MCP, the Model Context Protocol, and ACP, the Agent Client Protocol. Being protocol native rather than a wrapper means a runtime connects through interfaces it already speaks, instead of through custom glue written for each agent. Agent Substrate is used today with Claude Code, Grok Build, Hermes Agent, Omp and Muse Code, and Agent Swarm’s 15 agents run on it. Teams on several runtimes get one memory, one skill set and one ledger across all of them, rather than a separate setup for every tool.",
+          a: "Agent-to-substrate is MCP, the Model Context Protocol. Client-to-agent is ACP, the Agent Client Protocol. A runtime connects through interfaces it already speaks, instead of through custom glue written for each agent. The task key is the Graph ID. Notion and Linear stay the source of truth. Agent Substrate can hold events, memory, leases and Graph ID, and no Agent Swarm runtime behaviour depends on that. There is no public repository.",
         },
         {
           q: "How does Agent Substrate sandbox each SI coding agent?",
@@ -1652,19 +1663,19 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
         },
         {
           q: "Is Agent Substrate available, and how do I get early access?",
-          a: "Agent Substrate is currently in build and not yet publicly released. It is already in use: Agent Swarm runs on it, and it is the shared layer inside KanbanOS, where every runtime draws on the same memory, skills and ledger. Spectrum Web Co is releasing it layer by layer as each part is ready. To ask about early access, contact Spectrum Web Co through the contact page and describe the agents and runtimes your team runs today.",
+          a: "Agent Substrate is private, in build, and not publicly released. There is no public repository. Early access is by request. Notion and Linear stay the source of truth, and the task key is the Graph ID. Spectrum Web Co is releasing it layer by layer as each part is ready. To ask about early access, contact Spectrum Web Co through the contact page and describe the agents and runtimes your team runs today.",
         },
       ],
       tag: "In build · Early access",
       status: "build",
       category: "SI · Agent infrastructure",
-      blurb: "Durable shared memory, synced skills, a sandbox per agent and a ledger every agent writes to, over MCP and ACP.",
+      blurb: "Four planes — runtime, memory, skills and ledger — with Graph ID as the task key, MCP from agent to substrate and ACP from client to agent.",
       pitch:
-        "Agent Substrate is where agent context lives, so it stops dying with the session. Every agent can see what the others have worked on, every runtime gets the same skills and tools, every agent runs in its own sandbox, and every claim, dispatch and result is written to a ledger the whole team can audit.",
-      highlights: ["Durable memory shared by every agent", "Skills, tools and subagents synced across sessions", "A sandbox per agent, MCP and ACP native"],
+        "Agent Substrate holds agent work across four planes: runtime, memory, skills and ledger. The task key is the Graph ID, so a request can be followed without inventing a second source of truth. Agent-to-substrate is MCP, client-to-agent is ACP, and Notion and Linear stay the source of truth.",
+      highlights: ["Runtime, memory, skills and ledger", "Graph ID as the task key", "MCP agent-to-substrate, ACP client-to-agent"],
       aboutTitle: "What is Agent Substrate?",
       about:
-        "Most teams now run SI coding agents in several terminals, each with its own memory and its own copy of the team’s skills. Agent Substrate is the shared layer beneath them, so context, capabilities and progress are held once and shared across every runtime, instead of rebuilt at the start of every session.",
+        "Agent Substrate is four planes under SI coding agents: runtime, memory, skills and ledger. The task key is the Graph ID. Agent-to-substrate is MCP and client-to-agent is ACP. It is private, in build, with early access by request, and there is no public repository.",
       sections: [
         {
           eyebrow: "Shared context",
@@ -1686,8 +1697,8 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
         },
         {
           eyebrow: "Status",
-          title: "In build, already in use.",
-          body: "Agent Swarm runs on Agent Substrate today, and it is the shared layer inside KanbanOS. It is used with Claude Code, Grok Build, Hermes Agent, Omp and Muse Code. Spectrum Web Co is releasing it layer by layer, and early access is by request.",
+          title: "Private, in build.",
+          body: "Agent Substrate is private and in build. There is no public repository, and early access is by request. It can hold events, memory, leases and Graph ID. No Agent Swarm runtime behaviour depends on that. Notion and Linear stay the source of truth.",
         },
       ],
       audienceTitle: "For teams outgrowing one terminal.",
@@ -1699,79 +1710,81 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
     },
     {
       slug: "omega",
-      name: "Omega",
+      name: "Omega Prime",
       focus: "omega",
       repo: "https://github.com/swcstudiospace/omes-bot",
       definition:
-        "Omega is an open-source Python programming agent, published as Omes Bot, that consolidates the Hermes Agent runtime and the oh-my-pi agent harness into one programming interface. Developers configure a single-seat desk from a skills folder, a tool roster and a prompt folder. Built by Spectrum Web Co in Sydney.",
+        "Omega Prime is one Python process, package omega-prime 0.1.0, licensed AGPL-3.0-only. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes. Developers configure a single-seat desk from a skills folder, a tool roster and a prompt folder. Prime capabilities default off. It ships an MCP tool host and a Grok Bot template; that template is not proof of a connected Grok account or a published listing. The optional Red Team pack stays off unless switched on. Built by Spectrum Web Co in Sydney.",
       seo: {
-        title: "Omega (Omes Bot): Python Programming Agent",
+        title: "Omega Prime: Python Programming Agent",
         description:
-          "Omega (Omes Bot) is an open-source Python programming agent that unifies the Hermes Agent runtime and the oh-my-pi harness behind one configurable desk.",
+          "Omega Prime is one Python process, package omega-prime 0.1.0 under AGPL-3.0-only. Hermes and oh-my-pi are behaviour ports, and Prime capabilities default off.",
       },
       faq: [
         {
-          q: "How does Omega combine Hermes Agent and oh-my-pi?",
-          a: "Omega consolidates the Hermes Agent runtime and the oh-my-pi agent harness into one Python programming interface. Instead of wiring a runtime and a harness together by hand, a developer works with a single desk that already brings them together. The codebase is modular Python, upstream code is credited in the repository’s vendor notes and kept out of the runtime path, and the whole project is published openly on GitHub under the name Omes Bot.",
+          q: "How does Omega Prime relate to Hermes and oh-my-pi?",
+          a: "Hermes and oh-my-pi are behaviour ports inside Omega Prime, not imported upstream runtimes. Omega Prime does not consolidate or import the Hermes runtime. It is one Python process, package omega-prime 0.1.0, licensed AGPL-3.0-only. A developer works from a single desk rather than wiring a separate runtime and harness together by hand. The code is on GitHub.",
         },
         {
-          q: "How do I configure Omega with skills, tools and prompts?",
-          a: "Omega is configured by pointing it at three things: a skills folder, a tool roster and a prompt folder. Together they define the desk, meaning what the agent knows how to do, which tools it is allowed to call and how it is instructed. Because the configuration is plain files rather than settings buried in a dashboard, a desk can be read end to end, versioned alongside your code, reviewed in a pull request and shared across a team. Once the desk is configured, you give Omega programming tasks from that single seat.",
+          q: "How do I configure Omega Prime with skills, tools and prompts?",
+          a: "Omega Prime is configured by pointing it at three things: a skills folder, a tool roster and a prompt folder. Together they define the desk, meaning what the agent knows how to do, which tools it is allowed to call and how it is instructed. Because the configuration is plain files rather than settings buried in a dashboard, a desk can be read end to end, versioned alongside your code, reviewed in a pull request and shared across a team. Prime capabilities default off. It ships an MCP tool host and a Grok Bot template; that template is not proof of a connected Grok account or a published listing. The optional Red Team pack stays off unless switched on.",
         },
         {
-          q: "Is Omega (Omes Bot) production-ready?",
-          a: "Omega is in active development and has no formal releases yet, so it should be treated as a working tool rather than a finished product. The code is open on GitHub, the roadmap is tracked in the repository, and interfaces may change between commits. Teams evaluating it for serious work should pin a known commit, review changes before upgrading and keep the tool roster limited to what each task needs. That keeps an early-stage agent predictable while the project matures, and the repository is the place to follow its progress.",
+          q: "What is the Omega Prime package version and licence?",
+          a: "The package is omega-prime 0.1.0, licensed AGPL-3.0-only. Prime capabilities default off, and the optional Red Team pack stays off unless switched on. The code is on GitHub. Teams evaluating it should pin a known commit, review changes before upgrading and keep the tool roster limited to what each task needs.",
         },
         {
-          q: "How does Omega credit upstream open-source projects?",
-          a: "Omega credits every upstream project it builds on in the repository’s vendor notes, together with the licences that apply to that code. The Hermes Agent runtime and the oh-my-pi harness are both upstream projects, and keeping their provenance explicit lets anyone auditing the codebase see where each part came from and under which terms. Upstream code is kept out of the runtime path, which keeps Omega’s own modules distinct from what it vendors. For organisations that run open-source licence reviews, the vendor notes are the place to start.",
+          q: "What does the Omega Prime Grok Bot template mean?",
+          a: "Omega Prime ships an MCP tool host and a Grok Bot template. That template is not proof of a connected Grok account or a published listing. It is a starting desk, not evidence that an account is linked or that a listing has been published. Prime capabilities still default off, and the optional Red Team pack stays off unless switched on.",
         },
         {
-          q: "Should I use Omega or Agent Swarm?",
-          a: "Choose Omega when one developer wants a single, configurable programming agent, and Agent Swarm when a team needs many agents coordinated across the software lifecycle. Omega is a single-seat desk: one agent, driven by your skills, tools and prompts, built on the Hermes Agent runtime and the oh-my-pi harness. Agent Swarm is a hierarchy of 15 specialised agents under an orchestrator, with signed handoffs, fail-closed gates and human escalation. Both are open source from Spectrum Web Co, so a team can start with Omega for individual work and evaluate Agent Swarm for delivery at team scale.",
+          q: "Should I use Omega Prime or Agent Swarm?",
+          a: "Choose Omega Prime when one developer wants a single, configurable programming agent, and Agent Swarm when a team needs 15 specialised agents, A01 to A15, coordinated across the software lifecycle. Omega Prime is one Python process: a single-seat desk driven by skills, tools and prompts, with Hermes and oh-my-pi as behaviour ports rather than imported upstream runtimes. Agent Swarm uses signed handoffs, fail-closed gates and human escalation. Its code is public on GitHub and the repository does not ship a licence. Omega Prime is licensed AGPL-3.0-only.",
         },
       ],
-      tag: "Open source · Pre-release",
+      tag: "AGPL-3.0-only · 0.1.0",
       status: "open",
       category: "SI · Programming agent",
-      blurb: "One configurable programming desk that unifies the Hermes Agent runtime with the oh-my-pi harness.",
+      blurb: "One Python process and a configurable desk. Hermes and oh-my-pi are behaviour ports, and Prime capabilities default off.",
       pitch:
-        "Omega gives a developer a single seat for agentic programming: your skills, your tools and your prompts, driven by a runtime and harness that no longer need to be wired together by hand. The whole desk is defined in files you can read, version and review.",
-      highlights: ["Hermes Agent runtime plus oh-my-pi harness", "A desk defined by skills, tools and prompts", "Modular Python, open on GitHub"],
-      aboutTitle: "What is Omega?",
+        "Omega Prime gives a developer one Python process for agentic programming: your skills, your tools and your prompts. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes. Prime capabilities default off, and the optional Red Team pack stays off unless switched on.",
+      highlights: ["One Python process, package omega-prime 0.1.0", "Hermes and oh-my-pi as behaviour ports", "Prime capabilities off unless switched on"],
+      aboutTitle: "What is Omega Prime?",
       about:
-        "Omega consolidates two agent projects into one programming interface, so a developer configures a desk once, with skills, tools and prompts, instead of maintaining separate setups and the glue between them. It is published on GitHub as Omes Bot.",
+        "Omega Prime is one Python process, licensed AGPL-3.0-only. A developer configures a desk once, with skills, tools and prompts. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes. The code is on GitHub.",
       sections: [
         {
           eyebrow: "One desk",
-          title: "Two projects, one seat.",
-          body: "The Hermes Agent runtime and the oh-my-pi harness sit behind a single programming interface. The codebase is modular, and upstream code is credited with its licences in the repository’s vendor notes and kept out of the runtime path.",
-          points: ["Single-seat design", "Upstream credit and licences in the repo", "Modular Python codebase"],
+          title: "One process, one seat.",
+          body: "Omega Prime is one Python process. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes, and Omega Prime does not consolidate or import the Hermes runtime. Prime capabilities default off.",
+          points: ["Package omega-prime 0.1.0", "Behaviour ports, not imported runtimes", "AGPL-3.0-only"],
         },
         {
           eyebrow: "Configure",
           title: "Skills, tools, prompts.",
-          body: "Point Omega at a skills folder, a tool roster and a prompt folder. The desk is defined by plain files you can read end to end, version alongside your code, review in a pull request and share with your team.",
-          points: ["Skills folder", "Tool roster", "Prompt folder"],
+          body: "Point Omega Prime at a skills folder, a tool roster and a prompt folder. The desk is defined by plain files you can read end to end, version alongside your code, review in a pull request and share with your team. It ships an MCP tool host and a Grok Bot template; that template is not proof of a connected Grok account or a published listing.",
+          points: ["Skills folder", "Tool roster and MCP tool host", "Prompt folder"],
         },
         {
           eyebrow: "Run a task",
           title: "One seat, start to finish.",
-          body: "A programming task starts at the seat and runs through the Hermes Agent runtime and the oh-my-pi harness behind one interface, drawing on the skills, tools and prompts you configured. You work from one place instead of switching between two agent setups, and the behaviour of the desk is defined by files your team can review.",
-          points: ["One interface for two agent projects", "Your skills, tools and prompts on every task", "Configuration you can review in a pull request"],
+          body: "A programming task starts at the seat and runs in one Python process, drawing on the skills, tools and prompts you configured. Hermes and oh-my-pi are behaviour ports behind that desk, not separate upstream runtimes you have to wire together. The optional Red Team pack stays off unless switched on.",
+          points: ["One Python process", "Your skills, tools and prompts on every task", "Red Team pack off unless switched on"],
         },
         {
           eyebrow: "Status",
-          title: "Active development.",
-          body: "Omega is under active development with no formal releases yet, and the roadmap is tracked in the repository. Expect interfaces to change, and pin a known commit for anything you depend on.",
+          title: "Prime capabilities default off.",
+          body: "Omega Prime is package omega-prime 0.1.0, licensed AGPL-3.0-only. Prime capabilities default off. The Grok Bot template is not proof of a connected Grok account or a published listing. The code is on GitHub.",
         },
       ],
       audienceTitle: "For developers who want one clean desk.",
-      audience: "Omega is for developers who want a single, configurable programming agent they can read end to end, with its behaviour defined in files rather than hidden in a dashboard.",
-      audienceList: ["Python developers building with agents", "Hermes Agent and oh-my-pi users", "Engineers who prefer files to dashboards"],
+      audience: "Omega Prime is for developers who want a single, configurable programming agent they can read end to end, with its behaviour defined in files rather than hidden in a dashboard.",
+      audienceList: ["Python developers building with agents", "Teams that want Hermes and oh-my-pi as behaviour ports", "Engineers who prefer files to dashboards"],
       primaryCta: "View the repo on GitHub",
       url: "https://github.com/swcstudiospace/omes-bot",
       secondaryCta: { label: "Talk to us about agentic delivery", href: "/contact?interest=ship" },
+      license: { name: "AGPL-3.0-only", url: "https://www.gnu.org/licenses/agpl-3.0.html" },
+      version: "0.1.0",
     },
     {
       slug: "ultrathink",
@@ -1788,26 +1801,26 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       faq: [
         {
           q: "How does Ultrathink plan prompts before coding starts?",
-          a: "Ultrathink intercepts your prompt through the host agent’s hooks before the coding agent acts on it. It rewrites the request into an XML spec with a dependency graph, expands that spec into a graph of thought organised into parallel execution waves, and drafts clarifying questions about anything ambiguous. The resulting plan is handed to your agent, so Claude Code or another host starts from a structured brief instead of a one-line instruction. Each planned prompt makes 8 to 11 headless model calls through the planning engine you configure.",
+          a: "Ultrathink intercepts your prompt through the host agent’s hooks before the coding agent acts on it. It rewrites the request into an XML spec with a dependency graph, expands that spec into a graph of thought organised into parallel execution waves, and drafts clarifying questions about anything ambiguous. The resulting plan is handed to your agent, so Claude Code or another host starts from a structured brief instead of a one-line instruction.",
         },
         {
           q: "Which coding agents does Ultrathink support?",
-          a: "Ultrathink supports five host agents: Claude Code, Grok Build, Hermes Agent, Muse Code and Omp. Planning runs through a supported planning engine you configure, such as the Claude CLI or Grok, and each planned prompt makes 8 to 11 headless model calls through that engine. Version 0.3.0, the first public release, is tested on Linux and macOS. Because the plugin is linked into each host’s plugin directory, one installation pattern covers every supported agent your team uses. Inside KanbanOS, Ultrathink is the planning layer.",
+          a: "Ultrathink supports Claude Code, Grok Build, Hermes Agent, Muse, Omp and Prime Agent. Planning runs through a supported planning engine you configure, such as the Claude CLI or Grok. The package version is 1.4.0, while the only GitHub Release is still v0.3.0. Bun 1.2 or newer is the engine requirement. Because the plugin is linked into each host’s plugin directory, one installation pattern covers every supported agent your team uses. Inside KanbanOS, Ultrathink is the planning layer.",
         },
         {
           q: "How do I install and configure Ultrathink?",
           a: "Install Ultrathink by cloning the claude-ultrathink repository from GitHub and linking it into each host agent’s plugin directory. You need Bun 1.2 or newer and a supported planning engine, such as the Claude CLI or Grok. Configuration lives in JSON files in ~/.config/ultrathink/, so the setup is plain text you can version and reproduce across machines. When a prompt does not need planning, skip it with the /ultrathink-quick command or a raw: prefix, and the message goes straight through to your agent unchanged.",
         },
         {
-          q: "What does Ultrathink cost, and how is it licensed?",
-          a: "Ultrathink is free software licensed under AGPL-3.0-or-later, so there is no licence fee for the plugin itself. The running cost is model usage: each planned prompt makes 8 to 11 headless model calls through your own configured planning engine. Budget for that on every planned prompt, and use /ultrathink-quick or the raw: prefix for trivial requests that do not need a plan. If you modify Ultrathink and offer it to others over a network, review the AGPL’s source-availability terms first.",
+          q: "What is Ultrathink’s licence, and which version is published?",
+          a: "Ultrathink is free software licensed under AGPL-3.0-or-later. The package version is 1.4.0, while the only GitHub Release is still v0.3.0. Use /ultrathink-quick or the raw: prefix for trivial requests that do not need a plan. If you modify Ultrathink and offer it to others over a network, review the AGPL’s source-availability terms first.",
         },
         {
           q: "How does Ultrathink connect to Linear, Notion and PR review?",
           a: "Ultrathink can optionally sync planned tasks to Linear and Notion, so the plan your agent works from is visible in the trackers your team already uses. Its Ship flow then carries the work past the code: it automates pull request creation, runs a Greptile code review and handles the merge. Inside KanbanOS, Ultrathink is the planning layer, where one Graph ID follows each request across the board, Linear and Notion. Teams that do not need tracking or the Ship flow can leave both switched off and use Ultrathink purely for planning.",
         },
       ],
-      tag: "Open source · v0.3.0",
+      tag: "Open source · v1.4.0",
       status: "open",
       category: "SI · Planning plugin",
       blurb: "Specs, dependency graphs, clarifying questions and parallel waves before your coding agent writes a line.",
@@ -1816,7 +1829,7 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       highlights: ["Prompt to XML spec and dependency graph", "Graph-of-thought parallel execution waves", "Ship flow: PR, Greptile review and merge"],
       aboutTitle: "What is Ultrathink?",
       about:
-        "Ultrathink is the planning layer in KanbanOS, released as an open-source plugin under AGPL-3.0-or-later. It sits in front of the coding agent you already use, including Claude Code, Grok Build, Hermes Agent, Muse Code and Omp, and makes sure the work is understood before it is started.",
+        "Ultrathink is the planning layer in KanbanOS, released as an open-source plugin under AGPL-3.0-or-later. The package version is 1.4.0, and the only GitHub Release is still v0.3.0. It sits in front of the coding agent you already use, including Claude Code, Grok Build, Hermes Agent, Muse, Omp and Prime Agent, and makes sure the work is understood before it is started.",
       sections: [
         {
           eyebrow: "Plan",
@@ -1848,7 +1861,7 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       url: "https://github.com/swcstudiospace/claude-ultrathink",
       secondaryCta: { label: "Talk to us about agentic delivery", href: "/contact?interest=ship" },
       license: { name: "AGPL-3.0-or-later", url: "https://www.gnu.org/licenses/agpl-3.0.html" },
-      version: "0.3.0",
+      version: "1.4.0",
       partOf: "kanbanos",
     },
   ],

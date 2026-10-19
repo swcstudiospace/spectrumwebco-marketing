@@ -23,8 +23,9 @@ const PAYLOAD = { user: { id: "8a1c2f9e-0000-4000-8000-000000000001", phone: "61
 describe("send SMS hook", () => {
   beforeEach(() => {
     vi.stubEnv("SEND_SMS_HOOK_SECRET", SECRET);
-    vi.stubEnv("MOBILE_MESSAGE_API_USERNAME", "api-user");
-    vi.stubEnv("MOBILE_MESSAGE_API_PASSWORD", "api-pass");
+    vi.stubEnv("TWILIO_ACCOUNT_SID", "ACtest");
+    vi.stubEnv("TWILIO_AUTH_TOKEN", "api-pass");
+    vi.stubEnv("TWILIO_FROM", "0412000000");
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
@@ -35,13 +36,13 @@ describe("send SMS hook", () => {
   });
 
   it("texts the code to an Australian mobile", async () => {
-    const fetcher = vi.fn().mockResolvedValue(Response.json({ results: [{ status: "success", message_id: "m1" }] }));
+    const fetcher = vi.fn().mockResolvedValue(Response.json({ sid: "SM1", status: "queued" }, { status: 201 }));
     vi.stubGlobal("fetch", fetcher);
     const res = await POST(request(PAYLOAD));
     expect(res.status).toBe(200);
-    const sent = JSON.parse(fetcher.mock.calls[0][1].body).messages[0];
-    expect(sent.to).toBe("61412345678");
-    expect(sent.message).toContain("482915");
+    const sent = new URLSearchParams(fetcher.mock.calls[0][1].body);
+    expect(sent.get("To")).toBe("+61412345678");
+    expect(sent.get("Body")).toContain("482915");
     expect(fetcher.mock.calls[0][1].headers["idempotency-key"]).toBe("msg_sms_1");
   });
 
@@ -63,9 +64,9 @@ describe("send SMS hook", () => {
   });
 
   it("fails clearly when the provider is not configured or rejects the message", async () => {
-    vi.stubEnv("MOBILE_MESSAGE_API_PASSWORD", "");
+    vi.stubEnv("TWILIO_AUTH_TOKEN", "");
     expect((await POST(request(PAYLOAD))).status).toBe(500);
-    vi.stubEnv("MOBILE_MESSAGE_API_PASSWORD", "api-pass");
+    vi.stubEnv("TWILIO_AUTH_TOKEN", "api-pass");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ error: "Unauthorised" }, { status: 401 })));
     const res = await POST(request(PAYLOAD));
     expect(res.status).toBe(502);

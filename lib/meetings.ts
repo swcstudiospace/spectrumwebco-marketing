@@ -9,8 +9,7 @@ import { candidateSlots, overlaps, SLOT_MINUTES } from "@/lib/slots";
 import { auMobile } from "@/lib/phone";
 import {
   SMS_MAX_PER_CALL,
-  SMS_OPTIN_REF,
-  expandOptOutToken,
+
   sendSms,
   smsAllowed,
   smsConfig,
@@ -285,11 +284,10 @@ export async function sendPlanLinkText(meeting: Meeting): Promise<void> {
     const token = m.cardToken ?? "";
     if (!/^[a-f0-9]{32}$/.test(token)) return;
     const origin = (m.siteUrl || site.url).replace(/\/$/, "");
-    // D-01 (amended): the literal {optout} token rides in the provider
-    // request body and the platform expands it; the budget runs on the
-    // 20-character expanded form.
+    // D-01 (amended): the text ends with the literal SMS_OPTOUT_SUFFIX, which
+    // Twilio sends as written, so the budget runs on this exact text.
     const text = smsPlanPdfText(`${origin}${cardPath(token)}/plan.pdf`);
-    if (!smsFitsBudget(expandOptOutToken(text), 1)) return;
+    if (!smsFitsBudget(text, 1)) return;
     const config = smsConfig();
     if (!config) return;
     const key = `${m._id}:plan-pdf`;
@@ -422,7 +420,7 @@ export async function sendOptinText(meeting: Meeting): Promise<void> {
       }
     }
     const text = smsOptinText(active ? "meeting" : "plan");
-    if (!smsFitsBudget(expandOptOutToken(text), 1)) {
+    if (!smsFitsBudget(text, 1)) {
       await convexCall("mutation", "sms:releaseOptin", { secret, phone: to }).catch(() => undefined);
       return;
     }
@@ -441,7 +439,7 @@ export async function sendOptinText(meeting: Meeting): Promise<void> {
       return;
     }
     if (claim.duplicate) return;
-    const result = await sendSms(to, text, config, smsIdempotencyKey("optin", `${m._id}-${due}`), SMS_OPTIN_REF).catch(
+    const result = await sendSms(to, text, config, smsIdempotencyKey("optin", `${m._id}-${due}`)).catch(
       () => null,
     );
     if (!result) {
@@ -509,7 +507,7 @@ export async function sendInviteText(meeting: Meeting): Promise<void> {
     if (!/^[a-f0-9]{32}$/.test(token)) return;
     const origin = (m.siteUrl || site.url).replace(/\/$/, "");
     const text = smsInviteText(`${origin}${cardPath(token)}`);
-    if (!smsFitsBudget(expandOptOutToken(text), 1)) return;
+    if (!smsFitsBudget(text, 1)) return;
     const config = smsConfig();
     if (!config) return;
     const claim = await convexCall<{ ok: boolean; duplicate: boolean }>("mutation", "sms:recordInviteSms", {

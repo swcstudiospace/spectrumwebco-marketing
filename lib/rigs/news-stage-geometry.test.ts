@@ -1,0 +1,308 @@
+import { afterAll, describe, expect, it, vi } from "vitest";
+import { Group, PerspectiveCamera, Vector3 } from "three";
+import { UNIT_COUNT } from "@/lib/engine/parts";
+import { buildBookRig } from "@/lib/rigs/book";
+import { BODY_MOVE, BODY_SCALE, ORBIT_MOVE, rad, type Formation, type Rig } from "@/lib/rigs/kit";
+import { buildLibraryRig } from "@/lib/rigs/library";
+import { rigMeta } from "@/lib/rigs/meta";
+import { buildPaperRig } from "@/lib/rigs/paper";
+import { stateFor } from "@/lib/rigs/states/index";
+import { PAPER } from "@/lib/rigs/states/paper";
+import { WIRE } from "@/lib/rigs/states/wire";
+import type { Cam, RigName, RigState, Unit } from "@/lib/rigs/types";
+import { buildWireRig } from "@/lib/rigs/wire";
+
+// The kit's shadow texture draws on a canvas; a 2D stub is enough for geometry.
+vi.stubGlobal("document", {
+  createElement: () => ({ width: 0, height: 0, getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }) }),
+});
+
+type Kind = "hero" | "wide" | "normal" | "faq";
+type Scene = [key: string, kind: Kind];
+type PageName = "library" | "book" | "wire" | "paper";
+type Move = { frames: number; reach: number };
+
+const PAGES: Record<PageName, { rig: RigName; scenes: Scene[] }> = {
+  library: { rig: "library", scenes: [["hero", "hero"], ["latest", "normal"], ["archive", "normal"], ["topics", "normal"], ["follow", "normal"]] },
+  book: { rig: "book", scenes: [["hero", "hero"], ["intro", "wide"], ...Array.from({ length: 9 }, (_, k): Scene => [`s${k}`, "wide"]), ["s9", "faq"], ["end", "normal"]] },
+  wire: {
+    rig: "wire",
+    scenes: [
+      ["hero", "hero"],
+      ["latest", "normal"],
+      ["latest.ai", "normal"],
+      ["latest.tech", "normal"],
+      ["latest.web3", "normal"],
+      ["empty", "normal"],
+      ["archive", "normal"],
+      ["desks", "normal"],
+      ["standards", "normal"],
+      ["faq", "faq"],
+      ["follow", "normal"],
+    ],
+  },
+  paper: {
+    rig: "paper",
+    scenes: [
+      ["hero", "hero"],
+      ["hero.ai", "hero"],
+      ["hero.tech", "hero"],
+      ["hero.web3", "hero"],
+      ["photo", "wide"],
+      ["story", "wide"],
+      ...Array.from({ length: 16 }, (_, k): Scene => [`s${k}`, "wide"]),
+      ["post", "wide"],
+      ["sources", "normal"],
+      ["faq", "faq"],
+      ["end", "normal"],
+    ],
+  },
+};
+
+const VIEWPORTS: [width: number, height: number][] = [
+  [1920, 1080],
+  [1440, 900],
+  [1366, 768],
+  [1280, 800],
+  [1024, 768],
+];
+const DRIFTS = [0, 4, 8, 12];
+const DESKS = ["ai", "tech", "web3"];
+
+const rigs: Record<PageName, Rig> = { library: buildLibraryRig(), book: buildBookRig(), wire: buildWireRig(), paper: buildPaperRig() };
+for (const rig of Object.values(rigs)) rig.root.updateMatrixWorld(true);
+
+afterAll(() => {
+  for (const rig of Object.values(rigs)) rig.dispose();
+  vi.unstubAllGlobals();
+});
+
+function stepsFor(move: Move): number[] {
+  return [0, ...Array.from({ length: move.frames }, (_, i) => ((i + 1) / move.frames) * move.reach)];
+}
+
+function unitsAt(f: Formation, step: number, s: RigState): Required<Unit>[] {
+  return Array.from({ length: UNIT_COUNT }, (_, n) => {
+    const u = f(n, step, s);
+    return { ...u, scale: u.scale ?? 1 };
+  });
+}
+
+function textRight(kind: Kind, W: number): number {
+  const gutter = Math.min(56, Math.max(20, W * 0.04));
+  const width = { hero: 700, wide: 560, normal: 540, faq: Math.min(700, W * 0.5) }[kind];
+  return gutter + Math.min(width, W - 2 * gutter) - W * 0.34;
+}
+
+// Mirrors lib/motion/spine.ts + lib/engine/viewport.ts: the canvas fills 66% of the width from 34%, H - 64 tall.
+function cameraFor(cam: Cam, W: number, H: number, span: number, drift: number) {
+  const cw = W * 0.66;
+  const ch = H - 64;
+  const aspect = cw / ch;
+  const zoom = aspect < 1.05 ? 1 + (1.05 - aspect) * 0.95 * span : 1;
+  const orbit = new Group();
+  const pitch = new Group();
+  const camera = new PerspectiveCamera(24, aspect, 0.1, 200);
+  orbit.position.y = cam.y;
+  orbit.rotation.y = rad(cam.rot + drift);
+  pitch.rotation.x = rad(cam.pitch);
+  camera.position.z = cam.dist * zoom;
+  orbit.add(pitch);
+  pitch.add(camera);
+  orbit.updateMatrixWorld(true);
+  return { camera, cw, ch };
+}
+
+const intrusionCache = new Map<string, Map<string, number>>();
+
+/** Pixels by which the leftmost on-canvas unit of each scene reaches into the chapter text column. */
+function intrusions(page: PageName, W: number, H: number): Map<string, number> {
+  const cacheKey = `${page}@${W}x${H}`;
+  const cached = intrusionCache.get(cacheKey);
+  if (cached) return cached;
+  const { rig: name, scenes } = PAGES[page];
+  const rig = rigs[page];
+  const parent = rig.swarm?.parent;
+  if (!parent) throw new Error(`${page}: rig has no unit swarm`);
+  const span = rigMeta[name].span ?? 1;
+  const world = new Vector3();
+  const view = new Vector3();
+  const ndc = new Vector3();
+  const out = new Map<string, number>();
+  for (const [scene, kind] of scenes) {
+    const s = stateFor(name, scene);
+    const f = s.formation ? rig.formations[s.formation] : undefined;
+    if (!s.formation || !f) {
+      out.set(scene, 0);
+      continue;
+    }
+    const steps = stepsFor(rig.moving[s.formation] ?? { frames: 8, reach: 1 });
+    const right = textRight(kind, W);
+    let worst = 0;
+    for (const drift of DRIFTS) {
+      const { camera, cw, ch } = cameraFor(s.cam, W, H, span, drift);
+      const pxPerUnit = (camera.projectionMatrix.elements[0] * cw) / 2;
+      for (const step of steps) {
+        for (const u of unitsAt(f, step, s)) {
+          if (u.scale < 0.05) continue;
+          world.set(u.x, u.y, u.z).applyMatrix4(parent.matrixWorld);
+          const depth = -view.copy(world).applyMatrix4(camera.matrixWorldInverse).z;
+          if (depth <= 0.1) continue;
+          ndc.copy(world).project(camera);
+          const sx = (ndc.x * 0.5 + 0.5) * cw;
+          const sy = (-ndc.y * 0.5 + 0.5) * ch;
+          if (sy < 0 || sy > ch || sx > cw) continue;
+          const left = sx - (0.12 * Math.sqrt(3) * u.scale * pxPerUnit) / depth;
+          worst = Math.max(worst, right - left);
+        }
+      }
+    }
+    out.set(scene, Math.round(worst));
+  }
+  intrusionCache.set(cacheKey, out);
+  return out;
+}
+
+function worstOf(page: PageName, W: number, H: number, heroes: boolean): { scene: string; px: number } {
+  const table = intrusions(page, W, H);
+  let worst = { scene: "none", px: 0 };
+  for (const [scene, kind] of PAGES[page].scenes) {
+    if ((kind === "hero") !== heroes) continue;
+    const px = table.get(scene) ?? 0;
+    if (px > worst.px || worst.scene === "none") worst = { scene, px };
+  }
+  return worst;
+}
+
+describe("news stage states", () => {
+  it.each(["wire", "paper"] as const)("%s: every scene key has its own state instead of the hero fallback", (page) => {
+    const { rig, scenes } = PAGES[page];
+    const hero = stateFor(rig, "hero");
+    for (const [scene] of scenes) {
+      if (scene !== "hero") expect(stateFor(rig, scene), `${page} ${scene} fell back to hero`).not.toBe(hero);
+    }
+  });
+
+  it("paper desk heroes differ from the plain hero by their tab pose", () => {
+    const hero = stateFor("paper", "hero");
+    for (const desk of DESKS) {
+      const state = stateFor("paper", `hero.${desk}`);
+      expect(state.parts, `hero.${desk}`).not.toEqual(hero.parts);
+      expect(state.parts?.[`tab-${desk}`], `hero.${desk} tab`).toBeDefined();
+    }
+  });
+
+  it("wire desk scenes differ from the plain latest scene", () => {
+    const latest = stateFor("wire", "latest");
+    for (const desk of DESKS) expect(stateFor("wire", `latest.${desk}`), `latest.${desk}`).not.toEqual(latest);
+  });
+});
+
+describe("news stage motion family", () => {
+  describe.each(["wire", "paper"] as const)("%s", (page) => {
+    const rig = rigs[page];
+    const { rig: name, scenes } = PAGES[page];
+    const heroFormation = stateFor(name, "hero").formation;
+    const used = scenes.map(([scene]) => ({ scene, state: stateFor(name, scene) }));
+
+    it("orbits on the hero with the blog's orbit timing at full scale", () => {
+      expect(heroFormation).toBeDefined();
+      const formation = heroFormation ?? "";
+      expect(rig.moving[formation]).toEqual(ORBIT_MOVE);
+      const f = rig.formations[formation];
+      expect(f).toBeDefined();
+      const hero = stateFor(name, "hero");
+      for (const step of stepsFor(ORBIT_MOVE)) {
+        for (const u of unitsAt(f, step, hero)) expect(u.scale, `${formation} step ${step}`).toBe(1);
+      }
+    });
+
+    it("moves every body formation with the blog's body timing at body scale", () => {
+      for (const { scene, state } of used) {
+        if (!state.formation || state.formation === heroFormation) continue;
+        expect(rig.moving[state.formation], `${scene} → ${state.formation}`).toEqual(BODY_MOVE);
+        const f = rig.formations[state.formation];
+        expect(f, `${scene} → ${state.formation}`).toBeDefined();
+        for (const step of stepsFor(BODY_MOVE)) {
+          unitsAt(f, step, state).forEach((u, n) => expect(u.scale, `${scene} → ${state.formation} unit ${n} step ${step}`).toBeCloseTo(BODY_SCALE, 6));
+        }
+      }
+    });
+
+    it("turns units at most 45 degrees per keyframe and keeps them inside the ping reach", () => {
+      rig.shadow.geometry.computeBoundingSphere();
+      const floor = rig.shadow.geometry.boundingSphere?.radius;
+      expect(floor).toBeDefined();
+      const reach = (floor ?? 0) * 1.25;
+      for (const { scene, state } of used) {
+        const f = state.formation ? rig.formations[state.formation] : undefined;
+        if (!state.formation || !f) continue;
+        let prev: Required<Unit>[] | null = null;
+        for (const step of stepsFor(rig.moving[state.formation] ?? BODY_MOVE)) {
+          const units = unitsAt(f, step, state);
+          units.forEach((u, n) => {
+            const label = `${scene} → ${state.formation} unit ${n} step ${step.toFixed(3)}`;
+            expect(Math.hypot(u.x, u.z), `${label} radius vs ping reach ${reach.toFixed(2)}`).toBeLessThanOrEqual(reach);
+            if (prev) expect(Math.abs(u.rotateY - prev[n].rotateY), `${label} yaw per keyframe`).toBeLessThanOrEqual(45);
+          });
+          prev = units;
+        }
+      }
+    });
+  });
+});
+
+describe("news stage text overlap", () => {
+  const PAIRS = [
+    ["wire", "library"],
+    ["paper", "book"],
+  ] as const;
+
+  describe.each(VIEWPORTS.filter(([W]) => W >= 1280))("at %ix%i", (W, H) => {
+    it.each(["wire", "paper"] as const)("%s chapters keep clear of the text column", (page) => {
+      const table = intrusions(page, W, H);
+      const offenders = PAGES[page].scenes.filter(([scene, kind]) => kind !== "hero" && (table.get(scene) ?? 0) > 0).map(([scene]) => `${scene}:${table.get(scene)}px`);
+      expect(offenders, `${page} at ${W}x${H}: ${offenders.join(" ")}`).toEqual([]);
+    });
+
+    it.each(PAIRS)("%s hero intrudes no more than the %s hero", (page, reference) => {
+      const ours = worstOf(page, W, H, true);
+      const theirs = worstOf(reference, W, H, true);
+      expect(ours.px, `${page} ${ours.scene} ${ours.px}px vs ${reference} ${theirs.scene} ${theirs.px}px at ${W}x${H}`).toBeLessThanOrEqual(theirs.px);
+    });
+  });
+
+  describe.each(VIEWPORTS.filter(([W]) => W === 1024))("at %ix%i", (W, H) => {
+    it.each(PAIRS)("%s chapters intrude no more than %s chapters", (page, reference) => {
+      const ours = worstOf(page, W, H, false);
+      const theirs = worstOf(reference, W, H, false);
+      expect(ours.px, `${page} ${ours.scene} ${ours.px}px vs ${reference} ${theirs.scene} ${theirs.px}px at ${W}x${H}`).toBeLessThanOrEqual(theirs.px);
+    });
+
+    it.each(PAIRS)("%s hero intrudes no more than the %s hero", (page, reference) => {
+      const ours = worstOf(page, W, H, true);
+      const theirs = worstOf(reference, W, H, true);
+      expect(ours.px, `${page} ${ours.scene} ${ours.px}px vs ${reference} ${theirs.scene} ${theirs.px}px at ${W}x${H}`).toBeLessThanOrEqual(theirs.px);
+    });
+  });
+});
+
+describe("blog motion parity", () => {
+  it("keeps the book and library on the shared orbit and body timings", () => {
+    expect(rigs.book.moving["book:orbit"]).toEqual(ORBIT_MOVE);
+    expect(rigs.book.moving["book:rise"]).toEqual(BODY_MOVE);
+    expect(rigs.book.moving["book:spiral"]).toEqual(BODY_MOVE);
+    expect(rigs.library.moving["library:orbit"]).toEqual(ORBIT_MOVE);
+    expect(rigs.library.moving["library:feature"]).toEqual(BODY_MOVE);
+    expect(rigs.library.moving["library:spiral"]).toEqual(BODY_MOVE);
+  });
+});
+
+describe("rig surfaces", () => {
+  it("rests news units on their decks and blog units on the floor", () => {
+    expect(rigs.wire.surface).toBe(WIRE.deck);
+    expect(rigs.paper.surface).toBe(PAPER.base);
+    expect(rigs.book.surface).toBe(0);
+    expect(rigs.library.surface).toBe(0);
+  });
+});

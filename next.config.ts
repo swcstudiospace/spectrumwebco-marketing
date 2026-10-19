@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   turbopack: { root: process.cwd() },
   poweredByHeader: false,
+  allowedDevOrigins: ["127.0.0.1"],
   experimental: {
     inlineCss: true,
     optimizePackageImports: ["animejs", "three"],

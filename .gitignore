@@ -9,3 +9,10 @@ emails-preview
 
 # local MCP config (may hold keys)
 .mcp.json
+.xai-oauth.json
+.login-entry-state.json
+.login-entry-override.json
+
+# Playwright output
+/test-results/
+/playwright-report/

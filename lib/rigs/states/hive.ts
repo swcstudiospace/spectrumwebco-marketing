@@ -60,7 +60,7 @@ export const hiveStates: StateTable = {
     spin: { lower: -STEP * 2, upper: STEP * 2, crown: 120 },
     labels: ["bays", "release"],
   }),
-  get: st("Open source", [128, -10, 20.5, 2.9], {
+  get: st("Public code", [128, -10, 20.5, 2.9], {
     dark: true,
     formation: "hive:surge",
     glow: 2.8,

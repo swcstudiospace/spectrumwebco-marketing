@@ -32,7 +32,7 @@ const exploded: Record<string, PartPose> = {
 const carts = [...OMEGA.carts];
 
 export const omegaStates: StateTable = {
-  hero: st("Omega gate", [24, -11, 22.5, 2.9], { formation: "omega:halo", labels: ["arch"] }),
+  hero: st("Omega Prime", [24, -11, 22.5, 2.9], { formation: "omega:halo", labels: ["arch"] }),
   about: st("One desk", [-16, -15, 21.5, 2.8], {
     formation: "omega:glyph",
     glow: 1.4,
@@ -81,5 +81,5 @@ export const omegaStates: StateTable = {
     spin: { aperture: 720, runtime: 240, harness: -240 },
     labels: ["arch"],
   }),
-  next: st("Omega gate", [22, -14, 23.5, 2.9], { formation: "omega:halo" }),
+  next: st("Omega Prime", [22, -14, 23.5, 2.9], { formation: "omega:halo" }),
 };

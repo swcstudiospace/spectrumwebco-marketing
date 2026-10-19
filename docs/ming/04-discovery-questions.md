@@ -53,14 +53,14 @@ Ming says Social Narratives is launching soon and that she is gathering interest
 5. If you want something similar built for your organisation, what would need to be different? Signal: the gap between the product and a bespoke build.
 6. Have you tried the live site yet? Signal: whether a walkthrough or early access is the next step.
 
-## Our tools (Ultrathink, Agent Substrate, Agent Swarm, Omega)
+## Our tools (Ultrathink, Agent Substrate, Agent Swarm, Omega Prime)
 
-1. Which tool are you interested in, and what do you want to do with it: use the open-source code, get help adopting it, or have something built on it? Signal: self-serve versus a service engagement.
-2. Which coding agents and runtimes does your team run today? Signal: fit with supported hosts (Claude Code, Grok Build, Hermes Agent, Muse Code, Omp).
-3. Is this for one developer or a team working in parallel? Signal: Omega for a single seat; Ultrathink, Agent Substrate and Agent Swarm for teams.
+1. Which tool are you interested in, and what do you want to do with it: use the public code where a repository exists, get help adopting it, or have something built on it? Signal: self-serve versus a service engagement. Agent Swarm's repository does not ship a licence. Agent Substrate has no public repository.
+2. Which coding agents and runtimes does your team run today? Signal: fit with supported hosts (Claude Code, Grok Build, Hermes Agent, Muse, Omp, Prime Agent).
+3. Is this for one developer or a team working in parallel? Signal: Omega Prime for a single seat, site path /tools/omega; Ultrathink, Agent Substrate and Agent Swarm for teams.
 4. Where do humans need to stay in control: merges, releases, anything else irreversible? Signal: autonomy level and gating requirements.
 5. What trackers and review tools do you use? Signal: Linear, Notion and Greptile integrations in Ultrathink's Ship flow.
-6. Do you need shared memory and an audit trail across agents? Signal: Agent Substrate early access, which is by request.
+6. Do you need shared memory and an audit trail across agents? Signal: Agent Substrate early access, which is by request. Four planes, Graph ID as the task key, no public repository. Agent Swarm's runtime does not depend on it.
 7. Are you evaluating, or ready to adopt on a real repository? Signal: dry-run simulation and a low autonomy level first for Agent Swarm.
 
 ## Other

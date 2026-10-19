@@ -56,7 +56,7 @@ const PRESETS: ProblemPreset[] = [
   {
     id: "omega-prime",
     name: "Omega Prime",
-    description: "One Python conversation loop: the Hermes loop and the oh-my-pi harness in one process, an MCP tool host, and Prime capabilities left off until one family is confirmed.",
+    description: "One Python process: Hermes and oh-my-pi as behaviour ports, an MCP tool host, and Prime capabilities left off until one family is confirmed.",
     recommendedPlan: "omega-prime",
     defaultAi: [],
     defaultWeb3: [],

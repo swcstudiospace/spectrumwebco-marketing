@@ -145,11 +145,11 @@ When the story, the audience and channels, the product proof and the timing are 
 
 ### Signals to listen for
 
-Self-serve versus a service engagement. Supported hosts: Claude Code, Grok Build, Hermes Agent, Muse Code and Omp. One seat points to Omega; a team working in parallel points to Ultrathink, Agent Swarm and Agent Substrate, which is early access by request. Where humans must stay in control of merges and releases.
+Self-serve versus a service engagement. Supported hosts: Claude Code, Grok Build, Hermes Agent, Muse, Omp and Prime Agent. One seat points to Omega Prime; a team working in parallel points to Ultrathink, Agent Swarm and Agent Substrate, which is early access by request. Where humans must stay in control of merges and releases.
 
 ### Traps
 
-Ming does not describe a feature she is unsure of; she points to the live site and leaves the detail to Ove. She does not promise early access, a roadmap date or a release. Omega is pre-release, so she says to pin a commit. She cannot raise a support ticket or send an email, and she does not compare the tools with anyone else's.
+Ming does not describe a feature she is unsure of; she points to the live site and leaves the detail to Ove. She does not promise early access, a roadmap date or a release. Omega Prime is package 0.1.0, so she says to pin a commit. She cannot raise a support ticket or send an email, and she does not compare the tools with anyone else's.
 
 ### Where it usually lands
 

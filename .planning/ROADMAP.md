@@ -95,8 +95,9 @@ Owner request (2026-10-15): phase 46 adds a floating generative build-plan board
 - [ ] **Phase 42: Opt-out, Quiet Hours, Newsletter and Verification Closeout** - Live (operator and owner): STOP and quiet hours on a real phone, the newsletter send once Supabase is ACTIVE, and a recorded result for every deferred v2.0 and v2.1 verification
 - [x] **Phase 43: Remove Desktop Scroll Snapping** - Code: wheel and trackpad scrolling on a desktop is fully native on every page, because the scripted detent that catches a flick on each text block is deleted (SCR-01..03) (completed 2026-10-14; live on production and confirmed by the owner)
 - [ ] **Phase 44: Just Ming: Drop the Repeated SI Host Phrasing** - Code, then operator: Ming is just "Ming" except in the disclaimers. WORD-01..03 are done (code merged as PR #33, both PALs re-provisioned, checks exit 0). The phase stays open for the owner's live-call grade and the D-14 keep decision
-- [ ] **Phase 45: Product Example Build Plans** - Code, then operator: five worked examples (Omega Prime, Agent Substrate, Agent Swarm, Purple Team, Ming) sit beside the five generic plans. EX-01 and EX-02 are done in the repo. EX-03 waits for the next owner-authorised provision
+- [ ] **Phase 45: Product Example Build Plans** - Code, then operator: five worked examples (Omega Prime, Agent Substrate, Agent Swarm, Purple Team, Ming) sit beside the five generic plans. EX-01, EX-02 and EX-03 are done. The phase stays open only because v2.2 live QA is still owner-blocked
 - [x] **Phase 46: Floating generative build-plan board** - Code: while a call discusses a catalogue build plan, a floating board on the video shows that plan to the left of Ming, the right of Ming, or both, grounded in the existing transcript and draft card (BOARD-01..04) (completed 2026-10-15; a live Tavus call was not run)
+- [x] **Phase 47: News Stage Parity** - Code: /news and /news/[slug] match the Blog stages. The article gets the Edition Stack, both news rigs use the centred Blog motion and size family, the cubes stay off the chapter text, the click ping draws on the visible surface, and the cards are product cards (NST-01..08) (completed 2026-10-18)
 
 ## Phase Details
 
@@ -197,14 +198,14 @@ Owner request (2026-10-15): phase 46 adds a floating generative build-plan board
 ### Phase 39: Production SMS Enablement
 
 **Goal**: Production sends texts from a dedicated number and verifies replies, and a real phone completes the double opt-in end to end
-**Type**: Live, operator (Mobile Message credentials, the provider dashboard, Convex env and a real phone; no Tavus allocation). Can run alongside phase 38
+**Type**: Live, operator (Twilio credentials, the provider dashboard, Vercel env and a real phone; no Tavus allocation). Can run alongside phase 38
 **Closes deferred**: the webhook leg of F17 and the live leg of U-1; it provides the confirmed tester number that the text legs of v2.1 phases 24 and 28 need in phases 40-42
 **Depends on**: Phase 37 (the double opt-in code must be live before production texts are enabled)
 **Requirements**: SMS-01, SMS-02, SMS-03
 **Success Criteria** (what must be TRUE):
 
-  1. Production sends from a dedicated Mobile Message number set as `MOBILE_MESSAGE_SENDER`, with `MOBILE_MESSAGE_API_USERNAME` and `MOBILE_MESSAGE_API_PASSWORD` set server-side (names only in any doc), and consent texts carry the platform's appended STOP instruction
-  2. `https://<site>/api/sms/inbound` is registered as the inbound webhook with no key in the URL, the generated Webhook Signing Secret is set as `MOBILE_MESSAGE_WEBHOOK_SECRET`, and a real reply from a phone passes signature verification
+  1. Production sends from a dedicated Australian Twilio mobile set as `TWILIO_FROM`, with `TWILIO_ACCOUNT_SID` and `TWILIO_AUTH_TOKEN` set server-side (names only in any doc). Login codes and meeting texts use that same account through the Send SMS hook. Consent texts end with ` Reply STOP to opt out`
+  2. `https://<site>/api/sms/inbound` is the number's inbound SMS webhook with no key in the URL, and a real reply from a phone passes `X-Twilio-Signature` verification
   3. On a real phone, a booking with the box ticked receives the confirmation text and nothing else; after the YES reply the meeting link text arrives exactly once
 
 **Plans**: TBD
@@ -300,9 +301,9 @@ Owner request (2026-10-15): phase 46 adds a floating generative build-plan board
   1. `omega-prime`, `agent-substrate`, `agent-swarm`, `purple-team` and `ming` are catalogue plans, each with a spoken draft, a first slice, two open questions and two shapes, a four-step flow, a one-page chapter PDF, a short practice flow and a practice mock
   2. The five generic plans are unchanged. Purple Team's plan is a posture ledger for an engagement that already has written permission, and it changes nothing on the target
   3. Tests, lint and the typecheck pass, and both PAL dry-run prompts stay under 5,000 tokens
-  4. The new chapters and knowledge documents are not claimed to be on Tavus until the next owner-authorised provision
+  4. The new chapters and knowledge documents are on Tavus after the 2026-10-15 owner authorisation, and Sydney holds the eleven-chapter map
 
-**Plans**: 1/1 code complete in the repo on 2026-10-14. EX-03 (provision and recrawl) is not started
+**Plans**: 2/2. Code was already on main. EX-03 executed 2026-10-15 after the owner answered "1": both PALs updated in place, 48 documents ready, both checks exit 0. See `aimee-45-02-SUMMARY.md`
 
 ### Phase 46: Floating generative build-plan board
 
@@ -338,5 +339,23 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 | 42. Opt-out, Quiet Hours, Newsletter and Verification Closeout | v2.2 | 0/TBD | Not started | - |
 | 43. Remove Desktop Scroll Snapping | v2.2 | 1/1 | Complete    | 2026-10-14 |
 | 44. Just Ming: Drop the Repeated SI Host Phrasing | v2.2 | 6/6 | Operator done (human_needed: live call, D-14) | - |
-| 45. Product Example Build Plans | v2.2 | 1/1 code | Code complete; EX-03 not provisioned | - |
+| 45. Product Example Build Plans | v2.2 | 2/2 | EX-03 executed 2026-10-15 | 2026-10-15 |
 | 46. Floating generative build-plan board | v2.2 | 2/2 | Complete (code; no live Tavus call) | 2026-10-15 |
+| 47. News Stage Parity | v2.2 | 1/1 | Complete    | 2026-10-18 |
+
+### Phase 47: News Stage Parity
+
+**Goal**: /news and /news/[slug] match the Blog stages in rig identity, content binding, motion and size, text clearance, click ping and cards
+**Type**: Code. Added 2026-10-18 from the owner's complaint about the news stages. No Tavus, PAL, Convex or env write
+**Depends on**: Nothing (independent of 38-46)
+**Requirements**: NST-01, NST-02, NST-03, NST-04, NST-05, NST-06, NST-07, NST-08
+**Success Criteria** (what must be TRUE):
+  1. /news/[slug] shows the Edition Stack, distinct from every other rig, and /news keeps the Newswire Tower
+  2. Both news pages bind content through scene keys and labels like the blog: lead desk lit, per-desk counts, section labels up to 16, and a fallback to the plain scene for unknown values
+  3. The geometry test shows zero text intrusion for every non-hero news chapter at 1280x800, 1366x768, 1440x900 and 1920x1080, and the hero and 1024x768 at or under the blog reference
+  4. Every news formation uses ORBIT_MOVE at scale 1 for the hero orbit or BODY_MOVE with BODY_SCALE for the body, centred, with no frac wrap and at most 45 degrees per keyframe, and book and library keep their values
+  5. A click on either news stage shows the ping on the plinth deck or the stack base, and other rigs ping exactly as before
+  6. News cards carry the product-card classes, only post and end are dark on the article, and tsc, lint, vitest, the Playwright e2e suite and the keyless build pass
+
+**Plans**: 1/1 plans complete
+- [x] aimee-47-01: News stages, cards and guards

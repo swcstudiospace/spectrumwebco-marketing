@@ -4,7 +4,7 @@ vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
 vi.mock("@/lib/mailers", () => ({ mailMeetingRecap: vi.fn(), mailBuildPlanPdf: vi.fn() }));
 
 import { convexCall } from "@/lib/convex/server";
-import { SMS_OPTOUT_TOKEN, SMS_OPTIN_REF, expandOptOutToken, smsFitsBudget, smsOptinText } from "./sms";
+import { SMS_OPTOUT_SUFFIX, smsFitsBudget, smsOptinText } from "./sms";
 import { sendInviteText, sendOptinText, type Meeting } from "./meetings";
 
 const call = vi.mocked(convexCall);
@@ -77,28 +77,23 @@ function mockSms(
     return { ok: true };
   });
   const fetcher = vi.fn().mockResolvedValue(
-    Response.json(
-      overrides.fetchResult ?? { results: [{ to: "61412345678", status: "success", message_id: "sms-1" }] },
-    ),
+    Response.json(overrides.fetchResult ?? { sid: "SM123", status: "queued" }, { status: overrides.fetchResult ? 400 : 201 }),
   );
   vi.stubGlobal("fetch", fetcher);
   return fetcher;
 }
 
-function sentBody(fetcher: Mock) {
-  return JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body)) as {
-    shorten_urls: boolean;
-    messages: { to: string; message: string; sender: string; custom_ref?: string }[];
-  };
+function sentFields(fetcher: Mock) {
+  return new URLSearchParams(String(fetcher.mock.calls[0]?.[1]?.body));
 }
 
 const mutations = () => call.mock.calls.map(([, name]) => name as string);
 
 beforeEach(() => {
   call.mockReset();
-  vi.stubEnv("MOBILE_MESSAGE_API_USERNAME", "api-user");
-  vi.stubEnv("MOBILE_MESSAGE_API_PASSWORD", "api-pass");
-  vi.stubEnv("MOBILE_MESSAGE_SENDER", SENDER);
+  vi.stubEnv("TWILIO_ACCOUNT_SID", "ACtest");
+  vi.stubEnv("TWILIO_AUTH_TOKEN", "api-pass");
+  vi.stubEnv("TWILIO_FROM", SENDER);
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
 });
@@ -115,12 +110,11 @@ describe("sendOptinText", () => {
     const fetcher = mockSms(m);
     await sendOptinText(m);
     expect(fetcher).toHaveBeenCalledTimes(1);
-    const body = sentBody(fetcher);
-    expect(body.shorten_urls).toBe(false);
-    expect(body.messages[0].to).toBe("61412345678");
-    expect(body.messages[0].message).toBe(smsOptinText());
-    expect(body.messages[0].custom_ref).toBe(SMS_OPTIN_REF);
-    expect(body.messages[0].message).not.toMatch(/http/);
+    const body = sentFields(fetcher);
+    expect(body.get("To")).toBe("+61412345678");
+    expect(body.get("From")).toBe("+61412000000");
+    expect(body.get("Body")).toBe(smsOptinText());
+    expect(body.get("Body")).not.toMatch(/http/);
     expect(fetcher.mock.calls[0]?.[1]?.headers["idempotency-key"]).toBe(`swc-sms-optin-meet1-${Date.now()}`);
     expect(call.mock.calls).toContainEqual(
       expect.arrayContaining([
@@ -138,8 +132,7 @@ describe("sendOptinText", () => {
     const fetcher = mockSms(m);
     await sendOptinText(m);
     expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(sentBody(fetcher).messages[0].message).toBe(smsOptinText("plan"));
-    expect(sentBody(fetcher).messages[0].custom_ref).toBe(SMS_OPTIN_REF);
+    expect(sentFields(fetcher).get("Body")).toBe(smsOptinText("plan"));
     expect(mutations()).toContain("sms:markOptinSent");
   });
 
@@ -152,7 +145,7 @@ describe("sendOptinText", () => {
     });
     await sendOptinText(ended);
     expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(sentBody(fetcher).messages[0].message).toBe(smsOptinText());
+    expect(sentFields(fetcher).get("Body")).toBe(smsOptinText());
   });
 
   it("treats an unreadable pending meeting as ended", async () => {
@@ -163,11 +156,11 @@ describe("sendOptinText", () => {
     });
     await sendOptinText(m);
     expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(sentBody(fetcher).messages[0].message).toBe(smsOptinText("plan"));
+    expect(sentFields(fetcher).get("Body")).toBe(smsOptinText("plan"));
   });
 
   it("refuses an alphanumeric sender before claiming and releases the due time", async () => {
-    vi.stubEnv("MOBILE_MESSAGE_SENDER", "");
+    vi.stubEnv("TWILIO_FROM", "SpectrumWeb");
     const m = meeting();
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
@@ -199,7 +192,7 @@ describe("sendOptinText", () => {
 
   it("records STOP when the provider reports blocked", async () => {
     const m = meeting();
-    mockSms(m, { fetchResult: { results: [{ to: "61412345678", status: "blocked" }] } });
+    mockSms(m, { fetchResult: { code: 21610, message: "unsubscribed", status: 400 } });
     await sendOptinText(m);
     expect(mutations()).toContain("sms:releaseInviteSms");
     expect(mutations()).toContain("sms:releaseOptin");
@@ -249,12 +242,11 @@ describe("sendInviteText", () => {
     const fetcher = mockSms(m, { consent: inviteConsent() });
     await sendInviteText(m);
     expect(fetcher).toHaveBeenCalledTimes(1);
-    const body = sentBody(fetcher);
-    expect(body.shorten_urls).toBe(false);
-    expect(body.messages[0].to).toBe("61412345678");
-    expect(body.messages[0].message).toContain(`/meeting/${TOKEN}`);
-    expect(body.messages[0].message).not.toContain(KEY);
-    expect(body.messages[0].custom_ref).toBeUndefined();
+    const body = sentFields(fetcher);
+    expect(body.get("To")).toBe("+61412345678");
+    expect(body.get("Body")).toContain(`/meeting/${TOKEN}`);
+    expect(body.get("Body")).not.toContain(KEY);
+    expect(body.get("Body")).toContain("Reply STOP");
     expect(mutations()).toContain("sms:confirmInviteSms");
     expect(mutations()).not.toContain("sms:releaseInviteSms");
   });
@@ -304,7 +296,7 @@ describe("sendInviteText", () => {
     expect(quiet).not.toHaveBeenCalled();
     vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
     call.mockReset();
-    mockSms(m, { consent: inviteConsent(), fetchResult: { results: [{ status: "blocked" }] } });
+    mockSms(m, { consent: inviteConsent(), fetchResult: { code: 21610, message: "unsubscribed", status: 400 } });
     await sendInviteText(m);
     expect(mutations()).toContain("sms:releaseInviteSms");
     expect(mutations()).toContain("sms:recordStop");
@@ -315,11 +307,11 @@ describe("sendInviteText", () => {
 describe("optin copy budget", () => {
   it("keeps both confirmation variants to one GSM-7 segment", async () => {
     for (const variant of ["meeting", "plan"] as const) {
-      const expanded = expandOptOutToken(smsOptinText(variant));
-      expect(expanded.endsWith(SMS_OPTOUT_TOKEN)).toBe(false);
-      expect(smsFitsBudget(expanded, 1)).toBe(true);
+      const text = smsOptinText(variant);
+      expect(text.endsWith(SMS_OPTOUT_SUFFIX)).toBe(true);
+      expect(smsFitsBudget(text, 1)).toBe(true);
     }
-    expect(expandOptOutToken(smsOptinText()).length).toBe(122);
-    expect(expandOptOutToken(smsOptinText("plan")).length).toBe(125);
+    expect(smsOptinText().length).toBe(124);
+    expect(smsOptinText("plan").length).toBe(127);
   });
 });

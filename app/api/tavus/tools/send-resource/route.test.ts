@@ -7,7 +7,7 @@ vi.mock("@/lib/mailers", () => ({
   mailResource: vi.fn(), mailResourceOverview: vi.fn(), mailCardLink: vi.fn(), mailBuildPlanPdf: vi.fn(),
 }));
 
-import { SMS_OPTOUT_TOKEN } from "@/lib/sms";
+import { SMS_OPTOUT_SUFFIX } from "@/lib/sms";
 import { convexCall } from "@/lib/convex/server";
 import { mailBuildPlanPdf, mailCardLink, mailResource, mailResourceOverview } from "@/lib/mailers";
 import { POST } from "./route";
@@ -292,15 +292,16 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
 
   function smsFetch() {
     const fetcher = vi.fn().mockResolvedValue(
-      Response.json({ results: [{ to: "61412345678", status: "success", message_id: "sms-1" }] }),
+      Response.json({ sid: "SM1", status: "queued" }, { status: 201 }),
     );
     vi.stubGlobal("fetch", fetcher);
     return fetcher;
   }
 
   beforeEach(() => {
-    vi.stubEnv("MOBILE_MESSAGE_API_USERNAME", "api-user");
-    vi.stubEnv("MOBILE_MESSAGE_API_PASSWORD", "api-pass");
+    vi.stubEnv("TWILIO_ACCOUNT_SID", "ACtest");
+    vi.stubEnv("TWILIO_AUTH_TOKEN", "api-pass");
+    vi.stubEnv("TWILIO_FROM", "0412000000");
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
   });
@@ -410,13 +411,11 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
     ).json();
     expect(first).toEqual({ ok: true, say: SAY.smsSent });
     expect(fetcher).toHaveBeenCalledTimes(1);
-    const sent = JSON.parse(String(fetcher.mock.calls[0][1].body)).messages[0];
-    expect(sent.to).toBe("61412345678");
-    expect(sent.message).toContain(`/meeting/${TOKEN}/plan.pdf`);
-    expect(sent.message).not.toContain(KEY);
-    // The provider body carries the literal token, never a hard-coded tail.
-    expect(sent.message.endsWith(SMS_OPTOUT_TOKEN)).toBe(true);
-    expect(sent.message).not.toMatch(/reply stop/i);
+    const sent = new URLSearchParams(String(fetcher.mock.calls[0][1].body));
+    expect(sent.get("To")).toBe("+61412345678");
+    expect(sent.get("Body")).toContain(`/meeting/${TOKEN}/plan.pdf`);
+    expect(sent.get("Body")).not.toContain(KEY);
+    expect(sent.get("Body")?.endsWith(SMS_OPTOUT_SUFFIX)).toBe(true);
     expect(JSON.stringify(first)).not.toContain("61412345678");
 
     mockSms({
@@ -520,7 +519,7 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
   it("releases the shared plan claim when the in-call text fails", async () => {
     const planConsent = { phone: "61412345678", consentedAt: Date.now(), confirmedAt: Date.now(), kinds: ["plan"], stopped: false };
     mockSms({ consent: planConsent });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ results: [{ status: "error", error: "No route" }] })));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ code: 21211, message: "No route" }, { status: 400 })));
     expect(await (await POST(call({ conversation_id: "conv1", kind: "sms-plan" }, siteKey("tavus")))).json()).toEqual({
       ok: false,
       reason: "sms",
@@ -536,7 +535,7 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
   it("records STOP when the provider blocks the in-call text, still answering failure", async () => {
     const planConsent = { phone: "61412345678", consentedAt: Date.now(), confirmedAt: Date.now(), kinds: ["plan"], stopped: false };
     mockSms({ consent: planConsent });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ results: [{ status: "blocked" }] })));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ code: 21610, message: "unsubscribed" }, { status: 400 })));
     expect(await (await POST(call({ conversation_id: "conv1", kind: "sms-plan" }, siteKey("tavus")))).json()).toEqual({
       ok: false,
       reason: "sms",

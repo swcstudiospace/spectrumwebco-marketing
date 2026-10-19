@@ -27,6 +27,7 @@ import { prismStates } from "@/lib/rigs/states/prism";
 import { pressStates } from "@/lib/rigs/states/press";
 import { wireStates } from "@/lib/rigs/states/wire";
 import { lensStates } from "@/lib/rigs/states/lens";
+import { paperStates } from "@/lib/rigs/states/paper";
 import { gridStates } from "@/lib/rigs/states/grid";
 import type { StateTable } from "@/lib/rigs/states/util";
 import { vaultStates } from "@/lib/rigs/states/vault";
@@ -62,6 +63,7 @@ const tables: Record<Exclude<RigName, "engine">, StateTable> = {
   prism: prismStates,
   wire: wireStates,
   lens: lensStates,
+  paper: paperStates,
   grid: gridStates,
 };
 

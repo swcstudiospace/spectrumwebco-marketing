@@ -2,7 +2,7 @@
 
 Every sign-in method on `/login` goes through Supabase Auth (project `xpfoidcvbwmpbwodjvqb`, named `ClippyOS`): Google and X via `signInWithOAuth`, email magic link via `signInWithOtp({ email })`, "Text me a code" via `signInWithOtp({ phone })` + `verifyOtp({ type: "sms" })`, and wallets via `signInWithWeb3` (Solana / Ethereum), all in `components/auth/SignIn.tsx`. Every auth email Supabase sends goes through our **Send Email hook** and leaves Resend as `Spectrum Web Co <ove@spectrumweb.co>` (or `EMAIL_FROM` if set) using the React Email templates in `emails/auth/`.
 
-The toggles and credentials below live in the Supabase, Vercel, Resend, X and Mobile Message dashboards. Code can't change them.
+The toggles and credentials below live in the Supabase, Vercel, Resend, X and Twilio dashboards. Code can't change them.
 
 ## How the hook works (for reference)
 
@@ -70,11 +70,11 @@ Regenerate the files and previews with `npx tsx scripts/render-emails.tsx` (prev
   - Callback URI `https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/callback`.
   - Website `https://www.spectrumweb.co`, Terms `https://www.spectrumweb.co/terms`, Privacy `https://www.spectrumweb.co/privacy`.
   - **Keys and tokens** → copy the OAuth 2.0 **Client ID** and **Client Secret** → paste them into Supabase → X / Twitter (OAuth 2.0) → Enable.
-- [ ] **Phone** ("Text me a code"): texts go out through our **Send SMS hook** (`app/api/auth/sms-hook`) and [Mobile Message](https://mobilemessage.com.au), an Australian ACMA-certified gateway (about 3.5c a text, no monthly fee), not Twilio. Australian mobiles only; the form accepts `0412 345 678`, `+61 412 345 678` or `61412345678`.
-  - Mobile Message → Settings → **API** → create an API key. Request the sender ID **SpectrumWeb** (alphanumeric sender IDs max out at 11 characters, so "Spectrum Web Co" won't fit). Since 1 July 2026 it must be on the ACMA SMS Sender ID Register (needs the ABN; Mobile Message can lodge it). Until it's approved, use a dedicated number as the sender instead.
-  - Vercel (Production): `MOBILE_MESSAGE_API_USERNAME`, `MOBILE_MESSAGE_API_PASSWORD`, optional `MOBILE_MESSAGE_SENDER` (defaults to `SpectrumWeb`), and `SEND_SMS_HOOK_SECRET`. Redeploy after adding them.
-  - Supabase → Authentication → **Hooks** → **Send SMS hook** → HTTPS → `https://www.spectrumweb.co/api/auth/sms-hook` → Generate secret → copy it into `SEND_SMS_HOOK_SECRET` → Create.
-  - Supabase → Sign In / Providers → **Phone** → Enable, SMS OTP expiry **300** seconds (the text says 5 minutes), OTP length **6**. The SMS template and Twilio fields are ignored while the hook is on.
+- [ ] **Phone** ("Text me a code"): texts go out through our **Send SMS hook** (`app/api/auth/sms-hook`) and Twilio Programmable Messaging, the same account and Australian mobile as meeting texts. Australian mobiles only; the form accepts `0412 345 678`, `+61 412 345 678` or `61412345678`.
+  - Buy an Australian mobile on the Twilio account and complete the regulatory bundle. An alphanumeric sender cannot receive YES or STOP, and since 1 July 2026 an unregistered sender shows as Unverified. Set `TWILIO_FROM` to that number.
+  - Vercel (Production): `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`, and `SEND_SMS_HOOK_SECRET`. Redeploy after adding them.
+  - Supabase → Authentication → **Hooks** → **Send SMS hook** → HTTPS → `https://www.spectrumweb.co/api/auth/sms-hook` → Generate secret → copy it into `SEND_SMS_HOOK_SECRET` → Create. Leave the dashboard phone provider off. The hook and a built-in provider (Twilio, Twilio Verify, MessageBird, Vonage, Textlocal) cannot run together, and Textlocal shut down on 31 July 2026. Twilio Verify cannot send meeting texts.
+  - Supabase → Sign In / Providers → **Phone** → Enable, SMS OTP expiry **300** seconds (the text says 5 minutes), OTP length **6**. The SMS template is ignored while the hook is on.
   - The text reads `482915 is your Spectrum Web Co sign-in code. It expires in 5 minutes. Never share it.` with a WebOTP line `@www.spectrumweb.co #482915` so Android Chrome and iOS can fill the code in automatically. Failures log as `auth sms hook failed { hop }` in Vercel.
 - [ ] **Web3 Wallet**: enable **Solana** and **Ethereum** separately; the wallet panel offers both. Consider the Web3 rate limit and CAPTCHA (wallet accounts have no email or phone).
 - [ ] **Email**: already on.

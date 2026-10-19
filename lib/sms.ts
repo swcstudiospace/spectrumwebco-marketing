@@ -1,12 +1,20 @@
+import { createHmac } from "node:crypto";
 import { site } from "@/lib/content";
+import { auMobile } from "@/lib/phone";
 
 export const SMS_CODE_MINUTES = 5;
-export const SMS_ENDPOINT = "https://api.mobilemessage.com.au/v1/messages";
-export const DEFAULT_SENDER = "SpectrumWeb";
+
+export function twilioMessagesUrl(accountSid: string) {
+  return `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(accountSid)}/Messages.json`;
+}
+
+export function smsInboundUrl(origin = site.url) {
+  return new URL("/api/sms/inbound", origin).toString();
+}
 
 export type SendSmsHookPayload = { user?: { id?: string; phone?: string }; sms?: { otp?: string } };
 
-export type SmsConfig = { username: string; password: string; sender: string };
+export type SmsConfig = { accountSid: string; authToken: string; sender: string };
 
 export type SmsResult = { ok: true; id: string } | { ok: false; status: number; reason: string; blocked: boolean };
 
@@ -53,52 +61,34 @@ export function smsFitsBudget(text: string, segments = SMS_MAX_CONCAT_SEGMENTS) 
   return count !== null && count <= segments;
 }
 
-// Provider opt-out token (D-01, amended): the Mobile Message send API
-// replaces this literal token with exactly 20 characters chosen for the
-// sender type (` Opt out: Reply Stop` for dedicated or shared numbers,
-// ` OptOut mb.st/XXXXXX` for alphanumeric or own-number senders). The
-// replacement carries its own leading space, so the token sits directly
-// after the link with no separating space. Consent texts always carry the
-// literal token; sign-in code texts never do.
-export const SMS_OPTOUT_TOKEN = "{optout}";
+// Twilio does not expand a token. Consent texts carry this literal GSM-7
+// suffix, and every length check budgets that same string. Sign-in codes
+// do not carry it.
+export const SMS_OPTOUT_SUFFIX = " Reply STOP to opt out";
 
-// 20-character ASCII stand-in for the provider expansion. Every length,
-// GSM-7 and one-segment check on a token text MUST run on the expanded form
-// (expandOptOutToken): braces count double in GSM-7, so counting the raw
-// 8-character token under-counts by 10 septets.
-const OPTOUT_EXPANDED_STANDIN = "XXXXXXXXXXXXXXXXXXXX";
 
-export function expandOptOutToken(text: string) {
-  return text.split(SMS_OPTOUT_TOKEN).join(OPTOUT_EXPANDED_STANDIN);
-}
 
 // Booking-time invite: the room link by text at confirmation, fixed copy so a
 // name never lands in the text (keeps GSM-7 and the one-segment budget). No
-// WebOTP line here; the call site checks smsFitsBudget on the expanded form
+// WebOTP line here; the call site checks smsFitsBudget on this exact text
 // before sending.
 export function smsInviteText(meetingUrl: string) {
-  return `Your Spectrum Web Co meeting is booked: ${meetingUrl}${SMS_OPTOUT_TOKEN}`;
+  return `Your Spectrum Web Co meeting is booked: ${meetingUrl}${SMS_OPTOUT_SUFFIX}`;
 }
 
 // Double opt-in confirmation: one link-free text naming Spectrum Web Co and
-// asking for YES, sent with custom_ref swc-optin so the inbound YES matcher
-// can bind the reply to this message. The plan-only variant goes out when,
-// at send time, no meeting in the number's pendingMeetings is still active:
-// a night-time Start-now booking has ended before its morning confirmation.
-export const SMS_OPTIN_REF = "swc-optin";
-
+// asking for YES. Twilio inbound has no custom ref; confirmOptin is
+// phone-scoped and ignores unknown numbers, STOP, and expired windows.
 export function smsOptinText(variant: "meeting" | "plan" = "meeting") {
   const link = variant === "plan" ? "your Build Plan link" : "your meeting link";
-  return `Spectrum Web Co: reply YES to get ${link} by text. If you did not book with us, ignore this.${SMS_OPTOUT_TOKEN}`;
+  return `Spectrum Web Co: reply YES to get ${link} by text. If you did not book with us, ignore this.${SMS_OPTOUT_SUFFIX}`;
 }
 
 // Post-call build-plan link: the PDF travels by email and this text carries
 // only its link, fixed copy so a name never lands in the text (keeps GSM-7
-// and the one-segment budget). No WebOTP line here; same D-01 contract as
-// the invite: the caller budgets the expanded form and sends the literal
-// token text.
+// and the one-segment budget).
 export function smsPlanPdfText(pdfUrl: string) {
-  return `Your Spectrum Web Co build plan is ready: ${pdfUrl}${SMS_OPTOUT_TOKEN}`;
+  return `Your Spectrum Web Co build plan is ready: ${pdfUrl}${SMS_OPTOUT_SUFFIX}`;
 }
 
 export function smsQuietHours(now: Date = new Date()) {
@@ -128,30 +118,43 @@ export function smsIdempotencyKey(kind: string, conversationId: string) {
 }
 
 export function smsConfig(env: Record<string, string | undefined> = process.env): SmsConfig | null {
-  const username = env.MOBILE_MESSAGE_API_USERNAME?.trim();
-  const password = env.MOBILE_MESSAGE_API_PASSWORD?.trim();
-  const sender = env.MOBILE_MESSAGE_SENDER?.trim() || DEFAULT_SENDER;
-  return username && password ? { username, password, sender } : null;
+  const accountSid = env.TWILIO_ACCOUNT_SID?.trim();
+  const authToken = env.TWILIO_AUTH_TOKEN?.trim();
+  const sender = auMobile(env.TWILIO_FROM ?? "");
+  if (!accountSid || !authToken || !sender) return null;
+  return { accountSid, authToken, sender };
 }
 
-export async function sendSms(to: string, message: string, config: SmsConfig, key?: string, customRef?: string): Promise<SmsResult> {
+export async function sendSms(to: string, message: string, config: SmsConfig, key?: string): Promise<SmsResult> {
+  const toNumber = to.startsWith("+") ? to : `+${to}`;
+  const fromNumber = config.sender.startsWith("+") ? config.sender : `+${config.sender}`;
   try {
-    const res = await fetch(SMS_ENDPOINT, {
+    const res = await fetch(twilioMessagesUrl(config.accountSid), {
       method: "POST",
       headers: {
-        authorization: `Basic ${btoa(`${config.username}:${config.password}`)}`,
-        "content-type": "application/json",
+        authorization: `Basic ${btoa(`${config.accountSid}:${config.authToken}`)}`,
+        "content-type": "application/x-www-form-urlencoded",
         accept: "application/json",
         ...(key ? { "idempotency-key": key } : {}),
       },
-      body: JSON.stringify({ shorten_urls: false, messages: [{ to, message, sender: config.sender, ...(customRef ? { custom_ref: customRef } : {}) }] }),
+      body: new URLSearchParams({ To: toNumber, From: fromNumber, Body: message }).toString(),
       signal: AbortSignal.timeout(4500),
     });
-    const data = (await res.json().catch(() => ({}))) as { results?: { status?: string; message_id?: string | number; error?: string }[]; error?: string; message?: string };
-    const result = data.results?.[0];
-    if (res.ok && result?.status === "success") return { ok: true, id: String(result.message_id ?? "") };
-    return { ok: false, status: res.status, reason: String(result?.error ?? result?.status ?? data.error ?? data.message ?? res.statusText), blocked: result?.status === "blocked" };
+    const data = (await res.json().catch(() => ({}))) as { sid?: string; message?: string; code?: number; error?: string };
+    if (res.ok && data.sid) return { ok: true, id: data.sid };
+    const code = typeof data.code === "number" ? data.code : 0;
+    return {
+      ok: false,
+      status: res.status,
+      reason: String(data.message ?? data.error ?? res.statusText),
+      blocked: code === 21610,
+    };
   } catch (err) {
     return { ok: false, status: 0, reason: err instanceof Error ? err.name : "network", blocked: false };
   }
+}
+
+export function twilioSignature(url: string, params: Record<string, string>, token: string) {
+  const data = Object.keys(params).sort().reduce((acc, name) => acc + name + params[name], url);
+  return createHmac("sha1", token).update(data).digest("base64");
 }
