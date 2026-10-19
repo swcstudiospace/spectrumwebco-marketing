@@ -30,28 +30,28 @@ faq:
   - q: "How does Gemini 4 Argon handle prompt injection and agent safety?"
     a: "Google says Argon leads the Gray Swan Indirect Prompt Injection benchmark, with attack success cut to 0.7% across 15 adaptive attempts. On coding benchmarks, shortcut attempts dropped to 2%, and the model is trained to pause for human confirmation before irreversible steps."
 ---
-Google has made Gemini 4 Argon, its newest frontier model, globally available to developers and enterprises from 13 October 2026 (US time), at an introductory API price that doubles after 30 November 2026[^1].
+Google has made Gemini 4 Argon, its newest frontier model, globally available to developers and enterprises from 13 October 2026 (US time), at an introductory API price that doubles after 30 November 2026[[1]](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-argon/).
 
 ## What shipped
 
-Argon is available on the paid tier of the Gemini API in Google AI Studio and Android Studio[^2]. Google AI Ultra subscribers can also use it in AI Studio and in Google Antigravity, and enterprises can use it in Gemini for business, the API and Antigravity[^1]. Consumers on Google AI Ultra and Pro get it in the Gemini app and AI Mode in Search[^1].
+Argon is available on the paid tier of the Gemini API in Google AI Studio and Android Studio[[2]](https://blog.google/innovation-and-ai/technology/developers-tools/build-with-gemini-4-argon/). Google AI Ultra subscribers can also use it in AI Studio and in Google Antigravity, and enterprises can use it in Gemini for business, the API and Antigravity[[1]](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-argon/). Consumers on Google AI Ultra and Pro get it in the Gemini app and AI Mode in Search[[1]](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-argon/).
 
-Google says Argon is built for long-horizon work across coding, finance, legal, cybersecurity and science, and that it ranks first on the Vals Index[^1].
+Google says Argon is built for long-horizon work across coding, finance, legal, cybersecurity and science, and that it ranks first on the Vals Index[[1]](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-argon/).
 
 ## Pricing and limits
 
-- Introductory price: $2 per million input tokens and $10 per million output tokens, with cached input tokens 95% off[^1].
-- After 30 November 2026: $4 per million input tokens and $20 per million output tokens[^1].
-- A 1 million token unified input-output limit via the Gemini API, with a new continuation protocol for long tasks[^1].
+- Introductory price: $2 per million input tokens and $10 per million output tokens, with cached input tokens 95% off[[1]](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-argon/).
+- After 30 November 2026: $4 per million input tokens and $20 per million output tokens[[1]](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-argon/).
+- A 1 million token unified input-output limit via the Gemini API, with a new continuation protocol for long tasks[[1]](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-argon/).
 
 ## What Google says it can do
 
-- Argon in Antigravity helped Google teams lift agentic code submissions by more than 35% while reducing code rollbacks by nearly a third[^1].
-- Working overnight on Google's open-source Agent Development Kit, it found optimisations that cut in-memory session prep time by 40% in long sessions and sped up cold imports by 21%[^1].
-- It delivered a 2.85x end-to-end inference speedup for Gemma 4 E2B on an A100 via vLLM, from about 37,900 to over 108,000 tokens per second, with 100% token parity[^1].
-- It scored 87% on the Embodied Reasoning (ERQA) benchmark for physical and spatial problems[^1].
+- Argon in Antigravity helped Google teams lift agentic code submissions by more than 35% while reducing code rollbacks by nearly a third[[1]](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-argon/).
+- Working overnight on Google's open-source Agent Development Kit, it found optimisations that cut in-memory session prep time by 40% in long sessions and sped up cold imports by 21%[[1]](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-argon/).
+- It delivered a 2.85x end-to-end inference speedup for Gemma 4 E2B on an A100 via vLLM, from about 37,900 to over 108,000 tokens per second, with 100% token parity[[1]](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-argon/).
+- It scored 87% on the Embodied Reasoning (ERQA) benchmark for physical and spatial problems[[1]](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-argon/).
 
-On safety, Google reports shortcut attempts on coding benchmarks dropped to 2%, and attack success on the Gray Swan Indirect Prompt Injection benchmark fell to 0.7% across 15 adaptive attempts[^1]. All of these are Google's own figures.
+On safety, Google reports shortcut attempts on coding benchmarks dropped to 2%, and attack success on the Gray Swan Indirect Prompt Injection benchmark fell to 0.7% across 15 adaptive attempts[[1]](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-argon/). All of these are Google's own figures.
 
 ## Spectrum take: what to do before 30 November
 

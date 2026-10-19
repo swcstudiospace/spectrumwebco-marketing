@@ -30,23 +30,23 @@ faq:
   - q: "What is Modal launching next?"
     a: "Modal points to multi-node training that gives you an RDMA-connected cluster from one decorator with no capacity commitment, new reinforcement learning and post-training products, Modal servers for HTTP workloads, Endpoint Candidates for LLM serving, and virtual machines in Sandboxes, which are now generally available."
 ---
-Modal, the serverless compute platform for AI workloads, has raised a $750 million Series D at a $15.75 billion post-money valuation after crossing $1 billion in annualised run rate[^1]. Accel led the round[^2].
+Modal, the serverless compute platform for AI workloads, has raised a $750 million Series D at a $15.75 billion post-money valuation after crossing $1 billion in annualised run rate[[1]](https://modal.com/blog/1-billion-annualized-run-rate-series-d). Accel led the round[[2]](https://www.accel.com/news/our-investment-in-modal).
 
 ## The numbers
 
-CEO Erik Bernhardsson wrote that usage has tripled in the five months since Modal's Series C, and that the company has grown more than 15 times year over year[^1]. Accel says Modal crossed the $1 billion revenue run rate during September 2026[^2]. Kleiner Perkins joined the round, and every existing investor participated, including Menlo Ventures, General Catalyst, Redpoint, Lux Capital, Amplify Partners and Bain Capital Ventures[^1]. Axios Pro, which had the news first, frames it as part of a jump in valuations for AI-specific serverless clouds such as Modal and Baseten as companies race to secure compute[^3].
+CEO Erik Bernhardsson wrote that usage has tripled in the five months since Modal's Series C, and that the company has grown more than 15 times year over year[[1]](https://modal.com/blog/1-billion-annualized-run-rate-series-d). Accel says Modal crossed the $1 billion revenue run rate during September 2026[[2]](https://www.accel.com/news/our-investment-in-modal). Kleiner Perkins joined the round, and every existing investor participated, including Menlo Ventures, General Catalyst, Redpoint, Lux Capital, Amplify Partners and Bain Capital Ventures[[1]](https://modal.com/blog/1-billion-annualized-run-rate-series-d). Axios Pro, which had the news first, frames it as part of a jump in valuations for AI-specific serverless clouds such as Modal and Baseten as companies race to secure compute[[3]](https://www.axios.com/pro/enterprise-software-deals/2026/10/14/modal-accel-ai-infrastructure).
 
 ## Sandboxes are the quiet giant
 
-The most telling figure is Sandboxes. Modal launched them in 2023 after noticing customers were using LLMs to generate code that needed somewhere isolated to run[^1]. Three years later Modal says Sandboxes are a $300 million run-rate product on their own, with close to 3 billion spun up and the ability to scale to a million running at once[^1]. Background agents, reinforcement learning and vibe-coding platforms are the main uses[^1].
+The most telling figure is Sandboxes. Modal launched them in 2023 after noticing customers were using LLMs to generate code that needed somewhere isolated to run[[1]](https://modal.com/blog/1-billion-annualized-run-rate-series-d). Three years later Modal says Sandboxes are a $300 million run-rate product on their own, with close to 3 billion spun up and the ability to scale to a million running at once[[1]](https://modal.com/blog/1-billion-annualized-run-rate-series-d). Background agents, reinforcement learning and vibe-coding platforms are the main uses[[1]](https://modal.com/blog/1-billion-annualized-run-rate-series-d).
 
-Modal says it rebuilt most of the stack to get there: its own file system, container runtime, scheduler and networking, running on a capacity pool that spans more than 20 clouds[^1].
+Modal says it rebuilt most of the stack to get there: its own file system, container runtime, scheduler and networking, running on a capacity pool that spans more than 20 clouds[[1]](https://modal.com/blog/1-billion-annualized-run-rate-series-d).
 
 ## Who is building on it
 
-Modal lists DoorDash's AI platform team, background-agent builders Cognition, Ramp, Linear and Hebbia, video generation at Runway, robot training at Physical Intelligence, Generalist AI and 1X, and drug discovery at Chai Discovery and Achira[^1]. It also says TypeSafe AI's Jev served 1 trillion tokens on Modal in its first three days[^1].
+Modal lists DoorDash's AI platform team, background-agent builders Cognition, Ramp, Linear and Hebbia, video generation at Runway, robot training at Physical Intelligence, Generalist AI and 1X, and drug discovery at Chai Discovery and Achira[[1]](https://modal.com/blog/1-billion-annualized-run-rate-series-d). It also says TypeSafe AI's Jev served 1 trillion tokens on Modal in its first three days[[1]](https://modal.com/blog/1-billion-annualized-run-rate-series-d).
 
-New products include multi-node training with no capacity commitment, upcoming reinforcement learning and post-training tools, Modal servers for HTTP workloads, and virtual machines inside Sandboxes, now generally available[^1].
+New products include multi-node training with no capacity commitment, upcoming reinforcement learning and post-training tools, Modal servers for HTTP workloads, and virtual machines inside Sandboxes, now generally available[[1]](https://modal.com/blog/1-billion-annualized-run-rate-series-d).
 
 ## What it means for teams shipping agents
 

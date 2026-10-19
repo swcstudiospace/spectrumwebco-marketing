@@ -32,23 +32,23 @@ faq:
   - q: "Is Muse Spark Open safe to deploy?"
     a: "Meta says the model received additional safety post-training because open weights carry extra risk, and that it met the release thresholds in its Meta Superintelligence Scaling Framework. Detailed results are in the model card, with a full evaluation report still to come."
 ---
-Meta has released the weights for Muse Spark Open, which it calls the most capable US open-weight model to date[^1]. It is a natively multimodal model with 816 billion total parameters, 42 billion active, and a 1 million token context window, built for coding and agent work[^1].
+Meta has released the weights for Muse Spark Open, which it calls the most capable US open-weight model to date[[1]](https://research.meta.ai/blog/muse-spark-open). It is a natively multimodal model with 816 billion total parameters, 42 billion active, and a 1 million token context window, built for coding and agent work[[1]](https://research.meta.ai/blog/muse-spark-open).
 
 ## Frontier-class weights you can download
 
-The weights are on Hugging Face, Amazon SageMaker AI, Google Cloud Model Garden and Microsoft Foundry Models, and hosted APIs are live at Baseten, Fireworks AI, Groq, Modal, Nebius, OpenRouter and Together AI[^1][^2]. Meta says it runs on SGLang, vLLM, TensorRT-LLM, Hugging Face Transformers, Apple MLX, llama.cpp and Unsloth, and it ships custom Helion GPU kernels in SGLang that Meta measured at 1.03 to 3.95 times faster at kernel level on NVIDIA and AMD GPUs[^1].
+The weights are on Hugging Face, Amazon SageMaker AI, Google Cloud Model Garden and Microsoft Foundry Models, and hosted APIs are live at Baseten, Fireworks AI, Groq, Modal, Nebius, OpenRouter and Together AI[[1]](https://research.meta.ai/blog/muse-spark-open)[[2]](https://huggingface.co/collections/meta-models/muse-spark-open). Meta says it runs on SGLang, vLLM, TensorRT-LLM, Hugging Face Transformers, Apple MLX, llama.cpp and Unsloth, and it ships custom Helion GPU kernels in SGLang that Meta measured at 1.03 to 3.95 times faster at kernel level on NVIDIA and AMD GPUs[[1]](https://research.meta.ai/blog/muse-spark-open).
 
 ## Two Mac Studios instead of a data centre
 
-The headline trick is local deployment. Each Apple M5 Ultra Mac Studio can give its GPU up to 512 GB of unified memory, so two machines hold the whole model, and Meta says the pair behaves like one machine with a terabyte of memory[^1]. CNBC reports customers can link two to four Mac Studios, and that Apple published benchmarks and documentation on splitting open models across machines with MLX[^3].
+The headline trick is local deployment. Each Apple M5 Ultra Mac Studio can give its GPU up to 512 GB of unified memory, so two machines hold the whole model, and Meta says the pair behaves like one machine with a terabyte of memory[[1]](https://research.meta.ai/blog/muse-spark-open). CNBC reports customers can link two to four Mac Studios, and that Apple published benchmarks and documentation on splitting open models across machines with MLX[[3]](https://www.cnbc.com/2026/10/15/apple-meta-partner-ai.html).
 
-Meta tested agent workflows running entirely on-device, including shipping real iOS changes to the open-source Mastodon client Ice Cubes and driving DaVinci Resolve to find and crop video highlights[^1].
+Meta tested agent workflows running entirely on-device, including shipping real iOS changes to the open-source Mastodon client Ice Cubes and driving DaVinci Resolve to find and crop video highlights[[1]](https://research.meta.ai/blog/muse-spark-open).
 
 ## The licence is the fine print
 
-Muse Spark Open is released under the Muse Model License, which Meta describes as having limited commercial terms that allow many developers to use it free[^1]. That is not the same as a permissive open-source licence, so check it before you build a paid product on top.
+Muse Spark Open is released under the Muse Model License, which Meta describes as having limited commercial terms that allow many developers to use it free[[1]](https://research.meta.ai/blog/muse-spark-open). That is not the same as a permissive open-source licence, so check it before you build a paid product on top.
 
-Meta also says the model had extra safety post-training and met the release thresholds in its Meta Superintelligence Scaling Framework, with a full evaluation report still to come[^1].
+Meta also says the model had extra safety post-training and met the release thresholds in its Meta Superintelligence Scaling Framework, with a full evaluation report still to come[[1]](https://research.meta.ai/blog/muse-spark-open).
 
 ## What it changes for shipping teams
 

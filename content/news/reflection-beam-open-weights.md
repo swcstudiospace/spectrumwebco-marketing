@@ -32,25 +32,25 @@ faq:
   - q: "How good is Beam at coding?"
     a: "Reflection reports 80.9 on SWE-bench Verified and 80.1 on Terminal Bench 2.1. Its own table also shows Kimi K3 and DeepSeek V4.1 Flash ahead on DeepSWE v1.1 and Terminal Bench 2.1, and Reflection says Beam's advantage is efficiency rather than raw capability. These are Reflection's figures, so test it on your own work."
 ---
-Reflection has released the weights for Beam, its first open-weight model, on Hugging Face under the Apache 2.0 licence[^1]. Beam is a sparse mixture-of-experts model with 501 billion total parameters and 23 billion active per token, built for coding, reasoning and long-running agent work, with a 1 million token context window[^1][^2].
+Reflection has released the weights for Beam, its first open-weight model, on Hugging Face under the Apache 2.0 licence[[1]](https://reflection.ai/blog/beam-is-available). Beam is a sparse mixture-of-experts model with 501 billion total parameters and 23 billion active per token, built for coding, reasoning and long-running agent work, with a 1 million token context window[[1]](https://reflection.ai/blog/beam-is-available)[[2]](https://huggingface.co/blog/reflection-beam).
 
 ## Built with a lot of reinforcement learning
 
-Reflection pretrained Beam on 23.8 trillion tokens, then ran more than 100 million reinforcement learning rollouts on 10,500 NVIDIA GB300 GPUs over four weeks[^3]. Training and grading used about 1.3 billion sandboxes, and Reflection says capabilities were still climbing as it added compute[^3]. The model is text only and has 52 layers with 256 experts, eight of which run for each token[^2].
+Reflection pretrained Beam on 23.8 trillion tokens, then ran more than 100 million reinforcement learning rollouts on 10,500 NVIDIA GB300 GPUs over four weeks[[3]](https://www.reflection.ai/blog/introducing-beam). Training and grading used about 1.3 billion sandboxes, and Reflection says capabilities were still climbing as it added compute[[3]](https://www.reflection.ai/blog/introducing-beam). The model is text only and has 52 layers with 256 experts, eight of which run for each token[[2]](https://huggingface.co/blog/reflection-beam).
 
 ## How it scores, by Reflection's numbers
 
-Reflection reports 80.9 on SWE-bench Verified, 80.1 on Terminal Bench 2.1 and 90.5 on GPQA Diamond[^3]. Its own comparison is candid: Kimi K3 scores higher on most tests, and DeepSeek V4.1 Flash leads it on DeepSWE v1.1 (74.2 against 44.4) and Terminal Bench 2.1 (90.6 against 80.1)[^3]. Reflection's pitch is efficiency instead, saying Beam matches GLM-5.2 on advanced reasoning tests with three to four times less inference compute[^3].
+Reflection reports 80.9 on SWE-bench Verified, 80.1 on Terminal Bench 2.1 and 90.5 on GPQA Diamond[[3]](https://www.reflection.ai/blog/introducing-beam). Its own comparison is candid: Kimi K3 scores higher on most tests, and DeepSeek V4.1 Flash leads it on DeepSWE v1.1 (74.2 against 44.4) and Terminal Bench 2.1 (90.6 against 80.1)[[3]](https://www.reflection.ai/blog/introducing-beam). Reflection's pitch is efficiency instead, saying Beam matches GLM-5.2 on advanced reasoning tests with three to four times less inference compute[[3]](https://www.reflection.ai/blog/introducing-beam).
 
 ## An agent stack, not just weights
 
-Beam ships with Mirror CLI, an open-source coding harness Reflection trained the model alongside[^1]. Mirror runs from a terminal, lets you approve tool calls, resume conversations and run parallel agents in separate worktrees, and supports skills, MCP connections and Python extensions[^1]. Beam has also been tested in Pi, OpenCode and Hermes[^1].
+Beam ships with Mirror CLI, an open-source coding harness Reflection trained the model alongside[[1]](https://reflection.ai/blog/beam-is-available). Mirror runs from a terminal, lets you approve tool calls, resume conversations and run parallel agents in separate worktrees, and supports skills, MCP connections and Python extensions[[1]](https://reflection.ai/blog/beam-is-available). Beam has also been tested in Pi, OpenCode and Hermes[[1]](https://reflection.ai/blog/beam-is-available).
 
-Weights come in BF16, FP8 and NVFP4 with a speculative decoding drafter, and Transformers, vLLM, SGLang, Unsloth, Axolotl, TokenSpeed and NVIDIA Dynamo support it from day one[^1]. Hugging Face puts the BF16 checkpoint at about 1 TB and the NVFP4 one at about 280 GB, and suggests four B200 GPUs to leave room for long contexts[^2].
+Weights come in BF16, FP8 and NVFP4 with a speculative decoding drafter, and Transformers, vLLM, SGLang, Unsloth, Axolotl, TokenSpeed and NVIDIA Dynamo support it from day one[[1]](https://reflection.ai/blog/beam-is-available). Hugging Face puts the BF16 checkpoint at about 1 TB and the NVFP4 one at about 280 GB, and suggests four B200 GPUs to leave room for long contexts[[2]](https://huggingface.co/blog/reflection-beam).
 
 ## Where to run it
 
-Reflection's own API at platform.reflection.ai is in public beta and free to start[^1]. Beam is also on AWS, Google Cloud, Microsoft Foundry, Cloudflare, Databricks, Fireworks AI, Together AI, OpenRouter, Ollama, LM Studio, Vercel and others, and Dell and HPE deliver it for on-premises and air-gapped sites[^1].
+Reflection's own API at platform.reflection.ai is in public beta and free to start[[1]](https://reflection.ai/blog/beam-is-available). Beam is also on AWS, Google Cloud, Microsoft Foundry, Cloudflare, Databricks, Fireworks AI, Together AI, OpenRouter, Ollama, LM Studio, Vercel and others, and Dell and HPE deliver it for on-premises and air-gapped sites[[1]](https://reflection.ai/blog/beam-is-available).
 
 ## What it changes for shipping teams
 

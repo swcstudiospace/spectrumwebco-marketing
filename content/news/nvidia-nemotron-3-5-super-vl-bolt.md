@@ -26,23 +26,23 @@ faq:
   - q: "How fast is Nemotron 3.5 Super VL?"
     a: "NVIDIA says it is the fastest open agentic model in its class, up to five times faster than the next best on throughput, citing the Artificial Analysis leaderboard. It also claims accuracy comparable with its largest reasoning model at about one fifth the parameter count. These are vendor figures, so test on your own workloads."
 ---
-NVIDIA has released Nemotron 3.5 Super VL, an open 120 billion parameter model for always-on agents, alongside two Bolt edge models built to run agents on local hardware[^1].
+NVIDIA has released Nemotron 3.5 Super VL, an open 120 billion parameter model for always-on agents, alongside two Bolt edge models built to run agents on local hardware[[1]](https://blogs.nvidia.com/blog/nemotron-3-5-super-vl/).
 
 ## Super VL: one model for text, screens and documents
 
-Super VL handles instruction following, tool use, multi-step business workflows and visual understanding, including OCR, tables, charts, web pages and PDFs[^1]. NVIDIA says it matches its largest reasoning model on these agent tasks at roughly one fifth the parameter count, and is up to five times faster than the next best open model in its class[^1]. Those are vendor numbers, so benchmark it on your own workload before you switch.
+Super VL handles instruction following, tool use, multi-step business workflows and visual understanding, including OCR, tables, charts, web pages and PDFs[[1]](https://blogs.nvidia.com/blog/nemotron-3-5-super-vl/). NVIDIA says it matches its largest reasoning model on these agent tasks at roughly one fifth the parameter count, and is up to five times faster than the next best open model in its class[[1]](https://blogs.nvidia.com/blog/nemotron-3-5-super-vl/). Those are vendor numbers, so benchmark it on your own workload before you switch.
 
-It was trained on about 26 trillion tokens and post-trained with roughly 3.8 million samples plus reinforcement learning across dozens of environments[^1].
+It was trained on about 26 trillion tokens and post-trained with roughly 3.8 million samples plus reinforcement learning across dozens of environments[[1]](https://blogs.nvidia.com/blog/nemotron-3-5-super-vl/).
 
 ## Bolt: agents on a laptop or a Jetson
 
-Bolt 74B-A9B uses native 2-bit quantisation to fit in 24 GB, so it can run research, writing and debugging agents locally on RTX and DGX Spark systems alongside other apps[^1]. Bolt E4B fits in 4 GB and targets voice assistants and embedded interfaces on GeForce RTX, Jetson and Spark hardware[^1]. Super VL and Bolt 74B-A9B are out now; Bolt E4B arrives on 23 October[^1].
+Bolt 74B-A9B uses native 2-bit quantisation to fit in 24 GB, so it can run research, writing and debugging agents locally on RTX and DGX Spark systems alongside other apps[[1]](https://blogs.nvidia.com/blog/nemotron-3-5-super-vl/). Bolt E4B fits in 4 GB and targets voice assistants and embedded interfaces on GeForce RTX, Jetson and Spark hardware[[1]](https://blogs.nvidia.com/blog/nemotron-3-5-super-vl/). Super VL and Bolt 74B-A9B are out now; Bolt E4B arrives on 23 October[[1]](https://blogs.nvidia.com/blog/nemotron-3-5-super-vl/).
 
 ## Open in the way that matters
 
-NVIDIA is shipping open weights, open datasets and training recipes, plus reinforcement learning environments in NeMo Gym[^1]. Atlassian, CrowdStrike, Dassault Systèmes, Perplexity, Salesforce and Synopsys are integrating it, and Scale AI, Mercor and others are post-training it for finance, security and coding agents[^1].
+NVIDIA is shipping open weights, open datasets and training recipes, plus reinforcement learning environments in NeMo Gym[[1]](https://blogs.nvidia.com/blog/nemotron-3-5-super-vl/). Atlassian, CrowdStrike, Dassault Systèmes, Perplexity, Salesforce and Synopsys are integrating it, and Scale AI, Mercor and others are post-training it for finance, security and coding agents[[1]](https://blogs.nvidia.com/blog/nemotron-3-5-super-vl/).
 
-Super VL is on Hugging Face, OpenRouter, ModelScope and as an NVIDIA NIM, and Bolt 74B-A9B runs on llama.cpp, Ollama, LM Studio, Unsloth and vLLM[^1].
+Super VL is on Hugging Face, OpenRouter, ModelScope and as an NVIDIA NIM, and Bolt 74B-A9B runs on llama.cpp, Ollama, LM Studio, Unsloth and vLLM[[1]](https://blogs.nvidia.com/blog/nemotron-3-5-super-vl/).
 
 ## What it changes for shipping teams
 
