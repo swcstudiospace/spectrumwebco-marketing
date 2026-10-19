@@ -26,15 +26,11 @@ Traditional security operations in enterprise and WEB3 environments suffer from 
 
 In WEB3 contexts like those at Omega Labs, these problems amplify: smart contract vulnerabilities, on-chain agent threats, cross-layer attacks on dApps, and decentralized identity risks require coordinated visibility without risking target integrity. Written permission scoping is critical, yet manual processes leave gaps in posture documentation for compliance and rapid response.
 
-**Observed high-level:** siloed red/blue coordination and WEB3 decentralized threats.
-
 ## Solution
 
-Purple Team combines offensive and defensive operations into a unified collaborative process. It uses a console that lines up one finding, the detection that should have seen it, and a verdict — writing one posture ledger while ensuring nothing changes on the target. Key capabilities directly supported include joint exercise orchestration via agent swarms, shared visibility mechanisms through the ledger, and reporting pipelines for authorized engagements.
+Purple Team combines offensive and defensive operations into a unified collaborative process. It uses a console that lines up one finding, the detection that should have seen it, and a verdict — writing one posture ledger while ensuring nothing changes on the target. Key capabilities include joint exercise orchestration via agent swarms, shared visibility mechanisms through the ledger, and reporting pipelines for authorized engagements.
 
 For Omega Labs' WEB3-native operations, this enables secure, scalable red teaming of smart contracts and dApps using existing coding agents in a keyless manner.
-
-**Observed high-level:** solves siloed red/blue coordination and WEB3 decentralized threats via unified collaborative orchestration, visibility, and reporting.
 
 ## How It Works
 
