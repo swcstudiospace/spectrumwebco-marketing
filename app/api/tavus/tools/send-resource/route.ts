@@ -199,11 +199,10 @@ async function sendSmsKind(kind: string, conversationId: string) {
 
   const origin = (meeting.siteUrl || site.url).replace(/\/$/, "");
   const cardUrl = cardUrlFor(meeting, origin);
-  // D-01 (amended): the sms-plan text carries the literal {optout} token
-  // and the platform expands it; the one-segment budget runs on the
-  // 20-character expanded form.
+  // D-01 (amended): the sms-plan text ends with the literal SMS_OPTOUT_SUFFIX,
+  // which Twilio sends as written, so the one-segment budget runs on this exact text.
   const text = cardUrl ? smsPlanPdfText(`${cardUrl}/plan.pdf`) : "";
-  // The plan link must stay a single segment on the expanded form.
+  // The plan link must stay a single segment.
   const withinBudget = smsFitsBudget(text, 1);
   if (!text || !withinBudget) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
   const config = smsConfig();

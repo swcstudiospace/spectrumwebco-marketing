@@ -88,6 +88,7 @@ export default async function ToolPage(props: PageProps<"/tools/[slug]">) {
   const next = tools.items[(index + 1) % tools.items.length];
   const nextIndex = (index + 1) % tools.items.length;
   const { rig, mode, labels } = rigs[tool.slug];
+  const access = tool.license ? "Open source" : tool.url ? "Public code" : "Early access";
   const num = String(index + 1).padStart(2, "0");
   const repoPath = tool.url ? `${new URL(tool.url).host}${new URL(tool.url).pathname}` : "";
 
@@ -189,9 +190,9 @@ export default async function ToolPage(props: PageProps<"/tools/[slug]">) {
         <FaqList items={tool.faq} name={`faq-${tool.slug}`} />
       </Chapter>
 
-      <Chapter scene="get" chapter={tool.url ? "Open source" : "Early access"} dark={isDark(rig, "get")}>
+      <Chapter scene="get" chapter={access} dark={isDark(rig, "get")}>
         <p className="eyebrow" data-reveal>
-          {tool.url ? "Open source" : "Early access"}
+          {access}
         </p>
         {tool.url ? (
           <a className="live-link" href={tool.url} target="_blank" rel="noopener noreferrer" data-reveal>

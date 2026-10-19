@@ -34,7 +34,7 @@ human_verification:
 
 # Phase 45: Product Example Build Plans Verification Report
 
-**Phase Goal:** Worked example build plans for the five products (EX-01), Purple Team boundary (EX-02); EX-03 operator step explicitly out of scope until a fresh owner authorisation.
+**Phase Goal:** Worked example build plans for the five products, with the Purple Team boundary (EX-01); plan ids, chapter slugs and the tool enum from the catalogue, both dry-run prompts under 5,000 tokens, and passing checks (EX-02); EX-03 operator step explicitly out of scope until a fresh owner authorisation.
 **Verified:** 2026-10-15
 **Status:** human_needed
 **Re-verification:** No — initial verification
@@ -58,7 +58,7 @@ Goal-backward check of EX-01 and EX-02 against the code, not the SUMMARY. EX-03 
 | 9 | Each of the five ids has a practice flow | ✓ VERIFIED | `docs/ming/10-sample-meeting-transcripts.md` has `## Flow: omega-prime`, `agent-substrate`, `agent-swarm`, `purple-team`, `ming` headings alongside the generic flows |
 | 10 | Each of the five ids has a practice mock | ✓ VERIFIED | `docs/ming/32-mock-meeting-omega-prime.md` (plan id `omega-prime`), `33-…-agent-substrate.md`, `34-…-agent-swarm.md`, `35-…-purple-team.md`, `36-…-ming.md` all exist; headers confirm per-id plan ids |
 | 11 | Each of the five ids has a chapter PDF and each file is a PDF | ✓ VERIFIED | `docs/ming/presentations/omega-prime.pdf`, `agent-substrate.pdf`, `agent-swarm.pdf`, `purple-team.pdf`, `ming.pdf` all exist; `file` reports each as `PDF document, version 1.4, 1 page(s)` |
-| 12 | Purple Team first slice changes nothing on the target (EX-02) | ✓ VERIFIED | `lib/ming-plans.ts` firstSlice "It changes nothing on the target."; `lib/ming-plan-flows.ts` purple-team step 4 "Nothing on the target changes"; `lib/example-build-plans.ts` purple-team goals/outOfScope/definitionOfDone "Nothing is written to the target" / "target is unchanged"; `lib/ming-build-plan-scene.ts` pattern "Nothing written to the target"; practice flow and chapter PDF carry the same boundary |
+| 12 | Purple Team first slice changes nothing on the target (EX-01) | ✓ VERIFIED | `lib/ming-plans.ts` firstSlice "It changes nothing on the target."; `lib/ming-plan-flows.ts` purple-team step 4 "Nothing on the target changes"; `lib/example-build-plans.ts` purple-team goals/outOfScope/definitionOfDone "Nothing is written to the target" / "target is unchanged"; `lib/ming-build-plan-scene.ts` pattern "Nothing written to the target"; practice flow and chapter PDF carry the same boundary |
 | 13 | The five generic plans are still present | ✓ VERIFIED | `lib/ming-plans.ts` `BUILD_PLANS` still contains `video-intake`, `convex-and-supabase`, `rag-assistant`, `consented-voice`, `member-dashboard` with full entries; `PLAN_FLOWS` and `10-sample-meeting-transcripts.md` retain matching generic flows |
 | 14 | EX-03 (provision + recrawl of the five new chapters/documents) | NOT DONE — pending human | Intentionally not executed per `aimee-45-02-PLAN.md` checkpoint. No Tavus call, no recrawl, no Convex env change made here. See Human Verification Required. |
 
@@ -99,8 +99,8 @@ No probes declared for this phase. None run.
 
 | Requirement | Source Plan | Description | Status | Evidence |
 |-------------|-------------|-------------|--------|----------|
-| EX-01 | aimee-45-01-PLAN.md | Worked example build plans for the five products across catalogue, flows, examples, scene, practice flows/mocks, chapter PDFs | ✓ SATISFIED | Truths 1, 5–11, 13 above |
-| EX-02 | aimee-45-01-PLAN.md | Purple Team boundary: first slice changes nothing on the target | ✓ SATISFIED | Truth 12 above |
+| EX-01 | aimee-45-01-PLAN.md | Worked example build plans for the five products across catalogue, flows, examples, scene, practice flows/mocks, chapter PDFs; Purple Team first slice changes nothing on the target | ✓ SATISFIED | Truths 1, 5–13 above |
+| EX-02 | aimee-45-01-PLAN.md | Plan ids, chapter slugs and the build-plan tool enum come from the catalogue; both PAL dry-run prompts stay under 5,000 tokens; tests, lint and typecheck pass | ✓ SATISFIED | `scripts/tavus-pal.mjs:11` loads `BUILD_PLANS` from `lib/ming-plans.ts`; `:45` `PLAN_IDS = Object.keys(BUILD_PLANS)`; `:700` `CHAPTERS = ["how-we-build", ...PLAN_IDS]`; tool enums `:671`, `:759`, `:804` use `PLAN_IDS`. `lib/preflight.ts:7` `PROMPT_TOKEN_LIMIT = 5000`, enforced in `scripts/preflight.mjs:34` and pinned by `lib/tavus-pal-script.test.ts:67-84` for both profiles. Re-verify on PR #37: `npx tsc --noEmit` exit 0; `npx vitest run` 102 files / 1541 tests pass; lint 0 errors on the committed tree. No test pins the enum to the catalogue directly; that link is code-read only. |
 | EX-03 | aimee-45-02-PLAN.md | Five new chapter PDFs + five new knowledge documents reach Tavus on next owner-authorised provision and recrawl | NOT DONE (blocked on human) | Plan 02 is a NOT-executed checkpoint; no SUMMARY written for it; see human_verification |
 
 ### Anti-Patterns Found

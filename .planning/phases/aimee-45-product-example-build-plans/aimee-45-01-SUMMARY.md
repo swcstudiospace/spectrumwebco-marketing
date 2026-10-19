@@ -60,9 +60,15 @@ EX-01 and EX-02 are already on main (PR #35, `6eeb67e`, contained in HEAD `8121c
 
 No required EX-01 piece was absent. Nothing was invented or added.
 
-## EX-02
+## EX-01 Purple Team boundary
 
 `lib/ming-plans.ts` Purple Team first slice is one finding, one detection row, one verdict and one posture ledger, and it changes nothing on the target. The same boundary is in `lib/example-build-plans.ts` (`purple-team`), `lib/ming-plan-flows.ts`, `docs/ming/10-sample-meeting-transcripts.md` (Flow: purple-team) and `docs/ming/presentations/purple-team.pdf`.
+
+## EX-02
+
+- `scripts/tavus-pal.mjs:11` loads `BUILD_PLANS` from `lib/ming-plans.ts`; `:45` sets `PLAN_IDS = Object.keys(BUILD_PLANS)`; `:700` sets `CHAPTERS = ["how-we-build", ...PLAN_IDS]`; the tool enums at `:671`, `:759` and `:804` use `PLAN_IDS`.
+- `lib/preflight.ts:7` sets `PROMPT_TOKEN_LIMIT = 5000`; `scripts/preflight.mjs:34` fails at or over it; `lib/tavus-pal-script.test.ts:67-84` pins both dry-run profiles under it.
+- Checks, from the orchestrator's PR #37 gate run (this plan ran none): `npx tsc --noEmit` exit 0; `npx vitest run` 102 files / 1541 tests pass; lint 0 errors on the committed tree.
 
 ## EX-03
 

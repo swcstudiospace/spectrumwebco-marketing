@@ -80,7 +80,7 @@ export const deck = {
     title: "What Daytona gets back.",
     lead: "We are not a quiet consumer of credits. Everything we build on Daytona ships in the open and gets written about.",
     items: [
-      { title: "Open-source integrations", line: "Agent Substrate, Agent Swarm, Omega Prime and Ultrathink are all open source. Daytona becomes a first-class sandbox provider in each." },
+      { title: "Integrations in the open", line: "Omega Prime and Ultrathink are open source under AGPL. Agent Swarm's code is public on GitHub with no licence, and Agent Substrate is in early access. Daytona becomes a first-class sandbox provider in each." },
       { title: "A reference in Australia", line: "A Sydney-based design partner with a national footprint and a product catalogue that proves the coding-agents use case end to end." },
       { title: "Content, continuously", line: "A blog and newswire that cover SI, Tech and Web3, posted to X, Instagram, TikTok and LinkedIn as @spectrumwebco." },
       { title: "Honest usage data", line: "Four distinct workloads — SDLC, verification, customer hosting, media — on one account, with milestone reports you can publish." },

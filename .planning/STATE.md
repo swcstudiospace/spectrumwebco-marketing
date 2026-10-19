@@ -2,14 +2,14 @@
 gsd_state_version: "1.0"
 milestone: v2.2
 milestone_name: Live Launch
-current_phase: 38
-current_phase_name: PAL Re-provisioning and Knowledge Base
+current_phase: 39
+current_phase_name: Production SMS Enablement
 status: paused
-stopped_at: Phase 47 (News Stage Parity) complete and verified passed 8/8 on 2026-10-18. Phases 38-42 still need the owner (live calls, SMS credentials, real phone). Phase 44 stays human_needed. v2.2 stays open. No audit, complete, or cleanup.
-last_updated: "2026-10-18T23:02:36.498Z"
-last_activity: 2026-10-18
-last_activity_desc: Phase 47 complete, transitioned to Phase 38
-state_head: cfc753f9e6b6fd27c62d926b28f443c6507095db
+stopped_at: Phase 47 (News Stage Parity) complete and verified passed 8/8 on 2026-10-18. Phase 45 EX-03 was executed 2026-10-15. Phases 38-42 still need the owner (live calls, SMS credentials, real phone); phase 38's spoken check is graded on the phase 40 call. Phase 44 stays human_needed. v2.2 stays open. No audit, complete, or cleanup.
+last_updated: "2026-10-19T02:19:28.543Z"
+last_activity: 2026-10-19
+last_activity_desc: Phase 47 shipped for review; position returned to the phase 39 owner checkpoint
+state_head: 94dd764ecb3f998f79aab47012c25a8cd2dc587b
 progress:
   total_phases: 15
   completed_phases: 8
@@ -29,10 +29,10 @@ See: .planning/PROJECT.md (updated 2026-10-13)
 
 ## Current Position
 
-Phase: 38 — PAL Re-provisioning and Knowledge Base
-Plan: Executed 2026-10-14; verification keeps one owner item (Ming's spoken wording, graded on the phase 40 call)
+Phase: 39 — Production SMS Enablement (next incomplete phase; it cannot run without the owner)
+Plan: 2 plans, both `autonomous: false`. Plan 01 task 1 (read-only starting point) is already recorded. Phase 38 is executed; its spoken check is graded on the phase 40 call
 Status: paused
-Last activity: 2026-10-18 — Phase 47 complete, transitioned to Phase 38
+Last activity: 2026-10-19 — Phase 47 shipped for review; position returned to the phase 39 owner checkpoint
 
 Progress: [█████░░░░░] 53%
 
@@ -211,10 +211,10 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 
 ### Roadmap Evolution
 
-- 2026-10-15 re-verification: phases 34, 37.1 and 46 were `stale` because the covered digest did not match `8121cfa` (the floating board and the reports landed in one squash). Re-checked against that commit: 34 is 36/36 passed, 37.1 is 14/14 passed, 46 is 7/7 passed. Phase 46 review is clean (WR-01 and IN-01..IN-04 are fixed in the tree) and security is SECURED with `threats_open: 0`. Phase 44 was refreshed and stays `human_needed` for the live greeting and the D-14 keep decision. Phase 45 now has a directory; EX-01 and EX-02 are verified in the repo and EX-03 is an unexecuted operator checkpoint. Nyquist for phase 46 is partial: the structural "no new dependency / no Convex write" must-haves have no behaviour test, and catalogue grounding is untested. No product code was changed. Milestone audit, complete and cleanup stay blocked on the live session the owner asked to wait for on 2026-10-14.
-- Phase 47 added (2026-10-18): News Stage Parity. Owner request: review `/news` and `/news/[slug]` against the design of the other pages and bring them to parity. The 3D object must be unique and follow the News content like the blog stages do, must not overlap the text, must move and size its blocks like the other pages, and must keep the shared on-click animation. No incomplete phase owns the news stages: 38-42 and the phase 44 spoken grade are owner-blocked live work, and phase 45's remaining step is an operator provision. Code phase, independent of 38-46. Ultrathink graph `ut-mveau10h-1f3a47d0` (Linear SPE-15715..SPE-15722) carries the audit and plan.
-- Phase 46 added (2026-10-15): Floating generative build-plan board. The owner's request is a floating board on the meeting video, left of Ming, right of Ming, or both, driven by the discussion. No incomplete phase owns the video stage: 38-42 and the phase 44 spoken grade are owner-blocked live work, and phase 45's remaining step is an unauthorised Tavus provision. The board extends the shipped overlay (`lib/stage-float.ts`, `lib/room-events.ts`, `lib/ming-build-plan-scene.ts`, `/api/meetings/genui`). Join default, taken from the non-blocking clarification: visible, listening, on Ming's right. Roadmap/state note: STATE frontmatter still said phase 45 while the body said phase 44, `state_head` was `5bdc8fb`, and `main` is `6eeb67e` (phase 45 code, PR #35) with no phase 45 directory. ROADMAP is the phase list. Milestone audit, complete and cleanup stay blocked on the live session the owner asked to wait for on 2026-10-14.
-- Phase 45 added: Product Example Build Plans. Owner request 2026-10-14: build the example Build Plans out properly, using Spectrum Web Co's products (Omega Prime, Agent Substrate, Agent Swarm, Purple Team and Ming), on the model of the Notion page "Agent Substrate — Build Plan". The five generic plans stay. The five new plans are catalogue entries with flows, one-page chapter PDFs, practice flows and practice mocks. No Tavus write: the 2026-10-14 provision authorisation was for phase 44's wording, not for a new chapter upload. EX-03 waits for the next owner-authorised provision.
+- 2026-10-15 re-verification: phases 34, 37.1 and 46 were `stale` because the covered digest did not match `8121cfa` (the floating board and the reports landed in one squash). Re-checked against that commit: 34 is 36/36 passed, 37.1 is 14/14 passed, 46 is 7/7 passed. Phase 46 review is clean (WR-01 and IN-01..IN-04 are fixed in the tree) and security is SECURED with `threats_open: 0`. Phase 44 was refreshed and stays `human_needed` for the live greeting and the D-14 keep decision. Phase 45 now has a directory; EX-01 and EX-02 are verified in the repo and EX-03 is an unexecuted operator checkpoint (it was executed later that day, after the owner answered "1"; MEETINGS-SETUP.md records the provision). Nyquist for phase 46 is partial: the structural "no new dependency / no Convex write" must-haves have no behaviour test, and catalogue grounding is untested. No product code was changed. Milestone audit, complete and cleanup stay blocked on the live session the owner asked to wait for on 2026-10-14.
+- Phase 47 added (2026-10-18): News Stage Parity. Owner request: review `/news` and `/news/[slug]` against the design of the other pages and bring them to parity. The 3D object must be unique and follow the News content like the blog stages do, must not overlap the text, must move and size its blocks like the other pages, and must keep the shared on-click animation. No incomplete phase owns the news stages: 38-42 and the phase 44 spoken grade are owner-blocked live work, and phase 45's EX-03 provision was already executed on 2026-10-15. Code phase, independent of 38-46. Ultrathink graph `ut-mveau10h-1f3a47d0` (Linear SPE-15715..SPE-15722) carries the audit and plan.
+- Phase 46 added (2026-10-15): Floating generative build-plan board. The owner's request is a floating board on the meeting video, left of Ming, right of Ming, or both, driven by the discussion. No incomplete phase owns the video stage: 38-42 and the phase 44 spoken grade are owner-blocked live work, and phase 45's remaining step is an unauthorised Tavus provision (since executed: EX-03 ran on 2026-10-15 under the owner's authorisation). The board extends the shipped overlay (`lib/stage-float.ts`, `lib/room-events.ts`, `lib/ming-build-plan-scene.ts`, `/api/meetings/genui`). Join default, taken from the non-blocking clarification: visible, listening, on Ming's right. Roadmap/state note: STATE frontmatter still said phase 45 while the body said phase 44, `state_head` was `5bdc8fb`, and `main` is `6eeb67e` (phase 45 code, PR #35) with no phase 45 directory. ROADMAP is the phase list. Milestone audit, complete and cleanup stay blocked on the live session the owner asked to wait for on 2026-10-14.
+- Phase 45 added: Product Example Build Plans. Owner request 2026-10-14: build the example Build Plans out properly, using Spectrum Web Co's products (Omega Prime, Agent Substrate, Agent Swarm, Purple Team and Ming), on the model of the Notion page "Agent Substrate — Build Plan". The five generic plans stay. The five new plans are catalogue entries with flows, one-page chapter PDFs, practice flows and practice mocks. No Tavus write: the 2026-10-14 provision authorisation was for phase 44's wording, not for a new chapter upload. EX-03 waits for the next owner-authorised provision (executed 2026-10-15 after the owner answered "1"; MEETINGS-SETUP.md records the provision).
 - Meeting example plans, 2026-10-14: the same request asked for a build plan for every named product, readable from the meeting. `lib/example-build-plans.ts` holds ten client plans (KanbanOS, ClippyOS, Desk Lanes, Auctioning, Agent Swarm, Agent Substrate, Omega, Ultrathink, Ming, Purple Team), paraphrased from `lib/content.ts`, `docs/ming/29-products-services-tools.md` and the catalogue. The Plan panel in the room lists them and opens the full text. Commercial figures stay on the public site and out of the call. Services in doc 29 are not products and are not in the list. This does not provision Tavus and does not close phases 39-42.
 
 - Phase 37.1 inserted after Phase 37: Memory identity verification: Greptile P1 on PR #30 (call memory trusted the typed booking email); owner chose verification through the emailed link (2026-10-13) (URGENT)
@@ -274,7 +274,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-10-15
-Stopped at: Phase 47 (News Stage Parity) complete and verified passed 8/8 on 2026-10-18. Phases 38-42 still need the owner (live calls, SMS credentials, real phone). Phase 44 stays human_needed. v2.2 stays open. No audit, complete, or cleanup.
+Stopped at: Phase 47 (News Stage Parity) complete and verified passed 8/8 on 2026-10-18. Phase 45 EX-03 was executed 2026-10-15. Phases 38-42 still need the owner (live calls, SMS credentials, real phone); phase 38's spoken check is graded on the phase 40 call. Phase 44 stays human_needed. v2.2 stays open. No audit, complete, or cleanup.
 Resume with: the owner's phase 39 steps (Australian Twilio mobile, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`, inbound SMS webhook, production redeploy), then the agent re-checks names and the owner runs the real-phone proof (plan 39-02). Then the live session: phase 40 plan 01 task 2 (entry checklist, which needs Hindsight env, the full allocation and two email addresses), then plans 40-02 and 40-03, phase 41 plan 01 task 3 and plan 02, phase 42 plan 01 task 2 onward and plan 42-02. That session resumes `/gsd-verify-work 38`, `43`, `15`, `33`, `31`, `3`, `4`, `5`, `6`, `8`, `9`, `10` and the v2.1 checks `23`, `24`, `27` and `28`. No Tavus conversation, preview, text or email runs outside the owner's session. Phases 30-38 and 43 are executed; never re-plan them.
 
 ## Operator Next Steps

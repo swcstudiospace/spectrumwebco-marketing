@@ -284,9 +284,8 @@ export async function sendPlanLinkText(meeting: Meeting): Promise<void> {
     const token = m.cardToken ?? "";
     if (!/^[a-f0-9]{32}$/.test(token)) return;
     const origin = (m.siteUrl || site.url).replace(/\/$/, "");
-    // D-01 (amended): the literal {optout} token rides in the provider
-    // request body and the platform expands it; the budget runs on the
-    // 20-character expanded form.
+    // D-01 (amended): the text ends with the literal SMS_OPTOUT_SUFFIX, which
+    // Twilio sends as written, so the budget runs on this exact text.
     const text = smsPlanPdfText(`${origin}${cardPath(token)}/plan.pdf`);
     if (!smsFitsBudget(text, 1)) return;
     const config = smsConfig();

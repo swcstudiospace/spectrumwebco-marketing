@@ -70,7 +70,7 @@ export const SMS_OPTOUT_SUFFIX = " Reply STOP to opt out";
 
 // Booking-time invite: the room link by text at confirmation, fixed copy so a
 // name never lands in the text (keeps GSM-7 and the one-segment budget). No
-// WebOTP line here; the call site checks smsFitsBudget on the expanded form
+// WebOTP line here; the call site checks smsFitsBudget on this exact text
 // before sending.
 export function smsInviteText(meetingUrl: string) {
   return `Your Spectrum Web Co meeting is booked: ${meetingUrl}${SMS_OPTOUT_SUFFIX}`;

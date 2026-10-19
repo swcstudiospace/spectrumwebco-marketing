@@ -18,7 +18,8 @@ must_haves:
     - "lib/example-build-plans.ts holds worked-example copy for those products; catalogueIds maps omega-prime to example id omega."
     - "lib/ming-build-plan-scene.ts pattern lines name each product's first-slice beats."
     - "docs/ming/10-sample-meeting-transcripts.md has a practice flow per id; docs/ming/32-mock-meeting-omega-prime.md through 36-mock-meeting-ming.md are the practice mocks; docs/ming/presentations holds a one-page chapter PDF per id."
-    - "Purple Team first slice changes nothing on the target."
+    - "Purple Team first slice changes nothing on the target (EX-01)."
+    - "scripts/tavus-pal.mjs derives PLAN_IDS, CHAPTERS and the build-plan tool enum from BUILD_PLANS; both dry-run prompts stay under PROMPT_TOKEN_LIMIT (5000); tests, lint and typecheck pass (EX-02)."
     - "EX-03 is out of scope for this plan."
   artifacts:
     - path: lib/ming-plans.ts
