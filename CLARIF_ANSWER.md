@@ -1,0 +1,1 @@
+Blocking clarification q1 (Code Source) answer: High-level capabilities are taken from each project's public README and documentation only. Structure uses the agreed prompt template. No low-level code. Recorded via ask tool and this file.
