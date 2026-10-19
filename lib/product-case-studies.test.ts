@@ -1,0 +1,146 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { findPublishedBySlug, loadProductCaseStudies, parseProductCaseStudy, selectPublished } from "./product-case-studies";
+
+const frontmatter = (product: string, published: boolean) => `---
+title: ${product} use case
+product: ${product}
+summary: A product use case for ${product}, described by its mechanisms.
+problem: Teams need a repeatable way to run agent work.
+seoTitle: ${product} use case
+seoDescription: How ${product} runs agent work as described in its source files.
+modified: 2026-10-19
+tags:
+  - agents
+sources:
+  - title: Product README
+    path: packages/example/README.md
+faq:
+  - q: Is a customer named?
+    a: No customer is named.
+published: ${published}
+---
+`;
+
+const body = `
+## Where it stops
+
+A card stops when its process exits or when a person cancels it.
+
+## How a card runs
+
+One card runs as **one agent process** and ends when the process exits.
+`;
+
+const valid = (product: string, published: boolean) => frontmatter(product, published) + body;
+
+const dirs: string[] = [];
+
+async function fixtureDir(files: Record<string, string>): Promise<string> {
+  const dir = await mkdtemp(path.join(tmpdir(), "product-case-studies-"));
+  dirs.push(dir);
+  await Promise.all(Object.entries(files).map(([name, text]) => writeFile(path.join(dir, name), text)));
+  return dir;
+}
+
+afterEach(async () => {
+  await Promise.all(dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
+});
+
+describe("product case studies", () => {
+  it("parses a valid study with sections in source order and rendered html", () => {
+    const study = parseProductCaseStudy("openflow", valid("OpenFlow", true));
+
+    expect(study).toMatchObject({
+      slug: "openflow",
+      product: "OpenFlow",
+      modified: "2026-10-19",
+      published: true,
+      tags: ["agents"],
+      sources: [{ title: "Product README", path: "packages/example/README.md" }],
+      faq: [{ q: "Is a customer named?", a: "No customer is named." }],
+      minutes: 1,
+    });
+    expect(study.sections.map((section) => section.title)).toEqual(["Where it stops", "How a card runs"]);
+    expect(study.sections[1].id).toBe("how-a-card-runs");
+    expect(study.sections[1].html).toContain("<strong>one agent process</strong>");
+    expect(study.sections[0].html).not.toContain("##");
+  });
+
+  it("names the slug and field when problem is missing", () => {
+    const withoutProblem = valid("OpenFlow", true).replace(/^problem:.*\n/m, "");
+
+    expect(() => parseProductCaseStudy("openflow", withoutProblem)).toThrow(
+      'Case study "openflow": problem must be a non-empty string',
+    );
+  });
+
+  it("rejects seoTitle longer than 60 characters", () => {
+    const longTitle = valid("OpenFlow", true).replace(/^seoTitle:.*$/m, `seoTitle: ${"x".repeat(61)}`);
+
+    expect(() => parseProductCaseStudy("openflow", longTitle)).toThrow(
+      'Case study "openflow": seoTitle must be at most 60 characters',
+    );
+  });
+
+  it("rejects a body with only one H2 section", () => {
+    const oneSection = frontmatter("OpenFlow", true) + "\n## Only section\n\nText.\n";
+
+    expect(() => parseProductCaseStudy("openflow", oneSection)).toThrow(
+      'Case study "openflow": body needs at least two H2 sections',
+    );
+  });
+
+  it("rejects an H2 section with no text", () => {
+    const emptySection = frontmatter("OpenFlow", true) + "\n## Filled\n\nText.\n\n## Empty\n\n";
+
+    expect(() => parseProductCaseStudy("openflow", emptySection)).toThrow(
+      'Case study "openflow": body section "Empty" has no text',
+    );
+  });
+
+  it("rejects a body containing a [VERIFY placeholder", () => {
+    const placeholder = valid("OpenFlow", true).replace("A card stops", "[VERIFY the stop rule] A card stops");
+
+    expect(() => parseProductCaseStudy("openflow", placeholder)).toThrow(
+      'Case study "openflow": body must not contain "[VERIFY"',
+    );
+  });
+
+  it("validates unpublished files when loading a directory", async () => {
+    const dir = await fixtureDir({
+      "draft-study.md": valid("Draft", false).replace(/^problem:.*\n/m, ""),
+    });
+
+    expect(() => loadProductCaseStudies(dir)).toThrow('Case study "draft-study": problem must be a non-empty string');
+  });
+
+  it("loads every markdown file, skips underscore files, and keeps only published studies sorted by product", async () => {
+    const dir = await fixtureDir({
+      "purple-team.md": valid("Purple Team", true),
+      "openflow.md": valid("OpenFlow", true),
+      "draft-study.md": valid("Draft", false),
+      "_notes.md": "not a case study",
+      "readme.txt": "not markdown",
+    });
+
+    const records = loadProductCaseStudies(dir);
+
+    expect(records.map((record) => record.slug)).toEqual(["draft-study", "openflow", "purple-team"]);
+    expect(selectPublished(records).map((record) => record.slug)).toEqual(["openflow", "purple-team"]);
+  });
+
+  it("finds only published studies by slug and returns null for unknown or unpublished slugs", async () => {
+    const dir = await fixtureDir({
+      "openflow.md": valid("OpenFlow", true),
+      "draft-study.md": valid("Draft", false),
+    });
+    const records = loadProductCaseStudies(dir);
+
+    expect(findPublishedBySlug(records, "openflow")?.product).toBe("OpenFlow");
+    expect(findPublishedBySlug(records, "draft-study")).toBeNull();
+    expect(findPublishedBySlug(records, "unknown")).toBeNull();
+  });
+});
