@@ -69,26 +69,41 @@ export function revalidateOnCall(envOrAny: any = process.env, useHeavy?: boolean
   return assertProvider(envOrAny, useHeavy);
 }
 
-export function sanitizeTTSInput(text: unknown): string {
-  // sanitize TTS input; handle string or obj for integration; security
-  let s = "";
-  if (typeof text === "string") s = text;
-  else if (text && typeof text === "object") {
-    const o = text as any;
-    s = [o.name, o.topic, o.text, o.say].filter((v) => typeof v === "string").join(" ");
+export function sanitizeTTSInput(input: unknown): string | { name: string; topic: string } {
+  // supports string (for dial/sip sanitize, wrap) + obj (for TTS name/topic route); security sanitize always.
+  if (typeof input === "string") {
+    return input
+      .replace(/[\x00-\x1F\x7F]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 1800);
   }
-  return s
-    .replace(/[\x00-\x1F\x7F]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 1800);
+  if (!input || typeof input !== "object") return { name: "", topic: "" };
+  const o = input as Record<string, unknown>;
+  const rawName = typeof o.name === "string" ? o.name : "";
+  const rawTopic = typeof o.topic === "string" ? o.topic : "";
+  const name = rawName.replace(/[\x00-\x1F\x7F]/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
+  const topic = rawTopic.replace(/[\x00-\x1F\x7F]/g, " ").replace(/\s+/g, " ").trim().slice(0, 1600);
+  return { name, topic };
 }
 
-
+export function prepareProviderLock(env: Record<string, string | undefined> = process.env, useHeavy?: boolean) {
+  // step 2 prepare lock provider: assert heavy, runtime lock, isolation. descriptive for workflow-steps-orchestrator. wave3 security-deg
+  try {
+    const asserted = assertProvider(env, useHeavy);
+    const provider = getProvider(env);
+    return { ...asserted, provider, lockedAt: Date.now(), runtimeLocked: true };
+  } catch (e) {
+    surfaceError(e, "prepare_lock");
+    if (degradeFromError(e) === "degraded") {
+      return { provider: getProvider(env), lockedAt: Date.now(), runtimeLocked: false, degraded: true };
+    }
+    throw e;
+  }
+}
 export function providerStatus() {
   return { lastValidated: lastProviderValidation, provider: getProvider() };
 }
-
 function stringField(value: unknown, key: string) {
   if (!value || typeof value !== "object" || !(key in value)) return "";
   const field = value[key as keyof typeof value];
@@ -142,11 +157,13 @@ export async function resolveVoiceBearer(env: Record<string, string | undefined>
   try {
     revalidateOnCall(env);
   } catch (e) {
-    console.error("provider enforcement blocked", { reason: e instanceof Error ? e.message : "assert" });
+    surfaceError(e, "resolve_provider");
     return null; // graceful degradation: no bearer if provider not asserted
   }
-  // credential isolation: prefer oauth exclusively when present; never expose both sources together
-  const refresh = env.XAI_OAUTH_REFRESH_TOKEN?.trim() ?? "";
+  // credential isolation at runtime: use isolate helper, prefer oauth exclusively
+  const isolated = isolateRuntimeCredentials(env);
+  if (!isolated) return null;
+  const refresh = isolated.source === "oauth" ? isolated.token : "";
   if (refresh) {
     const stamp = createHash("sha256").update(refresh).digest("hex").slice(0, 16);
     const hit = cache.get(stamp);
@@ -156,15 +173,44 @@ export async function resolveVoiceBearer(env: Record<string, string | undefined>
       cache.set(stamp, { token: next.access, exp: Date.now() + next.expiresIn * 1000 });
       return { token: next.access, source: "oauth" as const, provider: getProvider(env) };
     } catch (err) {
+      surfaceError(err, "oauth_refresh");
       console.error("xai oauth refresh failed", { hop: "refresh", reason: err instanceof Error ? err.name : "refresh" });
       // revalidate after transient
       revalidateOnCall(env);
     }
   }
-  const key = env.XAI_API_KEY?.trim() ?? "";
+  const key = isolated.source === "api-key" ? isolated.token : "";
   if (key) {
     // isolate: api-key path only when no oauth; still asserted
     return { token: key, source: "api-key" as const, provider: getProvider(env) };
   }
   return null;
 }
+
+/**
+ * security-degradation-logic (wave 3; descriptive per GoT n4/n6 + spec)
+ * TTS sanitization, credential isolation at runtime, error surfacing, graceful degradation.
+ * Provider + states integrated. SPE-16281 etc.
+ */
+export function surfaceError(err: unknown, hop = "unknown"): { surfaced: string; hop: string; at: number } {
+  const raw = err instanceof Error ? err.message : String(err || "error");
+  const safe = raw.replace(/Bearer\s+[A-Za-z0-9_\-\.]+/gi, "Bearer [redacted]").replace(/[A-Za-z0-9_\-]{32,}/g, (m) => m.slice(0,6)+".."+m.slice(-4)).slice(0,280);
+  console.error("[security-degradation-logic] surfaceError", { hop, msg: safe });
+  return { surfaced: safe, hop, at: Date.now() };
+}
+
+export function degradeFromError(err: unknown, smState = ""): "degraded" | "failed" {
+  const msg = String(err || "").toLowerCase();
+  if (/provider|enforce|assert|oauth|refresh|config|bearer/.test(msg) || /error/.test(smState)) return "degraded";
+  if (/socket|network|timeout|closed|ws_/.test(msg)) return "degraded";
+  return "failed";
+}
+
+export function isolateRuntimeCredentials(env: Record<string, string | undefined> = process.env) {
+  const oauth = (env.XAI_OAUTH_REFRESH_TOKEN || "").trim();
+  const api = (env.XAI_API_KEY || "").trim();
+  if (oauth) return { source: "oauth" as const, token: oauth, isolated: true, runtime: true };
+  if (api) return { source: "api-key" as const, token: api, isolated: true, runtime: true };
+  return null;
+}
+

@@ -1,6 +1,7 @@
 import { PLAN_IDS } from "../convex/lib/draft";
 import { AGENT, AGENT_SURNAME, BRAND, FOUNDER, FOUNDER_ROLE } from "../convex/lib/site";
 import { booking, contact, home, products, services, site, tools } from "./content";
+import { sanitizeTTSInput } from "./xai-auth";
 
 export const VOICE_AGENT_NAME = `${AGENT} ${AGENT_SURNAME} - ${BRAND} Phone`;
 export const VOICE_PROMPT_TOKEN_LIMIT = 3500;
@@ -32,8 +33,8 @@ export function voiceKnowledgeFacts() {
 }
 
 export function voiceAgentInstructions(name: string, topic: string) {
-  const who = name.trim() || "there";
-  const about = topic.trim() || "the booking";
+  const who = sanitizeTTSInput(name.trim() || "there");
+  const about = sanitizeTTSInput(topic.trim() || "the booking");
   return [
     `You are ${AGENT} ${AGENT_SURNAME}, calling ${who} from ${BRAND} about ${about}.`,
     "This is a phone call they booked. There is no video, no camera and no slide deck. If they say they did not ask to be called, apologise and end the call. Do not take another number.",
