@@ -42,13 +42,17 @@ Purple Team is a multi-agent offensive-security framework, built to turn the AI 
 
 The framework supports web apps, CTF, source code, and smart contracts. Every number recomputes from committed data with one command.
 
-**Operational Workflow**
+### Step 1: Permission
+Confirm written permission for the exact target.
 
-- Confirm written permission for the exact target
-- Connect existing AI coding agent (no new keys required)
-- Launch from War Room or CLI
-- Recon → exploit → report driven by the agent
-- One posture ledger entry per finding (finding + detection + verdict)
+### Step 2: Agent Connection
+Connect the existing AI coding agent in the War Room or CLI (no new keys required).
+
+### Step 3: Execution
+Launch the kill chain (recon → exploit → report) driven by the agent.
+
+### Step 4: Ledger
+Record one posture ledger entry (finding + detection + verdict).
 
 **Use Cases**
 

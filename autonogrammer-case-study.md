@@ -40,12 +40,14 @@ Omega Labs teams were manually stitching together planner, architect, and coder 
 
 OpenFlow is its own project. It is built on — and ships as a fork of — opencode, whose headless engine (opencode serve) drives the agents underneath. All of OpenFlow's own code lives in packages/flow; no upstream package is modified, so the OpenCode engine stays current and upstream merges stay clean. One command starts both the engine and the canvas. The builder reuses the AI coding agent the team is already using.
 
-**Operational Workflow**
+### Step 1: Canvas Setup
+Drag role cards for the needed capabilities (planner, architect, coder, etc.) onto the visual canvas.
 
-- Drag role cards (planner, architect, coder, and others) onto the canvas
-- Wire a pipeline (example: planner → architect → coder)
-- Save the workflow
-- Run with real parallel agents driven by the opencode engine
+### Step 2: Pipeline Wiring
+Connect the cards into a workflow (example: planner → architect → coder).
+
+### Step 3: Execution
+Save the workflow and run it with real parallel agents driven by the opencode engine.
 
 **Use Cases**
 
@@ -88,7 +90,5 @@ It reuses the AI coding agent the team is already using. No new API keys or clou
 ### What is the projected enterprise benefit?
 
 Teams gain a visual way to define, save, and repeatedly run complex multi-agent development pipelines, reducing manual coordination overhead for WEB3 and enterprise work.
-
-**Methodology note:** High-level capabilities and workflows are drawn from the project's public README and documentation. This case study uses the agreed prompt template structure only.
 
 **META suggestions:** Use keywords such as "visual multi-agent builder", "openflow pipeline", "planner architect coder", "parallel agents", "autonomous workflow", "web3 autonomous development", "autonomous web3 code generation". Structure with direct questions and benefits. Target queries on visual orchestration for autonomous agents in WEB3.
