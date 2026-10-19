@@ -30,21 +30,21 @@ faq:
   - q: "How do developers call the Ultramarine API?"
     a: "The API is OpenAI-compatible at https://api.paperinstruments.com/v1 with the model id ultramarine-1-flash, and also supports a Responses endpoint and the Anthropic SDK messages route. Paper Instruments recommends max reasoning effort and streaming. Reasoning cannot be turned off."
 ---
-Paper Instruments has released Ultramarine 1 Flash, a model trained specifically for professional knowledge work in finance, law, consulting and operations, and priced to cost cents per task[^1][^2].
+Paper Instruments has released Ultramarine 1 Flash, a model trained specifically for professional knowledge work in finance, law, consulting and operations, and priced to cost cents per task[[1]](https://www.paperinstruments.com/blog/ultramarine)[[2]](https://www.paperinstruments.com/ultramarine).
 
 ## What it is
 
-Ultramarine applies large-scale reinforcement learning to GLM-5.3 Flash, an open base model[^1]. Paper Instruments calls the approach non-verifiable RL: instead of training only on tasks with a single checkable answer, it rewards the model against rubrics for substance, accuracy and presentation on finished work such as Excel models, PowerPoint decks and Word documents[^1][^2]. The company says this gives the model stronger prose and visual hierarchy than typical models, and that prompts need tuning to get the most from it[^3].
+Ultramarine applies large-scale reinforcement learning to GLM-5.3 Flash, an open base model[[1]](https://www.paperinstruments.com/blog/ultramarine). Paper Instruments calls the approach non-verifiable RL: instead of training only on tasks with a single checkable answer, it rewards the model against rubrics for substance, accuracy and presentation on finished work such as Excel models, PowerPoint decks and Word documents[[1]](https://www.paperinstruments.com/blog/ultramarine)[[2]](https://www.paperinstruments.com/ultramarine). The company says this gives the model stronger prose and visual hierarchy than typical models, and that prompts need tuning to get the most from it[[3]](https://docs.paperinstruments.com/docs/ultramarine).
 
 ## The numbers, and whose they are
 
-Paper Instruments reports that Ultramarine improves on its GLM-5.3 Flash base across all six knowledge-work benchmarks it tested, by 4.1 points on average, while generating 6.5% fewer tokens[^1]. On its internal PI Knowledge Work suite it scores 59.3 at $0.13 per task, ahead of Claude Fable 5 at 57.8 ($8.19) and GPT-5.6 Sol at 55.1 ($2.09), and within three points of Claude Opus 5.5 and GPT-6 Sol[^1]. The company says those internal scores correlate with the Artificial Analysis Intelligence Index at r = 0.81[^1].
+Paper Instruments reports that Ultramarine improves on its GLM-5.3 Flash base across all six knowledge-work benchmarks it tested, by 4.1 points on average, while generating 6.5% fewer tokens[[1]](https://www.paperinstruments.com/blog/ultramarine). On its internal PI Knowledge Work suite it scores 59.3 at $0.13 per task, ahead of Claude Fable 5 at 57.8 ($8.19) and GPT-5.6 Sol at 55.1 ($2.09), and within three points of Claude Opus 5.5 and GPT-6 Sol[[1]](https://www.paperinstruments.com/blog/ultramarine). The company says those internal scores correlate with the Artificial Analysis Intelligence Index at r = 0.81[[1]](https://www.paperinstruments.com/blog/ultramarine).
 
-The public benchmarks are more mixed. Ultramarine tops JobBench at 62.9 and FrontierFinance at 53.3 among the models Paper Instruments compares, but trails Gemini 3.8 Flash and Claude Fable 5 on DiligenceBench and APEX-Agents 1.1[^2]. All of these are the company's own runs.
+The public benchmarks are more mixed. Ultramarine tops JobBench at 62.9 and FrontierFinance at 53.3 among the models Paper Instruments compares, but trails Gemini 3.8 Flash and Claude Fable 5 on DiligenceBench and APEX-Agents 1.1[[2]](https://www.paperinstruments.com/ultramarine). All of these are the company's own runs.
 
 ## How to use it
 
-The API is live and OpenAI-compatible at `https://api.paperinstruments.com/v1` with the model id `ultramarine-1-flash`; it also works through a Responses endpoint and the Anthropic SDK[^3]. Pricing is $0.15 per million input tokens, $0.03 cached and $0.50 output, the same as its base model[^2]. Reasoning is always on, and the docs recommend max effort with streaming[^3]. The product page describes it as an open model, but the weights are listed as coming soon and are not downloadable yet[^2].
+The API is live and OpenAI-compatible at `https://api.paperinstruments.com/v1` with the model id `ultramarine-1-flash`; it also works through a Responses endpoint and the Anthropic SDK[[3]](https://docs.paperinstruments.com/docs/ultramarine). Pricing is $0.15 per million input tokens, $0.03 cached and $0.50 output, the same as its base model[[2]](https://www.paperinstruments.com/ultramarine). Reasoning is always on, and the docs recommend max effort with streaming[[3]](https://docs.paperinstruments.com/docs/ultramarine). The product page describes it as an open model, but the weights are listed as coming soon and are not downloadable yet[[2]](https://www.paperinstruments.com/ultramarine).
 
 ## What it means for teams
 

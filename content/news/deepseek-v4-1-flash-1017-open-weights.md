@@ -32,27 +32,27 @@ faq:
   - q: "How does it compare with Claude Opus 5?"
     a: "On DeepSeek's own table it beats Opus 5 on DeepSWE v1.1 (77.0 against 74.0) but trails it on Terminal-Bench 4.0 (42.3 against 51.8) and ProgramBench (29.1 against 37.0). These are DeepSeek's figures, so test it on your own repositories."
 ---
-DeepSeek has released DeepSeek-V4.1-Flash-1017, an update to its Flash model that it says scores higher, finishes tasks faster and writes shorter answers than the version it replaces[^1]. The weights are on Hugging Face and ModelScope under the MIT licence, and the model has 763 billion parameters and a 1 million token context window[^1][^2].
+DeepSeek has released DeepSeek-V4.1-Flash-1017, an update to its Flash model that it says scores higher, finishes tasks faster and writes shorter answers than the version it replaces[[1]](https://api-docs.deepseek.com/news/news261017/). The weights are on Hugging Face and ModelScope under the MIT licence, and the model has 763 billion parameters and a 1 million token context window[[1]](https://api-docs.deepseek.com/news/news261017/)[[2]](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017).
 
 ## Better scores, shorter answers
 
-On DeepSeek's own table, the update lifts DeepSWE v1.1 from 74.2 to 77.0 and Terminal-Bench 4.0 from 31.2 to 42.3, and ProgramBench from 20.3 to 29.1[^2]. That puts it ahead of Claude Opus 5 on DeepSWE (74.0) but behind it on Terminal-Bench 4.0 (51.8) and ProgramBench (37.0)[^2]. DeepSeek trained it with reinforcement learning on self-feedback to build whole projects, and its release page shows games and 3D scenes it built from scratch[^1].
+On DeepSeek's own table, the update lifts DeepSWE v1.1 from 74.2 to 77.0 and Terminal-Bench 4.0 from 31.2 to 42.3, and ProgramBench from 20.3 to 29.1[[2]](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017). That puts it ahead of Claude Opus 5 on DeepSWE (74.0) but behind it on Terminal-Bench 4.0 (51.8) and ProgramBench (37.0)[[2]](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017). DeepSeek trained it with reinforcement learning on self-feedback to build whole projects, and its release page shows games and 3D scenes it built from scratch[[1]](https://api-docs.deepseek.com/news/news261017/).
 
-The more interesting claim is cost. DeepSeek's chart puts its max-effort DeepSWE run at 77.0 percent for roughly 20 US cents per task, well left of the Claude, GPT and Gemini results on the same chart[^1]. Those are vendor numbers on a vendor chart, but the direction matches the pitch: same or better results with fewer tokens.
+The more interesting claim is cost. DeepSeek's chart puts its max-effort DeepSWE run at 77.0 percent for roughly 20 US cents per task, well left of the Claude, GPT and Gemini results on the same chart[[1]](https://api-docs.deepseek.com/news/news261017/). Those are vendor numbers on a vendor chart, but the direction matches the pitch: same or better results with fewer tokens.
 
 ## What changes on the API
 
-The deepseek-flash model name now points at V4.1-Flash-1017, and the retired deepseek-v4-flash and deepseek-v4-flash-vision-exp names are routed to it at the Flash price[^3]. It supports thinking and non-thinking modes, tool calls, JSON output, vision, and both OpenAI and Anthropic compatible endpoints, with up to 384K output tokens[^3].
+The deepseek-flash model name now points at V4.1-Flash-1017, and the retired deepseek-v4-flash and deepseek-v4-flash-vision-exp names are routed to it at the Flash price[[3]](https://api-docs.deepseek.com/quick_start/pricing). It supports thinking and non-thinking modes, tool calls, JSON output, vision, and both OpenAI and Anthropic compatible endpoints, with up to 384K output tokens[[3]](https://api-docs.deepseek.com/quick_start/pricing).
 
-Peak pricing is US$0.30 per million input tokens on a cache miss and US$1.20 per million output tokens, and off-peak rates are half that[^3]. Peak hours are 01:00 to 04:00 and 06:00 to 10:00 UTC on weekdays, so Australian teams pay the higher rate from midday to 3pm and 5pm to 9pm Sydney time[^3].
+Peak pricing is US$0.30 per million input tokens on a cache miss and US$1.20 per million output tokens, and off-peak rates are half that[[3]](https://api-docs.deepseek.com/quick_start/pricing). Peak hours are 01:00 to 04:00 and 06:00 to 10:00 UTC on weekdays, so Australian teams pay the higher rate from midday to 3pm and 5pm to 9pm Sydney time[[3]](https://api-docs.deepseek.com/quick_start/pricing).
 
 ## Search and Fetch for everyone
 
-DeepSeek has also opened its Search and Fetch APIs, backed by its in-house search engine, to all users at US$0.75 per 1,000 successful requests each[^1][^3]. Calls made through DeepSeek Harness, Claude Code or Codex stay free until billing starts on 1 November at 00:00 Beijing time[^3].
+DeepSeek has also opened its Search and Fetch APIs, backed by its in-house search engine, to all users at US$0.75 per 1,000 successful requests each[[1]](https://api-docs.deepseek.com/news/news261017/)[[3]](https://api-docs.deepseek.com/quick_start/pricing). Calls made through DeepSeek Harness, Claude Code or Codex stay free until billing starts on 1 November at 00:00 Beijing time[[3]](https://api-docs.deepseek.com/quick_start/pricing).
 
 ## Self-hosting notes
 
-There is no Jinja chat template in the release. DeepSeek ships a Python reference encoder and deepseek-recipe, a Rust library with Python bindings that converts Messages, Chat Completions and Responses API requests into its prompt format and parses the output back[^2]. It recommends a temperature of 1.0 and at least 256K max tokens[^2].
+There is no Jinja chat template in the release. DeepSeek ships a Python reference encoder and deepseek-recipe, a Rust library with Python bindings that converts Messages, Chat Completions and Responses API requests into its prompt format and parses the output back[[2]](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017). It recommends a temperature of 1.0 and at least 256K max tokens[[2]](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017).
 
 ## What it changes for shipping teams
 

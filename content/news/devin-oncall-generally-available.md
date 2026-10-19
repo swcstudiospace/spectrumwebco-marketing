@@ -28,23 +28,23 @@ faq:
   - q: "How well does Devin Oncall perform?"
     a: "Cognition says Devin Oncall reached 100% end-to-end success on SREGym-Lite, a 17-fault benchmark, with its fastest run at 2 minutes 21 seconds using Claude Opus 5.5. Those figures come from Cognition's own evaluation, and the public leaderboard also shows CloudThinker at 100% with GPT-6 Astra, so test it against your own incidents."
 ---
-Cognition has launched Devin Oncall as generally available, extending its Devin coding agent from writing software into keeping it running in production[^1]. Devin investigates alerts and bug reports as they arrive, works out the root cause, and can mitigate the problem or open a tested fix pull request before a human is paged[^1][^2].
+Cognition has launched Devin Oncall as generally available, extending its Devin coding agent from writing software into keeping it running in production[[1]](https://devin.ai/blog/introducing-devin-oncall). Devin investigates alerts and bug reports as they arrive, works out the root cause, and can mitigate the problem or open a tested fix pull request before a human is paged[[1]](https://devin.ai/blog/introducing-devin-oncall)[[2]](https://docs.devin.ai/product-guides/devin-oncall).
 
 ## How it handles the pager
 
-Devin Oncall comes as three products[^2]. Responders watch a stream of alerts or support and bug reports. Incidents puts Devin into your incident channel, where it investigates alongside engineers and maintains a live incident document[^1]. Reports summarise, on a schedule, which alert thresholds to tune, which issues keep recurring and which PRs Devin opened and merged[^2].
+Devin Oncall comes as three products[[2]](https://docs.devin.ai/product-guides/devin-oncall). Responders watch a stream of alerts or support and bug reports. Incidents puts Devin into your incident channel, where it investigates alongside engineers and maintains a live incident document[[1]](https://devin.ai/blog/introducing-devin-oncall). Reports summarise, on a schedule, which alert thresholds to tune, which issues keep recurring and which PRs Devin opened and merged[[2]](https://docs.devin.ai/product-guides/devin-oncall).
 
-Responders use a parent and child agent design. A hidden parent agent watches the channel and decides whether an alert is a new issue; only then does it launch a child investigation with fresh context[^1]. Cognition says that skips roughly 60% of investigations and cuts costs by more than half compared with investigating every alert[^1].
+Responders use a parent and child agent design. A hidden parent agent watches the channel and decides whether an alert is a new issue; only then does it launch a child investigation with fresh context[[1]](https://devin.ai/blog/introducing-devin-oncall). Cognition says that skips roughly 60% of investigations and cuts costs by more than half compared with investigating every alert[[1]](https://devin.ai/blog/introducing-devin-oncall).
 
-To stop the agent settling on the first plausible answer, a second review agent runs alongside Devin and checks its reasoning and tool calls for mistakes such as treating correlation as causation or treating a recent deploy as the cause rather than a lead[^1].
+To stop the agent settling on the first plausible answer, a second review agent runs alongside Devin and checks its reasoning and tool calls for mistakes such as treating correlation as causation or treating a recent deploy as the cause rather than a lead[[1]](https://devin.ai/blog/introducing-devin-oncall).
 
 ## It learns your systems
 
-Setup is a one-time step per organisation: connect at least one telemetry tool, and Devin spends usually one to two hours learning your systems and writing skills for later sessions[^2]. After that it keeps three layers of context: memory for each responder, organisation-wide skills it generates for common debugging tasks, and organisation-wide memory saved from past investigations[^1].
+Setup is a one-time step per organisation: connect at least one telemetry tool, and Devin spends usually one to two hours learning your systems and writing skills for later sessions[[2]](https://docs.devin.ai/product-guides/devin-oncall). After that it keeps three layers of context: memory for each responder, organisation-wide skills it generates for common debugging tasks, and organisation-wide memory saved from past investigations[[1]](https://devin.ai/blog/introducing-devin-oncall).
 
 ## What customers report
 
-Cognition says Devin Oncall now handles thousands of production alerts a day[^1]. It quotes AngelList saying Devin found the right root cause 3.5 times more often than its in-house tool and handled half of incidents end to end, and says RV Tech, the Rivian and Volkswagen joint venture, uses it to triage customer vehicle reports[^1]. On the SREGym-Lite benchmark, Cognition reports 100% end-to-end success, with its fastest run at 2 minutes 21 seconds on Claude Opus 5.5[^1]. These are vendor figures from Cognition's own evaluation.
+Cognition says Devin Oncall now handles thousands of production alerts a day[[1]](https://devin.ai/blog/introducing-devin-oncall). It quotes AngelList saying Devin found the right root cause 3.5 times more often than its in-house tool and handled half of incidents end to end, and says RV Tech, the Rivian and Volkswagen joint venture, uses it to triage customer vehicle reports[[1]](https://devin.ai/blog/introducing-devin-oncall). On the SREGym-Lite benchmark, Cognition reports 100% end-to-end success, with its fastest run at 2 minutes 21 seconds on Claude Opus 5.5[[1]](https://devin.ai/blog/introducing-devin-oncall). These are vendor figures from Cognition's own evaluation.
 
 ## What it changes for shipping teams
 
