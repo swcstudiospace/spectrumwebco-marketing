@@ -20,7 +20,7 @@ sources:
     url: https://www.investing.com/news/stock-market-news/chinas-minimax-launches-updated-ai-model-m31-flash-claims-major-improvements-4957342
 faq:
   - q: "What is MiniMax M3.1 Flash?"
-    a: "M3.1 Flash is the latest fast, low-cost model from Chinese AI company MiniMax, released on 19 October 2026. MiniMax pitches it at agentic work, coding, computer use and cybersecurity, and says it is available through the MiniMax API, its M Plan subscription and the MiniMax Code app."
+    a: "M3.1 Flash is the latest fast, low-cost model from Chinese AI company MiniMax, released on 19 October 2026. MiniMax pitches it at agentic work, coding, computer use and cybersecurity, and says it is available through the MiniMax API, its M Plan and the MiniMax Code app."
   - q: "Was M3.1 Flash the 'Space Bunny' model on OpenRouter?"
     a: "Yes. MiniMax says Space Bunny was an early version of M3.1 Flash and processed more than 200 trillion tokens while it ran anonymously. OpenRouter now lists Space Bunny Alpha, released there on 23 September 2026, as a stealth model revealed to be MiniMax M3.1 Flash, and says its free stealth period has ended."
   - q: "How much does M3.1 Flash cost?"
