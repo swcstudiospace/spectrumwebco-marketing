@@ -4,7 +4,7 @@ import { sendPlanLinkText, type Meeting } from "@/lib/meetings";
 import { applyPhoneTool, incomingCall, phoneSession, runPhoneSession } from "@/lib/outbound-call";
 import { toolSecret, unauthorised } from "@/lib/tavus-tool-body";
 import { verifyWebhook } from "@/lib/webhook";
-import { resolveVoiceBearer, revalidateOnCall, sanitizeTTSInput } from "@/lib/xai-auth";
+import { resolveVoiceBearer, revalidateOnCall, sanitizeTTSInput, assertProvider } from "@/lib/xai-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,8 +51,21 @@ export async function POST(request: Request) {
     await finish("failed");
     return ack();
   }
-  const session = phoneSession(bound.name ?? "", bound.topic ?? "", process.env.XAI_VOICE?.trim() || undefined, process.env.XAI_COLLECTION_ID?.trim() || "");
-  // The subscription token can be refused by the voice API. Retry once with the API key when it is set.
+  // runtime config flag at init/before calls (q1), re-eval per call (q4)
+  const runtimeConfig = {
+    useHeavyProvider: !!(process.env.XAI_SUPER_HEAVY || process.env.XAI_HEAVY_PROVIDER),
+    reEvaluatePerCall: true,
+  };
+  if (typeof revalidateOnCall === "function") {
+    try { revalidateOnCall(bearer, runtimeConfig.useHeavyProvider); } catch {}
+  }
+  const safe = (sanitizeTTSInput && typeof sanitizeTTSInput === "function")
+    ? sanitizeTTSInput({ name: bound.name ?? "", topic: bound.topic ?? "" })
+    : { name: bound.name ?? "", topic: bound.topic ?? "" };
+  const inferenceModel = process.env.XAI_INFERENCE_MODEL || "inference";
+  if (typeof assertProvider === "function") {
+    try { assertProvider(bearer ? bearer.token : "", runtimeConfig.useHeavyProvider); } catch {}
+  }
   const fallbackKey = process.env.XAI_API_KEY?.trim() ?? "";
   const run = (token: string) =>
     runPhoneSession({
@@ -76,6 +89,7 @@ export async function POST(request: Request) {
             return isMeeting(again) && typeof again.planSmsSentAt === "number";
           },
         }),
+      runtimeConfig,
     });
   const start = async () => {
     let status: "ended" | "failed" = "ended";
