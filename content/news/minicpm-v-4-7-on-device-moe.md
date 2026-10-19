@@ -5,12 +5,12 @@ date: 2026-10-19T13:35:00+11:00
 category: SI
 tags: ["OpenBMB", "MiniCPM", "Open weights", "On-device AI", "Vision-language models", "Mixture of experts"]
 image:
-  src: https://raw.githubusercontent.com/OpenBMB/MiniCPM-V/main/assets/minicpmv4.7/performance_efficiency_frontier.png
+  src: /news/minicpm-frontier-1600.png
   alt: "OpenBMB chart plotting average benchmark score against inference time for open vision-language models, with MiniCPM-V 4.7 35B-A3B and 1B marked as stars above the trend line"
   credit: "OpenBMB, official MiniCPM-V 4.7 chart, used with attribution"
   href: https://github.com/OpenBMB/MiniCPM-V
-  width: 10800
-  height: 8520
+  width: 1600
+  height: 1262
 sources:
   - title: "MiniCPM-V 4.7 technical guide (OpenBMB on GitHub)"
     url: https://github.com/OpenBMB/MiniCPM-V/blob/main/docs/minicpm_v4dot7_en.md
