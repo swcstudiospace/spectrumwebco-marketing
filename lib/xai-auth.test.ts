@@ -26,7 +26,7 @@ describe("Grok PKCE", () => {
     const fetcher = vi.fn().mockResolvedValue(Response.json({ access_token: "access-1", expires_in: 3600 }));
     vi.stubGlobal("fetch", fetcher);
     const oauth = await resolveVoiceBearer({ XAI_OAUTH_REFRESH_TOKEN: "refresh-1", XAI_API_KEY: "api-key" });
-    expect(oauth).toEqual({ token: "access-1", source: "oauth" });
+    expect(oauth).toEqual({ token: "access-1", source: "oauth", provider: "grok-super-heavy" });
     const body = new URLSearchParams(String(fetcher.mock.calls[0]?.[1]?.body));
     expect(body.get("grant_type")).toBe("refresh_token");
     expect(body.get("client_id")).toBe(XAI_CLIENT_ID);
@@ -34,7 +34,7 @@ describe("Grok PKCE", () => {
     fetcher.mockRejectedValueOnce(new Error("nope"));
     clearVoiceBearerCache();
     const fallback = await resolveVoiceBearer({ XAI_OAUTH_REFRESH_TOKEN: "refresh-2", XAI_API_KEY: "api-key" });
-    expect(fallback).toEqual({ token: "api-key", source: "api-key" });
+    expect(fallback).toEqual({ token: "api-key", source: "api-key", provider: "grok-super-heavy" });
     expect(await resolveVoiceBearer({})).toBeNull();
   });
 });

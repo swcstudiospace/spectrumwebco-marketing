@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
 vi.mock("next/server", () => ({ after: (fn: () => unknown) => fn() }));
-vi.mock("@/lib/xai-auth", () => ({ resolveVoiceBearer: vi.fn() }));
+vi.mock("@/lib/xai-auth", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/xai-auth")>();
+  return { ...actual, resolveVoiceBearer: vi.fn() };
+});
 
 import { convexCall } from "@/lib/convex/server";
 import { resolveVoiceBearer } from "@/lib/xai-auth";

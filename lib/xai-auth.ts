@@ -69,6 +69,9 @@ export function revalidateOnCall(envOrAny: any = process.env, useHeavy?: boolean
   return assertProvider(envOrAny, useHeavy);
 }
 
+export function sanitizeTTSInput(input: string): string;
+export function sanitizeTTSInput(input: object): { name: string; topic: string };
+export function sanitizeTTSInput(input: unknown): string | { name: string; topic: string };
 export function sanitizeTTSInput(input: unknown): string | { name: string; topic: string } {
   // supports string (for dial/sip sanitize, wrap) + obj (for TTS name/topic route); security sanitize always.
   if (typeof input === "string") {
@@ -179,9 +182,9 @@ export async function resolveVoiceBearer(env: Record<string, string | undefined>
       revalidateOnCall(env);
     }
   }
-  const key = isolated.source === "api-key" ? isolated.token : "";
+  const key = (isolated.source === "api-key" ? isolated.token : env.XAI_API_KEY?.trim()) || "";
   if (key) {
-    // isolate: api-key path only when no oauth; still asserted
+    // A failed subscription refresh still falls back to the API key.
     return { token: key, source: "api-key" as const, provider: getProvider(env) };
   }
   return null;
