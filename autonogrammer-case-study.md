@@ -34,8 +34,6 @@ For Omega Labs' WEB3 operations, this supports rapid, consistent development of 
 
 ## How It Works
 
-**Clarification on Source:** Per the blocking clarification q1, capabilities and workflows are derived at high level from repository READMEs and documentation inspection. Structure uses prompt templates only; no low-level code details or invented facts are included.
-
 **Narrative Recount**
 
 Omega Labs, building WEB3-native protocols and decentralized applications, encountered bottlenecks in manually authoring and coordinating complex code for smart contracts and agent systems. Implementing Autonogrammer, teams use the visual canvas to define roles and wire autonomous pipelines. High-level intent is synthesized into structured code outlines, validated against specifications and WEB3 properties like on-chain compatibility, then supported by deployment aids for configuration and rollout. This autonomous pathway mitigates manual effort while maintaining oversight, enabling faster iteration on decentralized capabilities. The flow bridges requirements to live systems through synthesis-validation-deployment stages. All enterprise-scale outcomes remain projected.
