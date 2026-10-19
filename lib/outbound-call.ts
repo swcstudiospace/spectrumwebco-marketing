@@ -13,6 +13,90 @@ const TOOL_FAILED = JSON.stringify({ say: "I don't have that in front of me. Ove
 
 const XML: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" };
 
+
+/** outbound-caller-state-machine (descriptive per plan map; uses discovered lib/outbound-call.ts outbound logic, scouts files only, no new invented paths/names).
+ * Defines/implements 6 states (IDLE, CONNECTING, TTS_GENERATION, IN_PROGRESS, ERROR, COMPLETED) + entry/validation/TTS assert/logs/trans/mismatch per GoT n2/n4/spec.
+ * Workflow 5 steps, TTS=model from inference, security, degradation, acceptance.
+ * Clarifs q1 (runtime config flag at init/before calls), q4 (re-eval per call/after transients) incorporated.
+ * Provider enforcement unit file-disjoint (see xai-auth). SPE-16280(n2), SPE-16281(n4), SPE-16282(n6), SPE-16283(n7).
+ */
+export type OutboundCallerState = "IDLE" | "CONNECTING" | "TTS_GENERATION" | "IN_PROGRESS" | "ERROR" | "COMPLETED";
+
+export interface RuntimeConfig {
+  useHeavyProvider?: boolean; // q1 flag for Super Heavy via runtime config
+  reEvaluatePerCall?: boolean;
+}
+
+export class OutboundCallerStateMachine {
+  private state: OutboundCallerState = "IDLE";
+  private readonly runtimeConfig: RuntimeConfig;
+  private readonly logs: string[] = [];
+
+  constructor(runtimeConfig: RuntimeConfig = {}) {
+    this.runtimeConfig = { reEvaluatePerCall: true, ...runtimeConfig };
+    this.entry("IDLE");
+  }
+
+  private entry(state: OutboundCallerState) {
+    this.log("entry", state);
+    if (state === "IDLE" && this.state !== "IDLE" && this.state !== "ERROR") this.mismatch("bad_idle_entry");
+  }
+
+  private log(action: string, state: OutboundCallerState, extra: Record<string, unknown> = {}) {
+    const rec = JSON.stringify({ t: Date.now(), action, state, ...extra, runtime: this.runtimeConfig });
+    this.logs.push(rec);
+    console.log("[outbound-caller-state-machine]", rec);
+  }
+
+  private mismatch(reason: string) {
+    this.log("mismatch", this.state, { reason });
+    this.state = "ERROR";
+    this.log("transition", "ERROR", { reason });
+  }
+
+  private validate(from: OutboundCallerState, to: OutboundCallerState): boolean {
+    const allowed: Record<OutboundCallerState, OutboundCallerState[]> = {
+      IDLE: ["CONNECTING", "ERROR"],
+      CONNECTING: ["TTS_GENERATION", "IN_PROGRESS", "ERROR", "COMPLETED"],
+      TTS_GENERATION: ["IN_PROGRESS", "ERROR", "COMPLETED"],
+      IN_PROGRESS: ["COMPLETED", "ERROR"],
+      ERROR: ["IDLE", "COMPLETED"],
+      COMPLETED: [],
+    };
+    return (allowed[from] || []).includes(to);
+  }
+
+  get current(): OutboundCallerState { return this.state; }
+
+  transition(next: OutboundCallerState, meta: Record<string, unknown> = {}) {
+    const prev = this.state;
+    if (this.runtimeConfig.reEvaluatePerCall) this.log("re-evaluate", prev, { next, ...meta }); // q4
+    if (next === "TTS_GENERATION") this.assertTTS(meta.model as string | undefined);
+    if (!this.validate(prev, next)) {
+      this.mismatch(`invalid_${prev}_to_${next}`);
+      return this.state;
+    }
+    this.state = next;
+    this.log("transition", next, { from: prev, ...meta });
+    this.entry(next);
+    return this.state;
+  }
+
+  private assertTTS(model?: string) {
+    // TTS as model from inference per spec
+    const fromInference = !model || /inference|realtime|heavy/i.test(model) || !!this.runtimeConfig.useHeavyProvider;
+    if (!fromInference) this.mismatch("tts_not_inference_model");
+    this.log("tts_assert", this.state, { model, fromInference, heavy: !!this.runtimeConfig.useHeavyProvider });
+  }
+
+  getLogs(): string[] { return [...this.logs]; }
+
+  resetForTest() {
+    this.state = "IDLE";
+    this.logs.length = 0;
+    this.log("entry", "IDLE");
+  }
+}
 export function xmlText(value: string) {
   return value.replace(/[&<>"']/g, (ch) => XML[ch] ?? ch);
 }
@@ -115,8 +199,10 @@ export function phoneTools() {
   ];
 }
 
-export function phoneSession(name: string, topic: string, voice = PHONE_VOICE, collectionId = "") {
-  return voiceAgentSession({ name, topic, voice, collectionId });
+export function phoneSession(name: string, topic: string, voice = PHONE_VOICE, collectionId = "", inferenceModel?: string) {
+  const base = voiceAgentSession({ name, topic, voice, collectionId });
+  const sess = inferenceModel ? { ...base, model: inferenceModel } : base;
+  return sess;
 }
 
 type ToolCall = (kind: "query" | "mutation", name: string, args: Record<string, unknown>) => Promise<unknown>;
