@@ -122,14 +122,18 @@ export function voiceAgentTokens(instructions: string) {
   return Math.round(instructions.length / 4);
 }
 
-export function voiceAgentSession(input: { name: string; topic: string; voice?: string; collectionId?: string }) {
+export function voiceAgentSession(input: { name: string; topic: string; voice?: string; collectionId?: string; model?: string }) {
   const instructions = voiceAgentInstructions(input.name, input.topic);
-  return {
+  const base = {
     voice: input.voice || "eve",
     instructions,
     turn_detection: { type: "server_vad" },
     tools: voiceAgentTools(input.collectionId ?? ""),
   };
+  if (input.model) {
+    return { ...base, model: input.model };
+  }
+  return base;
 }
 
 export function voiceAgentReady(instructions: string) {

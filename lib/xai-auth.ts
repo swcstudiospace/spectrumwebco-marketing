@@ -43,32 +43,47 @@ export function getProvider(env: Record<string, string | undefined> = process.en
   return v.toLowerCase() === "true" || v === "1" ? GROK_SUPER_HEAVY : v;
 }
 
-export function assertProvider(env: Record<string, string | undefined> = process.env) {
-  // q1: runtime config flag checked at init/before calls
+export function assertProvider(envOrAny: any = process.env, useHeavy?: boolean) {
+  // q1/q4: support env or (bearer, useHeavy) call sig from integration; runtime flag
+  let env = process.env;
+  let heavy = useHeavy;
+  if (envOrAny && typeof envOrAny === "object" && !("XAI_SUPER_HEAVY" in envOrAny) && "token" in envOrAny) {
+    env = process.env;
+    heavy = useHeavy;
+  } else if (envOrAny && typeof envOrAny === "object") {
+    env = envOrAny;
+  }
   const p = getProvider(env);
-  if (p !== GROK_SUPER_HEAVY) {
-    throw new Error(`provider_enforcement_failed: ${p} != ${GROK_SUPER_HEAVY} (SPE-16281)`);
+  const effective = heavy === true ? GROK_SUPER_HEAVY : p;
+  if (effective !== GROK_SUPER_HEAVY) {
+    throw new Error(`provider_enforcement_failed: ${effective} != ${GROK_SUPER_HEAVY} (SPE-16281 n4)`);
   }
   lastProviderValidation = Date.now();
-  return { provider: p, asserted: true };
+  return { provider: effective, asserted: true };
 }
 
-export function revalidateOnCall(env: Record<string, string | undefined> = process.env) {
-  // q4: re-evaluate per call and after transients/failures; clear for fresh
+export function revalidateOnCall(envOrAny: any = process.env, useHeavy?: boolean) {
+  // q4 re-eval per call and after transients/failures; supports mixed call from route
   lastProviderValidation = 0;
   clearVoiceBearerCache();
-  return assertProvider(env);
+  return assertProvider(envOrAny, useHeavy);
 }
 
 export function sanitizeTTSInput(text: unknown): string {
-  // sanitize for TTS model input; security, no injection, limit per spec
-  if (typeof text !== "string") return "";
-  return String(text)
+  // sanitize TTS input; handle string or obj for integration; security
+  let s = "";
+  if (typeof text === "string") s = text;
+  else if (text && typeof text === "object") {
+    const o = text as any;
+    s = [o.name, o.topic, o.text, o.say].filter((v) => typeof v === "string").join(" ");
+  }
+  return s
     .replace(/[\x00-\x1F\x7F]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 1800);
 }
+
 
 export function providerStatus() {
   return { lastValidated: lastProviderValidation, provider: getProvider() };

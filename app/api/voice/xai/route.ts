@@ -63,6 +63,7 @@ export async function POST(request: Request) {
     ? sanitizeTTSInput({ name: bound.name ?? "", topic: bound.topic ?? "" })
     : { name: bound.name ?? "", topic: bound.topic ?? "" };
   const inferenceModel = process.env.XAI_INFERENCE_MODEL || "inference";
+  const session = phoneSession(safe.name, safe.topic, process.env.XAI_VOICE?.trim() || undefined, process.env.XAI_COLLECTION_ID?.trim() || "", inferenceModel);
   if (typeof assertProvider === "function") {
     try { assertProvider(bearer ? bearer.token : "", runtimeConfig.useHeavyProvider); } catch {}
   }

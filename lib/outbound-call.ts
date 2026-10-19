@@ -200,9 +200,7 @@ export function phoneTools() {
 }
 
 export function phoneSession(name: string, topic: string, voice = PHONE_VOICE, collectionId = "", inferenceModel?: string) {
-  const base = voiceAgentSession({ name, topic, voice, collectionId });
-  const sess = inferenceModel ? { ...base, model: inferenceModel } : base;
-  return sess;
+  return voiceAgentSession({ name, topic, voice, collectionId, model: inferenceModel });
 }
 
 type ToolCall = (kind: "query" | "mutation", name: string, args: Record<string, unknown>) => Promise<unknown>;
