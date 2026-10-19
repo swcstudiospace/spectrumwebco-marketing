@@ -34,7 +34,11 @@ For Omega Labs this enables authorized, repeatable security testing of decentral
 
 **Narrative Recount**
 
-Omega Labs security work was fragmented across notes and tools. With Purple Team, an authorized target is declared with written permission. The connected agent (Claude Code, Codex, Hermes, etc.) drives the kill chain from the War Room or CLI. Each observation is paired with its expected detection and a verdict, all written to a single posture ledger. The target remains untouched. The framework supports web, CTF, source, and smart contract domains. It is a multi-agent offensive-security framework built to turn the AI coding agent you already run into a zero-day hunter. Your agent is the brain; Purple Team is the war machine bolted around it.
+Omega Labs security work was fragmented across notes and tools. With Purple Team, an authorized target is declared with written permission. The connected agent (Claude Code, Codex, Hermes, etc.) drives the kill chain from the War Room or CLI. Each observation is paired with its expected detection and a verdict, all written to a single posture ledger. The target remains untouched.
+
+Purple Team is a multi-agent offensive-security framework, built to turn the AI coding agent you already run into a zero-day hunter. Your AI coding agent is already a hacker — Purple Team hands it an arsenal. Point it at an authorized target and the kill chain runs itself: recon → exploit → report, from a browser War Room or the CLI, driven by the agent you're already signed into. No new API keys, no cloud tenant, no second bill. Your agent is the brain; Purple Team is the war machine bolted around it. Self-hosted storm. Keyless warfare.
+
+The framework supports web apps, CTF, source code, and smart contracts. Every number recomputes from committed data.
 
 **Operational Workflow**
 
@@ -87,4 +91,4 @@ No. It uses the AI coding agent the team is already signed into (Claude Code, Co
 
 Teams gain a reproducible, keyless way to run coordinated offensive security testing with auditable records, reducing reliance on siloed tools and manual coordination for WEB3 and enterprise targets.
 
-**META suggestions:** Use keywords such as "multi-agent offensive security", "keyless red teaming", "posture ledger", "written permission", "war room". Structure with direct questions and benefits. Target queries on authorized security testing for WEB3.
+**META suggestions:** Use keywords such as "multi-agent offensive security", "keyless red teaming", "posture ledger", "written permission", "war room", "zero-day hunter". Structure with direct questions and benefits. Target queries on authorized security testing for WEB3.
