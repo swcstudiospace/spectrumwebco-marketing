@@ -6,10 +6,10 @@ current_phase: 39
 current_phase_name: Production SMS Enablement
 status: paused
 stopped_at: Phase 47 (News Stage Parity) complete and verified passed 8/8 on 2026-10-18. Phase 45 EX-03 was executed 2026-10-15. Phases 38-42 still need the owner (live calls, SMS credentials, real phone); phase 38's spoken check is graded on the phase 40 call. Phase 44 stays human_needed. v2.2 stays open. No audit, complete, or cleanup.
-last_updated: "2026-10-19T02:19:28.543Z"
+last_updated: "2026-10-19T02:37:34.226Z"
 last_activity: 2026-10-19
 last_activity_desc: Phase 47 shipped for review; position returned to the phase 39 owner checkpoint
-state_head: 94dd764ecb3f998f79aab47012c25a8cd2dc587b
+state_head: 9680385526ec6038106f685ed627698a2c4f40b7
 progress:
   total_phases: 15
   completed_phases: 8
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-10-13)
 ## Current Position
 
 Phase: 39 — Production SMS Enablement (next incomplete phase; it cannot run without the owner)
-Plan: 2 plans, both `autonomous: false`. Plan 01 task 1 (read-only starting point) is already recorded. Phase 38 is executed; its spoken check is graded on the phase 40 call
+Plan: 2 plans, both `autonomous: false`. Plan 01 resumes at task 1: the saved starting point predates the Twilio move and lists the old MOBILE_MESSAGE_* names, so production's commit and the three TWILIO_* names must be re-recorded first. Phase 38 is executed; its spoken check is graded on the phase 40 call
 Status: paused
 Last activity: 2026-10-19 — Phase 47 shipped for review; position returned to the phase 39 owner checkpoint
 
