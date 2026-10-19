@@ -43,9 +43,12 @@ export async function POST(request: Request) {
     return ack();
   }
   if (!bound || bound.ok !== true) return ack();
-  const bearer = await resolveVoiceBearer();
+  const finish = (status: "ended" | "failed") =>
+    convexCall("mutation", "voice:finishOutbound", { secret: toolSecret(), meetingId: incoming.meetingId, status }).catch(() => undefined);
+  const bearer = await resolveVoiceBearer().catch(() => null);
   if (!bearer) {
     console.error("outbound voice failed", { hop: "config" });
+    await finish("failed");
     return ack();
   }
   const session = phoneSession(bound.name ?? "", bound.topic ?? "", process.env.XAI_VOICE?.trim() || undefined, process.env.XAI_COLLECTION_ID?.trim() || "");
@@ -84,8 +87,9 @@ export async function POST(request: Request) {
     } catch (err) {
       status = "failed";
       console.error("outbound voice failed", { hop: "session", reason: err instanceof Error ? err.name : "session" });
+    } finally {
+      await finish(status);
     }
-    await convexCall("mutation", "voice:finishOutbound", { secret: toolSecret(), meetingId: incoming.meetingId, status }).catch(() => undefined);
   };
   try {
     after(() => start());

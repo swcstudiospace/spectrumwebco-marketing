@@ -170,4 +170,37 @@ describe("phone session", () => {
     });
     expect(fake.sent.some((line) => line.includes("Time is nearly up"))).toBe(true);
   });
+
+  it("rejects when the socket closes before it opens", async () => {
+    const socket = {
+      addEventListener(type: string, listener: (event: { data?: unknown }) => void) {
+        if (type === "close") listener({});
+      },
+      send() {},
+      close() {},
+    };
+    await expect(runPhoneSession({
+      callId: "call-1",
+      apiKey: "key",
+      session: {},
+      onTool: async () => "{}",
+      connect: () => socket,
+    })).rejects.toThrow("voice_socket_closed");
+  });
+
+  it("settles after the grace when the socket ignores close", async () => {
+    const fake = fakeSocket();
+    const close = vi.fn();
+    await runPhoneSession({
+      callId: "call-1",
+      apiKey: "key",
+      session: {},
+      onTool: async () => "{}",
+      connect: () => ({ ...fake.socket, close }),
+      wrapUpAfterMs: 5,
+      closeAfterMs: 10,
+      closeGraceMs: 10,
+    });
+    expect(close).toHaveBeenCalledOnce();
+  });
 });

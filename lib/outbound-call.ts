@@ -256,6 +256,7 @@ export async function runPhoneSession(input: {
   connect?: (url: string, headers: Record<string, string>) => PhoneSocket;
   wrapUpAfterMs?: number;
   closeAfterMs?: number;
+  closeGraceMs?: number;
 }) {
   if (!input.apiKey || !input.callId) return;
   const url = `wss://api.x.ai/v1/realtime?call_id=${encodeURIComponent(input.callId)}`;
@@ -264,20 +265,29 @@ export async function runPhoneSession(input: {
   await new Promise<void>((resolve, reject) => {
     ws.addEventListener("open", () => resolve());
     ws.addEventListener("error", () => reject(new Error("voice_socket")));
+    ws.addEventListener("close", () => reject(new Error("voice_socket_closed")));
   });
   ws.send(JSON.stringify({ type: "session.update", session: input.session }));
   ws.send(JSON.stringify({ type: "response.create" }));
-  const wrapUp = setTimeout(
-    () => ws.send(JSON.stringify({ type: "response.create", response: { instructions: WRAP_UP } })),
-    input.wrapUpAfterMs ?? WRAP_UP_AFTER_MS,
-  );
-  const hangUp = setTimeout(() => ws.close(), input.closeAfterMs ?? CLOSE_AFTER_MS);
   await new Promise<void>((resolve) => {
-    ws.addEventListener("close", () => {
+    let grace: NodeJS.Timeout | undefined;
+    const settle = () => {
       clearTimeout(wrapUp);
       clearTimeout(hangUp);
+      clearTimeout(grace);
       resolve();
-    });
+    };
+    const wrapUp = setTimeout(
+      () => ws.send(JSON.stringify({ type: "response.create", response: { instructions: WRAP_UP } })),
+      input.wrapUpAfterMs ?? WRAP_UP_AFTER_MS,
+    );
+    const hangUp = setTimeout(() => {
+      ws.close();
+      // A close event may never arrive; the route's maxDuration (800s) would kill the function before finishOutbound runs.
+      grace = setTimeout(settle, input.closeGraceMs ?? 15_000);
+    }, input.closeAfterMs ?? CLOSE_AFTER_MS);
+    ws.addEventListener("close", settle);
+    ws.addEventListener("error", settle);
     ws.addEventListener("message", (event: { data?: unknown }) => {
       let parsed: unknown;
       try {

@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
 vi.mock("next/server", () => ({ after: (fn: () => unknown) => fn() }));
+vi.mock("@/lib/xai-auth", () => ({ resolveVoiceBearer: vi.fn() }));
 
 import { convexCall } from "@/lib/convex/server";
+import { resolveVoiceBearer } from "@/lib/xai-auth";
 import { POST } from "./route";
 
 const call = vi.mocked(convexCall);
@@ -45,5 +47,13 @@ describe("xAI SIP webhook", () => {
     const ignored = await POST(request(PAYLOAD));
     expect(ignored.status).toBe(200);
     expect(call).toHaveBeenCalledWith("mutation", "voice:bindPhoneCall", expect.objectContaining({ meetingId: "k1", xaiCallId: "call-1" }));
+  });
+
+  it("finishes a bound call as failed when the voice bearer is unavailable", async () => {
+    vi.mocked(resolveVoiceBearer).mockResolvedValueOnce(null);
+    call.mockResolvedValueOnce({ ok: true, name: "Sam", topic: "intake" });
+    call.mockResolvedValueOnce(undefined);
+    expect((await POST(request(PAYLOAD))).status).toBe(200);
+    expect(call).toHaveBeenCalledWith("mutation", "voice:finishOutbound", expect.objectContaining({ meetingId: "k1", status: "failed" }));
   });
 });
