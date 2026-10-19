@@ -151,7 +151,6 @@ export async function workflowStepsOrchestrator(config: {
     throw err;
   }
 }
-
 export function xmlText(value: string) {
   return value.replace(/[&<>"']/g, (ch) => XML[ch] ?? ch);
 }
@@ -302,6 +301,7 @@ export async function applyPhoneTool(
     const plan = lookupPlan(planId);
     if (!plan) return said("I don't have that plan. I'll leave it for Ove.");
     if (ctx.conversationId) {
+
   if (name === "compare_shapes") {
     const plan = lookupPlan(planId);
     if (!plan) return said("I don't have that plan. I'll leave it for Ove.");
