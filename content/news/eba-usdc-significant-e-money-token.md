@@ -21,15 +21,15 @@ faq:
   - q: "Do businesses accepting USDC in Europe need to change anything?"
     a: "The EBA announcement places new obligations on the issuer, not on merchants or app builders. Teams building EU payment flows should still note that USDC's reserves and redemption plans will now sit under direct EU-level supervision, and factor that into which stablecoins they support."
 ---
-The European Banking Authority has classified USDC as a significant e-money token under the EU's Markets in Crypto-Assets Regulation (MiCA)[^1]. Of the 45 e-money tokens notified in the EU, USDC is the first to be given that status[^1].
+The European Banking Authority has classified USDC as a significant e-money token under the EU's Markets in Crypto-Assets Regulation (MiCA)[[1]](https://www.eba.europa.eu/publications-and-media/press-releases/eba-classifies-usdc-first-significant-e-money-token-european-union). Of the 45 e-money tokens notified in the EU, USDC is the first to be given that status[[1]](https://www.eba.europa.eu/publications-and-media/press-releases/eba-classifies-usdc-first-significant-e-money-token-european-union).
 
 ## Who supervises what from 12 November
 
-From 12 November 2026, USDC comes under the dual supervision MiCA sets for significant tokens[^1]. The EBA takes direct responsibility for USDC's own funds, reserve assets, liquidity requirements and recovery and redemption plans, which France's Autorité de Contrôle Prudentiel et de Résolution (ACPR) currently oversees[^1]. The ACPR keeps governance, qualifying holdings, fit and proper assessment, outsourcing and conflicts of interest[^1].
+From 12 November 2026, USDC comes under the dual supervision MiCA sets for significant tokens[[1]](https://www.eba.europa.eu/publications-and-media/press-releases/eba-classifies-usdc-first-significant-e-money-token-european-union). The EBA takes direct responsibility for USDC's own funds, reserve assets, liquidity requirements and recovery and redemption plans, which France's Autorité de Contrôle Prudentiel et de Résolution (ACPR) currently oversees[[1]](https://www.eba.europa.eu/publications-and-media/press-releases/eba-classifies-usdc-first-significant-e-money-token-european-union). The ACPR keeps governance, qualifying holdings, fit and proper assessment, outsourcing and conflicts of interest[[1]](https://www.eba.europa.eu/publications-and-media/press-releases/eba-classifies-usdc-first-significant-e-money-token-european-union).
 
 ## A cross-Atlantic link
 
-USDC is issued in the EU by Circle Internet Financial Europe SAS and in the US by Circle Internet Financial, LLC[^1]. To supervise that cross-border setup, the EBA has signed a memorandum of understanding with the New York State Department of Financial Services to share information[^1][^2].
+USDC is issued in the EU by Circle Internet Financial Europe SAS and in the US by Circle Internet Financial, LLC[[1]](https://www.eba.europa.eu/publications-and-media/press-releases/eba-classifies-usdc-first-significant-e-money-token-european-union). To supervise that cross-border setup, the EBA has signed a memorandum of understanding with the New York State Department of Financial Services to share information[[1]](https://www.eba.europa.eu/publications-and-media/press-releases/eba-classifies-usdc-first-significant-e-money-token-european-union)[[2]](https://www.theblock.co/news/regulation/2026-10-15-eba-designates-circles-usdc-as-the-eus-first-significant-e-money-token-418637).
 
 ## What it changes for shipping teams
 

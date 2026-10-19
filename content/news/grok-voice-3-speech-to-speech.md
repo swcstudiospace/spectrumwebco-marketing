@@ -30,21 +30,21 @@ faq:
   - q: "Who is using Grok Voice 3.0 in production?"
     a: "SpaceXSI says it handles millions of conversations a day in Tesla vehicles and powers Starlink call centres that take 20,000 calls a day across several languages. It says about 70% of those Starlink calls are resolved with no human involved. These are the company's own figures."
 ---
-SpaceXSI, the company formerly known as xAI, has released Grok Voice 3.0, a speech-to-speech model for real-time voice agents[^1][^3]. It ranks first on Artificial Analysis's Speech-to-Speech Index, answers in under a second, and costs the same US$0.08 a minute as the model it replaces[^1].
+SpaceXSI, the company formerly known as xAI, has released Grok Voice 3.0, a speech-to-speech model for real-time voice agents[[1]](https://x.ai/news/grok-voice-3)[[3]](https://siliconangle.com/2026/10/14/grok-voice-3-0-from-spacexsi-outscores-openai-and-google-on-speech-to-speech-index/). It ranks first on Artificial Analysis's Speech-to-Speech Index, answers in under a second, and costs the same US$0.08 a minute as the model it replaces[[1]](https://x.ai/news/grok-voice-3).
 
 ## The numbers
 
-In Artificial Analysis's testing, Grok Voice 3.0 scored 86.9 on the Speech-to-Speech Index, which combines spoken reasoning, a support-call test called τ-Voice, and preference and task success from blind head-to-head calls[^1]. OpenAI's GPT-Live-1 scored 83.2 and Google's Gemini 3.8 Live 82.6[^1][^3]. It also scored 97% on Full Duplex Bench, which measures how naturally a model handles pauses, turn-taking and interruptions[^1].
+In Artificial Analysis's testing, Grok Voice 3.0 scored 86.9 on the Speech-to-Speech Index, which combines spoken reasoning, a support-call test called τ-Voice, and preference and task success from blind head-to-head calls[[1]](https://x.ai/news/grok-voice-3). OpenAI's GPT-Live-1 scored 83.2 and Google's Gemini 3.8 Live 82.6[[1]](https://x.ai/news/grok-voice-3)[[3]](https://siliconangle.com/2026/10/14/grok-voice-3-0-from-spacexsi-outscores-openai-and-google-on-speech-to-speech-index/). It also scored 97% on Full Duplex Bench, which measures how naturally a model handles pauses, turn-taking and interruptions[[1]](https://x.ai/news/grok-voice-3).
 
-It is not first on everything. On τ-Voice, which tests support calls with accents, background noise and interruptions, it scored 71.6% against GPT-Live-1's 74.5%; SpaceXSI's argument is that it gets there with about 40% lower latency[^1]. Artificial Analysis also puts its cost per task on Big Bench Audio at about US$0.025, against US$0.030 for GPT-Live-1[^1].
+It is not first on everything. On τ-Voice, which tests support calls with accents, background noise and interruptions, it scored 71.6% against GPT-Live-1's 74.5%; SpaceXSI's argument is that it gets there with about 40% lower latency[[1]](https://x.ai/news/grok-voice-3). Artificial Analysis also puts its cost per task on Big Bench Audio at about US$0.025, against US$0.030 for GPT-Live-1[[1]](https://x.ai/news/grok-voice-3).
 
 ## Already on the phones
 
-SpaceXSI says the model handles millions of conversations a day in Tesla vehicles and runs Starlink's call centres, which take 20,000 calls a day[^1]. It says about 70% of those calls finish with no human involved, and one in four sales calls ends in a purchase before the caller hangs up[^1]. Those are the company's own figures.
+SpaceXSI says the model handles millions of conversations a day in Tesla vehicles and runs Starlink's call centres, which take 20,000 calls a day[[1]](https://x.ai/news/grok-voice-3). It says about 70% of those calls finish with no human involved, and one in four sales calls ends in a purchase before the caller hangs up[[1]](https://x.ai/news/grok-voice-3). Those are the company's own figures.
 
 ## No migration work
 
-Agents using the grok-voice-latest alias were moved to the new model automatically, and the API is unchanged[^2]. Grok Voice 2.0 is now deprecated, so anyone who pinned it should switch the model name to grok-voice-3.0[^2].
+Agents using the grok-voice-latest alias were moved to the new model automatically, and the API is unchanged[[2]](https://docs.x.ai/developers/release-notes). Grok Voice 2.0 is now deprecated, so anyone who pinned it should switch the model name to grok-voice-3.0[[2]](https://docs.x.ai/developers/release-notes).
 
 ## What it changes for shipping teams
 
