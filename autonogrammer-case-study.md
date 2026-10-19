@@ -34,11 +34,7 @@ For Omega Labs this enables rapid construction of autonomous workflows for proto
 
 **Narrative Recount**
 
-Omega Labs teams were manually stitching together planner, architect, and coder steps for WEB3 agent systems. With Autonogrammer they use the visual canvas to place role cards, connect them into pipelines, and execute the entire flow with parallel agents powered by the opencode engine. High-level descriptions are interpreted into structured workflows that the connected agents carry out. The result is faster iteration on complex multi-step tasks while keeping the underlying engine current.
-
-**Sources & Methodology**
-
-Technical capabilities are taken at high level directly from the Autonogrammer (OpenFlow) project README and documentation. Structure follows the agreed prompt template. No low-level source code or implementation details beyond publicly described high-level behavior are included.
+Omega Labs teams were manually stitching together planner, architect, and coder steps for WEB3 agent systems. With Autonogrammer they use the visual canvas to place role cards, connect them into pipelines, and execute the entire flow with parallel agents powered by the opencode engine. High-level descriptions are interpreted into structured workflows that the connected agents carry out. The result is faster iteration on complex multi-step tasks while keeping the underlying engine current. OpenFlow is its own project built on — and ships as a fork of — opencode, whose headless engine drives the agents underneath.
 
 **Operational Workflow**
 

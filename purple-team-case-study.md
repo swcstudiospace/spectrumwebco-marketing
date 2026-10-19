@@ -34,11 +34,7 @@ For Omega Labs this enables authorized, repeatable security testing of decentral
 
 **Narrative Recount**
 
-Omega Labs security work was fragmented across notes and tools. With Purple Team, an authorized target is declared with written permission. The connected agent (Claude Code, Codex, Hermes, etc.) drives the kill chain from the War Room or CLI. Each observation is paired with its expected detection and a verdict, all written to a single posture ledger. The target remains untouched. The framework supports web, CTF, source, and smart contract domains.
-
-**Sources & Methodology**
-
-Technical capabilities are taken at high level directly from the Purple Team project README and documentation. Structure follows the agreed prompt template. No low-level source code or implementation details beyond publicly described high-level behavior are included.
+Omega Labs security work was fragmented across notes and tools. With Purple Team, an authorized target is declared with written permission. The connected agent (Claude Code, Codex, Hermes, etc.) drives the kill chain from the War Room or CLI. Each observation is paired with its expected detection and a verdict, all written to a single posture ledger. The target remains untouched. The framework supports web, CTF, source, and smart contract domains. It is a multi-agent offensive-security framework built to turn the AI coding agent you already run into a zero-day hunter. Your agent is the brain; Purple Team is the war machine bolted around it.
 
 **Operational Workflow**
 
