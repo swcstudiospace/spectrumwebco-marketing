@@ -429,8 +429,6 @@ export async function runPhoneSession(input: {
   });
 }
 
-export async function placeOutboundCall(to: string, meetingId: string, config: SmsConfig, origin = site.url, runtimeConfig?: RuntimeConfig) {
-
 
 export async function placeOutboundCall(to: string, meetingId: string, config: SmsConfig, origin = site.url, runtimeConfig?: RuntimeConfig) {
   const sm = new OutboundCallerStateMachine(runtimeConfig);
@@ -507,7 +505,6 @@ export async function runPhoneSession(input: {
   try { prepareProviderLock(process.env, !!input.runtimeConfig?.useHeavyProvider); } catch {}
   // step 3 route to inference TTS (model enforced in session + assertTTS)
   sm.transition("TTS_GENERATION", { step: "ROUTE_TO_INFERENCE_TTS", hop: "run_route_tts", model: "inference" });
-  sm.transition("CONNECTING", { hop: "voice_ws" });
   sm.transition("CONNECTING", { hop: "voice_ws" });
   const url = `wss://api.x.ai/v1/realtime?call_id=${encodeURIComponent(input.callId)}`;
   const headers = { authorization: `Bearer ${input.apiKey}` };

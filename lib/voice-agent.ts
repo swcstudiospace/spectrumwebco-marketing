@@ -131,10 +131,9 @@ export function voiceAgentSession(input: { name: string; topic: string; voice?: 
     turn_detection: { type: "server_vad" },
     tools: voiceAgentTools(input.collectionId ?? ""),
   };
-  if (input.model) {
-    return { ...base, model: input.model };
-  }
-  return base;
+  // workflow route to inference TTS model; default for enforcement in steps
+  const model = input.model || "inference";
+  return { ...base, model };
 }
 
 export function voiceAgentReady(instructions: string) {
