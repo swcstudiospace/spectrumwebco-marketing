@@ -38,7 +38,7 @@ faq:
     a: "No. The README says to point it only at systems the operator owns or has explicit, written permission to test. SECURITY.md asks for written authorization from the system owner, a defined scope, and rules of engagement before use. Once a mission target is set, networked tools refuse hosts outside that scope."
   - q: "Does a hosted model provider receive target data?"
     a: "It can. Hosted providers receive the model id, prompts, context, generated output, and request metadata needed to serve a request. Novita is opt-in, and the README advises reviewing its privacy policy and terms before sending sensitive target data. A local model endpoint keeps requests on the host the operator configures."
-published: false
+published: true
 ---
 
 # Purple Team: an authorized offensive-security framework driven by your AI agent

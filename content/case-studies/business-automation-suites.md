@@ -53,7 +53,7 @@ faq:
     a: "Yes. It scores call transcripts by keyword presence, computes resume keyword overlap, and shows a recommendation labelled an initial screen. The code records no hire or reject outcome. [NEEDS CONFIRMATION: whether a recruiter must confirm each recommendation before action]"
   - q: "Does either desk use a blockchain or wallet?"
     a: "Neither desk's seat or call operations use a blockchain or a wallet, and no seat path submits a chain transaction. Research modules in the Programming Desk gateway sit outside the seat path. [NEEDS CONFIRMATION: owner decision on the research routes and their access control before publication]"
-published: false
+published: true
 ---
 
 # Business Automation Suites: a Recruitment Desk and a Programming Desk

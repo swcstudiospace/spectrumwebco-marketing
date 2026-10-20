@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { parseProductCaseStudy } from "@/lib/product-case-studies";
+import { caseStudySchema, caseStudiesIndexSchema } from "@/lib/schema";
+
+const minimalBody = `
+## First section
+
+One.
+
+## Second section
+
+Two.
+`;
+
+const front = `---
+title: Test product use case
+product: Test
+summary: Summary text for the study.
+problem: A problem statement.
+seoTitle: Test SEO title
+seoDescription: Test SEO description for search and answer engines.
+modified: 2026-10-20
+tags:
+  - test
+sources:
+  - title: README
+    path: README.md
+faq:
+  - q: Question?
+    a: Answer.
+published: true
+---
+`;
+
+describe("case study JSON-LD", () => {
+  it("includes Article, FAQ, speakable, and PDF encoding", () => {
+    const study = parseProductCaseStudy("test-product", front + minimalBody);
+    const graph = caseStudySchema(study) as { "@graph": Record<string, unknown>[] };
+    const types = graph["@graph"].map((node) => node["@type"]);
+    expect(types).toContain("Article");
+    expect(types).toContain("FAQPage");
+    const article = graph["@graph"].find((n) => n["@type"] === "Article") as Record<string, unknown>;
+    expect(article?.speakable).toBeTruthy();
+    const encoding = article?.encoding as Record<string, string>;
+    expect(encoding?.encodingFormat).toBe("application/pdf");
+    expect(String(encoding?.contentUrl)).toContain("/api/case-studies/test-product/pdf");
+  });
+
+  it("builds ItemList for the index", () => {
+    const study = parseProductCaseStudy("test-product", front + minimalBody);
+    const graph = caseStudiesIndexSchema([study]) as { "@graph": Record<string, unknown>[] };
+    const page = graph["@graph"].find((n) => n["@type"] === "CollectionPage") as Record<string, unknown>;
+    const main = page?.mainEntity as Record<string, unknown>;
+    expect(main?.["@type"]).toBe("ItemList");
+    expect(main?.numberOfItems).toBe(1);
+  });
+});

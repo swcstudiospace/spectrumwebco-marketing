@@ -21,7 +21,7 @@ faq:
     a: "omp 18.12.2 or newer, set as MIN_OMP_VERSION in packages/flow/shared/omp.ts. The launcher prints a warning when omp is missing or too old, but it still starts so Omp settings can say what is wrong."
   - q: "Do cards share what they learn?"
     a: "Only through Agent Substrate, and only when it is configured. The host reads project memory before a card is sent and writes one fact when the card finishes. A card still runs without memory, and it shows whether memory is off or unavailable."
-published: false
+published: true
 ---
 
 ## The problem

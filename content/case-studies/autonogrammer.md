@@ -39,7 +39,7 @@ faq:
     a: "The root README mentions a free model tier that needs no key, but it refers to the earlier opencode serve engine. The current Omp engine requires a login in the app's profile. Confirm whether the free tier still applies on the Omp engine you ship."
   - q: "Who is responsible for the files the agents change?"
     a: "Cards work in the project folder the operator selects. Under the default permission mode, each tool request is approved automatically, including shell commands, and every decision is written to the run log. Operators should review the resulting changes with normal version control, because the agents work on real files."
-published: false
+published: true
 ---
 
 # Autonogrammer: a visual builder for multi-agent AI workflows that run on your machine

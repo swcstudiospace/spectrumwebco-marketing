@@ -46,7 +46,7 @@ faq:
     a: "No. The foundation projects contain no wallet, blockchain, or Web3 code, no signing code, and no user-signed operation. Its operations are off-chain. The repository holds no operator-held key values, and the approval hook that would gate tool requests is planned, not built."
   - q: "Where will it be hosted?"
     a: "The README names Vercel for the web surface and Railway for the backend. The repository has no deployment configuration for either yet. Its only deployment file is a local podman-compose stack that starts a Temporal development server under the workflows profile."
-published: false
+published: true
 ---
 
 # OmpOS: a chat-style workspace built around the omp engine
