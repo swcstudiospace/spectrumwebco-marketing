@@ -301,7 +301,14 @@ export async function applyPhoneTool(
     const plan = lookupPlan(planId);
     if (!plan) return said("I don't have that plan. I'll leave it for Ove.");
     if (ctx.conversationId) {
-
+      await ctx.call("mutation", "draft:setPlan", {
+        secret: ctx.secret,
+        conversationId: ctx.conversationId,
+        planId: plan.id,
+      });
+    }
+    return said(plan.spoken);
+  }
   if (name === "compare_shapes") {
     const plan = lookupPlan(planId);
     if (!plan) return said("I don't have that plan. I'll leave it for Ove.");
@@ -350,85 +357,6 @@ export async function applyPhoneTool(
   }
   return said("I can't do that from this call. Ove confirms it in writing.");
 }
-export async function runPhoneSession(input: {
-  callId: string;
-  apiKey: string;
-  session: Record<string, unknown>;
-  onTool: (name: string, args: Record<string, unknown>) => Promise<string>;
-  connect?: (url: string, headers: Record<string, string>) => PhoneSocket;
-  wrapUpAfterMs?: number;
-  closeAfterMs?: number;
-  closeGraceMs?: number;
-  runtimeConfig?: any;
-}) {
-  if (!input.apiKey || !input.callId) return;
-  try {
-    assertProvider();
-  } catch (e) {
-    console.error("provider enforcement blocked run", { reason: e instanceof Error ? e.message : "assert" });
-    return; // graceful degradation, no bypass allowed
-  }
-  const url = `wss://api.x.ai/v1/realtime?call_id=${encodeURIComponent(input.callId)}`;
-  const headers = { authorization: `Bearer ${input.apiKey}` };
-  const ws = input.connect ? input.connect(url, headers) : new openVoiceSocket(url, { headers });
-  await new Promise<void>((resolve, reject) => {
-    ws.addEventListener("open", () => resolve());
-    ws.addEventListener("error", () => reject(new Error("voice_socket")));
-    ws.addEventListener("close", () => reject(new Error("voice_socket_closed")));
-  });
-  ws.send(JSON.stringify({ type: "session.update", session: input.session }));
-  ws.send(JSON.stringify({ type: "response.create" }));
-  await new Promise<void>((resolve) => {
-    let grace: NodeJS.Timeout | undefined;
-    const settle = () => {
-      clearTimeout(wrapUp);
-      clearTimeout(hangUp);
-      clearTimeout(grace);
-      resolve();
-    };
-    const wrapUp = setTimeout(
-      () => ws.send(JSON.stringify({ type: "response.create", response: { instructions: sanitizeTTSInput(WRAP_UP) } })),
-      input.wrapUpAfterMs ?? WRAP_UP_AFTER_MS,
-    );
-    const hangUp = setTimeout(() => {
-      ws.close();
-      grace = setTimeout(settle, input.closeGraceMs ?? 15_000);
-    }, input.closeAfterMs ?? CLOSE_AFTER_MS);
-    ws.addEventListener("close", settle);
-    ws.addEventListener("error", settle);
-    ws.addEventListener("message", (event: { data?: unknown }) => {
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(String(event.data ?? ""));
-      } catch {
-        return;
-      }
-      if (!parsed || typeof parsed !== "object" || !("type" in parsed) || parsed.type !== "response.function_call_arguments.done") return;
-      const toolName = "name" in parsed && typeof parsed.name === "string" ? parsed.name : "";
-      const toolCallId = "call_id" in parsed && typeof parsed.call_id === "string" ? parsed.call_id : "";
-      if (!toolName || !toolCallId) return;
-      let args: Record<string, unknown> = {};
-      const rawArgs = "arguments" in parsed && typeof parsed.arguments === "string" ? parsed.arguments : "{}";
-      try {
-        const raw: unknown = JSON.parse(rawArgs);
-        if (raw && typeof raw === "object" && !Array.isArray(raw)) args = Object.fromEntries(Object.entries(raw));
-      } catch {
-        args = {};
-      }
-      void input.onTool(toolName, args)
-        .catch(() => TOOL_FAILED)
-        .then((output) => {
-          const safe = typeof output === "string" ? sanitizeTTSInput(output) : output;
-          ws.send(JSON.stringify({
-            type: "conversation.item.create",
-            item: { type: "function_call_output", call_id: toolCallId, output: safe },
-          }));
-          ws.send(JSON.stringify({ type: "response.create" }));
-        });
-    });
-  });
-}
-
 
 export async function placeOutboundCall(to: string, meetingId: string, config: SmsConfig, origin = site.url, runtimeConfig?: RuntimeConfig) {
   const sm = new OutboundCallerStateMachine(runtimeConfig);
@@ -439,8 +367,8 @@ export async function placeOutboundCall(to: string, meetingId: string, config: S
   sm.transition("CONNECTING", { step: "PREPARE_LOCK_PROVIDER", hop: "dial_lock" });
   try { prepareProviderLock(process.env, !!runtimeConfig?.useHeavyProvider); } catch (e) { /* degrade later */ }
   sm.transition("CONNECTING", { hop: "dial", meetingId });
-  const toNumber = sanitizeTTSInput(e164(to)); // sanitize even for sip
-  const fromNumber = sanitizeTTSInput(e164(config.sender));
+  const toNumber = e164(to);
+  const fromNumber = e164(config.sender);
   try {
     const res = await fetch(callsUrl(config.accountSid), {
       method: "POST",

@@ -2,6 +2,7 @@ import { getPosts } from "@/lib/blog";
 import { home, news, products, services, site, socials, tools } from "@/lib/content";
 import { getGuides } from "@/lib/guides";
 import { getNews } from "@/lib/news";
+import { getProductCaseStudies } from "@/lib/product-case-studies";
 
 export const dynamic = "force-static";
 
@@ -31,6 +32,15 @@ export function GET() {
     "## Tools",
     "",
     ...tools.items.map((t) => `- [${t.name}](${abs(`/tools/${t.slug}`)})${t.repo ? ` (${t.repo})` : ""}: ${t.category}. ${t.definition}`),
+    "",
+    "## Product case studies",
+    "",
+    ...getProductCaseStudies().flatMap((study) => [
+      `- [${study.title}](${abs(`/case-studies/${study.slug}`)}): ${study.summary} PDF: ${abs(`/api/case-studies/${study.slug}/pdf`)}`,
+      ...(study.faq.length
+        ? [`### ${study.title} FAQ`, "", ...study.faq.flatMap((item) => [`#### ${item.q}`, "", item.a, ""])]
+        : []),
+    ]),
     "",
     "## Blog",
     "",

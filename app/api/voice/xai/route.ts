@@ -96,8 +96,8 @@ export async function POST(request: Request) {
             safeName = bound.name ?? "";
             safeTopic = bound.topic ?? "";
           }
-          safeName = sanitizeTTSInput(safeName);
-          safeTopic = sanitizeTTSInput(safeTopic);
+          safeName = sanitizeTTSInput(safeName) as string;
+          safeTopic = sanitizeTTSInput(safeTopic) as string;
           const model = useModel;
           // ensure inference model for TTS per spec (heavy via runtime)
           const sess = phoneSession(

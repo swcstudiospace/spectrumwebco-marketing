@@ -1,0 +1,27 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": "https://www.spectrumweb.co/#organization",
+  "name": "Spectrum Web Co",
+  "alternateName": "Spectrum Web Collective",
+  "url": "https://www.spectrumweb.co/",
+  "logo": {
+    "@type": "ImageObject",
+    "@id": "https://www.spectrumweb.co/#logo",
+    "url": "https://www.spectrumweb.co/logo-512.png",
+    "width": 512,
+    "height": 512,
+    "caption": "Spectrum Web Co"
+  },
+  "image": {
+    "@id": "https://www.spectrumweb.co/#logo"
+  },
+  "email": "ove@spectrumweb.co",
+  "sameAs": [
+    "https://x.com/spectrumwebco",
+    "https://www.instagram.com/spectrumwebco",
+    "https://www.tiktok.com/@spectrumwebco",
+    "https://www.linkedin.com/company/spectrumwebco",
+    "https://github.com/swcstudiospace"
+  ]
+}
