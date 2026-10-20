@@ -1,0 +1,93 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://www.spectrumweb.co/case-studies/ompos#article",
+      "url": "https://www.spectrumweb.co/case-studies/ompos",
+      "mainEntityOfPage": "https://www.spectrumweb.co/case-studies/ompos",
+      "headline": "OmpOS: a chat-style workspace built around the omp engine",
+      "description": "OmpOS is a chat-style workspace built around the omp engine. The contracts, tests, and CI exist. The runtime that launches omp sessions is planned.",
+      "dateModified": "2026-10-20",
+      "inLanguage": "en-AU",
+      "keywords": [
+        "chat workspace",
+        "omp engine",
+        "command-line tools",
+        "contracts first",
+        "scaffold status"
+      ],
+      "author": {
+        "@type": "Organization",
+        "@id": "https://www.spectrumweb.co/#organization",
+        "name": "Spectrum Web Co",
+        "url": "https://www.spectrumweb.co/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "@id": "https://www.spectrumweb.co/#organization",
+        "name": "Spectrum Web Co",
+        "url": "https://www.spectrumweb.co/"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://www.spectrumweb.co/case-studies/ompos#faq",
+      "url": "https://www.spectrumweb.co/case-studies/ompos",
+      "inLanguage": "en-AU",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is OmpOS available to use today?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The repository has a contract layer, architecture and contract tests, CI and container configuration, and a Blazor WebAssembly template. Its runtime projects hold placeholder marker classes, and no code launches the omp engine. Foundation automated checks are in place, and human review is pending."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does OmpOS run on the command line?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The design reaches omp through its command-line modes: `omp acp` over stdio, and `omp --mode rpc`. The adapter that launches those processes is planned for the Core phase. It is not built, so no command-line session can run from this repository today."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does OmpOS use a blockchain, wallet, or user signing?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The foundation projects contain no wallet, blockchain, or Web3 code, no signing code, and no user-signed operation. Its operations are off-chain. The repository holds no operator-held key values, and the approval hook that would gate tool requests is planned, not built."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where will it be hosted?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The README names Vercel for the web surface and Railway for the backend. The repository has no deployment configuration for either yet. Its only deployment file is a local podman-compose stack that starts a Temporal development server under the workflows profile."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://www.spectrumweb.co/case-studies/ompos#software",
+      "name": "OmpOS",
+      "applicationCategory": "DeveloperApplication",
+      "description": "OmpOS is a chat-style workspace being built around the omp engine. The foundation is in place: contracts, architecture and contract tests, CI and container configuration, and a Blazor WebAssembly template. The runtime that launches omp sessions is planned.",
+      "url": "https://www.spectrumweb.co/case-studies/ompos",
+      "additionalProperty": {
+        "@type": "PropertyValue",
+        "name": "Status",
+        "value": "In development. The foundation is in place; the runtime that launches omp sessions is planned and not yet built."
+      },
+      "publisher": {
+        "@type": "Organization",
+        "@id": "https://www.spectrumweb.co/#organization",
+        "name": "Spectrum Web Co",
+        "url": "https://www.spectrumweb.co/"
+      }
+    }
+  ]
+}

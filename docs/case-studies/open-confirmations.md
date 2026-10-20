@@ -86,3 +86,149 @@ These come from ledger discrepancy rows that are not tagged NEEDS CONFIRMATION. 
 - `og_title` equals `seo_title`, and `og_description` equals `seo_description`, as `pageMetadata` sets them. `twitter_card` is `summary_large_image`.
 - Measured with `node -e` on the CSV contents: purple-team `seo_title` 49, `seo_description` 148; autonogrammer `seo_title` 45, `seo_description` 156. Both descriptions are within the 140–160 range.
 - Rendered titles: `fullTitle` appends ` — Spectrum Web Co` only when the result is 62 characters or fewer. Both raw titles already exceed that limit, so both render without the suffix.
+
+## Open confirmations: Business Automation Suites and OmpOS case studies
+
+Pages: `content/case-studies/business-automation-suites.md`, `content/case-studies/ompos.md` (both `published: false`).
+Ledgers: `docs/case-studies/ledger-business-automation-suites.md`, `docs/case-studies/ledger-ompos.md`.
+SEO artifacts: `docs/case-studies/seo/`.
+
+### Recruitment Desk maintainers (`swcstudiospace/recruitment-swarm`)
+
+1. **Dial route approval access.** The dial route (`src/recruitment_swarm/api.py:400`) accepts `operator_approved` from the request body. The swarm's dial tool signature also accepts it. Access control is not confirmed for the desk routes (AgentOS JWT coverage is unresolved). Who may send the approval flag and whether AgentOS authorization covers the desk routes is unresolved.
+   - Locations: `content/case-studies/business-automation-suites.md:NC-01`; `docs/case-studies/ledger-business-automation-suites.md:NC-01`.
+   - Blocks: publication.
+
+2. **Automated scoring and recruiter confirmation.** The code scores call transcripts and computes resume keyword overlap. The code surfaces a recommendation. Whether a recruiter must confirm a recommendation before it is acted on is not shown in the code.
+   - Locations: `content/case-studies/business-automation-suites.md:NC-02`; `docs/case-studies/ledger-business-automation-suites.md:NC-02`.
+   - Blocks: publication and legal review.
+
+3. **Voice stream Twilio signature check.** The streaming route (`/voice/stream/{call_id}`) is not covered by the Twilio signature validator when an auth token is configured. Signature checks are also skipped when no auth token is set (local preview mode).
+   - Locations: `content/case-studies/business-automation-suites.md:NC-03`; `docs/case-studies/ledger-business-automation-suites.md:NC-03`.
+   - Blocks: publication and security review.
+
+4. **LinkedIn desktop automation.** The application code does not log into or crawl LinkedIn. A Cua desktop manifest (`company/cua/cua-capabilities.yaml`) lists LinkedIn among browser origins it may navigate, click, and download under an operator's profile. This configuration is under review.
+   - Locations: `content/case-studies/business-automation-suites.md:NC-04`; `docs/case-studies/ledger-business-automation-suites.md:NC-04`.
+   - Blocks: publication.
+
+4b. **Grok Bot packaging.** The Recruitment Desk is not packaged as Grok Bot Team templates in this repository. The page describes it as a separate service using Grok models through the operator's login. Ledger row R09 has no matching evidence.
+   - Locations: `content/case-studies/business-automation-suites.md:NC-05`; `docs/case-studies/ledger-business-automation-suites.md:L-15`.
+   - Blocks: drafting and publication.
+
+5. **Compliance disclaimer.** The desk makes outbound calls and records transcriptions. No TCPA, GDPR, or SOC certification is claimed. Legal review is pending.
+   - Locations: `content/case-studies/business-automation-suites.md:NC-06`; `docs/case-studies/ledger-business-automation-suites.md:NC-07`.
+   - Blocks: publication.
+
+### Programming Desk maintainers (`swcstudiospace/programming-desk`)
+
+7. **Research route access control.** The Programming Desk gateway exposes experimental modules (quantum anchoring, mesh, DePIN, etc.) at `/v1/*` routes that do not check seat credentials. The page marks this as a blocker.
+   - Locations: `content/case-studies/business-automation-suites.md:NC-06`; `docs/case-studies/ledger-business-automation-suites.md:NC-06`; `docs/case-studies/evidence/programming-desk.md` section 7.
+   - Blocks: publication.
+
+7b. **Live Grok Bot connector.** No live OAuth run against a Grok Bot card has been recorded in this repository. The page states this.
+   - Locations: `content/case-studies/business-automation-suites.md:NC-07`; `docs/case-studies/ledger-business-automation-suites.md:NC-08`.
+   - Blocks: publication.
+
+7b. **Ownership gate scope.** The ownership check (`ci/gates/check_ownership.py`) validates only files in the diff, not every path in the tree. The page describes this accurately.
+   - Locations: `content/case-studies/business-automation-suites.md:NC-07`; `docs/case-studies/ledger-business-automation-suites.md:NC-09`.
+   - Blocks: publication.
+
+7b. **QUALITY approver identity.** The receipt gate checks that an approver is recorded and is not the bot. It does not verify the approver holds the QUALITY seat.
+   - Locations: `content/case-studies/business-automation-suites.md:NC-07`; `docs/case-studies/ledger-business-automation-suites.md:NC-10`.
+   - Blocks: publication.
+
+7b. **Live Grok Bot connector run.** No live OAuth run against a Grok Bot card has been recorded in this repository.
+   - Locations: `content/case-studies/business-automation-suites.md:NC-07`; `docs/case-studies/ledger-business-automation-suites.md:NC-08`.
+   - Blocks: publication.
+
+7b. **Grok Bot packaging.** The documented install path is seven Grok Bot Team templates plus a bootstrap step. The paste-the-URL install is only in code comments, not in the README.
+   - Locations: `content/case-studies/business-automation-suites.md:NC-09`; `docs/case-studies/ledger-business-automation-suites.md:NC-11`.
+   - Blocks: publication.
+
+7c. **Research routes.** Experimental modules (quantum anchoring, mesh, DePIN, etc.) are reachable only through `/v1/*` HTTP routes that have no token check. These routes are outside the seat tool path. The page marks this as NC-06.
+   - Locations: `content/case-studies/business-automation-suites.md:NC-06`; `docs/case-studies/evidence/programming-desk.md` section 7; `docs/case-studies/ledger-business-automation-suites.md:NC-06`.
+   - Blocks: publication.
+
+### OmpOS maintainers (`swcstudiospace/ompos`)
+
+9. **Uncommitted code in the checkout.** The page is pinned to commit `14ca062`, but the working tree (`b550d83`) has uncommitted parser, harness, in-memory adapter, and test project code. This contradicts the "marker-only" finding for those projects.
+   - Locations: `docs/case-studies/ledger-ompos.md:D1`; page references commit `14ca062`.
+   - Blocks: publication (the page must match the published commit or the checkout must be cleaned).
+
+10. **Railway hosting phase.** ROADMAP.md does not schedule a Railway hosting step. The page placed it in Phase 2 (Core) because that phase builds the API.
+    - Locations: `docs/case-studies/ledger-ompos.md:S7-PL9`.
+    - Blocks: drafting (Railway phase placement needs owner confirmation).
+
+11. **Planning status conflict.** `ROADMAP.md` shows no completed phases. `STATE.md` frontmatter says phase 1 complete and current phase 2, but its body still says Phase 1 is executing. The page notes the conflict.
+    - Locations: `docs/case-studies/ledger-ompos.md:D6` (the page says they disagree and cites both).
+    - Blocks: publication (the page must not assert a phase status that is contradicted by the planning files).
+
+11b. **No adapter, no launch.** No code in the pinned commit launches the omp engine. The only `Process.Start` is in a test running `git ls-files`. The adapter interface is absent. The page says the adapter is planned (Core phase).
+   - Locations: `docs/case-studies/ledger-ompos.md:D2`; page says "planned" and cites Core.
+   - Blocks: publication (if the page claims the adapter exists).
+
+11b. **Deployment config absent.** No Vercel or Railway config, no MAUI project, and the API project is a plain class library, not ASP.NET Core. The README claims the solution includes the MAUI head.
+   - Locations: `docs/case-studies/ledger-ompos.md:D3`; the page avoids the claim.
+   - Blocks: publication (if the page claims implementation).
+
+11c. **Test count discrepancy.** The architecture suite has 9 `[Fact]` attributes, not 8 as the verification report states. The "35/35" figure cannot be reproduced statically. The page avoids the figure.
+   - Locations: `docs/case-studies/ledger-ompos.md:D4`; the page avoids the figure.
+   - Blocks: none (avoided).
+
+11d. **Railway phase placement.** The page places Railway hosting in Core. ROADMAP.md has no such phase.
+   - Locations: `docs/case-studies/ledger-ompos.md:S7-PL9`.
+   - Blocks: drafting (owner must confirm phase placement).
+
+11e. **Open questions register.** `docs/open-questions.md` lists 26 owned rows (14 research gaps, 4 extras, 8 ultrathink ambiguities). The page counts them.
+   - Locations: `docs/case-studies/ledger-ompos.md:O17`.
+   - Blocks: drafting (owner must review for completeness).
+
+11f. **Harness and workflow projects.** The harness and workflows projects are markers or scaffolding. The page marks them as planned or scaffold.
+   - Locations: `docs/case-studies/ledger-ompos.md:H18`.
+   - Blocks: publication (if the page claims implementation).
+
+11g. **Vendor sandbox providers are stubs.** OpenShell, agentOS, Railway Swarm, and attested enclave are interface-conforming stubs with open questions.
+   - Locations: `docs/case-studies/ledger-ompos.md:O14`.
+   - Blocks: publication (if the page claims implementation).
+
+### Legal / Security review (Spectrum Web Co)
+
+13. **Legal review for automated scoring.** The Recruitment Desk scores call transcripts and computes resume keyword overlap. Automated candidate scoring may carry legal obligations in some jurisdictions. Legal review is pending.
+   - Locations: `content/case-studies/business-automation-suites.md:NC-02`; `docs/case-studies/ledger-business-automation-suites.md:NC-02`.
+   - Blocks: publication.
+
+14. **Security review for experimental gateway routes.** The Programming Desk `/v1/*` experimental routes have no token check, anchor exporters return fixed "confirmed" strings, and three modules contain default secret literals. Security review is required before publication.
+   - Locations: `docs/case-studies/evidence/programming-desk.md` section 7; `docs/case-studies/ledger-business-automation-suites.md:NC-06`.
+   - Blocks: publication.
+
+15. **Compliance review for call recording.** The Recruitment Desk records calls and transcriptions. Legal review for TCPA/GDPR/SOC is pending.
+   - Locations: `content/case-studies/business-automation-suites.md:NC-06`; `docs/case-studies/ledger-business-automation-suites.md:NC-07`.
+   - Blocks: publication.
+
+16. **OpenFlow page disposition.** `content/case-studies/openflow.md` has `published: true` and overlaps the Autonogrammer page. The owner must decide whether to remove, unpublish, or retitle it.
+   - Locations: `content/case-studies/openflow.md:24`; `docs/case-studies/ledger-autonogrammer.md:D9`.
+   - Blocks: publication of both pages.
+
+17. **Trading desk key exposure.** The trading desk record (`desk.md`) records a main-wallet private key exposure. The key must be rotated and the exposure treated as compromised. This is outside the case studies but requires owner action.
+   - Locations: `/root/src/repos/trading-desk/desk.md:11`.
+   - Blocks: security hygiene (outside case studies, but raised for owner).
+
+18. **Untracked gate.key.** `autonomy/gate.key` in the trading-desk repo is not tracked and not gitignored. Should be ignored or removed.
+   - Locations: `/root/src/repos/trading-desk/autonomy/gate.key`.
+   - Blocks: security hygiene.
+
+19. **Omega Labs attribution.** The brief requests Omega Labs attribution, but the site organization is Spectrum Web Co. Neither page mentions Omega Labs. Owner must decide publisher attribution.
+   - Locations: `content/case-studies/business-automation-suites.md`; `content/case-studies/ompos.md`; `docs/case-studies/seo/schema-organization.jsonld` has `Spectrum Web Co`.
+   - Blocks: publication.
+
+19b. **Requester naming.** The brief names a private individual as the requester. Neither page names them, consistent with policy. Owner to confirm this remains correct.
+   - Locations: `content/case-studies/business-automation-suites.md`; `content/case-studies/ompos.md`.
+   - Blocks: publication (if the owner wants the name included).
+
+20. **OmpOS checkout drift.** The page is pinned to commit `14ca062`, but the working tree is at `b550d83` with uncommitted parser, harness abstractions, in-memory adapter, and four test projects. The page does not use the uncommitted code and records the discrepancy.
+   - Locations: `docs/case-studies/ledger-ompos.md:D1`.
+   - Blocks: publication (owner must choose the publication source commit).
+
+21. **OpenFlow page overlap.** `content/case-studies/openflow.md` has `published: true` and overlaps the Autonogrammer page. Owner decision on removal or unpublishing.
+   - Locations: `content/case-studies/openflow.md:24`; `docs/case-studies/ledger-autonogrammer.md:D9`.
+   - Blocks: publication of both pages.

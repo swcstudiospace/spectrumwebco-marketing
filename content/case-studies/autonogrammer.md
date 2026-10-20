@@ -44,14 +44,14 @@ published: false
 
 ## What is Autonogrammer, and who is it for?
 
-Autonogrammer is a visual builder for multi-agent AI workflows. It is for engineering teams that want several AI coding agents to work on one repository, on the operator's own machine, with their own provider keys. Operators draw role cards on a canvas, connect them, and run them in parallel.
+Autonogrammer is a visual builder for multi-agent AI workflows. It is for engineering teams that want several AI agents to work on one repository, on the operator's own machine, with their own provider keys. Operators draw role cards on a canvas, connect them, and run them in parallel.
 
 ## What problem does it solve?
 
 ### At a glance
 
-- **Who it is for:** engineering teams that run several AI coding agents on one repository.
-- **What runs:** role cards arranged as a pipeline, a swarm, or an orchestration. Each card is one local omp (Oh-My-Pi, a coding agent) session.
+- **Who it is for:** engineering teams that run several AI agents on one repository.
+- **What runs:** role cards arranged as a pipeline, a swarm, or an orchestration. Each card is one local omp (Oh-My-Pi, an AI agent) session.
 - **Where it runs:** on the operator's machine, behind a request gate that accepts loopback addresses (addresses that point at the same machine) by default.
 - **What is signed:** swarm assignments, with an Ed25519 key the operator provides. Terminal tickets carry a keyed hash. No user signs anything.
 - **Status:** the seven milestone phases are marked complete. The internal audit reports `tech_debt` with no blockers, which is not a clean pass.
@@ -102,9 +102,9 @@ This scenario is invented to show the modules in order. It follows the shipped f
 5. **Coder.** The coder card has write, edit, and bash switched on. It can change files, including through shell commands. The shipped template's prompts also say "Do not use tools." The coder's switches contradict that instruction. This review records the mismatch and does not change the template.
 6. **Record.** Each prompt, output, and timing is written to a run log in `.openflow/runs`.
 
-## Integration and security posture
+## What is the integration and security posture?
 
-This section separates what is signed, what uses keys the operator holds, and what stays on the machine. Every operation described here is off-chain. The code does not read or write a blockchain, and it makes no on-chain guarantee.
+This section separates what is signed, what uses keys the operator holds, and what stays on the machine. Every operation described here is off-chain. The code does not read or write a blockchain, and it makes no on-chain assurance.
 
 **What is signed.**
 
@@ -159,7 +159,7 @@ The repository's history and tests give these maturity signals. The 20 most rece
 - The roadmap lists no work after phase 7.
 - [NEEDS CONFIRMATION: the owner's plan for work after milestone v1.4.0.]
 
-## Intended outcomes
+## What outcomes are intended?
 
 Each outcome below is a projection. This review measured none of them.
 
@@ -185,7 +185,7 @@ The package README lists a login in the app's own profile as a requirement. The 
 
 Cards work in the project folder the operator selects. Under the default permission mode, each tool request is approved automatically, including shell commands, and every decision is written to the run log. Operators should review the resulting changes with normal version control, because the agents work on real files.
 
-## Next step
+## What is the next step?
 
 To ask for a technical briefing or early access, use the contact page on this site. This case study does not discuss commercial terms, and it stays unpublished until the owner signs off.
 

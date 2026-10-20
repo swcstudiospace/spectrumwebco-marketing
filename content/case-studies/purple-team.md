@@ -41,18 +41,18 @@ faq:
 published: false
 ---
 
-# Purple Team: an authorized offensive-security framework driven by your AI coding agent
+# Purple Team: an authorized offensive-security framework driven by your AI agent
 
 ## What is Purple Team, and who is it for?
 
-Purple Team is a local, multi-agent offensive-security framework for authorized testing, designed to run recon, exploit, and report through an AI coding agent the operator already uses. Exploit operators are still in progress. It is for practitioners who test systems they own or are explicitly authorized to test.
+Purple Team is a local, multi-agent offensive-security framework for authorized testing, designed to run recon, exploit, and report through an AI agent the operator already uses. Exploit operators are still in progress. It is for practitioners who test systems they own or are explicitly authorized to test.
 
 ## What problem does it solve?
 
 ### At a glance
 
 - Runs recon, exploit, and report as one mission, from a browser War Room or the command line.
-- Works with a local AI coding agent the operator is already signed into, or with a model the operator runs.
+- Works with a local AI agent the operator is already signed into, or with a model the operator runs.
 - Refuses networked actions against hosts outside the written scope.
 - Records evidence and findings, and requires a retest before a finding is treated as confirmed.
 - Labels each component as stable, experimental, in development, or planned.
