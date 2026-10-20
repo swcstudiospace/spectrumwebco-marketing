@@ -3,6 +3,7 @@ import { getPosts } from "@/lib/blog";
 import { products, services, site, tools } from "@/lib/content";
 import { getGuides } from "@/lib/guides";
 import { getNewsWithMedia } from "@/lib/news";
+import { getProductCaseStudies } from "@/lib/product-case-studies";
 import { xImage } from "@/lib/x-post";
 
 type Entry = {
@@ -34,6 +35,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/blog", modified: blogModified, changeFrequency: "weekly", priority: 0.9 },
     { path: "/news", modified: newsModified, changeFrequency: "daily", priority: 0.9 },
     { path: "/guides", modified: guidesModified, changeFrequency: "weekly", priority: 0.9 },
+    { path: "/case-studies", modified: site.updated, changeFrequency: "monthly", priority: 0.7 },
+    ...getProductCaseStudies().map(
+      (c): Entry => ({ path: `/case-studies/${c.slug}`, modified: c.modified, changeFrequency: "monthly", priority: 0.7 }),
+    ),
     { path: "/book", modified: site.updated, changeFrequency: "monthly", priority: 0.6 },
     { path: "/newsletter", modified: site.updated, changeFrequency: "monthly", priority: 0.5 },
     { path: "/contact", modified: site.updated, changeFrequency: "monthly", priority: 0.6 },

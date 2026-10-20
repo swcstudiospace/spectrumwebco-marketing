@@ -1,0 +1,137 @@
+import fs from "node:fs";
+import path from "node:path";
+import matter from "gray-matter";
+import { z } from "zod";
+import { slugify, splitSections, toHtml, WORDS_PER_MINUTE } from "@/lib/blog";
+import type { Faq } from "@/lib/content";
+
+export type CaseStudySection = { id: string; title: string; html: string };
+export type CaseStudySource = { title: string; path: string };
+export type ProductCaseStudy = {
+  slug: string;
+  title: string;
+  product: string;
+  summary: string;
+  problem: string;
+  seoTitle: string;
+  seoDescription: string;
+  modified: string;
+  tags: string[];
+  sources: CaseStudySource[];
+  sections: CaseStudySection[];
+  faq: Faq[];
+  minutes: number;
+};
+
+// A parsed study carries its publish flag so callers can filter without re-reading the file.
+export type CaseStudyRecord = ProductCaseStudy & { published: boolean };
+
+const DIR = path.join(process.cwd(), "content", "case-studies");
+const BANNED = ["[VERIFY", "TODO", "lorem"];
+const NON_EMPTY = "must be a non-empty string";
+const DATE_RULE = "must be a YYYY-MM-DD date";
+const SOURCE_RULE = "needs at least one {title, path} entry";
+
+const invalid = (slug: string, field: string, rule: string) => new Error(`Case study "${slug}": ${field} ${rule}`);
+
+const text = z.string({ error: NON_EMPTY }).trim().min(1, { error: NON_EMPTY });
+
+const frontmatterSchema = z.object({
+  title: text,
+  product: text,
+  summary: text,
+  problem: text,
+  seoTitle: text.max(60, { error: "must be at most 60 characters" }),
+  seoDescription: text.max(160, { error: "must be at most 160 characters" }),
+  // An unquoted YAML date parses to a Date at UTC midnight, so its ISO date is the authored day.
+  modified: z.preprocess(
+    (value) => (value instanceof Date && !Number.isNaN(value.getTime()) ? value.toISOString().slice(0, 10) : value),
+    z
+      .string({ error: DATE_RULE })
+      .regex(/^\d{4}-\d{2}-\d{2}$/, { error: DATE_RULE })
+      .refine((date) => !Number.isNaN(Date.parse(`${date}T00:00:00Z`)), { error: DATE_RULE }),
+  ),
+  tags: z.array(z.string({ error: "must be an array of strings" }).trim(), { error: "must be an array of strings" }).nullish(),
+  sources: z
+    .array(z.object({ title: text, path: text }), { error: SOURCE_RULE })
+    .min(1, { error: SOURCE_RULE }),
+  faq: z.array(z.object({ q: text, a: text }), { error: "must be a list of {q, a} items" }).nullish(),
+  published: z.boolean({ error: "must be true or false" }),
+});
+
+function readFrontmatter(slug: string, source: string) {
+  try {
+    return matter(source);
+  } catch (error) {
+    throw invalid(slug, "frontmatter", `is not valid YAML: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+function bodySections(slug: string, content: string): CaseStudySection[] {
+  const lower = content.toLowerCase();
+  for (const word of BANNED) {
+    if (lower.includes(word.toLowerCase())) throw invalid(slug, "body", `must not contain "${word}"`);
+  }
+  const [, ...parts] = splitSections(content);
+  if (parts.length < 2) throw invalid(slug, "body", "needs at least two H2 sections");
+  return parts.map((part) => {
+    const source = part.lines.join("\n");
+    if (!source.trim()) throw invalid(slug, "body", `section "${part.title}" has no text`);
+    return { id: slugify(part.title), title: part.title, html: toHtml(source) };
+  });
+}
+
+export function parseProductCaseStudy(slug: string, source: string): CaseStudyRecord {
+  const { data, content } = readFrontmatter(slug, source);
+  const parsed = frontmatterSchema.safeParse(data);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw invalid(slug, issue.path.join("."), issue.message);
+  }
+  const front = parsed.data;
+  const words = content.split(/\s+/).filter(Boolean).length;
+  return {
+    slug,
+    title: front.title,
+    product: front.product,
+    summary: front.summary,
+    problem: front.problem,
+    seoTitle: front.seoTitle,
+    seoDescription: front.seoDescription,
+    modified: front.modified,
+    tags: front.tags ?? [],
+    sources: front.sources,
+    sections: bodySections(slug, content),
+    faq: front.faq ?? [],
+    minutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)),
+    published: front.published,
+  };
+}
+
+// Validates every .md file in dir (published and unpublished); skips files whose name starts with "_".
+export function loadProductCaseStudies(dir: string): CaseStudyRecord[] {
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir)
+    .filter((file) => file.endsWith(".md") && !file.startsWith("_"))
+    .sort()
+    .map((file) => parseProductCaseStudy(file.replace(/\.md$/, ""), fs.readFileSync(path.join(dir, file), "utf8")));
+}
+
+export function selectPublished(records: readonly CaseStudyRecord[]): CaseStudyRecord[] {
+  return records
+    .filter((record) => record.published)
+    .sort((a, b) => a.product.localeCompare(b.product) || a.slug.localeCompare(b.slug));
+}
+
+export function findPublishedBySlug(records: readonly CaseStudyRecord[], slug: string): CaseStudyRecord | null {
+  return records.find((record) => record.published && record.slug === slug) ?? null;
+}
+
+export function getProductCaseStudies(): ProductCaseStudy[] {
+  return selectPublished(loadProductCaseStudies(DIR));
+}
+
+export function getProductCaseStudy(slug: string): ProductCaseStudy | null {
+  return findPublishedBySlug(loadProductCaseStudies(DIR), slug);
+}

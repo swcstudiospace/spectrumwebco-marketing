@@ -301,9 +301,13 @@ export async function applyPhoneTool(
     const plan = lookupPlan(planId);
     if (!plan) return said("I don't have that plan. I'll leave it for Ove.");
     if (ctx.conversationId) {
-      await ctx.call("mutation", "draft:setPlan", { secret: ctx.secret, conversationId: ctx.conversationId, planId: plan.id });
+      await ctx.call("mutation", "draft:setPlan", {
+        secret: ctx.secret,
+        conversationId: ctx.conversationId,
+        planId: plan.id,
+      });
     }
-    return said(`${plan.spoken} ${plan.firstSlice} ${plan.boundaries}`, { plan: plan.id });
+    return said(plan.spoken);
   }
   if (name === "compare_shapes") {
     const plan = lookupPlan(planId);
@@ -363,8 +367,8 @@ export async function placeOutboundCall(to: string, meetingId: string, config: S
   sm.transition("CONNECTING", { step: "PREPARE_LOCK_PROVIDER", hop: "dial_lock" });
   try { prepareProviderLock(process.env, !!runtimeConfig?.useHeavyProvider); } catch (e) { /* degrade later */ }
   sm.transition("CONNECTING", { hop: "dial", meetingId });
-  const toNumber = sanitizeTTSInput(e164(to)); // sanitize even for sip
-  const fromNumber = sanitizeTTSInput(e164(config.sender));
+  const toNumber = e164(to);
+  const fromNumber = e164(config.sender);
   try {
     const res = await fetch(callsUrl(config.accountSid), {
       method: "POST",

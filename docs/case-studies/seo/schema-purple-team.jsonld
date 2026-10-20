@@ -1,0 +1,88 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://www.spectrumweb.co/case-studies/purple-team#article",
+      "url": "https://www.spectrumweb.co/case-studies/purple-team",
+      "mainEntityOfPage": "https://www.spectrumweb.co/case-studies/purple-team",
+      "headline": "Purple Team: an authorized offensive-security framework driven by your AI coding agent",
+      "description": "Purple Team is an offensive-security framework for authorized testing. A local AI coding agent drives recon, exploit, and report, with scope checks.",
+      "dateModified": "2026-10-19",
+      "inLanguage": "en-AU",
+      "keywords": [
+        "offensive security",
+        "authorized testing",
+        "multi-agent",
+        "AI coding agents",
+        "scope and approvals"
+      ],
+      "author": {
+        "@type": "Organization",
+        "@id": "https://www.spectrumweb.co/#organization",
+        "name": "Spectrum Web Co",
+        "url": "https://www.spectrumweb.co/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "@id": "https://www.spectrumweb.co/#organization",
+        "name": "Spectrum Web Co",
+        "url": "https://www.spectrumweb.co/"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://www.spectrumweb.co/case-studies/purple-team#faq",
+      "url": "https://www.spectrumweb.co/case-studies/purple-team",
+      "inLanguage": "en-AU",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Does Purple Team need its own API key?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No, not for the quick start. The README describes a keyless path: after the operator connects a local agent in Settings, such as Claude Code, Codex, Hermes, OpenCode, or Oh My Pi, the mission engine runs without a key. The operator can instead set a provider key and skip the connect step."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can Purple Team run without a hosted model?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. The README describes a fully offline run on the operator's own model. It defaults to Ollama and can point at any OpenAI-compatible server, such as LM Studio, vLLM, or llama.cpp. Tool calls are driven over text, so the built-in tools work even on local models without native function calling."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can Purple Team be pointed at any target?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The README says to point it only at systems the operator owns or has explicit, written permission to test. SECURITY.md asks for written authorization from the system owner, a defined scope, and rules of engagement before use. Once a mission target is set, networked tools refuse hosts outside that scope."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does a hosted model provider receive target data?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It can. Hosted providers receive the model id, prompts, context, generated output, and request metadata needed to serve a request. Novita is opt-in, and the README advises reviewing its privacy policy and terms before sending sensitive target data. A local model endpoint keeps requests on the host the operator configures."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://www.spectrumweb.co/case-studies/purple-team#software",
+      "name": "Purple Team",
+      "applicationCategory": "DeveloperApplication",
+      "description": "Purple Team is a multi-agent offensive-security framework for authorized testing. It is designed to run recon, exploit, and report as one mission, driven by an AI coding agent the operator already uses, from a browser War Room or the command line. The mission, recon, evidence, and approval stages are implemented, and the exploit operators are still in progress. Scope checks and retests are built into the workflow.",
+      "url": "https://www.spectrumweb.co/case-studies/purple-team",
+      "publisher": {
+        "@type": "Organization",
+        "@id": "https://www.spectrumweb.co/#organization",
+        "name": "Spectrum Web Co",
+        "url": "https://www.spectrumweb.co/"
+      }
+    }
+  ]
+}
