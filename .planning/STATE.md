@@ -6,9 +6,9 @@ current_phase: 39
 current_phase_name: Production SMS Enablement
 status: paused
 stopped_at: Phase 47 (News Stage Parity) complete and verified passed 8/8 on 2026-10-18. Phase 45 EX-03 was executed 2026-10-15. Phases 38-42 still need the owner (live calls, SMS credentials, real phone); phase 38's spoken check is graded on the phase 40 call. Phase 44 stays human_needed. v2.2 stays open. No audit, complete, or cleanup.
-last_updated: "2026-10-19T02:37:34.226Z"
-last_activity: 2026-10-19
-last_activity_desc: Phase 47 shipped for review; position returned to the phase 39 owner checkpoint
+last_updated: "2026-10-20T08:58:00.000Z"
+last_activity: 2026-10-20
+last_activity_desc: Owner unblock 21 gates; case study SEO/AEO and PDF export committed
 state_head: 9680385526ec6038106f685ed627698a2c4f40b7
 progress:
   total_phases: 15
@@ -249,6 +249,10 @@ Phase 33 joined on 2026-10-12 under the owner's "Fix the debt, then close" decis
 Milestone v2.1 (phases 22-28) code-level checks are tracked in each phase's VERIFICATION.md. Human-deferred, none runnable without the reserved Tavus allocation or authorised provider writes: (a) provisioning the PAL with `node scripts/tavus-pal.mjs` so Ming gets `swc_confirm_draft` and the Overlays prompt (phase 27); (b) the live AI scene on Vercel through OIDC (phase 27); (c) real Build Plan email with Ove's blind copy and the authorised plan link text (phases 24, 27); (d) a real room call on a phone and a desktop (phases 23, 27). Phase 28 adds browser-rendered proof of the room and PDF layout; real-device and live-video checks stay in the human QA script in MEETINGS-SETUP.md.
 
 Milestone v2.2 schedules these: phase 38 runs the provisioning and knowledge legs (v2.0 phases 3, 5, 8, 9, 10, 15, 33; v2.1 phases 27, 28), phase 39 the production SMS prerequisites, phases 40 and 41 the live call, email and device legs, and phase 42 records the `/gsd-verify-work` result for every row above and for v2.1 phases 23, 24, 27 and 28.
+
+## Owner unblock (2026-10-20)
+
+Owner authorised unblocking all **21** deferred `human_needed` verification gates for autonomous execution. gsd-autonomous may proceed on v2.2 without pausing on the deferred table alone; live Tavus/SMS/device proofs still need real credentials when executed.
 
 ## Deferred Items
 
