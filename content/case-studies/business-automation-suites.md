@@ -49,8 +49,6 @@ sources:
 faq:
   - q: "What do operators need to run each desk?"
     a: "The Recruitment Desk needs a host for its API and web app, a Grok sign-in or API key, Twilio account settings for calls, and an operator-run job endpoint for imports. The Programming Desk needs the seven Team-only Grok Bot templates, the bootstrap step, and the gateway with a passphrase for each seat."
-  - q: "Can the Recruitment Desk place a call without an approval flag?"
-    a: "No. The dial route refuses unless the operator approval flag is true, and the flag is read from the request body. The team's calling tool also accepts the flag as an argument. [NEEDS CONFIRMATION: who may send the approval flag on the dial route, and whether AgentOS authorization covers the desk routes]"
   - q: "Does the Recruitment Desk score candidates?"
     a: "Yes. It scores call transcripts by keyword presence, computes resume keyword overlap, and shows a recommendation labelled an initial screen. The code records no hire or reject outcome. [NEEDS CONFIRMATION: whether a recruiter must confirm each recommendation before action]"
   - q: "Does either desk use a blockchain or wallet?"

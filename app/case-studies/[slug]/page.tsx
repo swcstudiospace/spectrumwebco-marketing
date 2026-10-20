@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { FaqList } from "@/components/FaqList";
 import { JsonLd } from "@/components/JsonLd";
 import { getProductCaseStudies, getProductCaseStudy } from "@/lib/product-case-studies";
-import { pageSchema } from "@/lib/schema";
+import { caseStudySchema } from "@/lib/schema";
+import { site } from "@/lib/content";
 import { pageMetadata } from "@/lib/seo";
 
 export const dynamicParams = false;
@@ -17,14 +18,21 @@ export async function generateMetadata(props: PageProps<"/case-studies/[slug]">)
   const { slug } = await props.params;
   const study = getProductCaseStudy(slug);
   if (!study) return {};
-  return pageMetadata({
-    title: study.seoTitle,
-    description: study.seoDescription,
-    path: `/case-studies/${study.slug}`,
-    type: "article",
-    modified: study.modified,
-    tags: study.tags,
-  });
+  const studyPath = `/case-studies/${study.slug}`;
+  return {
+    ...pageMetadata({
+      title: study.seoTitle,
+      description: study.seoDescription,
+      path: studyPath,
+      type: "article",
+      modified: study.modified,
+      tags: study.tags,
+    }),
+    alternates: {
+      canonical: new URL(studyPath, site.url).toString(),
+      types: { "application/pdf": new URL(`/api/case-studies/${study.slug}/pdf`, site.url).toString() },
+    },
+  };
 }
 
 export default async function CaseStudyPage(props: PageProps<"/case-studies/[slug]">) {
@@ -38,7 +46,7 @@ export default async function CaseStudyPage(props: PageProps<"/case-studies/[slu
 
   return (
     <main id="main" className="page-spine">
-      <JsonLd data={pageSchema({ path, name: study.title, description: study.summary, trail: [{ name: study.title, path }] })} />
+      <JsonLd data={caseStudySchema(study)} />
 
       <article className="chapter chapter--hero">
         <div className="chapter__inner">
@@ -102,6 +110,9 @@ export default async function CaseStudyPage(props: PageProps<"/case-studies/[slu
             <Link href="/contact" className="btn btn--primary">
               <span className="btn__label">Talk to Spectrum Web Co</span>
             </Link>
+            <a href={`/api/case-studies/${study.slug}/pdf`} className="btn btn--secondary" download={`${study.slug}-case-study.pdf`}>
+              <span className="btn__label">Download PDF</span>
+            </a>
           </div>
           {related.length ? (
             <>
@@ -127,3 +138,5 @@ export default async function CaseStudyPage(props: PageProps<"/case-studies/[slu
     </main>
   );
 }
+
+

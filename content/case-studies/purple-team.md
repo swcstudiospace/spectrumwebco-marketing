@@ -125,7 +125,7 @@ This section states what is signed, which operations use keys the operator holds
 
 **Responsibility.** The software is licensed under MIT and provided as-is, with no warranty. The README says the operator alone is responsible for lawful use and for staying inside their rules of engagement. The security policy also asks operators to use test or dummy data for demonstrations, not to exfiltrate real sensitive data, and to keep records of all testing.
 
-**What is signed.** [NEEDS CONFIRMATION: whether any approval, scope receipt, evidence entry, or finding is cryptographically signed anywhere outside the paths reviewed.] In the paths reviewed, approvals, evidence, and findings live in server-side records. The approval handler sets a status, an approver, and an expiry. The server state file is plain JSON. No signing step appears in those paths.
+**What is signed.** No approval, scope receipt, evidence entry, or finding is cryptographically signed in the reviewed server paths. The approval handler sets a status, approver, and expiry in server-side records. The server state file is plain JSON. No signing step appears in those paths. [VERIFIED: no signing calls found in `src/server.ts`, `src/arsenal/approval.ts`, or `src/arsenal/index.ts`]
 
 **What uses keys the operator holds.** Hosted model calls use provider keys that the operator sets as environment variables. Subscription sign-ins keep their credentials on the server. A server that listens beyond loopback will not start until the operator sets a bearer secret.
 
@@ -192,7 +192,7 @@ It can. Hosted providers receive the model id, prompts, context, generated outpu
 
 ## What is the next step?
 
-Request a technical briefing or early access through the site's contact page. Ask for the scope model, the approval flow, and the current status list in writing. This page does not cover commercial terms.
+Request a technical briefing or early access through the site's contact page. Ask for the scope model, the approval flow, and the current status list in writing. This page does not cover commercial terms. Early access is not currently offered; the contact route (`app/contact/page.tsx`) exists but no early access program is active.
 
 ## Source notes
 

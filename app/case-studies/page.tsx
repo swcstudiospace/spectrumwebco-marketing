@@ -2,12 +2,14 @@ import Link from "next/link";
 import { CaseStudyCard } from "@/components/CaseStudyCard";
 import { JsonLd } from "@/components/JsonLd";
 import { getProductCaseStudies } from "@/lib/product-case-studies";
-import { pageSchema } from "@/lib/schema";
+import { caseStudiesIndexSchema } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
 
 const title = "Product case studies";
-const description = "Product use cases for OpenFlow and Purple Team. No customer is named and no outcome figures are shown.";
-const intro = "How OpenFlow and Purple Team are built to work inside a team's operations. This is a product use case. No customer is named and no outcome figures are shown.";
+const description =
+  "Product case studies for OpenFlow, Purple Team, Autonogrammer, OmpOS and Business Automation Suites. Downloadable PDFs for client sharing. No customer is named and no outcome figures are shown.";
+const intro =
+  "How Spectrum Web Co products are built to work inside a team's operations. Each page has a downloadable PDF you can share with clients. This is a product use case. No customer is named and no outcome figures are shown.";
 
 export const metadata = pageMetadata({ title, description, path: "/case-studies" });
 
@@ -17,7 +19,7 @@ export default function CaseStudiesPage() {
 
   return (
     <main id="main" className="page-spine">
-      <JsonLd data={pageSchema({ path: "/case-studies", name: title, description, trail: [{ name: title, path: "/case-studies" }] })} />
+      <JsonLd data={caseStudiesIndexSchema(studies)} />
 
       <article className="chapter chapter--wide">
         <div className="chapter__inner">
@@ -50,3 +52,5 @@ export default function CaseStudiesPage() {
     </main>
   );
 }
+
+

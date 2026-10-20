@@ -1,6 +1,7 @@
 import type { Post } from "@/lib/blog";
 import { blog, home, news, products, services, site, socials, tools, type Faq, type Product, type Service, type Tool } from "@/lib/content";
 import type { NewsImage, NewsItem } from "@/lib/news";
+import type { ProductCaseStudy } from "@/lib/product-case-studies";
 import { xImage } from "@/lib/x-post";
 
 const abs = (path: string) => new URL(path, site.url).toString();
@@ -440,6 +441,68 @@ export function newsArticleSchema(item: NewsItem, hero: NewsImage | null) {
     crumbs([
       { name: "News", path: NEWS_PATH },
       { name: item.title, path },
+    ]),
+  );
+}
+
+const CASE_STUDIES_PATH = "/case-studies";
+
+export function caseStudiesIndexSchema(studies: ProductCaseStudy[]) {
+  const path = CASE_STUDIES_PATH;
+  return graph(
+    webPage("CollectionPage", path, "Product case studies", "Product use cases for Spectrum Web Co products. No customer is named and no outcome figures are shown.", {
+      breadcrumb: { "@id": `${abs(path)}#breadcrumb` },
+      publisher: { "@id": ORG_ID },
+      mainEntity: {
+        "@type": "ItemList",
+        itemListOrder: "https://schema.org/ItemListOrderDescending",
+        numberOfItems: studies.length,
+        itemListElement: studies.map((study, n) => ({
+          "@type": "ListItem",
+          position: n + 1,
+          url: abs(`${path}/${study.slug}`),
+          name: study.title,
+        })),
+      },
+    }),
+    crumbs([{ name: "Product case studies", path }]),
+  );
+}
+
+export function caseStudySchema(study: ProductCaseStudy) {
+  const path = `${CASE_STUDIES_PATH}/${study.slug}`;
+  const url = abs(path);
+  const pdfUrl = abs(`/api/case-studies/${study.slug}/pdf`);
+  return graph(
+    {
+      "@type": "Article",
+      "@id": `${url}#article`,
+      headline: study.title,
+      name: study.title,
+      description: study.seoDescription,
+      url,
+      mainEntityOfPage: url,
+      image: { "@type": "ImageObject", url: `${url}/opengraph-image`, width: 1200, height: 630 },
+      dateModified: study.modified,
+      inLanguage: LANGUAGE,
+      keywords: study.tags.join(", "),
+      about: { "@type": "Thing", name: study.product },
+      author: { "@id": ORG_ID },
+      publisher: { "@id": ORG_ID },
+      isPartOf: { "@id": `${abs(CASE_STUDIES_PATH)}#webpage` },
+      breadcrumb: { "@id": `${url}#breadcrumb` },
+      speakable: { "@type": "SpeakableSpecification", cssSelector: [".hero__title", ".lede--wide", ".chapter__title"] },
+      encoding: {
+        "@type": "MediaObject",
+        contentUrl: pdfUrl,
+        encodingFormat: "application/pdf",
+        name: `${study.slug}-case-study.pdf`,
+      },
+    },
+    ...(study.faq.length ? [faqNode(path, study.faq)] : []),
+    crumbs([
+      { name: "Product case studies", path: CASE_STUDIES_PATH },
+      { name: study.title, path },
     ]),
   );
 }
