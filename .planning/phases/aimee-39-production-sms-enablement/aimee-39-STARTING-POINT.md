@@ -9,7 +9,7 @@
 ## Local checkout (the code under test, recorded separately)
 
 - Branch: `feature/omega-labs-case-studies-purple-autonogrammer`
-- `git rev-parse HEAD`: `e492a15` (may be ahead of production until PR #67 merges).
+- `git rev-parse HEAD`: `65a6762433d9477125ebd064735478145223cb20` (may be ahead of production until PR #67 merges).
 
 ## Twilio texting environment names in Vercel production (`vercel env ls production`, names only)
 
