@@ -98,7 +98,7 @@ export const convexReady = () => Boolean(convexClient() && process.env.SITE_SERV
 export function recordIntake(kind: IntakeKind, payload: unknown): void {
   try {
     if (!convexClient()) return;
-    void runMutation("intake:recordIntake", { kind, payload });
+    void runMutation("intake:recordIntake", { secret: process.env.SITE_SERVER_SECRET ?? "", kind, payload });
   } catch {
     // Never fail a user request because Convex is down/unconfigured.
   }
