@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseProductCaseStudy, type CaseStudyRecord } from "@/lib/product-case-studies";
+import { getProductCaseStudies, parseProductCaseStudy, type CaseStudyRecord } from "@/lib/product-case-studies";
 import { caseStudySchema, caseStudiesIndexSchema } from "@/lib/schema";
 
 const minimalBody = `
@@ -31,6 +31,8 @@ faq:
 published: true
 ---
 `;
+
+const PUBLISHED_SLUGS = ["autonogrammer", "faceless-desk", "hypergrok-trading-desk", "ompos", "programming-desk", "pumpgrok", "purple-team", "recruitment-desk"];
 
 describe("case study JSON-LD", () => {
   it("includes Article, FAQ, speakable, and PDF encoding", () => {
@@ -66,6 +68,17 @@ describe("case study JSON-LD", () => {
     const page = graph["@graph"].find((n) => n["@type"] === "CollectionPage") as Record<string, unknown>;
     const main = page?.mainEntity as Record<string, unknown>;
     expect(main?.["@type"]).toBe("ItemList");
+    expect(main?.itemListOrder).toBe("https://schema.org/ItemListOrderAscending");
     expect(main?.numberOfItems).toBe(1);
+  });
+
+  it("lists the published studies in the index with ascending positions", () => {
+    const graph = caseStudiesIndexSchema(getProductCaseStudies()) as { "@graph": Record<string, unknown>[] };
+    const page = graph["@graph"].find((n) => n["@type"] === "CollectionPage") as Record<string, unknown>;
+    const main = page?.mainEntity as { numberOfItems: number; itemListElement: { position: number; url: string }[] };
+    const slugs = main.itemListElement.map((item) => item.url.split("/").pop()).sort();
+    expect(main.numberOfItems).toBe(PUBLISHED_SLUGS.length);
+    expect(slugs).toEqual(PUBLISHED_SLUGS);
+    expect(main.itemListElement.map((item) => item.position)).toEqual(PUBLISHED_SLUGS.map((_, n) => n + 1));
   });
 });

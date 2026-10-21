@@ -455,7 +455,7 @@ export function caseStudiesIndexSchema(studies: ProductCaseStudy[]) {
       publisher: { "@id": ORG_ID },
       mainEntity: {
         "@type": "ItemList",
-        itemListOrder: "https://schema.org/ItemListOrderDescending",
+        itemListOrder: "https://schema.org/ItemListOrderAscending",
         numberOfItems: studies.length,
         itemListElement: studies.map((study, n) => ({
           "@type": "ListItem",

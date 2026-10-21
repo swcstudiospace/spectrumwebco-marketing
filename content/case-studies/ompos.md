@@ -183,24 +183,6 @@ Maturity, by static count (nothing was built or run for this page): 37 contract 
 - **Projected:** A sandboxed run tears down its resources, even when the run fails. Basis: the Phase 3 criteria in `.planning/ROADMAP.md`.
 - **Projected:** Desktop, mobile, and web heads show one chat surface. Basis: the Phase 4 goal and its shared-UI criterion in `.planning/ROADMAP.md`.
 
-## Frequently asked questions
-
-### Is OmpOS available to use today?
-
-No. The repository has a contract layer, architecture and contract tests, CI and container configuration, and a Blazor WebAssembly template. Its runtime projects hold placeholder marker classes, and no code launches the omp engine. Foundation automated checks are in place, and human review is pending.
-
-### Does OmpOS run on the command line?
-
-The design reaches omp through its command-line modes: `omp acp` over stdio, and `omp --mode rpc`. The adapter that launches those processes is planned for the Core phase. It is not built, so no command-line session can run from this repository today.
-
-### Does OmpOS use a blockchain, wallet, or user signing?
-
-No. The foundation projects contain no wallet, blockchain, or Web3 code, no signing code, and no user-signed operation. Its operations are off-chain. The repository holds no operator-held key values, and the approval hook that would gate tool requests is planned, not built.
-
-### Where will it be hosted?
-
-The README names Vercel for the web surface and Railway for the backend. The repository has no deployment configuration for either yet. Its only deployment file is a local podman-compose stack that starts a Temporal development server under the workflows profile.
-
 ## What is the next step?
 
 Request a technical briefing through the site's contact page, and ask for the status list in writing.

@@ -53,7 +53,7 @@ s. Terminal tickets carry a keyed hash (HMAC) made from a secret created at laun
 
 ### Do I need a paid API key to try it?
 
-The package README lists a login in the app's own profile as a requirement. The root README describes a free model tier that needs no key, but it refers to the earlier engine. [NEEDS CONFIRMATION: whether that free tier still works on the Omp engine.] Confirm the current setup before you rely on either path.
+The package README lists a login in the app's own profile as a requirement. The root README describes a free model tier that needs no key, but it refers to the earlier engine. We have not confirmed whether the free tier still works on the current engine. Confirm the current setup before you rely on either path.
 
 ### Who is responsible for the files the agents change?
 

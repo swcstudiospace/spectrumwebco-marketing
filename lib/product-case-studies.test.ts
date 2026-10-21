@@ -109,6 +109,22 @@ describe("product case studies", () => {
     );
   });
 
+  it("rejects a body containing NEEDS CONFIRMATION in any letter case", () => {
+    const pending = valid("OpenFlow", true).replace("A card stops", "[needs confirmation: the stop rule] A card stops");
+
+    expect(() => parseProductCaseStudy("openflow", pending)).toThrow(
+      'Case study "openflow": body must not contain "NEEDS CONFIRMATION"',
+    );
+  });
+
+  it("rejects frontmatter containing NEEDS CONFIRMATION in any letter case", () => {
+    const pending = valid("OpenFlow", true).replace(/^summary:.*$/m, "summary: Needs Confirmation before launch.");
+
+    expect(() => parseProductCaseStudy("openflow", pending)).toThrow(
+      'Case study "openflow": frontmatter must not contain "NEEDS CONFIRMATION"',
+    );
+  });
+
   it("validates unpublished files when loading a directory", async () => {
     const dir = await fixtureDir({
       "draft-study.md": valid("Draft", false).replace(/^problem:.*\n/m, ""),

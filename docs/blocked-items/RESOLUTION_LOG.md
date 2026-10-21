@@ -26,7 +26,8 @@
 | 16 | OpenFlow page disposition | [X] | unpublish `openflow.md` | Same as item 9 |
 | 17 | Trading desk key exposure | [X] | document as security hygiene | Not in this repository: the trading desk and gate.key sit in /root/src/repos/trading-desk (`docs/case-studies/open-confirmations.md:217`); no trading desk here |
 | 18 | Untracked gate.key | [X] | add to .gitignore | NOT in this repository's `.gitignore`; the file may belong to another repository; open |
-| 19 | Omega Labs attribution | [X] | use Spectrum Web Co | No "Omega Labs" string in `content/case-studies/` |
+| 19 | Omega Labs attribution | [X] | commission attribution: Omega Labs (supersedes "use Spectrum Web Co") | Decision recorded for the five desk case studies (D1): each names Omega Labs as the commissioning client, and non-desk studies name no customer. Before this change, no "Omega Labs" string in `content/case-studies/` |
+| 19b | Requester naming | Not stated here | Open. The Omega Labs decision does not resolve it (D1 covers item 19 only); owner to confirm | `ompos.md`, `purple-team.md` and `autonogrammer.md` name no requester (no match for "requester" or "requested by"). The `business-automation-suites.md` location was removed per D2 |
 | 20 | OmpOS checkout drift | [X] | document discrepancy | Not in this repository: the OmpOS checkout is outside; `content/case-studies/ompos.md:139` restates the planning-file disagreement |
 | 21 | OpenFlow page overlap | [X] | unpublish `openflow.md` | Same as item 9 |
 
