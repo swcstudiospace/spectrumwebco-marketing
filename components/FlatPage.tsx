@@ -7,7 +7,7 @@ type FlatPageProps = {
 
 export function FlatPage({ label, children }: FlatPageProps) {
   return (
-    <main id="main" className="page-spine" aria-label={label}>
+    <main id="main" className="page-spine flat-page" aria-label={label}>
       {children}
     </main>
   );

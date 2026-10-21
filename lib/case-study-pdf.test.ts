@@ -45,6 +45,22 @@ describe("renderCaseStudyPdf", () => {
     const raw = pdf.toString("latin1");
     for (const name of EMBEDDED_FONT_NAMES) expect(raw).toContain(name);
   });
+
+  it("renders a long study across many pages without a layout error", async () => {
+    const sentence = "Forms feed one queue and calendar so each request is routed to a named owner with a visible deadline. ";
+    const html = Array.from({ length: 6 }, () => `<p>${sentence.repeat(4)}</p>`).join("\n");
+    const long: ProductCaseStudy = {
+      ...study,
+      problem: "",
+      faq: [],
+      sources: [],
+      sections: Array.from({ length: 16 }, (_, i) => ({ id: `section-${i}`, title: `Section ${i + 1}`, html })),
+    };
+    const pdf = await renderCaseStudyPdf(long);
+    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+    const pages = pdf.toString("latin1").match(/\/Type\s*\/Page\b(?!s)/g)?.length ?? 0;
+    expect(pages).toBeGreaterThanOrEqual(12);
+  });
 });
 
 describe("sectionBlocks", () => {

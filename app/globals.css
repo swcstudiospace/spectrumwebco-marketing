@@ -1129,6 +1129,13 @@ textarea {
   max-width: 560px;
 }
 
+/* Flat pages (case studies) read as documents: no 125vh scroll-pacing chapters. */
+.flat-page > .chapter:not(.chapter--hero) {
+  min-height: 0;
+  align-items: flex-start;
+  padding-block: 56px;
+}
+
 .chapter--dark {
   --eyebrow: var(--violet-300);
   --xl-from: var(--white);
