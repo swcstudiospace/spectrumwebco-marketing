@@ -1,27 +1,28 @@
 # Phase 39 starting point (read-only record)
 
-**Recorded:** 2026-10-20 (UTC), before any owner step. Names and absent or present only. No value, phone number or email address appears here.
+**Recorded:** 2026-10-21 (UTC), before any owner step. Names and absent or present only. No value, phone number or email address appears here.
 
 ## Production deployment (read from Vercel)
 
-- Production serves `https://www.spectrumweb.co`. Re-run `vercel ls spectrum-web-co` for the current READY deployment id and `githubCommitSha`.
+- Deployment `dpl_F6DhA2kYBvLeDFy8dxzVLrFfNdsn`, target production, READY, aliased to `https://www.spectrumweb.co`.
+- Built from commit `c57ed6a6bc9e0ba6e987c35f8f4c6f7fe752a85d` on `main` (Vercel `githubCommitSha`).
+- That commit includes PR #67 (merge commit `5e00dd1c9b659568cb3a86513a8f588be92cc562`, merged 2026-10-20 11:55:46 UTC by SomeRandmGuyy).
 
-## Local checkout (the code under test, recorded separately)
+## Local checkout (the code under test)
 
-- Branch: `feature/omega-labs-case-studies-purple-autonogrammer`
-- `git rev-parse HEAD`: `65a6762433d9477125ebd064735478145223cb20` (may be ahead of production until PR #67 merges).
+- Branch `fix/main-state-and-blocker-record`, based on `origin/main` at `d4a14bf` when recorded.
 
 ## Twilio texting environment names in Vercel production (`vercel env ls production`, names only)
 
-| Name | In the production list (2026-10-20) |
-|------|----------------------------------------|
+| Name | In the production list (2026-10-21) |
+|------|-------------------------------------|
 | TWILIO_ACCOUNT_SID | absent |
 | TWILIO_AUTH_TOKEN | absent |
 | TWILIO_FROM | absent |
 
 ## Result
 
-All three Twilio names are absent, as D-02 expected. Production SMS consent texts are off until the owner completes plan 01 tasks 2–3 and plan 02 redeploy + phone proof.
+All three Twilio names are absent, as D-02 expected. Production SMS consent texts are off until the owner completes plan 01 tasks 2-3 and plan 02 redeploy and phone proof.
 
 **Owner next (checkpoint):**
 

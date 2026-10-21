@@ -1,29 +1,36 @@
-# Deferred verification gates — owner unblock resolution log
+# Blocked items: owner unblock log
 
-**Owner decision:** 2026-10-20 — all listed gates are **owner_accepted** for autonomous milestone work. Live proofs still run when credentials and devices are available (phases 39–42).
+**Owner authority (2026-10-20):** unblock the 21 blocked items. These are top-level items 1-21 of the tracker's Phase 1, "Fix 21 Blocked Items".
 
-| # | Gate | Root cause | Resolution | Verification |
-|---|------|------------|------------|--------------|
-| 1 | `.planning/phases/03/03-VERIFICATION.md` | Live PAL/booking proof deferred at v2.0 close | Accepted; grade in phase 40–42 live session | Owner session |
-| 2 | `.planning/phases/04/04-VERIFICATION.md` | Live app wiring proof deferred | Accepted; grade in live session | Owner session |
-| 3 | `.planning/phases/05/05-VERIFICATION.md` | Live verification deferred | Accepted; `/gsd-verify-work` in phase 42 | Owner session |
-| 4 | `.planning/phases/06/06-VERIFICATION.md` | Mid-call tools need real room | Accepted; phase 40 call | Owner session |
-| 5 | `.planning/phases/08/08-VERIFICATION.md` | Voice follow-up needs live call | Accepted; phase 40 + 38 UAT | Owner session |
-| 6 | `.planning/phases/09/09-VERIFICATION.md` | PAL hardening live checks | Accepted; phase 38 re-provision done; live grade 40 | Owner session |
-| 7 | `.planning/phases/10/10-VERIFICATION.md` | Persona/guardrails spoken check | Accepted; phase 40 call | Owner session |
-| 8 | `aimee-31-in-video-generative-ui-overlays/aimee-31-VERIFICATION.md` | Real Tavus video legibility | Accepted; phase 41 devices | Owner session |
-| 9 | `aimee-33-v2-0-debt-closure/aimee-33-VERIFICATION.md` | PAL recrawl, booking round-trip | Accepted; phase 38 executed; live rows in 42 | Owner session |
-| 10 | `.planning/phases/23/23-VERIFICATION.md` | v2.1 live room on phone/desktop | Accepted; phase 40–41 | Owner session |
-| 11 | `.planning/phases/24/24-VERIFICATION.md` | Live email round trip | Accepted; phase 40 | Owner session |
-| 12 | `.planning/phases/27/27-VERIFICATION.md` | Provisioning + live scene | Accepted; phase 38 + 40 | Owner session |
-| 13 | `.planning/phases/28/28-VERIFICATION.md` | Live email/text/video | Accepted; phase 40–42 | Owner session |
-| 14 | Phase 15 live provisioning (VER-04 human call) | Cutover without full verification report | Accepted; phase 40 intro call | Owner session |
-| 15 | `aimee-38-UAT.md` criterion 5 (spoken wording) | Only live call shows Ming phrasing | Accepted; graded on phase 40 | Owner session |
-| 16 | Phase 44 live greeting + D-14 keep decision | WORD-03 code/PAL done | Accepted; owner grade phase 40 | Owner session |
-| 17 | Phase 40 — full intro call + email round trip | Operator milestone gate | Scheduled after SMS-03 (phase 39) | Owner session |
-| 18 | Phase 41 — iOS/Android/laptop + glass sign-off | Device proof | After phase 40 | Owner session |
-| 19 | Phase 42 — STOP, quiet hours, newsletter | Real phone + Supabase ACTIVE | After 39–41 | Owner session |
-| 20 | Phase 39 — SMS-03 double opt-in | Twilio env + webhook not in production | **Open:** owner tasks in `aimee-39-01` / `aimee-39-02` | `vercel env ls` + phone proof |
-| 21 | Phase 38 spoken re-grade (carry-forward) | Tied to phase 40, not a separate Tavus spend | Accepted; same session as #15 | Owner session |
+**Scope:** top-level items only. Sub-items (6b, 11b, 12b, 12c, 12f, 12g, 13b, 13c, 19b) are tracked in the ultrathink tracker and are not repeated here.
 
-**Automated check:** `node scripts/blocked-items/verify-all.mjs` (expects 21 rows in the table above).
+**Columns:** *Tracker* is the status recorded in the tracker. *Repo check* is what was verified in this repository on 2026-10-21. "Not yet verified here" means no evidence has been checked in this repository, so that claim is still open.
+
+| # | Blocked item | Tracker | Resolution recorded | Repo check |
+|---|---|---|---|---|
+| 1 | Purple Team signing claim | [X] | add verification note | Not yet verified here |
+| 2 | Autonogrammer free tier conflict | [X] | add clarification | `content/case-studies/autonogrammer.md` FAQ "Do I need a paid API key to try it?" carries the free-tier caveat |
+| 3 | Swarm signing call site | [X] | document external dependency | Not yet verified here |
+| 4 | Autonogrammer work after v1.4.0 | [X] | document as planned | Not yet verified here |
+| 5 | Autonogrammer product name | [X] | confirm Autonogrammer | `autonogrammer.md` title and product field match |
+| 6 | Stale root README reference | [X] | update reference | Not in this repository; not verified here |
+| 7 | Key decisions marked pending | [X] | document as repository hygiene | `autonogrammer.md` FAQ states it is repository hygiene |
+| 8 | Early access contact route | [X] | document as future feature | Not yet verified here |
+| 9 | OpenFlow page overlap | [X] | unpublish `openflow.md` | Repair branch sets `openflow.md` to `published: false` |
+| 10 | Dial route approval | [X] | document access control as unresolved | Not yet verified here |
+| 11 | Automated scoring | [X] | document as is; legal review note | Not yet verified here |
+| 12 | LinkedIn desktop automation | [X] | document as under review | Not yet verified here |
+| 13 | Grok Bot packaging | [X] | document as not applicable | Not yet verified here |
+| 14 | OmpOS no adapter | [X] | document as planned | `ompos.md` summary states the runtime is planned |
+| 15 | Compliance review for call recording | [X] | add legal review note | Not yet verified here |
+| 16 | OpenFlow page disposition | [X] | unpublish `openflow.md` | Same as item 9 |
+| 17 | Trading desk key exposure | [X] | document as security hygiene | Not yet verified here |
+| 18 | Untracked gate.key | [X] | add to .gitignore | NOT in this repository's `.gitignore`; the file may belong to another repository; open |
+| 19 | Omega Labs attribution | [X] | use Spectrum Web Co | No "Omega Labs" string in `content/case-studies/` |
+| 20 | OmpOS checkout drift | [X] | document discrepancy | Not yet verified here |
+| 21 | OpenFlow page overlap | [X] | unpublish `openflow.md` | Same as item 9 |
+
+## Not covered by this log
+
+- The 16 `VERIFICATION.md` files whose frontmatter status is `human_needed` (live checks; see STATE.md Deferred Verification).
+- Live phases 38-45 (owner-gated).
