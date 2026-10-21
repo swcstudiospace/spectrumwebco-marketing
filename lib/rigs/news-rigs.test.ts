@@ -3,6 +3,8 @@ import { UNIT_COUNT } from "@/lib/engine/parts";
 import { BODY_MOVE, ORBIT_MOVE, type Rig } from "@/lib/rigs/kit";
 import { rigMeta } from "@/lib/rigs/meta";
 import { loadRig } from "@/lib/rigs/registry";
+import { MODULE_COUNT, casestudyStates } from "@/lib/rigs/states/casestudy";
+import { catalogueStates } from "@/lib/rigs/states/catalogue";
 import { stateFor } from "@/lib/rigs/states/index";
 import { PAPER, paperStates } from "@/lib/rigs/states/paper";
 import type { StateTable } from "@/lib/rigs/states/util";
@@ -19,10 +21,15 @@ const DESKS = ["ai", "tech", "web3"];
 const SECTIONS = Array.from({ length: PAPER.sections }, (_, k) => `s${k}`);
 const ARTICLE_SCENES = ["hero", ...DESKS.map((d) => `hero.${d}`), "photo", "story", ...SECTIONS, "post", "sources", "faq", "end"];
 const INDEX_SCENES = ["hero", "latest", ...DESKS.map((d) => `latest.${d}`), "empty", "archive", "desks", "standards", "faq", "follow"];
+const CATALOGUE_SCENES = ["hero", "catalogue", "contact"];
+const CASESTUDY_SECTIONS = Array.from({ length: MODULE_COUNT }, (_, k) => `s${k}`);
+const CASESTUDY_SCENES = ["hero", "problem", "toc", ...CASESTUDY_SECTIONS, "faq", "sources", "related", "download", "back"];
 const SHEETS = Array.from({ length: PAPER.sheets }, (_, i) => `sheet${i}`);
 const TABLES: [RigName, StateTable][] = [
   ["wire", wireStates],
   ["paper", paperStates],
+  ["catalogue", catalogueStates],
+  ["casestudy", casestudyStates],
 ];
 
 const rigs = new Map<RigName, Rig>();
@@ -109,6 +116,8 @@ describe("news motion family", () => {
   describe.each([
     ["wire", INDEX_SCENES],
     ["paper", ARTICLE_SCENES],
+    ["catalogue", CATALOGUE_SCENES],
+    ["casestudy", CASESTUDY_SCENES],
   ] as const)("%s", (name, scenes) => {
     const used = formationsOf(name, [...scenes]);
 

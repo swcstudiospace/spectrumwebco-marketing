@@ -1,5 +1,7 @@
 import { bookStates } from "@/lib/rigs/states/book";
 import { carouselStates } from "@/lib/rigs/states/carousel";
+import { casestudyStates } from "@/lib/rigs/states/casestudy";
+import { catalogueStates } from "@/lib/rigs/states/catalogue";
 import { circuitStates } from "@/lib/rigs/states/circuit";
 import { constellationStates } from "@/lib/rigs/states/constellation";
 import { dishStates } from "@/lib/rigs/states/dish";
@@ -29,17 +31,9 @@ import { wireStates } from "@/lib/rigs/states/wire";
 import { lensStates } from "@/lib/rigs/states/lens";
 import { paperStates } from "@/lib/rigs/states/paper";
 import { gridStates } from "@/lib/rigs/states/grid";
-import { st, type StateTable } from "@/lib/rigs/states/util";
+import type { StateTable } from "@/lib/rigs/states/util";
 import { vaultStates } from "@/lib/rigs/states/vault";
 import type { RigName, RigState } from "@/lib/rigs/types";
-
-const catalogueStates: StateTable = {
-  hero: st("Case study catalogue", [28, -12, 19.5, 2.5], { formation: "catalogue:ring" }),
-};
-
-const casestudyStates: StateTable = {
-  hero: st("Case study", [28, -12, 19.5, 2.5], { formation: "casestudy:ring" }),
-};
 
 const tables: Record<Exclude<RigName, "engine">, StateTable> = {
   hub: hubStates,
