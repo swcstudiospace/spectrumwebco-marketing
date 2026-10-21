@@ -29,9 +29,10 @@ type IntroChapterProps = {
   eyebrow: string;
   title: string;
   children?: ReactNode;
+  cue?: boolean;
 };
 
-export function IntroChapter({ scene, chapter, eyebrow, title, children }: IntroChapterProps) {
+export function IntroChapter({ scene, chapter, eyebrow, title, children, cue = true }: IntroChapterProps) {
   return (
     <article className="chapter chapter--hero chapter--intro" data-scene={scene} data-chapter={chapter}>
       <div className="chapter__inner" data-fx="out">
@@ -43,10 +44,12 @@ export function IntroChapter({ scene, chapter, eyebrow, title, children }: Intro
         </h1>
         {children}
       </div>
-      <div className="scroll-cue" aria-hidden="true" data-hero-item data-nosnippet>
-        <span className="scroll-cue__line" />
-        <span data-ph="Scroll to run the engine" />
-      </div>
+      {cue && (
+        <div className="scroll-cue" aria-hidden="true" data-hero-item data-nosnippet>
+          <span className="scroll-cue__line" />
+          <span data-ph="Scroll to run the engine" />
+        </div>
+      )}
     </article>
   );
 }
