@@ -33,7 +33,7 @@ describe("POST /api/tavus/tools/voice-followup", () => {
     expect(body).toEqual({ ok: true, say: SAY.voiceReady });
     expect(body.url).toBeUndefined();
     expect(JSON.stringify(body)).not.toContain("http");
-    expect(callTool).toHaveBeenCalledWith("action", "voice:startVoice", { secret: "route-test-secret", id: "meet1", consent: true });
+    expect(callTool).toHaveBeenCalledWith("action", "voice:startVoice", { secret: "route-test-secret", id: "meet1", consent: true }, { timeoutMs: 35000 });
   });
 
   it("says the card is missing when no meeting matches the conversation", async () => {
@@ -120,7 +120,7 @@ describe("POST /api/tavus/tools/voice-followup", () => {
     expect(await res.json()).toEqual({ ok: true, say: SAY.voiceReady });
     expect(callTool.mock.calls).toEqual([
       ["query", "draft:meetingForVoice", { secret: "route-test-secret", conversationId: "conv1" }],
-      ["action", "voice:startVoice", { secret: "route-test-secret", id: "meet1", consent: true }],
+      ["action", "voice:startVoice", { secret: "route-test-secret", id: "meet1", consent: true }, { timeoutMs: 35000 }],
     ]);
   });
 
@@ -278,7 +278,7 @@ describe("source voice tool configuration (no PAL execution)", () => {
     expect(await res.json()).toEqual({ ok: true, say: SAY.voiceReady });
     expect(callTool.mock.calls).toEqual([
       ["query", "draft:meetingForVoice", { secret: "route-test-secret", conversationId: "conv1" }],
-      ["action", "voice:startVoice", { secret: "route-test-secret", id: "meet1", consent: true }],
+      ["action", "voice:startVoice", { secret: "route-test-secret", id: "meet1", consent: true }, { timeoutMs: 35000 }],
     ]);
   });
   it.each([

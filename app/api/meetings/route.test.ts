@@ -146,6 +146,12 @@ describe("POST /api/meetings booking contract", () => {
     expect(body).not.toHaveProperty("meetUrl");
   });
 
+  it("gives the meetings:book call a 35 second deadline for the Tavus room start", async () => {
+    const res = await POST(request(base));
+    expect(res.status).toBe(200);
+    expect(call.mock.calls.find(([, n]) => n === "meetings:book")?.[3]).toEqual({ timeoutMs: 35000 });
+  });
+
   it("withholds the card link on a repeat booking but still emails it to the booking address", async () => {
     installCalls({ existing: true });
     const res = await POST(request({ ...base, email: "Priya@Example.COM", smsOptIn: true }));

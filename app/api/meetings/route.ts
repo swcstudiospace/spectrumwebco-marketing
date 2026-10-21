@@ -85,7 +85,7 @@ export async function POST(request: Request) {
       // D-03: this request's checkbox as an explicit boolean, so the
       // repeat-booking latest-wins rule sees false too.
       smsOptIn,
-    });
+    }, { timeoutMs: 35_000 });
   } catch (err) {
     console.error("meeting book failed", {
       hop: "convex",

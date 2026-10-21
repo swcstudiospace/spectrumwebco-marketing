@@ -15,6 +15,7 @@ export async function POST(request: Request) {
     "action",
     "voice:startVoice",
     { secret: toolSecret(), id: found.value.id, consent: true },
+    { timeoutMs: 35_000 },
   );
   if (!started.ok) return speak({ ok: false, reason: "voice", say: SAY.voiceFailed });
   if (!started.value.ok && started.value.reason === "consent") return speak({ ok: false, reason: "consent", say: SAY.voiceConsent });
