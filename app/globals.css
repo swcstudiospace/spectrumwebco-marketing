@@ -1129,6 +1129,12 @@ textarea {
   max-width: 560px;
 }
 
+/* Long unbroken tokens (commit hashes, file paths) must wrap inside a chapter card. Otherwise the
+   grid track widens and the text runs past the card edge, clipped at the viewport on narrow screens. */
+.chapter .prose {
+  overflow-wrap: anywhere;
+}
+
 .chapter--dark {
   --eyebrow: var(--violet-300);
   --xl-from: var(--white);
