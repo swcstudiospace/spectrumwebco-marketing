@@ -47,6 +47,7 @@ export const nav: NavItem[] = [
   { label: "About", href: "/about" },
   { label: "Blog", href: "/blog" },
   { label: "News", href: "/news" },
+  { label: "Case Studies", href: "/case-studies" },
   { label: "Guides", href: "/guides", locked: true },
 ];
 
@@ -60,7 +61,7 @@ export const footer = {
     [
       { label: "Blog", href: "/blog", icon: "blog" },
       { label: "News", href: "/news", icon: "news" },
-      { label: "Newsletter", href: "/newsletter", icon: "newsletter" },
+      { label: "Case Studies", href: "/case-studies", icon: "case-studies" },
     ],
     [
       { label: "Talk to Us", href: "/contact", icon: "contact" },

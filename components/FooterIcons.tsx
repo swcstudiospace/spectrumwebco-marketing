@@ -11,7 +11,7 @@ const LINK_ICONS: Record<string, ReactNode> = {
   tools: <path d="M9.8 4.2a.67.67 0 0 0 0 .93l1.07 1.07a.67.67 0 0 0 .93 0l2.51-2.51a4 4 0 0 1-5.29 5.29l-4.61 4.61a1.41 1.41 0 0 1-2-2l4.61-4.61a4 4 0 0 1 5.29-5.29Z" />,
   blog: <path d="M3.5 2.5h6l3 3v8h-9Zm6 0v3h3M5.75 8.5h4.5M5.75 11h3" />,
   news: <path d="M2.5 3.5h9v9a1 1 0 0 0 1 1h-9a1 1 0 0 1-1-1Zm9 3h2v6a1 1 0 0 1-2 0M4.5 6h5M4.5 8.5h5M4.5 11h3" />,
-  newsletter: <path d="M2.5 4h11v8h-11Zm0 0L8 8.5 13.5 4" />,
+  "case-studies": <path d="M3.5 2.5h6l3 3v8h-9Zm6 0v3h3M5.5 11V9m2.5 2V6.5m2.5 4.5V8" />,
   contact: <path d="M2.5 3h11v7.5H7.5l-3 2.5v-2.5h-2Zm3 3.75h.01m2.49 0h.01m2.49 0h.01" />,
   book: (
     <>
