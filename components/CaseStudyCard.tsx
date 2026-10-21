@@ -7,7 +7,7 @@ type CaseStudyCardProps = {
 
 export function CaseStudyCard({ study }: CaseStudyCardProps) {
   return (
-    <Link href={`/case-studies/${study.slug}`} className="product-card">
+    <Link href={`/case-studies/${study.slug}`} className="product-card post-card" data-reveal>
       <span className="product-card__meta">
         <span className="product-card__index">{study.product}</span>
       </span>
