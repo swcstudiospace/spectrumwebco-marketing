@@ -1,7 +1,7 @@
 ---
 title: "Tesla says Optimus production has begun at Fremont"
 summary: "Tesla's Q3 2026 update says Optimus production has begun on high-volume lines at Fremont, and that it plans to reach 400 MW of training compute by the end of the year. Revenue was $28.046 billion, roughly flat on a year earlier, and GAAP net income attributable to common stockholders fell 43% to $787 million."
-date: 2026-10-21T23:30:00+11:00
+date: 2026-10-22T09:30:00+11:00
 category: Tech
 tags: ["Tesla", "Optimus", "Robotics", "FSD", "AI compute", "Earnings"]
 sources:
