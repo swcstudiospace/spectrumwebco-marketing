@@ -7,7 +7,7 @@ const CACHE = { next: { revalidate: 300 } };
 
 async function providerLive(provider: string) {
   try {
-    const res = await fetch(`${supabaseUrl}/auth/v1/authorize?provider=${provider}`, { headers: { apikey: supabaseKey }, redirect: "manual", ...CACHE });
+    const res = await fetch(`${supabaseUrl}/auth/v1/authorize?provider=${provider}`, { headers: { apikey: supabaseKey }, redirect: "manual", signal: AbortSignal.timeout(3000), ...CACHE });
     return res.status >= 300 && res.status < 400;
   } catch {
     return false;
@@ -20,6 +20,7 @@ async function web3Live() {
       method: "POST",
       headers: { apikey: supabaseKey, "content-type": "application/json" },
       body: JSON.stringify({ chain: "solana", message: "probe", signature: "probe" }),
+      signal: AbortSignal.timeout(3000),
       ...CACHE,
     });
     const data = (await res.json().catch(() => ({}))) as { msg?: string; error_code?: string };
@@ -33,7 +34,7 @@ async function web3Live() {
 export async function authMethods(): Promise<AuthMethods> {
   if (!supabaseReady) return NONE;
   try {
-    const res = await fetch(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabaseKey }, ...CACHE });
+    const res = await fetch(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabaseKey }, signal: AbortSignal.timeout(3000), ...CACHE });
     if (!res.ok) return { ...NONE, email: true };
     const data = (await res.json()) as { external?: Record<string, boolean> };
     const ext = data.external ?? {};
