@@ -22,12 +22,14 @@ const MAX_VISIBLE = 4;
 export function Toast() {
   const [items, setItems] = useState<ToastItem[]>([]);
   const idRef = useRef(0);
+  const timersRef = useRef(new Map<number, number>());
 
   const dismiss = useCallback((id: number) => {
     setItems((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
   useEffect(() => {
+    const timers = timersRef.current;
     const onToast = (event: Event) => {
       const detail = (event as CustomEvent<ToastDetail>).detail;
       if (!detail || typeof detail.message !== "string" || detail.message.trim() === "") return;
@@ -35,13 +37,21 @@ export function Toast() {
       idRef.current += 1;
       const id = idRef.current;
       setItems((prev) => [...prev.slice(-(MAX_VISIBLE - 1)), { id, tone, message: detail.message as string }]);
-      window.setTimeout(() => dismiss(id), DISMISS_MS);
+      const timer = window.setTimeout(() => {
+        timers.delete(timer);
+        dismiss(id);
+      }, DISMISS_MS);
+      timers.set(timer, id);
     };
     window.addEventListener("swc:toast", onToast);
     for (const detail of consumePendingToasts()) {
       onToast(new CustomEvent("swc:toast", { detail }));
     }
-    return () => window.removeEventListener("swc:toast", onToast);
+    return () => {
+      window.removeEventListener("swc:toast", onToast);
+      timers.forEach((_, timer) => window.clearTimeout(timer));
+      timers.clear();
+    };
   }, [dismiss]);
 
   if (items.length === 0) return null;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { BUILD_PLANS, type BuildPlan, type PlanId } from "@/lib/ming-plans";
 
 type ProblemPreset = {
@@ -125,6 +125,12 @@ export function MemberStudio() {
   const [selectedWeb3, setSelectedWeb3] = useState<string[]>(PRESETS[0].defaultWeb3);
   const [targetPlan, setTargetPlan] = useState<PlanId>(PRESETS[0].recommendedPlan);
   const [copied, setCopied] = useState<boolean>(false);
+  const copiedTimerRef = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    return () => {
+      window.clearTimeout(copiedTimerRef.current);
+    };
+  }, []);
 
   const applyPreset = (preset: ProblemPreset) => {
     setSelectedPreset(preset.id);
@@ -189,7 +195,8 @@ ${basePlan.boundaries}
     try {
       await navigator.clipboard.writeText(buildMarkdownSpec());
       setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+      window.clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = window.setTimeout(() => setCopied(false), 2500);
     } catch {
       // Clipboard fallback
     }
