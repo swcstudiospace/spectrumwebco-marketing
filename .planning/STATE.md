@@ -4,12 +4,11 @@ milestone: v2.2
 milestone_name: Live Launch
 current_phase: 39
 current_phase_name: Production SMS Enablement
-status: checkpoint
-stopped_at: Phase 39 plan 01 — TWILIO_* absent in Vercel production (2026-10-20). Case studies published on feature branch; RESOLUTION_LOG.md (21 gates) added. Awaiting owner Twilio env + webhook + redeploy, then plan 02 phone proof.
-last_updated: "2026-10-20T09:53:00.000Z"
+status: paused
+stopped_at: Phase 47 (News Stage Parity) complete and verified passed 8/8 on 2026-10-18. Phase 45 EX-03 was executed 2026-10-15. Phases 38-42 still need the owner (live calls, SMS credentials, real phone); phase 38's spoken check is graded on the phase 40 call. Phase 44 stays human_needed. v2.2 stays open. No audit, complete, or cleanup.
+last_updated: "2026-10-20T08:58:00.000Z"
 last_activity: 2026-10-20
-last_activity_desc: Published case studies; resolution log + phase 39 starting point refresh
-current_step: phase 39 plan 01 task 2 (owner credentials)
+last_activity_desc: Owner unblock 21 gates; case study SEO/AEO and PDF export committed
 state_head: 9680385526ec6038106f685ed627698a2c4f40b7
 progress:
   total_phases: 15
@@ -75,10 +74,212 @@ Progress: [█████░░░░░] 53%
 
 See PROJECT.md Key Decisions. Recent:
 - ~~Update PAL pf4fee2148aa in place~~ (superseded in Phase 9, see below); face r2821874203e belongs to the retired Aimee Kim persona
-- Ming proposes a candidate architecture + first slice as a draft; no prices, dates or bindi
-… omitted 41945 chars …
-.
-Resume with: `docs/blocked-items/RESOLUTION_LOG.md` (21 gates owner-accepted). Phase 39: owner steps in `aimee-39-STARTING-POINT.md` (Twilio env + webhook + redeploy), then agent re-checks names and owner runs real-phone proof (`aimee-39-02`). Then the live session: phase 40 plan 01 task 2 (entry checklist, which needs Hindsight env, the full allocation and two email addresses), then plans 40-02 and 40-03, phase 41 plan 01 task 3 and plan 02, phase 42 plan 01 task 2 onward and plan 42-02. That session resumes `/gsd-verify-work 38`, `43`, `15`, `33`, `31`, `3`, `4`, `5`, `6`, `8`, `9`, `10` and the v2.1 checks `23`, `24`, `27` and `28`. No Tavus conversation, preview, text or email runs outside the owner's session. Phases 30-38 and 43 are executed; never re-plan them.
+- Ming proposes a candidate architecture + first slice as a draft; no prices, dates or binding scope
+- Knowledge docs served from /aimee/kb on the site; repo is private
+- Detach memory, internet_search, magic_canvas skills
+- Mid-call tools answer with a spoken say line; the draft card is a draft, never a quote
+- Build-plan ids are single-sourced from lib/aimee-plans.ts BUILD_PLANS
+- Voice follow-up is a Tavus audio-only room for someone who already asked; no PSTN, no cold calls
+- Create a new PAL from the script rather than patch pf4fee2148aa; the cutover is the TAVUS_PAL_ID swap
+- The host persona is Ming Chen (she/her); slugs, tag and usernames stay
+- Knowledge base grows to 21 documents: vendor landscape, mock meetings with build plans, probing how-tos
+- Face background: fixed at training; Phoenix-4.5 faces cannot use green screen and Meet has no compositing, so a non-square frame needs a face recreated from a 16:9-extended source photo (see .planning/tavus/REPORT.md)
+
+### User Allocation Decision — 2026-10-10
+
+Task: QSBC1010-gsd · Correlation: qsbc-20261010-pr26.
+
+User decision (verbatim):
+
+> Well, i don't want to waste half of my actual meeeting allocation for a test. Build it out as best as you can and when i get more allocation i'll be able to test. Continue for now
+
+Recorded under `/gsd-autonomous`, `autonomous.md` post-execution routing (lines 476–494): this is "Continue without validation", not "All good — continue". Phase 15 becomes `verification_deferred_human` and the original blocked autonomous milestone run stops. On autonomous re-entry, the Deferred Verification table excludes these phases from the runnable queue; it does not pass or complete them.
+
+Reserve the meeting allocation. No new Tavus video/voice/text conversations, previews, Daily joins, Start-now test submissions, paid session calls, provisioning or deployments are authorized for this continuation. Continue the independently authorized seven-improvement programming batch and defer product verification to its final integrated QA wave. Do not re-enter the paid/live Phase 15 test loop.
+
+The milestone and human VER-04 remain open. No verification report is changed to `passed`; no audit, milestone completion or cleanup is performed. Historical automated checks and the earlier closed production room probe remain evidence of what was exercised, not substitutes for human acceptance.
+
+### Swarm Decision — 2026-10-11
+
+User decision (verbatim): "Please continue our Phases, it appears we've been stuck with Agent Swarm, but you can skip the swarm unless you can set it up". Assumptions taken from the planning pass defaults: skipped swarm work is deferred, not dropped; a later phase that hard-depends on swarm output pauses for the user; setup is limited to 2 attempts.
+
+Diagnosis (evidence): AgentSwarm is an execution mechanism, not a roadmap phase, so no GSD phase is marked skipped and no phase depends on swarm output. It stalled on two prerequisites. (1) A01's normal write of a custom plan to `.swarm/plans/` was refused: `BLOCKED needs: human-approval (protected_path: protected-path-write)`. The OMP guard hard-blocks raw `.swarm/` writes and ships no approval command; the mounted `swarm_plan` also cannot express prerequisite edges (`custom --plan` is not exposed, parallel slices hardcode `depends_on=[]`). (2) Neither `SWARM_ED25519_KEY` nor `SWARM_SIGNING_KEY` is set, so no signed `task.assign` can be issued. No `.swarm` task, correlation or plan was persisted.
+
+Setup decision: not attempted beyond the read-only checks above (0 of 2 attempts spent). Setup needs a real signing credential provisioned privately to the trusted controller plus a scoped runtime fix; neither can be done from this session without generating or enabling key material, which is forbidden. Stop condition met. AgentSwarm is skipped for this continuation and deferred. GSD planner and executor agents implement the work instead; the deferred human verifications and the Tavus allocation boundary above are unchanged.
+
+Roadmap Evolution: milestone v2.1 added phases 22-26 (meeting link contract and Build Plan scene model; reactive GenUI, whiteboard and branded call stage; Build Plan PDF diagrams and automatic attendee delivery; branded invitation, SMS join flow and mobile polish; documentation and knowledge base upgrade). Numbers 22-26 avoid the v2.0 table labels 16-21, which have no phase directories. Real client case studies stay out until approved stories exist.
+
+### Immersive Call Decisions — 2026-10-11
+
+Request: the full Ming immersive-call brief (overlays, reactive GenUI, branded stage, case studies, floating deck, whiteboard, realtime and post-call delivery, checklist, `/meeting/<token>` links, invitation email and SMS, mobile, docs and knowledge base), re-planned by Ultrathink with no repository knowledge. Repository evidence overrides that plan where they disagree.
+
+- Plan not adopted: a new `overlayState`/`overlayEvents` Convex model, hashed 256-bit meeting tokens, Twilio, headless-Chromium PDFs, Playwright, framer-motion and a partner iframe embed. The repo already has the working equivalents (Tavus app messages and the Convex draft card driving a catalogue scene, the 32-hex `cardToken`, the mobilemessage SMS provider with consent, `@react-pdf/renderer`, inline-style overlays, the embedded room on `/meeting/<token>`) and the v2.0 decision made the embedded Tavus room the only venue. Rebuilding them would add risk with no user-visible gain.
+- Blocking questions settled by evidence: extend the existing token and route (done in phase 22); browser room only (v2.0 decision); the existing SMS provider stays.
+- User decision, Build Plan PDF review: auto-send to the attendee and blind-copy Ove (phase 27).
+- User decision, case studies: stay dark until Ove supplies approved, consented stories; no showcase substitute, no invented client.
+- Verified 2026-10-11 through the Vercel API: the project has OIDC enabled, and production has no `AI_GATEWAY_API_KEY`, so the AI scene selection never runs live until the gate in `lib/call-scene-ai.ts` also accepts the Vercel runtime (phase 27).
+- Ming's prompt is about 5,170 tokens against Tavus's 5,000 guidance; phase 27 trims it while adding the overlay awareness.
+- Phases 27 (overlay completion and delivery hardening) and 28 (visual QA, docs and knowledge base) added to milestone v2.1.
+- Outcome 2026-10-12: phase 27 shipped the confirm tool, the key-or-Vercel AI gate with a real-meeting check, the blind copy to Ove, the call agenda and the trimmed prompt (4,994 meet and 4,984 outbound tokens, with `sms-plan` now in the tool enum). Phase 28's first browser sweep passed on a harness without the site CSS, header or page wrapper; rebuilt on the production shell it showed the floating deck could never float (the real stage is about 590px under the 1040px page cap), the call bar fell below the fold on desktop, the fixed header clipped the page top, the global HUD sat across the call controls and the phone stage scrolled away. All five were fixed (joined room breakout on wide viewports, face-safe floating deck decided from the measured stage width, fold-fit stage with scroll-into-view on join, header and HUD clearance on the meeting pages, pinned phone stage with a compact agenda), and the checklist's seventh question was reworded because it reached visitors in Ming-facing wording. Lesson: a visual harness must use the production shell (CSS, chrome, wrapper) and a true post-scroll viewport capture, or its PASS results mislead.
+
+### Closeout Request — 2026-10-12
+
+User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and complete our Milestones". PR #26 (milestone v2.1 plus the booking hardening) merged to main as 6ac56ff after Greptile 5/5 on round 4; production deployed with the Convex functions.
+
+- This request lifts the 2026-10-10 "no audit" restriction for the audit and preparation steps only. It does not lift the allocation boundary: no Tavus conversation, preview, Daily join, live email or text, PAL provisioning, docs publication, recrawl or manual deployment is authorised, and no human-deferred verification is marked passed by anyone but the user.
+- Closing a milestone while human verification is open is an override closeout and needs the user's explicit choice (the 2026-10-10 note below says not to close the milestone while a human criterion is unresolved). The audit and the choice are recorded here once made.
+- GSD bookkeeping fixed for the closeout: the 30 v2.1 requirement IDs and their traceability rows are in REQUIREMENTS.md; stale verification reports (covered files changed after the verifier ran) are re-run through the verifier.
+- Owner decision, 2026-10-12 (answers to the closeout question, verbatim): closeout "Close v2.1 only"; merge "Merge after the closeout commits". This is an override closeout of v2.1 only. Its four human_needed verifications (phases 23, 24, 27, 28) were acknowledged through `audit-open acknowledge` and are listed under Deferred Items; they stay unverified until the live checks run. v2.0 stays open: Phase 15 has no verification and LIVE-01 to LIVE-04 are unsatisfied, so its seven deferred verifications (3, 4, 5, 6, 8, 9, 10) were deliberately NOT acknowledged and still show in `audit-open`.
+- Deviations from the standard complete-milestone procedure, both because v2.0 is still open: the v2.1 phase directories stay in `.planning/phases/` (`--no-archive-phases`) so `/gsd-verify-work 23`, `24`, `27` and `28` still resolve, and `.planning/REQUIREMENTS.md` is trimmed to the v2.0 scope instead of `git rm`-ed because it still carries v2.0's open requirements. The full file is archived as `.planning/milestones/v2.1-REQUIREMENTS.md`.
+
+### Phase 29 and Audit Outcome — 2026-10-12
+
+- Audit: two integration checkers and a three-source requirements cross-reference found real defects behind passing per-phase verification (STOP never recorded, a plan switch defeating the plan binding, the owner recap not showing the confirmation, the knowledge base still describing Google Meet). Phase 29 (8 plans, GAP-01 to GAP-07) fixed them; `29-VERIFICATION.md` passed 8 of 8.
+- SMS design amended after wave 1, on the provider's primary documentation: consent texts end with the platform's `{optout}` token (no configured opt-out line, no `MOBILE_MESSAGE_OPT_OUT_URL`), and `POST /api/sms/inbound` verifies the provider's `X-MM-Timestamp` and `X-MM-Signature` with `MOBILE_MESSAGE_WEBHOOK_SECRET` and reads the sender only. Plan 29-08 replaced the first design built in 29-01 and 29-02.
+- Review and security: `29-REVIEW.md` (1 blocker, 2 warnings, 7 info, all fixed or declined with reasons) and `29-SECURITY.md` (35 threats: 32 closed, 3 superseded, 0 open). The security audit found a defect the tests had missed (`chooseShape` kept a stale confirmation across a plan change); fixed in b3da1fc.
+- Hooks not run, by choice: Nyquist validate-phase (research is disabled, so no VALIDATION.md exists; each plan's tests were specified, plan-checked and verified) and ui-review (the only UI change is agenda wording, with no layout or styling change).
+- Audits: `.planning/v2.0-MILESTONE-AUDIT.md` (`gaps_found`, milestone still open) and `.planning/milestones/v2.1-MILESTONE-AUDIT.md` (`tech_debt`, archived when v2.1 was completed). `gsd-tools milestone complete v2.1 --confirm` was run on the owner's explicit choice of an override closeout of v2.1 only; it was NOT run for v2.0, which stays open.
+- Owner decisions still open: (1) when to run the live verifications and then close v2.0 (the audit and `--dry-run` are ready); (2) SMS consent is not verified by double opt-in (pre-existing, recorded as U-1 in `29-SECURITY.md` and the v2.1 audit); (3) enabling texts in production needs the provider credentials, a sender, the Webhook Signing Secret as `MOBILE_MESSAGE_WEBHOOK_SECRET` and registering `https://<site>/api/sms/inbound` in the provider dashboard.
+- Still unrun: any provider write, Tavus provisioning or recrawl, publication, live call, real email or text, deployment.
+
+### Owner Request — 2026-10-12 (phases 30-32)
+
+- Request, verbatim in substance: the meeting and the blog tags still say "AI" where the brand term is SI; the room was expected to have everything around the embedded video on transparent backgrounds on top of the video, around Ming, so the generative UI is in the video rather than around it in the page; 3D objects on every page drop resolution and must stay crystal clear.
+- Roadmap Evolution: phases 30 (SI wording), 31 (in-video overlays) and 32 (3D clarity) added to the open milestone v2.0 with requirements SIW-01..05, OVL-01..07 and GFX-01..03. Discuss is skipped by config (`workflow.skip_discuss: true`), so each phase's ROADMAP goal and success criteria are the spec.
+- Design choices made under skip_discuss (recorded in each CONTEXT.md): SI wording covers every place the site describes its own host, services or products, keeping third-party names, vendor categories, visitor quotes, the "As an AI language model" ban, code comments and article bodies; the room overlays use frosted glass (translucent tint and blur, no opaque card), keep the central 40% face band clear, use an in-video tab row on phones, and put a picked chapter in the stage with Ming in picture-in-picture; the 3D stage renders at min(devicePixelRatio, 2) with no frame-time resolution drop.
+- 3D reproduction before the change (live site, DPR 2, SwiftShader, 16.7 ms cadence): canvas ratio 2.0 at load, 1.5 after 6 s idle, 1.0 after a throttled scroll, still 1.0 after 12 s calm.
+- The ultrathink plan for this prompt was never produced (the plan file on disk belongs to another session), so the GSD autonomous flow runs directly.
+- Outcome: phase 30 complete (verification 5/5, security 2/2 closed; a scan of the built HTML, RSS and `llms.txt` finds no brand "AI"). Phase 32 complete (verification 4/4, security 3/3 closed): the stage keeps min(devicePixelRatio, 2) in every sample under 4× CPU throttling while scrolling, follows density changes 2 → 1 → 2 without a reload, and snaps label boxes to device pixels. Phase 31 code complete at 1ef8939 (re-verification human_needed with 30/30 code must-haves against the amended UI-SPEC A1-A13, security 5/5 closed): phase-28 harness 72 cells with no face-band, page-flow, out-of-stage, horizontal-scroll, clipping, overflow, PiP, caption-fit, alert-fit, aria-controls, sheet-toggle or hidden-focusable hits, resize 11/11 on one session, keyboard 12/12, control probe pass.
+- Pre-existing flake, out of scope: `app/api/sms/inbound/route.test.ts` "rejects … future timestamps" signs at now + 301 against a 300 s window at whole-second resolution, so a clock tick between signing and checking accepts it (failed once under full-suite load, 3/3 alone; no branch diff under `app/api/sms`).
+- Glass tint: 0.70 is the lowest single tint that keeps every text and control state at WCAG AA over a white frame (hover controls need at least 0.687, lilac text at least 0.655). The owner decided on 2026-10-12 to keep 0.70 everywhere and judge it on the first real call.
+- Shipped: PR #28 was squash-merged on 2026-10-12 as 65ad200 (approved by Greptile, 17 review threads resolved). Vercel production deployment dpl_GuCuaUonD6hZbz8m4Xb7MV3NG3Xi is READY. No Convex schema change and no new dependency or env var shipped with it.
+
+### Owner Decision — 2026-10-12 (Supabase)
+
+- The Supabase project "Spectrum Web Co" (`xpfoidcvbwmpbwodjvqb`, ap-southeast-2) reads INACTIVE (unpaid), as do the org's other three projects. That takes down sign-in (Google, X, email link, mobile code, wallet), `/account`, `/api/account/*`, the auth email hook and newsletter subscribe/confirm/unsubscribe/send. The contact form still delivers by email.
+- Asked whether to move logins to Convex Auth, the owner chose to pay the Supabase bill and keep Supabase. No code change was made; once the project reads ACTIVE again, everything returns as it was.
+- Facts gathered for a future move, if it is ever wanted: `@convex-dev/auth` 0.0.96 supports Next.js 16 through `proxy.ts` (keep `/api/auth` in the matcher). `/account` currently creates the profile and sends the welcome mail on GET; Convex Auth's CSRF rule forbids that, so it would move into an auth callback. Existing members would have to sign in again unless Supabase data is exported first.
+
+### Milestone v2.0 Closeout — 2026-10-13
+
+- `gsd-tools milestone complete v2.0 --no-archive-phases --confirm` ran on the owner's 2026-10-12 decision "Fix the debt, then close". ROADMAP, REQUIREMENTS and the audit are archived as `.planning/milestones/v2.0-{ROADMAP,REQUIREMENTS,MILESTONE-AUDIT}.md`; the phase directories stay in place so the deferred `/gsd-verify-work` commands still resolve.
+- Shipped: 19 phases (1-15, 30-33), 25 plans, 69 tasks. PR #28 (phases 30-32) merged as 65ad200 and is live on production; PR #29 (phase 33 plus the re-verifications, this branch) is open.
+- Audit at close: requirements 43/113 (8 satisfied, 35 partial on metadata only, 48 human-gated including the 17 DEBT ids complete at code level, 22 orphaned, 0 unsatisfied), phases 9/19 passed and fresh, integration 74/74 plus phase 33's 18/18, flows 15/15.
+- Acknowledged at this close: nine `human_needed` verifications (phases 3, 4, 5, 6, 8, 9, 10, 31, 33), listed under Deferred Items; the four from the v2.1 close carry forward. Phase 15 has no verification report and stays in Deferred Verification.
+- Open with no blocker: the human-gated live checks in the audit's human_checks, W-E (live Tavus field paths), IN-05 (Hindsight failure logging), two preview-only info items, and the owner-deferred `intake:recentIntake`.
+- Next milestone, Live launch: PAL re-provisioning and the knowledge recrawl, the v2.0 and v2.1 live verifications, SMS in production, live email and device checks, plus the code-fixable F6 (consent string vs boolean), F12 (deck cue tool names), F14 (unfiltered transcript speech) and the Hindsight writer. `intake:recentIntake` stays owner-deferred.
+
+### Milestone v2.2 Roadmap — 2026-10-13
+
+- PR #29 merged to main as a9c09f7. Milestone v2.2 Live Launch started on branch `gsd/live-launch` with 43 requirements (FIX 8, OPTIN 5, SMS 5, PROV 7, CALL 7, DEV 7, MAIL 4); the roadmap maps all 43 to phases 34-42 (numbering continues from phase 33, no decimal phases).
+- Owner ordering decision: every code phase lands before any live step, so re-provisioning sends the final tool schema and the live call tests final code. Code phases, grouped by blast radius: 34 in-room presentation cues and speech guard (FIX-02 to FIX-04), 35 Hindsight writer (FIX-05, FIX-06), 36 booking link privacy and SMS double opt-in (FIX-07, OPTIN-01 to OPTIN-05), 37 voice consent payload and the pre-provisioning gate (FIX-01, FIX-08). Phases 34, 35 and 36 are independent; 37 depends on all three and its gate is the entry criterion of phase 38.
+- Live phases: 38 PAL re-provisioning and knowledge base (operator, PROV-01 to PROV-07), 39 production SMS enablement (operator, SMS-01 to SMS-03), then one live QA session graded as 40 live intro call and email round trip (owner, CALL-02 to CALL-07, MAIL-01 to MAIL-03), 41 real-device and glass sign-off (owner, DEV-01 to DEV-07) and 42 opt-out, quiet hours, newsletter and verification closeout (operator and owner, SMS-04, SMS-05, MAIL-04, CALL-01). Phase 42 records the `/gsd-verify-work` result for every deferred phase below; MAIL-04 waits only on the owner reporting Supabase ACTIVE.
+- Not covered by a requirement and recorded as phase 38's entry criterion: the v2.2 code is merged and deployed to production (Vercel and the Sydney Convex deployment) before re-provisioning, so the provisioned tools call the final routes.
+
+### Live Launch Gate and Phase 38 Authorisation — 2026-10-14
+
+- PR #30 (v2.2 code phases 34-37.1) was squash-merged to `main` by the owner as `302895c` at 2026-10-14T00:43:34Z (tree identical to the PR head `d4f75b2`). Vercel production deployment `dpl_36F3LJkttWAmAHyjJyAeCwF8SLkT` is READY from that commit and its build log shows the Convex functions deployed. Work continues on branch `gsd/live-launch-ops`, cut from `origin/main` with its upstream cleared so nothing can be pushed to `main` by accident.
+- Phase 38 entry gate: `npm run preflight` exited 0 on `302895c` on 2026-10-14 (meet prompt about 4,990 tokens, voice about 4,982, 83 test files and 1,334 tests passed, lint 0 errors with 4 warnings in untracked `convex/_generated`, build ok, no tracked file modified).
+- Owner decisions, 2026-10-14, via the autonomous run's one clarification round (answers verbatim): "Authorize phase 38 writes" and "Archive only". Scope of the first: re-provision the meet and voice PALs from `scripts/tavus-pal.mjs`, delete the stale README knowledge document, recrawl the `swc-ming` documents and chapter decks, and set `TAVUS_CHAPTER_DOCUMENTS` on Sydney Convex `loyal-scorpion-703`; no Tavus conversation, preview, Daily join, email, text or deployment. Scope of the second: cleanup runs only archival moves, and phase directories with a deferred verification stay in place.
+- Assumptions taken from the planning pass defaults: commits stay local on `gsd/live-launch-ops`; the only push is the ship step's pull request at the end of the run.
+- Read-only findings, 2026-10-14: Sydney Convex holds `TAVUS_PAL_ID=p3d4964b89c3`, `TAVUS_OUTBOUND_PAL_ID=p59f24f7ac73`, `TAVUS_FACE_ID=r16378524035` and `SITE_URL=https://www.spectrumweb.co`, with `TAVUS_CHAPTER_DOCUMENTS` and `TAVUS_MEMORY` unset; the live meet PAL still carries a conferencing layer and the Linear connector `cb-957c05c70ed8` (`save_issue`); Tavus holds 38 `swc-ming` documents including the stale README (`d9-34c16767644f`). The Convex CLI login reads Sydney env with `--deployment loyal-scorpion-703`; the `CONVEX_DEPLOY_KEY` in `.env.vercel-prod` is a redacted placeholder and must not be used.
+- Gaps found by those reads, not covered by a v2.2 requirement: `HINDSIGHT_API_URL` and `HINDSIGHT_API_KEY` are set neither on Sydney Convex nor among the Vercel production env names (call memory is inert until the owner supplies them; phase 40's CALL-07 depends on it), and none of the four `MOBILE_MESSAGE_*` names is set in Vercel production (phase 39's starting point). Both need the owner's accounts or secrets.
+- Roadmap Evolution: phase contexts for 38-42 written the same day (`aimee-38` to `aimee-42` CONTEXT.md files).
+- Owner decisions, 2026-10-14, later in the same run (second clarification round, answers verbatim): scroll feel "Gone: it scrolls freely"; milestone path "Wait for my live session" (v2.2 stays open until the owner has done the phase 39 steps and the live session, so no audit, completion or cleanup runs yet); records "Ship them now, ignoring the roadmap gate again" (a docs-only pull request through the ship CLI with `--ignore-gsd`, approved for that pull request only).
+
+### Pending Todos
+
+- Closeout batch merged to main with the full stack (PR #21 + PR #25; gates green 2026-10-10) — the live call now grades it
+
+- Human VER-04 is deferred until allocation and user readiness return, then resume with `/gsd-verify-work 15`. The real room call must confirm Ming joins and follows the knowledge/guardrail flow, agreed beats land on the draft card, screen observation is consented, a requested deck arrives without a duplicate, follow-up preference lands on the card, and the chapter slide appears on the room screen. Confirm the intro recap's draft fields/perception, memory and correction on a second call, and the separately consented audio-only room/voice recap where required by the deferred phase criteria.
+- v2.1 closed on 2026-10-12 and v2.0 on 2026-10-13, both as owner-approved override closeouts (see Milestone v2.0 Closeout above). In the Live launch session, after the human results are recorded, resume `/gsd-verify-work 3`, `4`, `5`, `6`, `8`, `9` and `10` individually. Do not env-set TAVUS_PAL_ID back to pf4fee2148aa or TAVUS_FACE_ID back to r2821874203e: both already 400/404, and the swc-aimee documents are already gone.
+- Done 2026-10-13: PR #29 merged (a9c09f7) and the Live launch milestone created as v2.2 (roadmap phases 34-42).
+- Optional: recreate the Ming face from a widened (16:9) source image. Phoenix-4.5 faces cannot use green screen. Not required for the cutover that is already live.
+
+### Blockers/Concerns
+
+- Phase 15 human room verification (VER-04) is explicitly allocation-deferred, not passed; the original autonomous milestone run is stopped, but this does not block independently authorized programming. Resume only with `/gsd-verify-work 15` when allocation and user readiness return. Google credentials do not gate the room. The meet PAL connector set is Linear save_issue only, and oauth_status is linked. Notion and Calendar were not left attached. The previous PAL and face are already absent, so there is no id to retire and no rollback target.
+
+### Notes
+
+- Tavus MCP tavus_objective_list is broken (sort enum); use tavus_pal_get → objectives_id → tavus_objective_get
+- tavus_patch_pal rejects /languages, /disclosure_type, /verbal_disclosure, /guardrail_ids, /guardrail_tags; send one patch per request (concurrent patches clobber each other)
+- Secrets live in Convex env; never echo them
+- 2026-10-09: Convex production moved to Sydney (`loyal-scorpion-703`, ap-southeast-2; Virginia `doting-goshawk-680` left untouched for rollback). The project's default production deployment is still Virginia, so `npx convex deploy --prod` without the Sydney key targets Virginia; Vercel Production's deploy key is what points production at Sydney. Vercel functions run in `syd1` from commit `06d9740` on. Preview Convex (observed: `clean-toad-847`, `preview/aimee-meeting-tools`) is `aws-us-east-1`, and preview Vercel deployments built before that commit still run in `iad1`. See CONVEX-SETUP.md "Region"
+- 2026-10-10: Sydney Convex holds TAVUS_PAL_ID p3d4964b89c3 and TAVUS_OUTBOUND_PAL_ID p59f24f7ac73. A Start-now probe reached status live on that PAL and face r16378524035; the draft card returned 200; ending the Tavus conversation completed the meeting via the webhook. The meetings table has that one completed row. See MEETINGS-SETUP.md "Production ids".
+- Untracked stale Supabase artefacts in the working tree are out of scope; do not commit or delete
+
+### Roadmap Evolution
+
+- 2026-10-15 re-verification: phases 34, 37.1 and 46 were `stale` because the covered digest did not match `8121cfa` (the floating board and the reports landed in one squash). Re-checked against that commit: 34 is 36/36 passed, 37.1 is 14/14 passed, 46 is 7/7 passed. Phase 46 review is clean (WR-01 and IN-01..IN-04 are fixed in the tree) and security is SECURED with `threats_open: 0`. Phase 44 was refreshed and stays `human_needed` for the live greeting and the D-14 keep decision. Phase 45 now has a directory; EX-01 and EX-02 are verified in the repo and EX-03 is an unexecuted operator checkpoint (it was executed later that day, after the owner answered "1"; MEETINGS-SETUP.md records the provision). Nyquist for phase 46 is partial: the structural "no new dependency / no Convex write" must-haves have no behaviour test, and catalogue grounding is untested. No product code was changed. Milestone audit, complete and cleanup stay blocked on the live session the owner asked to wait for on 2026-10-14.
+- Phase 47 added (2026-10-18): News Stage Parity. Owner request: review `/news` and `/news/[slug]` against the design of the other pages and bring them to parity. The 3D object must be unique and follow the News content like the blog stages do, must not overlap the text, must move and size its blocks like the other pages, and must keep the shared on-click animation. No incomplete phase owns the news stages: 38-42 and the phase 44 spoken grade are owner-blocked live work, and phase 45's EX-03 provision was already executed on 2026-10-15. Code phase, independent of 38-46. Ultrathink graph `ut-mveau10h-1f3a47d0` (Linear SPE-15715..SPE-15722) carries the audit and plan.
+- Phase 46 added (2026-10-15): Floating generative build-plan board. The owner's request is a floating board on the meeting video, left of Ming, right of Ming, or both, driven by the discussion. No incomplete phase owns the video stage: 38-42 and the phase 44 spoken grade are owner-blocked live work, and phase 45's remaining step is an unauthorised Tavus provision (since executed: EX-03 ran on 2026-10-15 under the owner's authorisation). The board extends the shipped overlay (`lib/stage-float.ts`, `lib/room-events.ts`, `lib/ming-build-plan-scene.ts`, `/api/meetings/genui`). Join default, taken from the non-blocking clarification: visible, listening, on Ming's right. Roadmap/state note: STATE frontmatter still said phase 45 while the body said phase 44, `state_head` was `5bdc8fb`, and `main` is `6eeb67e` (phase 45 code, PR #35) with no phase 45 directory. ROADMAP is the phase list. Milestone audit, complete and cleanup stay blocked on the live session the owner asked to wait for on 2026-10-14.
+- Phase 45 added: Product Example Build Plans. Owner request 2026-10-14: build the example Build Plans out properly, using Spectrum Web Co's products (Omega Prime, Agent Substrate, Agent Swarm, Purple Team and Ming), on the model of the Notion page "Agent Substrate — Build Plan". The five generic plans stay. The five new plans are catalogue entries with flows, one-page chapter PDFs, practice flows and practice mocks. No Tavus write: the 2026-10-14 provision authorisation was for phase 44's wording, not for a new chapter upload. EX-03 waits for the next owner-authorised provision (executed 2026-10-15 after the owner answered "1"; MEETINGS-SETUP.md records the provision).
+- Meeting example plans, 2026-10-14: the same request asked for a build plan for every named product, readable from the meeting. `lib/example-build-plans.ts` holds ten client plans (KanbanOS, ClippyOS, Desk Lanes, Auctioning, Agent Swarm, Agent Substrate, Omega, Ultrathink, Ming, Purple Team), paraphrased from `lib/content.ts`, `docs/ming/29-products-services-tools.md` and the catalogue. The Plan panel in the room lists them and opens the full text. Commercial figures stay on the public site and out of the call. Services in doc 29 are not products and are not in the list. This does not provision Tavus and does not close phases 39-42.
+
+- Phase 37.1 inserted after Phase 37: Memory identity verification: Greptile P1 on PR #30 (call memory trusted the typed booking email); owner chose verification through the emailed link (2026-10-13) (URGENT)
+- Phase 43 added: Remove Desktop Scroll Snapping. Owner request 2026-10-14 ("When scrolling down the page on the desktop there's a snapping kinda logic which doesn't work really well. It snaps onto the text as you scroll. I would like for that to be removed"). Appended at the end of v2.2 as an independent code phase (no dependency on 34-42; it lands and deploys before the live QA session). Requirements SCR-01 to SCR-03 added because none covered scroll behaviour. Root cause by reproduction on the merged build in a real browser: not CSS scroll-snap and not a library, but the scripted scroll detent `setupSticky` (`lib/motion/sticky.ts`, with `lib/motion/detent.ts`, commit b5ee5c9, started from `lib/motion/index.ts`): on a fine-pointer desktop with motion enabled it cancels wheel events and glides the page onto each text block (a 40-event, 1,578px flick ended at 989 with 31 of 40 wheel events cancelled on `/`, `/services` and `/about`).
+- Phase 43 outcome (2026-10-14): code complete at `aee3eb7` and `824b72f`. `lib/motion/sticky.ts`, `lib/motion/detent.ts` and `lib/motion/detent.test.ts` are deleted and `lib/motion/index.ts` no longer starts `setupSticky`. Gates on the changed tree: `npm run preflight` exit 0 (82 test files and 1,323 tests, the 11 fewer being the deleted `detent.test.ts`; lint 0 errors; build ok); real-browser before and after probe on `/`, `/services` and `/about`: a 1,578px flick ended at 989 with 31 of 40 wheel events cancelled before, and ends at 1,578 with none cancelled after; code review clean, security SECURED 4 of 4, verification 9 of 9 at code level. Verification status is `human_needed` for one item no agent can do: the owner scrolling the deployed site on a desktop. Shipped as its own pull request. `lib/motion/snap.ts` (device-pixel helper) was deliberately kept.
+- Open owner question, not a blocker (found by phase 38 plan 01): the live voice PAL `p59f24f7ac73` already carries the Linear `save_issue` connector `cb-957c05c70ed8` (left by the 2026-10-10 provisioning). Phase 38 preserves it (the voice run uses the same `TAVUS_CONNECTORS` as the meet run) because removing it is not covered by the owner's authorisation. Say the word if the voice PAL should not have a Linear write connector.
+- Phase 38 outcome (2026-10-14): both PALs re-provisioned in place and the knowledge base recrawled. Meet PAL `p3d4964b89c3` has no conferencing identity, the Overlays prompt, 13 tools including `swc_confirm_draft` (`t77b77ce81f31`) and objectives `o8004efddf8e5`; voice PAL `p59f24f7ac73` has the `consent` parameter on `swc_prepare_voice_followup`, skills `memory` and `internet_search` only and objectives `od4c3ec01e00f`; both keep the Linear `save_issue` connector. The stale README (`d9-34c16767644f`) is deleted and Tavus holds 38 `swc-ming` documents, all ready (the new one is `31-build-plan-and-checklist`). `TAVUS_CHAPTER_DOCUMENTS` is set on Sydney `loyal-scorpion-703` with the six chapter ids and read back identical. Both `--check` commands exit 0 with no drift (meet 102 ok, voice 101 ok, the one unknown row being `layers.knowledge_base`, which the API does not report), re-run independently by the orchestrator. Security SECURED 9 of 9 (residual: the preserved Linear write connector is guarded only by the prompt-level confirmation guardrail). Verification is `human_needed` for one item, criterion 5, Ming's spoken wording, which only the phase 40 call can show; `aimee-38-UAT.md` holds it. No Tavus conversation, preview, email, text or deployment ran.
+- Phase 40 allocation correction (2026-10-14, from the Greptile reviews of PRs #31 and #32): every booking summons its own Tavus room whether or not anyone joins (`convex/meetings.ts` `arrange`), and plan 40-01 books both a scheduled and a Start-now booking before call 2 and the control booking, so phase 40 spends four video rooms and one audio-only voice room (not two calls and one voice room, and not three video rooms); the phase 40 entry gate asks for that full allocation.
+- Phase 43 final outcome (2026-10-14), superseding the `human_needed` note above: PR #31 merged as `f95d550` and production deployment `dpl_9wpacmXaRcvtFKNgnz2yzaQ7oDhN` is READY from it; the same real-browser probe against www.spectrumweb.co ends the 1,578px flick at 1,578 with 0 of 40 wheel events cancelled on `/`, `/services` and `/about`; the owner scrolled the live site and reported "Gone: it scrolls freely", so `aimee-43-UAT.md` is passed and `aimee-43-VERIFICATION.md` is `passed`.
+- Phase 44 added: Just Ming: Drop the Repeated SI Host Phrasing. Owner request 2026-10-14 (verbatim in `aimee-44-CONTEXT.md`): remove some of the phrasing that says Ming is an SI host, because the disclaimers already say it and elsewhere she is just Ming. Appended at the end of v2.2 as code plus one operator step; requirements WORD-01 to WORD-03 added because none covered this wording. A full-repo inventory found the restatements in site copy, emails, the calendar invite, the per-call greeting and context, the PAL prompt and the knowledge base; the disclaimers stay word for word (Tavus's spoken and on-screen disclosure, the room's pre-join notice, the booking consent line, the terms and privacy pages, the llms.txt line, the room name tag and her answer when asked). Three read-only reviews (coverage, disclosure integrity, test and gate impact) found no lost disclosure and only two wording assertions to delete. Owner answers on 2026-10-14: re-provision both PALs and recrawl after the merge ("Yes, same scope as phase 38"), ship the code PR and the follow-up docs PR ignoring the roadmap gate ("Yes, both PRs"), and keep the room name tag ("Keep the name tag"). The ultrathink planner never returned for this request, so no tracking rows exist for it.
+
+## Deferred Verification
+
+| Phase | State | Resume |
+|-------|-------|--------|
+| 3 | verification_deferred_human | /gsd-verify-work 3 |
+| 4 | verification_deferred_human | /gsd-verify-work 4 |
+| 5 | verification_deferred_human | /gsd-verify-work 5 |
+| 6 | verification_deferred_human | /gsd-verify-work 6 |
+| 8 | verification_deferred_human | /gsd-verify-work 8 |
+| 9 | verification_deferred_human | /gsd-verify-work 9 |
+| 10 | verification_deferred_human | /gsd-verify-work 10 |
+| 15 | verification_deferred_human | /gsd-verify-work 15 |
+| 31 | verification_deferred_human | /gsd-verify-work 31 |
+| 33 | verification_deferred_human | /gsd-verify-work 33 |
+| 38 (v2.2) | verification_deferred_human | /gsd-verify-work 38 (after the phase 40 call) |
+
+All ten phases remain human-deferred. The user's explicit 2026-10-10 quota decision adds Phase 15; it does not invalidate the historical code-level checks, PAL create/`--check`, voice profile or Sydney Convex cutover evidence (see MEETINGS-SETUP.md "Production ids"), and does not convert any human result to a pass. Phase 15/VER-04 stays open until actual human acceptance; milestone v2.0 closed on 2026-10-13 as an override closeout with these checks carried into Live launch. The current room-only roadmap supersedes historical Meet/retired-PAL instructions in older reports; do not reprovision or roll back to those absent ids. No new live calls or retirement API calls are part of this deferral. Phase 31 joined on 2026-10-12: its code-checkable must-haves pass (30/30 at 1ef8939, harness evidence in its phase directory). Still open: real Tavus video legibility through the glass, iOS Safari and Android Chrome rendering, and the owner's transparency sign-off.
+
+Phase 33 joined on 2026-10-12 under the owner's "Fix the debt, then close" decision: all 13 success criteria pass at code level (`aimee-33-VERIFICATION.md`, 9adfabd). Its live legs belong to the Live launch milestone: re-provision the meet PAL so the conferencing layer is gone and `--check` is clean (DEBT-11); delete the stale README knowledge document in Tavus (DEBT-09); run `--check` against real tool and document payloads (DEBT-13); real Hindsight recall scoped to each visitor (DEBT-07); a live booking, join, plan switch, camera error and recap round-trip; and a screen reader announcing "How we build, page 6" (DEBT-12).
+
+Milestone v2.1 (phases 22-28) code-level checks are tracked in each phase's VERIFICATION.md. Human-deferred, none runnable without the reserved Tavus allocation or authorised provider writes: (a) provisioning the PAL with `node scripts/tavus-pal.mjs` so Ming gets `swc_confirm_draft` and the Overlays prompt (phase 27); (b) the live AI scene on Vercel through OIDC (phase 27); (c) real Build Plan email with Ove's blind copy and the authorised plan link text (phases 24, 27); (d) a real room call on a phone and a desktop (phases 23, 27). Phase 28 adds browser-rendered proof of the room and PDF layout; real-device and live-video checks stay in the human QA script in MEETINGS-SETUP.md.
+
+Milestone v2.2 schedules these: phase 38 runs the provisioning and knowledge legs (v2.0 phases 3, 5, 8, 9, 10, 15, 33; v2.1 phases 27, 28), phase 39 the production SMS prerequisites, phases 40 and 41 the live call, email and device legs, and phase 42 records the `/gsd-verify-work` result for every row above and for v2.1 phases 23, 24, 27 and 28.
+
+## Owner unblock (2026-10-20)
+
+Owner authority (2026-10-20) covers the 21 blocked items (tracker Phase 1, top-level items 1-21), logged in docs/blocked-items/RESOLUTION_LOG.md. It does not close the 16 VERIFICATION.md files whose frontmatter status is human_needed, or the open live phases 38-45; those stay open until their live checks run. Live Tavus, SMS and device proofs still need real credentials when executed.
+
+## Deferred Items
+
+Items acknowledged and deferred at milestone close, most recent first:
+
+| Category | Item | Status | Deferred At | Milestone |
+|----------|------|--------|-------------|-----------|
+| verification_gaps | aimee-33-v2-0-debt-closure/aimee-33-VERIFICATION.md | human_needed | 2026-10-13 | v2.0 |
+| verification_gaps | aimee-31-in-video-generative-ui-overlays/aimee-31-VERIFICATION.md | human_needed | 2026-10-13 | v2.0 |
+| verification_gaps | 10/10-VERIFICATION.md | human_needed | 2026-10-13 | v2.0 |
+| verification_gaps | 09/09-VERIFICATION.md | human_needed | 2026-10-13 | v2.0 |
+| verification_gaps | 08/08-VERIFICATION.md | human_needed | 2026-10-13 | v2.0 |
+| verification_gaps | 06/06-VERIFICATION.md | human_needed | 2026-10-13 | v2.0 |
+| verification_gaps | 05/05-VERIFICATION.md | human_needed | 2026-10-13 | v2.0 |
+| verification_gaps | 04/04-VERIFICATION.md | human_needed | 2026-10-13 | v2.0 |
+| verification_gaps | 03/03-VERIFICATION.md | human_needed | 2026-10-13 | v2.0 |
+| security | `intake:recentIntake` (`convex/intake.ts`) is a public Convex query that returns contact submissions (names, emails, phones, messages) to anyone holding the public Convex URL. Nothing in the site calls it; the fix is to make it an `internalQuery` | owner_deferred | 2026-10-12 | v2.0 |
+| verification_gaps | 28/28-VERIFICATION.md | human_needed | 2026-10-12 | v2.1 |
+| verification_gaps | 27/27-VERIFICATION.md | human_needed | 2026-10-12 | v2.1 |
+| verification_gaps | 24/24-VERIFICATION.md | human_needed | 2026-10-12 | v2.1 |
+| verification_gaps | 23/23-VERIFICATION.md | human_needed | 2026-10-12 | v2.1 |
+
+## Session Continuity
+
+Last session: 2026-10-15
+Stopped at: Phase 47 (News Stage Parity) complete and verified passed 8/8 on 2026-10-18. Phase 45 EX-03 was executed 2026-10-15. Phases 38-42 still need the owner (live calls, SMS credentials, real phone); phase 38's spoken check is graded on the phase 40 call. Phase 44 stays human_needed. v2.2 stays open. No audit, complete, or cleanup.
+Resume with: the owner's phase 39 steps (Australian Twilio mobile, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`, inbound SMS webhook, production redeploy), then the agent re-checks names and the owner runs the real-phone proof (plan 39-02). Then the live session: phase 40 plan 01 task 2 (entry checklist, which needs Hindsight env, the full allocation and two email addresses), then plans 40-02 and 40-03, phase 41 plan 01 task 3 and plan 02, phase 42 plan 01 task 2 onward and plan 42-02. That session resumes `/gsd-verify-work 38`, `43`, `15`, `33`, `31`, `3`, `4`, `5`, `6`, `8`, `9`, `10` and the v2.1 checks `23`, `24`, `27` and `28`. No Tavus conversation, preview, text or email runs outside the owner's session. Phases 30-38 and 43 are executed; never re-plan them.
 
 ## Operator Next Steps
 
