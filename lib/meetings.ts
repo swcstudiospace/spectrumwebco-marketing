@@ -87,8 +87,18 @@ export type Meeting = {
 
 export const serverSecret = () => process.env.SITE_SERVER_SECRET ?? "";
 
+// Logs carry the error name only: messages can echo payloads or contact details.
+const errorName = (err: unknown) => (err instanceof Error ? err.name : "unknown");
+
+// Trust boundary: a client can send its own x-forwarded-for, so the leftmost entry is spoofable.
+// The rightmost entry is the one the platform appended for the connecting client.
+// That is correct when the platform appends exactly one hop for the connecting client; a deployment with extra proxies must revisit this.
 export function clientHash(request: Request) {
-  const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
+  const forwarded = (request.headers.get("x-forwarded-for") ?? "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const ip = forwarded[forwarded.length - 1] ?? "";
   return ip && serverSecret() ? createHash("sha256").update(`${serverSecret()}:${ip}`).digest("hex") : "";
 }
 
@@ -99,7 +109,7 @@ export async function bookingStatus() {
     // Room-only: starting a call right now needs the video room, nothing else.
     return { db: true, tavus: s.tavus, voice: s.voice, now: s.tavus };
   } catch (err) {
-    console.error("meetings status failed", err instanceof Error ? err.message : err);
+    console.error("meetings status failed", errorName(err));
     return { db: false, tavus: false, voice: false, now: false };
   }
 }
@@ -125,7 +135,7 @@ async function settle(meeting: Meeting, channel: "meet" | "voice", name: string,
   try {
     await convexCall("mutation", name, { secret: serverSecret(), id: meeting._id, ...args });
   } catch (err) {
-    console.error("meeting recap failed", { hop: "convex", id: meeting._id, channel, error: err instanceof Error ? err.message : String(err) });
+    console.error("meeting recap failed", { hop: "convex", id: meeting._id, channel, error: errorName(err) });
   }
 }
 
@@ -166,7 +176,10 @@ export async function sendAttendeePdf(meeting: Meeting): Promise<boolean> {
       "mutation",
       "meetings:claimBuildPlanPdf",
       { secret: serverSecret(), id: meeting._id },
-    ).catch(() => null);
+    ).catch((err) => {
+      console.error("meeting build plan pdf claim write failed", { hop: "build-plan-pdf-claim", id: meeting._id, error: errorName(err) });
+      return null;
+    });
     // Someone else holds a live claim: its send owns the link text too. An
     // already-sent email (duplicate) still falls through to the link text
     // below, which carries its own sent marker and claim.
@@ -197,7 +210,9 @@ export async function sendAttendeePdf(meeting: Meeting): Promise<boolean> {
           secret: serverSecret(),
           id: meeting._id,
           claimedAt: ownClaimedAt,
-        }).catch(() => undefined);
+        }).catch((err) =>
+          console.error("meeting build plan pdf release write failed", { hop: "build-plan-pdf-release", id: meeting._id, error: errorName(err) }),
+        );
         console.error("meeting build plan pdf failed", { hop: "build-plan-pdf", id: meeting._id });
         return false;
       }
@@ -213,7 +228,9 @@ export async function sendAttendeePdf(meeting: Meeting): Promise<boolean> {
           id: meeting._id,
           claimedAt: ownClaimedAt,
           error: "sent_unconfirmed",
-        }).catch(() => undefined);
+        }).catch((err) =>
+          console.error("meeting build plan pdf unconfirmed release write failed", { hop: "build-plan-pdf-release-sent-unconfirmed", id: meeting._id, error: errorName(err) }),
+        );
         console.error("meeting build plan pdf marker failed after send", { hop: "build-plan-pdf", id: meeting._id });
         await sendPlanLinkText(meeting);
         return true;
@@ -271,7 +288,10 @@ export async function sendPlanLinkText(meeting: Meeting): Promise<void> {
     } | null>("query", "sms:consentFor", {
       secret,
       phone: to,
-    }).catch(() => undefined);
+    }).catch((err) => {
+      console.error("meeting plan sms consent query failed", { hop: "plan-sms-consent", id: meeting._id, error: errorName(err) });
+      return undefined;
+    });
     // A transport failure stays fail-closed, but it is an outage rather
     // than genuine non-consent, so it logs (id only, never the number).
     if (consent === undefined) {
@@ -295,7 +315,10 @@ export async function sendPlanLinkText(meeting: Meeting): Promise<void> {
       secret,
       meetingId: key,
       phone: to,
-    }).catch(() => null);
+    }).catch((err) => {
+      console.error("meeting plan sms claim write failed", { hop: "plan-sms-claim", id: meeting._id, error: errorName(err) });
+      return null;
+    });
     // Transport failure, claim rejection and a real duplicate are distinct:
     // the first two burn a scheduled attempt with nothing sent, so they log
     // (id only, never the number); only a duplicate is silent.
@@ -319,11 +342,13 @@ export async function sendPlanLinkText(meeting: Meeting): Promise<void> {
         console.error("meeting plan sms release failed", {
           hop: "plan-sms",
           id: meeting._id,
-          reason: err instanceof Error ? err.message : String(err),
+          reason: errorName(err),
         }),
       );
       if (result && !result.ok && result.blocked) {
-        await convexCall("mutation", "sms:recordStop", { secret, phone: to }).catch(() => undefined);
+        await convexCall("mutation", "sms:recordStop", { secret, phone: to }).catch((err) =>
+          console.error("meeting plan sms stop write failed", { hop: "plan-sms-stop", id: meeting._id, error: errorName(err) }),
+        );
       }
       console.error("meeting plan sms failed", { hop: "plan-sms", id: meeting._id });
       return;
@@ -336,14 +361,14 @@ export async function sendPlanLinkText(meeting: Meeting): Promise<void> {
       console.error("meeting plan sms confirm failed", {
         hop: "plan-sms",
         id: meeting._id,
-        reason: err instanceof Error ? err.message : String(err),
+        reason: errorName(err),
       }),
     );
     await convexCall("mutation", "meetings:markPlanSmsSent", { secret, id: meeting._id }).catch((err) =>
       console.error("meeting plan sms marker failed", {
         hop: "plan-sms",
         id: meeting._id,
-        reason: err instanceof Error ? err.message : String(err),
+        reason: errorName(err),
       }),
     );
   } catch {
@@ -379,7 +404,10 @@ export async function sendOptinText(meeting: Meeting): Promise<void> {
     const consent: OptinConsent | undefined = await convexCall<OptinConsent>("query", "sms:consentFor", {
       secret,
       phone: to,
-    }).catch(() => undefined);
+    }).catch((err) => {
+      console.error("meeting optin sms consent query failed", { hop: "optin-sms-consent", id: meeting._id, error: errorName(err) });
+      return undefined;
+    });
     if (consent === undefined) {
       console.error("meeting optin sms consent lookup failed", { hop: "optin-sms", id: meeting._id });
       return;
@@ -392,7 +420,9 @@ export async function sendOptinText(meeting: Meeting): Promise<void> {
     // marked sent, means another notify owns the text.
     if (due === undefined || (consent.optinSentAt !== undefined && consent.optinSentAt >= due)) return;
     if (smsQuietHours()) {
-      await convexCall("mutation", "sms:releaseOptin", { secret, phone: to }).catch(() => undefined);
+      await convexCall("mutation", "sms:releaseOptin", { secret, phone: to }).catch((err) =>
+        console.error("meeting optin sms release write failed", { hop: "optin-sms-release-quiet-hours", id: meeting._id, error: errorName(err) }),
+      );
       return;
     }
     const config = smsConfig();
@@ -401,7 +431,9 @@ export async function sendOptinText(meeting: Meeting): Promise<void> {
         optinSenderWarned = true;
         console.error("sms optin needs a number sender", { hop: "optin-sms", id: meeting._id });
       }
-      await convexCall("mutation", "sms:releaseOptin", { secret, phone: to }).catch(() => undefined);
+      await convexCall("mutation", "sms:releaseOptin", { secret, phone: to }).catch((err) =>
+        console.error("meeting optin sms release write failed", { hop: "optin-sms-release-no-sender", id: meeting._id, error: errorName(err) }),
+      );
       return;
     }
     // A1 variant: the meeting copy is false when every pending meeting has
@@ -421,7 +453,9 @@ export async function sendOptinText(meeting: Meeting): Promise<void> {
     }
     const text = smsOptinText(active ? "meeting" : "plan");
     if (!smsFitsBudget(text, 1)) {
-      await convexCall("mutation", "sms:releaseOptin", { secret, phone: to }).catch(() => undefined);
+      await convexCall("mutation", "sms:releaseOptin", { secret, phone: to }).catch((err) =>
+        console.error("meeting optin sms release write failed", { hop: "optin-sms-release-budget", id: meeting._id, error: errorName(err) }),
+      );
       return;
     }
     const key = `optin:${m._id}:${due}`;
@@ -429,7 +463,10 @@ export async function sendOptinText(meeting: Meeting): Promise<void> {
       secret,
       meetingId: key,
       phone: to,
-    }).catch(() => null);
+    }).catch((err) => {
+      console.error("meeting optin sms claim write failed", { hop: "optin-sms-claim", id: meeting._id, error: errorName(err) });
+      return null;
+    });
     if (!claim) {
       console.error("meeting optin sms claim failed", { hop: "optin-sms", id: meeting._id });
       return;
@@ -447,10 +484,12 @@ export async function sendOptinText(meeting: Meeting): Promise<void> {
         console.error("meeting optin sms release failed", {
           hop: "optin-sms",
           id: meeting._id,
-          reason: err instanceof Error ? err.message : String(err),
+          reason: errorName(err),
         }),
       );
-      await convexCall("mutation", "sms:releaseOptin", { secret, phone: to }).catch(() => undefined);
+      await convexCall("mutation", "sms:releaseOptin", { secret, phone: to }).catch((err) =>
+        console.error("meeting optin sms release write failed", { hop: "optin-sms-release-send-failed", id: meeting._id, error: errorName(err) }),
+      );
       console.error("meeting optin sms failed", { hop: "optin-sms", id: meeting._id });
       return;
     }
@@ -459,12 +498,16 @@ export async function sendOptinText(meeting: Meeting): Promise<void> {
         console.error("meeting optin sms release failed", {
           hop: "optin-sms",
           id: meeting._id,
-          reason: err instanceof Error ? err.message : String(err),
+          reason: errorName(err),
         }),
       );
-      await convexCall("mutation", "sms:releaseOptin", { secret, phone: to }).catch(() => undefined);
+      await convexCall("mutation", "sms:releaseOptin", { secret, phone: to }).catch((err) =>
+        console.error("meeting optin sms release write failed", { hop: "optin-sms-release-rejected", id: meeting._id, error: errorName(err) }),
+      );
       if (result.blocked) {
-        await convexCall("mutation", "sms:recordStop", { secret, phone: to }).catch(() => undefined);
+        await convexCall("mutation", "sms:recordStop", { secret, phone: to }).catch((err) =>
+          console.error("meeting optin sms stop write failed", { hop: "optin-sms-stop", id: meeting._id, error: errorName(err) }),
+        );
       }
       console.error("meeting optin sms failed", { hop: "optin-sms", id: meeting._id });
       return;
@@ -473,7 +516,7 @@ export async function sendOptinText(meeting: Meeting): Promise<void> {
       console.error("meeting optin sms mark failed", {
         hop: "optin-sms",
         id: meeting._id,
-        reason: err instanceof Error ? err.message : String(err),
+        reason: errorName(err),
       }),
     );
   } catch {
@@ -496,7 +539,10 @@ export async function sendInviteText(meeting: Meeting): Promise<void> {
     const consent: OptinConsent | undefined = await convexCall<OptinConsent>("query", "sms:consentFor", {
       secret,
       phone: to,
-    }).catch(() => undefined);
+    }).catch((err) => {
+      console.error("meeting invite sms consent query failed", { hop: "invite-sms-consent", id: meeting._id, error: errorName(err) });
+      return undefined;
+    });
     if (consent === undefined) {
       console.error("meeting invite sms consent lookup failed", { hop: "invite-sms", id: meeting._id });
       return;
@@ -514,7 +560,10 @@ export async function sendInviteText(meeting: Meeting): Promise<void> {
       secret,
       meetingId: m._id,
       phone: to,
-    }).catch(() => null);
+    }).catch((err) => {
+      console.error("meeting invite sms claim write failed", { hop: "invite-sms-claim", id: meeting._id, error: errorName(err) });
+      return null;
+    });
     if (!claim) {
       console.error("meeting invite sms claim failed", { hop: "invite-sms", id: meeting._id });
       return;
@@ -530,11 +579,13 @@ export async function sendInviteText(meeting: Meeting): Promise<void> {
         console.error("meeting invite sms release failed", {
           hop: "invite-sms",
           id: meeting._id,
-          reason: err instanceof Error ? err.message : String(err),
+          reason: errorName(err),
         }),
       );
       if (result && !result.ok && result.blocked) {
-        await convexCall("mutation", "sms:recordStop", { secret, phone: to }).catch(() => undefined);
+        await convexCall("mutation", "sms:recordStop", { secret, phone: to }).catch((err) =>
+          console.error("meeting invite sms stop write failed", { hop: "invite-sms-stop", id: meeting._id, error: errorName(err) }),
+        );
       }
       console.error("meeting invite sms failed", { hop: "invite-sms", id: meeting._id });
       return;
@@ -543,7 +594,7 @@ export async function sendInviteText(meeting: Meeting): Promise<void> {
       console.error("meeting invite sms confirm failed", {
         hop: "invite-sms",
         id: meeting._id,
-        reason: err instanceof Error ? err.message : String(err),
+        reason: errorName(err),
       }),
     );
   } catch {
