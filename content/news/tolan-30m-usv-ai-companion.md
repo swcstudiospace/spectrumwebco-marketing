@@ -5,12 +5,12 @@ date: 2026-10-22T09:16:39+11:00
 category: SI
 tags: ["Tolan", "Union Square Ventures", "Khosla Ventures", "AI companions", "Funding"]
 image:
-  src: "https://substack-post-media.s3.amazonaws.com/public/images/33409074-e69a-4a37-9a37-48613238a902_5073x3076.jpeg"
+  src: "https://substackcdn.com/image/fetch/$s_!r62g!,w_1200,h_675,c_fill,f_jpg,q_auto:good,fl_progressive:steep,g_auto/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F33409074-e69a-4a37-9a37-48613238a902_5073x3076.jpeg"
   alt: "Three Tolan founders seated on a couch, the man on the right holding a small green alien plush"
   credit: "Tolan, via Upstarts Media"
   href: https://www.upstartsmedia.com/p/tolan-raises-30m-for-ai-companion-you-trust
-  width: 5073
-  height: 3076
+  width: 1200
+  height: 675
 sources:
   - title: "Tolan (Union Square Ventures)"
     url: https://www.usv.com/writing/tolan
