@@ -30,7 +30,11 @@ export type RigName =
   | "wire"
   | "lens"
   | "paper"
-  | "grid";
+  | "grid"
+  | "catalogue"
+  | "casestudy";
+
+export type RigVariant = { readonly key: string; readonly accent: string; readonly motif: string; readonly labels: readonly string[] };
 
 export type Cam = { rot: number; pitch: number; dist: number; y: number };
 

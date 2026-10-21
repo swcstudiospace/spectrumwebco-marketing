@@ -29,9 +29,17 @@ import { wireStates } from "@/lib/rigs/states/wire";
 import { lensStates } from "@/lib/rigs/states/lens";
 import { paperStates } from "@/lib/rigs/states/paper";
 import { gridStates } from "@/lib/rigs/states/grid";
-import type { StateTable } from "@/lib/rigs/states/util";
+import { st, type StateTable } from "@/lib/rigs/states/util";
 import { vaultStates } from "@/lib/rigs/states/vault";
 import type { RigName, RigState } from "@/lib/rigs/types";
+
+const catalogueStates: StateTable = {
+  hero: st("Case study catalogue", [28, -12, 19.5, 2.5], { formation: "catalogue:ring" }),
+};
+
+const casestudyStates: StateTable = {
+  hero: st("Case study", [28, -12, 19.5, 2.5], { formation: "casestudy:ring" }),
+};
 
 const tables: Record<Exclude<RigName, "engine">, StateTable> = {
   hub: hubStates,
@@ -65,6 +73,8 @@ const tables: Record<Exclude<RigName, "engine">, StateTable> = {
   lens: lensStates,
   paper: paperStates,
   grid: gridStates,
+  catalogue: catalogueStates,
+  casestudy: casestudyStates,
 };
 
 export function stateFor(rig: RigName, key: string): RigState {

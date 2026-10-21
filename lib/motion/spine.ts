@@ -10,7 +10,7 @@ import { setupLive, type Live } from "@/lib/motion/live";
 import { loadRig } from "@/lib/rigs/registry";
 import { createScanner, type Scanner } from "@/lib/rigs/scanner";
 import { stateFor } from "@/lib/rigs/states";
-import type { RigName, RigState, Unit } from "@/lib/rigs/types";
+import type { RigName, RigState, RigVariant, Unit } from "@/lib/rigs/types";
 import { engineReady } from "@/lib/motion/transition";
 import { clamp, offsetWithin, pad, qs, qsa } from "@/lib/motion/dom";
 import { snapToDevicePixel } from "@/lib/motion/snap";
@@ -119,6 +119,29 @@ function breathe(u: Unit, n: number, step: number): Unit {
   };
 }
 
+function isRigVariant(value: unknown): value is RigVariant {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return (
+    typeof v.key === "string" &&
+    typeof v.accent === "string" &&
+    typeof v.motif === "string" &&
+    Array.isArray(v.labels) &&
+    v.labels.every((label) => typeof label === "string")
+  );
+}
+
+// The stage carries the variant as JSON; anything malformed falls back to no variant.
+function readVariant(raw: string | undefined): RigVariant | undefined {
+  if (!raw) return undefined;
+  try {
+    const value: unknown = JSON.parse(raw);
+    return isRigVariant(value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function setupSpine(spine: HTMLElement, reduce: boolean) {
   const stage = qs(spine, "[data-stage]");
   const chapters = qsa(spine, "[data-scene]");
@@ -129,7 +152,8 @@ export function setupSpine(spine: HTMLElement, reduce: boolean) {
   const rigName = (stage.dataset.rig ?? "engine") as RigName;
   let stop: (() => void) | null = null;
   let cancelled = false;
-  loadRig(rigName).then(
+  const variant = readVariant(stage.dataset.variant);
+  loadRig(rigName, variant).then(
     (loaded) => {
       if (!cancelled) stop = startEngine(spine, stage, chapters, rigName, reduce, loaded);
     },

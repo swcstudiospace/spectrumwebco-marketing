@@ -1,21 +1,22 @@
 import type { ReactNode } from "react";
 import { EngineStage, type StageLabel } from "@/components/EngineStage";
-import type { RigName } from "@/lib/rigs/types";
+import type { RigName, RigVariant } from "@/lib/rigs/types";
 
 type SpinePageProps = {
   rig: RigName;
   mode: string;
   labels?: StageLabel[];
+  variant?: RigVariant;
   label: string;
   children: ReactNode;
   after?: ReactNode;
 };
 
-export function SpinePage({ rig, mode, labels, label, children, after }: SpinePageProps) {
+export function SpinePage({ rig, mode, labels, label, children, after, variant }: SpinePageProps) {
   return (
     <main id="main" className="page-spine">
       <section className="spine" data-spine aria-label={label}>
-        <EngineStage rig={rig} labels={labels} mode={mode} />
+        <EngineStage rig={rig} labels={labels} mode={mode} variant={variant} />
         <div className="spine__chapters">{children}</div>
       </section>
       {after}
