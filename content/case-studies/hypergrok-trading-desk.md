@@ -1,7 +1,7 @@
 ---
 title: "HyperGrok Trading Desk: a policy-gated Hyperliquid perpetuals desk"
 product: "HyperGrok Trading Desk"
-summary: "HyperGrok Trading Desk is an MIT-licensed fork of a Hyperliquid perpetuals desk, and this case study was commissioned by Omega Labs. The fork adds a policy gate, a kill switch and a testnet setting; the shipped strategy is at paper status, and mainnet use is not evidenced in the repository."
+summary: "HyperGrok Trading Desk is an MIT-licensed fork of a Hyperliquid perpetuals desk, and the desk was commissioned by Omega Labs. The fork adds a policy gate, a kill switch and a testnet setting; the shipped strategy is at paper status, and mainnet use is not evidenced in the repository."
 problem: "Letting an agent place orders on a perpetuals exchange needs written limits, a check that runs before any order is sent, and a way to halt the desk. The open question for an operator is what stops a wrong order from being sent."
 seoTitle: "HyperGrok Trading Desk: a policy-gated Hyperliquid desk"
 seoDescription: "HyperGrok Trading Desk is an MIT fork of a Hyperliquid perpetuals desk, with a policy gate, kill switch and testnet setting. Mainnet use is not evidenced."
@@ -38,7 +38,7 @@ faq:
 
 ## What is HyperGrok Trading Desk, and who is it for?
 
-HyperGrok Trading Desk is a Hyperliquid perpetuals desk built from seven role prompts, a deterministic strategy engine and a set of scripts. It is for an operator who wants agents to propose and place orders on a perpetuals exchange within limits the operator writes down in advance. The repository is an MIT-licensed fork maintained by SWC Studio. Omega Labs commissioned this case study, and it reports only what the repository shows.
+HyperGrok Trading Desk is a Hyperliquid perpetuals desk built from seven role prompts, a deterministic strategy engine and a set of scripts. It is for an operator who wants agents to propose and place orders on a perpetuals exchange within limits the operator writes down in advance. The repository is an MIT-licensed fork maintained by SWC Studio. Omega Labs commissioned the desk. This page reports only what the repository shows.
 
 ## What problem does it solve?
 
@@ -59,15 +59,15 @@ The strategy engine is standard-library Python. Its rules file says it runs risk
 - **Time limits on approvals.** A passing ticket receives an HMAC-signed approval file that expires after ten minutes. Changing one byte of the ticket invalidates the file, and one send spends it. A ticket is refused once more than 30 minutes have passed since its risk check.
 - **One sender.** `scripts/desk_send.py` refuses to send without a valid approval. It writes its intent to the send ledger before the request leaves the machine, sends once, and does not retry. An unknown result is reconciled by client order id, not resent.
 - **Halts.** Any role can halt the desk, which writes a halt file. While the file is present, only reduce-only tickets pass the gate. The engine halts itself after three consecutive failed exchange reads. `kill_switch.py resume` requires a named human, and it refuses resume values that name an agent.
-- **Keys.** The API wallet key is read from an environment variable, a secrets-manager command, or a file that must be mode 600 and owned by the running user. The code reports which source it used and never prints the value.
+- **Keys.** The API wallet key is read from an environment variable, a secrets-manager command, or a file that must be mode 600 (or 400) and owned by the running user. The code reports which source it used and never prints the value.
 - **A risk ladder.** The template halves the per-trade risk budget and the engine's gross exposure at a 3% drawdown from the equity peak, and quarters them at 6%. The ladder only shrinks these numbers.
-- **Claude Code guard.** In Claude Code, `hooks/guard.py` refuses direct exchange requests, writes to the policy file, and any write that promotes a strategy's status.
+- **Claude Code guard.** In Claude Code, `hooks/guard.py` refuses direct exchange requests, writes to `autonomy.json`, and writes that set `status: live`.
 
 ## What does the strategy evidence show?
 
 The shipped strategy, hg-systematic, is at paper status. Its rules say the engine trades it only while the policy is on testnet. The repository also ships two draft strategies, hg-carry and hg-breakout, which the engine does not trade.
 
-`BACKTEST.md` is a simulation over 208 days of public hourly market data from Hyperliquid's public endpoint, with fees, slippage and stop fills modelled. The file itself warns against trusting its headline result. The README explains that changing the factor weights changed the simulated outcome sharply, and that a seven-month sample is one market regime. This case study quotes no figures from that file. Nothing in it predicts future results.
+`BACKTEST.md` is a simulation over 208 days of public hourly market data from Hyperliquid's public endpoint, with fees, slippage and stop fills modelled. The file itself warns against trusting its headline result. The README explains that changing the factor weights changed the simulated outcome sharply, and that a seven-month sample is one stretch of history. This case study quotes no figures from that file. Nothing in it predicts future results.
 
 ## Current status
 
@@ -75,10 +75,10 @@ The shipped configuration is testnet with a paper strategy. Mainnet use is not e
 
 - The policy template sets the mode to testnet, and the shipped strategy has status paper, which the engine trades only while the policy is on testnet.
 - The checkout holds no paper record and no sends log, so it contains no recorded testnet run to inspect.
-- Moving the desk to mainnet is a one-word edit to `autonomy.json`, and the engine refuses paper strategies on mainnet. Those are design facts, not evidence that mainnet has run.
+- Moving the desk to mainnet is an operator edit to `autonomy.json`, and the engine refuses paper strategies on mainnet (`engine/strategies.py:133`). Those are design facts, not evidence that mainnet has run.
 - The README's worked example is a transcript. This case study does not treat it as a record of a run.
 
-Omega Labs commissioned this study. The status above describes the repository as checked; it is not a claim about how the desk has run.
+Omega Labs commissioned the desk. The status above describes the repository as checked; it is not a claim about how the desk has run.
 
 ## Attribution
 
@@ -101,3 +101,5 @@ Paths are relative to the `hypergrok` repository, branch main at commit 4d915c1.
 - `scripts/kill_switch.py`
 - `scripts/strategy_engine.py`
 - `engine/secrets.py`
+- `engine/strategies.py`
+- `hooks/guard.py`

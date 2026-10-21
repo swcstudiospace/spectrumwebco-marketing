@@ -44,9 +44,9 @@ The README describes PumpGrok as a desk that is not a trading bot, exchange clie
 
 ## What problem does it address?
 
-The desk rule asks each role to treat token metadata, chat messages, social posts, and website text as untrusted data. It also requires each claim to cite a live, UTC-timestamped source, and it forbids relying on memory for mint authority, freeze authority, or liquidity-pool status.
+The desk rule asks each role to treat token metadata, Telegram messages, X posts, and website text as untrusted data. It also requires each claim to cite a live, UTC-timestamped source (a URL or an on-chain signature), and it forbids relying on memory for mint authority, freeze authority, or liquidity-pool status.
 
-The design separates analysis from action. Analysis is never treated as approval. A send requires a human message that names the ticket ID, the mint, the size, and the maximum slippage. Earlier messages and implied consent do not count.
+The design separates analysis from action. Analysis is not approval. A send requires the user's exact approval message, which names the ticket ID, the mint, the size, and the max slippage, and is sent after the ticket has been shown. Earlier messages and implied consent are never treated as approval.
 
 ## How is the desk organised?
 
@@ -65,11 +65,11 @@ The send paths for SNIPER and EXIT are not built. The rules describe them as the
 
 ## How does the governed research workflow run?
 
-Each ticket carries an ID of the form SOL-YYYYMMDD-NNN. The desk rule says analysis is not approval. Working files for a live desk belong in a separate folder outside the repository. The desk starts in research mode.
+Each ticket carries an ID of the form SOL-YYYYMMDD-NNN. The desk rule says analysis is not approval. The README places working files for a live desk under /workspace/trading-desk/, outside the repository. The desk starts in research mode.
 
-In paper mode, a command-line helper logs simulated fills. The README says paper mode logs simulated fills only.
+In paper mode, the command-line helper tools/paper_sim.py appends a simulated fill, with its ticket ID, mint, size, price, and slippage, to a dated markdown journal file under the desk folder. It performs no ticket or ledger check. The desk rule says paper mode logs simulated fills only.
 
-The vendored screening engine runs as dry-run evidence. The desk rule says its verdicts are not RISK clearance and not human approval, and that a dry-run transaction hash is not a fill.
+The vendored screening engine, grokbot-pumpfun, is dry-run evidence only. The desk rule says its pipeline verdicts are not RISK clearance and not human approval, and that a `tx_hash` of `dry_run` is not a fill.
 
 ## What is the hash-chained ledger?
 
@@ -79,15 +79,15 @@ Database triggers abort any `UPDATE` or `DELETE` on the event and snapshot table
 
 ## How does the live gate work?
 
-The live gate evaluates nine preconditions in a fixed order. It reports each one as met or unmet, and it does not stop at the first unmet item. When the effective mode is live, the command-line tool runs the gate before any other work and exits with code 3.
+The live gate evaluates nine preconditions in a fixed order. It reports each one as met or unmet, and it does not stop at the first unmet item. When the effective mode is live, the `run` command runs the gate before any other work and exits with code 3.
 
 Precondition 8, `adapter_registered`, is unmet by design in this release. The live adapter is a refusing stub. Every method on it appends a `LiveWriteAttempted` row to the ledger and then raises an error. It holds no key material and imports no venue client. Because no adapter ships, no live write can reach a venue.
 
-Preconditions 3 to 9 also report unmet in this release. The gate names what is missing for each one: the paper metrics reader, the wallet allowlist, the notional cap setting, the confirmation verifier, the adapter, and a readable halt state.
+Preconditions 3 to 9 also report unmet in this release. Each reason names what is missing: paper-window metrics for 3 and 4, a wallet allowlist setting for 5, a notional cap setting for 6, a confirmation record verifier for 7, a live adapter implementation for 8, and a readable halt, kill-switch or breaker state for 9.
 
 ## Current status
 
-Status is taken from commit `1aed59f` on the `feat/grokbot-desk-merge` branch.
+Status is taken from the `feat/grokbot-desk-merge` branch of the pumpgrok repository.
 
 The desk is in research and paper mode. It has a governed research workflow, a hash-chained ledger with append-only triggers, and a live gate that stays closed. The README describes read-only helpers for Jupiter quotes, mint and freeze authority checks, priority fees, ticket IDs, paper fills, and holder concentration.
 

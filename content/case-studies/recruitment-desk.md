@@ -62,7 +62,7 @@ Once consent is given, the path depends on the Grok voice login. Where a Grok vo
 
 ## How are calls scored?
 
-The score is an initial keyword screen with a human decision. The screen checks whether the transcript names each skill the resume already claimed. It returns progress, hold, stop, declined, or not reviewed. A candidate who says they are not interested gets a stop.
+The score is an initial keyword screen with a human decision. The screen checks whether the transcript names each skill the resume already claimed. It returns progress, hold, stop, declined, or not reviewed. A candidate who says they are not interested gets a stop. A candidate who answers no to the disclosure is marked declined, and the call is not scored.
 
 The known limits are these. The screen reads the whole transcript without separating speakers, so the interviewer's words can match a skill name. On the voice path, scoring can run once the planned questions appear in order in the conversation, which can happen before the candidate's last answer. A person decides the next step in every case.
 
@@ -80,6 +80,7 @@ Built and tested with fakes. Live calling and live SEEK publishing are in develo
 
 - Live calling through Twilio and Grok voice.
 - Live SEEK publishing. A listing stays a draft until SEEK_POST_URL, SEEK_API_TOKEN and AUTO_POST are all set. Live posting uses a generic JSON endpoint, not SEEK's own API.
+- The call disclosure names transcription and does not yet name the recording fallback.
 
 ## Source notes
 

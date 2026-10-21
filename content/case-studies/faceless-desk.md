@@ -46,7 +46,7 @@ Faceless Desk is a desk written in Rust and commissioned by Omega Labs. It is me
 
 - One operator runs several channels, so the production loop has to serve all of them without mixing their data. The plan treats each channel as an isolated tenant.
 - Spend and publishing are the risky steps. The plan caps spend per job and per month, and it requires a human approval record before any upload. Those rules are planned. The checks that enforce them exist as pure evaluation, and no publish path uses them yet.
-- Each finished video should trace from niche to approval through hash-bound records, so that a human decision applies to the exact render and metadata that go live.
+- The plan is that each finished video traces from niche to approval through hash-bound records, so a human decision applies to the exact render and metadata that go live. This is planned, not built.
 
 ## What is built, and what is not?
 
@@ -73,7 +73,7 @@ The project brief also plans a manifest for a later import into the Grok Bot run
 
 ## How do the policy checks work?
 
-The rules evaluator is a total function. It reads nothing from the store and performs no I/O. A missing or unparseable fact produces a denial with a typed reason, not a default. The checks read their limits from `rules/policy.toml`:
+The rules evaluator is a total function. It reads nothing from the store and performs no I/O. A missing fact produces a denial with a typed reason, not a default, and a malformed approval hash denies as a mismatch. The checks read their limits from `rules/policy.toml`:
 
 - **Spend caps.** $2 per job, $30 per channel per month, and $25 across all channels per month. The global cap sits below the sum of the channel caps.
 - **Banned topics.** A denylist of four expert-persona formats: health, legal, finance, and politics.
@@ -85,9 +85,9 @@ None of these checks is wired to a publish action yet. The transition table hold
 
 ## Current status
 
-Faceless Desk is early foundation, in development. No pipeline has run.
+Faceless Desk is early foundation, in development. No pipeline has run, and the publish path is not built.
 
-Status is taken from commit `34449a5` on the `main` branch. The project brief records the Phase 2 foundation as validated and cites `.planning/phases/02-foundation/02-VERIFICATION.md`. This page did not re-run that verification report. The brief also states that the Phase 3 spike must pass before any pipeline work starts.
+Status is taken from commit `34449a5` on the `main` branch. The verification report 02-VERIFICATION records the Phase 2 foundation as passed. This page did not re-run it. The brief also states that the Phase 3 spike must pass before any pipeline work starts.
 
 **Built:** the five foundation crates listed above.
 

@@ -48,7 +48,7 @@ The Programming Desk is a seven-seat agent system for software development acros
 - `infra`: bot-05-infrastructure
 - `quality`: bot-06-quality-security
 
-The lead seat takes intake, writes tickets, and reports to the operator. The five build seats implement changes in the paths they own. The quality seat reviews the work, and it maintains the gates and contracts.
+The lead seat takes intake from the queue. The five build seats implement changes in the paths they own. The quality seat reviews the work, and it maintains the gates and contracts.
 
 ## What problem does it solve?
 
@@ -64,14 +64,14 @@ The gate runner, `ci/gates/run_all.py`, runs seven gates on every change:
 - **G-2, verification receipt.** No completion claim is accepted without a receipt.
 - **G-3, committed secrets.** No secret is committed.
 - **G-4, contract-first changes.** A breaking contract change needs a version bump, a migration, and consumer acknowledgements.
-- **G-5 and G-6, rollback and destructive operations.** A deploy needs a tested rollback plan, and a destructive operation must carry an approval identifier that the gate checks for.
+- **G-5 and G-6, rollback and destructive operations.** A deploy needs a rollback plan that names the command, the recovery time, and the data implications, and a destructive operation must carry an approval identifier that the gate checks for.
 - **G-7, desk integrity.** This gate reads the repository as it stands, not a diff, so it runs on every change.
 
 A change is checked with the bot name, a base reference, and a receipt file, for example `python3 ci/gates/run_all.py --bot bot-01-systems-backend --base origin/main --receipt .receipts/bot-01-systems-backend/fix-api.json`.
 
 ## How does the gateway work?
 
-The desk gateway serves one MCP endpoint per seat, at `/mcp/<seat>`. It maps an OAuth token to one seat and serves only that seat's tool roster. Each roster holds the eight core tools that all seats share, plus that seat's own tools, for 10 to 15 tools in total. Bots never join the tailnet and never hold an upstream credential. The gateway makes every upstream call for them.
+The desk gateway serves one MCP endpoint per seat, at `/mcp/<seat>`. It maps an OAuth token to one seat and serves only that seat's tool roster. Each roster holds the eight core tools that all seats share, plus that seat's own tools. Bots never join the tailnet and never hold an upstream credential. The gateway makes every upstream call for them.
 
 The gateway applies four checks to each tool call:
 
@@ -84,7 +84,7 @@ Gated write tools carry the gate tags `g5` or `g6`. A `g5` tool requires the `ro
 
 ## Current status
 
-The Programming Desk is built and under test on a branch that has not been merged. Omega Labs commissioned this case study, and the status below is the one the repository supports.
+The Programming Desk is built and under test on a branch that has not been merged. Omega Labs commissioned the desk, and the status below is the one the repository supports.
 
 **Built**
 
@@ -101,7 +101,7 @@ The Programming Desk is built and under test on a branch that has not been merge
 **Not yet built, or not on the desk path**
 
 - Solana devnet anchoring is local hashing. It makes no RPC call, so its records are not yet on-chain.
-- The intake endpoint has a canary split. On the legacy route it answers with the state `legacy_stub` and HTTP 202, and it creates no work item.
+- The intake endpoint has a canary split. On the legacy route it answers with the state `legacy_stub` and HTTP 202, and it does not route the request to the canary gateway.
 - The research and quantum modules are not the desk path.
 
 ## Source notes
