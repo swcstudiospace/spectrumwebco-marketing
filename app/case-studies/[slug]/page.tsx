@@ -186,11 +186,13 @@ export default async function CaseStudyPage(props: PageProps<"/case-studies/[slu
         </section>
       </Chapter>
 
-      <p className="back-link">
-        <Link href="/case-studies" className="text-link">
-          All product use cases
-        </Link>
-      </p>
+      <Chapter scene="back" chapter="All product use cases" wide>
+        <p className="back-link">
+          <Link href="/case-studies" className="text-link">
+            All product use cases
+          </Link>
+        </p>
+      </Chapter>
     </FlatPage>
   );
 }
