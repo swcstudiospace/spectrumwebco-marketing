@@ -57,7 +57,7 @@ export default async function CaseStudyPage(props: PageProps<"/case-studies/[slu
     <SpinePage rig="casestudy" mode={study.product} label={study.title} variant={caseStudyVariant(study.slug)}>
       <JsonLd data={caseStudySchema(study)} />
 
-      <IntroChapter scene="hero" chapter={study.title} eyebrow={study.product} title={study.title} cue={false}>
+      <IntroChapter scene="hero" chapter={study.title} eyebrow={study.product} title={study.title}>
         {study.summary.trim() ? (
           <p className="lede lede--wide" data-hero-item>
             {study.summary}
