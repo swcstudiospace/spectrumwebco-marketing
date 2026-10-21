@@ -103,6 +103,14 @@ describe("POST /api/meetings/notify attendee kinds", () => {
     expect(planText).not.toHaveBeenCalled();
   });
 
+  it("texts a phone-call meeting's plan link without the attendee email", async () => {
+    get.mockResolvedValueOnce({ ...meeting, phoneCallId: "call-1" });
+    const res = await POST(request({ id: "m1", kind: "plan-sms" }));
+    expect(await res.json()).toEqual({ ok: true });
+    expect(planText).toHaveBeenCalledTimes(1);
+    expect(attendeePdf).not.toHaveBeenCalled();
+  });
+
   it("rejects unknown kinds and missing meetings without sending", async () => {
     expect((await POST(request({ id: "m1", kind: "owner-recap" }))).status).toBe(400);
     // D-04: the removed confirmed kind is rejected like any unknown kind,

@@ -1,5 +1,5 @@
 import { outboundBlock, outboundStillOpen } from "./lib/outbound";
-import { normalizeAuMobile, SMS_QUIET_END_HOUR, SMS_QUIET_START_HOUR, sydneyHour } from "./lib/sms";
+import { nextSmsWindow, normalizeAuMobile, SMS_QUIET_END_HOUR, SMS_QUIET_START_HOUR, sydneyHour } from "./lib/sms";
 import { makeFunctionReference } from "convex/server";
 import { v, type GenericId } from "convex/values";
 import { action, internalMutation, mutation, type ActionCtx, type MutationCtx } from "./lib/fn";
@@ -37,6 +37,7 @@ const saveVoiceRef = makeFunctionReference<
   { id: Id; voiceConversationId: string; voiceUrl: string; voiceStartsAt: number; voiceEndsAt: number },
   null
 >("voice:saveVoice");
+const notifyRef = makeFunctionReference<"action", { id: Id; kind: "plan-sms" }, null>("meetings:notify");
 
 function guard(secret: string) {
   const expected = process.env.SITE_SERVER_SECRET ?? "";
@@ -198,8 +199,23 @@ export const finishOutbound = mutation({
   handler: async (ctx, args) => {
     guard(args.secret);
     const row = await latestOutbound(ctx, args.meetingId);
-    if (!row || !outboundStillOpen(row.status, row.updatedAt, Date.now())) return { ok: true as const };
-    await ctx.db.patch(row._id, { status: args.status, updatedAt: Date.now() });
+    if (row && outboundStillOpen(row.status, row.updatedAt, Date.now())) {
+      await ctx.db.patch(row._id, { status: args.status, updatedAt: Date.now() });
+    }
+    // Schedule only: sendPlanLinkText enforces consent, quiet hours, SMS budget and once-only when the notify runs.
+    if (args.status === "ended") {
+      const id = ctx.db.normalizeId("meetings", args.meetingId);
+      if (id && (await ctx.db.get(id))) {
+        const now = Date.now();
+        if (quietNow(now)) {
+          // Held until the next 08:00 Sydney; one scheduled attempt, no retry loop.
+          const at = nextSmsWindow(now);
+          if (at !== null) await ctx.scheduler.runAt(at, notifyRef, { id, kind: "plan-sms" });
+        } else {
+          await ctx.scheduler.runAfter(0, notifyRef, { id, kind: "plan-sms" });
+        }
+      }
+    }
     return { ok: true as const };
   },
 });

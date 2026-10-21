@@ -44,6 +44,8 @@ export type Meeting = {
   emailKey?: string;
   tavusConversationId?: string;
   voiceUrl?: string;
+  // Grok phone-call meeting: set by voice:bindPhoneCall, the voice-origin signal.
+  phoneCallId?: string;
   draft?: {
     goal?: string;
     constraints?: string;

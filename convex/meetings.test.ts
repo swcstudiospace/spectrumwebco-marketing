@@ -81,6 +81,7 @@ const saveRoom = makeFunctionReference<"mutation", Record<string, unknown>, null
 const releaseRoom = makeFunctionReference<"mutation", Record<string, unknown>, null>("room:releaseRoom");
 const roomInfo = makeFunctionReference<"query", { token: string }, Record<string, unknown> | null>("room:roomInfo");
 const buildPlanForToken = makeFunctionReference<"query", { token: string }, Record<string, unknown> | null>("meetings:buildPlanForToken");
+const finishOutbound = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean }>("voice:finishOutbound");
 
 const SECRET = "test-secret";
 const HOUR = 3_600_000;
@@ -2183,5 +2184,73 @@ describe("browser room", () => {
     const after = await t.query(roomInfo, { token });
     expect(after).toMatchObject({ status: "live", hasRoom: true });
     expect(JSON.stringify(after)).not.toContain("daily.co");
+  });
+});
+
+describe("voice call end", () => {
+  // A live meeting with its outbound call still open, as claimOutbound leaves it.
+  async function liveCall() {
+    const t = convexTest(schema, modules);
+    const id = await t.run(async (ctx) => {
+      const meetingId = await ctx.db.insert("meetings", {
+        name: "Ada Lovelace",
+        email: "ada@example.com",
+        topic: "Ship a Product",
+        mode: "scheduled",
+        startsAt: Date.now(),
+        endsAt: Date.now() + 1_800_000,
+        timezone: "Australia/Sydney",
+        siteUrl: "https://example.test",
+        status: "live",
+        attempts: 0,
+        lastError: "",
+        createdAt: Date.now(),
+      });
+      await ctx.db.insert("outboundCalls", { meetingId, phone: "0412345678", status: "live", createdAt: Date.now(), updatedAt: Date.now() });
+      return meetingId;
+    });
+    return { t, id };
+  }
+
+  it("holds a call-end text until 08:00 Sydney when the call ends in quiet hours", async () => {
+    // 23:00 Sydney on 9 Oct: the next 08:00 Sydney is 21:00 UTC, nine hours on.
+    vi.setSystemTime(new Date("2026-10-09T12:00:00Z"));
+    const { t, id } = await liveCall();
+    await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "ended" });
+    vi.advanceTimersByTime(9 * 3_600_000 - 1);
+    await t.finishInProgressScheduledFunctions();
+    expect(notifyBodies()).toEqual([]);
+    vi.advanceTimersByTime(1);
+    await t.finishInProgressScheduledFunctions();
+    expect(notifyBodies()).toEqual([{ id, kind: "plan-sms" }]);
+  });
+
+  it("sends the call-end text straight away when the call ends in allowed hours", async () => {
+    // 14:00 Sydney on 9 Oct.
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const { t, id } = await liveCall();
+    await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "ended" });
+    vi.advanceTimersByTime(1);
+    await t.finishInProgressScheduledFunctions();
+    expect(notifyBodies()).toEqual([{ id, kind: "plan-sms" }]);
+  });
+
+  it("schedules nothing when the call failed", async () => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const { t, id } = await liveCall();
+    await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "failed" });
+    vi.advanceTimersByTime(10 * 3_600_000);
+    await t.finishInProgressScheduledFunctions();
+    expect(notifyBodies()).toEqual([]);
+  });
+
+  it("schedules nothing when the meeting cannot be found", async () => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const { t, id } = await liveCall();
+    await t.run((ctx) => ctx.db.delete(id));
+    await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "ended" });
+    vi.advanceTimersByTime(10 * 3_600_000);
+    await t.finishInProgressScheduledFunctions();
+    expect(notifyBodies()).toEqual([]);
   });
 });
