@@ -16,7 +16,6 @@ const nextConfig: NextConfig = {
     return [
       { source: "/apple-touch-icon.png", destination: "/apple-icon.png" },
       { source: "/apple-touch-icon-precomposed.png", destination: "/apple-icon.png" },
-      { source: "/meeting/:token", destination: "/meetings/:token" },
     ];
   },
   async headers() {
