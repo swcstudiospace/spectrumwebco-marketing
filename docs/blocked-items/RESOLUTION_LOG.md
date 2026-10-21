@@ -8,26 +8,26 @@
 
 | # | Blocked item | Tracker | Resolution recorded | Repo check |
 |---|---|---|---|---|
-| 1 | Purple Team signing claim | [X] | add verification note | Not yet verified here |
+| 1 | Purple Team signing claim | [X] | add verification note | Not in this repository: the signing code is in the Purple Team repo (src/server.ts, src/arsenal/approval.ts); `content/case-studies/purple-team.md:129` restates it |
 | 2 | Autonogrammer free tier conflict | [X] | add clarification | `content/case-studies/autonogrammer.md` FAQ "Do I need a paid API key to try it?" carries the free-tier caveat |
-| 3 | Swarm signing call site | [X] | document external dependency | Not yet verified here |
-| 4 | Autonogrammer work after v1.4.0 | [X] | document as planned | Not yet verified here |
+| 3 | Swarm signing call site | [X] | document external dependency | Not in this repository: the signing call site is in the agent-swarm repo; `lib/content.ts:1584` only describes the signed protocol |
+| 4 | Autonogrammer work after v1.4.0 | [X] | document as planned | Contradicted: `docs/case-studies/open-confirmations.md:40` cites `autonogrammer.md:160` as a Planned list, but that file has no Planned section |
 | 5 | Autonogrammer product name | [X] | confirm Autonogrammer | `autonogrammer.md` title and product field match |
 | 6 | Stale root README reference | [X] | update reference | Not in this repository; not verified here |
 | 7 | Key decisions marked pending | [X] | document as repository hygiene | `autonogrammer.md` FAQ states it is repository hygiene |
-| 8 | Early access contact route | [X] | document as future feature | Not yet verified here |
+| 8 | Early access contact route | [X] | document as future feature | Contradicted: `app/contact/page.tsx:78` is a live form, so early access is not a future feature; the `?interest=ship` link at `lib/content.ts:1708` is not read there |
 | 9 | OpenFlow page overlap | [X] | unpublish `openflow.md` | Repair branch sets `openflow.md` to `published: false` |
-| 10 | Dial route approval | [X] | document access control as unresolved | Not yet verified here |
-| 11 | Automated scoring | [X] | document as is; legal review note | Not yet verified here |
-| 12 | LinkedIn desktop automation | [X] | document as under review | Not yet verified here |
-| 13 | Grok Bot packaging | [X] | document as not applicable | Not yet verified here |
+| 10 | Dial route approval | [X] | document access control as unresolved | Contradicted: `app/api/voice/outbound/route.ts:19` gates the dial route with `authorised(request)` before any call |
+| 11 | Automated scoring | [X] | document as is; legal review note | Verified: `content/case-studies/business-automation-suites.md:147` carries the legal review note on automated scoring |
+| 12 | LinkedIn desktop automation | [X] | document as under review | Verified: `content/case-studies/business-automation-suites.md:176` documents it as open (NEEDS CONFIRMATION, filed under In progress) |
+| 13 | Grok Bot packaging | [X] | document as not applicable | Not in this repository: Grok Bot is an external SpaceXAI product (`content/blog/bots-vs-agents.md:75`); no packaging code here |
 | 14 | OmpOS no adapter | [X] | document as planned | `ompos.md` summary states the runtime is planned |
-| 15 | Compliance review for call recording | [X] | add legal review note | Not yet verified here |
+| 15 | Compliance review for call recording | [X] | add legal review note | Verified: `content/case-studies/business-automation-suites.md:147` and `:175` carry the call-recording legal review and pre-call compliance notes |
 | 16 | OpenFlow page disposition | [X] | unpublish `openflow.md` | Same as item 9 |
-| 17 | Trading desk key exposure | [X] | document as security hygiene | Not yet verified here |
+| 17 | Trading desk key exposure | [X] | document as security hygiene | Not in this repository: the trading desk and gate.key sit in /root/src/repos/trading-desk (`docs/case-studies/open-confirmations.md:217`); no trading desk here |
 | 18 | Untracked gate.key | [X] | add to .gitignore | NOT in this repository's `.gitignore`; the file may belong to another repository; open |
 | 19 | Omega Labs attribution | [X] | use Spectrum Web Co | No "Omega Labs" string in `content/case-studies/` |
-| 20 | OmpOS checkout drift | [X] | document discrepancy | Not yet verified here |
+| 20 | OmpOS checkout drift | [X] | document discrepancy | Not in this repository: the OmpOS checkout is outside; `content/case-studies/ompos.md:139` restates the planning-file disagreement |
 | 21 | OpenFlow page overlap | [X] | unpublish `openflow.md` | Same as item 9 |
 
 ## Not covered by this log

@@ -6,6 +6,7 @@ problem: "Parallel agent sessions each cost money against a model provider and c
 seoTitle: "OpenFlow: visual multi-agent workflow builder"
 seoDescription: "OpenFlow is a visual builder for multi-agent workflows: wire role cards into pipelines, swarms or orchestrations run as parallel omp agents."
 modified: "2026-10-19"
+published_on: "2026-10-19"
 tags: ["multi-agent", "workflow builder", "omp", "pipelines", "orchestration"]
 sources:
   - title: "OpenFlow package README"

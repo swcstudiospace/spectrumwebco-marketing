@@ -1,5 +1,8 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { site } from "./content";
 import type { ProductCaseStudy } from "./product-case-studies";
+
+const BRAND = "Spectrum Web Co";
 
 const styles = StyleSheet.create({
   page: { padding: 48, paddingBottom: 72, fontSize: 11, lineHeight: 1.5, color: "#1a1a2e" },
@@ -21,11 +24,21 @@ function stripHtml(html: string): string {
 }
 
 export function CaseStudyPdfDocument({ study }: { study: ProductCaseStudy }) {
+  const siteUrl = site.url.replace(/\/$/, "");
   return (
-    <Document>
+    <Document
+      title={study.title}
+      author={BRAND}
+      subject={study.summary}
+      keywords={study.tags.join(", ")}
+      creator={BRAND}
+      producer={BRAND}
+    >
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
-          <Text>{study.product} — product use case</Text>
+          <Text>
+            {BRAND} | {siteUrl} | {study.product} product use case
+          </Text>
         </View>
         <Text style={styles.title}>{study.title}</Text>
         <Text style={styles.subtitle}>{study.product}</Text>
@@ -66,7 +79,9 @@ export function CaseStudyPdfDocument({ study }: { study: ProductCaseStudy }) {
         )}
 
         <View style={styles.footer}>
-          <Text>Generated on {new Date().toLocaleDateString()} | {study.slug} | spectrumweb.co</Text>
+          <Text>
+            {BRAND} | {siteUrl} | Generated on {new Date().toLocaleDateString()} | {study.slug}
+          </Text>
         </View>
       </Page>
     </Document>

@@ -43,15 +43,15 @@ export function getProvider(env: Record<string, string | undefined> = process.en
   return v.toLowerCase() === "true" || v === "1" ? GROK_SUPER_HEAVY : v;
 }
 
-export function assertProvider(envOrAny: any = process.env, useHeavy?: boolean) {
+export function assertProvider(envOrAny: unknown = process.env, useHeavy?: boolean) {
   // q1/q4: support env or (bearer, useHeavy) call sig from integration; runtime flag
-  let env = process.env;
+  let env: Record<string, string | undefined> = process.env;
   let heavy = useHeavy;
   if (envOrAny && typeof envOrAny === "object" && !("XAI_SUPER_HEAVY" in envOrAny) && "token" in envOrAny) {
     env = process.env;
     heavy = useHeavy;
   } else if (envOrAny && typeof envOrAny === "object") {
-    env = envOrAny;
+    env = envOrAny as Record<string, string | undefined>;
   }
   const p = getProvider(env);
   const effective = heavy === true ? GROK_SUPER_HEAVY : p;
@@ -62,7 +62,7 @@ export function assertProvider(envOrAny: any = process.env, useHeavy?: boolean) 
   return { provider: effective, asserted: true };
 }
 
-export function revalidateOnCall(envOrAny: any = process.env, useHeavy?: boolean) {
+export function revalidateOnCall(envOrAny: unknown = process.env, useHeavy?: boolean) {
   // q4 re-eval per call and after transients/failures; supports mixed call from route
   lastProviderValidation = 0;
   clearVoiceBearerCache();

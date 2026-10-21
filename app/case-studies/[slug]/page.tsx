@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FaqList } from "@/components/FaqList";
 import { JsonLd } from "@/components/JsonLd";
+import { PdfDownloadLink } from "@/components/PdfDownloadLink";
 import { getProductCaseStudies, getProductCaseStudy } from "@/lib/product-case-studies";
 import { caseStudySchema } from "@/lib/schema";
 import { site } from "@/lib/content";
@@ -40,19 +41,41 @@ export default async function CaseStudyPage(props: PageProps<"/case-studies/[slu
   const study = getProductCaseStudy(slug);
   if (!study) notFound();
 
-  const path = `/case-studies/${study.slug}`;
   const sections = study.sections.filter((section) => section.title.trim() && section.html.trim());
   const related = getProductCaseStudies().filter((other) => other.slug !== study.slug);
+  const dateFormat = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const publishedOn = study.publishedOn ? dateFormat.format(new Date(`${study.publishedOn}T00:00:00Z`)) : null;
+  const modified = dateFormat.format(new Date(`${study.modified}T00:00:00Z`));
 
   return (
     <main id="main" className="page-spine">
       <JsonLd data={caseStudySchema(study)} />
+
+      <nav aria-label="Breadcrumb" className="case-study-breadcrumb">
+        <ol>
+          <li>
+            <Link href="/" className="text-link">
+              Home
+            </Link>
+          </li>
+          <li>
+            <Link href="/case-studies" className="text-link">
+              Product case studies
+            </Link>
+          </li>
+          <li aria-current="page">{study.title}</li>
+        </ol>
+      </nav>
 
       <article className="chapter chapter--hero">
         <div className="chapter__inner">
           <p className="eyebrow">{study.product}</p>
           <h1 className="hero__title">{study.title}</h1>
           {study.summary.trim() ? <p className="lede lede--wide">{study.summary}</p> : null}
+          <p className="case-study-byline">
+            By <span>{site.brand}</span>. {publishedOn ? <>Published <time dateTime={study.publishedOn}>{publishedOn}</time>. </> : null}
+            Updated <time dateTime={study.modified}>{modified}</time>.
+          </p>
         </div>
       </article>
 
@@ -61,6 +84,25 @@ export default async function CaseStudyPage(props: PageProps<"/case-studies/[slu
           <div className="chapter__inner">
             <p className="eyebrow">The problem</p>
             <p className="body-copy">{study.problem}</p>
+          </div>
+        </article>
+      ) : null}
+
+      {sections.length >= 2 ? (
+        <article className="chapter chapter--wide">
+          <div className="chapter__inner">
+            <nav aria-labelledby="case-study-toc-heading" className="case-study-toc">
+              <p id="case-study-toc-heading" className="eyebrow">On this page</p>
+              <ol>
+                {sections.map((section) => (
+                  <li key={section.id}>
+                    <a href={`#${section.id}`} className="text-link">
+                      {section.title}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
           </div>
         </article>
       ) : null}
@@ -105,15 +147,18 @@ export default async function CaseStudyPage(props: PageProps<"/case-studies/[slu
 
       <article className="chapter chapter--wide">
         <div className="chapter__inner">
-          <p className="body-copy">This is a product use case. No customer is named and no outcome figures are shown.</p>
-          <div className="actions">
-            <Link href="/contact" className="btn btn--primary">
-              <span className="btn__label">Talk to Spectrum Web Co</span>
-            </Link>
-            <a href={`/api/case-studies/${study.slug}/pdf`} className="btn btn--secondary" download={`${study.slug}-case-study.pdf`}>
-              <span className="btn__label">Download PDF</span>
-            </a>
-          </div>
+          <section aria-labelledby="case-study-pdf-heading">
+            <h2 id="case-study-pdf-heading" className="chapter__title">Download the PDF</h2>
+            <p className="body-copy">This is a product use case. No customer is named and no outcome figures are shown.</p>
+            <div className="actions">
+              <Link href="/contact" className="btn btn--primary">
+                <span className="btn__label">Talk to Spectrum Web Co</span>
+              </Link>
+              <PdfDownloadLink slug={study.slug} className="btn btn--secondary">
+                <span className="btn__label">Download PDF</span>
+              </PdfDownloadLink>
+            </div>
+          </section>
           {related.length ? (
             <>
               <h2 className="chapter__title">Related product use cases</h2>
@@ -138,5 +183,3 @@ export default async function CaseStudyPage(props: PageProps<"/case-studies/[slu
     </main>
   );
 }
-
-

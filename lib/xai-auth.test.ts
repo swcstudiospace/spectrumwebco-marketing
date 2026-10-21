@@ -22,19 +22,21 @@ describe("Grok PKCE", () => {
     expect(url.toString()).not.toContain("client_secret");
   });
 
-  it("uses a refreshed subscription token and falls back to the API key", async () => {
+  it("uses a refreshed subscription token and never substitutes the API key for OAuth", async () => {
     const fetcher = vi.fn().mockResolvedValue(Response.json({ access_token: "access-1", expires_in: 3600 }));
     vi.stubGlobal("fetch", fetcher);
     const oauth = await resolveVoiceBearer({ XAI_OAUTH_REFRESH_TOKEN: "refresh-1", XAI_API_KEY: "api-key" });
-    expect(oauth).toEqual({ token: "access-1", source: "oauth" });
+    expect(oauth).toEqual({ token: "access-1", source: "oauth", provider: "grok-super-heavy" });
     const body = new URLSearchParams(String(fetcher.mock.calls[0]?.[1]?.body));
     expect(body.get("grant_type")).toBe("refresh_token");
     expect(body.get("client_id")).toBe(XAI_CLIENT_ID);
     expect(String(fetcher.mock.calls[0]?.[0])).toBe("https://auth.x.ai/oauth2/token");
     fetcher.mockRejectedValueOnce(new Error("nope"));
     clearVoiceBearerCache();
-    const fallback = await resolveVoiceBearer({ XAI_OAUTH_REFRESH_TOKEN: "refresh-2", XAI_API_KEY: "api-key" });
-    expect(fallback).toEqual({ token: "api-key", source: "api-key" });
+    // OAuth is exclusive once configured (commit 6234df8): a failed refresh yields no bearer, never the API key.
+    const failedRefresh = await resolveVoiceBearer({ XAI_OAUTH_REFRESH_TOKEN: "refresh-2", XAI_API_KEY: "api-key" });
+    expect(failedRefresh).toBeNull();
+    expect(await resolveVoiceBearer({ XAI_API_KEY: "api-key" })).toEqual({ token: "api-key", source: "api-key", provider: "grok-super-heavy" });
     expect(await resolveVoiceBearer({})).toBeNull();
   });
 });

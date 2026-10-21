@@ -11,8 +11,6 @@ import {
   runPhoneSession,
   twimlUrl,
   OutboundCallerStateMachine,
-  type OutboundCallerState,
-  type RuntimeConfig,
 } from "./outbound-call";
 
 const CONFIG = { accountSid: "ACtest", authToken: "api-pass", sender: "61412000000" };
