@@ -63,7 +63,7 @@ The gate runner, `ci/gates/run_all.py`, runs seven gates on every change:
 - **G-2, verification receipt.** No completion claim is accepted without a receipt.
 - **G-3, committed secrets.** No secret is committed.
 - **G-4, contract-first changes.** A breaking contract change needs a version bump, a migration, and consumer acknowledgements.
-- **G-5 and G-6, rollback and destructive operations.** A deploy needs a tested rollback plan, and a destructive operation needs recorded human approval.
+- **G-5 and G-6, rollback and destructive operations.** A deploy needs a tested rollback plan, and a destructive operation must carry an approval identifier that the gate checks for.
 - **G-7, desk integrity.** This gate reads the repository as it stands, not a diff, so it runs on every change.
 
 A change is checked with the bot name, a base reference, and a receipt file, for example `python3 ci/gates/run_all.py --bot bot-01-systems-backend --base origin/main --receipt .receipts/bot-01-systems-backend/fix-api.json`.

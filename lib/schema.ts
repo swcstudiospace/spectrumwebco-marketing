@@ -450,7 +450,7 @@ const CASE_STUDIES_PATH = "/case-studies";
 export function caseStudiesIndexSchema(studies: ProductCaseStudy[]) {
   const path = CASE_STUDIES_PATH;
   return graph(
-    webPage("CollectionPage", path, "Product case studies", "Product use cases for Spectrum Web Co products. No customer is named and no outcome figures are shown.", {
+    webPage("CollectionPage", path, "Product case studies", "Product use cases for Spectrum Web Co products. Desk studies are commissioned by Omega Labs; the other studies name no customer. No outcome figures are shown.", {
       breadcrumb: { "@id": `${abs(path)}#breadcrumb` },
       publisher: { "@id": ORG_ID },
       mainEntity: {
