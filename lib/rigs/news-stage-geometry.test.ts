@@ -1,11 +1,15 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { Group, PerspectiveCamera, Vector3 } from "three";
+import { CASE_STUDY_VARIANTS } from "@/lib/case-study-engine";
 import { UNIT_COUNT } from "@/lib/engine/parts";
 import { buildBookRig } from "@/lib/rigs/book";
+import { buildCasestudyRig } from "@/lib/rigs/casestudy";
+import { buildCatalogueRig } from "@/lib/rigs/catalogue";
 import { BODY_MOVE, BODY_SCALE, ORBIT_MOVE, rad, type Formation, type Rig } from "@/lib/rigs/kit";
 import { buildLibraryRig } from "@/lib/rigs/library";
 import { rigMeta } from "@/lib/rigs/meta";
 import { buildPaperRig } from "@/lib/rigs/paper";
+import { MODULE_COUNT } from "@/lib/rigs/states/casestudy";
 import { stateFor } from "@/lib/rigs/states/index";
 import { PAPER } from "@/lib/rigs/states/paper";
 import { WIRE } from "@/lib/rigs/states/wire";
@@ -19,7 +23,7 @@ vi.stubGlobal("document", {
 
 type Kind = "hero" | "wide" | "normal" | "faq";
 type Scene = [key: string, kind: Kind];
-type PageName = "library" | "book" | "wire" | "paper";
+type PageName = "library" | "book" | "wire" | "paper" | "catalogue" | "casestudy";
 type Move = { frames: number; reach: number };
 
 const PAGES: Record<PageName, { rig: RigName; scenes: Scene[] }> = {
@@ -57,6 +61,28 @@ const PAGES: Record<PageName, { rig: RigName; scenes: Scene[] }> = {
       ["end", "normal"],
     ],
   },
+  catalogue: {
+    rig: "catalogue",
+    scenes: [
+      ["hero", "hero"],
+      ["catalogue", "wide"],
+      ["contact", "normal"],
+    ],
+  },
+  casestudy: {
+    rig: "casestudy",
+    scenes: [
+      ["hero", "hero"],
+      ["problem", "wide"],
+      ["toc", "wide"],
+      ...Array.from({ length: MODULE_COUNT }, (_, k): Scene => [`s${k}`, "wide"]),
+      ["faq", "faq"],
+      ["sources", "wide"],
+      ["related", "wide"],
+      ["download", "wide"],
+      ["back", "wide"],
+    ],
+  },
 };
 
 const VIEWPORTS: [width: number, height: number][] = [
@@ -69,7 +95,14 @@ const VIEWPORTS: [width: number, height: number][] = [
 const DRIFTS = [0, 4, 8, 12];
 const DESKS = ["ai", "tech", "web3"];
 
-const rigs: Record<PageName, Rig> = { library: buildLibraryRig(), book: buildBookRig(), wire: buildWireRig(), paper: buildPaperRig() };
+const rigs: Record<PageName, Rig> = {
+  library: buildLibraryRig(),
+  book: buildBookRig(),
+  wire: buildWireRig(),
+  paper: buildPaperRig(),
+  catalogue: buildCatalogueRig(),
+  casestudy: buildCasestudyRig(CASE_STUDY_VARIANTS.ompos),
+};
 for (const rig of Object.values(rigs)) rig.root.updateMatrixWorld(true);
 
 afterAll(() => {
@@ -175,7 +208,7 @@ function worstOf(page: PageName, W: number, H: number, heroes: boolean): { scene
 }
 
 describe("news stage states", () => {
-  it.each(["wire", "paper"] as const)("%s: every scene key has its own state instead of the hero fallback", (page) => {
+  it.each(["wire", "paper", "catalogue", "casestudy"] as const)("%s: every scene key has its own state instead of the hero fallback", (page) => {
     const { rig, scenes } = PAGES[page];
     const hero = stateFor(rig, "hero");
     for (const [scene] of scenes) {
@@ -199,7 +232,7 @@ describe("news stage states", () => {
 });
 
 describe("news stage motion family", () => {
-  describe.each(["wire", "paper"] as const)("%s", (page) => {
+  describe.each(["wire", "paper", "catalogue", "casestudy"] as const)("%s", (page) => {
     const rig = rigs[page];
     const { rig: name, scenes } = PAGES[page];
     const heroFormation = stateFor(name, "hero").formation;
@@ -256,10 +289,12 @@ describe("news stage text overlap", () => {
   const PAIRS = [
     ["wire", "library"],
     ["paper", "book"],
+    ["catalogue", "library"],
+    ["casestudy", "book"],
   ] as const;
 
   describe.each(VIEWPORTS.filter(([W]) => W >= 1280))("at %ix%i", (W, H) => {
-    it.each(["wire", "paper"] as const)("%s chapters keep clear of the text column", (page) => {
+    it.each(["wire", "paper", "catalogue", "casestudy"] as const)("%s chapters keep clear of the text column", (page) => {
       const table = intrusions(page, W, H);
       const offenders = PAGES[page].scenes.filter(([scene, kind]) => kind !== "hero" && (table.get(scene) ?? 0) > 0).map(([scene]) => `${scene}:${table.get(scene)}px`);
       expect(offenders, `${page} at ${W}x${H}: ${offenders.join(" ")}`).toEqual([]);
@@ -299,10 +334,12 @@ describe("blog motion parity", () => {
 });
 
 describe("rig surfaces", () => {
-  it("rests news units on their decks and blog units on the floor", () => {
+  it("rests news units on their decks and blog and case study units on the floor", () => {
     expect(rigs.wire.surface).toBe(WIRE.deck);
     expect(rigs.paper.surface).toBe(PAPER.base);
     expect(rigs.book.surface).toBe(0);
     expect(rigs.library.surface).toBe(0);
+    expect(rigs.catalogue.surface).toBe(0);
+    expect(rigs.casestudy.surface).toBe(0);
   });
 });

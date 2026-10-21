@@ -2,16 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FaqList } from "@/components/FaqList";
-import { FlatPage } from "@/components/FlatPage";
 import { JsonLd } from "@/components/JsonLd";
 import { PdfDownloadLink } from "@/components/PdfDownloadLink";
-import { Chapter, IntroChapter } from "@/components/Spine";
+import { Chapter, IntroChapter, SpinePage } from "@/components/Spine";
+import { caseStudyVariant, OMEGA_COMMISSIONED_SLUGS } from "@/lib/case-study-engine";
 import { getProductCaseStudies, getProductCaseStudy } from "@/lib/product-case-studies";
 import { caseStudySchema } from "@/lib/schema";
 import { site } from "@/lib/content";
 import { pageMetadata } from "@/lib/seo";
 
 export const dynamicParams = false;
+
+// The FAQ renders once, from the frontmatter list; a body section with an FAQ heading is not rendered.
+const FAQ_HEADING = /^(frequently asked questions|faq)$/i;
 
 export function generateStaticParams() {
   return getProductCaseStudies().map((study) => ({ slug: study.slug }));
@@ -28,6 +31,7 @@ export async function generateMetadata(props: PageProps<"/case-studies/[slug]">)
       description: study.seoDescription,
       path: studyPath,
       type: "article",
+      published: study.publishedOn,
       modified: study.modified,
       tags: study.tags,
     }),
@@ -43,17 +47,17 @@ export default async function CaseStudyPage(props: PageProps<"/case-studies/[slu
   const study = getProductCaseStudy(slug);
   if (!study) notFound();
 
-  const sections = study.sections.filter((section) => section.title.trim() && section.html.trim());
+  const sections = study.sections.filter((section) => section.title.trim() && section.html.trim() && !FAQ_HEADING.test(section.title.trim()));
   const related = getProductCaseStudies().filter((other) => other.slug !== study.slug);
   const dateFormat = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const publishedOn = study.publishedOn ? dateFormat.format(new Date(`${study.publishedOn}T00:00:00Z`)) : null;
   const modified = dateFormat.format(new Date(`${study.modified}T00:00:00Z`));
 
   return (
-    <FlatPage label={study.title}>
+    <SpinePage rig="casestudy" mode={study.product} label={study.title} variant={caseStudyVariant(study.slug)}>
       <JsonLd data={caseStudySchema(study)} />
 
-      <IntroChapter scene="hero" chapter={study.title} eyebrow={study.product} title={study.title} cue={false}>
+      <IntroChapter scene="hero" chapter={study.title} eyebrow={study.product} title={study.title}>
         {study.summary.trim() ? (
           <p className="lede lede--wide" data-hero-item>
             {study.summary}
@@ -174,7 +178,11 @@ export default async function CaseStudyPage(props: PageProps<"/case-studies/[slu
           <h2 id="case-study-pdf-heading" className="chapter__title" data-reveal>
             Download the PDF
           </h2>
-          <p className="body-copy">This is a product use case. No customer is named and no outcome figures are shown.</p>
+          <p className="body-copy">
+            {OMEGA_COMMISSIONED_SLUGS[study.slug] === true
+              ? "This is a product use case commissioned by Omega Labs. No outcome figures are shown."
+              : "This is a product use case. No customer is named and no outcome figures are shown."}
+          </p>
           <div className="actions">
             <Link href="/contact" className="btn btn--primary">
               <span className="btn__label">Talk to Spectrum Web Co</span>
@@ -193,6 +201,6 @@ export default async function CaseStudyPage(props: PageProps<"/case-studies/[slu
           </Link>
         </p>
       </Chapter>
-    </FlatPage>
+    </SpinePage>
   );
 }

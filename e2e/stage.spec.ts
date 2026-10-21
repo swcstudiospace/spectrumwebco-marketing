@@ -5,6 +5,11 @@ const LEAD = "/news/e2e-lead-story";
 const SECOND = "/news/e2e-second-story";
 const BLOG_POST = "/blog/bots-vs-agents";
 const ENGINE_TIMEOUT = 20_000;
+const CATALOGUE = "/case-studies";
+const CASE_STUDY = "/case-studies/ompos";
+const CASE_STUDY_HREFS = ["autonogrammer", "ompos", "purple-team", "programming-desk", "recruitment-desk", "hypergrok-trading-desk", "pumpgrok", "faceless-desk"].map(
+  (slug) => `/case-studies/${slug}`,
+);
 
 type Errors = { page: string[]; console: string[] };
 
@@ -49,8 +54,24 @@ async function clickStage(page: Page) {
   await page.mouse.click(x, y);
 }
 
+// Stops every canvas from handing out a WebGL context, so the stage takes its CSS fallback.
+async function blockWebGL(page: Page) {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    const blocked = ["webgl", "webgl2", "experimental-webgl"];
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      configurable: true,
+      writable: true,
+      value: function getContext(this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+        if (blocked.includes(type)) return null;
+        return Reflect.apply(original, this, [type, ...rest]);
+      },
+    });
+  });
+}
+
 test.describe("render", () => {
-  for (const url of ["/news", LEAD, "/blog", BLOG_POST]) {
+  for (const url of ["/news", LEAD, "/blog", BLOG_POST, CATALOGUE, CASE_STUDY]) {
     test(`${url} boots the engine stage`, async ({ page }) => {
       await openEngine(page, url);
       await expect(stage(page)).toHaveAttribute("aria-hidden", "true");
@@ -83,13 +104,15 @@ test.describe("ping", () => {
 test.describe("reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test(`${LEAD} renders a still frame without the live layer`, async ({ page }) => {
-    await openEngine(page, LEAD);
-    await expect(stage(page)).not.toHaveClass(/\bis-live\b/);
-    await clickStage(page);
-    await page.waitForTimeout(1_000);
-    await expect(telemetry(page)).not.toContainText(/ping/i);
-  });
+  for (const url of [LEAD, CATALOGUE, CASE_STUDY]) {
+    test(`${url} renders a still frame without the live layer`, async ({ page }) => {
+      await openEngine(page, url);
+      await expect(stage(page)).not.toHaveClass(/\bis-live\b/);
+      await clickStage(page);
+      await page.waitForTimeout(1_000);
+      await expect(telemetry(page)).not.toContainText(/ping/i);
+    });
+  }
 });
 
 test.describe("webgl unavailable", () => {
@@ -97,23 +120,21 @@ test.describe("webgl unavailable", () => {
   test.use({ allowConsoleErrors: true });
 
   test(`${LEAD} falls back to the CSS stage`, async ({ page }) => {
-    await page.addInitScript(() => {
-      const original = HTMLCanvasElement.prototype.getContext;
-      const blocked = ["webgl", "webgl2", "experimental-webgl"];
-      Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
-        configurable: true,
-        writable: true,
-        value: function getContext(this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
-          if (blocked.includes(type)) return null;
-          return Reflect.apply(original, this, [type, ...rest]);
-        },
-      });
-    });
+    await blockWebGL(page);
     await page.goto(LEAD);
     await expect(page.locator(".stage.is-fallback")).toHaveCount(1, { timeout: ENGINE_TIMEOUT });
     await expect(page.locator("h1").first()).toBeVisible();
     await expect(page.locator("#what-changed h2")).toBeVisible();
   });
+
+  for (const url of [CATALOGUE, CASE_STUDY]) {
+    test(`${url} falls back to the CSS stage`, async ({ page }) => {
+      await blockWebGL(page);
+      await page.goto(url);
+      await expect(page.locator(".stage.is-fallback")).toHaveCount(1, { timeout: ENGINE_TIMEOUT });
+      await expect(page.locator("h1").first()).toBeVisible();
+    });
+  }
 });
 
 test("unknown slug returns 404", async ({ request }) => {
@@ -130,6 +151,23 @@ test("news cards link stories and share the pointer spotlight", async ({ page })
 
   await lead.hover();
   await expect.poll(() => lead.evaluate((el) => (el as HTMLElement).style.getPropertyValue("--sx"))).not.toBe("");
+});
+
+test.describe("case study rigs", () => {
+  test(`${CATALOGUE} renders the catalogue rig with one link per published study`, async ({ page }) => {
+    await openEngine(page, CATALOGUE);
+    await expect(stage(page)).toHaveAttribute("data-rig", "catalogue");
+    const hrefs = await page.locator('a[href^="/case-studies/"]').evaluateAll((links) => [...new Set(links.map((link) => link.getAttribute("href")))]);
+    expect(hrefs.sort()).toEqual([...CASE_STUDY_HREFS].sort());
+  });
+
+  test(`${CASE_STUDY} renders the casestudy rig with its variant`, async ({ page }) => {
+    await openEngine(page, CASE_STUDY);
+    await expect(stage(page)).toHaveAttribute("data-rig", "casestudy");
+    const variant = await stage(page).getAttribute("data-variant");
+    expect(variant, "data-variant").not.toBeNull();
+    expect(JSON.parse(variant ?? "{}")).toMatchObject({ key: "ompos" });
+  });
 });
 
 type Box = { left: number; top: number; right: number; bottom: number };

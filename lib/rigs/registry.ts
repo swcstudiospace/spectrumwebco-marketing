@@ -1,10 +1,10 @@
 import type { Rig } from "@/lib/rigs/kit";
-import type { RigName } from "@/lib/rigs/types";
+import type { RigName, RigVariant } from "@/lib/rigs/types";
 
 // Per-rig dynamic imports: each page loads only its own rig builder instead
 // of all of them. The bundler emits one chunk per rig plus the shared
 // engine core; a failed load leaves the CSS stage in place (see setupSpine).
-const loaders: Record<RigName, () => Promise<Rig>> = {
+const loaders: Record<RigName, (variant?: RigVariant) => Promise<Rig>> = {
   engine: () => import("@/lib/rigs/engine").then((m) => m.buildEngineRig()),
   hub: () => import("@/lib/rigs/hub").then((m) => m.buildHubRig()),
   launch: () => import("@/lib/rigs/launch").then((m) => m.buildLaunchRig()),
@@ -37,8 +37,10 @@ const loaders: Record<RigName, () => Promise<Rig>> = {
   lens: () => import("@/lib/rigs/lens").then((m) => m.buildLensRig()),
   paper: () => import("@/lib/rigs/paper").then((m) => m.buildPaperRig()),
   grid: () => import("@/lib/rigs/grid").then((m) => m.buildGridRig()),
+  catalogue: () => import("@/lib/rigs/catalogue").then((m) => m.buildCatalogueRig()),
+  casestudy: (variant) => import("@/lib/rigs/casestudy").then((m) => m.buildCasestudyRig(variant)),
 };
 
-export function loadRig(name: RigName): Promise<Rig> {
-  return (loaders[name] ?? loaders.engine)();
+export function loadRig(name: RigName, variant?: RigVariant): Promise<Rig> {
+  return (loaders[name] ?? loaders.engine)(variant);
 }

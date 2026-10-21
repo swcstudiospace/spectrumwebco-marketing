@@ -173,24 +173,6 @@ Maturity signals: the 20 most recent commits in the repository are dated from 20
 - **Projected:** Owners of tested systems receive a fix plan and a retest record they can check. Basis: the scope model's example of a fix plan, and the blue hardening view.
 - **Projected:** Teams that run offense, detection, and oversight archetypes get one correlated posture view. Basis: the purple synthesis route and the team description in the getting started guide.
 
-## Frequently asked questions
-
-### Does Purple Team need its own API key?
-
-No, not for the quick start. The README describes a keyless path: after the operator connects a local agent in Settings, such as Claude Code, Codex, Hermes, OpenCode, or Oh My Pi, the mission engine runs without a key. The operator can instead set a provider key and skip the connect step.
-
-### Can Purple Team run without a hosted model?
-
-Yes. The README describes a fully offline run on the operator's own model. It defaults to Ollama and can point at any OpenAI-compatible server, such as LM Studio, vLLM, or llama.cpp. Tool calls are driven over text, so the built-in tools work even on local models without native function calling.
-
-### Can Purple Team be pointed at any target?
-
-No. The README says to point it only at systems the operator owns or has explicit, written permission to test. SECURITY.md asks for written authorization from the system owner, a defined scope, and rules of engagement before use. Once a mission target is set, networked tools refuse hosts outside that scope.
-
-### Does a hosted model provider receive target data?
-
-It can. Hosted providers receive the model id, prompts, context, generated output, and request metadata needed to serve a request. Novita is opt-in, and the README advises reviewing its privacy policy and terms before sending sensitive target data. A local model endpoint keeps requests on the host the operator configures.
-
 ## What is the next step?
 
 Request a technical briefing or early access through the site's contact page. Ask for the scope model, the approval flow, and the current status list in writing. This page does not cover commercial terms. Early access is not currently offered; the contact route (`app/contact/page.tsx`) exists but no early access program is active.

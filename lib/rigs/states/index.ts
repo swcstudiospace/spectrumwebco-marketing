@@ -1,5 +1,7 @@
 import { bookStates } from "@/lib/rigs/states/book";
 import { carouselStates } from "@/lib/rigs/states/carousel";
+import { casestudyStates } from "@/lib/rigs/states/casestudy";
+import { catalogueStates } from "@/lib/rigs/states/catalogue";
 import { circuitStates } from "@/lib/rigs/states/circuit";
 import { constellationStates } from "@/lib/rigs/states/constellation";
 import { dishStates } from "@/lib/rigs/states/dish";
@@ -65,6 +67,8 @@ const tables: Record<Exclude<RigName, "engine">, StateTable> = {
   lens: lensStates,
   paper: paperStates,
   grid: gridStates,
+  catalogue: catalogueStates,
+  casestudy: casestudyStates,
 };
 
 export function stateFor(rig: RigName, key: string): RigState {

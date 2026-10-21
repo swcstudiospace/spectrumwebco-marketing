@@ -1129,11 +1129,10 @@ textarea {
   max-width: 560px;
 }
 
-/* Flat pages (case studies) read as documents: no 125vh scroll-pacing chapters. */
-.flat-page > .chapter:not(.chapter--hero) {
-  min-height: 0;
-  align-items: flex-start;
-  padding-block: 56px;
+/* Long unbroken tokens (commit hashes, file paths) must wrap inside a chapter card. Otherwise the
+   grid track widens and the text runs past the card edge, clipped at the viewport on narrow screens. */
+.chapter .prose {
+  overflow-wrap: anywhere;
 }
 
 .chapter--dark {

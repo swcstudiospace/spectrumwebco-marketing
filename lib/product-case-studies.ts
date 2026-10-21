@@ -28,7 +28,8 @@ export type ProductCaseStudy = {
 export type CaseStudyRecord = ProductCaseStudy & { published: boolean };
 
 const DIR = path.join(process.cwd(), "content", "case-studies");
-const BANNED = ["[VERIFY", "TODO", "lorem"];
+const BANNED = ["[VERIFY", "TODO", "lorem", "NEEDS CONFIRMATION"];
+const BANNED_IN_FRONTMATTER = ["NEEDS CONFIRMATION"];
 const NON_EMPTY = "must be a non-empty string";
 const DATE_RULE = "must be a YYYY-MM-DD date";
 const SOURCE_RULE = "needs at least one {title, path} entry";
@@ -72,11 +73,15 @@ function readFrontmatter(slug: string, source: string) {
   }
 }
 
-function bodySections(slug: string, content: string): CaseStudySection[] {
-  const lower = content.toLowerCase();
-  for (const word of BANNED) {
-    if (lower.includes(word.toLowerCase())) throw invalid(slug, "body", `must not contain "${word}"`);
+function assertNoBanned(slug: string, field: string, text: string, banned: readonly string[]) {
+  const lower = text.toLowerCase();
+  for (const word of banned) {
+    if (lower.includes(word.toLowerCase())) throw invalid(slug, field, `must not contain "${word}"`);
   }
+}
+
+function bodySections(slug: string, content: string): CaseStudySection[] {
+  assertNoBanned(slug, "body", content, BANNED);
   const [, ...parts] = splitSections(content);
   if (parts.length < 2) throw invalid(slug, "body", "needs at least two H2 sections");
   return parts.map((part) => {
@@ -88,6 +93,7 @@ function bodySections(slug: string, content: string): CaseStudySection[] {
 
 export function parseProductCaseStudy(slug: string, source: string): CaseStudyRecord {
   const { data, content } = readFrontmatter(slug, source);
+  assertNoBanned(slug, "frontmatter", JSON.stringify(data), BANNED_IN_FRONTMATTER);
   const parsed = frontmatterSchema.safeParse(data);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];

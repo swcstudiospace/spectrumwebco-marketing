@@ -34,4 +34,6 @@ export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: nu
   paper: { title: "Edition Stack", spec: ["8 folded sheets", "3 desk tabs", "1 masthead", "cited stories"], span: 1.2 },
   grid: { title: "Sandbox Grid", spec: ["1 control tower", "6 sandbox bays", "4 product lanes", "sub-90ms spawn"], span: 1.15 },
   press: { title: "Dispatch Press", spec: ["2 rollers", "1 press", "double opt-in", "monthly"], span: 1.4 },
+  catalogue: { title: "Case Study Catalogue", spec: ["27 units", "1 index", "8 studies", "one object per study"] },
+  casestudy: { title: "Case Study", spec: ["27 units", "1 study", "per-slug object", "markdown in"] },
 };

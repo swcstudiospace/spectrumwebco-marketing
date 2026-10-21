@@ -1,31 +1,34 @@
 import Link from "next/link";
 import { ButtonLink } from "@/components/ButtonLink";
 import { CaseStudyCard } from "@/components/CaseStudyCard";
-import { FlatPage } from "@/components/FlatPage";
 import { JsonLd } from "@/components/JsonLd";
 import { PdfDownloadLink } from "@/components/PdfDownloadLink";
-import { Chapter, IntroChapter } from "@/components/Spine";
+import { Chapter, IntroChapter, SpinePage } from "@/components/Spine";
 import { getProductCaseStudies } from "@/lib/product-case-studies";
+import { isDark } from "@/lib/rigs/states";
 import { caseStudiesIndexSchema } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
 
 const title = "Product case studies";
 const description =
-  "Product case studies for OpenFlow, Purple Team, Autonogrammer, OmpOS and Business Automation Suites. Downloadable PDFs for client sharing. No customer is named and no outcome figures are shown.";
+  "Use cases for Spectrum Web Co products and desks, each with a downloadable PDF. The desk studies are commissioned by Omega Labs. The other studies name no customer. No outcome figures are shown.";
 const intro =
-  "How Spectrum Web Co products are built to work inside a team's operations. Each page has a downloadable PDF you can share with clients. This is a product use case. No customer is named and no outcome figures are shown.";
+  "How Spectrum Web Co products and desks are built to work inside a team's operations. Each page has a downloadable PDF you can share with clients.";
+const disclaimer =
+  "The desk studies are commissioned by Omega Labs. The other studies name no customer. No outcome figures are shown in any study.";
 
 export const metadata = pageMetadata({ title, description, path: "/case-studies" });
 
 export default function CaseStudiesPage() {
   const studies = getProductCaseStudies();
   const count = studies.length;
+  const labels = studies.map((study, n) => ({ key: `study-${n}`, text: study.product }));
 
   return (
-    <FlatPage label="Case Studies">
+    <SpinePage rig="catalogue" mode="Case Study Catalogue" labels={labels} label="Spectrum Web Co case studies">
       <JsonLd data={caseStudiesIndexSchema(studies)} />
 
-      <IntroChapter scene="hero" chapter="Case Studies" eyebrow="Product use cases" title="Case Studies" cue={false}>
+      <IntroChapter scene="hero" chapter="Case Studies" eyebrow="Product use cases" title="Case Studies">
         <p className="lede lede--wide" data-hero-item>
           {intro}
         </p>
@@ -53,16 +56,19 @@ export default function CaseStudiesPage() {
             No product case studies are published yet. <Link href="/contact" className="text-link">Contact us</Link>.
           </p>
         )}
+        <p className="body-copy" data-reveal>
+          {disclaimer}
+        </p>
       </Chapter>
 
-      <Chapter scene="contact" chapter="Talk to Spectrum Web Co" wide>
+      <Chapter scene="contact" chapter="Talk to Spectrum Web Co" wide dark={isDark("catalogue", "contact")}>
         <p className="body-copy" data-reveal>
-          This is a product use case. No customer is named and no outcome figures are shown.
+          Want to talk about a build like these for your team? Get in touch.
         </p>
         <div className="actions" data-reveal>
           <ButtonLink href="/contact">Talk to Spectrum Web Co</ButtonLink>
         </div>
       </Chapter>
-    </FlatPage>
+    </SpinePage>
   );
 }

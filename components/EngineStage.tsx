@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { Cube } from "@/components/Cube";
 import { coreFormation, coreTones, place } from "@/lib/iso";
 import { rigMeta } from "@/lib/rigs/meta";
-import type { RigName } from "@/lib/rigs/types";
+import type { RigName, RigVariant } from "@/lib/rigs/types";
 
 export type StageLabel = { key: string; text: string };
 
@@ -12,13 +12,14 @@ type EngineStageProps = {
   steps?: string[];
   mode: string;
   spec?: string[];
+  variant?: RigVariant;
 };
 
-export function EngineStage({ rig = "engine", labels = [], steps, mode, spec }: EngineStageProps) {
+export function EngineStage({ rig = "engine", labels = [], steps, mode, spec, variant }: EngineStageProps) {
   const placements = place(coreFormation);
   const meta = rigMeta[rig];
   return (
-    <div className="stage" data-stage data-rig={rig} aria-hidden="true" data-nosnippet>
+    <div className="stage" data-stage data-rig={rig} data-variant={variant ? JSON.stringify(variant) : undefined} aria-hidden="true" data-nosnippet>
       <div className="stage__grid" />
       <div className="stage__anchor">
         <div className="core" data-core>
