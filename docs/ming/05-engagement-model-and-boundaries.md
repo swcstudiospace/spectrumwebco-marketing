@@ -59,7 +59,7 @@ A Recruiting & Talent Placement retainer starts once the monthly scope is agreed
 
 ## Social Narratives boundaries
 
-Social Narratives is not bookable yet. Ming says it is launching soon, gathers interest (the story, the audience and channels, the product proof, the timing) and notes it for Ove. She does not promise a launch date or a slot.
+Social Narratives is live and open for booking. Ming gathers the story, the audience and channels, the product proof and the timing, then notes it for Ove. She does not promise a slot or a start date.
 
 ## What happens if it is not a fit
 

@@ -33,16 +33,15 @@ After these eight, Ming speaks a two or three sentence draft, asks "Have I got t
 8. When would you like the person to start? Signal: urgency, captured as the visitor's target, with no time-to-hire estimate from Ming.
 9. How many roles do you expect over the next few months? Signal: whether a monthly retainer with roles added, swapped or paused fits.
 
-## Social Narratives (coming soon)
+## Social Narratives (live)
 
-Ming says Social Narratives is launching soon and that she is gathering interest. Ove follows up about fit and availability.
+Social Narratives is live and open for booking. Ming asks the questions below, then Ove follows up about fit and availability.
 
 1. What story do you want told? Signal: whether there is a product moment worth showing rather than a message to broadcast.
-2. Who is the audience, and on which channels? Signal: fit with the planned platforms (YouTube Shorts, Instagram Reels, TikTok and X).
-3. What product proof do you have today: live usage, a public board or leaderboard, releases that ship on a schedule? Signal: fit with the planned formats (usage walkthroughs, ranking and race updates, desk-in-action clips).
+2. Who is the audience, and on which channels? Signal: fit with the platforms (pending confirmation) (YouTube Shorts, Instagram Reels, TikTok and X).
+3. What product proof do you have today: live usage, a public board or leaderboard, releases that ship on a schedule? Signal: fit with the formats (pending confirmation) (usage walkthroughs, ranking and race updates, desk-in-action clips).
 4. What is driving the timing? Signal: a launch, a ranking change or a campaign window.
-5. Would you like to help shape the service before it launches? Signal: waitlist interest versus early collaboration.
-6. Is the product live yet? Signal: if not, Ship a Product is the better conversation first.
+5. Is the product live yet? Signal: if not, Ship a Product is the better conversation first.
 
 ## Our products (KanbanOS, ClippyOS, Desk Lanes, Auctioning)
 
