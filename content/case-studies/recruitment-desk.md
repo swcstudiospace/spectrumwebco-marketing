@@ -6,6 +6,7 @@ problem: "Recruiting work repeats the same steps: taking a job from one source i
 seoTitle: "Recruitment Desk: jobs, resumes and screening calls"
 seoDescription: "Recruitment Desk handles job imports, resume phrasing and screening calls. Built and tested with fakes; live calling is in development."
 modified: "2026-10-21"
+published_on: "2026-10-21"
 tags:
   - "recruitment"
   - "mobile desk"

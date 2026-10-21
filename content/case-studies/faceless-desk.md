@@ -6,6 +6,7 @@ problem: "One operator running several faceless YouTube channels needs niche res
 seoTitle: "Faceless Desk: early Rust foundation for YouTube channels"
 seoDescription: "Faceless Desk is an early Rust foundation for a planned production loop for faceless YouTube channels, commissioned by Omega Labs. No pipeline has run."
 modified: "2026-10-21"
+published_on: "2026-10-21"
 published: true
 tags:
   - "faceless channels"

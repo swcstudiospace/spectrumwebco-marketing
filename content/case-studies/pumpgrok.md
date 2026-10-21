@@ -6,6 +6,7 @@ problem: "Memecoin research moves fast and produces many unverified claims. A re
 seoTitle: "PumpGrok: a governed Solana memecoin research desk"
 seoDescription: "PumpGrok is a Solana memecoin research desk commissioned by Omega Labs. It runs in research and paper mode. The live send path is closed."
 modified: "2026-10-21"
+published_on: "2026-10-21"
 tags:
   - "solana"
   - "memecoin research"

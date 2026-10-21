@@ -6,6 +6,7 @@ problem: "A coding agent can write plausible code, explain why it works, and rep
 seoTitle: "Programming Desk: seven seats, path ownership and gates"
 seoDescription: "Programming Desk is a seven-seat agent system commissioned by Omega Labs. Its gates and per-seat gateway are built and under test on an unmerged branch."
 modified: "2026-10-21"
+published_on: "2026-10-21"
 published: true
 tags:
   - "agent seats"

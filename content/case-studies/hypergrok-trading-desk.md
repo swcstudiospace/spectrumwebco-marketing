@@ -6,6 +6,7 @@ problem: "Letting an agent place orders on a perpetuals exchange needs written l
 seoTitle: "HyperGrok Trading Desk: a policy-gated Hyperliquid desk"
 seoDescription: "HyperGrok Trading Desk is an MIT fork of a Hyperliquid perpetuals desk, with a policy gate, kill switch and testnet setting. Mainnet use is not evidenced."
 modified: "2026-10-21"
+published_on: "2026-10-21"
 published: true
 tags:
   - "Hyperliquid"
