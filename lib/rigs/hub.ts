@@ -2,8 +2,8 @@ import { animate } from "animejs";
 import { BoxGeometry, CylinderGeometry, Group, Mesh } from "three";
 import { createKit, frac, ring, unit, yaw, type Rig, type Vec } from "@/lib/rigs/kit";
 
-const ANGLES = [20, 140, 260];
-const HEIGHTS = [3.05, 2.25, 1.45];
+const ANGLES = [20, 140, 260, 320];
+const HEIGHTS = [3.05, 2.25, 1.45, 0.65];
 const REACH = 2.6;
 
 export function buildHubRig(): Rig {
@@ -31,10 +31,9 @@ export function buildHubRig(): Rig {
 
   const fans: Group[] = [];
   ANGLES.forEach((angle, i) => {
-    const planned = i === 2;
-    const body = planned ? m.ghostSolid : m.body;
-    const accent = planned ? m.ghostSolid : i === 0 ? m.violet : m.deep;
-    const metal = planned ? m.ghostSolid : m.metal;
+    const body = m.body;
+    const accent = i === 0 ? m.violet : m.deep;
+    const metal = m.metal;
     const arm = k.part(`arm${i}`, { y: HEIGHTS[i], rotateY: angle });
     arm.add(k.box(1.8, 0.16, 0.3, body, [1.4, 0, 0]));
     arm.add(k.box(1.56, 0.06, 0.18, accent, [1.36, 0.11, 0]));
@@ -48,7 +47,7 @@ export function buildHubRig(): Rig {
     intake.rotation.y = Math.PI / 2;
     const exhaust = k.torus(0.56, 0.05, metal, [-0.34, 0, 0], false);
     exhaust.rotation.y = Math.PI / 2;
-    const shell = new Mesh(new CylinderGeometry(0.6, 0.6, 0.68, 16, 1, true), planned ? m.ghostSolid : m.glass);
+    const shell = new Mesh(new CylinderGeometry(0.6, 0.6, 0.68, 16, 1, true), m.glass);
     shell.rotation.z = Math.PI / 2;
     const cone = k.cyl(0.02, 0.22, 0.5, 12, accent, [0.12, 0, 0]);
     cone.rotation.z = -Math.PI / 2;
@@ -67,7 +66,7 @@ export function buildHubRig(): Rig {
     for (let b = 0; b < 9; b++) {
       const pivot = new Group();
       pivot.rotation.y = (b / 9) * Math.PI * 2;
-      const blade = k.solid(bladeGeo, accent === m.ghostSolid ? m.ghostSolid : m.panel, [0.34, 0, 0]);
+      const blade = k.solid(bladeGeo, m.panel, [0.34, 0, 0]);
       blade.rotation.x = 0.55;
       pivot.add(blade);
       idle.add(pivot);

@@ -1,6 +1,6 @@
 import { st, type StateTable } from "@/lib/rigs/states/util";
 
-const arms = ["arm-0", "arm-1", "arm-2"];
+const arms = ["arm-0", "arm-1", "arm-2", "arm-3"];
 
 export const hubStates: StateTable = {
   hero: st("Service hub", [28, -12, 19.5, 2.5], { ghost: true, formation: "hub:ring", labels: arms }),
@@ -22,15 +22,21 @@ export const hubStates: StateTable = {
     parts: { arm1: { scale: 1.14 } },
     labels: ["arm-1"],
   }),
-  social: st("Social · planned", [312, -28, 18, 1.8], {
-    dark: true,
-    blueprint: true,
-    ghost: true,
+  social: st("Social · live", [312, -28, 18, 1.8], {
     formation: "hub:grid",
     glow: 0.6,
     light: 3,
     parts: { arm2: { scale: 1.14 } },
     labels: ["arm-2"],
+  }),
+  suite: st("Business Suite Engineering", [12, -40, 18.5, 0.9], {
+    ghost: true,
+    formation: "hub:feed3",
+    glow: 2.0,
+    light: 11,
+    spin: { fan3: -1440 },
+    parts: { arm3: { scale: 1.14 } },
+    labels: ["arm-3"],
   }),
   outro: st("Service hub", [388, -16, 20.5, 2.5], {
     ghost: true,

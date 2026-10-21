@@ -14,7 +14,7 @@ export const hiveStates: StateTable = {
     spin: { crown: 120 },
     labels: ["orchestrator", "release"],
   }),
-  s0: st("Fifteen agents", [20, -7, 20.5, 2.9], {
+  s0: st("Fifteen agents on main, thirty on v2.3 (pending)", [20, -7, 20.5, 2.9], {
     formation: "hive:team",
     glow: 2.2,
     light: 11,
@@ -22,7 +22,7 @@ export const hiveStates: StateTable = {
     parts: links,
     labels: ["orchestrator", "bays"],
   }),
-  s1: st("Fail closed", [-30, -15, 21, 2.5], {
+  s1: st("Gated release", [-30, -15, 21, 2.5], {
     dark: true,
     formation: "hive:held",
     glow: 2.4,

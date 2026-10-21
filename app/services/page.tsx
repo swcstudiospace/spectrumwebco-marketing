@@ -8,8 +8,8 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({ ...services.seo, path: "/services" });
 
-const scenes = ["ship", "recruiting", "social"];
-const labels = services.items.map((item, n) => ({ key: `arm-${n}`, text: item.badge ? `${item.name} · soon` : item.name }));
+const scenes = ["ship", "recruiting", "social", "suite"];
+const labels = services.items.map((item, n) => ({ key: `arm-${n}`, text: item.name }));
 
 export default function ServicesPage() {
   return (
@@ -25,7 +25,7 @@ export default function ServicesPage() {
           <div className="offer">
             <div className="offer__head" data-reveal>
               <span className="offer__index">{String(n + 1).padStart(2, "0")}</span>
-              {item.badge ? <span className="badge">{item.badge}</span> : <span className="badge badge--live">Booking conversations</span>}
+              {item.badge ? <span className="badge">{item.badge}</span> : <span className="badge badge--live">{item.status}</span>}
             </div>
             <h2 className="offer__title" data-split>
               {item.name}
@@ -57,11 +57,11 @@ export default function ServicesPage() {
               </p>
             ) : null}
             <div className="actions" data-reveal>
-              <ButtonLink href={`/services/${item.id}`} variant={item.badge ? "light" : "primary"}>
+              <ButtonLink href={`/services/${item.id}`} variant="primary">
                 Explore {item.name}
               </ButtonLink>
               {item.ctas.map((cta) => (
-                <ButtonLink key={cta.label} href={cta.href} variant={item.badge ? "ghost-light" : "secondary"}>
+                <ButtonLink key={cta.label} href={cta.href} variant="secondary">
                   {cta.label}
                 </ButtonLink>
               ))}

@@ -55,6 +55,15 @@ const rigs: Record<string, { rig: RigName; labels: StageLabel[] }> = {
       { key: "cart-1", text: "Auctioning" },
     ],
   },
+  "business-suite-engineering": {
+    rig: "console",
+    labels: [
+      { key: "studio", text: "Requirements" },
+      { key: "repos", text: "Workflows" },
+      { key: "guides", text: "Records" },
+      { key: "session", text: "Approvals" },
+    ],
+  },
 };
 
 export default async function ServicePage(props: PageProps<"/services/[slug]">) {
@@ -66,7 +75,6 @@ export default async function ServicePage(props: PageProps<"/services/[slug]">) 
   const nextIndex = (rotor + 1) % services.items.length;
   const next = services.items[nextIndex];
   const number = String(rotor + 1).padStart(2, "0");
-  const planned = Boolean(service.badge);
   const { rig, labels } = rigs[service.id];
 
   return (
@@ -219,7 +227,7 @@ export default async function ServicePage(props: PageProps<"/services/[slug]">) 
             <span className="product-card__index">
               {String(nextIndex + 1).padStart(2, "0")} · {next.category}
             </span>
-            <span className={next.badge ? "badge" : "badge badge--live"}>{next.status}</span>
+            <span className="badge badge--live">{next.status}</span>
           </span>
           <span className="product-card__name">{next.name}</span>
           <span className="product-card__blurb">{next.problem}</span>
@@ -228,14 +236,10 @@ export default async function ServicePage(props: PageProps<"/services/[slug]">) 
           <Link href="/services" className="text-link">
             ← All services
           </Link>
-          {planned ? null : (
-            <>
-              {" · "}
-              <Link href="/products" className="text-link">
-                See what we’ve shipped
-              </Link>
-            </>
-          )}
+          {" · "}
+          <Link href="/products" className="text-link">
+            See what we’ve shipped
+          </Link>
         </p>
       </Chapter>
     </SpinePage>

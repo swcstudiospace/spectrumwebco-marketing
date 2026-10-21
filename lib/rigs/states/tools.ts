@@ -10,7 +10,7 @@ const lift = (gap: number): Record<string, PartPose> => ({
 });
 
 export const toolsStates: StateTable = {
-  hero: st("Toolbench", [14, -14, 27, 2.0], { formation: "tools:bench", glow: 1.2, light: 9, labels: ["beacon"] }),
+  hero: st("USSR Stack", [14, -14, 27, 2.0], { formation: "tools:bench", glow: 1.2, light: 9, labels: ["beacon"] }),
   agents: st("Agent Swarm", [40, -12, 24, 2.1], {
     formation: "tools:swarm",
     glow: 1.8,
@@ -44,5 +44,6 @@ export const toolsStates: StateTable = {
     parts: { lens: { scale: 1.15 } },
     labels: ["spec"],
   }),
+  realm: st("Realm", [-6, -16, 23, 2.4], { formation: "tools:ring", glow: 1.6, light: 10, labels: ["sandbox"] }),
   outro: st("Build with us", [-14, -24, 26, 2.6], { blueprint: true, formation: "tools:ring", glow: 1.0, light: 7, labels: ["beacon"] }),
 };

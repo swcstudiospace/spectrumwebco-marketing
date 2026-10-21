@@ -64,4 +64,27 @@ export const consoleStates: StateTable = {
     },
     labels: ["session"],
   }),
+  outcome: st("Outcome", [-52, -12, 21, 2.7], {
+    formation: "console:tree",
+    glow: 1.6,
+    light: 9,
+    parts: { chair: { rotateY: -120, x: -0.4, z: 1.7 } },
+  }),
+  s0: st("Requirements", [74, -16, 19, 2.8], { formation: "console:grid", glow: 1.2, light: 8 }),
+  s1: st("Workflows", [-84, -18, 20, 2.0], { dark: true, formation: "console:send", glow: 2.0, light: 11 }),
+  s2: st("Records", [96, -30, 22, 1.4], { blueprint: true, formation: "console:standby", glow: 0.8, light: 4 }),
+  s3: st("Approvals", [-100, -10, 19, 3.0], {
+    formation: "console:tree",
+    glow: 2.2,
+    light: 12,
+    parts: { holo: { scale: 1.3, y: CONSOLE.holoY - 0.05 } },
+  }),
+  audience: st("Audience", [120, -14, 21, 2.5], { dark: true, formation: "console:orbit", glow: 1.4, light: 8 }),
+  start: st("Engagement", [-40, -18, 20.5, 2.2], {
+    formation: "console:grid",
+    glow: 2.0,
+    light: 12,
+    parts: { knob: { x: 0.36 }, optin: { scale: 1 } },
+  }),
+  next: st("Next service", [8, -24, 23, 1.6], { formation: "console:orbit", glow: 1.0, light: 7 }),
 };

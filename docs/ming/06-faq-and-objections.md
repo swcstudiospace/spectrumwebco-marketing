@@ -6,7 +6,7 @@ The first section is the site FAQ, reworded briefly for speech. The second secti
 
 ## What does Spectrum Web Co do?
 
-Spectrum Web Co is a Software Engineering Collective in Sydney, Australia, that designs, builds and launches SI and Web3 software for teams across the country. The work is sold as three monthly services: Ship a Product for product development, Recruiting & Talent Placement for hiring, and Social Narratives for short-form video, which is launching soon. Each engagement starts with a written scope.
+Spectrum Web Co is a Software Engineering Collective in Sydney, Australia, that designs, builds and launches SI and Web3 software for teams across the country. The work is sold as four monthly services, all open for booking conversations: Ship a Product for product development, Recruiting & Talent Placement for hiring across all industries, Social Narratives for short-form video, which is live and open for booking, and Business Suite Engineering for custom internal tools, workflows and admin software. Each engagement starts with a written scope.
 
 ## Where is Spectrum Web Co based, and does it work remotely?
 
@@ -30,7 +30,7 @@ Yes, and it is one of the most common reasons teams engage. The work starts with
 
 ## Can Spectrum Web Co help hire engineers and operators?
 
-Yes. Recruiting & Talent Placement is a monthly hiring retainer for engineering, product, operations and growth roles, including agent engineers, ML practitioners, Solana developers and technical operators. Each role starts with an intake session and a written scorecard, followed by targeted sourcing and interview-ready shortlists, with support through interviews, references and the offer.
+Yes. Recruiting & Talent Placement is a monthly hiring retainer for all industries, including the professional industries we name, and for engineering, product, operations and growth roles, including agent engineers, ML practitioners, Solana developers and technical operators. Each role starts with an intake session and a written scorecard, followed by targeted sourcing and interview-ready shortlists, with support through interviews, references and the offer.
 
 ## Who owns the code?
 

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { ToolLinks } from "@/components/ToolLinks";
+import { AgentCards } from "@/components/AgentCards";
 import { Chapter, IntroChapter, SpinePage } from "@/components/Spine";
-import { products } from "@/lib/content";
+import { agents, products } from "@/lib/content";
 import { isDark } from "@/lib/rigs/states";
 import { productsSchema } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
@@ -48,6 +49,18 @@ export default function ProductsPage() {
           </Link>
         </Chapter>
       ))}
+      <Chapter scene="outro" chapter={agents.title} dark={isDark("carousel", "outro")}>
+        <p className="eyebrow" data-reveal>
+          {agents.title}
+        </p>
+        <h2 className="offer__title" data-split>
+          {agents.headline}
+        </h2>
+        <p className="body-copy" data-reveal>
+          {agents.intro}
+        </p>
+        <AgentCards items={agents.items} />
+      </Chapter>
       <Chapter scene="outro" chapter="Build with us">
         <p className="eyebrow" data-reveal>
           Build with us

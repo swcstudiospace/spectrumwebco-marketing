@@ -15,7 +15,7 @@ export const site = {
   meta: {
     title: "Spectrum Web Co — SI & Web3 Software Engineering Collective, Sydney",
     description:
-      "Sydney Software Engineering Collective building SI and Web3 products for teams across Australia. Ship a product or hire talent as a monthly service.",
+      "Sydney SI and Web3 software collective. Four monthly services: ship a product, hire talent, run social narratives and build business tools.",
   },
   updated: "2026-10-08",
   cta: {
@@ -83,7 +83,7 @@ export const footer = {
 export const home = {
   hero: {
     title: "SI (Super Intelligence) & Web3 Software Engineering Collective.",
-    sub: "A Sydney-based Software Engineering Collective building SI and Web3 products. We ship products, place talent and build social narratives — sold as monthly services.",
+    sub: "A Sydney-based Software Engineering Collective building SI and Web3 products. We ship products, place talent, build social narratives and build business tools — sold as monthly services.",
   },
   about: {
     eyebrow: "Who we are",
@@ -104,17 +104,22 @@ export const home = {
       {
         label: "Ship a Product",
         href: "/services/ship-a-product",
-        line: "Discovery, build, launch and a monthly release rhythm for new or half-built products.",
+        line: "Discovery, build, launch and a monthly release rhythm for new or stalled products of any kind.",
       },
       {
         label: "Recruiting & Talent Placement",
         href: "/services/recruiting",
-        line: "Role intake, sourced pipelines and interview-ready shortlists on a monthly retainer.",
+        line: "Role intake, sourced pipelines and interview-ready shortlists for all industries, on a monthly retainer.",
       },
       {
         label: "Social Narratives",
         href: "/services/social-narratives",
-        line: "Business-first short-form stories tied to real product proof. Launching soon.",
+        line: "Business-first short-form stories tied to real product proof. Live now, with booking open.",
+      },
+      {
+        label: "Business Suite Engineering",
+        href: "/services/business-suite-engineering",
+        line: "Custom internal tools, workflows and admin software, as a monthly service.",
       },
     ],
   },
@@ -182,7 +187,7 @@ export const home = {
     items: [
       {
         q: "What does Spectrum Web Co do?",
-        a: "Spectrum Web Co is a Software Engineering Collective in Sydney, Australia, that designs, builds and launches SI and Web3 software for teams across the country. The work is sold as three monthly services: Ship a Product for product development, Recruiting & Talent Placement for hiring, and Social Narratives for short-form video, which is launching soon. Each engagement starts with a written monthly scope, and a small senior team owns what it ships, end to end. Spectrum Web Co also builds and runs four live products of its own, KanbanOS, ClippyOS, Desk Lanes and Auctioning, as proof of how it works.",
+        a: "Spectrum Web Co is a Software Engineering Collective in Sydney, Australia, that designs, builds and launches SI and Web3 software for teams across the country. The work is sold as four monthly services: Ship a Product for product development, Recruiting & Talent Placement for hiring across all industries, Social Narratives for short-form video, which is live and open for booking, and Business Suite Engineering for custom business tools. Each engagement starts with a written monthly scope, and a senior team owns what it ships, end to end. Spectrum Web Co also builds and runs four live products of its own, KanbanOS, ClippyOS, Desk Lanes and Auctioning, as proof of how it works.",
       },
       {
         q: "Where is Spectrum Web Co based, and does it work remotely?",
@@ -206,7 +211,7 @@ export const home = {
       },
       {
         q: "Can Spectrum Web Co help us hire engineers and operators?",
-        a: "Yes. Recruiting & Talent Placement is Spectrum Web Co’s monthly hiring retainer for engineering, product, operations and growth roles, including specialist SI and Web3 talent such as agent engineers, ML practitioners, Solana developers and technical operators. Each role starts with an intake session and a written scorecard, followed by targeted, personal sourcing and interview-ready shortlists with notes on fit and risk. The team stays involved through interviews, references and the offer. Roles can be added, swapped or paused month to month, with weekly progress updates throughout.",
+        a: "Yes. Recruiting & Talent Placement is Spectrum Web Co’s monthly hiring retainer for every industry, from engineering and product roles to the professional industries it names. Each role starts with an intake session and a written scorecard, followed by targeted, personal sourcing and interview-ready shortlists with notes on fit and risk. The team stays involved through interviews, references and the offer. Roles can be added, swapped or paused month to month, with weekly progress updates throughout.",
       },
       {
         q: "Who owns the code Spectrum Web Co writes?",
@@ -226,7 +231,7 @@ export const home = {
       },
       {
         q: "How do we start working with Spectrum Web Co?",
-        a: "The quickest way to start with Spectrum Web Co is to book a 30-minute intro call, send a message through the contact page, or reach the team on X at @spectrumwebco. Tell us what needs to ship, who you need to hire or the story you want told, and choose a reply by email or by phone. You receive a clear written monthly scope covering what is included, what ships and what it costs, and most engagements kick off within days of that scope being agreed.",
+        a: "The quickest way to start with Spectrum Web Co is to book an intro call, send a message through the contact page, or reach the team on X at @spectrumwebco. Tell us what needs to ship, who you need to hire, the story you want told or the business tool you need built, and choose a reply by email or by phone. You receive a clear written monthly scope covering what is included, what ships and what it costs.",
       },
     ],
   },
@@ -243,7 +248,7 @@ export const home = {
   },
   final: {
     title: "Ready to talk?",
-    sub: "Tell us what you need shipped, who you need hired, or the narrative you need built. We’ll reply with a clear monthly scope.",
+    sub: "Tell us what you need shipped, who you need hired, the narrative you need built or the business tool you need. We’ll reply with a clear monthly scope.",
     cta: { label: "Talk to us", href: "/contact" },
   },
 };
@@ -276,50 +281,50 @@ export type Service = {
 
 export const services: { title: string; headline: string; intro: string; seo: PageSeo; items: Service[] } = {
   title: "Services",
-  headline: "SI & Web3 development services",
+  headline: "Product, talent and software services",
   intro:
-    "Spectrum Web Co sells solved problems. Three monthly offers: two open for booking conversations, one launching after we prove it on our own products.",
+    "Spectrum Web Co sells solved problems. Four monthly services, all open for booking conversations: ship a product, hire across all industries, run Social Narratives and build custom business tools.",
   seo: {
-    title: "SI & Web3 Development Services, Sydney",
+    title: "Product, Talent & Software Services, Sydney",
     description:
-      "SI and Web3 development services from a Sydney software collective: ship a product, hire engineers and operators, and (soon) short-form video.",
+      "Four monthly services from a Sydney software collective: ship a product, hire across all industries, run Social Narratives and build business tools.",
   },
   items: [
     {
       id: "ship-a-product",
       name: "Ship a Product",
-      headline: "MVP & SI product development",
+      headline: "Product development, from idea to release",
       definition:
-        "Ship a Product is a monthly product-development service from Spectrum Web Co, a Sydney Software Engineering Collective. We take new or stalled SI and Web3 products to launch, then keep releasing every month.",
+        "Ship a Product is a monthly product-development service from Spectrum Web Co, a Sydney Software Engineering Collective. It takes new or stalled products of any kind to launch, then keeps releasing every month.",
       seo: {
-        title: "MVP & SI Product Development, Sydney",
+        title: "Product Development, Monthly, Sydney",
         description:
-          "Monthly product development from a Sydney team. We scope, build and launch new or half-built SI and Web3 products, then keep shipping releases.",
+          "Monthly product development from a Sydney team: we scope, build and launch new or stalled products of any kind, then keep shipping releases.",
       },
       faq: [
         {
-          q: "What is included in the Ship a Product service?",
-          a: "Ship a Product includes discovery, build, launch and an ongoing monthly release rhythm, run as one service by a senior team that owns the outcome with you. Discovery produces a written scope covering the users, the one job the product must do, the first shippable slice and the stack and architecture choices, with the reasoning explained. Build runs in short, visible cycles so you see progress every week. Launch covers production deployment, domains, and monitoring and analytics from day one. After launch, Spectrum Web Co keeps planning with you monthly and shipping releases you can see.",
+          q: "What is included in Ship a Product?",
+          a: "Ship a Product covers discovery, build, launch and an ongoing monthly release rhythm, run as one service by a senior team that owns the outcome with you. Discovery produces a written scope covering the users, the one job the product must do, the first shippable slice and the stack and architecture choices, with the reasoning explained. Build runs in short, visible cycles so you see progress every week. Launch means real users on a real domain, with production deployment and monitoring and analytics from day one. After launch, the service keeps planning and releasing each month.",
         },
         {
-          q: "How does Ship a Product take over a stalled codebase?",
-          a: "Ship a Product takes over a stalled build by reviewing what already exists before any new build starts. Spectrum Web Co reviews your existing code, documentation and infrastructure, then agrees the first shippable slice in a written scope instead of restarting from a wishlist. That slice is finished and launched on a real domain with monitoring from day one, then the product moves into a monthly release cadence. The code, accounts and documentation stay yours throughout, and stack and architecture choices are explained along the way, so the whole build can move with you at any time.",
+          q: "Does Ship a Product work on stalled products as well as new ones?",
+          a: "Yes. Ship a Product is for new or stalled products of any kind. For a stalled product, discovery comes first: agree who the users are, the one job the product has to do and the first shippable slice, in a written scope, before any new build starts. That slice is then launched on a real domain, and the product moves into a monthly release rhythm.",
         },
         {
-          q: "Which tech stack does Ship a Product build on?",
-          a: "Ship a Product builds on the same stack Spectrum Web Co runs its own four products on. Web apps, dashboards and real-time product surfaces are built with Next.js and three.js. Where a product needs intelligence, the team adds SI features, agents and automations, designed so agents plan, build and verify their own work while humans keep the irreversible calls. Where a product needs a ledger, it is built Solana-native. Stack and architecture choices are explained during discovery, and you receive a written scope before any build starts, so your team knows why each choice was made, not just what was chosen.",
+          q: "Which products does Ship a Product cover?",
+          a: "Ship a Product is a general product-building service. It covers new or stalled products of any kind. Stack and architecture choices are explained during discovery, so your team knows why each choice was made, not just what was chosen.",
         },
         {
           q: "How is Ship a Product priced and contracted?",
-          a: "Ship a Product is priced as a monthly service against a written scope, and Spectrum Web Co does not publish a price list. Rescues, first builds and ongoing release rhythms are different shapes of work, so each is scoped individually: what is included, what ships that month and what it costs. Paid work starts only once that scope or agreement is in writing, and scope can be scaled up or down month to month with no lock-in beyond the current month. To get a number, describe what needs to ship through the contact page or on a 30-minute intro call.",
+          a: "Ship a Product is a monthly service sold against a written scope, and Spectrum Web Co does not publish a price list. Each product is scoped individually: what is included, what ships that month and what it costs. Paid work starts only once that scope or agreement is in writing, and scope can be scaled up or down month to month. To get a number, describe what needs to ship through the contact page or on an intro call.",
         },
         {
           q: "What happens after launch with Ship a Product?",
-          a: "After launch, Ship a Product keeps running as a monthly release rhythm rather than ending in a hand-off. Each month Spectrum Web Co plans with the operator who steers the roadmap, ships releases you can see, and adjusts scope as the product earns it. Monitoring and analytics are in place from launch day. You own the code, accounts and documentation throughout, and documentation is written as the product is built, so you can scale the scope up or down, bring the product in-house or move it elsewhere whenever it suits you.",
+          a: "After launch, Ship a Product keeps running as a monthly release rhythm rather than ending in a hand-off. Each month we plan together, ship releases you can see, and adjust the roadmap you steer. You keep ownership of the code, the accounts and the documentation throughout.",
         },
       ],
       status: "Booking conversations",
-      category: "Product engineering · Monthly",
+      category: "Product development · Monthly",
       problem: "An idea or half-built product needs to go live and keep shipping.",
       outcomeLabel: "Outcome",
       outcomeTitle: "What does Ship a Product deliver?",
@@ -328,7 +333,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
       get: ["Discovery → build → launch", "Iterative releases you can see", "Operator owns the roadmap with us"],
       ctas: [{ label: "Talk about shipping", href: "/contact?interest=ship" }],
       pitch:
-        "You bring the problem; we ship the product. Discovery, build, launch and a steady release rhythm — run as one monthly service by a small senior team that owns the outcome with you.",
+        "You bring the problem; we ship the product. Discovery, build, launch and a steady release rhythm, run as one monthly service by a senior team that owns the outcome with you.",
       sections: [
         {
           beat: "swarm",
@@ -346,9 +351,9 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
         {
           beat: "board",
           eyebrow: "Build",
-          title: "Modern stacks. Senior hands.",
-          body: "We build on the tools we use for our own products — modern web, SI and Web3 — and work in short, visible cycles so you can see progress every week instead of waiting for a big reveal.",
-          points: ["Web apps, dashboards and real-time surfaces", "SI features, agents and automations", "Solana-native when the product needs a ledger"],
+          title: "Senior hands, visible cycles.",
+          body: "We build in short, visible cycles so you can see progress every week instead of waiting for a big reveal.",
+          points: ["Short, visible build cycles", "Progress you can see every week", "Stack and architecture choices explained"],
         },
         {
           beat: "gate",
@@ -368,17 +373,12 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
           beat: "dock",
           eyebrow: "Proof",
           title: "Proven on our own shelf.",
-          body: "KanbanOS, ClippyOS, Desk Lanes and Auctioning were all shipped this way — scoped, built and launched by the same team. They’re live, and you can try every one of them.",
+          body: "KanbanOS, ClippyOS, Desk Lanes and Auctioning were all shipped this way, scoped, built and launched by the same team. They’re live or in early access, and you can see each one.",
         },
       ],
       audienceTitle: "Who is Ship a Product for?",
-      audience: "Ship a Product is for founders, teams and businesses that need software live — new ideas, stalled builds, internal tools, and SI or Web3 additions to existing products.",
-      audienceList: [
-        "Founders with an idea and a deadline",
-        "Teams with a half-built product that stalled",
-        "Businesses that need an internal tool that actually ships",
-        "Companies adding SI or Web3 to an existing product",
-      ],
+      audience: "Ship a Product is for founders, teams and businesses that need a product live: new ideas, stalled builds and products that need to keep shipping.",
+      audienceList: ["Founders with an idea and a deadline", "Teams with a half-built product that stalled", "Businesses with a product that needs to launch", "Companies that need a release rhythm after launch"],
       engagement: {
         eyebrow: "How it works",
         title: "One monthly service.",
@@ -389,34 +389,34 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
     {
       id: "recruiting",
       name: "Recruiting & Talent Placement",
-      headline: "SI & Web3 tech recruitment",
+      headline: "Talent placement across all industries",
       definition:
-        "Recruiting & Talent Placement is a monthly recruitment retainer from Spectrum Web Co in Sydney. We run role intake, targeted sourcing and interview-ready shortlists for engineering, product, operations and growth roles, including SI and Web3 talent.",
+        "Recruiting & Talent Placement is a monthly recruitment retainer from Spectrum Web Co in Sydney. It covers all industries, including accounting and finance, legal, engineering and architecture, healthcare and life sciences, and information technology. We run role intake, targeted sourcing and interview-ready shortlists.",
       seo: {
-        title: "SI & Web3 Tech Recruitment, Sydney",
+        title: "Talent Placement for All Industries, Sydney",
         description:
-          "Sourced shortlists for SI, Web3, engineering and product roles, run as a monthly retainer by a Sydney team. Interview fewer, better candidates.",
+          "Monthly recruitment retainer for all industries, from accounting and legal to engineering and IT. Sourced, interview-ready shortlists from Sydney.",
       },
       faq: [
         {
-          q: "Which roles does Recruiting & Talent Placement fill?",
-          a: "Recruiting & Talent Placement covers engineering, product, operations and growth roles, from a startup’s first key hires to scale-up teams. That includes specialist SI and Web3 talent such as agent engineers, ML practitioners, Solana developers and technical operators. Every role starts with an intake session that defines the outcomes the hire must deliver and the skills that genuinely matter, written up as a scorecard every candidate is judged against. Tell us which roles are open and what great looks like, and the monthly retainer is scoped around them.",
+          q: "Which industries and roles does Recruiting & Talent Placement cover?",
+          a: "Recruiting & Talent Placement covers all industries. The professional industries we name are accounting and finance, legal, engineering and architecture, construction and property, healthcare and life sciences, insurance, consulting and professional services, marketing and advertising, information technology, education and training, logistics and supply chain, and energy and utilities. Every role starts with an intake session that defines the outcomes the hire must deliver and the skills that genuinely matter, written up as a scorecard every candidate is judged against.",
         },
         {
           q: "How does the Recruiting & Talent Placement retainer work?",
-          a: "A Recruiting & Talent Placement retainer keeps Spectrum Web Co working your open roles every week under a written monthly scope, instead of racing other agencies for a fee. Each month covers sourcing, screening, outreach, shortlists and interview scheduling for the roles in scope, with clear weekly progress updates. Roles can be added, swapped or paused month to month as priorities change. One team works your roles throughout, so it learns your culture and the hiring bar set in each scorecard.",
+          a: "A Recruiting & Talent Placement retainer runs under a written monthly scope. Each month covers sourcing, screening, outreach, shortlists and interview scheduling for the roles in scope, with clear weekly progress updates. Roles can be added, swapped or paused month to month as priorities change. One team works your roles throughout, so it learns your culture and the hiring bar set in each scorecard.",
         },
         {
           q: "How does Recruiting & Talent Placement screen candidates?",
-          a: "Recruiting & Talent Placement screens every candidate against a written scorecard agreed at intake. The intake session turns the role into the outcomes the hire must deliver, the must-have skills and the signals to look for, plus an agreed interview loop, so everyone judges candidates against the same bar. Sourcing is targeted and personal, through communities, networks and direct outreach written for each person. The shortlist you receive is deliberately short, with notes on why each candidate fits, where the risks are and what to probe in interview, and the interviews are booked for you.",
+          a: "Recruiting & Talent Placement screens every candidate against a written scorecard agreed at intake. The intake session turns the role into the outcomes the hire must deliver, the must-have skills and the signals to look for, plus an agreed interview loop, so everyone judges candidates against the same bar. Sourcing is targeted and personal, through communities, networks and direct outreach written for each person. The shortlist you receive is short, with notes on why each candidate fits, where the risks are and what to probe in interview, and the interviews are booked for you.",
         },
         {
-          q: "Does Recruiting & Talent Placement cover interviews and offers?",
-          a: "Yes. Recruiting & Talent Placement stays involved after the shortlist, through interviews, references and the offer, until the seat is filled. Spectrum Web Co briefs candidates, gathers feedback, keeps pipelines warm and helps shape offers that close. That continuity matters because the strongest candidates can drift away while a slow process catches up, so one team keeps candidates warm and the process moving from shortlist to signed offer. Throughout, you receive clear weekly progress updates on every role in scope.",
+          q: "Does Recruiting & Talent Placement cover interviews, references and offers?",
+          a: "Yes. Recruiting & Talent Placement stays involved after the shortlist, through interviews, references and the offer, until the seat is filled. Spectrum Web Co briefs candidates, gathers feedback, keeps pipelines warm and helps shape offers that close. Throughout, you receive clear weekly progress updates on every role in scope.",
         },
         {
-          q: "How fast can Recruiting & Talent Placement start?",
-          a: "A Recruiting & Talent Placement retainer starts once the monthly scope is agreed. Tell us which roles are open and what great looks like, through the contact page or a 30-minute intro call, and Spectrum Web Co replies with a clear written monthly scope. The first piece of work is an intake session for the first role, which produces the scorecard every candidate is measured against. Sourcing starts from that scorecard, weekly pipeline updates follow, and roles can be added, swapped or paused month to month. Most engagements kick off within days of the scope being agreed.",
+          q: "How does a Recruiting & Talent Placement engagement start?",
+          a: "Tell us which roles are open and what great looks like, through the contact page or an intro call. Spectrum Web Co replies with a clear written monthly scope. The first piece of work is an intake session for the first role, which produces the scorecard every candidate is measured against. Sourcing starts from that scorecard, and roles can be added, swapped or paused month to month.",
         },
       ],
       status: "Booking conversations",
@@ -429,13 +429,13 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
       get: ["Role intake and scorecards", "Sourced pipeline, not spray-and-pray", "Interview-ready shortlists"],
       ctas: [{ label: "Talk about hiring", href: "/contact?interest=recruiting" }],
       pitch:
-        "We run intake, sourcing and shortlisting as a monthly retainer, so your team interviews fewer, better people — and spends its time on the conversations that matter.",
+        "We run intake, sourcing and shortlisting as a monthly retainer, so your team interviews fewer, better people and spends its time on the conversations that matter.",
       sections: [
         {
           beat: "swarm",
           eyebrow: "The problem",
           title: "Hiring is drowning in noise.",
-          body: "A job post can pull in hundreds of applications and very little signal. Hiring managers lose weeks to screening, and the strongest candidates drift away while the process catches up.",
+          body: "A job post can pull in many applications and very little signal. Hiring managers lose time to screening, and the strongest candidates drift away while the process catches up.",
         },
         {
           beat: "blueprint",
@@ -449,7 +449,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
           eyebrow: "Sourcing",
           title: "Sourced, not spray-and-pray.",
           body: "We go where strong candidates already are — communities, networks and direct outreach — and approach each person with a message written for them, not a template sent to thousands.",
-          points: ["Targeted, personal outreach", "Engineering, product, operations and growth roles", "Weekly pipeline updates"],
+          points: ["Targeted, personal outreach", "Roles across every industry we serve", "Weekly pipeline updates"],
         },
         {
           beat: "shortlist",
@@ -462,24 +462,19 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
           beat: "gate",
           eyebrow: "Placement",
           title: "Through to a signed offer.",
-          body: "We stay involved through interviews, references and the offer — keeping candidates warm and the process moving until the seat is filled.",
+          body: "We stay involved through interviews, references and the offer, keeping candidates warm and the process moving until the seat is filled.",
         },
         {
           beat: "orbit",
           eyebrow: "The retainer",
           title: "Working your roles every week.",
-          body: "A monthly retainer keeps us focused on your roles with clear weekly updates, instead of racing other agencies for a fee. Add, swap or pause roles month to month.",
+          body: "A monthly retainer keeps us focused on your roles with clear weekly updates. Add, swap or pause roles month to month.",
           points: ["Weekly progress updates", "Roles added or paused monthly", "One team that learns your culture"],
         },
       ],
       audienceTitle: "Who is Recruiting & Talent Placement for?",
-      audience: "Recruiting & Talent Placement is for startups, scale-ups and hiring managers that need the right people — engineering, product, operations and growth roles, including SI and Web3 talent.",
-      audienceList: [
-        "Startups making their first key hires",
-        "Scale-ups hiring engineers and operators",
-        "Teams looking for Web3 and SI talent",
-        "Hiring managers without time to screen",
-      ],
+      audience: "Recruiting & Talent Placement is for startups, scale-ups and hiring managers in any industry that need the right people, from engineering and product roles to the professional industries we name.",
+      audienceList: ["Startups making their first key hires", "Scale-ups hiring engineers and operators", "Teams hiring in the professional industries we name", "Hiring managers without time to screen"],
       engagement: {
         eyebrow: "How it works",
         title: "One monthly retainer.",
@@ -492,52 +487,50 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
       name: "Social Narratives",
       headline: "Short-form video for tech products",
       definition:
-        "Social Narratives is a planned short-form video service from Spectrum Web Co that turns real product moments into stories for Shorts, Reels, TikTok and X. It isn’t bookable yet — join the waitlist.",
+        "Social Narratives is a live monthly service from Spectrum Web Co that turns real product moments into short-form stories for YouTube Shorts, Instagram Reels, TikTok and X. Booking is open: use the contact form and choose Social Narratives interest.",
       seo: {
-        title: "Short-Form Video for Tech Products",
+        title: "Short-Form Video for Tech Products, Live",
         description:
-          "Short-form video for tech products across Shorts, Reels, TikTok and X, tied to real product proof. Launching soon from Spectrum Web Co; join the waitlist.",
+          "Live now: monthly short-form video for tech products across Shorts, Reels, TikTok and X, tied to real product proof. Booking open from Spectrum Web Co.",
       },
       faq: [
         {
-          q: "When can I book Social Narratives?",
-          a: "Social Narratives is not bookable yet. Spectrum Web Co is proving the formats on its own products first, so the service launches proven rather than theorised, and it opens for bookings only after that proof exists. To be first in line, join the waitlist through the contact page by choosing “Social Narratives interest” and telling us about your product, and we will contact you when bookable slots open. If you want to help shape the service before launch, say so in your message and we will start that conversation now.",
+          q: "How do I book Social Narratives?",
+          a: "Social Narratives is live and open for booking. It is a monthly service. Use the contact form, choose “Social Narratives interest” and tell us about your product, and we will reply with a clear monthly scope.",
         },
         {
-          q: "Which platforms will Social Narratives publish to?",
-          a: "Social Narratives is planned to cover YouTube Shorts, Instagram Reels, TikTok and X. Each story will be scripted and cut per platform, made for that feed rather than cross-posted as one file. Publishing will run on a steady weekly rhythm designed to build consistent proof over time instead of chasing one-off spikes. The service is designed as a pipeline, the same way Spectrum Web Co ships software: find the moments worth telling, script them, cut them and publish them on schedule.",
+          q: "Which platforms does Social Narratives publish to?",
+          a: "Social Narratives covers YouTube Shorts, Instagram Reels, TikTok and X. Each story is scripted and cut for the platform it runs on, rather than cross-posted as one file. Publishing runs on a steady rhythm built to show consistent proof over time, instead of chasing one-off spikes. The service works as a pipeline: find the moments worth telling, script them, cut them and publish them on schedule.",
         },
         {
-          q: "What short-form videos will Social Narratives produce?",
-          a: "Social Narratives will produce three planned formats: usage walkthroughs that show a product doing its job, ranking and race updates when a leaderboard moves or a race finishes, and desk-in-action clips that show real work being done. Every format is tied to real product proof and points viewers at a real offer, such as a seat, a board or a release, never at vanity views. Stories are found in real product activity rather than invented, which is why the service suits products with live usage, public boards or shipped releases worth showing.",
+          q: "What short-form videos does Social Narratives produce?",
+          a: "Social Narratives produces three formats: usage walkthroughs that show a product doing its job, ranking and race updates when a leaderboard moves or a race finishes, and desk-in-action clips that show real work being done. Every format is tied to real product proof and points viewers at a real offer, such as a seat, a board or a release, never at vanity views. Stories are found in real product activity rather than invented.",
         },
         {
-          q: "Why does Social Narratives start with in-house products?",
-          a: "Social Narratives launches on Spectrum Web Co’s own products first because every story has to point at something real. Desk Lanes produces public rankings as Grok Bot builders raise for the #1 seat in each lane, and Auctioning produces races as communities fuel the businesses they back. Those rankings and races are exactly the moments the service is built to turn into short-form stories. Proving the pipeline on products the team runs itself means the formats, cadence and publishing system are tested before any client depends on them.",
+          q: "Where do the stories come from?",
+          a: "Every story points at something real: a live product, a public board or a shipped release. Spectrum Web Co’s own Desk Lanes and Auctioning produce public rankings and races, and those are the kinds of moments the service turns into short-form stories.",
         },
         {
           q: "What makes a product a good fit for Social Narratives?",
-          a: "A product is a good fit for Social Narratives when it has something real to show: live usage, a public board or leaderboard, or releases that ship on a schedule. The service turns those moments into short-form stories, so it works best for founders who would rather show the product working than talk about it, and for businesses already competing in public rankings. Products without real activity yet are better served by shipping first, which is what Ship a Product is for. If you are unsure, register interest through the contact page, describe your product, and we will reach out when the service is ready.",
+          a: "A product fits when it has something real to show: live usage, a public board or leaderboard, or releases that ship on a schedule. The service suits founders who would rather show the product working than talk about it, and businesses already competing in public rankings. Products without real activity yet are better served by shipping first, which is what Ship a Product is for. If you are unsure, use the contact form, choose “Social Narratives interest” and describe your product.",
         },
       ],
-      badge: "Coming soon",
-      status: "Coming soon",
-      category: "Content · Launching soon",
+      status: "Live · Booking open",
+      category: "Content · Monthly",
       problem:
         "Products need a business-first story across Shorts, Reels, TikTok, and X — rankings, races, proof of shipping — not vanity fluff.",
-      outcomeLabel: "Outcome (when live)",
-      outcomeTitle: "What will Social Narratives deliver?",
+      outcomeLabel: "Outcome",
+      outcomeTitle: "What does Social Narratives deliver?",
       outcome:
-        "Social Narratives will deliver an ongoing pipeline of usage videos, ranking updates and desk-in-action clips that point attention at real offers.",
-      getLabel: "What you get (planned)",
+        "Social Narratives delivers an ongoing pipeline of usage videos, ranking updates and desk-in-action clips that point attention at real offers.",
+      getLabel: "What you get",
       get: ["Narrative system, not one-off posts", "Multi-platform shorts", "Tied to real product proof"],
-      note: "Launching after we prove it on our own products. Not bookable yet.",
       ctas: [
-        { label: "Join the waitlist", href: "/contact?interest=social" },
-        { label: "Talk to us (interest only)", href: "/contact?interest=social" },
+        { label: "Book Social Narratives", href: "/contact?interest=social" },
+        { label: "Talk to us about your product", href: "/contact?interest=social" },
       ],
       pitch:
-        "We’re building a narrative pipeline that turns real product moments — a ranking changing, a race finishing, a release going live — into short-form stories that point people at real offers.",
+        "We turn real product moments — a ranking changing, a race finishing, a release going live — into short-form stories that point people at real offers. Social Narratives is live now, and booking is open.",
       sections: [
         {
           beat: "swarm",
@@ -547,43 +540,118 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
         },
         {
           beat: "blueprint",
-          eyebrow: "The system (planned)",
+          eyebrow: "The system",
           title: "A pipeline, not one-off posts.",
-          body: "The service is designed as a system: find the moments worth telling, script them, cut them and publish them on a steady schedule across every platform — the same way we ship software.",
-          points: ["Story-finding from real product activity", "Scripts and cuts made per platform", "A weekly publishing rhythm"],
+          body: "The service is a system: find the moments worth telling, script them, cut them and publish them on a steady schedule across every platform — the same way we ship software.",
+          points: ["Story-finding from real product activity", "Scripts and cuts made per platform", "A steady publishing rhythm"],
         },
         {
           beat: "network",
-          eyebrow: "Formats (planned)",
+          eyebrow: "Formats",
           title: "Made for the feed.",
           body: "Usage videos, ranking updates and desk-in-action clips for Shorts, Reels, TikTok and X — formats that show the product working instead of talking about it.",
           points: ["Usage walkthroughs", "Ranking and race updates", "Desk-in-action clips"],
         },
         {
           beat: "dock",
-          eyebrow: "Proof first",
+          eyebrow: "Proof",
           title: "Tied to real proof.",
-          body: "Every story points at something real — a live product, a public board, a shipped release. That’s why we’re proving it on our own products first: Desk Lanes and Auctioning create the rankings and races these stories are made from.",
+          body: "Every story points at something real: a live product, a public board, a shipped release. Desk Lanes and Auctioning create the rankings and races these stories are made from.",
         },
         {
           beat: "gate",
           eyebrow: "Status",
-          title: "Launching after we prove it.",
-          body: "Social Narratives isn’t bookable yet. Join the waitlist and we’ll tell you when the first slots open — or talk to us now if you want to shape it.",
+          title: "Live and open for booking.",
+          body: "Social Narratives is live, monthly and open for booking. Use the contact form and choose “Social Narratives interest” to start the conversation.",
         },
       ],
       audienceTitle: "Who is Social Narratives for?",
       audience: "Social Narratives is for products with something real to show — live usage, public boards and shipped releases worth turning into short-form stories.",
-      audienceList: [
-        "Products with real usage worth showing",
-        "Businesses on public boards and leaderboards",
-        "Founders who would rather show than tell",
-      ],
+      audienceList: ["Products with real usage worth showing", "Businesses on public boards and leaderboards", "Founders who would rather show than tell"],
       engagement: {
-        eyebrow: "Waitlist",
-        title: "Be first when it opens.",
-        body: "Register interest through the contact form. Pick “Social Narratives interest” and tell us about your product — we’ll reach out when the service is ready.",
-        points: ["Join the waitlist", "Tell us about your product", "Hear first when slots open"],
+        eyebrow: "Get started",
+        title: "Start a conversation.",
+        body: "Use the contact form. Pick “Social Narratives interest” and tell us about your product, and we’ll reply with a clear monthly scope.",
+        points: ["Choose Social Narratives interest", "Tell us about your product", "Get a written monthly scope"],
+      },
+    },
+    {
+      id: "business-suite-engineering",
+      name: "Business Suite Engineering",
+      headline: "Custom internal tools, workflows and admin software",
+      definition:
+        "Business Suite Engineering is a monthly service from Spectrum Web Co for developing custom business tools: internal tools, workflows and admin software. It is open for booking conversations now.",
+      seo: {
+        title: "Business Suite Engineering: Custom Business Tools",
+        description:
+          "Monthly service for custom business tools: internal tools, workflows and admin software from a Sydney software collective. Open for booking conversations.",
+      },
+      faq: [
+        {
+          q: "What is Business Suite Engineering?",
+          a: "Business Suite Engineering is a monthly service from Spectrum Web Co for developing custom business tools. It covers internal tools, workflows and admin software, built around how your business actually runs.",
+        },
+        {
+          q: "What kinds of business tools does it cover?",
+          a: "Internal tools, workflows and admin software. Each tool is scoped to the job it has to do in your business, and the scope is agreed in writing before build begins.",
+        },
+        {
+          q: "How does a Business Suite Engineering engagement start?",
+          a: "It starts with a conversation and a clear monthly scope, the same way every Spectrum Web Co engagement starts. Describe the workflow or admin problem through the contact form, and we will reply with a written monthly scope.",
+        },
+        {
+          q: "Is Business Suite Engineering open for booking?",
+          a: "Yes. Business Suite Engineering is open for booking conversations. Start one through the contact form and choose Business Suite Engineering.",
+        },
+      ],
+      status: "Booking conversations",
+      category: "Software · Monthly",
+      problem: "A business needs internal tools and workflows that fit how it actually runs.",
+      outcomeLabel: "Outcome",
+      outcomeTitle: "What does Business Suite Engineering deliver?",
+      outcome: "Business Suite Engineering delivers custom business tools — internal tools, workflows and admin software — scoped and built as a monthly service.",
+      getLabel: "What you get",
+      get: ["Custom internal tools", "Workflows and admin software", "A written monthly scope"],
+      ctas: [{ label: "Talk about business tools", href: "/contact?interest=business-suite" }],
+      pitch:
+        "Business Suite Engineering builds the custom tools your business runs on: internal tools, workflows and admin software, delivered as one monthly service.",
+      sections: [
+        {
+          beat: "swarm",
+          eyebrow: "The problem",
+          title: "Tools that don’t fit the work.",
+          body: "Many businesses run on internal tools, workflows and admin software that were never built for how they work. Business Suite Engineering builds custom tools for exactly that gap.",
+        },
+        {
+          beat: "blueprint",
+          eyebrow: "Scope",
+          title: "Define the workflow first.",
+          body: "We start by agreeing the workflow the tool has to support, who uses it and what done looks like. The scope is agreed in writing before build begins.",
+          points: ["The workflow and the people who use it", "What done looks like", "A written monthly scope"],
+        },
+        {
+          beat: "board",
+          eyebrow: "Build",
+          title: "Custom tools, in visible cycles.",
+          body: "Internal tools, workflows and admin software are built in short, visible cycles, so you can see the tool take shape as it is built.",
+          points: ["Internal tools", "Workflows", "Admin software"],
+        },
+        {
+          beat: "orbit",
+          eyebrow: "Monthly",
+          title: "A monthly service, scoped each month.",
+          body: "Business Suite Engineering runs as a monthly service. The scope is set month to month, so the set of tools can change as the business does.",
+          points: ["Written monthly scope", "Scope set month to month", "Open for booking conversations"],
+        },
+      ],
+      audienceTitle: "Who is Business Suite Engineering for?",
+      audience: "Business Suite Engineering is for businesses and teams that need custom internal tools, workflows or admin software built as a monthly service.",
+      audienceList: ["Operations leaders who need a workflow tool", "Finance and admin teams with custom processes", "Businesses with internal workflows that need proper software", "Founders who want internal software scoped properly"],
+      engagement: {
+        eyebrow: "How it works",
+        title: "One monthly service.",
+        body: "Every engagement starts with a conversation and a clear monthly scope. Tell us about the tool or workflow, and we’ll reply with a written monthly scope.",
+        points: ["Talk to us", "Get a written monthly scope", "Start the first cycle"],
       },
     },
   ],
@@ -1009,6 +1077,77 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
   ],
 };
 
+export type Agent = {
+  slug: "ming" | "aimee" | "karen";
+  name: string;
+  channel: "Face-to-face" | "Voice" | "Chat";
+  status: "Live on booked calls" | "In build";
+  definition: string;
+  architecture: string[];
+  buildPlan: string;
+};
+
+export const agents: { title: string; headline: string; intro: string; items: Agent[] } = {
+  title: "Agents",
+  headline: "Three agents across face-to-face, voice and chat",
+  intro:
+    "Ming is live on booked calls. Aimee is the voice channel and is in build; callers on the phone hear Ming Chen. Karen is the chat agent, in build, with no live chat path yet. All three are built to draft one build plan from the same catalogue of ten plan ids. This build plan is a draft, not a commitment. Ove confirms the plan in writing.",
+  items: [
+    {
+      slug: "ming",
+      name: "Ming",
+      channel: "Face-to-face",
+      status: "Live on booked calls",
+      definition:
+        "Ming is the face-to-face agent: a Tavus persona in an embedded video room on this site, live on booked calls. Ming works from the Ming knowledge base with thirteen fixed tools, twelve during the call and one after it. The attendee receives the Build Plan PDF by email after the call.",
+      architecture: [
+        "Tavus persona in an embedded video room on the site",
+        "Knowledge from the Ming knowledge base",
+        "Thirteen fixed tools: twelve during the call, from plan lookup to recall",
+        "One tool after the call: the intro-call recap",
+        "Build Plan PDF emailed to the attendee, with a blind copy to Ove",
+      ],
+      buildPlan:
+        "Ming drafts one build plan from the catalogue of ten plan ids, and the Build Plan PDF follows by email. This build plan is a draft, not a commitment; Ove confirms the plan in writing.",
+    },
+    {
+      slug: "aimee",
+      name: "Aimee",
+      channel: "Voice",
+      status: "In build",
+      definition:
+        "Aimee is the voice channel, and it is in build. Callers on the phone hear Ming Chen, and phone calls run on xAI Grok Voice through a SIP webhook. Live phone calls and SMS are pending owner sign-off.",
+      architecture: [
+        "Phone calls run on xAI Grok Voice through a SIP webhook",
+        "Fixed checklist: outcome, users, current state, data and integrations, constraints, first release, timing and who decides",
+        "Hard rules: no prices, dates or commitments",
+        "Six tools: plan lookup, shape comparison, beat capture, read-back, draft confirmation and plan text",
+        "Plan link texted when a call ends, only if the caller opted in; otherwise Ove follows up in writing",
+        "Live phone calls and SMS (pending owner sign-off)",
+      ],
+      buildPlan:
+        "Aimee drafts one build plan from the same catalogue of ten plan ids, and the plan link is texted when the call ends only to callers who opted in to plan texts. This build plan is a draft, not a commitment; Ove confirms the plan in writing.",
+    },
+    {
+      slug: "karen",
+      name: "Karen",
+      channel: "Chat",
+      status: "In build",
+      definition:
+        "Karen is the chat agent. It is in build as a React chat, and there is no live chat path yet. Karen is built to work the same way as Ming and Aimee, with the same knowledge documents and the same plan catalogue, drafting a build plan in chat.",
+      architecture: [
+        "React chat, in build",
+        "No live chat path yet",
+        "Same knowledge documents as Ming and Aimee",
+        "Same catalogue of ten plan ids",
+        "Drafts one build plan in chat",
+      ],
+      buildPlan:
+        "Karen is built to draft one build plan in chat from the same catalogue of ten plan ids. This build plan is a draft, not a commitment; Ove confirms the plan in writing.",
+    },
+  ],
+};
+
 export const about = {
   title: "About Spectrum Web Co",
   location: "Sydney, Australia",
@@ -1022,7 +1161,7 @@ export const about = {
     line: "Ove reads every intro call and writes every scope himself.",
   },
   intro:
-    "Spectrum Web Co is a Software Engineering Collective based in Sydney, Australia. We sell monthly services that ship outcomes: products that go live, talent that gets placed, and (soon) social narratives tied to real proof.",
+    "Spectrum Web Co is a Software Engineering Collective based in Sydney, Australia. We sell four monthly services that ship outcomes: products that go live, talent that gets placed, social narratives tied to real proof, and custom business tools.",
   chapters: [
     {
       key: "sydney",
@@ -1063,7 +1202,7 @@ export const contact = {
   seo: {
     title: "Contact Sydney SI & Web3 Developers",
     description:
-      "Contact Spectrum Web Co in Sydney about an SI or Web3 build, a hire or Social Narratives. Choose a reply by email or phone, or book an intro call.",
+      "Contact Spectrum Web Co in Sydney about a product build, a hire, Social Narratives or a business tool. Choose a reply by email or phone, or book an intro call.",
   },
   sub: "Tell us what you need. We’ll reply with a clear monthly scope. No pricing games on this page — just a conversation.",
   fields: {
@@ -1076,6 +1215,7 @@ export const contact = {
     { value: "ship", label: "Ship a Product" },
     { value: "recruiting", label: "Recruiting" },
     { value: "social", label: "Social Narratives interest" },
+    { value: "business-suite", label: "Business Suite Engineering" },
     { value: "other", label: "Other" },
   ],
   submit: "Send message",
@@ -1112,7 +1252,7 @@ export const booking = {
   seo: {
     title: "Book an Intro Call in Our Video Room",
     description:
-      "Book a 30-minute intro call in our embedded video room with Spectrum Web Co. Our SI Solutions Architect host takes the brief, and founder Ove Govender follows up personally.",
+      "Book an intro call in our embedded video room with Spectrum Web Co. Our SI Solutions Architect host takes the brief, and Ove Govender follows up personally.",
   },
   intro:
     `A 30-minute intro call in an embedded video room on this site, hosted by ${AGENT}. Tell her what you’re building or who you need to hire — Ove reads every call and follows up personally.`,
@@ -1332,7 +1472,7 @@ export const guidesCopy = {
     minutes: "min read",
     end: "End of guide",
     endTitle: "Want us to build it with you?",
-    endBody: "Spectrum Web Co ships products, places talent and builds social narratives as monthly services.",
+    endBody: "Spectrum Web Co ships products, places talent, builds social narratives and builds custom business tools as monthly services.",
   },
 };
 
@@ -1376,7 +1516,7 @@ export const blog = {
     minutes: "min read",
     end: "Thanks for reading",
     endTitle: "Got something that needs to ship?",
-    endBody: "Spectrum Web Co ships products, places talent and builds social narratives as monthly services.",
+    endBody: "Spectrum Web Co ships products, places talent, builds social narratives and builds custom business tools as monthly services.",
     share: "Share on X",
     next: "Next post",
     faq: "FAQ",
@@ -1475,7 +1615,7 @@ export const news = {
       },
       {
         q: "Can Spectrum Web Co help my team act on the news?",
-        a: "Yes. Spectrum Web Co is a Sydney-based Software Engineering Collective that designs, builds and launches SI and Web3 software as monthly services. If a new model, agent framework or blockchain capability changes your roadmap, we can scope it, prototype it and ship it to production, place senior engineers in your team, or build the social narrative around your launch. Book an intro call or use the Talk to Us form to start the conversation.",
+        a: "Yes. Spectrum Web Co is a Sydney-based Software Engineering Collective that designs, builds and launches SI and Web3 software as monthly services. If a new model, agent framework or blockchain capability changes your roadmap, we can scope it, prototype it and ship it to production, place senior engineers in your team, build the social narrative around your launch, or build a custom business tool for the workflow it changes. Book an intro call or use the Talk to Us form to start the conversation.",
       },
     ],
   },
@@ -1495,7 +1635,7 @@ export const news = {
     faqTitle: "Questions, answered.",
     end: "That’s the story",
     endTitle: "Building with what’s new?",
-    endBody: "Spectrum Web Co ships SI and Web3 products, places talent and builds social narratives as monthly services.",
+    endBody: "Spectrum Web Co ships products, places talent, builds social narratives and builds custom business tools as monthly services.",
     share: "Share on X",
     next: "Next story",
     draftTitle: "Ready to post",
@@ -1515,7 +1655,7 @@ export type ToolSection = { eyebrow: string; title: string; body: string; points
 export type Tool = {
   slug: string;
   name: string;
-  focus: "swarm" | "substrate" | "omega" | "think";
+  focus: "swarm" | "substrate" | "omega" | "think" | "realm";
   repo: string;
   definition: string;
   seo: PageSeo;
@@ -1542,16 +1682,16 @@ export type Tool = {
 
 export const tools: { title: string; headline: string; intro: string; seo: PageSeo; closing: { lead: string; link: NavItem }; items: Tool[] } = {
   title: "Tools",
-  headline: "Tooling for agentic software engineering",
+  headline: "The USSR Stack, with Omega Prime alongside",
   seo: {
-    title: "Production Tooling for SI (Super Intelligence) Coding Agents",
+    title: "USSR Stack and Omega Prime: SI Agent Tooling",
     description:
-      "Agent Swarm, Agent Substrate, Omega Prime and Ultrathink: Spectrum Web Co tooling that plans, coordinates and governs SI coding agents across the whole SDLC.",
+      "Ultrathink, Agent Substrate, Agent Swarm and Realm make up the USSR Stack, with Omega Prime alongside. Spectrum Web Co tooling for SI coding agents.",
   },
   intro:
-    "Spectrum Web Co builds its own agent tooling first and runs it under its products. Four tools cover agentic software engineering end to end: Ultrathink plans before an agent codes, Agent Substrate holds runtime, memory, skills and a ledger across four planes, Agent Swarm runs the software lifecycle behind fail-closed gates, and Omega Prime gives one developer a configurable programming desk.",
+    "Spectrum Web Co builds tooling for SI (Super Intelligence) coding agents. The USSR Stack has four parts. Ultrathink plans each prompt into an XML spec and a graph of thought before an agent codes. Agent Substrate holds runtime, memory, skills and ledger planes, with the Graph ID as its task key. Agent Swarm covers the software development lifecycle with 15 agents on public main. Realm runs agent execution and file changes inside a sandbox. Omega Prime sits alongside the stack as one Python process.",
   closing: {
-    lead: "Want these tools wired into your team’s delivery workflow, with human approval where it counts?",
+    lead: "Want the USSR Stack wired into your team’s delivery workflow?",
     link: { label: "Talk to us about agentic delivery.", href: "/contact?interest=ship" },
   },
   items: [
@@ -1561,73 +1701,73 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       focus: "swarm",
       repo: "https://github.com/swcstudiospace/agent-swarm",
       definition:
-        "Agent Swarm coordinates 15 specialised SI agents, A01 to A15, across the full software development lifecycle, from planning and build through verification, release and maintenance. An orchestrator delegates to specialists, every artifact has a single writer, quality gates fail closed and stalled work escalates to a human. The code is public on GitHub and the repository does not ship a licence. Built by Spectrum Web Co in Sydney.",
+        "Agent Swarm is a set of SI (Super Intelligence) coding agents for the software development lifecycle. Public main still says 15 agents, A01 to A15, which cover the lifecycle. The v2.3 branch adds A16 to A30, for 30 agents on the v2.3 branch (pending merge). The code is public on GitHub, and the repository has no licence yet. Built by Spectrum Web Co in Sydney.",
       seo: {
-        title: "Agent Swarm: 15 SI Agents Across the SDLC",
+        title: "Agent Swarm: SI Agents Across the SDLC",
         description:
-          "Agent Swarm coordinates 15 SI coding agents across the SDLC with single-writer artifacts, fail-closed gates and human escalation. The code is public on GitHub; the repository does not ship a licence.",
+          "Agent Swarm: 15 agents on public main (A01 to A15) and 30 agents on the v2.3 branch (pending merge). Public code, no licence yet.",
       },
       faq: [
         {
-          q: "How does Agent Swarm work?",
-          a: "Agent Swarm works as a hierarchy of 15 specialised SI agents that take a business request through the full software development lifecycle: plan, build, verify, ship and maintain. The A01 Orchestrator plans the work and delegates to specialists covering requirements, design, backend, frontend and data engineering, QA, code review, security, DevOps, release management, observability, maintenance and documentation. Independent tasks run in parallel, delegation happens autonomously within policy, and correlation tracking links every artifact back to the original business request, so any release can be traced to the reason it was built.",
+          q: "What does Agent Swarm cover?",
+          a: "Agent Swarm is a set of SI coding agents for the software development lifecycle. A01 to A15 cover the lifecycle on public main, and the v2.3 branch extends the roster to A30 (pending merge).",
         },
         {
-          q: "How does Agent Swarm stop unverified SI code from shipping?",
-          a: "Agent Swarm stops unverified code with fail-closed quality gates. Every artifact has a single writer, so each one has exactly one accountable agent and is never overwritten by another. Every handoff is a signed message, and a gate opens only when the result can be proven; if it cannot, the work does not advance. Failed work enters a bounded rework loop of at most two automatic retries, after which it escalates to a human instead of looping or guessing. Dedicated code review and security agents are part of the swarm itself, not a separate step bolted on afterwards.",
+          q: "How many agents does Agent Swarm have?",
+          a: "Public main still says 15 agents, and its README title is “15-Agent”. The 30-agent roster is on the feat/v2.3-thirty-agent-swarm branch, which is not yet merged: 30 agents on the v2.3 branch (pending merge). Its additional agents, A16 to A30, are three domains of five: cloud-native (A16 to A20), cluster (A21 to A25) and Web3 (A26 to A30).",
         },
         {
-          q: "How autonomous is Agent Swarm, and where do humans approve?",
-          a: "Agent Swarm’s autonomy is set per run on five levels, L0 to L4, from fully supervised to largely autonomous, and the level is enforced by runtime policy rather than by prompt instructions an agent could ignore. Teams can start supervised, observe how the swarm behaves on their codebase and raise autonomy as trust is earned. Humans keep merge and release approval, and any work still failing after two automatic retries is escalated to a person. That gives engineering leaders a governance model they can explain to security, risk and audit stakeholders.",
+          q: "How does Agent Swarm schedule runs and record telemetry?",
+          a: "Command Center v2.2 runs a continuous scheduler, swarm_run.py. It defaults to 4 in parallel, with a ceiling of 32. Telemetry is written to .swarm/events.jsonl.",
         },
         {
-          q: "How does Agent Swarm integrate with Claude Code?",
-          a: "Agent Swarm runs its agents as Claude Code subagents, each defined with XML-tagged prompts and backed by Python tools. Agents communicate through a signed message protocol, swarm.v1, and task state is held in a SQLite-backed state machine you can inspect at any point. Orchestration is driven from the command line with plan and run scripts, supporting dry-run simulation to preview a plan and headless execution for unattended runs. Public main also has a tool registry of 23 registered tools and 4 shared tools, in-process ACP, and parallel disjoint lanes reviewed once with Greptile after they merge. It can use Agent Substrate for events, memory, leases and Graph ID, and no swarm runtime behaviour depends on that today. Agent Swarm is the SDLC swarm inside KanbanOS.",
+          q: "Is Agent Swarm managed with GSD?",
+          a: "Yes. The swarm has been a GSD-managed project since v2.0. GSD-Core multithreading is planned, and work on it is in progress.",
         },
         {
-          q: "Is the Agent Swarm code public, and is it ready for production teams?",
-          a: "The Agent Swarm code is public on GitHub and in active development. The repository does not ship a licence. It does ship more than code: architecture documentation, a seven-level validation test protocol, and deployment and scalability guides, so a platform team can evaluate how it behaves before trusting it with real work. A sensible adoption path is to start with dry-run simulation, run at a low autonomy level on a contained repository, and raise autonomy only as the gates prove themselves on your codebase. Teams that want it wired into their own delivery workflow can talk to Spectrum Web Co about Ship a Product.",
+          q: "Is the Agent Swarm code public, and does it have a licence?",
+          a: "The code is public on GitHub at github.com/swcstudiospace/agent-swarm. Neither main nor the v2.3 branch has a LICENSE file, so the repository has no licence yet. To talk about adopting it, contact Spectrum Web Co.",
         },
       ],
-      tag: "Public code · Active development",
+      tag: "Public code · no licence yet",
       status: "open",
-      category: "SI · Multi-agent orchestration",
-      blurb: "Fifteen specialised SI agents run the software lifecycle under one orchestrator, with signed handoffs, fail-closed gates and human escalation.",
+      category: "SI · Multi-agent SDLC",
+      blurb: "15 SI agents on public main cover the software development lifecycle, with 30 agents on the v2.3 branch (pending merge).",
       pitch:
-        "Agent Swarm turns a business request into a planned, built, reviewed and released change, with every step traceable back to the request. Each agent owns one kind of artifact, each handoff is signed and checked, autonomy is capped by runtime policy, and a human steps in the moment work stops converging.",
-      highlights: ["15 specialised agents under the A01 Orchestrator", "Single-writer artifacts and fail-closed gates", "Autonomy levels L0–L4 enforced at runtime"],
+        "Agent Swarm is a set of SI coding agents for the software development lifecycle. Public main has 15 agents, A01 to A15, and Command Center v2.2 adds a continuous scheduler. The v2.3 branch adds cloud-native, cluster and Web3 domains: 30 agents on the v2.3 branch (pending merge).",
+      highlights: ["15 agents on public main, A01 to A15", "30 agents on the v2.3 branch (pending merge)", "Public code · no licence yet"],
       aboutTitle: "What is Agent Swarm?",
       about:
-        "Agent Swarm is the SDLC swarm inside KanbanOS. The code is public on GitHub, package version 1.0.0, and the repository does not ship a licence. It covers the whole lifecycle in one governed system, from requirements and design through backend, frontend and data engineering to QA, code review, security, DevOps, release, observability, maintenance and documentation, with correlation tracking from business request to release.",
+        "Agent Swarm is a GSD-managed project from v2.0. Its public code is on GitHub and has no licence yet. Public main still says 15 agents, A01 to A15, covering the software development lifecycle. The v2.3 branch carries the 30-agent roster: 30 agents on the v2.3 branch (pending merge).",
       sections: [
         {
-          eyebrow: "The team",
-          title: "One orchestrator, fourteen specialists.",
-          body: "The A01 Orchestrator plans each request and delegates to specialist agents for requirements, design, engineering, QA, code review, security, DevOps, release management, observability, maintenance and documentation. Each specialist owns its own artifacts, independent work runs in parallel, and correlation tracking ties every output back to the business request that started it.",
-          points: ["Single-writer artifact ownership", "Parallel execution and autonomous delegation", "Correlation tracking from request to release"],
+          eyebrow: "The roster",
+          title: "Fifteen on main, thirty on the v2.3 branch.",
+          body: "Public main still says 15 agents: A01 to A15 cover the software development lifecycle. The v2.3 branch carries the 30-agent roster, 30 agents on the v2.3 branch (pending merge), with A16 to A30 in three domains of five: cloud-native (A16 to A20), cluster (A21 to A25) and Web3 (A26 to A30).",
+          points: ["A01 to A15 on public main", "Cloud-native, cluster and Web3 domains", "30 agents on the v2.3 branch (pending merge)"],
         },
         {
-          eyebrow: "The gates",
-          title: "Uncertain work stops.",
-          body: "Every handoff is a signed swarm.v1 message and every quality gate fails closed: if an agent cannot prove a result, the work does not advance. Failed work gets at most two automatic retries, then escalates to a human. Autonomy is set per run from L0 to L4 and enforced by runtime policy, not by prompt alone.",
-          points: ["At most two automatic retries, then a human", "Signed swarm.v1 protocol messages", "Humans approve merges and releases"],
+          eyebrow: "Scheduling",
+          title: "A continuous scheduler.",
+          body: "Command Center v2.2 runs a continuous scheduler, swarm_run.py. It defaults to 4 in parallel, with a ceiling of 32, and telemetry is written to .swarm/events.jsonl.",
+          points: ["swarm_run.py continuous scheduler", "Default 4 in parallel, ceiling 32", "Telemetry in .swarm/events.jsonl"],
         },
         {
-          eyebrow: "Run it",
-          title: "Simulate first, then execute.",
-          body: "Orchestration runs from the command line with plan and run scripts, through Claude Code subagents. Dry-run simulation shows the plan before anything executes, headless execution handles real runs, and task state lives in an inspectable SQLite state machine. Public main ships a tool registry of 23 registered tools and 4 shared tools, in-process ACP, and parallel disjoint lanes reviewed once with Greptile after they merge. The repository ships architecture docs, a seven-level validation protocol and deployment and scalability guides.",
-          points: ["Dry-run simulation and headless execution", "Claude Code subagents with Python tools", "Seven-level validation test protocol"],
+          eyebrow: "Planning",
+          title: "Managed with GSD.",
+          body: "The swarm has been a GSD-managed project since v2.0. GSD-Core multithreading is planned, and work on it is in progress.",
+          points: ["GSD-managed project from v2.0", "GSD-Core multithreading: planned"],
         },
         {
-          eyebrow: "Traceability",
-          title: "From request to release, one thread.",
-          body: "Correlation tracking follows work from the business request that started it through to release. Because each artifact has a single writer and each handoff is a signed message, you can see which agent produced what and trace any release back to the request behind it, without reconstructing the story from terminal logs.",
-          points: ["Correlation from business request to release", "Signed, attributable handoffs", "One owner per artifact"],
+          eyebrow: "Licence",
+          title: "Public code, no licence yet.",
+          body: "The code is public on GitHub at github.com/swcstudiospace/agent-swarm. There is no LICENSE file on main or on the v2.3 branch, so the repository has no licence yet.",
+          points: ["Public repository on GitHub", "No LICENSE on main or the v2.3 branch", "Labelled Public code · no licence yet"],
         },
       ],
-      audienceTitle: "Built for engineering teams that ship with agents.",
-      audience: "Agent Swarm is for engineering organisations that want parallel SI agents across the software lifecycle without giving up code review, traceability or human control over what ships.",
-      audienceList: ["Teams already running SI coding agents", "Platform and developer-experience teams", "Engineering leaders who need auditable agent governance", "Studios shipping several products at once"],
+      audienceTitle: "For engineering teams that ship with agents.",
+      audience: "Agent Swarm is for engineering teams that want to read and evaluate an SI agent roster for the software development lifecycle, with public code that has no licence yet.",
+      audienceList: ["Teams already running SI coding agents", "Platform and developer-experience teams", "Engineering leaders mapping agents onto the delivery lifecycle", "Studios shipping several products at once"],
       primaryCta: "View the repo on GitHub",
       url: "https://github.com/swcstudiospace/agent-swarm",
       secondaryCta: { label: "Talk to us about agentic delivery", href: "/contact?interest=ship" },
@@ -1639,72 +1779,72 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       focus: "substrate",
       repo: "",
       definition:
-        "Agent Substrate is four planes for SI (Super Intelligence) coding agents: runtime, memory, skills and ledger. The task key is the Graph ID. Agent-to-substrate is MCP and client-to-agent is ACP. Notion and Linear stay the source of truth. It is private, in build, with early access by request, and there is no public repository. Built by Spectrum Web Co in Sydney.",
+        "Agent Substrate is four planes for SI (Super Intelligence) coding agents: runtime, memory, skills and ledger. Agent-to-substrate is MCP and client-to-agent is ACP. The task key is the Graph ID, minted by Ultrathink, and Notion and Linear stay the source of truth. The repository is private and the tool is in build, with early access by request. Built by Spectrum Web Co in Sydney.",
       seo: {
         title: "Agent Substrate: Four Planes for SI Agents",
         description:
-          "Agent Substrate is four planes — runtime, memory, skills and ledger — with Graph ID as the task key, MCP from agent to substrate and ACP from client to agent. Private, in build, no public repository.",
+          "Four planes for SI agents: runtime, memory, skills and ledger, with the Graph ID as task key. In build, private repository, early access by request.",
       },
       faq: [
         {
-          q: "How does Agent Substrate share memory between SI agents?",
-          a: "Agent Substrate gives every coding agent a durable, persistent memory that outlives any single session, so any agent can see what the others have worked on. Instead of each terminal holding its own context that disappears when the session closes, memory sits in one shared layer that every runtime reads and writes. A brief written for Claude Code is understood by Grok Build or Hermes Agent, and nothing important lives only in a scrollback buffer. Skills, tools, agents and subagents are synced the same way, so every session starts with the team’s current capabilities.",
+          q: "What does Agent Substrate do?",
+          a: "Agent Substrate holds agent work across four planes: runtime, memory, skills and ledger. Agent-to-substrate is MCP, the Model Context Protocol, and client-to-agent is ACP, the Agent Client Protocol. The task key is the Graph ID, and Notion and Linear stay the source of truth. The repository is private, the tool is in build, and early access is by request.",
         },
         {
-          q: "Which runtimes and protocols does Agent Substrate support?",
-          a: "Agent-to-substrate is MCP, the Model Context Protocol. Client-to-agent is ACP, the Agent Client Protocol. A runtime connects through interfaces it already speaks, instead of through custom glue written for each agent. The task key is the Graph ID. Notion and Linear stay the source of truth. Agent Substrate can hold events, memory, leases and Graph ID, and no Agent Swarm runtime behaviour depends on that. There is no public repository.",
+          q: "How does Agent Substrate handle memory and skills?",
+          a: "Memory and skills are two of the four planes. The memory index runs on Postgres with Timescale, and Hindsight provides memory. Sessions ingest each registered repository’s docs/, README.md and .planning/PROJECT.md, not every .planning folder.",
         },
         {
-          q: "How does Agent Substrate sandbox each SI coding agent?",
-          a: "Agent Substrate gives every agent its own sandbox, so agents run in isolation from one another while drawing on the same shared memory, skills and ledger. Sandboxing per agent is part of the substrate’s core design, alongside durable memory and skills synced across sessions. Work is claimed and dispatched through the ledger, which keeps parallel lanes independent and makes every result attributable to the agent that produced it. The result is a team that can run several agents in parallel with isolation between them and an audit trail of what each one did. Agent Substrate is currently in build, and early access is by request.",
+          q: "What does Agent Substrate run on?",
+          a: "The stack is a Postgres and Timescale memory index, a Greptime append-only events ledger, a DragonflyDB cache, Hindsight memory and RAGFlow documents. Five Railway services run in two projects over Tailscale.",
         },
         {
-          q: "What does the Agent Substrate ledger record?",
-          a: "The Agent Substrate ledger records claims, dispatch and results for every piece of agent work. When an agent claims a task, the claim is written outside any one terminal session, so parallel agents never double-book the same work. Dispatch and results are recorded in the same ledger, so every result is attributable to the agent that produced it. Together that gives operators an audit trail of who did what, in which lane and with what outcome, without reconstructing it from chat logs. In KanbanOS, the same ledger drives claims and dispatch across parallel lanes.",
+          q: "What has shipped in Agent Substrate?",
+          a: "v1.1 shipped swarm identities, graph_bind and governed swarm memory. v1.2 shipped swarm leases, where a lease reaches only its holder, signed handoffs, workspace install and a lessons bank. v1.3, build-plan completion, is in progress.",
         },
         {
           q: "Is Agent Substrate available, and how do I get early access?",
-          a: "Agent Substrate is private, in build, and not publicly released. There is no public repository. Early access is by request. Notion and Linear stay the source of truth, and the task key is the Graph ID. Spectrum Web Co is releasing it layer by layer as each part is ready. To ask about early access, contact Spectrum Web Co through the contact page and describe the agents and runtimes your team runs today.",
+          a: "Agent Substrate is private and in build. There is no public repository and no public URL. Early access is by request, and Notion and Linear stay the source of truth.",
         },
       ],
-      tag: "In build · Early access",
+      tag: "In build · Early access by request",
       status: "build",
       category: "SI · Agent infrastructure",
-      blurb: "Four planes — runtime, memory, skills and ledger — with Graph ID as the task key, MCP from agent to substrate and ACP from client to agent.",
+      blurb: "Four planes (runtime, memory, skills and ledger), with Graph ID as the task key, MCP from agent to substrate and ACP from client to agent.",
       pitch:
-        "Agent Substrate holds agent work across four planes: runtime, memory, skills and ledger. The task key is the Graph ID, so a request can be followed without inventing a second source of truth. Agent-to-substrate is MCP, client-to-agent is ACP, and Notion and Linear stay the source of truth.",
-      highlights: ["Runtime, memory, skills and ledger", "Graph ID as the task key", "MCP agent-to-substrate, ACP client-to-agent"],
+        "Agent Substrate holds agent work across four planes: runtime, memory, skills and ledger. The task key is the Graph ID, minted by Ultrathink. Agent-to-substrate is MCP and client-to-agent is ACP, and Notion and Linear stay the source of truth. The repository is private, and the tool is in build with early access by request.",
+      highlights: ["Runtime, memory, skills and ledger", "Graph ID as the task key, minted by Ultrathink", "MCP agent-to-substrate, ACP client-to-agent"],
       aboutTitle: "What is Agent Substrate?",
       about:
-        "Agent Substrate is four planes under SI coding agents: runtime, memory, skills and ledger. The task key is the Graph ID. Agent-to-substrate is MCP and client-to-agent is ACP. It is private, in build, with early access by request, and there is no public repository.",
+        "Agent Substrate is four planes under SI coding agents: runtime, memory, skills and ledger. It is private and in build, with early access by request. Shipped so far: v1.1 and v1.2. Notion and Linear stay the source of truth, and the task key is the Graph ID.",
       sections: [
         {
-          eyebrow: "Shared context",
-          title: "Every runtime, the same memory.",
-          body: "Durable memory records what every agent has worked on, and skills, tools, agents and subagents are synced across every session. A brief written for one agent is understood by all of them, and important context never lives only in a scrollback buffer.",
-          points: ["Persistent memory across runtimes", "Skills and subagents synced everywhere", "MCP and ACP native, not a wrapper"],
+          eyebrow: "Four planes",
+          title: "Runtime, memory, skills, ledger.",
+          body: "Agent Substrate organises agent work into four planes. Agent-to-substrate runs over MCP and client-to-agent over ACP. The task key is the Graph ID, which Ultrathink mints in the form ut-, then a base-36 timestamp and eight hex characters.",
+          points: ["Runtime, memory, skills and ledger", "MCP from agent to substrate", "ACP from client to agent"],
         },
         {
-          eyebrow: "Sandboxes and ledger",
-          title: "Isolated runs, shared proof.",
-          body: "Each agent runs in its own sandbox, while memory, skills and the ledger are shared through the substrate. Work is claimed and dispatched through a ledger, so parallel lanes stay independent, no task is double-booked and every result is attributable to the agent that produced it.",
-          points: ["One sandbox per agent", "Claims and dispatch across parallel lanes", "An audit trail outside any terminal"],
+          eyebrow: "Shipped and in progress",
+          title: "v1.1 and v1.2 are shipped.",
+          body: "v1.1 added swarm identities, graph_bind and governed swarm memory. v1.2 added swarm leases, where a lease reaches only its holder, signed handoffs, workspace install and a lessons bank. v1.3, build-plan completion, is in progress.",
+          points: ["v1.1: swarm identities, graph_bind, governed swarm memory", "v1.2: swarm leases, signed handoffs, workspace install, lessons bank", "v1.3: build-plan completion, in progress"],
         },
         {
-          eyebrow: "Protocols",
-          title: "MCP and ACP, end to end.",
-          body: "Agent Substrate speaks the Model Context Protocol and the Agent Client Protocol natively, so any runtime that speaks them shares the same memory, skills and ledger. It is protocol native rather than a wrapper, and it is used today with Claude Code, Grok Build, Hermes Agent, Omp and Muse Code, all on one substrate.",
-          points: ["Model Context Protocol (MCP)", "Agent Client Protocol (ACP)", "One substrate for every runtime"],
+          eyebrow: "Stack",
+          title: "The stack behind the planes.",
+          body: "The memory index runs on Postgres with Timescale, the events ledger is an append-only Greptime store, the cache runs on DragonflyDB, memory runs on Hindsight and documents on RAGFlow. Five Railway services run in two projects over Tailscale.",
+          points: ["Postgres and Timescale memory index", "Greptime append-only events ledger", "DragonflyDB cache, Hindsight memory, RAGFlow documents"],
         },
         {
           eyebrow: "Status",
           title: "Private, in build.",
-          body: "Agent Substrate is private and in build. There is no public repository, and early access is by request. It can hold events, memory, leases and Graph ID. No Agent Swarm runtime behaviour depends on that. Notion and Linear stay the source of truth.",
+          body: "Agent Substrate is private and in build. There is no public repository or public URL. Early access is by request, and Notion and Linear stay the source of truth.",
         },
       ],
       audienceTitle: "For teams outgrowing one terminal.",
-      audience: "Agent Substrate is for teams running several SI coding agents in parallel who need shared memory, shared skills, isolation between agents and an audit trail of who did what.",
-      audienceList: ["Teams on multiple agent runtimes", "Platform teams building agent workflows", "Operators who need an auditable record of agent work", "Security teams that want isolation between agents"],
+      audience: "Agent Substrate is for teams running several SI coding agents who want shared memory and skills across runtimes, a ledger plane for their work, and the Graph ID as the task key, with Notion and Linear as the source of truth.",
+      audienceList: ["Teams on multiple agent runtimes", "Platform teams building agent workflows", "Operators who want a ledger plane for agent work", "Teams that want Notion and Linear as the source of truth"],
       primaryCta: "Request early access",
       secondaryCta: { label: "Talk to us about early access", href: "/contact?interest=ship" },
       partOf: "kanbanos",
@@ -1715,72 +1855,73 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       focus: "omega",
       repo: "https://github.com/swcstudiospace/omes-bot",
       definition:
-        "Omega Prime is one Python process, package omega-prime 0.1.0, licensed AGPL-3.0-only. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes. Developers configure a single-seat desk from a skills folder, a tool roster and a prompt folder. Prime capabilities default off. It ships an MCP tool host and a Grok Bot template; that template is not proof of a connected Grok account or a published listing. The optional Red Team pack stays off unless switched on. Built by Spectrum Web Co in Sydney.",
+        "Omega Prime is one Python process, package omega-prime 0.1.0, licensed AGPL-3.0-only. Hermes and oh-my-pi run inside it as behaviour ports, with Prime Agent logic alongside them. Prime capabilities default off. It ships an MCP tool host and a Grok Bot template; that template is not proof of a connected Grok account or a published listing. Built by Spectrum Web Co in Sydney.",
       seo: {
-        title: "Omega Prime: Python Programming Agent",
+        title: "Omega Prime: One Python Process, AGPL-3.0-only",
         description:
-          "Omega Prime is one Python process, package omega-prime 0.1.0 under AGPL-3.0-only. Hermes and oh-my-pi are behaviour ports, and Prime capabilities default off.",
+          "Omega Prime is one Python process, package omega-prime 0.1.0, AGPL-3.0-only. Hermes and oh-my-pi run as behaviour ports; Prime capabilities default off.",
       },
       faq: [
         {
           q: "How does Omega Prime relate to Hermes and oh-my-pi?",
-          a: "Hermes and oh-my-pi are behaviour ports inside Omega Prime, not imported upstream runtimes. Omega Prime does not consolidate or import the Hermes runtime. It is one Python process, package omega-prime 0.1.0, licensed AGPL-3.0-only. A developer works from a single desk rather than wiring a separate runtime and harness together by hand. The code is on GitHub.",
-        },
-        {
-          q: "How do I configure Omega Prime with skills, tools and prompts?",
-          a: "Omega Prime is configured by pointing it at three things: a skills folder, a tool roster and a prompt folder. Together they define the desk, meaning what the agent knows how to do, which tools it is allowed to call and how it is instructed. Because the configuration is plain files rather than settings buried in a dashboard, a desk can be read end to end, versioned alongside your code, reviewed in a pull request and shared across a team. Prime capabilities default off. It ships an MCP tool host and a Grok Bot template; that template is not proof of a connected Grok account or a published listing. The optional Red Team pack stays off unless switched on.",
+          a: "Omega Prime runs Hermes and oh-my-pi inside one Python process, package omega-prime 0.1.0. Hermes provides the conversation loop and oh-my-pi provides the harness, both as behaviour ports. Prime Agent logic sits alongside them as a Rust workspace pinned in the repository as a read-only submodule.",
         },
         {
           q: "What is the Omega Prime package version and licence?",
-          a: "The package is omega-prime 0.1.0, licensed AGPL-3.0-only. Prime capabilities default off, and the optional Red Team pack stays off unless switched on. The code is on GitHub. Teams evaluating it should pin a known commit, review changes before upgrading and keep the tool roster limited to what each task needs.",
+          a: "The package is omega-prime 0.1.0, licensed AGPL-3.0-only. The licence is in the LICENSE file, and the package metadata is in pyproject.toml, both in the repository on GitHub.",
         },
         {
-          q: "What does the Omega Prime Grok Bot template mean?",
-          a: "Omega Prime ships an MCP tool host and a Grok Bot template. That template is not proof of a connected Grok account or a published listing. It is a starting desk, not evidence that an account is linked or that a listing has been published. Prime capabilities still default off, and the optional Red Team pack stays off unless switched on.",
+          q: "How many tools does Omega Prime have?",
+          a: "Omega Prime lists 121 tools (pending count; the generated catalogue lists 168). The catalogue has 168 entries, and 14 of them are optional Red Team tools that stay off unless switched on.",
         },
         {
-          q: "Should I use Omega Prime or Agent Swarm?",
-          a: "Choose Omega Prime when one developer wants a single, configurable programming agent, and Agent Swarm when a team needs 15 specialised agents, A01 to A15, coordinated across the software lifecycle. Omega Prime is one Python process: a single-seat desk driven by skills, tools and prompts, with Hermes and oh-my-pi as behaviour ports rather than imported upstream runtimes. Agent Swarm uses signed handoffs, fail-closed gates and human escalation. Its code is public on GitHub and the repository does not ship a licence. Omega Prime is licensed AGPL-3.0-only.",
+          q: "Are Prime capabilities and the Red Team pack on by default?",
+          a: "No. Prime capabilities default off, and the optional Red Team pack stays off unless switched on. Verification gates run in an OpenShell sandbox when sandboxing is enabled, under a policy file. With no sandbox binary, gates fail closed (sandbox_unavailable).",
+        },
+        {
+          q: "Does Omega Prime connect to Grok Bot?",
+          a: "Omega Prime ships a Grok Bot template. That template is not proof of a connected Grok account or a published listing. Grok Bot connection pending owner confirmation.",
         },
       ],
       tag: "AGPL-3.0-only · 0.1.0",
       status: "open",
-      category: "SI · Programming agent",
-      blurb: "One Python process and a configurable desk. Hermes and oh-my-pi are behaviour ports, and Prime capabilities default off.",
+      category: "SI · Python agent",
+      blurb: "One Python process with Hermes and oh-my-pi as behaviour ports. Prime capabilities default off, and the Red Team pack stays off unless switched on.",
       pitch:
-        "Omega Prime gives a developer one Python process for agentic programming: your skills, your tools and your prompts. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes. Prime capabilities default off, and the optional Red Team pack stays off unless switched on.",
-      highlights: ["One Python process, package omega-prime 0.1.0", "Hermes and oh-my-pi as behaviour ports", "Prime capabilities off unless switched on"],
+        "Omega Prime is one Python process, package omega-prime 0.1.0, licensed AGPL-3.0-only. It runs Hermes and oh-my-pi as behaviour ports, with Prime Agent logic alongside them, and it ships an MCP tool host. Prime capabilities default off, and the Grok Bot template is not proof of a connected Grok account or a published listing.",
+      highlights: ["One Python process, package omega-prime 0.1.0", "121 tools (pending count; the generated catalogue lists 168)", "Prime capabilities default off; Red Team pack optional"],
       aboutTitle: "What is Omega Prime?",
       about:
-        "Omega Prime is one Python process, licensed AGPL-3.0-only. A developer configures a desk once, with skills, tools and prompts. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes. The code is on GitHub.",
+        "Omega Prime is one Python process, licensed AGPL-3.0-only. Hermes and oh-my-pi run inside it as behaviour ports, and its Prime Agent logic is a Rust workspace pinned in the repository as a read-only submodule. Prime capabilities default off. The code is on GitHub.",
       sections: [
         {
-          eyebrow: "One desk",
-          title: "One process, one seat.",
-          body: "Omega Prime is one Python process. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes, and Omega Prime does not consolidate or import the Hermes runtime. Prime capabilities default off.",
-          points: ["Package omega-prime 0.1.0", "Behaviour ports, not imported runtimes", "AGPL-3.0-only"],
+          eyebrow: "One process",
+          title: "One Python process.",
+          body: "Omega Prime is package omega-prime 0.1.0, one Python process. Hermes runs its conversation loop and oh-my-pi runs its harness, both as behaviour ports, with Prime Agent logic alongside them.",
+          points: ["Package omega-prime 0.1.0", "Hermes (conversation loop) and oh-my-pi (harness)", "Prime Agent logic pinned as a read-only submodule"],
         },
         {
-          eyebrow: "Configure",
-          title: "Skills, tools, prompts.",
-          body: "Point Omega Prime at a skills folder, a tool roster and a prompt folder. The desk is defined by plain files you can read end to end, version alongside your code, review in a pull request and share with your team. It ships an MCP tool host and a Grok Bot template; that template is not proof of a connected Grok account or a published listing.",
-          points: ["Skills folder", "Tool roster and MCP tool host", "Prompt folder"],
+          eyebrow: "Tools",
+          title: "An MCP tool host.",
+          body: "Omega Prime ships an MCP tool host. Its tool count is 121 tools (pending count; the generated catalogue lists 168), and 14 of the catalogue’s entries are optional Red Team tools that stay off unless switched on.",
+          points: ["MCP tool host", "121 tools (pending count; the generated catalogue lists 168)", "14 optional Red Team tools, off unless switched on"],
         },
         {
-          eyebrow: "Run a task",
-          title: "One seat, start to finish.",
-          body: "A programming task starts at the seat and runs in one Python process, drawing on the skills, tools and prompts you configured. Hermes and oh-my-pi are behaviour ports behind that desk, not separate upstream runtimes you have to wire together. The optional Red Team pack stays off unless switched on.",
-          points: ["One Python process", "Your skills, tools and prompts on every task", "Red Team pack off unless switched on"],
+          eyebrow: "Gates and surfaces",
+          title: "Gates fail closed.",
+          body: "Verification gates run in an OpenShell sandbox when sandboxing is enabled, under a policy file. With no sandbox binary, gates fail closed (sandbox_unavailable). Prime reports session state to herdr panes. Concurrent runs in herdr (pending).",
+          points: ["OpenShell sandbox under a policy file", "Gates fail closed without a sandbox binary", "Concurrent runs in herdr (pending)"],
         },
         {
           eyebrow: "Status",
-          title: "Prime capabilities default off.",
-          body: "Omega Prime is package omega-prime 0.1.0, licensed AGPL-3.0-only. Prime capabilities default off. The Grok Bot template is not proof of a connected Grok account or a published listing. The code is on GitHub.",
+          title: "Off by default, pending where marked.",
+          body: "Prime capabilities default off. The Grok Bot template ships, but it is not proof of a connected Grok account or a published listing. Grok Bot connection pending owner confirmation. Omega Prime installs a Notion task dashboard from a template. A standalone dashboard UI (pending).",
+          points: ["Prime capabilities default off", "Grok Bot connection pending owner confirmation", "Standalone dashboard UI (pending)"],
         },
       ],
       audienceTitle: "For developers who want one clean desk.",
-      audience: "Omega Prime is for developers who want a single, configurable programming agent they can read end to end, with its behaviour defined in files rather than hidden in a dashboard.",
-      audienceList: ["Python developers building with agents", "Teams that want Hermes and oh-my-pi as behaviour ports", "Engineers who prefer files to dashboards"],
+      audience: "Omega Prime is for developers who want one Python process for agent work, with Hermes and oh-my-pi as behaviour ports and Prime capabilities switched on only when they choose.",
+      audienceList: ["Python developers building with agents", "Teams that want Hermes and oh-my-pi as behaviour ports", "Engineers who want capabilities off until they switch them on"],
       primaryCta: "View the repo on GitHub",
       url: "https://github.com/swcstudiospace/omes-bot",
       secondaryCta: { label: "Talk to us about agentic delivery", href: "/contact?interest=ship" },
@@ -1793,77 +1934,159 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
       focus: "think",
       repo: "https://github.com/swcstudiospace/claude-ultrathink",
       definition:
-        "Ultrathink is an open-source planning plugin for SI (Super Intelligence) coding agents, published as claude-ultrathink, that rewrites each prompt into an XML spec with a dependency graph, builds a graph of thought with parallel execution waves and asks clarifying questions before the agent writes code. Built by Spectrum Web Co in Sydney.",
+        "Ultrathink is a planning tool for SI (Super Intelligence) coding agents. It rewrites each non-trivial prompt into an XML spec, builds a graph of thought that ends in parallel waves, and asks up to four clarifying questions before code is written. It is published as claude-ultrathink under AGPL-3.0-or-later. Built by Spectrum Web Co in Sydney.",
       seo: {
         title: "Ultrathink: Planning for SI Coding Agents",
         description:
-          "Ultrathink plans before SI coding agents code: XML specs, dependency graphs, parallel waves and clarifying questions for Claude Code, Grok Build and more.",
+          "Ultrathink rewrites each prompt into an XML spec, builds a graph of thought with parallel waves and asks up to four clarifying questions. AGPL-3.0-or-later.",
       },
       faq: [
         {
-          q: "How does Ultrathink plan prompts before coding starts?",
-          a: "Ultrathink intercepts your prompt through the host agent’s hooks before the coding agent acts on it. It rewrites the request into an XML spec with a dependency graph, expands that spec into a graph of thought organised into parallel execution waves, and drafts clarifying questions about anything ambiguous. The resulting plan is handed to your agent, so Claude Code or another host starts from a structured brief instead of a one-line instruction.",
+          q: "How does Ultrathink plan a prompt before coding starts?",
+          a: "Ultrathink rewrites each non-trivial prompt into an XML spec. It builds a graph of thought from that spec, and the graph ends in parallel execution waves. Up to four clarifying (HITL) questions are asked before code is written, so ambiguity is settled first. Ultrathink also mints the Graph ID that Agent Substrate uses as its task key.",
         },
         {
-          q: "Which coding agents does Ultrathink support?",
-          a: "Ultrathink supports Claude Code, Grok Build, Hermes Agent, Muse, Omp and Prime Agent. Planning runs through a supported planning engine you configure, such as the Claude CLI or Grok. The package version is 1.4.0, while the only GitHub Release is still v0.3.0. Bun 1.2 or newer is the engine requirement. Because the plugin is linked into each host’s plugin directory, one installation pattern covers every supported agent your team uses. Inside KanbanOS, Ultrathink is the planning layer.",
+          q: "Which coding agents does Ultrathink run in?",
+          a: "Ultrathink runs in Claude Code, Grok Build, Hermes Agent, Muse Code, Omp and Prime Agent. A native Grok Bot host exists at bin/ultrathink-grokbot, but its compatibility is not verified. GPT Dot is pending.",
         },
         {
-          q: "How do I install and configure Ultrathink?",
-          a: "Install Ultrathink by cloning the claude-ultrathink repository from GitHub and linking it into each host agent’s plugin directory. You need Bun 1.2 or newer and a supported planning engine, such as the Claude CLI or Grok. Configuration lives in JSON files in ~/.config/ultrathink/, so the setup is plain text you can version and reproduce across machines. When a prompt does not need planning, skip it with the /ultrathink-quick command or a raw: prefix, and the message goes straight through to your agent unchanged.",
+          q: "What does tracking add in Notion and Linear?",
+          a: "With tracking on, each prompt gets one Notion Task row on the Agent Task Graph board. Each graph node gets a Linear issue and a Notion Issue row, and each rationale step gets a Linear sub-issue and a Notion Sub-Issue row. A node’s Linear issue is blocked by the issues of the nodes it depends on. Greptile-gated shipping is optional.",
         },
         {
-          q: "What is Ultrathink’s licence, and which version is published?",
-          a: "Ultrathink is free software licensed under AGPL-3.0-or-later. The package version is 1.4.0, while the only GitHub Release is still v0.3.0. Use /ultrathink-quick or the raw: prefix for trivial requests that do not need a plan. If you modify Ultrathink and offer it to others over a network, review the AGPL’s source-availability terms first.",
+          q: "What has Ultrathink produced in our own tracker?",
+          a: "In one graph in our tracker, Ultrathink produced 8 node issues and 57 sub-issues. That is a single graph, shown as an example.",
         },
         {
-          q: "How does Ultrathink connect to Linear, Notion and PR review?",
-          a: "Ultrathink can optionally sync planned tasks to Linear and Notion, so the plan your agent works from is visible in the trackers your team already uses. Its Ship flow then carries the work past the code: it automates pull request creation, runs a Greptile code review and handles the merge. Inside KanbanOS, Ultrathink is the planning layer, where one Graph ID follows each request across the board, Linear and Notion. Teams that do not need tracking or the Ship flow can leave both switched off and use Ultrathink purely for planning.",
+          q: "What licence and version is Ultrathink on?",
+          a: "Ultrathink is licensed AGPL-3.0-or-later, as stated in the LICENSE file in the repository. The package version is 1.4.0, and the latest GitHub release is v0.3.0.",
         },
       ],
-      tag: "Open source · v1.4.0",
+      tag: "AGPL-3.0-or-later · 1.4.0",
       status: "open",
-      category: "SI · Planning plugin",
-      blurb: "Specs, dependency graphs, clarifying questions and parallel waves before your coding agent writes a line.",
+      category: "SI · Planning tool",
+      blurb: "Rewrites each prompt into an XML spec, builds a graph of thought with parallel waves and asks clarifying questions before code is written.",
       pitch:
-        "Ultrathink gives SI coding agents a plan to work from. Prompts become XML specs, specs become a graph of thought with parallel waves, and the clarifying questions are asked up front. An optional Ship flow takes the result through to a reviewed, merged pull request, with tasks tracked in Linear and Notion.",
-      highlights: ["Prompt to XML spec and dependency graph", "Graph-of-thought parallel execution waves", "Ship flow: PR, Greptile review and merge"],
+        "Ultrathink gives SI coding agents a plan before they write code. Each non-trivial prompt becomes an XML spec, the spec becomes a graph of thought that ends in parallel waves, and up to four clarifying questions are asked first. With tracking on, prompts, graph nodes and rationale steps get rows and issues in Notion and Linear.",
+      highlights: [
+        "XML specs and a graph of thought with parallel waves",
+        "Up to four clarifying (HITL) questions before code",
+        "Optional tracking in Notion and Linear, and Greptile-gated shipping",
+      ],
       aboutTitle: "What is Ultrathink?",
       about:
-        "Ultrathink is the planning layer in KanbanOS, released as an open-source plugin under AGPL-3.0-or-later. The package version is 1.4.0, and the only GitHub Release is still v0.3.0. It sits in front of the coding agent you already use, including Claude Code, Grok Build, Hermes Agent, Muse, Omp and Prime Agent, and makes sure the work is understood before it is started.",
+        "Ultrathink is published as claude-ultrathink under AGPL-3.0-or-later, with the LICENSE file in the repository. The package version is 1.4.0, and the latest GitHub release is v0.3.0. It runs in Claude Code, Grok Build, Hermes Agent, Muse Code, Omp and Prime Agent, and it mints the Graph ID that Agent Substrate uses as its task key.",
       sections: [
         {
           eyebrow: "Plan",
           title: "Every prompt becomes a spec.",
-          body: "Hooks intercept your prompt before the coding agent acts on it and rewrite it into an XML spec with a dependency graph: what has to be built, in what order, and what depends on what. Your agent receives a structured brief, not a one-line instruction.",
-          points: ["Hook-based interception", "XML specs", "Dependency graphs"],
+          body: "Each non-trivial prompt is rewritten into an XML spec. The spec is expanded into a graph of thought that ends in parallel execution waves.",
+          points: ["XML spec for each non-trivial prompt", "Graph of thought", "Parallel execution waves"],
         },
         {
           eyebrow: "Ask",
-          title: "Questions first.",
-          body: "Clarifying questions are drafted and put to you before work starts, so ambiguity is settled once instead of rediscovered halfway through a run and paid for in rework.",
+          title: "Up to four questions first.",
+          body: "Ultrathink asks up to four clarifying (HITL) questions before any code is written, so ambiguity is settled before the work starts.",
         },
         {
-          eyebrow: "Waves",
-          title: "A graph of thought, run in parallel.",
-          body: "The spec is expanded into a graph of thought organised into parallel execution waves. Tasks with no dependency on each other share a wave and can run in parallel, while tasks that depend on earlier work fall into later waves. The agent works through a plan with a visible shape instead of improvising one step at a time.",
-          points: ["Graph of thought", "Parallel execution waves", "Dependencies resolved before work starts"],
+          eyebrow: "Track",
+          title: "Notion and Linear, when tracking is on.",
+          body: "With tracking on, each prompt gets one Notion Task row on the Agent Task Graph board. Each graph node gets a Linear issue and a Notion Issue row, and each rationale step gets a Linear sub-issue and a Notion Sub-Issue row. A node’s Linear issue is blocked by the issues of the nodes it depends on.",
+          points: ["One Notion Task row per prompt", "Linear issue and Notion Issue per graph node", "Blocked by the nodes it depends on"],
         },
         {
-          eyebrow: "Ship",
-          title: "From plan to merged PR.",
-          body: "The optional Ship flow automates pull request creation, runs a Greptile code review and handles the merge. Linear and Notion integrations keep tasks in step with the plan, so the tracker reflects what the agent is actually doing.",
+          eyebrow: "Hosts and shipping",
+          title: "Where it runs.",
+          body: "Ultrathink runs in Claude Code, Grok Build, Hermes Agent, Muse Code, Omp and Prime Agent. A native Grok Bot host exists, but its compatibility is not verified. GPT Dot is pending. Greptile-gated shipping is optional.",
+          points: ["Hosts: Claude Code, Grok Build, Hermes Agent, Muse Code, Omp, Prime Agent", "Grok Bot host: compatibility not verified", "GPT Dot (pending)"],
         },
       ],
       audienceTitle: "For anyone who has watched an agent guess.",
-      audience: "Ultrathink is for developers and engineering teams who want SI coding agents to plan, ask and then execute, with the plan visible in the tools the team already uses.",
-      audienceList: ["Claude Code and Grok Build users", "Teams tracking work in Linear or Notion", "Leads who want pull requests reviewed before merge", "Anyone tired of rework from vague prompts"],
+      audience: "Ultrathink is for developers and engineering teams who want SI coding agents to plan and ask before they write code, with tracking in Notion and Linear when they want it.",
+      audienceList: ["Claude Code and Grok Build users", "Teams tracking work in Linear or Notion", "Teams that want Greptile-gated shipping", "Anyone tired of rework from vague prompts"],
       primaryCta: "View the repo on GitHub",
       url: "https://github.com/swcstudiospace/claude-ultrathink",
       secondaryCta: { label: "Talk to us about agentic delivery", href: "/contact?interest=ship" },
       license: { name: "AGPL-3.0-or-later", url: "https://www.gnu.org/licenses/agpl-3.0.html" },
       version: "1.4.0",
       partOf: "kanbanos",
+    },
+    {
+      slug: "realm",
+      name: "Realm",
+      focus: "realm",
+      repo: "https://github.com/swcstudiospace/realm",
+      definition:
+        "Realm is the agent sandbox of the USSR Stack, alongside Ultrathink, Agent Substrate and Agent Swarm. It runs an agent’s execution and file mutations inside a digest-pinned rootless Podman container running NVIDIA OpenShell, which runs AgentOS. The code is public on GitHub with no licence yet, and Realm is in build. Built by Spectrum Web Co in Sydney.",
+      seo: {
+        title: "Realm: Agent Sandbox for the USSR Stack",
+        description:
+          "Realm runs agent execution and file changes inside a sandbox: a rootless Podman container running NVIDIA OpenShell. In build, public code, no licence yet.",
+      },
+      faq: [
+        {
+          q: "What is Realm?",
+          a: "Realm is the agent sandbox of the USSR Stack, alongside Ultrathink, Agent Substrate and Agent Swarm. It runs an agent’s execution and file mutations inside a sandbox. Realm is greenfield and in build, and no v1 requirement is validated yet.",
+        },
+        {
+          q: "How does Realm sandbox an agent?",
+          a: "Realm runs an agent’s execution and file mutations inside a digest-pinned rootless Podman container, which runs NVIDIA OpenShell and AgentOS. A TypeScript client reaches Anda Engine components. Podman is the only supported container engine in v1.",
+        },
+        {
+          q: "What happens when the policy requires the realm?",
+          a: "Every file mutation lands inside the realm or fails closed. Advisory policy is the default, and fail-closed is opt-in.",
+        },
+        {
+          q: "How do I reach Realm?",
+          a: "Realm has three surfaces. An Omp plugin autostarts per session and shows whether the realm is active or disconnected. A standalone CLI runs a long-running local daemon, with up, down, status and doctor commands. The third surface is MCP and ACP.",
+        },
+        {
+          q: "Which platforms does Realm support, and what is its licence?",
+          a: "Linux is the only verified target. The code is public on GitHub at github.com/swcstudiospace/realm, and the repository has no licence yet.",
+        },
+      ],
+      tag: "In build · Public code, no licence yet",
+      status: "build",
+      category: "SI · Agent sandbox",
+      blurb: "The agent sandbox of the USSR Stack. Every file change lands inside the realm or fails closed when the policy requires it.",
+      pitch:
+        "Realm is the agent sandbox of the USSR Stack. It runs an agent’s execution and file mutations inside a digest-pinned rootless Podman container running NVIDIA OpenShell, and it is reached through an Omp plugin, a standalone CLI with a local daemon, and MCP and ACP surfaces. Realm is in build, and Linux is the only verified target.",
+      highlights: ["Execution and file mutations inside a sandbox", "Omp plugin, standalone CLI, MCP and ACP surfaces", "Linux verified; Podman the only engine in v1"],
+      aboutTitle: "What is Realm?",
+      about:
+        "Realm is the agent sandbox of the USSR Stack. It is greenfield and in build, and no v1 requirement is validated yet. The code is public on GitHub, and the repository has no licence yet.",
+      sections: [
+        {
+          eyebrow: "Sandbox",
+          title: "Execution inside the realm.",
+          body: "Realm runs an agent’s execution and file mutations inside a digest-pinned rootless Podman container. NVIDIA OpenShell runs inside it and runs AgentOS, and a TypeScript client reaches Anda Engine components.",
+          points: ["Digest-pinned rootless Podman container", "NVIDIA OpenShell running AgentOS", "TypeScript client to Anda Engine components"],
+        },
+        {
+          eyebrow: "Surfaces",
+          title: "Three ways in.",
+          body: "An Omp plugin autostarts per session and shows whether the realm is active or disconnected. A standalone CLI with a long-running local daemon offers up, down, status and doctor. MCP and ACP surfaces complete the set.",
+          points: ["Omp plugin, autostarts per session", "Standalone CLI with a local daemon", "MCP and ACP surfaces"],
+        },
+        {
+          eyebrow: "The rule",
+          title: "Land inside, or fail closed.",
+          body: "When the policy requires the realm, every file mutation lands inside it or fails closed. Advisory policy is the default, and fail-closed is opt-in.",
+          points: ["Advisory policy by default", "Fail-closed is opt-in", "Every file mutation lands inside or fails closed"],
+        },
+        {
+          eyebrow: "Status",
+          title: "In build, Linux first.",
+          body: "Realm is greenfield and in build, and no v1 requirement is validated yet. Linux is the only verified target, and Podman is the only supported container engine in v1. The code is public on GitHub, with no licence yet.",
+          points: ["Public code · no licence yet", "Linux is the only verified target", "Podman is the only supported engine in v1"],
+        },
+      ],
+      audienceTitle: "For teams that want agent execution contained.",
+      audience: "Realm is for teams that want an agent’s execution and file changes kept inside a sandbox, with a policy that can require the realm. Linux is the only verified target today.",
+      audienceList: ["Teams running agents that change files", "Platform teams that want execution kept inside a sandbox", "Teams that want an advisory policy now and fail-closed later", "Linux teams running Podman"],
+      primaryCta: "View the repo on GitHub",
+      url: "https://github.com/swcstudiospace/realm",
+      secondaryCta: { label: "Talk to us about agentic delivery", href: "/contact?interest=ship" },
     },
   ],
 };

@@ -52,7 +52,7 @@ export const deck = {
       { when: "Dec 2025 – Feb 2026", what: "Research phase: CognitiveOSx, Supercompute, aicompanion. First agent runtimes." },
       { when: "Aug 2026", what: "Collective forms around agents: ai-agency, clipping-dashboard (ClippyOS origin), Aimee Codes CLI." },
       { when: "Sep 2026", what: "Programming Desk, Grokrouter, PumpGrok and Auctioning ship. ClippyOS goes live. spectrumweb.co launches 30 Sep." },
-      { when: "Oct 2026", what: "Agent Swarm, Ultrathink and Omega open-sourced. Omega Prime registered as a bounty worker on Superteam Earn. Daytona application." },
+      { when: "Oct 2026", what: "Ultrathink and Omega open-sourced under AGPL. Agent Swarm published as public code, licence pending. Omega Prime registered as a bounty worker on Superteam Earn. Daytona application." },
       { when: "Q4 2026", what: "Fleet Fund and Bounty Bots launch on Solana. Agent Substrate moves to Daytona (month 1)." },
       { when: "Q1 2027", what: "FacelessOS and DropShipOS launch. Agent Swarm and Omega verification run fully in parallel (month 4–6)." },
       { when: "Q2 2027", what: "KanbanOS hosted for paying customers, one sandbox per card (months 7–9)." },

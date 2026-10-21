@@ -87,5 +87,5 @@ export function EngineStage({ rig = "engine", labels = [], steps, mode, spec, va
 export const rotorLabels: StageLabel[] = [
   { key: "rotor-0", text: "Ship a Product" },
   { key: "rotor-1", text: "Recruiting" },
-  { key: "rotor-2", text: "Social Narratives · soon" },
+  { key: "rotor-2", text: "Social Narratives · live" },
 ];

@@ -40,7 +40,7 @@ export const omegaStates: StateTable = {
     spin: { aperture: 60 },
     labels: ["arch", "seat"],
   }),
-  s0: st("Two projects", [10, -7, 21, 2.7], {
+  s0: st("One Python process", [10, -7, 21, 2.7], {
     formation: "omega:conduit",
     glow: 1.9,
     light: 11,

@@ -9,18 +9,18 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata({ ...tools.seo, path: "/tools" });
 
 const labels = [
-  { key: "beacon", text: "Toolbench" },
+  { key: "sandbox", text: "Realm" },
   { key: "orchestrator", text: "Agent Swarm" },
   { key: "substrate", text: "Agent Substrate" },
   { key: "harness", text: "Omega Prime" },
   { key: "spec", text: "Ultrathink" },
 ];
 
-const scenes: Record<string, string> = { swarm: "agents", substrate: "stack", omega: "desk", think: "plan" };
+const scenes: Record<string, string> = { swarm: "agents", substrate: "stack", omega: "desk", think: "plan", realm: "realm" };
 
 export default function ToolsPage() {
   return (
-    <SpinePage rig="tools" mode="Toolbench" labels={labels} label="Spectrum Web Co tools">
+    <SpinePage rig="tools" mode="USSR Stack" labels={labels} label="Spectrum Web Co tools">
       <JsonLd data={toolsSchema()} />
       <IntroChapter scene="hero" chapter="Tools" eyebrow="Tools" title={tools.headline}>
         <p className="lede" data-hero-item>

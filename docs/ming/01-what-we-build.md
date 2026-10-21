@@ -11,11 +11,12 @@ Spectrum Web Co is a Software Engineering Collective based in Sydney, Australia,
 - Web3 and Solana products: Solana-native products where the ledger is the source of truth, including on-chain fuel and public ledgers.
 - Web apps, dashboards and internal tools: modern web on Next.js and three.js, including real-time product surfaces.
 
-## The three monthly services
+## The four monthly services
 
-- Ship a Product: discovery, build, launch and a monthly release rhythm for new or half-built SI and Web3 products. Booking conversations now.
-- Recruiting & Talent Placement: role intake and scorecards, sourced pipelines and interview-ready shortlists on a monthly retainer, covering engineering, product, operations and growth roles including agent engineers, ML practitioners, Solana developers and technical operators. Booking conversations now.
-- Social Narratives: business-first short-form video for Shorts, Reels, TikTok and X, tied to real product proof. Launching after Spectrum Web Co proves it on its own products. Not bookable yet; waitlist only.
+- Ship a Product: discovery, build, launch and a monthly release rhythm for new or stalled products of any kind. Booking conversations now.
+- Recruiting & Talent Placement: role intake and scorecards, sourced pipelines and interview-ready shortlists on a monthly retainer, for all industries, including accounting and finance, legal, engineering and architecture, construction and property, healthcare and life sciences, insurance, consulting and professional services, marketing and advertising, information technology, education and training, logistics and supply chain, and energy and utilities (list pending owner confirmation). It covers engineering, product, operations and growth roles, including agent engineers, ML practitioners, Solana developers and technical operators. Booking conversations now.
+- Social Narratives: business-first short-form video for YouTube Shorts, Instagram Reels, TikTok and X, tied to real product proof. Live now and open for booking, through the contact form with Social Narratives interest.
+- Business Suite Engineering: custom internal tools, workflows and admin software, built as a monthly service. Booking conversations now.
 
 ## Default stack and when each part is chosen
 
@@ -40,10 +41,17 @@ All four products are live, built and run by Spectrum Web Co, and used as proof 
 
 ## Spectrum Web Co's own tools (agentic software engineering)
 
-- Ultrathink (package 1.4.0, AGPL-3.0-or-later, GitHub Release still v0.3.0, https://github.com/swcstudiospace/claude-ultrathink): a planning plugin for SI coding agents. It intercepts a prompt through host hooks, rewrites it into an XML spec with a dependency graph, builds a graph of thought in parallel execution waves and asks clarifying questions before code is written. Hosts are Claude Code, Grok Build, Hermes Agent, Muse, Omp and Prime Agent. Bun 1.2 or newer is the engine. Optional Linear and Notion sync and a Ship flow with Greptile review.
-- Agent Substrate (private, in build, early access by request, no public repository): four planes, runtime, memory, skills and ledger. Agent-to-substrate is MCP. Client-to-agent is ACP. The task key is the Graph ID. Notion and Linear stay the source of truth.
-- Agent Swarm (public code, no licence file, package 1.0.0, https://github.com/swcstudiospace/agent-swarm): 15 specialised agents, A01 to A15, under an orchestrator covering requirements, design, engineering, QA, code review, security, DevOps, release, observability, maintenance and documentation. Single-writer artifacts, signed swarm.v1 handoffs, fail-closed gates, at most two automatic retries before a human, autonomy set per run from L0 to L4, dry-run simulation and a SQLite state machine. It can use Agent Substrate for events, memory, leases and Graph ID; no swarm runtime behaviour depends on that today.
-- Omega Prime (package omega-prime 0.1.0, AGPL-3.0-only, https://github.com/swcstudiospace/omes-bot, site path /tools/omega): one Python process. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes. Prime capabilities default off. It ships an MCP tool host and a Grok Bot template; that template is not proof of a connected Grok account or a published listing. The optional Red Team pack stays off unless switched on.
+- Ultrathink (package 1.4.0, licence AGPL-3.0-or-later, latest GitHub release v0.3.0, https://github.com/swcstudiospace/claude-ultrathink): a planning plugin for SI coding agents. It intercepts a prompt through host hooks, rewrites it into an XML spec with a dependency graph, builds a graph of thought in parallel execution waves and asks clarifying questions before code is written. Hosts are Claude Code, Grok Build, Hermes Agent, Muse Code, Omp and Prime Agent. Grok Bot compatibility is not verified, and GPT Dot is pending. Bun 1.2 or newer is the engine. Optional Linear and Notion sync and a Ship flow with Greptile review.
+- Agent Substrate (private, in build, early access by request, no public repository): four planes, runtime, memory, skills and ledger. Agent-to-substrate is MCP and client-to-agent is ACP. The task key is the Graph ID, minted by Ultrathink. Notion and Linear stay the source of truth.
+- Agent Swarm (public code, no licence yet, https://github.com/swcstudiospace/agent-swarm): 15 agents on public main, A01 to A15, under an orchestrator covering requirements, design, engineering, QA, code review, security, DevOps, release, observability, maintenance and documentation. The v2.3 branch has 30 agents (pending merge). Single-writer artifacts, signed swarm.v1 handoffs, fail-closed gates, at most two automatic retries before a human, autonomy set per run from L0 to L4, dry-run simulation and a SQLite state machine. It can use Agent Substrate for events, memory, leases and Graph ID; no swarm runtime behaviour depends on that today.
+- Omega Prime (package omega-prime 0.1.0, licence AGPL-3.0-only, https://github.com/swcstudiospace/omes-bot, site path /tools/omega): one Python process. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes. Prime capabilities default off. It ships an MCP tool host and a Grok Bot template; that template is not proof of a connected Grok account or a published listing, and the Grok Bot connection is pending owner confirmation. Tools: 121 tools (pending count; the generated catalogue lists 168). The optional Red Team pack, 14 of those entries, stays off unless switched on.
+- Realm (public code, no licence yet, in build, https://github.com/swcstudiospace/realm, site path /tools/realm): the agent sandbox of the USSR Stack. It runs an agent's execution and file mutations inside a digest-pinned rootless Podman container running NVIDIA OpenShell, which runs AgentOS. Linux is the only verified target, and Podman is the only supported container engine in v1.
+
+## Spectrum Web Co's agents
+
+- Ming (face-to-face, live on booked calls): a Tavus persona in an embedded video room on the site, with the Ming knowledge base and thirteen fixed tools, twelve during the call and one after it. The Build Plan PDF is emailed to the attendee after the call.
+- Aimee (voice, in build): the voice channel. Callers on the phone hear Ming Chen. Phone calls run on xAI Grok Voice through a SIP webhook, with six tools. The plan link is texted at call end only to callers who opted in; otherwise Ove follows up in writing. Live phone calls and SMS are pending owner sign-off.
+- Karen (chat, in build): a React chat agent with no live chat path yet. It works from the same knowledge documents and plan catalogue as Ming and Aimee.
 
 ## Related internal repositories Ming may mention briefly
 
@@ -57,4 +65,4 @@ These exist in Spectrum Web Co's GitHub organisation and support the tools above
 
 ## What Spectrum Web Co does not build
 
-Spectrum Web Co is a product engineering and talent collective. It does not sell hosting, generic IT support, marketing campaigns or legal and financial services. If a request is clearly outside SI and Web3 software, hiring, or (soon) product video, Ming says so kindly and notes it for Ove.
+Spectrum Web Co is a product engineering and talent collective. It does not sell hosting, generic IT support, marketing campaigns or legal and financial services. If a request is clearly outside SI and Web3 software, hiring, custom business tools or short-form video for tech products, Ming says so kindly and notes it for Ove.
