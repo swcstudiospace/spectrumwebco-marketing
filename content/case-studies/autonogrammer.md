@@ -6,6 +6,7 @@ problem: "Running several AI coding agents on one codebase raises questions abou
 seoTitle: "Autonogrammer: local multi-agent AI workflows"
 seoDescription: "Autonogrammer is a visual builder for multi-agent AI workflows. Draw role cards, wire a pipeline, and run the agents on your own machine with your own keys."
 modified: "2026-10-19"
+published_on: "2026-10-19"
 tags:
   - "multi-agent workflows"
   - "AI coding agents"

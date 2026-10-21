@@ -483,6 +483,7 @@ export function caseStudySchema(study: ProductCaseStudy) {
       url,
       mainEntityOfPage: url,
       image: { "@type": "ImageObject", url: `${url}/opengraph-image`, width: 1200, height: 630 },
+      ...(study.publishedOn ? { datePublished: study.publishedOn } : {}),
       dateModified: study.modified,
       inLanguage: LANGUAGE,
       keywords: study.tags.join(", "),

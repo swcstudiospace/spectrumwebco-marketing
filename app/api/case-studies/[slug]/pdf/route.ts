@@ -1,4 +1,3 @@
-import { notFound } from "next/navigation";
 import { getProductCaseStudy } from "@/lib/product-case-studies";
 import { renderCaseStudyPdf } from "@/lib/case-study-pdf";
 
@@ -11,8 +10,9 @@ export async function GET(
   const { slug } = await params;
   const study = getProductCaseStudy(slug);
 
+  // Explicit 404: a route handler must not depend on notFound() to produce the status code.
   if (!study) {
-    notFound();
+    return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   }
 
   try {
@@ -30,5 +30,3 @@ export async function GET(
     return new Response("PDF generation failed", { status: 500 });
   }
 }
-
-

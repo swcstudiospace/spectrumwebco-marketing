@@ -6,6 +6,7 @@ problem: "Teams want CLI-native programming on any surface. The omp engine runs 
 seoTitle: "OmpOS: a chat workspace built around the omp engine"
 seoDescription: "OmpOS is a chat-style workspace built around the omp engine. The contracts, tests, and CI exist. The runtime that launches omp sessions is planned."
 modified: "2026-10-20"
+published_on: "2026-10-20"
 tags:
   - "chat workspace"
   - "omp engine"

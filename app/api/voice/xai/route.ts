@@ -4,7 +4,7 @@ import { sendPlanLinkText, type Meeting } from "@/lib/meetings";
 import { applyPhoneTool, incomingCall, phoneSession, runPhoneSession, workflowStepsOrchestrator } from "@/lib/outbound-call";
 import { toolSecret, unauthorised } from "@/lib/tavus-tool-body";
 import { verifyWebhook } from "@/lib/webhook";
-import { resolveVoiceBearer, revalidateOnCall, sanitizeTTSInput, assertProvider, surfaceError, degradeFromError, isolateRuntimeCredentials } from "@/lib/xai-auth";
+import { resolveVoiceBearer, sanitizeTTSInput, surfaceError, degradeFromError, isolateRuntimeCredentials } from "@/lib/xai-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -144,7 +144,7 @@ export async function POST(request: Request) {
           }
           return { ok: true };
         },
-        onCleanup: async (st, logs) => {
+        onCleanup: async (st) => {
           await finish(st);
         },
       });

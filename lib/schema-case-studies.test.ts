@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseProductCaseStudy } from "@/lib/product-case-studies";
+import { parseProductCaseStudy, type CaseStudyRecord } from "@/lib/product-case-studies";
 import { caseStudySchema, caseStudiesIndexSchema } from "@/lib/schema";
 
 const minimalBody = `
@@ -44,6 +44,20 @@ describe("case study JSON-LD", () => {
     const encoding = article?.encoding as Record<string, string>;
     expect(encoding?.encodingFormat).toBe("application/pdf");
     expect(String(encoding?.contentUrl)).toContain("/api/case-studies/test-product/pdf");
+  });
+
+  it("emits datePublished from published_on and omits it when the study has none", () => {
+    const dated = parseProductCaseStudy("test-product", front.replace("modified: 2026-10-20\n", "modified: 2026-10-20\npublished_on: 2026-10-19\n") + minimalBody);
+    const undated = parseProductCaseStudy("test-product", front + minimalBody);
+    const articleOf = (study: CaseStudyRecord) => {
+      const graph = caseStudySchema(study) as { "@graph": Record<string, unknown>[] };
+      return graph["@graph"].find((n) => n["@type"] === "Article") as Record<string, unknown>;
+    };
+
+    expect(dated.publishedOn).toBe("2026-10-19");
+    expect(articleOf(dated).datePublished).toBe("2026-10-19");
+    expect(undated.publishedOn).toBeUndefined();
+    expect(articleOf(undated)).not.toHaveProperty("datePublished");
   });
 
   it("builds ItemList for the index", () => {

@@ -16,6 +16,7 @@ export type ProductCaseStudy = {
   seoTitle: string;
   seoDescription: string;
   modified: string;
+  publishedOn?: string;
   tags: string[];
   sources: CaseStudySource[];
   sections: CaseStudySection[];
@@ -36,6 +37,15 @@ const invalid = (slug: string, field: string, rule: string) => new Error(`Case s
 
 const text = z.string({ error: NON_EMPTY }).trim().min(1, { error: NON_EMPTY });
 
+// An unquoted YAML date parses to a Date at UTC midnight, so its ISO date is the authored day.
+const isoDate = z.preprocess(
+  (value) => (value instanceof Date && !Number.isNaN(value.getTime()) ? value.toISOString().slice(0, 10) : value),
+  z
+    .string({ error: DATE_RULE })
+    .regex(/^\d{4}-\d{2}-\d{2}$/, { error: DATE_RULE })
+    .refine((date) => !Number.isNaN(Date.parse(`${date}T00:00:00Z`)), { error: DATE_RULE }),
+);
+
 const frontmatterSchema = z.object({
   title: text,
   product: text,
@@ -43,14 +53,9 @@ const frontmatterSchema = z.object({
   problem: text,
   seoTitle: text.max(60, { error: "must be at most 60 characters" }),
   seoDescription: text.max(160, { error: "must be at most 160 characters" }),
-  // An unquoted YAML date parses to a Date at UTC midnight, so its ISO date is the authored day.
-  modified: z.preprocess(
-    (value) => (value instanceof Date && !Number.isNaN(value.getTime()) ? value.toISOString().slice(0, 10) : value),
-    z
-      .string({ error: DATE_RULE })
-      .regex(/^\d{4}-\d{2}-\d{2}$/, { error: DATE_RULE })
-      .refine((date) => !Number.isNaN(Date.parse(`${date}T00:00:00Z`)), { error: DATE_RULE }),
-  ),
+  modified: isoDate,
+  // Optional so a study without a recorded first-publication date still loads; the JSON-LD omits datePublished then.
+  published_on: isoDate.optional(),
   tags: z.array(z.string({ error: "must be an array of strings" }).trim(), { error: "must be an array of strings" }).nullish(),
   sources: z
     .array(z.object({ title: text, path: text }), { error: SOURCE_RULE })
@@ -99,6 +104,7 @@ export function parseProductCaseStudy(slug: string, source: string): CaseStudyRe
     seoTitle: front.seoTitle,
     seoDescription: front.seoDescription,
     modified: front.modified,
+    ...(front.published_on ? { publishedOn: front.published_on } : {}),
     tags: front.tags ?? [],
     sources: front.sources,
     sections: bodySections(slug, content),

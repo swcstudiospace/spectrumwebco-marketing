@@ -6,6 +6,7 @@ problem: "Offensive security work sits behind years of practice and expensive to
 seoTitle: "Purple Team: authorized AI-agent security testing"
 seoDescription: "Purple Team is an offensive-security framework for authorized testing. An AI agent drives recon and reporting with scope checks; exploits are in progress."
 modified: "2026-10-19"
+published_on: "2026-10-19"
 tags:
   - "offensive security"
   - "authorized testing"

@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Built visual-QA bundle committed by phase 28; minified output, not source.
+    ".planning/**/qa-harness/dist/**",
   ]),
 ]);
 

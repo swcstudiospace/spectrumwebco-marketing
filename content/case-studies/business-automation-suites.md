@@ -6,6 +6,7 @@ problem: "Teams that let AI agents contact candidates or change code need a boun
 seoTitle: "Business Automation Suites: Recruitment and Programming"
 seoDescription: "Business Automation Suites: a Recruitment Desk and a Programming Desk, built as code. Approval gates are explained, and open review items are listed."
 modified: "2026-10-20"
+published_on: "2026-10-20"
 tags:
   - "business automation"
   - "recruitment automation"

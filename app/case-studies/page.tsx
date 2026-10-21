@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CaseStudyCard } from "@/components/CaseStudyCard";
 import { JsonLd } from "@/components/JsonLd";
+import { PdfDownloadLink } from "@/components/PdfDownloadLink";
 import { getProductCaseStudies } from "@/lib/product-case-studies";
 import { caseStudiesIndexSchema } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
@@ -39,7 +40,12 @@ export default function CaseStudiesPage() {
           {count ? (
             <div className="post-list">
               {studies.map((study) => (
-                <CaseStudyCard key={study.slug} study={study} />
+                <div key={study.slug} className="case-study-entry">
+                  <CaseStudyCard study={study} />
+                  <PdfDownloadLink slug={study.slug} className="text-link case-study-entry__pdf">
+                    Download the {study.product} PDF
+                  </PdfDownloadLink>
+                </div>
               ))}
             </div>
           ) : (
@@ -52,5 +58,3 @@ export default function CaseStudiesPage() {
     </main>
   );
 }
-
-

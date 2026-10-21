@@ -365,7 +365,7 @@ export async function placeOutboundCall(to: string, meetingId: string, config: S
   try { assertProvider(process.env, !!runtimeConfig?.useHeavyProvider); } catch (e) { surfaceError(e, "place_provider"); }
   // step 2: prepare lock provider
   sm.transition("CONNECTING", { step: "PREPARE_LOCK_PROVIDER", hop: "dial_lock" });
-  try { prepareProviderLock(process.env, !!runtimeConfig?.useHeavyProvider); } catch (e) { /* degrade later */ }
+  try { prepareProviderLock(process.env, !!runtimeConfig?.useHeavyProvider); } catch { /* degrade later */ }
   sm.transition("CONNECTING", { hop: "dial", meetingId });
   const toNumber = e164(to);
   const fromNumber = e164(config.sender);
