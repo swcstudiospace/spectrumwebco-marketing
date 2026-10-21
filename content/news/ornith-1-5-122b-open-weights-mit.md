@@ -34,7 +34,7 @@ sources:
   - title: "Hugging Face API record for ornith-ai/Ornith-1.5-122B"
     url: https://huggingface.co/api/models/ornith-ai/Ornith-1.5-122B
   - title: "Hugging Face API listing of Ornith-1.5-122B repositories"
-    url: https://huggingface.co/api/models?author=ornith-ai&search=Ornith-1.5-122B
+    url: "https://huggingface.co/api/models?author=ornith-ai&search=Ornith-1.5-122B"
 faq:
   - q: "What is Ornith-1.5-122B?"
     a: "It is an open-weight mixture-of-experts model from the Hugging Face organisation ornith-ai. The model card calls it a 122B MoE model with a 262,144-token context and says the weights are under the MIT licence. Hugging Face lists the BF16 checkpoint as 125B parameters. The card does not say how many parameters are active per token. Ollama's changelog dates this 122B release to 20 October 2026."
