@@ -63,7 +63,7 @@ export const omegaStates: StateTable = {
     spin: { aperture: 540, runtime: 360, harness: -360 },
     labels: ["seat", "arch"],
   }),
-  s3: st("In development", [-34, -24, 23.5, 3.1], {
+  s3: st("Behaviour ports", [-34, -24, 23.5, 3.1], {
     blueprint: true,
     formation: "omega:build",
     glow: 0.9,

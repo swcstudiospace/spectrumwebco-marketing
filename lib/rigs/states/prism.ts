@@ -64,7 +64,7 @@ export const prismStates: StateTable = {
     parts: bench({ open: true }),
     labels: ["ship"],
   }),
-  who: st("No more guessing", [-30, -18, 21.5, 2.6], {
+  who: st("Questions before code", [-30, -18, 21.5, 2.6], {
     formation: "prism:guess",
     glow: 0.8,
     light: 5,

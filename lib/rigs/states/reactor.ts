@@ -33,7 +33,7 @@ export const reactorStates: StateTable = {
     spin: { ledger: 90, memory: 180, skills: -45 },
     labels: ["core"],
   }),
-  about: st("Beneath every agent", [-14, -22, 23, 2.3], {
+  about: st("Shared layer for parallel agents", [-14, -22, 23, 2.3], {
     formation: "reactor:feed",
     glow: 1.3,
     light: 8,

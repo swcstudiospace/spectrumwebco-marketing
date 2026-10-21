@@ -211,7 +211,7 @@ export const home = {
       },
       {
         q: "Can Spectrum Web Co help us hire engineers and operators?",
-        a: "Yes. Recruiting & Talent Placement is Spectrum Web Co’s monthly hiring retainer for every industry, from engineering and product roles to the professional industries it names. Each role starts with an intake session and a written scorecard, followed by targeted, personal sourcing and interview-ready shortlists with notes on fit and risk. The team stays involved through interviews, references and the offer. Roles can be added, swapped or paused month to month, with weekly progress updates throughout.",
+        a: "Yes. Recruiting & Talent Placement is Spectrum Web Co’s monthly hiring retainer for every industry, from engineering and product roles to the professional industries it names. Each role starts with an intake session and a written scorecard, followed by targeted, personal sourcing and interview-ready shortlists with notes on fit and risk. The team stays involved through interviews, references and the offer. Roles can be added, swapped or paused month to month.",
       },
       {
         q: "Who owns the code Spectrum Web Co writes?",
@@ -223,7 +223,7 @@ export const home = {
       },
       {
         q: "What happens on a Spectrum Web Co intro call?",
-        a: `A Spectrum Web Co intro call is a 30-minute video call in an embedded room on this site that you can book for later or start straight away. ${AGENT} joins on time, asks about what you are building or who you need to hire, captures the detail and sketches a candidate architecture and first slice as a draft. The call is transcribed but video is not recorded, and ${AGENT} never quotes prices or makes commitments. Founder Ove Govender reads every transcript and follows up personally, usually within one business day, with next steps and, where it fits, a written monthly scope.`,
+        a: `A Spectrum Web Co intro call is a 30-minute video call in an embedded room on this site that you can book for later or start straight away. ${AGENT} joins on time, asks about what you are building or who you need to hire, captures the detail and sketches a candidate architecture and first slice as a draft. The call is transcribed but video is not recorded, and ${AGENT} never quotes prices or makes commitments. Founder Ove Govender reads every transcript and follows up personally, with next steps and, where it fits, a written monthly scope.`,
       },
       {
         q: "What does a free Spectrum Web Co member account include?",
@@ -304,7 +304,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
       faq: [
         {
           q: "What is included in Ship a Product?",
-          a: "Ship a Product covers discovery, build, launch and an ongoing monthly release rhythm, run as one service by a senior team that owns the outcome with you. Discovery produces a written scope covering the users, the one job the product must do, the first shippable slice and the stack and architecture choices, with the reasoning explained. Build runs in short, visible cycles so you see progress every week. Launch means real users on a real domain, with production deployment and monitoring and analytics from day one. After launch, the service keeps planning and releasing each month.",
+          a: "Ship a Product covers discovery, build, launch and an ongoing monthly release rhythm, run as one service with you. Discovery produces a written scope covering the users, the one job the product must do, the first shippable slice and the stack and architecture choices, with the reasoning explained. Build runs in short, visible cycles so you see progress. Launch means real users on a real domain, with production deployment. After launch, the service keeps planning and releasing each month.",
         },
         {
           q: "Does Ship a Product work on stalled products as well as new ones?",
@@ -320,7 +320,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
         },
         {
           q: "What happens after launch with Ship a Product?",
-          a: "After launch, Ship a Product keeps running as a monthly release rhythm rather than ending in a hand-off. Each month we plan together, ship releases you can see, and adjust the roadmap you steer. You keep ownership of the code, the accounts and the documentation throughout.",
+          a: "After launch, Ship a Product keeps running as a monthly release rhythm rather than ending in a hand-off. Each month we plan together, ship releases you can see, and adjust the roadmap you steer. Ownership terms are set out in your written agreement.",
         },
       ],
       status: "Booking conversations",
@@ -333,7 +333,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
       get: ["Discovery → build → launch", "Iterative releases you can see", "Operator owns the roadmap with us"],
       ctas: [{ label: "Talk about shipping", href: "/contact?interest=ship" }],
       pitch:
-        "You bring the problem; we ship the product. Discovery, build, launch and a steady release rhythm, run as one monthly service by a senior team that owns the outcome with you.",
+        "You bring the problem; we ship the product. Discovery, build, launch and a steady release rhythm, run as one monthly service with you.",
       sections: [
         {
           beat: "swarm",
@@ -352,15 +352,15 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
           beat: "board",
           eyebrow: "Build",
           title: "Senior hands, visible cycles.",
-          body: "We build in short, visible cycles so you can see progress every week instead of waiting for a big reveal.",
-          points: ["Short, visible build cycles", "Progress you can see every week", "Stack and architecture choices explained"],
+          body: "We build in short, visible cycles, not one big reveal at the end.",
+          points: ["Short, visible build cycles", "Progress you can see in each cycle", "Stack and architecture choices explained"],
         },
         {
           beat: "gate",
           eyebrow: "Launch",
           title: "Live, not “nearly done”.",
-          body: "Launch means real users on a real domain. We handle deployment, monitoring and the hand-over, and you keep ownership of the code, the accounts and the documentation.",
-          points: ["Production deployment and domains", "Monitoring and analytics from day one", "You own the code and the accounts"],
+          body: "Launch means real users on a real domain. We handle deployment and the hand-over. Ownership terms are set out in your written agreement.",
+          points: ["Production deployment and domains"],
         },
         {
           beat: "orbit",
@@ -373,7 +373,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
           beat: "dock",
           eyebrow: "Proof",
           title: "Proven on our own shelf.",
-          body: "KanbanOS, ClippyOS, Desk Lanes and Auctioning were all shipped this way, scoped, built and launched by the same team. They’re live or in early access, and you can see each one.",
+          body: "Our own products are listed on the Products page. They’re live or in early access, and you can see each one.",
         },
       ],
       audienceTitle: "Who is Ship a Product for?",
@@ -391,7 +391,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
       name: "Recruiting & Talent Placement",
       headline: "Talent placement across all industries",
       definition:
-        "Recruiting & Talent Placement is a monthly recruitment retainer from Spectrum Web Co in Sydney. It covers all industries, including accounting and finance, legal, engineering and architecture, healthcare and life sciences, and information technology. We run role intake, targeted sourcing and interview-ready shortlists.",
+        "Recruiting & Talent Placement is a monthly recruitment retainer from Spectrum Web Co in Sydney. It covers all industries, including accounting and finance, legal, engineering and architecture, healthcare and life sciences, and information technology (DRAFT list, pending owner confirmation). We run role intake, targeted sourcing and interview-ready shortlists.",
       seo: {
         title: "Talent Placement for All Industries, Sydney",
         description:
@@ -400,11 +400,11 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
       faq: [
         {
           q: "Which industries and roles does Recruiting & Talent Placement cover?",
-          a: "Recruiting & Talent Placement covers all industries. The professional industries we name are accounting and finance, legal, engineering and architecture, construction and property, healthcare and life sciences, insurance, consulting and professional services, marketing and advertising, information technology, education and training, logistics and supply chain, and energy and utilities. Every role starts with an intake session that defines the outcomes the hire must deliver and the skills that genuinely matter, written up as a scorecard every candidate is judged against.",
+          a: "Recruiting & Talent Placement covers all industries. The professional industries we name are accounting and finance, legal, engineering and architecture, construction and property, healthcare and life sciences, insurance, consulting and professional services, marketing and advertising, information technology, education and training, logistics and supply chain, and energy and utilities (DRAFT list, pending owner confirmation). Every role starts with an intake session that defines the outcomes the hire must deliver and the skills that genuinely matter, written up as a scorecard every candidate is judged against.",
         },
         {
           q: "How does the Recruiting & Talent Placement retainer work?",
-          a: "A Recruiting & Talent Placement retainer runs under a written monthly scope. Each month covers sourcing, screening, outreach, shortlists and interview scheduling for the roles in scope, with clear weekly progress updates. Roles can be added, swapped or paused month to month as priorities change. One team works your roles throughout, so it learns your culture and the hiring bar set in each scorecard.",
+          a: "A Recruiting & Talent Placement retainer runs under a written monthly scope. Each month covers sourcing, screening, outreach, shortlists and interview scheduling for the roles in scope. Roles can be added, swapped or paused month to month as priorities change. One team works your roles throughout, so it learns your culture and the hiring bar set in each scorecard.",
         },
         {
           q: "How does Recruiting & Talent Placement screen candidates?",
@@ -412,7 +412,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
         },
         {
           q: "Does Recruiting & Talent Placement cover interviews, references and offers?",
-          a: "Yes. Recruiting & Talent Placement stays involved after the shortlist, through interviews, references and the offer, until the seat is filled. Spectrum Web Co briefs candidates, gathers feedback, keeps pipelines warm and helps shape offers that close. Throughout, you receive clear weekly progress updates on every role in scope.",
+          a: "Yes. Recruiting & Talent Placement stays involved after the shortlist, through interviews, references and the offer, until the seat is filled. Spectrum Web Co briefs candidates, gathers feedback, keeps pipelines warm and helps shape offers that close. Throughout, you receive progress updates on each role in scope.",
         },
         {
           q: "How does a Recruiting & Talent Placement engagement start?",
@@ -449,7 +449,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
           eyebrow: "Sourcing",
           title: "Sourced, not spray-and-pray.",
           body: "We go where strong candidates already are — communities, networks and direct outreach — and approach each person with a message written for them, not a template sent to thousands.",
-          points: ["Targeted, personal outreach", "Roles across every industry we serve", "Weekly pipeline updates"],
+          points: ["Targeted, personal outreach", "Roles across every industry we serve", "Pipeline updates on each role"],
         },
         {
           beat: "shortlist",
@@ -467,9 +467,9 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
         {
           beat: "orbit",
           eyebrow: "The retainer",
-          title: "Working your roles every week.",
-          body: "A monthly retainer keeps us focused on your roles with clear weekly updates. Add, swap or pause roles month to month.",
-          points: ["Weekly progress updates", "Roles added or paused monthly", "One team that learns your culture"],
+          title: "Working your roles each month.",
+          body: "A monthly retainer keeps us focused on your roles with updates on each role. Add, swap or pause roles month to month.",
+          points: ["Progress updates on each role", "Roles added or paused monthly", "One team that learns your culture"],
         },
       ],
       audienceTitle: "Who is Recruiting & Talent Placement for?",
@@ -500,15 +500,15 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
         },
         {
           q: "Which platforms does Social Narratives publish to?",
-          a: "Social Narratives covers YouTube Shorts, Instagram Reels, TikTok and X. Each story is scripted and cut for the platform it runs on, rather than cross-posted as one file. Publishing runs on a steady rhythm built to show consistent proof over time, instead of chasing one-off spikes. The service works as a pipeline: find the moments worth telling, script them, cut them and publish them on schedule.",
+          a: "Social Narratives covers YouTube Shorts, Instagram Reels, TikTok and X (platforms pending confirmation). Each story is scripted and cut for the platform it runs on, rather than cross-posted as one file. The service works as a pipeline: find the moments worth telling, script them, cut them and publish them on schedule.",
         },
         {
           q: "What short-form videos does Social Narratives produce?",
-          a: "Social Narratives produces three formats: usage walkthroughs that show a product doing its job, ranking and race updates when a leaderboard moves or a race finishes, and desk-in-action clips that show real work being done. Every format is tied to real product proof and points viewers at a real offer, such as a seat, a board or a release, never at vanity views. Stories are found in real product activity rather than invented.",
+          a: "Social Narratives produces three formats: usage walkthroughs that show a product doing its job, ranking and race updates when a leaderboard moves or a race finishes, and desk-in-action clips that show real work being done (formats pending confirmation). Every format is tied to real product proof and points viewers at a real offer, such as a seat, a board or a release. Stories are found in real product activity.",
         },
         {
           q: "Where do the stories come from?",
-          a: "Every story points at something real: a live product, a public board or a shipped release. Spectrum Web Co’s own Desk Lanes and Auctioning produce public rankings and races, and those are the kinds of moments the service turns into short-form stories.",
+          a: "Every story points at something real: a live product, a public board or a shipped release. Spectrum Web Co’s own products are listed on the Products page.",
         },
         {
           q: "What makes a product a good fit for Social Narratives?",
@@ -542,8 +542,8 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
           beat: "blueprint",
           eyebrow: "The system",
           title: "A pipeline, not one-off posts.",
-          body: "The service is a system: find the moments worth telling, script them, cut them and publish them on a steady schedule across every platform — the same way we ship software.",
-          points: ["Story-finding from real product activity", "Scripts and cuts made per platform", "A steady publishing rhythm"],
+          body: "The service is a system: find the moments worth telling, script them, cut them and publish them across every platform — the same way we ship software.",
+          points: ["Story-finding from real product activity", "Scripts and cuts made per platform", "Publishing on Shorts, Reels, TikTok and X (platforms pending confirmation)."],
         },
         {
           beat: "network",
@@ -556,7 +556,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
           beat: "dock",
           eyebrow: "Proof",
           title: "Tied to real proof.",
-          body: "Every story points at something real: a live product, a public board, a shipped release. Desk Lanes and Auctioning create the rankings and races these stories are made from.",
+          body: "Every story points at something real: a live product, a public board, a shipped release.",
         },
         {
           beat: "gate",
@@ -633,7 +633,7 @@ export const services: { title: string; headline: string; intro: string; seo: Pa
           beat: "board",
           eyebrow: "Build",
           title: "Custom tools, in visible cycles.",
-          body: "Internal tools, workflows and admin software are built in short, visible cycles, so you can see the tool take shape as it is built.",
+          body: "Internal tools, workflows and admin software. Built with progress you can review.",
           points: ["Internal tools", "Workflows", "Admin software"],
         },
         {
@@ -1108,7 +1108,7 @@ export const agents: { title: string; headline: string; intro: string; items: Ag
         "Build Plan PDF emailed to the attendee, with a blind copy to Ove",
       ],
       buildPlan:
-        "Ming drafts one build plan from the catalogue of ten plan ids, and the Build Plan PDF follows by email. This build plan is a draft, not a commitment; Ove confirms the plan in writing.",
+        "Ming drafts one build plan from the catalogue of ten plan ids, and the Build Plan PDF follows by email. This build plan is a draft, not a commitment. Ove confirms the plan in writing.",
     },
     {
       slug: "aimee",
@@ -1126,7 +1126,7 @@ export const agents: { title: string; headline: string; intro: string; items: Ag
         "Live phone calls and SMS (pending owner sign-off)",
       ],
       buildPlan:
-        "Aimee drafts one build plan from the same catalogue of ten plan ids, and the plan link is texted when the call ends only to callers who opted in to plan texts. This build plan is a draft, not a commitment; Ove confirms the plan in writing.",
+        "Aimee drafts one build plan from the same catalogue of ten plan ids, and the plan link is texted when the call ends only to callers who opted in to plan texts. This build plan is a draft, not a commitment. Ove confirms the plan in writing.",
     },
     {
       slug: "karen",
@@ -1143,7 +1143,7 @@ export const agents: { title: string; headline: string; intro: string; items: Ag
         "Drafts one build plan in chat",
       ],
       buildPlan:
-        "Karen is built to draft one build plan in chat from the same catalogue of ten plan ids. This build plan is a draft, not a commitment; Ove confirms the plan in writing.",
+        "Karen is built to draft one build plan in chat from the same catalogue of ten plan ids. This build plan is a draft, not a commitment. Ove confirms the plan in writing.",
     },
   ],
 };
@@ -1722,7 +1722,7 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
         },
         {
           q: "Is Agent Swarm managed with GSD?",
-          a: "Yes. The swarm has been a GSD-managed project since v2.0. GSD-Core multithreading is planned, and work on it is in progress.",
+          a: "Yes. The swarm has been a GSD-managed project since v2.0. GSD-Core multithreading is planned (work in progress, pending confirmation).",
         },
         {
           q: "Is the Agent Swarm code public, and does it have a licence?",
@@ -1755,8 +1755,8 @@ export const tools: { title: string; headline: string; intro: string; seo: PageS
         {
           eyebrow: "Planning",
           title: "Managed with GSD.",
-          body: "The swarm has been a GSD-managed project since v2.0. GSD-Core multithreading is planned, and work on it is in progress.",
-          points: ["GSD-managed project from v2.0", "GSD-Core multithreading: planned"],
+          body: "The swarm has been a GSD-managed project since v2.0. GSD-Core multithreading is planned (work in progress, pending confirmation).",
+          points: ["GSD-managed project from v2.0", "GSD-Core multithreading: planned (work in progress, pending confirmation)"],
         },
         {
           eyebrow: "Licence",
