@@ -30,6 +30,13 @@ permissions:
 env:
   NEXT_TELEMETRY_DISABLED: "1"
   PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+  # A pool runner is budgeted 2 vCPU but sees every host CPU, and jobs share a per-user
+  # process/thread limit (RLIMIT_NPROC). Size the worker pools to the budget, not the host:
+  # next build workers (next.config.ts reads NEXT_BUILD_CPUS) and the tokio runtimes inside
+  # Next.js's native compiler.
+  NEXT_BUILD_CPUS: "2"
+  TOKIO_WORKER_THREADS: "4"
+  RAYON_NUM_THREADS: "4"
 
 jobs:
   site:
