@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   experimental: {
     inlineCss: true,
     optimizePackageImports: ["animejs", "three"],
+    // CI caps build workers (NEXT_BUILD_CPUS): the shared runner sees every host CPU but has a
+    // per-user process/thread limit. Unset (Vercel, local), Next.js picks its default.
+    ...(process.env.NEXT_BUILD_CPUS ? { cpus: Number(process.env.NEXT_BUILD_CPUS) } : {}),
   },
   outputFileTracingIncludes: {
     "/**": ["./assets/fonts/**"],
