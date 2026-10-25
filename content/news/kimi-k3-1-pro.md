@@ -5,7 +5,7 @@ date: 2026-10-26T10:50:00+11:00
 category: SI
 tags: ["Kimi", "Moonshot", "K3.1 Pro", "Open weights", "Coding"]
 image:
-  src: https://kimi-img.kimi.ai/pub/slides/kimi-fs/managed-assets/9558f8d5-08fc-42de-8e4e-339076e03895.webp
+  src: /news/kimi-k3-1-pro.jpg
   alt: "Kimi announcement graphic with the words Kimi K3.1 Pro and Advancing Open Intelligence beside a crescent moon"
   credit: "Moonshot, official announcement graphic, used with attribution"
   href: https://www.kimi.ai/blog/kimi-k3-1-pro
