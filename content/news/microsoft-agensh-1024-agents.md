@@ -17,7 +17,7 @@ sources:
   - title: "Agensh: Scaling Organizational Intelligence to 1,024 Agents (arXiv HTML)"
     url: https://arxiv.org/html/2609.26781
   - title: "Reproducing Agensh experiments (Microsoft, GitHub)"
-    url: https://github.com/microsoft/Agensh/blob/main/REPRODUCE.md
+    url: https://github.com/microsoft/Agensh/blob/v1.0/REPRODUCE.md
   - title: "Agensh v1.0 (Microsoft, GitHub release)"
     url: https://github.com/microsoft/Agensh/releases/tag/v1.0
   - title: "Initial release of Agensh (Microsoft, GitHub commit 0468a3e)"
@@ -44,11 +44,11 @@ The preprint is the earlier document. The same news line dates it 22 September 2
 
 ## What v1.0 ships
 
-The reproduction guide covers a single-node team, run with Docker Compose, and a standalone single-agent baseline[[3]](https://github.com/microsoft/Agensh/blob/main/REPRODUCE.md). Both use native Copilot ACP sessions and ProgramBench's v6 cleanroom. The defaults it prints are 8 workers, 6 hours per task, `gpt-5.6-sol`, high reasoning effort, the Responses API and a 272,000-token prompt window[[3]](https://github.com/microsoft/Agensh/blob/main/REPRODUCE.md).
+The reproduction guide covers a single-node team, run with Docker Compose, and a standalone single-agent baseline[[3]](https://github.com/microsoft/Agensh/blob/v1.0/REPRODUCE.md). Both use native Copilot ACP sessions and ProgramBench's v6 cleanroom. The defaults it prints are 8 workers, 6 hours per task, `gpt-5.6-sol`, high reasoning effort, the Responses API and a 272,000-token prompt window[[3]](https://github.com/microsoft/Agensh/blob/v1.0/REPRODUCE.md).
 
-Release validation used ProgramBench v1.2.5 at commit `27f02157c785f8da3647aa6dbbe6b9137f99f10e`[[3]](https://github.com/microsoft/Agensh/blob/main/REPRODUCE.md). The guide pins Copilot 1.0.70 and Mattermost MCP 0.5.1. The host it specifies is Linux with Docker Engine, Compose v2, systemd and cgroup v2. The README and the guide both say the code is under the MIT License[[1]](https://github.com/microsoft/Agensh)[[3]](https://github.com/microsoft/Agensh/blob/main/REPRODUCE.md).
+Release validation used ProgramBench v1.2.5 at commit `27f02157c785f8da3647aa6dbbe6b9137f99f10e`[[3]](https://github.com/microsoft/Agensh/blob/v1.0/REPRODUCE.md). The guide pins Copilot 1.0.70 and Mattermost MCP 0.5.1. The host it specifies is Linux with Docker Engine, Compose v2, systemd and cgroup v2. The README and the guide both say the code is under the MIT License[[1]](https://github.com/microsoft/Agensh)[[3]](https://github.com/microsoft/Agensh/blob/v1.0/REPRODUCE.md).
 
-The guide's five-task example uses `jgm__pandoc.5caad90`, `gromacs__gromacs.665ea4c`, `universal-ctags__ctags.243595e`, `php__php-src.c891263` and `ffmpeg__ffmpeg.360a402`[[3]](https://github.com/microsoft/Agensh/blob/main/REPRODUCE.md). Those short hashes are the commits in Table 1 of the paper[[2]](https://arxiv.org/html/2609.26781).
+The guide's five-task example uses `jgm__pandoc.5caad90`, `gromacs__gromacs.665ea4c`, `universal-ctags__ctags.243595e`, `php__php-src.c891263` and `ffmpeg__ffmpeg.360a402`[[3]](https://github.com/microsoft/Agensh/blob/v1.0/REPRODUCE.md). Those short hashes are the commits in Table 1 of the paper[[2]](https://arxiv.org/html/2609.26781).
 
 ## What the September paper measured
 
@@ -68,9 +68,9 @@ The README prints a second pandoc series. With GPT-6.1-sol at high reasoning eff
 
 ## A rerun is a different experiment
 
-The guide says the historical main experiment seeded the older `task_cleanroom` reference, and that its binary differs from v6 even when version strings match[[3]](https://github.com/microsoft/Agensh/blob/main/REPRODUCE.md). It says these infrastructure updates mean a new release run should record its own revision rather than claim exact historical reproduction[[3]](https://github.com/microsoft/Agensh/blob/main/REPRODUCE.md).
+The guide says the historical main experiment seeded the older `task_cleanroom` reference, and that its binary differs from v6 even when version strings match[[3]](https://github.com/microsoft/Agensh/blob/v1.0/REPRODUCE.md). It says these infrastructure updates mean a new release run should record its own revision rather than claim exact historical reproduction[[3]](https://github.com/microsoft/Agensh/blob/v1.0/REPRODUCE.md).
 
-The release ramp targets 30 seconds per worker for the first 120 workers, then 3 seconds, with a serial 20-second settle wait[[3]](https://github.com/microsoft/Agensh/blob/main/REPRODUCE.md). The guide says actual startup can exceed those targets, so later workers get less time, that the ramp can overrun the budget, and that a minimum 60-second wait follows. Workers have a 64 GiB memory ceiling and routers have 8 GiB. Those figures are ceilings, not reservations. Worker networks restrict external access to model egress[[3]](https://github.com/microsoft/Agensh/blob/main/REPRODUCE.md).
+The release ramp targets 30 seconds per worker for the first 120 workers, then 3 seconds, with a serial 20-second settle wait[[3]](https://github.com/microsoft/Agensh/blob/v1.0/REPRODUCE.md). The guide says actual startup can exceed those targets, so later workers get less time, that the ramp can overrun the budget, and that a minimum 60-second wait follows. Workers have a 64 GiB memory ceiling and routers have 8 GiB. Those figures are ceilings, not reservations. Worker networks restrict external access to model egress[[3]](https://github.com/microsoft/Agensh/blob/v1.0/REPRODUCE.md).
 
 ## How the harness is specified
 
@@ -82,4 +82,4 @@ The paper treats the recorded trajectories as evidence that cooperation changes 
 
 ## Why it matters
 
-v1.0 is a single-node MIT release. Its guide defaults to 8 workers, and the commit that the tag points at describes a single-node harness[[3]](https://github.com/microsoft/Agensh/blob/main/REPRODUCE.md)[[5]](https://github.com/microsoft/Agensh/commit/0468a3e6a58b51dc2b84871fcaa0df22b0d1033e). The 55.06% pandoc figure is the paper's result for 1,024 agents of GPT-5.6-sol, spread across 16 nodes, with no internet and a six-hour budget[[2]](https://arxiv.org/html/2609.26781). The 79.59% figure is the README's result for 32 agents of GPT-6.1-sol on the same task and budget[[1]](https://github.com/microsoft/Agensh). The reproduction guide tells a new run to keep its own revision, because the cleanroom image has changed since the historical experiment[[3]](https://github.com/microsoft/Agensh/blob/main/REPRODUCE.md).
+v1.0 is a single-node MIT release. Its guide defaults to 8 workers, and the commit that the tag points at describes a single-node harness[[3]](https://github.com/microsoft/Agensh/blob/v1.0/REPRODUCE.md)[[5]](https://github.com/microsoft/Agensh/commit/0468a3e6a58b51dc2b84871fcaa0df22b0d1033e). The 55.06% pandoc figure is the paper's result for 1,024 agents of GPT-5.6-sol, spread across 16 nodes, with no internet and a six-hour budget[[2]](https://arxiv.org/html/2609.26781). The 79.59% figure is the README's result for 32 agents of GPT-6.1-sol on the same task and budget[[1]](https://github.com/microsoft/Agensh). The reproduction guide tells a new run to keep its own revision, because the cleanroom image has changed since the historical experiment[[3]](https://github.com/microsoft/Agensh/blob/v1.0/REPRODUCE.md).
