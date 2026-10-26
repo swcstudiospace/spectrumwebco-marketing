@@ -1,20 +1,32 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
+import { CaseStudyCard } from "@/components/CaseStudyCard";
 import { FaqList } from "@/components/FaqList";
 import { JsonLd } from "@/components/JsonLd";
 import { PdfDownloadLink } from "@/components/PdfDownloadLink";
-import { Chapter, IntroChapter, SpinePage } from "@/components/Spine";
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
+import { RelatedLinks } from "@/components/seo/RelatedLinks";
+import { Breather, Chapter, IntroChapter, SpinePage } from "@/components/Spine";
+import { caseStudyMetadata } from "@/lib/article-seo";
 import { caseStudyVariant, OMEGA_COMMISSIONED_SLUGS } from "@/lib/case-study-engine";
-import { getProductCaseStudies, getProductCaseStudy } from "@/lib/product-case-studies";
-import { caseStudySchema } from "@/lib/schema";
+import { planReading } from "@/lib/case-study-reading";
+import { bayLabels, beatScene, CASESTUDY_SCENES } from "@/lib/case-study-stage";
 import { site } from "@/lib/content";
-import { pageMetadata } from "@/lib/seo";
+import { findToolMentions, toolPath } from "@/lib/entities";
+import { getProductCaseStudies, getProductCaseStudy } from "@/lib/product-case-studies";
+import { relatedStudies } from "@/lib/related";
+import { caseStudySchema } from "@/lib/schema";
+import { articleTrail, trailItems } from "@/lib/seo";
+import "../case-studies.css";
 
 export const dynamicParams = false;
 
 // The FAQ renders once, from the frontmatter list; a body section with an FAQ heading is not rendered.
 const FAQ_HEADING = /^(frequently asked questions|faq)$/i;
+
+const pad = (n: number) => String(n).padStart(2, "0");
 
 export function generateStaticParams() {
   return getProductCaseStudies().map((study) => ({ slug: study.slug }));
@@ -24,22 +36,7 @@ export async function generateMetadata(props: PageProps<"/case-studies/[slug]">)
   const { slug } = await props.params;
   const study = getProductCaseStudy(slug);
   if (!study) return {};
-  const studyPath = `/case-studies/${study.slug}`;
-  return {
-    ...pageMetadata({
-      title: study.seoTitle,
-      description: study.seoDescription,
-      path: studyPath,
-      type: "article",
-      published: study.publishedOn,
-      modified: study.modified,
-      tags: study.tags,
-    }),
-    alternates: {
-      canonical: new URL(studyPath, site.url).toString(),
-      types: { "application/pdf": new URL(`/api/case-studies/${study.slug}/pdf`, site.url).toString() },
-    },
-  };
+  return caseStudyMetadata(study);
 }
 
 export default async function CaseStudyPage(props: PageProps<"/case-studies/[slug]">) {
@@ -48,16 +45,82 @@ export default async function CaseStudyPage(props: PageProps<"/case-studies/[slu
   if (!study) notFound();
 
   const sections = study.sections.filter((section) => section.title.trim() && section.html.trim() && !FAQ_HEADING.test(section.title.trim()));
-  const related = getProductCaseStudies().filter((other) => other.slug !== study.slug);
+  const related = relatedStudies(study, getProductCaseStudies(), 3);
+  const mentions = findToolMentions({ intro: study.problem, sections: study.sections }).map((tool) => ({ name: tool.name, href: toolPath(tool) }));
+  const variant = caseStudyVariant(study.slug);
   const dateFormat = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const publishedOn = study.publishedOn ? dateFormat.format(new Date(`${study.publishedOn}T00:00:00Z`)) : null;
   const modified = dateFormat.format(new Date(`${study.modified}T00:00:00Z`));
 
+  // The reading flow: every card and every breather is one beat of the stage, numbered in reading order.
+  const flow: ReactNode[] = [];
+  const beat = (render: (scene: string) => ReactNode) => flow.push(render(beatScene(flow.length)));
+  const breather = () => beat((scene) => <Breather key={`breather-${flow.length}`} scene={scene} />);
+
+  if (study.problem.trim()) {
+    beat((scene) => (
+      <Chapter key="problem" scene={scene} chapter="The problem" wide>
+        <p className="eyebrow" data-reveal>
+          The problem
+        </p>
+        <p className="body-copy" data-reveal>
+          {study.problem}
+        </p>
+      </Chapter>
+    ));
+    breather();
+  }
+
+  if (sections.length >= 2) {
+    beat((scene) => (
+      <Chapter key="toc" scene={scene} chapter="On this page" wide>
+        <nav aria-labelledby="case-study-toc-heading" className="case-study-toc">
+          <p id="case-study-toc-heading" className="eyebrow">
+            On this page
+          </p>
+          <ol>
+            {sections.map((section) => (
+              <li key={section.id}>
+                <a href={`#${section.id}`} className="text-link">
+                  {section.title}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </Chapter>
+    ));
+    breather();
+  }
+
+  const plan = planReading(sections);
+  for (const item of plan) {
+    if (item.kind === "breather") {
+      breather();
+      continue;
+    }
+    const position = `${pad(item.sectionIndex + 1)} / ${pad(sections.length)}`;
+    beat((scene) => (
+      <Chapter key={item.id} id={item.id} scene={scene} chapter={item.title} wide>
+        <p className="eyebrow" data-reveal>
+          {item.lead ? position : `${position}, cont.`}
+        </p>
+        {item.lead ? (
+          <h2 className="chapter__title" data-split>
+            {item.title}
+          </h2>
+        ) : null}
+        <div className="prose" data-prose dangerouslySetInnerHTML={{ __html: item.html }} />
+      </Chapter>
+    ));
+  }
+  if (plan.length) breather();
+
   return (
-    <SpinePage rig="casestudy" mode={study.product} label={study.title} variant={caseStudyVariant(study.slug)}>
+    <SpinePage rig="casestudy" mode={study.product} label={study.title} variant={variant} labels={variant && bayLabels(variant.labels)} story>
       <JsonLd data={caseStudySchema(study)} />
 
-      <IntroChapter scene="hero" chapter={study.title} eyebrow={study.product} title={study.title}>
+      <IntroChapter scene={CASESTUDY_SCENES.hero} chapter={study.title} eyebrow={study.product} title={study.title}>
         {study.summary.trim() ? (
           <p className="lede lede--wide" data-hero-item>
             {study.summary}
@@ -67,67 +130,13 @@ export default async function CaseStudyPage(props: PageProps<"/case-studies/[slu
           By <span>{site.brand}</span>. {publishedOn ? <>Published <time dateTime={study.publishedOn}>{publishedOn}</time>. </> : null}
           Updated <time dateTime={study.modified}>{modified}</time>.
         </p>
-        <nav aria-label="Breadcrumb" className="case-study-breadcrumb">
-          <ol>
-            <li>
-              <Link href="/" className="text-link">
-                Home
-              </Link>
-            </li>
-            <li>
-              <Link href="/case-studies" className="text-link">
-                Product case studies
-              </Link>
-            </li>
-            <li aria-current="page">{study.title}</li>
-          </ol>
-        </nav>
+        <Breadcrumbs items={trailItems(articleTrail("caseStudies", study.title, study.slug))} />
       </IntroChapter>
 
-      {study.problem.trim() ? (
-        <Chapter scene="problem" chapter="The problem" wide>
-          <p className="eyebrow" data-reveal>
-            The problem
-          </p>
-          <p className="body-copy" data-reveal>
-            {study.problem}
-          </p>
-        </Chapter>
-      ) : null}
-
-      {sections.length >= 2 ? (
-        <Chapter scene="toc" chapter="On this page" wide>
-          <nav aria-labelledby="case-study-toc-heading" className="case-study-toc">
-            <p id="case-study-toc-heading" className="eyebrow">
-              On this page
-            </p>
-            <ol>
-              {sections.map((section) => (
-                <li key={section.id}>
-                  <a href={`#${section.id}`} className="text-link">
-                    {section.title}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
-        </Chapter>
-      ) : null}
-
-      {sections.map((section, k) => (
-        <Chapter key={section.id} id={section.id} scene={`s${k}`} chapter={section.title} wide>
-          <p className="eyebrow" data-reveal>
-            {String(k + 1).padStart(2, "0")} / {String(sections.length).padStart(2, "0")}
-          </p>
-          <h2 className="chapter__title" data-split>
-            {section.title}
-          </h2>
-          <div className="prose" data-prose dangerouslySetInnerHTML={{ __html: section.html }} />
-        </Chapter>
-      ))}
+      {flow}
 
       {study.faq.length ? (
-        <Chapter id="faq" scene="faq" chapter="Frequently asked questions" wide faq>
+        <Chapter id="faq" scene={CASESTUDY_SCENES.faq} chapter="Frequently asked questions" wide faq>
           <p className="eyebrow" data-reveal>
             Questions
           </p>
@@ -139,7 +148,7 @@ export default async function CaseStudyPage(props: PageProps<"/case-studies/[slu
       ) : null}
 
       {study.sources.length ? (
-        <Chapter scene="sources" chapter="Sources" wide>
+        <Chapter scene={CASESTUDY_SCENES.sources} chapter="Sources" wide>
           <p className="eyebrow" data-reveal>
             Sources
           </p>
@@ -149,31 +158,37 @@ export default async function CaseStudyPage(props: PageProps<"/case-studies/[slu
           <ul className="prose">
             {study.sources.map((source) => (
               <li key={source.path}>
-                {source.title} <span>{source.path}</span>
+                {source.url ? (
+                  <a href={source.url} target="_blank" rel="noopener noreferrer">
+                    {source.title}
+                  </a>
+                ) : (
+                  source.title
+                )}{" "}
+                <span>{source.path}</span>
               </li>
             ))}
           </ul>
         </Chapter>
       ) : null}
 
-      {related.length ? (
-        <Chapter scene="related" chapter="Related product use cases" wide>
+      {related.length || mentions.length ? (
+        <Chapter scene={CASESTUDY_SCENES.related} chapter="Related reading" wide>
           <h2 className="chapter__title" data-split>
-            Related product use cases
+            Related reading
           </h2>
-          <ul className="prose">
-            {related.map((other) => (
-              <li key={other.slug}>
-                <Link href={`/case-studies/${other.slug}`} className="text-link">
-                  {other.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {related.length ? (
+            <div className="post-list">
+              {related.map((other) => (
+                <CaseStudyCard key={other.slug} study={other} compact />
+              ))}
+            </div>
+          ) : null}
+          <RelatedLinks title="Tools mentioned" links={mentions} />
         </Chapter>
       ) : null}
 
-      <Chapter scene="download" chapter="Download the PDF" wide>
+      <Chapter scene={CASESTUDY_SCENES.download} chapter="Download the PDF" wide>
         <section aria-labelledby="case-study-pdf-heading">
           <h2 id="case-study-pdf-heading" className="chapter__title" data-reveal>
             Download the PDF
@@ -194,7 +209,7 @@ export default async function CaseStudyPage(props: PageProps<"/case-studies/[slu
         </section>
       </Chapter>
 
-      <Chapter scene="back" chapter="All product use cases" wide>
+      <Chapter scene={CASESTUDY_SCENES.back} chapter="All product use cases" wide>
         <p className="back-link">
           <Link href="/case-studies" className="text-link">
             All product use cases
