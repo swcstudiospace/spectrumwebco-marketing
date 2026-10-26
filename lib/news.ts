@@ -3,6 +3,7 @@ import path from "node:path";
 import matter from "gray-matter";
 import { splitSections, slugify, toDate, toFaq, toHtml, toStamp, WORDS_PER_MINUTE, type PostSection } from "@/lib/blog";
 import { site, type Faq } from "@/lib/content";
+import { deriveValidSeoDescription, deriveValidSeoTitle, seoDescriptionIssue, seoTitleIssue } from "@/lib/seo-text";
 import { getXPost, xPostId, type XPost } from "@/lib/x-post";
 
 const DIR = process.env.NEWS_CONTENT_DIR ? path.resolve(process.env.NEWS_CONTENT_DIR) : path.join(process.cwd(), "content", "news");
@@ -28,6 +29,7 @@ export type NewsItem = {
   category: NewsCategory;
   tags: string[];
   minutes: number;
+  words: number;
   intro: string;
   sections: PostSection[];
   faq: Faq[];
@@ -88,6 +90,25 @@ function toSources(value: unknown): NewsSource[] {
   });
 }
 
+const invalid = (slug: string, field: string, rule: string) => new Error(`News story "${slug}": ${field} ${rule}`);
+
+const override = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+
+// An explicit override must fit a results page; without one the headline and summary are cut to fit,
+// and the cut is checked against the same bounds.
+function seoFields(slug: string, data: Record<string, unknown>, title: string, summary: string) {
+  const seoTitle = override(data.seo_title);
+  const seoDescription = override(data.seo_description);
+  const titleIssue = seoTitle && seoTitleIssue(seoTitle);
+  if (titleIssue) throw invalid(slug, "seo_title", titleIssue);
+  const descriptionIssue = seoDescription && seoDescriptionIssue(seoDescription);
+  if (descriptionIssue) throw invalid(slug, "seo_description", descriptionIssue);
+  return {
+    seoTitle: seoTitle || deriveValidSeoTitle(title, (rule) => invalid(slug, "derived seo_title", rule)),
+    seoDescription: seoDescription || deriveValidSeoDescription(summary, (rule) => invalid(slug, "derived seo_description", rule)),
+  };
+}
+
 function read(file: string): { item: NewsItem; draft: boolean } {
   const { data, content } = matter(fs.readFileSync(path.join(DIR, file), "utf8"));
   const slug = file.replace(/\.md$/, "");
@@ -100,15 +121,15 @@ function read(file: string): { item: NewsItem; draft: boolean } {
     slug,
     title,
     summary,
-    seoTitle: String(data.seo_title ?? title),
-    seoDescription: String(data.seo_description ?? summary),
+    ...seoFields(slug, data, title, summary),
     date: toDate(data.date),
-    published: toStamp(data.date),
-    modified: toStamp(data.modified ?? data.updated ?? data.date),
+    published: toStamp(data.date, `News story "${slug}"`),
+    modified: toStamp(data.modified ?? data.updated ?? data.date, `News story "${slug}"`),
     author: String(data.author ?? site.brand),
     category: toCategory(data.category),
     tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
     minutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)),
+    words,
     intro: toHtml(lead.lines.join("\n")),
     sections: rest.map((s) => ({ id: slugify(s.title), title: s.title, html: toHtml(s.lines.join("\n")) })),
     faq: toFaq(data.faq),

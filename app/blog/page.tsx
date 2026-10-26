@@ -1,12 +1,13 @@
 import { ButtonLink } from "@/components/ButtonLink";
 import { JsonLd } from "@/components/JsonLd";
 import { PostCard } from "@/components/PostCard";
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
 import { getPosts } from "@/lib/blog";
 import { blog } from "@/lib/content";
 import { isDark } from "@/lib/rigs/states";
 import { blogSchema } from "@/lib/schema";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, sectionTrail, trailItems } from "@/lib/seo";
 
 export const metadata = pageMetadata({ ...blog.seo, path: "/blog" });
 
@@ -26,6 +27,7 @@ export default function BlogPage() {
         <p className="lede" data-hero-item>
           {blog.intro}
         </p>
+        <Breadcrumbs items={trailItems(sectionTrail("blog"))} />
       </IntroChapter>
 
       <Chapter scene="latest" chapter={blog.latest} dark={isDark("library", "latest")}>

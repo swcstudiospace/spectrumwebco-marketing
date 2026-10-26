@@ -2,21 +2,35 @@
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "TechArticle",
+      "@type": "Article",
       "@id": "https://www.spectrumweb.co/case-studies/ompos#article",
-      "url": "https://www.spectrumweb.co/case-studies/ompos",
-      "mainEntityOfPage": "https://www.spectrumweb.co/case-studies/ompos",
       "headline": "OmpOS: a chat-style workspace built around the omp engine",
       "description": "OmpOS is a chat-style workspace built around the omp engine. The contracts, tests, and CI exist. The runtime that launches omp sessions is planned.",
-      "dateModified": "2026-10-20",
-      "inLanguage": "en-AU",
-      "keywords": [
-        "chat workspace",
-        "omp engine",
-        "command-line tools",
-        "contracts first",
-        "scaffold status"
+      "url": "https://www.spectrumweb.co/case-studies/ompos",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://www.spectrumweb.co/case-studies/ompos",
+        "breadcrumb": {
+          "@id": "https://www.spectrumweb.co/case-studies/ompos#breadcrumb"
+        }
+      },
+      "image": [
+        {
+          "@type": "ImageObject",
+          "url": "https://www.spectrumweb.co/case-studies/ompos/opengraph-image",
+          "width": 1200,
+          "height": 630
+        }
       ],
+      "thumbnailUrl": "https://www.spectrumweb.co/case-studies/ompos/opengraph-image",
+      "datePublished": "2026-10-20T00:00:00Z",
+      "dateModified": "2026-10-20T00:00:00Z",
+      "inLanguage": "en-AU",
+      "isAccessibleForFree": true,
+      "articleSection": "Case study",
+      "keywords": "chat workspace, omp engine, command-line tools, contracts first, scaffold status",
+      "wordCount": 1962,
+      "timeRequired": "PT9M",
       "author": {
         "@type": "Organization",
         "@id": "https://www.spectrumweb.co/#organization",
@@ -24,10 +38,88 @@
         "url": "https://www.spectrumweb.co/"
       },
       "publisher": {
-        "@type": "Organization",
-        "@id": "https://www.spectrumweb.co/#organization",
-        "name": "Spectrum Web Co",
-        "url": "https://www.spectrumweb.co/"
+        "@id": "https://www.spectrumweb.co/#organization"
+      },
+      "isPartOf": {
+        "@type": "CollectionPage",
+        "@id": "https://www.spectrumweb.co/case-studies#webpage",
+        "url": "https://www.spectrumweb.co/case-studies"
+      },
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          ".hero__title",
+          ".lede--wide"
+        ]
+      },
+      "about": [
+        {
+          "@type": "Thing",
+          "name": "OmpOS"
+        }
+      ],
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "OmpOS README",
+          "url": "https://github.com/swcstudiospace/OmpOS/blob/main/README.md"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Roadmap",
+          "url": "https://github.com/swcstudiospace/OmpOS/blob/main/.planning/ROADMAP.md"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Project state",
+          "url": "https://github.com/swcstudiospace/OmpOS/blob/main/.planning/STATE.md"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Contracts project",
+          "url": "https://github.com/swcstudiospace/OmpOS/tree/main/src/OmpOS.Contracts"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Architecture tests",
+          "url": "https://github.com/swcstudiospace/OmpOS/tree/main/tests/OmpOS.ArchitectureTests"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "CI workflow",
+          "url": "https://github.com/swcstudiospace/OmpOS/blob/main/.github/workflows/ci.yml"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": ".NET SDK pin",
+          "url": "https://github.com/swcstudiospace/OmpOS/blob/main/global.json"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Compose stack",
+          "url": "https://github.com/swcstudiospace/OmpOS/blob/main/deploy/compose.yaml"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Open questions register",
+          "url": "https://github.com/swcstudiospace/OmpOS/blob/main/docs/open-questions.md"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Surface technology decision record",
+          "url": "https://github.com/swcstudiospace/OmpOS/blob/main/docs/decisions/ADR-0002-surface-technology.md"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Bootstrap script",
+          "url": "https://github.com/swcstudiospace/OmpOS/blob/main/bootstrap.sh"
+        }
+      ],
+      "encoding": {
+        "@type": "MediaObject",
+        "contentUrl": "https://www.spectrumweb.co/api/case-studies/ompos/pdf",
+        "encodingFormat": "application/pdf",
+        "name": "ompos-case-study.pdf"
       }
     },
     {
@@ -35,6 +127,9 @@
       "@id": "https://www.spectrumweb.co/case-studies/ompos#faq",
       "url": "https://www.spectrumweb.co/case-studies/ompos",
       "inLanguage": "en-AU",
+      "isPartOf": {
+        "@id": "https://www.spectrumweb.co/#website"
+      },
       "mainEntity": [
         {
           "@type": "Question",
@@ -71,23 +166,28 @@
       ]
     },
     {
-      "@type": "SoftwareApplication",
-      "@id": "https://www.spectrumweb.co/case-studies/ompos#software",
-      "name": "OmpOS",
-      "applicationCategory": "DeveloperApplication",
-      "description": "OmpOS is a chat-style workspace being built around the omp engine. The foundation is in place: contracts, architecture and contract tests, CI and container configuration, and a Blazor WebAssembly template. The runtime that launches omp sessions is planned.",
-      "url": "https://www.spectrumweb.co/case-studies/ompos",
-      "additionalProperty": {
-        "@type": "PropertyValue",
-        "name": "Status",
-        "value": "In development. The foundation is in place; the runtime that launches omp sessions is planned and not yet built."
-      },
-      "publisher": {
-        "@type": "Organization",
-        "@id": "https://www.spectrumweb.co/#organization",
-        "name": "Spectrum Web Co",
-        "url": "https://www.spectrumweb.co/"
-      }
+      "@type": "BreadcrumbList",
+      "@id": "https://www.spectrumweb.co/case-studies/ompos#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://www.spectrumweb.co/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Product case studies",
+          "item": "https://www.spectrumweb.co/case-studies"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "OmpOS: a chat-style workspace built around the omp engine",
+          "item": "https://www.spectrumweb.co/case-studies/ompos"
+        }
+      ]
     }
   ]
 }

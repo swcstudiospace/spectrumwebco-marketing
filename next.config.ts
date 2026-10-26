@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
       { source: "/apple-touch-icon.png", destination: "/apple-icon.png" },
       { source: "/apple-touch-icon-precomposed.png", destination: "/apple-icon.png" },
       { source: "/meeting/:token", destination: "/meetings/:token" },
+      // Markdown twins of articles for answer engines; the handler lives under app/md because a route.ts cannot share a segment with page.tsx.
+      { source: "/:collection(news|blog|case-studies)/:slug.md", destination: "/md/:collection/:slug" },
     ];
   },
   async headers() {

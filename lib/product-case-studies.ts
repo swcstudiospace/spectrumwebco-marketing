@@ -6,7 +6,8 @@ import { slugify, splitSections, toHtml, WORDS_PER_MINUTE } from "@/lib/blog";
 import type { Faq } from "@/lib/content";
 
 export type CaseStudySection = { id: string; title: string; html: string };
-export type CaseStudySource = { title: string; path: string };
+// `url` is set only for a source anyone can open (a public repository file); a private path has none and is never cited.
+export type CaseStudySource = { title: string; path: string; url?: string };
 export type ProductCaseStudy = {
   slug: string;
   title: string;
@@ -22,6 +23,7 @@ export type ProductCaseStudy = {
   sections: CaseStudySection[];
   faq: Faq[];
   minutes: number;
+  words: number;
 };
 
 // A parsed study carries its publish flag so callers can filter without re-reading the file.
@@ -33,6 +35,7 @@ const BANNED_IN_FRONTMATTER = ["NEEDS CONFIRMATION"];
 const NON_EMPTY = "must be a non-empty string";
 const DATE_RULE = "must be a YYYY-MM-DD date";
 const SOURCE_RULE = "needs at least one {title, path} entry";
+const HTTPS_RULE = "must be an https URL";
 
 const invalid = (slug: string, field: string, rule: string) => new Error(`Case study "${slug}": ${field} ${rule}`);
 
@@ -59,7 +62,7 @@ const frontmatterSchema = z.object({
   published_on: isoDate.optional(),
   tags: z.array(z.string({ error: "must be an array of strings" }).trim(), { error: "must be an array of strings" }).nullish(),
   sources: z
-    .array(z.object({ title: text, path: text }), { error: SOURCE_RULE })
+    .array(z.object({ title: text, path: text, url: z.string({ error: HTTPS_RULE }).trim().regex(/^https:\/\/\S+$/, { error: HTTPS_RULE }).optional() }), { error: SOURCE_RULE })
     .min(1, { error: SOURCE_RULE }),
   faq: z.array(z.object({ q: text, a: text }), { error: "must be a list of {q, a} items" }).nullish(),
   published: z.boolean({ error: "must be true or false" }),
@@ -80,14 +83,25 @@ function assertNoBanned(slug: string, field: string, text: string, banned: reado
   }
 }
 
+// Titles that slugify alike ("FAQ" and "FAQ?") would collide in the reading planner, which rejects duplicate ids; the first keeps
+// its plain id so existing anchors stay stable, later ones get -2, -3.
+function uniqueId(taken: Set<string>, title: string): string {
+  const base = slugify(title);
+  let id = base;
+  for (let n = 2; taken.has(id); n += 1) id = `${base}-${n}`;
+  taken.add(id);
+  return id;
+}
+
 function bodySections(slug: string, content: string): CaseStudySection[] {
   assertNoBanned(slug, "body", content, BANNED);
   const [, ...parts] = splitSections(content);
   if (parts.length < 2) throw invalid(slug, "body", "needs at least two H2 sections");
+  const taken = new Set<string>();
   return parts.map((part) => {
     const source = part.lines.join("\n");
     if (!source.trim()) throw invalid(slug, "body", `section "${part.title}" has no text`);
-    return { id: slugify(part.title), title: part.title, html: toHtml(source) };
+    return { id: uniqueId(taken, part.title), title: part.title, html: toHtml(source) };
   });
 }
 
@@ -116,6 +130,7 @@ export function parseProductCaseStudy(slug: string, source: string): CaseStudyRe
     sections: bodySections(slug, content),
     faq: front.faq ?? [],
     minutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)),
+    words,
     published: front.published,
   };
 }

@@ -3,6 +3,7 @@ import path from "node:path";
 import matter from "gray-matter";
 import { Marked } from "marked";
 import { site, type Faq } from "@/lib/content";
+import { deriveValidSeoDescription, deriveValidSeoTitle } from "@/lib/seo-text";
 
 const DIR = path.join(process.cwd(), "content", "blog");
 export const WORDS_PER_MINUTE = 220;
@@ -21,20 +22,33 @@ export type Post = {
   author: string;
   tags: string[];
   minutes: number;
+  words: number;
   intro: string;
   sections: PostSection[];
   faq: Faq[];
 };
+
+const attr = (value: string) => value.replace(/"/g, "&quot;");
+
+function hostOf(href: string) {
+  try {
+    return new URL(href).hostname.replace(/^www\./, "");
+  } catch {
+    return href;
+  }
+}
 
 const markdown = new Marked({
   gfm: true,
   renderer: {
     link({ href, title, tokens }) {
       const text = this.parser.parseInline(tokens);
-      const safe = href.replace(/"/g, "&quot;");
       const external = /^https?:\/\//.test(href);
+      // A bare "[3]" footnote says nothing out of context, so it names the source it points to.
+      const cite = external ? /^\[(\d+)\]$/.exec(text) : null;
+      const label = cite ? ` aria-label="${attr(`Source ${cite[1]}: ${title || hostOf(href)}`)}"` : "";
       const attrs = external ? ' target="_blank" rel="noopener noreferrer"' : "";
-      return `<a href="${safe}"${title ? ` title="${title.replace(/"/g, "&quot;")}"` : ""}${attrs}>${text}</a>`;
+      return `<a href="${attr(href)}"${title ? ` title="${attr(title)}"` : ""}${attrs}${label}>${text}</a>`;
     },
   },
 });
@@ -64,10 +78,11 @@ export function toDate(value: unknown) {
   return String(value ?? "").slice(0, 10);
 }
 
-export function toStamp(value: unknown) {
-  if (value instanceof Date) return value.toISOString();
-  const parsed = new Date(String(value ?? ""));
-  return Number.isNaN(parsed.getTime()) ? String(value ?? "") : parsed.toISOString();
+// A date that does not parse would reach feeds and sitemaps as "Invalid Date", so it fails the build at the file that owns it.
+export function toStamp(value: unknown, owner: string) {
+  const parsed = value instanceof Date ? value : new Date(String(value ?? ""));
+  if (Number.isNaN(parsed.getTime())) throw new Error(`${owner}: date ${JSON.stringify(value ?? null)} is not a valid date`);
+  return parsed.toISOString();
 }
 
 export function toFaq(value: unknown): Faq[] {
@@ -81,6 +96,9 @@ export function toFaq(value: unknown): Faq[] {
   });
 }
 
+// Same bounds as a news story's: a derived title or description that falls outside them fails the build.
+const derivationError = (file: string, field: string) => (rule: string) => new Error(`Content file "${file}": derived ${field} ${rule}`);
+
 function read(file: string, dir: string = DIR): { post: Post; draft: boolean } {
   const { data, content } = matter(fs.readFileSync(path.join(dir, file), "utf8"));
   const [lead, ...rest] = splitSections(content);
@@ -89,14 +107,15 @@ function read(file: string, dir: string = DIR): { post: Post; draft: boolean } {
     slug: file.replace(/\.md$/, ""),
     title: String(data.title ?? file),
     description: String(data.description ?? ""),
-    seoTitle: String(data.seo_title ?? data.title ?? file),
-    seoDescription: String(data.seo_description ?? data.description ?? ""),
+    seoTitle: String(data.seo_title ?? "").trim() || deriveValidSeoTitle(String(data.title ?? file), derivationError(file, "seo_title")),
+    seoDescription: String(data.seo_description ?? "").trim() || deriveValidSeoDescription(String(data.description ?? ""), derivationError(file, "seo_description")),
     date: toDate(data.date),
-    published: toStamp(data.date),
-    modified: toStamp(data.modified ?? data.updated ?? data.date),
+    published: toStamp(data.date, `Content file "${file}"`),
+    modified: toStamp(data.modified ?? data.updated ?? data.date, `Content file "${file}"`),
     author: String(data.author ?? site.brand),
     tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
     minutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)),
+    words,
     intro: toHtml(lead.lines.join("\n")),
     sections: rest.map((s) => ({ id: slugify(s.title), title: s.title, html: toHtml(s.lines.join("\n")) })),
     faq: toFaq(data.faq),

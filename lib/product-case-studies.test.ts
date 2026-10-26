@@ -2,6 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { planReading } from "./case-study-reading";
 import { findPublishedBySlug, loadProductCaseStudies, parseProductCaseStudy, selectPublished } from "./product-case-studies";
 
 const frontmatter = (product: string, published: boolean) => `---
@@ -67,6 +68,34 @@ describe("product case studies", () => {
     expect(study.sections[1].id).toBe("how-a-card-runs");
     expect(study.sections[1].html).toContain("<strong>one agent process</strong>");
     expect(study.sections[0].html).not.toContain("##");
+  });
+
+  it("disambiguates section titles that slugify alike, keeping the first anchor stable, so the reading plan still builds", () => {
+    const twice = frontmatter("OpenFlow", true) + "\n## FAQ\n\nFirst answer.\n\n## FAQ?\n\nSecond answer.\n\n## FAQ\n\nThird answer.\n";
+    const { sections } = parseProductCaseStudy("openflow", twice);
+
+    expect(sections.map((section) => section.id)).toEqual(["faq", "faq-2", "faq-3"]);
+    expect(() => planReading(sections)).not.toThrow();
+  });
+
+  it("keeps an https source url and counts the words of the body", () => {
+    const linked = valid("OpenFlow", true).replace("    path: packages/example/README.md", "    path: packages/example/README.md\n    url: https://github.com/example/openflow/blob/main/README.md");
+    const study = parseProductCaseStudy("openflow", linked);
+
+    expect(study.sources).toEqual([{ title: "Product README", path: "packages/example/README.md", url: "https://github.com/example/openflow/blob/main/README.md" }]);
+    expect(study.words).toBe(body.split(/\s+/).filter(Boolean).length);
+  });
+
+  it("rejects a source url that is not https", () => {
+    const insecure = valid("OpenFlow", true).replace("    path: packages/example/README.md", "    path: packages/example/README.md\n    url: http://example.com/README.md");
+
+    expect(() => parseProductCaseStudy("openflow", insecure)).toThrow('Case study "openflow": sources.0.url must be an https URL');
+  });
+
+  it.each(["https://", "https://example.com/a b", "not a url", "ftp://example.com/README.md"])("rejects the malformed source url %j", (url) => {
+    const malformed = valid("OpenFlow", true).replace("    path: packages/example/README.md", `    path: packages/example/README.md\n    url: "${url}"`);
+
+    expect(() => parseProductCaseStudy("openflow", malformed)).toThrow('Case study "openflow": sources.0.url must be an https URL');
   });
 
   it("names the slug and field when problem is missing", () => {

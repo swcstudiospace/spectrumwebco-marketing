@@ -21,6 +21,7 @@ function story(overrides: Partial<NewsItem> = {}): NewsItem {
     category: "SI",
     tags: [],
     minutes: 2,
+    words: 440,
     intro: "Intro.",
     sections: [],
     faq: [],

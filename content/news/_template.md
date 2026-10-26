@@ -1,6 +1,6 @@
 ---
-title: "Headline in sentence case, under 70 characters"
-summary: "One or two sentences that say what happened and why it matters. Shown under the headline, in search results and on social cards."
+title: "Headline in sentence case; shorter reads better"
+summary: "One or two sentences that say what happened and why it matters. Shown under the headline and on social cards; search results show its first whole sentences."
 date: 2026-10-08T09:00:00+11:00
 category: SI
 x: https://x.com/spectrumwebco/status/0000000000000000000
@@ -27,6 +27,10 @@ Already posted on X first? Run `node scripts/news-from-x.mjs <the X post URL> --
 
 Fields:
 
+- `title` is the headline readers see. Search results show at most 60 characters, so a longer headline is cut at its last natural break (a dash, colon, comma or "and") to make the page title.
+- `seo_title` is optional and sets the page title yourself. It must be 60 characters or fewer; the build fails otherwise.
+- `summary` is shown under the headline. The search snippet is made from its first whole sentences, up to 160 characters.
+- `seo_description` is optional and sets the search snippet yourself. It must be 120 to 160 characters; the build fails otherwise.
 - `category` is one of SI, Tech or Web3. The SI desk is what this newsroom used to file as artificial intelligence: model releases, agents, coding assistants, pricing and regulation.
 - `x` is the X post URL. Photos come from the post itself, or from the post it quotes, or from its link preview.
 - `image` is optional and overrides the photo from X. Use a full https URL or a path in public/, for example `/news/opus.jpg`, with optional `image_alt` and `image_credit`.
