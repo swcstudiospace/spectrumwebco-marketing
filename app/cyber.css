@@ -251,7 +251,8 @@ body::after {
 
 .btn--primary {
   --btn-edge: linear-gradient(135deg, var(--neon-300), var(--violet-600) 60%);
-  --btn-fill: linear-gradient(180deg, var(--violet-500), var(--violet-600));
+  /* Top stop keeps the white label above 4.5:1; violet-500 here gave 4.23. */
+  --btn-fill: linear-gradient(180deg, #7a45ee, var(--violet-600));
   filter: drop-shadow(0 8px 14px rgb(113 55 234 / 0.32));
 }
 
@@ -559,7 +560,7 @@ body::after {
 }
 
 .reticle__hint {
-  opacity: 0.55;
+  opacity: 0.72;
 }
 
 .hud {

@@ -19,6 +19,8 @@ const PAPER = "#ffffff";
 const NIGHT = "#12082b";
 const INK = "#1a0f33";
 const MOON = "#f1ecff";
+// Idle step scrubs dim to this opacity; matches .scrub in globals.css, and is the lowest that keeps its text readable.
+const SCRUB_IDLE = 0.72;
 
 // Inset from the host edge for clamped labels; matches the 16px CSS cap
 // on .stage-label so a capped label still fits with this margin each side.
@@ -536,8 +538,8 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
       const to = clamp(offsets[c] + heights[c] - vh * 0.5, from + 1, total);
       if (scrubFills[s]) tl.add(scrubFills[s], { scaleX: [0, 1], duration: to - from, ease: "linear" }, from);
       if (scrubs[s]) {
-        tl.add(scrubs[s], { opacity: [0.38, 1], duration: vh * 0.1, ease: "linear" }, from);
-        if (c !== lastStep) tl.add(scrubs[s], { opacity: 0.38, duration: vh * 0.1, ease: "linear" }, to);
+        tl.add(scrubs[s], { opacity: [SCRUB_IDLE, 1], duration: vh * 0.1, ease: "linear" }, from);
+        if (c !== lastStep) tl.add(scrubs[s], { opacity: SCRUB_IDLE, duration: vh * 0.1, ease: "linear" }, to);
       }
     });
   }
