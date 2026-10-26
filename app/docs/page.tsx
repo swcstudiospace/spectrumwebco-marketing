@@ -3,6 +3,7 @@ import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { Chapter, IntroChapter, SpinePage } from "@/components/Spine";
 import { products, services, site, tools } from "@/lib/content";
+import { GITHUB_OWNER, isPublicRepo, repoById, repos, repoUrl, type RepoId } from "@/lib/repos";
 import { isDark } from "@/lib/rigs/states";
 import { pageSchema } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
@@ -12,23 +13,41 @@ const description = "Spectrum Web Co documentation for services, products, and t
 
 export const metadata: Metadata = pageMetadata({ title, description, path: "/docs" });
 
-/** Greptile list_knowledge_bases + list_knowledge_base_documents, 2026-10-09. Paths are not links. */
-const knowledge = [
-  { repo: "swcstudiospace/agent-skills", paths: ["index.md", "docs/agent-development-workflows.md", "docs/ai-platform-reference-skills.md"] },
-  { repo: "swcstudiospace/agent-substrate", paths: ["index.md", "docs/audit-policy-and-records.md", "docs/audit.md"] },
-  { repo: "swcstudiospace/agent-swarm", paths: ["index.md", "docs/agent-artifact-generation.md", "docs/agent-orchestration.md"] },
-  { repo: "swcstudiospace/aimeecodes", paths: ["index.md", "docs/agents-skills-and-commands.md", "docs/anda-icp-pathways.md"] },
-  { repo: "swcstudiospace/claude-ultrathink", paths: ["index.md", "docs/claude-adapter.md", "docs/decision-support.md"] },
-  { repo: "swcstudiospace/clippyos", paths: ["index.md", "docs/access-and-integrations.md", "docs/agency-workspace.md"] },
-  { repo: "swcstudiospace/grok-cloud-sessions", paths: ["index.md", "docs/agent-governance-policy.md", "docs/agent-prompting.md"] },
-  { repo: "swcstudiospace/grokrouter", paths: ["index.md", "docs/bot-skills-interface.md", "docs/compatibility-probing-and-release-checks.md"] },
-  { repo: "swcstudiospace/omes-bot", paths: ["index.md", "docs/agent-delegation-and-modes.md", "docs/agent-prompt-and-models.md"] },
-  { repo: "swcstudiospace/programming-desk", paths: ["index.md", "docs/android-tooling.md", "docs/assembled-role-prompts.md"] },
-  { repo: "swcstudiospace/rust-ai", paths: ["index.md", "docs/ai-developer-tools.md", "docs/anda-agent-platform.md"] },
-  { repo: "swcstudiospace/ship-desk", paths: ["index.md", "docs/l1-l2-skills-and-python-tools.md", "docs/multi-desk-handoffs.md"] },
-  { repo: "swcstudiospace/spectrumwebco-marketing", paths: ["index.md", "docs/account-self-service.md", "docs/backend-data-and-workflows.md"] },
-  { repo: "swcstudiospace/ultrathink-ship-smoke", paths: ["index.md", "docs/clamp-behavioral-tests.md", "docs/clamp-operation.md"] },
-] as const;
+// `label` is the repository path for a public base; a private repository is named without its path or documents.
+type KnowledgeBase = { label: string; paths: readonly string[] };
+
+/** Greptile list_knowledge_bases + list_knowledge_base_documents, 2026-10-26. Paths are not links. */
+const toolKnowledge: Partial<Record<RepoId, readonly string[]>> = {
+  ultrathink: ["index.md", "docs/claude-adapter.md", "docs/cursor-host-support.md"],
+  swarm: ["index.md", "docs/agent-artifact-generation.md", "docs/agent-capability-protocol.md"],
+  "omega-prime": ["index.md", "docs/agent-delegation-and-modes.md", "docs/agent-prompt-and-models.md"],
+  realm: ["index.md", "docs/acp-agent-stdio.md", "docs/agent-protocol-surfaces.md"],
+};
+
+/** Owner-curated bases, from the Greptile snapshot of 2026-10-09. */
+const otherKnowledge: KnowledgeBase[] = [
+  { label: `${GITHUB_OWNER}/agent-skills`, paths: ["index.md", "docs/agent-development-workflows.md", "docs/ai-platform-reference-skills.md"] },
+  { label: `${GITHUB_OWNER}/aimeecodes`, paths: ["index.md", "docs/agents-skills-and-commands.md", "docs/anda-icp-pathways.md"] },
+  { label: `${GITHUB_OWNER}/clippyos`, paths: ["index.md", "docs/access-and-integrations.md", "docs/agency-workspace.md"] },
+  { label: `${GITHUB_OWNER}/grok-cloud-sessions`, paths: ["index.md", "docs/agent-governance-policy.md", "docs/agent-prompting.md"] },
+  { label: `${GITHUB_OWNER}/grokrouter`, paths: ["index.md", "docs/bot-skills-interface.md", "docs/compatibility-probing-and-release-checks.md"] },
+  { label: `${GITHUB_OWNER}/programming-desk`, paths: ["index.md", "docs/android-tooling.md", "docs/assembled-role-prompts.md"] },
+  { label: `${GITHUB_OWNER}/rust-ai`, paths: ["index.md", "docs/ai-developer-tools.md", "docs/anda-agent-platform.md"] },
+  { label: `${GITHUB_OWNER}/ship-desk`, paths: ["index.md", "docs/l1-l2-skills-and-python-tools.md", "docs/multi-desk-handoffs.md"] },
+  { label: `${GITHUB_OWNER}/spectrumwebco-marketing`, paths: ["index.md", "docs/account-self-service.md", "docs/backend-data-and-workflows.md"] },
+  { label: `${GITHUB_OWNER}/ultrathink-ship-smoke`, paths: ["index.md", "docs/clamp-behavioral-tests.md", "docs/clamp-operation.md"] },
+];
+
+// Tool bases name each repository as Greptile indexes it, taken from the registry so a rename cannot leave a stale label.
+// A private repository is listed by name only, so its path and document layout never reach the page.
+const knowledge: KnowledgeBase[] = [
+  ...otherKnowledge,
+  ...repos.flatMap((repo): KnowledgeBase[] => {
+    if (!isPublicRepo(repo)) return [{ label: `${repo.name} (private)`, paths: [] }];
+    const paths = toolKnowledge[repo.id];
+    return paths ? [{ label: `${GITHUB_OWNER}/${repo.greptileName}`, paths }] : [];
+  }),
+].sort((a, b) => a.label.localeCompare(b.label));
 
 function firstSentence(text: string) {
   const end = text.indexOf(". ");
@@ -142,22 +161,25 @@ export default function DocsPage() {
           </Link>
         </p>
         <ul className="tick-blocks" data-reveal>
-          {tools.items.map((item) => (
-            <li key={item.slug}>
-              <Link href={`/tools/${item.slug}`} className="text-link">
-                {item.name}
-              </Link>
-              . {item.blurb}
-              {item.repo ? (
-                <>
-                  {" "}
-                  <a href={item.repo} className="text-link" target="_blank" rel="noopener noreferrer">
-                    Repository
-                  </a>
-                </>
-              ) : null}
-            </li>
-          ))}
+          {tools.items.map((item) => {
+            const url = repoUrl(repoById(item.repoId));
+            return (
+              <li key={item.slug}>
+                <Link href={`/tools/${item.slug}`} className="text-link">
+                  {item.name}
+                </Link>
+                . {item.blurb}
+                {url ? (
+                  <>
+                    {" "}
+                    <a href={url} className="text-link" target="_blank" rel="noopener noreferrer">
+                      Repository
+                    </a>
+                  </>
+                ) : null}
+              </li>
+            );
+          })}
         </ul>
       </Chapter>
 
@@ -170,13 +192,15 @@ export default function DocsPage() {
         </p>
         <ul className="tick-blocks" data-reveal>
           {knowledge.map((base) => (
-            <li key={base.repo}>
-              {base.repo}
-              <ul>
-                {base.paths.map((path) => (
-                  <li key={path}>{path}</li>
-                ))}
-              </ul>
+            <li key={base.label}>
+              {base.label}
+              {base.paths.length > 0 ? (
+                <ul>
+                  {base.paths.map((path) => (
+                    <li key={path}>{path}</li>
+                  ))}
+                </ul>
+              ) : null}
             </li>
           ))}
         </ul>

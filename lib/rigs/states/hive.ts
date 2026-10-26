@@ -14,7 +14,7 @@ export const hiveStates: StateTable = {
     spin: { crown: 120 },
     labels: ["orchestrator", "release"],
   }),
-  s0: st("Fifteen agents", [20, -7, 20.5, 2.9], {
+  s0: st("Thirty agents", [20, -7, 20.5, 2.9], {
     formation: "hive:team",
     glow: 2.2,
     light: 11,

@@ -65,7 +65,7 @@ export const gridStates: StateTable = {
     parts: bays(),
     labels: ["tower", "bay-0"],
   }),
-  problem: st("One box, fifteen agents", [34, -26, 22.5, 2.1], {
+  problem: st("One box, thirty agents", [34, -26, 22.5, 2.1], {
     dark: true,
     blueprint: true,
     formation: "grid:pile",

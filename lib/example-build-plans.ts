@@ -4,6 +4,8 @@
 // lib/ming-plan-flows.ts. Commercial figures stay on the public site and out
 // of the meeting. Services in doc 29 are not products and are not in this list.
 
+import { isPublicRepo, repoForTool, repoUrl } from "./repos";
+
 export type ExampleBuildPlan = {
   id: string;
   name: string;
@@ -35,6 +37,37 @@ const NAMES = "docs/ming/29-products-services-tools.md";
 const CATALOGUE = "lib/ming-plans.ts";
 const FLOWS = "lib/ming-plan-flows.ts";
 
+// Repository URLs, versions, licences and roster sizes come from the registry so a rename, release or
+// roster change reaches every plan instead of leaving a stale claim in this file.
+function required<T>(value: T | null | undefined, what: string): T {
+  if (value == null) throw new Error(`lib/repos.ts has no ${what}`);
+  return value;
+}
+
+function publicRepo(toolSlug: string) {
+  const repo = required(repoForTool(toolSlug), `repository for /tools/${toolSlug}`);
+  if (!isPublicRepo(repo)) throw new Error(`lib/repos.ts lists ${repo.name} as private`);
+  return { repo, url: required(repoUrl(repo), `public URL for ${repo.name}`) };
+}
+
+function sentenceList(items: readonly string[], conjunction: "and" | "or"): string {
+  if (items.length < 2) return items.join("");
+  return `${items.slice(0, -1).join(", ")} ${conjunction} ${items[items.length - 1]}`;
+}
+
+const SWARM = publicRepo("agent-swarm");
+const OMEGA = publicRepo("omega");
+const ULTRATHINK = publicRepo("ultrathink");
+const SWARM_AGENTS = required(SWARM.repo.counts.agents, "Agent Swarm agent count");
+const SWARM_RUNTIMES = sentenceList(SWARM.repo.hosts, "or");
+const OMEGA_FORMER_NAMES = OMEGA.repo.github.formerNames.join(", ");
+const ULTRATHINK_FORMER_NAMES = ULTRATHINK.repo.github.formerNames.join(", ");
+const ULTRATHINK_VERSION = required(ULTRATHINK.repo.version, "Ultrathink version").value;
+const ULTRATHINK_LICENCE = required(ULTRATHINK.repo.license, "Ultrathink licence").spdx;
+const ULTRATHINK_RELEASE = required(ULTRATHINK.repo.release, "Ultrathink release");
+const ULTRATHINK_HOSTS = sentenceList(ULTRATHINK.repo.hosts, "or");
+const ULTRATHINK_PLATFORMS = sentenceList(ULTRATHINK.repo.platforms, "and");
+
 export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
   {
     id: "kanbanos",
@@ -46,13 +79,13 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
       "Product and engineering teams that run coding agents and need plans, shared context and gated delivery on one board they control.",
     goals: [
       "Planning injected into the agents a team already runs",
-      "A 15-agent SDLC swarm with signed gates",
+      `A ${SWARM_AGENTS}-agent SDLC swarm with signed gates`,
       "A kanban board agents can move, with people keeping irreversible calls",
     ],
     inScope: [
       "A graph-of-thought brief and one Graph ID that follows the work across the KanbanOS board, Linear and Notion",
       "Shared memory, skills and a ledger through Agent Substrate, over MCP and ACP",
-      "Fifteen specialised agents from scoping to verification, with signed fail-closed handoffs",
+      `${SWARM_AGENTS} specialised agents from scoping to verification, with signed fail-closed handoffs`,
       "A board where agents claim and move cards, and a person approves the merge and the release",
     ],
     outOfScope: [
@@ -264,7 +297,7 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
     name: "Agent Swarm",
     catalogueIds: ["agent-swarm"],
     outcome:
-      "A multi-agent system, public on GitHub with no licence file, that coordinates 15 specialised agents across planning, build, verification, release and maintenance, with one writer per artifact and a fail-closed gate before anything is promoted.",
+      `A multi-agent system, public on GitHub with no licence file, that coordinates ${SWARM_AGENTS} specialised agents, A01 to A${SWARM_AGENTS}, across planning, build, verification, release, maintenance, cloud-native and cluster operations and Web3 work, with one writer per artifact and a fail-closed gate before anything is promoted.`,
     audience:
       "Engineering organisations that want parallel agents across the software lifecycle without giving up code review, traceability or human control over what ships.",
     goals: [
@@ -277,7 +310,7 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
       "A gate opens only when the result can be proven. A missing verdict is not a promotion.",
       "Autonomy is set per run from L0 to L4 and enforced by runtime policy.",
       "Failed work gets at most two automatic retries, then escalates to a person.",
-      "Agents run as Claude Code subagents, with task state in an inspectable SQLite state machine.",
+      `Agents run as ${SWARM_RUNTIMES} subagents, with task state in an inspectable SQLite state machine.`,
     ],
     outOfScope: [
       "The specialist who wrote an artifact does not override a refused gate.",
@@ -291,12 +324,12 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
       { title: "Person", detail: "A person keeps the merge, the release, and any call that cannot be undone." },
     ],
     deliverables: [
-      "Public on GitHub at https://github.com/swcstudiospace/agent-swarm, with no licence file",
+      `Public on GitHub at ${SWARM.url}, with no licence file`,
       "Architecture documentation, a seven-level validation protocol, and deployment and scalability guides in the repository",
       "A first slice of one brief, one specialist, one artifact and one gate",
     ],
     acceptance: [
-      "The repository is public at https://github.com/swcstudiospace/agent-swarm",
+      `The repository is public at ${SWARM.url}`,
       "A refused gate is not promoted, including when the verdict is missing",
       "A person, not the specialist who wrote the artifact, can override a refusal",
     ],
@@ -310,12 +343,12 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
       },
     ],
     assumptions: [
-      "Agent Swarm is the SDLC swarm inside KanbanOS. Agent Substrate can hold events, memory, leases and the Graph ID, and no Agent Swarm runtime behaviour depends on it today.",
+      "Agent Swarm is the SDLC swarm inside KanbanOS. Agent Substrate can hold events, memory, leases and the Graph ID. Agent Swarm can use it for them when SUBSTRATE_URL is set, and it runs without it.",
       "The repository is in active development.",
     ],
     openDecisions: [COMMERCIAL],
     definitionOfDone:
-      "Public on GitHub with no licence file, and in active development at https://github.com/swcstudiospace/agent-swarm. The public page says to start with a dry run and a low autonomy level.",
+      `Public on GitHub with no licence file, and in active development at ${SWARM.url}. The public page says to start with a dry run and a low autonomy level.`,
     sources: [SITE, NAMES, CATALOGUE, FLOWS],
   },
   {
@@ -323,19 +356,19 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
     name: "Agent Substrate",
     catalogueIds: ["agent-substrate"],
     outcome:
-      "The shared layer under the coding agents a team runs: durable memory, skills and tools synced across sessions, a sandbox per agent, and a ledger for claims, dispatch and results, over MCP and ACP.",
+      "The shared layer under the coding agents a team runs: durable memory, skills and tools synced across sessions, and a ledger for claims, dispatch and results, over MCP and ACP.",
     audience:
-      "Teams running several coding agents in parallel who need shared memory, shared skills, isolation and an audit trail.",
+      "Teams running several coding agents in parallel who need shared memory, shared skills and an audit trail.",
     goals: [
       "Durable memory shared by every agent",
       "Skills, tools and subagents synced across sessions",
-      "One sandbox per agent, with claims and results on a ledger",
+      "Claims, dispatch and results on a ledger",
     ],
     inScope: [
       "Four planes in one MCP server: runtime, memory, skills and a ledger",
       "Notion and Linear stay the source of truth. A Graph ID is the task key. The index is a cache.",
       "One brief two agents can both read, and one event both can see",
-      "Used with Claude Code, Grok Build, Hermes Agent, Omp and Muse Code",
+      "Integrations for Claude Code, Grok Build, Hermes Agent, Omp and Muse Code are in the source",
     ],
     outOfScope: [
       "There is no public repository yet. Early access is by request.",
@@ -366,7 +399,7 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
       },
     ],
     assumptions: [
-      "Agent Substrate can hold events, memory, leases and the Graph ID, and no Agent Swarm runtime behaviour depends on it today. It is the shared layer inside KanbanOS.",
+      "Agent Substrate can hold events, memory, leases and the Graph ID. Agent Swarm can use it for them when SUBSTRATE_URL is set, and runs without it. It is the shared layer inside KanbanOS.",
       "Spectrum Web Co is releasing it layer by layer.",
     ],
     openDecisions: ["Whether the event ledger sits in the first slice, or only the brief.", COMMERCIAL],
@@ -389,7 +422,7 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
     inScope: [
       "One Python process with a visible tool roster and one local readiness check",
       "Upstream projects credited in the repository vendor notes and kept out of the runtime path",
-      "The public name is Omega Prime. The GitHub repository is still https://github.com/swcstudiospace/omes-bot, and the site path stays /tools/omega.",
+      `The public name is Omega Prime. The GitHub repository is ${OMEGA.url} (renamed from ${OMEGA_FORMER_NAMES}), and the site path stays /tools/omega.`,
     ],
     outOfScope: [
       "Prime capability families stay off until Ove confirms one family.",
@@ -403,12 +436,12 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
       { title: "Readiness", detail: "One local readiness check before anyone calls it live." },
     ],
     deliverables: [
-      "Open source at https://github.com/swcstudiospace/omes-bot",
+      `Open source at ${OMEGA.url}`,
       "A single-seat desk configured from skills, tools and prompts",
       "A first slice of one loop, one visible roster and one local readiness check",
     ],
     acceptance: [
-      "The repository is public at https://github.com/swcstudiospace/omes-bot",
+      `The repository is public at ${OMEGA.url}`,
       "A reader can see which tools are enabled",
       "Prime capabilities are off unless one family has been confirmed in writing",
     ],
@@ -425,7 +458,7 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
     ],
     openDecisions: ["Which Prime capability family, if any, is switched on.", COMMERCIAL],
     definitionOfDone:
-      "Open source and in active development at https://github.com/swcstudiospace/omes-bot, with no formal releases yet. Site path: /tools/omega.",
+      `Open source and in active development at ${OMEGA.url}, with no formal releases yet. Site path: /tools/omega.`,
     sources: [SITE, NAMES, CATALOGUE, FLOWS],
   },
   {
@@ -438,13 +471,13 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
     goals: [
       "A prompt becomes an XML spec and a dependency graph",
       "A graph of thought run in parallel waves",
-      "An optional ship flow through a pull request, Greptile review and merge",
+      "An optional ship flow, off by default, through a pull request and Greptile review, with merge only when auto-merge is switched on",
     ],
     inScope: [
-      "Hooks rewrite the prompt before Claude Code, Grok Build, Hermes Agent, Muse Code, Omp or Prime Agent acts on it",
+      `The plan reaches ${ULTRATHINK_HOSTS} through each host's own integration. A Cursor adapter is in the source but has not been verified in a live session.`,
       "Clarifying questions are asked before work starts",
       "Optional Linear and Notion sync, and an optional ship flow",
-      "Package version 1.4.0, AGPL-3.0-or-later. The GitHub Release is still v0.3.0, tested on Linux and macOS.",
+      `Package version ${ULTRATHINK_VERSION}, ${ULTRATHINK_LICENCE}. The GitHub Release is still ${ULTRATHINK_RELEASE}. It runs on ${ULTRATHINK_PLATFORMS}, and macOS is not covered by CI.`,
     ],
     outOfScope: [
       "A prompt that does not need a plan can skip it with the quick command or a raw prefix, and goes straight through.",
@@ -452,22 +485,22 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
       BOUNDARY,
     ],
     sequence: [
-      { title: "Plan", detail: "The hook rewrites the prompt into an XML spec with a dependency graph." },
+      { title: "Plan", detail: "The host integration turns the prompt into an XML spec with a dependency graph." },
       { title: "Ask", detail: "Clarifying questions are put to the person before work starts." },
       { title: "Waves", detail: "Independent tasks share a wave. Dependent tasks wait." },
-      { title: "Ship", detail: "The optional ship flow opens a pull request, runs Greptile review and handles the merge." },
+      { title: "Ship", detail: "The optional ship flow, off by default, opens a pull request and runs Greptile review. It merges only when auto-merge is switched on." },
     ],
     deliverables: [
-      "Open source at https://github.com/swcstudiospace/claude-ultrathink",
+      `Open source at ${ULTRATHINK.url} (formerly ${ULTRATHINK_FORMER_NAMES})`,
       "A structured brief handed to the host agent",
       "Configuration in JSON under the ultrathink config directory",
     ],
     acceptance: [
-      "The repository is public at https://github.com/swcstudiospace/claude-ultrathink",
+      `The repository is public at ${ULTRATHINK.url}`,
       "A planned prompt reaches the agent as a spec, not only as the original line",
       "A skipped prompt reaches the agent unchanged",
     ],
-    clientInputs: ["A supported host agent and a planning engine the caller already configures, such as the Claude CLI or Grok."],
+    clientInputs: ["A supported host agent. Planning uses the host's own engine by default (Claude, Grok, Muse or the Omp session model), and the engine is configurable."],
     risks: [
       {
         risk: "An ambiguous prompt could be acted on before the open questions are settled.",
@@ -480,7 +513,7 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
     ],
     openDecisions: [COMMERCIAL],
     definitionOfDone:
-      "Open source, package version 1.4.0, AGPL-3.0-or-later, at https://github.com/swcstudiospace/claude-ultrathink. The GitHub Release is still v0.3.0. Site path: /tools/ultrathink.",
+      `Open source, package version ${ULTRATHINK_VERSION}, ${ULTRATHINK_LICENCE}, at ${ULTRATHINK.url}. The GitHub Release is still ${ULTRATHINK_RELEASE}. Site path: /tools/ultrathink.`,
     sources: [SITE, NAMES],
   },
   {

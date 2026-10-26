@@ -1,3 +1,15 @@
+import { repoForTool, repos } from "./repos";
+
+// The Swarm roster size comes from the registry so the deck cannot drift from the repository.
+const swarmCounts = repoForTool("agent-swarm")?.counts;
+if (!swarmCounts?.agents || !swarmCounts.coreAgents) throw new Error("lib/repos.ts has no Agent Swarm roster counts");
+const SWARM_AGENTS = swarmCounts.agents;
+const SWARM_CORE_AGENTS = swarmCounts.coreAgents;
+
+// Private repositories (Agent Substrate) are not public tools, so the count and names follow the registry rather than a hand-kept list.
+const publicTools = repos.filter((repo) => repo.visibility === "public").map((repo) => repo.name);
+const publicToolsSentence = `${publicTools.slice(0, -1).join(", ")} and ${publicTools[publicTools.length - 1]}`;
+
 export const deck = {
   seo: {
     title: "Daytona Startup Grid Pitch Deck",
@@ -13,19 +25,19 @@ export const deck = {
     lead: "Bootstrapped, founded by Ove Govender in Sydney, Australia. Every figure below is public or on GitHub.",
     metrics: [
       { value: "4", label: "Products live", line: "KanbanOS · ClippyOS · Desk Lanes · Auctioning" },
-      { value: "4", label: "Open-source tools", line: "Agent Swarm · Agent Substrate · Omega · Ultrathink" },
+      { value: String(publicTools.length), label: "Public tools", line: publicTools.join(" · ") },
       { value: "73", label: "Public repos", line: "github.com/swcstudiospace, 20+ touched in the last 60 days" },
-      { value: "15+", label: "Agents in production", line: "Claude Code, Codex, Hermes, Omega, Grok Build and a 15-role SDLC swarm" },
+      { value: `${SWARM_AGENTS}+`, label: "Agents in production", line: `Claude Code, Codex, Hermes, Omega, Grok Build and a ${SWARM_AGENTS}-role SDLC swarm` },
       { value: "30", label: "3D engine rigs", line: "Shipped across five marketing sites in six weeks on our own anime.js engine" },
       { value: "2–5", label: "Engineers", line: "A small team with a product catalogue that is growing faster than its infrastructure" },
     ],
   },
   problem: {
-    title: "One box, fifteen agents, no isolation.",
+    title: `One box, ${SWARM_AGENTS} agents, no isolation.`,
     lead: "Today every agent we run shares a single Hostinger VPS. Databases sit on Railway, sites on Vercel, auth on Supabase — but the compute agents actually execute code on is one machine with no sandboxing.",
     facts: [
       { label: "What breaks", text: "Agents overwrite each other's work, a bad plan can take the box down, and we cannot run untrusted or customer work at all." },
-      { label: "What it blocks", text: "Hosting KanbanOS for customers, running Agent Swarm's fifteen agents in parallel, and letting Bounty Bots execute other people's bounties." },
+      { label: "What it blocks", text: `Hosting KanbanOS for customers, running Agent Swarm's ${SWARM_AGENTS} agents in parallel, and letting Bounty Bots execute other people's bounties.` },
       { label: "What it costs", text: "Agents run serially. A task wave that should take forty minutes takes a working day, and verification is skipped when the box is busy." },
     ],
   },
@@ -52,7 +64,7 @@ export const deck = {
       { when: "Dec 2025 – Feb 2026", what: "Research phase: CognitiveOSx, Supercompute, aicompanion. First agent runtimes." },
       { when: "Aug 2026", what: "Collective forms around agents: ai-agency, clipping-dashboard (ClippyOS origin), Aimee Codes CLI." },
       { when: "Sep 2026", what: "Programming Desk, Grokrouter, PumpGrok and Auctioning ship. ClippyOS goes live. spectrumweb.co launches 30 Sep." },
-      { when: "Oct 2026", what: "Agent Swarm, Ultrathink and Omega open-sourced. Omega Prime registered as a bounty worker on Superteam Earn. Daytona application." },
+      { when: "Oct 2026", what: `${publicToolsSentence} made public. Omega Prime registered as a bounty worker on Superteam Earn. Daytona application.` },
       { when: "Q4 2026", what: "Fleet Fund and Bounty Bots launch on Solana. Agent Substrate moves to Daytona (month 1)." },
       { when: "Q1 2027", what: "FacelessOS and DropShipOS launch. Agent Swarm and Omega verification run fully in parallel (month 4–6)." },
       { when: "Q2 2027", what: "KanbanOS hosted for paying customers, one sandbox per card (months 7–9)." },
@@ -74,7 +86,7 @@ export const deck = {
     lead: "Daytona's shape matches how our agents already work: short-lived, parallel, stateful while they run, disposable when they are done.",
     items: [
       { title: "Sub-90ms spawn", line: "A KanbanOS card goes from planned to executing in the time it takes to render the board. VM provisioning measured in minutes was never an option." },
-      { title: "Per-second billing", line: "Agent work is bursty. Fifteen agents for forty minutes, then nothing. We pay for the burst, not the idle." },
+      { title: "Per-second billing", line: `Agent work is bursty. ${SWARM_CORE_AGENTS} agents for forty minutes, then nothing. We pay for the burst, not the idle.` },
       { title: "Snapshots", line: "Omega verification runs need a reproducible starting state for every sub-issue. Snapshot once, fork for every PRD." },
       { title: "One SDK, every agent", line: "We integrate Daytona once inside Agent Substrate. Every agent and every product inherits sandboxing for free." },
       { title: "Fully managed", line: "A two-to-five person team should be shipping products, not operating a Kubernetes cluster." },
@@ -85,7 +97,7 @@ export const deck = {
     lead: "Our growth metric is sandboxes spawned per month. It is the one number every product above moves; sandbox-hours, billed per second, are the basis for our credit request.",
     rows: [
       { product: "KanbanOS", unit: "1 sandbox per card · ~40 min · cards run around the clock", volume: "27 → 120 peak concurrent (~55 average)" },
-      { product: "Agent Swarm + Omega", unit: "15 agents per task wave (~40 min) · 1 verification sandbox per sub-issue (~20 min)", volume: "4 → 20 waves a day" },
+      { product: "Agent Swarm + Omega", unit: `${SWARM_CORE_AGENTS} core agents per task wave (~40 min) · 1 verification sandbox per sub-issue (~20 min)`, volume: "4 → 20 waves a day" },
       { product: "Bounty Bots", unit: "1 isolated sandbox per bounty claim (~2 h) · untrusted code", volume: "0 → 300 claims a month" },
       { product: "Fleet Fund", unit: "1 signing sandbox per transaction · seconds", volume: "0 → 5,000 tx a month" },
       { product: "Desk Lanes + Auctioning", unit: "1 runtime per ranked bot (~1 h a day) · devnet race simulations on weekends", volume: "12 → 60 bots" },
@@ -106,7 +118,7 @@ export const deck = {
     lead: "Priced at Daytona's published rates: a standard agent sandbox (2 vCPU · 4 GiB · 10 GiB) costs about $0.166 an hour; a verification sandbox (4 vCPU · 8 GiB) about $0.33; an RTX 4090 preemptible GPU $0.57.",
     phases: [
       { months: "Months 1–3", name: "Move the substrate", credit: "$10K", line: "Agent Substrate and the KanbanOS pilot move to Daytona; Fleet Fund signing sandboxes go live. ~59K sandbox-hours, 27 concurrent." },
-      { months: "Months 4–6", name: "Every PR verified, every bounty isolated", credit: "$25K", line: "Agent Swarm runs fifteen agents in parallel, Omega red-teams every sub-issue, Bounty Bots claims run in isolation. ~88K standard + ~31K verification hours." },
+      { months: "Months 4–6", name: "Every PR verified, every bounty isolated", credit: "$25K", line: `Agent Swarm runs ${SWARM_AGENTS} agents in parallel, Omega red-teams every sub-issue, Bounty Bots claims run in isolation. ~88K standard + ~31K verification hours.` },
       { months: "Months 7–9", name: "Customers on the grid", credit: "$30K", line: "KanbanOS hosted for design partners, FacelessOS and DropShipOS pipelines live. ~164K standard + ~9K verification hours." },
       { months: "Months 10–12", name: "Media and scale", credit: "$35K", line: "ClippyOS and FacelessOS renders on preemptible GPUs (~18K GPU-hours) alongside ~150K standard hours as customer lanes grow." },
     ],
