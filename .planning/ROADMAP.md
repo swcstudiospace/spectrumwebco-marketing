@@ -4,7 +4,7 @@
 
 - ✅ **v2.0 All-in Embedded Room** — Phases 1-15 and 30-33 (shipped 2026-10-13 as an override closeout; its live checks carry into Live launch)
 - ✅ **v2.1 Immersive Call Experience** — Phases 22-29 (shipped 2026-10-12 as an override closeout; its live checks are acknowledged deferrals)
-- 🚧 **v2.2 Live Launch** — Phases 34-45 (in progress)
+- 🚧 **v2.2 Live Launch** — Phases 34-52 (in progress)
 
 ## Phases
 
@@ -98,6 +98,11 @@ Owner request (2026-10-15): phase 46 adds a floating generative build-plan board
 - [ ] **Phase 45: Product Example Build Plans** - Code, then operator: five worked examples (Omega Prime, Agent Substrate, Agent Swarm, Purple Team, Ming) sit beside the five generic plans. EX-01, EX-02 and EX-03 are done. The phase stays open only because v2.2 live QA is still owner-blocked
 - [x] **Phase 46: Floating generative build-plan board** - Code: while a call discusses a catalogue build plan, a floating board on the video shows that plan to the left of Ming, the right of Ming, or both, grounded in the existing transcript and draft card (BOARD-01..04) (completed 2026-10-15; a live Tavus call was not run)
 - [x] **Phase 47: News Stage Parity** - Code: /news and /news/[slug] match the Blog stages. The article gets the Edition Stack, both news rigs use the centred Blog motion and size family, the cubes stay off the chapter text, the click ping draws on the visible surface, and the cards are product cards (NST-01..08) (completed 2026-10-18)
+- [x] **Phase 48: Case Study Engine Stage** - Code: the case study stage is a Case Study Engine in the landing engine's family, its cubes change formation on every beat along arcs with a different choreography per study, one scene contract feeds the page, and the cubes stay off the chapter text (CSE-01..05) (completed 2026-10-26)
+- [x] **Phase 49: Case Study Reading Layout** - Code: case study sections become shorter cards with breather windows between them, spaced like the blog, so the 3D object shows between paragraphs on desktop and mobile (CSL-01..05) (completed 2026-10-26)
+- [x] **Phase 50: SEO/AEO for News, Blog and Case Studies** - Code: derived titles and descriptions, visible breadcrumbs, one article node builder, entity mentions and related links, llms.txt with the news answers plus llms-full.txt, a case study feed and image, all tested over every published page (SEO-01..07) (completed 2026-10-26)
+- [x] **Phase 51: USSR Stack Product Pages** - Code: lib/repos.ts is the single source of repository facts, the Ultrathink, Agent Substrate and Agent Swarm pages carry correct URLs and verified claims, and Realm gets its own page, rig and Toolbench station (PRD-01..05) (completed 2026-10-26)
+- [x] **Phase 52: Mobile Legibility and Fit** - Code: card text meets WCAG AA, no chip or bubble leaves its card, and no page scrolls sideways from 320px to 1920px or at 200% text, proven by an audit harness and e2e gates (MOB-01..04) (completed 2026-10-26)
 
 ## Phase Details
 
@@ -342,6 +347,11 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 | 45. Product Example Build Plans | v2.2 | 2/2 | EX-03 executed 2026-10-15 | 2026-10-15 |
 | 46. Floating generative build-plan board | v2.2 | 2/2 | Complete (code; no live Tavus call) | 2026-10-15 |
 | 47. News Stage Parity | v2.2 | 1/1 | Complete    | 2026-10-18 |
+| 48. Case Study Engine Stage | v2.2 | 1/1 | Complete | 2026-10-26 |
+| 49. Case Study Reading Layout | v2.2 | 1/1 | Complete | 2026-10-26 |
+| 50. SEO/AEO for News, Blog and Case Studies | v2.2 | 1/1 | Complete | 2026-10-26 |
+| 51. USSR Stack Product Pages | v2.2 | 1/1 | Complete | 2026-10-26 |
+| 52. Mobile Legibility and Fit | v2.2 | 1/1 | Complete | 2026-10-26 |
 
 ### Phase 47: News Stage Parity
 
@@ -359,3 +369,82 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 
 **Plans**: 1/1 plans complete
 - [x] aimee-47-01: News stages, cards and guards
+
+### Phase 48: Case Study Engine Stage
+
+**Goal**: The case study stage is a Case Study Engine in the landing engine's family, and its cubes move on every beat instead of sitting in one formation
+**Type**: Code. Added 2026-10-26 from the owner's request: "our Case Study pages 3D objects need to be more like a Case Study engine like our Landing Page and our cubes need more dynamic movements". No Tavus, PAL, Convex or env write
+**Depends on**: Nothing (independent of 38-47)
+**Requirements**: CSE-01, CSE-02, CSE-03, CSE-04, CSE-05
+**Success Criteria** (what must be TRUE):
+  1. The case study stage builds a core column, counter-rotating rotors, rising pylons, a crown and label bays from the shared landing part builders, larger on screen than the old plinth and in each study's accent
+  2. The 27 cubes change formation on every beat along arcs, each study's motif selects its own choreography, they keep drifting while the page is idle, and a reduced-motion visitor sees a complete still frame
+  3. `lib/case-study-stage.ts` is the one scene contract, and every key it can emit resolves to a defined state that is not the hero state
+  4. The geometry test shows zero text intrusion for every non-hero beat at 1280x800, 1366x768, 1440x900 and 1920x1080, the hero is never worse than the blog reference, and at 390x844 the object lies inside the stage band
+  5. Click ping, WebGL fallback, DPR cap, off-screen pause and dispose behave exactly as before, and tsc, lint, vitest, the Playwright stage spec and the keyless build pass
+
+**Plans**: 0/1 plans complete
+- [x] aimee-48-01: Case study engine rig, choreography, scene contract and guards
+
+### Phase 49: Case Study Reading Layout
+
+**Goal**: Case study pages are spaced out like the blog, so the 3D object is visible between paragraphs on desktop and on a phone
+**Type**: Code. Added 2026-10-26 from the owner's request: "Our Case Study pages need to be more spaced out like our blog pages so we can see the 3D object here and there between paragraphs"
+**Depends on**: Phase 48 (the scene contract and engine). The splitter in `lib/case-study-reading.ts` is independent
+**Requirements**: CSL-01, CSL-02, CSL-03, CSL-04, CSL-05
+**Success Criteria** (what must be TRUE):
+  1. Each section is split at block boundaries into shorter cards without ever splitting a list, table, code block or quote, with a breather window between cards
+  2. The page rhythm matches the blog's measure, card padding and gaps, and the page is longer than before at the same viewport
+  3. In every breather the 3D object is unobstructed at 1440x900 and 390x844, breather heights are reserved so layout shift stays at or under 0.1, and cards never cover the object on desktop
+  4. Table-of-contents anchors, the single h1, heading order, FAQ, sources, related studies and the PDF link keep working, ids stay unique and every card reveals its text
+  5. Vitest covers the splitter and planner, a Playwright gate covers the layout at 5 widths, and tsc, lint, vitest and the keyless build pass
+
+**Plans**: 0/1 plans complete
+- [x] aimee-49-01: Reading beats, breathers, page layout and guards
+
+### Phase 50: SEO/AEO for News, Blog and Case Studies
+
+**Goal**: Every News story, Blog article and Case Study is optimised for search and for answer engines through shared template and helper code, so new content inherits it
+**Type**: Code. Added 2026-10-26 from the owner's request to optimise those pages for SEO/AEO. Driven by a measured baseline audit of 55 URLs (Lighthouse SEO and accessibility were already 100)
+**Depends on**: Nothing (the case study page wiring lands with phase 49)
+**Requirements**: SEO-01, SEO-02, SEO-03, SEO-04, SEO-05, SEO-06, SEO-07
+**Success Criteria** (what must be TRUE):
+  1. All 39 news stories have a title of at most 60 characters and a description of 120 to 160 characters, derived or validated, and the visible headline is unchanged
+  2. News, blog and case study pages show a visible breadcrumb that equals their BreadcrumbList data
+  3. News, blog and case study JSON-LD come from one article node builder with wordCount, timeRequired, articleSection, speakable, citation where sources exist, and derived mentions of the site's tools
+  4. /llms.txt is a concise index and /llms-full.txt carries every FAQ answer including each news story's, the case study feed and its image exist, and sitemap and feed hygiene gaps are closed
+  5. Acceptance tests iterate every published page, and a before and after crawl plus Lighthouse run is recorded in the phase summary
+
+**Plans**: 0/1 plans complete
+- [x] aimee-50-01: Article SEO core, answer-engine endpoints and acceptance tests
+
+### Phase 51: USSR Stack Product Pages
+
+**Goal**: Ultrathink, Agent Substrate, Agent Swarm and Realm (the USSR stack) each have an accurate page with correct GitHub URLs read from one source
+**Type**: Code. Added 2026-10-26 from the owner's request for additional and updated pages with correct GitHub URLs. No repository visibility change and no Tavus re-provision
+**Depends on**: Nothing
+**Requirements**: PRD-01, PRD-02, PRD-03, PRD-04, PRD-05
+**Success Criteria** (what must be TRUE):
+  1. `lib/repos.ts` is the only place a repository URL, visibility, licence, version or agent count is written, and a private repository can never produce a link
+  2. The Ultrathink, Agent Swarm and Omega Prime pages link the renamed repositories and state only verified claims, including Agent Swarm's 30 agents
+  3. The Agent Substrate page links no GitHub URL, says the repository is private with access by request, and drops the unverified sandbox claims
+  4. /tools/realm exists with sourced facts and its honest pre-release caveats, its own rig, a Toolbench station, structured data, a sitemap entry and a docs entry
+  5. Build plans, the deck, Ming's knowledge docs and the blog carry the corrected URLs and counts, and tsc, lint, vitest and the keyless build pass
+
+**Plans**: 0/1 plans complete
+- [x] aimee-51-01: Repo registry, tool pages, Realm, copy sweep
+
+### Phase 52: Mobile Legibility and Fit
+
+**Goal**: Card text is readable on white, bubbles stay inside their cards, and every page fits every screen size
+**Type**: Code. Added 2026-10-26 from the owner's request: "Some of the writing in the cards are too light against white. Also on mobile some of the longer bubbles stretch outside of the cards"
+**Depends on**: Phases 48, 49 and 51 for the final audit. The token and component fixes are independent
+**Requirements**: MOB-01, MOB-02, MOB-03, MOB-04
+**Success Criteria** (what must be TRUE):
+  1. Every audited text on cards meets WCAG AA (4.5:1, or 3:1 for large text) at 320 to 1920px
+  2. No chip, tag, badge or bubble extends outside its card and no page scrolls sideways at any width from 320px to 1920px or at 200% text size
+  3. Interactive targets are at least 44px at 768px and below
+  4. The audit harness reports zero defects on the final build and a Playwright spec guards overflow, and tsc, lint, vitest and the keyless build pass
+
+**Plans**: 0/1 plans complete
+- [x] aimee-52-01: Contrast and overflow fixes, audit harness and e2e guard

@@ -88,6 +88,57 @@ Owner complaint (2026-10-18): the news stages do not match the blog stages. On /
 - [x] **NST-07** [code]: The article's dark scenes match the blog: body chapters are light and only post and end are dark. Sources stays blueprint. The draft copy lives in `lib/content.ts`.
 - [x] **NST-08** [code]: Guards. Vitest covers the scene and label derivation and the geometry rule. Playwright e2e covers render, the aria-hidden canvas, a clean console, the stage ping, rapid clicks, reduced motion, the WebGL fallback, the unknown-slug 404 and the card classes, plus the hero clearance gate, the layout gates (5 widths), the 1280/1024 label sweep and the scramble-sink regression. Playwright uses its bundled Chromium. tsc, lint, vitest and the keyless build pass.
 
+### Case study engine stage (phase 48)
+
+Owner request (2026-10-26): "our Case Study pages 3D objects need to be more like a Case Study engine like our Landing Page and our cubes need more dynamic movements." On the baseline the case study stage is a small flat plinth with ten tiny pylons, and its 27 cubes hold one formation for the whole page. The landing engine and the blog's book engine are the references.
+
+- [x] **CSE-01** [code]: The case study stage renders a Case Study Engine built from the landing engine's shared part builders: a core column with a crystal, counter-rotating rotors, pylons that rise with the reader's progress, a crown, and label bays. It is larger on screen than the old plinth and carries each study's accent colour and labels.
+- [x] **CSE-02** [code]: The 27 cubes change formation on every beat and travel on arcs between formations. Each study's motif selects its own choreography and tempo, the cubes keep drifting while the page is idle, and amplitudes are bounded. A reduced-motion visitor sees one complete still frame.
+- [x] **CSE-03** [code]: `lib/case-study-stage.ts` is the one scene contract between the case study page and the rig. Every key it can emit resolves to a defined state that is not the hero state, and the number of numbered beats is capped.
+- [x] **CSE-04** [code]: Units never enter the text column for any non-hero beat at 1280x800, 1366x768, 1440x900 and 1920x1080. The hero is never worse than the blog reference at the same width, and at 390x844 the object lies inside the stage band. Proven by a geometry test on the real camera chain.
+- [x] **CSE-05** [code]: Click ping, the WebGL fallback, the DPR cap, the off-screen pause and dispose are unchanged. Vitest covers the choreography invariants and the contract, and a Playwright stage spec covers boot, a clean console, reduced motion and scrolling. tsc, lint, vitest and the keyless build pass.
+
+### Case study reading layout (phase 49)
+
+Owner request (2026-10-26): "Our Case Study pages need to be more spaced out like our blog pages so we can see the 3D object here and there between paragraphs." On the baseline each section is one tall card on a 125vh chapter and the object is small, so it is rarely seen between text.
+
+- [x] **CSL-01** [code]: Each case study section is split at block boundaries into shorter cards by `lib/case-study-reading.ts`. A list, table, code block or quote is never split, a heading stays with the block that follows it, a paragraph that introduces a list stays with it, and no card is a runt. A breather window sits between cards.
+- [x] **CSL-02** [code]: The page uses the blog's rhythm for card measure, padding and gaps, and the page is longer than before at the same viewport, with the density configurable in one place.
+- [x] **CSL-03** [code]: In every breather the 3D object is unobstructed at 1440x900 and at 390x844. Breather heights are reserved so cumulative layout shift stays at or under 0.1, and on mobile the breather is sized so the object fills the stage band.
+- [x] **CSL-04** [code]: Table-of-contents anchors still land on their section, the page keeps one h1 and an unbroken heading order, FAQ, sources, related studies and the PDF link work, ids are unique, and every card reveals its text.
+- [x] **CSL-05** [code]: Vitest covers the splitter and planner invariants over every published study, a Playwright gate covers the layout at 5 widths, and tsc, lint, vitest and the keyless build pass.
+
+### SEO and AEO for News, Blog and Case Studies (phase 50)
+
+Owner request (2026-10-26): optimise all News pages, all Blog articles and all Case Studies for SEO and AEO. A baseline audit of 55 URLs found Lighthouse SEO and accessibility at 100, valid JSON-LD, complete Open Graph and a full llms.txt URL list, and these gaps: news descriptions of 230 to 442 characters, news titles over 60 characters, no news answers in llms.txt, no visible breadcrumbs on news and blog, no entity markup, no word counts, thin blog and case study JSON-LD, and no case study feed or index image.
+
+- [x] **SEO-01** [code]: Every news story has a title of at most 60 characters and a description of 120 to 160 characters, derived from the existing headline and summary or validated from `seo_title` and `seo_description`. The visible headline and summary are unchanged.
+- [x] **SEO-02** [code]: News, blog and case study pages and their indexes show a visible breadcrumb that is built from the same data as the BreadcrumbList JSON-LD.
+- [x] **SEO-03** [code]: News, blog and case study JSON-LD come from one article node builder that carries wordCount, timeRequired, articleSection, speakable selectors that exist in the page, citation where sources exist, dates in one ISO form, and derived `mentions` of the site's tools. Open Graph carries the section.
+- [x] **SEO-04** [code]: Related stories, posts and studies are chosen by shared tags, and a mentioned-tools block links to the tool pages an article names. Both are derived and deterministic.
+- [x] **SEO-05** [code]: `/llms.txt` is a concise index that lists every published page, `/llms-full.txt` carries every FAQ answer including each news story's with its sources, a case study feed and a `/case-studies` Open Graph image exist, and sitemap lastmod and feed hygiene gaps are closed.
+- [x] **SEO-06** [code]: Case study sources link to public repository files where a public repository exists and feed the citation data, case study pages advertise the case study feed, and the derived SEO artifacts under `docs/case-studies/seo` are generated from the loader and checked by a test instead of hand-kept.
+- [x] **SEO-07** [code]: Acceptance tests iterate every published news story, blog post and case study with the real builders. A before and after crawl with Lighthouse is recorded in the phase summary. No editorial content is rewritten.
+
+### USSR stack product pages (phase 51)
+
+Owner request (2026-10-26): "introduce additional and updated pages for Ultrathink, Substrate, Swarm and Realm with correct GitHub URL's". These four are the USSR stack. GitHub shows `ultrathink`, `swarm` and `realm` public and `substrate` private, and the site linked the old names `claude-ultrathink`, `agent-swarm` and `omes-bot`.
+
+- [x] **PRD-01** [code]: `lib/repos.ts` is the only place a repository URL, visibility, licence, version or agent count is written. A private repository in the registry (today Agent Substrate) produces no URL, no path and no link anywhere on the site; other private repository names printed as text on the docs page are an owner-curated list outside the registry and are flagged, not changed.
+- [x] **PRD-02** [code]: The Ultrathink, Agent Swarm and Omega Prime pages and every other mention link the current repositories (`ultrathink`, `swarm`, `Omega-Prime`) and state only verified claims, including Agent Swarm's 30 agents A01 to A30.
+- [x] **PRD-03** [code]: The Agent Substrate page shows no GitHub URL, says the repository is private with access by request, and no longer claims a sandbox per agent, which the repository does not support.
+- [x] **PRD-04** [code]: `/tools/realm` exists with facts taken from the verified fact sheet, its pre-release caveats, FAQ and structured data, its own rig, a Toolbench station, and entries in the tools index, sitemap, llms.txt and docs page.
+- [x] **PRD-05** [code]: Build plans, the deck, Ming's knowledge docs, the blog and the README carry the corrected URLs and counts. The Tavus knowledge base still needs an operator re-provision to publish the docs changes.
+
+### Mobile legibility and fit (phase 52)
+
+Owner request (2026-10-26): "Some of the writing in the cards are too light against white. Also on mobile some of the longer bubbles stretch outside of the cards as well so please review and ensure everything is sized correctly and optimised for all screen sizes."
+
+- [x] **MOB-01** [code]: Every text on a card meets WCAG AA contrast (4.5:1, or 3:1 for large text) on the audited pages at 320 to 1920px. The fix lives in tokens and shared components, not per page.
+- [x] **MOB-02** [code]: No chip, tag, badge or bubble extends outside its card and no page scrolls horizontally at any width from 320px to 1920px, including at 200% text size.
+- [x] **MOB-03** [code]: Interactive targets are at least 44px by 44px at 768px and below.
+- [x] **MOB-04** [code]: A Playwright audit harness reports zero contrast, overflow and card-escape defects on the final build, and an e2e spec guards overflow. tsc, lint, vitest and the keyless build pass.
+
 ### Production SMS enablement (SMS)
 
 - [ ] **SMS-01** [operator]: Production sends texts from a dedicated Australian Twilio mobile: `TWILIO_FROM` is that number and `TWILIO_ACCOUNT_SID` and `TWILIO_AUTH_TOKEN` are set server-side (names only in any doc). Login codes use the same account through the Send SMS hook. Consent texts end with ` Reply STOP to opt out`
@@ -207,6 +258,32 @@ Which phases cover which requirements. Filled by the roadmapper.
 | NST-06 | Phase 47 | Complete |
 | NST-07 | Phase 47 | Complete |
 | NST-08 | Phase 47 | Complete |
+| CSE-01 | Phase 48 | Complete |
+| CSE-02 | Phase 48 | Complete |
+| CSE-03 | Phase 48 | Complete |
+| CSE-04 | Phase 48 | Complete |
+| CSE-05 | Phase 48 | Complete |
+| CSL-01 | Phase 49 | Complete |
+| CSL-02 | Phase 49 | Complete |
+| CSL-03 | Phase 49 | Complete |
+| CSL-04 | Phase 49 | Complete |
+| CSL-05 | Phase 49 | Complete |
+| SEO-01 | Phase 50 | Complete |
+| SEO-02 | Phase 50 | Complete |
+| SEO-03 | Phase 50 | Complete |
+| SEO-04 | Phase 50 | Complete |
+| SEO-05 | Phase 50 | Complete |
+| SEO-06 | Phase 50 | Complete |
+| SEO-07 | Phase 50 | Complete |
+| PRD-01 | Phase 51 | Complete |
+| PRD-02 | Phase 51 | Complete |
+| PRD-03 | Phase 51 | Complete |
+| PRD-04 | Phase 51 | Complete |
+| PRD-05 | Phase 51 | Complete |
+| MOB-01 | Phase 52 | Complete |
+| MOB-02 | Phase 52 | Complete |
+| MOB-03 | Phase 52 | Complete |
+| MOB-04 | Phase 52 | Complete |
 | SMS-01 | Phase 39 | Pending |
 | SMS-02 | Phase 39 | Pending |
 | SMS-03 | Phase 39 | Pending |
@@ -239,11 +316,11 @@ Which phases cover which requirements. Filled by the roadmapper.
 | MAIL-04 | Phase 42 | Pending |
 
 **Coverage:**
-- v2.2 requirements: 60 total (FIX 8, OPTIN 5, MEM 4, SCR 3, WORD 3, EX 3, BOARD 4, SMS 5, PROV 7, CALL 7, DEV 7, MAIL 4)
-- By actor: 28 code, 14 operator, 18 owner
-- Mapped to phases: 60 (code phases 34-37, 37.1, 43, 44, 45 and 46: 28; operator phases 38-39, WORD-03 and EX-03: 12; live session phases 40-42: 20)
+- v2.2 requirements: 94 total (FIX 8, OPTIN 5, MEM 4, SCR 3, WORD 3, EX 3, BOARD 4, NST 8, CSE 5, CSL 5, SEO 7, PRD 5, MOB 4, SMS 5, PROV 7, CALL 7, DEV 7, MAIL 4)
+- By actor: 62 code, 14 operator, 18 owner
+- Mapped to phases: 94 (code phases 34-37, 37.1, 43, 44, 45, 46, 47 and 48-52: 62; operator phases 38-39, WORD-03 and EX-03: 12; live session phases 40-42: 20)
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-10-13*
-*Last updated: 2026-10-15 after BOARD-01..04 for the floating build-plan board*
+*Last updated: 2026-10-26 after CSE, CSL, SEO, PRD and MOB for phases 48-52 (case study engine and layout, SEO/AEO, USSR stack pages, mobile fit)*
