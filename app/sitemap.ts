@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getPosts } from "@/lib/blog";
 import { products, services, site, tools } from "@/lib/content";
+import { absUrl, latest } from "@/lib/feed";
 import { getGuides } from "@/lib/guides";
 import { getNewsWithMedia } from "@/lib/news";
 import { getProductCaseStudies } from "@/lib/product-case-studies";
@@ -9,72 +10,57 @@ import { xImage } from "@/lib/x-post";
 type Entry = {
   path: string;
   modified: string;
-  changeFrequency: "daily" | "weekly" | "monthly" | "yearly";
-  priority: number;
   images?: string[];
 };
 
-const abs = (path: string) => new URL(path, site.url).toString();
-
 const xml = (url: string) => url.replace(/&/g, "&amp;");
 
+// Google ignores changefreq and priority, so entries carry only the loc and an honest lastmod.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const posts = getPosts();
   const stories = await getNewsWithMedia();
-  const newsModified = stories.map((s) => s.item.modified).sort().pop() ?? site.updated;
   const guides = getGuides();
-  const blogModified = posts.map((i) => i.modified).sort().pop() ?? site.updated;
-  const guidesModified = guides.map((i) => i.modified).sort().pop() ?? site.updated;
+  const studies = getProductCaseStudies();
+  const newsModified = latest(stories.map((s) => s.item.modified)) ?? site.updated;
+  const blogModified = latest(posts.map((i) => i.modified)) ?? site.updated;
+  const guidesModified = latest(guides.map((i) => i.modified)) ?? site.updated;
+  const studiesModified = latest(studies.map((i) => i.modified)) ?? site.updated;
   const pages: Entry[] = [
-    { path: "/", modified: site.updated, changeFrequency: "weekly", priority: 1 },
-    { path: "/services", modified: site.updated, changeFrequency: "weekly", priority: 0.9 },
-    { path: "/products", modified: site.updated, changeFrequency: "weekly", priority: 0.9 },
-    { path: "/tools", modified: site.updated, changeFrequency: "weekly", priority: 0.9 },
-    { path: "/docs", modified: site.updated, changeFrequency: "weekly", priority: 0.8 },
-    { path: "/about", modified: site.updated, changeFrequency: "monthly", priority: 0.6 },
-    { path: "/blog", modified: blogModified, changeFrequency: "weekly", priority: 0.9 },
-    { path: "/news", modified: newsModified, changeFrequency: "daily", priority: 0.9 },
-    { path: "/guides", modified: guidesModified, changeFrequency: "weekly", priority: 0.9 },
-    { path: "/case-studies", modified: site.updated, changeFrequency: "monthly", priority: 0.7 },
-    ...getProductCaseStudies().map(
-      (c): Entry => ({ path: `/case-studies/${c.slug}`, modified: c.modified, changeFrequency: "monthly", priority: 0.7 }),
-    ),
-    { path: "/book", modified: site.updated, changeFrequency: "monthly", priority: 0.6 },
-    { path: "/newsletter", modified: site.updated, changeFrequency: "monthly", priority: 0.5 },
-    { path: "/contact", modified: site.updated, changeFrequency: "monthly", priority: 0.6 },
-    { path: "/privacy", modified: site.updated, changeFrequency: "yearly", priority: 0.3 },
-    { path: "/terms", modified: site.updated, changeFrequency: "yearly", priority: 0.3 },
-    ...services.items.map(
-      (s): Entry => ({ path: `/services/${s.id}`, modified: site.updated, changeFrequency: "monthly", priority: 0.8 }),
-    ),
-    ...products.items.map(
-      (p): Entry => ({ path: `/products/${p.slug}`, modified: site.updated, changeFrequency: "monthly", priority: 0.8 }),
-    ),
-    ...tools.items.map(
-      (t): Entry => ({ path: `/tools/${t.slug}`, modified: site.updated, changeFrequency: "monthly", priority: 0.8 }),
-    ),
-    ...posts.map((p): Entry => ({ path: `/blog/${p.slug}`, modified: p.modified, changeFrequency: "monthly", priority: 0.7 })),
+    { path: "/", modified: site.updated },
+    { path: "/services", modified: site.updated },
+    { path: "/products", modified: site.updated },
+    { path: "/tools", modified: site.updated },
+    { path: "/docs", modified: site.updated },
+    { path: "/about", modified: site.updated },
+    { path: "/blog", modified: blogModified },
+    { path: "/news", modified: newsModified },
+    { path: "/guides", modified: guidesModified },
+    { path: "/case-studies", modified: studiesModified },
+    ...studies.map((c): Entry => ({ path: `/case-studies/${c.slug}`, modified: c.modified })),
+    { path: "/book", modified: site.updated },
+    { path: "/newsletter", modified: site.updated },
+    { path: "/contact", modified: site.updated },
+    { path: "/privacy", modified: site.updated },
+    { path: "/terms", modified: site.updated },
+    ...services.items.map((s): Entry => ({ path: `/services/${s.id}`, modified: site.updated })),
+    ...products.items.map((p): Entry => ({ path: `/products/${p.slug}`, modified: site.updated })),
+    ...tools.items.map((t): Entry => ({ path: `/tools/${t.slug}`, modified: site.updated })),
+    ...posts.map((p): Entry => ({ path: `/blog/${p.slug}`, modified: p.modified })),
     ...stories.map(
       ({ item, media }): Entry => ({
         path: `/news/${item.slug}`,
         modified: item.modified,
-        changeFrequency: "weekly",
-        priority: 0.7,
-        images: media.hero ? [xml(media.hero.src.startsWith("/") ? abs(media.hero.src) : xImage(media.hero.src, "large", "jpg"))] : undefined,
+        images: media.hero ? [xml(media.hero.src.startsWith("/") ? absUrl(media.hero.src) : xImage(media.hero.src, "large", "jpg"))] : undefined,
       }),
     ),
-    ...guides.map(
-      (g): Entry => ({ path: `/guides/${g.slug}`, modified: g.modified, changeFrequency: "monthly", priority: 0.7 }),
-    ),
+    ...guides.map((g): Entry => ({ path: `/guides/${g.slug}`, modified: g.modified })),
   ];
   // The Ming Chen knowledge base under /ming/ is for the Tavus crawler only and is never listed.
   return pages
     .filter(({ path }) => !path.startsWith("/ming/"))
-    .map(({ path, modified, changeFrequency, priority, images }) => ({
-      url: abs(path),
+    .map(({ path, modified, images }) => ({
+      url: absUrl(path),
       lastModified: new Date(modified),
-      changeFrequency,
-      priority,
       ...(images ? { images } : {}),
     }));
 }

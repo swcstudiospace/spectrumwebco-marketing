@@ -33,6 +33,7 @@ const loaders: Record<RigName, (variant?: RigVariant) => Promise<Rig>> = {
   reactor: () => import("@/lib/rigs/reactor").then((m) => m.buildReactorRig()),
   omega: () => import("@/lib/rigs/omega").then((m) => m.buildOmegaRig()),
   prism: () => import("@/lib/rigs/prism").then((m) => m.buildPrismRig()),
+  realm: () => import("@/lib/rigs/realm").then((m) => m.buildRealmRig()),
   wire: () => import("@/lib/rigs/wire").then((m) => m.buildWireRig()),
   lens: () => import("@/lib/rigs/lens").then((m) => m.buildLensRig()),
   paper: () => import("@/lib/rigs/paper").then((m) => m.buildPaperRig()),

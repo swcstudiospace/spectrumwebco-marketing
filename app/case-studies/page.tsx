@@ -3,15 +3,16 @@ import { ButtonLink } from "@/components/ButtonLink";
 import { CaseStudyCard } from "@/components/CaseStudyCard";
 import { JsonLd } from "@/components/JsonLd";
 import { PdfDownloadLink } from "@/components/PdfDownloadLink";
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { Chapter, IntroChapter, SpinePage } from "@/components/Spine";
 import { getProductCaseStudies } from "@/lib/product-case-studies";
 import { isDark } from "@/lib/rigs/states";
 import { caseStudiesIndexSchema } from "@/lib/schema";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, sectionTrail, trailItems } from "@/lib/seo";
 
 const title = "Product case studies";
 const description =
-  "Use cases for Spectrum Web Co products and desks, each with a downloadable PDF. The desk studies are commissioned by Omega Labs. The other studies name no customer. No outcome figures are shown.";
+  "Use cases for Spectrum Web Co products and desks, each with a downloadable PDF. Desk studies are commissioned by Omega Labs. No outcome figures are shown.";
 const intro =
   "How Spectrum Web Co products and desks are built to work inside a team's operations. Each page has a downloadable PDF you can share with clients.";
 const disclaimer =
@@ -28,7 +29,7 @@ export default function CaseStudiesPage() {
     <SpinePage rig="catalogue" mode="Case Study Catalogue" labels={labels} label="Spectrum Web Co case studies">
       <JsonLd data={caseStudiesIndexSchema(studies)} />
 
-      <IntroChapter scene="hero" chapter="Case Studies" eyebrow="Product use cases" title="Case Studies">
+      <IntroChapter scene="hero" chapter={title} eyebrow="Product use cases" title={title}>
         <p className="lede lede--wide" data-hero-item>
           {intro}
         </p>
@@ -37,6 +38,7 @@ export default function CaseStudiesPage() {
             {count} {count === 1 ? "product case study" : "product case studies"}
           </p>
         ) : null}
+        <Breadcrumbs items={trailItems(sectionTrail("caseStudies"))} />
       </IntroChapter>
 
       <Chapter scene="catalogue" chapter="Catalogue" wide>

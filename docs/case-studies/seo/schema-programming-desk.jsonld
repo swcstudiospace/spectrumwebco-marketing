@@ -1,0 +1,163 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://www.spectrumweb.co/case-studies/programming-desk#article",
+      "headline": "Programming Desk: seven agent seats that work under path ownership and gates",
+      "description": "Programming Desk is a seven-seat agent system commissioned by Omega Labs. Its gates and per-seat gateway are built and under test on an unmerged branch.",
+      "url": "https://www.spectrumweb.co/case-studies/programming-desk",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://www.spectrumweb.co/case-studies/programming-desk",
+        "breadcrumb": {
+          "@id": "https://www.spectrumweb.co/case-studies/programming-desk#breadcrumb"
+        }
+      },
+      "image": [
+        {
+          "@type": "ImageObject",
+          "url": "https://www.spectrumweb.co/case-studies/programming-desk/opengraph-image",
+          "width": 1200,
+          "height": 630
+        }
+      ],
+      "thumbnailUrl": "https://www.spectrumweb.co/case-studies/programming-desk/opengraph-image",
+      "datePublished": "2026-10-21T00:00:00Z",
+      "dateModified": "2026-10-21T00:00:00Z",
+      "inLanguage": "en-AU",
+      "isAccessibleForFree": true,
+      "articleSection": "Case study",
+      "keywords": "agent seats, path ownership, verification gates, MCP gateway, unmerged branch",
+      "wordCount": 758,
+      "timeRequired": "PT3M",
+      "author": {
+        "@type": "Organization",
+        "@id": "https://www.spectrumweb.co/#organization",
+        "name": "Spectrum Web Co",
+        "url": "https://www.spectrumweb.co/"
+      },
+      "publisher": {
+        "@id": "https://www.spectrumweb.co/#organization"
+      },
+      "isPartOf": {
+        "@type": "CollectionPage",
+        "@id": "https://www.spectrumweb.co/case-studies#webpage",
+        "url": "https://www.spectrumweb.co/case-studies"
+      },
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          ".hero__title",
+          ".lede--wide"
+        ]
+      },
+      "about": [
+        {
+          "@type": "Thing",
+          "name": "Programming Desk"
+        }
+      ],
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "Programming Desk README",
+          "url": "https://github.com/swcstudiospace/programming-desk/blob/main/README.md"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Desk gateway README",
+          "url": "https://github.com/swcstudiospace/programming-desk/blob/main/services/desk-gateway/README.md"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Gateway settings and seat map",
+          "url": "https://github.com/swcstudiospace/programming-desk/blob/main/services/desk-gateway/src/desk_gateway/config.py"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Gate runner",
+          "url": "https://github.com/swcstudiospace/programming-desk/blob/main/ci/gates/run_all.py"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "LEAD tool roster",
+          "url": "https://github.com/swcstudiospace/programming-desk/blob/main/contracts/tool-rosters/lead.yaml"
+        }
+      ],
+      "encoding": {
+        "@type": "MediaObject",
+        "contentUrl": "https://www.spectrumweb.co/api/case-studies/programming-desk/pdf",
+        "encodingFormat": "application/pdf",
+        "name": "programming-desk-case-study.pdf"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://www.spectrumweb.co/case-studies/programming-desk#faq",
+      "url": "https://www.spectrumweb.co/case-studies/programming-desk",
+      "inLanguage": "en-AU",
+      "isPartOf": {
+        "@id": "https://www.spectrumweb.co/#website"
+      },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is the Programming Desk in use today?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It is built and under test on a branch that has not been merged. Its upstream integrations return not_configured until their environment variables are set, so no upstream service is connected by default."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can one seat change files that another seat owns?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The path-ownership gate, G-1, rejects a change to a path that the bot does not own. A path that matches no owner in ownership.yaml fails the build."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does the desk anchor its records on the Solana chain?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not yet. The quantum memory module computes a local hash and makes no RPC call, so its records are not yet on-chain. That module is research code and is not the desk path."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does a seat reach its tools?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Each seat has its own MCP endpoint. The gateway maps an OAuth token to one seat and serves only that seat's tool roster, which holds the eight core tools plus that seat's tools."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://www.spectrumweb.co/case-studies/programming-desk#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://www.spectrumweb.co/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Product case studies",
+          "item": "https://www.spectrumweb.co/case-studies"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Programming Desk: seven agent seats that work under path ownership and gates",
+          "item": "https://www.spectrumweb.co/case-studies/programming-desk"
+        }
+      ]
+    }
+  ]
+}

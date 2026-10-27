@@ -28,8 +28,9 @@ For a business that wants SI agents to take over repetitive operational work whi
 Components:
 - Next.js on Vercel for the operator surface (a board, a queue or a dashboard) with Supabase for identity and durable records.
 - Convex for the workflow: job queue, scheduling, retries, and real-time status the operator can watch.
-- Agent Substrate as the shared layer (durable memory, synced skills, a sandbox per agent, a ledger of claims, dispatch and results over MCP and ACP) when more than one agent runs in parallel.
-- Agent Swarm when the work is software delivery itself: 15 specialised agents, signed handoffs, fail-closed gates, at most two retries before a human.
+- Agent Substrate as the shared layer (durable memory, synced skills, a ledger of claims, dispatch and results over MCP and ACP) when more than one agent runs in parallel. It is private, with early access by request.
+- Agent Swarm when the work is software delivery itself: 30 specialised agents (A01 to A30), signed handoffs, fail-closed gates, at most two retries before a human.
+- Realm when agents must change files inside a sandbox: pre-release, advisory by default so containment needs fail-closed opted in, and `realm up` refuses to start until an AgentOS driver is bound.
 - The Vercel AI Gateway and AI SDK for model access.
 - A human approval gate on anything that cannot be undone: merges, releases, payments, messages to customers.
 
