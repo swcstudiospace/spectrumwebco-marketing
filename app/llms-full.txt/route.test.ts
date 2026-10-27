@@ -23,11 +23,30 @@ describe("/llms-full.txt", () => {
     }
   });
 
+  it("prints each case study FAQ question once", async () => {
+    const text = await GET().text();
+    for (const study of getProductCaseStudies()) {
+      const start = text.indexOf(`### [${study.title}](`);
+      expect(start, study.slug).toBeGreaterThanOrEqual(0);
+      const block = text.slice(start).split(/\n### \[|\n## /)[0];
+      for (const { q } of study.faq) expect(block.split(`\n#### ${q}\n`), `${study.slug}: ${q}`).toHaveLength(2);
+    }
+  });
+
   it("gives each news story its summary and a numbered source list", async () => {
     const text = await GET().text();
     for (const item of getNews()) {
       expect(text, item.slug).toContain(item.summary);
       item.sources.forEach((source, n) => expect(text, source.url).toContain(`${n + 1}. [${source.title}](${source.url})`));
+    }
+  });
+
+  it("links each case study source that has a public url", async () => {
+    const text = await GET().text();
+    const sources = getProductCaseStudies().flatMap((study) => study.sources);
+    expect(sources.some((source) => source.url)).toBe(true);
+    for (const source of sources) {
+      expect(text, source.path).toContain(source.url ? `[${source.title}](${source.url}) (${source.path})` : `${source.title} (${source.path})`);
     }
   });
 

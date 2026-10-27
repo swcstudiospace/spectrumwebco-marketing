@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { planReading } from "./case-study-reading";
-import { findPublishedBySlug, loadProductCaseStudies, parseProductCaseStudy, selectPublished } from "./product-case-studies";
+import { findPublishedBySlug, loadProductCaseStudies, parseProductCaseStudy, renderedSections, selectPublished } from "./product-case-studies";
 
 const frontmatter = (product: string, published: boolean) => `---
 title: ${product} use case
@@ -68,6 +68,13 @@ describe("product case studies", () => {
     expect(study.sections[1].id).toBe("how-a-card-runs");
     expect(study.sections[1].html).toContain("<strong>one agent process</strong>");
     expect(study.sections[0].html).not.toContain("##");
+  });
+
+  it("renders every section except an FAQ-headed one, an untitled one and one without text", () => {
+    const section = (title: string, html: string) => ({ id: title, title, html });
+    const kept = [section("Where it stops", "<p>A.</p>"), section("FAQ and pricing", "<p>B.</p>"), section("How a card runs", "<p>C.</p>")];
+    const sections = [kept[0], section("  Frequently Asked Questions  ", "<p>dup</p>"), kept[1], section(" fAq ", "<p>dup</p>"), section("  ", "<p>x</p>"), section("Empty", " "), kept[2]];
+    expect(renderedSections({ sections })).toEqual(kept);
   });
 
   it("disambiguates section titles that slugify alike, keeping the first anchor stable, so the reading plan still builds", () => {

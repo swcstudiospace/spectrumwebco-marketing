@@ -99,11 +99,13 @@ export function toFaq(value: unknown): Faq[] {
 // Same bounds as a news story's: a derived title or description that falls outside them fails the build.
 const derivationError = (file: string, field: string) => (rule: string) => new Error(`Content file "${file}": derived ${field} ${rule}`);
 
-function read(file: string, dir: string = DIR): { post: Post; draft: boolean } {
+function read(file: string, dir: string): Post | null {
   const { data, content } = matter(fs.readFileSync(path.join(dir, file), "utf8"));
+  // A draft is not built, so it is not held to the checks a published entry must pass.
+  if (data.draft) return null;
   const [lead, ...rest] = splitSections(content);
   const words = content.split(/\s+/).filter(Boolean).length;
-  const post: Post = {
+  return {
     slug: file.replace(/\.md$/, ""),
     title: String(data.title ?? file),
     description: String(data.description ?? ""),
@@ -120,7 +122,6 @@ function read(file: string, dir: string = DIR): { post: Post; draft: boolean } {
     sections: rest.map((s) => ({ id: slugify(s.title), title: s.title, html: toHtml(s.lines.join("\n")) })),
     faq: toFaq(data.faq),
   };
-  return { post, draft: Boolean(data.draft) };
 }
 
 export function readCollection(dir: string): Post[] {
@@ -128,9 +129,7 @@ export function readCollection(dir: string): Post[] {
   return fs
     .readdirSync(dir)
     .filter((f) => f.endsWith(".md") && !f.startsWith("_"))
-    .map((f) => read(f, dir))
-    .filter((entry) => !entry.draft)
-    .map((entry) => entry.post)
+    .flatMap((f) => read(f, dir) ?? [])
     .sort((a, b) => b.published.localeCompare(a.published));
 }
 

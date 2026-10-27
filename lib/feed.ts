@@ -1,4 +1,5 @@
-import { site } from "@/lib/content";
+import { site, type Faq } from "@/lib/content";
+import type { CaseStudySource } from "@/lib/product-case-studies";
 
 // Shared by every crawler endpoint (sitemaps, RSS, llms.txt) so URL building and XML escaping live in one place.
 export const absUrl = (path: string) => new URL(path, site.url).toString();
@@ -22,6 +23,21 @@ export const latest = (stamps: readonly string[]) => stamps.reduce<string | null
 // Section titles are plain text from markdown headings, so they are escaped before becoming markup.
 export const sectionsHtml = (sections: readonly { title: string; html: string }[]) =>
   sections.map((section) => `<h2>${escapeXml(section.title)}</h2>${section.html}`).join("");
+
+// A source anyone can open is cited by its link; a private path has no url, so only its title and path are shown.
+export const sourceMarkdown = (source: CaseStudySource) => (source.url ? `[${source.title}](${source.url}) (${source.path})` : `${source.title} (${source.path})`);
+
+const sourceHtml = (source: CaseStudySource) =>
+  `<li>${source.url ? `<a href="${escapeXml(source.url)}">${escapeXml(source.title)}</a>` : escapeXml(source.title)} <span>${escapeXml(source.path)}</span></li>`;
+
+// The whole article the page shows: lead, body sections, then the FAQ and sources that live in front matter.
+export const articleHtml = (article: { lead: string; sections: readonly { title: string; html: string }[]; faq: readonly Faq[]; sources?: readonly CaseStudySource[] }) =>
+  [
+    article.lead,
+    sectionsHtml(article.sections),
+    article.faq.length ? `<h2>Frequently asked questions</h2>${article.faq.map((item) => `<h3>${escapeXml(item.q)}</h3><p>${escapeXml(item.a)}</p>`).join("")}` : "",
+    article.sources?.length ? `<h2>Sources</h2><ul>${article.sources.map(sourceHtml).join("")}</ul>` : "",
+  ].join("");
 
 // A CDATA section ends at the first "]]>", so a literal one inside the payload is split across two sections.
 const cdata = (html: string) => `<![CDATA[${html.replace(/]]>/g, "]]]]><![CDATA[>")}]]>`;

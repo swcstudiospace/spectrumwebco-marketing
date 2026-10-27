@@ -1,11 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
-import { getPost, getPosts } from "@/lib/blog";
+import { getPost, getPosts, splitSections } from "@/lib/blog";
 import type { Faq } from "@/lib/content";
-import { absUrl } from "@/lib/feed";
+import { absUrl, sourceMarkdown } from "@/lib/feed";
 import { getNews, getNewsItem } from "@/lib/news";
-import { getProductCaseStudies, getProductCaseStudy } from "@/lib/product-case-studies";
+import { getProductCaseStudies, getProductCaseStudy, renderedSections } from "@/lib/product-case-studies";
 
 export const TWIN_COLLECTIONS = ["news", "blog", "case-studies"] as const;
 
@@ -20,6 +20,8 @@ type TwinMeta = {
   faq: readonly Faq[];
   // Already-formatted markdown list entries, one per source.
   sources: readonly string[];
+  // Narrows the authored body to what the page prints; absent when the body is printed verbatim.
+  body?: (markdown: string) => string;
 };
 
 type Collection = {
@@ -71,7 +73,14 @@ const collections: Record<TwinCollection, Collection> = {
         modified: study.modified,
         keywords: study.tags,
         faq: study.faq,
-        sources: study.sources.map((source) => `${source.title} (${source.path})`),
+        body(markdown) {
+          // Sections pair with the parsed ones by position; an unrendered one (its FAQ is appended below) is cut from the markdown.
+          const [lead, ...parts] = splitSections(markdown);
+          const kept = new Set(renderedSections(study));
+          if (study.sections.every((section) => kept.has(section))) return markdown;
+          return [...lead.lines, ...parts.flatMap((part, n) => (kept.has(study.sections[n]) ? [`## ${part.title}`, ...part.lines] : []))].join("\n");
+        },
+        sources: study.sources.map(sourceMarkdown),
       };
     },
   },
@@ -96,7 +105,7 @@ export function markdownTwin(collection: TwinCollection, slug: string): string |
     `- Modified: ${info.modified}`,
     ...(info.keywords.length ? [`- Topics: ${info.keywords.join(", ")}`] : []),
     "",
-    content.trim(),
+    (info.body ? info.body(content) : content).trim(),
     "",
     ...(info.faq.length ? ["## Frequently asked questions", "", ...info.faq.flatMap((item) => [`### ${item.q}`, "", item.a, ""])] : []),
     ...(info.sources.length ? ["## Sources", "", ...info.sources.map((source, n) => `${n + 1}. ${source}`), ""] : []),

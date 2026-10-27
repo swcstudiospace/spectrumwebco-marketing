@@ -44,4 +44,17 @@ describe("readCollection search copy", () => {
       'Content file "post.md": derived seo_title must be a non-empty string',
     );
   });
+
+  it.each(["true", '"true"', "yes", "1"])("skips a draft (draft: %s) whose seo fields, derived copy and date are unfinished", (draft) => {
+    const dir = collection("");
+    fs.writeFileSync(path.join(dir, "post.md"), `---\ntitle: ""\ndescription: "Too short."\ndate: TBD\ndraft: ${draft}\n---\nBody text.\n`);
+    fs.writeFileSync(path.join(dir, "live.md"), "---\ntitle: Live\ndescription: A description.\ndate: 2026-10-20\n---\nBody text.\n");
+    expect(readCollection(dir).map((p) => p.slug)).toEqual(["live"]);
+  });
+
+  it("still fails the build, naming the file, for the same fields on a published post", () => {
+    expect(() => readCollection(collection(`draft: false\ntitle: ""\ndescription: "A description."\n`))).toThrow(
+      'Content file "post.md": derived seo_title must be a non-empty string',
+    );
+  });
 });

@@ -1,6 +1,6 @@
 import { site } from "@/lib/content";
-import { escapeXml, latest, rssResponse, sectionsHtml } from "@/lib/feed";
-import { getProductCaseStudies } from "@/lib/product-case-studies";
+import { articleHtml, escapeXml, latest, rssResponse } from "@/lib/feed";
+import { getProductCaseStudies, renderedSections } from "@/lib/product-case-studies";
 
 export const dynamic = "force-static";
 
@@ -22,7 +22,12 @@ export function GET() {
       description: study.summary,
       creator: site.brand,
       categories: study.tags,
-      html: `<p>${escapeXml(study.summary)}</p>${sectionsHtml(study.sections)}`,
+      html: articleHtml({
+        lead: `<p>${escapeXml(study.summary)}</p>${study.problem.trim() ? `<h2>The problem</h2><p>${escapeXml(study.problem)}</p>` : ""}`,
+        sections: renderedSections(study),
+        faq: study.faq,
+        sources: study.sources,
+      }),
     })),
   );
 }

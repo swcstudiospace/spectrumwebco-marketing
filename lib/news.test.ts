@@ -75,3 +75,31 @@ describe("news seo fields", () => {
     }
   });
 });
+
+describe("news drafts", () => {
+  const UNFINISHED = `seo_title: "${"x".repeat(61)}"\nseo_description: "Too short."\n`;
+
+  it.each(["true", '"true"', "yes", "1"])("skips a draft (draft: %s) whose seo fields, derived copy and date are unfinished", (draft) => {
+    const published = path.join(dir, "live.md");
+    fs.writeFileSync(path.join(dir, "wip.md"), `---\ntitle: ""\nsummary: ""\ndate: TBD\ndraft: ${draft}\n${UNFINISHED}---\nBody.\n`);
+    fs.writeFileSync(path.join(dir, "wip-seo.md"), `---\ntitle: "${LONG_TITLE}"\nsummary: "${SUMMARY}"\ndate: 2026-10-20\ndraft: ${draft}\n${UNFINISHED}---\nBody.\n`);
+    fs.writeFileSync(published, `---\ntitle: "${LONG_TITLE}"\nsummary: "${SUMMARY}"\ndate: 2026-10-20\n---\nBody.\n`);
+    try {
+      const slugs = getNews().map((n) => n.slug);
+      expect(slugs).toContain("live");
+      expect(slugs.filter((s) => s.startsWith("wip"))).toEqual([]);
+    } finally {
+      fs.rmSync(path.join(dir, "wip.md"));
+      fs.rmSync(path.join(dir, "wip-seo.md"));
+      fs.rmSync(published);
+    }
+  });
+
+  it("still fails the build, naming the story, when the same fields are on a published story", () => {
+    expect(story(`draft: false\n${UNFINISHED}`)).toThrow('News story "orbit": seo_title must be at most 60 characters');
+    expect(() => {
+      fs.writeFileSync(path.join(dir, "orbit.md"), `---\ntitle: "${LONG_TITLE}"\nsummary: "${SUMMARY}"\ndate: TBD\n---\nBody.\n`);
+      getNews();
+    }).toThrow('News story "orbit": date "TBD" is not a valid date');
+  });
+});

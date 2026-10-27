@@ -15,16 +15,13 @@ import { planReading } from "@/lib/case-study-reading";
 import { bayLabels, beatScene, CASESTUDY_SCENES } from "@/lib/case-study-stage";
 import { site } from "@/lib/content";
 import { findToolMentions, toolPath } from "@/lib/entities";
-import { getProductCaseStudies, getProductCaseStudy } from "@/lib/product-case-studies";
+import { getProductCaseStudies, getProductCaseStudy, renderedSections } from "@/lib/product-case-studies";
 import { relatedStudies } from "@/lib/related";
 import { caseStudySchema } from "@/lib/schema";
 import { articleTrail, trailItems } from "@/lib/seo";
 import "../case-studies.css";
 
 export const dynamicParams = false;
-
-// The FAQ renders once, from the frontmatter list; a body section with an FAQ heading is not rendered.
-const FAQ_HEADING = /^(frequently asked questions|faq)$/i;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -44,7 +41,7 @@ export default async function CaseStudyPage(props: PageProps<"/case-studies/[slu
   const study = getProductCaseStudy(slug);
   if (!study) notFound();
 
-  const sections = study.sections.filter((section) => section.title.trim() && section.html.trim() && !FAQ_HEADING.test(section.title.trim()));
+  const sections = renderedSections(study);
   const related = relatedStudies(study, getProductCaseStudies(), 3);
   const mentions = findToolMentions({ intro: study.problem, sections: study.sections }).map((tool) => ({ name: tool.name, href: toolPath(tool) }));
   const variant = caseStudyVariant(study.slug);

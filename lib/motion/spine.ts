@@ -121,6 +121,19 @@ function breathe(u: Unit, n: number, step: number): Unit {
   };
 }
 
+/** The keyframes each unit plays through a moving hold: its formation sampled across the authored reach. */
+export function holdPoints(rig: Rig, next: RigState, from: Unit[]): Unit[][] | null {
+  const authored = next.formation ? rig.moving[next.formation] : undefined;
+  const move = authored ?? (next.formation ? AMBIENT : undefined);
+  if (!move || !unitsOf(rig, next)) return null;
+  const series = Array.from({ length: move.frames }, (_, s) => {
+    const step = ((s + 1) / move.frames) * move.reach;
+    const units = unitsOf(rig, next, step) as Unit[];
+    return authored ? units : units.map((u, n) => breathe(u, n, step));
+  });
+  return from.map((start, n) => [start, ...series.map((f) => ({ ...start, x: f[n].x, y: f[n].y, z: f[n].z, rotateX: f[n].rotateX, rotateY: f[n].rotateY }))]);
+}
+
 function isRigVariant(value: unknown): value is RigVariant {
   if (typeof value !== "object" || value === null) return false;
   const v = value as Record<string, unknown>;
@@ -484,19 +497,11 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
       }
 
       if (hold > 40) {
-        const authored = next.formation ? rig.moving[next.formation] : undefined;
-        const move = authored ?? (next.formation ? AMBIENT : undefined);
-        if (move && target) {
-          const series = Array.from({ length: move.frames }, (_, s) => {
-            const step = ((s + 1) / move.frames) * move.reach;
-            const units = unitsOf(rig, next, step) as Unit[];
-            return authored ? units : units.map((u, n) => breathe(u, n, step));
-          });
+        const held = holdPoints(rig, next, cursor);
+        if (held) {
           instances.forEach((_, n) => {
-            const from = cursor[n];
-            const points = [from, ...series.map((f) => ({ ...from, x: f[n].x, y: f[n].y, z: f[n].z, rotateX: f[n].rotateX, rotateY: f[n].rotateY }))];
-            tracks[n].push({ t0: end, t1: end + hold, points, ease: linear });
-            cursor[n] = points[points.length - 1];
+            tracks[n].push({ t0: end, t1: end + hold, points: held[n], ease: linear });
+            cursor[n] = held[n][held[n].length - 1];
           });
         }
         for (const [name, degrees] of Object.entries(next.spin ?? {})) {

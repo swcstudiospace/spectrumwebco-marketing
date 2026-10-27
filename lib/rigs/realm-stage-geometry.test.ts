@@ -19,7 +19,7 @@ type Scene = [key: string, kind: Kind];
 const SCENES: Scene[] = [
   ["hero", "hero"],
   ["about", "wide"],
-  ...Array.from({ length: 6 }, (_, k): Scene => [`s${k}`, "wide"]),
+  ...Array.from({ length: 4 }, (_, k): Scene => [`s${k}`, "wide"]),
   ["who", "wide"],
   ["faq", "faq"],
   ["get", "wide"],

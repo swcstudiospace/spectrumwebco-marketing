@@ -31,6 +31,18 @@ describe("collections", () => {
     }
   });
 
+  it("skips a draft whose date does not parse, and still fails the published file beside it", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "content-dates-"));
+    try {
+      fs.writeFileSync(path.join(dir, "wip.md"), "---\ntitle: Wip\ndate: TBD\ndraft: true\n---\nBody.\n");
+      expect(readCollection(dir)).toEqual([]);
+      fs.writeFileSync(path.join(dir, "late.md"), "---\ntitle: Late\ndate: TBD\n---\nBody.\n");
+      expect(() => readCollection(dir)).toThrow('Content file "late.md": date "TBD" is not a valid date');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("loads every shipped blog post, guide and news story with parseable dates", () => {
     for (const entry of [...getPosts(), ...getGuides(), ...getNews()]) {
       expect(entry.published, entry.slug).toMatch(ISO);

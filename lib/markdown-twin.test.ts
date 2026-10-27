@@ -1,9 +1,18 @@
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { absUrl } from "@/lib/feed";
 import { markdownTwin, TWIN_COLLECTIONS, twinSlugs } from "@/lib/markdown-twin";
 import { getNews } from "@/lib/news";
-import { loadProductCaseStudies } from "@/lib/product-case-studies";
+import { getProductCaseStudies, loadProductCaseStudies } from "@/lib/product-case-studies";
+
+const roots: string[] = [];
+
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+});
 
 describe("markdownTwin", () => {
   it("has a twin for every published page, titled and canonicalised to its HTML page", () => {
@@ -24,6 +33,48 @@ describe("markdownTwin", () => {
     const twin = markdownTwin("news", story?.slug ?? "") ?? "";
     expect(twin).toContain(`### ${story?.faq[0].q}\n\n${story?.faq[0].a}\n`);
     expect(twin).toContain(`1. [${story?.sources[0].title}](${story?.sources[0].url})`);
+  });
+
+  it("links every case study source that has a public url, and keeps title and path for one that has none", () => {
+    const linked = getProductCaseStudies().filter((study) => study.sources.some((source) => source.url));
+    expect(linked.length).toBeGreaterThan(0);
+    for (const study of getProductCaseStudies()) {
+      const twin = markdownTwin("case-studies", study.slug) ?? "";
+      for (const source of study.sources) {
+        expect(twin, source.path).toContain(source.url ? `[${source.title}](${source.url}) (${source.path})` : `${source.title} (${source.path})`);
+      }
+    }
+  });
+
+  it("prints one FAQ section per case study twin, with each question once in it", () => {
+    const studies = getProductCaseStudies();
+    expect(studies.some((study) => study.faq.length)).toBe(true);
+    for (const study of studies) {
+      // An authored body may discuss a question under its own heading, so the count is over the appended FAQ section only.
+      const [, ...faqSections] = (markdownTwin("case-studies", study.slug) ?? "").split(/\n## (?:Frequently asked questions|FAQ)\n/i);
+      expect(faqSections, study.slug).toHaveLength(study.faq.length ? 1 : 0);
+      for (const { q } of study.faq) expect(faqSections[0].split(`\n### ${q}\n`), `${study.slug}: ${q}`).toHaveLength(2);
+    }
+  });
+
+  it("cuts a body section with an FAQ heading from a case study twin and leaves a body without one as authored", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "twin-"));
+    roots.push(root);
+    await mkdir(path.join(root, "content", "case-studies"), { recursive: true });
+    const head = "---\ntitle: T\nproduct: P\nsummary: S.\nproblem: Q.\nseoTitle: T\nseoDescription: D.\nmodified: 2026-10-19\nsources:\n  - title: R\n    path: a.md\nfaq:\n  - q: Why once?\n    a: Because.\npublished: true\n---\n";
+    const authored = "\nIntro.\n\n## One\n\nFirst.\n\n## Two\n\nSecond.\n";
+    await writeFile(path.join(root, "content", "case-studies", "plain.md"), head + authored);
+    await writeFile(path.join(root, "content", "case-studies", "dup.md"), `${head}${authored}\n## faq\n\nWhy once? Because.\n`);
+    vi.spyOn(process, "cwd").mockReturnValue(root);
+    vi.resetModules();
+    // The loaders resolve content/ from cwd when first imported, so the fixture tree needs a fresh module graph.
+    const { markdownTwin: fixtureTwin } = await import("@/lib/markdown-twin");
+    const plain = fixtureTwin("case-studies", "plain") ?? "";
+    const dup = fixtureTwin("case-studies", "dup") ?? "";
+    expect(plain).toContain(authored.trim());
+    expect(dup).toContain(authored.trim());
+    expect(dup).not.toContain("Why once? Because.");
+    expect(dup.split("### Why once?")).toHaveLength(2);
   });
 
   it("returns null for slugs the loaders do not publish", () => {

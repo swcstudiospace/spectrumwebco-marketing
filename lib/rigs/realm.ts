@@ -1,7 +1,7 @@
 import { animate } from "animejs";
 import { BoxGeometry, Group, LatheGeometry, Mesh, Vector2, type Object3D } from "three";
 import { ink } from "@/lib/engine/palette";
-import { createKit, deg, frac, noise, path, rad, tilt, unit, yaw, type Rig, type Vec } from "@/lib/rigs/kit";
+import { createKit, deg, noise, path, rad, tilt, unit, yaw, type Rig, type Vec } from "@/lib/rigs/kit";
 import { REALM } from "@/lib/rigs/states/realm";
 import type { RigState, Unit } from "@/lib/rigs/types";
 
@@ -31,8 +31,11 @@ const ease = (t: number) => {
   const e = clamp01(t);
   return e * e * (3 - 2 * e);
 };
-// Units materialise at the start of a path and shrink away at its end, so a looping flow never visibly wraps.
-const fade = (t: number) => Math.min(1, t / 0.1, (1 - t) / 0.1);
+// A hold plays each route once. Units start spread over its first stretch and advance TRAVEL of it, ending short of the
+// cell they would otherwise sit on, so none wraps: scale is not sampled inside a hold, so a wrap could only show as a leap.
+const TRAVEL = 0.4;
+const END = 0.88;
+const along = (phase: number, step: number) => phase * (END - TRAVEL) + step * TRAVEL;
 
 function at(a: number, r: number, y: number): Vec {
   return [Math.sin(rad(a)) * r, y, Math.cos(rad(a)) * r];
@@ -71,10 +74,6 @@ function through(c: number, s: RigState, lead: Vec[], j = 1) {
   return path([...lead, GATE_OUT, GATE_IN, HUB, inCell(c, slot(j), s)]);
 }
 
-function gateOpen(s: RigState) {
-  return R.barX.reduce((sum, _, i) => sum + 1 - clamp01(s.parts?.[`bar${i}`]?.scale ?? 1), 0) / R.barX.length;
-}
-
 function ride(i: number, count: number, step: number, s: RigState): Unit {
   const a = (i / count) * 360 + step * (s.spin?.policy ?? 0);
   return unit(at(a, R.ringR, R.ringY + 0.13), 0, a, 0, RIDER);
@@ -86,8 +85,7 @@ function sit(c: number, j: number, step: number, s: RigState, gap = 0.2): Unit {
 }
 
 function flow(i: number, count: number, step: number, c: number, s: RigState, lead: Vec[]): Unit {
-  const t = frac(i / count + step);
-  return unit(through(c, s, lead)(t), 0, i * 41, 0, FREE * fade(t));
+  return unit(through(c, s, lead)(along(i / count, step)), 0, i * 41, 0, FREE);
 }
 
 function annulus(inner: number, outer: number, h: number, seg: number) {
@@ -249,44 +247,31 @@ export function buildRealmRig(): Rig {
   k.formations["realm:keys"] = (n, step, s) => {
     if (n < 18) {
       const key = n % 6;
-      const t = frac(Math.floor(n / 6) / 3 + step + key * 0.07);
+      const t = along(Math.floor(n / 6) / 3 + key * 0.07, step);
       const p = keyAt(key);
-      return unit([p[0], p[1] + 0.2 + t * 1.0, p[2]], 0, key * 60 + t * 180, 0, FREE * fade(t));
+      return unit([p[0], p[1] + 0.2 + t * 1.0, p[2]], 0, key * 60 + t * 180, 0, FREE);
     }
     return flow(n - 18, 9, step, (n - 18) % CELLS, s, [consoleTop, at(-28, 3.6, LANE + 0.5)]);
   };
   k.moving["realm:keys"] = { frames: 28, reach: 1 };
 
-  k.formations["realm:policy"] = (n, step, s) => {
-    if (n < 18) return ride(n, 18, step, s);
-    const i = n - 18;
-    const a = i * 40 - step * (s.spin?.policy ?? 0) * 0.5;
-    return unit(at(a, 1.68, D + 0.5 + Math.sin(step * Math.PI * 2 + i) * 0.05), 0, a, 0, FREE);
-  };
-  k.moving["realm:policy"] = { frames: 24, reach: 1 };
-
-  // One bar open leaves a single-cube checkpoint; all bars open lets the whole queue stream through.
+  // One bar open leaves a single-cube checkpoint: the queue waits outside the gate and admits one session at a time.
   k.formations["realm:held"] = (n, step, s) => {
     if (n < 6) return sit(n, 0, step, s);
-    const open = ease((gateOpen(s) - 0.5) / 0.5);
     if (n < 21) {
       const i = n - 6;
-      const waiting: Vec = [i % 2 ? 0.14 : -0.14, LANE + Math.sin(step * Math.PI * 2 + i) * 0.02, A + 0.42 + Math.floor(i / 2) * 0.27];
-      const t = frac(i / 15 + step);
-      const moving = through(i % CELLS, s, [QUEUE])(t);
-      const p: Vec = [waiting[0] + (moving[0] - waiting[0]) * open, waiting[1] + (moving[1] - waiting[1]) * open, waiting[2] + (moving[2] - waiting[2]) * open];
-      return unit(p, 0, i * 41, 0, FREE * (1 - open + open * fade(t)));
+      return unit([i % 2 ? 0.14 : -0.14, LANE + Math.sin(step * Math.PI * 2 + i) * 0.02, A + 0.42 + Math.floor(i / 2) * 0.27], 0, i * 41, 0, FREE);
     }
     const i = n - 21;
-    const t = frac(i / 6 + step);
-    const dwell = 0.22 * (1 - open);
+    const t = along(i / 6, step);
+    const dwell = 0.08;
     const from = 0.38;
     const rest = through(i % CELLS, s, [GATE_OUT]);
     let p: Vec;
     if (t < from) p = path([QUEUE, GATE_OUT])(t / from);
     else if (t < from + dwell) p = [0, LANE + Math.sin(((t - from) / dwell) * Math.PI) * 0.12, A + 0.12];
     else p = rest((t - from - dwell) / (1 - from - dwell));
-    return unit(p, 0, i * 41, 0, FREE * fade(t));
+    return unit(p, 0, i * 41, 0, FREE);
   };
   k.moving["realm:held"] = { frames: 32, reach: 1 };
 

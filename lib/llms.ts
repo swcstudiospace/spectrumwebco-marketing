@@ -1,6 +1,6 @@
 import { getPosts } from "@/lib/blog";
 import { home, news, products, services, site, socials, tools, type Faq } from "@/lib/content";
-import { absUrl } from "@/lib/feed";
+import { absUrl, sourceMarkdown } from "@/lib/feed";
 import { getGuides } from "@/lib/guides";
 import { getNews } from "@/lib/news";
 import { getProductCaseStudies } from "@/lib/product-case-studies";
@@ -132,7 +132,7 @@ export function llmsFull() {
       `Problem: ${study.problem}`,
       "",
       "Sources:",
-      ...study.sources.map((source, n) => `${n + 1}. ${source.title} (${source.path})`),
+      ...study.sources.map((source, n) => `${n + 1}. ${sourceMarkdown(source)}`),
       "",
       ...faqBlock(study.faq),
     ]),

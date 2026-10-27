@@ -1,6 +1,6 @@
 import { getPosts } from "@/lib/blog";
 import { blog, site } from "@/lib/content";
-import { latest, rssResponse, sectionsHtml } from "@/lib/feed";
+import { articleHtml, latest, rssResponse } from "@/lib/feed";
 
 export const dynamic = "force-static";
 
@@ -21,7 +21,7 @@ export function GET() {
       description: post.description,
       creator: post.author,
       categories: post.tags,
-      html: `${post.intro}${sectionsHtml(post.sections)}`,
+      html: articleHtml({ lead: post.intro, sections: post.sections, faq: post.faq }),
     })),
   );
 }

@@ -29,6 +29,14 @@ export type ProductCaseStudy = {
 // A parsed study carries its publish flag so callers can filter without re-reading the file.
 export type CaseStudyRecord = ProductCaseStudy & { published: boolean };
 
+const FAQ_HEADING = /^(frequently asked questions|faq)$/i;
+
+// The body sections every output prints. The FAQ renders once, from the frontmatter list, so a body section with an FAQ heading
+// is dropped; a section without a title or text has nothing to print.
+export function renderedSections(study: Pick<ProductCaseStudy, "sections">): CaseStudySection[] {
+  return study.sections.filter((section) => section.title.trim() && section.html.trim() && !FAQ_HEADING.test(section.title.trim()));
+}
+
 const DIR = path.join(process.cwd(), "content", "case-studies");
 const BANNED = ["[VERIFY", "TODO", "lorem", "NEEDS CONFIRMATION"];
 const BANNED_IN_FRONTMATTER = ["NEEDS CONFIRMATION"];

@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { tools } from "@/lib/content";
 import { UNIT_COUNT } from "@/lib/engine/parts";
+import { holdPoints } from "@/lib/motion/spine";
 import type { Formation, Rig } from "@/lib/rigs/kit";
 import { rigMeta } from "@/lib/rigs/meta";
 import { loadRig } from "@/lib/rigs/registry";
@@ -13,7 +15,9 @@ vi.stubGlobal("document", {
 });
 
 const ANCHORS = ["realm", "policy", "cells", "contract", "gate"];
-const SCENES = ["hero", "about", "s0", "s1", "s2", "s3", "s4", "s5", "who", "faq", "get", "next"];
+// The tool page plays hero, about, one scene `s<k>` per section in order, who, faq, get and next.
+const sections = tools.items.find((t) => t.slug === "realm")?.sections ?? [];
+const SCENES = ["hero", "about", ...sections.map((_, k) => `s${k}`), "who", "faq", "get", "next"];
 const TOP = REALM.deck + REALM.height;
 const HALF_GATE = 0.5;
 
@@ -44,6 +48,13 @@ function formationOf(s: RigState): Formation {
   const f = s.formation ? rig.formations[s.formation] : undefined;
   if (!f) throw new Error(`${s.name} has no built formation`);
   return f;
+}
+
+/** The keyframes the spine plays for each unit through a scene's moving hold, entered from the scene's arrival pose. */
+function holdOf(s: RigState): Unit[][] {
+  const points = holdPoints(rig, s, unitsAt(formationOf(s), 0, s));
+  if (!points) throw new Error(`${s.name} has no hold`);
+  return points;
 }
 
 /** Whether a point sits inside one of the enclosure's wall slabs, ignoring the gate opening. */
@@ -77,6 +88,21 @@ describe("realm rig contract", () => {
     for (const scene of SCENES) {
       if (scene !== "hero") expect(stateFor("realm", scene), `${scene} fell back to hero`).not.toBe(hero);
     }
+  });
+
+  // Each section's scene must be the one that explains it; the page plays `s<k>` for the k-th section.
+  it("plays the scene that explains each section, in the page's order", () => {
+    const pairing = [
+      ["What it is", "realm:surfaces"],
+      ["The guarantee", "realm:held"],
+      ["One contract", "realm:keys"],
+      ["Status", "realm:sessions"],
+    ];
+    expect(sections.map((s, k) => [s.eyebrow, stateFor("realm", `s${k}`).formation])).toEqual(pairing);
+  });
+
+  it("defines no scene the page never plays", () => {
+    expect(Object.keys(realmStates).sort()).toEqual([...SCENES].sort());
   });
 
   // A pose on a missing part, a spin without a spinner or a label without an anchor is silently dropped by the spine.
@@ -119,49 +145,43 @@ describe("realm formations", () => {
       const f = formationOf(state);
       for (const step of stepsFor(rig.moving[state.formation ?? ""])) {
         unitsAt(f, step, state).forEach((u, n) => {
-          if (u.scale < 0.05) return;
           expect(inWall(u.x, u.y, u.z, true), `${scene} unit ${n} step ${step.toFixed(3)} at ${u.x.toFixed(2)},${u.y.toFixed(2)},${u.z.toFixed(2)}`).toBe(false);
         });
       }
     }
   });
 
-  it("let a looping unit jump between keyframes only while it is faded out", () => {
+  // The spine samples a hold into keyframes, keeps the scale each unit starts it with, and tweens linearly between keyframes.
+  it("keep every unit on stage at one steady size through a hold", () => {
     for (const [scene, state] of Object.entries(realmStates)) {
-      const f = formationOf(state);
-      const steps = stepsFor(rig.moving[state.formation ?? ""]);
-      for (let n = 0; n < UNIT_COUNT; n++) {
-        for (let k = 1; k < steps.length; k++) {
-          const a = f(n, steps[k - 1], state);
-          const b = f(n, steps[k], state);
-          if ((a.scale ?? 1) < 0.2 || (b.scale ?? 1) < 0.2) continue;
+      holdOf(state).forEach((points, n) => {
+        for (const p of points) expect(p.scale, `${scene} unit ${n}`).toBeGreaterThanOrEqual(0.5);
+        expect(new Set(points.map((p) => p.scale)).size, `${scene} unit ${n} changes size`).toBe(1);
+      });
+    }
+  });
+
+  it("never let a unit leap across the stage between keyframes", () => {
+    for (const [scene, state] of Object.entries(realmStates)) {
+      holdOf(state).forEach((points, n) => {
+        for (let k = 1; k < points.length; k++) {
+          const a = points[k - 1];
+          const b = points[k];
           expect(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), `${scene} unit ${n} keyframe ${k}`).toBeLessThanOrEqual(1.4);
         }
-      }
+      });
     }
   });
 
   it("hold the queue outside a closed gate and admit it only through the one open bar", () => {
-    const state = realmStates.s2;
+    const state = realmStates.s1;
     const f = formationOf(state);
     for (const step of stepsFor(rig.moving[state.formation ?? ""])) {
       unitsAt(f, step, state).forEach((u, n) => {
-        if (u.scale < 0.05 || u.z < REALM.wall - 0.05 || u.z > REALM.wall + 0.5) return;
+        if (u.z < REALM.wall - 0.05 || u.z > REALM.wall + 0.5) return;
         const lane = Math.abs(u.x) <= (REALM.barX[3] - REALM.barX[2]) * 0.8;
         expect(lane, `unit ${n} at x ${u.x.toFixed(2)} z ${u.z.toFixed(2)} step ${step.toFixed(3)} crossed the closed bars`).toBe(true);
       });
     }
-  });
-
-  it("stream the whole queue through when advisory mode leaves the gate open", () => {
-    const state = realmStates.s4;
-    const f = formationOf(state);
-    const passed = new Set<number>();
-    for (const step of stepsFor(rig.moving[state.formation ?? ""])) {
-      unitsAt(f, step, state).forEach((u, n) => {
-        if (u.scale >= 0.05 && n >= 6 && u.z < REALM.wall - 0.4) passed.add(n);
-      });
-    }
-    expect(passed.size).toBe(UNIT_COUNT - 6);
   });
 });

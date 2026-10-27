@@ -109,15 +109,17 @@ function seoFields(slug: string, data: Record<string, unknown>, title: string, s
   };
 }
 
-function read(file: string): { item: NewsItem; draft: boolean } {
+function read(file: string): NewsItem | null {
   const { data, content } = matter(fs.readFileSync(path.join(DIR, file), "utf8"));
+  // A draft is not built, so it is not held to the checks a published story must pass.
+  if (data.draft) return null;
   const slug = file.replace(/\.md$/, "");
   const title = String(data.title ?? "").trim() || humanise(slug);
   const summary = String(data.summary ?? data.description ?? "").trim();
   const [lead, ...rest] = splitSections(content);
   const words = content.split(/\s+/).filter(Boolean).length + summary.split(/\s+/).filter(Boolean).length;
   const x = typeof data.x === "string" && xPostId(data.x) ? data.x.trim() : null;
-  const item: NewsItem = {
+  return {
     slug,
     title,
     summary,
@@ -137,7 +139,6 @@ function read(file: string): { item: NewsItem; draft: boolean } {
     image: toImage(data.image, data.image_alt, data.image_credit, title),
     sources: toSources(data.sources),
   };
-  return { item, draft: Boolean(data.draft) };
 }
 
 export function getNews(): NewsItem[] {
@@ -145,9 +146,7 @@ export function getNews(): NewsItem[] {
   return fs
     .readdirSync(DIR)
     .filter((f) => f.endsWith(".md") && !f.startsWith("_"))
-    .map(read)
-    .filter((entry) => !entry.draft)
-    .map((entry) => entry.item)
+    .flatMap((file) => read(file) ?? [])
     .sort((a, b) => b.published.localeCompare(a.published));
 }
 
