@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { BANNED, SAY } from "@/convex/lib/draft";
 import { booking } from "./content";
 import { auMobile } from "./phone";
-import { SMS_OPTOUT_SUFFIX, isGsm7, isStopMessage, isYesMessage, sendSms, smsConfig, smsFitsBudget, smsInviteText, smsOptinText, smsPlanPdfText, smsQuietHours, smsSegments, smsText, twilioMessagesUrl } from "./sms";
+import { SMS_OPTOUT_SUFFIX, authSmsConfig, isGsm7, isStopMessage, isYesMessage, sendSms, smsConfig, smsFitsBudget, smsInviteText, smsOptinText, smsPlanPdfText, smsQuietHours, smsSegments, smsText, twilioMessagesUrl } from "./sms";
 
 const CONFIG = { accountSid: "ACtest", authToken: "api-pass", sender: "61412000000" };
 
@@ -39,6 +39,43 @@ describe("smsConfig", () => {
   });
 });
 
+describe("authSmsConfig", () => {
+  const BASE = { TWILIO_ACCOUNT_SID: "ACtest", TWILIO_AUTH_TOKEN: "api-pass" };
+
+  it("prefers AUTH_SMS_SENDER and falls back to TWILIO_FROM when it is blank or absent", () => {
+    expect(authSmsConfig({ ...BASE, AUTH_SMS_SENDER: "SpectrumWeb", TWILIO_FROM: "0412000000" })).toMatchObject({ sender: "SpectrumWeb" });
+    expect(authSmsConfig({ ...BASE, AUTH_SMS_SENDER: "", TWILIO_FROM: "0412000000" })).toMatchObject({ sender: "61412000000" });
+    expect(authSmsConfig({ ...BASE, AUTH_SMS_SENDER: "  ", TWILIO_FROM: "0412000000" })).toMatchObject({ sender: "61412000000" });
+    expect(authSmsConfig({ ...BASE, TWILIO_FROM: "0412000000" })).toMatchObject({ sender: "61412000000" });
+  });
+
+  it("tells numbers from names", () => {
+    expect(authSmsConfig({ ...BASE, AUTH_SMS_SENDER: "SpectrumWeb" })).toEqual({ accountSid: "ACtest", authToken: "api-pass", sender: "SpectrumWeb", kind: "alphanumeric" });
+    expect(authSmsConfig({ ...BASE, AUTH_SMS_SENDER: "0412000000" })).toEqual({ accountSid: "ACtest", authToken: "api-pass", sender: "61412000000", kind: "numeric" });
+    expect(authSmsConfig({ ...BASE, AUTH_SMS_SENDER: "+14155550123" })).toEqual({ accountSid: "ACtest", authToken: "api-pass", sender: "14155550123", kind: "numeric" });
+  });
+
+  it.each(["Spectrum Web Co", "12345", " Spectrum", "Spectrum ", "_x", "x_", "Unverified", "UNVERIFIED", "S", "Spectrumé", "Spectrum\u200B", "..."])("refuses the sender %j", (sender) => {
+    expect(authSmsConfig({ ...BASE, AUTH_SMS_SENDER: sender })).toBeNull();
+  });
+
+  it("does not fall back to TWILIO_FROM when AUTH_SMS_SENDER is set but malformed", () => {
+    expect(authSmsConfig({ ...BASE, AUTH_SMS_SENDER: "Spectrum Web Co", TWILIO_FROM: "0412000000" })).toBeNull();
+  });
+
+  it("needs the account and the token", () => {
+    expect(authSmsConfig({})).toBeNull();
+    expect(authSmsConfig({ TWILIO_AUTH_TOKEN: "api-pass", AUTH_SMS_SENDER: "SpectrumWeb" })).toBeNull();
+    expect(authSmsConfig({ TWILIO_ACCOUNT_SID: "ACtest", AUTH_SMS_SENDER: "SpectrumWeb" })).toBeNull();
+  });
+
+  it("leaves meeting texts refusing an alphanumeric sender", () => {
+    const env = { ...BASE, TWILIO_FROM: "SpectrumWeb" };
+    expect(smsConfig(env)).toBeNull();
+    expect(authSmsConfig(env)).not.toBeNull();
+  });
+});
+
 describe("sendSms", () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -54,6 +91,23 @@ describe("sendSms", () => {
     expect(new URLSearchParams(init.body).get("To")).toBe("+61412345678");
     expect(new URLSearchParams(init.body).get("From")).toBe("+61412000000");
     expect(new URLSearchParams(init.body).get("Body")).toBe("hi");
+  });
+
+  it("sends an alphanumeric sender as it is and a number with a plus", async () => {
+    const fetcher = vi.fn().mockImplementation(() => Promise.resolve(Response.json({ sid: "SM1", status: "queued" }, { status: 201 })));
+    vi.stubGlobal("fetch", fetcher);
+    await sendSms("61412345678", "hi", { ...CONFIG, sender: "SpectrumWeb" });
+    expect(new URLSearchParams(fetcher.mock.calls[0][1].body).get("From")).toBe("SpectrumWeb");
+    await sendSms("61412345678", "hi", CONFIG);
+    expect(new URLSearchParams(fetcher.mock.calls[1][1].body).get("From")).toBe("+61412000000");
+  });
+
+  it("aborts the provider call after the budget it is given", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((_url: string, init: RequestInit) => new Promise((_resolve, reject) => init.signal?.addEventListener("abort", () => reject(init.signal?.reason)))),
+    );
+    expect(await sendSms("61412345678", "hi", CONFIG, undefined, 1)).toEqual({ ok: false, status: 0, reason: "TimeoutError", blocked: false });
   });
 
   it("posts the real builders with the STOP suffix unmodified", async () => {

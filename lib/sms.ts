@@ -12,7 +12,7 @@ export function smsInboundUrl(origin = site.url) {
   return new URL("/api/sms/inbound", origin).toString();
 }
 
-export type SendSmsHookPayload = { user?: { id?: string; phone?: string }; sms?: { otp?: string } };
+export type SendSmsHookPayload = { user?: { id?: string; phone?: string }; sms?: { otp?: string }; metadata?: { uuid?: string } };
 
 export type SmsConfig = { accountSid: string; authToken: string; sender: string };
 
@@ -125,9 +125,44 @@ export function smsConfig(env: Record<string, string | undefined> = process.env)
   return { accountSid, authToken, sender };
 }
 
-export async function sendSms(to: string, message: string, config: SmsConfig, key?: string): Promise<SmsResult> {
+const PROVIDER_TIMEOUT_MS = 4500;
+
+// Sign-in codes may leave from an alphanumeric sender such as "SpectrumWeb"; meeting texts may not (a double
+// opt-in needs replies), which is why smsConfig() above still refuses one.
+export type AuthSmsConfig = SmsConfig & { kind: "numeric" | "alphanumeric" };
+
+const NUMBER_SHAPE = /^\+?[\d\s\-.()]+$/;
+const ALPHANUMERIC_SENDER = /^(?![ _])[\x20-\x7E]{2,11}(?<![ _])$/;
+
+// Rules of the ACMA SMS Sender ID Register: 2 to 11 printable ASCII characters, not all digits, no leading or
+// trailing space or underscore, not the word "unverified". Surrounding whitespace is refused rather than trimmed.
+function authSender(value: string): { sender: string; kind: AuthSmsConfig["kind"] } | null {
+  if (NUMBER_SHAPE.test(value)) {
+    const local = auMobile(value);
+    if (local) return { sender: local, kind: "numeric" };
+    const digits = value.replace(/\D/g, "");
+    return /^[1-9]\d{7,14}$/.test(digits) ? { sender: digits, kind: "numeric" } : null;
+  }
+  if (!ALPHANUMERIC_SENDER.test(value) || /^\d+$/.test(value) || value.toLowerCase() === "unverified") return null;
+  return { sender: value, kind: "alphanumeric" };
+}
+
+// AUTH_SMS_SENDER, falling back to TWILIO_FROM only when it is unset or blank (a malformed value is an error,
+// not a reason to send from another number).
+export function authSmsConfig(env: Record<string, string | undefined> = process.env): AuthSmsConfig | null {
+  const accountSid = env.TWILIO_ACCOUNT_SID?.trim();
+  const authToken = env.TWILIO_AUTH_TOKEN?.trim();
+  const own = env.AUTH_SMS_SENDER;
+  const raw = own !== undefined && own.trim() !== "" ? own : env.TWILIO_FROM;
+  const parsed = raw === undefined ? null : authSender(raw);
+  if (!accountSid || !authToken || !parsed) return null;
+  return { accountSid, authToken, ...parsed };
+}
+
+export async function sendSms(to: string, message: string, config: SmsConfig, key?: string, timeoutMs = PROVIDER_TIMEOUT_MS): Promise<SmsResult> {
   const toNumber = to.startsWith("+") ? to : `+${to}`;
-  const fromNumber = config.sender.startsWith("+") ? config.sender : `+${config.sender}`;
+  // Only a number takes a plus: "+SpectrumWeb" would be an invalid From.
+  const fromNumber = /^\d+$/.test(config.sender) ? `+${config.sender}` : config.sender;
   try {
     const res = await fetch(twilioMessagesUrl(config.accountSid), {
       method: "POST",
@@ -138,7 +173,7 @@ export async function sendSms(to: string, message: string, config: SmsConfig, ke
         ...(key ? { "idempotency-key": key } : {}),
       },
       body: new URLSearchParams({ To: toNumber, From: fromNumber, Body: message }).toString(),
-      signal: AbortSignal.timeout(4500),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     const data = (await res.json().catch(() => ({}))) as { sid?: string; message?: string; code?: number; error?: string };
     if (res.ok && data.sid) return { ok: true, id: data.sid };

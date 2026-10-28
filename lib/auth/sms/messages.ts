@@ -22,19 +22,20 @@ export const smsMessages: Record<SmsCode, AuthMessage> = {
     retryable: true,
   },
   otp_invalid: {
-    text: "That code isn’t right. Check it and try again.",
+    // GoTrue answers a wrong and an expired code alike, so this must be true for both.
+    text: "That code didn’t match, or it has expired. Check the digits, or ask for a new code.",
     tone: "error",
     action: { kind: "none", label: "Check the code" },
     retryable: true,
   },
   otp_attempts_exceeded: {
-    text: "Too many wrong codes. Wait a few minutes, then ask for a new one.",
+    text: "That’s five wrong codes. Ask for a new one.",
     tone: "error",
-    action: { kind: "wait", label: "Wait a few minutes" },
-    retryable: false,
+    action: { kind: "retry", label: "Send a new code" },
+    retryable: true,
   },
   sms_unavailable: {
-    text: "We couldn’t send a text just now. Try again shortly, or pick another method.",
+    text: "We can’t send texts right now. Pick another way in, or try again later.",
     tone: "error",
     action: { kind: "other_method", label: "Pick another method" },
     retryable: false,

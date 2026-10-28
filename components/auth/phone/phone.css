@@ -1,0 +1,73 @@
+/* Text sign-in panel. Scoped to .auth-phone so nothing here reaches the other sign-in panels. */
+
+.auth-phone > * {
+  min-width: 0;
+}
+
+.auth-phone__row {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.auth-phone__number {
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+.auth-phone__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.auth-phone__meta {
+  display: grid;
+  flex: 1 1 100%;
+  gap: 2px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.auth-phone__meta p {
+  margin: 0;
+}
+
+.auth-phone__hint {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.auth-phone__resend {
+  flex: 1 1 100%;
+  min-height: 44px;
+}
+
+.auth-phone__captcha {
+  flex: 1 1 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-phone,
+  .auth-phone * {
+    transition: none;
+    animation: none;
+  }
+}
