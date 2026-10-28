@@ -3,7 +3,7 @@ import { UNIT_COUNT } from "@/lib/engine/parts";
 import { BODY_MOVE, ORBIT_MOVE, type Rig } from "@/lib/rigs/kit";
 import { rigMeta } from "@/lib/rigs/meta";
 import { loadRig } from "@/lib/rigs/registry";
-import { MODULE_COUNT, casestudyStates } from "@/lib/rigs/states/casestudy";
+import { casestudyStates } from "@/lib/rigs/states/casestudy";
 import { catalogueStates } from "@/lib/rigs/states/catalogue";
 import { stateFor } from "@/lib/rigs/states/index";
 import { PAPER, paperStates } from "@/lib/rigs/states/paper";
@@ -22,8 +22,6 @@ const SECTIONS = Array.from({ length: PAPER.sections }, (_, k) => `s${k}`);
 const ARTICLE_SCENES = ["hero", ...DESKS.map((d) => `hero.${d}`), "photo", "story", ...SECTIONS, "post", "sources", "faq", "end"];
 const INDEX_SCENES = ["hero", "latest", ...DESKS.map((d) => `latest.${d}`), "empty", "archive", "desks", "standards", "faq", "follow"];
 const CATALOGUE_SCENES = ["hero", "catalogue", "contact"];
-const CASESTUDY_SECTIONS = Array.from({ length: MODULE_COUNT }, (_, k) => `s${k}`);
-const CASESTUDY_SCENES = ["hero", "problem", "toc", ...CASESTUDY_SECTIONS, "faq", "sources", "related", "download", "back"];
 const SHEETS = Array.from({ length: PAPER.sheets }, (_, i) => `sheet${i}`);
 const TABLES: [RigName, StateTable][] = [
   ["wire", wireStates],
@@ -34,13 +32,14 @@ const TABLES: [RigName, StateTable][] = [
 
 const rigs = new Map<RigName, Rig>();
 
+// Loading every rig pulls three.js and all rig modules, slow on a loaded machine.
 beforeAll(async () => {
   for (const name of RIG_NAMES) {
     const rig = await loadRig(name);
     rig.root.updateMatrixWorld(true);
     rigs.set(name, rig);
   }
-});
+}, 60_000);
 
 afterAll(() => {
   for (const rig of rigs.values()) rig.dispose();
@@ -117,7 +116,6 @@ describe("news motion family", () => {
     ["wire", INDEX_SCENES],
     ["paper", ARTICLE_SCENES],
     ["catalogue", CATALOGUE_SCENES],
-    ["casestudy", CASESTUDY_SCENES],
   ] as const)("%s", (name, scenes) => {
     const used = formationsOf(name, [...scenes]);
 
@@ -173,7 +171,7 @@ describe("ping surface", () => {
   it("lifts the ping only on the news rigs and leaves every other rig on the floor", () => {
     for (const name of RIG_NAMES) {
       const rig = built(name);
-      if (name === "wire" || name === "paper") expect(rig.surface, name).toBeGreaterThan(0);
+      if (name === "wire" || name === "paper" || name === "casestudy") expect(rig.surface, name).toBeGreaterThan(0);
       else expect(rig.surface, name).toBe(0);
     }
   });

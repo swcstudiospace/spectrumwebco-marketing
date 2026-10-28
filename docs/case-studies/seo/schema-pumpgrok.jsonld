@@ -1,0 +1,163 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://www.spectrumweb.co/case-studies/pumpgrok#article",
+      "headline": "PumpGrok: a governed Solana memecoin research desk",
+      "description": "PumpGrok is a Solana memecoin research desk commissioned by Omega Labs. It runs in research and paper mode. The live send path is closed.",
+      "url": "https://www.spectrumweb.co/case-studies/pumpgrok",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://www.spectrumweb.co/case-studies/pumpgrok",
+        "breadcrumb": {
+          "@id": "https://www.spectrumweb.co/case-studies/pumpgrok#breadcrumb"
+        }
+      },
+      "image": [
+        {
+          "@type": "ImageObject",
+          "url": "https://www.spectrumweb.co/case-studies/pumpgrok/opengraph-image",
+          "width": 1200,
+          "height": 630
+        }
+      ],
+      "thumbnailUrl": "https://www.spectrumweb.co/case-studies/pumpgrok/opengraph-image",
+      "datePublished": "2026-10-21T00:00:00Z",
+      "dateModified": "2026-10-21T00:00:00Z",
+      "inLanguage": "en-AU",
+      "isAccessibleForFree": true,
+      "articleSection": "Case study",
+      "keywords": "solana, memecoin research, agent instructions, hash-chained ledger, research and paper mode",
+      "wordCount": 903,
+      "timeRequired": "PT4M",
+      "author": {
+        "@type": "Organization",
+        "@id": "https://www.spectrumweb.co/#organization",
+        "name": "Spectrum Web Co",
+        "url": "https://www.spectrumweb.co/"
+      },
+      "publisher": {
+        "@id": "https://www.spectrumweb.co/#organization"
+      },
+      "isPartOf": {
+        "@type": "CollectionPage",
+        "@id": "https://www.spectrumweb.co/case-studies#webpage",
+        "url": "https://www.spectrumweb.co/case-studies"
+      },
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          ".hero__title",
+          ".lede--wide"
+        ]
+      },
+      "about": [
+        {
+          "@type": "Thing",
+          "name": "PumpGrok"
+        }
+      ],
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "PumpGrok README",
+          "url": "https://github.com/swcstudiospace/PumpGrok/blob/main/README.md"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Desk rule",
+          "url": "https://github.com/swcstudiospace/PumpGrok/blob/main/rules/pumpgrok-team.mdc"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Hermes bootstrap script",
+          "url": "https://github.com/swcstudiospace/PumpGrok/blob/main/scripts/hermes-bootstrap.sh"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Live gate",
+          "url": "https://github.com/swcstudiospace/PumpGrok/blob/main/src/pumpgrok/execution/live/live_gate.py"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Ledger store",
+          "url": "https://github.com/swcstudiospace/PumpGrok/blob/main/src/pumpgrok/ledger/store.py"
+        }
+      ],
+      "encoding": {
+        "@type": "MediaObject",
+        "contentUrl": "https://www.spectrumweb.co/api/case-studies/pumpgrok/pdf",
+        "encodingFormat": "application/pdf",
+        "name": "pumpgrok-case-study.pdf"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://www.spectrumweb.co/case-studies/pumpgrok#faq",
+      "url": "https://www.spectrumweb.co/case-studies/pumpgrok",
+      "inLanguage": "en-AU",
+      "isPartOf": {
+        "@id": "https://www.spectrumweb.co/#website"
+      },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Can PumpGrok send orders today?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The desk runs in research and paper mode. The live adapter refuses every write, and the live gate exits with code 3 before any other work when the mode is set to live. The paper execution tools raise NotYetImplemented in this release."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does PumpGrok hold private keys?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The README says PumpGrok is not a trading bot, exchange client, or signer, and that private keys never enter the system. The desk rule forbids requesting, storing, or printing seed phrases and private keys."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the ledger?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The ledger is a hash-chained SQLite store. Each row's hash covers the previous row's hash, the sequence number, and the event content. Database triggers abort any update or delete, so earlier rows cannot be changed."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What would a live send require?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The design requires an exact human approval by ticket ID before any send. That path is planned, not built. The live gate's adapter precondition cannot be met in this release, because no adapter ships."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://www.spectrumweb.co/case-studies/pumpgrok#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://www.spectrumweb.co/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Product case studies",
+          "item": "https://www.spectrumweb.co/case-studies"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "PumpGrok: a governed Solana memecoin research desk",
+          "item": "https://www.spectrumweb.co/case-studies/pumpgrok"
+        }
+      ]
+    }
+  ]
+}

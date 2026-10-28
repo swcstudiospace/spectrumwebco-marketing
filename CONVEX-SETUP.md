@@ -28,6 +28,7 @@ Set on the project (Production + Preview as needed):
 | `CONVEX_DEPLOYMENT` | Server | Lets `npx convex deploy` target the right deployment in CI |
 | `NEXT_PUBLIC_CONVEX_URL` | Public | Client provider (`components/ConvexProvider.tsx`) + server fallback |
 | `CONVEX_URL` (optional) | Server-only | Preferred by `lib/convex/server.ts`; falls back to `NEXT_PUBLIC_CONVEX_URL` |
+| `SITE_SERVER_SECRET` | Server-only, **and** Convex env | Shared secret the app passes to Convex. `intake:recordIntake`, `intake:recentIntake` and the inbound email mutations reject a call whose secret is missing or wrong. Set the same nonempty value in the app (Vercel) and in Convex (`npx convex env set SITE_SERVER_SECRET ...`). |
 
 Copy the `NEXT_PUBLIC_CONVEX_URL` value from the Convex dashboard
 (Settings → URL) after `npx convex dev`.
@@ -48,6 +49,9 @@ When `NEXT_PUBLIC_CONVEX_URL` is unset the provider renders children
 without a client, so previews without Convex still work.
 
 ## 4. Verify
+
+Check `SITE_SERVER_SECRET` is set to the same nonempty value in the app and
+in Convex first. Without it every intake write is rejected and no rows appear.
 
 1. Submit the contact form → new `intakeEvents` row with `kind: "contact"`.
 2. Subscribe to the newsletter → row with `kind: "newsletter"`.

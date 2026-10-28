@@ -83,7 +83,7 @@ Each page has its own rig, all built from the same CAD kit (white/lavender bodie
 | Recruiting | `sorter` | Hopper, conveyor, scorecard scanner, shortlist tray and a placement seat |
 | Social Narratives | `mast` | Planned broadcast mast with four format dishes fed by Desk Lanes and Auctioning |
 | Products | `carousel` | A turret presenting miniature versions of each product |
-| KanbanOS | `kanban` | Three-lane board, human merge gate, graph-of-thought, 15-agent swarm, substrate |
+| KanbanOS | `kanban` | Three-lane board, human merge gate, graph-of-thought, 30-agent swarm, substrate |
 | ClippyOS | `reels` | Film reels, cutter, command screen, four network ports, inbox, sign-off stamp, vault |
 | Desk Lanes | `stadium` | Twelve lanes on an arc, the #1 seat crown, the price ladder, a source scanner |
 | Auctioning | `circuit` | BI race circuit: grid, start lights, P1–P10 timing tower, pit fuel, telemetry lift, podium |
@@ -92,6 +92,7 @@ Each page has its own rig, all built from the same CAD kit (white/lavender bodie
 | Legal / 404 | `vault` | A ledger vault that opens onto its plates |
 | Blog | `library` | A revolving library stack with a rolling ladder, card index and the latest post pulled from the shelf |
 | Blog posts | `book` | A book engine on a geared lectern: one page turns for every section you scroll through |
+| Case studies | `casestudy` | The landing engine's machine per study, in the study's accent: ten pylons rise as you read, three counter-rotating rotors, a crown that opens at the end, four label bays and 27 cubes that change formation every beat on a per-study choreography (`lib/rigs/choreography.ts`; scene keys in `lib/case-study-stage.ts`). Sections are cut into short cards with an empty window between them where the machine shows alone; every card and window is one beat (`lib/case-study-reading.ts` sets the card size, `app/case-studies/case-studies.css` the window heights) |
 
 - `components/EngineStage.tsx`, `components/Spine.tsx` — stage markup (canvas host, labels, readout, HUD steps) and chapter building blocks. `SpinePage` takes a `rig`.
 - `lib/rigs/kit.ts` — shared geometry helpers (`part`, `box`, `cyl`, `rod`, `plinth`, `cartridge`, `beacon`, `ripple`, `units`) and formation helpers.
@@ -151,11 +152,28 @@ The user explicitly deferred allocation-consuming live testing until more meetin
 
 Members request access from `/account` with their GitHub username; requests land in `site_repo_requests` and Ove gets an email. Grant access in the `swcstudiospace` GitHub organisation, then set the request's `status` to `granted`.
 
+## Product repository facts
+
+`lib/repos.ts` is the single source of truth for the GitHub repositories the site names (Ultrathink, Agent Substrate, Agent Swarm, Realm and Omega Prime): current repository name and former names, visibility, licence, version, latest release, agent and tool counts, platforms and status caveats. Site code builds links, versions and counts from it, so a renamed repository changes in one place. A private repository (Agent Substrate) has no URL there and must never be linked from the site. Prose that cannot import it (`content/blog/`, `docs/ming/`) is corrected by hand from the same entries.
+
+To re-verify an entry before changing it, check it against GitHub and the repository's own README, then update `verifiedAt` and `sources`:
+
+```bash
+gh api repos/swcstudiospace/<name>   # visibility, default branch, licence, archived, pushed_at; a renamed repo redirects
+gh api repos/swcstudiospace/<name>/releases/latest
+```
+
+`docs/ming/` feeds Ming's Tavus knowledge base, which only changes when an operator re-provisions it, so a correction there is not live until then.
+
 ## Search and answer engines
 
 - Every page builds its title, description, canonical, Open Graph and X tags from `pageMetadata()` in `lib/seo.ts`; page copy for search lives in the `seo` fields in `lib/content.ts`.
 - Share images are generated per route by the `opengraph-image.tsx` files using `lib/og.tsx` and the fonts in `assets/fonts/`.
 - Structured data comes from `lib/schema.ts` (Organization, founder, WebSite on every page; page-level WebPage, Service, SoftwareApplication, FAQPage, BlogPosting, Article and BreadcrumbList).
-- `/sitemap.xml` carries real `lastmod` dates: bump `site.updated` in `lib/content.ts` when page copy changes, and `updated:` in a post's front matter when you revise it.
+- `/sitemap.xml` carries real `lastmod` dates (no `changefreq`/`priority`, which Google ignores): bump `site.updated` in `lib/content.ts` when page copy changes, and `updated:` in a post's front matter when you revise it. Each index (`/blog`, `/news`, `/case-studies`) is dated by its newest entry.
+- `/llms.txt` is the curated index of every published page with a one-line description; `/llms-full.txt` carries the answers: every FAQ for pages, services, products, tools, blog posts, case studies and news, plus each news story's summary and numbered sources. Both are static, built from the content loaders, and take repository links from `lib/repos.ts`, so a private repository is never linked.
+- Feeds: `/news/rss.xml` (summary only, so it stays lean at 39+ items), `/blog/rss.xml` and `/case-studies/rss.xml` (full text in `content:encoded`). `lastBuildDate` is the newest `modified`; every item has a permalink `guid`, `pubDate` and `dc:creator`. Escaping and channel markup are shared in `lib/feed.ts`.
+- `/news-sitemap.xml` lists only stories from the last 48 hours (Google News rule), so it is validly empty in a quiet week.
+- Markdown twins: `/news/<slug>.md`, `/blog/<slug>.md` and `/case-studies/<slug>.md` serve the authored body plus FAQ and sources as `text/markdown`. A rewrite in `next.config.ts` maps them to `app/md/[collection]/[slug]/route.ts` (a `route.ts` cannot share a segment with the page). They send `X-Robots-Tag: noindex` and a canonical `Link` header to the HTML page, and `robots.txt` does not block them, so answer engines can fetch them while search does not index duplicates. Drafts and unpublished studies have no twin.
 - Search Console and Bing Webmaster Tools: set `GOOGLE_SITE_VERIFICATION` / `BING_SITE_VERIFICATION` on Vercel (or verify by DNS).
 - After a deploy that adds or changes pages, run `node scripts/indexnow.mjs` to notify Bing and other IndexNow engines.

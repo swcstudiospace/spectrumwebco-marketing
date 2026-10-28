@@ -1,0 +1,75 @@
+.breadcrumbs {
+  margin-top: 18px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A long headline wraps inside its own item instead of pushing the trail past the viewport. */
+.breadcrumbs li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.breadcrumbs li + li::before {
+  content: "›";
+  margin-right: 10px;
+  color: var(--ink-soft);
+  opacity: 0.7;
+}
+
+/* At desktop widths the hero centres its copy against the stage rig, and the rig-clearance guarantees are
+   measured on that exact block. The trail therefore rides above the copy without adding to its height: the
+   hero's top padding (header + 48px) always leaves room for one line, so it stays on one line and the
+   current page, whose full title is the h1 right below, truncates instead of wrapping into the header.
+   Below 900px the trail stays in the frosted card's flow. */
+@media (min-width: 900px) {
+  .chapter--hero .chapter__inner:has(> .breadcrumbs) {
+    position: relative;
+  }
+
+  .chapter--hero .breadcrumbs {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    left: 0;
+    width: min(560px, 50vw);
+    margin: 0;
+  }
+
+  .chapter--hero .breadcrumbs ol {
+    flex-wrap: nowrap;
+  }
+
+  .chapter--hero .breadcrumbs li {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .chapter--hero .breadcrumbs li:last-child {
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.related-links {
+  margin-top: 28px;
+}
+
+.related-links ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}

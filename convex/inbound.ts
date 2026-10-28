@@ -1,8 +1,17 @@
-import { mutation, query } from "./_generated/server";
+import { mutation } from "./lib/fn";
 import { v } from "convex/values";
+
+function guard(secret: string) {
+  const expected = process.env.SITE_SERVER_SECRET ?? "";
+  if (!expected || secret.length !== expected.length) throw new Error("unauthorized");
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ secret.charCodeAt(i);
+  if (diff !== 0) throw new Error("unauthorized");
+}
 
 export const recordInbound = mutation({
   args: {
+    secret: v.string(),
     messageId: v.string(),
     threadId: v.optional(v.string()),
     from: v.string(),
@@ -11,6 +20,7 @@ export const recordInbound = mutation({
     receivedAt: v.number(),
   },
   handler: async (ctx, args) => {
+    guard(args.secret);
     const existing = await ctx.db
       .query("inboundEmails")
       .withIndex("by_messageId", (q) => q.eq("messageId", args.messageId))
@@ -24,15 +34,5 @@ export const recordInbound = mutation({
       snippet: args.snippet,
       receivedAt: args.receivedAt,
     });
-  },
-});
-
-export const recentInbound = query({
-  args: {
-    limit: v.optional(v.number()),
-  },
-  handler: async (ctx, args) => {
-    const limit = Math.min(Math.max(args.limit ?? 20, 1), 100);
-    return await ctx.db.query("inboundEmails").order("desc").take(limit);
   },
 });

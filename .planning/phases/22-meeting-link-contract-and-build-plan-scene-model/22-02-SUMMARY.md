@@ -1,3 +1,7 @@
+---
+requirements-completed: [URL-01, URL-02, MODEL-01, MODEL-02, MODEL-03]
+---
+
 # 22-02 Summary: Build Plan scene model plus discovery checklist
 
 ## What changed

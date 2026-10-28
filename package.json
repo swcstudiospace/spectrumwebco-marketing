@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "typecheck:convex": "tsc -p convex/tsconfig.json",
     "test:e2e": "playwright test",
     "build:e2e": "NEWS_CONTENT_DIR=e2e/fixtures/news node node_modules/next/dist/bin/next build",
     "convex:env": "node scripts/convex-env.mjs",

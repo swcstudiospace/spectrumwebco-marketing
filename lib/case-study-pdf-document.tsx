@@ -3,7 +3,7 @@ import { colors } from "../emails/theme";
 import { formatDate } from "./blog";
 import { BRAND, BRAND_DOMAIN, PDF_FAMILY, PDF_WEIGHT } from "./case-study-pdf-brand";
 import type { Faq } from "./content";
-import type { CaseStudySource, ProductCaseStudy } from "./product-case-studies";
+import { renderedSections, type CaseStudySource, type ProductCaseStudy } from "./product-case-studies";
 
 export type CaseStudyBlock = { kind: "p" | "li"; text: string };
 
@@ -56,7 +56,7 @@ type Part = {
 function documentParts(study: ProductCaseStudy): Part[] {
   const parts: Part[] = [];
   if (study.problem) parts.push({ title: "The Problem", blocks: [{ kind: "p", text: study.problem }] });
-  for (const section of study.sections) parts.push({ title: section.title, blocks: sectionBlocks(section.html) });
+  for (const section of renderedSections(study)) parts.push({ title: section.title, blocks: sectionBlocks(section.html) });
   if (study.faq.length > 0) parts.push({ title: "Frequently Asked Questions", faq: study.faq });
   if (study.sources.length > 0) parts.push({ title: "Sources", sources: study.sources });
   return parts;

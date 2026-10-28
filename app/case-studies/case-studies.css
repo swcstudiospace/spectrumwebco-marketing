@@ -1,0 +1,61 @@
+/* Reading rhythm of a case study. Cards are short, so the page alternates a card with an empty window where
+   the stage shows alone, like the blog's long chapters do for the book. Scoped to the case study stage so
+   the shared .chapter rules stay as they are on every other page. Heights are viewport units, never content
+   driven, so the windows cost no layout shift. */
+
+.spine:has(.stage[data-rig="casestudy"]) {
+  --case-vh: 1vh;
+  --case-card: calc(80 * var(--case-vh));
+  /* A window clears its neighbours from the stage when each card's text sits outside the viewport while
+     the window is centred. A card taller than its chapter ends 96px (desktop) or 84px (phone, cards sit at
+     the bottom) above the window and starts a header and 48px below it, hence the second term; the last
+     16px keep the edges from touching. */
+  --case-breather: max(calc(70 * var(--case-vh)), calc(100 * var(--case-vh) - 2 * (var(--header-h) + 48px) + 16px));
+}
+
+@supports (height: 1svh) {
+  .spine:has(.stage[data-rig="casestudy"]) {
+    --case-vh: 1svh;
+  }
+}
+
+.spine:has(.stage[data-rig="casestudy"]) .chapter:not(.chapter--hero, .chapter--breather) {
+  min-height: var(--case-card);
+}
+
+.spine:has(.stage[data-rig="casestudy"]) .chapter--breather {
+  min-height: 0;
+  height: var(--case-breather);
+  padding: 0;
+}
+
+/* The problem, the contents and a continuation card put text straight under the eyebrow, with no heading
+   to space it. */
+.spine:has(.stage[data-rig="casestudy"]) .eyebrow + :is(.prose, .body-copy, ol) {
+  margin-top: 18px;
+}
+
+/* The object stands right of centre with its left edge near half the viewport, so below 1280px the 560px
+   card would run text into it. From 1280px up the cap is 560px again. */
+@media (min-width: 900px) {
+  .spine:has(.stage[data-rig="casestudy"]) .chapter--wide:not(.chapter--hero) .chapter__inner {
+    max-width: min(560px, calc(50vw - var(--gutter) - 24px));
+  }
+}
+
+@media (max-width: 899px) {
+  .spine:has(.stage[data-rig="casestudy"]) {
+    --case-breather: max(calc(70 * var(--case-vh)), calc(100 * var(--case-vh) - 2 * (var(--header-h) + 84px) + 16px));
+  }
+
+  /* The stage canvas fills the top of the viewport, so a card only needs the room its text takes. */
+  .spine:has(.stage[data-rig="casestudy"]) .chapter:not(.chapter--hero, .chapter--breather) {
+    min-height: 0;
+  }
+
+  /* The shared phone rule gives every chapter 110vh, hero included, which drops the hero card's last lines
+     (the breadcrumb trail) under the progress bar at the foot of the viewport. */
+  .spine:has(.stage[data-rig="casestudy"]) .chapter--hero {
+    min-height: 100svh;
+  }
+}

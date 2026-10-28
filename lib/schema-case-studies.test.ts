@@ -42,7 +42,7 @@ describe("case study JSON-LD", () => {
     expect(types).toContain("Article");
     expect(types).toContain("FAQPage");
     const article = graph["@graph"].find((n) => n["@type"] === "Article") as Record<string, unknown>;
-    expect(article?.speakable).toBeTruthy();
+    expect(article?.speakable).toEqual({ "@type": "SpeakableSpecification", cssSelector: [".hero__title", ".lede--wide"] });
     const encoding = article?.encoding as Record<string, string>;
     expect(encoding?.encodingFormat).toBe("application/pdf");
     expect(String(encoding?.contentUrl)).toContain("/api/case-studies/test-product/pdf");
@@ -57,9 +57,23 @@ describe("case study JSON-LD", () => {
     };
 
     expect(dated.publishedOn).toBe("2026-10-19");
-    expect(articleOf(dated).datePublished).toBe("2026-10-19");
+    expect(articleOf(dated).datePublished).toBe("2026-10-19T00:00:00Z");
+    expect(articleOf(dated).dateModified).toBe("2026-10-20T00:00:00Z");
     expect(undated.publishedOn).toBeUndefined();
     expect(articleOf(undated)).not.toHaveProperty("datePublished");
+  });
+
+  it("cites only the sources that have a public url", () => {
+    const sources = "sources:\n  - title: Public README\n    path: README.md\n    url: https://github.com/example/product/blob/main/README.md\n  - title: Private file\n    path: internal/NOTES.md\n";
+    const mixed = parseProductCaseStudy("test-product", (front + minimalBody).replace("sources:\n  - title: README\n    path: README.md\n", sources));
+    const privateOnly = parseProductCaseStudy("test-product", front + minimalBody);
+    const articleOf = (study: CaseStudyRecord) => {
+      const graph = caseStudySchema(study) as { "@graph": Record<string, unknown>[] };
+      return graph["@graph"].find((n) => n["@type"] === "Article") as Record<string, unknown>;
+    };
+
+    expect(articleOf(mixed).citation).toEqual([{ "@type": "CreativeWork", name: "Public README", url: "https://github.com/example/product/blob/main/README.md" }]);
+    expect(articleOf(privateOnly)).not.toHaveProperty("citation");
   });
 
   it("builds ItemList for the index", () => {

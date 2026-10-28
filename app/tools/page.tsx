@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { Chapter, IntroChapter, SpinePage } from "@/components/Spine";
-import { tools } from "@/lib/content";
+import { tools, type Tool } from "@/lib/content";
+import { repoById, repoTag } from "@/lib/repos";
 import { isDark } from "@/lib/rigs/states";
 import { toolsSchema } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
@@ -9,18 +10,19 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata({ ...tools.seo, path: "/tools" });
 
 const labels = [
-  { key: "sandbox", text: "Realm" },
+  { key: "beacon", text: "Toolbench" },
   { key: "orchestrator", text: "Agent Swarm" },
   { key: "substrate", text: "Agent Substrate" },
+  { key: "sandbox", text: "Realm" },
   { key: "harness", text: "Omega Prime" },
   { key: "spec", text: "Ultrathink" },
 ];
 
-const scenes: Record<string, string> = { swarm: "agents", substrate: "stack", omega: "desk", think: "plan", realm: "realm" };
+const scenes: Record<Tool["focus"], string> = { swarm: "agents", substrate: "stack", realm: "sandbox", omega: "desk", think: "plan" };
 
 export default function ToolsPage() {
   return (
-    <SpinePage rig="tools" mode="USSR Stack" labels={labels} label="Spectrum Web Co tools">
+    <SpinePage rig="tools" mode="Toolbench" labels={labels} label="Spectrum Web Co tools">
       <JsonLd data={toolsSchema()} />
       <IntroChapter scene="hero" chapter="Tools" eyebrow="Tools" title={tools.headline}>
         <p className="lede" data-hero-item>
@@ -37,7 +39,7 @@ export default function ToolsPage() {
               <span className="product-card__index">
                 {String(n + 1).padStart(2, "0")} · {t.category}
               </span>
-              <span className={t.status === "open" ? "badge badge--live" : "badge"}>{t.tag}</span>
+              <span className={t.status === "open" ? "badge badge--live" : "badge"}>{repoTag(repoById(t.repoId))}</span>
             </span>
             <h2 className="product-card__name">{t.name}</h2>
             <span className="product-card__blurb">{t.blurb}</span>

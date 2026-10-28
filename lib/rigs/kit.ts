@@ -60,6 +60,8 @@ export type Rig = {
 
 export type Vec = [number, number, number];
 
+type Cancellable = { cancel: () => unknown };
+
 const ZERO: Required<PartPose> = { x: 0, y: 0, z: 0, rotateX: 0, rotateY: 0, rotateZ: 0, scale: 1 };
 
 export function applyPose(o: Object3D, p: PartPose) {
@@ -83,6 +85,7 @@ export function createKit(options: { floor?: number; unitGeometry?: BufferGeomet
   const formations: Record<string, Formation> = {};
   const moving: Record<string, { frames: number; reach: number }> = {};
   const idle: (() => void)[] = [];
+  const loops: Cancellable[] = [];
   const extraMaterials: Material[] = [];
   let light: PointLight | null = null;
   let swarm: InstancedMesh | null = null;
@@ -228,11 +231,17 @@ export function createKit(options: { floor?: number; unitGeometry?: BufferGeomet
     }
     idle.push(() => {
       rings.forEach((r, n) => {
-        animate(r.scale, { x: [0.3, 2.4], y: [0.3, 2.4], z: [0.3, 2.4], duration: period, delay: (n * period) / count, ease: "out(2)", loop: true });
-        animate(mats[n], { opacity: [0.7, 0], duration: period, delay: (n * period) / count, ease: "out(2)", loop: true });
+        loop(animate(r.scale, { x: [0.3, 2.4], y: [0.3, 2.4], z: [0.3, 2.4], duration: period, delay: (n * period) / count, ease: "out(2)", loop: true }));
+        loop(animate(mats[n], { opacity: [0.7, 0], duration: period, delay: (n * period) / count, ease: "out(2)", loop: true }));
       });
     });
     return rings;
+  };
+
+  // Records an endless idle animation so the rig's dispose() can stop it; every `loop: true` starter wraps its handle in this.
+  const loop = <A extends Cancellable>(animation: A): A => {
+    loops.push(animation);
+    return animation;
   };
 
   const spinner = (name: string, obj: Object3D) => {
@@ -259,6 +268,10 @@ export function createKit(options: { floor?: number; unitGeometry?: BufferGeomet
     idle,
     extraMaterials,
     dispose: () => {
+      // Loops tick on the global engine, so they must stop before the objects they drive are freed.
+      loops.forEach((animation) => animation.cancel());
+      loops.length = 0;
+      swarm?.dispose();
       root.traverse((o) => {
         const mesh = o as Mesh;
         if (mesh.geometry) mesh.geometry.dispose();
@@ -295,6 +308,7 @@ export function createKit(options: { floor?: number; unitGeometry?: BufferGeomet
     formations,
     moving,
     idle,
+    loop,
     finish,
   };
 }

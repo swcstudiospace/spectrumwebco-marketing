@@ -125,6 +125,28 @@ describe("sendAttendeePdf", () => {
     });
   });
 
+  it("logs hop and id with the error name only when the marker and its release both reject", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    call.mockImplementation(async (_kind, name: string) => {
+      if (name === "meetings:claimBuildPlanPdf") return { claimed: true, duplicate: false, claimedAt: 111 };
+      if (name === "meetings:get") return { buildPlanPdfClaimedAt: 123 };
+      if (name === "meetings:markBuildPlanPdfSent") throw new Error("convex down");
+      if (name === "meetings:releaseBuildPlanPdf") throw new Error("release down");
+      return null;
+    });
+    try {
+      mailPdf.mockResolvedValue(true);
+      expect(await sendAttendeePdf(meeting())).toBe(true);
+      expect(errorSpy).toHaveBeenCalledWith(
+        "meeting build plan pdf unconfirmed release write failed",
+        expect.objectContaining({ hop: "build-plan-pdf-release-sent-unconfirmed", id: "meet1", error: "Error" }),
+      );
+      expect(JSON.stringify(errorSpy.mock.calls)).not.toContain("release down");
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
   it("releases the claim and reports false when the mail throws", async () => {
     mailPdf.mockRejectedValue(new Error("smtp down"));
     expect(await sendAttendeePdf(meeting())).toBe(false);

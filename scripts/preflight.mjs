@@ -1,5 +1,5 @@
 // Pre-provisioning gate: both offline dry runs with the prompt budget check,
-// then lint, tests and the keyless build. Stops at the first failure.
+// then lint, the Convex backend typecheck, tests and the keyless build. Stops at the first failure.
 // Never calls a provider: every child gets the stripped env, the dry runs use
 // --skip-documents without any Tavus key, and the build runs without the
 // Convex deploy key so it cannot deploy. Never run from vitest: the gate
@@ -45,7 +45,7 @@ for (const outbound of [false, true]) {
   console.log(`ok ${step}: about ${tokens} tokens`);
 }
 
-for (const [step, args] of [["lint", ["run", "lint"]], ["test", ["test"]], ["build", ["run", "build"]]]) {
+for (const [step, args] of [["lint", ["run", "lint"]], ["typecheck:convex", ["run", "typecheck:convex"]], ["test", ["test"]], ["build", ["run", "build"]]]) {
   const code = spawnSync("npm", args, { env, stdio: "inherit", shell: process.platform === "win32" }).status ?? 1;
   if (code !== 0) fail(step, code);
   console.log(`ok ${step}`);

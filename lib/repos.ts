@@ -1,0 +1,218 @@
+// The one place the site records which Spectrum Web Co repositories exist, who can open them and what is
+// true of them. Tool pages, the docs page, structured data and the feeds read GitHub links, licences,
+// versions and counts from here, so a renamed repository cannot leave a stale link and a private one can
+// never produce a link at all. Every value was checked against the GitHub API and the repository's own
+// README on `verifiedAt`; re-check a fact against its sources before changing it.
+
+export const GITHUB_OWNER = "swcstudiospace";
+
+export type RepoId = "ultrathink" | "substrate" | "swarm" | "realm" | "omega-prime";
+export type RepoVisibility = "public" | "private";
+export type RepoStatus = "active" | "pre-release" | "in-build";
+
+export type RepoLicense = { spdx: string; url: string };
+
+// A private entry carries no `github` block, no Greptile name and no repository-naming source, so the registry
+// ships nothing about a private repository beyond what the site already says publicly; this file reaches client
+// bundles through lib/content.ts. Reading `github` therefore only compiles after narrowing to a public entry.
+type RepoBase = {
+  id: RepoId;
+  // The /tools/<slug> page that presents the repository.
+  toolSlug: string;
+  name: string;
+  // null when the repository ships no licence file.
+  license: RepoLicense | null;
+  // A package or manifest version is not a published release, so the source is recorded with it.
+  version: { value: string; source: string } | null;
+  // Latest published GitHub release tag; null when the repository has none.
+  release: string | null;
+  docsUrl: string | null;
+  // Agent hosts the README says the repository works with.
+  hosts: readonly string[];
+  platforms: readonly string[];
+  counts: Readonly<Record<string, number>>;
+  status: RepoStatus;
+  // A caveat visitors must see next to the status; null when there is none.
+  statusNote: string | null;
+  // ISO date the facts above were last checked.
+  verifiedAt: string;
+  sources: readonly string[];
+};
+
+export type PublicRepo = RepoBase & {
+  visibility: "public";
+  // `repo` is the canonical GitHub name today; `formerNames` still redirect on GitHub but are never linked.
+  github: { repo: string; formerNames: readonly string[] };
+  // The name Greptile indexes the repository under, which differs from GitHub's casing for Omega Prime.
+  greptileName: string;
+};
+
+export type PrivateRepo = RepoBase & { visibility: "private" };
+
+export type RepoFact = PublicRepo | PrivateRepo;
+
+const AGPL = "https://www.gnu.org/licenses/agpl-3.0.html";
+
+export const repos: readonly RepoFact[] = [
+  {
+    id: "ultrathink",
+    toolSlug: "ultrathink",
+    name: "Ultrathink",
+    github: { repo: "ultrathink", formerNames: ["claude-ultrathink"] },
+    visibility: "public",
+    license: { spdx: "AGPL-3.0-or-later", url: AGPL },
+    version: { value: "1.4.0", source: "package.json" },
+    release: "v0.3.0",
+    docsUrl: `https://github.com/${GITHUB_OWNER}/ultrathink/tree/main/docs`,
+    greptileName: "ultrathink",
+    hosts: ["Claude Code", "Grok Build", "Hermes Agent", "Muse Code", "Prime Agent", "Omp"],
+    platforms: ["Linux", "macOS"],
+    counts: {},
+    status: "active",
+    statusNote: null,
+    verifiedAt: "2026-10-26",
+    sources: ["GitHub API repos/swcstudiospace/ultrathink", "README.md#supported-hosts", "README.md#license", "package.json:version", "CHANGELOG.md"],
+  },
+  {
+    id: "substrate",
+    toolSlug: "agent-substrate",
+    name: "Agent Substrate",
+    visibility: "private",
+    license: null,
+    version: null,
+    release: null,
+    docsUrl: null,
+    hosts: [],
+    platforms: [],
+    counts: {},
+    status: "in-build",
+    statusNote: "The repository is private and early access is by request.",
+    verifiedAt: "2026-10-26",
+    sources: ["GitHub API repository visibility"],
+  },
+  {
+    id: "swarm",
+    toolSlug: "agent-swarm",
+    name: "Agent Swarm",
+    github: { repo: "swarm", formerNames: ["agent-swarm"] },
+    visibility: "public",
+    license: null,
+    version: { value: "1.0.0", source: "agents.json" },
+    release: null,
+    docsUrl: `https://github.com/${GITHUB_OWNER}/swarm/tree/main/docs`,
+    greptileName: "swarm",
+    hosts: ["Omp", "Claude Code"],
+    platforms: [],
+    // Totals come from the repository's generated catalogues (docs/tools/catalog.md, docs/skills/catalog.md) and drift with every push.
+    counts: { agents: 30, coreAgents: 15, registeredTools: 394, sharedTools: 25, skills: 376 },
+    status: "active",
+    statusNote: "The repository ships no licence file.",
+    verifiedAt: "2026-10-26",
+    sources: ["GitHub API repos/swcstudiospace/swarm", "README.md (roster A01-A30)", "agents.json:version", "docs/tools/catalog.md", "docs/skills/catalog.md"],
+  },
+  {
+    id: "realm",
+    toolSlug: "realm",
+    name: "Realm",
+    github: { repo: "realm", formerNames: [] },
+    visibility: "public",
+    license: { spdx: "AGPL-3.0-only", url: AGPL },
+    version: { value: "0.1.3", source: "package.json" },
+    release: "v0.1.3",
+    docsUrl: "https://swcstudiospace.github.io/realm/",
+    greptileName: "realm",
+    hosts: ["Omp", "Claude Code", "Grok Build", "Hermes Agent", "Muse Code"],
+    platforms: ["Linux"],
+    counts: { tools: 6 },
+    status: "pre-release",
+    statusNote: "v0.1.x is the first release line. The realm up command refuses to start until an AgentOS driver is bound, the default advisory mode does not contain, and Linux is the only verified platform.",
+    verifiedAt: "2026-10-26",
+    sources: ["GitHub API repos/swcstudiospace/realm", "README.md#status", "package.json", "src/contract/tools.schema.json", "LICENSE"],
+  },
+  {
+    id: "omega-prime",
+    toolSlug: "omega",
+    name: "Omega Prime",
+    github: { repo: "Omega-Prime", formerNames: ["omes-bot"] },
+    visibility: "public",
+    license: { spdx: "AGPL-3.0-only", url: AGPL },
+    version: { value: "0.1.0", source: "pyproject.toml" },
+    release: null,
+    docsUrl: `https://github.com/${GITHUB_OWNER}/Omega-Prime/tree/main/docs`,
+    greptileName: "omega-prime",
+    hosts: [],
+    platforms: [],
+    counts: {},
+    status: "pre-release",
+    statusNote: "No tagged release has been published yet.",
+    verifiedAt: "2026-10-26",
+    sources: ["GitHub API repos/swcstudiospace/Omega-Prime", "README.md", "LICENSE", "pyproject.toml:version"],
+  },
+];
+
+export function isPublicRepo(repo: RepoFact): repo is PublicRepo {
+  return repo.visibility === "public";
+}
+
+// A private repository has no public URL, so nothing on the site can link to it by construction.
+export function repoUrl(repo: RepoFact): string | null {
+  return isPublicRepo(repo) ? `https://github.com/${GITHUB_OWNER}/${repo.github.repo}` : null;
+}
+
+// The host-and-path form shown as link text, e.g. "github.com/swcstudiospace/swarm".
+export function repoPath(repo: RepoFact): string | null {
+  return isPublicRepo(repo) ? `github.com/${GITHUB_OWNER}/${repo.github.repo}` : null;
+}
+
+export function repoForTool(toolSlug: string): RepoFact | undefined {
+  return repos.find((repo) => repo.toolSlug === toolSlug);
+}
+
+export function repoById(id: RepoId): RepoFact {
+  const repo = repos.find((candidate) => candidate.id === id);
+  if (!repo) throw new Error(`Unknown repository id: ${id}`);
+  return repo;
+}
+
+// For copy that names the GitHub repository; a private entry fails the build instead of rendering a name it does not have.
+export function publicRepoById(id: RepoId): PublicRepo {
+  const repo = repoById(id);
+  if (!isPublicRepo(repo)) throw new Error(`${repo.name} is private and has no public repository`);
+  return repo;
+}
+
+// The facts below are quoted in page copy, so a missing one must fail the build rather than render "undefined".
+export function repoVersion(repo: RepoFact): string {
+  if (!repo.version) throw new Error(`${repo.name} records no version`);
+  return repo.version.value;
+}
+
+export function repoSpdx(repo: RepoFact): string {
+  if (!repo.license) throw new Error(`${repo.name} records no licence`);
+  return repo.license.spdx;
+}
+
+export function repoCount(repo: RepoFact, key: string): number {
+  const count = repo.counts[key];
+  if (count === undefined) throw new Error(`${repo.name} records no "${key}" count`);
+  return count;
+}
+
+export type RepoAccess = "Open source" | "Public code" | "Early access";
+
+// A public repository without a licence file is readable but not open source.
+export function repoAccess(repo: RepoFact): RepoAccess {
+  if (repo.visibility === "private") return "Early access";
+  return repo.license ? "Open source" : "Public code";
+}
+
+export function repoCta(repo: RepoFact): string {
+  return repo.visibility === "public" ? "View the repo on GitHub" : "Request early access";
+}
+
+const STATUS_LABEL: Record<RepoStatus, string> = { active: "Active development", "pre-release": "Pre-release", "in-build": "In build" };
+
+// The badge text for a tool: how it can be reached, then how finished it is.
+export function repoTag(repo: RepoFact): string {
+  return `${repoAccess(repo)} · ${STATUS_LABEL[repo.status]}`;
+}

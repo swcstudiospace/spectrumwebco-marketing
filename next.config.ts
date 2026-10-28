@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   experimental: {
     inlineCss: true,
     optimizePackageImports: ["animejs", "three"],
+    // CI caps build workers (NEXT_BUILD_CPUS): the shared runner sees every host CPU but has a
+    // per-user process/thread limit. Unset (Vercel, local), Next.js picks its default.
+    ...(process.env.NEXT_BUILD_CPUS ? { cpus: Number(process.env.NEXT_BUILD_CPUS) } : {}),
   },
   outputFileTracingIncludes: {
     "/**": ["./assets/fonts/**"],
@@ -16,7 +19,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/apple-touch-icon.png", destination: "/apple-icon.png" },
       { source: "/apple-touch-icon-precomposed.png", destination: "/apple-icon.png" },
-      { source: "/meeting/:token", destination: "/meetings/:token" },
+      // Markdown twins of articles for answer engines; the handler lives under app/md because a route.ts cannot share a segment with page.tsx.
+      { source: "/:collection(news|blog|case-studies)/:slug.md", destination: "/md/:collection/:slug" },
     ];
   },
   async headers() {

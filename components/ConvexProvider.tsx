@@ -24,11 +24,13 @@ export function ConvexClientProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!url) return;
     let live = true;
+    let client: ConvexReactClient | null = null;
     import("convex/react")
       .then((m) => {
         if (!live) return;
         try {
-          setReady({ Provider: m.ConvexProvider, client: new m.ConvexReactClient(url) });
+          client = new m.ConvexReactClient(url);
+          setReady({ Provider: m.ConvexProvider, client });
         } catch {
           // Unconfigured or unreachable Convex never breaks the page.
         }
@@ -36,6 +38,8 @@ export function ConvexClientProvider({ children }: { children: ReactNode }) {
       .catch(() => {});
     return () => {
       live = false;
+      setReady(null);
+      client?.close().catch(() => {});
     };
   }, [url]);
 

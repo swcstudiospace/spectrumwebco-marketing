@@ -21,7 +21,7 @@ afterAll(() => {
 type Chapter = { scene: string; dark: boolean };
 
 function chapters(html: string): Chapter[] {
-  return [...html.matchAll(/<article\b[^>]*>/g)].map(([tag]) => ({
+  return [...html.matchAll(/<section\b[^>]*\bdata-scene="[^"]*"[^>]*>/g)].map(([tag]) => ({
     scene: /data-scene="([^"]*)"/.exec(tag)?.[1] ?? "",
     dark: /class="[^"]*\bchapter--dark\b/.test(tag),
   }));
@@ -62,5 +62,26 @@ describe("/news/[slug]", () => {
     expect(dark).toEqual(["post", "end"]);
     expect(html).toContain(news.article.draftTitle);
     expect(html).toContain(news.article.draftBody);
+  });
+
+  it("shows the breadcrumb trail its BreadcrumbList structured data declares", async () => {
+    draft.current = null;
+    const html = await article("e2e-lead-story");
+    const nav = /<nav aria-label="Breadcrumb"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? "";
+    const visible = [...nav.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map(([, li]) => li.replace(/<[^>]+>/g, ""));
+    const ld = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? "{}") as { "@graph": { "@type": string; itemListElement?: { name: string }[] }[] };
+    const declared = ld["@graph"].find((node) => node["@type"] === "BreadcrumbList")?.itemListElement?.map((entry) => entry.name);
+
+    expect(visible).toHaveLength(3);
+    expect(visible).toEqual(declared);
+    expect(nav).toMatch(/<li aria-current="page">/);
+  });
+
+  it("wraps the story in one article and links related stories instead of a positional next one", async () => {
+    draft.current = null;
+    const html = await article("e2e-lead-story");
+    expect(html.match(/<article\b[^>]*data-spine/g)).toHaveLength(1);
+    expect(html).toContain(news.article.related);
+    expect(html).toContain("/news/e2e-second-story");
   });
 });

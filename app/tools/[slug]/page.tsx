@@ -7,6 +7,7 @@ import { FaqList } from "@/components/FaqList";
 import { JsonLd } from "@/components/JsonLd";
 import { Chapter, IntroChapter, SpinePage } from "@/components/Spine";
 import { tools } from "@/lib/content";
+import { repoAccess, repoById, repoCount, repoCta, repoPath, repoTag, repoUrl } from "@/lib/repos";
 import { isDark } from "@/lib/rigs/states";
 import type { RigName } from "@/lib/rigs/types";
 import { toolSchema } from "@/lib/schema";
@@ -27,11 +28,11 @@ const rigs: Record<string, { rig: RigName; mode: string; labels: StageLabel[] }>
     rig: "hive",
     mode: "Swarm hive",
     labels: [
-      { key: "orchestrator", text: "A01 to A15 · SDLC" },
-      { key: "bays", text: "30 agents on v2.3 (pending merge)" },
-      { key: "gate", text: "Default 4 parallel · ceiling 32" },
-      { key: "human", text: "Telemetry: .swarm/events.jsonl" },
-      { key: "release", text: "Public code · no licence yet" },
+      { key: "orchestrator", text: "A01 Orchestrator" },
+      { key: "bays", text: `${repoCount(repoById("swarm"), "agents") - 1} specialist agents` },
+      { key: "gate", text: "Fail-closed gate" },
+      { key: "human", text: "Human escalation" },
+      { key: "release", text: "Release" },
     ],
   },
   "agent-substrate": {
@@ -39,11 +40,22 @@ const rigs: Record<string, { rig: RigName; mode: string; labels: StageLabel[] }>
     mode: "Substrate reactor",
     labels: [
       { key: "core", text: "Agent Substrate" },
-      { key: "memory", text: "Memory plane" },
-      { key: "skills", text: "Skills plane" },
-      { key: "sandbox", text: "Runtime plane" },
-      { key: "ledger", text: "Ledger plane" },
+      { key: "memory", text: "Durable memory" },
+      { key: "skills", text: "Synced skills" },
+      { key: "sandbox", text: "Runtimes" },
+      { key: "ledger", text: "Ledger" },
       { key: "protocols", text: "MCP · ACP" },
+    ],
+  },
+  realm: {
+    rig: "realm",
+    mode: "Realm sandbox",
+    labels: [
+      { key: "realm", text: "Realm" },
+      { key: "policy", text: "Policy" },
+      { key: "cells", text: "Sandbox per session" },
+      { key: "contract", text: "6 tools" },
+      { key: "gate", text: "Fail-closed mode" },
     ],
   },
   omega: {
@@ -53,10 +65,10 @@ const rigs: Record<string, { rig: RigName; mode: string; labels: StageLabel[] }>
       { key: "arch", text: "Omega Prime" },
       { key: "runtime", text: "Hermes behaviour port" },
       { key: "harness", text: "oh-my-pi behaviour port" },
-      { key: "skills", text: "Prime capabilities default off" },
-      { key: "tools", text: "MCP tool host" },
-      { key: "prompts", text: "Prime Agent logic" },
-      { key: "seat", text: "One Python process" },
+      { key: "skills", text: "Skills" },
+      { key: "tools", text: "Tools" },
+      { key: "prompts", text: "Prompts" },
+      { key: "seat", text: "Single seat" },
     ],
   },
   ultrathink: {
@@ -65,17 +77,9 @@ const rigs: Record<string, { rig: RigName; mode: string; labels: StageLabel[] }>
     labels: [
       { key: "prompt", text: "Your prompt" },
       { key: "prism", text: "XML spec" },
-      { key: "questions", text: "Up to 4 clarifying questions" },
-      { key: "graph", text: "Graph of Thought" },
-      { key: "ship", text: "Optional Greptile-gated shipping" },
-    ],
-  },
-  realm: {
-    rig: "vault",
-    mode: "Realm sandbox",
-    labels: [
-      { key: "door", text: "Podman · OpenShell · AgentOS" },
-      { key: "ledger", text: "Policy gate" },
+      { key: "questions", text: "Clarifying questions" },
+      { key: "graph", text: "Graph of thought" },
+      { key: "ship", text: "Ship · PR · review" },
     ],
   },
 };
@@ -96,9 +100,18 @@ export default async function ToolPage(props: PageProps<"/tools/[slug]">) {
   const next = tools.items[(index + 1) % tools.items.length];
   const nextIndex = (index + 1) % tools.items.length;
   const { rig, mode, labels } = rigs[tool.slug];
-  const access = tool.license ? "Open source" : tool.url ? "Public code" : "Early access";
+  const repo = repoById(tool.repoId);
+  const url = repoUrl(repo);
+  const path = repoPath(repo);
+  const access = repoAccess(repo);
+  const cta = repoCta(repo);
   const num = String(index + 1).padStart(2, "0");
-  const repoPath = tool.url ? `${new URL(tool.url).host}${new URL(tool.url).pathname}` : "";
+  const stackPeers = tools.stack.members.includes(tool.slug)
+    ? tools.stack.members.flatMap((member) => {
+        const peer = find(member);
+        return peer && peer.slug !== tool.slug ? [peer] : [];
+      })
+    : [];
 
   return (
     <SpinePage rig={rig} mode={mode} labels={labels} label={`${tool.name} by Spectrum Web Co`}>
@@ -106,8 +119,13 @@ export default async function ToolPage(props: PageProps<"/tools/[slug]">) {
       <IntroChapter scene="hero" chapter={tool.name} eyebrow={`Tools / ${num} · ${tool.category}`} title={tool.name}>
         <p className="status" data-hero-item>
           <span className="status__dot" aria-hidden="true" />
-          Status: {tool.tag}
+          Status: {repoTag(repo)}
         </p>
+        {repo.statusNote ? (
+          <p className="lede" data-hero-item>
+            {repo.statusNote}
+          </p>
+        ) : null}
         <p className="lede lede--strong" data-hero-item>
           {tool.definition}
         </p>
@@ -115,14 +133,14 @@ export default async function ToolPage(props: PageProps<"/tools/[slug]">) {
           {tool.pitch}
         </p>
         <div className="actions" data-hero-item>
-          {tool.url ? (
-            <ButtonLink href={tool.url} external>
-              {tool.primaryCta}
+          {url ? (
+            <ButtonLink href={url} external>
+              {cta}
             </ButtonLink>
           ) : (
-            <ButtonLink href={tool.secondaryCta.href}>{tool.primaryCta}</ButtonLink>
+            <ButtonLink href={tool.secondaryCta.href}>{cta}</ButtonLink>
           )}
-          {tool.url ? (
+          {url ? (
             <ButtonLink href={tool.secondaryCta.href} variant="secondary">
               {tool.secondaryCta.label}
             </ButtonLink>
@@ -202,21 +220,39 @@ export default async function ToolPage(props: PageProps<"/tools/[slug]">) {
         <p className="eyebrow" data-reveal>
           {access}
         </p>
-        {tool.url ? (
-          <a className="live-link" href={tool.url} target="_blank" rel="noopener noreferrer" data-reveal>
-            <span className="live-link__host">{repoPath}</span>
-            <span className="live-link__cta">{tool.primaryCta} ↗</span>
+        {url && path ? (
+          <a className="live-link" href={url} target="_blank" rel="noopener noreferrer" data-reveal>
+            <span className="live-link__host">{path}</span>
+            <span className="live-link__cta">{cta} ↗</span>
           </a>
         ) : (
           <p className="body-copy" data-reveal>
-            Agent Substrate is in build and early access is by request. Tell us which coding agents your team runs.
+            {repo.statusNote} Tell us which coding agents your team runs.
           </p>
         )}
         <div className="actions" data-reveal>
           <ButtonLink href={tool.secondaryCta.href} variant="light">
             {tool.secondaryCta.label}
           </ButtonLink>
+          {repo.docsUrl ? (
+            <ButtonLink href={repo.docsUrl} external variant="ghost-light">
+              Read the docs
+            </ButtonLink>
+          ) : null}
         </div>
+        {stackPeers.length ? (
+          <p className="back-link" data-reveal>
+            Part of the {tools.stack.name}:{" "}
+            {stackPeers.map((peer, n) => (
+              <span key={peer.slug}>
+                {n ? " · " : ""}
+                <Link href={`/tools/${peer.slug}`} className="text-link">
+                  {peer.name}
+                </Link>
+              </span>
+            ))}
+          </p>
+        ) : null}
       </Chapter>
 
       <Chapter scene="next" chapter="Next tool" dark={isDark(rig, "next")}>
@@ -228,7 +264,7 @@ export default async function ToolPage(props: PageProps<"/tools/[slug]">) {
             <span className="product-card__index">
               {String(nextIndex + 1).padStart(2, "0")} · {next.category}
             </span>
-            <span className={next.status === "open" ? "badge badge--live" : "badge"}>{next.tag}</span>
+            <span className={next.status === "open" ? "badge badge--live" : "badge"}>{repoTag(repoById(next.repoId))}</span>
           </span>
           <span className="product-card__name">{next.name}</span>
           <span className="product-card__blurb">{next.blurb}</span>

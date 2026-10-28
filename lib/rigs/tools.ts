@@ -1,29 +1,31 @@
 import { animate } from "animejs";
 import { Group, TorusGeometry, type Object3D } from "three";
 import { createKit, unit, type Rig } from "@/lib/rigs/kit";
-import { BEACON, DRONES, SLAB_NAMES, STATIONS, TOP } from "@/lib/rigs/tools-layout";
+import { BEACON, BENCH_W, DRONES, SLAB_COUNT, STATIONS, TOP } from "@/lib/rigs/tools-layout";
 
 const BENCH = { ...STATIONS, beacon: BEACON };
 
 const deg = (r: number) => (r * 180) / Math.PI;
 
 export function buildToolsRig(): Rig {
-  const k = createKit({ floor: 5.4 });
+  const k = createKit({ floor: 6.4 });
   const { m } = k;
 
   const bench = k.part("bench");
-  for (const x of [-4.2, 4.2]) for (const z of [-0.95, 0.95]) bench.add(k.box(0.5, 0.16, 0.5, m.deep, [x, 0.08, z]));
-  bench.add(k.box(9.4, 0.26, 2.7, m.body, [0, 0.29, 0]));
-  bench.add(k.box(9.44, 0.05, 2.74, m.violet, [0, 0.44, 0]));
-  bench.add(k.box(9.0, 0.06, 2.3, m.panel, [0, 0.49, 0]));
-  for (const x of [-2.2, 0, 2.2]) bench.add(k.box(0.05, 0.02, 2.3, m.metal, [x, TOP + 0.02, 0]));
+  const reach = BENCH_W / 2;
+  for (const x of [-(reach - 0.5), reach - 0.5]) for (const z of [-0.95, 0.95]) bench.add(k.box(0.5, 0.16, 0.5, m.deep, [x, 0.08, z]));
+  bench.add(k.box(BENCH_W, 0.26, 2.7, m.body, [0, 0.29, 0]));
+  bench.add(k.box(BENCH_W + 0.04, 0.05, 2.74, m.violet, [0, 0.44, 0]));
+  bench.add(k.box(BENCH_W - 0.4, 0.06, 2.3, m.panel, [0, 0.49, 0]));
+  const spots = Object.values(STATIONS);
+  for (let n = 1; n < spots.length; n++) bench.add(k.box(0.05, 0.02, 2.3, m.metal, [(spots[n - 1][0] + spots[n][0]) / 2, TOP + 0.02, 0]));
 
   const mast = k.part("mast");
   mast.add(k.box(0.22, 4.2, 0.22, m.body, [0, 2.6, -1.25]));
   mast.add(k.box(0.5, 0.18, 0.5, m.violet, [0, 0.58, -1.25]));
-  mast.add(k.box(5.6, 0.12, 0.12, m.metal, [0, 3.35, -1.25]));
-  for (const x of [-2.8, 2.8]) mast.add(k.box(0.12, 3.0, 0.12, m.metal, [x, 1.9, -1.25]));
-  for (const s of [BENCH.swarm, BENCH.substrate, BENCH.omega, BENCH.think]) k.rod(mast, [s[0], 3.35, -1.25], [s[0], 2.9, s[2] - 0.2], 0.04, m.metal);
+  mast.add(k.box(BENCH_W - 0.8, 0.12, 0.12, m.metal, [0, 3.35, -1.25]));
+  for (const x of [-(reach - 0.4), reach - 0.4]) mast.add(k.box(0.12, 3.0, 0.12, m.metal, [x, 1.9, -1.25]));
+  for (const s of spots) k.rod(mast, [s[0], 3.35, -1.25], [s[0], 2.9, s[2] - 0.2], 0.04, m.metal);
 
   const beacon = k.part("beacon");
   const crystal = k.beacon(beacon, BENCH.beacon, 0.34, 1.7, 9);
@@ -58,22 +60,44 @@ export function buildToolsRig(): Rig {
 
   const [bx, , bz] = BENCH.substrate;
   const slabs: Object3D[] = [];
-  SLAB_NAMES.forEach((name, n) => {
+  for (let n = 0; n < SLAB_COUNT; n++) {
     const slab = k.part(`slab${n}`);
     const w = 1.7 - n * 0.1;
-    const y = TOP + 0.2 + n * 0.42;
     const g = new Group();
-    g.position.set(bx, y, bz);
+    g.position.set(bx, TOP + 0.2 + n * 0.42, bz);
     g.add(k.box(w, 0.18, w * 0.8, n % 2 ? m.panel : m.body));
-    g.add(k.box(w + 0.02, 0.03, w * 0.8 + 0.02, n === SLAB_NAMES.length - 1 ? m.crystal : m.violet, [0, 0.105, 0]));
+    g.add(k.box(w + 0.02, 0.03, w * 0.8 + 0.02, n === SLAB_COUNT - 1 ? m.crystal : m.violet, [0, 0.105, 0]));
     slab.add(g);
     slabs.push(g);
-    k.anchor(name, slab, [bx + w / 2 + 0.2, y, bz + 0.3]);
-  });
+  }
   const rails = k.part("rails");
   for (const x of [-0.7, 0.7]) rails.add(k.box(0.06, 2.1, 0.06, m.metal, [bx + x, TOP + 1.15, bz - 0.5]));
   rails.add(k.box(1.5, 0.05, 0.05, m.violet, [bx, TOP + 2.2, bz - 0.5]));
   k.anchor("substrate", rails, [bx, TOP + 2.9, bz]);
+
+  const [rx, , rz] = BENCH.sandbox;
+  const enclosure = k.part("sandboxPad");
+  enclosure.add(k.cyl(0.95, 1.05, 0.14, 8, m.body, [rx, TOP + 0.07, rz]));
+  enclosure.add(k.cyl(0.9, 0.9, 0.04, 8, m.violet, [rx, TOP + 0.16, rz]));
+  const walls = k.cyl(0.68, 0.68, 0.62, 8, m.glass, [rx, TOP + 0.5, rz]);
+  const lid = k.cyl(0.3, 0.68, 0.3, 8, m.glass, [rx, TOP + 0.96, rz]);
+  walls.rotation.y = lid.rotation.y = Math.PI / 8;
+  enclosure.add(walls, lid, k.cyl(0.14, 0.2, 0.22, 8, m.violet, [rx, TOP + 1.22, rz]));
+  const seal = k.gem(enclosure, [rx, TOP + 1.5, rz], 0.14, 1.5);
+  for (const s of [-1, 1]) enclosure.add(k.box(0.07, 0.5, 0.07, m.metal, [rx + s * 0.2, TOP + 0.41, rz + 0.63]));
+  enclosure.add(k.box(0.47, 0.07, 0.08, m.violet, [rx, TOP + 0.69, rz + 0.63]));
+  for (const x of [-0.1, 0, 0.1]) enclosure.add(k.box(0.02, 0.4, 0.02, m.violet, [rx + x, TOP + 0.38, rz + 0.64]));
+  k.anchor("sandbox", enclosure, [rx, TOP + 2.0, rz]);
+  const guardPart = k.part("guard", { x: rx, y: TOP + 0.98, z: rz });
+  const guard = k.spinner("guard", new Group());
+  guardPart.add(guard);
+  guard.add(k.torus(0.98, 0.02, m.violet));
+  for (let n = 0; n < 6; n++) {
+    const a = (n / 6) * Math.PI * 2;
+    const tooth = k.box(0.07, 0.1, 0.16, m.deep, [Math.sin(a) * 0.98, 0, Math.cos(a) * 0.98]);
+    tooth.rotation.y = a;
+    guard.add(tooth);
+  }
 
   const [ox, , oz] = BENCH.omega;
   const stand = k.part("omegaStand");
@@ -124,7 +148,7 @@ export function buildToolsRig(): Rig {
 
   k.formations["tools:bench"] = (n, step) => {
     const a = (n / 27) * Math.PI * 2 + step * Math.PI;
-    return unit([Math.sin(a) * 5.1, TOP + 0.34 + Math.sin(a * 4) * 0.05, Math.cos(a) * 1.8], 0, deg(a), 0, 0.9);
+    return unit([Math.sin(a) * (reach + 0.4), TOP + 0.34 + Math.sin(a * 4) * 0.05, Math.cos(a) * 1.8], 0, deg(a), 0, 0.9);
   };
   k.moving["tools:bench"] = { frames: 24, reach: 1 };
 
@@ -145,6 +169,24 @@ export function buildToolsRig(): Rig {
     return unit([c[0] + Math.sin(a) * 1.26 * k2, TOP + 0.4 + (0.5 - 0.5 * Math.cos(s * Math.PI * 2)) * 2.7, c[2] + Math.cos(a) * 1.12 * k2], 0, deg(a), 0, 0.85);
   };
   k.moving["tools:substrate"] = { frames: 32, reach: 1 };
+
+  // Cubes ride the guard ring, fill the enclosure in two tiers, and wait two abreast at the gate.
+  k.formations["tools:sandbox"] = (n, step) => {
+    const c = BENCH.sandbox;
+    if (n < 9) {
+      const a = (n / 9) * Math.PI * 2 + step * Math.PI * 2;
+      return unit([c[0] + Math.sin(a) * 0.98, TOP + 1.11, c[2] + Math.cos(a) * 0.98], 0, deg(a), 0, 0.7);
+    }
+    if (n < 21) {
+      const i = n - 9;
+      const tier = i % 2;
+      const a = (Math.floor(i / 2) / 6) * Math.PI * 2 + tier * 0.5 + step * Math.PI * 2 * (tier ? -1 : 1);
+      return unit([c[0] + Math.sin(a) * 0.3, TOP + 0.24 + tier * 0.24, c[2] + Math.cos(a) * 0.3], 0, deg(a), 0, 0.7);
+    }
+    const i = n - 21;
+    return unit([c[0] + (i % 2 ? 0.12 : -0.12), TOP + 0.24 + Math.sin(step * Math.PI * 2 + i) * 0.03, c[2] + 0.95 + Math.floor(i / 2) * 0.17], 0, i * 41, 0, 0.7);
+  };
+  k.moving["tools:sandbox"] = { frames: 24, reach: 1 };
 
   k.formations["tools:omega"] = (n, step) => {
     const c = BENCH.omega;
@@ -168,7 +210,7 @@ export function buildToolsRig(): Rig {
 
   k.formations["tools:ring"] = (n, step) => {
     const a = (n / 27) * Math.PI * 2 + step * Math.PI;
-    return unit([Math.sin(a) * 4.9, 1.1 + Math.sin(a * 3 + step * Math.PI * 4) * 0.3, Math.cos(a) * 4.9], 34, deg(a), 17);
+    return unit([Math.sin(a) * (reach + 0.2), 1.1 + Math.sin(a * 3 + step * Math.PI * 4) * 0.3, Math.cos(a) * (reach + 0.2)], 34, deg(a), 17);
   };
   k.moving["tools:ring"] = { frames: 24, reach: 1 };
 
@@ -179,6 +221,7 @@ export function buildToolsRig(): Rig {
     () => halos.forEach((h, n) => animate(h, { rotateY: n ? -360 : 360, duration: 9000 + n * 4000, ease: "linear", loop: true })),
     () => animate(crystal, { rotateY: 360, duration: 10000, ease: "linear", loop: true }),
     () => animate(slabs.map((s) => s.position), { x: (_: unknown, i = 0) => [bx - 0.04 * (i % 2 ? 1 : -1), bx + 0.04 * (i % 2 ? 1 : -1)], duration: 2600, ease: "inOut(2)", loop: true, alternate: true }),
+    () => animate(seal, { rotateY: 360, duration: 9000, ease: "linear", loop: true }),
   );
 
   return k.finish();

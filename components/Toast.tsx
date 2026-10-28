@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { consumePendingToasts } from "@/components/ToastLazy";
+import { createDismissals } from "@/lib/toast-dismissals";
 
 type ToastTone = "ok" | "error";
 
@@ -27,6 +28,22 @@ export function Toast() {
     setItems((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
+  const [dismissals] = useState(() =>
+    createDismissals(
+      { set: (fn, ms) => window.setTimeout(fn, ms), clear: (handle) => window.clearTimeout(handle) },
+      DISMISS_MS,
+      (id) => setItems((prev) => prev.filter((item) => item.id !== id)),
+    ),
+  );
+
+  // Arms a timer for every shown toast that lacks one. This also re-arms
+  // toasts kept across a Strict Mode cleanup and setup.
+  useEffect(() => {
+    dismissals.sync(items.map((item) => item.id));
+  }, [dismissals, items]);
+
+  useEffect(() => () => dismissals.clearAll(), [dismissals]);
+
   useEffect(() => {
     const onToast = (event: Event) => {
       const detail = (event as CustomEvent<ToastDetail>).detail;
@@ -35,14 +52,13 @@ export function Toast() {
       idRef.current += 1;
       const id = idRef.current;
       setItems((prev) => [...prev.slice(-(MAX_VISIBLE - 1)), { id, tone, message: detail.message as string }]);
-      window.setTimeout(() => dismiss(id), DISMISS_MS);
     };
     window.addEventListener("swc:toast", onToast);
     for (const detail of consumePendingToasts()) {
       onToast(new CustomEvent("swc:toast", { detail }));
     }
     return () => window.removeEventListener("swc:toast", onToast);
-  }, [dismiss]);
+  }, []);
 
   if (items.length === 0) return null;
 

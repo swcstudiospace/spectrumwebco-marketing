@@ -2,21 +2,35 @@
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "TechArticle",
+      "@type": "Article",
       "@id": "https://www.spectrumweb.co/case-studies/purple-team#article",
-      "url": "https://www.spectrumweb.co/case-studies/purple-team",
-      "mainEntityOfPage": "https://www.spectrumweb.co/case-studies/purple-team",
       "headline": "Purple Team: an authorized offensive-security framework driven by your AI coding agent",
-      "description": "Purple Team is an offensive-security framework for authorized testing. A local AI coding agent drives recon, exploit, and report, with scope checks.",
-      "dateModified": "2026-10-19",
-      "inLanguage": "en-AU",
-      "keywords": [
-        "offensive security",
-        "authorized testing",
-        "multi-agent",
-        "AI coding agents",
-        "scope and approvals"
+      "description": "Purple Team is an offensive-security framework for authorized testing. An AI agent drives recon and reporting with scope checks; exploits are in progress.",
+      "url": "https://www.spectrumweb.co/case-studies/purple-team",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://www.spectrumweb.co/case-studies/purple-team",
+        "breadcrumb": {
+          "@id": "https://www.spectrumweb.co/case-studies/purple-team#breadcrumb"
+        }
+      },
+      "image": [
+        {
+          "@type": "ImageObject",
+          "url": "https://www.spectrumweb.co/case-studies/purple-team/opengraph-image",
+          "width": 1200,
+          "height": 630
+        }
       ],
+      "thumbnailUrl": "https://www.spectrumweb.co/case-studies/purple-team/opengraph-image",
+      "datePublished": "2026-10-19T00:00:00Z",
+      "dateModified": "2026-10-19T00:00:00Z",
+      "inLanguage": "en-AU",
+      "isAccessibleForFree": true,
+      "articleSection": "Case study",
+      "keywords": "offensive security, authorized testing, multi-agent, AI coding agents, scope and approvals",
+      "wordCount": 2164,
+      "timeRequired": "PT10M",
       "author": {
         "@type": "Organization",
         "@id": "https://www.spectrumweb.co/#organization",
@@ -24,10 +38,73 @@
         "url": "https://www.spectrumweb.co/"
       },
       "publisher": {
-        "@type": "Organization",
-        "@id": "https://www.spectrumweb.co/#organization",
-        "name": "Spectrum Web Co",
-        "url": "https://www.spectrumweb.co/"
+        "@id": "https://www.spectrumweb.co/#organization"
+      },
+      "isPartOf": {
+        "@type": "CollectionPage",
+        "@id": "https://www.spectrumweb.co/case-studies#webpage",
+        "url": "https://www.spectrumweb.co/case-studies"
+      },
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          ".hero__title",
+          ".lede--wide"
+        ]
+      },
+      "about": [
+        {
+          "@type": "Thing",
+          "name": "Purple Team"
+        }
+      ],
+      "citation": [
+        {
+          "@type": "CreativeWork",
+          "name": "Purple Team README",
+          "url": "https://github.com/swcstudiospace/purple-team/blob/main/README.md"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Purple Team SECURITY.md",
+          "url": "https://github.com/swcstudiospace/purple-team/blob/main/SECURITY.md"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Scope and authorization model",
+          "url": "https://github.com/swcstudiospace/purple-team/blob/main/docs/SCOPE_AND_AUTHORIZATION.md"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Getting started guide",
+          "url": "https://github.com/swcstudiospace/purple-team/blob/main/docs/GETTING_STARTED.md"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Arsenal gate and egress scope code",
+          "url": "https://github.com/swcstudiospace/purple-team/blob/main/src/arsenal/index.ts"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "War Room HTTP server",
+          "url": "https://github.com/swcstudiospace/purple-team/blob/main/src/server.ts"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Command-line entry point",
+          "url": "https://github.com/swcstudiospace/purple-team/blob/main/src/cli.ts"
+        },
+        {
+          "@type": "CreativeWork",
+          "name": "Package manifest",
+          "url": "https://github.com/swcstudiospace/purple-team/blob/main/package.json"
+        }
+      ],
+      "encoding": {
+        "@type": "MediaObject",
+        "contentUrl": "https://www.spectrumweb.co/api/case-studies/purple-team/pdf",
+        "encodingFormat": "application/pdf",
+        "name": "purple-team-case-study.pdf"
       }
     },
     {
@@ -35,6 +112,9 @@
       "@id": "https://www.spectrumweb.co/case-studies/purple-team#faq",
       "url": "https://www.spectrumweb.co/case-studies/purple-team",
       "inLanguage": "en-AU",
+      "isPartOf": {
+        "@id": "https://www.spectrumweb.co/#website"
+      },
       "mainEntity": [
         {
           "@type": "Question",
@@ -71,18 +151,28 @@
       ]
     },
     {
-      "@type": "SoftwareApplication",
-      "@id": "https://www.spectrumweb.co/case-studies/purple-team#software",
-      "name": "Purple Team",
-      "applicationCategory": "DeveloperApplication",
-      "description": "Purple Team is a multi-agent offensive-security framework for authorized testing. It is designed to run recon, exploit, and report as one mission, driven by an AI coding agent the operator already uses, from a browser War Room or the command line. The mission, recon, evidence, and approval stages are implemented, and the exploit operators are still in progress. Scope checks and retests are built into the workflow.",
-      "url": "https://www.spectrumweb.co/case-studies/purple-team",
-      "publisher": {
-        "@type": "Organization",
-        "@id": "https://www.spectrumweb.co/#organization",
-        "name": "Spectrum Web Co",
-        "url": "https://www.spectrumweb.co/"
-      }
+      "@type": "BreadcrumbList",
+      "@id": "https://www.spectrumweb.co/case-studies/purple-team#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://www.spectrumweb.co/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Product case studies",
+          "item": "https://www.spectrumweb.co/case-studies"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Purple Team: an authorized offensive-security framework driven by your AI coding agent",
+          "item": "https://www.spectrumweb.co/case-studies/purple-team"
+        }
+      ]
     }
   ]
 }

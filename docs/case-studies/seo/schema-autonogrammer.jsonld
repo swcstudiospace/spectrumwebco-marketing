@@ -2,15 +2,35 @@
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "TechArticle",
+      "@type": "Article",
       "@id": "https://www.spectrumweb.co/case-studies/autonogrammer#article",
-      "url": "https://www.spectrumweb.co/case-studies/autonogrammer",
-      "mainEntityOfPage": "https://www.spectrumweb.co/case-studies/autonogrammer",
       "headline": "Autonogrammer: a visual builder for multi-agent AI workflows that run on your machine",
       "description": "Autonogrammer is a visual builder for multi-agent AI workflows. Draw role cards, wire a pipeline, and run the agents on your own machine with your own keys.",
-      "dateModified": "2026-10-19",
+      "url": "https://www.spectrumweb.co/case-studies/autonogrammer",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://www.spectrumweb.co/case-studies/autonogrammer",
+        "breadcrumb": {
+          "@id": "https://www.spectrumweb.co/case-studies/autonogrammer#breadcrumb"
+        }
+      },
+      "image": [
+        {
+          "@type": "ImageObject",
+          "url": "https://www.spectrumweb.co/case-studies/autonogrammer/opengraph-image",
+          "width": 1200,
+          "height": 630
+        }
+      ],
+      "thumbnailUrl": "https://www.spectrumweb.co/case-studies/autonogrammer/opengraph-image",
+      "datePublished": "2026-10-19T00:00:00Z",
+      "dateModified": "2026-10-19T00:00:00Z",
       "inLanguage": "en-AU",
-      "keywords": ["multi-agent workflows", "AI coding agents", "visual builder", "local-first"],
+      "isAccessibleForFree": true,
+      "articleSection": "Case study",
+      "keywords": "multi-agent workflows, AI coding agents, visual builder, local-first",
+      "wordCount": 332,
+      "timeRequired": "PT2M",
       "author": {
         "@type": "Organization",
         "@id": "https://www.spectrumweb.co/#organization",
@@ -18,10 +38,31 @@
         "url": "https://www.spectrumweb.co/"
       },
       "publisher": {
-        "@type": "Organization",
-        "@id": "https://www.spectrumweb.co/#organization",
-        "name": "Spectrum Web Co",
-        "url": "https://www.spectrumweb.co/"
+        "@id": "https://www.spectrumweb.co/#organization"
+      },
+      "isPartOf": {
+        "@type": "CollectionPage",
+        "@id": "https://www.spectrumweb.co/case-studies#webpage",
+        "url": "https://www.spectrumweb.co/case-studies"
+      },
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          ".hero__title",
+          ".lede--wide"
+        ]
+      },
+      "about": [
+        {
+          "@type": "Thing",
+          "name": "Autonogrammer"
+        }
+      ],
+      "encoding": {
+        "@type": "MediaObject",
+        "contentUrl": "https://www.spectrumweb.co/api/case-studies/autonogrammer/pdf",
+        "encodingFormat": "application/pdf",
+        "name": "autonogrammer-case-study.pdf"
       }
     },
     {
@@ -29,6 +70,9 @@
       "@id": "https://www.spectrumweb.co/case-studies/autonogrammer#faq",
       "url": "https://www.spectrumweb.co/case-studies/autonogrammer",
       "inLanguage": "en-AU",
+      "isPartOf": {
+        "@id": "https://www.spectrumweb.co/#website"
+      },
       "mainEntity": [
         {
           "@type": "Question",
@@ -51,7 +95,15 @@
           "name": "Do I need a paid API key to try it?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "The package README lists a login in the app's own profile as a requirement. The root README describes a free model tier that needs no key, but it refers to the earlier engine. We have not confirmed whether the free tier still works on the current engine. Confirm the current setup before you rely on either path."
+            "text": "The Omp engine in Autonogrammer uses the provider credentials the operator configures in the app profile. A free model tier may be available depending on the provider; confirm against the current Omp engine README before assuming no key is required."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Autonogrammer have a free tier on the Omp engine?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The root README mentions a free model tier that needs no key, but it refers to the earlier opencode serve engine. The current Omp engine requires a login in the app's profile. Confirm whether the free tier still applies on the Omp engine you ship."
           }
         },
         {
@@ -65,18 +117,28 @@
       ]
     },
     {
-      "@type": "SoftwareApplication",
-      "@id": "https://www.spectrumweb.co/case-studies/autonogrammer#software",
-      "name": "Autonogrammer",
-      "applicationCategory": "DeveloperApplication",
-      "description": "Autonogrammer is a visual builder for multi-agent AI workflows. Operators draw role cards on a canvas, wire them into a pipeline, swarm, or orchestration, and run them on their own machine with their own provider keys.",
-      "url": "https://www.spectrumweb.co/case-studies/autonogrammer",
-      "publisher": {
-        "@type": "Organization",
-        "@id": "https://www.spectrumweb.co/#organization",
-        "name": "Spectrum Web Co",
-        "url": "https://www.spectrumweb.co/"
-      }
+      "@type": "BreadcrumbList",
+      "@id": "https://www.spectrumweb.co/case-studies/autonogrammer#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://www.spectrumweb.co/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Product case studies",
+          "item": "https://www.spectrumweb.co/case-studies"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Autonogrammer: a visual builder for multi-agent AI workflows that run on your machine",
+          "item": "https://www.spectrumweb.co/case-studies/autonogrammer"
+        }
+      ]
     }
   ]
 }

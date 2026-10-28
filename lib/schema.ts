@@ -1,7 +1,10 @@
 import type { Post } from "@/lib/blog";
 import { blog, home, news, products, services, site, socials, tools, type Faq, type Product, type Service, type Tool } from "@/lib/content";
+import { findToolMentions, toolPath, type ArticleText } from "@/lib/entities";
+import { repoById, repoUrl } from "@/lib/repos";
 import type { NewsImage, NewsItem } from "@/lib/news";
 import type { ProductCaseStudy } from "@/lib/product-case-studies";
+import { articleTrail, CASE_STUDY_SECTION, caseStudyStamp, HOME, postSection, sectionTrail, type Crumb } from "@/lib/seo";
 import { xImage } from "@/lib/x-post";
 
 const abs = (path: string) => new URL(path, site.url).toString();
@@ -13,7 +16,6 @@ export const FOUNDER_ID = abs("/about#founder");
 const BLOG_ID = abs("/blog#blog");
 const AU = { "@type": "Country", name: "Australia" };
 
-type Crumb = { name: string; path: string };
 type PageType = "WebPage" | "AboutPage" | "ContactPage" | "CollectionPage" | "ItemPage" | "FAQPage";
 
 const founder = {
@@ -98,7 +100,7 @@ function crumbs(items: Crumb[]) {
   return {
     "@type": "BreadcrumbList",
     "@id": `${abs(items[items.length - 1].path)}#breadcrumb`,
-    itemListElement: [{ name: "Home", path: "/" }, ...items].map((c, n) => ({
+    itemListElement: [HOME, ...items].map((c, n) => ({
       "@type": "ListItem",
       position: n + 1,
       name: c.name,
@@ -271,24 +273,26 @@ export function toolsSchema() {
 
 export function toolSchema(tool: Tool) {
   const path = `/tools/${tool.slug}`;
+  const repo = repoById(tool.repoId);
+  const codeRepository = repoUrl(repo);
   return graph(
     webPage("ItemPage", path, tool.seo.title, tool.seo.description, {
       breadcrumb: { "@id": `${abs(path)}#breadcrumb` },
       mainEntity: { "@id": `${abs(path)}#app` },
     }),
     {
-      "@type": tool.repo ? ["SoftwareApplication", "SoftwareSourceCode"] : "SoftwareApplication",
+      "@type": codeRepository ? ["SoftwareApplication", "SoftwareSourceCode"] : "SoftwareApplication",
       "@id": `${abs(path)}#app`,
       name: tool.name,
       url: abs(path),
-      ...(tool.repo ? { sameAs: [tool.repo], codeRepository: tool.repo } : {}),
-      ...(tool.license ? { license: tool.license.url, isAccessibleForFree: true } : {}),
-      ...(tool.version ? { softwareVersion: tool.version } : {}),
+      ...(codeRepository ? { sameAs: [codeRepository], codeRepository } : {}),
+      ...(repo.license ? { license: repo.license.url, isAccessibleForFree: true } : {}),
+      ...(repo.version ? { softwareVersion: repo.version.value } : {}),
       ...(tool.partOf ? { isPartOf: { "@id": `${abs(`/products/${tool.partOf}`)}#app` } } : {}),
       inLanguage: "en-AU",
       keywords: [tool.name, tool.category, "SI coding agents", "agentic software engineering"],
       applicationCategory: "DeveloperApplication",
-      operatingSystem: "Linux, macOS",
+      ...(repo.platforms.length ? { operatingSystem: repo.platforms.join(", ") } : {}),
       description: tool.definition,
       image: { "@type": "ImageObject", url: `${abs(path)}/opengraph-image`, width: 1200, height: 630 },
       featureList: tool.highlights,
@@ -310,6 +314,69 @@ const byline = (author: string) =>
       ? { "@type": "Organization", "@id": ORG_ID, name: site.brand, url: abs("/") }
       : { "@type": "Person", name: author };
 
+type ImageNode = { "@type": "ImageObject"; url: string; width: number; height: number; caption?: string; creditText?: string };
+
+const cardImage = (path: string): ImageNode => ({ "@type": "ImageObject", url: `${abs(path)}/opengraph-image`, width: 1200, height: 630 });
+
+// What a voice assistant should read aloud: the headline and the lede, not every section heading.
+const STORY_SPEAKABLE = [".hero__title", ".chapter--intro .lede"];
+const CASE_STUDY_SPEAKABLE = [".hero__title", ".lede--wide"];
+
+type ArticleInput = {
+  type: "BlogPosting" | "NewsArticle" | "Article";
+  path: string;
+  headline: string;
+  description: string;
+  published?: string;
+  modified: string;
+  author: string;
+  section: string;
+  keywords: readonly string[];
+  words: number;
+  minutes: number;
+  images: ImageNode[];
+  thumbnail?: string;
+  speakable: string[];
+  partOf: object;
+  content: ArticleText;
+  about?: readonly string[];
+  citations?: { name: string; url: string }[];
+  extra?: Record<string, unknown>;
+};
+
+// The one Article-family node. News, blog and case studies differ only in the type, the facts they pass
+// in and the part-of page, so a property added here reaches all three.
+function articleNode(a: ArticleInput) {
+  const url = abs(a.path);
+  const mentions = findToolMentions(a.content);
+  return {
+    "@type": a.type,
+    "@id": `${url}${a.type === "BlogPosting" ? "#post" : "#article"}`,
+    headline: a.headline.slice(0, 110),
+    description: a.description,
+    url,
+    mainEntityOfPage: { "@type": "WebPage", "@id": url, breadcrumb: { "@id": `${url}#breadcrumb` } },
+    image: a.images,
+    thumbnailUrl: a.thumbnail ?? a.images[0].url,
+    ...(a.published ? { datePublished: a.published } : {}),
+    dateModified: a.modified,
+    inLanguage: LANGUAGE,
+    isAccessibleForFree: true,
+    articleSection: a.section,
+    keywords: a.keywords.join(", "),
+    wordCount: a.words,
+    timeRequired: `PT${a.minutes}M`,
+    author: byline(a.author),
+    publisher: { "@id": ORG_ID },
+    isPartOf: a.partOf,
+    speakable: { "@type": "SpeakableSpecification", cssSelector: a.speakable },
+    ...(a.about?.length ? { about: a.about.map((name) => ({ "@type": "Thing", name })) } : {}),
+    ...(mentions.length ? { mentions: mentions.map((tool) => ({ "@type": "SoftwareApplication", "@id": `${abs(toolPath(tool))}#app`, name: tool.name, url: abs(toolPath(tool)) })) } : {}),
+    ...(a.citations?.length ? { citation: a.citations.map(({ name, url: href }) => ({ "@type": "CreativeWork", name, url: href })) } : {}),
+    ...a.extra,
+  };
+}
+
 export function blogSchema(posts: Post[]) {
   const path = "/blog";
   return graph(
@@ -324,36 +391,33 @@ export function blogSchema(posts: Post[]) {
       isPartOf: { "@id": SITE_ID },
       blogPost: posts.map((p) => ({ "@id": `${abs(`/blog/${p.slug}`)}#post` })),
     },
-    crumbs([{ name: "Blog", path }]),
+    crumbs(sectionTrail("blog")),
   );
 }
 
 export function postSchema(post: Post) {
   const path = `/blog/${post.slug}`;
-  const url = abs(path);
   return graph(
-    {
-      "@type": "BlogPosting",
-      "@id": `${url}#post`,
+    articleNode({
+      type: "BlogPosting",
+      path,
       headline: post.title,
       description: post.seoDescription,
-      url,
-      mainEntityOfPage: url,
-      image: { "@type": "ImageObject", url: `${url}/opengraph-image`, width: 1200, height: 630 },
-      datePublished: post.published,
-      dateModified: post.modified,
-      inLanguage: LANGUAGE,
-      keywords: post.tags.join(", "),
-      author: byline(post.author),
-      publisher: { "@id": ORG_ID },
-      isPartOf: { "@id": BLOG_ID },
-      breadcrumb: { "@id": `${url}#breadcrumb` },
-    },
+      published: post.published,
+      modified: post.modified,
+      author: post.author,
+      section: postSection(post.tags),
+      keywords: post.tags,
+      words: post.words,
+      minutes: post.minutes,
+      images: [cardImage(path)],
+      speakable: STORY_SPEAKABLE,
+      partOf: { "@type": "Blog", "@id": BLOG_ID, url: abs("/blog") },
+      content: post,
+      about: post.tags,
+    }),
     ...(post.faq.length ? [faqNode(path, post.faq)] : []),
-    crumbs([
-      { name: "Blog", path: "/blog" },
-      { name: post.title, path },
-    ]),
+    crumbs(articleTrail("blog", post.title, post.slug)),
   );
 }
 
@@ -388,9 +452,9 @@ const NEWS_PATH = "/news";
 
 const photoUrl = (src: string, size: "small" | "large") => (src.startsWith("/") ? abs(src) : xImage(src, size, "jpg"));
 
-const newsImage = (path: string, hero: NewsImage | null) => [
-  ...(hero ? [{ "@type": "ImageObject", url: photoUrl(hero.src, "large"), width: hero.width, height: hero.height, caption: hero.alt, creditText: hero.credit }] : []),
-  { "@type": "ImageObject", url: `${abs(path)}/opengraph-image`, width: 1200, height: 630 },
+const newsImage = (path: string, hero: NewsImage | null): ImageNode[] => [
+  ...(hero ? [{ "@type": "ImageObject" as const, url: photoUrl(hero.src, "large"), width: hero.width, height: hero.height, caption: hero.alt, creditText: hero.credit }] : []),
+  cardImage(path),
 ];
 
 export function newsIndexSchema(stories: { item: NewsItem; hero: NewsImage | null }[]) {
@@ -407,41 +471,36 @@ export function newsIndexSchema(stories: { item: NewsItem; hero: NewsImage | nul
       },
     }),
     faqNode(NEWS_PATH, news.faq.items),
-    crumbs([{ name: "News", path: NEWS_PATH }]),
+    crumbs(sectionTrail("news")),
   );
 }
 
 export function newsArticleSchema(item: NewsItem, hero: NewsImage | null) {
   const path = `${NEWS_PATH}/${item.slug}`;
-  const url = abs(path);
   return graph(
-    {
-      "@type": "NewsArticle",
-      "@id": `${url}#article`,
-      headline: item.title.slice(0, 110),
-      description: item.seoDescription || item.summary,
-      url,
-      mainEntityOfPage: { "@type": "WebPage", "@id": url, breadcrumb: { "@id": `${url}#breadcrumb` } },
-      image: newsImage(path, hero),
-      thumbnailUrl: hero ? photoUrl(hero.src, "small") : `${url}/opengraph-image`,
-      datePublished: item.published,
-      dateModified: item.modified,
-      inLanguage: LANGUAGE,
-      articleSection: item.category,
-      keywords: [item.category, ...item.tags].join(", "),
-      isAccessibleForFree: true,
-      author: byline(item.author),
-      publisher: { "@id": ORG_ID },
-      isPartOf: { "@id": `${abs(NEWS_PATH)}#webpage` },
-      ...(item.x ? { discussionUrl: item.x } : {}),
-      ...(item.sources.length ? { citation: item.sources.map((s) => ({ "@type": "CreativeWork", name: s.title, url: s.url })) } : {}),
-      speakable: { "@type": "SpeakableSpecification", cssSelector: [".hero__title", ".chapter--intro .lede"] },
-    },
+    articleNode({
+      type: "NewsArticle",
+      path,
+      headline: item.title,
+      description: item.seoDescription,
+      published: item.published,
+      modified: item.modified,
+      author: item.author,
+      section: item.category,
+      keywords: [item.category, ...item.tags],
+      words: item.words,
+      minutes: item.minutes,
+      images: newsImage(path, hero),
+      thumbnail: hero ? photoUrl(hero.src, "small") : undefined,
+      speakable: STORY_SPEAKABLE,
+      partOf: { "@type": "CollectionPage", "@id": `${abs(NEWS_PATH)}#webpage`, url: abs(NEWS_PATH) },
+      content: item,
+      about: item.tags,
+      citations: item.sources.map((s) => ({ name: s.title, url: s.url })),
+      extra: item.x ? { discussionUrl: item.x } : {},
+    }),
     ...(item.faq.length ? [faqNode(path, item.faq)] : []),
-    crumbs([
-      { name: "News", path: NEWS_PATH },
-      { name: item.title, path },
-    ]),
+    crumbs(articleTrail("news", item.title, item.slug)),
   );
 }
 
@@ -465,45 +524,41 @@ export function caseStudiesIndexSchema(studies: ProductCaseStudy[]) {
         })),
       },
     }),
-    crumbs([{ name: "Product case studies", path }]),
+    crumbs(sectionTrail("caseStudies")),
   );
 }
 
 export function caseStudySchema(study: ProductCaseStudy) {
   const path = `${CASE_STUDIES_PATH}/${study.slug}`;
-  const url = abs(path);
-  const pdfUrl = abs(`/api/case-studies/${study.slug}/pdf`);
   return graph(
-    {
-      "@type": "Article",
-      "@id": `${url}#article`,
+    articleNode({
+      type: "Article",
+      path,
       headline: study.title,
-      name: study.title,
       description: study.seoDescription,
-      url,
-      mainEntityOfPage: url,
-      image: { "@type": "ImageObject", url: `${url}/opengraph-image`, width: 1200, height: 630 },
-      ...(study.publishedOn ? { datePublished: study.publishedOn } : {}),
-      dateModified: study.modified,
-      inLanguage: LANGUAGE,
-      keywords: study.tags.join(", "),
-      about: { "@type": "Thing", name: study.product },
-      author: { "@id": ORG_ID },
-      publisher: { "@id": ORG_ID },
-      isPartOf: { "@id": `${abs(CASE_STUDIES_PATH)}#webpage` },
-      breadcrumb: { "@id": `${url}#breadcrumb` },
-      speakable: { "@type": "SpeakableSpecification", cssSelector: [".hero__title", ".lede--wide", ".chapter__title"] },
-      encoding: {
-        "@type": "MediaObject",
-        contentUrl: pdfUrl,
-        encodingFormat: "application/pdf",
-        name: `${study.slug}-case-study.pdf`,
+      published: study.publishedOn && caseStudyStamp(study.publishedOn),
+      modified: caseStudyStamp(study.modified),
+      author: site.brand,
+      section: CASE_STUDY_SECTION,
+      keywords: study.tags,
+      words: study.words,
+      minutes: study.minutes,
+      images: [cardImage(path)],
+      speakable: CASE_STUDY_SPEAKABLE,
+      partOf: { "@type": "CollectionPage", "@id": `${abs(CASE_STUDIES_PATH)}#webpage`, url: abs(CASE_STUDIES_PATH) },
+      content: study,
+      about: [study.product],
+      citations: study.sources.flatMap(({ title, url }) => (url ? [{ name: title, url }] : [])),
+      extra: {
+        encoding: {
+          "@type": "MediaObject",
+          contentUrl: abs(`/api/case-studies/${study.slug}/pdf`),
+          encodingFormat: "application/pdf",
+          name: `${study.slug}-case-study.pdf`,
+        },
       },
-    },
+    }),
     ...(study.faq.length ? [faqNode(path, study.faq)] : []),
-    crumbs([
-      { name: "Product case studies", path: CASE_STUDIES_PATH },
-      { name: study.title, path },
-    ]),
+    crumbs(articleTrail("caseStudies", study.title, study.slug)),
   );
 }

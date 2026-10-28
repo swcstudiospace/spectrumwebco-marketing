@@ -44,7 +44,7 @@ Auctioning is a play-to-rank business racing game on Solana. Communities fuel th
 
 ## Tools
 
-The USSR Stack is Ultrathink, Agent Substrate, Agent Swarm and Realm. Omega Prime sits alongside it.
+Agent Swarm is public code that coordinates 30 specialised agents, A01 to A30, across the software development lifecycle, from planning and build through verification, release and maintenance, with cloud-native, cluster operations and Web3 specialists beside the 15 core agents. The repository does not ship a licence. The manifest version is 1.0.0, with no tagged release. It runs as Omp or Claude Code subagents. It is for engineering organisations that want parallel agents across the lifecycle without giving up code review, traceability or human control over what ships. It can use Agent Substrate for events, memory, leases, handoffs and Graph ID when SUBSTRATE_URL is set, and it runs without it. Site path: /tools/agent-swarm. Code: https://github.com/swcstudiospace/swarm (formerly agent-swarm).
 
 ### Ultrathink
 
@@ -52,19 +52,15 @@ Ultrathink is a planning plugin for coding agents, published as claude-ultrathin
 
 ### Agent Substrate
 
-Agent Substrate is private and in build, with early access by request. It has four planes: runtime, memory, skills and ledger. Agent-to-substrate is MCP and client-to-agent is ACP. The task key is the Graph ID, minted by Ultrathink. Notion and Linear stay the source of truth. Versions 1.1 and 1.2 have shipped; 1.3 is in progress. It is for teams running several coding agents in parallel who need shared memory, shared skills and an audit trail. Site path: /tools/agent-substrate. There is no public repository.
+Omega Prime is one Python process, package omega-prime 0.1.0, licence AGPL-3.0-only. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes. Prime capabilities default off. It ships an MCP tool host and a Grok Bot template; that template is not proof of a connected Grok account or a published listing. The optional Red Team pack stays off unless switched on. It is for developers who want one configurable programming agent. Site path: /tools/omega. Code: https://github.com/swcstudiospace/Omega-Prime (renamed from omes-bot).
 
 ### Agent Swarm
 
-Agent Swarm is public code that coordinates agents across the software development lifecycle. Public main has 15 agents, A01 to A15, covering planning and build through verification, release and maintenance; the v2.3 branch has 30 agents (pending merge), with A16 to A20 for cloud-native work, A21 to A25 for cluster work and A26 to A30 for Web3. The repository has no licence yet: public code · no licence yet. It is for engineering organisations that want parallel agents across the lifecycle without giving up code review, traceability or human control over what ships. It can use Agent Substrate for events, memory, leases and Graph ID, and no swarm runtime behaviour depends on that today. Site path: /tools/agent-swarm. Code: https://github.com/swcstudiospace/agent-swarm.
+Ultrathink is a planning plugin for coding agents, package 1.4.0, licence AGPL-3.0-or-later. The only GitHub Release is still v0.3.0. It rewrites each prompt into an XML spec with a dependency graph, builds a graph of thought with parallel execution waves, and asks clarifying questions before the agent writes code. Hosts are Claude Code, Grok Build, Hermes Agent, Muse, Omp and Prime Agent; a Cursor adapter is in the source but has not been verified in a live session. Bun 1.2 or newer is required, and planning uses the host's own engine by default. The Ship flow is optional and off by default; it merges only if auto-merge is enabled. It is for developers and engineering teams who want coding agents to plan, ask and then execute. Site path: /tools/ultrathink. Code: https://github.com/swcstudiospace/ultrathink (formerly claude-ultrathink).
 
-### Omega Prime
+## Realm
 
-Omega Prime is one Python process, package omega-prime 0.1.0, licence AGPL-3.0-only. Hermes and oh-my-pi run inside it as behaviour ports, not imported upstream runtimes, with Prime Agent logic alongside them. Prime capabilities default off. It ships an MCP tool host and a Grok Bot template. That template is not proof of a connected Grok account or a published listing, and the Grok Bot connection is pending owner confirmation. Tools: 121 tools (pending count; the generated catalogue lists 168). The optional Red Team pack, 14 of those entries, stays off unless switched on. It is for developers who want one configurable programming agent. Site path: /tools/omega. Code: https://github.com/swcstudiospace/omes-bot.
-
-### Realm
-
-Realm is the agent sandbox of the USSR Stack. It runs an agent's execution and file mutations inside a digest-pinned rootless Podman container running NVIDIA OpenShell, which runs AgentOS. When the policy requires the realm, every file mutation lands inside it or fails closed; the policy is advisory by default. Realm has three surfaces: an Omp plugin, a standalone CLI with a long-running local daemon, and MCP and ACP surfaces. Linux is the only verified target, and Podman is the only supported container engine in v1. It is for teams running agents that change files and want execution kept inside a sandbox. Realm is in build. The code is public with no licence yet. Site path: /tools/realm. Code: https://github.com/swcstudiospace/realm.
+Realm is the agent sandbox component of the GSD-Core USSR Stack (Ultrathink, Substrate, Swarm, Realm). It runs an agent's execution and file mutations inside a locked-down sandbox, through an Omp plugin, a realm command line with a local daemon, and MCP and ACP surfaces for Muse Code, Claude Code, Grok Build and Hermes Agent. Six tools sit behind one schema: exec, read, write, list, status and retry. Package agent-realm 0.1.3, licence AGPL-3.0-only, latest GitHub Release v0.1.3. It is pre-release: the default mode is advisory and does not contain an agent, because containment requires opting into fail-closed; `realm up` refuses to start until an AgentOS driver is bound; Linux is the only verified platform. It is for teams running agents that change files and want execution confined by policy; it is not presented as production ready. Site path: /tools/realm. Code: https://github.com/swcstudiospace/realm. Docs: https://swcstudiospace.github.io/realm/.
 
 ## Agents
 

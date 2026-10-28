@@ -14,7 +14,7 @@ export const hiveStates: StateTable = {
     spin: { crown: 120 },
     labels: ["orchestrator", "release"],
   }),
-  s0: st("Fifteen agents on main, thirty on v2.3 (pending)", [20, -7, 20.5, 2.9], {
+  s0: st("Thirty agents", [20, -7, 20.5, 2.9], {
     formation: "hive:team",
     glow: 2.2,
     light: 11,
@@ -22,7 +22,7 @@ export const hiveStates: StateTable = {
     parts: links,
     labels: ["orchestrator", "bays"],
   }),
-  s1: st("Release stage", [-30, -15, 21, 2.5], {
+  s1: st("Fail closed", [-30, -15, 21, 2.5], {
     dark: true,
     formation: "hive:held",
     glow: 2.4,
@@ -30,7 +30,7 @@ export const hiveStates: StateTable = {
     parts: { ...shut, barrier: { rotateX: 0 }, console: { y: 0.4 } },
     labels: ["gate", "human"],
   }),
-  s2: st("Orchestrated lifecycle", [-58, -40, 23.5, 1.4], {
+  s2: st("Dry run", [-58, -40, 23.5, 1.4], {
     blueprint: true,
     formation: "hive:flow",
     glow: 0.9,
@@ -60,7 +60,7 @@ export const hiveStates: StateTable = {
     spin: { lower: -STEP * 2, upper: STEP * 2, crown: 120 },
     labels: ["bays", "release"],
   }),
-  get: st("Public code · no licence yet", [128, -10, 20.5, 2.9], {
+  get: st("Public code", [128, -10, 20.5, 2.9], {
     dark: true,
     formation: "hive:surge",
     glow: 2.8,
