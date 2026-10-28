@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "build:e2e": "NEWS_CONTENT_DIR=e2e/fixtures/news node node_modules/next/dist/bin/next build",
+    "build:e2e": "NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:${E2E_FAKE_SUPABASE_PORT:-3481} NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_e2e_dummy_key NEWS_CONTENT_DIR=e2e/fixtures/news node node_modules/next/dist/bin/next build",
+    "e2e:fake": "node e2e/support/fake-supabase.mjs",
     "convex:env": "node scripts/convex-env.mjs",
     "preflight": "node scripts/preflight.mjs"
   },
