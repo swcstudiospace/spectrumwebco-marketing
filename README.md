@@ -21,6 +21,8 @@ Copy `.env.example` to `.env.local`.
 | `CONTACT_WEBHOOK_URL` | Contact form posts JSON here (Slack/Discord/Zapier/n8n/etc). Takes priority. |
 | `RESEND_API_KEY`, `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL` | Alternative: send contact form submissions as email through Resend. |
 | `SEND_EMAIL_HOOK_SECRET` | `v1,whsec_…` secret of the Supabase Send Email hook (see `AUTH-SETUP.md`). |
+| `SEND_SMS_HOOK_SECRET`, `AUTH_SMS_SENDER` | Secret of the Supabase Send SMS hook, and the sender of sign-in text codes (`docs/auth/sms.md`). |
+| `NEXT_PUBLIC_REOWN_PROJECT_ID`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Project id for the "Other wallets" catch-all and the Cloudflare Turnstile site key. Public, inlined at build: redeploy after setting. |
 
 With neither configured, `/api/contact` answers `503 not_configured` and the form tells the visitor to reach out on X instead.
 
@@ -117,14 +119,24 @@ These features depend on their respective Vercel and Convex environment settings
 - The `pg_cron` job `site-meetings-dispatch` is retired: meetings run on Convex (see Meetings below) and `/api/meetings/dispatch` has been removed, so unschedule the job.
 - Already set in Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SITE_SERVER_SECRET`, `CONTACT_TO_EMAIL`, `EMAIL_FROM`.
 
-### Sign-in (Supabase Auth → Authentication)
+### Sign-in (Supabase Auth)
 
-1. Google-side redirect first (mandatory — without it login fails with `Access blocked: This app's request is invalid` even with the provider on): Google Cloud Console → APIs & Services → Credentials → the SAME OAuth client whose ID/secret is in Supabase → Authorized redirect URIs → add `https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/callback`. Supabase-side needs no change: URL Configuration (Supabase Dashboard → Authentication → URL Configuration) stays Site URL `https://www.spectrumweb.co` + redirect URLs `https://www.spectrumweb.co/auth/callback`, `https://www.spectrumweb.co/auth/confirm` (plus `https://www.spectrumweb.co/**` for Web3, `AUTH-SETUP.md` §5); the provider callback is Supabase-owned and only gets registered at Google (same for the X OAuth client). Never `spectrumweb.co/api/auth/google/callback` (no such route exists).
-   This MUST be a **Web application** OAuth client — Desktop clients have no redirect-URI field and can never satisfy this step (fine for the Calendar/Gmail minter, not for sign-in); if only a Desktop client exists, create a separate Web client for sign-in. Registering the callback alone is not enough while consent is in Testing mode: publish the app (see GMAIL-SETUP §1), or add every intended sign-in user as a tester — `ove@spectrumweb.co` alone only covers the owner. Register `/auth/callback` (+ `/auth/confirm`) for EVERY origin sign-in runs from (production plus any preview deployments), because `callback()` in `SignIn` builds `` `${origin}/auth/callback` `` from the browser's actual origin.
-2. Providers (Supabase Dashboard → Authentication → Providers): enable Google (Google Cloud OAuth client ID/secret), X / Twitter (OAuth 2.0 client ID/secret), Phone (Twilio SID/token/sender), Web3 wallet (Solana and/or Ethereum toggles) — no custom provider code needed (`components/auth/SignIn.tsx` already calls `signInWithOAuth` for `google`/`x`, `signInWithOtp`/`verifyOtp` type `sms` for phone, `signInWithWeb3` solana/ethereum for wallets; `@supabase/supabase-js` `2.117.2`). Email magic link is already on. A greyed-out "Soon" key means the provider is off here, not a code bug (`lib/auth-methods.ts` reads `GET /auth/v1/settings` `external.*` — check with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"`); `GOOGLE_REFRESH_TOKEN` (Meetings below) is service OAuth and unrelated to sign-in.
-   Wallet caveat: `methods.wallet` renders unavailable ("Soon") when settings carry no `web3*` keys (`wallet: web3Known ? web3 : false` in `lib/auth-methods.ts`) — the flag is exact only when the dashboard Web3 toggles expose `web3*` keys in settings — so confirm a Web3 provider toggle is actually on in the dashboard rather than trusting a lit key, enabling Solana AND Ethereum individually since the panel offers both chains. Web3 also needs `https://www.spectrumweb.co/**` in the Redirect URLs (the signed message carries the `/login` page URI; see `AUTH-SETUP.md` §5).
-3. Auth email: every email Supabase Auth sends goes through the Send Email hook at `/api/auth/email-hook` (signed with `SEND_EMAIL_HOOK_SECRET`) and is rendered from `emails/auth/` and sent through Resend as `Spectrum Web Co <ove@spectrumweb.co>`. Setup, the action-type mapping and the verification steps are in `AUTH-SETUP.md`.
-4. Fallback only (hook off): Resend SMTP (`smtp.resend.com`, port 465, user `resend`, password = Resend API key, sender `ove@spectrumweb.co`) plus every dashboard template from `supabase/templates/*.html` (13 files; the table in `AUTH-SETUP.md` §3 maps each to its dashboard slot and subject).
+Every method signs in through Supabase Auth, so each login is stored in Supabase (`auth.users`, plus one `site_profiles` row per member). **Supabase is the identity of record; Convex is not wired to it** (`docs/auth/convex.md`). The Supabase project is shared with other apps: switches that are project-wide (Phone toggle, rate limits, CAPTCHA, redirect list) affect them too.
+
+| Method | Where it starts | Configured in | Document |
+| --- | --- | --- | --- |
+| Google, X | `/auth/start/google`, `/auth/start/x` (plain same-tab links) | Supabase providers, Google Cloud, X Developer Portal | `docs/auth/oauth.md` |
+| Email link | `components/auth/EmailPanel.tsx` | Supabase Send Email hook, Resend | `AUTH-SETUP.md` §1 |
+| Text code | `components/auth/phone/` | Supabase Phone provider and Send SMS hook, an SMS provider | `docs/auth/sms.md`, `docs/auth/sms-decision.md` |
+| Wallets (Ethereum, Solana) | `components/auth/wallet/` | Supabase Web3 providers; optional Reown project id | `docs/auth/wallets.md` |
+
+A greyed-out "Soon" key means the provider is off in Supabase (or not reported), not a code bug. To see what works right now, run the read-only doctor (it never writes anything and prints no values):
+
+```bash
+node --env-file=.env.local scripts/auth-doctor.mjs
+```
+
+Setup in dashboard order: `AUTH-SETUP.md`. Map, architecture, troubleshooting and the owner checklist: `docs/auth/README.md`. The Google redirect-URI and consent-screen rules live in `docs/auth/oauth.md`. `GOOGLE_REFRESH_TOKEN` (Meetings below) is service OAuth and unrelated to sign-in.
 
 ### Email (Resend)
 
