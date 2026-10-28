@@ -1,4 +1,4 @@
-import { convexCall } from "@/lib/convex/server";
+import { convexCall, type ConvexCallOptions } from "@/lib/convex/server";
 import { legacyTavusKey, sameKey, siteKey } from "@/lib/tavus";
 
 export function readToolBody(body: unknown): { conversationId: string; args: Record<string, unknown> } {
@@ -52,11 +52,21 @@ export function toolSecret() {
   return process.env.SITE_SERVER_SECRET ?? "";
 }
 
-export async function loadTool<T>(kind: "query" | "mutation" | "action", name: string, args: Record<string, unknown>) {
+export async function loadTool<T>(
+  kind: "query" | "mutation" | "action",
+  name: string,
+  args: Record<string, unknown>,
+  options?: ConvexCallOptions,
+) {
   try {
-    return { ok: true as const, value: await convexCall<T>(kind, name, args) };
+    // Only forward options when given, so existing callers keep their three-argument convexCall shape.
+    const value = options === undefined ? await convexCall<T>(kind, name, args) : await convexCall<T>(kind, name, args, options);
+    return { ok: true as const, value };
   } catch (err) {
     console.error("tavus tool failed", { name, error: err instanceof Error ? err.message : String(err) });
-    return { ok: false as const };
+    // A deadline is not a failure: convexCall leaves the Convex call running,
+    // so the caller may still succeed. Matched by name so a mocked
+    // lib/convex/server without the class still works.
+    return { ok: false as const, timedOut: err instanceof Error && err.name === "ConvexTimeout" };
   }
 }

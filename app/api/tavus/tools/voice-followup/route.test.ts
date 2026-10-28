@@ -33,7 +33,26 @@ describe("POST /api/tavus/tools/voice-followup", () => {
     expect(body).toEqual({ ok: true, say: SAY.voiceReady });
     expect(body.url).toBeUndefined();
     expect(JSON.stringify(body)).not.toContain("http");
-    expect(callTool).toHaveBeenCalledWith("action", "voice:startVoice", { secret: "route-test-secret", id: "meet1", consent: true });
+    expect(callTool).toHaveBeenCalledWith("action", "voice:startVoice", { secret: "route-test-secret", id: "meet1", consent: true }, { timeoutMs: 35000 });
+  });
+
+  it("says the room is on its way when voice:startVoice outlives the deadline", async () => {
+    const { ConvexTimeout } = await vi.importActual<typeof import("@/lib/convex/server")>("@/lib/convex/server");
+    callTool.mockImplementation(async (kind) => {
+      if (kind === "query") return { id: "meet1" };
+      throw new ConvexTimeout();
+    });
+    const res = await POST(call({ conversation_id: "conv1", consent: true }));
+    expect(await res.json()).toEqual({ ok: true, pending: true, say: SAY.voicePending });
+  });
+
+  it("still reports a failure that is not a deadline", async () => {
+    callTool.mockImplementation(async (kind) => {
+      if (kind === "query") return { id: "meet1" };
+      throw new Error("tavus_500");
+    });
+    const res = await POST(call({ conversation_id: "conv1", consent: true }));
+    expect(await res.json()).toEqual({ ok: false, reason: "voice", say: SAY.voiceFailed });
   });
 
   it("says the card is missing when no meeting matches the conversation", async () => {
@@ -120,7 +139,7 @@ describe("POST /api/tavus/tools/voice-followup", () => {
     expect(await res.json()).toEqual({ ok: true, say: SAY.voiceReady });
     expect(callTool.mock.calls).toEqual([
       ["query", "draft:meetingForVoice", { secret: "route-test-secret", conversationId: "conv1" }],
-      ["action", "voice:startVoice", { secret: "route-test-secret", id: "meet1", consent: true }],
+      ["action", "voice:startVoice", { secret: "route-test-secret", id: "meet1", consent: true }, { timeoutMs: 35000 }],
     ]);
   });
 
@@ -278,7 +297,7 @@ describe("source voice tool configuration (no PAL execution)", () => {
     expect(await res.json()).toEqual({ ok: true, say: SAY.voiceReady });
     expect(callTool.mock.calls).toEqual([
       ["query", "draft:meetingForVoice", { secret: "route-test-secret", conversationId: "conv1" }],
-      ["action", "voice:startVoice", { secret: "route-test-secret", id: "meet1", consent: true }],
+      ["action", "voice:startVoice", { secret: "route-test-secret", id: "meet1", consent: true }, { timeoutMs: 35000 }],
     ]);
   });
   it.each([

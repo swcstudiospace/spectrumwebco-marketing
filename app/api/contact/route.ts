@@ -38,9 +38,11 @@ async function forward(payload: Payload, needLabel: string) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...payload, needLabel, source: "spectrumwebco-site", receivedAt: new Date().toISOString() }),
+      signal: AbortSignal.timeout(4500),
     });
     return res.ok;
-  } catch {
+  } catch (err) {
+    console.error("contact forward failed", { hop: "contact-webhook", error: err instanceof Error ? err.name : "unknown" });
     return false;
   }
 }

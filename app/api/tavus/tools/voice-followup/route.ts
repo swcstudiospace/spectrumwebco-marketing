@@ -15,7 +15,11 @@ export async function POST(request: Request) {
     "action",
     "voice:startVoice",
     { secret: toolSecret(), id: found.value.id, consent: true },
+    { timeoutMs: 35_000 },
   );
+  // On the deadline voice:startVoice is still running and saves the link to
+  // the card when Tavus answers, so say it is on its way, not that it failed.
+  if (!started.ok && started.timedOut) return speak({ ok: true, pending: true, say: SAY.voicePending });
   if (!started.ok) return speak({ ok: false, reason: "voice", say: SAY.voiceFailed });
   if (!started.value.ok && started.value.reason === "consent") return speak({ ok: false, reason: "consent", say: SAY.voiceConsent });
   if (!started.value.ok) return speak({ ok: false, reason: "missing", say: SAY.missing });
