@@ -58,10 +58,42 @@ describe("authMethods", () => {
     expect(await authMethods({ fetch, env: ENV })).toEqual(OFF);
   });
 
-  it("decides X from the settings when either key is present, even when it is false", async () => {
-    const fetch = fakeFetch({ "/auth/v1/settings": settings({ twitter: false, web3_solana: false }), "provider=x": new Error("the probe must not run") });
-    expect((await authMethods({ fetch, env: ENV })).x).toBe(false);
-    expect(fetch).toHaveBeenCalledTimes(1);
+  describe("X precedence", () => {
+    const live = redirect("https://x.com/i/oauth2/authorize?client_id=1");
+    const cases: { name: string; external: Record<string, boolean>; probeRoute?: Route; x: boolean; probed: boolean }[] = [
+      { name: "explicit x:true is on without a probe", external: { x: true }, x: true, probed: false },
+      { name: "explicit x:false is off without a probe", external: { x: false }, x: false, probed: false },
+      { name: "explicit x:false beats a legacy twitter:false", external: { x: false, twitter: false }, x: false, probed: false },
+      { name: "legacy twitter:true is on without a probe", external: { twitter: true }, x: true, probed: false },
+      { name: "twitter:false alone defers to the probe: redirect to x.com is on", external: { twitter: false }, probeRoute: live, x: true, probed: true },
+      { name: "twitter:false alone defers to the probe: redirect with an error is off", external: { twitter: false }, probeRoute: redirect("https://app.example.test/?error=server_error"), x: false, probed: true },
+      { name: "twitter:false alone defers to the probe: 400 is off", external: { twitter: false }, probeRoute: probe(400, {}), x: false, probed: true },
+      { name: "twitter:false alone defers to the probe: network failure is off", external: { twitter: false }, probeRoute: new TypeError("fetch failed"), x: false, probed: true },
+      { name: "neither key defers to the probe", external: {}, probeRoute: live, x: true, probed: true },
+    ];
+
+    it.each(cases)("$name", async ({ external, probeRoute, x, probed }) => {
+      const fetch = fakeFetch({
+        "/auth/v1/settings": settings({ ...external, web3_solana: false }),
+        "provider=x": probeRoute ?? new Error("the probe must not run"),
+      });
+      expect((await authMethods({ fetch, env: ENV })).x).toBe(x);
+      expect(fetch.mock.calls.some(([url]) => url.includes("provider=x"))).toBe(probed);
+    });
+  });
+
+  it("reads the hosted Supabase settings shape (legacy twitter:false, no x key) as X on when the probe redirects to x.com", async () => {
+    const external = {
+      anonymous_users: false, apple: false, azure: false, bitbucket: false, discord: false, facebook: false, snapchat: false, figma: false,
+      fly: false, github: false, gitlab: false, google: true, keycloak: false, kakao: false, linkedin: false, linkedin_oidc: false,
+      notion: false, spotify: false, slack: false, slack_oidc: false, workos: false, twitch: false, twitter: false, email: true, phone: false, zoom: false,
+    };
+    const fetch = fakeFetch({
+      "/auth/v1/settings": settings(external),
+      "/auth/v1/authorize?provider=x": redirect("https://x.com/i/oauth2/authorize?client_id=1"),
+      "/auth/v1/token?grant_type=web3": probe(400, { code: 400, error_code: "validation_failed", msg: "Signature is invalid" }),
+    });
+    expect(await authMethods({ fetch, env: ENV })).toEqual({ ...OFF, google: true, x: true, email: true, phone: false, wallet: true });
   });
 
   it("treats an empty external block as email only, probing both providers", async () => {

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { auth } from "@/lib/content";
-import { FAKE_PORT, NAVIGATION_TIMEOUT, PROFILES, WAIT_TIMEOUT, WEB_PORT, fake, openLogin, press, stubAccount, waitForRequest } from "./support/login";
+import { FAKE_PORT, NAVIGATION_TIMEOUT, PROFILES, WAIT_TIMEOUT, WEB_PORT, fake, key, openLogin, press, stubAccount, waitForRequest } from "./support/login";
 
 // Google and X sign-in from /login at a desktop and a phone viewport. The keys are same-tab links to the server
 // start route, so the assertions are on what the fake Supabase records and on where the browser ends up, never on
@@ -133,6 +133,22 @@ for (const profile of PROFILES) {
         console.log(`REDIRECT_CHAIN ${provider.id} ${profile.name}: ${chain.join(" -> ")}`);
       });
     }
+
+    // Hosted Supabase lists only the legacy `twitter` key (false) while X OAuth2 is on, so the app asks the authorize endpoint.
+    test("hosted settings shape (twitter false, no x key): X is decided by the authorize probe and stays enabled", async ({ page }) => {
+      await fake.config({
+        settings: { external: { twitter: false, x: null, google: true } },
+        overrides: { "GET /auth/v1/authorize": { status: 302, headers: { location: "https://x.com/i/oauth2/authorize?client_id=1" } } },
+      });
+      await openLogin(page);
+      await expect(key(page, "x")).toBeEnabled();
+      await expect(key(page, "x").locator(".auth-key__soon")).toHaveCount(0);
+      await expect(key(page, "google")).toBeEnabled();
+      await expect(key(page, "google").locator(".auth-key__soon")).toHaveCount(0);
+      await expect(key(page, "phone")).toBeDisabled();
+      await expect(key(page, "phone").locator(".auth-key__soon")).toHaveCount(1);
+      expect((await fake.requests({ method: "GET", path: "/auth/v1/authorize" })).some((r) => r.query.provider === "x" && r.source === "server")).toBe(true);
+    });
 
     test.describe("without JavaScript", () => {
       test.use({ javaScriptEnabled: false });

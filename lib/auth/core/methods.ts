@@ -95,7 +95,9 @@ export async function authMethods(deps: MethodsDeps = {}): Promise<AuthMethods> 
     const ext = data && typeof data === "object" ? (data.external ?? {}) : {};
     const web3Keys = Object.keys(ext).filter((k) => k.startsWith("web3"));
     const [x, wallet] = await Promise.all([
-      "x" in ext || "twitter" in ext ? Boolean(ext.x || ext.twitter) : providerLive(ctx, "x"),
+      // Hosted settings list only the legacy `twitter` key (false even while X OAuth2 is on), so an explicit
+      // `x` or a true `twitter` decides and a false `twitter` alone falls through to the authorize probe.
+      "x" in ext || ext.twitter ? Boolean(ext.x || ext.twitter) : providerLive(ctx, "x"),
       web3Keys.length ? web3Keys.some((k) => ext[k]) : web3Live(ctx),
     ]);
     return { google: Boolean(ext.google), x, email: ext.email !== false, phone: Boolean(ext.phone), wallet, ...flags };
