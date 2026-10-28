@@ -5,8 +5,17 @@ export type IntakeKind = "contact" | "newsletter" | "repo-access";
 
 let cached: ConvexHttpClient | null | undefined;
 
+// scripts/build.mjs sets this for a preview whose Convex claim failed. Next
+// inlines NEXT_PUBLIC_* at build time, so the deployed server keeps it even
+// though Vercel's runtime may still hold a saved CONVEX_URL.
+export const convexOffline = () => process.env.NEXT_PUBLIC_CONVEX_OFFLINE === "1";
+
 export function convexClient(): ConvexHttpClient | null {
   if (cached !== undefined) return cached;
+  if (convexOffline()) {
+    cached = null;
+    return cached;
+  }
   // Blank template values count as unset so CONVEX_URL falls through to NEXT_PUBLIC_CONVEX_URL.
   const url = process.env.CONVEX_URL?.trim() || process.env.NEXT_PUBLIC_CONVEX_URL?.trim() || "";
   if (!url) {
