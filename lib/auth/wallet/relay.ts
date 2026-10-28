@@ -3,9 +3,9 @@ import { WalletFlowError } from "./errors";
 import type { EvmProvider } from "./evm";
 
 // The catch-all for wallets that cannot be opened by a link or found on the page: WalletConnect through Reown's
-// AppKit. It is only offered when the project id is configured (the components read NEXT_PUBLIC_REOWN_PROJECT_ID themselves). This file
-// is the ONLY place the library is named, and only through a dynamic import() made when the visitor taps
-// "Other wallets", so none of its ~500 KB (gzip) is in a script fetched before that tap.
+// AppKit. It is only offered, and only built, when the project id is configured (the components read
+// NEXT_PUBLIC_REOWN_PROJECT_ID themselves). This file is the ONLY place the library is named, and only through a
+// dynamic import() made when the visitor taps "Other wallets", so none of its ~500 KB (gzip) is in a script fetched before that tap.
 
 // Whitespace counts as unset, like a blank template value elsewhere in the app.
 export function relayConfigured(projectId: string | undefined): boolean {
@@ -190,10 +190,18 @@ export function createRelayLoader(importer: RelayImporter, deps: () => ClearDeps
 
 // The only import of the library in the app. Turbopack puts it, and everything it pulls in, in chunks that are
 // requested only when this runs. The cast is the one place the library's class meets our structural type.
+// Build gate: next.config.ts always defines NEXT_PUBLIC_REOWN_PROJECT_ID (blank when unset), so this literal read is a
+// constant and Turbopack drops the import() branch from the module graph: with no project id the library, and
+// its licence obligations, are not in the output at all. All three parts are needed: the literal read (not a
+// helper or variable), the import() INSIDE the branch (code after an early throw is still bundled) and the
+// config define (an unset variable is not folded).
 export const createRelay = createRelayLoader(
   async () => {
-    const { UniversalConnector } = await import("@reown/appkit-universal-connector");
-    return { UniversalConnector: { init: async (config) => (await UniversalConnector.init(config)) as unknown as ConnectorLike } };
+    if (process.env.NEXT_PUBLIC_REOWN_PROJECT_ID) {
+      const { UniversalConnector } = await import("@reown/appkit-universal-connector");
+      return { UniversalConnector: { init: async (config) => (await UniversalConnector.init(config)) as unknown as ConnectorLike } };
+    }
+    throw new Error("relay_not_configured");
   },
   () => ({ storage: localStorage, indexedDB }),
 );

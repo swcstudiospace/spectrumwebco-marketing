@@ -87,8 +87,8 @@ Vercel Production was last seen **without** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_T
 ### 10. Reown (the "Other wallets" catch-all)
 
 - **Where**: dashboard.reown.com, Vercel.
-- **Do**: create a free project; allow-list the production and preview origins if the dashboard offers it [INFERENCE: not verified]; set `NEXT_PUBLIC_REOWN_PROJECT_ID` in Vercel (Production and Preview); **redeploy**. The licence and privacy decisions that go with it are items 13 and 14: settle them before the first production deploy, not when this id is set.
-- **Confirms with**: the "Other wallets" entry appears (manual). **Blocks**: wallets that have no deep link or injected provider. Until the id is set the entry stays hidden.
+- **Do**: first settle the licence decision in item 13 (and the privacy wording in item 14); then create a free project; allow-list the production and preview origins if the dashboard offers it [INFERENCE: not verified]; set `NEXT_PUBLIC_REOWN_PROJECT_ID` in Vercel (Production and Preview); **redeploy**. The id is read at build time and is the switch for the Reown code itself: while it is unset, the build contains no Reown or WalletConnect library code at all (see [wallets.md](./wallets.md), "Build gate"), so setting it and redeploying is the moment the library starts to be distributed.
+- **Confirms with**: the "Other wallets" entry appears (manual). **Blocks**: wallets that have no deep link or injected provider. Until the id is set the entry stays hidden and the library is not part of the build.
 
 ### 11. URL configuration
 
@@ -100,13 +100,13 @@ Vercel Production was last seen **without** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_T
 
 - **Where**: the branch `feat/auth-mobile-login`, local only until you confirm.
 - **Do**: decide whether to push and open a pull request. Nothing was pushed, deployed, or written to Supabase, Vercel, Convex or GitHub.
-- **Blocks**: every item above that needs a deployed build (3, 4, 10). Item 13 must be settled before the first production deploy that this decision leads to.
+- **Blocks**: every item above that needs a deployed build (3, 4, 10). Item 13 must be settled before `NEXT_PUBLIC_REOWN_PROJECT_ID` is set, not before the first deploy.
 
-### 13. Reown and WalletConnect licence, attribution and thresholds (decide before the first production deploy)
+### 13. Reown and WalletConnect licence, attribution and thresholds (decide before setting `NEXT_PUBLIC_REOWN_PROJECT_ID` and redeploying)
 
 - **Where**: the site's legal or about page (`lib/legal.ts`), `public/licenses/`, and [wallets.md](./wallets.md) ("Licence").
-- **Do**: the sign-in screen shows a legal notice and a licence copy beside "Other wallets", and the licences are kept in `public/licenses/` [INFERENCE: that directory was not yet present in the working tree when this was written; it belongs to the wallet lane]. The Reown licence says the notice goes in the product's notices, readme or about section, so **the owner decides the final placement**. Also accept the arbitration clause and the thresholds: a commercial licence is needed beyond 500 monthly authenticated users or 2.5 million RPC calls (`node_modules/@walletconnect/core/LICENSE.md`; the thresholds may change). **This has to be settled before the first production deploy**: the lazy wallet chunk is built and served to every visitor whether or not `NEXT_PUBLIC_REOWN_PROJECT_ID` is set (security review SEC-06), so distribution starts at deploy, not when the button is enabled. The alternative is to hold the `@reown/*` and `@walletconnect/*` dependencies back.
-- **Confirms with**: manual (read the rendered notice on `/login` and the legal page). **Blocks**: the first production deploy of this branch.
+- **Do**: the sign-in screen shows a legal notice and a licence copy beside "Other wallets", and the licences are kept in `public/licenses/`. The Reown licence says the notice goes in the product's notices, readme or about section, so **the owner decides the final placement**. Also accept the arbitration clause and the thresholds: a commercial licence is needed beyond 500 monthly authenticated users or 2.5 million RPC calls (`node_modules/@walletconnect/core/LICENSE.md`; the thresholds may change). **This has to be settled before you set `NEXT_PUBLIC_REOWN_PROJECT_ID` and redeploy** (security review SEC-06): while the variable is unset the build contains no `@reown/*` or `@walletconnect/*` code (`next.config.ts` defines it blank and `lib/auth/wallet/relay.ts` imports the library only behind it; measured in [wallets.md](./wallets.md), "Build gate"), so the code is not distributed until then. The alternative is to hold the `@reown/*` and `@walletconnect/*` dependencies back.
+- **Confirms with**: manual (read the rendered notice on `/login` and the legal page). **Blocks**: setting `NEXT_PUBLIC_REOWN_PROJECT_ID` in Vercel; nothing else, since the default build carries no Reown code.
 
 ### 14. Privacy policy wording for the new third parties
 
@@ -172,4 +172,4 @@ Further checks that need a person: landscape on a phone with a notch, 200% text 
 
 ## What waits on a decision
 
-Item 2 (SMS provider and sender), item 6 (CAPTCHA, shared project, off for now), item 7 (linking), item 12 (push or pull request), item 13 (Reown licence and attribution, before the first production deploy), item 14 (privacy wording) and item 16 (Phone abuse posture) are decisions, not tasks; item 15 is a one-time check. Until they are made, text sign-in stays "Soon", CAPTCHA stays off, and the branch stays local.
+Item 2 (SMS provider and sender), item 6 (CAPTCHA, shared project, off for now), item 7 (linking), item 12 (push or pull request), item 13 (Reown licence and attribution, before `NEXT_PUBLIC_REOWN_PROJECT_ID` is set), item 14 (privacy wording) and item 16 (Phone abuse posture) are decisions, not tasks; item 15 is a one-time check. Until they are made, text sign-in stays "Soon", CAPTCHA stays off, and the branch stays local.

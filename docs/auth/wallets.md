@@ -63,7 +63,7 @@ One normalizer (`errors.ts`): library load failures, offline, our own typed fail
 | `@wallet-standard/app` 1.1.1 (+ `@wallet-standard/base`) | Apache-2.0 | about 0.9 KB gzip; `engines.node >=22` (check the Vercel Node version) | imported only by `detect.ts`, so it is in the picker chunk, not the first `/login` JavaScript |
 | `@reown/appkit` **1.8.24** and `@reown/appkit-universal-connector` **1.8.24** | Reown Community License (see Licence) | 224 packages added to the lockfile, no existing entry changed; lazy payload in "Bundle" | the one `import("@reown/appkit-universal-connector")` in `lib/auth/wallet/relay.ts`, run when "Other wallets" is tapped |
 
-Both Reown packages are pinned **exactly** (no caret): the connector depends on exactly `@reown/appkit` 1.8.24, and a caret on either would let the two drift apart. Nothing else was added: no ethers, wagmi, viem adapter or Solana adapter (viem, `@walletconnect/universal-provider` 2.23.7 and the rest come in as the connector's own dependencies). `next.config` is unchanged: this route needs no `turbopack.resolveAlias` (the adapter routes need 20 `@x402/*` aliases). npm 11 skipped the install scripts of four packages (`@reown/appkit`'s `postinstall` is a local version check with no network call); builds and the live run work without them.
+Both Reown packages are pinned **exactly** (no caret): the connector depends on exactly `@reown/appkit` 1.8.24, and a caret on either would let the two drift apart. Nothing else was added: no ethers, wagmi, viem adapter or Solana adapter (viem, `@walletconnect/universal-provider` 2.23.7 and the rest come in as the connector's own dependencies). `next.config.ts` has one addition for the wallet lane, the `env` define that makes the Reown import droppable (see "Build gate"); this route needs no `turbopack.resolveAlias` (the adapter routes need 20 `@x402/*` aliases). npm 11 skipped the install scripts of four packages (`@reown/appkit`'s `postinstall` is a local version check with no network call); builds and the live run work without them.
 
 ### Supply chain (`npm audit --omit=dev`, 2026-10-28)
 
@@ -104,6 +104,39 @@ Measured in a private build on 2026-10-28 (headless Chromium at 390x844, encoded
 
 The first-load figure moves with the stage, not the wallet code: the invariant that matters is asserted by the Playwright spec on every run at 320, 390 and desktop. No script fetched before the wallet key is tapped contains `eip6963:announceProvider` (the picker) or `w3m-modal` (the relay), the first one fetched after the wallet key does carry the picker, and the first ones fetched after "Other wallets" carry the relay. The spike (a throwaway Next app with the same library, before this build) measured the first load as identical with and without the library (134,861 B against 135,016 B on route pages) and 501,828 B in 26 files after the click; the smaller figure here is this build's chunk grouping and the wallet list not rendering with the relay hosts blocked, so use roughly 375 to 500 KB gzip as the order of magnitude.
 
+## Build gate
+
+The Reown and WalletConnect packages are part of the build only when `NEXT_PUBLIC_REOWN_PROJECT_ID` is set at build time (security review SEC-06: the licence obligations, section 2 of both licences, start when the code is distributed, so they now start when the owner sets the id, not at the first deploy). Three parts make that true, and each one is needed (found with probe builds of a minimal Next app with the same library, before the real builds below):
+
+1. `next.config.ts` defines `env: { NEXT_PUBLIC_REOWN_PROJECT_ID: (process.env.NEXT_PUBLIC_REOWN_PROJECT_ID ?? "").trim() }`. An unset `NEXT_PUBLIC_` variable is not a build-time constant, so without this define the import stays in the output (probe: 75 chunk files, 3.2 MB, library present). Trimming gives the same "whitespace counts as unset" rule as `relayConfigured`.
+2. `lib/auth/wallet/relay.ts` reads it as the literal `process.env.NEXT_PUBLIC_REOWN_PROJECT_ID` (a helper or a variable cannot be folded) in an `if`.
+3. The `import("@reown/appkit-universal-connector")` is INSIDE the `if` block, with the failure after it. Putting the throw first (`if (!id) throw ...;` then the import) folds the check but still bundles the library, because Turbopack drops only the code of a branch it knows is dead, not the code after an unconditional throw (probe: the guard became `throw Error(...)`, the 75 chunk files stayed). With all three the probe built 7 files, 592 KB, and none contained the library.
+
+When the id is unset, `createRelay` rejects with `relay_not_configured` (the importer never reaches the library), which the relay session reports as `wallet_library_failed`, the same path as a chunk that fails to load. The picker never offers "Other wallets" in that state, so this path is a guard, not something a visitor reaches. `relay.test.ts` asserts that with the variable blank the library module is never evaluated, and that with it set the library is loaded and started with the options.
+
+Two real builds of this tree from one private snapshot, keyless (no `.env*` file, `CONVEX_DEPLOY_KEY=""`, no Supabase variables), `npx next build` with `nice -n 10`, one after the other, 2026-10-28:
+
+| | id unset | id set (dummy 32-hex) |
+|---|---|---|
+| files in `.next/static` | 78, 2,711,744 B | 148, 5,297,237 B |
+| chunks containing `w3m-modal` | 0 | 2 |
+| chunks containing the library's own hosts or markup (`w3m-modal`, `api.web3modal`, `relay.walletconnect`, `pulse.walletconnect`) | 0 | 4 |
+| chunks matching `w3m-modal\|@reown\|walletconnect\|WalletConnect\|appkit` | 2 (our own text, below) | 10 (325,442 B gzip together) |
+| `/login` first load (`scripts/auth-bundle-size.mjs`, mobile user agent) | 13 scripts, 213,782 B gzip, 689,433 B raw | 13 scripts, 214,202 B gzip, 690,273 B raw |
+| `--forbid w3m-modal,w3m_,wc@2,walletconnect.org,walletconnect.com,eip155:1` | not run | passes: none in the first load |
+
+The two chunks that match when the id is unset hold our text, not the library: the copy in `lib/auth/wallet/messages.ts` ("Connects through WalletConnect, a third-party service." and the Reown licence notice and links, in a first-load chunk) and `relay.ts` with its storage-key pattern (`wc@2|@appkit|WALLETCONNECT_`), the database name `WALLET_CONNECT_V2_INDEXED_DB` and the `--apkt-` theme variable names (in the lazy wallet chunk, which also carries the rejecting `createRelay`). The copy only renders when the entry shows, so it is harmless, but a `--forbid` list with `reown` or `appkit` fails against this tree for that reason, whatever the id (the first-load chunk carries the notice); forbid `w3m-modal` and the hosts instead. `npm run build:e2e` sets a dummy id, so the Playwright build has the relay chunks and the spec's "no relay script before the tap" check stays meaningful. Commands:
+
+```bash
+rsync -a --exclude node_modules --exclude .next --exclude .git --exclude '.env*' ./ /tmp/swc-gater/ && cp -al node_modules /tmp/swc-gater/node_modules
+cd /tmp/swc-gater && CONVEX_DEPLOY_KEY="" nice -n 10 npx next build            # id unset
+rg -l "w3m-modal|@reown|walletconnect|WalletConnect|appkit" .next/static           # two text-only chunks
+CONVEX_DEPLOY_KEY="" NEXT_PUBLIC_REOWN_PROJECT_ID=0123456789abcdef0123456789abcdef nice -n 10 npx next build   # id set
+npx next start -p 3590 &  node scripts/auth-bundle-size.mjs --base http://127.0.0.1:3590 --route /login --forbid "w3m-modal,w3m_,wc@2,walletconnect.org,walletconnect.com,eip155:1"
+```
+
+Changing the id later needs a rebuild in both directions: setting it adds the chunks, and clearing it takes them out again.
+
 ## Relay
 
 `lib/auth/wallet/relay.ts` is the only file that names the library, and only through a dynamic import. `relay-session.ts` is the framework-free two-tap state machine, `components/auth/wallet/WalletRelay.tsx` the hook and the three small screens, and `WalletPicker.tsx` the owner of the step state.
@@ -143,7 +176,7 @@ Not built. The safe bridge is a Next route that verifies the signature (EIP-1271
 
 ## Owner steps
 
-1. **Reown (only for "Other wallets"):** create a free web-app project at dashboard.reown.com; add `www.spectrumweb.co` and your preview pattern to its allowed domains (without it the wallet list answers 403; `localhost` is always allowed); set `NEXT_PUBLIC_REOWN_PROJECT_ID` in Vercel for Production and Preview and redeploy (it is inlined at build time). Until it is set the button is hidden.
+1. **Reown (only for "Other wallets"):** first settle the licence decision (step 2): the Reown and WalletConnect code is not in the build, and so is not distributed, until the id is set ("Build gate"). Then create a free web-app project at dashboard.reown.com; add `www.spectrumweb.co` and your preview pattern to its allowed domains (without it the wallet list answers 403; `localhost` is always allowed); set `NEXT_PUBLIC_REOWN_PROJECT_ID` in Vercel for Production and Preview and redeploy (it is read at build time, so the redeploy is what adds the library). Until it is set the button is hidden and the library is not built.
 2. **Accept the licence terms** (see Licence): decide whether the notice and licence copy belong on the About page as well as beside the button (they are beside the button now), confirm the logo and branding position with Reown, and accept the 500 monthly authenticated users and 2.5M calls thresholds (the Starter plan is free to that point and may pause at its limit; unverified).
 3. **Privacy page:** done in `lib/legal.ts` (privacy policy, "Who we share it with"): WalletConnect (Reown) for "Other wallets" and Cloudflare Turnstile for bot protection when it is switched on are named. Review the wording.
 4. Supabase dashboard (read-only check): Web3 Ethereum and Solana enabled; `https://www.spectrumweb.co/**` in the redirect allow-list; consider `rate_limit_web3` (30 per 5 minutes per IP; carriers share IPs).

@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { clearRelayStorage, connectError, createRelayLoader, relayConfigured, shortAddress, type ClearDeps, type RelayImporter, type RelayOptions } from "./relay";
+import { clearRelayStorage, connectError, createRelay, createRelayLoader, relayConfigured, shortAddress, type ClearDeps, type RelayImporter, type RelayOptions } from "./relay";
+
+// The library is replaced so loading it is observable: the factory runs only when something imports it.
+const library = vi.hoisted(() => ({ evaluated: vi.fn(), init: vi.fn() }));
+vi.mock("@reown/appkit-universal-connector", () => {
+  library.evaluated();
+  return { UniversalConnector: { init: library.init } };
+});
 
 const ADDRESS = "0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B";
 const OPTIONS: RelayOptions = {
@@ -222,5 +229,22 @@ describe("createRelayLoader", () => {
       expect([...data.keys()]).toEqual(["keep"]);
       expect(deleted).toEqual(["WALLET_CONNECT_V2_INDEXED_DB"]);
     });
+  });
+});
+
+describe("createRelay", () => {
+  it("never loads the library when no project id was configured at build time", async () => {
+    vi.stubEnv("NEXT_PUBLIC_REOWN_PROJECT_ID", "");
+    await expect(createRelay(OPTIONS)).rejects.toThrow("relay_not_configured");
+    expect(library.evaluated).not.toHaveBeenCalled();
+    expect(library.init).not.toHaveBeenCalled();
+  });
+
+  it("loads the library and starts it with the options once a project id is configured", async () => {
+    vi.stubEnv("NEXT_PUBLIC_REOWN_PROJECT_ID", OPTIONS.projectId);
+    library.init.mockRejectedValueOnce(new Error("stop here"));
+    await expect(createRelay(OPTIONS)).rejects.toThrow("stop here");
+    expect(library.evaluated).toHaveBeenCalledTimes(1);
+    expect(library.init).toHaveBeenCalledWith(expect.objectContaining({ projectId: OPTIONS.projectId }));
   });
 });
