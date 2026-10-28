@@ -1103,16 +1103,16 @@ export const agents: { title: string; headline: string; intro: string; items: Ag
       channel: "Face-to-face",
       status: "Live on booked calls",
       definition:
-        "Ming is the face-to-face agent: a Tavus persona in an embedded video room on this site, live on booked calls. Ming works from the Ming knowledge base with thirteen fixed tools, twelve during the call and one after it. The attendee receives the Build Plan PDF by email after the call.",
+        "Ming is the face-to-face agent: a Tavus persona in an embedded video room on this site, live on booked calls. Ming works from the Ming knowledge base with thirteen fixed tools, twelve during the call and one after it. When a catalogue plan is saved on the draft, the attendee receives the Build Plan PDF by email after the call; otherwise Ove follows up in writing.",
       architecture: [
         "Tavus persona in an embedded video room on the site",
         "Knowledge from the Ming knowledge base",
         "Thirteen fixed tools: twelve during the call, from plan lookup to recall",
         "One tool after the call: the intro-call recap",
-        "Build Plan PDF emailed to the attendee, with a blind copy to Ove",
+        "Build Plan PDF emailed to the attendee when a catalogue plan is saved, with a blind copy to Ove",
       ],
       buildPlan:
-        "Ming drafts one build plan from the catalogue of ten plan ids, and the Build Plan PDF follows by email. This build plan is a draft, not a commitment. Ove confirms the plan in writing.",
+        "Ming drafts one build plan from the catalogue of ten plan ids. When a catalogue plan is saved, the Build Plan PDF follows by email; otherwise Ove follows up in writing. This build plan is a draft, not a commitment. Ove confirms the plan in writing.",
     },
     {
       slug: "aimee",
@@ -1126,11 +1126,11 @@ export const agents: { title: string; headline: string; intro: string; items: Ag
         "Fixed checklist: outcome, users, current state, data and integrations, constraints, first release, timing and who decides",
         "Hard rules: no prices, dates or commitments",
         "Six tools: plan lookup, shape comparison, beat capture, read-back, draft confirmation and plan text",
-        "Plan link texted when a call ends, only if the caller opted in; otherwise Ove follows up in writing",
+        "Plan link texted when a call ends only if the caller opted in and a catalogue plan is saved; otherwise Ove follows up in writing",
         "Live phone calls and SMS (pending owner sign-off)",
       ],
       buildPlan:
-        "Aimee drafts one build plan from the same catalogue of ten plan ids, and the plan link is texted when the call ends only to callers who opted in to plan texts. This build plan is a draft, not a commitment. Ove confirms the plan in writing.",
+        "Aimee drafts one build plan from the same catalogue of ten plan ids. The plan link is texted when the call ends only to callers who opted in and have a saved catalogue plan; otherwise Ove follows up in writing. This build plan is a draft, not a commitment. Ove confirms the plan in writing.",
     },
     {
       slug: "karen",

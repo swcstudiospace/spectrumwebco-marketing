@@ -21,3 +21,10 @@ describe("phone voice agent", () => {
     expect(search && "vector_store_ids" in search && search.vector_store_ids.includes("col_1")).toBe(true);
   });
 });
+
+  it("only promises a plan text when a catalogue plan is saved", () => {
+    const text = voiceAgentInstructions("Ada", "hiring");
+    expect(text).toContain("catalogue plan id was saved");
+    expect(text).toContain("Recruiting, Social Narratives");
+    expect(text).toMatch(/send_plan_text only for a caller who agreed to plan texts and has a saved catalogue plan id/);
+  });

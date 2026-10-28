@@ -843,24 +843,29 @@ export const sweep = internalMutation({
       });
       await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "attendee-pdf" });
     }
-    // Post-email Build Plan link text retry: meetings whose attendee email
-    // landed — buildPlanPdfSentAt set, or the WR-01 ambiguity record
+    // Build Plan link text retry: meetings whose attendee email landed —
+    // buildPlanPdfSentAt set, or the WR-01 ambiguity record
     // (buildPlanPdfError "sent_unconfirmed", which is only ever written after
-    // the mail landed) — but whose plan link text is unsent (planSmsSentAt
-    // unset, and no in-call `sms:plan` in resourcesSent) get their own
-    // bounded retry through the `plan-sms` notify kind, which texts only and
-    // never resends the email. Bounded by attempts and age (never texts a
-    // visitor days later); quiet hours and permanent ineligibility (STOP, no
-    // `plan` consent, budget already used) hold without consuming an attempt
-    // — the next sweep schedules again. The consent/budget pre-checks mirror
-    // the send path, which re-reads and stays the source of truth.
+    // the mail landed) — or phone-only meetings marked by phoneCallId, but
+    // whose plan link text is unsent (planSmsSentAt unset, and no in-call
+    // `sms:plan` in resourcesSent) get their own bounded retry through the
+    // `plan-sms` notify kind, which texts only and never resends the email.
+    // Bounded by attempts and age (never texts a visitor days later); quiet
+    // hours and permanent ineligibility (STOP, no `plan` consent, budget
+    // already used) hold without consuming an attempt — the next sweep
+    // schedules again. The consent/budget pre-checks mirror the send path,
+    // which re-reads and stays the source of truth.
     for (const m of completed) {
       // The email landed when it was marked sent, or when the WR-01 ambiguity
       // record says so — pinned to "sent_unconfirmed", the only value ever
       // written after the mail landed, so a future error value can never earn
       // the text for an email that never went out.
+      // Phone-call meetings never get the attendee email; phoneCallId marks
+      // voice origin the same way the plan-sms notify route does, so those
+      // call-end texts stay on the sweep when a quiet-hours hold races past.
       const emailLanded = Boolean(m.buildPlanPdfSentAt) || m.buildPlanPdfError === "sent_unconfirmed";
-      if (!emailLanded || m.planSmsSentAt) continue;
+      const voiceOrigin = Boolean(m.phoneCallId);
+      if ((!emailLanded && !voiceOrigin) || m.planSmsSentAt) continue;
       if ((m.resourcesSent ?? []).includes("sms:plan")) continue;
       if (!m.draft?.planId || !m.phone) continue;
       // Exhausted retries also skip before any lookup below.

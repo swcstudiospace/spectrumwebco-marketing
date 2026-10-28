@@ -184,3 +184,15 @@ describe("callContext channels", () => {
     expect(voice).not.toContain("presentation skill may also show a chapter slide");
   });
 });
+
+describe("Social Narratives track status", () => {
+  it("tells Ming the service is live, not coming soon", () => {
+    const text = callContext({
+      ...visit,
+      topic: "Social Narratives interest",
+      channel: "room",
+    });
+    expect(text).toMatch(/Social Narratives\. Live monthly service/);
+    expect(text).not.toMatch(/coming soon/i);
+  });
+});

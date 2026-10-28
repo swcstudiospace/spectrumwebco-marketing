@@ -194,6 +194,27 @@ export const claimOutbound = mutation({
   },
 });
 
+// Hold a call-end plan text until the next allowed Sydney window. nextSmsWindow
+// returns `now` when the window is open, so one path covers immediate send and
+// overnight hold. sendPlanLinkText rechecks at delivery and calls this again
+// when a race crosses 20:00 after scheduling, so the text cannot vanish.
+async function enqueuePlanSms(ctx: MutationCtx, meetingId: string, now = Date.now()) {
+  const id = ctx.db.normalizeId("meetings", meetingId);
+  if (!id || !(await ctx.db.get(id))) return { ok: false as const, at: null as number | null };
+  const at = nextSmsWindow(now);
+  if (at === null) return { ok: false as const, at: null };
+  await ctx.scheduler.runAt(at, notifyRef, { id, kind: "plan-sms" });
+  return { ok: true as const, at };
+}
+
+export const schedulePlanSms = mutation({
+  args: { secret: v.string(), meetingId: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    return enqueuePlanSms(ctx, args.meetingId);
+  },
+});
+
 export const finishOutbound = mutation({
   args: { secret: v.string(), meetingId: v.string(), status: v.union(v.literal("failed"), v.literal("ended")) },
   handler: async (ctx, args) => {
@@ -203,19 +224,7 @@ export const finishOutbound = mutation({
       await ctx.db.patch(row._id, { status: args.status, updatedAt: Date.now() });
     }
     // Schedule only: sendPlanLinkText enforces consent, quiet hours, SMS budget and once-only when the notify runs.
-    if (args.status === "ended") {
-      const id = ctx.db.normalizeId("meetings", args.meetingId);
-      if (id && (await ctx.db.get(id))) {
-        const now = Date.now();
-        if (quietNow(now)) {
-          // Held until the next 08:00 Sydney; one scheduled attempt, no retry loop.
-          const at = nextSmsWindow(now);
-          if (at !== null) await ctx.scheduler.runAt(at, notifyRef, { id, kind: "plan-sms" });
-        } else {
-          await ctx.scheduler.runAfter(0, notifyRef, { id, kind: "plan-sms" });
-        }
-      }
-    }
+    if (args.status === "ended") await enqueuePlanSms(ctx, args.meetingId);
     return { ok: true as const };
   },
 });

@@ -301,7 +301,17 @@ export async function sendPlanLinkText(meeting: Meeting): Promise<void> {
       return;
     }
     if (!smsAllowed(consent, "plan")) return;
-    if (smsQuietHours()) return;
+    // Delivery-time quiet check: a call ending just before 20:00 Sydney can
+    // schedule an immediate notify that then lands after quiet hours start.
+    // Hold until the next window instead of returning silently — the sweep
+    // also skips phone-only meetings without buildPlanPdfSentAt, so a silent
+    // return here would lose the text overnight.
+    if (smsQuietHours()) {
+      await convexCall("mutation", "voice:schedulePlanSms", { secret, meetingId: m._id }).catch((err) =>
+        console.error("meeting plan sms quiet hold failed", { hop: "plan-sms-quiet-hold", id: meeting._id, error: errorName(err) }),
+      );
+      return;
+    }
     if ((m.resourcesSent ?? []).filter((entry) => entry.startsWith("sms:")).length >= SMS_MAX_PER_CALL) return;
     const token = m.cardToken ?? "";
     if (!/^[a-f0-9]{32}$/.test(token)) return;

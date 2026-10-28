@@ -82,6 +82,11 @@ const releaseRoom = makeFunctionReference<"mutation", Record<string, unknown>, n
 const roomInfo = makeFunctionReference<"query", { token: string }, Record<string, unknown> | null>("room:roomInfo");
 const buildPlanForToken = makeFunctionReference<"query", { token: string }, Record<string, unknown> | null>("meetings:buildPlanForToken");
 const finishOutbound = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean }>("voice:finishOutbound");
+const schedulePlanSms = makeFunctionReference<
+  "mutation",
+  Record<string, unknown>,
+  { ok: boolean; at: number | null }
+>("voice:schedulePlanSms");
 
 const SECRET = "test-secret";
 const HOUR = 3_600_000;
@@ -791,6 +796,37 @@ describe("meetings", () => {
     await t.mutation(sweep, {});
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     expect(notifyBodies()).toContainEqual({ id: ids[ids.length - 1], kind: "plan-sms" });
+  });
+
+  it("sweep retries plan-sms for phone-only meetings without an attendee email", async () => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const t = convexTest(schema, modules);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: Date.now(),
+        confirmedAt: Date.now(),
+        kinds: ["invite", "plan"],
+        stopped: false,
+        updatedAt: Date.now(),
+      });
+    });
+    const res = await t.action(book, { ...now() });
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, {
+        status: "completed",
+        phone: "0412 345 678",
+        phoneCallId: "CA-voice-1",
+        smsOptIn: true,
+        draft: { planId: "video-intake", goal: "Shape the intake flow" },
+        // No buildPlanPdfSentAt: phone-only path.
+      });
+    });
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id: res.id, kind: "plan-sms" });
   });
 
   it("sweep never schedules a plan text without this booking's opt-in", async () => {
@@ -2252,5 +2288,19 @@ describe("voice call end", () => {
     vi.advanceTimersByTime(10 * 3_600_000);
     await t.finishInProgressScheduledFunctions();
     expect(notifyBodies()).toEqual([]);
+  });
+
+  it("schedulePlanSms holds until 08:00 Sydney the same way call-end does", async () => {
+    vi.setSystemTime(new Date("2026-10-09T12:00:00Z"));
+    const { t, id } = await liveCall();
+    const res = await t.mutation(schedulePlanSms, { secret: SECRET, meetingId: id });
+    expect(res.ok).toBe(true);
+    expect(res.at).toBeGreaterThan(Date.now());
+    vi.advanceTimersByTime(9 * 3_600_000 - 1);
+    await t.finishInProgressScheduledFunctions();
+    expect(notifyBodies()).toEqual([]);
+    vi.advanceTimersByTime(1);
+    await t.finishInProgressScheduledFunctions();
+    expect(notifyBodies()).toEqual([{ id, kind: "plan-sms" }]);
   });
 });
