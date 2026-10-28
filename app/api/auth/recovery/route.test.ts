@@ -128,6 +128,60 @@ describe("POST /api/auth/recovery", () => {
     expect(log).not.toHaveBeenCalled();
   });
 
+  describe("body size", () => {
+    // An address padded with spaces inside the JSON string, so the body is exactly `size` bytes.
+    const json = (size: number) => {
+      const frame = JSON.stringify({ email: EMAIL });
+      return frame.slice(0, -2) + " ".repeat(size - frame.length) + frame.slice(-2);
+    };
+
+    it("refuses a body over 1 KiB with a bodyless 413 and sends no mail", async () => {
+      const res = await post(json(1025));
+      expect(res.status).toBe(413);
+      expect(await res.text()).toBe("");
+      await flush();
+      expect(mocks.after).toHaveLength(0);
+      expect(mocks.generateLink).not.toHaveBeenCalled();
+      expect(mocks.resetPasswordForEmail).not.toHaveBeenCalled();
+    });
+
+    it("accepts a body of exactly 1 KiB", async () => {
+      const body = json(1024);
+      expect(new TextEncoder().encode(body)).toHaveLength(1024);
+      const res = await post(body);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ ok: true });
+      await flush();
+      expect(mocks.mailPasswordRecovery).toHaveBeenCalledWith(EMAIL, LINK);
+    });
+
+    it("refuses a chunked body with no content-length once it passes the limit", async () => {
+      client += 1;
+      const chunk = new TextEncoder().encode(" ".repeat(600));
+      let sent = 0;
+      const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          sent += 1;
+          if (sent > 10) return controller.close();
+          controller.enqueue(chunk);
+        },
+      });
+      const res = await POST(
+        new Request("https://preview-abc.vercel.app/api/auth/recovery", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-forwarded-for": `198.51.100.${client}` },
+          body,
+          duplex: "half",
+        } as RequestInit),
+      );
+      expect(res.status).toBe(413);
+      // The read stops at the first chunk past the limit rather than draining the stream.
+      expect(sent).toBeLessThan(10);
+      await flush();
+      expect(mocks.after).toHaveLength(0);
+    });
+  });
+
   it("logs a failed send with a fixed code and no address, link or secret, and still answers { ok: true }", async () => {
     mocks.mailPasswordRecovery.mockResolvedValue(false);
     const res = await post({ email: EMAIL });

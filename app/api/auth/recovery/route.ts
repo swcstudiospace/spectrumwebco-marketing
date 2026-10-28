@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { after, NextResponse } from "next/server";
+import { readBoundedText } from "@/lib/auth/core/body";
 import { authLog, refId } from "@/lib/auth/core/log";
 import { createLimiter } from "@/lib/auth/core/rate-limit";
 import { origin } from "@/lib/http";
@@ -12,7 +13,9 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const WINDOW_MS = 10 * 60_000;
 const MAX_PER_WINDOW = 5;
 const MAX_TRACKED = 5000;
+const MAX_BODY_BYTES = 1024;
 
+// The limiter runs first so a client cannot use oversized bodies to dodge its quota; a refused request reads nothing.
 const limited = createLimiter({ windowMs: WINDOW_MS, max: MAX_PER_WINDOW, maxTracked: MAX_TRACKED });
 
 // The note is fixed text: never the address, the link or the provider's error message.
@@ -58,7 +61,15 @@ export async function POST(req: Request) {
     // header, and the mail is sent from our domain with a real recovery link.
     const base = origin(req);
 
-    const body = (await req.json().catch(() => null)) as { email?: unknown } | null;
+    // An address is at most 254 characters, so 1 KiB leaves room for the JSON around it and nothing more.
+    const read = await readBoundedText(req, MAX_BODY_BYTES);
+    if (!read.ok) return new Response(null, { status: 413 });
+    let body: { email?: unknown } | null = null;
+    try {
+      body = JSON.parse(read.text) as { email?: unknown } | null;
+    } catch {
+      // Not JSON: answered like any other bad address.
+    }
     const email = typeof body?.email === "string" ? body.email.trim() : "";
     // The answer is always { ok: true }, even for a bad address or a failed send: telling callers whether an
     // account exists would let anyone enumerate members. Failures go to the log instead.
