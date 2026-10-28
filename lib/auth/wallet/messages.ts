@@ -1,10 +1,9 @@
-import { auth } from "@/lib/content";
 import type { AuthMessage } from "../core/types";
 import type { WalletCode } from "./codes";
 
 export const walletMessages: Record<WalletCode, AuthMessage> = {
   no_wallet_detected: {
-    text: auth.states.noWallet,
+    text: "We couldn’t find a wallet on this page. Open it in your wallet app’s browser, or choose another wallet.",
     tone: "error",
     action: { kind: "open_wallet", label: "Open in your wallet app" },
     retryable: false,
@@ -45,6 +44,12 @@ export const walletMessages: Record<WalletCode, AuthMessage> = {
     action: { kind: "retry", label: "Try again" },
     retryable: true,
   },
+  device_clock_off: {
+    text: "Your phone’s date or time looks wrong, so we couldn’t check the sign-in. Check that they are set automatically, then try again.",
+    tone: "error",
+    action: { kind: "retry", label: "Try again" },
+    retryable: true,
+  },
   wallet_server_failed: {
     text: "We couldn’t finish the wallet sign-in. Try again in a moment.",
     tone: "error",
@@ -64,3 +69,25 @@ export const walletMessages: Record<WalletCode, AuthMessage> = {
     retryable: true,
   },
 };
+
+// The "Other wallets" catch-all runs through a third party: it sends the wallet list requests and some usage
+// events to WalletConnect's servers whether or not our analytics switch is off, so the screen says so.
+export const relayCopy = {
+  open: "Other wallets",
+  notice: "Connects through WalletConnect, a third-party service.",
+  // Both licences (@reown/appkit and @walletconnect/core) require this exact notice, and a copy of the licence,
+  // where the product shows its notices; public/licenses holds the verbatim copies. Reown's logo and branding
+  // (also required) are not bundled: see docs/auth/wallets.md.
+  licenceNotice: "Portions © 2025 Reown, Inc. All Rights Reserved.",
+  licenceLabel: "Licences:",
+  licences: [
+    { label: "Reown AppKit", href: "/licenses/reown-appkit-license.md" },
+    { label: "WalletConnect", href: "/licenses/walletconnect-community-license.md" },
+  ],
+  signIn: "Sign in",
+  signInAgain: "Sign in again",
+  // The sheet is closed while the wallet list is open, so the one live line says what to do.
+  listOpen: "Choose your wallet from the list, then approve the connection.",
+  lost: "Your wallet connection didn’t survive the trip to the app. Sign in again, then return to this page in your browser.",
+  signInAs: (account: string) => `Sign in as ${account}`,
+} as const;

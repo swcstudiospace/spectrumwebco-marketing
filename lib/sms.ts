@@ -170,6 +170,9 @@ export async function sendSms(to: string, message: string, config: SmsConfig, ke
         authorization: `Basic ${btoa(`${config.accountSid}:${config.authToken}`)}`,
         "content-type": "application/x-www-form-urlencoded",
         accept: "application/json",
+        // Twilio documents no idempotency header for POST /Messages (its error 20500 page says sending an SMS is not
+        // idempotent); I-Twilio-Idempotency-Token is one Twilio sends on webhooks, not one it reads. This is sent for
+        // the providers that honour it and is expected to be ignored by Twilio: do not rely on it to stop a duplicate.
         ...(key ? { "idempotency-key": key } : {}),
       },
       body: new URLSearchParams({ To: toNumber, From: fromNumber, Body: message }).toString(),

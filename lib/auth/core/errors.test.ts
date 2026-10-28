@@ -47,7 +47,6 @@ describe("catalog", () => {
   it("reuses the existing login copy by reference", () => {
     expect(authMessages.unexpected.text).toBe(auth.states.failed);
     expect(authMessages.not_configured.text).toBe(auth.states.unavailable);
-    expect(authMessages.no_wallet_detected.text).toBe(auth.states.noWallet);
     expect(authMessages.invalid_phone.text).toBe(auth.states.phoneFormat);
   });
 

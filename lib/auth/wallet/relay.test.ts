@@ -1,0 +1,226 @@
+import { describe, expect, it, vi } from "vitest";
+import { clearRelayStorage, connectError, createRelayLoader, relayConfigured, shortAddress, type ClearDeps, type RelayImporter, type RelayOptions } from "./relay";
+
+const ADDRESS = "0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B";
+const OPTIONS: RelayOptions = {
+  projectId: "0123456789abcdef0123456789abcdef",
+  origin: "https://www.spectrumweb.co",
+  pageUrl: "https://www.spectrumweb.co/login?next=%2Faccount&wallet=1",
+  themeVariables: { "--apkt-accent": "#7137ea", "--apkt-font-family": "inherit", "--apkt-z-index": 150 },
+};
+
+type Session = { namespaces: Record<string, { accounts: string[] }> };
+const session = (address = ADDRESS, chain = "eip155:1"): Session => ({ namespaces: { eip155: { accounts: [`${chain}:${address}`] } } });
+
+function storageOf(initial: Record<string, string>) {
+  const data = new Map(Object.entries(initial));
+  const storage: ClearDeps["storage"] = {
+    get length() {
+      return data.size;
+    },
+    key: (index) => [...data.keys()][index] ?? null,
+    removeItem: (key) => void data.delete(key),
+  };
+  return { storage, data };
+}
+
+function indexedDbOf(outcome: "success" | "error" | "blocked" | "throws") {
+  const deleted: string[] = [];
+  const indexedDB: ClearDeps["indexedDB"] = {
+    deleteDatabase(name) {
+      if (outcome === "throws") throw new Error("denied");
+      deleted.push(name);
+      const request: IDBOpenDBRequest = {} as IDBOpenDBRequest;
+      queueMicrotask(() => request[outcome === "success" ? "onsuccess" : outcome === "error" ? "onerror" : "onblocked"]?.(new Event("x") as never));
+      return request;
+    },
+  };
+  return { indexedDB, deleted };
+}
+
+describe("relayConfigured", () => {
+  it("needs a non-blank project id", () => {
+    expect(relayConfigured(undefined)).toBe(false);
+    expect(relayConfigured("")).toBe(false);
+    expect(relayConfigured("  \n")).toBe(false);
+    expect(relayConfigured(OPTIONS.projectId)).toBe(true);
+  });
+});
+
+describe("clearRelayStorage", () => {
+  it("removes the library's keys and nothing else, and deletes the WalletConnect database", async () => {
+    const { storage, data } = storageOf({
+      "wc@2:client:0.3:session": "x",
+      "@appkit/connection_status": "x",
+      "@appkit-wallet/SOCIAL_USERNAME": "x",
+      WALLETCONNECT_DEEPLINK_CHOICE: "x",
+      "auth.flow.v1": "keep",
+      "sb-ref-auth-token": "keep",
+      theme: "keep",
+    });
+    const { indexedDB, deleted } = indexedDbOf("success");
+    await clearRelayStorage({ storage, indexedDB });
+    expect([...data.keys()].sort()).toEqual(["auth.flow.v1", "sb-ref-auth-token", "theme"]);
+    expect(deleted).toEqual(["WALLET_CONNECT_V2_INDEXED_DB"]);
+  });
+
+  it("clears the browser's own storage when called with no argument, as sign-out does", async () => {
+    const { storage, data } = storageOf({ "wc@2:client:0.3:session": "x", "sb-ref-auth-token": "keep" });
+    const { indexedDB, deleted } = indexedDbOf("success");
+    vi.stubGlobal("localStorage", storage);
+    vi.stubGlobal("indexedDB", indexedDB);
+    try {
+      await clearRelayStorage();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect([...data.keys()]).toEqual(["sb-ref-auth-token"]);
+    expect(deleted).toEqual(["WALLET_CONNECT_V2_INDEXED_DB"]);
+  });
+
+  it.each(["error", "blocked", "throws"] as const)("does not hang when the database delete is %s", async (outcome) => {
+    const { storage } = storageOf({});
+    await expect(clearRelayStorage({ storage, indexedDB: indexedDbOf(outcome).indexedDB })).resolves.toBeUndefined();
+  });
+});
+
+describe("connectError", () => {
+  it("puts the WalletConnect rejection code back", () => {
+    expect(connectError(new Error("Error connecting to wallet: User rejected."))).toMatchObject({ code: 5000 });
+  });
+
+  it("marks an expired proposal as a timer", () => {
+    expect(connectError(new Error("Error connecting to wallet: Proposal expired")).name).toBe("TimeoutError");
+  });
+
+  it("leaves anything else as it was", () => {
+    const original = new Error("boom");
+    expect(connectError(original)).toBe(original);
+    expect(connectError("text")).toBeInstanceOf(Error);
+  });
+});
+
+describe("shortAddress", () => {
+  it("shows the start and the end of an address", () => {
+    expect(shortAddress(ADDRESS)).toBe("0xAb58…eC9B");
+  });
+
+  it("never echoes anything that is not an address", () => {
+    expect(shortAddress("not an address")).toBe("your account");
+    expect(shortAddress("")).toBe("your account");
+  });
+});
+
+function fakeConnector(overrides: { stored?: Session[]; current?: Session; connect?: () => Promise<{ session: Session }> } = {}) {
+  const calls: string[] = [];
+  const connector = {
+    appKit: { close: vi.fn(async () => void calls.push("close")) },
+    provider: { session: overrides.current, client: { session: { getAll: () => overrides.stored ?? [] } } },
+    connect: overrides.connect ?? vi.fn(async () => ({ session: session() })),
+    disconnect: vi.fn(async () => void calls.push("disconnect")),
+    request: vi.fn(async () => `0x${"b".repeat(130)}`),
+  };
+  return { connector, calls };
+}
+
+type Init = Awaited<ReturnType<RelayImporter>>["UniversalConnector"]["init"];
+
+function loaderWith(connector: ReturnType<typeof fakeConnector>["connector"], init = vi.fn<Init>(async () => connector)) {
+  const importer: RelayImporter = vi.fn(async () => ({ UniversalConnector: { init } }));
+  const { storage, data } = storageOf({ "wc@2:x": "1", keep: "1" });
+  const { indexedDB, deleted } = indexedDbOf("success");
+  return { importer, init, data, deleted, load: createRelayLoader(importer, () => ({ storage, indexedDB })) };
+}
+
+describe("createRelayLoader", () => {
+  it("builds one connector however many taps there are, so there is one wallet list", async () => {
+    const { connector } = fakeConnector();
+    const { load, importer, init } = loaderWith(connector);
+    const [first, second] = await Promise.all([load(OPTIONS), load(OPTIONS)]);
+    expect(await load(OPTIONS)).toBe(first);
+    expect(second).toBe(first);
+    expect(importer).toHaveBeenCalledTimes(1);
+    expect(init).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for Ethereum mainnet and personal_sign only, and tells the wallet where it is", async () => {
+    const { connector } = fakeConnector();
+    const { load, init } = loaderWith(connector);
+    await load(OPTIONS);
+    const config = init.mock.calls[0]?.[0];
+    if (!config) throw new Error("the connector was not initialised");
+    const redirect = (config.metadata as { redirect?: { universal?: string } }).redirect;
+    expect(config.projectId).toBe(OPTIONS.projectId);
+    expect(config.metadata.url).toBe(OPTIONS.origin);
+    expect(redirect?.universal).toBe(OPTIONS.pageUrl);
+    expect(config.networks).toHaveLength(1);
+    expect(config.networks[0]).toMatchObject({ namespace: "eip155", methods: ["personal_sign"] });
+    expect(config.networks[0]?.chains.map((chain) => chain.caipNetworkId)).toEqual(["eip155:1"]);
+    expect(config.modalConfig?.themeVariables).toEqual(OPTIONS.themeVariables);
+    expect(config.modalConfig?.features).toEqual({ email: false, socials: false, onramp: false, swaps: false, analytics: false });
+    expect(config.modalConfig?.enableWalletGuide).toBe(false);
+  });
+
+  it("forgets a failed load, so the next tap tries again", async () => {
+    const { connector } = fakeConnector();
+    const init = vi.fn<Init>().mockRejectedValueOnce(new Error("ChunkLoadError")).mockResolvedValue(connector);
+    const { load } = loaderWith(connector, init);
+    await expect(load(OPTIONS)).rejects.toThrow("ChunkLoadError");
+    await expect(load(OPTIONS)).resolves.toBeDefined();
+    expect(init).toHaveBeenCalledTimes(2);
+  });
+
+  describe("the relay", () => {
+    it("reads a session the wallet approved while the page was away, newest first", async () => {
+      const { connector } = fakeConnector({ stored: [session("0x1111111111111111111111111111111111111111"), session(ADDRESS)] });
+      const relay = await loaderWith(connector).load(OPTIONS);
+      expect(relay.restored()).toEqual({ address: ADDRESS, chainId: 1 });
+    });
+
+    it("prefers the provider's own session, and has none when nothing is stored", async () => {
+      const other = "0x2222222222222222222222222222222222222222";
+      expect((await loaderWith(fakeConnector({ current: session(other), stored: [session(ADDRESS)] }).connector).load(OPTIONS)).restored()?.address).toBe(other);
+      expect((await loaderWith(fakeConnector().connector).load(OPTIONS)).restored()).toBeNull();
+    });
+
+    it("ignores a session on another chain", async () => {
+      const relay = await loaderWith(fakeConnector({ stored: [session(ADDRESS, "eip155:137")] }).connector).load(OPTIONS);
+      expect(relay.restored()).toBeNull();
+    });
+
+    it("resolves connect with the approved account", async () => {
+      const relay = await loaderWith(fakeConnector().connector).load(OPTIONS);
+      await expect(relay.connect()).resolves.toEqual({ address: ADDRESS, chainId: 1 });
+    });
+
+    it("fails connect as an unsupported account when the wallet approved no Ethereum account", async () => {
+      const { connector } = fakeConnector({ connect: async () => ({ session: session(ADDRESS, "eip155:10") }) });
+      const relay = await loaderWith(connector).load(OPTIONS);
+      await expect(relay.connect()).rejects.toMatchObject({ walletCode: "unsupported_account" });
+    });
+
+    it("keeps the rejection code through the connector's own re-throw", async () => {
+      const { connector } = fakeConnector({ connect: async () => Promise.reject(new Error("Error connecting to wallet: User rejected.")) });
+      const relay = await loaderWith(connector).load(OPTIONS);
+      await expect(relay.connect()).rejects.toMatchObject({ code: 5000 });
+    });
+
+    it("sends personal_sign on mainnet and nothing else", async () => {
+      const { connector } = fakeConnector();
+      const relay = await loaderWith(connector).load(OPTIONS);
+      await relay.provider.request({ method: "personal_sign", params: ["0x68", ADDRESS] });
+      expect(connector.request).toHaveBeenCalledWith({ method: "personal_sign", params: ["0x68", ADDRESS] }, "eip155:1");
+    });
+
+    it("clears the list, the session and the stored keys, even when the wallet is slow to answer", async () => {
+      const { connector, calls } = fakeConnector();
+      connector.disconnect.mockRejectedValueOnce(new Error("no session"));
+      const { load, data, deleted } = loaderWith(connector);
+      await (await load(OPTIONS)).clear();
+      expect(calls).toEqual(["close"]);
+      expect(connector.disconnect).toHaveBeenCalledTimes(1);
+      expect([...data.keys()]).toEqual(["keep"]);
+      expect(deleted).toEqual(["WALLET_CONNECT_V2_INDEXED_DB"]);
+    });
+  });
+});

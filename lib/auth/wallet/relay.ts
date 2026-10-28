@@ -1,0 +1,204 @@
+import type { UniversalConnectorConfig } from "@reown/appkit-universal-connector";
+import { WalletFlowError } from "./errors";
+import type { EvmProvider } from "./evm";
+
+// The catch-all for wallets that cannot be opened by a link or found on the page: WalletConnect through Reown's
+// AppKit. It is only offered when the project id is configured (the same flag as core methods.relay). This file
+// is the ONLY place the library is named, and only through a dynamic import() made when the visitor taps
+// "Other wallets", so none of its ~500 KB (gzip) is in a script fetched before that tap.
+
+// Whitespace counts as unset, like a blank template value elsewhere in the app.
+export function relayConfigured(projectId: string | undefined): boolean {
+  return Boolean(projectId?.trim());
+}
+
+// Ethereum mainnet only, personal_sign only: Supabase needs an address and one signature, never a chain switch.
+const CHAIN_ID = 1;
+const CAIP_CHAIN = `eip155:${CHAIN_ID}`;
+
+export type RelayAccount = { address: string; chainId: number };
+
+export type Relay = {
+  // The account of a session that is already stored (a return from the wallet app, or a reload), else null.
+  restored: () => RelayAccount | null;
+  // Opens the wallet list and resolves once the wallet approved the connection.
+  connect: () => Promise<RelayAccount>;
+  // personal_sign over the session; guarded by evm.ts, so nothing but sign-in requests can pass.
+  provider: EvmProvider;
+  // Ends the session and removes everything the library stored.
+  clear: () => Promise<void>;
+};
+
+export type RelayOptions = {
+  projectId: string;
+  // The canonical site origin, shown to the wallet and used as the SIWE domain.
+  origin: string;
+  // The exact page the wallet should return to.
+  pageUrl: string;
+  themeVariables: Record<string, string | number>;
+};
+
+type SessionLike = { namespaces: Record<string, { accounts: string[] } | undefined> };
+
+// The slice of UniversalConnector this file uses. A structural type so a test can inject a fake without the library.
+type ConnectorLike = {
+  // Private in the library's types, public at run time: it is how the wallet list is closed without a session.
+  appKit?: { close: () => Promise<void> };
+  provider: {
+    session?: SessionLike;
+    client: { session: { getAll: () => SessionLike[] } };
+  };
+  connect: () => Promise<{ session: SessionLike }>;
+  disconnect: () => Promise<void>;
+  request: (args: { method: string; params?: unknown }, chain: string) => Promise<unknown>;
+};
+
+export type RelayImporter = () => Promise<{ UniversalConnector: { init: (config: UniversalConnectorConfig) => Promise<ConnectorLike> } }>;
+
+function accountOf(session: SessionLike | undefined): RelayAccount | null {
+  const first = session?.namespaces.eip155?.accounts.find((account) => account.startsWith(`${CAIP_CHAIN}:`));
+  const address = first?.split(":")[2];
+  return address ? { address, chainId: CHAIN_ID } : null;
+}
+
+// UniversalConnector.connect rethrows with only the message ("Error connecting to wallet: User rejected."), so the
+// WalletConnect error code is gone by the time it reaches us. The two cases a visitor causes are put back.
+export function connectError(error: unknown): Error {
+  const message = error instanceof Error ? error.message : "";
+  if (/rejected/i.test(message)) return Object.assign(new Error(message), { code: 5000 });
+  if (/expired|timed out|timeout/i.test(message)) return Object.assign(new Error(message), { name: "TimeoutError" });
+  return error instanceof Error ? error : new Error("wallet connection failed");
+}
+
+// What the library keeps in localStorage; its core state (keychain, sessions, pairings) is in IndexedDB.
+const STORAGE_KEYS = /^(wc@2|@appkit|WALLETCONNECT_)/;
+const INDEXED_DB_NAME = "WALLET_CONNECT_V2_INDEXED_DB";
+
+export type ClearDeps = {
+  storage: Pick<Storage, "length" | "key" | "removeItem">;
+  indexedDB: Pick<IDBFactory, "deleteDatabase">;
+};
+
+// Removes only what the library wrote. The database delete is queued by the browser until this page's own
+// connection closes, which the navigation after a sign-in does, so nothing here waits for it to finish.
+// Called with no argument it clears this browser's own storage, which is how sign-out uses it: a session a
+// closed tab left behind must not be offered to the next visitor on a shared device.
+export function clearRelayStorage(deps?: ClearDeps): Promise<void> {
+  const { storage, indexedDB } = deps ?? { storage: localStorage, indexedDB: globalThis.indexedDB };
+  const keys: string[] = [];
+  for (let index = 0; index < storage.length; index += 1) {
+    const key = storage.key(index);
+    if (key !== null && STORAGE_KEYS.test(key)) keys.push(key);
+  }
+  for (const key of keys) storage.removeItem(key);
+  return new Promise<void>((done) => {
+    try {
+      const request = indexedDB.deleteDatabase(INDEXED_DB_NAME);
+      request.onsuccess = request.onerror = request.onblocked = () => done();
+    } catch {
+      done();
+    }
+  });
+}
+
+function connectorConfig(options: RelayOptions): UniversalConnectorConfig {
+  // AppKit's Metadata type has no `redirect`; WalletConnect reads it from the object we hand over.
+  const metadata = {
+    name: "Spectrum Web Co",
+    description: "Sign in with a wallet",
+    url: options.origin,
+    icons: [`${options.origin}/icon.png`],
+    redirect: { universal: options.pageUrl },
+  };
+  return {
+    projectId: options.projectId,
+    metadata,
+    networks: [
+      {
+        namespace: "eip155",
+        chains: [
+          {
+            id: CHAIN_ID,
+            chainNamespace: "eip155",
+            caipNetworkId: CAIP_CHAIN,
+            name: "Ethereum",
+            nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+            rpcUrls: { default: { http: ["https://cloudflare-eth.com"] } },
+          },
+        ],
+        methods: ["personal_sign"],
+        events: ["accountsChanged", "chainChanged"],
+      },
+    ],
+    modalConfig: {
+      themeMode: "light",
+      themeVariables: options.themeVariables,
+      // Belt and braces: with no adapter there is no email, social, swap or on-ramp UI at all. Analytics stays
+      // partly on regardless (INITIALIZE and CONNECT_SUCCESS go to pulse.walletconnect.org); see docs/auth/wallets.md.
+      features: { email: false, socials: false, onramp: false, swaps: false, analytics: false },
+      enableWalletGuide: false,
+    },
+  };
+}
+
+function relayOf(connector: ConnectorLike, deps: ClearDeps): Relay {
+  return {
+    // provider.session is only set by connect() and at init; a session the wallet approved while this page was
+    // away lands in the sign client's store, so that is read as well (newest first).
+    restored: () => {
+      const stored = connector.provider.client.session.getAll();
+      return accountOf(connector.provider.session) ?? accountOf(stored[stored.length - 1]);
+    },
+    connect: async () => {
+      let session: SessionLike;
+      try {
+        ({ session } = await connector.connect());
+      } catch (thrown) {
+        throw connectError(thrown);
+      }
+      const account = accountOf(session);
+      if (!account) throw new WalletFlowError("unsupported_account");
+      return account;
+    },
+    provider: { request: (args) => connector.request(args, CAIP_CHAIN) },
+    clear: async () => {
+      // A wallet list left open (a timeout, a cancel) must not stay over the page.
+      await connector.appKit?.close().catch(() => undefined);
+      await connector.disconnect().catch(() => undefined);
+      await clearRelayStorage(deps);
+    },
+  };
+}
+
+// One connector, and so one AppKit modal element, per page: a second tap gets the same promise. A failed load
+// clears it, so a flaky connection can be retried without a reload.
+export function createRelayLoader(importer: RelayImporter, deps: () => ClearDeps) {
+  let cached: Promise<Relay> | null = null;
+  return (options: RelayOptions): Promise<Relay> => {
+    if (!cached) {
+      const loading = importer()
+        .then(({ UniversalConnector }) => UniversalConnector.init(connectorConfig(options)))
+        .then((connector) => relayOf(connector, deps()));
+      loading.catch(() => {
+        if (cached === loading) cached = null;
+      });
+      cached = loading;
+    }
+    return cached;
+  };
+}
+
+// The only import of the library in the app. Turbopack puts it, and everything it pulls in, in chunks that are
+// requested only when this runs. The cast is the one place the library's class meets our structural type.
+export const createRelay = createRelayLoader(
+  async () => {
+    const { UniversalConnector } = await import("@reown/appkit-universal-connector");
+    return { UniversalConnector: { init: async (config) => (await UniversalConnector.init(config)) as unknown as ConnectorLike } };
+  },
+  () => ({ storage: localStorage, indexedDB }),
+);
+
+// "0x12ab…ab34": enough to recognise the account, never the whole address.
+export function shortAddress(address: string): string {
+  return /^0x[0-9a-fA-F]{40}$/.test(address) ? `${address.slice(0, 6)}…${address.slice(-4)}` : "your account";
+}
