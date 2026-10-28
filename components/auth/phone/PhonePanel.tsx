@@ -21,7 +21,7 @@ import {
 } from "@/lib/auth/sms/otp";
 import { SMS_COUNTRIES, maskPhone, normalizePhone } from "@/lib/auth/sms/phone";
 import { auth } from "@/lib/content";
-import { browserSupabase } from "@/lib/supabase/browser";
+import { loadBrowserSupabase, preloadBrowserSupabase } from "@/lib/supabase/load-browser";
 import { OtpField } from "./OtpField";
 import { TurnstileWidget, turnstileEnabled } from "./TurnstileWidget";
 import "./phone.css";
@@ -99,6 +99,7 @@ export function PhonePanel({
   const [token, setToken] = useState<string | null>(null);
   const [captchaResets, setCaptchaResets] = useState(0);
   const [now, setNow] = useNow(otp.step !== "entry" || otp.resendAvailableAt !== 0);
+  useEffect(preloadBrowserSupabase, []);
 
   const apply = useCallback(
     (event: OtpEvent) => {
@@ -146,7 +147,8 @@ export function PhonePanel({
       setCaptchaResets((n) => n + 1);
     };
     try {
-      const { error } = await browserSupabase().auth.signInWithOtp({ phone: target.e164, options: captchaToken ? { captchaToken } : undefined });
+      const client = await loadBrowserSupabase();
+      const { error } = await client.auth.signInWithOtp({ phone: target.e164, options: captchaToken ? { captchaToken } : undefined });
       settleCaptcha();
       if (error) {
         const failed = smsFailure(error, "send", { online: navigator.onLine });
@@ -182,7 +184,8 @@ export function PhonePanel({
     if (!flow.begin("phone")) return;
     apply({ type: "verify_started" });
     try {
-      const { error } = await browserSupabase().auth.verifyOtp({ phone: current.phone, token: code, type: "sms" });
+      const client = await loadBrowserSupabase();
+      const { error } = await client.auth.verifyOtp({ phone: current.phone, token: code, type: "sms" });
       if (error) {
         failVerify(error);
         return;

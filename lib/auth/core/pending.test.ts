@@ -115,4 +115,41 @@ describe("pending flow", () => {
     clearPending();
     expect(loadPending(clock())).toBeNull();
   });
+
+  it.each([
+    ["an array", "[]"],
+    ["a string", '"x"'],
+    ["a fractional start", JSON.stringify({ ...flow(), startedAt: NOW + 0.5 })],
+    ["a string expiry", JSON.stringify({ ...flow(), expiresAt: String(NOW + 1000) })],
+    ["a null data", JSON.stringify({ ...flow(), data: null })],
+    ["array data", JSON.stringify({ ...flow(), data: [] })],
+    ["a fractional data number", JSON.stringify({ ...flow(), data: { attempt: 1.5 } })],
+    ["a 25-character word", JSON.stringify({ ...flow(), data: { step: `a${"b".repeat(24)}` } })],
+    ["a word that starts with a digit", JSON.stringify({ ...flow(), data: { step: "2fast" } })],
+    ["a null data value", JSON.stringify({ ...flow(), data: { step: null } })],
+    ["a __proto__ key", `{"v":1,"flowId":"abcdefghij234567","method":"wallet","phase":"handoff","startedAt":${NOW},"expiresAt":${NOW + 1000},"returnTo":"/","__proto__":{}}`],
+    ["a non-string returnTo", JSON.stringify({ ...flow(), returnTo: 5 })],
+  ])("rejects and clears %s", (_name, raw) => {
+    const s = store({ [PENDING_KEY]: raw });
+    expect(loadPending({ storage: [s], ...clock() })).toBeNull();
+    expect(s.data[PENDING_KEY]).toBeUndefined();
+  });
+
+  it("accepts the edges of the allowed shapes", () => {
+    const edge = flow({ expiresAt: NOW + 1, data: { attempt: 0, step: 1000, chain: true, wallet: `a${"b-_9".repeat(5)}z-9`, provider: "a" } });
+    const s = store();
+    expect(savePending(edge, { storage: [s] })).toBe(true);
+    expect(loadPending({ storage: [s], ...clock() })).toEqual(edge);
+    const bare = { ...flow(), data: undefined };
+    expect(savePending(bare, { storage: [s] })).toBe(true);
+    expect(JSON.parse(s.data[PENDING_KEY] ?? "")).not.toHaveProperty("data");
+  });
+
+  it("stores a snapshot of the record, not the caller's object", () => {
+    const s = store();
+    const live = flow({ data: { step: 1 } });
+    savePending(live, { storage: [s] });
+    (live.data as Record<string, unknown>).token = "secret";
+    expect(loadPending({ storage: [s], ...clock() })).toEqual(flow({ data: { step: 1 } }));
+  });
 });
