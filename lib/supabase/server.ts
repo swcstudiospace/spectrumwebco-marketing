@@ -2,12 +2,16 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { supabaseKey, supabaseReady, supabaseUrl } from "@/lib/supabase/config";
 
-export async function serverSupabase() {
+// A Route Handler cannot set response headers through cookies(), so a caller that answers with a redirect passes
+// a sink: the no-store headers @supabase/ssr hands over with every cookie write are copied onto it, and the caller
+// applies them to its response so a CDN never caches a response that carries a session or verifier cookie.
+export async function serverSupabase(responseHeaders?: Headers) {
   const store = await cookies();
   return createServerClient(supabaseUrl, supabaseKey, {
     cookies: {
       getAll: () => store.getAll(),
-      setAll: (list) => {
+      setAll: (list, headers) => {
+        if (responseHeaders) for (const [name, value] of Object.entries(headers)) responseHeaders.set(name, value);
         try {
           list.forEach(({ name, value, options }) => store.set(name, value, options));
         } catch {

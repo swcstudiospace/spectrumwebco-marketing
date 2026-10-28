@@ -1,8 +1,15 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+import { detectEnvironment } from "@/lib/auth/core/environment";
 import type { AuthMethods } from "@/lib/auth/core/methods";
+import { clearPending, loadPending, newPending, savePending } from "@/lib/auth/core/pending";
+import type { OAuthProvider } from "@/lib/auth/oauth/codes";
+import { returnHints } from "@/lib/auth/oauth/messages";
+import { isOAuthProvider, startHref } from "@/lib/auth/oauth/start";
 import { auth } from "@/lib/content";
+import { InAppBrowserNotice } from "./oauth/InAppBrowserNotice";
+import "./oauth/oauth.css";
 
 export type AuthPanel = "email" | "phone" | "wallet" | "recovery";
 
@@ -32,44 +39,109 @@ function Emblem({ name }: { name: string }) {
   );
 }
 
+// The user agent never changes, so there is nothing to subscribe to. The server snapshot is empty: the first client
+// render matches the static HTML (anchors for everyone) and the notice swaps in after hydration.
+const noSubscription = () => () => undefined;
+
 export function AuthKeys({
   methods,
   panel,
   busy,
-  onOAuth,
+  next,
   onPanel,
 }: {
   methods: AuthMethods;
   panel: AuthPanel | null;
   busy: boolean;
-  onOAuth: (provider: "google" | "x") => void;
+  next: string;
   onPanel: (panel: "email" | "phone" | "wallet") => void;
 }) {
-  const keys: { id: string; label: string; on: boolean; act: () => void }[] = [
-    { id: "google", label: auth.methods.google, on: methods.google, act: () => onOAuth("google") },
-    { id: "x", label: auth.methods.x, on: methods.x, act: () => onOAuth("x") },
-    { id: "email", label: auth.methods.email, on: methods.email, act: () => onPanel("email") },
-    { id: "phone", label: auth.methods.phone, on: methods.phone, act: () => onPanel("phone") },
-    { id: "wallet", label: auth.methods.wallet, on: methods.wallet, act: () => onPanel("wallet") },
+  const [starting, setStarting] = useState<OAuthProvider | null>(null);
+  const [hint, setHint] = useState<OAuthProvider | null>(null);
+  const [keysForced, setKeysForced] = useState(false);
+  const userAgent = useSyncExternalStore(noSubscription, () => navigator.userAgent, () => "");
+  const env = useMemo(() => detectEnvironment(userAgent), [userAgent]);
+
+  // Back from a provider restores the page from the bfcache with `starting` still set, and a return that never
+  // passed through the callback (an app switch, a closed tab) leaves the pending record behind.
+  useEffect(() => {
+    const recover = (restored: boolean) => {
+      if (restored) setStarting(null);
+      const pending = loadPending();
+      if (!pending || !isOAuthProvider(pending.method)) return;
+      clearPending();
+      if (!new URLSearchParams(window.location.search).has("error")) setHint(pending.method);
+    };
+    recover(false);
+    const onShow = (event: PageTransitionEvent) => {
+      if (event.persisted) recover(true);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
+
+  const locked = busy || starting !== null;
+  const noticeShown = env.inApp !== null && !keysForced && (methods.google || methods.x);
+
+  // A same-tab link: the browser follows it, so this only records the hand-off and blocks a second start, because
+  // two flows in one browser overwrite each other's PKCE verifier.
+  const onStart = (provider: OAuthProvider) => (event: MouseEvent<HTMLAnchorElement>) => {
+    if (locked) {
+      event.preventDefault();
+      return;
+    }
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    setStarting(provider);
+    setHint(null);
+    const pending = newPending({ method: provider, returnTo: next, data: { provider } });
+    if (pending) savePending({ ...pending, phase: "handoff" });
+  };
+
+  const oauthKeys: { id: OAuthProvider; label: string; on: boolean }[] = [
+    { id: "google", label: auth.methods.google, on: methods.google },
+    { id: "x", label: auth.methods.x, on: methods.x },
   ];
+  const panelKeys: { id: "email" | "phone" | "wallet"; label: string; on: boolean }[] = [
+    { id: "email", label: auth.methods.email, on: methods.email },
+    { id: "phone", label: auth.methods.phone, on: methods.phone },
+    { id: "wallet", label: auth.methods.wallet, on: methods.wallet },
+  ];
+  const content = (id: string, label: string, on: boolean, n: number) => (
+    <>
+      <span className="auth-key__index">{String(n + 1).padStart(2, "0")}</span>
+      <Emblem name={id} />
+      <span className="auth-key__label">{label}</span>
+      {on ? null : <span className="auth-key__soon">Soon</span>}
+    </>
+  );
 
   return (
-    <div className="auth__keys">
-      {keys.map((k, n) => (
-        <button
-          key={k.id}
-          type="button"
-          className={panel === k.id ? "auth-key is-open" : "auth-key"}
-          onClick={k.act}
-          disabled={busy || !k.on}
-          aria-expanded={k.id === "email" || k.id === "phone" || k.id === "wallet" ? panel === k.id : undefined}
-        >
-          <span className="auth-key__index">{String(n + 1).padStart(2, "0")}</span>
-          <Emblem name={k.id} />
-          <span className="auth-key__label">{k.label}</span>
-          {k.on ? null : <span className="auth-key__soon">Soon</span>}
-        </button>
-      ))}
-    </div>
+    <>
+      <div className="auth__keys">
+        {noticeShown
+          ? <InAppBrowserNotice os={env.os} next={next} onShowKeys={() => setKeysForced(true)} />
+          : oauthKeys.map((k, n) =>
+              k.on ? (
+                <a key={k.id} className="auth-key" href={startHref(k.id, next)} onClick={onStart(k.id)} aria-disabled={locked || undefined} aria-busy={starting === k.id || undefined}>
+                  {content(k.id, k.label, k.on, n)}
+                </a>
+              ) : (
+                <button key={k.id} type="button" className="auth-key" disabled>
+                  {content(k.id, k.label, k.on, n)}
+                </button>
+              ),
+            )}
+        {panelKeys.map((k, n) => (
+          <button key={k.id} type="button" className={panel === k.id ? "auth-key is-open" : "auth-key"} onClick={() => onPanel(k.id)} disabled={locked || !k.on} aria-expanded={panel === k.id}>
+            {content(k.id, k.label, k.on, n + oauthKeys.length)}
+          </button>
+        ))}
+      </div>
+      {hint ? (
+        <p className="oauth-hint" role="note">
+          {returnHints[hint]}
+        </p>
+      ) : null}
+    </>
   );
 }

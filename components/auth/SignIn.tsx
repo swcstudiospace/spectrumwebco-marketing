@@ -2,12 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { fromSupabaseError } from "@/lib/auth/core/errors";
 import type { AuthMethods } from "@/lib/auth/core/methods";
 import type { AuthFailure } from "@/lib/auth/core/types";
 import { useAuthFlow } from "@/lib/auth/core/use-auth-flow";
 import { auth } from "@/lib/content";
-import { browserSupabase } from "@/lib/supabase/browser";
 import { AuthKeys, type AuthPanel } from "./AuthKeys";
 import { AuthStatus } from "./AuthStatus";
 import { EmailPanel } from "./EmailPanel";
@@ -24,20 +22,9 @@ export function SignIn({ next, methods, failure }: { next: string; methods: Auth
   const redirectTo = () => `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
   const toggle = (id: AuthPanel) => setPanel((current) => (current === id ? null : id));
 
-  const oauth = async (provider: "google" | "x") => {
-    if (!flow.begin(provider)) return;
-    try {
-      const { error } = await browserSupabase().auth.signInWithOAuth({ provider, options: { redirectTo: redirectTo() } });
-      if (error) flow.fail(fromSupabaseError(error, { method: provider, online: navigator.onLine }));
-      else flow.handoff();
-    } catch (thrown) {
-      flow.fail(fromSupabaseError(thrown, { method: provider, online: navigator.onLine }));
-    }
-  };
-
   return (
     <div className="auth" data-reveal>
-      <AuthKeys methods={methods} panel={panel} busy={flow.busy} onOAuth={oauth} onPanel={toggle} />
+      <AuthKeys methods={methods} panel={panel} busy={flow.busy} next={next} onPanel={toggle} />
 
       {panel === "email" ? <EmailPanel flow={flow} redirectTo={redirectTo} /> : null}
       {panel === "phone" ? <PhonePanel flow={flow} next={next} phone={phone} onPhone={setPhone} codeSent={codeSent} onCodeSent={() => setCodeSent(true)} /> : null}

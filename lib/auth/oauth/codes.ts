@@ -1,3 +1,7 @@
+// Google and X; the allow-list for the start route's path segment and the callback's attribution parameter.
+export const OAUTH_PROVIDERS = ["google", "x"] as const;
+export type OAuthProvider = (typeof OAUTH_PROVIDERS)[number];
+
 export const oauthCodes = ["interrupted_flow", "provider_error", "email_needs_verification", "signup_disabled", "callback_invalid"] as const;
 export type OAuthCode = (typeof oauthCodes)[number];
 
