@@ -42,19 +42,19 @@ Desk Lanes is a public pay-to-rank board where Grok Bot builders compete for the
 
 Auctioning is a play-to-rank business racing game on Solana. Communities fuel the companies they back, and race weekends decide who leads the public board. It is for businesses and communities that want a public rank decided by weekly fuel and race weekends, with paid fuel logged on-chain on Solana. Site path: /products/auctioning. Live: https://auctioning.lol.
 
-## Tools
+## Agent Swarm
 
 Agent Swarm is public code that coordinates 30 specialised agents, A01 to A30, across the software development lifecycle, from planning and build through verification, release and maintenance, with cloud-native, cluster operations and Web3 specialists beside the 15 core agents. The repository does not ship a licence. The manifest version is 1.0.0, with no tagged release. It runs as Omp or Claude Code subagents. It is for engineering organisations that want parallel agents across the lifecycle without giving up code review, traceability or human control over what ships. It can use Agent Substrate for events, memory, leases, handoffs and Graph ID when SUBSTRATE_URL is set, and it runs without it. Site path: /tools/agent-swarm. Code: https://github.com/swcstudiospace/swarm (formerly agent-swarm).
 
-### Ultrathink
+## Agent Substrate
 
-Ultrathink is a planning plugin for coding agents, published as claude-ultrathink, package 1.4.0, licence AGPL-3.0-or-later. It rewrites each non-trivial prompt into an XML spec with a dependency graph, builds a graph of thought with parallel execution waves, and asks up to four clarifying questions before the agent writes code. Hosts are Claude Code, Grok Build, Hermes Agent, Muse Code, Omp and Prime Agent. Grok Bot is a native host whose compatibility is not verified, and GPT Dot is pending. With tracking on, each prompt gets a Notion Task row, and each graph node and rationale step gets Linear and Notion issue rows. The latest GitHub release is v0.3.0. It is for developers and engineering teams who want coding agents to plan, ask and then execute. Site path: /tools/ultrathink. Code: https://github.com/swcstudiospace/claude-ultrathink.
+Agent Substrate is private and in build: four planes, runtime, memory, skills and ledger. Agent-to-substrate is MCP. Client-to-agent is ACP. The task key is the Graph ID. Notion and Linear stay the source of truth. It is for teams running several coding agents in parallel who need shared memory, shared skills and an audit trail. Site path: /tools/agent-substrate. There is no public repository. Early access is by request.
 
-### Agent Substrate
+## Omega Prime
 
 Omega Prime is one Python process, package omega-prime 0.1.0, licence AGPL-3.0-only. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes. Prime capabilities default off. It ships an MCP tool host and a Grok Bot template; that template is not proof of a connected Grok account or a published listing. The optional Red Team pack stays off unless switched on. It is for developers who want one configurable programming agent. Site path: /tools/omega. Code: https://github.com/swcstudiospace/Omega-Prime (renamed from omes-bot).
 
-### Agent Swarm
+## Ultrathink
 
 Ultrathink is a planning plugin for coding agents, package 1.4.0, licence AGPL-3.0-or-later. The only GitHub Release is still v0.3.0. It rewrites each prompt into an XML spec with a dependency graph, builds a graph of thought with parallel execution waves, and asks clarifying questions before the agent writes code. Hosts are Claude Code, Grok Build, Hermes Agent, Muse, Omp and Prime Agent; a Cursor adapter is in the source but has not been verified in a live session. Bun 1.2 or newer is required, and planning uses the host's own engine by default. The Ship flow is optional and off by default; it merges only if auto-merge is enabled. It is for developers and engineering teams who want coding agents to plan, ask and then execute. Site path: /tools/ultrathink. Code: https://github.com/swcstudiospace/ultrathink (formerly claude-ultrathink).
 
@@ -68,11 +68,11 @@ Three agents, one for each channel: face-to-face, voice and chat. All three draf
 
 ### Ming
 
-Ming is the face-to-face agent. She is a Tavus persona in an embedded video room on this site, and she is live on booked calls. Ming works from the Ming knowledge base with thirteen fixed tools, twelve during the call and one after it, the intro-call recap. After the call the attendee receives the Build Plan PDF by email, with a blind copy to Ove. Channel: face-to-face. Status: live on booked calls.
+Ming is the face-to-face agent. She is a Tavus persona in an embedded video room on this site, and she is live on booked calls. Ming works from the Ming knowledge base with thirteen fixed tools, twelve during the call and one after it, the intro-call recap. When a catalogue plan is saved, the attendee receives the Build Plan PDF by email after the call, with a blind copy to Ove; otherwise Ove follows up in writing. Channel: face-to-face. Status: live on booked calls.
 
 ### Aimee
 
-Aimee is the voice channel, and it is in build. Callers on the phone hear Ming Chen. Phone calls run on xAI Grok Voice through a SIP webhook, following a fixed checklist: outcome, users, current state, data and integrations, constraints, first release, timing and who decides. The hard rules are no prices, dates or commitments. Six tools cover plan lookup, shape comparison, beat capture, read-back, draft confirmation and plan text. When a call ends, the plan link is texted only if the caller opted in to plan texts; otherwise Ove follows up in writing. Ming never promises a text to someone who has not opted in. Channel: voice. Status: in build. Live phone calls and SMS are pending owner sign-off.
+Aimee is the voice channel, and it is in build. Callers on the phone hear Ming Chen. Phone calls run on xAI Grok Voice through a SIP webhook, following a fixed checklist: outcome, users, current state, data and integrations, constraints, first release, timing and who decides. The hard rules are no prices, dates or commitments. Six tools cover plan lookup, shape comparison, beat capture, read-back, draft confirmation and plan text. When a call ends, the plan link is texted only if the caller opted in and a catalogue plan is saved; otherwise Ove follows up in writing. Never promise a text without opt-in and a saved plan. Channel: voice. Status: in build. Live phone calls and SMS are pending owner sign-off.
 
 ### Karen
 

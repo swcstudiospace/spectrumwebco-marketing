@@ -1734,7 +1734,7 @@ export const tools: {
         },
         {
           q: "How many agents does Agent Swarm have?",
-          a: "Public main still says 15 agents, and its README title is “15-Agent”. The 30-agent roster is on the feat/v2.3-thirty-agent-swarm branch, which is not yet merged: 30 agents on the v2.3 branch (pending merge). Its additional agents, A16 to A30, are three domains of five: cloud-native (A16 to A20), cluster (A21 to A25) and Web3 (A26 to A30).",
+          a: `Agent Swarm has ${swarmAgentCount} specialised agents, A01 to A${swarmAgentCount}. The ${swarmCoreCount} core agents, A01 to A${swarmCoreCount}, cover the software lifecycle. Three further groups of five extend the roster: cloud-native (A16 to A20), cluster (A21 to A25) and Web3 (A26 to A30).`,
         },
         {
           q: "How does Agent Swarm schedule runs and record telemetry?",

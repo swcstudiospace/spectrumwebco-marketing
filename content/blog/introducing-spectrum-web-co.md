@@ -159,8 +159,6 @@ We also build tooling for agentic software engineering and release it where we c
 - **[Omega Prime](/tools/omega)** is one Python process behind a configurable desk, defined by a skills folder, a tool roster and a prompt folder. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes. It's pre-release, so pin a known commit if you depend on it.
 - **[Realm](/tools/realm)** is the agent sandbox of the GSD-Core USSR Stack (Ultrathink, Substrate, Swarm, Realm), open source under AGPL-3.0-only. It runs an agent's execution and file changes inside a locked-down sandbox. It's pre-release: the default mode is advisory, so containment needs fail-closed switched on, and `realm up` refuses to start until an AgentOS driver is bound.
 - **[Agent Substrate](/tools/agent-substrate)** is four planes, runtime, memory, skills and a ledger. Agent-to-substrate is MCP and client-to-agent is ACP. It is private and in build, with no public repository, and early access is by request.
-- **[Realm](/tools/realm)** is the agent sandbox of the USSR Stack. It runs an agent's execution and file mutations inside a digest-pinned rootless Podman container, and it is in build. The code is public on GitHub, and the repository has no licence yet.
-
 ## What will the Spectrum Web Co blog cover?
 
 SI is moving faster than release notes can keep up with. Models, agents and developer tooling change every few weeks, and most of the coverage is either hype or hindsight. This blog tracks SI and Web3 from the point of view of a team that ships software:
