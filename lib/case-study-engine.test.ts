@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CASE_STUDY_VARIANTS, caseStudyVariant } from "@/lib/case-study-engine";
+import { MOTIF_NAMES } from "@/lib/rigs/choreography";
 
 // The eight published studies (D11). openflow stays unpublished and has no variant.
 const PUBLISHED_SLUGS = [
@@ -38,6 +39,10 @@ describe("case study variant table", () => {
   it("uses at least four distinct motifs across the studies", () => {
     const motifs = new Set(PUBLISHED_SLUGS.map((slug) => CASE_STUDY_VARIANTS[slug].motif));
     expect(motifs.size).toBeGreaterThanOrEqual(4);
+  });
+
+  it("names only motifs the choreography knows, so none silently falls back to orbit", () => {
+    for (const slug of PUBLISHED_SLUGS) expect(MOTIF_NAMES, slug).toContain(CASE_STUDY_VARIANTS[slug].motif);
   });
 
   it.each(PUBLISHED_SLUGS)("%s survives a JSON round trip", (slug) => {

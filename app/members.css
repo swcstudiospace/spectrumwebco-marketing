@@ -94,13 +94,7 @@
 
 .site-nav__link--locked {
   gap: 6px;
-  color: var(--violet-500);
-  opacity: 0.72;
-}
-
-.site-nav__link--locked:hover,
-.site-nav__link--locked[aria-current="page"] {
-  opacity: 1;
+  color: var(--violet-700);
 }
 
 .site-nav__lock {
@@ -112,8 +106,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--violet-500) !important;
-  opacity: 0.8;
+  color: var(--violet-700) !important;
 }
 
 .site-footer__lock {
@@ -185,8 +178,9 @@
 
 .social-links__link {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 4px 12px;
   padding: 14px 4px;
   border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
   transition: color 0.2s, padding 0.3s var(--ease-out);
@@ -204,12 +198,14 @@
 }
 
 .social-links__handle {
+  min-width: 0;
   margin-left: auto;
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  opacity: 0.6;
+  overflow-wrap: anywhere;
+  opacity: 0.72;
 }
 
 .social-links__arrow {
@@ -218,11 +214,7 @@
   flex: none;
 }
 
-@media (max-width: 899px) {
-  .site-nav__link--locked {
-    opacity: 0.8;
-  }
-
+@media (max-width: 1099px) {
   .site-nav__lock {
     width: 20px;
     height: 20px;
@@ -272,6 +264,7 @@
   border: 1px solid var(--lilac-200);
   border-radius: 3px;
   background: var(--white);
+  color: var(--ink);
   font-size: 15px;
   font-weight: 560;
   cursor: pointer;
@@ -350,7 +343,7 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: auto auto 1fr auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   min-height: 58px;
@@ -409,7 +402,7 @@
 .auth-key__index {
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--violet-500);
+  color: var(--violet-600);
 }
 
 .auth-key__emblem {
@@ -436,6 +429,7 @@
   border: 1px dashed rgb(var(--neon-rgb) / 0.5);
   border-radius: 3px;
   background: rgb(255 255 255 / 0.85);
+  color: var(--ink);
 }
 
 .auth__panel .field {
@@ -622,6 +616,7 @@
   border: 1px solid var(--lilac-200);
   border-radius: 3px;
   background: rgb(255 255 255 / 0.97);
+  color: var(--ink);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   transition: border-color 0.25s, box-shadow 0.25s;
@@ -666,7 +661,7 @@
 }
 
 .booking__cell--mode .booking__modes {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .booking__summary {
@@ -700,6 +695,7 @@
   border: 1px solid rgb(var(--neon-rgb) / 0.45);
   border-radius: 3px;
   background: rgb(255 255 255 / 0.92);
+  color: var(--ink);
   box-shadow: 0 0 30px -12px rgb(var(--neon-rgb) / 0.6);
 }
 
@@ -823,7 +819,7 @@
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.06em;
-  color: var(--violet-500);
+  color: var(--violet-600);
   text-shadow: var(--glow-sm);
 }
 
@@ -909,13 +905,17 @@
 }
 
 @media (max-width: 899px) {
+  .newsletter-form--compact .newsletter-form__input {
+    min-height: 44px;
+  }
+
   .auth__keys,
   .booking__modes {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .booking__bento {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .booking__cell--who,
@@ -927,7 +927,7 @@
   }
 
   .booking__cell--send {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .chapter--faq .chapter__inner,
@@ -994,4 +994,14 @@
 [data-dark] .founder__role,
 .chapter--dark .founder__role {
   color: var(--violet-300);
+}
+
+@media (max-width: 899px) {
+  [data-dark] .founder__role {
+    color: var(--violet-600);
+  }
+
+  .chapter--dark .founder__role {
+    color: var(--violet-300);
+  }
 }

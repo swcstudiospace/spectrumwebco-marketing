@@ -2,18 +2,19 @@ import { ButtonLink } from "@/components/ButtonLink";
 import { FaqList } from "@/components/FaqList";
 import { JsonLd } from "@/components/JsonLd";
 import { NewsCard } from "@/components/news/NewsCard";
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
 import { news, site } from "@/lib/content";
 import { getNewsWithMedia } from "@/lib/news";
 import { deskScene, newsIndexLabels } from "@/lib/news-stage";
 import { isDark } from "@/lib/rigs/states";
 import { newsIndexSchema } from "@/lib/schema";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, sectionTrail, trailItems } from "@/lib/seo";
 import "./news.css";
 
 export const revalidate = 900;
 
-export const metadata = pageMetadata({ ...news.seo, path: "/news", feed: "/news/rss.xml" });
+export const metadata = pageMetadata({ ...news.seo, path: "/news" });
 
 export default async function NewsPage() {
   const stories = await getNewsWithMedia();
@@ -37,6 +38,7 @@ export default async function NewsPage() {
             {news.follow.ctas[0].label}
           </ButtonLink>
         </div>
+        <Breadcrumbs items={trailItems(sectionTrail("news"))} />
       </IntroChapter>
 
       {lead ? (

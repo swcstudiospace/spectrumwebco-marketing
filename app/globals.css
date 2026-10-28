@@ -15,7 +15,7 @@
   --moon: #f1ecff;
   --ink: #1a0f33;
   --ink-soft: #4a3d6b;
-  --muted: #776c93;
+  --muted: #675c88;
   --line: #ebe5f7;
   --gutter: clamp(20px, 4vw, 56px);
   --max: 1360px;
@@ -184,8 +184,9 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 24px;
-  padding: 0 10px;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 4px 10px;
   border-radius: 999px;
   background: var(--lilac-100);
   color: var(--violet-700);
@@ -193,12 +194,14 @@ textarea {
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.06em;
+  line-height: 1.25;
   text-transform: uppercase;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .badge--live::before {
   content: "";
+  flex: none;
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -338,7 +341,7 @@ textarea {
 
 .site-header[data-dark]:not([data-open]) .site-header__bar {
   border-bottom-color: rgb(255 255 255 / 0.08);
-  background: rgb(18 8 43 / 0.55);
+  background: rgb(18 8 43 / 0.78);
 }
 
 .site-header[data-dark]:not([data-open]) .logo,
@@ -354,7 +357,7 @@ textarea {
 
 .site-header[data-dark]:not([data-open]) .site-header__tagline {
   border-left-color: rgb(255 255 255 / 0.14);
-  color: rgb(241 236 255 / 0.6);
+  color: rgb(241 236 255 / 0.8);
 }
 
 .site-header[data-dark]:not([data-open]) .site-nav__toggle {
@@ -370,6 +373,7 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  min-height: 44px;
   white-space: nowrap;
   font-weight: 700;
   font-size: 16px;
@@ -422,6 +426,7 @@ textarea {
   align-items: center;
   height: 36px;
   padding: 0 14px;
+  white-space: nowrap;
   border-radius: 999px;
   font-size: 14px;
   font-weight: 500;
@@ -723,7 +728,7 @@ textarea {
   letter-spacing: 0.1em;
   text-transform: uppercase;
   white-space: nowrap;
-  opacity: 0.5;
+  opacity: 0.72;
   writing-mode: vertical-rl;
   transform: translateY(-50%) rotate(180deg);
 }
@@ -753,10 +758,10 @@ textarea {
 
 .scrub {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: baseline;
   gap: 8px 12px;
-  opacity: 0.38;
+  opacity: 0.72;
 }
 
 .scrub__num {
@@ -801,12 +806,12 @@ textarea {
 
 .stage__readout-key,
 .stage__readout-meta {
-  opacity: 0.55;
+  opacity: 0.72;
 }
 
 .stage__readout-value {
   font-size: 13px;
-  color: var(--violet-500);
+  color: var(--violet-600);
 }
 
 .spine__chapters {
@@ -931,7 +936,7 @@ textarea {
 .chapter__link-index {
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--violet-500);
+  color: var(--violet-600);
 }
 
 .chapter__link .badge {
@@ -940,7 +945,7 @@ textarea {
 
 .step {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 6px 20px;
   margin-top: 30px;
 }
@@ -1008,6 +1013,8 @@ textarea {
   display: flex;
   align-items: center;
   gap: 14px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
   height: 40px;
   padding: 0 16px;
   border: 1px solid var(--line);
@@ -1026,11 +1033,15 @@ textarea {
 }
 
 .hud__index {
+  flex: none;
   color: var(--muted);
 }
 
 .hud__label {
+  flex: 1 1 auto;
   min-width: 15ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--violet-700);
   white-space: nowrap;
 }
@@ -1065,6 +1076,7 @@ textarea {
 }
 
 .hud__pct {
+  flex: none;
   min-width: 3ch;
   color: var(--muted);
 }
@@ -1138,6 +1150,8 @@ textarea {
 .chapter--dark {
   --eyebrow: var(--violet-300);
   --xl-from: var(--white);
+  --xl-mid: var(--violet-400);
+  --xl-end: var(--violet-300);
 }
 
 .chapter--dark .offer__facts {
@@ -1147,6 +1161,13 @@ textarea {
 .chapter--dark .badge {
   background: rgb(255 255 255 / 0.1);
   color: var(--moon);
+}
+
+/* Cards and link tiles stay light inside a dark chapter, so their chips keep the light-surface palette. */
+.chapter--dark .product-card .badge,
+.chapter--dark .live-link .badge {
+  background: var(--lilac-100);
+  color: var(--violet-700);
 }
 
 .chapter--dark .ticks li::before {
@@ -1172,6 +1193,25 @@ textarea {
 }
 
 .chapter--dark .text-link {
+  color: var(--violet-300);
+}
+
+.chapter--dark .offer__index,
+.chapter--dark .steps-list__num {
+  color: var(--violet-300);
+}
+
+/* Status and helper lines that sit straight on a dark chapter follow its surface, not the light-panel palette. */
+.chapter--dark .newsletter-form__status,
+.chapter--dark .auth__status,
+.chapter--dark .auth__terms {
+  color: rgb(241 236 255 / 0.8);
+}
+
+.chapter--dark .newsletter-form__status[data-state="sent"],
+.chapter--dark .newsletter-form__status[data-state="failed"],
+.chapter--dark .auth__status--ok,
+.chapter--dark .auth__status--error {
   color: var(--violet-300);
 }
 
@@ -1238,7 +1278,7 @@ textarea {
   font-size: 10.5px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  opacity: 0.6;
+  opacity: 0.72;
 }
 
 .chapter__link--stacked {
@@ -1445,7 +1485,7 @@ textarea {
 
 .steps-list__num {
   font-size: 12px;
-  color: var(--violet-300);
+  color: var(--violet-600);
 }
 
 .offer__head {
@@ -1485,7 +1525,7 @@ textarea {
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  opacity: 0.6;
+  opacity: 0.72;
 }
 
 .offer__facts dd {
@@ -1532,9 +1572,10 @@ textarea {
 .tick-blocks li {
   counter-increment: tick;
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 18px;
   align-items: baseline;
+  overflow-wrap: anywhere;
   padding: 15px 4px;
   border-bottom: 1px solid var(--line);
   font-size: clamp(16px, 1.5vw, 20px);
@@ -1550,7 +1591,7 @@ textarea {
   font-size: 12px;
   font-weight: 400;
   letter-spacing: 0.08em;
-  color: var(--violet-500);
+  color: var(--violet-600);
 }
 
 .note {
@@ -1566,9 +1607,11 @@ textarea {
 .product-card {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   color: var(--ink);
   gap: 14px;
   padding: clamp(24px, 3vw, 36px);
+  overflow-wrap: anywhere;
   border: 1px solid var(--line);
   border-radius: 28px;
   background: linear-gradient(180deg, var(--white), var(--lilac-50));
@@ -1581,10 +1624,16 @@ textarea {
   box-shadow: 0 30px 60px -36px rgb(91 33 182 / 0.55);
 }
 
+.product-card > * {
+  min-width: 0;
+}
+
 .product-card__meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 8px 12px;
 }
 
 .product-card__index {
@@ -1665,7 +1714,7 @@ textarea {
   font-weight: 700;
   line-height: 1.02;
   letter-spacing: -0.04em;
-  background: linear-gradient(100deg, var(--xl-from, var(--ink)) 20%, var(--violet-600) 70%, var(--violet-400));
+  background: linear-gradient(100deg, var(--xl-from, var(--ink)) 20%, var(--xl-mid, var(--violet-600)) 70%, var(--xl-end, var(--violet-400)));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1674,10 +1723,12 @@ textarea {
 
 .live-link {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   color: var(--ink);
   gap: 6px;
   margin-top: 18px;
   padding: 22px 26px;
+  overflow-wrap: anywhere;
   border: 1px solid var(--lilac-200);
   border-radius: 22px;
   background: var(--lilac-50);
@@ -1732,7 +1783,7 @@ textarea {
 
 .form__row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 18px;
 }
 
@@ -1767,6 +1818,7 @@ textarea {
   border: 1px solid var(--lilac-200);
   border-radius: 14px;
   background: var(--white);
+  color: var(--ink);
   font-size: 16px;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
@@ -2231,6 +2283,8 @@ textarea {
 }
 
 .tag {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   padding: 4px 10px;
   border: 1px solid var(--lilac-200);
   border-radius: 999px;
@@ -2276,24 +2330,26 @@ textarea {
   .site-header__tagline {
     display: none;
   }
-
 }
 
-@media (max-width: 899px) {
-  .btn {
-    max-width: 100%;
-    height: auto;
-    min-height: 50px;
-    padding-block: 12px;
-    white-space: normal;
-    text-align: left;
-    line-height: 1.35;
+/* Nine links and the CTA need 890px at full padding; below 1280 the bar tightens, below 1100 it collapses. */
+@media (max-width: 1279px) {
+  .site-nav__link {
+    padding: 0 10px;
   }
 
-  :root {
-    --header-h: 60px;
+  .site-nav__cta-item {
+    margin-left: 6px;
   }
+}
 
+@media (max-width: 1119px) {
+  .site-nav__link {
+    padding: 0 8px;
+  }
+}
+
+@media (max-width: 1099px) {
   .site-nav__toggle {
     display: block;
   }
@@ -2349,6 +2405,22 @@ textarea {
     height: 54px;
     font-size: 16px;
   }
+}
+
+@media (max-width: 899px) {
+  .btn {
+    max-width: 100%;
+    height: auto;
+    min-height: 50px;
+    padding-block: 12px;
+    white-space: normal;
+    text-align: left;
+    line-height: 1.35;
+  }
+
+  :root {
+    --header-h: 60px;
+  }
 
   .stage {
     --w: 38px;
@@ -2375,15 +2447,23 @@ textarea {
   }
 
   .stage-label {
-    padding: 3px 7px;
-    font-size: 9px;
+    max-width: min(260px, calc(100% - 16px));
+    padding: 4px 8px;
+    font-size: 11px;
+    line-height: 1.25;
+    white-space: normal;
+  }
+
+  .stage-label::after {
+    overflow-wrap: anywhere;
+    text-overflow: clip;
   }
 
   .stage__steps {
     top: calc(var(--header-h) + 14px);
     right: var(--gutter);
     left: var(--gutter);
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
     width: auto;
     transform: none;
@@ -2399,18 +2479,23 @@ textarea {
     padding: 0 12px 84px;
   }
 
+  /* The card paints its own surface, so its text colour is bound to that surface. The inline colour
+     spine.ts tweens on the chapter follows the stage tone, which flips earlier than the card scrolls
+     past a light/dark boundary and left light text on white (and ink on night) cards. */
   .chapter__inner {
     max-width: none;
     width: 100%;
-    padding: 22px 20px 24px;
+    padding: 22px clamp(16px, 5vw, 20px) 24px;
     border-radius: 22px;
     background: rgb(255 255 255 / 0.92);
+    color: var(--ink);
     box-shadow: 0 20px 40px -30px rgb(69 24 143 / 0.5);
   }
 
   .chapter--step .chapter__inner,
   .chapter--dark .chapter__inner {
     background: rgb(18 8 43 / 0.9);
+    color: var(--moon);
     box-shadow: none;
   }
 
@@ -2418,9 +2503,26 @@ textarea {
     padding: 0;
     border: 0;
     background: none;
+    color: inherit;
     box-shadow: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+  }
+
+  .chapter--dark .form--card .field__label,
+  .chapter--dark .form--card .field__hint,
+  .chapter--dark .form--card .form__status {
+    color: rgb(241 236 255 / 0.8);
+  }
+
+  .chapter--dark .form--card .form__status[data-state="sent"],
+  .chapter--dark .form--card .form__status[data-state="failed"] {
+    color: var(--violet-300);
+  }
+
+  .site-footer__social-link {
+    width: 44px;
+    height: 44px;
   }
 
   .chapter--hero {
@@ -2429,8 +2531,9 @@ textarea {
   }
 
   .chapter--hero .chapter__inner {
-    padding: 18px 16px 20px;
-    background: rgb(255 255 255 / 0.78);
+    padding: 18px clamp(14px, 4.4vw, 16px) 20px;
+    background: rgb(255 255 255 / 0.9);
+    color: var(--ink);
     box-shadow: none;
   }
 
@@ -2469,7 +2572,7 @@ textarea {
   }
 
   .form__row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .site-footer__nav {
@@ -2482,7 +2585,7 @@ textarea {
 
   .faq__inner,
   .latest__inner {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .faq__head {
@@ -2500,6 +2603,68 @@ textarea {
   .feature-list dd,
   .chapter__link-line {
     font-size: 13.5px;
+  }
+
+  .product-card,
+  .live-link {
+    padding-inline: clamp(18px, 5vw, 24px);
+  }
+
+  /* 44px hit areas for links that stand alone in a row (footer, back links, table cells, link rows). */
+  .site-footer__list {
+    gap: 0;
+  }
+
+  .site-footer__item {
+    min-height: 44px;
+  }
+
+  .site-footer__list a,
+  .site-footer__name a,
+  .site-footer__legal a,
+  .post-meta a,
+  .prose td a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* .text-link draws its underline as a background: padding plus a content-box origin grows the hit area
+     while the underline stays on the text instead of dropping to the bottom of a taller box. */
+  .back-link .text-link,
+  nav li > .text-link,
+  .founder > .text-link,
+  .case-study-entry__pdf {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding-block: 13px;
+    background-origin: content-box;
+  }
+
+  /* The mark is a pointer-only duplicate of the name link; its box grows to 44px without moving the layout. */
+  .site-footer__home {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin: -5px;
+  }
+
+  .form__consent,
+  .contact-pref__option,
+  .booking__consent {
+    min-height: 44px;
+  }
+
+  .contact-pref__option input,
+  .form__consent input,
+  .booking__consent input {
+    flex: none;
+    width: 22px;
+    height: 22px;
   }
 
 }
@@ -2609,31 +2774,12 @@ textarea {
   }
 }
 
-.case-study-breadcrumb {
-  padding: 24px clamp(20px, 4vw, 48px) 0;
-  font-size: 0.875rem;
-}
-
-.case-study-breadcrumb ol,
-.case-study-toc ol {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .case-study-toc ol {
   display: grid;
   gap: 8px;
-}
-
-.case-study-breadcrumb li + li::before {
-  content: "›";
-  margin-right: 14px;
-  color: var(--ink);
-  opacity: 0.6;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .case-study-byline {

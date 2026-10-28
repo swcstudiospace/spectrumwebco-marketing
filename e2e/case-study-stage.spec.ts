@@ -1,0 +1,176 @@
+import { createHash } from "node:crypto";
+import { test as base, expect, type Page } from "@playwright/test";
+
+const ENGINE_TIMEOUT = 20_000;
+const STUDIES = [
+  { slug: "ompos", accent: "#22d3ee" },
+  { slug: "purple-team", accent: "#f43f5e" },
+] as const;
+// The engine leans violet (hue ~265) and blends cubes and trim only partway toward the study accent, so
+// the tint lands between the two. A reach of 50 degrees catches that blend yet stays clear of the violet.
+const HUE_REACH = 50;
+const MIN_OWN_SHARE = 0.02;
+
+type Errors = { page: string[]; console: string[] };
+
+const test = base.extend<{ errors: Errors }>({
+  errors: [
+    async ({ page }, use) => {
+      const errors: Errors = { page: [], console: [] };
+      page.on("pageerror", (err) => errors.page.push(err.message));
+      page.on("console", (msg) => {
+        // Vercel Analytics and Speed Insights only exist on Vercel, so their
+        // script requests 404 under `next start`.
+        const vercel = msg.location().url.includes("/_vercel/") || msg.text().includes("/_vercel/");
+        if (msg.type() === "error" && !vercel) errors.console.push(msg.text());
+      });
+      await use(errors);
+      expect(errors.page, "page errors").toEqual([]);
+      expect(errors.console, "console errors").toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+const stage = (page: Page) => page.locator(".stage");
+const telemetry = (page: Page) => page.locator(".stage [data-telemetry]");
+
+async function openEngine(page: Page, slug: string) {
+  await page.goto(`/case-studies/${slug}`);
+  await expect(page.locator(".stage.is-engine")).toHaveCount(1, { timeout: ENGINE_TIMEOUT });
+}
+
+// A picture of the engine host: the canvas plus whatever the stage draws over it.
+async function shot(page: Page): Promise<Buffer> {
+  const box = await page.locator(".stage__engine").boundingBox();
+  if (!box) throw new Error("the engine host has no box");
+  return page.screenshot({ clip: box });
+}
+
+const hash = (png: Buffer) => createHash("sha1").update(png).digest("hex");
+
+// Share of the saturated, lit pixels within HUE_REACH degrees of each given hue. Throws when nothing
+// saturated was painted at all.
+async function saturatedShares(page: Page, hues: number[]): Promise<number[]> {
+  const base64 = (await shot(page)).toString("base64");
+  return page.evaluate(
+    async ({ data, targets, reach }) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("no 2d context");
+      ctx.drawImage(image, 0, 0);
+      const { data: px } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const near = targets.map(() => 0);
+      let lit = 0;
+      for (let i = 0; i < px.length; i += 4) {
+        const [r, g, b] = [px[i] / 255, px[i + 1] / 255, px[i + 2] / 255];
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        if (max < 0.4 || (max - min) / max < 0.5) continue;
+        const d = max - min;
+        const h = (max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+        lit++;
+        targets.forEach((t, k) => {
+          const apart = Math.abs(h - t);
+          if (Math.min(apart, 360 - apart) <= reach) near[k]++;
+        });
+      }
+      if (lit === 0) throw new Error("no saturated pixels: the engine did not paint");
+      return near.map((n) => n / lit);
+    },
+    { data: base64, targets: hues, reach: HUE_REACH },
+  );
+}
+
+// Hue (degrees) of a #rrggbb colour.
+function hueOf(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return h * 60;
+}
+
+// The camera's orbit angle from the stage readout, which the spine writes from the live camera.
+async function orbit(page: Page): Promise<number> {
+  const text = (await telemetry(page).textContent()) ?? "";
+  const match = /orbit\s+(\d+)/i.exec(text);
+  if (!match) throw new Error(`no orbit reading in "${text}"`);
+  return Number(match[1]);
+}
+
+async function scrollToShare(page: Page, share: number) {
+  await page.evaluate((s) => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    window.scrollTo({ top: max * s, behavior: "instant" });
+  }, share);
+}
+
+for (const { slug, accent } of STUDIES) {
+  test(`${slug} boots the case study engine with its own variant`, async ({ page }) => {
+    await openEngine(page, slug);
+    await expect(stage(page)).toHaveAttribute("data-rig", "casestudy");
+    const variant = JSON.parse((await stage(page).getAttribute("data-variant")) ?? "{}");
+    expect(variant).toMatchObject({ key: slug, accent });
+    await expect(stage(page).locator('canvas.engine-canvas[aria-hidden="true"]')).toHaveCount(1);
+    await expect(stage(page)).not.toHaveClass(/\bis-fallback\b/);
+  });
+}
+
+test("each study paints the engine in its own colour", async ({ page }) => {
+  test.setTimeout(120_000);
+  const hues = STUDIES.map(({ accent }) => hueOf(accent));
+  const shares: { slug: string; own: number; other: number }[] = [];
+  for (const [i, { slug }] of STUDIES.entries()) {
+    await openEngine(page, slug);
+    await page.waitForTimeout(1_500);
+    const measured = await saturatedShares(page, [hues[i], hues[1 - i]]);
+    shares.push({ slug, own: measured[0], other: measured[1] });
+  }
+  for (const { slug, own, other } of shares) {
+    expect
+      .soft(own, `${slug}: own ${own.toFixed(3)} vs other ${other.toFixed(3)}`)
+      .toBeGreaterThan(Math.max(other, MIN_OWN_SHARE));
+  }
+});
+
+test("scrolling through the study turns the camera and redraws the stage", async ({ page }) => {
+  test.setTimeout(120_000);
+  await openEngine(page, STUDIES[0].slug);
+  await page.waitForTimeout(1_500);
+  const angles = [await orbit(page)];
+  let previous = hash(await shot(page));
+  for (const share of [0.25, 0.5, 0.75, 1]) {
+    await scrollToShare(page, share);
+    // The timeline follows the scroll with a smoothing delay and software GL is slow: wait for the
+    // camera to land on a new angle, then for a frame that differs from the one before the scroll.
+    await expect.poll(async () => (await orbit(page)) !== angles[angles.length - 1], { timeout: 20_000, intervals: [250] }).toBe(true);
+    angles.push(await orbit(page));
+    await expect.poll(async () => hash(await shot(page)) !== previous, { timeout: 20_000, intervals: [250] }).toBe(true);
+    previous = hash(await shot(page));
+  }
+  expect(new Set(angles).size, `orbit readings ${angles.join(", ")}`).toBe(angles.length);
+});
+
+test.describe("reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("draws one complete still frame and stays still", async ({ page }) => {
+    await openEngine(page, STUDIES[0].slug);
+    await expect(stage(page)).not.toHaveClass(/\bis-live\b/);
+    const canvas = page.locator(".stage__engine canvas.engine-canvas");
+    const still = hash(await shot(page));
+    await canvas.evaluate((el) => (el.style.visibility = "hidden"));
+    const bare = hash(await shot(page));
+    await canvas.evaluate((el) => (el.style.visibility = ""));
+    expect(still, "the canvas paints the engine over the bare stage").not.toBe(bare);
+    await saturatedShares(page, []);
+    await page.waitForTimeout(1_000);
+    expect(hash(await shot(page)), "no idle animation under reduced motion").toBe(still);
+  });
+});

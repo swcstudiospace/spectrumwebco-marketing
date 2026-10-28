@@ -5,13 +5,18 @@ import { ButtonLink } from "@/components/ButtonLink";
 import { FaqList } from "@/components/FaqList";
 import { JsonLd } from "@/components/JsonLd";
 import { PostCard } from "@/components/PostCard";
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
+import { RelatedLinks } from "@/components/seo/RelatedLinks";
 import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
+import { postMetadata } from "@/lib/article-seo";
 import { formatDate, getPost, getPosts } from "@/lib/blog";
 import { blog, site } from "@/lib/content";
+import { findToolMentions, toolPath } from "@/lib/entities";
+import { relatedPosts } from "@/lib/related";
 import { BOOK } from "@/lib/rigs/states/book";
 import { isDark } from "@/lib/rigs/states";
 import { postSchema } from "@/lib/schema";
-import { pageMetadata } from "@/lib/seo";
+import { articleTrail, trailItems } from "@/lib/seo";
 
 export const dynamicParams = false;
 
@@ -23,16 +28,7 @@ export async function generateMetadata(props: PageProps<"/blog/[slug]">): Promis
   const { slug } = await props.params;
   const post = getPost(slug);
   if (!post) return {};
-  return pageMetadata({
-    title: post.seoTitle,
-    description: post.seoDescription,
-    path: `/blog/${post.slug}`,
-    type: "article",
-    published: post.published,
-    modified: post.modified,
-    authors: [post.author],
-    tags: post.tags,
-  });
+  return postMetadata(post);
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -42,9 +38,8 @@ export default async function PostPage(props: PageProps<"/blog/[slug]">) {
   const post = getPost(slug);
   if (!post) notFound();
 
-  const posts = getPosts();
-  const index = posts.findIndex((p) => p.slug === post.slug);
-  const next = posts.length > 1 ? posts[(index + 1) % posts.length] : null;
+  const related = relatedPosts(post, getPosts(), 3);
+  const mentions = findToolMentions(post).map((tool) => ({ name: tool.name, href: toolPath(tool) }));
   const url = new URL(`/blog/${post.slug}`, site.url).toString();
   const share = `https://x.com/intent/post?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(url)}&via=spectrumwebco`;
   const scene = (k: number) => `s${Math.min(k, BOOK.sections - 1)}`;
@@ -56,7 +51,7 @@ export default async function PostPage(props: PageProps<"/blog/[slug]">) {
   ];
 
   return (
-    <SpinePage rig="book" mode="Reading" labels={labels} label={post.title}>
+    <SpinePage rig="book" mode="Reading" labels={labels} label={post.title} story>
       <JsonLd data={postSchema(post)} />
       <IntroChapter scene="hero" chapter={post.title} eyebrow={`${blog.eyebrow} · ${formatDate(post.date)}`} title={post.title}>
         {post.description ? (
@@ -86,6 +81,7 @@ export default async function PostPage(props: PageProps<"/blog/[slug]">) {
             ))}
           </p>
         ) : null}
+        <Breadcrumbs items={trailItems(articleTrail("blog", post.title, post.slug))} />
       </IntroChapter>
 
       {post.intro ? (
@@ -136,12 +132,17 @@ export default async function PostPage(props: PageProps<"/blog/[slug]">) {
             {blog.post.share}
           </ButtonLink>
         </div>
-        {next ? (
+        <RelatedLinks title={blog.post.mentions} links={mentions} />
+        {related.length ? (
           <div className="post-next">
             <p className="eyebrow" data-reveal>
-              {blog.post.next}
+              {blog.post.related}
             </p>
-            <PostCard post={next} compact />
+            <div className="post-list">
+              {related.map((entry) => (
+                <PostCard key={entry.slug} post={entry} compact />
+              ))}
+            </div>
           </div>
         ) : null}
         <p className="back-link" data-reveal>
