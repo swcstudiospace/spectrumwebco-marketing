@@ -29,16 +29,21 @@ set -eu
 printf '%s\\n' "$*" >> "$BUILD_PROBE/invocations"
 if [ "\${1:-}" = "convex" ]; then
   : > "$BUILD_PROBE/convex-started"
-  if [ "\${STUB_CONVEX_LOG:-}" = "next-started" ]; then
-    printf '%s\\n' "Running 'next build'"
-    printf '%s\\n' "Creating an optimized production build"
-  fi
+  case "\${STUB_CONVEX_LOG:-}" in
+    next-started)
+      printf '%s\\n' "Running 'next build'"
+      printf '%s\\n' "Creating an optimized production build"
+      ;;
+    running-only) printf '%s\\n' "Running 'next build'" ;;
+    optimizing-only) printf '%s\\n' "Creating an optimized production build" ;;
+  esac
   node "$STUB_DIR/emit-log.mjs"
   exit 1
 fi
 {
   printf 'NEXT_PUBLIC_CONVEX_URL=%s\\n' "\${NEXT_PUBLIC_CONVEX_URL-__unset__}"
   printf 'CONVEX_URL=%s\\n' "\${CONVEX_URL-__unset__}"
+  printf 'NEXT_PUBLIC_CONVEX_OFFLINE=%s\\n' "\${NEXT_PUBLIC_CONVEX_OFFLINE-__unset__}"
 } > "$BUILD_PROBE/next-env"
 exit 0
 `,
@@ -72,6 +77,7 @@ async function runBuild(extra: Record<string, string | undefined>, pause: boolea
   const env: NodeJS.ProcessEnv = { ...process.env };
   delete env.CONVEX_DEPLOY_KEY;
   delete env.STUB_CONVEX_LOG;
+  delete env.NEXT_PUBLIC_CONVEX_OFFLINE;
   env.PATH = `${bin}${path.delimiter}${process.env.PATH ?? ""}`;
   env.BUILD_PROBE = probe;
   env.STUB_DIR = bin;
@@ -82,7 +88,17 @@ async function runBuild(extra: Record<string, string | undefined>, pause: boolea
     else env[name] = value;
   }
 
-  const child = spawn(process.execPath, ["scripts/build.mjs"], {
+  // With pause, the build's stdout and stderr go to real OS pipes whose
+  // readers wait for a release file. The kernel buffer fills, so the script
+  // feels genuine backpressure however it writes (one block or streamed
+  // chunks). Pausing a Node stream in this process is not enough: a child
+  // that writes in chunks can still drain into it. The script's own exit
+  // status goes to a probe file, since bash exits before the readers finish.
+  const gate = `while [ ! -e "$BUILD_PROBE/release" ]; do sleep 0.02; done`;
+  const script = pause
+    ? `node scripts/build.mjs > >(${gate}; cat) 2> >(${gate}; cat >&2); echo $? > "$BUILD_PROBE/exit"`
+    : `node scripts/build.mjs; echo $? > "$BUILD_PROBE/exit"`;
+  const child = spawn("bash", ["-c", script], {
     cwd: root,
     env,
     stdio: ["ignore", "pipe", "pipe"],
@@ -91,22 +107,12 @@ async function runBuild(extra: Record<string, string | undefined>, pause: boolea
   const err: Buffer[] = [];
   child.stdout?.on("data", (chunk: Buffer) => out.push(chunk));
   child.stderr?.on("data", (chunk: Buffer) => err.push(chunk));
-  // Pause after the listener. A listener added after pause() can resume the
-  // pipe, and then a process.exit in the child can drop the log tail before
-  // this test observes it.
-  if (pause) {
-    child.stdout?.pause();
-    child.stderr?.pause();
-  }
 
-  let code: number | null = null;
-  let closed = false;
+  const exitPath = path.join(probe, "exit");
   const closedPromise = new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("build script hung")), 15000);
-    child.on("close", (status) => {
+    child.on("close", () => {
       clearTimeout(timer);
-      closed = true;
-      code = status;
       resolve();
     });
     child.on("error", (error) => {
@@ -119,11 +125,12 @@ async function runBuild(extra: Record<string, string | undefined>, pause: boolea
   if (pause) {
     await waitFor(path.join(probe, "convex-started"));
     await new Promise((resolve) => setTimeout(resolve, 300));
-    blockedWhilePaused = !closed;
-    child.stdout?.resume();
-    child.stderr?.resume();
+    blockedWhilePaused = !existsSync(exitPath);
+    writeFileSync(path.join(probe, "release"), "");
   }
   await closedPromise;
+  await waitFor(exitPath);
+  const code = Number(readFileSync(exitPath, "utf8").trim());
 
   const nextEnvPath = path.join(probe, "next-env");
   return {
@@ -155,7 +162,7 @@ describe("scripts/build.mjs", () => {
         "convex deploy --cmd next build --cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL",
         "next build",
       ]);
-      expect(result.nextEnv).toBe("NEXT_PUBLIC_CONVEX_URL=\nCONVEX_URL=\n");
+      expect(result.nextEnv).toBe("NEXT_PUBLIC_CONVEX_URL=\nCONVEX_URL=\nNEXT_PUBLIC_CONVEX_OFFLINE=1\n");
       expect(result.stderr).toContain("without a saved Convex backend URL");
     },
     15000,
@@ -193,6 +200,25 @@ describe("scripts/build.mjs", () => {
     15000,
   );
 
+  for (const phrase of ["running-only", "optimizing-only"]) {
+    it.skipIf(process.platform === "win32")(
+      `keeps a next build failure signalled by ${phrase} alone`,
+      async () => {
+        const result = await runBuild(
+          { CONVEX_DEPLOY_KEY: "preview:project|test-key", STUB_CONVEX_LOG: phrase },
+          false,
+        );
+        expect(result.code).toBe(1);
+        expect(result.invocations.trim()).toBe(
+          "convex deploy --cmd next build --cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL",
+        );
+        expect(result.nextEnv).toBeNull();
+        expect(result.stderr).not.toContain("without a saved Convex backend URL");
+      },
+      15000,
+    );
+  }
+
   it.skipIf(process.platform === "win32")(
     "keeps a saved Convex URL when no deploy key is set",
     async () => {
@@ -200,7 +226,7 @@ describe("scripts/build.mjs", () => {
       expect(result.code).toBe(0);
       expect(result.invocations.trim()).toBe("next build");
       expect(result.nextEnv).toBe(
-        "NEXT_PUBLIC_CONVEX_URL=https://saved-preview.convex.cloud\nCONVEX_URL=https://saved-server.convex.cloud\n",
+        "NEXT_PUBLIC_CONVEX_URL=https://saved-preview.convex.cloud\nCONVEX_URL=https://saved-server.convex.cloud\nNEXT_PUBLIC_CONVEX_OFFLINE=__unset__\n",
       );
       expect(result.stderr).toContain("CONVEX_DEPLOY_KEY not set");
     },

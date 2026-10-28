@@ -45,4 +45,16 @@ describe("blank env fallback", () => {
     vi.resetModules();
     expect((await import("./convex/server")).convexClient()).toBeNull();
   });
+
+  it("refuses Convex in an offline preview build even with a saved CONVEX_URL", async () => {
+    vi.stubEnv("NEXT_PUBLIC_CONVEX_OFFLINE", "1");
+    vi.stubEnv("CONVEX_URL", "https://saved-server.convex.cloud");
+    vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://saved-preview.convex.cloud");
+    vi.resetModules();
+    const server = await import("./convex/server");
+    expect(server.convexClient()).toBeNull();
+    await expect(server.convexCall("mutation", "meetings:book", {})).rejects.toBeInstanceOf(
+      server.ConvexUnavailable,
+    );
+  });
 });
