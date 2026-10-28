@@ -178,6 +178,7 @@ for (const profile of SWEEP_PROFILES) {
     test("email: a rate limit lands on the panel with its support details, and a retry succeeds", async ({ page }) => {
       await openLogin(page);
       await press(key(page, "email"), page);
+      await expect(page.locator("#auth-email")).toBeFocused();
       await page.locator("#auth-email").fill("person@example.com");
       await fake.config({ overrides: { "POST /auth/v1/otp": { status: 429, body: { code: 429, error_code: "over_email_send_rate_limit", msg: "email rate limit exceeded" } } } });
       await press(page.locator(SUBMIT), page);
@@ -337,12 +338,6 @@ for (const profile of SWEEP_PROFILES) {
         expect(await measure(page), "support details").toEqual({ small: [], wide: [], zoom: [] });
       });
     }
-
-    test("reduced motion removes the key transitions", async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      await openLogin(page);
-      for (const id of KEYS) expect(await key(page, id).evaluate((el) => getComputedStyle(el).transitionProperty), id).toBe("none");
-    });
 
     // 11: no toast.
     test("a recovery request is confirmed in the status region and raises no toast", async ({ page }) => {

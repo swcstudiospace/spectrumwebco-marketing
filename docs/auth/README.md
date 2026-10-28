@@ -11,7 +11,7 @@ Spectrum Web Co signs members in through Supabase Auth only. Supabase is the ide
 | Text code | `components/auth/phone/PhonePanel.tsx` | Calls our Send SMS hook (`/api/auth/sms-hook`), then verifies the code | `app/account/page.tsx` on arrival (`ensureMember`) | [sms.md](./sms.md), [sms-decision.md](./sms-decision.md) |
 | Wallets (Ethereum, Solana) | `components/auth/wallet/*`: open-in-wallet links, injected providers, a lazy "Other wallets" catch-all | Verifies the signed message at `grant_type=web3` | `app/account/page.tsx` on arrival (`ensureMember`) | [wallets.md](./wallets.md) |
 
-Which keys are lit is decided by `authMethods()` in `lib/auth/core/methods.ts` from Supabase's public settings, plus two build-time flags (`NEXT_PUBLIC_REOWN_PROJECT_ID`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`).
+Which keys are lit is decided by `authMethods()` in `lib/auth/core/methods.ts` from Supabase's public settings. The components read `NEXT_PUBLIC_REOWN_PROJECT_ID` and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` themselves.
 
 ## Commands
 

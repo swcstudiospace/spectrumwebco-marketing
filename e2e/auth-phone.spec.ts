@@ -104,6 +104,7 @@ for (const size of [
     test("sends an E.164 number, shows it masked and verifies a pasted code", async ({ page }) => {
       await fake.config({ otpCode: "482915" });
       await openPhone(page);
+      await expect(page.locator(PHONE)).toBeFocused();
 
       const size16 = (selector: string) => page.locator(selector).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
       expect(await size16(PHONE)).toBeGreaterThanOrEqual(16);
@@ -121,6 +122,7 @@ for (const size of [
       expect(shown.replace(/\D/g, "")).not.toContain("61412345678");
       expect(shown.replace(/\D/g, "")).toBe("614678");
 
+      await expect(page.locator(CODE)).toBeFocused();
       await expect(page.locator(CODE)).toHaveAttribute("inputmode", "numeric");
       await expect(page.locator(CODE)).toHaveAttribute("autocomplete", "one-time-code");
       expect(await size16(CODE)).toBeGreaterThanOrEqual(16);
@@ -132,6 +134,21 @@ for (const size of [
       await expect.poll(async () => (await verifyRequests()).length, { timeout: WAIT_TIMEOUT }).toBe(1);
       expect((await verifyRequests())[0].body).toMatchObject({ type: "sms", phone: E164, token: "482915" });
       await expect(page).toHaveURL(/\/account$/, { timeout: WAIT_TIMEOUT });
+    });
+
+    test("closing and reopening the key after Edit number shows the number step, not a code nobody sent", async ({ page }) => {
+      await openPhone(page);
+      await sendNumber(page);
+      await expect(page.locator(CODE)).toBeVisible({ timeout: WAIT_TIMEOUT });
+      await press(page.locator('[data-auth="edit-number"]'), page);
+      await expect(page.locator(PHONE)).toBeVisible();
+
+      await press(key(page, "phone"), page);
+      await expect(page.locator(PHONE)).toHaveCount(0);
+      await press(key(page, "phone"), page);
+      await expect(page.locator(PHONE)).toBeVisible();
+      await expect(page.locator(CODE)).toHaveCount(0);
+      expect(await otpRequests()).toHaveLength(1);
     });
 
     test("edit number returns to the entry step with the number kept", async ({ page }) => {

@@ -3,7 +3,7 @@ import { WalletFlowError } from "./errors";
 import type { EvmProvider } from "./evm";
 
 // The catch-all for wallets that cannot be opened by a link or found on the page: WalletConnect through Reown's
-// AppKit. It is only offered when the project id is configured (the same flag as core methods.relay). This file
+// AppKit. It is only offered when the project id is configured (the components read NEXT_PUBLIC_REOWN_PROJECT_ID themselves). This file
 // is the ONLY place the library is named, and only through a dynamic import() made when the visitor taps
 // "Other wallets", so none of its ~500 KB (gzip) is in a script fetched before that tap.
 

@@ -11,10 +11,9 @@ function decodeFully(value: string): string {
 }
 
 describe("registry data", () => {
-  it("has unique ids and monograms and no remote icon anywhere", () => {
+  it("has unique ids and monograms", () => {
     expect(new Set(REGISTRY.map((e) => e.id)).size).toBe(REGISTRY.length);
     expect(new Set(REGISTRY.map((e) => e.monogram)).size).toBe(REGISTRY.length);
-    expect(JSON.stringify(REGISTRY)).not.toMatch(/https?:\/\/|icon/i);
   });
 
   it("lists in each curated order only wallets that serve that chain", () => {

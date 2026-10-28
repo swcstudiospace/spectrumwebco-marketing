@@ -146,7 +146,7 @@ These are not part of the auth upgrade and were not acted on. Re-check each with
 
 ## Code follow-ups found during this work
 
-- **X shows as off on the live site.** Hosted `/auth/v1/settings` has the legacy `twitter` flag (false) and no `x` key, and `authMethods()` (`lib/auth/core/methods.ts`) treats the presence of either key as the answer, so X reads as unavailable while the provider is on (the Management API says `external_x_enabled` true and the authorize redirect reaches x.com). Suggested change: trust the settings only when one of the two says true, otherwise fall back to the redirect probe. Doctor: `x.enabled` WARN `settings_report_off`.
+- **Doctor `x.enabled` WARN `settings_report_off` is informational.** Hosted `/auth/v1/settings` carries only the legacy `twitter` flag (false) and no `x` key, so the public settings misreport X as off. `authMethods()` (`lib/auth/core/methods.ts`) keeps the precedence `"x" in ext || ext.twitter`: with no `x` key and a false `twitter` it falls back to the authorize probe, which reaches x.com, so X shows as on. The Management API agrees (`external_x_enabled` true). No change is needed; the precedence was restored in commit 46e4b51 and `methods.test.ts` pins the hosted shape.
 - **`.env.local` in this checkout** names a Supabase project that is not the production one and was unreachable from here, so `node --env-file=.env.local scripts/auth-doctor.mjs` reports `FAIL settings.reachable network` until it points at the intended project.
 
 ## Device matrix (fill in; nothing here has been run)

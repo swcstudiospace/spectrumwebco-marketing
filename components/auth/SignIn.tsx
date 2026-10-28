@@ -102,7 +102,7 @@ export function SignIn({ next, methods, failure, openWallet = false, walletLinks
       ) : null}
       {panel === "phone" ? (
         <div id={panelId("phone")} data-auth-slot="phone">
-          <PhonePanel flow={flow} next={next} phone={phone} onPhone={setPhone} codeSent={codeSent} onCodeSent={() => setCodeSent(true)} />
+          <PhonePanel flow={flow} next={next} phone={phone} onPhone={setPhone} codeSent={codeSent} onCodeSent={() => setCodeSent(true)} onEditNumber={() => setCodeSent(false)} />
         </div>
       ) : null}
       {panel === "wallet" ? (

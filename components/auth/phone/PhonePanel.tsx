@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { failure } from "@/lib/auth/core/errors";
 import type { AuthFlow } from "@/lib/auth/core/use-auth-flow";
 import { smsFailure } from "@/lib/auth/sms/errors";
@@ -80,6 +80,7 @@ export function PhonePanel({
   onPhone,
   codeSent,
   onCodeSent,
+  onEditNumber,
 }: {
   flow: AuthFlow;
   next: string;
@@ -87,6 +88,7 @@ export function PhonePanel({
   onPhone: (value: string) => void;
   codeSent: boolean;
   onCodeSent: () => void;
+  onEditNumber: () => void;
 }) {
   const [otp, setOtp] = useState<OtpState>(() => {
     const restored = codeSent ? normalizePhone(phone) : null;
@@ -116,6 +118,13 @@ export function PhonePanel({
   const expired = isExpired(otp, now);
   // A resend from the code step keeps the code form on screen while it is in flight.
   const inCodeStep = otp.step === "code" || otp.step === "verifying" || (otp.step === "sending" && otp.returnTo === "code");
+
+  // Focus the field of the step on screen. Opening the panel runs inside the tap's task (a layout effect from a
+  // discrete click flushes synchronously), which iOS needs to raise the keyboard; the code step replaces the
+  // form that held focus, so focus would otherwise drop to the body.
+  useLayoutEffect(() => {
+    document.getElementById(inCodeStep ? "auth-code" : "auth-phone")?.focus();
+  }, [inCodeStep]);
 
   useEffect(() => {
     if (!inCodeStep || otp.sentAt === null || expired || !("OTPCredential" in window)) return;
@@ -205,6 +214,7 @@ export function PhonePanel({
   const editNumber = () => {
     if (flow.busy) return;
     apply({ type: "edit_number" });
+    onEditNumber();
     setCode("");
     setCodeRejected(false);
     flow.reset();
