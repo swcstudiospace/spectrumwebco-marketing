@@ -19,10 +19,12 @@ node scripts/auth-bundle-size.mjs --base http://127.0.0.1:3550 --route /login --
 # after: the working tree (rsync without node_modules, .next, .git and .env*, then cp -al node_modules)
 cd /tmp/swc-perf && CONVEX_DEPLOY_KEY="" npx next build && npx next start --port 3560
 node scripts/auth-bundle-size.mjs --base http://127.0.0.1:3560 --route /login --label after-perf \
-  --forbid "reown,appkit,w3m_,wc@2,@walletconnect,walletconnect.org,walletconnect.com" --out /tmp/swc-perf-after.json
+  --forbid "w3m-modal,w3m_,wc@2,walletconnect.org,walletconnect.com,eip155:1" --out /tmp/swc-perf-after.json
 
 node scripts/auth-bundle-size.mjs --compare /tmp/swc-57-bundle-before.json /tmp/swc-perf-after.json
 ```
+
+The `--forbid` list holds markers of the library's own code and constants only. The words `reown`, `appkit` and `walletconnect` are not in it because the relay disclosure and licence links (`relayCopy` and `licences` in `lib/auth/wallet/messages.ts`) are first-load text and would fail the check without the library being there (see "Forbidden libraries").
 
 Same machine (a shared Linux host under heavy load; byte counts do not depend on load), Node v24.18.0, Next 16.3.6 (Turbopack).
 

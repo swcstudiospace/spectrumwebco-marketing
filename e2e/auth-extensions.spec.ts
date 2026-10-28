@@ -579,11 +579,7 @@ test.describe("desktop wallet extensions", () => {
     });
   }
 
-  // The plan asks for focus on the primary action after a failure. The sheet's focus repair (useSheet in
-  // WalletPicker.tsx) takes the first focusable control in the dialog, which is the Close button in its header, so
-  // this fails today; test.fail turns it into a tripwire that reports as soon as the picker is fixed.
   test("after a failure focus is on an action of the wallet list, not on the dismiss control", async ({ page }) => {
-    test.fail(true, "WalletPicker focus repair lands on the header Close button after a failed attempt (LANE-DELTA)");
     calls = await installEvm(page, { wallets: [{ id: "flaky", name: "Flaky Wallet", legacy: "window" }] });
     await openLogin(page);
     await swc.set(page, "flaky", { reject: { eth_requestAccounts: 4100 } });

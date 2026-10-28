@@ -74,11 +74,15 @@ function useSheet(onClose: () => void, settled: unknown) {
     };
   }, []);
 
-  // A step change replaces the buttons under the cursor: put focus back inside before a Tab can leave.
+  // A step change replaces the buttons under the cursor: put focus back inside before a Tab can leave. It lands on
+  // the wallet list when there is one, else on the step's own action (Cancel, try again), never on the header's
+  // Close button, which would make Enter after a failure dismiss the sheet the visitor is trying to retry in.
   useEffect(() => {
     const root = ref.current;
     if (!root || root.contains(document.activeElement)) return;
-    (Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).find(visible) ?? root).focus();
+    const items = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(visible);
+    const target = items.find((element) => element.matches(".wallet-item")) ?? items.find((element) => !element.matches(".wallet-close")) ?? items[0];
+    (target ?? root).focus();
   }, [settled]);
 
   const onKeyDown = useCallback((event: KeyboardEvent<HTMLDivElement>) => {
