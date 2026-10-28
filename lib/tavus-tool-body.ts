@@ -64,6 +64,9 @@ export async function loadTool<T>(
     return { ok: true as const, value };
   } catch (err) {
     console.error("tavus tool failed", { name, error: err instanceof Error ? err.message : String(err) });
-    return { ok: false as const };
+    // A deadline is not a failure: convexCall leaves the Convex call running,
+    // so the caller may still succeed. Matched by name so a mocked
+    // lib/convex/server without the class still works.
+    return { ok: false as const, timedOut: err instanceof Error && err.name === "ConvexTimeout" };
   }
 }

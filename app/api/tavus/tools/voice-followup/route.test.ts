@@ -36,6 +36,25 @@ describe("POST /api/tavus/tools/voice-followup", () => {
     expect(callTool).toHaveBeenCalledWith("action", "voice:startVoice", { secret: "route-test-secret", id: "meet1", consent: true }, { timeoutMs: 35000 });
   });
 
+  it("says the room is on its way when voice:startVoice outlives the deadline", async () => {
+    const { ConvexTimeout } = await vi.importActual<typeof import("@/lib/convex/server")>("@/lib/convex/server");
+    callTool.mockImplementation(async (kind) => {
+      if (kind === "query") return { id: "meet1" };
+      throw new ConvexTimeout();
+    });
+    const res = await POST(call({ conversation_id: "conv1", consent: true }));
+    expect(await res.json()).toEqual({ ok: true, pending: true, say: SAY.voicePending });
+  });
+
+  it("still reports a failure that is not a deadline", async () => {
+    callTool.mockImplementation(async (kind) => {
+      if (kind === "query") return { id: "meet1" };
+      throw new Error("tavus_500");
+    });
+    const res = await POST(call({ conversation_id: "conv1", consent: true }));
+    expect(await res.json()).toEqual({ ok: false, reason: "voice", say: SAY.voiceFailed });
+  });
+
   it("says the card is missing when no meeting matches the conversation", async () => {
     callTool.mockResolvedValue(null);
     const res = await POST(call({ conversation_id: "unknown", consent: true }));
