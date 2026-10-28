@@ -139,6 +139,56 @@ Owner request (2026-10-26): "Some of the writing in the cards are too light agai
 - [x] **MOB-03** [code]: Interactive targets are at least 44px by 44px at 768px and below.
 - [x] **MOB-04** [code]: A Playwright audit harness reports zero contrast, overflow and card-escape defects on the final build, and an e2e spec guards overflow. tsc, lint, vitest and the keyless build pass.
 
+### Auth foundations and test harness (phase 53)
+
+Owner request (2026-10-28): "We're working on our Google authentication module on mobile devices, we might as well check out our login for our WEB3 as well since both didn't really work on my fairly old mobile phone. So we're trying to upgrade the module to work properly on mobile devices." Phases 53-57 upgrade the Supabase sign-in module (Google, X, email, text, Ethereum and Solana wallets) for phones. Evidence behind them lives in each phase CONTEXT.
+
+- [ ] **AUF-01** [code]: Every sign-in failure has a stable code from one exhaustive union with a user message and a next action. A table-tested normalizer maps Supabase auth errors, provider callback parameters and wallet provider errors to those codes, and no raw provider text reaches the UI.
+- [ ] **AUF-02** [code]: `detectEnvironment(ua)` classifies in-app browsers (Facebook, Messenger, Instagram, Threads, TikTok, Snapchat, LinkedIn, X, Line, WeChat, Kakao, Pinterest, generic Android WebView and iOS WKWebView) and the OS and browser class, fails open for unknown user agents, and is unit-tested with real user-agent strings.
+- [ ] **AUF-03** [code]: A pending sign-in flow is persisted as a schema-validated record with a short expiry in localStorage (falling back to sessionStorage, then memory). It never holds tokens, signatures, nonces or addresses, and an expired or corrupt record is cleared.
+- [ ] **AUF-04** [code]: `authLog` writes one structured, redacted line per auth event (method, outcome, code, user-agent class, reference id; no PII, tokens or signatures), and `POST /api/auth/event` accepts one schema-validated client event of at most 1 KB, logs it and answers 204.
+- [ ] **AUF-05** [code]: The method availability model (`lib/auth/core/methods.ts`) replaces `lib/auth-methods.ts` with an injectable fetch and tests for the settings parse, the X and Web3 probes and every failure branch, and adds the relay and CAPTCHA flags read from public configuration.
+- [ ] **AUF-06** [code]: The login screen is split into per-method components and one shared status live region without changing the existing flows, proven by a hermetic Playwright harness (a fake Supabase server, no network to the real project) at a desktop and a 390x844 viewport. tsc, lint, vitest and the keyless build pass.
+
+### Google and X sign-in on mobile (phase 54)
+
+- [ ] **AOA-01** [code]: `GET /auth/start/{google|x}` starts OAuth on the server with PKCE (the verifier cookie is set on the redirect response, `prompt=select_account` for Google, `next` validated, no-store headers), unknown providers answer 404, and the sign-in keys are same-tab links to it so they work without client JavaScript.
+- [ ] **AOA-02** [code]: `/auth/callback` reads the provider and Supabase error parameters first (access denied, verifier missing or flow expired, email needs verification, signup disabled, unexpected), redirects to `/login?error=<code>&ref=<id>` with a message and next action, exchanges the code exactly once, and never logs a code, verifier or token.
+- [ ] **AOA-03** [code]: A known in-app browser gets an "Open in your browser" notice with Copy link and steps instead of an OAuth redirect Google would block, and email, wallet and text sign-in stay usable there. An unknown user agent is never blocked.
+- [ ] **AOA-04** [code]: The Google path contains no email code path (proven by search and by the first request in e2e), a Back or bfcache return resets the busy state, and an X account without an email signs in and is labelled by its username.
+- [ ] **AOA-05** [code]: The owner checklist lists the exact Supabase, Google Cloud and X Developer Portal settings per environment, including `external_x_email_optional`, the X "log in to x.com first" caveat and the Google two-step "Google prompt" note.
+- [ ] **AOA-06** [code]: Vitest covers the start route, the callback mapping and the in-app detection use, and Playwright at 390x844 proves the first request after tapping Google is the authorize request for Google with no OTP call, and that cancel, deny, interrupted-flow and in-app-browser returns end in a clear state.
+
+### Wallet sign-in on mobile (phase 55)
+
+- [ ] **AWL-01** [code]: A curated wallet registry (Ethereum and Solana, from the verified wallet matrix) builds open-in-wallet deep links from the canonical origin with table-tested encoding, and lists every excluded wallet with its reason.
+- [ ] **AWL-02** [code]: Detection uses EIP-6963 plus the legacy window providers for Ethereum and Wallet Standard plus window globals for Solana. Inside a wallet browser the panel opens by itself with one action, and the Solana path connects before it signs (the current injected-provider bug).
+- [ ] **AWL-03** [code]: Sign-in is signature-only through Supabase `signInWithWeb3` with the domain and URI taken from the canonical origin; it never requests a transaction, approval or network switch, and an account that cannot be verified (a contract wallet) fails with a clear code.
+- [ ] **AWL-04** [code]: An "Other wallets" catch-all lazy-loads a WalletConnect relay (hidden until `NEXT_PUBLIC_REOWN_PROJECT_ID` is set), signs in with two taps, and a failure to load the library leaves every other method usable.
+- [ ] **AWL-05** [code]: The picker shows distinct states (detecting, nothing detected, hand-off, awaiting signature, resuming, verifying) and distinct errors (no wallet, locked, rejected, pending, timed out, unsupported account, network, unsupported environment, library load), the old "no wallet found in this browser" message is deleted, and a reload during hand-off resumes or restarts cleanly.
+- [ ] **AWL-06** [code]: The picker is a dialog with a focus trap, Escape to close and focus return, shows wallet names as text, announces status in a live region, has 44 px targets, no horizontal scroll at 320 px and respects reduced motion, proven by mock-provider Playwright tests at 320 and 390 px.
+- [ ] **AWL-07** [code]: No wallet code is in the initial `/login` JavaScript: the wallet chunks load when the panel opens, and sizes before and after are recorded.
+- [ ] **AWL-08** [code]: Every new dependency has a written justification (licence, maintenance, advisories, gzip cost, lazy import point) and `npm audit` shows no new high or critical advisory.
+
+### Text sign-in readiness (phase 56)
+
+- [ ] **ASM-01** [code]: The phone panel uses a 16 px telephone input with Australian E.164 normalization behind an explicit country allow-list (Australia only by default), a consent notice, a one-time-code field with numeric keypad, autofill and paste handling, a resend cooldown from the server's retry-after, expiry text and a masked number.
+- [ ] **ASM-02** [code]: Supabase phone errors (provider disabled, send failed, rate limited, code expired or invalid, CAPTCHA failed) map to distinct codes and messages, and an unconfigured text option is disabled with an explanation and never leads to a dead end.
+- [ ] **ASM-03** [code]: The sign-in code sender is configured apart from the meeting-text number: `AUTH_SMS_SENDER` (an alphanumeric sender of at most 11 characters or a number) is used by the Send SMS hook and falls back to `TWILIO_FROM`; meeting texts still refuse an alphanumeric sender, and the hook logs a masked number and never the code.
+- [ ] **ASM-04** [code]: The hook enforces the country allow-list, E.164 shape and code shape, and the client passes a CAPTCHA token when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set (script loaded lazily, no new dependency). Supabase rate limits, CAPTCHA, Twilio geo permissions and spend alerts are documented as owner steps.
+- [ ] **ASM-05** [code]: A dated decision record answers the free-SMS and sender-name question honestly (no free production path, the 11-character and registration limits, priced options, a recommendation, exact owner steps, cost drivers and risks).
+- [ ] **ASM-06** [code]: Vitest covers phone normalization, the code-entry state machine, error mapping and the hook route (sender selection, masked logs), and Playwright at 390x844 covers the happy path, resend cooldown, rate limited and provider disabled states against the fake Supabase.
+
+### Identity, integration and documentation (phase 57)
+
+- [ ] **AID-01** [code]: The login screen is wired as one coherent surface: method order, one live region, focus moves to the primary action on errors, safe-area insets, 16 px inputs, reduced motion, AA contrast and no horizontal scroll at 320 px, with the login-route JavaScript size recorded before and after.
+- [ ] **AID-02** [code]: `ensureMember` creates the profile idempotently and safely under concurrent callbacks for every method, and members without an email (wallet, text, X) get a sensible label. Vitest proves one profile per user.
+- [ ] **AID-03** [code]: Convex compatibility is documented with the exact custom-JWT configuration for later (the project's ES256 keys are verified live) and the finding that no Convex function reads an identity today; no Convex change is made.
+- [ ] **AID-04** [code]: `scripts/auth-doctor.mjs` is read-only and reports each method's live status (settings, provider redirects, email rate limit, phone, Web3, hook endpoints answering unsigned calls with 401) with exit codes, and prints names only, never values.
+- [ ] **AID-05** [code]: AUTH-SETUP.md matches reality, `docs/auth/` holds the architecture, mobile troubleshooting, wallet, OAuth and SMS notes, and `.env.example` lists every new variable name; the owner checklist names each dashboard step per environment.
+- [ ] **AID-06** [code]: A cross-method Playwright matrix (all five methods, desktop and 390x844, every state against the fake Supabase) and a desktop extension regression (zero, one and several providers) pass, and the existing e2e suites still pass.
+- [ ] **AID-07** [code]: tsc, lint, vitest, the keyless build and a CI-parity run pass, and every item that needs the owner's phone, a dashboard or credentials is listed as an explicit gap and never reported as passing.
+
 ### Production SMS enablement (SMS)
 
 - [ ] **SMS-01** [operator]: Production sends texts from a dedicated Australian Twilio mobile: `TWILIO_FROM` is that number and `TWILIO_ACCOUNT_SID` and `TWILIO_AUTH_TOKEN` are set server-side (names only in any doc). Login codes use the same account through the Send SMS hook. Consent texts end with ` Reply STOP to opt out`
@@ -284,6 +334,39 @@ Which phases cover which requirements. Filled by the roadmapper.
 | MOB-02 | Phase 52 | Complete |
 | MOB-03 | Phase 52 | Complete |
 | MOB-04 | Phase 52 | Complete |
+| AUF-01 | Phase 53 | Pending |
+| AUF-02 | Phase 53 | Pending |
+| AUF-03 | Phase 53 | Pending |
+| AUF-04 | Phase 53 | Pending |
+| AUF-05 | Phase 53 | Pending |
+| AUF-06 | Phase 53 | Pending |
+| AOA-01 | Phase 54 | Pending |
+| AOA-02 | Phase 54 | Pending |
+| AOA-03 | Phase 54 | Pending |
+| AOA-04 | Phase 54 | Pending |
+| AOA-05 | Phase 54 | Pending |
+| AOA-06 | Phase 54 | Pending |
+| AWL-01 | Phase 55 | Pending |
+| AWL-02 | Phase 55 | Pending |
+| AWL-03 | Phase 55 | Pending |
+| AWL-04 | Phase 55 | Pending |
+| AWL-05 | Phase 55 | Pending |
+| AWL-06 | Phase 55 | Pending |
+| AWL-07 | Phase 55 | Pending |
+| AWL-08 | Phase 55 | Pending |
+| ASM-01 | Phase 56 | Pending |
+| ASM-02 | Phase 56 | Pending |
+| ASM-03 | Phase 56 | Pending |
+| ASM-04 | Phase 56 | Pending |
+| ASM-05 | Phase 56 | Pending |
+| ASM-06 | Phase 56 | Pending |
+| AID-01 | Phase 57 | Pending |
+| AID-02 | Phase 57 | Pending |
+| AID-03 | Phase 57 | Pending |
+| AID-04 | Phase 57 | Pending |
+| AID-05 | Phase 57 | Pending |
+| AID-06 | Phase 57 | Pending |
+| AID-07 | Phase 57 | Pending |
 | SMS-01 | Phase 39 | Pending |
 | SMS-02 | Phase 39 | Pending |
 | SMS-03 | Phase 39 | Pending |
@@ -316,11 +399,11 @@ Which phases cover which requirements. Filled by the roadmapper.
 | MAIL-04 | Phase 42 | Pending |
 
 **Coverage:**
-- v2.2 requirements: 94 total (FIX 8, OPTIN 5, MEM 4, SCR 3, WORD 3, EX 3, BOARD 4, NST 8, CSE 5, CSL 5, SEO 7, PRD 5, MOB 4, SMS 5, PROV 7, CALL 7, DEV 7, MAIL 4)
-- By actor: 62 code, 14 operator, 18 owner
-- Mapped to phases: 94 (code phases 34-37, 37.1, 43, 44, 45, 46, 47 and 48-52: 62; operator phases 38-39, WORD-03 and EX-03: 12; live session phases 40-42: 20)
+- v2.2 requirements: 127 total (FIX 8, OPTIN 5, MEM 4, SCR 3, WORD 3, EX 3, BOARD 4, NST 8, CSE 5, CSL 5, SEO 7, PRD 5, MOB 4, AUF 6, AOA 6, AWL 8, ASM 6, AID 7, SMS 5, PROV 7, CALL 7, DEV 7, MAIL 4)
+- By actor: 95 code, 14 operator, 18 owner
+- Mapped to phases: 127 (code phases 34-37, 37.1, 43, 44, 45, 46, 47, 48-52 and 53-57: 95; operator phases 38-39, WORD-03 and EX-03: 12; live session phases 40-42: 20)
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-10-13*
-*Last updated: 2026-10-26 after CSE, CSL, SEO, PRD and MOB for phases 48-52 (case study engine and layout, SEO/AEO, USSR stack pages, mobile fit)*
+*Last updated: 2026-10-28 after AUF, AOA, AWL, ASM and AID for phases 53-57 (mobile sign-in: foundations, Google and X, wallets, text, identity and documentation)*
