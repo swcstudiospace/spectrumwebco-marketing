@@ -92,14 +92,14 @@ Prices are list prices as quoted by each source on the research date, in the cur
 5. Authentication, Sign In / Providers, Phone: Enable (this sets `external_phone_enabled`). SMS OTP expiry 300 seconds and OTP length 6: the hook and the client assume both (see [sms.md](./sms.md)).
 6. Authentication, Rate Limits: lower the SMS limit to about 10 an hour (it is 30 now, project-wide) and raise the email limit well above 2 an hour.
 7. Twilio, if Twilio sends the codes: keep Geo Permissions on Australia only, create a usage trigger with a webhook that suspends the account (Twilio has no hard spend cap), and review the paid SMS pumping protection before enabling it.
-8. Optional CAPTCHA: create a Turnstile widget in Cloudflare, set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in Vercel and rebuild (Next inlines it at build time), then turn on CAPTCHA protection in Supabase (Authentication, Protection) **only after agreeing it with the other apps on the shared project**: the toggle is project-wide and breaks any caller of `/otp`, `/signup` or password login that sends no token.
+8. CAPTCHA: **do not enable it yet.** It is a project-wide Supabase switch and only the text panel sends a Turnstile token; the email panel and both wallet grants send none, so enabling it breaks email and wallet sign-in here and any other app on the shared project that sends no token (security review SEC-02). Wiring tokens into email and wallet sign-in is a tracked follow-up, not built. When that lands and the other apps are checked: create a Turnstile widget in Cloudflare, set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in Vercel and rebuild (Next inlines it at build time), then turn on CAPTCHA protection in Supabase (Authentication, Protection).
 9. Test from a real Australian phone: the code arrives, the sender name shows (an alphanumeric sender shows "Unverified" until the register entry is confirmed), and the code is accepted.
 
 ## Cost drivers
 
 - Price per text: see the matrix. Each sign-in is one text, and a resend is another.
 - Number rental if a numeric sender is used (Twilio US$8.25 a month; Mobile Message's first number is free).
-- Abuse volume. The hook refuses non-Australian numbers, which removes international pumping. What remains is Australian text-bombing. At the live limit of 30 an hour, project-wide, the worst case is 720 texts a day: about A$29 a day at 4 cents (as quoted, currency not converted), roughly twice that on Twilio. Lowering the limit to about 10 an hour tightens it.
+- Abuse volume. The hook refuses non-Australian numbers, so no international text is sent. It runs after GoTrue has created the unconfirmed phone user and spent its rate limit, though, so a direct caller using the public key can still burn the project-wide budget with foreign numbers and no text leaving (security review SEC-10a). What remains is Australian text-bombing. At the live limit of 30 an hour, project-wide, the worst case is 720 texts a day: about A$29 a day at 4 cents (as quoted, currency not converted), roughly twice that on Twilio. Lowering the limit to about 10 an hour tightens it. The real controls today are the Australia-only check, the Supabase rate limits, and provider-side geo permissions and spend alerts; CAPTCHA is not one of them until it is wired (step 8).
 - Spending caps: Mobile Message is prepaid, so the balance is the cap. Twilio has none; a usage trigger that suspends the account is the control, and turning off auto-recharge does not stop spend.
 - Not built, recommended later: per-number and per-IP caps in the hook (they need a store and a design the owner has not asked for; `metadata.ip_address` on hosted Supabase is unconfirmed).
 
@@ -108,7 +108,7 @@ Prices are list prices as quoted by each source on the research date, in the cur
 - Text-bombing exhausting the budget, and the project-wide 30 an hour limit locking real users out while it is exhausted.
 - An "Unverified" label until the sender ID is registered and confirmed.
 - A provider outage: the visitor sees a message that offers another method; the other sign-in methods are unaffected.
-- CAPTCHA, if enabled project-wide, breaking the other apps on the shared project.
+- CAPTCHA, if enabled project-wide before email and wallet sign-in send tokens, breaking them and the other apps on the shared project.
 - Enabling the Phone provider before the hook is ready, which gives every visitor a failure.
 - An old phone that cannot run the Turnstile widget. Its minimum browser support was not researched; the widget failing shows a clear error and the other methods stay available.
 - Provider facts and prices change; this record is dated and every figure is a quote, not a contract.

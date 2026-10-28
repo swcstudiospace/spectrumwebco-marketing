@@ -171,3 +171,50 @@ describe("send SMS hook", () => {
     for (const line of lines) expect(JSON.parse(line)).toMatchObject({ scope: "auth", method: "phone" });
   });
 });
+
+describe("send SMS hook body limit", () => {
+  const LIMIT = 32 * 1024;
+  const sized = (bytes: number) => {
+    const pad = bytes - Buffer.byteLength(JSON.stringify({ ...PAYLOAD, pad: "" }));
+    return { ...PAYLOAD, pad: "x".repeat(pad) };
+  };
+
+  beforeEach(() => {
+    vi.stubEnv("SEND_SMS_HOOK_SECRET", SECRET);
+    vi.stubEnv("TWILIO_ACCOUNT_SID", "ACtest");
+    vi.stubEnv("TWILIO_AUTH_TOKEN", "api-pass");
+    vi.stubEnv("TWILIO_FROM", "0412000000");
+    vi.spyOn(console, "info").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("verifies the signature over the exact body at the limit and refuses one byte more with 413 before verifying", async () => {
+    const fetcher = accepted();
+    vi.stubGlobal("fetch", fetcher);
+    expect((await POST(request(sized(LIMIT)))).status).toBe(200);
+    const over = await POST(request(sized(LIMIT + 1)));
+    expect(over.status).toBe(413);
+    expect((await over.json()).error.http_code).toBe(413);
+    // The refusal comes first: a wrongly signed oversize body is 413, not 401.
+    expect((await POST(request(sized(LIMIT + 1), Buffer.from("wrong-key")))).status).toBe(413);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a chunked oversize body that declares no length", async () => {
+    const chunk = new TextEncoder().encode("x".repeat(LIMIT / 2 + 1));
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(chunk);
+        controller.enqueue(chunk);
+        controller.close();
+      },
+    });
+    const res = await POST(new Request("https://www.spectrumweb.co/api/auth/sms-hook", { method: "POST", body, duplex: "half" } as RequestInit));
+    expect(res.status).toBe(413);
+  });
+});

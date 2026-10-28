@@ -111,7 +111,7 @@ The text reads `482915 is your Spectrum Web Co sign-in code. It expires in 5 min
   - The X developer account needs a positive API credit balance; X bills the profile call Supabase makes on every sign-in.
   - X's authorize page shows "page doesn't exist" to a phone browser that is not logged in to x.com first: an X behaviour, see [`docs/auth/mobile-troubleshooting.md`](docs/auth/mobile-troubleshooting.md).
 - [ ] **Email**: on.
-- [ ] **Web3 Wallet**: enable **Solana** and **Ethereum** separately; the wallet panel offers both. Wallet accounts have no email or phone, so consider the Web3 rate limit and CAPTCHA (§5). Contract wallets (EIP-1271) are not supported. See [`docs/auth/wallets.md`](docs/auth/wallets.md).
+- [ ] **Web3 Wallet**: enable **Solana** and **Ethereum** separately; the wallet panel offers both. Wallet accounts have no email or phone. The Web3 rate limit (§5) is the control that applies; do **not** turn on CAPTCHA for them yet (the wallet grants send no token, §5). Contract wallets (EIP-1271) are not supported. See [`docs/auth/wallets.md`](docs/auth/wallets.md).
 - [ ] **Phone**: §2.
 
 Hosted `/auth/v1/settings` lists the legacy `twitter` flag, not the OAuth 2.0 `x` provider, and no `web3*` keys; the doctor says so (`x.enabled`) and answers Web3 from the Management API or one probe. The authoritative per-provider state is the Management API (`external_x_enabled`, `external_web3_ethereum_enabled`, `external_web3_solana_enabled`, `external_phone_enabled`).
@@ -128,7 +128,7 @@ Hosted `/auth/v1/settings` lists the legacy `twitter` flag, not the OAuth 2.0 `x
 - **Email sent per hour**: the live value on 2026-10-28 was **2**, project-wide, shared with every other app on the project. It throttles email sign-in and recovery for everyone. Raise it before email is a real method (the doctor warns below 10: `config.email_rate`).
 - **SMS sent per hour**: 30 live, project-wide. Lower it to about 10 once Phone is on (a text-bombing run is real money; the doctor warns above 30: `config.sms_rate`).
 - **Web3**: 30 per 5 minutes per IP. Mobile carriers share IPs.
-- **CAPTCHA** (Attack Protection) is project-wide. Switching it on without a token in every caller breaks every other app on the shared project that signs in by email, phone or password. Coordinate first. If you do: create a Cloudflare Turnstile widget, put its **secret** in Supabase, put the **site key** in Vercel as `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, and **redeploy** (`NEXT_PUBLIC_*` is inlined at build). The doctor fails `captcha_on_without_site_key` when Supabase has it on and the key is unset.
+- **CAPTCHA** (Attack Protection) is project-wide and **must stay off for now**. Only the text panel sends a Turnstile token (`components/auth/phone/PhonePanel.tsx`); the email panel (`components/auth/EmailPanel.tsx`) and both wallet grants (`lib/auth/wallet/evm.ts`, `lib/auth/wallet/solana.ts`) send none, so once Supabase demands a token on those calls, email and wallet sign-in stop working, and so does every other app on the shared project that does not send one. Turn it on only after (1) email and wallet sign-in send tokens (a tracked follow-up, not built here) and (2) the other apps on the project are checked. Until then the real controls are the Australia-only check in the hook, the Supabase rate limits above, and provider-side geo permissions and spend alerts ([`docs/auth/sms-decision.md`](docs/auth/sms-decision.md)). When the time comes: create a Cloudflare Turnstile widget, put its **secret** in Supabase, put the **site key** in Vercel as `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, and **redeploy** (`NEXT_PUBLIC_*` is inlined at build). The doctor fails `captcha_on_without_site_key` when Supabase has it on and the key is unset.
 
 ## 6. JWT keys and Convex
 
@@ -146,7 +146,7 @@ The "Other wallets" entry stays hidden until `NEXT_PUBLIC_REOWN_PROJECT_ID` is s
 | Email | `SEND_EMAIL_HOOK_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM` | not needed: hooks always call production | not needed |
 | Text | `AUTH_SMS_SENDER`, `SEND_SMS_HOOK_SECRET`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | not needed | not needed |
 | Wallet catch-all | `NEXT_PUBLIC_REOWN_PROJECT_ID` | same, if you test it there | same, if you test it there |
-| CAPTCHA | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (only if Supabase CAPTCHA is on) | same | same |
+| CAPTCHA | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (only once Supabase CAPTCHA is on, which is not yet advised: §5) | same | same |
 | Recovery email | `SUPABASE_SERVICE_ROLE_KEY` (the recovery route uses it when set) | not verified on Preview | not needed |
 | Doctor | never set `SUPABASE_ACCESS_TOKEN` in Vercel | never | local shell only |
 | URLs to register | §4 | the host pattern with `/**` | `http://localhost:3000/**` |

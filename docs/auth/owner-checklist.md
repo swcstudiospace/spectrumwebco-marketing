@@ -59,15 +59,15 @@ Vercel Production was last seen **without** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_T
 - **Do**: raise "emails sent per hour" well above **2** (it is project-wide: it throttles email sign-in for every app, so email cannot be a real method until it is raised; coordinate the new number). After Phone is on, lower "SMS sent per hour" to about 10 (it is 30 now, project-wide; each text costs money).
 - **Confirms with**: `config.email_rate` PASS (10 or more), `config.sms_rate` PASS. **Blocks**: reliable email links.
 
-### 6. CAPTCHA (a decision)
+### 6. CAPTCHA (a decision: leave it off for now)
 
 - **Where**: Cloudflare (Turnstile widget), Supabase → Authentication → Attack Protection, Vercel.
-- **Do**: decide whether to enable it. **It is project-wide and breaks every other app on the shared project that signs in by email, phone or password without sending a token.** If yes: create the widget, put the secret in Supabase, set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in Vercel, **redeploy** (`NEXT_PUBLIC_*` is inlined at build). Turn it on in Supabase last.
-- **Confirms with**: `config.captcha` (FAIL `captcha_on_without_site_key` if Supabase has it on and the key is unset; WARN `site_key_set_captcha_off` for the reverse). **Blocks**: nothing; recommended for text and wallet abuse.
+- **Do**: **do not enable it yet.** It is project-wide, and only the text panel sends a Turnstile token (`components/auth/phone/PhonePanel.tsx`); the email panel (`components/auth/EmailPanel.tsx`) and both wallet grants (`lib/auth/wallet/evm.ts`, `lib/auth/wallet/solana.ts`) send none. With CAPTCHA on, Supabase demands a token on `/otp` and the web3 grant, so email and wallet sign-in would fail for everyone, and so would every other app on the shared project that signs in by email, phone or password without a token (security review SEC-02). Enable it only after (1) email and wallet sign-in send tokens (a tracked follow-up, not built in this change) and (2) the other apps on the project are checked. Then: create the widget, put the secret in Supabase, set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in Vercel, **redeploy** (`NEXT_PUBLIC_*` is inlined at build) and turn it on in Supabase last. Today the real controls are the Australia-only check in the hook, the Supabase rate limits (item 5) and the provider's geo permissions and spend alerts (item 16).
+- **Confirms with**: `config.captcha` (FAIL `captcha_on_without_site_key` if Supabase has it on and the key is unset; WARN `site_key_set_captcha_off` for the reverse). **Blocks**: nothing today; it is a later hardening step, and it must wait for the token follow-up.
 
 ### 7. Other Supabase switches to consider (decisions)
 
-- **Manual linking** (`security_manual_linking_enabled`, off): needed before a wallet, text or email-less X member could be merged with an email member. It also needs product work (`linkIdentity`) that is not built.
+- **Manual linking** (`security_manual_linking_enabled`, off): controls only the `linkIdentity` API. It is not what stops one person's Google and email sign-ins becoming one member: Supabase links identities that share a verified email automatically ([architecture.md](./architecture.md), "Identity model"). Turning it on would be needed before a wallet, text or email-less X member could be merged with an email member, and that needs product work (`linkIdentity`) that is not built.
 - **`external_x_email_optional`** (on): leave on, so an X account without an email can sign in. Turning it off locks those people out.
 - **Confirms with**: `config.x_email_optional`. **Blocks**: nothing.
 
@@ -87,7 +87,7 @@ Vercel Production was last seen **without** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_T
 ### 10. Reown (the "Other wallets" catch-all)
 
 - **Where**: dashboard.reown.com, Vercel.
-- **Do**: create a free project; allow-list the production and preview origins if the dashboard offers it [INFERENCE: not verified]; set `NEXT_PUBLIC_REOWN_PROJECT_ID` in Vercel (Production and Preview); **redeploy**. Accept the Reown **Community License**: it requires attribution, and a commercial licence is needed beyond 500 monthly authenticated users or 2.5 million RPC calls; Reown may change those thresholds. Decide whether to disclose WalletConnect and Reown telemetry on the privacy page: its events go to `pulse.walletconnect.org` even with analytics switched off.
+- **Do**: create a free project; allow-list the production and preview origins if the dashboard offers it [INFERENCE: not verified]; set `NEXT_PUBLIC_REOWN_PROJECT_ID` in Vercel (Production and Preview); **redeploy**. The licence and privacy decisions that go with it are items 13 and 14: settle them before the first production deploy, not when this id is set.
 - **Confirms with**: the "Other wallets" entry appears (manual). **Blocks**: wallets that have no deep link or injected provider. Until the id is set the entry stays hidden.
 
 ### 11. URL configuration
@@ -100,7 +100,31 @@ Vercel Production was last seen **without** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_T
 
 - **Where**: the branch `feat/auth-mobile-login`, local only until you confirm.
 - **Do**: decide whether to push and open a pull request. Nothing was pushed, deployed, or written to Supabase, Vercel, Convex or GitHub.
-- **Blocks**: every item above that needs a deployed build (3, 4, 6, 10).
+- **Blocks**: every item above that needs a deployed build (3, 4, 10). Item 13 must be settled before the first production deploy that this decision leads to.
+
+### 13. Reown and WalletConnect licence, attribution and thresholds (decide before the first production deploy)
+
+- **Where**: the site's legal or about page (`lib/legal.ts`), `public/licenses/`, and [wallets.md](./wallets.md) ("Licence").
+- **Do**: the sign-in screen shows a legal notice and a licence copy beside "Other wallets", and the licences are kept in `public/licenses/` [INFERENCE: that directory was not yet present in the working tree when this was written; it belongs to the wallet lane]. The Reown licence says the notice goes in the product's notices, readme or about section, so **the owner decides the final placement**. Also accept the arbitration clause and the thresholds: a commercial licence is needed beyond 500 monthly authenticated users or 2.5 million RPC calls (`node_modules/@walletconnect/core/LICENSE.md`; the thresholds may change). **This has to be settled before the first production deploy**: the lazy wallet chunk is built and served to every visitor whether or not `NEXT_PUBLIC_REOWN_PROJECT_ID` is set (security review SEC-06), so distribution starts at deploy, not when the button is enabled. The alternative is to hold the `@reown/*` and `@walletconnect/*` dependencies back.
+- **Confirms with**: manual (read the rendered notice on `/login` and the legal page). **Blocks**: the first production deploy of this branch.
+
+### 14. Privacy policy wording for the new third parties
+
+- **Where**: `lib/legal.ts` (the privacy page's list of processors).
+- **Do**: the list names Vercel, Supabase, Resend, Tavus, Google, X, an SMS delivery provider, GitHub and "your chosen wallet". It now also needs **WalletConnect (Reown)** (`api.web3modal.org`, `verify.walletconnect.org`, `pulse.walletconnect.org`, `relay.walletconnect.org`; IP address, user agent and connect events, sent even with analytics switched off, [wallets.md](./wallets.md)) and **Cloudflare Turnstile** (`challenges.cloudflare.com`, loaded when the text panel opens with a site key set). The owner reviews the wording; the code does not decide it.
+- **Confirms with**: manual. **Blocks**: nothing in the code; it is a disclosure decision (security review SEC-07).
+
+### 15. One-time check: an X login with an unconfirmed email
+
+- **Where**: a test X account, the production or a preview deployment, Supabase → Authentication → Users.
+- **Do**: put an email address that you do **not** confirm with X on a test X account, where that address already belongs to an email or Google member; sign in with X; confirm in the Users list that a separate member was created and the existing member gained no X identity. This tests that GoTrue's X provider uses only `confirmed_email` and marks it verified (`internal/api/provider/x.go`, per `/tmp/swc-auth/recon-rb.md` lines 158-162: read from source, not run), with `external_x_email_optional` on. Do it before relying on X in production (SEC-05).
+- **Confirms with**: manual. **Blocks**: nothing in the code; it settles whether an attacker can pre-link into a victim's member through X.
+
+### 16. Phone provider abuse posture (a decision, before switching Phone on)
+
+- **Where**: Supabase Authentication → Rate Limits; the SMS provider's console; [sms-decision.md](./sms-decision.md).
+- **Do**: decide whether to accept what stays open once Phone is on. The Australia-only check runs in the hook, **after** GoTrue has created the unconfirmed phone user and spent the shared SMS budget (`rate_limit_sms_sent`, 30 per hour live), so a direct caller using the public key can burn that budget with foreign numbers while no text leaves. The same caller can exhaust it, and the 2 per hour email limit, for every app on the project. One text per minute per number to an Australian mobile is harassment capacity, bounded only by that budget (about 30 texts an hour, SEC-10). Controls available: lower the SMS limit (item 5), the provider's geo permissions on Australia and a usage trigger or spend alert (step 7 of the owner steps in sms-decision.md), and CAPTCHA once it is wired (item 6). Not built: per-number and per-IP caps in the hook.
+- **Confirms with**: `config.sms_rate`; the rest is manual. **Blocks**: item 4's switch-on, if the owner does not accept the residual risk.
 
 ## Per environment
 
@@ -110,7 +134,7 @@ Vercel Production was last seen **without** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_T
 | Email | `SEND_EMAIL_HOOK_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM` | hooks call production | hooks call production |
 | Text | `AUTH_SMS_SENDER`, `SEND_SMS_HOOK_SECRET`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | not needed | not needed |
 | Wallet catch-all | `NEXT_PUBLIC_REOWN_PROJECT_ID` | same, to test | same, to test |
-| CAPTCHA | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | same | same |
+| CAPTCHA | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (only once item 6 allows CAPTCHA) | same | same |
 | Doctor only | never | never | `SUPABASE_ACCESS_TOKEN`, local shell |
 
 ## Supply-chain follow-ups found during this work (outside this change)
@@ -148,4 +172,4 @@ Further checks that need a person: landscape on a phone with a notch, 200% text 
 
 ## What waits on a decision
 
-Item 2 (SMS provider and sender), item 6 (CAPTCHA, shared project), item 7 (linking) and item 12 (push or pull request) are decisions, not tasks. Until they are made, text sign-in stays "Soon", CAPTCHA stays off, and the branch stays local.
+Item 2 (SMS provider and sender), item 6 (CAPTCHA, shared project, off for now), item 7 (linking), item 12 (push or pull request), item 13 (Reown licence and attribution, before the first production deploy), item 14 (privacy wording) and item 16 (Phone abuse posture) are decisions, not tasks; item 15 is a one-time check. Until they are made, text sign-in stays "Soon", CAPTCHA stays off, and the branch stays local.

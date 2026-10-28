@@ -1,4 +1,5 @@
 import { AuthEmailError, planAuthEmails, type AuthEmail, type SendEmailHookPayload } from "@/lib/auth-email";
+import { readBoundedText } from "@/lib/auth/core/body";
 import { emailReady } from "@/lib/email";
 import { origin } from "@/lib/http";
 import { mailAuth } from "@/lib/mailers";
@@ -7,12 +8,22 @@ import { verifyWebhook } from "@/lib/webhook";
 
 export const runtime = "nodejs";
 
+// The hook body is the user record plus email_data (two tokens, two hashes, the redirect and site urls), a few KB
+// at most; 32 KiB is roughly ten times a realistic payload and far below the platform limit.
+const MAX_BODY_BYTES = 32 * 1024;
+
 function failure(status: number, message: string) {
   return Response.json({ error: { http_code: status, message } }, { status });
 }
 
 export async function POST(request: Request) {
-  const body = await request.text();
+  // 413 before the signature check, so an unsigned caller cannot make the function buffer a large body.
+  const read = await readBoundedText(request, MAX_BODY_BYTES);
+  if (!read.ok) {
+    console.error("auth email hook rejected", { reason: read.reason });
+    return failure(413, "Payload too large");
+  }
+  const body = read.text;
   const verdict = verifyWebhook(body, request.headers, process.env.SEND_EMAIL_HOOK_SECRET);
   if (verdict !== "ok") {
     console.error("auth email hook rejected", { reason: verdict });

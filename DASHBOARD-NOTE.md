@@ -8,7 +8,7 @@ local, never committed). The app now implements both paths: `POST
 sends the branded `emails/auth/PasswordReset.tsx` template through Resend
 (`mailPasswordRecovery`) when the service key is configured, and falls back to
 `resetPasswordForEmail` when it is absent. With the Supabase **Send Email hook**
-on (`AUTH-SETUP.md` §2), that fallback email also goes through
+on (`AUTH-SETUP.md` §1), that fallback email also goes through
 `/api/auth/email-hook` and uses the same branded `PasswordReset` template, as
 does every other Supabase auth email. Either way the route replies
 `{ ok: true }` (no account enumeration).
@@ -29,7 +29,7 @@ the recovery link via `exchangeCodeForSession` (correct for this call), and
 3. Paste `supabase/templates/reset-password.html` (generated from
    `emails/auth/PasswordReset.tsx` by `npx tsx scripts/render-emails.tsx`; it
    keeps the `{{ .ConfirmationURL }}` token). The other 12 templates are listed
-   in `AUTH-SETUP.md` §3.
+   in `AUTH-SETUP.md` §1 (Fallback templates).
 4. Set the **Sender name** to `Spectrum Web Co` (same step as §2 if SMTP is on).
 5. Send yourself a test via the SignIn "Trouble signing in?" panel.
 
@@ -52,23 +52,26 @@ templates are delivered by Resend:
 ## 3. Login-method audit — dashboard-only gaps (NOT code bugs, do not fix in code)
 
 All five methods were checked against the installed `@supabase/supabase-js`
-(`2.117.2`): the X key calls `oauth("x")` → `signInWithOAuth({ provider: "x",
-... })`, the phone panels call `signInWithOtp({ phone })` /
-`verifyOtp({ ..., type: "sms" })`, the wallet buttons call `signInWithWeb3`
-with `chain: "solana"` / `chain: "ethereum"`, and the magic-link / OAuth call
-shapes match. No code fixes were needed. What remains is dashboard config.
-Evidence: `authMethods()` in `lib/auth-methods.ts` reads
-`GET https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings` and maps `external.*` flags to methods;
-the `keys` array in `SignIn` renders any method with `on: false` as
-`disabled` + "Soon", and OAuth posts `redirectTo: callback()` where `callback()`
-is `` `${origin}/auth/callback` `` (`oauth()` / `callback()` in `SignIn`); the
-app routes `app/auth/callback/route.ts`, `app/auth/confirm/route.ts`, and
-`app/auth/signout/route.ts` all exist, while grep confirms there is NO
-`/api/auth/google/callback` route anywhere — never register one. Note two
-non-dashboard causes of a grey key: missing Supabase env vars (`!supabaseReady`
-→ `NONE`, every key grey) and a failing settings fetch (catch / non-OK →
-email-only, Google stays grey with the provider on). Rule them out by verifying
-the Supabase env is present and running `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"` (find the publishable key in Supabase Dashboard → Project Settings → API or Vercel env; same call `authMethods()` makes), inspecting
+(`2.117.2`): the Google and X keys are links to `/auth/start/<provider>`, which
+calls `signInWithOAuth({ provider })` on the server, the phone panel calls
+`signInWithOtp({ phone })` / `verifyOtp({ ..., type: "sms" })`, the wallet
+flows call `signInWithWeb3` with `chain: "solana"` / `chain: "ethereum"`, and
+the magic-link / OAuth call shapes match. No code fixes were needed. What
+remains is dashboard config.
+Evidence: `authMethods()` in `lib/auth/core/methods.ts` reads
+`GET https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings` and maps `external.*` flags to methods
+(Google, email and phone from their own `external.*` key; X from `external.x` or a
+true `external.twitter`, else an authorize-redirect probe; wallet from the `web3*`
+keys, else one web3 probe); the `keys` array in `components/auth/AuthKeys.tsx`
+renders any method with `on: false` as `disabled` + "Soon". Google and X start at
+`app/auth/start/[provider]/route.ts` and return to `app/auth/callback/route.ts`;
+`app/auth/confirm/route.ts` and `app/auth/signout/route.ts` also exist, while grep
+confirms there is NO `/api/auth/google/callback` route anywhere — never register
+one. Note two non-dashboard causes of a grey key: missing Supabase env vars
+(`authMethods()` returns every method as unavailable, every key grey) and a
+failing settings fetch (a non-OK answer or an error → email only, Google stays
+grey with the provider on). Rule them out by verifying the Supabase env is
+present and running `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"` (find the publishable key in Supabase Dashboard → Project Settings → API or Vercel env; same call `authMethods()` makes), inspecting
 `external.google`.
 
 User facts (2026-10-04): Supabase settings already shows `external.google:
@@ -99,40 +102,44 @@ mandatory step 1 below, not a flag or code issue.
   project → **Authentication → Providers → Google → Enable**, paste the Google
   Cloud OAuth client ID/secret, save. A greyed-out Google key means
   `methods.google === false`, i.e. the dashboard flag is off.
-- **X (Twitter)**: no custom provider code needed — the X key calls
-  `oauth("x")` → `signInWithOAuth` in `SignIn`. Click-path: Supabase Dashboard
+- **X (Twitter)**: no custom provider code needed — the X key goes through
+  `/auth/start/x`, which calls `signInWithOAuth` on the server. Click-path:
+  Supabase Dashboard
   → **Authentication → Providers → X/Twitter** (OAuth 2.0 app client
   ID/secret); register `https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/callback` as an
-  Authorized redirect URI on the X app too. Verify with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"`: `methods.x` is `external.x || external.twitter`
-  (the `x` mapping in `authMethods()`).
+  Authorized redirect URI on the X app too. Verify with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"`: `methods.x` is true when `external.x` or `external.twitter` is true; hosted settings list only the legacy `twitter` flag (false while X OAuth 2.0 is on), so with neither true `authMethods()` falls back to an authorize probe (`docs/auth/oauth.md`).
 - **Email (magic link)**: on by default; branded by the Send Email hook
-  (`AUTH-SETUP.md` §2), with `supabase/templates/magic-link.html` as the
+  (`AUTH-SETUP.md` §1), with `supabase/templates/magic-link.html` as the
   hook-off fallback.
-- **Phone (SMS)**: no custom provider code needed — the phone panels call
-  `signInWithOtp({ phone })` / `verifyOtp({ ..., type: "sms" })` in `SignIn`.
-  Click-path: Supabase Dashboard → **Authentication → Providers → Phone**
-  (enable + Twilio SID/token/sender); set the SMS template (wording in
-  `AUTH-SETUP.md` §4). Verify with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"`: `methods.phone` is `external.phone`.
+- **Phone (SMS)**: no custom provider code needed — the phone panel
+  (`components/auth/phone/PhonePanel.tsx`) calls
+  `signInWithOtp({ phone })` / `verifyOtp({ ..., type: "sms" })`.
+  Click-path: Supabase Dashboard → **Authentication → Hooks → Send SMS hook**,
+  then **Authentication → Providers → Phone** (enable), in the order in
+  `AUTH-SETUP.md` §2: with the hook on, Supabase ignores its own SMS provider
+  and template. Verify with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"`: `methods.phone` is `external.phone`.
 - **Wallet (Solana/Ethereum)**: no custom provider code needed — the wallet
-  buttons call `signInWithWeb3` with `chain: "solana"` / `chain: "ethereum"`
-  (per the installed `@supabase/supabase-js` `2.117.2`) in `SignIn`.
+  flows call `signInWithWeb3` with `chain: "solana"` / `chain: "ethereum"`
+  (per the installed `@supabase/supabase-js` `2.117.2`) from `lib/auth/wallet/`.
   Click-path: Supabase Dashboard → **Authentication → Providers → Web3**
   (enable the Solana AND Ethereum toggles individually — the panel offers both
   chains, so a user picking the disabled one hits a sign-in failure even with
-  the key lit); users still need a browser wallet installed
-  (`noWallet` message covers the missing case). Verify with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"`: `methods.wallet` follows the `web3*` flags when those keys are present (otherwise it renders unavailable ("Soon") — `false`).
-  Note: the flag is exact only when the dashboard Web3 toggles expose `web3*`
-  keys in settings — `authMethods()` returns `wallet: web3Known ? web3 : false`, so with no `web3*`
-  keys in settings the wallet key stays "Soon"; confirm a Web3 provider toggle is
-  actually on in the dashboard rather than trusting a lit key.
+  the key lit); users still need a wallet: an installed one, a wallet app opened
+  through a deep link, or the "Other wallets" catch-all when
+  `NEXT_PUBLIC_REOWN_PROJECT_ID` is set. Verify with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"`: `methods.wallet` is true when any `web3*` key in `external` is true.
+  Note: hosted settings may list no `web3*` keys at all; then `authMethods()`
+  (`lib/auth/core/methods.ts`) decides with one probe of the web3 token endpoint.
+  Confirm in the dashboard that a Web3 provider toggle is actually on rather
+  than trusting a lit key.
 
 Also confirm **Authentication → URL Configuration**: Site URL = production
 origin (`https://www.spectrumweb.co`), plus Redirect URLs registering
 `<origin>/auth/callback` and `<origin>/auth/confirm` (plus
 `https://www.spectrumweb.co/**`, which the Web3 sign-in message's `/login` URI
-needs) for EVERY origin sign-in runs from — production plus any preview deployments — because `callback()` in
-`SignIn` builds `` `${origin}/auth/callback` `` from the browser's actual
-origin and an unlisted origin is rejected; add each preview origin when it is
+needs) for EVERY origin sign-in runs from — production plus any preview deployments — because the
+start route builds the callback URL from `NEXT_PUBLIC_SITE_URL`, or the request's
+origin when it is unset (`origin()` in `lib/http.ts`), and an unlisted origin is
+rejected; add each preview origin when it is
 used. The provider callback is Supabase-owned
 (`https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/callback`); it only gets
 registered on the Google/X OAuth clients as an Authorized redirect URI —

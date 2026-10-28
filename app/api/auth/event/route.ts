@@ -1,7 +1,8 @@
-import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
+import { readBoundedText } from "@/lib/auth/core/body";
 import { authErrorCodes } from "@/lib/auth/core/errors";
 import { AUTH_EVENTS, AUTH_OUTCOMES, authLog, REF_PATTERN, userAgentClass } from "@/lib/auth/core/log";
+import { createLimiter } from "@/lib/auth/core/rate-limit";
 import { AUTH_METHOD_IDS } from "@/lib/auth/core/types";
 
 export const runtime = "nodejs";
@@ -22,33 +23,14 @@ const schema = z
   })
   .strict();
 
-// Best effort only. Serverless instances do not share memory, so the real ceiling is MAX_PER_WINDOW times
-// the number of warm instances; this only stops one noisy client flooding one instance's log. Keys are
-// salted hashes so no client address is kept in memory, and the address is never logged.
-const salt = randomBytes(16);
-const hits = new Map<string, { count: number; windowStart: number }>();
-
-function limited(request: Request, now: number) {
-  const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
-  const key = createHash("sha256").update(salt).update(address).digest("hex");
-  const entry = hits.get(key);
-  if (!entry || now - entry.windowStart >= WINDOW_MS) {
-    // Re-inserting moves the key to the end, so the first key is always the oldest.
-    hits.delete(key);
-    hits.set(key, { count: 1, windowStart: now });
-    while (hits.size > MAX_TRACKED) hits.delete(hits.keys().next().value as string);
-    return false;
-  }
-  entry.count += 1;
-  return entry.count > MAX_PER_WINDOW;
-}
+const limited = createLimiter({ windowMs: WINDOW_MS, max: MAX_PER_WINDOW, maxTracked: MAX_TRACKED });
 
 export async function POST(request: Request) {
   if (limited(request, Date.now())) return new Response(null, { status: 429 });
 
-  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) return new Response(null, { status: 413 });
-  const body = await request.text();
-  if (Buffer.byteLength(body) > MAX_BODY_BYTES) return new Response(null, { status: 413 });
+  const read = await readBoundedText(request, MAX_BODY_BYTES);
+  if (!read.ok) return new Response(null, { status: 413 });
+  const body = read.text;
 
   let json: unknown;
   try {

@@ -1,38 +1,67 @@
 import { createClient } from "@supabase/supabase-js";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { authLog, refId } from "@/lib/auth/core/log";
+import { createLimiter } from "@/lib/auth/core/rate-limit";
+import { origin } from "@/lib/http";
 import { mailPasswordRecovery } from "@/lib/mailers";
 import { supabaseUrl } from "@/lib/supabase/config";
 import { serverSupabase } from "@/lib/supabase/server";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export async function POST(req: Request) {
+const WINDOW_MS = 10 * 60_000;
+const MAX_PER_WINDOW = 5;
+const MAX_TRACKED = 5000;
+
+const limited = createLimiter({ windowMs: WINDOW_MS, max: MAX_PER_WINDOW, maxTracked: MAX_TRACKED });
+
+// The note is fixed text: never the address, the link or the provider's error message.
+function logFailure(note: string) {
+  authLog({ event: "sign_in", method: "recovery", outcome: "failure", code: "unexpected", ref: refId(), note });
+}
+
+// Runs after the response has gone, so how long it takes cannot tell a caller whether the account exists.
+async function sendRecovery(email: string, base: string, serviceKey: string | undefined) {
   try {
-    const origin = req.headers.get("origin") ?? new URL(req.url).origin;
-
-    const body = (await req.json().catch(() => null)) as { email?: unknown } | null;
-    const email = typeof body?.email === "string" ? body.email.trim() : "";
-    if (!EMAIL_RE.test(email)) return NextResponse.json({ ok: true });
-
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (serviceKey && supabaseUrl) {
       const admin = createClient(supabaseUrl, serviceKey);
-      const { data } = await admin.auth.admin.generateLink({
+      const { data, error } = await admin.auth.admin.generateLink({
         type: "recovery",
         email,
-        options: { redirectTo: `${origin}/auth/confirm` },
+        options: { redirectTo: `${base}/auth/confirm` },
       });
+      // An unknown address is the normal case for this endpoint, so it is not a failure.
+      if (error && error.code !== "user_not_found") return logFailure("recovery link");
       const actionLink = data?.properties?.action_link;
-      if (actionLink) await mailPasswordRecovery(email, actionLink);
-      return NextResponse.json({ ok: true });
+      if (actionLink && !(await mailPasswordRecovery(email, actionLink))) logFailure("recovery mail");
+      return;
     }
 
     if (supabaseUrl) {
       const supabase = await serverSupabase();
-      await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${origin}/auth/callback` });
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${base}/auth/callback` });
+      if (error) logFailure("recovery reset");
     }
-    return NextResponse.json({ ok: true });
   } catch {
-    return NextResponse.json({ ok: true });
+    logFailure("recovery threw");
   }
+}
+
+export async function POST(req: Request) {
+  if (limited(req, Date.now())) return new Response(null, { status: 429 });
+
+  try {
+    // The redirect target comes from the canonical origin, never the Origin header: any client can forge that
+    // header, and the mail is sent from our domain with a real recovery link.
+    const base = origin(req);
+
+    const body = (await req.json().catch(() => null)) as { email?: unknown } | null;
+    const email = typeof body?.email === "string" ? body.email.trim() : "";
+    // The answer is always { ok: true }, even for a bad address or a failed send: telling callers whether an
+    // account exists would let anyone enumerate members. Failures go to the log instead.
+    if (EMAIL_RE.test(email)) after(() => sendRecovery(email, base, process.env.SUPABASE_SERVICE_ROLE_KEY));
+  } catch {
+    // Same answer as every other outcome.
+  }
+  return NextResponse.json({ ok: true });
 }

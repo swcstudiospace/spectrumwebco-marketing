@@ -87,6 +87,32 @@ describe("POST /api/auth/event", () => {
     expect(log).not.toHaveBeenCalled();
   });
 
+  it("answers 413 for a chunked body with no content-length, and accepts one exactly at the limit", async () => {
+    const stream = (text: string) =>
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          const bytes = new TextEncoder().encode(text);
+          controller.enqueue(bytes.slice(0, 10));
+          controller.enqueue(bytes.slice(10));
+          controller.close();
+        },
+      });
+    const chunkedPost = (text: string) => {
+      client += 1;
+      return POST(
+        new Request("https://www.spectrumweb.co/api/auth/event", {
+          method: "POST",
+          headers: { "x-forwarded-for": `198.51.100.${client}` },
+          body: stream(text),
+          duplex: "half",
+        } as RequestInit),
+      );
+    };
+    const exact = JSON.stringify({ event: "notice", outcome: "info" }).padEnd(1024, " ");
+    expect((await chunkedPost(exact)).status).toBe(204);
+    expect((await chunkedPost(`${exact} `)).status).toBe(413);
+  });
+
   it("limits one client per minute, per instance, without affecting another client", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-28T00:00:00Z"));

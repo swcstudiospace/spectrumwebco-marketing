@@ -123,3 +123,35 @@ describe("POST /api/auth/email-hook", () => {
     expect(mocks.mailAuth).not.toHaveBeenCalled();
   });
 });
+
+describe("POST /api/auth/email-hook body limit", () => {
+  const LIMIT = 32 * 1024;
+  const sized = (bytes: number) => {
+    const base = payload({ email_action_type: "magiclink" }, { pad: "" });
+    const pad = bytes - Buffer.byteLength(JSON.stringify(base));
+    return payload({ email_action_type: "magiclink" }, { pad: "x".repeat(pad) });
+  };
+
+  it("verifies the signature over the exact body at the limit and refuses one byte more with 413 before verifying", async () => {
+    expect((await POST(hookRequest(sized(LIMIT)))).status).toBe(200);
+    const over = await POST(hookRequest(sized(LIMIT + 1)));
+    expect(over.status).toBe(413);
+    expect(await over.json()).toEqual({ error: { http_code: 413, message: "Payload too large" } });
+    // The refusal comes first: an unsigned oversize body is 413, not 401.
+    expect((await POST(hookRequest(sized(LIMIT + 1), { signed: false }))).status).toBe(413);
+    expect(mocks.mailAuth).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a chunked oversize body that declares no length", async () => {
+    const chunk = new TextEncoder().encode("x".repeat(LIMIT / 2 + 1));
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(chunk);
+        controller.enqueue(chunk);
+        controller.close();
+      },
+    });
+    const res = await POST(new Request("https://www.spectrumweb.co/api/auth/email-hook", { method: "POST", body, duplex: "half" } as RequestInit));
+    expect(res.status).toBe(413);
+  });
+});

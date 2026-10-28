@@ -63,6 +63,10 @@ The hook writes one JSON line per outcome through `authLog`, with `scope: "auth"
 
 The lines never contain the code, the full number, the user id or any credential: the note is masked by the caller and passes through the same redactor as every other field. To read them in Vercel, filter production logs for `"method":"phone"` on the `/api/auth/sms-hook` route.
 
+## CAPTCHA and abuse today
+
+Supabase CAPTCHA is project-wide and stays **off**. Only this panel sends a Turnstile token (`options.captchaToken`, when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set); the email panel and both wallet grants send none, so turning it on would break email and wallet sign-in and any other app on the shared project that sends no token. It must not be enabled until email and wallet sign-in send tokens (a tracked follow-up, not built here) and the other apps are checked. Until then the Turnstile widget is a UI check only: a caller who posts to Supabase's `/otp` with the public key never meets it. The real controls are the Australia-only check in the hook, the Supabase rate limits (`rate_limit_sms_sent`) and provider-side geo permissions and spend alerts. See "Known limitations and accepted risks" in [architecture.md](./architecture.md) for what the hook cannot stop.
+
 ## What to check when it does not work
 
 | Visitor sees | Code | Check |

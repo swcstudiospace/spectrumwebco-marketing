@@ -42,7 +42,8 @@ Do these for the project that serves the site.
 - **Authentication, Rate Limits**: the email-sent limit is shared by the whole project (and this project is shared
   with other apps). If the email link is meant to stay a usable fallback, raise it. Google and X never fall back to
   email in this code, so the limit does not affect them.
-- Leave **manual linking** as it is. An email-less X account is not merged with a Google or email account.
+- **Manual linking** (`security_manual_linking_enabled`, off) controls only the `linkIdentity` API, which this code does not call. It does not switch off Supabase's automatic linking: identities that share one verified email are linked to a single user, so a Google sign-in and an email link for the same address are one member (https://supabase.com/docs/guides/auth/auth-identity-linking, read 2026-10-28; that page says automatic linking is by same email address and that linking to an unverified address is avoided). A wallet or phone member has no email identity and is never merged with an email member.
+- **X and linking**: GoTrue's X provider uses only `confirmed_email` as the email and stores it as verified; an account without one gets no email at all (GoTrue `internal/api/provider/x.go`, per `/tmp/swc-auth/recon-rb.md` lines 158-162, read from master). An address typed into an X profile but not confirmed with X is therefore not linked to an existing member. That reading is from source, not from a live test: the owner check is in [owner-checklist.md](./owner-checklist.md) (item 15).
 
 ## Google Cloud Console
 

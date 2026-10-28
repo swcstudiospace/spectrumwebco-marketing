@@ -1,3 +1,4 @@
+import { readBoundedText } from "@/lib/auth/core/body";
 import type { AuthErrorCode } from "@/lib/auth/core/errors";
 import { authLog, refId } from "@/lib/auth/core/log";
 import { SMS_ALLOWED_COUNTRIES, maskPhone, normalizePhone } from "@/lib/auth/sms/phone";
@@ -11,6 +12,9 @@ const PROVIDER_TIMEOUT_MS = 3500;
 // The dashboard OTP length may change, so only the shape of a code is checked here.
 const OTP_SHAPE = /^\d{4,10}$/;
 const MAX_IDEMPOTENCY_KEY = 64;
+// The hook body is the user record (id, phone, identities, metadata of a few hundred bytes to a few KB) plus a
+// short otp and uuid; 32 KiB is roughly ten times a realistic payload and far below the platform limit.
+const MAX_BODY_BYTES = 32 * 1024;
 
 function failure(status: number, message: string) {
   return Response.json({ error: { http_code: status, message } }, { status });
@@ -33,7 +37,13 @@ function log(step: Step, outcome: "success" | "failure", code?: AuthErrorCode, e
 }
 
 export async function POST(request: Request) {
-  const body = await request.text();
+  // 413 before the signature check, so an unsigned caller cannot make the function buffer a large body.
+  const read = await readBoundedText(request, MAX_BODY_BYTES);
+  if (!read.ok) {
+    log("payload", "failure", "unexpected", { status: 413 });
+    return failure(413, "Payload too large");
+  }
+  const body = read.text;
   const verdict = verifyWebhook(body, request.headers, process.env.SEND_SMS_HOOK_SECRET);
   if (verdict !== "ok") {
     log("signature", "failure", "unexpected", { status: 401 });
