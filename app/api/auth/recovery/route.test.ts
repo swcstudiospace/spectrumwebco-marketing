@@ -76,6 +76,30 @@ describe("POST /api/auth/recovery", () => {
     expect(mocks.generateLink).not.toHaveBeenCalled();
   });
 
+  it("sends the fallback before the response, not in after(), because its verifier cookie cannot be set later", async () => {
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    const order: string[] = [];
+    mocks.resetPasswordForEmail.mockImplementation(async () => {
+      order.push("sent");
+      return { data: {}, error: null };
+    });
+    const res = await post({ email: EMAIL });
+    order.push("answered");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(order).toEqual(["sent", "answered"]);
+    expect(mocks.after).toHaveLength(0);
+  });
+
+  it("still answers { ok: true } and logs a fixed note when the fallback fails", async () => {
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    mocks.resetPasswordForEmail.mockResolvedValueOnce({ data: null, error: { message: `rejected ${EMAIL}` } });
+    mocks.resetPasswordForEmail.mockRejectedValueOnce(new Error(`down for ${EMAIL}`));
+    for (let i = 0; i < 2; i += 1) expect(await (await post({ email: EMAIL })).json()).toEqual({ ok: true });
+    expect(log).toHaveBeenCalledTimes(2);
+    expect(log.mock.calls.map(String).join("\n")).not.toContain(EMAIL);
+  });
+
   it("falls back to the request's own origin when no site url is configured, still ignoring the Origin header", async () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
     await post({ email: EMAIL }, { origin: "https://evil.example" });

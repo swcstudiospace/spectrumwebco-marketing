@@ -5,8 +5,8 @@ export type LinkArgs = { origin: string; next: string; chain: Chain };
 
 const LOOPBACK = ["localhost", "127.0.0.1"];
 
-// The canonical origin the wallet app will load and sign for. https only, except loopback so the hermetic
-// e2e build (which has no TLS) can set NEXT_PUBLIC_SITE_URL to itself.
+// The canonical origin the wallet app will load and sign for (site.url). https only, plus loopback for a local
+// NEXT_PUBLIC_SITE_URL; only the unit tests exercise the loopback branch, no e2e build sets that variable.
 export function walletLinkOrigin(raw: string): string {
   const url = new URL(raw);
   if (url.protocol === "https:" || (url.protocol === "http:" && LOOPBACK.includes(url.hostname))) return url.origin;

@@ -2,10 +2,10 @@ import { callbackCodes, oauthCodes, supabaseCodes as oauthTable, type OAuthCode 
 import { oauthMessages } from "../oauth/messages";
 import { smsCodes, supabaseCodes as smsTable, type SmsCode } from "../sms/codes";
 import { smsMessages } from "../sms/messages";
-import { providerErrorCodes, supabaseCodes as walletTable, walletCodes, type WalletCode } from "../wallet/codes";
+import { supabaseCodes as walletTable, walletCodes, type WalletCode } from "../wallet/codes";
 import { walletMessages } from "../wallet/messages";
 import { REF_PATTERN, refId } from "./log";
-import { commonMessages } from "./messages";
+import { commonMessages, emailQuotaMessage } from "./messages";
 import type { AuthFailure, AuthMessage, AuthMethod } from "./types";
 
 export const commonCodes = ["not_configured", "rate_limited", "network", "offline", "timeout", "unsupported_env", "cancelled", "unexpected"] as const;
@@ -31,6 +31,7 @@ export function failure(code: AuthErrorCode, method?: AuthMethod, retryAfterSeco
 }
 
 export function describe(f: AuthFailure): AuthMessage {
+  if (f.code === "rate_limited" && f.retryAfterSeconds === undefined && (f.method === "email" || f.method === "recovery")) return emailQuotaMessage;
   const message = authMessages[f.code];
   if (f.retryAfterSeconds === undefined) return message;
   return { ...message, action: { kind: "wait", label: `Try again in ${f.retryAfterSeconds} seconds` } };
@@ -71,7 +72,7 @@ function lookup(code: string, method?: AuthMethod): AuthErrorCode | undefined {
 
 export type SupabaseErrorContext = { method?: AuthMethod; online?: boolean };
 
-type ErrorLike = { name?: unknown; message?: unknown; code?: unknown; status?: unknown; retryAfterSeconds?: unknown; cause?: unknown };
+type ErrorLike = { name?: unknown; message?: unknown; code?: unknown; status?: unknown; retryAfterSeconds?: unknown };
 
 const UNAVAILABLE_TEXT = /not enabled|disabled|unsupported|provider/i;
 const MAX_RETRY_SECONDS = 3600;
@@ -117,23 +118,6 @@ export function fromCallbackParams(params: CallbackParams): AuthFailure {
   return failure(error || errorCode || description ? "provider_error" : "unexpected");
 }
 
-function numericCode(error: unknown): number | undefined {
-  if (!error || typeof error !== "object") return undefined;
-  const { code, cause } = error as ErrorLike;
-  if (typeof code === "number") return code;
-  return cause && typeof cause === "object" && typeof (cause as ErrorLike).code === "number" ? (cause as { code: number }).code : undefined;
-}
-
-// A numeric EIP-1193 code is a wallet answer; anything Supabase-shaped goes to fromSupabaseError.
-export function fromProviderError(error: unknown, ctx: { online?: boolean } = {}): AuthFailure {
-  const numeric = numericCode(error);
-  const mapped = numeric === undefined ? undefined : providerErrorCodes[numeric];
-  if (mapped) return failure(mapped, "wallet");
-  const shaped = error && typeof error === "object" ? (error as ErrorLike) : null;
-  const supabaseShaped = shaped && (typeof shaped.code === "string" || typeof shaped.status === "number" || (typeof shaped.name === "string" && shaped.name.startsWith("Auth")));
-  return supabaseShaped ? fromSupabaseError(error, { method: "wallet", ...ctx }) : failure("unexpected", "wallet");
-}
-
 type LoginParams = URLSearchParams | Record<string, string | string[] | undefined>;
 
 function firstValue(params: LoginParams, key: string): string | undefined {
@@ -143,12 +127,12 @@ function firstValue(params: LoginParams, key: string): string | undefined {
 }
 
 // /login?error=<code>&ref=<id>. Only a known code or a well-formed reference is accepted, so a hand-edited
-// URL can never put its own text on the page. The legacy values written by /auth/callback and /auth/confirm
-// are mapped here.
+// URL can never put its own text on the page. The only legacy value mapped is `confirm`, which /auth/confirm
+// still writes; any other unknown value, including the old `callback`, falls through to unexpected.
 export function parseLoginFailure(params: LoginParams): AuthFailure | null {
   const raw = firstValue(params, "error");
   if (!raw) return null;
-  const code: AuthErrorCode = isAuthErrorCode(raw) ? raw : raw === "confirm" ? "interrupted_flow" : "unexpected";
+  const code: AuthErrorCode = isAuthErrorCode(raw) ? raw : raw === "confirm" ? "callback_invalid" : "unexpected";
   const made = failure(code);
   const ref = firstValue(params, "ref");
   return ref && REF_PATTERN.test(ref) ? { ...made, ref } : made;

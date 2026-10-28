@@ -21,27 +21,30 @@ function logFailure(note: string) {
 }
 
 // Runs after the response has gone, so how long it takes cannot tell a caller whether the account exists.
-async function sendRecovery(email: string, base: string, serviceKey: string | undefined) {
+async function sendWithServiceRole(email: string, base: string, serviceKey: string) {
   try {
-    if (serviceKey && supabaseUrl) {
-      const admin = createClient(supabaseUrl, serviceKey);
-      const { data, error } = await admin.auth.admin.generateLink({
-        type: "recovery",
-        email,
-        options: { redirectTo: `${base}/auth/confirm` },
-      });
-      // An unknown address is the normal case for this endpoint, so it is not a failure.
-      if (error && error.code !== "user_not_found") return logFailure("recovery link");
-      const actionLink = data?.properties?.action_link;
-      if (actionLink && !(await mailPasswordRecovery(email, actionLink))) logFailure("recovery mail");
-      return;
-    }
+    const admin = createClient(supabaseUrl, serviceKey);
+    const { data, error } = await admin.auth.admin.generateLink({
+      type: "recovery",
+      email,
+      options: { redirectTo: `${base}/auth/confirm` },
+    });
+    // An unknown address is the normal case for this endpoint, so it is not a failure.
+    if (error && error.code !== "user_not_found") return logFailure("recovery link");
+    const actionLink = data?.properties?.action_link;
+    if (actionLink && !(await mailPasswordRecovery(email, actionLink))) logFailure("recovery mail");
+  } catch {
+    logFailure("recovery threw");
+  }
+}
 
-    if (supabaseUrl) {
-      const supabase = await serverSupabase();
-      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${base}/auth/callback` });
-      if (error) logFailure("recovery reset");
-    }
+// Without the service role key GoTrue sends the mail and the PKCE verifier goes out as a cookie on this very
+// response, so this must finish before the response does: cookies cannot be set once it has been sent.
+async function sendWithPkce(email: string, base: string) {
+  try {
+    const supabase = await serverSupabase();
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${base}/auth/callback` });
+    if (error) logFailure("recovery reset");
   } catch {
     logFailure("recovery threw");
   }
@@ -59,7 +62,11 @@ export async function POST(req: Request) {
     const email = typeof body?.email === "string" ? body.email.trim() : "";
     // The answer is always { ok: true }, even for a bad address or a failed send: telling callers whether an
     // account exists would let anyone enumerate members. Failures go to the log instead.
-    if (EMAIL_RE.test(email)) after(() => sendRecovery(email, base, process.env.SUPABASE_SERVICE_ROLE_KEY));
+    if (EMAIL_RE.test(email) && supabaseUrl) {
+      const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      if (serviceKey) after(() => sendWithServiceRole(email, base, serviceKey));
+      else await sendWithPkce(email, base);
+    }
   } catch {
     // Same answer as every other outcome.
   }

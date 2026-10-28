@@ -66,9 +66,10 @@ Do these for the project that serves the site.
 
 ## Vercel
 
-- `NEXT_PUBLIC_SITE_URL` must equal the host visitors really use, in production. Leave it **unset on previews**. The
-  PKCE verifier cookie belongs to one host, so a callback that returns on a different host cannot finish the sign-in
-  (the visitor sees "interrupted"). Redirect URLs in Supabase must match the same host.
+- `NEXT_PUBLIC_SITE_URL` must equal the host visitors really use, in production. Leave it **unset on previews and for
+  local runs** (it is the production origin, so with it set Google and X return to production, where the host-only
+  PKCE verifier cookie does not exist). The PKCE verifier cookie belongs to one host, so a callback that returns on a
+  different host cannot finish the sign-in (the visitor sees "interrupted"). Redirect URLs in Supabase must match the same host.
 
 ## What a phone does
 

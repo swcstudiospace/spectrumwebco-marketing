@@ -28,6 +28,8 @@ describe("callbackFailure precedence", () => {
     ["an unknown error_code alone", "error_code=something_new", "provider_error"],
     ["nothing at all", "", "callback_invalid"],
     ["a provider and nothing else", "provider=google", "callback_invalid"],
+    ["an expired or reused email link, which names no provider", "error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired", "callback_invalid"],
+    ["an expired email link that names a provider", "provider=google&error=access_denied&error_code=otp_expired", "callback_invalid"],
     ["a code with a provider error", "code=abc&error=access_denied", "cancelled"],
   ];
 

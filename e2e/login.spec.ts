@@ -129,7 +129,7 @@ for (const profile of PROFILES) {
     });
 
     test("the legacy error parameters show their mapped failure message on load", async ({ page }) => {
-      const legacy = { callback: authMessages.unexpected, confirm: authMessages.interrupted_flow } as const;
+      const legacy = { callback: authMessages.unexpected, confirm: authMessages.callback_invalid } as const;
       for (const [error, message] of Object.entries(legacy)) {
         await openLogin(page, `?error=${error}`);
         await expect(page.locator(STATUS)).toHaveClass(/auth__status--error/);

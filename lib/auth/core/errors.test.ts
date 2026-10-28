@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { auth } from "@/lib/content";
 import { callbackCodes, oauthCodes, supabaseCodes as oauthTable } from "../oauth/codes";
 import { smsCodes, supabaseCodes as smsTable } from "../sms/codes";
-import { providerErrorCodes, supabaseCodes as walletTable, walletCodes } from "../wallet/codes";
+import { supabaseCodes as walletTable, walletCodes } from "../wallet/codes";
 import {
   authErrorCodes,
   authMessages,
@@ -10,7 +10,6 @@ import {
   describe as describeFailure,
   failure,
   fromCallbackParams,
-  fromProviderError,
   fromSupabaseError,
   isAuthErrorCode,
   parseLoginFailure,
@@ -97,8 +96,14 @@ describe("fromSupabaseError", () => {
   });
 
   it("finds a code owned by exactly one other lane", () => {
-    expect(fromSupabaseError(api("otp_expired", 403), { method: "wallet" }).code).toBe("otp_expired");
+    expect(fromSupabaseError(api("sms_send_failed", 500), { method: "wallet" }).code).toBe("sms_unavailable");
     expect(fromSupabaseError(api("captcha_failed")).code).toBe("captcha_failed");
+  });
+
+  it("leaves a code owned by two lanes unmapped without a method", () => {
+    expect(fromSupabaseError(api("otp_expired", 403)).code).toBe("unexpected");
+    expect(fromSupabaseError(api("otp_expired", 403), { method: "phone" }).code).toBe("otp_expired");
+    expect(fromSupabaseError(api("otp_expired", 403), { method: "email" }).code).toBe("callback_invalid");
   });
 
   it("maps statuses and network shapes", () => {
@@ -136,6 +141,28 @@ describe("fromSupabaseError", () => {
     expect(describeFailure(fromSupabaseError({ status: 429, retryAfterSeconds: 30 })).action?.kind).toBe("wait");
   });
 
+  describe("the email quota", () => {
+    const projectWide = { status: 429, code: "over_email_send_rate_limit", message: "email rate limit exceeded" };
+    const perUser = { ...projectWide, message: "For security purposes, you can only request this after 52 seconds." };
+
+    it.each<AuthMethod>(["email", "recovery"])("offers another method, not a minute's wait, for the project-wide limit on %s", (method) => {
+      const shown = describeFailure(fromSupabaseError(projectWide, { method }));
+      expect(shown.action?.kind).toBe("other_method");
+      expect(shown.text).not.toMatch(/minute/i);
+      expect(shown.text).toMatch(/another method/i);
+    });
+
+    it.each<AuthMethod>(["email", "recovery"])("keeps the counted wait for the per-user limit on %s", (method) => {
+      const f = fromSupabaseError(perUser, { method });
+      expect(f.retryAfterSeconds).toBe(52);
+      expect(describeFailure(f).action).toEqual({ kind: "wait", label: "Try again in 52 seconds" });
+    });
+
+    it("keeps the generic wait for a limit with no number on any other method", () => {
+      for (const method of ["google", "wallet", undefined] as const) expect(describeFailure(fromSupabaseError(projectWide, { method })).action?.kind).toBe("wait");
+    });
+  });
+
   it("never surfaces the raw error message", () => {
     const secret = "user 0xAbCdEf0123456789AbCdEf0123456789AbCdEf01 +61412345678 a@b.co";
     const f = fromSupabaseError(api("whatever", 400, secret), { method: "wallet" });
@@ -167,25 +194,6 @@ describe("fromCallbackParams", () => {
   });
 });
 
-describe("fromProviderError", () => {
-  it.each(Object.entries(providerErrorCodes))("maps EIP-1193 code %s to %s", (code, expected) => {
-    expect(fromProviderError({ code: Number(code) })).toMatchObject({ code: expected, method: "wallet" });
-  });
-
-  it("reads a code nested in a cause", () => {
-    expect(fromProviderError({ cause: { code: 4001 } }).code).toBe("request_rejected");
-  });
-
-  it("delegates Supabase-shaped errors and treats the rest as unexpected", () => {
-    expect(fromProviderError(api("validation_failed")).code).toBe("signature_invalid");
-    expect(fromProviderError(api(undefined, 429)).code).toBe("rate_limited");
-    for (const input of [{ code: 99_999 }, { code: "x" }, new Error("nope"), "text", null, undefined]) {
-      const f = fromProviderError(input);
-      expect(f).toMatchObject({ code: "unexpected", method: "wallet" });
-    }
-  });
-});
-
 describe("parseLoginFailure", () => {
   it("returns null without an error parameter", () => {
     expect(parseLoginFailure({})).toBeNull();
@@ -199,7 +207,7 @@ describe("parseLoginFailure", () => {
 
   it("maps the legacy values written by the callback and confirm routes", () => {
     expect(parseLoginFailure({ error: "callback" })?.code).toBe("unexpected");
-    expect(parseLoginFailure({ error: "confirm" })?.code).toBe("interrupted_flow");
+    expect(parseLoginFailure({ error: "confirm" })?.code).toBe("callback_invalid");
   });
 
   it("never echoes hostile input", () => {

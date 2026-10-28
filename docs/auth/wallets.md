@@ -15,7 +15,7 @@ Sign-in is signature-only and goes through Supabase `signInWithWeb3`; Convex is 
 
 ### Canonical origin
 
-Every link, and the message `domain` and `URI`, use `site.url` (`https://www.spectrumweb.co`, honouring `NEXT_PUBLIC_SITE_URL`), never the apex or a preview host. GoTrue requires `URI.host == domain` and both on the redirect allow-list; Phantom rejects a mismatched SIWS domain. Known limitation: on a Vercel preview host a wallet may warn or reject the mismatch; wallet sign-in is verified on the canonical host only. `walletLinkOrigin` accepts https, plus http on localhost/127.0.0.1 for the e2e build.
+Every link, and the message `domain` and `URI`, use `site.url` (`https://www.spectrumweb.co`, honouring `NEXT_PUBLIC_SITE_URL`), never the apex or a preview host. GoTrue requires `URI.host == domain` and both on the redirect allow-list; Phantom rejects a mismatched SIWS domain. Known limitation: on a Vercel preview host a wallet may warn or reject the mismatch; wallet sign-in is verified on the canonical host only. `walletLinkOrigin` accepts https, plus http on localhost/127.0.0.1 for a local `NEXT_PUBLIC_SITE_URL`; only its unit tests exercise the loopback branch, because no e2e build sets that variable.
 
 ### Lower-case Ethereum address
 
@@ -164,7 +164,3 @@ None of this was run on a phone or in WebKit.
 ## Device checks still pending (need a phone)
 
 Tap each link from iPhone Safari, Android Chrome and Samsung Internet and record which fail; in MetaMask, Phantom, Trust, Coinbase and OKX browsers confirm one "Continue with" action, a prompt showing our domain and statement, and a session landing on /account (the first live web3 grant creates a user, so it is not done from here); the owner's old phone: does the page hydrate, and if not do the anchors work.
-
-## Hand-offs to phase 57
-
-Pass `autoOpen` to `WalletPanel` from `?wallet=1` and open the wallet panel from `searchParams.wallet`; mount `WalletLinks` in the login page's server markup so links exist if hydration fails; keep one page-level live region (the sheet has its own); add `NEXT_PUBLIC_REOWN_PROJECT_ID` to `.env.example` and `AUTH-SETUP.md`; index this file in `docs/auth`; `DASHBOARD-NOTE.md` line 123 still mentions the deleted `noWallet` message.

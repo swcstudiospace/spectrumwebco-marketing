@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { authMessages, type AuthErrorCode } from "@/lib/auth/core/errors";
+import { authMessages, describe as describeFailure, failure, type AuthErrorCode } from "@/lib/auth/core/errors";
 import { auth } from "@/lib/content";
 import { APP_ORIGIN, NAVIGATION_TIMEOUT, SWEEP_PROFILES, WAIT_TIMEOUT, fake, guardHermetic, key, mockEthereum, mockSolana, openLogin, press, stubAccount, waitForRequest } from "./support/login";
 
@@ -183,7 +183,7 @@ for (const profile of SWEEP_PROFILES) {
       await press(page.locator(SUBMIT), page);
 
       await expect(status(page)).toHaveClass(/auth__status--error/);
-      await expect(status(page)).toHaveText(authMessages.rate_limited.text);
+      await expect(status(page)).toHaveText(describeFailure(failure("rate_limited", "email")).text);
       const reference = await status(page).getAttribute("data-ref");
       expect(reference).toMatch(/^[a-z0-9]{6,16}$/);
       await expect(page.locator(".auth__ref code")).toHaveText(reference ?? "");

@@ -31,7 +31,8 @@ export function readCallbackParams(url: URL): CallbackParams {
 }
 
 // Null means "go and exchange the code". Otherwise the first rule that matches wins:
-//  1. a specific error_code (lost verifier or flow state, unverified email, sign-ups closed, a rate limit)
+//  1. a specific error_code (lost verifier or flow state, unverified email, sign-ups closed, a rate limit, an
+//     expired email link); a return with no provider is the email link, so its codes are read in the oauth lane
 //  2. access_denied, which is both a cancel and a deny, even when GoTrue labels it unexpected_failure
 //  3. a description that names the code verifier or the flow state
 //  4. any other error or error_code
@@ -45,8 +46,8 @@ export function callbackFailure(params: CallbackParams): AuthFailure | null {
     return params.code ? null : failure("callback_invalid", method);
   }
   if (errorCode) {
-    const specific = fromSupabaseError({ code: errorCode }, { method });
-    if (specific.code !== "unexpected") return specific;
+    const specific = fromSupabaseError({ code: errorCode }, { method: params.provider ?? "email" });
+    if (specific.code !== "unexpected") return failure(specific.code, method, specific.retryAfterSeconds);
   }
   if (error === "access_denied" || errorCode === "access_denied") return failure("cancelled", method);
   if (errorDescription && /code verifier|flow state/i.test(errorDescription)) return failure("interrupted_flow", method);

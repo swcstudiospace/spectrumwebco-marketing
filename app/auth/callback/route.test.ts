@@ -100,6 +100,33 @@ describe("GET /auth/callback: the code exchange", () => {
     expect(client.auth.exchangeCodeForSession).toHaveBeenCalledTimes(1);
   });
 
+  it("treats a flow state that is gone as a duplicate delivery too", async () => {
+    client.auth.exchangeCodeForSession.mockResolvedValue({ data: { user: null, session: null }, error: { name: "AuthApiError", message: "gone", status: 404, code: "flow_state_not_found" } });
+    client.auth.getUser.mockResolvedValue({ data: { user: USER }, error: null });
+    expect(loginOf(await call(`code=${CODE}&next=%2Fguides`)).href).toBe("https://site.test/guides");
+  });
+
+  it("refuses any other failed exchange even when someone is already signed in", async () => {
+    client.auth.getUser.mockResolvedValue({ data: { user: USER }, error: null });
+    for (const [code, expected] of [["signup_disabled", "signup_disabled"], ["bad_oauth_state", "callback_invalid"], ["flow_state_expired", "interrupted_flow"], ["provider_email_needs_verification", "email_needs_verification"]]) {
+      client.auth.exchangeCodeForSession.mockResolvedValue({ data: { user: null, session: null }, error: { name: "AuthApiError", message: "no", status: 400, code } });
+      const login = loginOf(await call(`code=${CODE}&provider=google&next=%2Fguides`));
+      expect(login.pathname, code).toBe("/login");
+      expect(login.searchParams.get("error"), code).toBe(expected);
+    }
+    expect(client.auth.getUser).not.toHaveBeenCalled();
+    expect(ensureMember).not.toHaveBeenCalled();
+    expect(logged().every((event) => event.outcome === "failure")).toBe(true);
+  });
+
+  it("reports an expired email link, which names no provider, as callback_invalid", async () => {
+    const login = loginOf(await call("error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired&next=%2Fguides"));
+    expect(login.pathname).toBe("/login");
+    expect(login.searchParams.get("error")).toBe("callback_invalid");
+    expect(login.searchParams.get("next")).toBe("/guides");
+    expect(client.auth.exchangeCodeForSession).not.toHaveBeenCalled();
+  });
+
   it("reports a lost verifier as interrupted_flow when nobody is signed in", async () => {
     client.auth.exchangeCodeForSession.mockResolvedValue({ data: { user: null, session: null }, error: new AuthPKCECodeVerifierMissingError() });
     const login = loginOf(await call(`code=${CODE}&provider=google&next=%2Fguides`));

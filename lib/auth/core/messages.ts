@@ -55,4 +55,12 @@ export const commonMessages: Record<CommonCode, AuthMessage> = {
   },
 };
 
+// GoTrue's project-wide hourly email quota carries no wait time, so a minute's wait would be a false promise.
+export const emailQuotaMessage: AuthMessage = {
+  text: "Too many sign-in emails right now. Use another method, or try again later.",
+  tone: "error",
+  action: { kind: "other_method", label: "Pick another method" },
+  retryable: true,
+};
+
 export const workingMessage: AuthMessage = { text: auth.states.working, tone: "ok", retryable: false };

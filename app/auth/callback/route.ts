@@ -8,6 +8,12 @@ import { ensureMember } from "@/lib/members";
 import { serverSupabase } from "@/lib/supabase/server";
 
 const NO_STORE = "private, no-store";
+const DUPLICATE_DELIVERY_CODES = ["flow_state_not_found", "pkce_code_verifier_not_found"];
+
+function isDuplicateDelivery(error: unknown): boolean {
+  if (!error || typeof error !== "object" || !("code" in error)) return false;
+  return typeof error.code === "string" && DUPLICATE_DELIVERY_CODES.includes(error.code);
+}
 
 // Shared by Google, X, the email link and recovery (the last two send no `provider`). The `code` is exchanged at
 // most once: auth-js drops the stored verifier after every attempt, so a repeat of the same URL cannot succeed.
@@ -40,8 +46,9 @@ export async function GET(request: Request) {
   const supabase = await serverSupabase(sink);
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   let user = error ? null : data.user;
-  // A reload or a duplicate delivery of this URL arrives after the first request already signed the visitor in.
-  if (!user) user = (await supabase.auth.getUser()).data.user;
+  // A reload or a duplicate delivery of this URL arrives after the first request already signed the visitor in. Only
+  // that lost-verifier shape may fall back to the session: any other refusal is reported even if someone is signed in.
+  if (!user && isDuplicateDelivery(error)) user = (await supabase.auth.getUser()).data.user;
   if (!user) return refuse(fromSupabaseError(error, { method }));
 
   await ensureMember(supabase, user);

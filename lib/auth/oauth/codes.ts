@@ -14,6 +14,8 @@ export const supabaseCodes: Partial<Record<string, OAuthCode>> = {
   bad_oauth_callback: "callback_invalid",
   provider_email_needs_verification: "email_needs_verification",
   signup_disabled: "signup_disabled",
+  // An expired or already-used email link; the sms lane owns the same code for text codes, picked by method.
+  otp_expired: "callback_invalid",
 };
 
 // GoTrue error_code and OAuth `error` values that arrive as callback query parameters.
