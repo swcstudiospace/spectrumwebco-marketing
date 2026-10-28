@@ -19,6 +19,8 @@ const PAPER = "#ffffff";
 const NIGHT = "#12082b";
 const INK = "#1a0f33";
 const MOON = "#f1ecff";
+// Idle step scrubs dim to this opacity; matches .scrub in globals.css, and is the lowest that keeps its text readable.
+const SCRUB_IDLE = 0.72;
 
 // Inset from the host edge for clamped labels; matches the 16px CSS cap
 // on .stage-label so a capped label still fits with this margin each side.
@@ -117,6 +119,19 @@ function breathe(u: Unit, n: number, step: number): Unit {
     z: u.z + Math.cos(t + n * 0.9) * 0.07,
     rotateY: (u.rotateY ?? 0) + 90 * step * (n % 2 ? -1 : 1),
   };
+}
+
+/** The keyframes each unit plays through a moving hold: its formation sampled across the authored reach. */
+export function holdPoints(rig: Rig, next: RigState, from: Unit[]): Unit[][] | null {
+  const authored = next.formation ? rig.moving[next.formation] : undefined;
+  const move = authored ?? (next.formation ? AMBIENT : undefined);
+  if (!move || !unitsOf(rig, next)) return null;
+  const series = Array.from({ length: move.frames }, (_, s) => {
+    const step = ((s + 1) / move.frames) * move.reach;
+    const units = unitsOf(rig, next, step) as Unit[];
+    return authored ? units : units.map((u, n) => breathe(u, n, step));
+  });
+  return from.map((start, n) => [start, ...series.map((f) => ({ ...start, x: f[n].x, y: f[n].y, z: f[n].z, rotateX: f[n].rotateX, rotateY: f[n].rotateY }))]);
 }
 
 function isRigVariant(value: unknown): value is RigVariant {
@@ -482,19 +497,11 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
       }
 
       if (hold > 40) {
-        const authored = next.formation ? rig.moving[next.formation] : undefined;
-        const move = authored ?? (next.formation ? AMBIENT : undefined);
-        if (move && target) {
-          const series = Array.from({ length: move.frames }, (_, s) => {
-            const step = ((s + 1) / move.frames) * move.reach;
-            const units = unitsOf(rig, next, step) as Unit[];
-            return authored ? units : units.map((u, n) => breathe(u, n, step));
-          });
+        const held = holdPoints(rig, next, cursor);
+        if (held) {
           instances.forEach((_, n) => {
-            const from = cursor[n];
-            const points = [from, ...series.map((f) => ({ ...from, x: f[n].x, y: f[n].y, z: f[n].z, rotateX: f[n].rotateX, rotateY: f[n].rotateY }))];
-            tracks[n].push({ t0: end, t1: end + hold, points, ease: linear });
-            cursor[n] = points[points.length - 1];
+            tracks[n].push({ t0: end, t1: end + hold, points: held[n], ease: linear });
+            cursor[n] = held[n][held[n].length - 1];
           });
         }
         for (const [name, degrees] of Object.entries(next.spin ?? {})) {
@@ -536,8 +543,8 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
       const to = clamp(offsets[c] + heights[c] - vh * 0.5, from + 1, total);
       if (scrubFills[s]) tl.add(scrubFills[s], { scaleX: [0, 1], duration: to - from, ease: "linear" }, from);
       if (scrubs[s]) {
-        tl.add(scrubs[s], { opacity: [0.38, 1], duration: vh * 0.1, ease: "linear" }, from);
-        if (c !== lastStep) tl.add(scrubs[s], { opacity: 0.38, duration: vh * 0.1, ease: "linear" }, to);
+        tl.add(scrubs[s], { opacity: [SCRUB_IDLE, 1], duration: vh * 0.1, ease: "linear" }, from);
+        if (c !== lastStep) tl.add(scrubs[s], { opacity: SCRUB_IDLE, duration: vh * 0.1, ease: "linear" }, to);
       }
     });
   }

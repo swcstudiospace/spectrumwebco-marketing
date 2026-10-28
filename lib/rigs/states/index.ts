@@ -26,6 +26,7 @@ import { hiveStates } from "@/lib/rigs/states/hive";
 import { reactorStates } from "@/lib/rigs/states/reactor";
 import { omegaStates } from "@/lib/rigs/states/omega";
 import { prismStates } from "@/lib/rigs/states/prism";
+import { realmStates } from "@/lib/rigs/states/realm";
 import { pressStates } from "@/lib/rigs/states/press";
 import { wireStates } from "@/lib/rigs/states/wire";
 import { lensStates } from "@/lib/rigs/states/lens";
@@ -63,6 +64,7 @@ const tables: Record<Exclude<RigName, "engine">, StateTable> = {
   reactor: reactorStates,
   omega: omegaStates,
   prism: prismStates,
+  realm: realmStates,
   wire: wireStates,
   lens: lensStates,
   paper: paperStates,

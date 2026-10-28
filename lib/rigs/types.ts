@@ -27,6 +27,7 @@ export type RigName =
   | "reactor"
   | "omega"
   | "prism"
+  | "realm"
   | "wire"
   | "lens"
   | "paper"

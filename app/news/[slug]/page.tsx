@@ -7,16 +7,21 @@ import { JsonLd } from "@/components/JsonLd";
 import { NewsCard } from "@/components/news/NewsCard";
 import { NewsPhoto, PlayBadge } from "@/components/news/NewsPhoto";
 import { XPostCard } from "@/components/news/XPostCard";
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
+import { RelatedLinks } from "@/components/seo/RelatedLinks";
 import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
+import { newsMetadata } from "@/lib/article-seo";
 import { formatDate } from "@/lib/blog";
 import { news, site } from "@/lib/content";
+import { findToolMentions, toolPath } from "@/lib/entities";
 import { getNews, getNewsItem, getNewsMedia } from "@/lib/news";
 import { deskScene, newsArticleLabels } from "@/lib/news-stage";
+import { relatedNews } from "@/lib/related";
 import { getXDraft } from "@/lib/x-draft";
 import { PAPER } from "@/lib/rigs/states/paper";
 import { isDark } from "@/lib/rigs/states";
 import { newsArticleSchema } from "@/lib/schema";
-import { pageMetadata } from "@/lib/seo";
+import { articleTrail, trailItems } from "@/lib/seo";
 import "../news.css";
 
 export const dynamicParams = false;
@@ -30,17 +35,7 @@ export async function generateMetadata(props: PageProps<"/news/[slug]">): Promis
   const { slug } = await props.params;
   const item = getNewsItem(slug);
   if (!item) return {};
-  return pageMetadata({
-    title: item.seoTitle,
-    description: item.seoDescription || item.summary,
-    path: `/news/${item.slug}`,
-    type: "article",
-    published: item.published,
-    modified: item.modified,
-    authors: [item.author],
-    tags: [item.category, ...item.tags],
-    feed: "/news/rss.xml",
-  });
+  return newsMetadata(item);
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -50,11 +45,9 @@ export default async function NewsArticlePage(props: PageProps<"/news/[slug]">) 
   const item = getNewsItem(slug);
   if (!item) notFound();
 
-  const all = getNews();
-  const index = all.findIndex((n) => n.slug === item.slug);
-  const next = all.length > 1 ? all[(index + 1) % all.length] : null;
-  const [media, nextMedia] = await Promise.all([getNewsMedia(item), next ? getNewsMedia(next) : null]);
-  const { post, hero, gallery } = media;
+  const related = relatedNews(item, getNews(), 3);
+  const mentions = findToolMentions(item).map((tool) => ({ name: tool.name, href: toolPath(tool) }));
+  const { post, hero, gallery } = await getNewsMedia(item);
   const draft = item.x ? null : getXDraft(item.slug);
   const url = new URL(`/news/${item.slug}`, site.url).toString();
   const shareText = draft ? draft.text.split("\n").find((line) => line.trim()) ?? item.title : item.title;
@@ -71,7 +64,7 @@ export default async function NewsArticlePage(props: PageProps<"/news/[slug]">) 
   });
 
   return (
-    <SpinePage rig="paper" mode="Newsroom" labels={labels} label={item.title}>
+    <SpinePage rig="paper" mode="Newsroom" labels={labels} label={item.title} story>
       <JsonLd data={newsArticleSchema(item, hero)} />
       <IntroChapter scene={heroScene} chapter={item.title} eyebrow={`${news.eyebrow} · ${item.category}`} title={item.title}>
         {item.summary ? (
@@ -111,6 +104,7 @@ export default async function NewsArticlePage(props: PageProps<"/news/[slug]">) 
             ))}
           </p>
         ) : null}
+        <Breadcrumbs items={trailItems(articleTrail("news", item.title, item.slug))} />
       </IntroChapter>
 
       {hero ? (
@@ -262,12 +256,17 @@ export default async function NewsArticlePage(props: PageProps<"/news/[slug]">) 
             {news.article.share}
           </ButtonLink>
         </div>
-        {next && nextMedia ? (
+        <RelatedLinks title={news.article.mentions} links={mentions} />
+        {related.length ? (
           <div className="post-next">
             <p className="eyebrow" data-reveal>
-              {news.article.next}
+              {news.article.related}
             </p>
-            <NewsCard item={next} image={nextMedia.hero} compact />
+            <div className="post-list">
+              {related.map((story) => (
+                <NewsCard key={story.slug} item={story} image={null} compact />
+              ))}
+            </div>
           </div>
         ) : null}
         <p className="back-link" data-reveal>

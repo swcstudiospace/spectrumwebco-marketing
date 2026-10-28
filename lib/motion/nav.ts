@@ -33,8 +33,9 @@ export function setupNav() {
     }
   };
   const onScrollState = () => header.toggleAttribute("data-scrolled", window.scrollY > 8);
+  // The toggle only displays while the menu is collapsed, so the CSS breakpoint stays the single source.
   const onResize = () => {
-    if (window.innerWidth >= 900) setOpen(false);
+    if (getComputedStyle(toggle).display === "none") setOpen(false);
   };
 
   toggle.addEventListener("click", onToggle);

@@ -1,62 +1,93 @@
+import { animate, stagger } from "animejs";
+import { Color, Group } from "three";
+import { CASESTUDY_BAYS, CASESTUDY_MAX_BEATS, CASESTUDY_MODULES, CASESTUDY_SCENES, bayKey } from "@/lib/case-study-stage";
 import { ink } from "@/lib/engine/palette";
-import { createKit, helix, lattice, ORBIT_MOVE, ring, scatter, type Formation, type Rig, type Vec } from "@/lib/rigs/kit";
-import { CASESTUDY_FORMATION, MODULE_COUNT, MODULE_REST } from "@/lib/rigs/states/casestudy";
+import { buildCartridge, buildChassis, buildCore, buildCrown, buildPiston, buildRotor } from "@/lib/engine/parts";
+import { DEFAULT_MOTIF, FIXED_SCENES, beatMove, choreographyFor, fixedMove, type Move } from "@/lib/rigs/choreography";
+import { createKit, type Rig, type UnitIdle } from "@/lib/rigs/kit";
+import { CASESTUDY, casestudyFormation } from "@/lib/rigs/states/casestudy";
 import type { RigVariant } from "@/lib/rigs/types";
 
-const MAX_MARKERS = 12;
+// Cubes sway and tilt with the scroll standing still; hover stays small so the field keeps its bounds.
+const CASESTUDY_IDLE: UnitIdle = { spin: 40, tilt: 9, sway: 14, hover: 0.12 };
+const ROTOR_PERIOD = [16000, 12000, 9000];
+const PUMP = 0.07;
+const POLE_TOP = 3.1;
+const ACCENT_MIX = 0.55;
 
-// Units stacked three to a layer, centred over the plinth.
-function stack(base: Vec, gap = 0.28): Formation {
-  return (n) => ({
-    x: base[0] + ((n % 3) - 1) * gap,
-    y: base[1] + Math.floor(n / 3) * gap,
-    z: base[2],
-    rotateX: 0,
-    rotateY: 0,
-    rotateZ: 0,
-  });
-}
-
-// The variant motif picks the unit shape; an unknown motif falls back to the orbit ring.
-function shapeFor(motif: string): Formation {
-  switch (motif) {
-    case "lattice":
-      return lattice([0, 2.4, 0], 0.62, 0);
-    case "relay":
-      return helix([0, 1.2, 0], 2.2, 0.1);
-    case "field":
-      return scatter([0, 2.3, 0], [4.2, 1.6, 4.2], 3);
-    case "stack":
-      return stack([0, 0.9, 0]);
-    default:
-      return ring(3.5, 2.3);
-  }
-}
-
-// One rig per study: a plinth with the 27-unit swarm in the variant's shape and accent, a pylon per
-// section state, and one accent marker per variant label. The unit count stays fixed.
+// One rig per study: the landing engine's machine (chassis, core, three rotors, crown, four bays) with
+// ten pylons that rise as the reader goes, in the study's accent, with the 27 cubes on the study's
+// choreography. The accent tints the crystal, the violet trim and the cubes; the labels hang on the bays.
 export function buildCasestudyRig(variant?: RigVariant): Rig {
-  const k = createKit({ floor: 4.2 });
+  const k = createKit({ floor: 4.2, surface: CASESTUDY.deck, unitIdle: CASESTUDY_IDLE });
+  const { m } = k;
+  const tint = new Color(variant?.accent ?? ink.glow);
   const accent = k.glowMaterial(variant?.accent ?? ink.glow, 0.9);
+  m.crystal.emissive.copy(tint);
+  m.violet.color.copy(new Color(ink.violet).lerp(tint, ACCENT_MIX));
+  m.violet.emissive.copy(tint);
+  m.unit.color.copy(new Color(ink.violet).lerp(tint, ACCENT_MIX));
+  m.unit.emissive.copy(tint);
 
-  const plinth = k.part("plinth");
-  k.plinth(plinth, 2.1, 8);
+  const chassis = k.part("chassis");
+  chassis.add(buildChassis(m), k.torus(1.62, 0.025, accent, [0, CASESTUDY.deck + 0.02, 0]));
 
-  (variant?.labels ?? []).slice(0, MAX_MARKERS).forEach((_, n, all) => {
-    const a = (n / all.length) * Math.PI * 2;
-    const marker = k.part(`marker${n}`, { x: Math.sin(a) * 2.2, y: 0.2, z: Math.cos(a) * 2.2 });
-    marker.add(k.box(0.16, 0.16, 0.16, accent, [0, 0, 0]));
+  const { core, crystal, coreLight } = buildCore(m);
+  k.part("core").add(core);
+  k.useLight(coreLight);
+
+  const rotors = CASESTUDY.rotorY.map((y, i) => {
+    const rotor = buildRotor(m, 0, i as 0 | 1 | 2);
+    k.part(`rotor${i}`, { y }).add(rotor.mount);
+    k.spinner(`rotor${i}`, rotor.spin);
+    return rotor;
   });
 
-  for (let n = 0; n < MODULE_COUNT; n++) {
-    const a = (n / MODULE_COUNT) * Math.PI * 2;
-    const pylon = k.part(`module${n}`, { x: Math.sin(a) * 1.5, y: MODULE_REST, z: Math.cos(a) * 1.5 });
-    pylon.add(k.box(0.2, 0.5, 0.2, accent, [0, 0.25, 0]));
+  // A pylon is a landing-engine piston whose head slides on a stem; its part pose lifts the head and
+  // the idle pump moves a child group, so the two never fight over one transform.
+  const pylons = k.part("pylons");
+  const pumps: Group[] = [];
+  for (let j = 0; j < CASESTUDY_MODULES; j++) {
+    const piston = buildPiston(m, ((j + 0.5) / CASESTUDY_MODULES) * Math.PI * 2, CASESTUDY.pylonRadius);
+    pylons.add(piston.arm);
+    const lift = k.part(`module${j}`, { y: CASESTUDY.headLow }, piston.slide);
+    const pump = new Group();
+    lift.add(pump);
+    piston.head.position.y = 0;
+    pump.add(piston.head, k.cyl(0.075, 0.075, 1.1, 10, m.body, [0, -0.7, 0]), k.cyl(0.13, 0.13, 0.1, 12, accent, [0, 0.5, 0]));
+    pumps.push(pump);
   }
+
+  const crown = buildCrown(m);
+  k.part("crown").add(crown.crown);
+
+  const leds = Array.from({ length: CASESTUDY_BAYS }, (_, i) => {
+    const bay = buildCartridge(m);
+    bay.body.position.set(0, 0.24, CASESTUDY.bayRadius);
+    const mount = k.part(`bay${i}`, { rotateY: (i * 360) / CASESTUDY_BAYS });
+    mount.add(bay.dock);
+    k.rod(mount, [0, 0.45, CASESTUDY.bayRadius], [0, POLE_TOP, CASESTUDY.bayRadius], 0.05, m.metal);
+    k.gem(mount, [0, POLE_TOP + 0.1, CASESTUDY.bayRadius], 0.12, 1.4);
+    k.anchor(bayKey(i), mount, [0, POLE_TOP + 0.4, CASESTUDY.bayRadius]);
+    return bay.led;
+  });
 
   k.units();
-  k.formations[CASESTUDY_FORMATION] = shapeFor(variant?.motif ?? "orbit");
-  k.moving[CASESTUDY_FORMATION] = { ...ORBIT_MOVE };
+  const choreography = choreographyFor(variant?.motif ?? DEFAULT_MOTIF, variant?.key ?? "");
+  const register = (scene: string, move: Move) => {
+    k.formations[casestudyFormation(scene)] = move;
+    k.moving[casestudyFormation(scene)] = { frames: choreography.tempo.frames, reach: 1 };
+  };
+  register(CASESTUDY_SCENES.hero, beatMove(choreography, null));
+  for (let n = 0; n < CASESTUDY_MAX_BEATS; n++) register(`s${n}`, beatMove(choreography, n));
+  for (const [scene] of FIXED_SCENES) register(scene, fixedMove(choreography, scene));
+
+  k.idle.push(
+    () => k.loop(animate(crystal, { rotateY: 360, duration: 10000, ease: "linear", loop: true })),
+    () => rotors.forEach((r, i) => k.loop(animate(r.boost, { rotateY: i % 2 ? -360 : 360, duration: ROTOR_PERIOD[i], ease: "linear", loop: true }))),
+    () => k.loop(animate(pumps, { y: [-PUMP, PUMP], duration: 950, ease: "inOut(2)", loop: true, alternate: true, delay: stagger(110) })),
+    () => leds.forEach((led, i) => k.loop(animate(led.scale, { x: [0.25, 1], duration: 700 + i * 160, ease: "inOut(2)", loop: true, alternate: true }))),
+  );
 
   return k.finish();
 }

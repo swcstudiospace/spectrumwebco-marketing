@@ -1,0 +1,136 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://www.spectrumweb.co/case-studies/faceless-desk#article",
+      "headline": "Faceless Desk: an early Rust foundation for faceless YouTube channels",
+      "description": "Faceless Desk is an early Rust foundation for a planned production loop for faceless YouTube channels, commissioned by Omega Labs. No pipeline has run.",
+      "url": "https://www.spectrumweb.co/case-studies/faceless-desk",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://www.spectrumweb.co/case-studies/faceless-desk",
+        "breadcrumb": {
+          "@id": "https://www.spectrumweb.co/case-studies/faceless-desk#breadcrumb"
+        }
+      },
+      "image": [
+        {
+          "@type": "ImageObject",
+          "url": "https://www.spectrumweb.co/case-studies/faceless-desk/opengraph-image",
+          "width": 1200,
+          "height": 630
+        }
+      ],
+      "thumbnailUrl": "https://www.spectrumweb.co/case-studies/faceless-desk/opengraph-image",
+      "datePublished": "2026-10-21T00:00:00Z",
+      "dateModified": "2026-10-21T00:00:00Z",
+      "inLanguage": "en-AU",
+      "isAccessibleForFree": true,
+      "articleSection": "Case study",
+      "keywords": "faceless channels, rust workspace, policy gates, edl validation, early foundation",
+      "wordCount": 711,
+      "timeRequired": "PT3M",
+      "author": {
+        "@type": "Organization",
+        "@id": "https://www.spectrumweb.co/#organization",
+        "name": "Spectrum Web Co",
+        "url": "https://www.spectrumweb.co/"
+      },
+      "publisher": {
+        "@id": "https://www.spectrumweb.co/#organization"
+      },
+      "isPartOf": {
+        "@type": "CollectionPage",
+        "@id": "https://www.spectrumweb.co/case-studies#webpage",
+        "url": "https://www.spectrumweb.co/case-studies"
+      },
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          ".hero__title",
+          ".lede--wide"
+        ]
+      },
+      "about": [
+        {
+          "@type": "Thing",
+          "name": "Faceless Desk"
+        }
+      ],
+      "encoding": {
+        "@type": "MediaObject",
+        "contentUrl": "https://www.spectrumweb.co/api/case-studies/faceless-desk/pdf",
+        "encodingFormat": "application/pdf",
+        "name": "faceless-desk-case-study.pdf"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://www.spectrumweb.co/case-studies/faceless-desk#faq",
+      "url": "https://www.spectrumweb.co/case-studies/faceless-desk",
+      "inLanguage": "en-AU",
+      "isPartOf": {
+        "@id": "https://www.spectrumweb.co/#website"
+      },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is Faceless Desk running channels today?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The repository is an early foundation, in development. The foundation crates are built, but no pipeline has run, so there are no channel results to report."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Faceless Desk publish videos to YouTube?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. No publish path is built. The YouTube adapter exists only as a mock, and the live adapter is off by default. The planned publish rule requires a human approval record bound to the exact render and metadata hashes."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What do the spend caps do?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The policy file sets $2 per job, $30 per channel per month, and $25 across all channels per month. The rules evaluator checks these caps as pure functions. None of the checks is wired to a publish action yet."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Faceless Desk add an avatar, a presenter, or a cloned voice?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. In this project, faceless means no on-camera person. Generated media is planned. No code adds an avatar, presenter, or voice cloning."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://www.spectrumweb.co/case-studies/faceless-desk#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://www.spectrumweb.co/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Product case studies",
+          "item": "https://www.spectrumweb.co/case-studies"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Faceless Desk: an early Rust foundation for faceless YouTube channels",
+          "item": "https://www.spectrumweb.co/case-studies/faceless-desk"
+        }
+      ]
+    }
+  ]
+}

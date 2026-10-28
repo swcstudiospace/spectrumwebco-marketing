@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { BANNED } from "@/convex/lib/draft";
 import { EXAMPLE_BUILD_PLANS, exampleBuildPlan, type ExampleBuildPlan } from "./example-build-plans";
+import { GITHUB_OWNER, isPublicRepo, repoForTool, repos } from "./repos";
+
+const PRIVATE_REPO_NAMES = ["substrate", "agent-substrate"];
 
 const IDS = [
   "kanbanos",
@@ -75,5 +78,27 @@ describe("example build plans", () => {
     expect(exampleBuildPlan("auctioning")?.definitionOfDone).toContain("https://auctioning.lol");
     expect(exampleBuildPlan("purple-team")?.definitionOfDone).toContain("no public product page");
     expect(exampleBuildPlan("purple-team")?.outOfScope.join(" ")).toContain("changes nothing on the target");
+  });
+
+  it("links only public repositories, and only under their current names", () => {
+    const text = EXAMPLE_BUILD_PLANS.flatMap(visitorText).join("\n");
+    // The registry deliberately holds no name for a private repository, so the guard spells out the ones that exist.
+    const retired = [...PRIVATE_REPO_NAMES, ...repos.flatMap((repo) => (isPublicRepo(repo) ? repo.github.formerNames : []))];
+    for (const name of retired) {
+      expect(text, `must not link ${name}`).not.toContain(`github.com/${GITHUB_OWNER}/${name}`);
+    }
+  });
+
+  it("states the Agent Swarm roster size the registry holds", () => {
+    const swarm = repoForTool("agent-swarm");
+    const text = EXAMPLE_BUILD_PLANS.flatMap(visitorText).join("\n");
+    const stated = [...text.matchAll(/\b(\d+)(?:-agent| specialised agents)/g)].map((match) => Number(match[1]));
+    expect(stated.length).toBeGreaterThan(0);
+    expect(new Set(stated)).toEqual(new Set([swarm?.counts.agents]));
+  });
+
+  it("says a repository has no licence file only while the registry agrees", () => {
+    const text = EXAMPLE_BUILD_PLANS.flatMap(visitorText).join("\n");
+    if (text.includes("no licence file")) expect(repoForTool("agent-swarm")?.license).toBeNull();
   });
 });

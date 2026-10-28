@@ -16,12 +16,80 @@
   "image": {
     "@id": "https://www.spectrumweb.co/#logo"
   },
+  "slogan": "Software Engineering Collective",
+  "description": "Spectrum Web Co is a Software Engineering Collective based in Sydney, Australia. We design, build and launch SI and Web3 software, and we sell the work as monthly services — so every engagement is tied to an outcome, not a pile of hours.",
+  "address": {
+    "@type": "PostalAddress",
+    "addressLocality": "Sydney",
+    "addressRegion": "NSW",
+    "addressCountry": "AU"
+  },
+  "areaServed": {
+    "@type": "Country",
+    "name": "Australia"
+  },
+  "knowsAbout": [
+    "Software engineering",
+    "Artificial intelligence",
+    "SI agents",
+    "Agentic workflows",
+    "Web3",
+    "Solana",
+    "Next.js",
+    "three.js",
+    "Technical recruiting"
+  ],
   "email": "ove@spectrumweb.co",
+  "contactPoint": {
+    "@type": "ContactPoint",
+    "contactType": "sales",
+    "email": "ove@spectrumweb.co",
+    "url": "https://www.spectrumweb.co/contact",
+    "areaServed": "AU",
+    "availableLanguage": [
+      "en"
+    ]
+  },
+  "founder": {
+    "@id": "https://www.spectrumweb.co/about#founder"
+  },
   "sameAs": [
     "https://x.com/spectrumwebco",
     "https://www.instagram.com/spectrumwebco",
     "https://www.tiktok.com/@spectrumwebco",
     "https://www.linkedin.com/company/spectrumwebco",
     "https://github.com/swcstudiospace"
+  ],
+  "makesOffer": [
+    {
+      "@type": "Offer",
+      "itemOffered": {
+        "@type": "Service",
+        "@id": "https://www.spectrumweb.co/services/ship-a-product#service",
+        "name": "Ship a Product",
+        "serviceType": "MVP & SI product development",
+        "url": "https://www.spectrumweb.co/services/ship-a-product"
+      }
+    },
+    {
+      "@type": "Offer",
+      "itemOffered": {
+        "@type": "Service",
+        "@id": "https://www.spectrumweb.co/services/recruiting#service",
+        "name": "Recruiting & Talent Placement",
+        "serviceType": "SI & Web3 tech recruitment",
+        "url": "https://www.spectrumweb.co/services/recruiting"
+      }
+    },
+    {
+      "@type": "Offer",
+      "itemOffered": {
+        "@type": "Service",
+        "@id": "https://www.spectrumweb.co/services/social-narratives#service",
+        "name": "Social Narratives",
+        "serviceType": "Short-form video for tech products",
+        "url": "https://www.spectrumweb.co/services/social-narratives"
+      }
+    }
   ]
 }

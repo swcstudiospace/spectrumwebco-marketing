@@ -35,6 +35,7 @@ const study: ProductCaseStudy = {
   ],
   faq: [{ q: "Does it sync?", a: "Yes, both ways." }],
   minutes: 3,
+  words: 25,
 };
 
 describe("renderCaseStudyPdf", () => {
