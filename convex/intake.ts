@@ -1,4 +1,4 @@
-import { mutation, query } from "./_generated/server";
+import { mutation, query } from "./lib/fn";
 import { v } from "convex/values";
 
 const kindValidator = v.union(

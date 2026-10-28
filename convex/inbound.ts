@@ -1,4 +1,4 @@
-import { mutation } from "./_generated/server";
+import { mutation } from "./lib/fn";
 import { v } from "convex/values";
 
 function guard(secret: string) {
