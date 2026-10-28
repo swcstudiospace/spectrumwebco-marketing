@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignIn } from "@/components/auth/SignIn";
+import { WalletLinks } from "@/components/auth/wallet/WalletList";
 import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
 import { parseLoginFailure } from "@/lib/auth/core/errors";
 import { authMethods } from "@/lib/auth/core/methods";
@@ -46,7 +47,18 @@ export default async function LoginPage(props: PageProps<"/login">) {
         <h2 className="chapter__title" data-split>
           {auth.signin.title}
         </h2>
-        <SignIn next={next} methods={methods} failure={parseLoginFailure(params) ?? undefined} />
+        <SignIn
+          next={next}
+          methods={methods}
+          failure={parseLoginFailure(params) ?? undefined}
+          openWallet={params.wallet === "1"}
+          walletLinks={(["ethereum", "solana"] as const).map((chain) => (
+            <section key={chain} className="auth__wallet-chain">
+              <h3>{auth.methods[chain]}</h3>
+              <WalletLinks chain={chain} next={next} />
+            </section>
+          ))}
+        />
       </Chapter>
 
       <Chapter scene="unlock" chapter={auth.unlock.eyebrow} dark={isDark("gate", "unlock")}>

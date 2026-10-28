@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { authMessages } from "@/lib/auth/core/errors";
 import type { AuthMethods } from "@/lib/auth/core/methods";
-import type { AuthFailure } from "@/lib/auth/core/types";
+import { clearPending, loadPending } from "@/lib/auth/core/pending";
+import type { AuthFailure, AuthMethod } from "@/lib/auth/core/types";
 import { useAuthFlow } from "@/lib/auth/core/use-auth-flow";
+import { isLeftoverOAuthRecord, stuckHandoffFailure } from "@/lib/auth/screen";
 import { auth } from "@/lib/content";
 import { AuthKeys, type AuthPanel } from "./AuthKeys";
 import { AuthStatus } from "./AuthStatus";
@@ -12,31 +15,112 @@ import { EmailPanel } from "./EmailPanel";
 import { PhonePanel } from "./phone/PhonePanel";
 import { RecoveryPanel } from "./RecoveryPanel";
 import { WalletPanel } from "./wallet/WalletPanel";
+import "./auth.css";
 
-export function SignIn({ next, methods, failure }: { next: string; methods: AuthMethods; failure?: AuthFailure }) {
-  const [panel, setPanel] = useState<AuthPanel | null>(null);
+const KEY_ORDER = ["google", "x", "email", "phone", "wallet"] as const;
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+const noSubscription = () => () => undefined;
+
+const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Where focus goes after a failure: the failed method's primary action, else its first control, else its key.
+// The OAuth keys live in AuthKeys, so only the in-app notice is looked up by class; the panel keys are the last three.
+function focusTarget(root: HTMLElement, method: AuthMethod): HTMLElement | null {
+  if (method === "recovery") return root.querySelector<HTMLElement>(".auth__trouble");
+  const container = method === "google" || method === "x" ? root.querySelector<HTMLElement>(".oauth-notice") : root.querySelector<HTMLElement>(`[data-auth-slot="${method}"]`);
+  const inside = container?.querySelector<HTMLElement>("[data-auth-primary]") ?? container?.querySelector<HTMLElement>("button[type=submit]") ?? container?.querySelector<HTMLElement>(FOCUSABLE);
+  if (inside) return inside;
+  const keys = root.querySelectorAll<HTMLElement>(".auth__keys .auth-key");
+  return keys[(KEY_ORDER as readonly string[]).indexOf(method) - (KEY_ORDER.length - keys.length)] ?? null;
+}
+
+export function SignIn({ next, methods, failure, openWallet = false, walletLinks }: { next: string; methods: AuthMethods; failure?: AuthFailure; openWallet?: boolean; walletLinks?: ReactNode }) {
+  const [panel, setPanel] = useState<AuthPanel | null>(openWallet && methods.wallet ? "wallet" : null);
   const [phone, setPhone] = useState("");
   const [codeSent, setCodeSent] = useState(false);
   const flow = useAuthFlow(failure);
+  const root = useRef<HTMLDivElement>(null);
+  // False in the server HTML and during hydration: the server-rendered wallet links are for a phone whose scripts never start.
+  const hydrated = useSyncExternalStore(noSubscription, () => true, () => false);
+  const usable = KEY_ORDER.some((id) => methods[id]);
 
   const redirectTo = () => `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
   const toggle = (id: AuthPanel) => setPanel((current) => (current === id ? null : id));
 
+  // Layout effects run before the passive effect in AuthKeys that turns a saved record into the return hint.
+  useLayoutEffect(() => {
+    const [navigation] = typeof performance.getEntriesByType === "function" ? (performance.getEntriesByType("navigation") as PerformanceNavigationTiming[]) : [];
+    if (isLeftoverOAuthRecord(loadPending(), navigation?.type)) clearPending();
+  }, []);
+
+  // A failure moves focus to the failed method. A modal wallet sheet manages its own focus, and the status is never focused.
+  const failedRef = flow.state.failure?.ref;
+  const failedMethod = flow.state.failure?.method;
+  useEffect(() => {
+    if (!failedRef || !failedMethod || !root.current || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+    const target = focusTarget(root.current, failedMethod);
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  }, [failedRef, failedMethod]);
+
+  // Back from a provider or a wallet app with nothing left to resume the hand-off: end it instead of staying busy.
+  const { phase, method } = flow.state;
+  const { fail } = flow;
+  useEffect(() => {
+    if (phase !== "handoff") return;
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      const stuck = stuckHandoffFailure({ phase, method }, loadPending());
+      if (stuck) fail(stuck);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [phase, method, fail]);
+
+  useEffect(() => {
+    if (openWallet) root.current?.querySelector('[data-auth-slot="wallet"]')?.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  }, [openWallet]);
+
   return (
-    <div className="auth" data-reveal>
+    <div className="auth" ref={root} data-reveal>
       <AuthKeys methods={methods} panel={panel} busy={flow.busy} next={next} onPanel={toggle} />
 
-      {panel === "email" ? <EmailPanel flow={flow} redirectTo={redirectTo} /> : null}
-      {panel === "phone" ? <PhonePanel flow={flow} next={next} phone={phone} onPhone={setPhone} codeSent={codeSent} onCodeSent={() => setCodeSent(true)} /> : null}
-      {panel === "wallet" ? <WalletPanel flow={flow} next={next} /> : null}
+      {panel === "email" ? (
+        <div data-auth-slot="email">
+          <EmailPanel flow={flow} redirectTo={redirectTo} />
+        </div>
+      ) : null}
+      {panel === "phone" ? (
+        <div data-auth-slot="phone">
+          <PhonePanel flow={flow} next={next} phone={phone} onPhone={setPhone} codeSent={codeSent} onCodeSent={() => setCodeSent(true)} />
+        </div>
+      ) : null}
+      {panel === "wallet" ? (
+        <div data-auth-slot="wallet">
+          <WalletPanel flow={flow} next={next} autoOpen={openWallet} />
+        </div>
+      ) : null}
+
+      {walletLinks && methods.wallet && !hydrated ? (
+        <details className="auth__wallet-links">
+          <summary>{auth.walletLinks}</summary>
+          {walletLinks}
+        </details>
+      ) : null}
 
       <button type="button" className="auth__trouble text-link" onClick={() => toggle("recovery")} aria-expanded={panel === "recovery"}>
         Trouble signing in?
       </button>
 
-      {panel === "recovery" ? <RecoveryPanel flow={flow} /> : null}
+      {panel === "recovery" ? (
+        <div data-auth-slot="recovery">
+          <RecoveryPanel flow={flow} />
+        </div>
+      ) : null}
 
-      <AuthStatus status={flow.status} />
+      <AuthStatus flow={flow} idle={usable ? undefined : { text: authMessages.not_configured.text, tone: "neutral" }} />
       <p className="auth__terms">
         {auth.terms}{" "}
         <Link href="/terms" className="text-link">

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { authMessages } from "@/lib/auth/core/errors";
 import { auth } from "@/lib/content";
-import { PROFILES, SOLANA_ADDRESS, WAIT_TIMEOUT, WEB_PORT, fake, guardHermetic, key, mockEthereum, mockSolana, openLogin, press, stubAccount, waitForRequest } from "./support/login";
+import { PROFILES, WAIT_TIMEOUT, fake, guardHermetic, key, openLogin, press, stubAccount, waitForRequest } from "./support/login";
 
 // Baseline for the /login sign-in screen at a desktop and a phone viewport. The app is built against the fake
 // Supabase in e2e/support/fake-supabase.mjs, so every provider answers deterministically and nothing leaves the
@@ -8,8 +9,6 @@ import { PROFILES, SOLANA_ADDRESS, WAIT_TIMEOUT, WEB_PORT, fake, guardHermetic, 
 
 const STATUS = "p.auth__status";
 const SUBMIT = "form.auth__panel button[type=submit]";
-const FALLBACKS = ".auth__panel .btn--secondary";
-const WALLET_HOST = `127.0.0.1:${WEB_PORT}`;
 
 test.describe.configure({ timeout: 120_000 });
 // Sign-in does not depend on the 3D stage, and software WebGL starves the page's own frames on a shared machine,
@@ -95,59 +94,6 @@ for (const profile of PROFILES) {
       await expect(page.locator(STATUS)).toHaveClass(/auth__status--error/);
     });
 
-    test("the wallet panel without a provider explains itself and sends nothing", async ({ page }) => {
-      await openLogin(page);
-      await press(key(page, "wallet"), page);
-      await expect(page.locator(".auth__hint")).toBeVisible();
-      await expect(page.locator(".auth__hint")).toHaveText(auth.states.noWallet);
-      await expect(page.locator(FALLBACKS)).toHaveCount(2);
-
-      await press(page.locator(FALLBACKS).nth(1), page);
-      await expect(page.locator(STATUS)).toHaveClass(/auth__status--error/);
-      await expect(page.locator(STATUS)).toHaveText(auth.states.noWallet);
-      expect(await fake.requests({ path: "/auth/v1/token" })).toEqual([]);
-    });
-
-    test("an injected Ethereum wallet signs in through the web3 grant", async ({ page }) => {
-      const calls = await mockEthereum(page);
-      await stubAccount(page);
-      await openLogin(page);
-      await press(key(page, "wallet"), page);
-      // The injected wallet replaces the Ethereum fallback; the Solana fallback stays.
-      await expect(page.locator(FALLBACKS)).toHaveCount(2);
-      await expect(page.locator(FALLBACKS).filter({ hasText: auth.methods.ethereum })).toHaveCount(0);
-      await press(page.locator(FALLBACKS).first(), page);
-
-      const grant = await waitForRequest("POST", "/auth/v1/token");
-      expect(grant.query.grant_type).toBe("web3");
-      expect(grant.body?.chain).toBe("ethereum");
-      expect(String(grant.body?.message)).toContain(WALLET_HOST);
-      expect(String(grant.body?.message)).toContain(auth.statement);
-      expect(String(grant.body?.signature)).not.toBe("");
-      await expect(page).toHaveURL(/\/account$/, { timeout: WAIT_TIMEOUT });
-      expect(calls.indexOf("eth_requestAccounts")).toBeGreaterThanOrEqual(0);
-      expect(calls.indexOf("personal_sign")).toBeGreaterThan(calls.indexOf("eth_requestAccounts"));
-    });
-
-    test("an injected Solana wallet signs in through the web3 grant", async ({ page }) => {
-      const calls = await mockSolana(page);
-      await stubAccount(page);
-      await openLogin(page);
-      await press(key(page, "wallet"), page);
-      await expect(page.locator(FALLBACKS).filter({ hasText: auth.methods.solana })).toHaveCount(0);
-      await press(page.locator(FALLBACKS).first(), page);
-
-      const grant = await waitForRequest("POST", "/auth/v1/token");
-      expect(grant.query.grant_type).toBe("web3");
-      expect(grant.body?.chain).toBe("solana");
-      expect(String(grant.body?.message)).toContain(WALLET_HOST);
-      expect(String(grant.body?.message)).toContain(auth.statement);
-      expect(String(grant.body?.message)).toContain(SOLANA_ADDRESS);
-      expect(String(grant.body?.signature)).not.toBe("");
-      await expect(page).toHaveURL(/\/account$/, { timeout: WAIT_TIMEOUT });
-      expect(calls).toContain("signIn");
-    });
-
     test("text sign-in validates the number, sends an E.164 code and verifies it", async ({ page }) => {
       await fake.config({ settings: { external: { phone: true } } });
       await stubAccount(page);
@@ -172,7 +118,7 @@ for (const profile of PROFILES) {
       await page.locator("#auth-code").fill("123456");
       await press(page.locator(SUBMIT), page);
       await expect(page.locator(STATUS)).toHaveClass(/auth__status--error/);
-      await expect(page.locator(STATUS)).toHaveText(auth.states.failed);
+      await expect(page.locator(STATUS)).toHaveText(authMessages.otp_invalid.text);
 
       await fake.config({ otpCode: "123456" });
       await press(page.locator(SUBMIT), page);
@@ -182,11 +128,12 @@ for (const profile of PROFILES) {
       await expect(page).toHaveURL(/\/account$/, { timeout: WAIT_TIMEOUT });
     });
 
-    test("the legacy error parameters show the failure message on load", async ({ page }) => {
-      for (const error of ["callback", "confirm"]) {
+    test("the legacy error parameters show their mapped failure message on load", async ({ page }) => {
+      const legacy = { callback: authMessages.unexpected, confirm: authMessages.interrupted_flow } as const;
+      for (const [error, message] of Object.entries(legacy)) {
         await openLogin(page, `?error=${error}`);
         await expect(page.locator(STATUS)).toHaveClass(/auth__status--error/);
-        await expect(page.locator(STATUS)).toHaveText(auth.states.failed);
+        await expect(page.locator(STATUS)).toHaveText(message.text);
       }
     });
 

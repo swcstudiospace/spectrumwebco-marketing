@@ -16,6 +16,15 @@ export const PROFILES = [
   { name: "mobile 390x844", use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },
 ] as const;
 
+// Next builds the absolute URLs a Route Handler sees (request.url, so the callback and login redirects) on
+// "localhost", whatever host the request used. The PKCE verifier cookie belongs to one host, so a spec that
+// follows a Google or X round trip opens the app on this origin (`test.use({ baseURL: APP_ORIGIN })`);
+// the shared config's 127.0.0.1 would send the callback to a host without the cookie.
+export const APP_ORIGIN = `http://localhost:${WEB_PORT}`;
+
+// The cross-method sweep also runs on the smallest phone the design supports.
+export const SWEEP_PROFILES = [...PROFILES, { name: "tiny 320x640", use: { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } }] as const;
+
 export type RecordedRequest = {
   n: number;
   method: string;
@@ -28,11 +37,13 @@ export type RecordedRequest = {
   handled: boolean;
 };
 
-type Override = { status?: number; body?: unknown; headers?: Record<string, string>; once?: boolean };
+type Override = { status?: number; body?: unknown; headers?: Record<string, string>; once?: boolean; delayMs?: number };
 export type FakeConfig = {
   settings?: { external?: Record<string, boolean | null> } & Record<string, unknown>;
   otpCode?: string;
   overrides?: Record<string, Override | null>;
+  // The shape of every user the fake issues a session for; a null email or phone removes it, a null user clears the shape.
+  user?: { id?: string; email?: string | null; phone?: string | null; user_metadata?: Record<string, unknown>; app_metadata?: Record<string, unknown>; identities?: unknown[] } | null;
 };
 type RequestFilter = { method?: string; path?: string; source?: RecordedRequest["source"] };
 
@@ -49,6 +60,9 @@ export const fake = {
     const res = await fetch(`${FAKE_URL}/__control/requests`);
     const all: RecordedRequest[] = await res.json();
     return all.filter((r) => (!filter.method || r.method === filter.method) && (!filter.path || r.path === filter.path) && (!filter.source || r.source === filter.source));
+  },
+  async profiles(): Promise<{ id: string; display_name: string | null }[]> {
+    return (await fetch(`${FAKE_URL}/__control/profiles`)).json();
   },
   unhandled() {
     return this.requests().then((all) => all.filter((r) => !r.handled).map((r) => `${r.method} ${r.path}`));
@@ -81,7 +95,7 @@ export async function press(locator: Locator, page: Page) {
 
 // Only the app and the fake may be reached; anything naming the live project is aborted so a leak cannot succeed.
 export function guardHermetic(page: Page) {
-  const allowed = new Set([`127.0.0.1:${WEB_PORT}`, `127.0.0.1:${FAKE_PORT}`]);
+  const allowed = new Set([`127.0.0.1:${WEB_PORT}`, `localhost:${WEB_PORT}`, `127.0.0.1:${FAKE_PORT}`]);
   const leaked: string[] = [];
   page.on("request", (req) => {
     const url = new URL(req.url());

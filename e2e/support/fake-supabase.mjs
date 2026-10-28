@@ -4,15 +4,20 @@
 //   E2E_FAKE_SUPABASE_PORT  listen port (default 3481); FAKE_SUPABASE_PORT is accepted as an alias
 //
 // Auth: GET /auth/v1/settings, GET /auth/v1/authorize, POST /auth/v1/otp, POST /auth/v1/verify,
-//       POST /auth/v1/token?grant_type=web3|refresh_token|pkce, GET /auth/v1/user, GET /auth/v1/.well-known/jwks.json,
+//       POST /auth/v1/token?grant_type=web3|refresh_token|pkce, POST /auth/v1/logout, GET /auth/v1/user, GET /auth/v1/.well-known/jwks.json,
 //       GET /__idp (the fake identity provider).
 // Control (JSON, loopback only):
 //       GET  /health
 //       POST /__control/reset    restore defaults, forget requests and overrides (204)
-//       POST /__control/config   { settings?: { external?: { [k]: boolean | null }, ...}, otpCode?, overrides?: { "METHOD /path": Override | null } } (204)
-//                                `null` in settings.external deletes a key, which models a settings response that omits `x` or `web3*`
+//       POST /__control/config   { settings?: { external?: { [k]: boolean | null }, ...}, otpCode?, overrides?: { "METHOD /path": Override | null },
+//                                  user?: { id?, email?, phone?, user_metadata?, app_metadata?, identities? } | null } (204)
+//                                `null` in settings.external deletes a key, which models a settings response that omits `x` or `web3*`.
+//                                `user` shapes every session the fake issues from then on (a null email or phone removes it); `null` clears it.
 //       GET  /__control/requests every recorded request
-// An Override { status, body, headers?, once? } beats the real handler for its "METHOD /path".
+//       GET  /__control/profiles the in-memory site_profiles rows
+// PostgREST: GET|POST /rest/v1/site_profiles (eq filter, on_conflict + Prefer resolution=ignore-duplicates: only inserted rows come back),
+//       GET /rest/v1/site_repo_requests (always empty). Enough for the account page and ensureMember.
+// An Override { status, body, headers?, once?, delayMs? } beats the real handler for its "METHOD /path".
 
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
@@ -40,6 +45,8 @@ function defaults() {
     requests: [],
     refreshTokens: new Set(),
     users: new Map(),
+    profiles: new Map(),
+    user: null,
     n: 0,
   };
 }
@@ -56,7 +63,7 @@ function accessToken(claims) {
 
 function session({ email, phone, provider, metadata = {} }) {
   const now = Math.floor(Date.now() / 1000);
-  const user = {
+  const base = {
     id: randomUUID(),
     aud: "authenticated",
     role: "authenticated",
@@ -67,11 +74,15 @@ function session({ email, phone, provider, metadata = {} }) {
     identities: [],
     created_at: new Date(now * 1000).toISOString(),
   };
+  // A per-test user shape (see POST /__control/config): the same id twice models the same member signing in again.
+  const shaped = state.user ?? {};
+  const user = { ...base, ...shaped, app_metadata: { ...base.app_metadata, ...shaped.app_metadata } };
+  for (const field of ["email", "phone"]) if (user[field] === null || user[field] === undefined) delete user[field];
   state.users.set(user.id, user);
   const refresh = randomUUID();
   state.refreshTokens.add(refresh);
   return {
-    access_token: accessToken({ iss: ISSUER, aud: "authenticated", sub: user.id, role: "authenticated", iat: now, exp: now + SESSION_SECONDS, ...(email ? { email } : {}), ...(phone ? { phone } : {}), app_metadata: user.app_metadata }),
+    access_token: accessToken({ iss: ISSUER, aud: "authenticated", sub: user.id, role: "authenticated", iat: now, exp: now + SESSION_SECONDS, ...(user.email ? { email: user.email } : {}), ...(user.phone ? { phone: user.phone } : {}), app_metadata: user.app_metadata }),
     token_type: "bearer",
     expires_in: SESSION_SECONDS,
     expires_at: now + SESSION_SECONDS,
@@ -171,6 +182,10 @@ const ROUTES = {
     if (body.token !== state.otpCode) return fail(403, "otp_expired", "Token has expired or is invalid");
     return ok(session({ phone: body.phone.replace(/^\+/, ""), provider: "phone" }));
   },
+  // Sign-out: GoTrue answers 204. The browser drops its cookies itself, so nothing else has to change here.
+  "POST /auth/v1/logout"() {
+    return { status: 204, body: undefined };
+  },
   "POST /auth/v1/token"(_req, url, body) {
     const grant = GRANTS[url.searchParams.get("grant_type") ?? ""];
     return grant ? grant(body) : fail(400, "unsupported_grant_type", "unsupported grant type");
@@ -193,6 +208,32 @@ const ROUTES = {
   "GET /__idp"(_req, url) {
     return { status: 200, body: idpPage(url) };
   },
+  "GET /rest/v1/site_profiles"(req, url) {
+    const id = /^eq\.(.+)$/.exec(url.searchParams.get("id") ?? "")?.[1];
+    const found = [...state.profiles.values()].filter((row) => !id || row.id === id);
+    // maybeSingle asks for one object when the Accept header says so, an array otherwise.
+    if (!String(req.headers.accept ?? "").includes("vnd.pgrst.object")) return ok(found);
+    return found.length === 1 ? ok(found[0]) : { status: 406, body: { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned", details: `The result contains ${found.length} rows`, hint: null } };
+  },
+  "POST /rest/v1/site_profiles"(req, _url, body) {
+    const prefer = String(req.headers.prefer ?? "");
+    const inserted = [];
+    for (const row of Array.isArray(body) ? body : [body]) {
+      if (!isObject(row) || typeof row.id !== "string") return { status: 400, body: { code: "23502", message: "null value in column id" } };
+      if (state.profiles.has(row.id)) {
+        // ON CONFLICT DO NOTHING: the row is skipped and not returned.
+        if (prefer.includes("resolution=ignore-duplicates")) continue;
+        return { status: 409, body: { code: "23505", message: "duplicate key value violates unique constraint" } };
+      }
+      const stored = { display_name: null, github_username: null, newsletter: false, created_at: new Date().toISOString(), ...row };
+      state.profiles.set(row.id, stored);
+      inserted.push(stored);
+    }
+    return { status: 201, body: prefer.includes("return=representation") ? inserted : undefined };
+  },
+  "GET /rest/v1/site_repo_requests"() {
+    return ok([]);
+  },
 };
 
 function overrideKey(method, path) {
@@ -210,6 +251,7 @@ function applyConfig(body) {
     }
   }
   if (typeof body.otpCode === "string") state.otpCode = body.otpCode;
+  if ("user" in body) state.user = isObject(body.user) ? body.user : null;
   for (const [key, value] of Object.entries(isObject(body.overrides) ? body.overrides : {})) {
     if (value === null) state.overrides.delete(key);
     else state.overrides.set(key, value);
@@ -226,6 +268,7 @@ async function control(req, res, url) {
     return send(res, 204);
   }
   if (req.method === "GET" && url.pathname === "/__control/requests") return send(res, 200, state.requests);
+  if (req.method === "GET" && url.pathname === "/__control/profiles") return send(res, 200, [...state.profiles.values()]);
   return send(res, 404, fail(404, "not_found", "unknown control endpoint").body);
 }
 
@@ -271,6 +314,8 @@ const server = createServer(async (req, res) => {
 
   if (override) {
     if (override.once) state.overrides.delete(key);
+    // Holds the answer back, so a spec can look at the page while the request is in flight.
+    if (override.delayMs) await new Promise((resolve) => setTimeout(resolve, override.delayMs));
     return send(res, override.status ?? 200, override.body, override.headers);
   }
   if (!route) return send(res, 404, fail(404, "not_found", `No fake for ${key}`).body);

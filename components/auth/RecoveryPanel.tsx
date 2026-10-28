@@ -1,16 +1,13 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { describe, failure } from "@/lib/auth/core/errors";
+import { failure } from "@/lib/auth/core/errors";
+import { recoveryFailure } from "@/lib/auth/screen";
 import type { AuthFlow } from "@/lib/auth/core/use-auth-flow";
 import { auth } from "@/lib/content";
 
 const RECOVERY_BODY = "Enter the email on your account and we'll send you a recovery link to get back in. No password needed.";
 const RECOVERY_SENT = "Check your inbox — we've sent you a recovery link.";
-
-function toast(tone: "ok" | "error", message: string) {
-  window.dispatchEvent(new CustomEvent("swc:toast", { detail: { tone, message } }));
-}
 
 export function RecoveryPanel({ flow }: { flow: AuthFlow }) {
   const requestRecovery = async (e: FormEvent<HTMLFormElement>) => {
@@ -24,13 +21,11 @@ export function RecoveryPanel({ flow }: { flow: AuthFlow }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
-      if (!res.ok) throw new Error("recovery failed");
-      flow.settle({ text: RECOVERY_SENT, tone: "ok" });
-      toast("ok", RECOVERY_SENT);
+      const problem = recoveryFailure(res.status);
+      if (problem) flow.fail(problem);
+      else flow.settle({ text: RECOVERY_SENT, tone: "ok" });
     } catch {
-      const problem = failure("unexpected", "recovery");
-      flow.fail(problem);
-      toast("error", describe(problem).text);
+      flow.fail(failure("unexpected", "recovery"));
     }
   };
 
