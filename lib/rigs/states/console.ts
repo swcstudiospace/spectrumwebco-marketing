@@ -70,14 +70,15 @@ export const consoleStates: StateTable = {
     light: 9,
     parts: { chair: { rotateY: -120, x: -0.4, z: 1.7 } },
   }),
-  s0: st("Requirements", [74, -16, 19, 2.8], { formation: "console:grid", glow: 1.2, light: 8 }),
-  s1: st("Workflows", [-84, -18, 20, 2.0], { dark: true, formation: "console:send", glow: 2.0, light: 11 }),
-  s2: st("Records", [96, -30, 22, 1.4], { blueprint: true, formation: "console:standby", glow: 0.8, light: 4 }),
+  s0: st("Requirements", [74, -16, 19, 2.8], { formation: "console:grid", glow: 1.2, light: 8, labels: ["studio"] }),
+  s1: st("Workflows", [-84, -18, 20, 2.0], { dark: true, formation: "console:send", glow: 2.0, light: 11, labels: ["repos"] }),
+  s2: st("Records", [96, -30, 22, 1.4], { blueprint: true, formation: "console:standby", glow: 0.8, light: 4, labels: ["guides"] }),
   s3: st("Approvals", [-100, -10, 19, 3.0], {
     formation: "console:tree",
     glow: 2.2,
     light: 12,
     parts: { holo: { scale: 1.3, y: CONSOLE.holoY - 0.05 } },
+    labels: ["session"],
   }),
   audience: st("Audience", [120, -14, 21, 2.5], { dark: true, formation: "console:orbit", glow: 1.4, light: 8 }),
   start: st("Engagement", [-40, -18, 20.5, 2.2], {

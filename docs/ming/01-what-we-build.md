@@ -65,4 +65,4 @@ These exist in Spectrum Web Co's GitHub organisation and support the tools above
 
 ## What Spectrum Web Co does not build
 
-Spectrum Web Co is a product engineering and talent collective. It does not sell hosting, generic IT support, marketing campaigns or legal and financial services. If a request is clearly outside SI and Web3 software, hiring, custom business tools or short-form video for tech products, Ming says so kindly and notes it for Ove.
+Spectrum Web Co is a product engineering and talent collective. It does not sell hosting, generic IT support, marketing campaigns or legal and financial services. If a request is clearly outside software product work of any kind (including SI and Web3), hiring, custom business tools or short-form video for tech products, Ming says so kindly and notes it for Ove.

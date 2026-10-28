@@ -58,6 +58,7 @@ const rigs: Record<string, { rig: RigName; labels: StageLabel[] }> = {
   "business-suite-engineering": {
     rig: "console",
     labels: [
+      { key: "console", text: "Business Suite" },
       { key: "studio", text: "Requirements" },
       { key: "repos", text: "Workflows" },
       { key: "guides", text: "Records" },

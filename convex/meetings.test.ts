@@ -816,17 +816,65 @@ describe("meetings", () => {
       const id = ctx.db.normalizeId("meetings", res.id);
       if (!id) throw new Error("missing");
       await ctx.db.patch(id, {
-        status: "completed",
+        // Video status is irrelevant for the phone path — only the ended
+        // outbound call selects the meeting.
+        status: "failed",
+        lastError: "video_failed",
         phone: "0412 345 678",
         phoneCallId: "CA-voice-1",
         smsOptIn: true,
         draft: { planId: "video-intake", goal: "Shape the intake flow" },
         // No buildPlanPdfSentAt: phone-only path.
       });
+      await ctx.db.insert("outboundCalls", {
+        meetingId: res.id,
+        phone: "0412345678",
+        status: "ended",
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      });
     });
     await t.mutation(sweep, {});
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     expect(notifyBodies()).toContainEqual({ id: res.id, kind: "plan-sms" });
+  });
+
+  it("sweep skips plan-sms while the phone call is still live, even on a completed booking", async () => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const t = convexTest(schema, modules);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: Date.now(),
+        confirmedAt: Date.now(),
+        kinds: ["invite", "plan"],
+        stopped: false,
+        updatedAt: Date.now(),
+      });
+    });
+    const res = await t.action(book, { ...now() });
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, {
+        status: "completed",
+        phone: "0412 345 678",
+        phoneCallId: "CA-voice-live",
+        smsOptIn: true,
+        draft: { planId: "video-intake", goal: "Shape the intake flow" },
+      });
+      await ctx.db.insert("outboundCalls", {
+        meetingId: res.id,
+        phone: "0412345678",
+        status: "live",
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      });
+    });
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).not.toContainEqual({ id: res.id, kind: "plan-sms" });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).planSmsAttempts).toBeUndefined();
   });
 
   it("sweep never schedules a plan text without this booking's opt-in", async () => {
