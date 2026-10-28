@@ -46,6 +46,7 @@ export function InAppBrowserNotice({ os, next, onShowKeys }: { os: OsClass; next
           <li key={step}>{step}</li>
         ))}
       </ol>
+      <p className="oauth-notice__fallback">{noticeCopy.fallback}</p>
       <div className="oauth-notice__actions">
         <button type="button" className="btn btn--secondary" onClick={copy}>
           {noticeCopy.copy}

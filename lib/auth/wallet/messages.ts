@@ -91,3 +91,13 @@ export const relayCopy = {
   lost: "Your wallet connection didn’t survive the trip to the app. Sign in again, then return to this page in your browser.",
   signInAs: (account: string) => `Sign in as ${account}`,
 } as const;
+
+// What the first tab says while the wallet app has the page. The app opens the link in its own browser, where the
+// session cookies are set, so this tab can stay signed out after a successful sign-in.
+export const handoffCopy = {
+  signInThere: (name: string) => `You’ll sign in inside ${name} and stay signed in there. If this page still asks you to sign in, carry on in the app.`,
+  didntOpen: (name: string) => `${name} didn’t open? Check it’s installed, then open it again.`,
+  // After "No wallet is open on this page yet." has already been said by the live line.
+  nothingFollowUp: "Open it inside your wallet app, or pick one below.",
+  nothingStandalone: "No wallet is open on this page yet. Open it inside your wallet app, or pick one below.",
+} as const;

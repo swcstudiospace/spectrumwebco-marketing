@@ -88,7 +88,7 @@ for (const profile of SWEEP_PROFILES) {
         }
         await expect(page.locator(LIVE)).toHaveCount(1);
         if (state.usable.length === 0) {
-          await expect(status(page)).toHaveText(authMessages.not_configured.text);
+          await expect(status(page)).toHaveText(auth.states.keyless);
           await expect(status(page)).not.toHaveClass(/auth__status--(error|ok)/);
         } else {
           await expect(status(page)).toBeEmpty();

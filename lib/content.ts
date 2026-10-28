@@ -1236,6 +1236,7 @@ export const auth = {
     verify: "Verify code",
     failed: "That didn’t work. Try again or pick another method.",
     unavailable: "That sign-in method isn’t switched on yet — please pick another.",
+    keyless: "Sign-in isn’t switched on yet.",
   },
   support: {
     summary: "Support details",
@@ -1249,6 +1250,7 @@ export const auth = {
     copyFailed: "Couldn’t copy. Select the details and copy them by hand.",
   },
   walletLinks: "No wallet here? Open this page in a wallet app",
+  jump: "Jump to sign in",
   signin: { eyebrow: "01 — Sign in", title: "Pick a key." },
   unlock: {
     eyebrow: "What you unlock",

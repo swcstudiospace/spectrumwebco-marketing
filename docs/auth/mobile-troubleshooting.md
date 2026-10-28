@@ -47,7 +47,22 @@ How to read this page: each row is a symptom, its most likely cause, and what to
 
 ## The old-phone support floor
 
-The site's browser floor is Next 16's defaults (Chrome 111, Edge 111, Firefox 111, Safari 16.4) with no extra transpilation; the 3D engine elsewhere on the site also needs a modern browser. On an older phone the best case is: the page loads, the Google, X and wallet-link keys are server-rendered anchors that work even if scripts fail, and the failure message carries a reference. Live probes showed Google's and X's authorize pages answering `200` for Chrome 80 and iOS 12 Safari user agents. Whether the owner's phone gets as far as the sign-in screen is unknown until they report its model, system and browser.
+The floor is Next 16's default targets, with no `browserslist` and no polyfills: **Safari 16.4, Chrome 94, Samsung Internet 17, Firefox 93.** It is that high, because Next's own first-load chunk contains a class static block (its error boundary), which a browser below those versions cannot parse. A parse error kills the chunk, and the whole page never hydrates. Measured on 2026-10-28 by parsing all 134 built client chunks of a production build for the syntax each one uses.
+
+**Phones below the floor:** iPhone 7 and older (the last iOS for them is 15.8), any iPhone on iOS 16.0 to 16.3, Android phones whose Chrome or WebView stopped updating at 93 or older (common on Android 7 to 9), Samsung Internet 16 and older, Firefox 92 and older.
+
+**What such a phone sees.** The server HTML only, which still works in part:
+
+- Google and X are plain links to the server start route, so they work.
+- The wallet app links (nine of them, Ethereum and Solana) are plain links in a section that is open by default, so they work.
+- Email, text and wallet keys do nothing, because they need the page's scripts. The page says so in one line under the keys: "Email, text and wallet sign-in need this page's scripts, which haven't started. Google, X and the wallet app links below still work." The same line shows for a few seconds on a slow phone that does start, and disappears when the scripts start.
+- The 3D stage never starts; the CSS cube shows instead.
+
+**How to check a phone.** iPhone: Settings, General, About, "iOS Version" (16.4 or later passes). Android Chrome: open `chrome://version` (94 or later), or Settings, Apps, Chrome. Samsung Internet: menu, Settings, About Samsung Internet (17 or later). Otherwise ask for the model, the system version and the browser name, and look for the sentence above on the page.
+
+**A tap that fails to start the wallet library on a phone that does hydrate** (flaky data, a retired chunk) shows "The wallet connector didn't load" with a Try again button; Google, X and email stay usable. If something else throws, `app/login/error.tsx` shows a short page with Try again and a contact link instead of Next's blank error.
+
+Live probes showed Google's and X's authorize pages answering `200` for Chrome 80 and iOS 12 Safari user agents, so the provider side is not the limit. The other parts of the page that need newer CSS fail one rule at a time and never blank the page (the sticky stage, `clamp()`, `inset`, flex `gap`); only below Safari 14.1 / Chrome 87 does the wallet sheet's `inset: 0` matter, and that is under the JavaScript floor anyway. Lowering the floor (a `browserslist` with Chrome 80 / Safari 13.4) is possible but unverified: re-run the chunk parse first, and expect larger bundles and the CSS items above to start to bite.
 
 ## Reading a reference id
 

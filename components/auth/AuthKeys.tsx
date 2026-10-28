@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import { detectEnvironment } from "@/lib/auth/core/environment";
 import type { AuthMethods } from "@/lib/auth/core/methods";
 import { clearPending, loadPending, newPending, savePending } from "@/lib/auth/core/pending";
@@ -12,6 +12,9 @@ import { InAppBrowserNotice } from "./oauth/InAppBrowserNotice";
 import "./oauth/oauth.css";
 
 export type AuthPanel = "email" | "phone" | "wallet" | "recovery";
+
+// The id of the panel a key or the trouble link opens, for aria-controls.
+export const panelId = (panel: AuthPanel) => `auth-panel-${panel}`;
 
 const EMBLEMS: Record<string, ReactNode> = {
   google: <circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" strokeWidth="1.6" />,
@@ -49,14 +52,23 @@ export function AuthKeys({
   busy,
   next,
   onPanel,
+  onOpening,
 }: {
   methods: AuthMethods;
   panel: AuthPanel | null;
   busy: boolean;
   next: string;
   onPanel: (panel: "email" | "phone" | "wallet") => void;
+  // A provider key was tapped (the page is about to leave for it), or the page came back from one.
+  onOpening: (provider: OAuthProvider | null) => void;
 }) {
   const [starting, setStarting] = useState<OAuthProvider | null>(null);
+  const startedRef = useRef(false);
+  // The effect below runs once, so it reads the latest callback through a ref.
+  const openingRef = useRef(onOpening);
+  useEffect(() => {
+    openingRef.current = onOpening;
+  });
   const [hint, setHint] = useState<OAuthProvider | null>(null);
   const [keysForced, setKeysForced] = useState(false);
   const userAgent = useSyncExternalStore(noSubscription, () => navigator.userAgent, () => "");
@@ -66,7 +78,11 @@ export function AuthKeys({
   // passed through the callback (an app switch, a closed tab) leaves the pending record behind.
   useEffect(() => {
     const recover = (restored: boolean) => {
-      if (restored) setStarting(null);
+      if (restored) {
+        setStarting(null);
+        if (startedRef.current) openingRef.current(null);
+        startedRef.current = false;
+      }
       const pending = loadPending();
       if (!pending || !isOAuthProvider(pending.method)) return;
       clearPending();
@@ -92,6 +108,8 @@ export function AuthKeys({
     }
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     setStarting(provider);
+    startedRef.current = true;
+    onOpening(provider);
     setHint(null);
     const pending = newPending({ method: provider, returnTo: next, data: { provider } });
     if (pending) savePending({ ...pending, phase: "handoff" });
@@ -108,7 +126,9 @@ export function AuthKeys({
   ];
   const content = (id: string, label: string, on: boolean, n: number) => (
     <>
-      <span className="auth-key__index">{String(n + 1).padStart(2, "0")}</span>
+      <span className="auth-key__index" aria-hidden="true">
+        {String(n + 1).padStart(2, "0")}
+      </span>
       <Emblem name={id} />
       <span className="auth-key__label">{label}</span>
       {on ? null : <span className="auth-key__soon">Soon</span>}
@@ -132,7 +152,15 @@ export function AuthKeys({
               ),
             )}
         {panelKeys.map((k, n) => (
-          <button key={k.id} type="button" className={panel === k.id ? "auth-key is-open" : "auth-key"} onClick={() => onPanel(k.id)} disabled={locked || !k.on} aria-expanded={panel === k.id}>
+          <button
+            key={k.id}
+            type="button"
+            className={panel === k.id ? "auth-key is-open" : "auth-key"}
+            onClick={() => onPanel(k.id)}
+            disabled={locked || !k.on}
+            aria-expanded={panel === k.id}
+            aria-controls={panel === k.id ? panelId(k.id) : undefined}
+          >
             {content(k.id, k.label, k.on, n + oauthKeys.length)}
           </button>
         ))}

@@ -154,7 +154,8 @@ export function toAuthPhase(step: WalletStep): AuthFlowPhase {
 }
 
 // One line per step, shown in the picker's own live region while the dialog is open.
-export function stepText(step: WalletStep, walletName: string): string {
+// `canContinue` is false when this browser has no provider to carry on with (the sign-in happened in the wallet app's own browser).
+export function stepText(step: WalletStep, walletName: string, canContinue = true): string {
   switch (step) {
     case "detecting":
       return "Looking for your wallets…";
@@ -171,7 +172,7 @@ export function stepText(step: WalletStep, walletName: string): string {
     case "signing":
       return `Sign the message in ${walletName}. It’s free, and no funds move.`;
     case "resuming":
-      return `Welcome back. Continue to finish signing in with ${walletName}.`;
+      return canContinue ? `Welcome back. Continue to finish signing in with ${walletName}.` : `Did ${walletName} open and sign you in? Carry on in the app. Otherwise open it again.`;
     case "verifying":
       return "Signing you in…";
     case "done":

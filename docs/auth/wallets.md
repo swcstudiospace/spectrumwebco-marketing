@@ -135,7 +135,7 @@ Reown's Solana adapter adds `@solana/web3.js`, `@solana/spl-token` and the walle
 
 ### Browser floor
 
-The relay chunks are untranspiled ES2021 (`??=`, BigInt literals) and use `Object.hasOwn` and `Array.prototype.at`: Chrome 93, Safari 15.4 or newer. Next 16.3.6's own targets (Chrome 111, Safari 16.4) are above that, so if the page runs the chunks parse. Below it (for example iOS 13 and older) the dynamic import fails, which is the `wallet_library_failed` path: the rest of the picker works.
+The relay chunks are untranspiled ES2021 (`??=`, BigInt literals, class fields) and use `Object.hasOwn`, `replaceAll`, `crypto.randomUUID` and `adoptedStyleSheets`: Safari 16.4 / Chrome 94 or newer, the same floor as the whole page (Next's own first-load chunk has a class static block; see [mobile-troubleshooting.md](./mobile-troubleshooting.md)). A phone below it never runs the page's scripts at all, so the wallet key does nothing there and the server-rendered open-in-wallet links are what works. On a phone that does run the page, a relay chunk that fails to load or parse is the `wallet_library_failed` path: the rest of the picker works. A failed load of the picker itself shows the same message with Try again inside the wallet panel (an error boundary in `WalletPanel.tsx`), never a replaced page.
 
 ## If smart-contract wallets are ever needed
 

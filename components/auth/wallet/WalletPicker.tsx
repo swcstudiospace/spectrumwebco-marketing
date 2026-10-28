@@ -27,7 +27,7 @@ import {
 } from "@/lib/auth/wallet/flow";
 import { walletLinkOrigin, type Chain } from "@/lib/auth/wallet/links";
 import { entryById, registryLinks, type WalletEntry } from "@/lib/auth/wallet/registry";
-import { relayCopy } from "@/lib/auth/wallet/messages";
+import { handoffCopy, relayCopy } from "@/lib/auth/wallet/messages";
 import { relayConfigured } from "@/lib/auth/wallet/relay";
 import type { RelayEvent } from "@/lib/auth/wallet/relay-session";
 import { fromLegacyProvider, fromWalletStandard, signInSolana } from "@/lib/auth/wallet/solana";
@@ -60,9 +60,15 @@ function useSheet(onClose: () => void, settled: unknown) {
     const returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    // aria-modal alone does not stop a VoiceOver or TalkBack swipe from leaving the dialog, so the page regions
+    // behind it are hidden from assistive tech while it is open. That also makes this sheet's status line the one
+    // announcement of a step or failure: the screen's own status region is behind it and says the same thing.
+    const behind = Array.from(document.body.children).filter((element) => /^(HEADER|MAIN|FOOTER)$/.test(element.tagName) && !element.hasAttribute("aria-hidden"));
+    for (const element of behind) element.setAttribute("aria-hidden", "true");
     // The dialog itself first, so a screen reader reads its name before the controls.
     root.focus();
     return () => {
+      for (const element of behind) element.removeAttribute("aria-hidden");
       document.body.style.overflow = overflow;
       if (returnTo?.isConnected) returnTo.focus();
     };
@@ -410,17 +416,14 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
         ? failureMessage.text
         : relayListOpen
           ? relayCopy.listOpen
-          : stepText(state.step, name);
+          : stepText(state.step, name, resumable !== undefined || relayOn);
 
   const actions = (
     <>
       {state.step === "handoff" ? (
         <>
-          {state.missed ? (
-            <p className="wallet-note">
-              {name} didn’t open? Check it’s installed, then open it again. You’ll sign in there, and can come back to this page afterwards.
-            </p>
-          ) : null}
+          <p className="wallet-note">{handoffCopy.signInThere(name)}</p>
+          {state.missed ? <p className="wallet-note">{handoffCopy.didntOpen(name)}</p> : null}
           <div className="wallet-actions">
             {state.missed && handoffLink ? (
               <a className="btn btn--primary" href={handoffLink.href} rel="noopener noreferrer" onClick={() => openInWallet(handoffLink.entry)}>
@@ -480,7 +483,9 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
         <p className="wallet-note">
           {brave
             ? "Brave only shows a wallet here once you’ve created one in Brave Wallet. Set one up, or open this page in your wallet app."
-            : "No wallet is open on this page yet. Open it inside your wallet app, or pick one below."}
+            : liveText === stepText("nothing", name)
+              ? handoffCopy.nothingFollowUp
+              : handoffCopy.nothingStandalone}
         </p>
       )}
 

@@ -48,7 +48,8 @@ a.auth-key {
 }
 
 .oauth-notice__intro,
-.oauth-notice__steps {
+.oauth-notice__steps,
+.oauth-notice__fallback {
   margin: 0;
   font-size: 15px;
   line-height: 1.55;
@@ -57,6 +58,10 @@ a.auth-key {
 .oauth-notice__steps {
   padding-left: 20px;
   color: var(--muted);
+}
+
+.oauth-notice__fallback {
+  color: var(--ink-soft);
 }
 
 .oauth-notice__actions {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AuthFlowPhase } from "./core/types";
 import { PENDING_TTL_MS, type PendingFlow } from "./core/pending";
-import { isLeftoverOAuthRecord, recoveryFailure, stuckHandoffFailure } from "./screen";
+import { isLeftoverOAuthRecord, openingStatus, recoveryFailure, scriptsPendingNotice, stuckHandoffFailure } from "./screen";
 
 const NOW = 1_800_000_000_000;
 const record = (method: PendingFlow["method"]): PendingFlow => ({ v: 1, flowId: "abcdefghij234567", method, phase: "handoff", startedAt: NOW, expiresAt: NOW + PENDING_TTL_MS, returnTo: "/account" });
@@ -46,5 +46,35 @@ describe("recoveryFailure", () => {
   it("maps the limiter's 429 to the shared rate-limit failure, and anything else to unexpected", () => {
     expect(recoveryFailure(429)).toMatchObject({ code: "rate_limited", method: "recovery" });
     for (const status of [400, 401, 500, 503]) expect(recoveryFailure(status)).toMatchObject({ code: "unexpected", method: "recovery" });
+  });
+});
+
+describe("scriptsPendingNotice", () => {
+  const all = { google: true, x: true, email: true, phone: true, wallet: true };
+
+  it("names every method that needs scripts and every one that still works", () => {
+    const text = scriptsPendingNotice(all, true);
+    for (const word of ["Email", "text", "wallet", "Google", "X", "wallet app links"]) expect(text).toContain(word);
+  });
+
+  it("only promises what is switched on", () => {
+    const text = scriptsPendingNotice({ ...all, google: false, x: false, wallet: false, phone: false }, true) ?? "";
+    expect(text).toContain("Email");
+    expect(text).not.toMatch(/Google|X |wallet|text/);
+  });
+
+  it("says nothing when no method needs scripts", () => {
+    expect(scriptsPendingNotice({ ...all, email: false, phone: false, wallet: false }, false)).toBeNull();
+  });
+
+  it("does not promise wallet links that are not rendered", () => {
+    expect(scriptsPendingNotice({ ...all, google: false, x: false }, false)).not.toMatch(/links/);
+  });
+});
+
+describe("openingStatus", () => {
+  it("names the provider and stays neutral", () => {
+    expect(openingStatus("google")).toEqual({ text: "Opening Google…", tone: "neutral" });
+    expect(openingStatus("x")).toEqual({ text: "Opening X…", tone: "neutral" });
   });
 });

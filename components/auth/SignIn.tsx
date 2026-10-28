@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { authMessages } from "@/lib/auth/core/errors";
 import type { AuthMethods } from "@/lib/auth/core/methods";
 import { clearPending, loadPending } from "@/lib/auth/core/pending";
 import type { AuthFailure, AuthMethod } from "@/lib/auth/core/types";
 import { useAuthFlow } from "@/lib/auth/core/use-auth-flow";
-import { isLeftoverOAuthRecord, stuckHandoffFailure } from "@/lib/auth/screen";
+import type { OAuthProvider } from "@/lib/auth/oauth/codes";
+import { isLeftoverOAuthRecord, openingStatus, scriptsPendingNotice, stuckHandoffFailure } from "@/lib/auth/screen";
 import { auth } from "@/lib/content";
-import { AuthKeys, type AuthPanel } from "./AuthKeys";
+import { AuthKeys, panelId, type AuthPanel } from "./AuthKeys";
 import { AuthStatus } from "./AuthStatus";
 import { EmailPanel } from "./EmailPanel";
 import { PhonePanel } from "./phone/PhonePanel";
@@ -83,44 +83,54 @@ export function SignIn({ next, methods, failure, openWallet = false, walletLinks
     if (openWallet) root.current?.querySelector('[data-auth-slot="wallet"]')?.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }, [openWallet]);
 
+  const onOpening = (provider: OAuthProvider | null) => {
+    // Reset first: a failure left on screen must not sit beside "Opening Google…".
+    flow.reset();
+    if (provider) flow.settle(openingStatus(provider));
+  };
+
+  const pendingNotice = hydrated ? null : scriptsPendingNotice(methods, Boolean(walletLinks));
+
   return (
-    <div className="auth" ref={root} data-reveal>
-      <AuthKeys methods={methods} panel={panel} busy={flow.busy} next={next} onPanel={toggle} />
+    <div className="auth" ref={root}>
+      <AuthKeys methods={methods} panel={panel} busy={flow.busy} next={next} onPanel={toggle} onOpening={onOpening} />
 
       {panel === "email" ? (
-        <div data-auth-slot="email">
+        <div id={panelId("email")} data-auth-slot="email">
           <EmailPanel flow={flow} redirectTo={redirectTo} />
         </div>
       ) : null}
       {panel === "phone" ? (
-        <div data-auth-slot="phone">
+        <div id={panelId("phone")} data-auth-slot="phone">
           <PhonePanel flow={flow} next={next} phone={phone} onPhone={setPhone} codeSent={codeSent} onCodeSent={() => setCodeSent(true)} />
         </div>
       ) : null}
       {panel === "wallet" ? (
-        <div data-auth-slot="wallet">
+        <div id={panelId("wallet")} data-auth-slot="wallet">
           <WalletPanel flow={flow} next={next} autoOpen={openWallet} />
         </div>
       ) : null}
 
+      {pendingNotice ? <p className="auth__pending">{pendingNotice}</p> : null}
+
       {walletLinks && methods.wallet && !hydrated ? (
-        <details className="auth__wallet-links">
+        <details className="auth__wallet-links" open>
           <summary>{auth.walletLinks}</summary>
           {walletLinks}
         </details>
       ) : null}
 
-      <button type="button" className="auth__trouble text-link" onClick={() => toggle("recovery")} aria-expanded={panel === "recovery"}>
+      <button type="button" className="auth__trouble text-link" onClick={() => toggle("recovery")} aria-expanded={panel === "recovery"} aria-controls={panel === "recovery" ? panelId("recovery") : undefined}>
         Trouble signing in?
       </button>
 
       {panel === "recovery" ? (
-        <div data-auth-slot="recovery">
+        <div id={panelId("recovery")} data-auth-slot="recovery">
           <RecoveryPanel flow={flow} />
         </div>
       ) : null}
 
-      <AuthStatus flow={flow} idle={usable ? undefined : { text: authMessages.not_configured.text, tone: "neutral" }} />
+      <AuthStatus flow={flow} idle={usable ? undefined : { text: auth.states.keyless, tone: "neutral" }} />
       <p className="auth__terms">
         {auth.terms}{" "}
         <Link href="/terms" className="text-link">

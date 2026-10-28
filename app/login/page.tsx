@@ -38,9 +38,14 @@ export default async function LoginPage(props: PageProps<"/login">) {
         <p className="lede" data-hero-item>
           {auth.intro}
         </p>
+        <p className="auth-jump">
+          <a className="text-link" href="#sign-in">
+            {auth.jump}
+          </a>
+        </p>
       </IntroChapter>
 
-      <Chapter scene="signin" chapter="Sign in" wide>
+      <Chapter id="sign-in" scene="signin" chapter="Sign in" wide>
         <p className="eyebrow" data-reveal>
           {auth.signin.eyebrow}
         </p>

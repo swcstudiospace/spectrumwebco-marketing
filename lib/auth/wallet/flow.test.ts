@@ -222,6 +222,13 @@ describe("step helpers", () => {
     expect(stepText("signing", "MetaMask")).toMatch(/free/i);
   });
 
+  it("does not invite a return visitor to continue when this browser has nothing to continue with", () => {
+    expect(stepText("resuming", "MetaMask")).toMatch(/Continue/);
+    const without = stepText("resuming", "MetaMask", false);
+    expect(without).toContain("MetaMask");
+    expect(without).not.toMatch(/Continue/);
+  });
+
   it.each([
     [{ autoOpen: true, list: [1], resumed: false, signedIn: false }, true],
     [{ autoOpen: false, list: [1], resumed: false, signedIn: false }, false],

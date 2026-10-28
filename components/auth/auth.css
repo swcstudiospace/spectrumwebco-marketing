@@ -15,11 +15,74 @@
   min-height: 44px;
 }
 
+/* A button reset: .text-link only draws the underline, so the native bevel and grey face would show. The padding
+   keeps the 44px target while the underline stays under the text (origin: content-box). */
 .auth .auth__trouble {
   display: inline-flex;
   align-items: center;
   justify-self: start;
   min-width: 44px;
+  padding: 10px 0;
+  border: 0;
+  background-color: transparent;
+  background-origin: content-box;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* No double-tap zoom on a key or button: a second tap is a second tap, not a zoom. */
+.auth .auth-key,
+.auth .auth__trouble,
+.auth .btn {
+  touch-action: manipulation;
+}
+
+/* Disabled keys fade their emblem, label and frame, not the "Soon" chip, which keeps its full muted colour (6:1). */
+.auth .auth-key:disabled {
+  opacity: 1;
+}
+
+.auth .auth-key:disabled::before,
+.auth .auth-key:disabled::after,
+.auth .auth-key:disabled .auth-key__emblem,
+.auth .auth-key:disabled .auth-key__label {
+  opacity: 0.5;
+}
+
+/* The input outline is a control boundary, so it needs 3:1 against white (WCAG 1.4.11); lilac-200 was 1.4:1.
+   :not(:focus) keeps the focus ring rules winning. */
+.auth .field__input:not(:focus) {
+  border-color: var(--violet-400);
+}
+
+/* Terms and Privacy sit inside a sentence; the padding makes each a usable tap target. */
+.auth .auth__terms .text-link,
+.auth-jump .text-link {
+  display: inline-block;
+  padding: 12px 0;
+  background-origin: content-box;
+}
+
+.auth-jump {
+  margin: 8px 0 0;
+}
+
+/* The decorative HUD pill rides over the wallet list and the keyboard. Where :has() is missing the rule is
+   dropped and the pill stays: harmless. */
+body:has(.auth) .hud {
+  display: none;
+}
+
+/* Shown by the server HTML until the page's scripts start: what is inert, and what still works. */
+.auth__pending {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px dashed rgb(var(--neon-rgb) / 0.5);
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.85);
+  color: var(--violet-800);
+  font-size: 15px;
+  line-height: 1.5;
 }
 
 /* 16px stops iOS Safari zooming the page when an input takes focus. */
@@ -111,6 +174,7 @@
 }
 
 .auth__wallet-links summary {
+  list-style: none;
   display: flex;
   align-items: center;
   min-height: 44px;
@@ -119,6 +183,24 @@
   color: var(--violet-700);
   font-weight: 600;
   cursor: pointer;
+}
+
+/* The summary is display:flex, which drops the native marker, so the chevron is drawn. */
+.auth__wallet-links summary::after,
+.auth__support summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.auth__wallet-links[open] > summary::after,
+.auth__support[open] > summary::after {
+  transform: rotate(-135deg);
 }
 
 .auth__wallet-links summary:focus-visible {
