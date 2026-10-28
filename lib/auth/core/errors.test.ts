@@ -1,0 +1,219 @@
+import { describe, expect, it } from "vitest";
+import { auth } from "@/lib/content";
+import { callbackCodes, oauthCodes, supabaseCodes as oauthTable } from "../oauth/codes";
+import { smsCodes, supabaseCodes as smsTable } from "../sms/codes";
+import { providerErrorCodes, supabaseCodes as walletTable, walletCodes } from "../wallet/codes";
+import {
+  authErrorCodes,
+  authMessages,
+  commonCodes,
+  describe as describeFailure,
+  failure,
+  fromCallbackParams,
+  fromProviderError,
+  fromSupabaseError,
+  isAuthErrorCode,
+  parseLoginFailure,
+  type AuthErrorCode,
+} from "./errors";
+import { REF_PATTERN } from "./log";
+import type { AuthMethod } from "./types";
+
+const api = (code: string | undefined, status = 400, message = "provider says no") => ({ name: "AuthApiError", message, status, code });
+const TONES = ["ok", "error", "neutral"];
+const KINDS = ["retry", "other_method", "open_browser", "open_wallet", "unlock_wallet", "wait", "none"];
+
+describe("catalog", () => {
+  it("has a complete, well-formed message for every code", () => {
+    for (const code of authErrorCodes) {
+      const message = authMessages[code];
+      expect(message.text.length).toBeGreaterThan(0);
+      expect(message.text.length).toBeLessThanOrEqual(140);
+      expect(TONES).toContain(message.tone);
+      expect(typeof message.retryable).toBe("boolean");
+      expect(message.action?.label.length).toBeGreaterThan(0);
+      expect(KINDS).toContain(message.action?.kind);
+      expect(message.text).not.toMatch(/supabase|gotrue|auth-js|undefined/i);
+      expect(code).toMatch(/^[a-z]+(_[a-z]+)*$/);
+    }
+  });
+
+  it("keeps the four code families disjoint and free of duplicates", () => {
+    expect(new Set(authErrorCodes).size).toBe(authErrorCodes.length);
+    expect(authErrorCodes.length).toBe(commonCodes.length + oauthCodes.length + walletCodes.length + smsCodes.length);
+    expect(Object.keys(authMessages).sort()).toEqual([...authErrorCodes].sort());
+  });
+
+  it("reuses the existing login copy by reference", () => {
+    expect(authMessages.unexpected.text).toBe(auth.states.failed);
+    expect(authMessages.not_configured.text).toBe(auth.states.unavailable);
+    expect(authMessages.no_wallet_detected.text).toBe(auth.states.noWallet);
+    expect(authMessages.invalid_phone.text).toBe(auth.states.phoneFormat);
+  });
+
+  it("says something different for the failures the owner should see explained", () => {
+    for (const code of ["rate_limited", "offline", "timeout"] as const) expect(authMessages[code].text).not.toBe(auth.states.failed);
+  });
+
+  it("builds failures with a fresh reference and no undefined keys", () => {
+    const a = failure("cancelled", "google");
+    expect(a.ref).toMatch(REF_PATTERN);
+    expect(a.ref).not.toBe(failure("cancelled", "google").ref);
+    expect(Object.keys(failure("unexpected")).sort()).toEqual(["code", "ref"]);
+    expect(isAuthErrorCode("otp_invalid")).toBe(true);
+    expect(isAuthErrorCode("toString")).toBe(false);
+  });
+});
+
+describe("fromSupabaseError", () => {
+  const laneRows: [string, AuthMethod, AuthErrorCode][] = [
+    ...Object.entries(oauthTable).map(([code, expected]) => [code, "google", expected] as [string, AuthMethod, AuthErrorCode]),
+    ...Object.entries(walletTable).map(([code, expected]) => [code, "wallet", expected] as [string, AuthMethod, AuthErrorCode]),
+    ...Object.entries(smsTable).map(([code, expected]) => [code, "phone", expected] as [string, AuthMethod, AuthErrorCode]),
+  ];
+
+  it.each(laneRows)("maps lane code %s for %s to %s", (code, method, expected) => {
+    expect(fromSupabaseError(api(code), { method })).toMatchObject({ code: expected, method });
+  });
+
+  it.each<[string, AuthErrorCode]>([
+    ["over_request_rate_limit", "rate_limited"],
+    ["over_email_send_rate_limit", "rate_limited"],
+    ["over_sms_send_rate_limit", "rate_limited"],
+    ["request_timeout", "timeout"],
+    ["hook_timeout", "timeout"],
+    ["provider_disabled", "not_configured"],
+    ["email_provider_disabled", "not_configured"],
+    ["phone_provider_disabled", "not_configured"],
+    ["oauth_provider_not_supported", "not_configured"],
+    ["unexpected_failure", "unexpected"],
+  ])("maps common code %s to %s without a method", (code, expected) => {
+    expect(fromSupabaseError(api(code, code.startsWith("over") ? 429 : 400)).code).toBe(expected);
+  });
+
+  it("resolves validation_failed by method and never guesses without one", () => {
+    expect(fromSupabaseError(api("validation_failed"), { method: "wallet" }).code).toBe("signature_invalid");
+    expect(fromSupabaseError(api("validation_failed"), { method: "phone" }).code).toBe("invalid_phone");
+    expect(fromSupabaseError(api("validation_failed")).code).toBe("unexpected");
+  });
+
+  it("finds a code owned by exactly one other lane", () => {
+    expect(fromSupabaseError(api("otp_expired", 403), { method: "wallet" }).code).toBe("otp_expired");
+    expect(fromSupabaseError(api("captcha_failed")).code).toBe("captcha_failed");
+  });
+
+  it("maps statuses and network shapes", () => {
+    expect(fromSupabaseError(api(undefined, 429)).code).toBe("rate_limited");
+    expect(fromSupabaseError(api(undefined, 504)).code).toBe("timeout");
+    expect(fromSupabaseError(api(undefined, 503)).code).toBe("network");
+    expect(fromSupabaseError({ name: "AuthRetryableFetchError", message: "Failed to fetch", status: 0 }).code).toBe("network");
+    expect(fromSupabaseError(new TypeError("Load failed")).code).toBe("network");
+    expect(fromSupabaseError({ name: "TimeoutError" }).code).toBe("timeout");
+  });
+
+  it("reports offline whatever the error, when the device says so", () => {
+    expect(fromSupabaseError(new TypeError("Failed to fetch"), { online: false }).code).toBe("offline");
+    expect(fromSupabaseError(api("signup_disabled"), { online: false, method: "google" }).code).toBe("offline");
+    expect(fromSupabaseError(null, { online: true }).code).toBe("unexpected");
+  });
+
+  it("falls back to the legacy regex only when there is no code", () => {
+    expect(fromSupabaseError({ message: "Unsupported provider: provider is not enabled" }).code).toBe("not_configured");
+    expect(fromSupabaseError(api("something_new", 418, "provider is not enabled")).code).toBe("unexpected");
+  });
+
+  it("never throws and always returns a fresh reference", () => {
+    for (const input of [undefined, null, "boom", 42, {}, [], api("something_new", 418)]) {
+      const f = fromSupabaseError(input);
+      expect(f.code).toBe("unexpected");
+      expect(f.ref).toMatch(REF_PATTERN);
+    }
+  });
+
+  it("carries a clamped retry delay for rate limits only", () => {
+    expect(fromSupabaseError(api("over_sms_send_rate_limit", 429, "For security purposes, you can only request this after 52 seconds.")).retryAfterSeconds).toBe(52);
+    expect(fromSupabaseError({ status: 429, retryAfterSeconds: 99_999 }).retryAfterSeconds).toBe(3600);
+    expect(fromSupabaseError(api("over_request_rate_limit", 429, "slow down")).retryAfterSeconds).toBeUndefined();
+    expect(describeFailure(fromSupabaseError({ status: 429, retryAfterSeconds: 30 })).action?.kind).toBe("wait");
+  });
+
+  it("never surfaces the raw error message", () => {
+    const secret = "user 0xAbCdEf0123456789AbCdEf0123456789AbCdEf01 +61412345678 a@b.co";
+    const f = fromSupabaseError(api("whatever", 400, secret), { method: "wallet" });
+    const text = JSON.stringify([f, describeFailure(f)]);
+    for (const part of ["0xAbCd", "61412345678", "a@b.co"]) expect(text).not.toContain(part);
+  });
+});
+
+describe("fromCallbackParams", () => {
+  it("maps provider and GoTrue callback codes", () => {
+    expect(fromCallbackParams({ error: "access_denied" }).code).toBe("cancelled");
+    expect(fromCallbackParams({ error: "server_error", error_description: "boom" }).code).toBe("provider_error");
+    expect(fromCallbackParams({ error_code: "provider_email_needs_verification" }).code).toBe("email_needs_verification");
+    for (const [code, expected] of Object.entries(callbackCodes)) expect(fromCallbackParams({ error_code: code }).code).toBe(expected);
+  });
+
+  it("lets error_code beat error", () => {
+    expect(fromCallbackParams({ error: "access_denied", error_code: "signup_disabled" }).code).toBe("signup_disabled");
+  });
+
+  it("reads a lost PKCE verifier from the description", () => {
+    expect(fromCallbackParams({ error: "invalid_grant", error_description: "PKCE code verifier not found in storage" }).code).toBe("interrupted_flow");
+  });
+
+  it("calls an unknown error a provider error and an empty one unexpected", () => {
+    expect(fromCallbackParams({ error: "weird_thing" }).code).toBe("provider_error");
+    expect(fromCallbackParams({}).code).toBe("unexpected");
+    expect(fromCallbackParams({ error: null, error_code: "", error_description: null }).code).toBe("unexpected");
+  });
+});
+
+describe("fromProviderError", () => {
+  it.each(Object.entries(providerErrorCodes))("maps EIP-1193 code %s to %s", (code, expected) => {
+    expect(fromProviderError({ code: Number(code) })).toMatchObject({ code: expected, method: "wallet" });
+  });
+
+  it("reads a code nested in a cause", () => {
+    expect(fromProviderError({ cause: { code: 4001 } }).code).toBe("request_rejected");
+  });
+
+  it("delegates Supabase-shaped errors and treats the rest as unexpected", () => {
+    expect(fromProviderError(api("validation_failed")).code).toBe("signature_invalid");
+    expect(fromProviderError(api(undefined, 429)).code).toBe("rate_limited");
+    for (const input of [{ code: 99_999 }, { code: "x" }, new Error("nope"), "text", null, undefined]) {
+      const f = fromProviderError(input);
+      expect(f).toMatchObject({ code: "unexpected", method: "wallet" });
+    }
+  });
+});
+
+describe("parseLoginFailure", () => {
+  it("returns null without an error parameter", () => {
+    expect(parseLoginFailure({})).toBeNull();
+    expect(parseLoginFailure(new URLSearchParams("next=/account"))).toBeNull();
+    expect(parseLoginFailure({ error: "" })).toBeNull();
+  });
+
+  it("round-trips every code with a valid reference", () => {
+    for (const code of authErrorCodes) expect(parseLoginFailure({ error: code, ref: "abcd2345" })).toMatchObject({ code, ref: "abcd2345" });
+  });
+
+  it("maps the legacy values written by the callback and confirm routes", () => {
+    expect(parseLoginFailure({ error: "callback" })?.code).toBe("unexpected");
+    expect(parseLoginFailure({ error: "confirm" })?.code).toBe("interrupted_flow");
+  });
+
+  it("never echoes hostile input", () => {
+    const f = parseLoginFailure({ error: "<script>alert(1)</script>", ref: "<img src=x>" });
+    expect(f?.code).toBe("unexpected");
+    expect(JSON.stringify(f)).not.toMatch(/script|img/);
+    expect(f?.ref).toMatch(REF_PATTERN);
+    expect(parseLoginFailure({ error: "toString" })?.code).toBe("unexpected");
+  });
+
+  it("uses the first value of an array parameter and replaces a bad reference", () => {
+    expect(parseLoginFailure({ error: ["offline", "timeout"] })?.code).toBe("offline");
+    expect(parseLoginFailure({ error: "offline", ref: ["../x"] })?.ref).toMatch(REF_PATTERN);
+    expect(parseLoginFailure(new URLSearchParams("error=rate_limited&ref=abcd2345"))).toMatchObject({ code: "rate_limited", ref: "abcd2345" });
+  });
+});

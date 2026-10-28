@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignIn } from "@/components/auth/SignIn";
 import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
-import { authMethods } from "@/lib/auth-methods";
+import { parseLoginFailure } from "@/lib/auth/core/errors";
+import { authMethods } from "@/lib/auth/core/methods";
 import { auth } from "@/lib/content";
 import { safeNext } from "@/lib/http";
 import { pageMetadata } from "@/lib/seo";
@@ -45,7 +46,7 @@ export default async function LoginPage(props: PageProps<"/login">) {
         <h2 className="chapter__title" data-split>
           {auth.signin.title}
         </h2>
-        <SignIn next={next} methods={methods} error={Boolean(params.error)} />
+        <SignIn next={next} methods={methods} failure={parseLoginFailure(params) ?? undefined} />
       </Chapter>
 
       <Chapter scene="unlock" chapter={auth.unlock.eyebrow} dark={isDark("gate", "unlock")}>
