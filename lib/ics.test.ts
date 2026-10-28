@@ -75,8 +75,11 @@ describe("icsInvite line folding", () => {
 
     for (const line of lines) {
       expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
-      // A split code point would leave an invalid UTF-8 sequence in this line.
-      expect(() => new TextDecoder("utf-8", { fatal: true }).decode(new TextEncoder().encode(line))).not.toThrow();
+      // A split code point leaves a lone surrogate (UTF-16 split) or U+FFFD
+      // (byte split). TextEncoder silently swaps a lone surrogate for U+FFFD,
+      // so the round trip must give back the exact line, not merely decode.
+      expect(line).not.toContain("\uFFFD");
+      expect(new TextDecoder("utf-8", { fatal: true }).decode(new TextEncoder().encode(line))).toBe(line);
     }
 
     expect(out.replace(/\r\n /g, "").split("\r\n")).toContain(`DESCRIPTION:${description}`);

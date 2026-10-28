@@ -16,7 +16,8 @@ import { convexCall } from "@/lib/convex/server";
 import { booking } from "@/lib/content";
 import { bookingStatus, openSlots } from "@/lib/meetings";
 import { mailMeeting } from "@/lib/mailers";
-import { POST } from "./route";
+import { TAVUS_REQUEST_MS } from "@/convex/lib/tavus";
+import { maxDuration, POST } from "./route";
 
 const call = vi.mocked(convexCall);
 const mail = vi.mocked(mailMeeting);
@@ -146,10 +147,15 @@ describe("POST /api/meetings booking contract", () => {
     expect(body).not.toHaveProperty("meetUrl");
   });
 
-  it("gives the meetings:book call a 35 second deadline for the Tavus room start", async () => {
+  it("gives meetings:book room for a Tavus lookup and a create in a row", async () => {
     const res = await POST(request(base));
     expect(res.status).toBe(200);
-    expect(call.mock.calls.find(([, n]) => n === "meetings:book")?.[3]).toEqual({ timeoutMs: 35000 });
+    const options = call.mock.calls.find(([, n]) => n === "meetings:book")?.[3] as { timeoutMs: number };
+    // Start-now retry on an uncertain room: findRoom then startRoom, each
+    // bounded by TAVUS_REQUEST_MS, must both fit before the route gives up.
+    expect(options.timeoutMs).toBeGreaterThan(2 * TAVUS_REQUEST_MS);
+    // The function itself must outlive that deadline.
+    expect(maxDuration * 1000).toBeGreaterThan(options.timeoutMs);
   });
 
   it("withholds the card link on a repeat booking but still emails it to the booking address", async () => {

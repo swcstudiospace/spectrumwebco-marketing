@@ -1,5 +1,6 @@
 import { cardPath, emailCardPath } from "@/convex/lib/draft";
 import { AGENT } from "@/convex/lib/site";
+import { TAVUS_REQUEST_MS } from "@/convex/lib/tavus";
 import { booking, contact, site } from "@/lib/content";
 import { convexCall, ConvexUnavailable } from "@/lib/convex/server";
 import { EMAIL, PHONE, origin, readBody, reply, text } from "@/lib/http";
@@ -9,6 +10,14 @@ import { bookingStatus, clientHash, openSlots, serverSecret } from "@/lib/meetin
 import { SLOT_MINUTES, ZONE, validZone, whenLabel } from "@/lib/slots";
 
 export const dynamic = "force-dynamic";
+
+// A Start-now retry on an uncertain room can wait on a Tavus lookup and then
+// a Tavus create, each bounded by TAVUS_REQUEST_MS, plus Convex overhead.
+// Cutting it shorter returns 500 while Convex still opens the room and
+// skips the confirmation email.
+const BOOK_DEADLINE_MS = 2 * TAVUS_REQUEST_MS + 10_000;
+// Keep the function alive past the booking deadline and the mail send.
+export const maxDuration = 90;
 
 type Booked =
   | { ok: false; reason: "slot_taken" | "rate_limited" | "busy" }
@@ -85,7 +94,7 @@ export async function POST(request: Request) {
       // D-03: this request's checkbox as an explicit boolean, so the
       // repeat-booking latest-wins rule sees false too.
       smsOptIn,
-    }, { timeoutMs: 35_000 });
+    }, { timeoutMs: BOOK_DEADLINE_MS });
   } catch (err) {
     console.error("meeting book failed", {
       hop: "convex",

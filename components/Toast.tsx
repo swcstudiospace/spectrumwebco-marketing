@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { consumePendingToasts } from "@/components/ToastLazy";
+import { createDismissals } from "@/lib/toast-dismissals";
 
 type ToastTone = "ok" | "error";
 
@@ -22,14 +23,28 @@ const MAX_VISIBLE = 4;
 export function Toast() {
   const [items, setItems] = useState<ToastItem[]>([]);
   const idRef = useRef(0);
-  const timersRef = useRef(new Map<number, number>());
 
   const dismiss = useCallback((id: number) => {
     setItems((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
+  const [dismissals] = useState(() =>
+    createDismissals(
+      { set: (fn, ms) => window.setTimeout(fn, ms), clear: (handle) => window.clearTimeout(handle) },
+      DISMISS_MS,
+      (id) => setItems((prev) => prev.filter((item) => item.id !== id)),
+    ),
+  );
+
+  // Arms a timer for every shown toast that lacks one. This also re-arms
+  // toasts kept across a Strict Mode cleanup and setup.
   useEffect(() => {
-    const timers = timersRef.current;
+    dismissals.sync(items.map((item) => item.id));
+  }, [dismissals, items]);
+
+  useEffect(() => () => dismissals.clearAll(), [dismissals]);
+
+  useEffect(() => {
     const onToast = (event: Event) => {
       const detail = (event as CustomEvent<ToastDetail>).detail;
       if (!detail || typeof detail.message !== "string" || detail.message.trim() === "") return;
@@ -37,22 +52,13 @@ export function Toast() {
       idRef.current += 1;
       const id = idRef.current;
       setItems((prev) => [...prev.slice(-(MAX_VISIBLE - 1)), { id, tone, message: detail.message as string }]);
-      const timer = window.setTimeout(() => {
-        timers.delete(timer);
-        dismiss(id);
-      }, DISMISS_MS);
-      timers.set(timer, id);
     };
     window.addEventListener("swc:toast", onToast);
     for (const detail of consumePendingToasts()) {
       onToast(new CustomEvent("swc:toast", { detail }));
     }
-    return () => {
-      window.removeEventListener("swc:toast", onToast);
-      timers.forEach((_, timer) => window.clearTimeout(timer));
-      timers.clear();
-    };
-  }, [dismiss]);
+    return () => window.removeEventListener("swc:toast", onToast);
+  }, []);
 
   if (items.length === 0) return null;
 
