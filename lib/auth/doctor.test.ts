@@ -225,17 +225,49 @@ describe("doctor, Management API checks", () => {
     expect(line((await withManagement({ rate_limit_sms_sent: SMS_RATE_CEILING })).results, "config.sms_rate")).toBe("PASS ok");
   });
 
-  it("flags X without optional email, and CAPTCHA against the site key in both directions", async () => {
+  it("flags X without optional email, and CAPTCHA in Supabase as a failure whatever the site key says", async () => {
     expect(line((await withManagement({ external_x_email_optional: false })).results, "config.x_email_optional")).toBe("WARN x_users_without_email_fail");
-    expect(line((await withManagement({ security_captcha_enabled: true })).results, "config.captcha")).toBe("FAIL captcha_on_without_site_key");
-    expect(line((await withManagement({ security_captcha_enabled: true }, { NEXT_PUBLIC_TURNSTILE_SITE_KEY: "KEY" })).results, "config.captcha")).toBe("PASS ok");
+    // Email and wallet sign-in send no token, so CAPTCHA on breaks them with or without a site key.
+    expect(line((await withManagement({ security_captcha_enabled: true })).results, "config.captcha")).toBe("FAIL captcha_on_email_wallet_no_token");
+    expect(line((await withManagement({ security_captcha_enabled: true }, { NEXT_PUBLIC_TURNSTILE_SITE_KEY: "KEY" })).results, "config.captcha")).toBe("FAIL captcha_on_email_wallet_no_token");
     expect(line((await withManagement({}, { NEXT_PUBLIC_TURNSTILE_SITE_KEY: "KEY" })).results, "config.captcha")).toBe("WARN site_key_set_captcha_off");
   });
 
-  it("requires the canonical host in the site URL and the redirect allow-list", async () => {
-    const { results } = await withManagement({ site_url: "https://other.example", uri_allow_list: "https://*.vercel.app/**" });
+  it("requires the canonical host in the site URL", async () => {
+    const { results } = await withManagement({ site_url: "https://other.example", uri_allow_list: `${SITE}/**` });
     expect(line(results, "config.site_url")).toBe("FAIL canonical_host_missing");
-    expect(line(results, "config.redirects")).toBe("FAIL canonical_host_missing");
+  });
+
+  describe("redirect allow-list", () => {
+    const redirects = async (settings: Record<string, unknown>) => line((await withManagement(settings)).results, "config.redirects");
+    const OTHER = "https://other.example";
+
+    it("passes when the Site URL is the canonical origin, whatever the list holds", async () => {
+      expect(await redirects({ uri_allow_list: "" })).toBe("PASS ok");
+      expect(await redirects({ uri_allow_list: `${SITE}/account` })).toBe("PASS ok");
+    });
+
+    it("passes when entries cover the callback (with its query) and the confirm URL", async () => {
+      expect(await redirects({ site_url: OTHER, uri_allow_list: `${SITE}/**` })).toBe("PASS ok");
+      expect(await redirects({ site_url: OTHER, uri_allow_list: `${SITE}/auth/callback*,${SITE}/auth/confirm` })).toBe("PASS ok");
+    });
+
+    it("fails a list whose only entry on the site is /account, naming both return URLs", async () => {
+      expect(await redirects({ site_url: OTHER, uri_allow_list: `${SITE}/account` })).toBe("FAIL return_urls_not_allowed");
+    });
+
+    it("names the callback when only the confirm URL is covered, and treats a missing query pattern as uncovered", async () => {
+      expect(await redirects({ site_url: OTHER, uri_allow_list: `${SITE}/auth/confirm` })).toBe("FAIL callback_url_not_allowed");
+      expect(await redirects({ site_url: OTHER, uri_allow_list: `${SITE}/auth/callback,${SITE}/auth/confirm` })).toBe("FAIL callback_url_not_allowed");
+    });
+
+    it("warns, naming the confirm URL, when only the callback is covered", async () => {
+      expect(await redirects({ site_url: OTHER, uri_allow_list: `${SITE}/auth/callback*` })).toBe("WARN confirm_url_not_allowed");
+    });
+
+    it("does not count preview-host wildcards as the canonical site", async () => {
+      expect(await redirects({ site_url: OTHER, uri_allow_list: "https://*.vercel.app/**" })).toBe("FAIL return_urls_not_allowed");
+    });
   });
 
   it("reports the Web3 chains and the email hook", async () => {

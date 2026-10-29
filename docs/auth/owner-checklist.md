@@ -63,7 +63,7 @@ Vercel Production was last seen **without** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_T
 
 - **Where**: Cloudflare (Turnstile widget), Supabase → Authentication → Attack Protection, Vercel.
 - **Do**: **do not enable it yet.** It is project-wide, and only the text panel sends a Turnstile token (`components/auth/phone/PhonePanel.tsx`); the email panel (`components/auth/EmailPanel.tsx`) and both wallet grants (`lib/auth/wallet/evm.ts`, `lib/auth/wallet/solana.ts`) send none. With CAPTCHA on, Supabase demands a token on `/otp` and the web3 grant, so email and wallet sign-in would fail for everyone, and so would every other app on the shared project that signs in by email, phone or password without a token (security review SEC-02). Enable it only after (1) email and wallet sign-in send tokens (a tracked follow-up, not built in this change) and (2) the other apps on the project are checked. Then: create the widget, put the secret in Supabase, set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in Vercel, **redeploy** (`NEXT_PUBLIC_*` is inlined at build) and turn it on in Supabase last. Today the real controls are the Australia-only check in the hook, the Supabase rate limits (item 5) and the provider's geo permissions and spend alerts (item 16).
-- **Confirms with**: `config.captcha` (FAIL `captcha_on_without_site_key` if Supabase has it on and the key is unset; WARN `site_key_set_captcha_off` for the reverse). **Blocks**: nothing today; it is a later hardening step, and it must wait for the token follow-up.
+- **Confirms with**: `config.captcha` (FAIL `captcha_on_email_wallet_no_token` whenever Supabase has CAPTCHA on, with or without a site key, because email and wallet sign-in send no token; WARN `site_key_set_captcha_off` when a site key is set and Supabase CAPTCHA is off). **Blocks**: nothing today; it is a later hardening step, and it must wait for the token follow-up.
 
 ### 7. Other Supabase switches to consider (decisions)
 
@@ -94,7 +94,7 @@ Vercel Production was last seen **without** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_T
 
 - **Where**: Supabase → Authentication → URL Configuration.
 - **Do**: Site URL `https://www.spectrumweb.co`; redirect list with `/auth/callback`, `/auth/confirm` and the `/**` pattern (it covers the Web3 sign-in message URI); add `http://localhost:3000/**` and the preview host pattern if you sign in there. Leave other apps' entries alone.
-- **Confirms with**: `config.site_url`, `config.redirects`. **Blocks**: wallet sign-in and previews.
+- **Confirms with**: `config.site_url` (FAIL `canonical_host_missing`) and `config.redirects`, which matches the real return URLs `https://www.spectrumweb.co/auth/callback?next=%2Faccount&provider=google` and `https://www.spectrumweb.co/auth/confirm` the way Supabase does (the Site URL is always accepted; any other URL needs an entry whose glob matches the whole URL including the query, so `/auth/callback` alone does not cover the callback but `/auth/callback*` or `/**` does): FAIL `callback_url_not_allowed` or `return_urls_not_allowed`, WARN `confirm_url_not_allowed`. **Blocks**: wallet sign-in and previews.
 
 ### 12. Push and pull-request decision
 

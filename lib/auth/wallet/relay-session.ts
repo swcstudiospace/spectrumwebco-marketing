@@ -63,16 +63,28 @@ export function createRelaySession(deps: RelaySessionDeps): RelaySession {
   let account: { address: string; chainId: number } | null = null;
   let stage: "idle" | "starting" | "ready" | "signing" | "verifying" = "idle";
 
-  const stale = (token: number) => token !== run;
+  // Every clear runs after the one before it, and a new attempt waits for the whole chain: the loader hands every
+  // attempt the same connector, so a clear that is still closing the list or removing storage would otherwise
+  // take the next attempt's connection with it. It never rejects (clearQuietly swallows) and is bounded by the
+  // clear budget, so a wallet that never answers cannot block a retry for ever.
+  let cleanup: Promise<void> = Promise.resolve();
 
-  async function clearQuietly(target: Relay | null) {
-    if (!target) return;
+  const stale = (token: number) => token !== run;
+  // A function, not a comparison: narrowing cannot see that other callbacks move the stage while this one awaits.
+  const idle = () => stage === "idle";
+
+  async function clearQuietly(target: Relay) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const budget = new Promise<void>((done) => {
       timer = setTimeout(done, CLEAR_BUDGET_MS);
     });
     await Promise.race([target.clear().catch(() => undefined), budget]);
     clearTimeout(timer);
+  }
+
+  function scheduleClear(target: Relay | null): Promise<void> {
+    if (target) cleanup = cleanup.then(() => clearQuietly(target));
+    return cleanup;
   }
 
   // One place a run ends badly: the session is cleared, so a stale or half-approved one is never offered again.
@@ -84,7 +96,7 @@ export function createRelaySession(deps: RelaySessionDeps): RelaySession {
     relay = null;
     prepared = null;
     account = null;
-    void clearQuietly(target);
+    void scheduleClear(target);
     deps.emit(isDecline(code) ? { type: "declined" } : { type: "failed", code });
   }
 
@@ -95,6 +107,8 @@ export function createRelaySession(deps: RelaySessionDeps): RelaySession {
     const token = run;
     deps.emit({ type: "connecting" });
     try {
+      await cleanup;
+      if (stale(token)) return;
       // Whatever stopped the library from loading or starting (a failed chunk, a syntax error on an old browser,
       // an unreachable relay) is the same thing to the visitor.
       const loaded = await deps.load().catch(() => {
@@ -104,8 +118,9 @@ export function createRelaySession(deps: RelaySessionDeps): RelaySession {
       relay = loaded;
       const connected = loaded.restored() ?? (await loaded.connect());
       if (stale(token)) {
-        // Cancelled while the wallet was still answering: the approval that arrived late is not kept.
-        void clearQuietly(loaded);
+        // Cancelled while the wallet was still answering: the approval that arrived late is not kept, unless a newer
+        // attempt already owns the shared connector: that attempt clears it itself.
+        if (idle()) void scheduleClear(loaded);
         return;
       }
       account = connected;
@@ -146,7 +161,7 @@ export function createRelaySession(deps: RelaySessionDeps): RelaySession {
       relay = null;
       prepared = null;
       account = null;
-      await clearQuietly(active);
+      await scheduleClear(active);
       if (stale(token)) return;
       deps.emit({ type: "verified" });
     } catch (thrown) {
@@ -172,7 +187,7 @@ export function createRelaySession(deps: RelaySessionDeps): RelaySession {
     relay = null;
     prepared = null;
     account = null;
-    await clearQuietly(target);
+    await scheduleClear(target);
   }
 
   function leave() {

@@ -305,6 +305,17 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
     flowRef.current.reset();
   }, []);
 
+  // The picker is unmounted when its panel closes or another panel replaces it ("Trouble signing in?"). An attempt
+  // still waiting on a wallet that never answers would leave the shared flow busy, and with it every other key,
+  // for good: leaving the panel gives the attempt up like Cancel does. A finished attempt (success) navigates away.
+  useEffect(
+    () => () => {
+      const { busy: flowBusy, state: flowState } = flowRef.current;
+      if (flowBusy && flowState.method === "wallet" && flowState.phase !== "success") giveUp();
+    },
+    [giveUp],
+  );
+
   const start = async (wallet: DetectedWallet) => {
     if (!origin) {
       flow.fail(failure("unexpected", "wallet"));

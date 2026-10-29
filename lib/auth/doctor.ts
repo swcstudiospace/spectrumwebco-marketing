@@ -2,6 +2,8 @@
 // PASS|WARN|FAIL line made of a stable check id and a reason code from a closed union.
 // Nothing read from a response or the environment is ever copied into a result.
 
+import { isRedirectAllowed } from "./redirect-glob";
+
 export type DoctorLevel = "PASS" | "WARN" | "FAIL";
 
 export type DoctorReason =
@@ -27,9 +29,12 @@ export type DoctorReason =
   | "below_floor"
   | "above_ceiling"
   | "x_users_without_email_fail"
-  | "captcha_on_without_site_key"
+  | "captcha_on_email_wallet_no_token"
   | "site_key_set_captcha_off"
   | "canonical_host_missing"
+  | "callback_url_not_allowed"
+  | "confirm_url_not_allowed"
+  | "return_urls_not_allowed"
   | "chain_off"
   | "email_hook_off"
   | "sms_hook_off"
@@ -198,6 +203,18 @@ function hostOfPattern(entry: string): string | undefined {
   }
 }
 
+// The two URLs the app sends Supabase as return addresses, checked the way Supabase checks them: the Site URL is
+// always accepted, anything else needs an allow-list entry that matches the whole URL, query string included.
+// The callback is what OAuth and the email link return to (the query is the shape SignIn and /auth/start build);
+// without it the visitor lands on the Site URL and the sign-in cannot finish. The confirm URL is the email hook's link target.
+function redirectsResult(site: string, siteUrl: string, allowList: string): DoctorResult {
+  const callback = isRedirectAllowed(`${site}/auth/callback?next=%2Faccount&provider=google`, siteUrl, allowList);
+  const confirm = isRedirectAllowed(`${site}/auth/confirm`, siteUrl, allowList);
+  if (callback && confirm) return pass("config.redirects");
+  if (!callback && !confirm) return fail("config.redirects", "return_urls_not_allowed");
+  return callback ? warn("config.redirects", "confirm_url_not_allowed") : fail("config.redirects", "callback_url_not_allowed");
+}
+
 function managementChecks(ctx: Ctx, mgmt: Management): DoctorResult[] {
   if (mgmt.state !== "ok") return [mgmt.result];
   const { data } = mgmt;
@@ -223,7 +240,8 @@ function managementChecks(ctx: Ctx, mgmt: Management): DoctorResult[] {
 
   const captcha = flag(data, "security_captcha_enabled");
   if (captcha === undefined) out.push(warn("config.captcha", "field_not_reported"));
-  else if (captcha && !ctx.cfg.turnstile) out.push(fail("config.captcha", "captcha_on_without_site_key"));
+  // Only the text panel sends a Turnstile token: with CAPTCHA on, Supabase refuses email and wallet sign-in, with or without a site key.
+  else if (captcha) out.push(fail("config.captcha", "captcha_on_email_wallet_no_token"));
   else if (!captcha && ctx.cfg.turnstile) out.push(warn("config.captcha", "site_key_set_captcha_off"));
   else out.push(pass("config.captcha"));
 
@@ -233,7 +251,7 @@ function managementChecks(ctx: Ctx, mgmt: Management): DoctorResult[] {
 
   const allow = typeof data.uri_allow_list === "string" ? data.uri_allow_list : undefined;
   if (allow === undefined) out.push(warn("config.redirects", "field_not_reported"));
-  else out.push(allow.split(",").some((entry) => hostOfPattern(entry) === siteHost) ? pass("config.redirects") : fail("config.redirects", "canonical_host_missing"));
+  else out.push(redirectsResult(ctx.cfg.site, siteUrl ?? "", allow));
 
   out.push(web3Config(data));
 

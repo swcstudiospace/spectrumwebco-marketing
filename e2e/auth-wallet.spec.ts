@@ -34,6 +34,8 @@ type EthereumMock = {
   announce?: { name: string; rdns: string }[];
   // method -> EIP-1193 error code to throw instead of answering.
   reject?: Record<string, number>;
+  // Methods whose request never settles: a wallet app that is never opened, or a prompt nobody answers.
+  hang?: string[];
   signature?: string;
 };
 
@@ -43,11 +45,12 @@ async function installEthereum(page: Page, options: EthereumMock = {}) {
   const calls: string[] = [];
   await page.exposeFunction("__recordEth", (method: string) => calls.push(method));
   await page.addInitScript(
-    ({ flags, injected, announce, reject, signature, address }) => {
+    ({ flags, injected, announce, reject, hang, signature, address }) => {
       const make = (extra: Record<string, unknown>) => ({
         ...extra,
         async request({ method }: { method: string }) {
           Reflect.get(window, "__recordEth")(method);
+          if (hang.includes(method)) return new Promise(() => undefined);
           const code = reject[method];
           if (code !== undefined) throw Object.assign(new Error(`rejected ${method}`), { code });
           if (method === "eth_requestAccounts") return [address];
@@ -71,6 +74,7 @@ async function installEthereum(page: Page, options: EthereumMock = {}) {
       injected: options.injected ?? !options.announce,
       announce: options.announce ?? [],
       reject: options.reject ?? {},
+      hang: options.hang ?? [],
       signature: options.signature ?? `0x${"b".repeat(130)}`,
       address: CHECKSUMMED,
     },
@@ -428,6 +432,23 @@ for (const profile of PROFILES) {
       expect(await fake.requests({ path: "/auth/v1/token" })).toEqual([]);
       await press(walletButton(page, "metamask"), page);
       await expect.poll(() => calls.length, { timeout: WAIT_TIMEOUT }).toBeGreaterThan(1);
+    });
+
+    test("leaving the wallet panel while a wallet never answers frees every other method", async ({ page }) => {
+      const calls = await installEthereum(page, { flags: { isMetaMask: true }, hang: ["eth_requestAccounts"] });
+      await openWallets(page);
+      await expectSheet(page);
+      await press(walletButton(page, "metamask"), page);
+      await expect.poll(() => calls.length, { timeout: WAIT_TIMEOUT }).toBeGreaterThan(0);
+      // The request is open and the flow is busy: the other keys wait.
+      await page.keyboard.press("Escape");
+      await expect(sheet(page)).toHaveCount(0);
+      await expect(key(page, "email")).toBeDisabled();
+      await press(page.getByRole("button", { name: "Trouble signing in?" }), page);
+      await expect(key(page, "email")).toBeEnabled();
+      await expect(key(page, "google")).not.toHaveAttribute("aria-disabled", "true");
+      await page.locator("#auth-recovery-email").fill("owner@example.com");
+      await expect(page.getByRole("button", { name: "Send recovery link" })).toBeEnabled();
     });
 
     test("a wallet with a request already open says so and offers a way on", async ({ page }) => {

@@ -291,6 +291,80 @@ describe("relay session", () => {
     });
   });
 
+  describe("cleanup and retries on one shared connector", () => {
+    // The loader hands every attempt the same relay, so a clear still running when a retry starts is a clear of the retry's connection.
+    function slowClearRelay(declines: number) {
+      const log: string[] = [];
+      const gate = deferred<void>();
+      let connects = 0;
+      const { relay } = fakeRelay({
+        connect: async () => {
+          connects += 1;
+          log.push(`connect ${connects}`);
+          if (connects <= declines) throw Object.assign(new Error("declined"), { code: 4001 });
+          return ACCOUNT;
+        },
+      });
+      let clears = 0;
+      relay.clear = vi.fn(async () => {
+        clears += 1;
+        log.push(`clear ${clears} start`);
+        await gate.promise;
+        log.push(`clear ${clears} end`);
+      });
+      return { relay, log, open: () => gate.resolve() };
+    }
+
+    it("starts a retry only after the clear of the failed attempt has finished, and keeps the retry's connection", async () => {
+      const { relay, log, open } = slowClearRelay(1);
+      const { session, types } = setup(relay);
+      await session.start();
+      expect(types()).toEqual(["connecting", "declined"]);
+      const retry = session.start();
+      await settle();
+      expect(log).toEqual(["connect 1", "clear 1 start"]);
+      open();
+      await retry;
+      await settle();
+      expect(log).toEqual(["connect 1", "clear 1 start", "clear 1 end", "connect 2"]);
+      expect(relay.clear).toHaveBeenCalledTimes(1);
+      expect(types()).toEqual(["connecting", "declined", "connecting", "ready"]);
+    });
+
+    it("does not finish a cancel before the clear of an attempt that already failed", async () => {
+      const { relay, log, open } = slowClearRelay(1);
+      const { session } = setup(relay);
+      await session.start();
+      let cancelled = false;
+      void session.cancel().then(() => {
+        cancelled = true;
+      });
+      await settle();
+      expect(cancelled).toBe(false);
+      open();
+      await settle();
+      expect(cancelled).toBe(true);
+      expect(log).toEqual(["connect 1", "clear 1 start", "clear 1 end"]);
+    });
+
+    it("leaves the retry's connection alone when the cancelled attempt's approval arrives late", async () => {
+      const late = deferred<RelayAccount>();
+      let connects = 0;
+      const { relay } = fakeRelay({ connect: () => (++connects === 1 ? late.promise : Promise.resolve(ACCOUNT)) });
+      const { session, types } = setup(relay);
+      const first = session.start();
+      await settle();
+      await session.cancel();
+      await session.start();
+      expect(relay.clearCalls).toBe(1);
+      late.resolve(ACCOUNT);
+      await first;
+      await settle();
+      expect(relay.clearCalls).toBe(1);
+      expect(types()).toEqual(["connecting", "connecting", "ready"]);
+    });
+  });
+
   describe("leaving the page", () => {
     it("clears a session that is waiting for the sign tap", async () => {
       const { relay } = fakeRelay();

@@ -28,8 +28,11 @@ const labels = [
 export default async function LoginPage(props: PageProps<"/login">) {
   const params = await props.searchParams;
   const next = safeNext(typeof params.next === "string" ? params.next : null);
+  const failure = parseLoginFailure(params);
   const user = await currentUser();
-  if (user) redirect(next);
+  // A refused sign-in (/auth/callback, /auth/confirm) lands here with an error: a visitor who is already signed in
+  // as someone else must be told the new attempt failed, not be sent on to the old account as if it had worked.
+  if (user && !failure) redirect(next);
   const methods = await authMethods();
 
   return (
@@ -55,7 +58,7 @@ export default async function LoginPage(props: PageProps<"/login">) {
         <SignIn
           next={next}
           methods={methods}
-          failure={parseLoginFailure(params) ?? undefined}
+          failure={failure ?? undefined}
           openWallet={params.wallet === "1"}
           walletLinks={(["ethereum", "solana"] as const).map((chain) => (
             <section key={chain} className="auth__wallet-chain">

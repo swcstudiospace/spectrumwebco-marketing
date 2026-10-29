@@ -460,6 +460,30 @@ test.describe("auth sweep: identity", () => {
       expect((await fake.profiles()).filter((row) => row.id === shape.user.id)).toHaveLength(1);
     });
   }
+
+  // A refused sign-in redirects to /login?error=..., and the page used to send anyone already signed in straight on to `next`.
+  test("a refused sign-in while someone is signed in says so instead of opening the old account", async ({ page }) => {
+    const [existing] = SHAPES;
+    await fake.config({ user: existing.user });
+    await existing.signIn(page);
+    await expect(page).toHaveURL(/\/account$/, { timeout: NAVIGATION_TIMEOUT });
+
+    await page.goto("/auth/callback?error=access_denied&next=%2Faccount", { timeout: NAVIGATION_TIMEOUT, waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/login\?error=cancelled&ref=[a-z0-9]+&next=%2Faccount$/, { timeout: NAVIGATION_TIMEOUT });
+    const ref = new URL(page.url()).searchParams.get("ref") ?? "";
+    await expect(status(page)).toHaveText(authMessages.cancelled.text, { timeout: NAVIGATION_TIMEOUT });
+    await expect(page.locator(".auth__ref code")).toHaveText(ref);
+    await expect(page.locator(".auth__keys .auth-key")).toHaveCount(5);
+
+    // The email link's own refusal takes the same road.
+    await page.goto("/auth/confirm?next=%2Faccount", { timeout: NAVIGATION_TIMEOUT, waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/login\?error=confirm$/, { timeout: NAVIGATION_TIMEOUT });
+    await expect(status(page)).toHaveText(authMessages.callback_invalid.text, { timeout: NAVIGATION_TIMEOUT });
+
+    // With nothing to explain, a signed-in visitor still goes straight on.
+    await page.goto("/login?next=%2Faccount", { timeout: NAVIGATION_TIMEOUT, waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/account$/, { timeout: NAVIGATION_TIMEOUT });
+  });
 });
 
 // The anchors the server sends, before any script runs: what a phone whose JavaScript never starts still has.
