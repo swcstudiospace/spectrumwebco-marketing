@@ -111,6 +111,7 @@ Counts are from the lane report; this scribe did not re-run them.
 - Playwright, private snapshot on ports 3520/3521: `e2e/auth-phone.spec.ts` 14 of 14 at landing (13 at 390x844 and the fit test at 320x640). `e2e/login.spec.ts` on the same server: 12 passed, 2 failed (the legacy error-parameter test, caused by another lane's copy, not this lane's; pinned lines were later corrected in `5b4fa93`).
 - Later e2e observations (not attributed): in the performance pass `auth-phone.spec.ts` passed 13 of 14, the one failure a tap on the text key blocked by the stage's `.veil` overlay inside `openPhone`, before any Supabase call (`review-lenses-1.1.md`); in an interrupted integration run 4 tap tests reported "element is outside of the viewport" (`wave3-auth-integration-1.1.md`; the run was killed before finishing). The remaining `.veil` hold on `/login` is in `lib/motion` and was not touched (MOB-03, `uifix-1.1.md`).
 - The e2e assertions added in `59e3001` (COR-05 and the focus checks) were written against the existing specs and not run by their implementer (`fix-d-1.1.md`). I found no recorded Playwright run of the amended spec.
+- The final end-to-end record for this phase is `aimee-56-VERIFICATION.md`; the Playwright figures above are the implementers' at the time, not final totals.
 
 ## What the review wave changed in this phase's code
 

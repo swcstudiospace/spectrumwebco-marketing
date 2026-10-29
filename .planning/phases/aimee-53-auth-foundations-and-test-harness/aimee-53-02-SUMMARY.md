@@ -58,6 +58,7 @@ AUF-06 harness half: satisfied with a documented gap.
 
 - The plan's task 4 mutation check (break a behaviour, see a test fail) was not run, so "the suite can fail" was not shown by mutation at that time. Later lane and sweep specs exist but I did not verify a mutation run. [INFERENCE]
 - The full login suite never completed through the real `webServer` config in this plan.
+- The final end-to-end record for this phase is `aimee-53-VERIFICATION.md`.
 
 ## Review wave changes
 

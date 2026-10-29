@@ -56,7 +56,7 @@ Branch `feat/auth-mobile-login`. Commit `19bea2c` ("core and screen split", 35 f
 | AUF-05 | Satisfied in code | `methods.test.ts` (X precedence block, live-payload case) |
 | AUF-06 | Satisfied with a documented gap | Split done; see plan 53-02 for the harness and its limits. Only the 53-01 implementer's checks are recorded here (below) |
 
-AUF-05 wording says "relay and CAPTCHA flags"; those were added and then deleted as unread (COR-06, `5b4fa93`/fix-d), so the requirement text no longer matches the code. [INFERENCE: the orchestrator should adjust REQUIREMENTS.md]
+AUF-05 wording in `REQUIREMENTS.md` still says the model "adds the relay and CAPTCHA flags read from public configuration". Those flags were added and then removed in `5b4fa93` as dead code (COR-06: nothing read them), so that clause no longer describes the code; the orchestrator edits `REQUIREMENTS.md`, this document does not.
 
 ## Decisions and deviations
 

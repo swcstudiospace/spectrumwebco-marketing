@@ -83,7 +83,7 @@ Rewritten to the live configuration: sections 0 Orientation, 1 Resend and the Se
 
 - `e2e/auth-extensions.spec.ts` (commit `2f32076`, 666 lines at that commit; 20 tests). Desktop 1440x900 with `--disable-3d-apis` (sign-in does not depend on the stage and software WebGL saturates the host). Mock providers are injected before load: EIP-6963 announcements early and late, the legacy `window.ethereum` and its `providers` array, a multiplexer that lists its wallets, Wallet Standard registration, Phantom-style and Solflare-style globals. Every provider records the ordered methods it receives outside the page; every test ends by asserting that the wallet was asked for a signature and nothing more (no transaction, approval, chain switch or permission request).
 - Scenarios: zero, one and several providers listed once each; a late announcement signs in alone; multiplexer routes to the chosen wallet and never shows the wrapper; `window.ethereum` alone; the signed Ethereum and Solana messages name the canonical host and one statement line, never the local host; a wallet that would accept transactions or switches is never asked for any; each failure reaches one status with a support reference, focus stays in the dialog, and retry works; a declined request (4001) returns to the list without an error; keyboard behaviour (Enter opens, Tab and Shift+Tab stay inside, Escape closes, focus returns to the key).
-- One expected-fail tripwire (`test.fail`): "after a failure focus is on an action of the wallet list, not on the dismiss control". Today the picker's focus repair lands on the header Close button after a failed attempt, so the assertion fails and the tripwire reports as soon as the picker is fixed. This is a phase 55 file (`components/auth/wallet/WalletPicker.tsx`); the fix is in progress and, at the time of writing, `git status` shows uncommitted edits to `WalletPicker.tsx` and `e2e/auth-extensions.spec.ts`. [INFERENCE: those edits are that fix; I did not read the diff.]
+- One expected-fail tripwire (`test.fail`) was written with the spec: "after a failure focus is on an action of the wallet list, not on the dismiss control". At `2f32076` the picker's focus repair (`useSheet` in `components/auth/wallet/WalletPicker.tsx`, a phase 55 file) landed on the header Close button after a failed attempt, so the assertion failed and the tripwire documented it. It was fixed in `3d52053`: focus now lands on the first wallet in the list, else the step's first other action, never on Close; that commit removed the `test.fail` line, so the test is a real assertion and the spec has no expected-fail test left. Whether it passes is recorded in `aimee-57-VERIFICATION.md`, not here.
 - Run results are not quoted here. The final end-to-end run is recorded in `aimee-57-VERIFICATION.md` by the verifier.
 
 ### Task 7: gates and the gap list (AID-07)
@@ -111,7 +111,7 @@ The gap list is the "Owner and device items still pending" section below and `do
 | AID-03 | Satisfied in code | `docs/auth/convex.md`; `git diff --stat 914669a..HEAD -- convex` empty; no `convex/auth.config.ts` |
 | AID-04 | Satisfied in code | `doctor.ts`, `doctor.test.ts` (29 tests including "sends only GET, plus POST to the two hook paths and the single Web3 probe, and the token only to the Management API by GET" and "never puts an environment value or response text into a rendered line"); live read-only run above |
 | AID-05 | Satisfied with a documented gap | docs set, AUTH-SETUP.md, `.env.example`, `docs.test.ts` green. Gap: the doctor's documented command `node --env-file=.env.local scripts/auth-doctor.mjs` fails in this checkout (`FAIL settings.reachable network`) because `.env.local` names a different Supabase project (ref starting `ljea`) that did not resolve from this host; production values were in `.env.vercel-prod`. Recorded in the owner checklist and AUTH-SETUP |
-| AID-06 (extension half) | Written; pass status not claimed here | `e2e/auth-extensions.spec.ts`; one `test.fail` tripwire documents an open picker finding; totals in `aimee-57-VERIFICATION.md` |
+| AID-06 (extension half) | Written; pass status recorded in `aimee-57-VERIFICATION.md` | `e2e/auth-extensions.spec.ts` (20 tests); the former `test.fail` tripwire became a real assertion in `3d52053` after the picker fix; totals in `aimee-57-VERIFICATION.md` |
 | AID-07 (gate half) | Satisfied with a documented gap | Install, lint, typegen, tsc and build passed on `59e3001`; `npm test` passes only with `--testTimeout=120000` on a loaded host; every device and dashboard item is listed as a gap |
 
 AID-01, AID-02 and the sweep half of AID-06 belong to plan 57-01.
@@ -143,12 +143,15 @@ At implementer time `npx vitest run lib/auth/doctor.test.ts lib/auth/docs.test.t
 - **`5b4fa93`:** COR-08 doc fixes (callback is a 307, proxy matcher list, `wallets.md` hand-off section deleted), `.env.example` comment for `NEXT_PUBLIC_SITE_URL` (COR-03).
 - **`13e9397`:** `mobile-troubleshooting.md` floor and below-floor behaviour (MOB-01).
 - **`59e3001`:** `docs/auth/README.md` line on `NEXT_PUBLIC_*` reads; owner-checklist X note.
+- **`7975fa0`:** `docs/auth/wallets.md` ("Build gate") and owner-checklist items 10 and 13: the Reown and WalletConnect code is built only when `NEXT_PUBLIC_REOWN_PROJECT_ID` is set, so the licence decision comes before setting the variable and redeploying, not before the first deploy (phase 55 code; see `aimee-55-REVIEW.md` SEC-06).
+- **`3d52053`:** `docs/auth/architecture.md`, `wallets.md` (sign-out now clears leftover WalletConnect storage, SEC-14) and `bundle-size.md` (the `--forbid` list uses the library's own markers, because the licence text is now first-load copy); the picker focus fix and the real assertion in the extension spec (Task 6).
+- **`ebcf534`:** not a docs change, but it closes the one open threat recorded in `aimee-57-SECURITY.md`: `POST /api/auth/recovery` reads its body through `readBoundedText(request, 1024)` and answers 413 before any mail work.
 - Details and finding ids: `aimee-57-REVIEW.md`.
 
 ## Deferred
 
 - MOB-04: a WebGL2 probe before the stage loads three.js. Not done; outside the sign-in surface; recommended to the owner.
-- A per-address recovery limit, per-number and per-IP hook-level SMS caps, running Playwright in CI (no browser binaries on the runner pool), and `clearRelayStorage()` on sign-out (needs a client handler in `app/account/page.tsx`; SEC-14 accepted residual).
+- A per-address recovery limit, per-number and per-IP hook-level SMS caps, and running Playwright in CI (no browser binaries on the runner pool). `clearRelayStorage()` on sign-out, listed here before, was done in `3d52053`; the residual is a killed tab never signed out from that browser (SEC-14).
 - Supply-chain follow-ups in the owner checklist (`next`, `zod`): own PR.
 - Convex identity wiring, identity linking, EIP-1271 and other chains (D-A), a second SMS adapter (D-E): deferred by the phase context.
 
@@ -156,7 +159,7 @@ At implementer time `npx vitest run lib/auth/doctor.test.ts lib/auth/docs.test.t
 
 Never reported as passing; all in `docs/auth/owner-checklist.md`.
 
-- Dashboard: Phone provider on only after the hook secret and sender env are live; rate limits (email 2 per hour project-wide today); CAPTCHA decision (leave off until email and wallet send tokens); X Developer Portal and Google Cloud settings; Reown project id and licence review; URL configuration; SMS provider decision; the privacy wording; push and pull-request decision.
+- Dashboard: Phone provider on only after the hook secret and sender env are live; rate limits (email 2 per hour project-wide today); CAPTCHA decision (leave off until email and wallet send tokens); X Developer Portal and Google Cloud settings; the Reown licence decision (before setting `NEXT_PUBLIC_REOWN_PROJECT_ID`) and then the Reown project id; URL configuration; SMS provider decision; the privacy wording; push and pull-request decision.
 - Devices: the owner's old phone with the Gmail app (the Gmail symptom stays an unreproduced hypothesis), a phone with the X app and one logged out of x.com, MetaMask, Coinbase, Trust, Phantom, Solflare, Backpack and OKX mobile deep links, a real Australian handset for a code, notch landscape, VoiceOver and TalkBack, 200% text size, clipboard behaviour in a real old WebView. No phone was available to any agent: every device-matrix row is blank.
 - Not verified by the doctor: whether `SEND_SMS_HOOK_SECRET` is set (401 is also returned when it is missing), and any Vercel Preview or local environment.
 

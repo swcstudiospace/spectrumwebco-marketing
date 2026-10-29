@@ -20,7 +20,7 @@ Sources: `/tmp/swc-auth/review-security.md`, `review-correctness.md`, `review-mo
 | COR-02 | minor | Expired or reused email links showed the SMS "That code has expired" or the OAuth "same browser" copy (legacy `confirm` mapped to `interrupted_flow`; `otp_expired` had no email mapping) | Fixed in `5b4fa93`: `confirm` maps to `callback_invalid`; `callbackFailure` looks codes up with method `params.provider ?? "email"` while the failure keeps only the real provider; `otp_expired: "callback_invalid"` added to `oauth/codes.ts`. Pinned by `core/errors.test.ts`, `oauth/errors.test.ts` (two rows), `callback/route.test.ts` "expired email link, no provider", `e2e/login.spec.ts:132`. Side effect: `otp_expired` is owned by two lanes, so it is `unexpected` with no method (test added); an old test using it with method `wallet` now uses `sms_send_failed` |
 | COR-06 | nit | `AuthMethods.relay` and `.captcha` computed and tested but read by nobody; `fromProviderError`/`providerErrorCodes` thought dead | Fixed in `5b4fa93` (and `fix-d`): deleted `relay`, `captcha`, `MethodsEnv.reownProjectId` and `turnstileSiteKey`, `fromProviderError`, `numericCode`, `ErrorLike.cause` and their tests. The review was wrong about `providerErrorCodes`: `wallet/errors.ts:77` `normalizeWalletError` uses it and has tests, so it stays |
 | Checklist 5 | low | Telemetry endpoint and redaction: FINDING (SEC-03) | See SEC-03; remaining observations in aimee-53-SECURITY.md |
-| Checklist 8 | none | Client storage: CLEAN, residual SEC-14 (WalletConnect data after an abandoned flow, phase 55 code) | Pending-flow record verdict CLEAN; SEC-14 belongs to phase 55 |
+| Checklist 8 | none | Client storage: CLEAN; SEC-14 (WalletConnect data after an abandoned flow, phase 55 code) was closed by `0c870d0` and `3d52053` (sign-out form clears it), residual: a killed tab never signed out from that browser | Pending-flow record verdict CLEAN; SEC-14 belongs to phase 55 (`aimee-55-REVIEW.md`) |
 
 Also found by the correctness review in this phase's tests: `e2e/login.spec.ts:132-139` and `errors.test.ts:200-202` pinned the wrong `confirm -> interrupted_flow` mapping, and specs that assert `toHaveText(authMessages.X.text)` import the text the UI renders from, so wrong copy (COR-01, COR-02) could not fail them. The assertions were changed to compare against the intended message for the failure; the general weakness (tests import the message source) is not removed everywhere. [INFERENCE for "not removed everywhere"]
 
@@ -49,6 +49,7 @@ The fake Supabase is one shared stateful server (settings, request log and contr
 
 - 53-01: could not run the e2e baseline; "DOM and copy unchanged" was checked by reading only. Behaviour list followed the plan addenda; open choices were `zod/mini` for pending, the 429-before-body order, and `describe()` adding a wait action.
 - 53-02: mutation check not done; full login suite never completed through the real `webServer` config; spec uses `--disable-3d-apis`; baseline file differs from the main-tree spec.
+- The final end-to-end record for this phase is `aimee-53-VERIFICATION.md`; nothing here claims an e2e total.
 
 ## Verdict
 

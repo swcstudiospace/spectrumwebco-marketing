@@ -99,4 +99,5 @@ None.
 - **The 3500 ms budget** against a cold start, and the 32 KiB body limit against a real payload.
 - **Turnstile** on the owner's old phone, and its minimum browser support.
 - **The tests cited** were not re-run by this document's author. The e2e assertions added in `59e3001` were not run by their implementer.
+- **E2E totals:** none are claimed here; the final end-to-end record is `aimee-56-VERIFICATION.md`.
 - **Per-code attempt limits** in GoTrue's verify path (T-56-08) and whether `metadata.ip_address` exists on hosted Supabase (needed for any per-IP cap).

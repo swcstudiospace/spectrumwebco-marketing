@@ -42,7 +42,7 @@ Members' privacy (emails, phone numbers, wallet addresses, signatures, tokens); 
 | # | Item | Result | Notes |
 |---|---|---|---|
 | 5 | Telemetry endpoint and redaction | FINDING, fixed | SEC-03 (low), fixed in `da4e80c`. Schema is strict, `uaClass` header-only, output is a closed-key JSON line, limiter bounded |
-| 8 | Client storage | CLEAN | `auth.flow.v1` verdict as rows 8-10; SEC-14 (WalletConnect leftovers) is phase 55 code |
+| 8 | Client storage | CLEAN | `auth.flow.v1` verdict as rows 8-10; SEC-14 (WalletConnect leftovers) is phase 55 code, closed in `0c870d0` and `3d52053` with a residual for a killed tab never signed out from that browser (`aimee-55-SECURITY.md`, T-55-09) |
 | 9 | Secrets exposure | CLEAN | SEC-15 hygiene: untracked `.claude/`, `.vitest/json/output.json`, `convex/_generated/`; no secret-shaped text found; do not `git add -A` |
 
 ## Not verified

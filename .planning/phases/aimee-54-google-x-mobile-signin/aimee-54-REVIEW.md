@@ -136,6 +136,7 @@ Headline from REV-S: no critical or high finding, and no sign-in path lets an at
 - **Harness gap:** Next builds `request.url` on `localhost` whatever host the request used (verified with curl by the implementer), which broke the host-bound verifier cookie on the shared `127.0.0.1` baseURL; worked around in the spec, later centralised in `e2e/support/login.ts`.
 - **Not verifiable by the lane:** the Gmail takeover, X's 404 for a visitor not logged in to x.com, the Google 2-step prompt, Gmail's own tab, WebView `intent:` behaviour and a true bfcache restore (headless Chromium has none; a synthetic `pageshow` with `persisted: true` stands in).
 - **The final e2e spec was not re-run in full by its author** (52 of 54, then 4 tests re-run). Later runs: see Verification in `aimee-54-01-SUMMARY.md`.
+- **Final e2e record:** `aimee-54-VERIFICATION.md` holds the final end-to-end results; the totals above are the lane's own, at the time.
 - **A regression caught before merge:** the availability model read the hosted settings' `twitter: false` as decisive and would have greyed out the X key in production. Found while building the phase 57 doctor (the public settings do not list `x`), reported as a live defect and fixed in `46e4b51` with tests pinned to the literal hosted shape. REV-C confirmed the precedence is restored (`lib/auth/core/methods.ts`) and pinned.
 
 ## Reviewed, no finding

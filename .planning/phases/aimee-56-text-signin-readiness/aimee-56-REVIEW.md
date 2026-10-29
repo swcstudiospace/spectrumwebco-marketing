@@ -135,6 +135,7 @@ GoTrue answers a wrong and an expired code alike (`403`, `otp_expired`), so no l
 - **Correctness fixes (`fix-c1`):** no Playwright was run; the `otp_expired` ambiguity without a method is real and documented.
 - **Follow-ups (`fix-d`):** the new e2e assertions were written but not run; the iOS keyboard effect of focusing inside the tap needs a real phone.
 - **Performance pass:** `auth-phone.spec.ts` 13 of 14 in that run, the failure a `.veil` overlay blocking a tap before any Supabase call, called unrelated to the change.
+- **Final e2e record:** `aimee-56-VERIFICATION.md`; the figures above are the implementers' at the time and no e2e totals are claimed here.
 
 ## Verified clean (from the reviews, no finding)
 

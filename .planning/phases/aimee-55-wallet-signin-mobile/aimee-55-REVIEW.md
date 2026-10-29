@@ -45,9 +45,9 @@ Not run by any reviewer and not run by the scribe: Playwright, a phone, a real w
 | Id | Review | Severity | Disposition |
 |----|--------|----------|-------------|
 | SEC-04 | security | medium inherent, low once documented | Accepted and documented (fixed in `0c870d0`) |
-| SEC-06 | security | low | Partly fixed (`0c870d0`); owner decisions open; build-time gate in progress |
+| SEC-06 | security | low | Notice and licence copies fixed in `0c870d0`; build-time gate fixed in `7975fa0` (no Reown code in a build without the project id); licence decisions are the owner's |
 | SEC-07 | security | low | Fixed in `0c870d0`; owner reviews wording |
-| SEC-14 | security | low | Partly fixed (`0c870d0`); sign-out wiring open (LANE-DELTA) |
+| SEC-14 | security | low | Fixed in `0c870d0` (clearing and `pagehide`) and `3d52053` (sign-out form clears it); residual: a killed tab that is never signed out from that browser |
 | SEC-16 | security | info | Accepted, no change |
 | SEC-02 | security | medium | Owner decision (project-wide); wallet grants still send no token |
 | COR-03 (wallet part) | correctness | minor | Documented only |
@@ -58,6 +58,7 @@ Not run by any reviewer and not run by the scribe: Playwright, a phone, a real w
 | MOB-09 | mobile | medium | Fixed in `13e9397` |
 | MOB-12 | mobile | low | Fixed in `13e9397` |
 | MOB-14 | mobile | low | Fixed in `13e9397` except one sub-item |
+| Focus after a failed wallet request | found by the 57-02 extension spec (`2f32076`) | low | Fixed in `3d52053`; the spec's expected-fail is a real assertion now |
 
 ### SEC-04 (medium inherent, low once documented): signed SIWE/SIWS messages can be replayed for ten minutes
 
@@ -68,17 +69,17 @@ Not run by any reviewer and not run by the scribe: Playwright, a phone, a real w
 **Pinned by:** `lib/auth/wallet/errors.test.ts:39-46` (the four strings map to `device_clock_off` at `verifying`, not at `signing`, and other `invalid_grant` texts still map to `signature_invalid`). The doc paragraph and the absence of `Expiration Time` are not pinned by a test (the `siwe.test.ts` byte-for-byte test pins the message layout).
 **Verdict:** the residual is real and inherent to Supabase's `web3` grant. Accepted by the owner of the project (see SECURITY).
 
-### SEC-06 (low): licence obligations start at the first deploy, not when the button is enabled
+### SEC-06 (low): licence obligations start at the first deploy, not when the button is enabled (title as the reviewer wrote it; since `7975fa0` they start when the project id is set)
 
 **Files:** `lib/auth/wallet/relay.ts:193-199`, `components/auth/wallet/WalletRelay.tsx:97`, `lib/auth/wallet/messages.ts:78-86`, `public/licenses/`
 **Evidence:** 15 added packages carry `SEE LICENSE IN LICENSE.md` (all `@reown/appkit*` and five `@walletconnect/*`). Section 2(a) requires the notice "Portions © 2025 Reown, Inc. All Rights Reserved" and a licence copy on distribution, section 1(c) assigns modifications to Reown, and the licence sets commercial thresholds and an arbitration clause. The lazy chunk is built and served whether or not `NEXT_PUBLIC_REOWN_PROJECT_ID` is set, so distribution starts at deploy. No page carried the notice.
 **Disposition: partly fixed; the rest is an owner decision.**
 - **Fixed in `0c870d0`:** verbatim licence copies in `public/licenses/reown-appkit-license.md` and `public/licenses/walletconnect-community-license.md` (`cmp` clean against `node_modules`, per the hardening report); `RelayLicence` (`data-relay="licence"`, `WalletRelay.tsx:97-111`) shows the notice and both links, beside the "Other wallets" button and on the ready screen. Links open in a new tab with `rel="noopener noreferrer"`.
 - **Owner decision, open:** where the notice lives (the licence names the website's about section; it sits at the point of use today), whether the modal alone satisfies "applicable logo and branding" (no Reown logo is bundled), acceptance of the arbitration clause (sections 8 and 10 were not read in depth) and of the 500 monthly authenticated EOAs and 2.5M RPC call thresholds. The implementers' live project showed 7 users on 2026-10-28.
-- **Build-time gate, in progress (another agent).** The finding says distribution begins at deploy. The intended fix is that the relay code is built and served only when `NEXT_PUBLIC_REOWN_PROJECT_ID` is set. **This was not in the tree when this document was written:** `lib/auth/wallet/relay.ts:193-199` still imports `@reown/appkit-universal-connector` unconditionally, and `NEXT_PUBLIC_REOWN_PROJECT_ID` is read only at `WalletPicker.tsx:221` and `WalletRelay.tsx:11` (a grep of `next.config.ts`, `package.json` scripts and `lib` finds no gate). Read `lib/auth/wallet/relay.ts` for the final state before relying on this file; until the gate lands, the notice and licence copies shipped under `public/licenses` are the mitigation, and `docs/auth/wallets.md` (owner step 2) and owner-checklist item 13 say the obligations start at deploy.
+- **Build-time gate, fixed in `7975fa0` (landed after the first draft of this document).** The finding says distribution begins at deploy. When this document was first written the gate was not in the tree: `relay.ts` imported `@reown/appkit-universal-connector` unconditionally and `NEXT_PUBLIC_REOWN_PROJECT_ID` was read only at `WalletPicker.tsx:221` and `WalletRelay.tsx:11`. `7975fa0` added `env: { NEXT_PUBLIC_REOWN_PROJECT_ID: (… ?? "").trim() }` to `next.config.ts` (an undefined `NEXT_PUBLIC_` variable is not a build-time constant) and put the `import()` inside `if (process.env.NEXT_PUBLIC_REOWN_PROJECT_ID) { … }` in `createRelay` (`relay.ts:198-207`, otherwise `relay_not_configured`). With the variable unset the build holds no Reown or WalletConnect library code; the implementer measured 78 files without it against 148 with it, and the `/login` first load about 214 KB gzip either way (commit message; this scribe did not rebuild). So the licence obligations start when the owner sets the variable and redeploys, and owner-checklist items 10 and 13 now say to settle the licence first. The notice and licence copies under `public/licenses` still apply from that moment.
 **Side effect found by the performance pass:** `messages.ts` now carries the notice and the two licence labels in the first-load JavaScript (text, not the library). A bundle check that forbids the bare words `reown` or `appkit` fails; use the library's own markers (`w3m-modal`, `wc@2`, `@walletconnect`) instead (review-lenses report).
-**Pinned by:** no test pins the notice or the copies; `e2e/auth-wallet.spec.ts` locates `data-relay="notice"` by `relayCopy.notice`, which the licence paragraph did not change.
-**Verdict:** the legal minimum that code can do is done; the decisions and the gate remain.
+**Pinned by:** the gate: `lib/auth/wallet/relay.test.ts` `createRelay` ("never loads the library when no project id was configured at build time", "loads the library and starts it with the options once a project id is configured"); the size comparison has no test. The notice and the copies: no test; `e2e/auth-wallet.spec.ts` locates `data-relay="notice"` by `relayCopy.notice`, which the licence paragraph did not change. The e2e build (`build:e2e`) bakes a dummy project id, so the e2e builds always contain the library.
+**Verdict:** the gate and the legal minimum that code can do are done; the decisions about placement, branding, arbitration and thresholds remain with the owner and must be made before the variable is set.
 
 ### SEC-07 (low): the privacy policy does not name the new third parties
 
@@ -91,11 +92,12 @@ Not run by any reviewer and not run by the scribe: Playwright, a phone, a real w
 
 **Files:** `lib/auth/wallet/relay.ts:86-102`, `lib/auth/wallet/relay-session.ts:44-47,178`, `components/auth/wallet/WalletRelay.tsx:85-88`, `app/account/page.tsx:168`
 **Evidence:** cleanup ran after a verified sign-in, decline or failure, but a tab closed mid-flow left `wc@2*`, `@appkit*` and the `WALLET_CONNECT_V2_INDEXED_DB` database, and sign-out did not clear them. The next visitor tapping "Other wallets" would get `restored()` and "Sign in as 0x12ab…ab34"; the wallet would still have to approve the request. No credential is stored.
-**Disposition: partly fixed; one part open.**
+**Disposition: fixed in `0c870d0` and `3d52053`; one residual.**
 - **Fixed in `0c870d0`:** `clearRelayStorage()` with no argument clears this browser's own `localStorage` and the database; `RelaySession.leave()` clears when the step is connecting or ready and does nothing while signing or verifying (the wallet app may have taken the visitor away); `useWalletRelay` calls `leave()` on `pagehide` and skips events with `persisted: true` (a bfcache page can return with its in-memory session, and clearing it would leave the UI stuck in "connecting").
-- **Open (LANE-DELTA, not applied):** sign-out. `app/account/page.tsx:168` is a server-rendered `<form action="/auth/signout" method="post">` and the route is server-only. It needs a small client component whose `onSubmit` calls `clearRelayStorage()` before the native submit. `docs/auth/architecture.md` says sign-out does not clear it; update that sentence if the form change lands.
-**Pinned by:** `lib/auth/wallet/relay.test.ts:73` (no-argument call) and `relay-session.test.ts` `leave()` cases at lines 299, 313, 322-338 and 376 (connecting, ready, signing left alone, idle, live session left alone). `pagehide` on a phone is not tested; Safari puts most leaves into the back/forward cache, so the `persisted` skip may leave the stored session in place there (documented in `wallets.md`).
-**Verdict:** the common abandoned-tab case is covered on desktop browsers; sign-out and iOS bfcache remain.
+- **Fixed in `3d52053` (was LANE-DELTA, open when this document was first written):** sign-out. `app/account/page.tsx:169` now renders `SignOutForm` (`components/account/SignOutForm.tsx`), a client component that is still a plain `<form action="/auth/signout" method="post">` (works without scripts) and calls `clearRelayStorage()` in `onSubmit` inside `try/catch` without awaiting it, so the POST is neither delayed nor cancelled and storage that is blocked or missing does not keep the visitor signed in. It imports `relay.ts`, whose library import is dynamic, so the library is not loaded. `docs/auth/architecture.md` and `wallets.md` were updated in the same commit.
+- **Residual:** a tab killed without a `pagehide` event and never signed out from that browser still leaves the stored session [INFERENCE: browsers do not always fire `pagehide`].
+**Pinned by:** `lib/auth/wallet/relay.test.ts:73` (no-argument call) and `relay-session.test.ts` `leave()` cases at lines 299, 313, 322-338 and 376 (connecting, ready, signing left alone, idle, live session left alone). No test asserts the sign-out clear: `SignOutForm` has no unit test and `e2e/auth-sweep.spec.ts:451` only presses the form's button. `pagehide` and the sign-out clear on a phone are not tested; Safari puts most leaves into the back/forward cache, so the `persisted` skip may leave the stored session in place there until the next sign-out (documented in `wallets.md`).
+**Verdict:** the abandoned-tab case is covered on desktop browsers and sign-out clears what is left; the killed tab never signed out from that browser and iOS bfcache remain.
 
 ### SEC-16 (info): supply chain
 
@@ -165,6 +167,12 @@ Not run by any reviewer and not run by the scribe: Playwright, a phone, a real w
 
 `wallet.css` and the picker-failed screen changed with these (the trouble link reset, input and wallet-item borders to violet-400, 3.04:1 against white from 1.39:1 by the fix report's own computation). No wallet-specific finding.
 
+### Focus after a failed wallet request (low, found by the 57-02 extension spec)
+
+**Files:** `components/auth/wallet/WalletPicker.tsx` (`useSheet` focus repair), `e2e/auth-extensions.spec.ts`
+**Evidence:** the 57-02 spec (`2f32076`) found that after a failed request the sheet's focus repair took the first focusable control in the dialog, the header Close button, so Enter after a failure dismissed the sheet the visitor was trying to retry in. The spec recorded it as an expected-fail (`test.fail`) so it would report when fixed.
+**Disposition: fixed in `3d52053`.** The repair now prefers the first wallet in the list (`.wallet-item`), else the step's first non-Close action, else the first focusable control. The `test.fail` line was removed, so "after a failure focus is on an action of the wallet list, not on the dismiss control" is a real assertion; it was not run by this scribe, and the final pass record is `aimee-57-VERIFICATION.md`.
+
 ## Verified clean (no finding)
 
 From the three reviews, checked against this phase's code:
@@ -174,8 +182,8 @@ From the three reviews, checked against this phase's code:
 - **Message construction:** layout equals auth-js `createSiweMessage` (`siwe.test.ts:44` posts both through a real `GoTrueClient`); address validated and lower-cased; one-line statement guard; 16-character unbiased nonce from `crypto.getRandomValues` with no `Math.random` fallback.
 - **Deep links and anchors (checklist 7):** origin from `walletLinkOrigin(site.url)` (https, or loopback http), the only other input is `next` after `safeNext`, encoded; MetaMask appends without scheme, OKX is double-encoded as designed; anchors use `rel="noopener noreferrer"`. `links.test.ts` (12) covers the encodings, hostile `next` and non-https origins.
 - **Icons and names from page scripts:** accepted only as `data:image/(png|jpeg|webp|svg+xml)` up to 20 KB, shown through `<img>`; names are one short line without control characters (`detect.ts:26-32,55`; `detect.test.ts` covers `sanitizeIcon`).
-- **Client storage (checklist 8):** `auth.flow.v1` data is limited to step, wallet id and chain, and cannot hold an address, nonce, message or signature; after success, decline or failure the relay clears its own keys (residual: SEC-14).
-- **Lazy boundary:** nothing third-party loads on first `/login` paint; `@reown/*` only at `relay.ts:195`, `@wallet-standard/app` only at `detect.ts:1`. The performance pass found none of `@reown`, `w3m_`, `wc@2`, `@walletconnect`, `walletconnect.org` or `walletconnect.com` in the first-load scripts.
+- **Client storage (checklist 8):** `auth.flow.v1` data is limited to step, wallet id and chain, and cannot hold an address, nonce, message or signature; after success, decline or failure the relay clears its own keys, and since `3d52053` sign-out clears what an abandoned flow left (residual: SEC-14, a killed tab never signed out from that browser).
+- **Lazy boundary:** nothing third-party loads on first `/login` paint; `@reown/*` only at `relay.ts:201` (was 195 before `7975fa0`), `@wallet-standard/app` only at `detect.ts:1`. The performance pass found none of `@reown`, `w3m_`, `wc@2`, `@walletconnect`, `walletconnect.org` or `walletconnect.com` in the first-load scripts (measured before the licence text joined the first load; see `docs/auth/bundle-size.md` for the markers that are checked now).
 - **Wallet members and linking (checklist 10):** wallet members have no email identity and are never merged with an email member.
 
 ## Self-review notes (what the implementers flagged)
@@ -195,11 +203,11 @@ From the 55-01 reports and the SUMMARY; none of these were reviewer findings.
 
 Resolved 2026-10-28 as far as code can. Counts above are the findings that touch this phase.
 
-- **Fixed with a pinning test:** SEC-04 mapping (`errors.test.ts:39-46`), SEC-14 cleanup (`relay.test.ts:73`, `relay-session.test.ts` leave cases), MOB-07 (`auth-degraded.spec.ts:69`), MOB-09 copy (`flow.test.ts`), MOB-14 (`auth-degraded.spec.ts:114`).
-- **Fixed without a test:** SEC-07 wording, SEC-06 notice and copies, MOB-12, COR-06 comments, COR-08 item 1.
+- **Fixed with a pinning test:** SEC-04 mapping (`errors.test.ts:39-46`), SEC-14 cleanup (`relay.test.ts:73`, `relay-session.test.ts` leave cases; the sign-out wiring has no test), SEC-06 build gate (`relay.test.ts` `createRelay`), MOB-07 (`auth-degraded.spec.ts:69`), MOB-09 copy (`flow.test.ts`), MOB-14 (`auth-degraded.spec.ts:114`), the focus-after-failure repair (`e2e/auth-extensions.spec.ts`, written, final pass in `aimee-57-VERIFICATION.md`).
+- **Fixed without a test:** SEC-07 wording, SEC-06 notice and copies, SEC-14 sign-out form, MOB-12, COR-06 comments, COR-08 item 1.
 - **Accepted:** SEC-04 replay window, SEC-16 audit delta, MOB-01 floor, COR-03 canonical domain.
-- **Owner decision open:** SEC-06 (notice placement, branding, arbitration, thresholds), SEC-07 (wording), SEC-02 (CAPTCHA), the Reown project id, the `next` upgrade.
-- **Not done:** the build-time relay gate (in progress, another agent; read `relay.ts`), sign-out clearing the relay storage (LANE-DELTA at `app/account/page.tsx:168`), the weak wallet e2e pins, the toast live-region nesting, `app/login/error.tsx` forced render.
+- **Owner decision open:** SEC-06 (notice placement, branding, arbitration, thresholds: decide before the project id is set), SEC-07 (wording), SEC-02 (CAPTCHA), the Reown project id, the `next` upgrade.
+- **Not done:** the weak wallet e2e pins, the toast live-region nesting, `app/login/error.tsx` forced render, a test for the sign-out clear.
 - **Device items:** every behaviour above that depends on a phone, a wallet app or WebKit: link taps, the one-action prompt inside wallet browsers, iOS tap 2, `pagehide` and clock skew, VoiceOver and TalkBack, the owner's old phone. None was run.
 
 ---
