@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   turbopack: { root: process.cwd() },
   poweredByHeader: false,
+  // Always defined, blank when unset: an undefined NEXT_PUBLIC_ variable is not a build-time constant, so the Reown
+  // import in lib/auth/wallet/relay.ts could not be dropped from the build (docs/auth/wallets.md, "Build gate").
+  env: { NEXT_PUBLIC_REOWN_PROJECT_ID: (process.env.NEXT_PUBLIC_REOWN_PROJECT_ID ?? "").trim() },
   allowedDevOrigins: ["127.0.0.1"],
   experimental: {
     inlineCss: true,

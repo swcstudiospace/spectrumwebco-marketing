@@ -5,17 +5,17 @@ milestone_name: Live Launch
 current_phase: 39
 current_phase_name: Production SMS Enablement
 status: paused
-stopped_at: Phases 48-52 (case study engine stage, case study reading layout, SEO/AEO, USSR stack product pages, mobile legibility and fit) complete and verified passed on 2026-10-26; code only, committed on feat/case-study-3d-redesign and awaiting the ship decision. Phase 47 complete 2026-10-18. Phases 38-42 still need the owner (live calls, SMS credentials, real phone); phase 38's spoken check is graded on the phase 40 call. Phase 44 stays human_needed. v2.2 stays open. No audit, complete, or cleanup.
-last_updated: "2026-10-26T23:30:08.837Z"
-last_activity: 2026-10-26
-last_activity_desc: Phases 48-52 executed and verified (case study engine and reading layout, SEO/AEO, USSR stack pages, mobile fit); position stays at the phase 39 owner checkpoint
-state_head: 1338ff1b1edd515207d7a8a6b1a2924d9908a916
+stopped_at: "Phases 53-57 (mobile sign-in) complete and verified; AID-06 partly demonstrated; next: ship decision with the owner"
+last_updated: "2026-10-29T05:35:30.328Z"
+last_activity: 2026-10-29
+last_activity_desc: Phases 53-57 executed and verified (mobile sign-in: foundations and harness, Google and X, wallets, text readiness, integration and docs); human_needed for devices, dashboards and owner decisions; position stays at the phase 39 owner checkpoint
+state_head: 07aa59ca748463ebafbb3f6949266ef78450d063
 progress:
-  total_phases: 20
-  completed_phases: 13
-  total_plans: 43
-  completed_plans: 35
-  percent: 65
+  total_phases: 25
+  completed_phases: 18
+  total_plans: 50
+  completed_plans: 42
+  percent: 72
 ---
 
 # Project State
@@ -32,9 +32,9 @@ See: .planning/PROJECT.md (updated 2026-10-13)
 Phase: 39 — Production SMS Enablement (next incomplete phase; it cannot run without the owner)
 Plan: 2 plans, both `autonomous: false`. Plan 01 resumes at task 1: the saved starting point predates the Twilio move and lists the old MOBILE_MESSAGE_* names, so production's commit and the three TWILIO_* names must be re-recorded first. Phase 38 is executed; its spoken check is graded on the phase 40 call
 Status: paused
-Last activity: 2026-10-26 — Phases 48-52 verified passed (code only); position returned to the phase 39 owner checkpoint
+Last activity: 2026-10-29 — Phases 53-57 verified (code complete, human_needed; AID-06 partly demonstrated); position stays at the phase 39 owner checkpoint
 
-Progress: [███████░░░] 65%
+Progress: [███████░░░] 72%
 
 ## Performance Metrics
 
@@ -277,8 +277,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-10-26T23:30:03.559Z
-Stopped at: Phases 48-52 (case study engine stage, case study reading layout, SEO/AEO, USSR stack product pages, mobile legibility and fit) complete and verified passed on 2026-10-26; code only, uncommitted until the ship decision. Phase 47 complete 2026-10-18. Phases 38-42 still need the owner (live calls, SMS credentials, real phone); phase 38's spoken check is graded on the phase 40 call. Phase 44 stays human_needed. v2.2 stays open. No audit, complete, or cleanup.
+Last session: 2026-10-29T05:35:28.640Z
+Stopped at: Phases 53-57 (mobile sign-in) complete and verified; AID-06 partly demonstrated; next: ship decision with the owner
 Resume with: the owner's phase 39 steps (Australian Twilio mobile, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`, inbound SMS webhook, production redeploy), then the agent re-checks names and the owner runs the real-phone proof (plan 39-02). Then the live session: phase 40 plan 01 task 2 (entry checklist, which needs Hindsight env, the full allocation and two email addresses), then plans 40-02 and 40-03, phase 41 plan 01 task 3 and plan 02, phase 42 plan 01 task 2 onward and plan 42-02. That session resumes `/gsd-verify-work 38`, `43`, `15`, `33`, `31`, `3`, `4`, `5`, `6`, `8`, `9`, `10` and the v2.1 checks `23`, `24`, `27` and `28`. No Tavus conversation, preview, text or email runs outside the owner's session. Phases 30-38 and 43 are executed; never re-plan them.
 
 ## Operator Next Steps

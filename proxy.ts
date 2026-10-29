@@ -13,10 +13,12 @@ export async function proxy(request: NextRequest) {
   const supabase = createServerClient(url, key, {
     cookies: {
       getAll: () => request.cookies.getAll(),
-      setAll: (list) => {
+      setAll: (list, headers) => {
         list.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
         list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        // A refresh writes a session cookie, so the response must not be cached (see @supabase/ssr SetAllCookies).
+        for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
       },
     },
   });

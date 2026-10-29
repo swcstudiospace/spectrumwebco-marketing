@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignIn } from "@/components/auth/SignIn";
+import { WalletLinks } from "@/components/auth/wallet/WalletList";
 import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
-import { authMethods } from "@/lib/auth-methods";
+import { parseLoginFailure } from "@/lib/auth/core/errors";
+import { authMethods } from "@/lib/auth/core/methods";
 import { auth } from "@/lib/content";
 import { safeNext } from "@/lib/http";
 import { pageMetadata } from "@/lib/seo";
@@ -26,8 +28,11 @@ const labels = [
 export default async function LoginPage(props: PageProps<"/login">) {
   const params = await props.searchParams;
   const next = safeNext(typeof params.next === "string" ? params.next : null);
+  const failure = parseLoginFailure(params);
   const user = await currentUser();
-  if (user) redirect(next);
+  // A refused sign-in (/auth/callback, /auth/confirm) lands here with an error: a visitor who is already signed in
+  // as someone else must be told the new attempt failed, not be sent on to the old account as if it had worked.
+  if (user && !failure) redirect(next);
   const methods = await authMethods();
 
   return (
@@ -36,16 +41,32 @@ export default async function LoginPage(props: PageProps<"/login">) {
         <p className="lede" data-hero-item>
           {auth.intro}
         </p>
+        <p className="auth-jump">
+          <a className="text-link" href="#sign-in">
+            {auth.jump}
+          </a>
+        </p>
       </IntroChapter>
 
-      <Chapter scene="signin" chapter="Sign in" wide>
+      <Chapter id="sign-in" scene="signin" chapter="Sign in" wide>
         <p className="eyebrow" data-reveal>
           {auth.signin.eyebrow}
         </p>
         <h2 className="chapter__title" data-split>
           {auth.signin.title}
         </h2>
-        <SignIn next={next} methods={methods} error={Boolean(params.error)} />
+        <SignIn
+          next={next}
+          methods={methods}
+          failure={failure ?? undefined}
+          openWallet={params.wallet === "1"}
+          walletLinks={(["ethereum", "solana"] as const).map((chain) => (
+            <section key={chain} className="auth__wallet-chain">
+              <h3>{auth.methods[chain]}</h3>
+              <WalletLinks chain={chain} next={next} />
+            </section>
+          ))}
+        />
       </Chapter>
 
       <Chapter scene="unlock" chapter={auth.unlock.eyebrow} dark={isDark("gate", "unlock")}>

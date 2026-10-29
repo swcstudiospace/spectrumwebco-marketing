@@ -176,7 +176,7 @@ export const terms: LegalDoc = {
 export const privacy: LegalDoc = {
   title: "Privacy Policy",
   eyebrow: "Legal",
-  updated: "1 October 2026",
+  updated: "28 October 2026",
   summary:
     "How Spectrum Web Co collects, uses, stores and protects personal information on spectrumweb.co, under the Privacy Act 1988 (Cth).",
   intro: [
@@ -267,7 +267,9 @@ export const privacy: LegalDoc = {
         "Google — sign-in with Google, and Gmail for inbox messages.",
         "X — sign-in with X.",
         "An SMS delivery provider — sends one-time sign-in codes to your mobile.",
+        "Cloudflare Turnstile — checks that a visitor isn’t a bot before a text code is sent, when that check is switched on. Based in the United States.",
         "GitHub — hosts our private repositories. If we grant you access, your GitHub username is added there.",
+        "WalletConnect (Reown) — if you choose “Other wallets”, connects your wallet app to the site, and receives your IP address and device details when you do. Based in the United States.",
         "Your chosen wallet — the Solana or Ethereum wallet software you pick and control, which has its own terms and policies.",
       ],
     },
@@ -275,7 +277,7 @@ export const privacy: LegalDoc = {
       id: "storage-outside-australia",
       title: "Storage outside Australia",
       body: [
-        "Our database is hosted in Sydney, but some of our providers are based overseas and may store or process personal information outside Australia — mainly in the United States. Vercel serves the site from a global network, so your visit may be handled in whichever region is closest to you. Resend and Tavus are based in the United States. Google, X, GitHub and SMS delivery providers operate in many countries, and the wallet software you choose may too.",
+        "Our database is hosted in Sydney, but some of our providers are based overseas and may store or process personal information outside Australia — mainly in the United States. Vercel serves the site from a global network, so your visit may be handled in whichever region is closest to you. Resend, Tavus, Cloudflare and Reown are based in the United States. Google, X, GitHub and SMS delivery providers operate in many countries, and the wallet software you choose may too.",
         "Before personal information goes overseas, we take reasonable steps to make sure the provider handles it consistently with the Australian Privacy Principles — by choosing established providers whose terms include privacy and security commitments, and by sharing only what they need. We remain accountable under the Privacy Act for how they handle personal information on our behalf.",
         "The laws in other countries may not protect personal information in the same way Australian law does. If you have questions about where your information is handled, email ove@spectrumweb.co.",
       ],

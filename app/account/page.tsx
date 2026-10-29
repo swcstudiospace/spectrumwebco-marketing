@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { GuideCard } from "@/components/GuideCard";
 import { MemberStudio } from "@/components/account/MemberStudio";
+import { SignOutForm } from "@/components/account/SignOutForm";
 import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
 import { account } from "@/lib/content";
 import { getGuides } from "@/lib/guides";
@@ -165,11 +166,11 @@ export default async function AccountPage() {
         <p className="body-copy" data-reveal>
           {account.session.body}
         </p>
-        <form action="/auth/signout" method="post" className="actions" data-reveal>
+        <SignOutForm className="actions">
           <button type="submit" className={isDark("console", "session") ? "btn btn--light" : "btn btn--secondary"}>
             <span className="btn__label">{account.session.signOut}</span>
           </button>
-        </form>
+        </SignOutForm>
       </Chapter>
       <Outro scene="session" />
     </SpinePage>

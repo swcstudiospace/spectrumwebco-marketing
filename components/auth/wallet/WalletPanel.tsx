@@ -1,0 +1,87 @@
+"use client";
+
+import { Component, useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { failure } from "@/lib/auth/core/errors";
+import type { AuthFlow } from "@/lib/auth/core/use-auth-flow";
+
+type PickerProps = { flow: AuthFlow; next: string; autoOpen?: boolean };
+type Loaded = { Picker: ComponentType<PickerProps> } | { error: unknown };
+
+// The whole picker (detection, adapters, Wallet Standard, styles) is its own chunk, fetched when the wallet key
+// is opened, so none of it is in the first JavaScript of /login. It needs the browser, so it never renders on the server.
+// A failed fetch is thrown into the boundary below instead of next/dynamic's own path: a rejected React.lazy is
+// cached for good, so "Try again" there could never fetch again. Here every attempt is a fresh import().
+function LoadedPicker(props: PickerProps) {
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  useEffect(() => {
+    let live = true;
+    import("./WalletPicker").then(
+      (mod) => live && setLoaded({ Picker: mod.WalletPicker }),
+      (error: unknown) => live && setLoaded({ error }),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!loaded) {
+    return (
+      <div className="auth__panel auth__panel--row">
+        <p className="auth__hint">Opening your wallet options…</p>
+      </div>
+    );
+  }
+  if ("error" in loaded) throw loaded.error;
+  return <loaded.Picker {...props} />;
+}
+
+// A picker that cannot load, or crashes, must not take the sign-in screen with it: Google, X and email stay usable.
+// The full message goes through the flow, so the screen's one status region announces it once.
+class WalletBoundary extends Component<{ onCatch: () => void; onRetry: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch() {
+    this.props.onCatch();
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="auth__panel auth__panel--row">
+        <p className="auth__hint">The wallet options didn’t load.</p>
+        <button
+          type="button"
+          className="btn btn--secondary"
+          onClick={() => {
+            this.props.onRetry();
+            this.setState({ failed: false });
+          }}
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+}
+
+// `autoOpen` is for the login page when the link came from a wallet app (?wallet=1): the sheet then waits for
+// detection and shows one "Continue with" action instead of the full list.
+export function WalletPanel({ flow, next, autoOpen = false }: PickerProps) {
+  const [attempt, setAttempt] = useState(0);
+  const { fail, reset } = flow;
+  return (
+    <WalletBoundary
+      onCatch={() => fail(failure("wallet_library_failed", "wallet"))}
+      onRetry={() => {
+        // A crash after a tap leaves the flow busy; a fresh attempt must be able to begin.
+        reset();
+        setAttempt((n) => n + 1);
+      }}
+    >
+      <LoadedPicker key={attempt} flow={flow} next={next} autoOpen={autoOpen} />
+    </WalletBoundary>
+  );
+}

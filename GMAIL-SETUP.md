@@ -129,23 +129,23 @@ registration — not a Supabase flag, not code.
    only covers the owner, and any other visitor stays blocked with an access
    error.
 2. **Supabase provider flag (the greyed-out "Soon" cause).** `authMethods()`
-   in `lib/auth-methods.ts` reads
+   in `lib/auth/core/methods.ts` reads
    `GET https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings` and maps `external.google` to
-   `methods.google`; the `keys` array in `SignIn` renders any method with
+   `methods.google`; the `keys` array in `components/auth/AuthKeys.tsx` renders any method with
    `on: false` as `disabled` + "Soon". So `methods.google === false` (provider
    off) is the expected greyed-out state — but `authMethods()` also yields
-   `false` when Supabase env vars are missing (`!supabaseReady` returns `NONE`,
-   every key greyed out, not just Google) or when the settings fetch fails
-   (catch / non-OK response falls back to email-only, so Google stays grey even
+   `false` when Supabase env vars are missing (it returns every method as
+   unavailable, every key greyed out, not just Google) or when the settings fetch fails
+   (a non-OK response or an error falls back to email-only, so Google stays grey even
    with the provider on). Rule out those two before touching the dashboard:
    (a) verify `NEXT_PUBLIC_SUPABASE_URL` (+ publishable key) are present in the
    deployed env; (b) `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"` (find the publishable key in Supabase Dashboard → Project Settings → API or Vercel env; same call `authMethods()` makes) and inspect `external.google`.
    Click-path when the flag really is off: Supabase Dashboard → select the
    project → **Authentication → Providers → Google → Enable**, paste the Google
-   Cloud OAuth client ID/secret, save. Sign-in uses
-   `signInWithOAuth({ provider: "google", ... redirectTo: callback() })`
-   (`oauth()` / `callback()` in `SignIn`) where `callback()` is
-   `` `${origin}/auth/callback` `` — the app routes `app/auth/callback/route.ts`,
+   Cloud OAuth client ID/secret, save. Sign-in starts at
+   `app/auth/start/[provider]/route.ts`, which calls
+   `signInWithOAuth({ provider: "google", ... })` on the server with the callback
+   `<origin>/auth/callback` — the app routes `app/auth/callback/route.ts`,
    `app/auth/confirm/route.ts`, and `app/auth/signout/route.ts` all exist.
 3. **Supabase redirect allowlist: register every sign-in origin.** In Supabase Dashboard →
    **Authentication → URL Configuration**, keep Site URL
@@ -161,21 +161,22 @@ registration — not a Supabase flag, not code.
    Never register `spectrumweb.co/api/auth/google/callback` — grep over the repo
    confirms no `/api/auth/google/callback` route exists anywhere.
 4. **X / SMS / Web3 need no custom provider code either.** All three already
-   flow through Supabase Auth in `components/auth/SignIn.tsx`: the X key calls
-   `oauth("x")` → `signInWithOAuth({ provider: "x", ... })`, the phone panels
-   call `signInWithOtp({ phone })` / `verifyOtp({ ..., type: "sms" })`, and the
-   wallet buttons call `signInWithWeb3` with `chain: "solana"` / `chain:
+   flow through Supabase Auth: the X key goes through `/auth/start/x`
+   (`signInWithOAuth({ provider: "x", ... })` on the server), the phone panel
+   (`components/auth/phone/PhonePanel.tsx`) calls
+   `signInWithOtp({ phone })` / `verifyOtp({ ..., type: "sms" })`, and the
+   wallet flows (`lib/auth/wallet/`) call `signInWithWeb3` with `chain: "solana"` / `chain:
    "ethereum"` (per the installed `@supabase/supabase-js` `2.117.2`). What
    remains is dashboard config only — Supabase Dashboard →
    **Authentication → Providers → X** (OAuth 2.0 client ID/secret), →
-   **Providers → Phone** (enable + Twilio SID/token/sender; set the SMS
-   template), → **Providers → Web3** (Solana AND Ethereum toggles — enable
+   **Hooks → Send SMS hook** and **Providers → Phone** (the order is in
+   `AUTH-SETUP.md` §2), → **Providers → Web3** (Solana AND Ethereum toggles — enable
    each chain offered, since the wallet panel offers both and a user picking
-   the disabled chain hits a sign-in failure) — unknown Web3 settings state
-   renders the wallet key unavailable ("Soon"): `authMethods()` in
-   `lib/auth-methods.ts` returns `wallet: web3Known ? web3 : false`, so the flag is exact
-   only when the dashboard Web3 toggles expose `web3*` keys in settings; confirm a Web3
-   provider toggle is actually on in the dashboard rather than trusting a lit key. Verify each with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"` and inspect the `external` flags (`x`/`twitter`, `phone`, `web3*`).
+   the disabled chain hits a sign-in failure) — when settings list `web3*` keys,
+   `authMethods()` in `lib/auth/core/methods.ts` lights the wallet key if any is
+   true; when they list none it asks one probe of the web3 token endpoint, so
+   confirm a Web3 provider toggle is actually on in the dashboard rather than trusting
+   a lit key. Verify each with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"` and inspect the `external` flags (`x`/`twitter`, `phone`, `web3*`).
 5. **`GOOGLE_REFRESH_TOKEN` (§2) is unrelated to user sign-in.** It is the
    service OAuth grant for server-side Calendar/Gmail access (`lib/google.ts`,
    `lib/gmail.ts` use the `refresh_token` grant; GMAIL-SETUP §2 mints it via

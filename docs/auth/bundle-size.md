@@ -1,0 +1,98 @@
+# Login route JavaScript: before and after the mobile sign-in upgrade
+
+What a phone downloads, as script, to open `/login`. Measured on 2026-10-28 with `scripts/auth-bundle-size.mjs`.
+
+## Method
+
+Next 16 no longer prints a "First Load JS" column (`node_modules/next/dist/docs/01-app/02-guides/upgrading/version-16.md`, the line that removes the `size` and `First Load JS` columns), so `next build` output cannot be compared. The script instead asks a running `next start` for `/login` with a mobile user agent, collects every `<script src>` and every `<link rel="preload|modulepreload" as="script">` in the HTML, downloads each same-origin file uncompressed and reports raw bytes and `gzip -9` bytes. Inline `self.__next_f` payload scripts are not counted (they are part of the HTML, whose gzip size is recorded separately). Lazy chunks do not appear in a page's HTML, so they are not first load by design.
+
+Both builds are keyless: no `.env*` file in the snapshot, `CONVEX_DEPLOY_KEY=""`, no Supabase variables. A keyless build renders `/login` with every key inert, but the sign-in code is a static import of the page, so the downloaded script is the same as a configured build's. The `walletconnect` and Reown checks look at the served files themselves, not the build output.
+
+Commands (both from a private copy of the tree, one build at a time, `nice -n 10`):
+
+```bash
+# before: the committed origin/main
+git archive 914669a | tar -x -C /tmp/swc-57base && cp -al node_modules /tmp/swc-57base/node_modules
+cd /tmp/swc-57base && CONVEX_DEPLOY_KEY="" npx next build && npx next start -p 3550
+node scripts/auth-bundle-size.mjs --base http://127.0.0.1:3550 --route /login --label before-914669a --out /tmp/swc-57-bundle-before.json
+
+# after: the working tree (rsync without node_modules, .next, .git and .env*, then cp -al node_modules)
+cd /tmp/swc-perf && CONVEX_DEPLOY_KEY="" npx next build && npx next start --port 3560
+node scripts/auth-bundle-size.mjs --base http://127.0.0.1:3560 --route /login --label after-perf \
+  --forbid "w3m-modal,w3m_,wc@2,walletconnect.org,walletconnect.com,eip155:1" --out /tmp/swc-perf-after.json
+
+node scripts/auth-bundle-size.mjs --compare /tmp/swc-57-bundle-before.json /tmp/swc-perf-after.json
+```
+
+The `--forbid` list holds markers of the library's own code and constants only. The words `reown`, `appkit` and `walletconnect` are not in it because the relay disclosure and licence links (`relayCopy` and `licences` in `lib/auth/wallet/messages.ts`) are first-load text and would fail the check without the library being there (see "Forbidden libraries").
+
+Same machine (a shared Linux host under heavy load; byte counts do not depend on load), Node v24.18.0, Next 16.3.6 (Turbopack).
+
+- **Before:** origin/main `914669a` (the merged 3D work, before any of the sign-in changes).
+- **After:** branch `feat/auth-mobile-login` at `da4e80c` plus the uncommitted working tree of the same day: the Supabase client and the pending-flow validator made lighter (see "What was done"). Re-measure from the committed tree when the branch is final.
+- **Before the size work** (the same branch at `2f6cd82`, measured earlier the same day): 13 scripts, 333,087 B gzip. Kept below as the starting point.
+
+## Result
+
+| | scripts | gzip | raw | HTML gzip |
+|---|---:|---:|---:|---:|
+| before (`914669a`) | 11 | 267,242 B (261.0 KiB) | 909,035 B (887.7 KiB) | 63,420 B |
+| branch before the size work (`2f6cd82`) | 13 | 333,087 B (325.3 KiB) | 1,180,450 B (1,152.8 KiB) | 67,555 B |
+| after the size work | 12 | 211,594 B (206.6 KiB) | 684,877 B (668.8 KiB) | 67,566 B |
+| change against `914669a` | +1 | -55,648 B (-54.3 KiB, -20.8%) | -224,158 B (-218.9 KiB) | +4,146 B |
+
+The goal was the `914669a` figure plus 5 % (at most 280,600 B); the first load is now 20.8 % smaller than `914669a`, because the Supabase client, which `914669a`'s old sign-in also carried in its first load, now loads on demand. Chunk names are content hashes and differ between builds, so only totals and chunk identity by size are comparable.
+
+### What was done
+
+Both levers went into one build (a build takes a quarter of an hour on this host), so the gain per lever is not two separate Next measurements:
+
+1. **Supabase browser client loaded on demand.** `components/auth/EmailPanel.tsx` and `components/auth/phone/PhonePanel.tsx` no longer import `lib/supabase/browser`; they `await loadBrowserSupabase()` (`lib/supabase/load-browser.ts`, a memoised dynamic import that forgets a failed chunk fetch) when a form is submitted, inside the same `try` as before, so a chunk that fails to load maps to `network`, `offline` or `unexpected` through the existing error tables. Opening either panel calls `preloadBrowserSupabase()`, which fetches the chunk (without constructing a client) so it is normally cached before the first tap. The wallet picker and relay import the client statically, but they are already outside the first load. Measured: the chunk that held the client was 119,496 B gzip and is gone from the first load; the client now sits in one on-demand chunk of 60,371 B gzip (235,827 B raw). The first load contains none of `GoTrueClient`, `createBrowserClient`, `@supabase` or `$ZodType` (checked with `--forbid`; the only hit is the method name `signInWithOtp` in the screen chunk, which is the call site).
+2. **`zod/mini` replaced in `lib/auth/core/pending.ts`** by a hand-written validator of the same strictness (schema version, flow id shape, method, phase, safe-integer times with the ten-minute TTL, `returnTo` equal to `safeReturnPath`, `data` limited to `chain`, `wallet`, `step`, `provider` and `attempt` with boolean, integer 0 to 1000 or short lowercase word values, unknown keys rejected, an invalid record removed). It builds a fresh record, so a caller cannot change what was validated. Standalone esbuild bundle of the module: 8,477 B gzip before, 1,467 B after (about 7.0 KB saved; an estimate, as the build measured both levers together). Zod stays on the server (`app/api/auth/event/route.ts`).
+3. Not needed: loading the panels with `next/dynamic`.
+
+### Per file, after (the whole first load)
+
+| gzip | raw | file | what it is |
+|---:|---:|---|---|
+| 71,470 | 229,156 | `1egb1spimjjlr.js` | React and Next runtime (same size as before) |
+| 43,874 | 161,257 | `3xcrwef6_9f6-.js` | unchanged |
+| 39,520 | 112,594 | `0cz1d0mv5g_q7.js` | unchanged |
+| 14,091 | 43,605 | `0pdrbqlnob_qi.js` | the sign-in screen (keys, panels, status, support details, phone panel, flow state); was 16,129 B |
+| 14,053 | 45,610 | `2sn3aaojgswe4.js` | was 13,925 gzip |
+| 9,296 | 27,611 | `1fny3oyvhqrnj.js` | unchanged |
+| 8,810 | 33,395 | `0eo1cde-rr3bs.js` | unchanged |
+| 4,302 | 10,946 | `turbopack-1whdml0uo6uu3.js` | runtime |
+| 3,653 | 14,377 | `3fntmmi971322.js` | unchanged |
+| 1,969 | 5,364 | `310vm2bl3xxpt.js` | small |
+| 302 + 254 | 549 + 413 | two tiny files | |
+
+### Forbidden libraries
+
+`--forbid` over the 12 first-load scripts, by their URLs and their contents: `w3m_`, `wc@2`, `@walletconnect`, `walletconnect.org`, `walletconnect.com` and `@reown` are absent. The wallet relay (Reown AppKit) is not in the first load.
+
+The bare words `reown` and `appkit` do match the screen chunk, and so do `walletconnect` and `Reown AppKit` in general: they are text, not the library. The wallet messages module (`lib/auth/wallet/messages.ts`, whose error messages `lib/auth/core/errors.ts` imports, so the bundler keeps it in the first load) carries the relay disclosure: "Connects through WalletConnect, a third-party service." (`relayCopy`) and the licence links (`licences`: the labels "Reown AppKit" and "WalletConnect" and their `/licenses/*.md` paths). Use the library's own constants listed above as the check, not the bare words.
+
+### Loaded on demand (not in the first load)
+
+Chunks outside the first-load set, classified by the strings they contain (the build does not name them). The Supabase chunk downloads when the email or text panel opens (or on the first submit if the preload has not finished) and when the wallet picker loads; the picker chunks only after a tap on the wallet key, and the relay ones only after "Other wallets":
+
+| gzip | raw | contains |
+|---:|---:|---|
+| 154,006 | 521,393 | wallet picker and AppKit |
+| 60,371 | 235,827 | Supabase auth client |
+| 43,922 | 154,999 | wallet picker and AppKit |
+| 35,719 | 175,720 | AppKit |
+| 27,111 | 112,908 | AppKit |
+
+More AppKit chunks of 2 to 22 KB gzip follow; they are unchanged by this work.
+
+The Cloudflare Turnstile widget is not a chunk: `components/auth/phone/TurnstileWidget.tsx` adds Cloudflare's own script at run time, and only when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set.
+
+## Why the first load had grown
+
+At `2f6cd82` the first load was 64.3 KiB gzip larger than `914669a`. Measured: the chunk that holds the Supabase client grew by 49,374 B gzip (70,122 to 119,496) and a new 16,129 B chunk held the sign-in screen. Part of the growth inside the client chunk was `zod/mini` through `lib/auth/core/pending.ts` (`$ZodType` was absent before the upgrade). Zod is no longer on the client at all, and the client itself is no longer in the first load.
+
+## Smoke check of the lazy client
+
+A configured (fake Supabase) build of the same tree passed `e2e/auth-sweep.spec.ts` "email: a rate limit lands on the panel with its support details, and a retry succeeds" at desktop and 390 px, and at 320 px when run on its own (its first attempt at 320 px timed out waiting for the panel on the loaded host). `e2e/auth-phone.spec.ts` passed 13 of 14; the one failure was a tap on the text key blocked by the stage's `.veil` overlay before the panel opened, so before any Supabase call. This confirms the on-demand client sends the code request, verifies a code and recovers after a rate limit. It does not measure anything on a real phone.

@@ -1,0 +1,215 @@
+/* Screen-level rules for the sign-in module: safe areas, touch and text sizes, the support panel, reduced motion.
+   Lane CSS stays in its own directory; nothing here changes app/members.css or app/globals.css. The insets resolve
+   to 0 until a page opts into viewport-fit=cover, which the site does not do today. */
+
+.auth {
+  padding-left: max(0px, env(safe-area-inset-left));
+  padding-right: max(0px, env(safe-area-inset-right));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.auth .auth-key,
+.auth .auth__trouble,
+.auth .auth__support summary,
+.auth .auth__support-copy {
+  min-height: 44px;
+}
+
+/* A button reset: .text-link only draws the underline, so the native bevel and grey face would show. The padding
+   keeps the 44px target while the underline stays under the text (origin: content-box). */
+.auth .auth__trouble {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-width: 44px;
+  padding: 10px 0;
+  border: 0;
+  background-color: transparent;
+  background-origin: content-box;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* No double-tap zoom on a key or button: a second tap is a second tap, not a zoom. */
+.auth .auth-key,
+.auth .auth__trouble,
+.auth .btn {
+  touch-action: manipulation;
+}
+
+/* Disabled keys fade their emblem, label and frame, not the "Soon" chip, which keeps its full muted colour (6:1). */
+.auth .auth-key:disabled {
+  opacity: 1;
+}
+
+.auth .auth-key:disabled::before,
+.auth .auth-key:disabled::after,
+.auth .auth-key:disabled .auth-key__emblem,
+.auth .auth-key:disabled .auth-key__label {
+  opacity: 0.5;
+}
+
+/* The input outline is a control boundary, so it needs 3:1 against white (WCAG 1.4.11); lilac-200 was 1.4:1.
+   :not(:focus) keeps the focus ring rules winning. */
+.auth .field__input:not(:focus) {
+  border-color: var(--violet-400);
+}
+
+/* Terms and Privacy sit inside a sentence; the padding makes each a usable tap target. */
+.auth .auth__terms .text-link,
+.auth-jump .text-link {
+  display: inline-block;
+  padding: 12px 0;
+  background-origin: content-box;
+}
+
+.auth-jump {
+  margin: 8px 0 0;
+}
+
+/* The decorative HUD pill rides over the wallet list and the keyboard. Where :has() is missing the rule is
+   dropped and the pill stays: harmless. */
+body:has(.auth) .hud {
+  display: none;
+}
+
+/* Shown by the server HTML until the page's scripts start: what is inert, and what still works. */
+.auth__pending {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px dashed rgb(var(--neon-rgb) / 0.5);
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.85);
+  color: var(--violet-800);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* 16px stops iOS Safari zooming the page when an input takes focus. */
+.auth .field__input {
+  font-size: 16px;
+}
+
+.auth__ref {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.auth__ref code,
+.auth__support code {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.auth__support {
+  display: grid;
+  gap: 10px;
+  padding: 0 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.85);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.auth__support summary {
+  display: flex;
+  align-items: center;
+  margin: 0 -14px;
+  padding: 0 14px;
+  color: var(--violet-700);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth__support summary:focus-visible,
+.auth__support-copy:focus-visible,
+.auth .auth__trouble:focus-visible {
+  outline: 2px solid var(--violet-700);
+  outline-offset: 2px;
+}
+
+.auth__support-list {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 14px;
+  margin: 0;
+}
+
+.auth__support-list dt {
+  color: var(--muted);
+}
+
+.auth__support-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.auth__support-copy {
+  justify-self: start;
+}
+
+.auth__support-note {
+  margin: 0;
+  color: var(--violet-800);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth .auth-key,
+  .auth .auth-key:hover:not(:disabled),
+  .auth .auth-key.is-open {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* Server-rendered open-in-wallet links: shown only until the page hydrates, for a phone whose scripts never start. */
+.auth__wallet-links {
+  padding: 0 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.85);
+  color: var(--ink);
+}
+
+.auth__wallet-links summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 -14px;
+  padding: 0 14px;
+  color: var(--violet-700);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* The summary is display:flex, which drops the native marker, so the chevron is drawn. */
+.auth__wallet-links summary::after,
+.auth__support summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.auth__wallet-links[open] > summary::after,
+.auth__support[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+.auth__wallet-links summary:focus-visible {
+  outline: 2px solid var(--violet-700);
+  outline-offset: 2px;
+}
+
+.auth__wallet-chain h3 {
+  margin: 12px 0 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
