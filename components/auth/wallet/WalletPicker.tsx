@@ -15,6 +15,7 @@ import {
   DETECT_GRACE_MS,
   initialWalletState,
   isBusyStep,
+  mayGiveUpOnUnmount,
   persistStep,
   readPending,
   reduceWallet,
@@ -166,6 +167,8 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
   const runRef = useRef(0);
   const resumedRef = useRef(false);
   const chosenRef = useRef(false);
+  // Set the moment the signed message goes to Supabase, synchronously: the unmount decision cannot wait for a render.
+  const verifyingRef = useRef(false);
   const flowRef = useRef(flow);
   useEffect(() => {
     flowRef.current = flow;
@@ -182,6 +185,7 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
         dispatch({ type: "sign_started" });
         return;
       case "verifying":
+        verifyingRef.current = true;
         dispatch({ type: "signed" });
         return;
       case "verified":
@@ -307,11 +311,12 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
 
   // The picker is unmounted when its panel closes or another panel replaces it ("Trouble signing in?"). An attempt
   // still waiting on a wallet that never answers would leave the shared flow busy, and with it every other key,
-  // for good: leaving the panel gives the attempt up like Cancel does. A finished attempt (success) navigates away.
+  // for good: leaving the panel gives the attempt up like Cancel does. Once the signature is on its way to Supabase
+  // the run is left alone: it may still save a session, and it navigates or fails the shared flow by itself.
   useEffect(
     () => () => {
       const { busy: flowBusy, state: flowState } = flowRef.current;
-      if (flowBusy && flowState.method === "wallet" && flowState.phase !== "success") giveUp();
+      if (mayGiveUpOnUnmount({ verifying: verifyingRef.current, flow: { busy: flowBusy, method: flowState.method, phase: flowState.phase } })) giveUp();
     },
     [giveUp],
   );
@@ -323,6 +328,7 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
     }
     if (!flow.begin("wallet")) return;
     runRef.current += 1;
+    verifyingRef.current = false;
     const run = runRef.current;
     setLabel(wallet.name);
     dispatch({ type: "chain", chain: wallet.chain, count: wallets.filter((w) => w.chain === wallet.chain).length });
@@ -349,6 +355,7 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
               dispatch({ type: "connected" });
             } else if (next === "verifying") {
               step = "verifying";
+              verifyingRef.current = true;
               dispatch({ type: "signed" });
             }
           },
@@ -367,6 +374,7 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
             alive();
             if (next === "verifying") {
               step = "verifying";
+              verifyingRef.current = true;
               dispatch({ type: "signed" });
             }
           },
@@ -408,6 +416,7 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
     }
     if (!flow.begin("wallet")) return;
     runRef.current += 1;
+    verifyingRef.current = false;
     setLabel("your wallet");
     setRelayOn(true);
     dispatch({ type: "chain", chain: "ethereum", count: wallets.filter((wallet) => wallet.chain === "ethereum").length });

@@ -1,6 +1,6 @@
 import type { AuthErrorCode } from "../core/errors";
 import { clearPending, defaultStorage, loadPending, newPending, PENDING_KEY, savePending, type PendingDeps, type PendingFlow } from "../core/pending";
-import type { AuthFlowPhase } from "../core/types";
+import type { AuthFlowPhase, AuthMethod } from "../core/types";
 import type { Chain } from "./links";
 
 // "ready" is the relay's pause between its two taps: connected, message prepared, waiting for the visitor to tap Sign in.
@@ -71,6 +71,15 @@ const CHOOSABLE: readonly WalletStep[] = ["nothing", "choose", "failed", "resumi
 
 export function isBusyStep(step: WalletStep): boolean {
   return BUSY.includes(step);
+}
+
+// What leaving the panel does to an attempt that is still running. Giving up is only safe while nothing can
+// create a session: once the signature is posted to Supabase (`verifying`) the grant is in flight and may still
+// save one, so the run is left to finish and act on its own result (navigate, or fail the shared flow). The shared
+// flow is the second witness: only a wallet attempt that is busy and not already succeeded is ours to give up.
+export function mayGiveUpOnUnmount(input: { verifying: boolean; flow: { busy: boolean; method?: AuthMethod; phase: AuthFlowPhase } }): boolean {
+  const { verifying, flow } = input;
+  return flow.busy && flow.method === "wallet" && flow.phase !== "success" && !verifying;
 }
 
 function home(state: WalletState): WalletStep {

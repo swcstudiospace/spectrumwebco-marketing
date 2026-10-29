@@ -289,6 +289,78 @@ describe("relay session", () => {
       await session.start();
       expect(types()).toEqual(["connecting", "ready", "connecting", "ready"]);
     });
+
+    // The signature is already with Supabase: the grant can still create a session, so a cancel (the picker
+    // unmounting, a stray tap) must not drop the verdict the page acts on.
+    describe("once the signature is being verified", () => {
+      function pendingGrant(relay: Relay, outcome: { error: unknown }) {
+        const grant = deferred<{ error: unknown }>();
+        const events: RelayEvent[] = [];
+        const session = createRelaySession({
+          load: () => Promise.resolve(relay),
+          client: { auth: { signInWithWeb3: () => grant.promise } },
+          origin: ORIGIN,
+          statement: "Sign in to Spectrum Web Co.",
+          emit: (event) => events.push(event),
+        });
+        return { session, grant, release: () => grant.resolve(outcome), types: () => events.map((event) => event.type) };
+      }
+
+      it("still reports the verified sign-in after a cancel", async () => {
+        const { relay } = fakeRelay();
+        const { session, release, types } = pendingGrant(relay, { error: null });
+        await session.start();
+        session.sign();
+        await settle();
+        expect(types()).toEqual(["connecting", "ready", "signing", "verifying"]);
+        await session.cancel();
+        release();
+        await settle();
+        expect(types()).toEqual(["connecting", "ready", "signing", "verifying", "verified"]);
+        expect(relay.clearCalls).toBe(1);
+      });
+
+      it("still reports a refused grant after a cancel", async () => {
+        const { relay } = fakeRelay();
+        const { session, release, types } = pendingGrant(relay, { error: Object.assign(new Error("refused"), { status: 400, code: "validation_failed" }) });
+        await session.start();
+        session.sign();
+        await settle();
+        await session.cancel();
+        release();
+        await settle();
+        expect(types()).toEqual(["connecting", "ready", "signing", "verifying", "failed"]);
+      });
+
+      it("still reports the verified sign-in when the cancel lands during the clear that follows it", async () => {
+        const gate = deferred<void>();
+        const { relay } = fakeRelay();
+        relay.clear = vi.fn(() => gate.promise);
+        const { session, types } = setup(relay);
+        await session.start();
+        session.sign();
+        await settle();
+        expect(types()).toEqual(["connecting", "ready", "signing", "verifying"]);
+        await session.cancel();
+        gate.resolve();
+        await settle();
+        expect(types()).toEqual(["connecting", "ready", "signing", "verifying", "verified"]);
+      });
+
+      it("still stops a run that is only waiting for the wallet's signature, before Supabase sees anything", async () => {
+        const signature = deferred<unknown>();
+        const { relay } = fakeRelay({ request: () => signature.promise });
+        const { session, grants, types } = setup(relay);
+        await session.start();
+        session.sign();
+        await settle();
+        await session.cancel();
+        signature.resolve(SIGNATURE);
+        await settle();
+        expect(grants).toEqual([]);
+        expect(types()).toEqual(["connecting", "ready", "signing"]);
+      });
+    });
   });
 
   describe("cleanup and retries on one shared connector", () => {

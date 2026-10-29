@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { newPending, PENDING_KEY, PENDING_TTL_MS, savePending, type StorageLike } from "../core/pending";
+import type { AuthFlowPhase, AuthMethod } from "../core/types";
 import {
   APP_DIDNT_OPEN_MS,
   appDidntOpen,
@@ -9,6 +10,7 @@ import {
   isBusyStep,
   persistStep,
   readPending,
+  mayGiveUpOnUnmount,
   relayListOpen,
   reduceWallet,
   resumeFrom,
@@ -192,6 +194,29 @@ describe("relayListOpen", () => {
     expect(relayListOpen(true, "connecting")).toBe(true);
     for (const step of STEPS.filter((s) => s !== "connecting")) expect(relayListOpen(true, step), step).toBe(false);
     for (const step of STEPS) expect(relayListOpen(false, step), step).toBe(false);
+  });
+});
+
+describe("mayGiveUpOnUnmount", () => {
+  const PHASES: readonly AuthFlowPhase[] = ["idle", "initiating", "handoff", "returning", "success", "cancelled", "timeout", "offline", "rate_limited", "not_configured", "unsupported_env", "unexpected"];
+  const METHODS: readonly AuthMethod[] = ["google", "x", "email", "phone", "wallet", "recovery"];
+
+  it("gives up a busy wallet attempt that has not posted its signature, in every phase but success", () => {
+    for (const phase of PHASES) {
+      expect(mayGiveUpOnUnmount({ verifying: false, flow: { busy: true, method: "wallet", phase } }), phase).toBe(phase !== "success");
+    }
+  });
+
+  it("never touches an attempt whose signature is already with Supabase: that run finishes by itself", () => {
+    for (const phase of PHASES) expect(mayGiveUpOnUnmount({ verifying: true, flow: { busy: true, method: "wallet", phase } }), phase).toBe(false);
+  });
+
+  it("leaves a flow that is idle, or running another method, alone", () => {
+    for (const verifying of [false, true]) {
+      expect(mayGiveUpOnUnmount({ verifying, flow: { busy: false, method: "wallet", phase: "initiating" } })).toBe(false);
+      expect(mayGiveUpOnUnmount({ verifying, flow: { busy: true, phase: "initiating" } })).toBe(false);
+      for (const method of METHODS.filter((m) => m !== "wallet")) expect(mayGiveUpOnUnmount({ verifying, flow: { busy: true, method, phase: "initiating" } }), method).toBe(false);
+    }
   });
 });
 

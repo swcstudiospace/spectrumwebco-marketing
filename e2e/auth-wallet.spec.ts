@@ -451,6 +451,43 @@ for (const profile of PROFILES) {
       await expect(page.getByRole("button", { name: "Send recovery link" })).toBeEnabled();
     });
 
+    // The grant is already on its way to Supabase, so it may still save a session: leaving the panel must not cancel it.
+    test("leaving the wallet panel while the signature is being verified still signs in", async ({ page }) => {
+      await installEthereum(page, { flags: { isMetaMask: true } });
+      await stubAccount(page);
+      await fake.config({ overrides: { "POST /auth/v1/token": { delayMs: 8_000, once: true } } });
+      await openWallets(page);
+      await expectSheet(page);
+      await press(walletButton(page, "metamask"), page);
+      await grant();
+      await page.keyboard.press("Escape");
+      await expect(sheet(page)).toHaveCount(0);
+      await press(page.getByRole("button", { name: "Trouble signing in?" }), page);
+      await expect(page.locator("#auth-recovery-email")).toBeVisible();
+      // Still waiting on Supabase: the keys stay locked and the run is not given up.
+      await expect(key(page, "email")).toBeDisabled();
+      await expect(page).toHaveURL(/\/account$/, { timeout: WAIT_TIMEOUT });
+      const cookies = await page.context().cookies();
+      expect(cookies.some((cookie) => /-auth-token(\.\d+)?$/.test(cookie.name)), "the session cookie is saved").toBe(true);
+    });
+
+    test("leaving the wallet panel while the signature is being verified, a refused grant still unlocks every method with a message", async ({ page }) => {
+      await installEthereum(page, { flags: { isMetaMask: true } });
+      await fake.config({ overrides: { "POST /auth/v1/token": { status: 400, body: { code: 400, error_code: "validation_failed", msg: "Invalid message" }, delayMs: 4_000, once: true } } });
+      await openWallets(page);
+      await expectSheet(page);
+      await press(walletButton(page, "metamask"), page);
+      await grant();
+      await page.keyboard.press("Escape");
+      await expect(sheet(page)).toHaveCount(0);
+      await press(page.getByRole("button", { name: "Trouble signing in?" }), page);
+      await expect(key(page, "email")).toBeDisabled();
+      await expect(page.locator("p.auth__status--error")).toBeVisible({ timeout: WAIT_TIMEOUT });
+      await expect(key(page, "email")).toBeEnabled();
+      await expect(key(page, "google")).not.toHaveAttribute("aria-disabled", "true");
+      expect((await page.context().cookies()).some((cookie) => /-auth-token(\.\d+)?$/.test(cookie.name))).toBe(false);
+    });
+
     test("a wallet with a request already open says so and offers a way on", async ({ page }) => {
       await installEthereum(page, { flags: { isMetaMask: true }, reject: { eth_requestAccounts: -32002 } });
       await openWallets(page);

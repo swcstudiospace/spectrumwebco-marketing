@@ -61,7 +61,8 @@ export function createRelaySession(deps: RelaySessionDeps): RelaySession {
   let relay: Relay | null = null;
   let prepared: PreparedSiwe | null = null;
   let account: { address: string; chainId: number } | null = null;
-  let stage: "idle" | "starting" | "ready" | "signing" | "verifying" = "idle";
+  // "finishing" is the clear of a session that has already verified: like "verifying", nothing may cancel it.
+  let stage: "idle" | "starting" | "ready" | "signing" | "verifying" | "finishing" = "idle";
 
   // Every clear runs after the one before it, and a new attempt waits for the whole chain: the loader hands every
   // attempt the same connector, so a clear that is still closing the list or removing storage would otherwise
@@ -155,14 +156,13 @@ export function createRelaySession(deps: RelaySessionDeps): RelaySession {
       stage = "verifying";
       deps.emit({ type: "verifying" });
       const { error } = await verifyEvm(deps.client, message.message, signed);
-      if (stale(token)) return;
       if (error) throw error;
-      stage = "idle";
+      stage = "finishing";
       relay = null;
       prepared = null;
       account = null;
       await scheduleClear(active);
-      if (stale(token)) return;
+      stage = "idle";
       deps.emit({ type: "verified" });
     } catch (thrown) {
       fail(token, thrown, step);
@@ -181,6 +181,9 @@ export function createRelaySession(deps: RelaySessionDeps): RelaySession {
   }
 
   async function cancel() {
+    // Once the signature is posted the grant can still create a session, so the run is not cancellable: it finishes
+    // and reports, and the picker acts on that even if it has been unmounted meanwhile.
+    if (stage === "verifying" || stage === "finishing") return;
     run += 1;
     const target = relay;
     stage = "idle";

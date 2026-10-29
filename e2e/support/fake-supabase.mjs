@@ -17,7 +17,7 @@
 //       GET  /__control/profiles the in-memory site_profiles rows
 // PostgREST: GET|POST /rest/v1/site_profiles (eq filter, on_conflict + Prefer resolution=ignore-duplicates: only inserted rows come back),
 //       GET /rest/v1/site_repo_requests (always empty). Enough for the account page and ensureMember.
-// An Override { status, body, headers?, once?, delayMs? } beats the real handler for its "METHOD /path".
+// An Override { status, body, headers?, once?, delayMs? } beats the real handler for its "METHOD /path"; { delayMs } alone (no status, body or headers) only holds the real handler's answer back.
 
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
@@ -316,7 +316,8 @@ const server = createServer(async (req, res) => {
     if (override.once) state.overrides.delete(key);
     // Holds the answer back, so a spec can look at the page while the request is in flight.
     if (override.delayMs) await new Promise((resolve) => setTimeout(resolve, override.delayMs));
-    return send(res, override.status ?? 200, override.body, override.headers);
+    // A delay on its own only slows the real handler: the answer is still the one the fake would have given.
+    if (override.status !== undefined || override.body !== undefined || override.headers !== undefined || !route) return send(res, override.status ?? 200, override.body, override.headers);
   }
   if (!route) return send(res, 404, fail(404, "not_found", `No fake for ${key}`).body);
   const out = route(req, url, body);
