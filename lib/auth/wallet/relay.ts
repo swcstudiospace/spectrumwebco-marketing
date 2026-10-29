@@ -21,9 +21,15 @@ export type RelayAccount = { address: string; chainId: number };
 export type Attempt = { cancelled: () => boolean };
 
 export type Relay = {
-  // The account of a session that is already stored (a return from the wallet app, or a reload), else null. Null
-  // while a clear is running too (the session in the library's store is then the one being dropped), and while a
-  // connect that was given up still waits for its wallet (a stored session is then that connect's late approval).
+  // Two questions about the stored session, which differ in what a connect that was given up may mean for them.
+  // held(): does the session the library has stored exist right now? It is what an attempt asks about a connection it
+  // already has (the visitor came back from the wallet app): null when the library has none, and while a clear is
+  // running or queued (the stored session is then the one being dropped). Another attempt's connect that is still
+  // waiting for its wallet does not change the answer: that connect is not what this attempt holds.
+  held: () => RelayAccount | null;
+  // restored(): may a new attempt take over the stored session instead of opening the wallet list? Stricter: while a
+  // connect that was given up still waits for its wallet, whatever is stored may be that connect's late approval, which
+  // the visitor refused, so nothing is adopted. Otherwise it is held().
   restored: () => RelayAccount | null;
   // Resolves once no clear is running or queued. Every Relay wraps the one connector of the page, so a new attempt
   // waits here before it takes ownership of anything. connect() waits as well: a clear queued after this is not missed.
@@ -175,11 +181,12 @@ function relayOf(connector: ConnectorLike, deps: ClearDeps): Relay {
   const relay: Relay = {
     // provider.session is only set by connect() and at init; a session the wallet approved while this page was
     // away lands in the sign client's store, so that is read as well (newest first).
-    restored: () => {
-      if (clears > 0 || pending.some((attempt) => attempt.cancelled())) return null;
+    held: () => {
+      if (clears > 0) return null;
       const stored = connector.provider.client.session.getAll();
       return accountOf(connector.provider.session) ?? accountOf(stored[stored.length - 1]);
     },
+    restored: () => (pending.some((attempt) => attempt.cancelled()) ? null : relay.held()),
     idle,
     connect: async (attempt) => {
       // No gap between the last wait, the check and the call: a clear queued meanwhile would otherwise be missed, and

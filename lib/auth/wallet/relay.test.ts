@@ -200,6 +200,7 @@ describe("createRelayLoader", () => {
     it("ignores a session on another chain", async () => {
       const relay = await loaderWith(fakeConnector({ stored: [session(ADDRESS, "eip155:137")] }).connector).load(OPTIONS);
       expect(relay.restored()).toBeNull();
+      expect(relay.held()).toBeNull();
     });
 
     it("resolves connect with the approved account", async () => {
@@ -273,14 +274,16 @@ describe("createRelayLoader", () => {
         expect(running.most).toBe(1);
       });
 
-      it("holds connect and restored back while a clear is running, and offers the stored session again only when it is over", async () => {
+      it("holds connect back, and reports no stored session, while a clear is running, and offers it again only when it is over", async () => {
         const { connector } = fakeConnector({ stored: [session()] });
         const { release } = gatedDisconnects(connector);
         const connect = vi.spyOn(connector, "connect");
         const relay = await loaderWith(connector).load(OPTIONS);
         expect(relay.restored()).toEqual({ address: ADDRESS, chainId: 1 });
+        expect(relay.held()).toEqual({ address: ADDRESS, chainId: 1 });
         const clearing = relay.clear();
         expect(relay.restored()).toBeNull();
+        expect(relay.held()).toBeNull();
         const connecting = relay.connect(LIVE);
         await flush();
         expect(connect).not.toHaveBeenCalled();
@@ -289,6 +292,7 @@ describe("createRelayLoader", () => {
         await expect(connecting).resolves.toEqual({ address: ADDRESS, chainId: 1 });
         expect(connect).toHaveBeenCalledTimes(1);
         expect(relay.restored()).toEqual({ address: ADDRESS, chainId: 1 });
+        expect(relay.held()).toEqual({ address: ADDRESS, chainId: 1 });
       });
 
       it("is idle only when every clear asked for so far has finished, including one asked for while waiting", async () => {
@@ -477,6 +481,42 @@ describe("createRelayLoader", () => {
         expect(relay.restored()).toBeNull();
         gates[0]?.open(session(OTHER));
         expect(await settled).toMatchObject({ walletCode: "cancelled" });
+      });
+
+      it("keeps a retry's own live connection held while an earlier, given-up connect still waits, though nothing is adoptable", async () => {
+        const { connector, gates } = gatedConnects();
+        const relay = await loaderWith(connector).load(OPTIONS);
+        const first = cancellable();
+        const given = relay.connect(first.attempt).then(() => "resolved", (thrown: unknown) => thrown);
+        await flush();
+        first.cancel();
+        await relay.clear();
+        const retry = relay.connect(LIVE);
+        await flush();
+        gates[1]?.open(session(ADDRESS));
+        await expect(retry).resolves.toEqual({ address: ADDRESS, chainId: 1 });
+        // The retry's session is there, so a return to the page keeps it ...
+        expect(relay.held()).toEqual({ address: ADDRESS, chainId: 1 });
+        // ... but a new attempt may not take it over while the first wallet could still be about to approve.
+        expect(relay.restored()).toBeNull();
+        gates[0]?.open(session(OTHER));
+        expect(await given).toMatchObject({ walletCode: "cancelled" });
+      });
+
+      it("reports a held session gone once the library has dropped it, whatever else waits", async () => {
+        const { connector, gates } = gatedConnects();
+        const relay = await loaderWith(connector).load(OPTIONS);
+        const first = cancellable();
+        void relay.connect(first.attempt).catch(() => undefined);
+        await flush();
+        first.cancel();
+        await relay.clear();
+        const retry = relay.connect(LIVE);
+        await flush();
+        gates[1]?.open(session(ADDRESS));
+        await retry;
+        connector.provider.session = undefined;
+        expect(relay.held()).toBeNull();
       });
 
       it("does not let a retry that is cancelled while a late approval's clear is pending open the wallet list or clear what is not its own", async () => {

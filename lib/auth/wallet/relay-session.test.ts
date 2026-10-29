@@ -24,6 +24,8 @@ function fakeRelay(overrides: Partial<{ restored: RelayAccount | null; connect: 
   const requests: { method: string; params?: unknown }[] = [];
   const relay: Relay & { clearCalls: number } = {
     clearCalls: 0,
+    // `restored` stands for the stored session as the library has it: what both questions are answered from, unless a test splits them.
+    held: vi.fn(() => (overrides.restored === undefined ? null : overrides.restored)),
     restored: vi.fn(() => (overrides.restored === undefined ? null : overrides.restored)),
     connect: vi.fn(overrides.connect ?? (async () => ACCOUNT)),
     idle: () => Promise.resolve(),
@@ -684,12 +686,38 @@ describe("relay session", () => {
       const { session, types } = setup(relay);
       await session.start();
       session.sign();
-      relay.restored = vi.fn(() => null);
+      relay.held = vi.fn(() => null);
       session.recheck();
       expect(types().at(-1)).toBe("lost");
       hang.resolve(SIGNATURE);
       await settle();
       expect(types().at(-1)).toBe("lost");
+    });
+
+    it("clears what the library kept of a session it found gone, so nothing is left for a late approval to land on", async () => {
+      const { relay } = fakeRelay({ restored: ACCOUNT });
+      const { session } = setup(relay);
+      await session.start();
+      relay.held = vi.fn(() => null);
+      session.recheck();
+      expect(relay.clearCalls).toBe(1);
+    });
+
+    it("judges its own session by what the library holds, not by whether a new attempt could adopt one", async () => {
+      const { relay } = fakeRelay({ restored: ACCOUNT });
+      const hang = deferred<unknown>();
+      relay.provider.request = () => hang.promise;
+      const { session, types } = setup(relay);
+      await session.start();
+      session.sign();
+      // Another attempt's connect is still waiting for its wallet: nothing is adoptable, but this session is intact.
+      relay.restored = vi.fn(() => null);
+      session.recheck();
+      expect(types()).toEqual(["connecting", "ready", "signing"]);
+      expect(relay.clearCalls).toBe(0);
+      hang.resolve(SIGNATURE);
+      await settle();
+      expect(types().at(-1)).toBe("verified");
     });
 
     it("leaves a live session alone", async () => {

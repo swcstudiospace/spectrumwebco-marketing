@@ -162,12 +162,18 @@ export function createRelaySession(deps: RelaySessionDeps): RelaySession {
 
   function recheck() {
     if (!relay || (stage !== "ready" && stage !== "signing")) return;
-    if (relay.restored()) return;
+    // Whether this attempt's own connection is still there, not whether a new attempt could adopt one: a connect that
+    // an earlier attempt gave up and that still waits for its wallet says nothing about this attempt's session.
+    if (relay.held()) return;
     run += 1;
+    const target = relay;
     stage = "idle";
     relay = null;
     prepared = null;
     account = null;
+    // What the library kept of the dropped session goes too, and so does the late approval of an earlier attempt that
+    // is still on its way (the clear makes the relay refuse it): nothing may outlive the attempt that owned it.
+    void target.clear();
     deps.emit({ type: "lost" });
   }
 
