@@ -321,6 +321,129 @@ describe("createRelayLoader", () => {
         expect(relay.restored()).toBeNull();
       });
     });
+
+    // The connector is one per page, so an approval that comes back after the visitor gave its attempt up (a clear was
+    // asked for while it was pending) is decided here: dropped with its session if nothing newer owns the connector,
+    // and left alone if a newer connect has begun, because that one clears its own connection when it is done with it.
+    describe("an approval that arrives after the attempt was given up", () => {
+      const flush = () => new Promise<void>((done) => setTimeout(done, 0));
+      const OTHER = "0x2222222222222222222222222222222222222222";
+
+      // Each connect() takes the next gate, so the test decides when (and how) every wallet answers.
+      function gatedConnects() {
+        const { connector } = fakeConnector();
+        const gates: { open: (value: Session) => void; fail: (reason: unknown) => void }[] = [];
+        connector.connect = vi.fn(
+          () =>
+            new Promise<{ session: Session }>((done, reject) => {
+              gates.push({
+                open: (approved) => {
+                  connector.provider.session = approved;
+                  done({ session: approved });
+                },
+                fail: reject,
+              });
+            }),
+        );
+        return { connector, gates };
+      }
+
+      it("is discarded with its session when nothing newer owns the connector, and connect rejects as cancelled", async () => {
+        const { connector, gates } = gatedConnects();
+        const { load, data, deleted } = loaderWith(connector);
+        const relay = await load(OPTIONS);
+        const first = relay.connect();
+        const settled = first.then(() => "resolved", (thrown: unknown) => thrown);
+        await flush();
+        await relay.clear();
+        expect(connector.disconnect).toHaveBeenCalledTimes(1);
+        gates[0]?.open(session(OTHER));
+        expect(await settled).toMatchObject({ walletCode: "cancelled" });
+        await relay.idle();
+        expect(connector.disconnect).toHaveBeenCalledTimes(2);
+        expect(deleted).toHaveLength(2);
+        expect([...data.keys()]).toEqual(["keep"]);
+      });
+
+      it("leaves a newer connect's session alone, and still rejects as cancelled", async () => {
+        const { connector, gates } = gatedConnects();
+        const { load, deleted } = loaderWith(connector);
+        const relay = await load(OPTIONS);
+        const first = relay.connect();
+        const late = first.then(() => "resolved", (thrown: unknown) => thrown);
+        await flush();
+        await relay.clear();
+        const second = relay.connect();
+        await flush();
+        expect(gates).toHaveLength(2);
+        gates[1]?.open(session(ADDRESS));
+        await expect(second).resolves.toEqual({ address: ADDRESS, chainId: 1 });
+        gates[0]?.open(session(OTHER));
+        expect(await late).toMatchObject({ walletCode: "cancelled" });
+        await relay.idle();
+        expect(connector.disconnect).toHaveBeenCalledTimes(1);
+        // No second storage wipe: the one from the cancel is the only one, and the newer session's keys were not touched.
+        expect(deleted).toHaveLength(1);
+      });
+
+      it("is the same once a newer connect has begun but is still waiting for its own wallet", async () => {
+        const { connector, gates } = gatedConnects();
+        const relay = await loaderWith(connector).load(OPTIONS);
+        const first = relay.connect();
+        const late = first.then(() => "resolved", (thrown: unknown) => thrown);
+        await flush();
+        await relay.clear();
+        const second = relay.connect();
+        await flush();
+        gates[0]?.open(session(OTHER));
+        expect(await late).toMatchObject({ walletCode: "cancelled" });
+        await relay.idle();
+        expect(connector.disconnect).toHaveBeenCalledTimes(1);
+        gates[1]?.open(session(ADDRESS));
+        await expect(second).resolves.toEqual({ address: ADDRESS, chainId: 1 });
+      });
+
+      it("does not touch a normal approval: no clear is asked for, so it resolves and nothing is disconnected", async () => {
+        const { connector, gates } = gatedConnects();
+        const relay = await loaderWith(connector).load(OPTIONS);
+        const connecting = relay.connect();
+        await flush();
+        gates[0]?.open(session(ADDRESS));
+        await expect(connecting).resolves.toEqual({ address: ADDRESS, chainId: 1 });
+        await relay.idle();
+        expect(connector.disconnect).not.toHaveBeenCalled();
+      });
+
+      it("does not discard anything when a second connect begins and no clear was asked for", async () => {
+        const { connector, gates } = gatedConnects();
+        const relay = await loaderWith(connector).load(OPTIONS);
+        const first = relay.connect();
+        const second = relay.connect();
+        await flush();
+        expect(gates).toHaveLength(2);
+        gates[1]?.open(session(ADDRESS));
+        gates[0]?.open(session(OTHER));
+        await expect(Promise.all([first, second])).resolves.toEqual([
+          { address: OTHER, chainId: 1 },
+          { address: ADDRESS, chainId: 1 },
+        ]);
+        await relay.idle();
+        expect(connector.disconnect).not.toHaveBeenCalled();
+      });
+
+      it("leaves a failed connect as it was: the wallet's own error, and no second clear", async () => {
+        const { connector, gates } = gatedConnects();
+        const relay = await loaderWith(connector).load(OPTIONS);
+        const connecting = relay.connect();
+        const settled = connecting.then(() => "resolved", (thrown: unknown) => thrown);
+        await flush();
+        await relay.clear();
+        gates[0]?.fail(new Error("Error connecting to wallet: User rejected."));
+        expect(await settled).toMatchObject({ code: 5000 });
+        await relay.idle();
+        expect(connector.disconnect).toHaveBeenCalledTimes(1);
+      });
+    });
   });
 });
 

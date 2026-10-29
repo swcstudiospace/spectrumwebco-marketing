@@ -153,13 +153,17 @@ function relayOf(connector: ConnectorLike, deps: ClearDeps): Relay {
   // attempt's connection with it, or hand it the dying session. `tail` never rejects, so the chain cannot break.
   let tail: Promise<void> = Promise.resolve();
   let clears = 0;
+  // Ownership of the connector, for an approval that arrives after the visitor gave the attempt up: `clearRequests`
+  // counts every clear() ever asked for, `connects` every connect() that reached the connector.
+  let clearRequests = 0;
+  let connects = 0;
 
   const idle = async () => {
     // A clear queued while waiting extends the wait: loop until the tail we woke on is the last one.
     while (clears > 0) await tail;
   };
 
-  return {
+  const relay: Relay = {
     // provider.session is only set by connect() and at init; a session the wallet approved while this page was
     // away lands in the sign client's store, so that is read as well (newest first).
     restored: () => {
@@ -169,12 +173,24 @@ function relayOf(connector: ConnectorLike, deps: ClearDeps): Relay {
     },
     idle,
     connect: async () => {
-      await idle();
+      // Looped: a clear queued between idle() settling and this continuing must be waited out too.
+      do await idle();
+      while (clears > 0);
+      connects += 1;
+      const mine = connects;
+      const clearsAtStart = clearRequests;
       let session: SessionLike;
       try {
         ({ session } = await connector.connect());
       } catch (thrown) {
         throw connectError(thrown);
+      }
+      // A clear was asked for while the wallet was still deciding: the visitor gave this attempt up, so the approval
+      // is not handed out. The session it made is dropped too, unless a newer connect has begun since: that one owns
+      // the connector now and clears it itself.
+      if (clearRequests !== clearsAtStart) {
+        if (connects === mine) void relay.clear();
+        throw new WalletFlowError("cancelled");
       }
       const account = accountOf(session);
       if (!account) throw new WalletFlowError("unsupported_account");
@@ -182,6 +198,7 @@ function relayOf(connector: ConnectorLike, deps: ClearDeps): Relay {
     },
     provider: { request: (args) => connector.request(args, CAIP_CHAIN) },
     clear: () => {
+      clearRequests += 1;
       clears += 1;
       tail = tail
         .then(async () => {
@@ -197,6 +214,7 @@ function relayOf(connector: ConnectorLike, deps: ClearDeps): Relay {
       return tail;
     },
   };
+  return relay;
 }
 
 // One connector, and so one AppKit modal element, per page: a second tap gets the same promise. A failed load

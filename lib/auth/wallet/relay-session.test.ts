@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PREPARED_MESSAGE_MAX_AGE_MS } from "./flow";
+import { WalletFlowError } from "./errors";
 import { createRelayLoader, type ClearDeps, type Relay, type RelayAccount, type RelayImporter, type RelayOptions } from "./relay";
 import { CLEAR_BUDGET_MS, createRelaySession, type RelayEvent, type RelaySessionDeps } from "./relay-session";
 
@@ -261,18 +262,19 @@ describe("relay session", () => {
       expect(types()).toEqual(["connecting", "ready"]);
     });
 
-    it("drops an approval that arrives after a cancel, and clears it", async () => {
+    it("stops quietly when the relay refuses an approval that arrives after a cancel", async () => {
       const approval = deferred<RelayAccount>();
       const { relay } = fakeRelay({ connect: () => approval.promise });
       const { session, types } = setup(relay);
       const started = session.start();
       await settle();
       await session.cancel();
-      approval.resolve(ACCOUNT);
+      approval.reject(new WalletFlowError("cancelled"));
       await started;
       await settle();
       expect(types()).toEqual(["connecting"]);
-      expect(relay.clearCalls).toBeGreaterThanOrEqual(1);
+      // The relay discards the late session itself: the session asks for no clear of its own.
+      expect(relay.clearCalls).toBe(1);
     });
 
     it("does not report a late wallet failure after a cancel", async () => {
@@ -380,13 +382,14 @@ describe("relay session", () => {
 
     function sharedConnector() {
       const log: string[] = [];
-      const state = { connected: false, connects: 0, rejectSignature: false, hold: null as Deferred<void> | null };
+      const state = { connected: false, connects: 0, rejectSignature: false, hold: null as Deferred<void> | null, gates: [] as Deferred<void>[] };
       const stored = { namespaces: { eip155: { accounts: [`eip155:1:${ADDRESS}`] } } };
       const connector = {
         provider: { client: { session: { getAll: () => (state.connected ? [stored] : []) } } },
         connect: async () => {
           state.connects += 1;
           log.push(`connect ${state.connects}`);
+          await state.gates.shift()?.promise;
           state.connected = true;
           return { session: stored };
         },
@@ -543,22 +546,46 @@ describe("relay session", () => {
       expect(next.types().at(-1)).toBe("ready");
     });
 
-    it("leaves the retry's connection alone when the cancelled attempt's approval arrives late", async () => {
-      vi.useRealTimers();
-      const late = deferred<RelayAccount>();
-      let connects = 0;
-      const { relay } = fakeRelay({ connect: () => (++connects === 1 ? late.promise : Promise.resolve(ACCOUNT)) });
-      const { session, types } = setup(relay);
-      const first = session.start();
-      await settle();
-      await session.cancel();
-      await session.start();
-      expect(relay.clearCalls).toBe(1);
-      late.resolve(ACCOUNT);
-      await first;
-      await settle();
-      expect(relay.clearCalls).toBe(1);
-      expect(types()).toEqual(["connecting", "connecting", "ready"]);
+    // The ownership rule of Relay.connect, seen through real sessions: the hook drops a cancelled session and builds a
+    // new one for the next tap, so the late approval of the old attempt meets a session that cannot see the new one.
+    it("discards a late approval from a cancelled attempt when nothing newer owns the connector", async () => {
+      const { log, state, load } = sharedConnector();
+      const first = sessionOn(load);
+      const gate = deferred<void>();
+      state.gates.push(gate);
+      const started = first.session.start();
+      await flush();
+      await first.session.cancel();
+      gate.resolve();
+      await started;
+      await waitLong();
+      expect(first.types()).toEqual(["connecting"]);
+      expect(state.connected).toBe(false);
+      expect(log).toEqual(["connect 1", "disconnect start", "disconnect end", "wipe", "disconnect start", "disconnect end", "wipe"]);
+    });
+
+    it("leaves a newer session's connection alone when the cancelled attempt's approval arrives late", async () => {
+      const { log, state, load } = sharedConnector();
+      const first = sessionOn(load);
+      const late = deferred<void>();
+      state.gates.push(late);
+      const started = first.session.start();
+      await flush();
+      await first.session.cancel();
+      const second = sessionOn(load);
+      const approved = deferred<void>();
+      state.gates.push(approved);
+      const retry = second.session.start();
+      await flush();
+      approved.resolve();
+      await retry;
+      late.resolve();
+      await started;
+      await waitLong();
+      expect(first.types()).toEqual(["connecting"]);
+      expect(second.types()).toEqual(["connecting", "ready"]);
+      expect(state.connected).toBe(true);
+      expect(log).toEqual(["connect 1", "disconnect start", "disconnect end", "wipe", "connect 2"]);
     });
   });
 

@@ -66,8 +66,6 @@ export function createRelaySession(deps: RelaySessionDeps): RelaySession {
   let stage: "idle" | "starting" | "ready" | "signing" | "verifying" | "finishing" = "idle";
 
   const stale = (token: number) => token !== run;
-  // A function, not a comparison: narrowing cannot see that other callbacks move the stage while this one awaits.
-  const idle = () => stage === "idle";
 
   // Clears go through the relay, which serialises them on the page's one connector (see Relay.clear), so none of
   // them needs ordering here. The clear after a verified sign-in is the one the page does not wait out: it
@@ -113,12 +111,9 @@ export function createRelaySession(deps: RelaySessionDeps): RelaySession {
       if (stale(token)) return;
       relay = loaded;
       const connected = loaded.restored() ?? (await loaded.connect());
-      if (stale(token)) {
-        // Cancelled while the wallet was still answering: the approval that arrived late is not kept, unless a newer
-        // attempt already owns the shared connector: that attempt clears it itself.
-        if (idle()) void loaded.clear();
-        return;
-      }
+      // Cancelled while the wallet was still answering: a late approval was already refused (and, if no newer attempt
+      // owns the connector, discarded) by Relay.connect, so this attempt only has to stop.
+      if (stale(token)) return;
       account = connected;
       prepared = prepareEvm({ origin: deps.origin, statement: deps.statement, account: connected, now, random: deps.random });
       stage = "ready";
