@@ -1,0 +1,143 @@
+---
+phase: aimee-56-text-signin-readiness
+verified: 2026-10-29T08:00:00Z
+status: human_needed
+score: 6/7 must-haves verified
+covered_files:
+  - .planning/phases/aimee-56-text-signin-readiness/aimee-56-01-PLAN.md
+  - .planning/phases/aimee-56-text-signin-readiness/aimee-56-01-SUMMARY.md
+  - .planning/phases/aimee-56-text-signin-readiness/aimee-56-CONTEXT.md
+  - .planning/phases/aimee-56-text-signin-readiness/aimee-56-REVIEW.md
+  - .planning/phases/aimee-56-text-signin-readiness/aimee-56-SECURITY.md
+  - app/api/auth/sms-hook/route.test.ts
+  - app/api/auth/sms-hook/route.ts
+  - components/auth/AuthKeys.tsx
+  - components/auth/SignIn.tsx
+  - components/auth/phone/OtpField.tsx
+  - components/auth/phone/PhonePanel.tsx
+  - components/auth/phone/TurnstileWidget.tsx
+  - components/auth/phone/phone.css
+  - docs/auth/sms-decision.md
+  - docs/auth/sms.md
+  - e2e/auth-phone.spec.ts
+  - lib/auth/core/body.ts
+  - lib/auth/core/log.ts
+  - lib/auth/sms/captcha.test.ts
+  - lib/auth/sms/captcha.ts
+  - lib/auth/sms/codes.ts
+  - lib/auth/sms/errors.test.ts
+  - lib/auth/sms/errors.ts
+  - lib/auth/sms/messages.ts
+  - lib/auth/sms/otp.test.ts
+  - lib/auth/sms/otp.ts
+  - lib/auth/sms/phone.test.ts
+  - lib/auth/sms/phone.ts
+  - lib/sms.test.ts
+  - lib/sms.ts
+covered_digest: "v3:sha256:a8c7e20cfa076fd9b99bb5cc9158790c83ecee5abb989c22562a61f2b2b8c86f"
+behavior_unverified: 1
+behavior_unverified_items:
+  - "Turnstile widget lifecycle with a site key set (render, token gating of Send and Resend, reset after every attempt, remove on unmount): loader tested, widget not exercised by any test (e2e builds without a key on purpose)"
+overrides_applied: 1
+---
+
+# Phase 56: Text Sign-in Readiness Verification Report
+
+**Phase Goal:** "Text me a code" is finished as a dark, mobile-grade, abuse-aware feature and the free-SMS and sender-name question is answered honestly in a dated record. Nothing is bought and no second provider is wired; the Phone provider stays OFF in Supabase and the key reads Soon until the owner acts.
+**Verified:** 2026-10-29T08:00:00Z
+**Status:** human_needed
+**Re-verification:** No: initial verification
+
+No SUMMARY, REVIEW or SECURITY claim is trusted. Every truth below cites file:line read in this run. The phase vitest files were re-run by this verifier (7 files, 173 tests, all passed). Playwright, lint, tsc, the build and the live reads are cited as orchestrator-observed from `/tmp/swc-auth/final-evidence.md`; this verifier ran none of them.
+
+**Override applied (1):** the plan's must-have says the hook checks the "6-digit code shape" (`^\d{6}$`). The orchestrator replaced this with `/^\d{4,10}$/` so a later change of the dashboard OTP length cannot break sending. Code: `app/api/auth/sms-hook/route.ts:12-13`; pinned by `route.test.ts:108-118` (refuses `""`, `"123"`, `"12345678901"`, `"48291a"`, `"482 915"`; accepts `"1234"` and `"1234567890"`). The client still enforces exactly 6 (`lib/auth/sms/otp.ts:6, 17, 116`), documented in `docs/auth/sms.md:44`. Accepted as a deliberate, documented deviation, not a gap.
+
+## Goal Achievement
+
+### Observable Truths
+
+| # | Truth (PLAN must_haves) | Status | Evidence |
+|---|-------------------------|--------|----------|
+| 1 | One Australian normaliser shared by the client and the hook behind a typed allow-list, Australia only by default; a foreign or malformed number is refused before any request; the number is shown masked (D-02, D-07) | ✓ VERIFIED | `lib/auth/sms/phone.ts:5-12` (`SMS_COUNTRIES` AU only wrapping `auMobile`; `SMS_ALLOWED_COUNTRIES = ["AU"]`), `:24-35` (40-char cap, NFKC, direction marks stripped, separators dropped, `00` to `+`, AU in `allowed` else `country_unsupported`, a foreign `+` form is `country_unsupported`, everything else `invalid_phone`), `:40-47` (`+61 4** *** 678`, `***` fallback never shows more than one digit and the last three). Client: `PhonePanel.tsx:145-149` refuses with `flow.fail(failure(target.code, "phone"))` before `signInWithOtp` (`:160`); hook: `route.ts:69-74` calls the same `normalizePhone`. `rg auMobile app/api/auth components/auth lib/auth` shows only `phone.ts:1`, so the two cannot disagree. Tests: `phone.test.ts` (written forms, foreign, landline, allow-list as data, mask never leaks); e2e `auth-phone.spec.ts:226-233` (`12345`, `+1 415…`, `+44…`, landline: zero `/otp` requests), `:104-137` (body phone `+61412345678`; masked text reduces to `614678`). |
+| 2 | Code step accepts pasted or autofilled codes with spaces or dashes, numeric entry and one-time-code autofill, a resend cooldown seeded from the Supabase message (60 s default), an expiry countdown of 300 s, a five-attempt UX counter, WebOTP only feature-detected (D-07, D-08) | ✓ VERIFIED (WebOTP and real autofill are device items) | `otp.ts:6-10` constants 6/300/60/5; `:16-18` `normalizeCode` (NFKC, digits only, cut to 6); `:22-25` `parseRetryAfter` (`after N seconds`, clamp 1 to 3600, else null); reducer `:55-94` (`send_succeeded` sets cooldown 60 s and expiry 300 s; `send_failed` seeds `retryAfterSeconds`; `verify_failed` counts an attempt only for `invalid` and locks at 5; `edit_number` returns `initialOtp`); `canVerify` `:115-117`. `OtpField.tsx:21-41`: `inputMode="numeric"`, `autoComplete="one-time-code"`, `pattern="[0-9]*"`, `enterKeyHint="done"`, no `maxLength`, `onChange` runs `normalizeCode`. WebOTP only behind `"OTPCredential" in window` and aborted on cleanup (`PhonePanel.tsx:129-141`). Seed: `errors.ts:26` feeds `parseRetryAfter(message) ?? SMS_RESEND_SECONDS` into `send_failed` (`PhonePanel.tsx:163-164`). `otp.test.ts` (211 lines) includes the `SMS_OTP_EXPIRY_SECONDS === SMS_CODE_MINUTES * 60` pin. e2e: `:130-131` (`482 915` becomes `482915`), `:163-186` (resend disabled at 59 s, enabled at 60 s; expiry flips at 300 s; Verify disabled when expired), `:188-212` (42 s from the message, 60 s fallback), `:236-269` (five wrong codes lock, a new code unlocks). Clock is controlled by `page.clock`, so the timings are exact. |
+| 3 | Every Supabase phone failure maps to a distinct code and message with an action; the unconfigured key stays a disabled Soon key; a runtime provider-disabled answer ends in the `sms_unavailable` message with an other-method action, never a dead end (D-01, D-09); wrong-or-expired code semantics | ✓ VERIFIED | `codes.ts:1-23` (seven lane codes; `phone_provider_disabled`, `otp_disabled`, `sms_send_failed` to `sms_unavailable`; `otp_expired`; `captcha_failed`). `errors.ts:19-33`: offline first; 429 or `over_sms_send_rate_limit`/`over_request_rate_limit` to `rate_limited` with parsed wait; `validation_failed` to `invalid_phone` (send) or `otp_invalid` (verify); on verify `otp_expired` becomes `otp_expired` only when `clientExpired`, else `otp_invalid` (`:28`); bare 400/401/403 on verify is `otp_invalid` (`:31`); anything else to core `fromSupabaseError`. `messages.ts:5-49`: `Record<SmsCode, AuthMessage>` (a missing code fails typecheck), all `tone: "error"`, `sms_unavailable` is `retryable: false` with `other_method` action (`:37-42`), `otp_invalid` text is true for both a wrong and an expired code (`:24-30`). `PhonePanel.tsx:181-187` passes `clientExpired: isExpired(otpRef.current, Date.now())`, treats a network failure as `other` (costs no attempt, reducer `:82`), and shows `otp_attempts_exceeded` at the lock. Soon key: `AuthKeys.tsx:134` (chip when off), `:160` (`disabled={locked \|\| !k.on}`); `SignIn.tsx:103-105` mounts `PhonePanel` only for `panel === "phone"`. Tests: `errors.test.ts:11-79` (table of Supabase shapes; wrong versus expired by client clock; every code has an action unless retryable; `sms_unavailable` always offers `other_method`); e2e `:95-102` (disabled key with Soon chip, no panel, no `/otp` request), `:214-224` (provider refuses: status shows the message and Google, X, email, wallet keys stay enabled), `:250-251` (fake answers a wrong code as `otp_expired`, UI shows the `otp_invalid` message, digits stay editable). Doc: `docs/auth/sms.md:58, 77-78` states the same rule. |
+| 4 | Codes sent from `AUTH_SMS_SENDER` (alphanumeric of at most 11 chars, or a number) falling back to `TWILIO_FROM`; `smsConfig()` and meeting texts still refuse an alphanumeric sender; the hook verifies the signature, the code shape and the country allow-list, times the provider out at 3500 ms, bounds the body, dedupes on `metadata.uuid`, and logs one redacted line with a masked number and never the code (D-03, D-04) | ✓ VERIFIED (override on code shape, above) | `lib/sms.ts:132-160`: `authSmsConfig` reads `AUTH_SMS_SENDER`, falls back to `TWILIO_FROM` only when unset or blank (a malformed value is an error, not a fallback, `:150-156`); `authSender` `:139-148` applies the ACMA rules (2 to 11 printable ASCII via `ALPHANUMERIC_SENDER`, not all digits, no leading or trailing space or underscore, not `unverified`, numbers via `auMobile` or an 8 to 15 digit E.164). `smsConfig` unchanged (`:120-126`, still `auMobile(env.TWILIO_FROM)`); `lib/meetings.ts:291, 398-399, 511` still use `smsConfig()` and `rg "smsConfig\(" app/api/auth components/auth lib/auth` returns nothing. `sendSms` `:162-165, 178` sends `From` unchanged for a non-numeric sender and with `+` only for digits; timeout parameter `:162, 179`. Hook `route.ts:39-91`: (1) `readBoundedText(request, 32 KiB)` first, 413 on oversize (`:41-45`, `lib/auth/core/body.ts:7-30` stops reading at the cap, declared and chunked); (2) `verifyWebhook` on the exact bytes, 401 (`:47-52`); (3) JSON parse, 400 (`:54-60`); (4) `OTP_SHAPE` (`:13, 62-66`); (5) `normalizePhone(..., SMS_ALLOWED_COUNTRIES)`, 400 (`:70-74`); (6) `authSmsConfig()`, 500 `not_configured` (`:76-80`); (7) `metadata.uuid` as `idempotency-key` only when a non-empty string of at most 64 chars (`:82-84`); (8) `sendSms(..., 3500)` (`:11, 85`), 502 on failure (`:86-90`). The signature runs before the parse, after the bounded read, which is the da4e80c hardening (413 is returned before 401 by design, `route.test.ts:196-206`). Logging: one `authLog` per outcome with `method: "phone"`, `ref`, `status`, and `note` = step plus `maskPhone(e164)` (`:27-37`); no `console.*` in the route (grep clean); `log.ts:33-50, 72-80` redacts every string and caps `note` at 48 chars. Tests: `route.test.ts:59-68` (To `+61412345678`, code in body, `idempotency-key` = `metadata.uuid`), `:70-78` (none when absent or over 64 chars), `:80-89` (`From` is `SpectrumWeb` when set, else `+61412000000`), `:91-97` (bad signature 401, no fetch), `:99-106` (US, UK, two landlines, empty, junk: 400, no fetch), `:108-118`, `:132-143` (unconfigured 500, `Spectrum Web Co` sender 500, provider 401 gives 502), `:145-151` (budget 3500 and an `AbortSignal`), `:153-172` (all console output scanned: never the code, `61412345678`, `0412345678`, `412345678`, `447700900123`, the user id, the uuid or the password; every line is JSON with `scope: "auth"`, `method: "phone"`; masked `+61 4** *** 678` present), `:175-219` (32 KiB accepted, +1 byte is 413 even when wrongly signed, chunked body with no length is 413). `lib/sms.test.ts:42-110`: sender selection, refusals (`Spectrum Web Co`, `12345`, leading or trailing space, `_x`, `Unverified`, `UNVERIFIED`, one char, non-ASCII, zero-width), no fallback on a malformed value, meeting `smsConfig` still refuses `SpectrumWeb` while `authSmsConfig` accepts it, `From=SpectrumWeb` versus `+number`. |
+| 5 | With `NEXT_PUBLIC_TURNSTILE_SITE_KEY` set the Turnstile script loads lazily only when the phone panel opens and the token is sent as `options.captchaToken`; with no key nothing loads and nothing changes; no dependency added (D-10) | ⚠️ PRESENT_BEHAVIOR_UNVERIFIED | Lazy and dark, verified: `TurnstileWidget.tsx:7-9` (literal `process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `turnstileEnabled`), `:28` (nothing without a key), `:59` (renders no node without a key); the widget lives only inside `PhonePanel`, which `SignIn.tsx:103-105` mounts only when the phone panel is open, so the script is appended only then (`captcha.ts:34-61`: exact URL `:2`, one append per window via a `WeakMap` promise, 10 s timeout, a failure clears the cache and removes the script so a retry appends a fresh one; no dependency: `package.json` diff against origin/main adds only the wallet and e2e entries, no turnstile package). Token passed: `PhonePanel.tsx:153, 160` (`options: captchaToken ? { captchaToken } : undefined`); Send and Resend withheld until a token exists (`:150, 251, 259, 279`); token cleared and widget reset after every attempt, success or failure (`:154-157, 161, 174`); loader or widget error maps to `captcha_failed` (`:250, 282`, `TurnstileWidget.tsx:43-45`). Tests: `captcha.test.ts:33-90` (exact URL, single append for concurrent calls, reuse after success, rejection on error, on load without the API, on timeout, retry appends again); e2e `afterEach` asserts no `challenges.cloudflare.com` request without a key at both sizes (`auth-phone.spec.ts:69, 76`). **Not exercised by any test:** the widget with a key set (render, token gating, reset, remove on unmount): there is no component test and the e2e build deliberately sets no key. Behavior is present and wired; it needs one run with a site key on a device (Human Verification 4). |
+| 6 | `docs/auth/sms-decision.md` is a dated, sourced, honest record (no free production path, the 11-character and registration limits, priced options with unknowns stated, recommendation, ordered owner steps, cost drivers, risks); `docs/auth/sms.md` is the operator page (D-11, D-12) | ✓ VERIFIED | Dated 2026-10-28 (`sms-decision.md:3`). The honest answer is stated in bold with no hedging: "There is no free way to send production SMS, with a custom sender name or without one" (`:13`), the Twilio trial limits (`:15`), the sender name "costs effort, not money" (`:16`), and the only zero-per-message routes are non-SMS (`:17`); the cheapest SMS option is a quote with source, not free (`:18`). Sender facts with caveat that `acma.gov.au` was not read and the figures are second-hand (`:46`); 11-character rule and `SpectrumWeb` = 11 versus `Spectrum Web Co` = 15 (`:50-51`; checked here: 11 and 15); registration prerequisites, per-provider registration, fees and lead times each attributed (`:52-56`). Unknowns are stated instead of invented: Telnyx "not published", Vonage "third-party only, official page not read", Plivo claim "Unverified", AWS "unofficial", Mobile Message free credits "untested through the API", ABN or entity type "not stated anywhere in the repo, so an owner question" (`:56, 66-76`), plus a closing "What was not verified" list (`:124-126`). Prices spot-checked against `/tmp/swc-auth/recon-rc.md` (Twilio US$0.0515 and US$8.25, Mobile Message 1.6 then 4 cents, Plivo US$0.0451 to 0.0473, Sinch A$19, ClickSend A$19 a month, Plivo US$1,000 claim): all match; the cost worst case is arithmetic-checked (30 x 24 = 720 texts; 720 x 4c = A$28.8, written "about A$29"). The record says nothing was bought or wired and that choosing Mobile Message needs one more code phase (`:3, 82`). Recommendation `:78-82`, nine ordered owner steps with a bold warning not to enable the Phone provider before the hook secret and sender variables are live (`:84-96`), CAPTCHA step honestly says do not enable (`:95`), cost drivers `:98-104`, risks `:106-114`, free alternatives `:116-122`. No secret-looking values in either doc (grep for `whsec_`, `sk_live`, `ACtest`, `eyJ`, `TWILIO_AUTH_TOKEN=`, `AUTH_SMS_SENDER=` returns nothing). `docs/auth/sms.md:7-86`: request path, files, env names, the 6/300/60/5 constants and where they must stay in step, the allow-list as a decision, how the cooldown is derived, log line shape and what it never contains, a code-keyed "what to check" table, pending device checks. `.env.example:27, 32` lists `AUTH_SMS_SENDER` and `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. |
+| 7 | Vitest covers normalisation, the code-entry state machine, error mapping, captcha loading, sender selection and the hook route; Playwright at 390x844 covers happy path, resend cooldown, rate limited and provider disabled against the fake Supabase (ASM-06) | ✓ VERIFIED (e2e orchestrator-observed; fake Supabase only) | Vitest re-run by this verifier: `npx vitest run lib/auth/sms lib/sms.test.ts app/api/auth/sms-hook/route.test.ts lib/auth/core/body.test.ts --testTimeout=120000`: 7 files, 173 tests passed. `e2e/auth-phone.spec.ts` has 390x844 and 320x640 profiles (`:52-55`); the fit check runs at both (`:81-90`), the behaviour cases run at 390 only (`:93`, stated in the spec), a deviation from the plan's "at 390x844 and 320x640" wording for the behaviour cases. Hermetic: every test fails on a request to another host, an unhandled fake route or a page error (`:74-79`). Orchestrator-observed: all auth specs on final HEAD ebcf534: 228 tests, 222 passed, 4 flaky (none in auth-phone), 2 failed under CPU starvation caused by the orchestrator's own concurrent runs, one of them auth-phone "the resend and expiry clocks follow the real configuration"; both re-run alone at `nice -n -10` on the same HEAD and passed (recorded as 11.7 s, 9.3 s, 11.1 s; 3 of 3). Whole-suite and CI parity at the final HEAD are recorded by the orchestrator in `final-evidence.md` sections 1 and 6 (long-timeout run all green; the default-timeout run failed only on unrelated heavy tests under load). |
+
+**Score:** 6/7 truths verified; 1 present and wired but with behaviour not exercised (truth 5, widget with a key).
+
+### Edit number and focus (59e3001)
+
+Not a separate must-have; checked because the assignment names it. `PhonePanel.tsx:214-221`: Edit number applies `edit_number` (returns `initialOtp`, `otp.ts:91-92`), calls `onEditNumber`, clears the code and rejection flag, and calls `flow.reset()`. `SignIn.tsx:105` wires `onEditNumber={() => setCodeSent(false)}`, so closing and reopening the Text key shows the number step instead of a code nobody sent. Focus: `useLayoutEffect` keyed on the step focuses `#auth-code` in the code step and `#auth-phone` otherwise (`PhonePanel.tsx:125-127`), so it runs inside the tap's task; `EmailPanel.tsx` has the same pattern. Pinned by e2e `:107` (phone field focused on open), `:125` (code field focused on the code step), `:139-152` (after Edit number, close and reopen shows the phone field, no code field, exactly one `/otp` request), `:154-161` (Edit number keeps the typed number). Not asserted by any test: that focus returns to `#auth-phone` right after pressing Edit number (it follows from the same layout effect, but no `toBeFocused` follows the press). That iOS Safari actually raises the keyboard from this focus is a device item.
+
+### Required Artifacts
+
+| Artifact | Expected | Status | Details |
+|----------|----------|--------|---------|
+| `lib/auth/sms/phone.ts` | `SMS_COUNTRIES`, `SMS_ALLOWED_COUNTRIES`, `normalizePhone`, `maskPhone` | ✓ VERIFIED | 47 lines, `phone.test.ts` |
+| `lib/auth/sms/otp.ts` | constants, `normalizeCode`, `parseRetryAfter`, reducer, selectors | ✓ VERIFIED | 122 lines, `otp.test.ts` (211 lines) |
+| `lib/auth/sms/errors.ts`, `codes.ts`, `messages.ts` | `smsFailure`, code union, message table | ✓ VERIFIED | `errors.test.ts` |
+| `lib/auth/sms/captcha.ts` | lazy Turnstile loader | ✓ VERIFIED | `captcha.test.ts` |
+| `lib/sms.ts` | `authSmsConfig`, alphanumeric `From`, optional timeout, `smsConfig` unchanged | ✓ VERIFIED | `lib/sms.test.ts` |
+| `app/api/auth/sms-hook/route.ts` | hardened hook | ✓ VERIFIED | `route.test.ts` (220 lines) |
+| `components/auth/phone/PhonePanel.tsx`, `OtpField.tsx`, `TurnstileWidget.tsx`, `phone.css` | UI | ✓ VERIFIED (widget lifecycle ⚠️) | No component test files; covered through e2e and the pure modules |
+| `e2e/auth-phone.spec.ts` | 390x844 spec | ✓ VERIFIED | 271 lines; orchestrator-observed run |
+| `docs/auth/sms-decision.md`, `docs/auth/sms.md` | records | ✓ VERIFIED | Truth 6 |
+
+### Key Link Verification
+
+| From | To | Via | Status | Details |
+|------|----|-----|--------|---------|
+| `lib/auth/sms/phone.ts` | `PhonePanel.tsx` and the hook | one shared `normalizePhone` | ✓ WIRED | `PhonePanel.tsx:22, 94, 145`; `route.ts:4, 70`; `auMobile` imported only in `phone.ts` among the auth surfaces |
+| `SMS_OTP_EXPIRY_SECONDS` | `SMS_CODE_MINUTES * 60` in `lib/sms.ts` | asserted in `otp.test.ts` | ✓ WIRED | 300 = 5 x 60; text says "expires in 5 minutes" (`lib/sms.ts:24`) |
+| `codes.ts` and `messages.ts` | `lib/auth/core/errors.ts` | `Record<SmsCode, AuthMessage>` | ✓ WIRED | `messages.ts:5`; a missing message fails typecheck; tsc green is orchestrator-observed |
+| `authLog` `note` | hook | masked number | ✓ WIRED | `log.ts:54-64, 78`; `route.ts:35` |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` literal | client bundle | Next inlining | ✓ WIRED | `TurnstileWidget.tsx:7`; names listed in `.env.example:27, 32` |
+| `e2e/auth-phone.spec.ts` | `e2e/support/fake-supabase.mjs`, `npm run test:e2e` | control endpoints | ✓ WIRED | `fake.config`, `fake.requests`, `fake.unhandled`; `workers: 1` pinned in `playwright.config.ts` (orchestrator-observed rule) |
+| `AuthKeys.tsx` Soon key | `methods.phone` | disabled button | ✓ WIRED | `AuthKeys.tsx:134, 160` |
+
+### Requirements Coverage
+
+| Requirement | Source Plan | Description | Status | Evidence |
+|-------------|-------------|-------------|--------|----------|
+| ASM-01 | aimee-56-01 | Phone and code flow on a small touch screen: any written AU form, one shared normaliser, paste or autofill, resend cooldown, expiry, masked number | ✓ SATISFIED in code | Truths 1, 2. Real autofill, WebOTP and layout on a handset are Human Verification 2 |
+| ASM-02 | aimee-56-01 | Distinct codes and messages for each phone failure; unconfigured key disabled with explanation, never a dead end | ✓ SATISFIED | Truth 3 |
+| ASM-03 | aimee-56-01 | `AUTH_SMS_SENDER` apart from the meeting-text number; meeting texts still refuse an alphanumeric sender; masked logs | ✓ SATISFIED | Truth 4 |
+| ASM-04 | aimee-56-01 | Hook enforces allow-list, E.164 and code shape; CAPTCHA token passed when the site key is set, lazy, no dependency; Supabase limits, CAPTCHA, geo permissions and spend alerts documented as owner steps | ✓ SATISFIED in code and docs (widget lifecycle ⚠️) | Truths 4, 5; owner steps `sms-decision.md:84-96`, `sms.md:66-68`. The two residual threats are owner-gated (see below) |
+| ASM-05 | aimee-56-01 | Dated honest decision record | ✓ SATISFIED | Truth 6 |
+| ASM-06 | aimee-56-01 | Vitest and 390x844 Playwright coverage | ✓ SATISFIED | Truth 7 |
+
+No orphaned requirements: `.planning/REQUIREMENTS.md:357-362` maps only ASM-01..06 to Phase 56. Their checkboxes (`:175-180`) and status rows still read Pending; the verifier does not edit REQUIREMENTS.md.
+
+### Anti-Patterns Found
+
+| File | Line | Pattern | Severity | Impact |
+|------|------|---------|----------|--------|
+| all phase source, test, e2e and doc files | n/a | `TODO`, `FIXME`, `XXX`, `placeholder`, "not implemented", `console.log`/`console.info`, `as any`, `: any` | None | Grep clean. The single `placeholder` hit is the legitimate attribute `placeholder={SMS_COUNTRIES.AU.example}` (`PhonePanel.tsx:272`) |
+| `components/auth/phone/PhonePanel.tsx` | 273 | `maxLength={40}` on the tel input | ℹ️ Info | The one allowed hit in the plan: a spaced paste survives, normaliser caps at 40. The code field has none (`OtpField.tsx`) |
+| `components/auth/phone/PhonePanel.tsx` | 136, 72 | `"code" in credential` with a local `OtpRequest` type | ℹ️ Info | A typed narrow for the WebOTP API; no `any` |
+| `e2e/auth-phone.spec.ts` | 220, 251, 259 | `toHaveText(authMessages.X.text)` | ⚠️ Warning | Imports the text the UI renders from, so wrong copy cannot fail these; they test routing. Recorded as not changed in `aimee-56-REVIEW.md`. Wording is covered by unit tests that assert codes and actions, not copy |
+| `lib/sms.ts` | 173-176 | Idempotency header sent to a provider that may ignore it | ℹ️ Info | Documented in the comment: Twilio documents no idempotency header on `/Messages`; do not rely on it to stop a duplicate. The decision record puts the idempotent provider (Mobile Message) behind one more code phase |
+| `app/api/auth/sms-hook/route.ts` | 12-13 | Code shape widened from 6 to 4..10 digits | ℹ️ Info | The override above; documented in `sms.md:44` |
+| `lib/auth/sms/captcha.ts` / `TurnstileWidget.tsx` | n/a | No SRI on the Cloudflare script | ℹ️ Info | Cloudflare forbids pinning; accepted threat T-56-09 |
+| Phase files | n/a | No dead exports found in the phase's own modules (`AuthMethods.captcha` and `relay` were removed in `5b4fa93`, per REVIEW) | None | |
+
+### Human Verification Required
+
+None of these can be closed in code. Everything below is also listed as "Not verified" by the orchestrator (`final-evidence.md` section 5).
+
+1. **Switch it on and receive a real code.** The Phone provider is OFF in Supabase (`external_phone_enabled` false, live read 2026-10-28, orchestrator-observed) and the key reads Soon. Nothing was bought; no second provider is wired; Vercel Production lacks `TWILIO_*` and `SEND_SMS_HOOK_SECRET`. The owner follows `docs/auth/sms-decision.md:84-96` in order (do not enable the provider before the hook secret and sender variables are live), then confirms on a real Australian handset that the code arrives, the sender name shows (an unregistered alphanumeric sender shows "Unverified"), and the code is accepted. Real delivery and Twilio sender behaviour are unverified. Owner decision: provider choice (the record recommends Mobile Message, which needs one more code phase because only the Twilio adapter exists, or a numeric sender on Twilio today) and whether the sender name prerequisites (ABN, registered business name, ABR authorised contact, myID) are met.
+2. **Autofill, WebOTP, keyboard and layout on the owner's fairly old phone** (model, system and browser unknown): numeric keypad, no zoom on focus, a pasted code with spaces or a dash, one-time-code autofill on iOS Safari and Android Chrome, WebOTP on Android Chrome, the resend and expiry countdowns, 320 px layout, and that the keyboard is raised from the first-field focus (59e3001).
+3. **Hosted Supabase behaviour assumed from GoTrue master**: that the hosted hook payload carries `metadata.uuid`, that the 429 message keeps the "after N seconds" wording (the code falls back to 60 s if not), that `phone_provider_disabled` is the answer while the toggle is off, and that a 3500 ms provider budget fits a cold start inside Supabase's 5 s hook allowance. None was reached by a test; the e2e fake scripts these answers.
+4. **Turnstile on a device**, only when the owner sets `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (a build-time variable): the widget renders at 320 px (compact) and wide (flexible), a token enables Send and Resend, it resets after each attempt, and it works on the owner's old browser. This is the one ⚠️ item above. The security audit (`aimee-56-SECURITY.md`) also records, as owner decisions rather than code gaps: **T-56-02 residual** (an Australian text-bomb within the project-wide SMS limit, 30 an hour live and shared with other apps; mitigate by lowering the limit to about 10, provider geo permissions, a usage trigger or prepaid cap) and **T-56-13** (Supabase CAPTCHA is project-wide and only this panel sends a token, so it must stay OFF until email and wallet sign-in send tokens and the other apps on the shared project are checked). Both are non-blocking at `block_on: high` and not exploitable while the provider is off.
+
+### Gaps Summary
+
+No code gap: ASM-01..ASM-06 are each delivered in the current tree with file:line evidence, the 173 phase vitest tests pass on re-run, and the orchestrator-observed gates (lint, typecheck, build, full vitest with long timeouts, the auth e2e specs against the fake Supabase) are green with the machine-load caveats recorded in `final-evidence.md`. The phase is `human_needed` because the feature is deliberately dark: real delivery to a handset, the provider and sender-name decision, the Vercel and Supabase configuration, device autofill behaviour and the Turnstile widget with a key cannot be verified in code. Honest caveats: the e2e specs run against a fake Supabase that scripts GoTrue's answers (including `otp_expired` for a wrong code); the default-timeout `npm test` failed only on unrelated heavy tests under machine load and passed with long timeouts; the behaviour cases of `auth-phone.spec.ts` run at 390x844 only, with the fit check at 320x640 as well; the hook's 6-digit check was replaced by a 4 to 10 digit shape (override above); Playwright and CI parity were not re-run by this verifier.
+
+---
+
+_Verified: 2026-10-29T08:00:00Z_
+_Verifier: Claude (gsd-verifier)_

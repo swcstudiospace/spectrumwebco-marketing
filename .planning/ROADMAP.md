@@ -103,11 +103,11 @@ Owner request (2026-10-15): phase 46 adds a floating generative build-plan board
 - [x] **Phase 50: SEO/AEO for News, Blog and Case Studies** - Code: derived titles and descriptions, visible breadcrumbs, one article node builder, entity mentions and related links, llms.txt with the news answers plus llms-full.txt, a case study feed and image, all tested over every published page (SEO-01..07) (completed 2026-10-26)
 - [x] **Phase 51: USSR Stack Product Pages** - Code: lib/repos.ts is the single source of repository facts, the Ultrathink, Agent Substrate and Agent Swarm pages carry correct URLs and verified claims, and Realm gets its own page, rig and Toolbench station (PRD-01..05) (completed 2026-10-26)
 - [x] **Phase 52: Mobile Legibility and Fit** - Code: card text meets WCAG AA, no chip or bubble leaves its card, and no page scrolls sideways from 320px to 1920px or at 200% text, proven by an audit harness and e2e gates (MOB-01..04) (completed 2026-10-26)
-- [ ] **Phase 53: Auth Foundations and Test Harness** - Code: one typed contract for every sign-in method (error codes, messages, in-app browser and capability detection, persisted flow state, PII-safe logging, availability model), the login screen split into per-method components, and a hermetic Playwright harness with a fake Supabase (AUF-01..06)
-- [ ] **Phase 54: Google and X Sign-in on Mobile** - Code: a server-started same-tab PKCE redirect with no email path, callback error handling, an in-app browser notice, and X without an email, proven at 390x844 (AOA-01..06)
-- [ ] **Phase 55: Wallet Sign-in on Mobile** - Code: Ethereum and Solana sign-in on phones through open-in-wallet links, injected and in-wallet providers and a lazy WalletConnect catch-all, a curated accessible picker, signature-only sign-in saved in Supabase (AWL-01..08)
-- [ ] **Phase 56: Text Sign-in Readiness** - Code: the phone and code flow, abuse controls, an OTP sender separate from the meeting-text number, honest gating while unconfigured, and a dated decision record for free and branded SMS (ASM-01..06)
-- [ ] **Phase 57: Auth Integration, Identity and Documentation** - Code: one coherent login screen, idempotent member creation for every method, Convex compatibility documented, a read-only auth doctor script, AUTH-SETUP and docs/auth rewritten, and a cross-method regression sweep (AID-01..07)
+- [x] **Phase 53: Auth Foundations and Test Harness** - Code: one typed contract for every sign-in method (error codes, messages, in-app browser and capability detection, persisted flow state, PII-safe logging, availability model), the login screen split into per-method components, and a hermetic Playwright harness with a fake Supabase (AUF-01..06) (completed 2026-10-29)
+- [x] **Phase 54: Google and X Sign-in on Mobile** - Code: a server-started same-tab PKCE redirect with no email path, callback error handling, an in-app browser notice, and X without an email, proven at 390x844 (AOA-01..06) (completed 2026-10-29; the Gmail symptom is not reproduced and needs the owner's phone)
+- [x] **Phase 55: Wallet Sign-in on Mobile** - Code: Ethereum and Solana sign-in on phones through open-in-wallet links, injected and in-wallet providers and a lazy WalletConnect catch-all, a curated accessible picker, signature-only sign-in saved in Supabase (AWL-01..08) (completed 2026-10-29; the catch-all needs the owner's Reown project id and licence decision)
+- [x] **Phase 56: Text Sign-in Readiness** - Code: the phone and code flow, abuse controls, an OTP sender separate from the meeting-text number, honest gating while unconfigured, and a dated decision record for free and branded SMS (ASM-01..06) (completed 2026-10-29; the Phone provider stays off until the owner completes the checklist)
+- [x] **Phase 57: Auth Integration, Identity and Documentation** - Code: one coherent login screen, idempotent member creation for every method, Convex compatibility documented, a read-only auth doctor script, AUTH-SETUP and docs/auth rewritten, and a cross-method regression sweep (AID-01..07) (completed 2026-10-29 with one documented gap: the older stage, mobile-fit and hero-clearance e2e suites were not shown green on a loaded machine, AID-06)
 
 ## Phase Details
 
@@ -357,11 +357,11 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 | 50. SEO/AEO for News, Blog and Case Studies | v2.2 | 1/1 | Complete | 2026-10-26 |
 | 51. USSR Stack Product Pages | v2.2 | 1/1 | Complete | 2026-10-26 |
 | 52. Mobile Legibility and Fit | v2.2 | 1/1 | Complete | 2026-10-26 |
-| 53. Auth Foundations and Test Harness | v2.2 | 0/2 | In progress | - |
-| 54. Google and X Sign-in on Mobile | v2.2 | 0/1 | Not started | - |
-| 55. Wallet Sign-in on Mobile | v2.2 | 0/1 | Not started | - |
-| 56. Text Sign-in Readiness | v2.2 | 0/1 | Not started | - |
-| 57. Auth Integration, Identity and Documentation | v2.2 | 0/2 | Not started | - |
+| 53. Auth Foundations and Test Harness | v2.2 | 2/2 | Complete | 2026-10-29 |
+| 54. Google and X Sign-in on Mobile | v2.2 | 1/1 | Complete | 2026-10-29 |
+| 55. Wallet Sign-in on Mobile | v2.2 | 1/1 | Complete | 2026-10-29 |
+| 56. Text Sign-in Readiness | v2.2 | 1/1 | Complete | 2026-10-29 |
+| 57. Auth Integration, Identity and Documentation | v2.2 | 2/2 | Complete (1 gap) | 2026-10-29 |
 
 ### Phase 47: News Stage Parity
 
@@ -472,9 +472,9 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
   4. Auth events are logged redacted on the server and accepted from the client through a schema-validated endpoint
   5. The login screen is split without changing behaviour, and a hermetic Playwright harness covers the five methods at desktop and 390x844 against a fake Supabase; tsc, lint, vitest and the keyless build pass
 
-**Plans**: 0/2 plans complete
-- [ ] aimee-53-01: Core contracts, availability model and login screen split
-- [ ] aimee-53-02: Hermetic e2e harness with a fake Supabase and baseline login specs
+**Plans**: 2/2 plans complete
+- [x] aimee-53-01: Core contracts, availability model and login screen split
+- [x] aimee-53-02: Hermetic e2e harness with a fake Supabase and baseline login specs
 
 ### Phase 54: Google and X Sign-in on Mobile
 
@@ -489,8 +489,8 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
   4. The Google path has no email code path, and an X account without an email signs in
   5. Vitest and Playwright at 390x844 prove the first request is the Google authorize request and that cancel, deny, interrupted and in-app returns end clearly
 
-**Plans**: 0/1 plans complete
-- [ ] aimee-54-01: Server-started OAuth, callback hardening, in-app notice and X handling
+**Plans**: 1/1 plans complete
+- [x] aimee-54-01: Server-started OAuth, callback hardening, in-app notice and X handling
 
 ### Phase 55: Wallet Sign-in on Mobile
 
@@ -504,8 +504,8 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
   3. The picker shows distinct states and errors, resumes after a reload and is operable by keyboard and screen reader at 320 px
   4. No wallet code is in the initial /login bundle, and every dependency is justified and audited
 
-**Plans**: 0/1 plans complete
-- [ ] aimee-55-01: Wallet registry, detection, picker, lazy relay and tests
+**Plans**: 1/1 plans complete
+- [x] aimee-55-01: Wallet registry, detection, picker, lazy relay and tests
 
 ### Phase 56: Text Sign-in Readiness
 
@@ -519,8 +519,8 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
   3. The hook uses a separate sender setting, enforces the country allow-list and never logs a code or full number
   4. The decision record is dated, sourced and honest, and tests cover the flow at 390x844
 
-**Plans**: 0/1 plans complete
-- [ ] aimee-56-01: Phone and code flow, sender separation, abuse controls and decision record
+**Plans**: 1/1 plans complete
+- [x] aimee-56-01: Phone and code flow, sender separation, abuse controls and decision record
 
 ### Phase 57: Auth Integration, Identity and Documentation
 
@@ -534,6 +534,6 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
   3. Convex compatibility is documented and the auth doctor reports each method's live state with names only
   4. AUTH-SETUP.md and docs/auth match reality, and the regression matrix and existing suites pass; tsc, lint, vitest and the keyless build pass with device and dashboard items listed as gaps
 
-**Plans**: 0/2 plans complete
-- [ ] aimee-57-01: Login wiring, identity hardening and bundle measurement
-- [ ] aimee-57-02: Documentation, auth doctor and cross-method regression sweep
+**Plans**: 2/2 plans complete
+- [x] aimee-57-01: Login wiring, identity hardening and bundle measurement
+- [x] aimee-57-02: Documentation, auth doctor and cross-method regression sweep
