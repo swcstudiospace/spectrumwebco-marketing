@@ -18,15 +18,21 @@ const CAIP_CHAIN = `eip155:${CHAIN_ID}`;
 
 export type RelayAccount = { address: string; chainId: number };
 
+export type Attempt = { cancelled: () => boolean };
+
 export type Relay = {
   // The account of a session that is already stored (a return from the wallet app, or a reload), else null. Null
-  // while a clear is running too: the session in the library's store is then the one being dropped.
+  // while a clear is running too (the session in the library's store is then the one being dropped), and while a
+  // connect that was given up still waits for its wallet (a stored session is then that connect's late approval).
   restored: () => RelayAccount | null;
   // Resolves once no clear is running or queued. Every Relay wraps the one connector of the page, so a new attempt
-  // waits here before it touches it. connect() waits as well, so a clear queued between this and the connect is not missed.
+  // waits here before it takes ownership of anything. connect() waits as well: a clear queued after this is not missed.
   idle: () => Promise<void>;
-  // Opens the wallet list and resolves once the wallet approved the connection.
-  connect: () => Promise<RelayAccount>;
+  // Opens the wallet list and resolves once the wallet approved the connection. `attempt` is the caller's own liveness, asked
+  // at the point of no return (the call that opens the list: a Cancel before it means the list never opens) and again
+  // when the wallet answers (a late approval is refused with "cancelled", and its session is dropped unless a newer
+  // connect owns the connector).
+  connect: (attempt: Attempt) => Promise<RelayAccount>;
   // personal_sign over the session; guarded by evm.ts, so nothing but sign-in requests can pass.
   provider: EvmProvider;
   // Ends the session and removes everything the library stored. Clears run one at a time, in call order, and the
@@ -153,10 +159,13 @@ function relayOf(connector: ConnectorLike, deps: ClearDeps): Relay {
   // attempt's connection with it, or hand it the dying session. `tail` never rejects, so the chain cannot break.
   let tail: Promise<void> = Promise.resolve();
   let clears = 0;
-  // Ownership of the connector, for an approval that arrives after the visitor gave the attempt up: `clearRequests`
-  // counts every clear() ever asked for, `connects` every connect() that reached the connector.
-  let clearRequests = 0;
+  // Ownership of the connector, for an approval that arrives after the visitor gave the attempt up: `connects` numbers
+  // every connect() that reached the connector, `owner` is the newest of them that nothing has cleared since (0: none).
   let connects = 0;
+  let owner = 0;
+  // Connects whose wallet has not been dealt with yet. The library stores an approved session a moment before connect()
+  // reports it, so while a given-up attempt is in this list whatever is stored is its late session, not a restored one.
+  const pending: Attempt[] = [];
 
   const idle = async () => {
     // A clear queued while waiting extends the wait: loop until the tail we woke on is the last one.
@@ -167,38 +176,44 @@ function relayOf(connector: ConnectorLike, deps: ClearDeps): Relay {
     // provider.session is only set by connect() and at init; a session the wallet approved while this page was
     // away lands in the sign client's store, so that is read as well (newest first).
     restored: () => {
-      if (clears > 0) return null;
+      if (clears > 0 || pending.some((attempt) => attempt.cancelled())) return null;
       const stored = connector.provider.client.session.getAll();
       return accountOf(connector.provider.session) ?? accountOf(stored[stored.length - 1]);
     },
     idle,
-    connect: async () => {
-      // Looped: a clear queued between idle() settling and this continuing must be waited out too.
-      do await idle();
-      while (clears > 0);
+    connect: async (attempt) => {
+      // No gap between the last wait, the check and the call: a clear queued meanwhile would otherwise be missed, and
+      // so would a Cancel that arrives while this waits, which is the point of asking the attempt itself.
+      while (clears > 0) await tail;
+      if (attempt.cancelled()) throw new WalletFlowError("cancelled");
       connects += 1;
       const mine = connects;
-      const clearsAtStart = clearRequests;
-      let session: SessionLike;
+      owner = mine;
+      pending.push(attempt);
       try {
-        ({ session } = await connector.connect());
-      } catch (thrown) {
-        throw connectError(thrown);
+        let session: SessionLike;
+        try {
+          ({ session } = await connector.connect());
+        } catch (thrown) {
+          throw connectError(thrown);
+        }
+        // The visitor gave this attempt up while the wallet was still deciding: the approval is not handed out. The
+        // session it made is dropped too, unless a newer connect has begun and nothing has cleared since: that one
+        // owns the connector now and clears it itself.
+        if (attempt.cancelled()) {
+          if (owner <= mine) void relay.clear();
+          throw new WalletFlowError("cancelled");
+        }
+        const account = accountOf(session);
+        if (!account) throw new WalletFlowError("unsupported_account");
+        return account;
+      } finally {
+        pending.splice(pending.indexOf(attempt), 1);
       }
-      // A clear was asked for while the wallet was still deciding: the visitor gave this attempt up, so the approval
-      // is not handed out. The session it made is dropped too, unless a newer connect has begun since: that one owns
-      // the connector now and clears it itself.
-      if (clearRequests !== clearsAtStart) {
-        if (connects === mine) void relay.clear();
-        throw new WalletFlowError("cancelled");
-      }
-      const account = accountOf(session);
-      if (!account) throw new WalletFlowError("unsupported_account");
-      return account;
     },
     provider: { request: (args) => connector.request(args, CAIP_CHAIN) },
     clear: () => {
-      clearRequests += 1;
+      owner = 0;
       clears += 1;
       tail = tail
         .then(async () => {

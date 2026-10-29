@@ -105,14 +105,15 @@ export function createRelaySession(deps: RelaySessionDeps): RelaySession {
         throw new WalletFlowError("wallet_library_failed");
       });
       // Every attempt gets the same connector, so a clear still running (this session's earlier one, or one of a
-      // session the hook has since dropped) is waited out before anything is asked of it. A Cancel in the meantime
-      // makes the token stale, and this start then ends here without having started a connection.
+      // session the hook has since dropped) is waited out first, and `relay` is set only afterwards: a Cancel during
+      // the wait then has nothing of its own to clear and does not queue behind a clear that is none of its own.
       await loaded.idle();
       if (stale(token)) return;
       relay = loaded;
-      const connected = loaded.restored() ?? (await loaded.connect());
-      // Cancelled while the wallet was still answering: a late approval was already refused (and, if no newer attempt
-      // owns the connector, discarded) by Relay.connect, so this attempt only has to stop.
+      // connect() waits again, because a clear can be queued after the wait above (a late approval's discard), and it
+      // asks this run whether it was given up at the call that opens the wallet list and again on the wallet's answer.
+      // A late approval is therefore refused (and dropped if nothing newer owns the connector) there, not here.
+      const connected = loaded.restored() ?? (await loaded.connect({ cancelled: () => stale(token) }));
       if (stale(token)) return;
       account = connected;
       prepared = prepareEvm({ origin: deps.origin, statement: deps.statement, account: connected, now, random: deps.random });

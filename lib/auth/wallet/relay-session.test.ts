@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PREPARED_MESSAGE_MAX_AGE_MS } from "./flow";
 import { WalletFlowError } from "./errors";
-import { createRelayLoader, type ClearDeps, type Relay, type RelayAccount, type RelayImporter, type RelayOptions } from "./relay";
+import { createRelayLoader, type Attempt, type ClearDeps, type Relay, type RelayAccount, type RelayImporter, type RelayOptions } from "./relay";
 import { CLEAR_BUDGET_MS, createRelaySession, type RelayEvent, type RelaySessionDeps } from "./relay-session";
 
 const ADDRESS = "0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B";
@@ -20,7 +20,7 @@ function deferred<T>(): Deferred<T> {
   return { promise, resolve, reject };
 }
 
-function fakeRelay(overrides: Partial<{ restored: RelayAccount | null; connect: () => Promise<RelayAccount>; request: (args: { method: string; params?: unknown }) => Promise<unknown> }> = {}) {
+function fakeRelay(overrides: Partial<{ restored: RelayAccount | null; connect: (attempt: Attempt) => Promise<RelayAccount>; request: (args: { method: string; params?: unknown }) => Promise<unknown> }> = {}) {
   const requests: { method: string; params?: unknown }[] = [];
   const relay: Relay & { clearCalls: number } = {
     clearCalls: 0,
@@ -287,6 +287,27 @@ describe("relay session", () => {
       approval.reject(new Error("late"));
       await started;
       expect(types()).toEqual(["connecting"]);
+    });
+
+    // The relay asks the run itself, so a Cancel that lands while connect() is still waiting is seen at the call that opens
+    // the wallet list, not only through a clear that happened to be counted.
+    it("hands connect the run's own liveness: live until Cancel, given up after it", async () => {
+      const waiting = deferred<RelayAccount>();
+      let attempt: Attempt | undefined;
+      const { relay } = fakeRelay({
+        connect: (given) => {
+          attempt = given;
+          return waiting.promise;
+        },
+      });
+      const { session } = setup(relay);
+      const started = session.start();
+      await settle();
+      expect(attempt?.cancelled()).toBe(false);
+      await session.cancel();
+      expect(attempt?.cancelled()).toBe(true);
+      waiting.reject(new WalletFlowError("cancelled"));
+      await started;
     });
 
     it("can start again after a cancel", async () => {
