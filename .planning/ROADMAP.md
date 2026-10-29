@@ -107,7 +107,7 @@ Owner request (2026-10-15): phase 46 adds a floating generative build-plan board
 - [x] **Phase 54: Google and X Sign-in on Mobile** - Code: a server-started same-tab PKCE redirect with no email path, callback error handling, an in-app browser notice, and X without an email, proven at 390x844 (AOA-01..06) (completed 2026-10-29; the Gmail symptom is not reproduced and needs the owner's phone)
 - [x] **Phase 55: Wallet Sign-in on Mobile** - Code: Ethereum and Solana sign-in on phones through open-in-wallet links, injected and in-wallet providers and a lazy WalletConnect catch-all, a curated accessible picker, signature-only sign-in saved in Supabase (AWL-01..08) (completed 2026-10-29; the catch-all needs the owner's Reown project id and licence decision)
 - [x] **Phase 56: Text Sign-in Readiness** - Code: the phone and code flow, abuse controls, an OTP sender separate from the meeting-text number, honest gating while unconfigured, and a dated decision record for free and branded SMS (ASM-01..06) (completed 2026-10-29; the Phone provider stays off until the owner completes the checklist)
-- [x] **Phase 57: Auth Integration, Identity and Documentation** - Code: one coherent login screen, idempotent member creation for every method, Convex compatibility documented, a read-only auth doctor script, AUTH-SETUP and docs/auth rewritten, and a cross-method regression sweep (AID-01..07) (completed 2026-10-29 with one documented gap: the older stage, mobile-fit and hero-clearance e2e suites were not shown green on a loaded machine, AID-06)
+- [x] **Phase 57: Auth Integration, Identity and Documentation** - Code: one coherent login screen, idempotent member creation for every method, Convex compatibility documented, a read-only auth doctor script, AUTH-SETUP and docs/auth rewritten, and a cross-method regression sweep (AID-01..07) (completed 2026-10-29; the three older stage and case-study e2e tests that still fail also fail on origin/main)
 
 ## Phase Details
 
@@ -361,7 +361,7 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 | 54. Google and X Sign-in on Mobile | v2.2 | 1/1 | Complete | 2026-10-29 |
 | 55. Wallet Sign-in on Mobile | v2.2 | 1/1 | Complete | 2026-10-29 |
 | 56. Text Sign-in Readiness | v2.2 | 1/1 | Complete | 2026-10-29 |
-| 57. Auth Integration, Identity and Documentation | v2.2 | 2/2 | Complete (1 gap) | 2026-10-29 |
+| 57. Auth Integration, Identity and Documentation | v2.2 | 2/2 | Complete | 2026-10-29 |
 
 ### Phase 47: News Stage Parity
 

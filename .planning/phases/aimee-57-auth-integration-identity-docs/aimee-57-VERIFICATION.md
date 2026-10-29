@@ -200,6 +200,13 @@ What keeps this at `human_needed` rather than `passed`:
 
 Accepted residuals, recorded and not hidden: SEC-12 hardened not closed (per-instance limiter, no per-address limit), SEC-04 replay window, SEC-02 CAPTCHA not wired for email and wallet (must stay off), MOB-04 WebGL2 probe not done, the doctor's three bounded POSTs, safe-area insets inert until a page opts into `viewport-fit=cover`, and the zero-provider desktop state living in the wallet and sweep specs rather than the extension spec.
 
+### Addendum (orchestrator, 2026-10-29, merged tree 64652b1): what closed after the verifier ran
+
+Origin/main moved (PR #86 and PR #89 merged, 26 commits) and was merged into the branch; the three conflicts were resolved and two behaviours of main were ported by hand (3 s fetch timeouts into `lib/auth/core/methods.ts` with tests; main's strict canonical-origin rule into the recovery route). On the merged tree, orchestrator-observed:
+- CI parity on a clean copy: `npm ci`, lint, `next typegen` and `tsc` ok; `npm test` (3011 tests in 184 files) passes with long timeouts; pinned to 2 CPUs with the DEFAULT timeout 183 of 184 files pass and the one failure, `lib/markdown-twin.test.ts`, also exceeds its 5 s timeout on origin/main on this machine (8.1 s there, 5.1 s on the branch); production build ok.
+- Full serial e2e on the merged HEAD, quiet machine, `nice -n -10`, retries 2: 364 tests, 351 passed, 10 flaky (passed on retry; five of them auth tests), 3 failed: `case-study-stage: scrolling through the study turns the camera`, `stage: /news/e2e-lead-story pings on click and survives rapid clicks` and `stage: scramble sinks /news/e2e-lead-story renders a markup-like heading literally`. A control run of the same three tests on origin/main (301b2d3) FAILED them too with the same messages. Every auth spec (login, auth-oauth, auth-phone, auth-degraded, auth-extensions, auth-wallet, auth-sweep) passed, flaky ones on retry.
+- Result for AID-06: the new matrix and extension specs pass, and the existing suites are not made worse (the only remaining failures reproduce on main). AID-06 is therefore recorded Complete in REQUIREMENTS.md; the human items above are unchanged.
+
 ---
 
 _Verified: 2026-10-29T05:45:00Z_

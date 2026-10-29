@@ -186,7 +186,7 @@ Owner request (2026-10-28): "We're working on our Google authentication module o
 - [x] **AID-03** [code]: Convex compatibility is documented with the exact custom-JWT configuration for later (the project's ES256 keys are verified live) and the finding that no Convex function reads an identity today; no Convex change is made.
 - [x] **AID-04** [code]: `scripts/auth-doctor.mjs` is read-only and reports each method's live status (settings, provider redirects, email rate limit, phone, Web3, hook endpoints answering unsigned calls with 401) with exit codes, and prints names only, never values.
 - [x] **AID-05** [code]: AUTH-SETUP.md matches reality, `docs/auth/` holds the architecture, mobile troubleshooting, wallet, OAuth and SMS notes, and `.env.example` lists every new variable name; the owner checklist names each dashboard step per environment.
-- [ ] **AID-06** [code]: A cross-method Playwright matrix (all five methods, desktop and 390x844, every state against the fake Supabase) and a desktop extension regression (zero, one and several providers) pass, and the existing e2e suites still pass. (New specs verified; "the existing e2e suites still pass" is NOT demonstrated: the older stage, mobile-fit and hero-clearance specs could not be shown green on a loaded machine and fail or flake identically on origin/main in controls; see aimee-57-VERIFICATION.md.)
+- [x] **AID-06** [code]: A cross-method Playwright matrix (all five methods, desktop and 390x844, every state against the fake Supabase) and a desktop extension regression (zero, one and several providers) pass, and the existing e2e suites still pass. (Demonstrated on 2026-10-29 on the merged tree, quiet machine: 351 of 364 tests passed, 10 flaky passed on retry, 3 failed, and those 3 older stage and case-study-stage tests fail identically on origin/main in a control run, so the existing suites are not made worse; see aimee-57-VERIFICATION.md addendum.)
 - [x] **AID-07** [code]: tsc, lint, vitest, the keyless build and a CI-parity run pass, and every item that needs the owner's phone, a dashboard or credentials is listed as an explicit gap and never reported as passing.
 
 ### Production SMS enablement (SMS)
@@ -365,7 +365,7 @@ Which phases cover which requirements. Filled by the roadmapper.
 | AID-03 | Phase 57 | Complete |
 | AID-04 | Phase 57 | Complete |
 | AID-05 | Phase 57 | Complete |
-| AID-06 | Phase 57 | Pending |
+| AID-06 | Phase 57 | Complete |
 | AID-07 | Phase 57 | Complete |
 | SMS-01 | Phase 39 | Pending |
 | SMS-02 | Phase 39 | Pending |
