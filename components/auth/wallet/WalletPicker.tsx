@@ -12,10 +12,11 @@ import { signInEvm } from "@/lib/auth/wallet/evm";
 import {
   appDidntOpen,
   APP_DIDNT_OPEN_MS,
+  createWalletRuns,
   DETECT_GRACE_MS,
   initialWalletState,
   isBusyStep,
-  mayGiveUpOnUnmount,
+  type WalletRun,
   persistStep,
   readPending,
   reduceWallet,
@@ -164,11 +165,12 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
       return null;
     }
   });
-  const runRef = useRef(0);
+  // The one owner of "which attempt is current and whether its grant is in flight": see createWalletRuns.
+  const [runs] = useState(createWalletRuns);
+  // The relay reports through events, so its run handle is kept for them.
+  const relayRun = useRef<WalletRun | null>(null);
   const resumedRef = useRef(false);
   const chosenRef = useRef(false);
-  // Set the moment the signed message goes to Supabase, synchronously: the unmount decision cannot wait for a render.
-  const verifyingRef = useRef(false);
   const flowRef = useRef(flow);
   useEffect(() => {
     flowRef.current = flow;
@@ -185,23 +187,27 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
         dispatch({ type: "sign_started" });
         return;
       case "verifying":
-        verifyingRef.current = true;
+        relayRun.current?.verifying();
         dispatch({ type: "signed" });
         return;
       case "verified":
+        relayRun.current?.end();
         dispatch({ type: "verified" });
         flow.succeed();
         window.location.assign(next);
         return;
       case "lost":
+        relayRun.current?.end();
         dispatch({ type: "relay_lost" });
         return;
       case "declined":
+        relayRun.current?.end();
         setRelayOn(false);
         dispatch({ type: "cancel" });
         flow.reset();
         return;
       case "failed":
+        relayRun.current?.end();
         setRelayOn(false);
         dispatch({ type: "fail", code: event.code });
         flow.fail(failure(event.code, "wallet"));
@@ -260,14 +266,14 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
     if (ms === null) return;
     const step = state.step;
     const id = setTimeout(() => {
-      runRef.current += 1;
+      runs.abandon();
       relayRef.current.cancel();
       setRelayOn(false);
       dispatch({ type: "timeout", step });
       flowRef.current.fail(failure("connection_timeout", "wallet"));
     }, ms);
     return () => clearTimeout(id);
-  }, [state.step]);
+  }, [state.step, runs]);
 
   useEffect(() => {
     if (state.step !== "handoff") return;
@@ -301,13 +307,13 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
   }, [state.step]);
 
   const giveUp = useCallback(() => {
-    runRef.current += 1;
+    runs.abandon();
     relayRef.current.cancel();
     setRelayOn(false);
     clearPending();
     dispatch({ type: "cancel" });
     flowRef.current.reset();
-  }, []);
+  }, [runs]);
 
   // The picker is unmounted when its panel closes or another panel replaces it ("Trouble signing in?"). An attempt
   // still waiting on a wallet that never answers would leave the shared flow busy, and with it every other key,
@@ -316,9 +322,9 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
   useEffect(
     () => () => {
       const { busy: flowBusy, state: flowState } = flowRef.current;
-      if (mayGiveUpOnUnmount({ verifying: verifyingRef.current, flow: { busy: flowBusy, method: flowState.method, phase: flowState.phase } })) giveUp();
+      if (runs.mayGiveUp({ busy: flowBusy, method: flowState.method, phase: flowState.phase })) giveUp();
     },
-    [giveUp],
+    [giveUp, runs],
   );
 
   const start = async (wallet: DetectedWallet) => {
@@ -327,9 +333,7 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
       return;
     }
     if (!flow.begin("wallet")) return;
-    runRef.current += 1;
-    verifyingRef.current = false;
-    const run = runRef.current;
+    const run = runs.begin();
     setLabel(wallet.name);
     dispatch({ type: "chain", chain: wallet.chain, count: wallets.filter((w) => w.chain === wallet.chain).length });
     dispatch({ type: "pick", walletId: wallet.registryId ?? "other" });
@@ -337,7 +341,7 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
     let step: ErrorStep = "connecting";
     // A step callback that finds the run cancelled ends it before the wallet's answer can reach Supabase.
     const alive = () => {
-      if (runRef.current !== run) throw new WalletFlowError("cancelled");
+      if (!run.live()) throw new WalletFlowError("cancelled");
     };
     try {
       const client = browserSupabase();
@@ -355,7 +359,7 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
               dispatch({ type: "connected" });
             } else if (next === "verifying") {
               step = "verifying";
-              verifyingRef.current = true;
+              run.verifying();
               dispatch({ type: "signed" });
             }
           },
@@ -374,7 +378,7 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
             alive();
             if (next === "verifying") {
               step = "verifying";
-              verifyingRef.current = true;
+              run.verifying();
               dispatch({ type: "signed" });
             }
           },
@@ -387,7 +391,7 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
       flow.succeed();
       window.location.assign(next);
     } catch (thrown) {
-      if (runRef.current !== run) return;
+      if (!run.live()) return;
       const code = normalizeWalletError(thrown, { step, online: navigator.onLine });
       clearPending();
       if (isUserCancel(code)) {
@@ -397,12 +401,17 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
       }
       dispatch({ type: "fail", code });
       flow.fail(failure(code, "wallet"));
+    } finally {
+      run.end();
     }
   };
 
   const openInWallet = (entry: WalletEntry) => {
     // The link is followed whatever happens here; this only records where the user went.
-    if (flow.begin("wallet")) flow.handoff();
+    if (flow.begin("wallet")) {
+      runs.begin();
+      flow.handoff();
+    }
     persistStep({ step: "handoff", walletId: entry.id, chain: state.chain, returnTo: next });
     setLabel(entry.name);
     dispatch({ type: "handoff_started", walletId: entry.id });
@@ -415,8 +424,7 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
       return;
     }
     if (!flow.begin("wallet")) return;
-    runRef.current += 1;
-    verifyingRef.current = false;
+    relayRun.current = runs.begin();
     setLabel("your wallet");
     setRelayOn(true);
     dispatch({ type: "chain", chain: "ethereum", count: wallets.filter((wallet) => wallet.chain === "ethereum").length });

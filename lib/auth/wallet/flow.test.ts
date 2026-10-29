@@ -5,6 +5,7 @@ import {
   APP_DIDNT_OPEN_MS,
   appDidntOpen,
   CONNECT_TIMEOUT_MS,
+  createWalletRuns,
   HANDOFF_TIMEOUT_MS,
   initialWalletState,
   isBusyStep,
@@ -20,6 +21,7 @@ import {
   timerFor,
   toAuthPhase,
   type WalletEvent,
+  type WalletRun,
   type WalletState,
   type WalletStep,
 } from "./flow";
@@ -217,6 +219,65 @@ describe("mayGiveUpOnUnmount", () => {
       expect(mayGiveUpOnUnmount({ verifying, flow: { busy: true, phase: "initiating" } })).toBe(false);
       for (const method of METHODS.filter((m) => m !== "wallet")) expect(mayGiveUpOnUnmount({ verifying, flow: { busy: true, method, phase: "initiating" } }), method).toBe(false);
     }
+  });
+});
+
+// Every way an attempt starts begins a run and every way it ends ends it, so the question "may leaving the panel give
+// up?" is answered from the current run alone. Each row is a sequence over named handles ending in an unmount.
+describe("wallet runs", () => {
+  const BUSY = { busy: true, method: "wallet", phase: "initiating" } as const;
+  type Op = `begin:${string}` | `verifying:${string}` | `end:${string}` | "abandon";
+
+  const play = (ops: readonly Op[]) => {
+    const runs = createWalletRuns();
+    const handles = new Map<string, WalletRun>();
+    for (const op of ops) {
+      const [verb, name = ""] = op.split(":");
+      const handle = handles.get(name);
+      if (verb === "begin") handles.set(name, runs.begin());
+      else if (verb === "abandon") runs.abandon();
+      else if (handle && verb === "verifying") handle.verifying();
+      else if (handle && verb === "end") handle.end();
+      else throw new Error(`bad step ${op}`);
+    }
+    return { runs, handles };
+  };
+
+  it.each<[string, readonly Op[], boolean]>([
+    ["a hand-off that leaves this page open: nothing is in flight", ["begin:link"], true],
+    ["a connect that is waiting on the wallet", ["begin:a"], true],
+    ["the signature is with Supabase", ["begin:a", "verifying:a"], false],
+    ["the grant was refused, then the visitor unmounts", ["begin:a", "verifying:a", "end:a"], true],
+    ["the grant was refused, then an app link keeps the page open", ["begin:a", "verifying:a", "end:a", "begin:link"], true],
+    ["a new attempt replaces one whose grant was in flight", ["begin:a", "verifying:a", "begin:b"], true],
+    ["the visitor gave up an attempt that was marked verifying", ["begin:a", "verifying:a", "abandon"], true],
+    ["a late mark from a run that already ended", ["begin:a", "end:a", "verifying:a"], true],
+    ["a late mark from a superseded run", ["begin:a", "begin:b", "verifying:a"], true],
+    ["a late end from a superseded run does not end the current grant", ["begin:a", "end:a", "begin:b", "verifying:b", "end:a"], false],
+    ["a late mark and end from a replaced run leave the new run alone", ["begin:a", "verifying:a", "begin:b", "end:a", "verifying:a"], true],
+    ["a second attempt after a finished one is tracked afresh", ["begin:a", "verifying:a", "end:a", "begin:b", "verifying:b"], false],
+    ["a second begin without an end starts clean", ["begin:a", "verifying:a", "begin:a2", "verifying:a2"], false],
+    ["a run resumed after returning from a wallet app", ["begin:link", "abandon", "begin:resumed", "verifying:resumed"], false],
+    ["abandon with nothing running", ["abandon"], true],
+  ])("%s", (_name, ops, expected) => {
+    expect(play(ops).runs.mayGiveUp(BUSY)).toBe(expected);
+  });
+
+  it("only the current handle is live, and an ended run is not", () => {
+    const { handles } = play(["begin:a", "begin:b", "begin:c", "end:c", "begin:d", "abandon"]);
+    expect([...handles.values()].map((handle) => handle.live())).toEqual([false, false, false, false]);
+    const runs = createWalletRuns();
+    const first = runs.begin();
+    expect(first.live()).toBe(true);
+    const second = runs.begin();
+    expect([first.live(), second.live()]).toEqual([false, true]);
+  });
+
+  it("keeps the flow as the second witness whatever the run says", () => {
+    const { runs } = play(["begin:a"]);
+    expect(runs.mayGiveUp({ busy: false, method: "wallet", phase: "initiating" })).toBe(false);
+    expect(runs.mayGiveUp({ busy: true, method: "email", phase: "initiating" })).toBe(false);
+    expect(runs.mayGiveUp({ busy: true, method: "wallet", phase: "success" })).toBe(false);
   });
 });
 

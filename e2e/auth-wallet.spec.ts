@@ -488,6 +488,42 @@ for (const profile of PROFILES) {
       expect((await page.context().cookies()).some((cookie) => /-auth-token(\.\d+)?$/.test(cookie.name))).toBe(false);
     });
 
+    // The run that posted the refused grant is over. A hand-off link that leaves this page open starts another run, and
+    // leaving the panel then must give that one up: nothing is in flight, so nothing may stay locked.
+    test("after a refused grant, an open-in-wallet link that keeps the page open does not lock the other methods when the panel is left", async ({ page }) => {
+      await installEthereum(page, { flags: { isMetaMask: true } });
+      // A wallet app that does not take the page over: the tap reaches the picker and the page stays where it is.
+      await page.addInitScript(() => {
+        document.addEventListener(
+          "click",
+          (event) => {
+            if (event.target instanceof Element && event.target.closest("a[data-wallet]")) event.preventDefault();
+          },
+          true,
+        );
+      });
+      await fake.config({ overrides: { "POST /auth/v1/token": { status: 400, body: { code: 400, error_code: "validation_failed", msg: "Invalid message" }, once: true } } });
+      await openWallets(page);
+      await expectSheet(page);
+      await press(walletButton(page, "metamask"), page);
+      await grant();
+      await expect(page.locator("p.auth__status--error")).toBeVisible({ timeout: WAIT_TIMEOUT });
+      await expect(walletLink(page, "metamask")).toBeVisible();
+
+      // The picker records the hand-off and waits for the wallet app, which never comes.
+      await press(walletLink(page, "metamask"), page);
+      await expect(sheet(page).getByRole("button", { name: "Cancel" })).toBeVisible();
+      await expect(key(page, "email")).toBeDisabled();
+      await page.keyboard.press("Escape");
+      await expect(sheet(page)).toHaveCount(0);
+      await press(page.getByRole("button", { name: "Trouble signing in?" }), page);
+      await expect(key(page, "email")).toBeEnabled();
+      await expect(key(page, "google")).not.toHaveAttribute("aria-disabled", "true");
+      await page.locator("#auth-recovery-email").fill("owner@example.com");
+      await expect(page.getByRole("button", { name: "Send recovery link" })).toBeEnabled();
+      expect((await page.context().cookies()).some((cookie) => /-auth-token(\.\d+)?$/.test(cookie.name))).toBe(false);
+    });
+
     test("a wallet with a request already open says so and offers a way on", async ({ page }) => {
       await installEthereum(page, { flags: { isMetaMask: true }, reject: { eth_requestAccounts: -32002 } });
       await openWallets(page);

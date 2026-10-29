@@ -82,6 +82,48 @@ export function mayGiveUpOnUnmount(input: { verifying: boolean; flow: { busy: bo
   return flow.busy && flow.method === "wallet" && flow.phase !== "success" && !verifying;
 }
 
+// The lifetime of "a grant is in flight" is the lifetime of the run that posted it, so it cannot go stale: the
+// flag lives on the run's own handle, and a run that ends, is abandoned or is replaced stops being the current one,
+// which drops the flag with it. Every way an attempt starts (a connect, the relay, an open-in-wallet hand-off)
+// calls begin(); every way it ends calls end() on its handle, or abandon() when the visitor gives up. A handle that
+// is no longer current is inert: a late answer from a superseded run can neither mark the new one nor end it.
+export type WalletRun = {
+  live: () => boolean;
+  // The signed message has gone to Supabase: from here the run is left to finish.
+  verifying: () => void;
+  end: () => void;
+};
+
+export type WalletRuns = {
+  begin: () => WalletRun;
+  // Gives up whatever is running: its handle is no longer live.
+  abandon: () => void;
+  mayGiveUp: (flow: { busy: boolean; method?: AuthMethod; phase: AuthFlowPhase }) => boolean;
+};
+
+export function createWalletRuns(): WalletRuns {
+  let current: { verifying: boolean } | null = null;
+  return {
+    begin() {
+      const run = { verifying: false };
+      current = run;
+      return {
+        live: () => current === run,
+        verifying() {
+          if (current === run) run.verifying = true;
+        },
+        end() {
+          if (current === run) current = null;
+        },
+      };
+    },
+    abandon() {
+      current = null;
+    },
+    mayGiveUp: (flow) => mayGiveUpOnUnmount({ verifying: current?.verifying ?? false, flow }),
+  };
+}
+
 function home(state: WalletState): WalletStep {
   return state.available > 0 ? "choose" : "nothing";
 }
