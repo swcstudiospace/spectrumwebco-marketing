@@ -1,3 +1,7 @@
+---
+requirements-completed: [DOC-10, DOC-11, DOC-12]
+---
+
 # Phase 26 Plan 01: Ming Documentation and Knowledge Base Upgrade Summary
 
 Docs 09, 26, 27, 28 and README now teach what phases 22-25 merged (twelve tools, MeetingInvite-primary dispatch, singular `/meeting/` links, scene model, interactive whiteboard, automatic PDF delivery), new doc 31 describes the Build Plan and checklist, video-intake.pdf says embedded room, and MEETINGS-SETUP.md covers the link shape, the `plan` SMS kind, automatic delivery, the empty catalogue recipe and the unrun publication/recrawl note. No product code changed; no provider write occurred.

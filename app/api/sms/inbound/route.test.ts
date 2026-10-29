@@ -173,6 +173,50 @@ describe("POST /api/sms/inbound", () => {
     }
   });
 
+  it("answers an empty 503 when Convex never settles within 8000 ms", async () => {
+    vi.useFakeTimers();
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      call.mockReturnValue(new Promise<never>(() => {}));
+      let settled = false;
+      const pending = POST(signed({ From: "+61412345678", Body: "STOP" })).then((res) => {
+        settled = true;
+        return res;
+      });
+      await vi.advanceTimersByTimeAsync(7999);
+      expect(call).toHaveBeenCalledTimes(1);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      const res = await pending;
+      expect(res.status).toBe(503);
+      expect(await res.text()).toBe("");
+      expect(errors).toHaveBeenCalledTimes(1);
+      expect(errors).toHaveBeenCalledWith("sms inbound failed", {
+        route: "/api/sms/inbound",
+        reason: "convex-deadline",
+      });
+    } finally {
+      errors.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the success response when Convex settles at once and clears the deadline timer", async () => {
+    vi.useFakeTimers();
+    try {
+      const res = await POST(signed({ From: "+61412345678", Body: "YES" }));
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ ok: true });
+      expect(call).toHaveBeenCalledWith("mutation", "sms:confirmOptin", {
+        secret: "route-test-secret",
+        phone: "61412345678",
+      });
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("confirms a signed YES and lets STOP win", async () => {
     const yes = await POST(signed({ From: "+61412345678", Body: "YES" }));
     expect(yes.status).toBe(200);

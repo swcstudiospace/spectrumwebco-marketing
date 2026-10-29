@@ -8,6 +8,10 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_BYTES = 8 * 1024;
+// Twilio's webhook budget is short. A Convex call past this deadline answers
+// 503 so Twilio retries rather than holding the connection open.
+const CONVEX_DEADLINE_MS = 8000;
+const DEADLINE = Symbol("convex-deadline");
 
 const ack = () => Response.json({ ok: true });
 
@@ -60,13 +64,29 @@ export async function POST(request: Request) {
   if (!stop && !yes) return ack();
   const phone = auMobile(from);
   if (!phone) return ack();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<typeof DEADLINE>((resolve) => {
+    timer = setTimeout(() => resolve(DEADLINE), CONVEX_DEADLINE_MS);
+  });
   try {
-    await convexCall("mutation", stop ? "sms:recordStop" : "sms:confirmOptin", { secret: toolSecret(), phone });
+    // The Convex mutation is idempotent, so a late completion after the
+    // deadline is harmless: Twilio's retry replays the same write.
+    const outcome = await Promise.race([
+      convexCall("mutation", stop ? "sms:recordStop" : "sms:confirmOptin", { secret: toolSecret(), phone }),
+      deadline,
+    ]);
+    if (outcome === DEADLINE) {
+      // The log carries no number or text.
+      console.error("sms inbound failed", { route: "/api/sms/inbound", reason: "convex-deadline" });
+      return new Response(null, { status: 503 });
+    }
   } catch {
     // Twilio retries non-2xx. Both mutations are idempotent. The log
     // carries no number or text.
     console.error("sms inbound failed", { hop: "convex" });
     return new Response(null, { status: 503 });
+  } finally {
+    clearTimeout(timer);
   }
   return ack();
 }

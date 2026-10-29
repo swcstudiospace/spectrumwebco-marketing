@@ -1,3 +1,7 @@
+---
+requirements-completed: [URL-01, URL-02, MODEL-01, MODEL-02, MODEL-03]
+---
+
 # 22-01 Summary: Singular meeting link plus confirmation/checklist Convex fields
 
 ## What changed

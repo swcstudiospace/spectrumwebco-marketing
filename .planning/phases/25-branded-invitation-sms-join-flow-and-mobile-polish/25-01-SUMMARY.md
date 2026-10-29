@@ -1,3 +1,7 @@
+---
+requirements-completed: [INV-01, INV-02, INV-03]
+---
+
 # 25-01 Summary: Branded invitation, SMS join flow and mobile polish
 
 ## One-liner

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import type * as NextServer from "next/server";
+import { site } from "@/lib/content";
 import { POST } from "./route";
 
 const mocks = vi.hoisted(() => ({
@@ -100,11 +101,14 @@ describe("POST /api/auth/recovery", () => {
     expect(log.mock.calls.map(String).join("\n")).not.toContain(EMAIL);
   });
 
-  it("falls back to the request's own origin when no site url is configured, still ignoring the Origin header", async () => {
+  it("falls back to the content site url, never the request's origin or a forged Origin header, when no site url is configured", async () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
     await post({ email: EMAIL }, { origin: "https://evil.example" });
     await flush();
-    expect(mocks.generateLink.mock.calls[0][0].options.redirectTo).toBe("https://preview-abc.vercel.app/auth/confirm");
+    const redirectTo = mocks.generateLink.mock.calls[0][0].options.redirectTo as string;
+    expect(redirectTo).toBe(`${site.url.replace(/\/+$/, "")}/auth/confirm`);
+    expect(redirectTo).not.toContain("preview-abc.vercel.app");
+    expect(redirectTo).not.toContain("evil.example");
   });
 
   it("answers before any mail work happens, so the response does not depend on the account", async () => {

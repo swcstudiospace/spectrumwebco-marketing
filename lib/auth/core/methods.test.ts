@@ -143,6 +143,38 @@ describe("authMethods", () => {
     });
   });
 
+  describe("timeouts", () => {
+    const failures = [new DOMException("The operation was aborted due to timeout", "TimeoutError"), new DOMException("This operation was aborted", "AbortError")];
+
+    it("hands every call an AbortSignal so a hung auth server cannot hang the render", async () => {
+      const fetch = fakeFetch({
+        "/auth/v1/settings": settings({}),
+        "/auth/v1/authorize?provider=x": redirect("https://x.com/i/oauth2/authorize?client_id=1"),
+        "/auth/v1/token?grant_type=web3": probe(400, { error_code: "validation_failed" }),
+      });
+      expect(await authMethods({ fetch, env: ENV })).toMatchObject({ x: true, wallet: true });
+      expect(fetch).toHaveBeenCalledTimes(3);
+      for (const [, init] of fetch.mock.calls) expect(init?.signal).toBeInstanceOf(AbortSignal);
+    });
+
+    it("ends a timed-out settings read as any other network failure: email only", async () => {
+      for (const error of failures) {
+        expect(await authMethods({ fetch: fakeFetch({ "/auth/v1/settings": error }), env: ENV })).toEqual(EMAIL_ONLY);
+      }
+    });
+
+    it("ends a timed-out X probe or web3 probe as off, leaving the other methods as settings say", async () => {
+      for (const error of failures) {
+        const fetch = fakeFetch({
+          "/auth/v1/settings": settings({ google: true }),
+          "/auth/v1/authorize?provider=x": error,
+          "/auth/v1/token?grant_type=web3": error,
+        });
+        expect(await authMethods({ fetch, env: ENV })).toEqual({ ...OFF, google: true, email: true });
+      }
+    });
+  });
+
   describe("cache window", () => {
     const run = async (deps: { revalidate?: number } = {}) => {
       const fetch = fakeFetch({ "/auth/v1/settings": settings({ google: true, x: true, web3_solana: true }) });

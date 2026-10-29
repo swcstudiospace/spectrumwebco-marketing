@@ -204,55 +204,6 @@ export function phoneInstructions(name: string, topic: string) {
   return voiceAgentInstructions(name, topic);
 }
 
-export function phoneTools() {
-  return [
-    {
-      type: "function",
-      name: "lookup_build_plan",
-      description: "Look up one catalogue build plan. Say the returned say field. Do not invent another plan.",
-      parameters: { type: "object", properties: { plan: { type: "string" } }, required: ["plan"] },
-    },
-    {
-      type: "function",
-      name: "compare_shapes",
-      description: "Say both shapes for a plan, or store choice a or b after they pick.",
-      parameters: {
-        type: "object",
-        properties: { plan: { type: "string" }, choice: { type: "string" } },
-        required: ["plan"],
-      },
-    },
-    {
-      type: "function",
-      name: "capture_beat",
-      description: "Store one confirmed beat on the draft card.",
-      parameters: {
-        type: "object",
-        properties: { beat: { type: "string" }, text: { type: "string" } },
-        required: ["beat", "text"],
-      },
-    },
-    {
-      type: "function",
-      name: "readback",
-      description: "Read back only the beats stored on the draft card.",
-      parameters: { type: "object", properties: {} },
-    },
-    {
-      type: "function",
-      name: "confirm_draft",
-      description: "Record that they agree with the draft after a read-back. It is still not agreed scope.",
-      parameters: { type: "object", properties: { text: { type: "string" } }, required: ["text"] },
-    },
-    {
-      type: "function",
-      name: "send_plan_text",
-      description: "Text the build-plan link. Never read the URL aloud.",
-      parameters: { type: "object", properties: {} },
-    },
-  ];
-}
-
 export function phoneSession(name: string, topic: string, voice = PHONE_VOICE, collectionId = "", inferenceModel?: string) {
   return voiceAgentSession({ name, topic, voice, collectionId, model: inferenceModel });
 }
@@ -365,7 +316,7 @@ export async function placeOutboundCall(to: string, meetingId: string, config: S
   try { assertProvider(process.env, !!runtimeConfig?.useHeavyProvider); } catch (e) { surfaceError(e, "place_provider"); }
   // step 2: prepare lock provider
   sm.transition("CONNECTING", { step: "PREPARE_LOCK_PROVIDER", hop: "dial_lock" });
-  try { prepareProviderLock(process.env, !!runtimeConfig?.useHeavyProvider); } catch { /* degrade later */ }
+  try { prepareProviderLock(process.env, !!runtimeConfig?.useHeavyProvider); } catch (err) { console.error("provider lock failed", { hop: "provider-lock", reason: err instanceof Error ? err.name : "lock" }); /* degrade later */ }
   sm.transition("CONNECTING", { hop: "dial", meetingId });
   const toNumber = e164(to);
   const fromNumber = e164(config.sender);
@@ -430,7 +381,7 @@ export async function runPhoneSession(input: {
   try { assertProvider(process.env, !!input.runtimeConfig?.useHeavyProvider); } catch (e) { surfaceError(e, "run_provider"); }
   // step 2 prepare lock
   sm.transition("CONNECTING", { step: "PREPARE_LOCK_PROVIDER", hop: "run_lock" });
-  try { prepareProviderLock(process.env, !!input.runtimeConfig?.useHeavyProvider); } catch {}
+  try { prepareProviderLock(process.env, !!input.runtimeConfig?.useHeavyProvider); } catch (err) { console.error("provider lock failed", { hop: "provider-lock", reason: err instanceof Error ? err.name : "lock" }); }
   // step 3 route to inference TTS (model enforced in session + assertTTS)
   sm.transition("TTS_GENERATION", { step: "ROUTE_TO_INFERENCE_TTS", hop: "run_route_tts", model: "inference" });
   sm.transition("CONNECTING", { hop: "voice_ws" });

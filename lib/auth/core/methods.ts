@@ -19,6 +19,8 @@ export type MethodsDeps = {
 
 const DEFAULT_REVALIDATE_SECONDS = 300;
 const WEB3_DISABLED = /disabled|not enabled|unsupported/;
+// A hung auth server must not hang the login page render: a timed-out call counts as any other network failure.
+const FETCH_TIMEOUT_MS = 3000;
 
 // Production never sets the variable. The hermetic e2e sets it to 0 so the fake Supabase's settings can
 // change between tests instead of staying in the data cache for five minutes.
@@ -38,7 +40,7 @@ type Ctx = { fetch: NonNullable<MethodsDeps["fetch"]>; url: string; key: string;
 // error parameter, or no usable Location at all) does not count.
 async function providerLive(ctx: Ctx, provider: string) {
   try {
-    const res = await ctx.fetch(`${ctx.url}/auth/v1/authorize?provider=${provider}`, { headers: { apikey: ctx.key }, redirect: "manual", ...ctx.cache });
+    const res = await ctx.fetch(`${ctx.url}/auth/v1/authorize?provider=${provider}`, { headers: { apikey: ctx.key }, redirect: "manual", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), ...ctx.cache });
     if (res.status < 300 || res.status >= 400) return false;
     const target = new URL(res.headers.get("location") ?? "");
     return !target.searchParams.has("error") && !new URLSearchParams(target.hash.slice(1)).has("error");
@@ -56,6 +58,7 @@ async function web3Live(ctx: Ctx) {
       method: "POST",
       headers: { apikey: ctx.key, "content-type": "application/json" },
       body: JSON.stringify({ chain: "solana", message: "probe", signature: "probe" }),
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       ...ctx.cache,
     });
     const data = (await res.json().catch(() => ({}))) as { msg?: string; error_code?: string };
@@ -78,7 +81,7 @@ export async function authMethods(deps: MethodsDeps = {}): Promise<AuthMethods> 
     cache: { next: { revalidate: revalidateSeconds(deps.revalidate) } },
   };
   try {
-    const res = await ctx.fetch(`${env.url}/auth/v1/settings`, { headers: { apikey: env.key }, ...ctx.cache });
+    const res = await ctx.fetch(`${env.url}/auth/v1/settings`, { headers: { apikey: env.key }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), ...ctx.cache });
     if (!res.ok) return { ...none, email: true };
     const data = (await res.json()) as { external?: Record<string, boolean> } | null;
     const ext = data && typeof data === "object" ? (data.external ?? {}) : {};

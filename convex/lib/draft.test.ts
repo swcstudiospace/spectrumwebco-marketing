@@ -25,6 +25,36 @@ describe("cleanBeat", () => {
     }
   });
 
+  it("rejects foreign currency signs, codes and money words after a count", () => {
+    for (const line of [
+      "€500 a month",
+      "£2,000 up front",
+      "¥50,000",
+      "＄500",
+      "￥500",
+      "₹25,000",
+      "AUD 500",
+      "NZD 900",
+      "500 dollars",
+      "five euros",
+      "300 pounds",
+      "10,000 yen",
+      "250 cents",
+    ]) {
+      expect(cleanBeat(line), line).toEqual({ ok: false, reason: "blocked" });
+    }
+  });
+
+  it("keeps ordinary sentences without a currency amount", () => {
+    for (const line of [
+      "Keep the pound key on the keyboard",
+      "The euro-zone notes stay in the recap",
+      "We review the sign-up flow on Friday",
+    ]) {
+      expect(cleanBeat(line), line).toEqual({ ok: true, text: line });
+    }
+  });
+
   it("keeps a plain beat", () => {
     expect(cleanBeat("  One recap inbox.  ")).toEqual({ ok: true, text: "One recap inbox." });
     for (const line of [

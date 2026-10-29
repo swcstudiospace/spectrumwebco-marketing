@@ -18,6 +18,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Built visual-QA bundle committed by phase 28; minified output, not source.
     ".planning/**/qa-harness/dist/**",
+    // Generated Convex API bindings are not source.
+    "convex/_generated/**",
   ]),
 ]);
 

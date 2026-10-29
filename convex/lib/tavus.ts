@@ -1,5 +1,9 @@
 import { AGENT, BRAND, FOUNDER } from "./site";
 
+// Each Tavus request (room lookup, room create, voice start) gets this long.
+// Callers that wait on several requests in a row size their deadline from it.
+export const TAVUS_REQUEST_MS = 30_000;
+
 export const tavusReady = () => Boolean(process.env.TAVUS_API_KEY && process.env.TAVUS_PAL_ID);
 export const voiceReady = () => Boolean(process.env.TAVUS_API_KEY && process.env.TAVUS_OUTBOUND_PAL_ID);
 export const memoryOff = () => process.env.TAVUS_MEMORY === "off";
@@ -134,7 +138,7 @@ export async function startRoom(visit: Visit) {
     res = await fetch("https://tavusapi.com/v2/conversations", {
       method: "POST",
       headers: { "x-api-key": process.env.TAVUS_API_KEY ?? "", "Content-Type": "application/json" },
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(TAVUS_REQUEST_MS),
       body: JSON.stringify({
         pal_id: process.env.TAVUS_PAL_ID,
         ...(process.env.TAVUS_FACE_ID ? { face_id: process.env.TAVUS_FACE_ID } : {}),
@@ -185,7 +189,7 @@ export async function findRoom(marker: string): Promise<{ id: string; url: strin
   try {
     res = await fetch("https://tavusapi.com/v2/conversations?status=active&limit=50", {
       headers: { "x-api-key": process.env.TAVUS_API_KEY ?? "" },
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(TAVUS_REQUEST_MS),
     });
   } catch (err) {
     if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) throw new Error("tavus_lookup_timeout");
