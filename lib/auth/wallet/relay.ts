@@ -19,13 +19,18 @@ const CAIP_CHAIN = `eip155:${CHAIN_ID}`;
 export type RelayAccount = { address: string; chainId: number };
 
 export type Relay = {
-  // The account of a session that is already stored (a return from the wallet app, or a reload), else null.
+  // The account of a session that is already stored (a return from the wallet app, or a reload), else null. Null
+  // while a clear is running too: the session in the library's store is then the one being dropped.
   restored: () => RelayAccount | null;
+  // Resolves once no clear is running or queued. Every Relay wraps the one connector of the page, so a new attempt
+  // waits here before it touches it. connect() waits as well, so a clear queued between this and the connect is not missed.
+  idle: () => Promise<void>;
   // Opens the wallet list and resolves once the wallet approved the connection.
   connect: () => Promise<RelayAccount>;
   // personal_sign over the session; guarded by evm.ts, so nothing but sign-in requests can pass.
   provider: EvmProvider;
-  // Ends the session and removes everything the library stored.
+  // Ends the session and removes everything the library stored. Clears run one at a time, in call order, and the
+  // promise never rejects. It is not capped: what bounds it is the library's own publish timeout on the disconnect.
   clear: () => Promise<void>;
 };
 
@@ -142,14 +147,29 @@ function connectorConfig(options: RelayOptions): UniversalConnectorConfig {
 }
 
 function relayOf(connector: ConnectorLike, deps: ClearDeps): Relay {
+  // The gate lives here, on the object the loader caches, because the connector it protects is one per page: a
+  // session object (and the hook that makes them) comes and goes with every tap and every remount of the panel,
+  // and a clear that is still closing the list, disconnecting or removing storage would otherwise take the next
+  // attempt's connection with it, or hand it the dying session. `tail` never rejects, so the chain cannot break.
+  let tail: Promise<void> = Promise.resolve();
+  let clears = 0;
+
+  const idle = async () => {
+    // A clear queued while waiting extends the wait: loop until the tail we woke on is the last one.
+    while (clears > 0) await tail;
+  };
+
   return {
     // provider.session is only set by connect() and at init; a session the wallet approved while this page was
     // away lands in the sign client's store, so that is read as well (newest first).
     restored: () => {
+      if (clears > 0) return null;
       const stored = connector.provider.client.session.getAll();
       return accountOf(connector.provider.session) ?? accountOf(stored[stored.length - 1]);
     },
+    idle,
     connect: async () => {
+      await idle();
       let session: SessionLike;
       try {
         ({ session } = await connector.connect());
@@ -161,11 +181,20 @@ function relayOf(connector: ConnectorLike, deps: ClearDeps): Relay {
       return account;
     },
     provider: { request: (args) => connector.request(args, CAIP_CHAIN) },
-    clear: async () => {
-      // A wallet list left open (a timeout, a cancel) must not stay over the page.
-      await connector.appKit?.close().catch(() => undefined);
-      await connector.disconnect().catch(() => undefined);
-      await clearRelayStorage(deps);
+    clear: () => {
+      clears += 1;
+      tail = tail
+        .then(async () => {
+          // A wallet list left open (a timeout, a cancel) must not stay over the page.
+          await connector.appKit?.close().catch(() => undefined);
+          await connector.disconnect().catch(() => undefined);
+          await clearRelayStorage(deps);
+        })
+        .catch(() => undefined)
+        .then(() => {
+          clears -= 1;
+        });
+      return tail;
     },
   };
 }

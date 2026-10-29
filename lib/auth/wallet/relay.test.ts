@@ -229,6 +229,98 @@ describe("createRelayLoader", () => {
       expect([...data.keys()]).toEqual(["keep"]);
       expect(deleted).toEqual(["WALLET_CONNECT_V2_INDEXED_DB"]);
     });
+
+    // One connector serves every attempt on the page, so the order of its clears is a property of the relay, not of whoever asks.
+    describe("clears on the one shared connector", () => {
+      const flush = () => new Promise<void>((done) => setTimeout(done, 0));
+
+      function gatedDisconnects(connector: ReturnType<typeof fakeConnector>["connector"]) {
+        const gates: (() => void)[] = [];
+        const running = { now: 0, most: 0, started: 0 };
+        connector.disconnect = vi.fn(async () => {
+          running.started += 1;
+          running.now += 1;
+          running.most = Math.max(running.most, running.now);
+          await new Promise<void>((open) => gates.push(open));
+          running.now -= 1;
+        });
+        return { running, release: () => gates.shift()?.() };
+      }
+
+      it("runs clears one at a time, in the order they were asked for", async () => {
+        const { connector } = fakeConnector();
+        const { running, release } = gatedDisconnects(connector);
+        const relay = await loaderWith(connector).load(OPTIONS);
+        const done: number[] = [];
+        const first = relay.clear().then(() => done.push(1));
+        const second = relay.clear().then(() => done.push(2));
+        await flush();
+        expect(running.started).toBe(1);
+        release();
+        await flush();
+        expect(done).toEqual([1]);
+        expect(running.started).toBe(2);
+        release();
+        await Promise.all([first, second]);
+        expect(done).toEqual([1, 2]);
+        expect(running.most).toBe(1);
+      });
+
+      it("holds connect and restored back while a clear is running, and offers the stored session again only when it is over", async () => {
+        const { connector } = fakeConnector({ stored: [session()] });
+        const { release } = gatedDisconnects(connector);
+        const connect = vi.spyOn(connector, "connect");
+        const relay = await loaderWith(connector).load(OPTIONS);
+        expect(relay.restored()).toEqual({ address: ADDRESS, chainId: 1 });
+        const clearing = relay.clear();
+        expect(relay.restored()).toBeNull();
+        const connecting = relay.connect();
+        await flush();
+        expect(connect).not.toHaveBeenCalled();
+        release();
+        await clearing;
+        await expect(connecting).resolves.toEqual({ address: ADDRESS, chainId: 1 });
+        expect(connect).toHaveBeenCalledTimes(1);
+        expect(relay.restored()).toEqual({ address: ADDRESS, chainId: 1 });
+      });
+
+      it("is idle only when every clear asked for so far has finished, including one asked for while waiting", async () => {
+        const { connector } = fakeConnector();
+        const { release } = gatedDisconnects(connector);
+        const relay = await loaderWith(connector).load(OPTIONS);
+        await relay.idle();
+        void relay.clear();
+        let idle = false;
+        void relay.idle().then(() => {
+          idle = true;
+        });
+        await flush();
+        void relay.clear();
+        release();
+        await flush();
+        expect(idle).toBe(false);
+        release();
+        await flush();
+        expect(idle).toBe(true);
+      });
+
+      it("never rejects, and a clear that throws does not break the ones after it", async () => {
+        const { connector } = fakeConnector();
+        const { storage, data } = storageOf({ "wc@2:x": "1" });
+        const removeItem = vi.fn(storage.removeItem).mockImplementationOnce(() => {
+          throw new Error("storage is blocked");
+        });
+        const { indexedDB, deleted } = indexedDbOf("success");
+        const relay = await createRelayLoader(vi.fn<RelayImporter>(async () => ({ UniversalConnector: { init: async () => connector } })), () => ({ storage: { ...storage, removeItem }, indexedDB }))(OPTIONS);
+        await expect(relay.clear()).resolves.toBeUndefined();
+        expect(data.size).toBe(1);
+        await expect(relay.clear()).resolves.toBeUndefined();
+        expect(data.size).toBe(0);
+        expect(deleted).toEqual(["WALLET_CONNECT_V2_INDEXED_DB"]);
+        await relay.idle();
+        expect(relay.restored()).toBeNull();
+      });
+    });
   });
 });
 

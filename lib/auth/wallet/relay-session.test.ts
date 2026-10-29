@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PREPARED_MESSAGE_MAX_AGE_MS } from "./flow";
-import type { Relay, RelayAccount } from "./relay";
+import { createRelayLoader, type ClearDeps, type Relay, type RelayAccount, type RelayImporter, type RelayOptions } from "./relay";
 import { CLEAR_BUDGET_MS, createRelaySession, type RelayEvent, type RelaySessionDeps } from "./relay-session";
 
 const ADDRESS = "0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B";
@@ -25,6 +25,7 @@ function fakeRelay(overrides: Partial<{ restored: RelayAccount | null; connect: 
     clearCalls: 0,
     restored: vi.fn(() => (overrides.restored === undefined ? null : overrides.restored)),
     connect: vi.fn(overrides.connect ?? (async () => ACCOUNT)),
+    idle: () => Promise.resolve(),
     provider: {
       request: (args) => {
         requests.push(args);
@@ -38,12 +39,13 @@ function fakeRelay(overrides: Partial<{ restored: RelayAccount | null; connect: 
   return { relay, requests };
 }
 
-function setup(relay: Relay | Promise<Relay>, options: Partial<RelaySessionDeps> & { error?: unknown } = {}) {
+// Sessions are built on a loader, as the hook does: `load` decides which relay (and so which connector) they share.
+function sessionOn(load: () => Promise<Relay>, options: Partial<RelaySessionDeps> & { error?: unknown } = {}) {
   const events: RelayEvent[] = [];
   const grants: { message: string; signature: string }[] = [];
-  const load = vi.fn(() => Promise.resolve(relay));
+  const loader = vi.fn(load);
   const session = createRelaySession({
-    load,
+    load: loader,
     client: {
       auth: {
         signInWithWeb3: async (credentials) => {
@@ -57,7 +59,11 @@ function setup(relay: Relay | Promise<Relay>, options: Partial<RelaySessionDeps>
     emit: (event) => events.push(event),
     ...options,
   });
-  return { session, events, grants, load, types: () => events.map((event) => event.type) };
+  return { session, events, grants, load: loader, types: () => events.map((event) => event.type) };
+}
+
+function setup(relay: Relay | Promise<Relay>, options: Partial<RelaySessionDeps> & { error?: unknown } = {}) {
+  return sessionOn(() => Promise.resolve(relay), options);
 }
 
 const settle = () => new Promise<void>((done) => setTimeout(done, 0));
@@ -363,63 +369,182 @@ describe("relay session", () => {
     });
   });
 
-  describe("cleanup and retries on one shared connector", () => {
-    // The loader hands every attempt the same relay, so a clear still running when a retry starts is a clear of the retry's connection.
-    function slowClearRelay(declines: number) {
+  // The cached relay is the one object every session of a page shares, and the hook builds a new session for every tap
+  // and drops it on Cancel, so what protects the connector from a clear that is still running has to live on the relay,
+  // not in a session. These tests run real sessions on the real loader and relay with a fake library connector.
+  describe("sessions on one shared connector", () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    const OPTIONS: RelayOptions = { projectId: "p", origin: ORIGIN, pageUrl: `${ORIGIN}/login`, themeVariables: {} };
+
+    function sharedConnector() {
       const log: string[] = [];
-      const gate = deferred<void>();
-      let connects = 0;
-      const { relay } = fakeRelay({
+      const state = { connected: false, connects: 0, rejectSignature: false, hold: null as Deferred<void> | null };
+      const stored = { namespaces: { eip155: { accounts: [`eip155:1:${ADDRESS}`] } } };
+      const connector = {
+        provider: { client: { session: { getAll: () => (state.connected ? [stored] : []) } } },
         connect: async () => {
-          connects += 1;
-          log.push(`connect ${connects}`);
-          if (connects <= declines) throw Object.assign(new Error("declined"), { code: 4001 });
-          return ACCOUNT;
+          state.connects += 1;
+          log.push(`connect ${state.connects}`);
+          state.connected = true;
+          return { session: stored };
         },
-      });
-      let clears = 0;
-      relay.clear = vi.fn(async () => {
-        clears += 1;
-        log.push(`clear ${clears} start`);
-        await gate.promise;
-        log.push(`clear ${clears} end`);
-      });
-      return { relay, log, open: () => gate.resolve() };
+        disconnect: async () => {
+          log.push("disconnect start");
+          await state.hold?.promise;
+          state.connected = false;
+          log.push("disconnect end");
+        },
+        request: async () => {
+          if (state.rejectSignature) throw Object.assign(new Error("rejected"), { code: 4001 });
+          return SIGNATURE;
+        },
+      };
+      const storage: ClearDeps["storage"] = { length: 0, key: () => null, removeItem: () => undefined };
+      const indexedDB: ClearDeps["indexedDB"] = {
+        deleteDatabase: () => {
+          log.push("wipe");
+          const request = {} as IDBOpenDBRequest;
+          queueMicrotask(() => request.onsuccess?.(new Event("success") as never));
+          return request;
+        },
+      };
+      const importer: RelayImporter = async () => ({ UniversalConnector: { init: async () => connector } });
+      const load = createRelayLoader(importer, () => ({ storage, indexedDB }));
+      return { log, state, load: () => load(OPTIONS) };
     }
 
-    it("starts a retry only after the clear of the failed attempt has finished, and keeps the retry's connection", async () => {
-      const { relay, log, open } = slowClearRelay(1);
-      const { session, types } = setup(relay);
-      await session.start();
-      expect(types()).toEqual(["connecting", "declined"]);
-      const retry = session.start();
-      await settle();
-      expect(log).toEqual(["connect 1", "clear 1 start"]);
-      open();
-      await retry;
-      await settle();
-      expect(log).toEqual(["connect 1", "clear 1 start", "clear 1 end", "connect 2"]);
-      expect(relay.clear).toHaveBeenCalledTimes(1);
-      expect(types()).toEqual(["connecting", "declined", "connecting", "ready"]);
+    const flush = () => vi.advanceTimersByTimeAsync(0);
+    // Past three times the budget: no timer in the page may stand in for the clear finishing.
+    const waitLong = () => vi.advanceTimersByTimeAsync(CLEAR_BUDGET_MS * 3);
+    const OLD_AND_NEW = [
+      ["the same session", false],
+      ["a new session, as after the panel closes and reopens", true],
+    ] as const;
+
+    describe.each(OLD_AND_NEW)("when %s starts again", (_name, fresh) => {
+      it("holds the next start behind a cancel's clear, never hands out the dying session, and keeps the new connection", async () => {
+        const { log, state, load } = sharedConnector();
+        const first = sessionOn(load);
+        await first.session.start();
+        expect(state.connects).toBe(1);
+        state.hold = deferred();
+        void first.session.cancel();
+        const next = fresh ? sessionOn(load) : first;
+        const retry = next.session.start();
+        await waitLong();
+        // The stored session is still visible while it is being dropped: it must not be offered, and nothing may connect.
+        expect(state.connects).toBe(1);
+        expect(next.types().at(-1)).toBe("connecting");
+        state.hold.resolve();
+        await retry;
+        expect(log).toEqual(["connect 1", "disconnect start", "disconnect end", "wipe", "connect 2"]);
+        expect(next.types().at(-1)).toBe("ready");
+        await waitLong();
+        expect(state.connected).toBe(true);
+      });
+
+      it("holds the next start behind the clear of a declined signature, and keeps the new connection", async () => {
+        const { log, state, load } = sharedConnector();
+        const first = sessionOn(load);
+        await first.session.start();
+        state.rejectSignature = true;
+        state.hold = deferred();
+        first.session.sign();
+        await flush();
+        expect(first.types().at(-1)).toBe("declined");
+        state.rejectSignature = false;
+        const next = fresh ? sessionOn(load) : first;
+        const retry = next.session.start();
+        await waitLong();
+        expect(state.connects).toBe(1);
+        expect(next.types().at(-1)).not.toBe("ready");
+        state.hold.resolve();
+        await retry;
+        expect(log).toEqual(["connect 1", "disconnect start", "disconnect end", "wipe", "connect 2"]);
+        expect(next.types().at(-1)).toBe("ready");
+        await waitLong();
+        expect(state.connected).toBe(true);
+      });
+
+      it("ends a start that is waiting for the clear when the visitor cancels it, without connecting", async () => {
+        const { state, load } = sharedConnector();
+        const first = sessionOn(load);
+        await first.session.start();
+        state.hold = deferred();
+        void first.session.cancel();
+        const next = fresh ? sessionOn(load) : first;
+        const waiting = next.session.start();
+        await waitLong();
+        // Prompt: Cancel does not wait for a clear that is none of its own.
+        await next.session.cancel();
+        state.hold.resolve();
+        await waiting;
+        expect(state.connects).toBe(1);
+        expect(state.connected).toBe(false);
+        expect(next.types().at(-1)).toBe("connecting");
+      });
+
+      it("lets a later start through once the clear is done, and the cancelled one stays quiet", async () => {
+        const { state, load } = sharedConnector();
+        const first = sessionOn(load);
+        await first.session.start();
+        state.hold = deferred();
+        void first.session.cancel();
+        const next = fresh ? sessionOn(load) : first;
+        const cancelled = next.session.start();
+        await flush();
+        await next.session.cancel();
+        const later = fresh ? sessionOn(load) : next;
+        const second = later.session.start();
+        state.hold.resolve();
+        await Promise.all([cancelled, second]);
+        expect(later.types().at(-1)).toBe("ready");
+        expect(state.connects).toBe(2);
+        await waitLong();
+        expect(state.connected).toBe(true);
+      });
     });
 
-    it("does not finish a cancel before the clear of an attempt that already failed", async () => {
-      const { relay, log, open } = slowClearRelay(1);
-      const { session } = setup(relay);
-      await session.start();
-      let cancelled = false;
-      void session.cancel().then(() => {
-        cancelled = true;
-      });
-      await settle();
-      expect(cancelled).toBe(false);
-      open();
-      await settle();
-      expect(cancelled).toBe(true);
-      expect(log).toEqual(["connect 1", "clear 1 start", "clear 1 end"]);
+    it("runs the clears of two sessions one after the other, in the order they were asked for", async () => {
+      const { log, state, load } = sharedConnector();
+      const first = sessionOn(load);
+      await first.session.start();
+      state.hold = deferred();
+      void first.session.cancel();
+      const second = sessionOn(load);
+      await flush();
+      void second.session.start();
+      await flush();
+      expect(log).toEqual(["connect 1", "disconnect start"]);
+      state.hold.resolve();
+      await flush();
+      expect(log.slice(0, 4)).toEqual(["connect 1", "disconnect start", "disconnect end", "wipe"]);
+    });
+
+    it("still reports the verified sign-in within the budget, and holds a later session behind the unfinished clear", async () => {
+      const { state, load } = sharedConnector();
+      const first = sessionOn(load);
+      await first.session.start();
+      state.hold = deferred();
+      first.session.sign();
+      await flush();
+      expect(first.types()).not.toContain("verified");
+      await vi.advanceTimersByTimeAsync(CLEAR_BUDGET_MS);
+      expect(first.types().at(-1)).toBe("verified");
+      const next = sessionOn(load);
+      const retry = next.session.start();
+      await waitLong();
+      expect(state.connects).toBe(1);
+      state.hold.resolve();
+      await retry;
+      expect(state.connects).toBe(2);
+      expect(next.types().at(-1)).toBe("ready");
     });
 
     it("leaves the retry's connection alone when the cancelled attempt's approval arrives late", async () => {
+      vi.useRealTimers();
       const late = deferred<RelayAccount>();
       let connects = 0;
       const { relay } = fakeRelay({ connect: () => (++connects === 1 ? late.promise : Promise.resolve(ACCOUNT)) });
@@ -434,134 +559,6 @@ describe("relay session", () => {
       await settle();
       expect(relay.clearCalls).toBe(1);
       expect(types()).toEqual(["connecting", "connecting", "ready"]);
-    });
-
-    // The disconnect and the storage wipe of a slow mobile connection can outlast any budget: the old clear's late work
-    // (here: dropping the connection) must never land after the retry's connect began.
-    describe("when the clear of the previous attempt is slower than the clear budget", () => {
-      beforeEach(() => vi.useFakeTimers());
-      afterEach(() => vi.useRealTimers());
-
-      function lateClearRelay(declines: number) {
-        const gate = deferred<void>();
-        const state = { connected: false, connects: 0, clears: 0 };
-        const { relay } = fakeRelay({
-          connect: async () => {
-            state.connects += 1;
-            if (state.connects <= declines) throw Object.assign(new Error("declined"), { code: 4001 });
-            state.connected = true;
-            return ACCOUNT;
-          },
-        });
-        relay.clear = vi.fn(async () => {
-          state.clears += 1;
-          await gate.promise;
-          state.connected = false;
-        });
-        return { relay, state, finishClear: () => gate.resolve() };
-      }
-
-      it("holds a retry after a cancel until the clear has finished, then keeps the retry's connection", async () => {
-        const { relay, state, finishClear } = lateClearRelay(0);
-        const { session, load, types } = setup(relay);
-        await session.start();
-        expect(state.connected).toBe(true);
-        void session.cancel();
-        const retry = session.start();
-        await vi.advanceTimersByTimeAsync(CLEAR_BUDGET_MS * 3);
-        expect(load).toHaveBeenCalledTimes(1);
-        expect(state.connects).toBe(1);
-        expect(types()).toEqual(["connecting", "ready", "connecting"]);
-        finishClear();
-        await retry;
-        expect(types()).toEqual(["connecting", "ready", "connecting", "ready"]);
-        expect(load).toHaveBeenCalledTimes(2);
-        expect(state.connects).toBe(2);
-        await vi.advanceTimersByTimeAsync(CLEAR_BUDGET_MS * 3);
-        expect(state.connected).toBe(true);
-        expect(state.clears).toBe(1);
-      });
-
-      it("holds a retry after a rejected signature until the clear has finished, then keeps the retry's connection", async () => {
-        const { relay, state, finishClear } = lateClearRelay(0);
-        const rejected = Object.assign(new Error("rejected"), { code: 4001 });
-        const { session, load, types } = setup(relay);
-        // The wallet declines the signature request.
-        relay.provider.request = () => Promise.reject(rejected);
-        await session.start();
-        session.sign();
-        await vi.advanceTimersByTimeAsync(0);
-        expect(types()).toEqual(["connecting", "ready", "signing", "declined"]);
-        relay.provider.request = () => Promise.resolve(SIGNATURE);
-        const retry = session.start();
-        await vi.advanceTimersByTimeAsync(CLEAR_BUDGET_MS * 3);
-        expect(load).toHaveBeenCalledTimes(1);
-        expect(state.connects).toBe(1);
-        finishClear();
-        await retry;
-        expect(types().slice(-2)).toEqual(["connecting", "ready"]);
-        expect(state.connects).toBe(2);
-        await vi.advanceTimersByTimeAsync(CLEAR_BUDGET_MS * 3);
-        expect(state.connected).toBe(true);
-        expect(state.clears).toBe(1);
-      });
-
-      it("ends a start that is waiting for the clear when the visitor cancels, without starting a connection", async () => {
-        const { relay, state } = lateClearRelay(0);
-        const { session, load, types } = setup(relay);
-        await session.start();
-        void session.cancel();
-        const retry = session.start();
-        await vi.advanceTimersByTimeAsync(CLEAR_BUDGET_MS * 3);
-        let ended = false;
-        void retry.then(() => {
-          ended = true;
-        });
-        await vi.advanceTimersByTimeAsync(0);
-        expect(ended).toBe(false);
-        void session.cancel();
-        await vi.advanceTimersByTimeAsync(0);
-        // The clear never finished, yet the waiting start is over.
-        expect(ended).toBe(true);
-        expect(load).toHaveBeenCalledTimes(1);
-        expect(state.connects).toBe(1);
-        expect(types()).toEqual(["connecting", "ready", "connecting"]);
-      });
-
-      it("lets a new start through after that cancel once the clear is done, and the cancelled one stays quiet", async () => {
-        const { relay, state, finishClear } = lateClearRelay(0);
-        const { session, types } = setup(relay);
-        await session.start();
-        void session.cancel();
-        const first = session.start();
-        await vi.advanceTimersByTimeAsync(0);
-        void session.cancel();
-        await first;
-        const second = session.start();
-        finishClear();
-        await second;
-        expect(types()).toEqual(["connecting", "ready", "connecting", "connecting", "ready"]);
-        expect(state.connects).toBe(2);
-        await vi.advanceTimersByTimeAsync(CLEAR_BUDGET_MS);
-        expect(state.connected).toBe(true);
-      });
-
-      it("still reports the verified sign-in within the budget, and holds a later start behind the unfinished clear", async () => {
-        const { relay, state, finishClear } = lateClearRelay(0);
-        const { session, load, types } = setup(relay);
-        await session.start();
-        session.sign();
-        await vi.advanceTimersByTimeAsync(0);
-        expect(types()).not.toContain("verified");
-        await vi.advanceTimersByTimeAsync(CLEAR_BUDGET_MS);
-        expect(types().at(-1)).toBe("verified");
-        const next = session.start();
-        await vi.advanceTimersByTimeAsync(CLEAR_BUDGET_MS * 3);
-        expect(load).toHaveBeenCalledTimes(1);
-        finishClear();
-        await next;
-        expect(state.connects).toBe(2);
-      });
     });
   });
 

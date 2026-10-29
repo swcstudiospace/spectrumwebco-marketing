@@ -48,7 +48,7 @@ export type RelaySession = {
 };
 
 // How long the page waits for the wallet to be told after a verified sign-in, because the next thing it does is
-// navigate. Nothing else is capped: a retry waits for the whole of the previous clear (see `cleanup`).
+// navigate. Nothing else is capped: a retry waits for the whole of the previous clear (see Relay.clear).
 export const CLEAR_BUDGET_MS = 2_000;
 
 function isDecline(code: AuthErrorCode): boolean {
@@ -65,55 +65,19 @@ export function createRelaySession(deps: RelaySessionDeps): RelaySession {
   // "finishing" is the clear of a session that has already verified: like "verifying", nothing may cancel it.
   let stage: "idle" | "starting" | "ready" | "signing" | "verifying" | "finishing" = "idle";
 
-  // Every clear runs after the one before it, and a new attempt waits for the whole chain: the loader hands every
-  // attempt the same connector, so a clear that is still closing the list, disconnecting or removing storage would
-  // otherwise take the next attempt's connection with it (or hand it the dying session). The chain never rejects
-  // (clearQuietly swallows) and is not capped: what bounds it is the library's own publish timeout on the
-  // disconnect, the picker's connecting-step timer and the visitor's Cancel, which ends a start() that is waiting
-  // without touching the chain.
-  let cleanup: Promise<void> = Promise.resolve();
-  // Wakes a start() that is waiting for the chain when the run is cancelled, so Cancel is prompt.
-  let wake: (() => void) | null = null;
-
   const stale = (token: number) => token !== run;
   // A function, not a comparison: narrowing cannot see that other callbacks move the stage while this one awaits.
   const idle = () => stage === "idle";
 
-  // Every way a run is abandoned goes through here.
-  function invalidate() {
-    run += 1;
-    wake?.();
-  }
-
-  async function clearQuietly(target: Relay) {
-    await target.clear().catch(() => undefined);
-  }
-
-  function scheduleClear(target: Relay | null): Promise<void> {
-    if (target) cleanup = cleanup.then(() => clearQuietly(target));
-    return cleanup;
-  }
-
-  // Waits for every earlier clear, or until this run is cancelled: a cancelled start() must not start anything.
-  async function settled(token: number) {
-    let release: () => void = () => undefined;
-    const cancelled = new Promise<void>((done) => {
-      release = done;
-    });
-    wake = release;
-    await Promise.race([cleanup, cancelled]);
-    if (wake === release) wake = null;
-    return !stale(token);
-  }
-
-  // The clear after a verified sign-in is the one the page does not wait out: it navigates away next and nothing
-  // retries. The chain keeps running in the background.
+  // Clears go through the relay, which serialises them on the page's one connector (see Relay.clear), so none of
+  // them needs ordering here. The clear after a verified sign-in is the one the page does not wait out: it
+  // navigates away next and nothing retries. The clear keeps running in the background.
   async function clearBeforeNavigating(target: Relay) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const budget = new Promise<void>((done) => {
       timer = setTimeout(done, CLEAR_BUDGET_MS);
     });
-    await Promise.race([scheduleClear(target), budget]);
+    await Promise.race([target.clear(), budget]);
     clearTimeout(timer);
   }
 
@@ -126,7 +90,7 @@ export function createRelaySession(deps: RelaySessionDeps): RelaySession {
     relay = null;
     prepared = null;
     account = null;
-    void scheduleClear(target);
+    void target?.clear();
     deps.emit(isDecline(code) ? { type: "declined" } : { type: "failed", code });
   }
 
@@ -137,19 +101,22 @@ export function createRelaySession(deps: RelaySessionDeps): RelaySession {
     const token = run;
     deps.emit({ type: "connecting" });
     try {
-      if (!(await settled(token))) return;
       // Whatever stopped the library from loading or starting (a failed chunk, a syntax error on an old browser,
       // an unreachable relay) is the same thing to the visitor.
       const loaded = await deps.load().catch(() => {
         throw new WalletFlowError("wallet_library_failed");
       });
+      // Every attempt gets the same connector, so a clear still running (this session's earlier one, or one of a
+      // session the hook has since dropped) is waited out before anything is asked of it. A Cancel in the meantime
+      // makes the token stale, and this start then ends here without having started a connection.
+      await loaded.idle();
       if (stale(token)) return;
       relay = loaded;
       const connected = loaded.restored() ?? (await loaded.connect());
       if (stale(token)) {
         // Cancelled while the wallet was still answering: the approval that arrived late is not kept, unless a newer
         // attempt already owns the shared connector: that attempt clears it itself.
-        if (idle()) void scheduleClear(loaded);
+        if (idle()) void loaded.clear();
         return;
       }
       account = connected;
@@ -200,7 +167,7 @@ export function createRelaySession(deps: RelaySessionDeps): RelaySession {
   function recheck() {
     if (!relay || (stage !== "ready" && stage !== "signing")) return;
     if (relay.restored()) return;
-    invalidate();
+    run += 1;
     stage = "idle";
     relay = null;
     prepared = null;
@@ -212,13 +179,13 @@ export function createRelaySession(deps: RelaySessionDeps): RelaySession {
     // Once the signature is posted the grant can still create a session, so the run is not cancellable: it finishes
     // and reports, and the picker acts on that even if it has been unmounted meanwhile.
     if (stage === "verifying" || stage === "finishing") return;
-    invalidate();
+    run += 1;
     const target = relay;
     stage = "idle";
     relay = null;
     prepared = null;
     account = null;
-    await scheduleClear(target);
+    await target?.clear();
   }
 
   function leave() {
