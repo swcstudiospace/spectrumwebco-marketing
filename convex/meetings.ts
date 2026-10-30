@@ -843,67 +843,69 @@ export const sweep = internalMutation({
       });
       await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "attendee-pdf" });
     }
-    // Post-email Build Plan link text retry: meetings whose attendee email
-    // landed — buildPlanPdfSentAt set, or the WR-01 ambiguity record
-    // (buildPlanPdfError "sent_unconfirmed", which is only ever written after
-    // the mail landed) — but whose plan link text is unsent (planSmsSentAt
-    // unset, and no in-call `sms:plan` in resourcesSent) get their own
-    // bounded retry through the `plan-sms` notify kind, which texts only and
-    // never resends the email. Bounded by attempts and age (never texts a
-    // visitor days later); quiet hours and permanent ineligibility (STOP, no
-    // `plan` consent, budget already used) hold without consuming an attempt
-    // — the next sweep schedules again. The consent/budget pre-checks mirror
-    // the send path, which re-reads and stays the source of truth.
-    for (const m of completed) {
-      // The email landed when it was marked sent, or when the WR-01 ambiguity
-      // record says so — pinned to "sent_unconfirmed", the only value ever
-      // written after the mail landed, so a future error value can never earn
-      // the text for an email that never went out.
-      const emailLanded = Boolean(m.buildPlanPdfSentAt) || m.buildPlanPdfError === "sent_unconfirmed";
-      if (!emailLanded || m.planSmsSentAt) continue;
-      if ((m.resourcesSent ?? []).includes("sms:plan")) continue;
-      if (!m.draft?.planId || !m.phone) continue;
-      // Exhausted retries also skip before any lookup below.
-      if ((m.planSmsAttempts ?? 0) >= MAX_RECAP_ATTEMPTS) continue;
+    // Build Plan link text retry through the `plan-sms` notify kind (text only,
+    // never resends the email). Two independent sources feed it:
+    //   1. Completed meetings whose attendee email landed (buildPlanPdfSentAt
+    //      or WR-01 "sent_unconfirmed").
+    //   2. Ended outbound phone calls, selected from outboundCalls by status
+    //      — never from the video meeting's status. bindPhoneCall / finishOutbound
+    //      only touch the phone row, so a successful phone after a failed video
+    //      booking still retries, and a completed booking whose phone call is
+    //      still live cannot enter until the call ends.
+    // Bounded by attempts and age; quiet hours and permanent ineligibility
+    // (STOP, no `plan` consent, budget already used) hold without consuming an
+    // attempt. Consent/budget pre-checks mirror the send path.
+    const schedulePlanSmsRetry = async (m: MeetingDoc, anchorAt: number) => {
+      if (m.planSmsSentAt) return;
+      if ((m.resourcesSent ?? []).includes("sms:plan")) return;
+      if (!m.draft?.planId || !m.phone) return;
+      if ((m.planSmsAttempts ?? 0) >= MAX_RECAP_ATTEMPTS) return;
       // Deliberate at-most-once trade-off: if ANY claim row exists for the
       // shared plan key — in flight, confirmed, or stuck — this pass cannot
       // know whether the text went out, so it skips silently without spending
-      // an attempt, writing a marker, or logging. An in-flight send is left
-      // alone; if it fails and releases its claim the next pass retries with
-      // the budget intact, and a confirmed or stuck claim never sends twice.
-      // One cheap indexed lookup per pass, bounded by the two-day window.
+      // an attempt, writing a marker, or logging.
       const planClaim = await ctx.db
         .query("smsInvites")
         .withIndex("by_meeting", (q) => q.eq("meetingId", `${m._id}:plan-pdf`))
         .first();
-      if (planClaim) continue;
-      // Permanent ineligibility burns no attempt: a STOPped number, a number
-      // without the `plan` kind, or an already-used two-text budget can never
-      // send, so hold like quiet hours do.
-      if ((m.resourcesSent ?? []).filter((entry) => entry.startsWith("sms:")).length >= SMS_MAX_PER_CALL) continue;
+      if (planClaim) return;
+      if ((m.resourcesSent ?? []).filter((entry) => entry.startsWith("sms:")).length >= SMS_MAX_PER_CALL) return;
       const to = normalizeAuMobile(m.phone);
-      if (!to) continue;
+      if (!to) return;
       const consent = await ctx.db
         .query("smsConsents")
         .withIndex("by_phone", (q) => q.eq("phone", to))
         .first();
-      if (!smsAllowed(consent, "plan")) continue;
-      // Per-booking opt-in (D-03): this booking's checkbox, stored as
-      // meetings.smsOptIn. Holds like quiet hours do, consuming no attempt.
-      if (m.smsOptIn !== true) continue;
-      // The retry window anchors on the call, never the booking: the email
-      // send time, else its claim time, else the call end. A meeting booked
-      // days ahead still gets its full window after the call.
-      if (now - (m.buildPlanPdfSentAt ?? m.buildPlanPdfClaimedAt ?? m.endsAt) > PLAN_SMS_MAX_AGE_MS) continue;
-      if ((m.planSmsDueAt ?? 0) > now) continue;
+      if (!smsAllowed(consent, "plan")) return;
+      if (m.smsOptIn !== true) return;
+      // Retry window anchors on the call/email, never the booking.
+      if (now - (m.buildPlanPdfSentAt ?? m.buildPlanPdfClaimedAt ?? anchorAt) > PLAN_SMS_MAX_AGE_MS) return;
+      if ((m.planSmsDueAt ?? 0) > now) return;
       const hour = sydneyHour(now);
-      if (hour === null || hour >= 20 || hour < 8) continue;
-      if ((m.buildPlanPdfClaimedAt ?? 0) > now - RECAP_LEASE_MS) continue;
+      if (hour === null || hour >= 20 || hour < 8) return;
+      if ((m.buildPlanPdfClaimedAt ?? 0) > now - RECAP_LEASE_MS) return;
       await ctx.db.patch(m._id, {
         planSmsDueAt: now + RECAP_RETRY_MS,
         planSmsAttempts: (m.planSmsAttempts ?? 0) + 1,
       });
       await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "plan-sms" });
+    };
+    for (const m of completed) {
+      const emailLanded = Boolean(m.buildPlanPdfSentAt) || m.buildPlanPdfError === "sent_unconfirmed";
+      if (!emailLanded) continue;
+      await schedulePlanSmsRetry(m, m.endsAt);
+    }
+    // Stream every ended call in the window rather than take(100): handled rows keep occupying the oldest index positions until they age out, so a bounded read could starve a newer caller. for-await streams without .paginate() (Convex allows one per function) and stays uncapped because the 2-day window holds one row per outbound call.
+    const phoneSeen = new Set<string>();
+    for await (const call of ctx.db
+      .query("outboundCalls")
+      .withIndex("by_status_updated", (q) => q.eq("status", "ended").gte("updatedAt", now - 2 * DAY_MS))) {
+      if (phoneSeen.has(call.meetingId)) continue;
+      phoneSeen.add(call.meetingId);
+      const id = ctx.db.normalizeId("meetings", call.meetingId);
+      const m = id ? await ctx.db.get(id) : null;
+      if (!m) continue;
+      await schedulePlanSmsRetry(m, call.updatedAt);
     }
     // Legacy "requested" rows predate room-only booking (no Calendar step creates them
     // anymore): fail them closed once the window passes instead of provisioning.

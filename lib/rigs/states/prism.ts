@@ -56,7 +56,7 @@ export const prismStates: StateTable = {
     parts: bench({ turn: 10 }),
     labels: ["graph"],
   }),
-  s3: st("Ship to merge", [42, -8, 18.5, 2.4], {
+  s3: st("Optional Greptile-gated shipping", [42, -8, 18.5, 2.4], {
     formation: "prism:ship",
     glow: 1.8,
     light: 11,
@@ -64,7 +64,7 @@ export const prismStates: StateTable = {
     parts: bench({ open: true }),
     labels: ["ship"],
   }),
-  who: st("No more guessing", [-30, -18, 21.5, 2.6], {
+  who: st("Questions before code", [-30, -18, 21.5, 2.6], {
     formation: "prism:guess",
     glow: 0.8,
     light: 5,

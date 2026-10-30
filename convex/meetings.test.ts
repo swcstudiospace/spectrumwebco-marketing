@@ -81,6 +81,12 @@ const saveRoom = makeFunctionReference<"mutation", Record<string, unknown>, null
 const releaseRoom = makeFunctionReference<"mutation", Record<string, unknown>, null>("room:releaseRoom");
 const roomInfo = makeFunctionReference<"query", { token: string }, Record<string, unknown> | null>("room:roomInfo");
 const buildPlanForToken = makeFunctionReference<"query", { token: string }, Record<string, unknown> | null>("meetings:buildPlanForToken");
+const finishOutbound = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean }>("voice:finishOutbound");
+const schedulePlanSms = makeFunctionReference<
+  "mutation",
+  Record<string, unknown>,
+  { ok: boolean; at: number | null }
+>("voice:schedulePlanSms");
 
 const SECRET = "test-secret";
 const HOUR = 3_600_000;
@@ -790,6 +796,153 @@ describe("meetings", () => {
     await t.mutation(sweep, {});
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     expect(notifyBodies()).toContainEqual({ id: ids[ids.length - 1], kind: "plan-sms" });
+  });
+
+  it("sweep retries plan-sms for phone-only meetings without an attendee email", async () => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const t = convexTest(schema, modules);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: Date.now(),
+        confirmedAt: Date.now(),
+        kinds: ["invite", "plan"],
+        stopped: false,
+        updatedAt: Date.now(),
+      });
+    });
+    const res = await t.action(book, { ...now() });
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, {
+        // Video status is irrelevant for the phone path — only the ended
+        // outbound call selects the meeting.
+        status: "failed",
+        lastError: "video_failed",
+        phone: "0412 345 678",
+        phoneCallId: "CA-voice-1",
+        smsOptIn: true,
+        draft: { planId: "video-intake", goal: "Shape the intake flow" },
+        // No buildPlanPdfSentAt: phone-only path.
+      });
+      await ctx.db.insert("outboundCalls", {
+        meetingId: res.id,
+        phone: "0412345678",
+        status: "ended",
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      });
+    });
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id: res.id, kind: "plan-sms" });
+  });
+
+  it("sweep skips plan-sms while the phone call is still live, even on a completed booking", async () => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const t = convexTest(schema, modules);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: Date.now(),
+        confirmedAt: Date.now(),
+        kinds: ["invite", "plan"],
+        stopped: false,
+        updatedAt: Date.now(),
+      });
+    });
+    const res = await t.action(book, { ...now() });
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, {
+        status: "completed",
+        phone: "0412 345 678",
+        phoneCallId: "CA-voice-live",
+        smsOptIn: true,
+        draft: { planId: "video-intake", goal: "Shape the intake flow" },
+      });
+      await ctx.db.insert("outboundCalls", {
+        meetingId: res.id,
+        phone: "0412345678",
+        status: "live",
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      });
+    });
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).not.toContainEqual({ id: res.id, kind: "plan-sms" });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).planSmsAttempts).toBeUndefined();
+  });
+
+  it("sweep still reaches a newer caller's plan-text retry behind 100+ handled ended calls", async () => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const t = convexTest(schema, modules);
+    const base = Date.now();
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: base,
+        confirmedAt: base,
+        kinds: ["invite", "plan"],
+        stopped: false,
+        updatedAt: base,
+      });
+      // 101 earlier ended calls sort ahead of the newer one. Each belongs to a
+      // meeting whose plan text was already sent or ruled out (no opt-in).
+      for (let i = 0; i < 101; i++) {
+        const meetingId = await ctx.db.insert("meetings", {
+          name: `Caller ${i}`,
+          email: `caller${i}@example.com`,
+          topic: "Ship a Product",
+          mode: "scheduled",
+          startsAt: base - 2 * HOUR,
+          endsAt: base - 90 * 60_000,
+          timezone: "Australia/Sydney",
+          siteUrl: "https://example.test",
+          status: "failed",
+          attempts: 0,
+          lastError: "video_failed",
+          phone: "0412345678",
+          ...(i % 2 === 0 ? { planSmsSentAt: base - HOUR } : { smsOptIn: false }),
+          createdAt: base - 24 * HOUR,
+        });
+        await ctx.db.insert("outboundCalls", {
+          meetingId,
+          phone: "0412345678",
+          status: "ended",
+          createdAt: base - HOUR,
+          updatedAt: base - HOUR + i,
+        });
+      }
+    });
+    // The newer caller's first plan text failed, so its retry is still owed.
+    const res = await t.action(book, { ...now() });
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, {
+        status: "failed",
+        lastError: "video_failed",
+        phone: "0412 345 678",
+        phoneCallId: "CA-voice-newer",
+        smsOptIn: true,
+        draft: { planId: "video-intake", goal: "Shape the intake flow" },
+        planSmsAttempts: 1,
+      });
+      await ctx.db.insert("outboundCalls", {
+        meetingId: res.id,
+        phone: "0412345678",
+        status: "ended",
+        createdAt: base - 10 * 60_000,
+        updatedAt: base - 10 * 60_000,
+      });
+    });
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id: res.id, kind: "plan-sms" });
   });
 
   it("sweep never schedules a plan text without this booking's opt-in", async () => {
@@ -2183,5 +2336,87 @@ describe("browser room", () => {
     const after = await t.query(roomInfo, { token });
     expect(after).toMatchObject({ status: "live", hasRoom: true });
     expect(JSON.stringify(after)).not.toContain("daily.co");
+  });
+});
+
+describe("voice call end", () => {
+  // A live meeting with its outbound call still open, as claimOutbound leaves it.
+  async function liveCall() {
+    const t = convexTest(schema, modules);
+    const id = await t.run(async (ctx) => {
+      const meetingId = await ctx.db.insert("meetings", {
+        name: "Ada Lovelace",
+        email: "ada@example.com",
+        topic: "Ship a Product",
+        mode: "scheduled",
+        startsAt: Date.now(),
+        endsAt: Date.now() + 1_800_000,
+        timezone: "Australia/Sydney",
+        siteUrl: "https://example.test",
+        status: "live",
+        attempts: 0,
+        lastError: "",
+        createdAt: Date.now(),
+      });
+      await ctx.db.insert("outboundCalls", { meetingId, phone: "0412345678", status: "live", createdAt: Date.now(), updatedAt: Date.now() });
+      return meetingId;
+    });
+    return { t, id };
+  }
+
+  it("holds a call-end text until 08:00 Sydney when the call ends in quiet hours", async () => {
+    // 23:00 Sydney on 9 Oct: the next 08:00 Sydney is 21:00 UTC, nine hours on.
+    vi.setSystemTime(new Date("2026-10-09T12:00:00Z"));
+    const { t, id } = await liveCall();
+    await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "ended" });
+    vi.advanceTimersByTime(9 * 3_600_000 - 1);
+    await t.finishInProgressScheduledFunctions();
+    expect(notifyBodies()).toEqual([]);
+    vi.advanceTimersByTime(1);
+    await t.finishInProgressScheduledFunctions();
+    expect(notifyBodies()).toEqual([{ id, kind: "plan-sms" }]);
+  });
+
+  it("sends the call-end text straight away when the call ends in allowed hours", async () => {
+    // 14:00 Sydney on 9 Oct.
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const { t, id } = await liveCall();
+    await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "ended" });
+    vi.advanceTimersByTime(1);
+    await t.finishInProgressScheduledFunctions();
+    expect(notifyBodies()).toEqual([{ id, kind: "plan-sms" }]);
+  });
+
+  it("schedules nothing when the call failed", async () => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const { t, id } = await liveCall();
+    await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "failed" });
+    vi.advanceTimersByTime(10 * 3_600_000);
+    await t.finishInProgressScheduledFunctions();
+    expect(notifyBodies()).toEqual([]);
+  });
+
+  it("schedules nothing when the meeting cannot be found", async () => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const { t, id } = await liveCall();
+    await t.run((ctx) => ctx.db.delete(id));
+    await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "ended" });
+    vi.advanceTimersByTime(10 * 3_600_000);
+    await t.finishInProgressScheduledFunctions();
+    expect(notifyBodies()).toEqual([]);
+  });
+
+  it("schedulePlanSms holds until 08:00 Sydney the same way call-end does", async () => {
+    vi.setSystemTime(new Date("2026-10-09T12:00:00Z"));
+    const { t, id } = await liveCall();
+    const res = await t.mutation(schedulePlanSms, { secret: SECRET, meetingId: id });
+    expect(res.ok).toBe(true);
+    expect(res.at).toBeGreaterThan(Date.now());
+    vi.advanceTimersByTime(9 * 3_600_000 - 1);
+    await t.finishInProgressScheduledFunctions();
+    expect(notifyBodies()).toEqual([]);
+    vi.advanceTimersByTime(1);
+    await t.finishInProgressScheduledFunctions();
+    expect(notifyBodies()).toEqual([{ id, kind: "plan-sms" }]);
   });
 });

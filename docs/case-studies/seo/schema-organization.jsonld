@@ -67,7 +67,7 @@
         "@type": "Service",
         "@id": "https://www.spectrumweb.co/services/ship-a-product#service",
         "name": "Ship a Product",
-        "serviceType": "MVP & SI product development",
+        "serviceType": "Product development, from idea to release",
         "url": "https://www.spectrumweb.co/services/ship-a-product"
       }
     },
@@ -77,7 +77,7 @@
         "@type": "Service",
         "@id": "https://www.spectrumweb.co/services/recruiting#service",
         "name": "Recruiting & Talent Placement",
-        "serviceType": "SI & Web3 tech recruitment",
+        "serviceType": "Talent placement across all industries",
         "url": "https://www.spectrumweb.co/services/recruiting"
       }
     },
@@ -89,6 +89,16 @@
         "name": "Social Narratives",
         "serviceType": "Short-form video for tech products",
         "url": "https://www.spectrumweb.co/services/social-narratives"
+      }
+    },
+    {
+      "@type": "Offer",
+      "itemOffered": {
+        "@type": "Service",
+        "@id": "https://www.spectrumweb.co/services/business-suite-engineering#service",
+        "name": "Business Suite Engineering",
+        "serviceType": "Custom internal tools, workflows and admin software",
+        "url": "https://www.spectrumweb.co/services/business-suite-engineering"
       }
     }
   ]

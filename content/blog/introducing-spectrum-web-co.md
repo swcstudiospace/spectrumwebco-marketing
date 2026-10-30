@@ -17,7 +17,7 @@ faq:
   - q: What does the "Co" in Spectrum Web Co stand for?
     a: The "Co" in Spectrum Web Co stands for Collective, not company. Spectrum Web Co is a Software Engineering Collective, a deliberately small team of senior engineers who own what they ship, end to end, from the first scope through launch and the monthly releases after it. The name is sometimes written Spectrum Web Co(llective) to make that explicit.
   - q: What services does Spectrum Web Co offer?
-    a: Spectrum Web Co offers three monthly services. Ship a Product takes new or stalled SI and Web3 products through discovery, build and launch, then keeps releasing every month. Recruiting & Talent Placement is a monthly retainer for engineering, product, operations and growth hires, including SI and Web3 specialists. Social Narratives, a short-form video service for Shorts, Reels, TikTok and X, is coming soon and has a waitlist.
+    a: Spectrum Web Co offers four monthly services, all open for booking conversations. Ship a Product takes new or stalled SI and Web3 products through discovery, build and launch, then keeps releasing every month. Recruiting & Talent Placement is a monthly retainer for engineering, product, operations and growth hires, including SI and Web3 specialists. Social Narratives, a short-form video service for Shorts, Reels, TikTok and X (platforms pending confirmation), is live and open for booking. Business Suite Engineering builds internal tools, workflows and admin software as a monthly service.
   - q: How much does Spectrum Web Co charge?
     a: Spectrum Web Co does not publish a price list, because a product rescue, a first build, an ongoing release rhythm and a hiring retainer are different shapes of work. You describe what needs to ship or who you need to hire, and Spectrum Web Co replies with a written monthly scope covering what is included, what ships and what it costs. Paid work starts only once that scope is agreed in writing, and there is no lock-in beyond the current month.
   - q: Who owns the code Spectrum Web Co writes for clients?
@@ -34,7 +34,7 @@ This is our first post, so it's the long version of that sentence: what "collect
 
 - **Based in:** Sydney, working with teams right across Australia
 - **Specialism:** SI and Web3 software, on a modern web stack
-- **Services:** [Ship a Product](/services/ship-a-product), [Recruiting & Talent Placement](/services/recruiting) and [Social Narratives](/services/social-narratives) (coming soon)
+- **Services:** [Ship a Product](/services/ship-a-product), [Recruiting & Talent Placement](/services/recruiting), [Social Narratives](/services/social-narratives) (live) and [Business Suite Engineering](/services/business-suite-engineering)
 - **Products:** [KanbanOS](/products/kanbanos), [ClippyOS](/products/clippyos), [Desk Lanes](/products/desk-lanes) and [Auctioning](/products/auctioning)
 - **Tools:** [Agent Swarm](/tools/agent-swarm) (code public on GitHub), [Ultrathink](/tools/ultrathink), [Omega Prime](/tools/omega) and [Realm](/tools/realm), with [Agent Substrate](/tools/agent-substrate) in build and no public repository
 - **Founder:** [Ove Govender](/about#founder), Founder & Principal Software Engineer
@@ -103,7 +103,7 @@ You do. Code, accounts and documentation belong to the client from day one, and 
 
 ## Which Spectrum Web Co services can you book?
 
-There are three monthly services. Two are open for booking conversations now, and one launches once we've proven it on our own products. You can [compare all three on the services page](/services).
+There are four monthly services, all open for booking conversations. Social Narratives is already live. You can [compare all four on the services page](/services).
 
 ### Ship a Product
 
@@ -120,9 +120,13 @@ If you're handing over a stalled codebase, we review what already exists, includ
 
 [Recruiting & Talent Placement](/services/recruiting) is a monthly retainer for engineering, product, operations and growth roles, including SI and Web3 specialists such as agent engineers, ML practitioners, Solana developers and technical operators. Each role starts with an intake session and a written scorecard. Sourcing is targeted and personal, shortlists come with notes on fit and risk, and we stay involved through interviews, references and the offer. Roles can be added, swapped or paused month to month, with weekly progress updates.
 
-### Social Narratives (coming soon)
+### Social Narratives (live)
 
-[Social Narratives](/services/social-narratives) is a planned short-form video service that turns real product moments into stories for YouTube Shorts, Instagram Reels, TikTok and X: usage walkthroughs, ranking and race updates, and desk-in-action clips. It isn't bookable yet. We're proving the formats on our own products first, and you can [join the waitlist](/contact?interest=social).
+[Social Narratives](/services/social-narratives) is a short-form video service that turns real product moments into stories for YouTube Shorts, Instagram Reels, TikTok and X (platforms and formats pending confirmation): usage walkthroughs, ranking and race updates, and desk-in-action clips. It is live and open for booking: [book a Social Narratives conversation](/contact?interest=social).
+
+### Business Suite Engineering
+
+[Business Suite Engineering](/services/business-suite-engineering) is a monthly service for developing custom business tools: internal tools, workflows and admin software. It is open for booking conversations, and the scope is agreed in writing before any build begins.
 
 ## What products has Spectrum Web Co shipped?
 
@@ -155,9 +159,6 @@ We also build tooling for agentic software engineering and release it where we c
 - **[Omega Prime](/tools/omega)** is one Python process behind a configurable desk, defined by a skills folder, a tool roster and a prompt folder. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes. It's pre-release, so pin a known commit if you depend on it.
 - **[Realm](/tools/realm)** is the agent sandbox of the GSD-Core USSR Stack (Ultrathink, Substrate, Swarm, Realm), open source under AGPL-3.0-only. It runs an agent's execution and file changes inside a locked-down sandbox. It's pre-release: the default mode is advisory, so containment needs fail-closed switched on, and `realm up` refuses to start until an AgentOS driver is bound.
 - **[Agent Substrate](/tools/agent-substrate)** is four planes, runtime, memory, skills and a ledger. Agent-to-substrate is MCP and client-to-agent is ACP. It is private and in build, with no public repository, and early access is by request.
-
-The tools also fit together. Inside KanbanOS, Ultrathink is the planning layer, Agent Substrate is the shared layer and Agent Swarm is the SDLC swarm.
-
 ## What will the Spectrum Web Co blog cover?
 
 SI is moving faster than release notes can keep up with. Models, agents and developer tooling change every few weeks, and most of the coverage is either hype or hindsight. This blog tracks SI and Web3 from the point of view of a team that ships software:

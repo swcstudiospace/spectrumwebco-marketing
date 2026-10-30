@@ -114,11 +114,11 @@ When the role, the six-month outcomes, the must-haves, the interview loop and th
 
 ### Signals to listen for
 
-A product moment versus a message to broadcast. Fit with the planned channels (YouTube Shorts, Instagram Reels, TikTok and X) and formats (usage walkthroughs, ranking and race updates, desk-in-action clips). What drives the timing. Whether they want to help shape the service before it launches.
+A product moment versus a message to broadcast. Fit with the channels (pending confirmation) (YouTube Shorts, Instagram Reels, TikTok and X) and formats (usage walkthroughs, ranking and race updates, desk-in-action clips). What drives the timing. Whether they want to help shape the service before the engagement starts.
 
 ### Traps
 
-Social Narratives is launching soon and is not bookable; Ming does not promise a launch date or a slot. She does not force a plan id or open the build-plan tool, does not promise views, reach or growth, and does not comment on other content agencies. If the product is not live, she says Ship a Product is the better conversation first.
+Social Narratives is live and open for booking; Ming does not promise a slot or a start date. She does not force a plan id or open the build-plan tool, does not promise views, reach or growth, and does not comment on other content agencies. If the product is not live, she says Ship a Product is the better conversation first.
 
 ### Where it usually lands
 

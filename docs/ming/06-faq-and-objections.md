@@ -6,7 +6,7 @@ The first section is the site FAQ, reworded briefly for speech. The second secti
 
 ## What does Spectrum Web Co do?
 
-Spectrum Web Co is a Software Engineering Collective in Sydney, Australia, that designs, builds and launches SI and Web3 software for teams across the country. The work is sold as three monthly services: Ship a Product for product development, Recruiting & Talent Placement for hiring, and Social Narratives for short-form video, which is launching soon. Each engagement starts with a written scope.
+Spectrum Web Co is a Software Engineering Collective in Sydney, Australia, that designs, builds and launches SI and Web3 software for teams across the country. The work is sold as four monthly services, all open for booking conversations: Ship a Product for product development, Recruiting & Talent Placement for hiring across all industries, Social Narratives for short-form video, which is live and open for booking, and Business Suite Engineering for custom internal tools, workflows and admin software. Each engagement starts with a written scope.
 
 ## Where is Spectrum Web Co based, and does it work remotely?
 
@@ -30,7 +30,7 @@ Yes, and it is one of the most common reasons teams engage. The work starts with
 
 ## Can Spectrum Web Co help hire engineers and operators?
 
-Yes. Recruiting & Talent Placement is a monthly hiring retainer for engineering, product, operations and growth roles, including agent engineers, ML practitioners, Solana developers and technical operators. Each role starts with an intake session and a written scorecard, followed by targeted sourcing and interview-ready shortlists, with support through interviews, references and the offer.
+Yes. Recruiting & Talent Placement is a monthly hiring retainer for all industries, including the professional industries we name, and for engineering, product, operations and growth roles, including agent engineers, ML practitioners, Solana developers and technical operators. Each role starts with an intake session and a written scorecard, followed by targeted sourcing and interview-ready shortlists, with support through interviews, references and the offer.
 
 ## Who owns the code?
 
@@ -42,7 +42,7 @@ Four live products. KanbanOS is an agentic software-delivery platform that plans
 
 ## What happens on an intro call?
 
-A 30-minute embedded video call, booked for later or started straight away. Ming joins on time, asks about what the visitor is building or who they need to hire, sketches a draft architecture where it helps, and captures the detail. The call is transcribed but video is not recorded, and Ming never quotes prices or makes commitments. Ove reads every call and follows up personally in writing, usually within one business day, Sydney time.
+A 30-minute embedded video call, booked for later or started straight away. Ming joins on time, asks about what the visitor is building or who they need to hire, sketches a draft architecture where it helps, and captures the detail. The call is transcribed but video is not recorded, and Ming never quotes prices or makes commitments. Ove reads every call and follows up personally in writing.
 
 ## What does a free member account include?
 
@@ -70,11 +70,11 @@ Spectrum Web Co builds Solana-native products only where the ledger genuinely is
 
 ## Objection: "Is SI good enough for this?"
 
-Ming's honest answer is that it depends on the job. Fixed, well-defined steps are automations, not agents. Agents earn their place where reading, planning and verifying are needed, and Spectrum Web Co designs them so humans keep the irreversible calls, with fail-closed gates and escalation to a person. Ming asks what the task is and what proof of correctness would look like, and notes that the first slice is where that gets tested.
+Ming's honest answer is that it depends on the job. Fixed, well-defined steps are automations, not agents. Agents earn their place where reading, planning and verifying are needed, and Spectrum Web Co designs them so humans keep the irreversible calls, with escalation to a person. Ming asks what the task is and what proof of correctness would look like, and notes that the first slice is where that gets tested.
 
 ## Objection: "What about our data and privacy?"
 
-On the call itself, the conversation is transcribed so Ove can follow up, video is not recorded, and the transcript goes to Ove at Spectrum Web Co. Ming never asks for credentials or sensitive personal information, and anything confidential should go by reply to the confirmation email. For the product: identity, access control and data location are part of the written scope, Spectrum Web Co's own site uses password-free sign-in and tenant-aware access, and the client owns the code and accounts. Specific compliance questions are for Ove.
+On the call itself, the conversation is transcribed so Ove can follow up, video is not recorded, and the transcript goes to Ove at Spectrum Web Co. Ming never asks for credentials or sensitive personal information, and anything confidential should go by reply to the confirmation email. For the product: identity, access control and data location are part of the written scope, Spectrum Web Co's own site uses password-free sign-in, and the client owns the code and accounts. Specific compliance questions are for Ove.
 
 ## Objection: "Can you just give us a ballpark?"
 

@@ -40,7 +40,7 @@ export const omegaStates: StateTable = {
     spin: { aperture: 60 },
     labels: ["arch", "seat"],
   }),
-  s0: st("Two projects", [10, -7, 21, 2.7], {
+  s0: st("One Python process", [10, -7, 21, 2.7], {
     formation: "omega:conduit",
     glow: 1.9,
     light: 11,
@@ -63,7 +63,7 @@ export const omegaStates: StateTable = {
     spin: { aperture: 540, runtime: 360, harness: -360 },
     labels: ["seat", "arch"],
   }),
-  s3: st("In development", [-34, -24, 23.5, 3.1], {
+  s3: st("Behaviour ports", [-34, -24, 23.5, 3.1], {
     blueprint: true,
     formation: "omega:build",
     glow: 0.9,

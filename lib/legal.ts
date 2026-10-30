@@ -33,7 +33,7 @@ export const terms: LegalDoc = {
       id: "services-and-engagements",
       title: "Services and paid work",
       body: [
-        "We offer our services as monthly services: Ship a Product, Recruiting & Talent Placement, and Social Narratives, which is coming soon. The descriptions on this site explain what each service is for and how we usually work, but they’re general in nature and may change.",
+        "We offer our services as monthly services: Ship a Product, Recruiting & Talent Placement, Social Narratives (live), and Business Suite Engineering. The descriptions on this site explain what each service is for and how we usually work, but they’re general in nature and may change.",
         "Using the site doesn’t create an engagement. We don’t publish a price list, and nothing on the site — including anything said during an SI intro call — is an offer you can accept. Paid work only starts once you and Spectrum Web Co have agreed a separate written scope or agreement that sets out the work, the fees and the terms that apply.",
         "If that written agreement says something different from these terms, the written agreement applies to the engagement.",
       ],

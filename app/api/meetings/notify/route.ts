@@ -47,7 +47,11 @@ export async function POST(request: Request) {
     // The WR-01 ambiguity record earns the text like a sent marker does —
     // pinned to "sent_unconfirmed", the only value ever written after the
     // mail landed. This kind texts only — it can never resend the email.
-    if (!meeting.buildPlanPdfSentAt && meeting.buildPlanPdfError !== "sent_unconfirmed")
+    // A phone-call meeting never gets the attendee email, so its text is not gated on it:
+    // phoneCallId (set by voice:bindPhoneCall) marks voice origin. sendPlanLinkText still
+    // enforces consent, quiet hours, SMS budget and once-only.
+    const voiceOrigin = Boolean(meeting.phoneCallId);
+    if (!voiceOrigin && !meeting.buildPlanPdfSentAt && meeting.buildPlanPdfError !== "sent_unconfirmed")
       return Response.json({ ok: true });
     await sendPlanLinkText(meeting);
     return Response.json({ ok: true });

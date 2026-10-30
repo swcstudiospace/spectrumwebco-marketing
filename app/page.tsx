@@ -7,7 +7,7 @@ import { NewsletterForm } from "@/components/NewsletterForm";
 import { PostCard } from "@/components/PostCard";
 import { getPosts } from "@/lib/blog";
 import { ToolLinks } from "@/components/ToolLinks";
-import { home, products, site } from "@/lib/content";
+import { home, products, services as servicesCatalogue, site } from "@/lib/content";
 import { homeSchema } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
 
@@ -83,18 +83,21 @@ export default function HomePage() {
                 {services.line}
               </p>
               <ul className="chapter__links" data-reveal>
-                {services.links.map((l, n) => (
-                  <li key={l.href}>
-                    <Link href={l.href} className="chapter__link chapter__link--stacked">
-                      <span className="chapter__link-index">{pad(n + 1)}</span>
-                      <span className="chapter__link-body">
-                        <span>{l.label}</span>
-                        <span className="chapter__link-line">{l.line}</span>
-                      </span>
-                      {n === 2 ? <span className="badge badge--soft">Coming soon</span> : null}
-                    </Link>
-                  </li>
-                ))}
+                {services.links.map((l, n) => {
+                  const badge = servicesCatalogue.items.find((s) => `/services/${s.id}` === l.href)?.badge;
+                  return (
+                    <li key={l.href}>
+                      <Link href={l.href} className="chapter__link chapter__link--stacked">
+                        <span className="chapter__link-index">{pad(n + 1)}</span>
+                        <span className="chapter__link-body">
+                          <span>{l.label}</span>
+                          <span className="chapter__link-line">{l.line}</span>
+                        </span>
+                        {badge ? <span className="badge badge--soft">{badge}</span> : null}
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           </article>

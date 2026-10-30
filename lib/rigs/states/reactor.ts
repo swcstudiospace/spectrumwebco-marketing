@@ -33,7 +33,7 @@ export const reactorStates: StateTable = {
     spin: { ledger: 90, memory: 180, skills: -45 },
     labels: ["core"],
   }),
-  about: st("Beneath every agent", [-14, -22, 23, 2.3], {
+  about: st("Shared layer for parallel agents", [-14, -22, 23, 2.3], {
     formation: "reactor:feed",
     glow: 1.3,
     light: 8,
@@ -49,7 +49,7 @@ export const reactorStates: StateTable = {
     spin: { memory: 360, skills: 90, ledger: 60 },
     labels: ["memory", "skills"],
   }),
-  s1: st("Sandboxes and ledger", [30, -28, 23.5, 2.2], {
+  s1: st("Runtime, memory, skills and ledger planes", [30, -28, 23.5, 2.2], {
     dark: true,
     formation: "reactor:ledger",
     glow: 2.4,
@@ -66,7 +66,7 @@ export const reactorStates: StateTable = {
     spin: { ledger: 90, skills: 120, memory: 180 },
     labels: ["protocols", "core"],
   }),
-  s3: st("In build, in use", [-30, -20, 25, 2.7], {
+  s3: st("In build · early access by request", [-30, -20, 25, 2.7], {
     blueprint: true,
     formation: "reactor:scaffold",
     glow: 0.9,

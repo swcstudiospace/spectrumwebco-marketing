@@ -1,5 +1,5 @@
 import { outboundBlock, outboundStillOpen } from "./lib/outbound";
-import { normalizeAuMobile, SMS_QUIET_END_HOUR, SMS_QUIET_START_HOUR, sydneyHour } from "./lib/sms";
+import { nextSmsWindow, normalizeAuMobile, SMS_QUIET_END_HOUR, SMS_QUIET_START_HOUR, sydneyHour } from "./lib/sms";
 import { makeFunctionReference } from "convex/server";
 import { v, type GenericId } from "convex/values";
 import { action, internalMutation, mutation, type ActionCtx, type MutationCtx } from "./lib/fn";
@@ -37,6 +37,7 @@ const saveVoiceRef = makeFunctionReference<
   { id: Id; voiceConversationId: string; voiceUrl: string; voiceStartsAt: number; voiceEndsAt: number },
   null
 >("voice:saveVoice");
+const notifyRef = makeFunctionReference<"action", { id: Id; kind: "plan-sms" }, null>("meetings:notify");
 
 function guard(secret: string) {
   const expected = process.env.SITE_SERVER_SECRET ?? "";
@@ -193,13 +194,37 @@ export const claimOutbound = mutation({
   },
 });
 
+// Hold a call-end plan text until the next allowed Sydney window. nextSmsWindow
+// returns `now` when the window is open, so one path covers immediate send and
+// overnight hold. sendPlanLinkText rechecks at delivery and calls this again
+// when a race crosses 20:00 after scheduling, so the text cannot vanish.
+async function enqueuePlanSms(ctx: MutationCtx, meetingId: string, now = Date.now()) {
+  const id = ctx.db.normalizeId("meetings", meetingId);
+  if (!id || !(await ctx.db.get(id))) return { ok: false as const, at: null as number | null };
+  const at = nextSmsWindow(now);
+  if (at === null) return { ok: false as const, at: null };
+  await ctx.scheduler.runAt(at, notifyRef, { id, kind: "plan-sms" });
+  return { ok: true as const, at };
+}
+
+export const schedulePlanSms = mutation({
+  args: { secret: v.string(), meetingId: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    return enqueuePlanSms(ctx, args.meetingId);
+  },
+});
+
 export const finishOutbound = mutation({
   args: { secret: v.string(), meetingId: v.string(), status: v.union(v.literal("failed"), v.literal("ended")) },
   handler: async (ctx, args) => {
     guard(args.secret);
     const row = await latestOutbound(ctx, args.meetingId);
-    if (!row || !outboundStillOpen(row.status, row.updatedAt, Date.now())) return { ok: true as const };
-    await ctx.db.patch(row._id, { status: args.status, updatedAt: Date.now() });
+    if (row && outboundStillOpen(row.status, row.updatedAt, Date.now())) {
+      await ctx.db.patch(row._id, { status: args.status, updatedAt: Date.now() });
+    }
+    // Schedule only: sendPlanLinkText enforces consent, quiet hours, SMS budget and once-only when the notify runs.
+    if (args.status === "ended") await enqueuePlanSms(ctx, args.meetingId);
     return { ok: true as const };
   },
 });

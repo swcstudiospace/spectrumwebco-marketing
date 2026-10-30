@@ -60,7 +60,9 @@ export default defineSchema({
     xaiCallId: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
-  }).index("by_meeting", ["meetingId"]),
+  })
+    .index("by_meeting", ["meetingId"])
+    .index("by_status_updated", ["status", "updatedAt"]),
 
   meetings: defineTable({
     name: v.string(),

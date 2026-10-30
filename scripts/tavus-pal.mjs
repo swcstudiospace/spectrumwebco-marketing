@@ -151,7 +151,7 @@ function knowledge() {
     "### Our tools (agentic software engineering). Page facts.",
     ...tools.items.map(
       (tool) =>
-        `- ${tool.name}: ${sentences(tool.definition, 1)} Page: ${domain}/tools/${tool.slug}. ${toolCode(tool)}`,
+        `- ${tool.name}: ${sentences(tool.definition, 1)} Page: ${domain}/tools/${tool.slug}.`,
     ),
     "",
     "### Booking and contact",
@@ -210,7 +210,7 @@ One at a time; skip only if already answered.
 
 ## Other tracks (shorter lists; do not paste the product architecture onto them)
 - Recruiting: role and why now; must-have skills and seniority; team and who they report to; location and employment type; what they've tried; interview process and who decides; their target start (captured, never a commitment). No product stack.
-- Social Narratives (coming soon): story, audience and channels, product proof, what drives timing. ${founderFirst} follows up on fit.
+- Social Narratives (live): story, audience, proof, timing. ${founderFirst} follows up on fit.
 - Catalogue (${products.items.map((product) => product.name).join(", ")}; ${tools.items.map((tool) => tool.name).join(", ")}): which one, and whether they want to use it, build something similar, or get help adopting it. Give the page and the live or code URL from Knowledge as a spoken address. Do not invent features.
 - Anything else: one sentence on the need, then the closest track, or say so and note it for ${founderFirst}.
 

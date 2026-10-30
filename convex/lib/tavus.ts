@@ -44,7 +44,7 @@ type Brief = Pick<Visit, "name" | "company" | "topic" | "notes" | "mode" | "star
 const TRACKS: Record<string, { phrase: string; track: string }> = {
   "Ship a Product": { phrase: "shipping a product", track: "Ship a Product" },
   Recruiting: { phrase: "recruiting and talent placement", track: "Recruiting & Talent Placement" },
-  "Social Narratives interest": { phrase: "Social Narratives", track: "Social Narratives (coming soon)" },
+  "Social Narratives interest": { phrase: "Social Narratives", track: "Social Narratives. Live monthly service, open for booking through the contact form" },
   Other: {
     phrase: "what you're working on",
     track: "Other. Work out early whether it is about a product build, hiring, Social Narratives, one of our products or one of our tools, then use that track",
