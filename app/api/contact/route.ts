@@ -1,3 +1,4 @@
+import { createLimiter } from "@/lib/auth/core/rate-limit";
 import { recordIntake } from "@/lib/convex/server";
 import { contact } from "@/lib/content";
 import { EMAIL, PHONE, readBody, text } from "@/lib/http";
@@ -12,6 +13,12 @@ type Payload = {
   need: string;
   message: string;
 };
+
+const WINDOW_MS = 10 * 60_000;
+const MAX_PER_WINDOW = 5;
+const MAX_TRACKED = 5000;
+// One limiter per route. It runs after validation so an invalid body never uses up the quota.
+const limited = createLimiter({ windowMs: WINDOW_MS, max: MAX_PER_WINDOW, maxTracked: MAX_TRACKED });
 
 function parse(body: Record<string, unknown>): Payload | null {
   const preferred = text(body.preferred, 10) === "call" ? "call" : "email";
@@ -60,6 +67,7 @@ export async function POST(request: Request) {
 
   const payload = parse(body);
   if (!payload) return Response.json({ ok: false, error: "invalid_fields" }, { status: 422 });
+  if (limited(request, Date.now())) return Response.json({ ok: false, error: "rate_limited" }, { status: 429 });
   const needLabel = contact.needs.find((n) => n.value === payload.need)?.label ?? payload.need;
 
   const stored = dbReady()
