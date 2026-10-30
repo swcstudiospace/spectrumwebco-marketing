@@ -877,6 +877,74 @@ describe("meetings", () => {
     expect((await t.query(get, { secret: SECRET, id: res.id })).planSmsAttempts).toBeUndefined();
   });
 
+  it("sweep still reaches a newer caller's plan-text retry behind 100+ handled ended calls", async () => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const t = convexTest(schema, modules);
+    const base = Date.now();
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: base,
+        confirmedAt: base,
+        kinds: ["invite", "plan"],
+        stopped: false,
+        updatedAt: base,
+      });
+      // 101 earlier ended calls sort ahead of the newer one. Each belongs to a
+      // meeting whose plan text was already sent or ruled out (no opt-in).
+      for (let i = 0; i < 101; i++) {
+        const meetingId = await ctx.db.insert("meetings", {
+          name: `Caller ${i}`,
+          email: `caller${i}@example.com`,
+          topic: "Ship a Product",
+          mode: "scheduled",
+          startsAt: base - 2 * HOUR,
+          endsAt: base - 90 * 60_000,
+          timezone: "Australia/Sydney",
+          siteUrl: "https://example.test",
+          status: "failed",
+          attempts: 0,
+          lastError: "video_failed",
+          phone: "0412345678",
+          ...(i % 2 === 0 ? { planSmsSentAt: base - HOUR } : { smsOptIn: false }),
+          createdAt: base - 24 * HOUR,
+        });
+        await ctx.db.insert("outboundCalls", {
+          meetingId,
+          phone: "0412345678",
+          status: "ended",
+          createdAt: base - HOUR,
+          updatedAt: base - HOUR + i,
+        });
+      }
+    });
+    // The newer caller's first plan text failed, so its retry is still owed.
+    const res = await t.action(book, { ...now() });
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, {
+        status: "failed",
+        lastError: "video_failed",
+        phone: "0412 345 678",
+        phoneCallId: "CA-voice-newer",
+        smsOptIn: true,
+        draft: { planId: "video-intake", goal: "Shape the intake flow" },
+        planSmsAttempts: 1,
+      });
+      await ctx.db.insert("outboundCalls", {
+        meetingId: res.id,
+        phone: "0412345678",
+        status: "ended",
+        createdAt: base - 10 * 60_000,
+        updatedAt: base - 10 * 60_000,
+      });
+    });
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id: res.id, kind: "plan-sms" });
+  });
+
   it("sweep never schedules a plan text without this booking's opt-in", async () => {
     vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
     const t = convexTest(schema, modules);

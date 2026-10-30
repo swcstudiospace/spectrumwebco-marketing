@@ -895,12 +895,11 @@ export const sweep = internalMutation({
       if (!emailLanded) continue;
       await schedulePlanSmsRetry(m, m.endsAt);
     }
-    const endedCalls = await ctx.db
-      .query("outboundCalls")
-      .withIndex("by_status_updated", (q) => q.eq("status", "ended").gte("updatedAt", now - 2 * DAY_MS))
-      .take(100);
+    // Stream every ended call in the window rather than take(100): handled rows keep occupying the oldest index positions until they age out, so a bounded read could starve a newer caller. for-await streams without .paginate() (Convex allows one per function) and stays uncapped because the 2-day window holds one row per outbound call.
     const phoneSeen = new Set<string>();
-    for (const call of endedCalls) {
+    for await (const call of ctx.db
+      .query("outboundCalls")
+      .withIndex("by_status_updated", (q) => q.eq("status", "ended").gte("updatedAt", now - 2 * DAY_MS))) {
       if (phoneSeen.has(call.meetingId)) continue;
       phoneSeen.add(call.meetingId);
       const id = ctx.db.normalizeId("meetings", call.meetingId);
