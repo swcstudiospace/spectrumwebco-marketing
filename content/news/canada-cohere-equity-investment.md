@@ -1,5 +1,6 @@
 ---
 title: "Canada takes an equity stake of up to C$1.6 billion in Cohere"
+seo_title: "Canada takes up to C$1.6B equity stake in Cohere"
 summary: "Prime Minister Mark Carney has announced that the Government of Canada will invest up to C$1.6 billion for an equity stake in Toronto-based Cohere, alongside NVIDIA, Bell and Germany's Schwarz Group. In return, Cohere commits to stay Canadian, add at least 1,000 technical jobs and spend at least C$1.7 billion on Canadian compute by 2030."
 date: 2026-10-30T18:20:00+11:00
 category: SI
