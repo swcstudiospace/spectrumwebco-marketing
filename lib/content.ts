@@ -1825,7 +1825,7 @@ export const tools: {
         },
         {
           q: "Does Agent Substrate sandbox SI coding agents?",
-          a: "Agent Substrate is described as four planes, runtime, memory, skills and ledger, and per-agent sandboxing is not one of its published claims. Work is claimed and dispatched through the ledger, which keeps parallel lanes independent and makes every result attributable to the agent that produced it. Sandboxed execution is the job of Realm, the agent sandbox component of the same GSD-Core USSR Stack. Realm is pre-release: its default advisory mode does not contain an agent, and containment is opt-in. Agent Substrate itself is private and in build, and early access is by request.",
+          a: "Agent Substrate is described as four planes, runtime, memory, skills and ledger, and per-agent sandboxing is not one of its published claims. Work is claimed and dispatched through the ledger, which keeps parallel lanes independent and makes every result attributable to the agent that produced it. Sandboxed execution is the job of Realm, the agent sandbox component of the same GSD-Core USSR Stack. Realm is pre-release: its default fail-closed policy guards host edit and write calls while the realm is not active, but that is a guard, not containment of Omp’s own tools. Agent Substrate itself is private and in build, and early access is by request.",
         },
         {
           q: "What has shipped in Agent Substrate?",
@@ -1881,10 +1881,10 @@ export const tools: {
       name: "Realm",
       focus: "realm",
       repoId: "realm",
-      definition: `Realm, the home of AI Generated Code, is the agent sandbox of the GSD-Core USSR Stack. It runs an agent’s execution and file mutations inside a locked-down sandbox. It is open source under ${repoSpdx(realmRepo)} and pre-release, and it contains an agent only if you opt into fail-closed policy. Built by Spectrum Web Co in Sydney.`,
+      definition: `Realm, the home of AI Generated Code, is the agent sandbox of the GSD-Core USSR Stack. It runs an agent’s execution and file mutations inside a locked-down sandbox. It is open source under ${repoSpdx(realmRepo)} and pre-release. Its default policy is fail-closed: while the realm is not active it refuses host edit and write calls. That is a guard, not containment of Omp’s own tools. Built by Spectrum Web Co in Sydney.`,
       seo: {
         title: "Realm: Agent Sandbox for SI Coding Agents",
-        description: `Realm is the open-source agent sandbox in the GSD-Core USSR Stack: ${realmToolCount} tools, an Omp plugin, MCP and ACP, fail-closed policy opt-in. Pre-release, Linux only.`,
+        description: `Realm is the open-source agent sandbox in the GSD-Core USSR Stack: ${realmToolCount} tools, an Omp plugin, MCP and ACP, fail-closed by default. Pre-release, Linux only.`,
       },
       faq: [
         {
@@ -1893,11 +1893,11 @@ export const tools: {
         },
         {
           q: "Does Realm contain my agent by default?",
-          a: "No. Realm’s default advisory mode does not contain: while the realm is disconnected, the Omp guard warns and still allows host write and edit calls. Containment requires opting into the fail-closed policy. Under fail-closed, every file mutation either lands inside the realm under policy or fails closed, and the user can see whether the realm is active or disconnected for the session.",
+          a: "No. Realm’s default policy mode is fail-closed: while the realm is not active, the Omp guard refuses host edit and Realm write calls. That is a guard, not containment of Omp’s own built-in tools. Under the fail-closed policy, every file mutation either lands inside the realm under policy or fails closed, and the user can see whether the realm is active or disconnected for the session. Advisory mode is an explicit opt-in that warns and lets those calls through.",
         },
         {
           q: "Can I run Realm today?",
-          a: "Partly. Realm is pre-release: v0.1.x is the first release line, for a milestone provisionally named v1.0. In that milestone, realm up refuses to start with the error AGENTOS_NOT_CONFIGURED until an AgentOS driver is bound, and that driver is deferred to a follow-up milestone. Podman-gated and host-gated checks still await human verification on a Podman 5.x host. You can build and test Realm from a clone with npm ci, npm run build and npm test.",
+          a: `Yes, but it is pre-release. The latest release is ${realmRepo.release}, and you can build and test it from a clone with npm ci, npm run build and npm test. Linux is the only verified platform. The Podman-gated live suite ran on one Podman 5.7.1 host on 2026-10-28, and other hosts are not verified live.`,
         },
         {
           q: "Which agents can use Realm?",
@@ -1905,7 +1905,7 @@ export const tools: {
         },
         {
           q: "What does Realm need to run?",
-          a: "Realm needs Node.js 22.13.0 or later. Linux is the only verified platform, and macOS and Windows are out of scope. The live sandbox suites need Podman 5.x, and Realm does not install or upgrade Podman for you.",
+          a: "Realm needs Node.js 22.13.0 or later. Linux is the only verified platform. The live sandbox suites need Podman 5.x, and Realm does not install it.",
         },
         {
           q: "How is Realm licensed and versioned?",
@@ -1925,9 +1925,9 @@ export const tools: {
       blurb: `The agent sandbox for the GSD-Core USSR Stack: ${realmToolCount} tools, an Omp plugin, MCP and ACP, and containment you opt into with fail-closed policy.`,
       pitch:
         "The user can see whether the realm is active or disconnected.",
-      highlights: ["Agent execution and file mutations in a sandbox", "Fail-closed policy is opt-in; advisory by default", "Omp plugin, CLI, MCP and ACP surfaces"],
+      highlights: ["Agent execution and file mutations in a sandbox", "Fail-closed policy by default; advisory is an explicit opt-in", "Omp plugin, CLI, MCP and ACP surfaces"],
       aboutTitle: "What is Realm?",
-      about: `Realm is the agent sandbox component of the GSD-Core USSR Stack. It is open source under ${repoSpdx(realmRepo)} and in its first release line, v0.1.x. It sits between an agent and the files it changes: under fail-closed policy, what an agent executes and writes happens inside the sandbox under policy instead of on the host.`,
+      about: `Realm is the agent sandbox component of the GSD-Core USSR Stack. It is open source under ${repoSpdx(realmRepo)}, pre-release, and its latest release is ${realmRepo.release}. It sits between an agent and the files it changes. Under the default fail-closed policy, every file mutation either lands inside the realm under policy or fails closed. That guard is not containment of Omp’s own tools.`,
       sections: [
         {
           eyebrow: "What it is",
@@ -1937,20 +1937,20 @@ export const tools: {
         },
         {
           eyebrow: "The guarantee",
-          title: "Contained only when you opt in.",
-          body: "Under the fail-closed policy, every file mutation either lands inside the realm under policy or fails closed, and the user can see whether the realm is active or disconnected. The default advisory mode does not contain: while the realm is disconnected, the Omp guard warns and still allows host write and edit calls. Containment requires opting into fail-closed.",
-          points: ["Fail-closed is opt-in", "Advisory by default: warns, does not block", "Visible realm active or disconnected state"],
+          title: "A fail-closed guard by default.",
+          body: "The default policy mode is fail-closed. While the realm is not active, the Omp guard refuses host edit and Realm write calls with REALM_NOT_ACTIVE, and the user can see whether the realm is active or disconnected for the session. That is a guard, not containment: it does not contain Omp’s own built-in tools, and the live check for that is still pending. An explicit advisory mode in the policy file warns and lets those calls through.",
+          points: ["Fail-closed is the default", "Advisory is an explicit opt-in: warns, lets calls through", "Visible realm active or disconnected state"],
         },
         {
           eyebrow: "One contract",
           title: `${realmToolCount} tools, one schema.`,
-          body: `An agent inside Realm gets ${realmToolCount} tools behind one frozen schema: exec, read, write, list, status and retry. Paths are workspace-relative, exec is argument-vector first, and shell mode is gated by policy. The documented design is an OpenShell gateway running rootless on the host, a Podman driver that creates one rootless, digest-pinned sandbox container per session, and AgentOS as the workload inside it, with Anda Engine as a separate HTTP service. Realm needs Podman 5.x and does not install it.`,
-          points: ["exec, read, write, list, status, retry", "Workspace-relative paths", "One rootless container per session"],
+          body: `An agent inside Realm gets ${realmToolCount} tools behind one frozen schema: exec, read, write, list, status and retry. Exec takes an argument vector or a shell form, and shell mode is gated by policy. The production stack is the OpenShell 0.1.5 gateway, the Realm compute driver and rootless Podman 5.x. Realm needs Podman 5.x and does not install it.`,
+          points: ["exec, read, write, list, status, retry", "Argument vector or shell form for exec", "OpenShell gateway on rootless Podman 5.x"],
         },
         {
           eyebrow: "Status",
           title: "Pre-release, and plain about it.",
-          body: "v0.1.x is Realm’s first release line, for milestone v1.0, a provisional name. realm up refuses to start with AGENTOS_NOT_CONFIGURED until an AgentOS driver is bound, and that driver is deferred to a follow-up milestone. Podman-gated and host-gated checks await human verification on a Podman 5.x host. Linux is the only verified platform, and the package is private: it ships as a release tarball, not on npm.",
+          body: `Realm is pre-release. The latest release is ${realmRepo.release}, and the package is private: it ships as a release tarball, not on npm. Linux is the only verified platform. The Podman-gated live suite ran on one Podman 5.7.1 host on 2026-10-28, and other hosts are not verified live.`,
         },
       ],
       audienceTitle: "For teams whose agents write files.",
