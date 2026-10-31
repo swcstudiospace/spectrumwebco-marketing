@@ -3,7 +3,8 @@ import path from "node:path";
 
 export type KbDocument = { slug: string; title: string; file: string };
 
-export const DEFAULT_KB_DIR = path.join(process.cwd(), "docs", "ming");
+// Keep filesystem inputs rooted at the shipped corpus so Next.js can trace them narrowly.
+const KB_DIR = path.join(process.cwd(), "docs", "ming");
 
 export const KB_HEADERS = {
   "Cache-Control": "public, max-age=300, s-maxage=300",
@@ -16,24 +17,30 @@ export function validSlug(slug: string) {
   return SLUG.test(slug) && !slug.includes("..") && !slug.includes("/") && !slug.includes("\\");
 }
 
+export function documentSlug(name: string): string | null {
+  if (name.toLowerCase() === "readme.md" || !name.endsWith(".md")) return null;
+  const slug = name.slice(0, -3);
+  return validSlug(slug) ? slug : null;
+}
+
 function titleOf(markdown: string, fallback: string) {
   const match = markdown.match(/^#\s+(.+?)\s*$/m);
   return match ? match[1].trim() : fallback;
 }
 
-export async function listDocuments(dir = DEFAULT_KB_DIR): Promise<KbDocument[]> {
+export async function listDocuments(): Promise<KbDocument[]> {
   let names: string[];
   try {
-    names = await readdir(dir);
+    names = await readdir(KB_DIR);
   } catch {
     return [];
   }
   const docs = await Promise.all(
     names
-      .filter((name) => name.toLowerCase() !== "readme.md" && name.endsWith(".md") && validSlug(name.slice(0, -3)))
-      .map(async (name) => {
-        const file = path.join(dir, name);
-        const slug = name.slice(0, -3);
+      .map(documentSlug)
+      .filter((slug) => slug !== null)
+      .map(async (slug) => {
+        const file = path.join(KB_DIR, `${slug}.md`);
         const markdown = await readFile(file, "utf8");
         return { slug, title: titleOf(markdown, slug), file };
       }),
@@ -41,14 +48,13 @@ export async function listDocuments(dir = DEFAULT_KB_DIR): Promise<KbDocument[]>
   return docs.sort((a, b) => a.slug.localeCompare(b.slug));
 }
 
-export async function readDocument(slug: string, dir = DEFAULT_KB_DIR): Promise<string | null> {
+export async function readDocument(slug: string): Promise<string | null> {
   if (!validSlug(slug)) return null;
-  const doc = (await listDocuments(dir)).find((d) => d.slug === slug);
+  const doc = (await listDocuments()).find((d) => d.slug === slug);
   if (!doc) return null;
-  const resolved = path.resolve(doc.file);
-  if (path.dirname(resolved) !== path.resolve(dir)) return null;
   try {
-    return await readFile(resolved, "utf8");
+    // A validated top-level slug cannot escape the fixed corpus root.
+    return await readFile(path.join(KB_DIR, `${slug}.md`), "utf8");
   } catch {
     return null;
   }

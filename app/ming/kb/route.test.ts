@@ -1,3 +1,4 @@
+import type * as FsPromises from "node:fs/promises";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -5,12 +6,18 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 
 const fixture = vi.hoisted(() => ({ dir: "" }));
 
-vi.mock("@/lib/ming-kb", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/ming-kb")>();
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof FsPromises>();
+  // This hoisted filesystem mock loads path before the test module's imports initialize.
+  const { default: path } = await import("node:path");
+  const root = path.join(process.cwd(), "docs", "ming");
   return {
     ...actual,
-    listDocuments: (dir = fixture.dir) => actual.listDocuments(dir),
-    readDocument: (slug: string, dir = fixture.dir) => actual.readDocument(slug, dir),
+    readdir: (dir: string) => actual.readdir(dir === root ? fixture.dir : dir),
+    readFile: (file: string, encoding: "utf8") => actual.readFile(
+      path.dirname(file) === root ? path.join(fixture.dir, path.basename(file)) : file,
+      encoding,
+    ),
   };
 });
 

@@ -1,8 +1,9 @@
+import { readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { tsImport } from "tsx/esm/api";
 
 const load = (path) => tsImport(path, import.meta.url);
-const [{ AGENT, AGENT_SURNAME, BRAND, FOUNDER, FOUNDER_ROLE }, content, { repoById, repoUrl }, recapModule, { siteKey }, { BUILD_PLANS }, { attachedSkills, diffPal, hasDrift }, { listDocuments }, { formatChapterDocuments }] =
+const [{ AGENT, AGENT_SURNAME, BRAND, FOUNDER, FOUNDER_ROLE }, content, { repoById, repoUrl }, recapModule, { siteKey }, { BUILD_PLANS }, { attachedSkills, diffPal, hasDrift }, { documentSlug }, { formatChapterDocuments }] =
   await Promise.all([
     load("../convex/lib/site.ts"),
     load("../lib/content.ts"),
@@ -1298,11 +1299,13 @@ async function checkDrift() {
       console.warn(`Guardrails not readable: ${err.message}`);
     }
   }
-  // The RAG corpus is the /ming/kb manifest (listDocuments excludes the
-  // operator README) plus the chapter PDFs (CHAPTERS), so the expectation
-  // tracks the corpus instead of a hard-coded count that drifts whenever a
-  // document is added. This read is local, offline, and independent of cwd.
-  const manifestNames = (await listDocuments(KB_DIR)).map((doc) => doc.slug);
+  // Apply the public manifest's filename rules, but keep tooling filesystem IO
+  // here so the production loader needs no arbitrary-directory argument.
+  // Resolve from this script, not cwd, and let a missing corpus fail the check.
+  const manifestNames = (await readdir(KB_DIR))
+    .map(documentSlug)
+    .filter((slug) => slug !== null)
+    .sort((a, b) => a.localeCompare(b));
   const expectedDocumentNames = [...new Set([...manifestNames, ...CHAPTERS])];
   let liveTools = null;
   try {

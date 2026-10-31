@@ -1,14 +1,10 @@
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { home, services } from "./content";
 import { readDocument } from "./ming-kb";
 
-const mingRoot = join(dirname(fileURLToPath(import.meta.url)), "../docs/ming");
-
 describe("Ming what-we-build boundaries", () => {
   it("serves the public build categories and monthly services, including general software work", async () => {
-    const text = await readDocument("01-what-we-build", mingRoot);
+    const text = await readDocument("01-what-we-build");
     if (text === null) throw new Error("what-we-build knowledge document missing");
     // Category and service names are shared product data; their descriptions
     // can be edited without changing Ming's supported-work contract.
