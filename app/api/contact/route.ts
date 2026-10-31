@@ -1,7 +1,7 @@
 import { createLimiter } from "@/lib/auth/core/rate-limit";
 import { recordIntake } from "@/lib/convex/server";
 import { contact } from "@/lib/content";
-import { EMAIL, PHONE, readBody, text } from "@/lib/http";
+import { BodyError, EMAIL, PHONE, readBody, text } from "@/lib/http";
 import { mailContact } from "@/lib/mailers";
 import { dbReady, rpc } from "@/lib/supabase/rpc";
 
@@ -57,10 +57,10 @@ async function forward(payload: Payload, needLabel: string) {
 export async function POST(request: Request) {
   let body: Record<string, unknown>;
   try {
-    const type = request.headers.get("content-type") ?? "";
-    body = type.includes("application/json") ? ((await request.json()) as Record<string, unknown>) : await readBody(request);
-  } catch {
-    return Response.json({ ok: false, error: "invalid_body" }, { status: 400 });
+    body = await readBody(request);
+  } catch (error) {
+    const tooLarge = error instanceof BodyError && error.reason === "too_large";
+    return Response.json({ ok: false, error: tooLarge ? "too_large" : "invalid_body" }, { status: tooLarge ? 413 : 400 });
   }
 
   if (text(body.company, 200)) return Response.json({ ok: true });

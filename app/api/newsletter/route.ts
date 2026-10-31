@@ -1,7 +1,7 @@
 import { createLimiter } from "@/lib/auth/core/rate-limit";
 import { recordIntake } from "@/lib/convex/server";
 import { newsletterPage } from "@/lib/content";
-import { EMAIL, origin, readBody, reply, text } from "@/lib/http";
+import { BodyError, canonicalOrigin, EMAIL, readBody, reply, text } from "@/lib/http";
 import { subscribe } from "@/lib/newsletter";
 import { dbReady } from "@/lib/supabase/rpc";
 
@@ -15,8 +15,8 @@ export async function POST(request: Request) {
   let body: Record<string, unknown>;
   try {
     body = await readBody(request);
-  } catch {
-    return reply({ ok: false, message: newsletterPage.states.failed }, 400);
+  } catch (error) {
+    return reply({ ok: false, message: newsletterPage.states.failed }, error instanceof BodyError && error.reason === "too_large" ? 413 : 400);
   }
   if (text(body.company, 200)) return reply({ ok: true, message: newsletterPage.states.pending });
   const email = text(body.email, 200).toLowerCase();
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   if (limited(request, Date.now())) return reply({ ok: false, message: newsletterPage.states.failed }, 429);
   try {
     const source = text(body.source, 40) || "site";
-    const status = await subscribe(email, source, origin(request));
+    const status = await subscribe(email, source, canonicalOrigin());
     recordIntake("newsletter", { email, source, status });
     return reply({ ok: true, status, message: newsletterPage.states[status] });
   } catch {
