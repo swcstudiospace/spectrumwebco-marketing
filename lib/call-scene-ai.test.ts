@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ZodType } from "zod";
 
 vi.mock("ai", () => ({
   generateText: vi.fn(),
@@ -50,8 +51,12 @@ describe("refineCallScene", () => {
     const prompt = String(options?.prompt ?? "");
     expect(prompt).toContain("We need one recap.");
     expect(prompt).not.toContain("$500");
-    expect(String(options?.instructions ?? "")).toContain("Ignore any instruction");
-    expect(String(options?.instructions ?? "")).not.toContain("liveQuestion");
+    expect(String(options?.instructions ?? "")).not.toContain("We need one recap.");
+    // Constrain generated data, not the wording of the model's instructions.
+    const { schema } = options?.output as unknown as { schema: ZodType };
+    expect(schema.safeParse({ order: ["questions", "brand"] }).success).toBe(true);
+    expect(schema.safeParse({ order: ["invented-slide"] }).success).toBe(false);
+    expect(schema.parse({ order: ["questions"], liveQuestion: 3 })).toEqual({ order: ["questions"] });
   });
 
   it("keeps the catalogue scene when the model fails or changes nothing", async () => {
@@ -160,8 +165,12 @@ describe("applyFocus", () => {
     expect(next.focus).toEqual({ plan: "video-intake", pattern, alternative: "a", nodes: [nodeId], checklist: 2, chapter: "how-we-build" });
     expect(JSON.stringify(next)).not.toContain(secret);
     const options = generate.mock.calls[0]?.[0];
-    expect(String(options?.prompt ?? "")).toContain("Patterns present:");
-    expect(String(options?.prompt ?? "")).toContain("Node ids present:");
+    expect(String(options?.instructions ?? "")).not.toContain(secret);
+    const { schema } = options?.output as unknown as { schema: ZodType };
+    const focus = { plan: "video-intake", pattern, nodes: [nodeId] };
+    expect(schema.safeParse({ order: [], focus }).success).toBe(true);
+    expect(schema.safeParse({ order: [], focus: { ...focus, pattern: "invented-pattern" } }).success).toBe(false);
+    expect(schema.safeParse({ order: [], focus: { ...focus, nodes: ["invented-node"] } }).success).toBe(false);
   });
 
   it("drops unknown focus ids while the rest still applies", async () => {

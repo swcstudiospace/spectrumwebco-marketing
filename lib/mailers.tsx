@@ -70,13 +70,13 @@ export function mailNewsletterIssue(to: string, props: NewsletterIssueProps) {
 }
 
 export async function mailMeeting(
-  visitor: Omit<MeetingConfirmedProps, "roomUrl"> & { email: string; ics?: { filename: string; content: string } },
+  visitor: MeetingConfirmedProps & { email: string; ics?: { filename: string; content: string } },
   owner: MeetingNotificationProps,
 ) {
   const { email, ics, ...props } = visitor;
-  // The visitor email is the invitation: the /meeting/<token> card page button
-  // with the what-to-expect copy. Without a card URL there is no room link yet,
-  // so fall back to the confirmation copy ("your link follows shortly").
+  // With a card URL, send the /meeting/<token> invitation. Otherwise send
+  // the confirmation details and reply-for-help copy, with no room link
+  // or promise of a later link.
   const meetingUrl = props.cardUrl;
   return Promise.all([
     sendEmail({ to: ownerEmail(), subject: meetingNotificationSubject(owner), react: <MeetingNotification {...owner} />, replyTo: owner.email }),
