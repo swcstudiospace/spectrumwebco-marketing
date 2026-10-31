@@ -1,137 +1,145 @@
 ---
 phase: 37-voice-consent-payload-and-pre-provisioning-gate
-verified: 2026-10-15T00:00:00Z
+verified: 2026-10-31
 status: passed
 score: 10/10 must-haves verified
-covered_files: [".planning/REQUIREMENTS.md", ".planning/ROADMAP.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-01-PLAN.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-01-SUMMARY.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-02-PLAN.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-02-SUMMARY.md", "MEETINGS-SETUP.md", "app/api/tavus/tools/voice-followup/route.test.ts", "app/api/tavus/tools/voice-followup/route.ts", "lib/preflight.test.ts", "lib/preflight.ts", "lib/tavus-drift.test.ts", "lib/tavus-drift.ts", "lib/tavus-pal-script.test.ts", "package.json", "scripts/preflight.mjs", "scripts/tavus-pal.mjs"]
-covered_digest: "v3:sha256:db70e600c0c6514f7e8dace6fcd1f9721528fbab54363024045eafff2354561b"
+covered_files: [".planning/ROADMAP.md", ".planning/REQUIREMENTS.md", ".planning/STATE.md", ".planning/PROJECT.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-CONTEXT.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-02-PLAN.md", "app/api/tavus/tools/voice-followup/route.ts", "app/api/tavus/tools/voice-followup/route.test.ts", "lib/tavus-tool-body.ts", "convex/voice.ts", "convex/meetings.test.ts", "scripts/tavus-pal.mjs", "scripts/preflight.mjs", "lib/preflight.ts", "lib/preflight.test.ts", "lib/tavus-drift.ts", "lib/tavus-drift.test.ts", "lib/tavus-pal-script.test.ts", "package.json", "MEETINGS-SETUP.md", "docs/auth/sms-decision.md", ".env.example"]
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
-  previous_status: passed
-  previous_score: 10/10
-  gaps_closed: []
+  previous_status: human_needed
+  previous_score: 9/10
+  gaps_closed:
+    - "Truth 6 (D-11 env-strip wording): the documented Twilio move supersedes the MOBILE_MESSAGE_* names. STATE.md:36 records that the saved starting point 'predates the Twilio move and lists the old MOBILE_MESSAGE_* names'. Current code strips TWILIO_* (lib/preflight.ts:12). Counted as satisfied by the documented decision."
+    - "Live consent delivery (CALL-05) moved out of phase 37 to phase 40 as a note. It is not a phase 37 criterion."
   gaps_remaining: []
   regressions: []
-  delta_passes:
-    - at: 2f3d090
-      change: "dfdcfd1 review fixes, 37.1 memory prose, phase-36 doc notes; re-checked, no regressions"
-      result: "passed 10/10"
-    - at: 88a3573
-      change: "MEETINGS-SETUP.md one SMS sentence (e96a5c6 Greptile round 3); no other phase 37 file changed"
-      result: "no truth changed; passed 10/10"
-    - at: 084577d
-      change: "floating build-plan board commit plus intervening product/docs commits; covered files changed: REQUIREMENTS.md, ROADMAP.md, MEETINGS-SETUP.md, scripts/tavus-pal.mjs; re-checked, no regressions"
-      result: "passed 10/10"
-human_verification: []
+coincidental_reliance_items:
+  - truth: "1 (Authored template renders native boolean true and reaches voice:startVoice)"
+    class: "fixture-only"
+    note: "The Tavus exact-placeholder render is modelled by a test-local renderer (route.test.ts:209-233, :292-300). It is documented by Tavus, not observed here. Advisory only: status unchanged. The observation is carried to phase 40 CALL-05."
 ---
 
 # Phase 37: Voice Consent Payload and Pre-Provisioning Gate Verification Report
 
-**Phase Goal:** The provisioned voice tool sends consent the route accepts, and the complete v2.2 code set passes the gate that must be green before any PAL is re-provisioned (FIX-01 as reworded by D-07, FIX-08).
-**Verified:** 2026-10-15T00:00:00Z
+**Phase Goal:** The provisioned voice tool sends consent the route accepts, and the complete v2.2 code set passes the gate that must be green before any PAL is re-provisioned (FIX-01, FIX-08).
+**Type (ROADMAP.md:188):** Code (executable now; the dry runs make no provider write).
+**Verified:** 2026-10-31
 **Status:** passed
-**Re-verification:** Yes — fourth pass at HEAD 084577d. Previous: passed 10/10. No regressions; all 10 truths still VERIFIED.
+**Re-verification:** Yes. The previous report (human_needed, 9/10) is superseded by this pass. Its truth 6 was an owner question about the D-11 wording. The record now settles it (see Truth 6).
+
+## Evidence basis
+
+- **Cited gate log, not re-run:** `local://ut-mvvqwxsa-84f89805-post-review-preflight.log`. Key lines: 10-12 `ok dry-run meet: about 4984 tokens`, `ok dry-run voice: about 4977 tokens`, `ok dry-run phone: about 1762 tokens`; 24 `2 problems (0 errors, 2 warnings)`; 26 `ok lint`; 31 `ok typecheck:convex`; 1182 route test file, 49 tests pass; 1372 drift test file, 35 pass; 1448 preflight test file, 5 pass; 1455-1456 `Test Files 196 passed`, `Tests 4032 passed`; 1460 `ok test`; 1656 `ok build`; 1657 `gated commit dea6f92`; 1658 `SWC_PREFLIGHT_PASS`.
+- **Gate self-report at HEAD:** `git rev-parse --short HEAD` is `dea6f92`, the commit the gate printed at line 1657.
+- **Static source reads at HEAD (dea6f92):** every file:line below was read in this pass.
+- **Not run, by instruction:** vitest, playwright, next build, tsc, eslint, npm install, preflight, visual QA. Read-only git only.
+- **External, documented, not observed:** Tavus exact-placeholder typing rule, https://docs.tavus.io/sections/conversational-video-interface/pal/llm-tool-delivery (cited at MEETINGS-SETUP.md:343). The live render is CALL-05, phase 40.
 
 ## Goal Achievement
 
-### Observable Truths (roadmap SC 1-3 + both plans' must_haves, deduplicated)
+### Roadmap Success Criteria
+
+| # | Success criterion (ROADMAP.md:191-195) | Status | Evidence |
+|---|----------------------------------------|--------|----------|
+| SC1 | `swc_prepare_voice_followup` carries `consent` as native boolean `true` (exact `"{consent}"` placeholder), and the voice route opens the audio-only room | ✓ PASS (code). Live leg moved to phase 40 CALL-05 | Tool schema `scripts/tavus-pal.mjs:798-803` (`type: "boolean"`, `required: ["consent"]`, no default); body template `scripts/tavus-pal.mjs:806` `body: { conversation_id: "{tavus_conversation_id}", consent: "{consent}" }`. Route accepts only `args.consent === true` (`app/api/tavus/tools/voice-followup/route.ts:12`) and forwards `consent: true` to `voice:startVoice` (`route.ts:16-21`). Backend `convex/voice.ts:109` (`consent: v.boolean()`), `:112` (refuse unless `=== true`). Audio-only room without phone: `convex/meetings.test.ts:1251` "starts a consented audio-only room on its own clock and does not place a phone call". Native-true path: `route.test.ts:274-300` (schema and body template; render-to-route forwards `consent: true`). |
+| SC2 | A string, missing or false `consent` is refused by the voice route before any provider work | ✓ PASS | Refusal `route.ts:12` runs before the lookup `route.ts:14` and the action `route.ts:16`. Tests: `route.test.ts:81-105` `it.each` (absent, false, null, `"true"`, `"false"`, and others; each asserts `{ ok: false, reason: "consent" }` and no backend call); `:139-157` and `:301-316` rendered-string and missing-key refusals. Backend refusal: `convex/voice.ts:112`, tested at `convex/meetings.test.ts:1330` (`checks the server secret before boolean consent`). Log 1182: 49 route tests pass. |
+| SC3 | With phases 34-37 in place, tests, lint and build pass; `node scripts/tavus-pal.mjs --dry-run` and `--dry-run --outbound` succeed with both system prompts under 5,000 tokens | ✓ PASS (cited log) | Gate dry-run args `lib/preflight.ts:3-5` (`scripts/tavus-pal.mjs --dry-run --skip-documents [--outbound]`); gate loop `scripts/preflight.mjs:30-43` requires exit 0 and a budget line below `PROMPT_TOKEN_LIMIT` (`lib/preflight.ts:7` = 5000). Log 10-11: 4984 (meet) and 4977 (voice) tokens. Lint 0 errors (log 24, 26). Typecheck (log 31). Tests 196 files / 4032 pass (log 1455-1456). Build (log 1656). Gate verdict `SWC_PREFLIGHT_PASS` (log 1658). |
+
+### Must-have truths (10 total, plans 37-01 and 37-02)
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | The authored voice tool template plus argument `consent: true`, rendered by the documented exact-placeholder rule, yields native `true`, which the route forwards to `voice:startVoice` with the `voiceReady` reply (SC 1, FIX-01, D-04/D-06) | ✓ VERIFIED | `scripts/tavus-pal.mjs:798` (`body: { conversation_id: "{tavus_conversation_id}", consent: "{consent}" }`, byte-identical); schema `consent` `type: "boolean"`, `required: ["consent"]`, no default (`:790-795`); route strict check `args.consent !== true` before any Convex call (`route.ts:10`) with `consent: true` forwarded to `voice:startVoice` (`:14-17`); render-to-route cases `route.test.ts:218-299` (`authoredVoiceTool()` AST-evaluates the real script object, test-local exact-placeholder renderer, one accept reaching `voice:startVoice` + five refusals) |
-| 2 | Rendered string, missing and false consent each return `ok: false` with reason `consent` and the `voiceConsent` line, with no `convexCall` (SC 2, FIX-01, D-05/D-06) | ✓ VERIFIED | `route.test.ts:284-299` five refusal renders each assert `{ ok: false, reason: "consent", say: SAY.voiceConsent }` with `callTool` not called; pre-existing refusal tables kept (`:62-85`, `:87-105`, `:139-151` auth-before-parse 401); route, `lib/tavus-tool-body.ts` and `convex/voice.ts` unchanged by every commit since dfdcfd1 |
-| 3 | The `types` drift row reports `ok` for a matching type map, `drift` when live `consent` is typed `string`, `unknown` when a live property has no string type, and `ok` for a tool with no typed parameter (FIX-01 check leg, D-08) | ✓ VERIFIED | `lib/tavus-drift.ts:189-240` sixth row `tools.${name}.types` after `required` (sorted `name:type` pairs, `carriedNames`/`carriedTyped` so a rename drifts the parameters row exactly once); `lib/tavus-drift.test.ts:370-458` six cases (drift, unknown, parameterless, rename, untyped-authored); drift file byte-unchanged since dfdcfd1 |
-| 4 | REQUIREMENTS.md line 19 and ROADMAP.md carry the corrected FIX-01 parenthetical stating the exact placeholder renders as the native boolean (D-07) | ✓ VERIFIED | `grep -F 'Tavus renders as the argument'` hits both files (1 each): REQUIREMENTS.md:19 and ROADMAP.md:159 (line drifted via neighbouring edits, content byte-exact): "(the body template carries `consent` only as the exact `"{consent}"` placeholder, which Tavus renders as the argument's native boolean)" |
-| 5 | MEETINGS-SETUP.md names declared parameter types in the per-tool check paragraph and states the documented rendering rule with the tool-delivery docs link in the voice paragraph (D-07/D-08) | ✓ VERIFIED | Check paragraph (`### Checking the live PAL`): "declared parameter types" present (1 hit); voice paragraph (`:304`): exact-placeholder rule with `https://docs.tavus.io/sections/conversational-video-interface/pal/llm-tool-delivery` plus pointer to the render-to-route cases; live-delivery-unproven sentence kept |
-| 6 | `offlineEnv` strips every `TAVUS_`, `MOBILE_MESSAGE_` and `HINDSIGHT_` key plus the seven named credentials, keeps unrelated keys, and returns a fresh copy without mutating its input (D-11) | ✓ VERIFIED | `lib/preflight.ts:12-31` (prefix list + 7 names; copies input, deletes matches); tests `lib/preflight.test.ts:5-32`; file byte-unchanged; node-only, no framework imports, no path aliases |
-| 7 | `dryRunArgs` always carries the dry-run and skip-documents flags with the outbound flag only for voice, and `promptTokens` returns the token count from the budget line and `null` when it is missing (D-10/D-12) | ✓ VERIFIED | `lib/preflight.ts:35-44` (arg array + `/System prompt:\s+(\d+)\s+characters,\s+about\s+(\d+)\s+tokens/` group 2 or null); tests `lib/preflight.test.ts:36-52`; file byte-unchanged |
-| 8 | Both dry-run tests run through the shared helpers with the budget asserted strictly below the exported limit (D-12) | ✓ VERIFIED | `lib/tavus-pal-script.test.ts:70-95` (`offlineEnv(process.env)`, `dryRunArgs(outbound)`, `promptTokens` + `toBeLessThan(PROMPT_TOKEN_LIMIT)`); no inline env loop, arg array or budget regex remains; file byte-unchanged |
-| 9 | `npm run preflight` exits 0 only when both offline dry runs pass their budget check plus lint, tests and build, prints `ok` per step with only the token counts from the dry runs, the gated commit and an informational dirty-tree note, stops at the first failure, and builds with the deploy key stripped so no Convex deploy can run (SC 3, FIX-08, D-09/D-10/D-11) | ✓ VERIFIED | `scripts/preflight.mjs`: helpers via `tsImport` (`:10`), single stripped env for every child (`:12`), captured dry runs with strict `< 5000` + missing-line fail (`:33-34`), lint/test/build with inherited stdio and first-failure stop, guarded git tail; `package.json:12` carries the `preflight` script with no dependency change; both files byte-unchanged |
-| 10 | MEETINGS-SETUP.md carries the gate subsection after the payload-preview block and gates the cutover step on a zero exit, and the gate evidence run is recorded with both budget lines and the gated commit (D-13/D-14) | ✓ VERIFIED | `### Pre-provisioning gate` (`:66`) directly after the `--dry-run` preview fence, before "Create Ming": bare-fenced `npm run preflight` (`:71`), five steps in order, `ok`/`FAIL` shapes with exit 0 vs 1 semantics, full strip list, `--skip-documents` + keyless-build guarantees, non-proofs; cutover step 1 (`:108`) starts "After `npm run preflight` exits 0,"; evidence recorded in `aimee-37-02-SUMMARY.md` |
+| 1 | Authored template with `consent: true`, rendered by the exact-placeholder rule, yields native `true`, forwarded to `voice:startVoice` (SC1) | ✓ VERIFIED (code) | See SC1. Behavior-dependent (ordering and forwarding): exercised by a passing test, `route.test.ts:292-300` (log 1182). Tavus rendering is documented, not observed; see coincidental-reliance advisory and phase 40 note. |
+| 2 | Rendered string, missing or false consent refused before any backend call (SC2) | ✓ VERIFIED | `route.ts:12` before `route.ts:14`. `route.test.ts:81-105`, `:301-316` assert `callTool` not called. Passing per log 1182. |
+| 3 | `types` drift row: ok / drift / unknown / parameterless ok (FIX-01 check leg) | ✓ VERIFIED | `lib/tavus-drift.ts:234-240` (`tools.${name}.types` row: both-empty compare ok, unreadable live schema → unknown, else set compare). `lib/tavus-drift.test.ts:375-376` expects `status: "drift"` for the recap types row; further cases in the same file. Log 1372: 35 pass. |
+| 4 | REQUIREMENTS.md and ROADMAP.md carry the corrected FIX-01 parenthetical (D-07) | ✓ VERIFIED | `.planning/REQUIREMENTS.md:19` and `.planning/ROADMAP.md:193` both contain "which Tavus renders as the argument's native boolean". |
+| 5 | MEETINGS-SETUP.md states declared parameter types and the exact-placeholder rule with docs link (D-07/D-08) | ✓ VERIFIED | `MEETINGS-SETUP.md:105` (authored schema declares `consent` boolean, no default); `:343` exact-placeholder rule with the `llm-tool-delivery` docs link. |
+| 6 | `offlineEnv` strips provider and credential keys (D-11) | ✓ VERIFIED (documented decision) | See "Truth 6 resolution" below. Code: `lib/preflight.ts:12` strips `TAVUS_`, `TWILIO_`, `HINDSIGHT_`, `XAI_`; `:13-20` strips the seven named credentials including `CONVEX_DEPLOY_KEY`. Test `lib/preflight.test.ts:4-25` (TWILIO_AUTH_TOKEN, XAI_API_KEY, CONVEX_DEPLOY_KEY stripped; unrelated keys kept) and `:27-33` (fresh copy, input unmutated). Log 1448: 5 pass. |
+| 7 | `dryRunArgs` carries dry-run and skip-documents flags with `--outbound` only for voice; `promptTokens` returns null without a budget line (D-10/D-12) | ✓ VERIFIED | `lib/preflight.ts:3-5` (`dryRunArgs`), `:7-10` (`voiceDryRunArgs`), `:12-17` (`promptTokens` with BUDGET_LINE, null on no match). `lib/preflight.test.ts:36-55`. |
+| 8 | Both dry-run prompts stay under 5,000 tokens through shared helpers (FIX-08) | ✓ VERIFIED (cited log) | `lib/tavus-pal-script.test.ts:6` ("keeps both dry-run prompts under the 5,000-token budget") and `:25` (conferencing layer omitted for both profiles). Log 216 (2 tests pass), 10-11 (4984 / 4977). |
+| 9 | Gate runs dry runs, then lint, typecheck, test and build, and stops at the first failure (FIX-08) | ✓ VERIFIED (cited log) | `scripts/preflight.mjs:30-43` (meet and voice dry runs, budget checked), `:45-53` (phone check), `:55-59` (lint, typecheck:convex, test, build; `fail()` exits 1 at `:25-28`), `:61-67` (gated commit report). Log 9-31 and 1656-1658. |
+| 10 | Cutover is gated on `npm run preflight` exit 0 (phase 38 entry) | ✓ VERIFIED | `package.json:19` `"preflight": "node scripts/preflight.mjs"`. `MEETINGS-SETUP.md:66-78` (gate subsection), `:108` "After `npm run preflight` exits 0, create the new PAL". |
 
-**Score:** 10/10 truths verified (0 present-but-behavior-unverified)
+**Score:** 10/10 truths verified. `behavior_unverified: 0`. Human verification items: none.
+
+### Truth 6 resolution (D-11 wording vs Twilio move)
+
+D-11 (`aimee-37-CONTEXT.md:84`, `aimee-37-02-PLAN.md:20`) names `MOBILE_MESSAGE_*`. HEAD strips `TWILIO_*` and `XAI_*` (`lib/preflight.ts:12`). The record settles this as a documented supersession:
+
+1. **`STATE.md:36`** (Current Position, dated 2026-10-31 at `STATE.md:38`): the phase 39 starting point "predates the Twilio move and lists the old MOBILE_MESSAGE_* names, so production's commit and the three TWILIO_* names must be re-recorded first." This documents the MOBILE_MESSAGE_* names as superseded by the Twilio move.
+2. **Current production names are TWILIO_:** `PROJECT.md:70`, `REQUIREMENTS.md:194` (SMS-01: `TWILIO_FROM`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`), `ROADMAP.md:240` (phase 39 SC1), `STATE.md:357` (outbound voice uses `XAI_OAUTH_REFRESH_TOKEN`, `XAI_API_KEY`, `XAI_SIP_WEBHOOK_SECRET`).
+3. **The code change is the documented move:** commit `aecdb2c` (2026-10-19, "Send login codes and meeting texts through Twilio") replaced `MOBILE_MESSAGE_` with `TWILIO_` in `PROVIDER_ENV_PREFIXES` and `MOBILE_MESSAGE_API_KEY` with `TWILIO_AUTH_TOKEN` in the test fixture, and added `XAI_` for the voice path.
+4. **No `MOBILE_MESSAGE_` name remains in source.** `grep -rn MOBILE_MESSAGE` outside `.planning/`, `.next/`, `.git/` and `node_modules/` matches only `docs/auth/sms-decision.md:90`, which describes Mobile Message as a not-yet-built follow-up ("Nothing was written for it", `:82`). The same file (`:66`, `:81`, `:90`) records Twilio as the provider in the repo today.
+
+The security intent holds. Provider credentials and deploy keys are stripped from every gate child, and the strip list is pinned by a test. The strip list is therefore counted as satisfied by the documented decision. Truth 6 is VERIFIED.
+
+**Documentation follow-up (no verdict effect):** the phase 37 planning text still spells `MOBILE_MESSAGE_*` at `aimee-37-CONTEXT.md:84`, `aimee-37-02-PLAN.md:20`, `aimee-37-02-PLAN.md:69` and `aimee-37-02-SUMMARY.md:71`. It should be amended to `TWILIO_*` and `XAI_*` in a later docs pass. This pass did not edit those files.
 
 ### Required Artifacts
 
 | Artifact | Expected | Status | Details |
 |----------|----------|--------|---------|
-| `app/api/tavus/tools/voice-followup/route.test.ts` | Shared `authoredVoiceTool` helper, test-local renderer, one accept + five refusal cases, pinning assertions unchanged, no new import | ✓ VERIFIED | `:218-299` renderer + fixture + accept/refusals; pinning byte-identical; truths 1-2 |
-| `app/api/tavus/tools/voice-followup/route.ts` | Strict check unchanged | ✓ VERIFIED | `:10` `!== true` refusal before any Convex call; untouched by all commits since dfdcfd1 |
-| `scripts/tavus-pal.mjs` | Voice tool `body_template` and schema unchanged; voice tool in `--check` compared set | ✓ VERIFIED | `:787-799` (`consent` boolean, required, `body` exact placeholders); only diffs since 88a3573 are two prompt-prose lines (`:172` bio wording, `:267` chapter-ids wording) — voice tool template, schema and `--check` wiring untouched; truths 1, 9 |
-| `lib/tavus-drift.ts` | Sixth `tools.<name>.types` row + updated comparison comments | ✓ VERIFIED | `:189-240` + `:137-141`; byte-unchanged; truth 3 |
-| `lib/tavus-drift.test.ts` | Types entries in FIELDS + unknown list, drift/unknown/parameterless/rename/untyped-authored cases | ✓ VERIFIED | `:138/:144` FIELDS, `:212/:218` unknown list, `:370-458` six cases; byte-unchanged; truth 3 |
-| `lib/preflight.ts` | Token limit, `offlineEnv`, `dryRunArgs`, `promptTokens`, no framework imports, no path aliases | ✓ VERIFIED | 44 lines; byte-unchanged; truths 6-7 |
-| `lib/preflight.test.ts` | Strip list, arg lists, parse + no-match cases | ✓ VERIFIED | 5 tests; byte-unchanged; truths 6-7 |
-| `scripts/preflight.mjs` | Five steps in order with stripped env, gated-commit report | ✓ VERIFIED | `tsImport` of shared helpers (`:10`), stripped env (`:12`); byte-unchanged; truth 9 |
-| `package.json` | `preflight` script, no dependency change | ✓ VERIFIED | `:12` only; truth 9 |
-| `lib/tavus-pal-script.test.ts` | Both dry-run tests through shared helpers, strict budget | ✓ VERIFIED | `:70-95`; byte-unchanged; truth 8 |
-| `MEETINGS-SETUP.md` | Gate subsection + gated cutover step + voice/check paragraphs | ✓ VERIFIED | Gate `:66-78` intact; cutover `:108` gated; check paragraph types sentence intact; voice `:304` rule + docs link intact; diffs since 88a3573 are production-ids refresh, build-plan chapter list, and voice-followup sentence — none in phase-37 regions; truths 5, 10 |
-| `.planning/REQUIREMENTS.md`, `.planning/ROADMAP.md` | Corrected FIX-01 parentheticals | ✓ VERIFIED | Truth 4; neighbouring edits only (new phases registered), FIX-01 text byte-exact |
+| `app/api/tavus/tools/voice-followup/route.ts` | Consent gate before backend work | ✓ VERIFIED | `:9-12` body read and strict consent; `:14` lookup after consent; `:16-21` forward with `consent: true`; `:24-30` replies. |
+| `app/api/tavus/tools/voice-followup/route.test.ts` | Render-to-route and refusal cases | ✓ VERIFIED | 49 tests (log 1182). Cases `:81-105`, `:139-157`, `:209-300`, `:301-316`. |
+| `lib/tavus-tool-body.ts` | Bounded body read, `loadTool` options | ✓ VERIFIED | `:5-26` `readToolBody` keeps JSON booleans; `:28-40` `readToolRequest` (32 KB cap; malformed JSON keeps the empty envelope). |
+| `convex/voice.ts` | `voice:startVoice` consent refusal | ✓ VERIFIED | `:109` `consent: v.boolean()`; `:112` refusal unless `=== true`. |
+| `scripts/tavus-pal.mjs` | Voice tool schema and body template | ✓ VERIFIED | `:798-806`. Lint warning `:126` (unused `toolCode`, info). |
+| `lib/tavus-drift.ts` / `.test.ts` | `types` row | ✓ VERIFIED | `lib/tavus-drift.ts:234-240`; tests `:375-412`; log 1372. |
+| `lib/preflight.ts` / `.test.ts` | Shared helpers | ✓ VERIFIED | `:3-17`, `:12` prefixes, `:13-20` credentials; tests `:4-33`, `:36-55`; log 1448. |
+| `scripts/preflight.mjs` | Ordered gate | ✓ VERIFIED | `:30-67`. |
+| `package.json` | `preflight`, `typecheck:convex` scripts | ✓ VERIFIED | `:14`, `:19`. |
+| `MEETINGS-SETUP.md` | Gate, cutover, voice paragraphs | ✓ VERIFIED with warnings | `:66-78`, `:105`, `:108`, `:343`. See W1 and W2. |
 
 ### Key Link Verification
 
 | From | To | Via | Status | Details |
 |------|----|-----|--------|---------|
-| Authored `body_template` | route strict check | test renderer → POST bodies → `POST` | WIRED | `authoredVoiceTool()` reads the real script object; `renderedVoiceBody` renders; accept reaches `voice:startVoice`, refusals never call `convexCall` |
-| Authored parameter types | `--check` output | `types` row → `diffPal` → exit 1 on drift | WIRED | Voice tool in compared set; live re-type of `consent` drifts the row and fails `--check` |
-| Shared helpers | gate + dry-run tests | `tsImport` into `preflight.mjs:10`, import into both dry-run tests + unit test | WIRED | One budget rule (`PROMPT_TOKEN_LIMIT`, strict `<`) in one module; test and gate cannot drift apart |
-| Stripped child env | every gate step | `offlineEnv(process.env)` passed to dry runs, lint/test/build, git | WIRED | Build runs `next build` only without the deploy key; dry runs keyless with `--skip-documents` |
-| Gate exit 0 | phase 38 entry criterion | docs + SUMMARY evidence | WIRED | Cutover gated in MEETINGS-SETUP `:108`; D-14 run recorded with commit + budgets |
-
-### Data-Flow Trace (Level 4)
-
-| Artifact | Data Variable | Source | Produces Real Data | Status |
-|----------|---------------|--------|--------------------|--------|
-| Accept case body | `consent: true` (native) | authored template rendered by the documented rule | ✓ FLOWING | Renderer output asserted through the real `POST` into `voice:startVoice` args |
-| Gate token counts | `tokens` per profile | captured dry-run stdout budget lines | ✓ FLOWING | `ok dry-run meet/voice: about N tokens` printed from parsed counts; raw prompt output stays captured |
-| Gated commit | `commit` | `git rev-parse --short HEAD` in the stripped env | ✓ FLOWING | Printed as `gated commit <sha>`; failure reports `FAIL gated-commit` |
-
-### Behavioral Spot-Checks
-
-No commands run by the verifier (read-only mandate; the orchestrator owns all gates). Orchestrator evidence at HEAD 084577d:
-
-| Behavior | Evidence | Result | Status |
-|----------|----------|--------|--------|
-| Full suite | `/tmp/phase-reverify-test.log` | 87 files, 1421 tests, exit 0 | ✓ PASS (orchestrator run) |
-
-### Probe Execution
-
-No phase-declared `probe-*.sh` files; the plan-declared verify chains are the vitest suites and the `npm run preflight` gate above, executed by the orchestrator. No MISSING_PROBE.
+| Authored `body_template` | route consent gate | Tavus render → POST body → `readToolRequest` → `args.consent !== true` | WIRED (code); live render in phase 40 CALL-05 | `scripts/tavus-pal.mjs:806` → `route.ts:9-12`. Test-modelled at `route.test.ts:292-300`. |
+| Route forward | voice backend | `loadTool("action","voice:startVoice",{consent:true})` | WIRED | `route.ts:16-21` → `convex/voice.ts:109-112`; `convex/meetings.test.ts:1251`. |
+| Authored parameter types | `--check` drift | `tools.${name}.types` row | WIRED | `lib/tavus-drift.ts:234-240`. |
+| Shared helpers | gate and dry-run test | `tsImport` of `lib/preflight.ts` | WIRED | `scripts/preflight.mjs:17`; `lib/tavus-pal-script.test.ts`; `lib/preflight.test.ts:2`. |
+| Stripped env | every gate child | `offlineEnv(process.env)` | WIRED | `scripts/preflight.mjs:19` and `:32`, `:47`, `:56`. |
 
 ### Requirements Coverage
 
-| Requirement | Source Plan | Description | Status | Evidence |
-|-------------|-------------|-------------|--------|----------|
-| FIX-01 | 37-01 | Provisioned tool delivers native-boolean `true` consent the route accepts; string/missing/false refused before provider work | ✓ SATISFIED | Truths 1-5 |
-| FIX-08 | 37-02 | With FIX-01..07 + OPTIN-01..05 in place, tests/lint/build and both dry runs pass with prompts under 5,000 tokens before re-provisioning | ✓ SATISFIED | Truths 6-10; gate mechanism verified in code, D-14 exit-0 run recorded |
+| Requirement | Source | Description | Status | Evidence |
+|-------------|--------|-------------|--------|----------|
+| FIX-01 `[code]` (REQUIREMENTS.md:19) | 37-01 | Native boolean consent at route; refusals before provider work | ✓ SATISFIED (code) | Truths 1-4; SC1, SC2. Live confirmation is CALL-05 in phase 40 (REQUIREMENTS.md:218; ROADMAP.md:252). |
+| FIX-08 `[code]` (REQUIREMENTS.md:26) | 37-02 | Tests, lint, build and both dry runs pass before re-provisioning | ✓ SATISFIED (cited log) | SC3; truths 7-9; log 9-31, 1455-1456, 1656-1658. |
+
+### Notes carried to other phases
+
+- **Phase 40 (CALL-05, owner-live):** after a visitor agrees aloud in a Tavus meeting, confirm the `swc_prepare_voice_followup` request carries `"consent": true` as JSON boolean (not the string, not the unresolved `"{consent}"`), and that the audio-only room opens with a `voiceReady` reply and the draft card gains the room link. This is a phase 40 owner check and is not a phase 37 criterion. REQUIREMENTS.md:218 says it "confirms FIX-01 live"; ROADMAP.md:252 lists CALL-05 under phase 40.
+- **Phase 38 (PROV-02):** re-provisioning the voice PAL with `node scripts/tavus-pal.mjs --outbound` is the operator step that makes the authored tool live. It is not verified here.
 
 ### Anti-Patterns Found
 
 | File | Line | Pattern | Severity | Impact |
 |------|------|---------|----------|--------|
-| Phase-37 code files (`route.ts`, `preflight.ts`, `preflight.mjs`, `tavus-drift.ts`) | — | TODO/FIXME/XXX/TBD/PLACEHOLDER/Not-implemented | — | None found (grep clean) |
-| `scripts/preflight.mjs` | 35, 41, 50, 57 | `console.log` step/commit lines | ℹ️ Info | The gate's specified output contract (`ok`/`FAIL`/commit/dirty-note), not stubs |
-| `route.test.ts` | 178 | `console.error` spy | ℹ️ Info | Test log-silencing idiom, not a stub |
+| `MEETINGS-SETUP.md` | 74 | Says the gate "runs five steps"; `scripts/preflight.mjs` runs seven (meet, voice, phone dry runs, lint, typecheck:convex, test, build). | ⚠️ WARNING (W1) | Runbook text only. Gate behavior is correct. Fix: correct the count and step list. |
+| `MEETINGS-SETUP.md` | 76 | Lists stripped prefixes as `TAVUS_*`, `TWILIO_*`, `HINDSIGHT_*`. Code also strips `XAI_*` (`lib/preflight.ts:12`). | ⚠️ WARNING (W2) | Runbook text only. Fix: add `XAI_*`. |
+| `scripts/tavus-pal.mjs` | 126 | `toolCode` assigned but unused (lint warning). | ℹ️ INFO (W3) | Lint exits 0. |
+| `package.json` | 2-27 | Later commits added dependencies and an `engines` field. | ℹ️ INFO (W4) | Not from this phase. The `preflight` script line is this phase's. |
+| `aimee-37-CONTEXT.md` / `aimee-37-02-PLAN.md` | 84 / 20 | D-11 names `MOBILE_MESSAGE_*`. | ℹ️ INFO | Superseded by the Twilio move (Truth 6). Documentation follow-up only. |
+
+Debt-marker scan (TBD, FIXME, XXX, TODO, PLACEHOLDER) over the covered code and docs files: no matches. No blocker anti-patterns. Warnings W1-W4 are not in the Step 9 blocker set.
 
 ### Human Verification Required
 
-None. Every phase-37 truth is proven in code and tests with no provider call; nothing in scope needs a live run. Out of scope (recorded, not human items): the live `--check` against the real tool payload is phase 38 (PROV-05), and live native-true delivery with the audio-only room opening is phase 40 (CALL-05).
-
-### Re-verification Notes
-
-Delta at 084577d: since 88a3573 the four covered shared files changed, but every change is outside phase-37 scope:
-
-- `scripts/tavus-pal.mjs`: two prompt-prose lines only (`:172` "Solutions Architect" bio wording, `:267` "every plan id named above" chapter wording). Voice tool template (`:798`), schema (`:790-795`), and `--check` wiring untouched — verified by grep, not by assumption.
-- `MEETINGS-SETUP.md`: production-ids refresh (re-provisioned PALs 2026-10-14, `--check` exit 0 both profiles — consistent with the gate story), build-plan chapter list extension, voice-followup sentence. All phase-37 regions verified intact at HEAD: gate subsection (`:66-78`), gated cutover step (`:108`), check paragraph declared-types sentence, voice paragraph exact-placeholder rule + docs link (`:304`).
-- `.planning/REQUIREMENTS.md` / `.planning/ROADMAP.md`: new phase registrations shifted lines (ROADMAP FIX-01 SC now `:159`, was `:144`); FIX-01 parenthetical content byte-exact in both files.
-
-All nine phase-37 code artifacts (`route.ts`, `route.test.ts`, `lib/tavus-drift.ts`, `lib/tavus-drift.test.ts`, `lib/tavus-pal-script.test.ts`, `lib/preflight.ts`, `lib/preflight.test.ts`, `scripts/preflight.mjs`, `package.json`) are byte-unchanged since dfdcfd1 — confirmed via empty `git diff 88a3573..HEAD` on those paths (only the four files above differ). Full suite GREEN at HEAD per orchestrator (`/tmp/phase-reverify-test.log`: 87 files, 1421 tests, exit 0). No truth changed; no regressions.
+None. The previous D-11 owner item is settled by the record (Truth 6). The previous live-delivery item is moved to phase 40 CALL-05 (see Notes carried to other phases).
 
 ### Gaps Summary
 
-No gaps. All 10 must-haves verified at HEAD with file:line evidence. REVIEW closed (WR-01, WR-02 fixed in dfdcfd1, IN-01/IN-02/IN-03 addressed, confirmed in current code), SECURITY SECURED 10/10 with AR-37-01/AR-37-02 accepted and advisories A1-A4 noted, VALIDATION validated 7/7.
+No code-level criterion or must-have fails. SC1, SC2 and SC3 pass at HEAD dea6f92 by cited source, tests and gate log. All ten truths are VERIFIED. Status `passed` follows Step 9 rule 3: no FAILED truth, no artifact MISSING or STUB, no key link NOT_WIRED, no blocker, and an empty human section.
+
+The previous `human_needed` came from two causes, both now resolved: the D-11 prefix wording (settled by `STATE.md:36` and the Twilio move, commit `aecdb2c`), and the live consent delivery (moved to phase 40 CALL-05).
+
+Previous-report claims that no longer hold at HEAD: the previous report's delta chain (`2f3d090`, `88a3573`, `084577d`) is not used. This pass evaluates HEAD `dea6f92` directly.
+
+Threats T-34-SC and T-56-02 are not part of this phase's security evidence (`aimee-37-SECURITY.md` covers T-37-*). They are unchanged by this verification.
 
 ---
-_Verified: 2026-10-15T00:00:00Z_
-_Verifier: Claude (gsd-verifier)_
+
+_Verified: 2026-10-31_
+_Verifier: gsd-verifier (corrective refresh)_

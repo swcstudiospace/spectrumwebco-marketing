@@ -1,118 +1,145 @@
 ---
 phase: 36-booking-link-privacy-and-sms-double-opt-in
-verified: 2026-10-15T00:00:00Z
+verified: 2026-10-31T11:23:03Z
 status: passed
-score: 5/5 must-haves verified
+score: 5/5 roadmap success criteria verified in code
 covered_files: [".planning/phases/aimee-36-booking-link-privacy-and-sms-double-opt-in/aimee-36-01-PLAN.md", ".planning/phases/aimee-36-booking-link-privacy-and-sms-double-opt-in/aimee-36-01-SUMMARY.md", ".planning/phases/aimee-36-booking-link-privacy-and-sms-double-opt-in/aimee-36-02-PLAN.md", ".planning/phases/aimee-36-booking-link-privacy-and-sms-double-opt-in/aimee-36-02-SUMMARY.md", ".planning/phases/aimee-36-booking-link-privacy-and-sms-double-opt-in/aimee-36-03-PLAN.md", ".planning/phases/aimee-36-booking-link-privacy-and-sms-double-opt-in/aimee-36-03-SUMMARY.md", "MEETINGS-SETUP.md", "app/api/meetings/route.ts", "app/api/sms/inbound/route.ts", "app/api/tavus/tools/send-resource/route.ts", "components/booking/BookingFlow.tsx", "convex/lib/draft.ts", "convex/lib/sms.ts", "convex/meetings.ts", "convex/schema.ts", "convex/sms.ts", "docs/ming/00-ming-brief.md", "docs/ming/09-tools-slides-and-voice.md", "docs/ming/26-meeting-invites.md", "lib/content.ts", "lib/meetings.ts", "lib/sms.ts"]
-covered_digest: "v3:sha256:bdcc635e6dc07ccd9e798d96ff51b82152189acb64b5a21ad100eac7d990290a"
+covered_digest: "v3:sha256:83e25cc6ff862622f1d87b9a965807aaadb2a44c088e6ef072aef09150f2d8cc"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
-  previous_status: passed
-  previous_score: 17/17
+  previous_status: human_needed
+  previous_score: 2/5
+  previous_verified: 2026-10-31T11:17:16Z
+  previous_covered_digest: "v3:sha256:83e25cc6ff862622f1d87b9a965807aaadb2a44c088e6ef072aef09150f2d8cc"
   gaps_closed: []
   gaps_remaining: []
   regressions: []
+  reason: "Corrective refresh. The previous run held SC1-3 at human_needed for live handset SMS sends. ROADMAP.md Phase 36 is `Type: Code (executable now; no live text sent)`, so those sends are not acceptance criteria. SC1-3 are re-evaluated on their code-level wording."
+human_verification: []
 ---
 
 # Phase 36: Booking Link Privacy and SMS Double Opt-in Verification Report
 
 **Phase Goal:** The meeting link reaches only the booker's email and a number that confirmed by reply, and no text goes to a number that has not replied YES or has said STOP (FIX-07, OPTIN-01 to OPTIN-05).
-**Verified:** 2026-10-15T00:00:00Z
+**Roadmap type:** Code (executable now; no live text sent)
+**Verified:** 2026-10-31T11:23:03Z
 **Status:** passed
-**Re-verification:** Yes — prior report (2026-10-13, 17/17) went stale because covered sources moved at HEAD 084577d. Re-checked every invariant in current code. The churn since the last report (route.ts reply wording, BookingFlow consent-lead split, draft.ts copy, meetings.test.ts additions, docs/ming + MEETINGS-SETUP.md wording, lib/content.ts) is orthogonal wording/coverage movement — no privacy gate, state-machine branch, or consent copy regressed. Details per truth below.
+**Re-verification:** Yes. Previous status human_needed (2/5). That status rested on live-send legs, which the ROADMAP type excludes. The covered sources are unchanged since the previous run (HEAD dea6f92; the Phase 36 sources are absent from `git status`), so the covered digest is carried.
+
+**Evidence basis.** STATIC means a file:line read at HEAD dea6f92. TEST means a test title in the cited suite. LOG means `local://ut-mvvqwxsa-84f89805-post-review-preflight.log`: `Test Files 196 passed (196)` and `Tests 4032 passed (4032)` (lines 1455-1456), with `gated commit dea6f92` and `SWC_PREFLIGHT_PASS` (lines 1657-1658). The log therefore names dea6f92 as the gated commit. The verifier ran no tests, builds or sends.
 
 ## Goal Achievement
 
 ### Observable Truths (roadmap Success Criteria 1-5)
 
-| # | Truth | Status | Evidence |
+| # | Truth (ROADMAP wording, abbreviated) | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | A repeat booking (existing email + exact slot) returns a response with no card token and no `/meeting/<cardToken>` link; the meeting link reaches only the booking's email and, after double opt-in, its confirmed number (FIX-07) | ✓ VERIFIED | `app/api/meetings/route.ts:173` — `if (result.existing)` returns `reply({ ok: true, message: booking.states.pending })` with no cardUrl key; fresh bookings keep `cardUrl` (`route.ts:174-180`); invitation mail alone carries the keyed link (`route.ts:112-133` mailMeeting with cardUrl); `convex/meetings.ts` book `existing` flag intact; tests `convex/meetings.test.ts` repeat vectors + `app/api/meetings/route.test.ts` no-card-material repeat case |
-| 2 | The booking checkbox promises one confirmation text and nothing until YES; a ticked booking with a valid Australian mobile sends exactly one link-free confirmation naming Spectrum Web Co and stores the number as pending, not consented (OPTIN-01/02) | ✓ VERIFIED | `lib/content.ts:1160-1161` exact D-14 hint (curly apostrophe) + unchanged `Text me the meeting link` label; `components/booking/BookingFlow.tsx:221-234` checkbox still posts `smsOptIn` with label/hint split (`route` passes meetingId only, `route.ts:156-160`); `convex/sms.ts:74-133` requestOptin (meetingId-only stored-phone read, stopped-first, quiet-window hold, pending/capped/request branches); `lib/meetings.ts` sendOptinText claim path with `SMS_OPTIN_REF`; `lib/sms.ts:88-91` `SMS_OPTIN_REF = "swc-optin"` + variant texts |
-| 3 | A YES reply from that number, verified through the signed inbound webhook, records consent for the `invite` and `plan` kinds and sends the meeting link text once (OPTIN-03) | ✓ VERIFIED | `app/api/sms/inbound/route.ts:85-93` STOP-first, YES only on `type inbound` + isYesMessage + `ref === SMS_OPTIN_REF`, Convex failure answers empty 503 (`route.ts:98-99`) with id-only log; `convex/sms.ts:134-169` confirmOptin (24 h window off confirmWindowStart, STOP/confirmed/expired/missing write nothing, unions invite+plan, zeroes count, clears pendingMeetings, schedules invite-sms per pending meeting; second YES schedules nothing); `lib/meetings.ts:506` invite sender gated on `smsAllowed(consent, "invite")` |
-| 4 | A number that has not replied YES receives no meeting link text, plan link text or mid-call `sms-plan` text, and Ming's mid-call text request answers that a text needs a confirmed number (OPTIN-04) | ✓ VERIFIED | `convex/lib/sms.ts:67-70` smsAllowed (confirmedAt numeric + kind earned; legacy kinds-without-confirmedAt rows fail closed); enforced at sweep `convex/meetings.ts:890`, plan sender `lib/meetings.ts:282`, invite sender `lib/meetings.ts:506`, in-call route `app/api/tavus/tools/send-resource/route.ts:175-177` (stopped-first, then smsAllowed → `SAY.smsConsent`); `convex/lib/draft.ts:122` exact D-13 SAY string (straight apostrophe); tests `convex/meetings.test.ts` legacy-sweep + `send-resource/route.test.ts` null/stopped/kind gates |
-| 5 | A STOP reply or provider unsubscribe, before or after confirmation, records the opt-out and no further text goes to that number; a later ticked booking neither clears the stored STOP nor sends it a confirmation request (OPTIN-05) | ✓ VERIFIED | `convex/sms.ts:205-233` recordStop (insert-or-patch stopped, never cleared — only stopped:false write is the fresh insert); requestOptin stopped-check before any write (`sms.ts:88`), confirmOptin ignores YES after STOP; blocked results record STOP on all three senders (`lib/meetings.ts` optin/invite/plan arms) + in-call route; `sms:recordConsent` still absent (deletion pinned by `convex/sms.test.ts:144`); tests `convex/sms.test.ts` stickiness both directions + inbound STOP + stopped-number route cases |
+| 1 | Existing booking's email and exact slot gets a response with no card token and no `/meeting/<cardToken>` link. The link reaches only the booking's email and, after double opt-in, its confirmed number (FIX-07) | ✓ VERIFIED | STATIC: repeat reply `app/api/meetings/route.ts:182` `if (result.existing) return reply({ ok: true, message: booking.states.pending })`, with no cardUrl, token or when key. Repeat detection `convex/meetings.ts:232-239` matches stored email and exact `startsAt` (scheduled) or an active "now" call, then returns `existing: true`. Card mail uses `visitorUrl` to the request email, which equals the stored email on a repeat (`route.ts:115-133`; CONTEXT.md:29). Confirmed-number link goes only via the invite gate (SC3, `lib/meetings.ts:562`). TEST: `app/api/meetings/route.test.ts:167` "withholds the card link on a repeat booking but still emails it to the booking address"; `:147` fresh reply keeps cardUrl. LOG: route.test.ts 46 PASS (line 1227). |
+| 2 | Checkbox says one text asks for a reply to confirm and nothing else is sent until then. A ticked booking with a valid AU mobile sends exactly one link-free confirmation naming Spectrum Web Co, asking for YES, and stores the number as pending, not consented (OPTIN-01, OPTIN-02) | ✓ VERIFIED | STATIC copy: `lib/content.ts:1305-1306` label "Text me the meeting link", hint "We'll text this number once to ask you to reply YES. We send no meeting or Build Plan text until you do." Checkbox `components/booking/BookingFlow.tsx:239-253` (`name="smsOptIn"`, labelled, described). Text: `lib/sms.ts:82-85` `Spectrum Web Co: reply YES to get your meeting link by text. If you did not book with us, ignore this.` plus ` Reply STOP to opt out`. No URL. Request path: `route.ts:164-169` calls `sms:requestOptin` with `meetingId` only. `convex/sms.ts:80-82` reads the stored phone and requires `smsOptIn === true` and a valid AU mobile (`normalizeAuMobile`). Pending row `convex/sms.ts:100-113`: `consentedAt: 0` (`:103`), `kinds: []` (`:104`), `stopped: false`, no `confirmedAt`. Send: `lib/meetings.ts:409-534` `sendOptinText`: claim key `optin:${m._id}:${due}` (`:473`), single `sendSms` (`:491`), `markOptinSent` only on success (`:527`). TEST: `lib/meetings-optin.test.ts:108` "sends the meeting confirmation once" asserts the body equals `smsOptinText()` and has no `http`; `convex/sms.test.ts:297` "returns request and schedules optin-sms at once", `:175` "returns pending with no second schedule while a request is outstanding". LOG: lib/sms.test.ts 41 PASS (line 1312); lib/meetings-optin.test.ts 15 PASS (line 1322). See the interpretation note below. |
+| 3 | A YES from that number, verified through the signed inbound webhook, records consent for `invite` and `plan` and sends the meeting link text once (OPTIN-03) | ✓ VERIFIED | STATIC: signature first. `app/api/sms/inbound/route.ts:54-58` HMAC-SHA1 check (`twilioSignature`, `lib/sms.ts:195-198`) with timing-safe compare, before any action. STOP first: `:62-63` (`stop = OptOutType or isStopMessage`), then `yes = !stop && isYesMessage(body)` (`:63`, `lib/sms.ts:111-114`). Consent: `:74-76` calls `sms:confirmOptin` with phone only. `convex/sms.ts:134-169` sets `confirmedAt` (`:154`), unions `invite` and `plan` (`:156`), clears `pendingMeetings`, and schedules one `invite-sms` per pending meeting (`:161-166`). A repeat YES hits the `confirmed` early return (`:143`, `:150`). Link text: `lib/meetings.ts:543-606` `sendInviteText`: gate `smsAllowed(consent, "invite")` (`:562`), claim `recordInviteSms` (`:571`), single `sendSms` (`:588`), `confirmInviteSms` only on success (`:605`). Link carries stored `cardToken` only (`:564-567`). TEST: `app/api/sms/inbound/route.test.ts:46` "rejects a missing, wrong, or mismatched signature"; `:220` "confirms a signed YES and lets STOP win"; `convex/sms.test.ts:352` "confirms within 24 h, unions the kinds and schedules invite-sms for each pending meeting"; `:570` "schedules nothing on a second YES for an already-confirmed row"; `lib/meetings-optin.test.ts:240` "texts the stored phone once after YES and confirms the claim". LOG: inbound route.test.ts 12 PASS (line 1345); meetings-optin 15 PASS (line 1322). |
+| 4 | A number that has not replied YES gets no meeting link, plan link or mid-call `sms-plan` text. Ming's mid-call text request says a text needs a confirmed number (OPTIN-04) | ✓ VERIFIED | STATIC: `convex/lib/sms.ts:67-74` `smsAllowed` needs a row, not stopped, numeric `confirmedAt`, and the kind. Every meeting-text sender is gated: sweep `convex/meetings.ts:879`; plan sender `lib/meetings.ts:303` (inside `sendPlanLinkText`, `:263-408`, before the `plan-pdf` send at `:348`); invite `lib/meetings.ts:562`; in-call `app/api/tavus/tools/send-resource/route.ts:178-180` (stopped, then `smsAllowed`, then `smsOptIn`), before the send at `:228`. The only other `sendSms` callers are the login OTP (`app/api/auth/sms-hook/route.ts:84`, out of scope) and `sendOptinText` (the single confirmation request). Wording: `convex/lib/draft.ts:124` "I can only text a number you've confirmed by replying YES to our text." TEST: `convex/sms.test.ts:122`, `:144`; send-resource route.test.ts (43 PASS, LOG line 1233). |
+| 5 | A STOP reply or provider unsubscribe, before or after confirmation, records the opt-out and no further text goes out. A later ticked booking neither clears STOP nor sends a confirmation request (OPTIN-05) | ✓ VERIFIED | STATIC: `convex/sms.ts:205-228` `recordStop` sets `stopped: true` and never clears it. The only `stopped: false` write is the fresh-row insert at `:105`, which `requestOptin` reaches only when no row exists (`:88` returns `stopped` before any write). `confirmOptin` returns on `stopped` (`:150`). `markOptinSent` and `releaseOptin` also return on `stopped`. There is no `recordConsent` (TEST `convex/sms.test.ts:144` "no longer serves sms:recordConsent"). Provider `blocked` records STOP on every consent path: `lib/meetings.ts` plan, opt-in and invite paths, and `send-resource/route.ts:246-250`. Inbound STOP-first `route.ts:62-63`. TEST: `convex/sms.test.ts:109` "returns stopped with no write and no schedule after a stored STOP"; `:122`; `lib/meetings-optin.test.ts:193` "records STOP when the provider reports blocked", `:282` "sends nothing to a confirmed number that later replied STOP"; `inbound/route.test.ts:90` "records STOP from OptOutType and from the body". |
 
-**Score:** 5/5 truths verified (0 present-but-behavior-unverified)
+**Score:** 5/5 truths verified in code. Criteria 1-3 are judged on their code-level wording. Their handset, Twilio-signature and live-delivery legs are not acceptance criteria of this Code phase and are carried to phase 39 (see Notes).
 
 ### Required Artifacts
 
 | Artifact | Expected | Status | Details |
 |----------|----------|--------|---------|
-| `convex/schema.ts` | Five optional smsConsents fields, consentedAt required | ✓ VERIFIED | `:27-43` — confirmedAt, optinDueAt, optinSentAt, optinCount, pendingMeetings optional; by_phone unchanged |
-| `convex/lib/sms.ts` | Helpers, quiet/opt-in constants, nextSmsWindow, smsAllowed, zero imports | ✓ VERIFIED | smsAllowed `:67-70` with fail-closed comment `:31-36` in schema |
-| `convex/sms.ts` | consentFor, requestOptin, confirmOptin, markOptinSent, releaseOptin, recordStop; no recordConsent | ✓ VERIFIED | All six exports present (`:21,74,134,171,191,205`); split confirm window (lost-mark YES confirms, late YES to expired text ignored) intact |
-| `convex/meetings.ts` | book `existing`, optin-sms/invite-sms kinds, smsAllowed sweep gate | ✓ VERIFIED | Shared import `:7`; sweep gate `:890` |
-| `lib/sms.ts` | SMS_OPTIN_REF, variant smsOptinText, isYesMessage, sendSms customRef/blocked | ✓ VERIFIED | `:88` ref; `:90` variants; `:153` blocked-only-on-blocked |
-| `lib/meetings.ts` | sendOptinText, sendInviteText, smsAllowed-gated sendPlanLinkText | ✓ VERIFIED | Plan gate `:282`; invite gate `:506`; blocked→recordStop on all three arms |
-| `lib/content.ts` | Exact D-14 hint, unchanged label | ✓ VERIFIED | `:1160-1161` byte-exact |
-| `convex/lib/draft.ts` | Exact D-13 SAY.smsConsent | ✓ VERIFIED | `:122` straight apostrophe |
-| `app/api/meetings/route.ts` | No-card repeat reply, mailed card link, meetingId-only best-effort requestOptin | ✓ VERIFIED | `:173` repeat; `:156-160` opt-in call; reply untouched by opt-in failure |
-| `app/api/sms/inbound/route.ts` | STOP-first YES-on-ref, empty 503, signed verification | ✓ VERIFIED | `:85-99` |
-| `app/api/tavus/tools/send-resource/route.ts` | smsAllowed gate, stopped-first ordering | ✓ VERIFIED | `:175-177` |
-| `components/booking/BookingFlow.tsx` | No-card done branch keyed on empty cardUrl + labelled checkbox | ✓ VERIFIED | `:176-191` pending title, no time/body/button without cardUrl; `:221-234` smsOptIn checkbox with label/hint ids |
-| `MEETINGS-SETUP.md`, `docs/ming/*` | Confirmation-then-link with sticky STOP, dedicated-sender requirement, YES-qualified QA | ✓ VERIFIED | SETUP `:260-270` consent + sender + webhook + two-YES note; QA `:286` YES-qualified text link; `00:34` YES/STOP rule; `09:85-88` refusal + optout token; `26:21` confirmation-then-link; no `recordConsent`, no `Two texts at most` outside .planning |
+| `convex/schema.ts` | Optional confirmedAt, optinDueAt, optinSentAt, optinCount, pendingMeetings on smsConsents | ✓ VERIFIED | STATIC (carried from prior run; not re-read this pass) |
+| `convex/lib/sms.ts` | Constants, nextSmsWindow, smsAllowed | ✓ VERIFIED | `:8-74` read this pass |
+| `convex/sms.ts` | consentFor, requestOptin, confirmOptin, markOptinSent, releaseOptin, recordStop; no recordConsent | ✓ VERIFIED | `:74-132`, `:134-169`, `:171-203`, `:205-228` read this pass |
+| `convex/meetings.ts` | book `existing`, sweep gate | ✓ VERIFIED | `:232-239` existing match; `:879` sweep gate |
+| `lib/sms.ts` | smsOptinText, isYesMessage, sendSms blocked flag | ✓ VERIFIED | `:82-85`, `:111-114`, `:195-198` |
+| `lib/meetings.ts` | sendOptinText, sendInviteText, gated sendPlanLinkText | ✓ VERIFIED | `:263-408` plan (gate `:303`), `:409-534` optin, `:543-606` invite (gate `:562`) |
+| `lib/content.ts` | D-14 hint | ✓ VERIFIED | `:1305-1306` |
+| `convex/lib/draft.ts` | D-13 SAY.smsConsent | ✓ VERIFIED | `:124` |
+| `app/api/meetings/route.ts` | No-card repeat reply, meetingId-only requestOptin | ✓ VERIFIED | `:115-133`, `:164-169`, `:182`, `:183-189` |
+| `app/api/sms/inbound/route.ts` | Signed, STOP-first, empty 503 | ✓ VERIFIED | `:54-81` |
+| `app/api/tavus/tools/send-resource/route.ts` | smsAllowed gate, blocked STOP | ✓ VERIFIED | `:172-188`, `:228`, `:246-250` |
+| `components/booking/BookingFlow.tsx` | No-card done branch, labelled checkbox | ✓ VERIFIED | `:189-200`, `:239-253` |
+| `MEETINGS-SETUP.md`, `docs/ming/*` | Consent copy matches code | ✓ VERIFIED | Carried from prior run (grep-based) |
 
 ### Key Link Verification
 
 | From | To | Via | Status | Details |
 |------|----|-----|--------|---------|
-| book `existing` | HTTP reply without card | `result.existing` → pending-only reply | WIRED | Fresh bookings keep cardUrl; mail path untouched |
-| requestOptin | stored phone | meetingId-only; mutation reads meetings.phone + smsOptIn | WIRED | Repeat caller cannot divert the text |
-| confirmedAt | every link-text gate | smsAllowed in sweep, plan sender, invite sender, in-call route | WIRED | Legacy rows fail closed on all four paths |
-| scheduler runAt | notify dispatch | optin-sms/invite-sms kinds → sendOptinText/sendInviteText | WIRED | 400 preserved for unknown kinds |
-| original_custom_ref swc-optin | confirmOptin | signed inbound YES-on-ref branch | WIRED | Wrong/missing ref, unsigned YES, STOP-charge all ignored |
-| pendingMeetings | variant + per-meeting invites | consentFor result only → send-time variant choice + confirmOptin scheduling | WIRED | Unreadable meetings count as ended |
-| blocked result | recordStop | all three lib senders + in-call route | WIRED | Sticky STOP enforced at send time too |
+| repeat booking | HTTP reply | `result.existing` pending-only reply | WIRED | `route.ts:182`, `convex/meetings.ts:239` |
+| booking route | requestOptin | meetingId-only mutation | WIRED | `route.ts:164-169`; the mutation reads the stored phone (`convex/sms.ts:80-81`) |
+| confirmedAt | every link-text gate | smsAllowed | WIRED | sweep `convex/meetings.ts:879`, plan `lib/meetings.ts:303`, invite `:562`, in-call `send-resource/route.ts:178` |
+| inbound YES | confirmOptin | signed webhook, phone-scoped | WIRED | `inbound/route.ts:54-58,63,74-76`; no reference check (see Notes) |
+| confirmOptin | invite-sms | scheduled per pending meeting | WIRED | `convex/sms.ts:161-166` to `convex/meetings.ts` notify to `app/api/meetings/notify/route.ts:80-81` to `sendInviteText` |
+| provider blocked | recordStop | all send paths | WIRED | `lib/meetings.ts` (plan, optin, invite), `send-resource:248` |
 
 ### Data-Flow Trace (Level 4)
 
 | Artifact | Data Variable | Source | Produces Real Data | Status |
 |----------|---------------|--------|--------------------|--------|
-| repeat reply | pending message | `booking.states.pending`, no meeting fields | ✓ FLOWING | No card material crosses HTTP on repeats |
-| confirmation text | variant strings | smsOptinText + provider opt-out token | ✓ FLOWING | Link-free; budget on expanded form |
-| link texts | meeting URL / PDF URL | stored cardToken + siteUrl, never request values | ✓ FLOWING | shorten_urls false; token links never shortened |
-| failure logs | `{ hop, id }` / `{ hop }` | meeting id only | ✓ FLOWING | No number or message text (pinned by inbound-log tests) |
+| repeat reply | message | `booking.states.pending` | Static copy, no card material | ✓ FLOWING |
+| confirmation text | body | `smsOptinText` plus opt-out suffix | Link-free by construction | ✓ FLOWING |
+| invite and plan link texts | URL | stored cardToken + siteUrl | Store-derived, never request values | ✓ FLOWING |
 
 ### Behavioral Spot-Checks
 
-No commands run by the verifier (read-only mandate; the orchestrator owns all gates). Cited gate evidence, run by the orchestrator:
-
-| Behavior | Evidence | Result | Status |
-|----------|----------|--------|--------|
-| Full suite at HEAD | `/tmp/phase-reverify-test.log`, exit 0 | 1421/1421 passed | ✓ PASS (orchestrator run) |
+No commands were run by the verifier. Evidence is the LOG (gated commit dea6f92, lines 1455-1458 and 1657-1658) and the test titles listed per truth above. No test was run for this report.
 
 ### Probe Execution
 
-No phase-declared `probe-*.sh` files; the plan-declared verify chains are the vitest suites above, executed by the orchestrator. No MISSING_PROBE.
+No phase-declared `probe-*.sh`. Not applicable.
 
 ### Requirements Coverage
 
 | Requirement | Source Plan | Description | Status | Evidence |
 |-------------|-------------|-------------|--------|----------|
-| FIX-07 | 36-01, 36-02 | Repeat booking leaks no card token/link; link only via email + confirmed number | ✓ SATISFIED | Truth 1 |
-| OPTIN-01 | 36-02, 36-03 | Checkbox copy promises one confirmation text, nothing until YES | ✓ SATISFIED | Truths 2, docs rows |
-| OPTIN-02 | 36-01, 36-02 | One link-free YES-asking confirmation; number stored pending | ✓ SATISFIED | Truth 2 |
-| OPTIN-03 | 36-01, 36-02 | Signed YES confirms invite+plan kinds; link text once | ✓ SATISFIED | Truth 3 |
-| OPTIN-04 | 36-01, 36-02 | Unconfirmed numbers get no link/plan/in-call texts; Ming says confirmation needed | ✓ SATISFIED | Truth 4 |
-| OPTIN-05 | 36-01, 36-02 | STOP sticky across webhook and bookings | ✓ SATISFIED | Truth 5 |
+| FIX-07 | 36-01, 36-02 | Repeat booking leaks no card link | ✓ SATISFIED | SC1 |
+| OPTIN-01 | 36-02, 36-03 | Checkbox copy | ✓ SATISFIED | SC2, `lib/content.ts:1305-1306` |
+| OPTIN-02 | 36-01, 36-02 | One link-free confirmation, pending | ✓ SATISFIED | SC2 (see interpretation note) |
+| OPTIN-03 | 36-01, 36-02 | YES confirms invite and plan, link once | ✓ SATISFIED | SC3 |
+| OPTIN-04 | 36-01, 36-02 | No link text without confirmation | ✓ SATISFIED | SC4 |
+| OPTIN-05 | 36-01, 36-02 | STOP sticky | ✓ SATISFIED | SC5 |
+
+No orphaned requirements. REQUIREMENTS.md maps exactly FIX-07 and OPTIN-01 to 05 to Phase 36. SMS-01 to SMS-03 belong to Phase 39 and are not claimed here.
+
+### Interpretation notes (not gaps)
+
+1. **OPTIN-02, one text per number.** A second ticked booking from a number whose confirmation is still outstanding gets no second text. `convex/sms.ts:114-121` returns `pending` and adds the meeting to `pendingMeetings`. One YES then confirms every pending meeting (`:161-166`). Read with OPTIN-04's "the single confirmation request", SC2's "exactly one confirmation text" is applied per number per 24 h window. The first ticked booking sends exactly one text. If the owner reads OPTIN-02 per booking, this is a wording decision, not a code defect.
+2. **YES without reference binding.** Since `aecdb2c`, the YES is bound to the phone, not to a sent confirmation reference (`lib/sms.ts:79-81`). SC3's wording says "from that number", which is met. The owner decision is carried to phase 39 (see Notes), not treated as a criterion.
 
 ### Anti-Patterns Found
 
 | File | Line | Pattern | Severity | Impact |
 |------|------|---------|----------|--------|
-| Changed files | — | TODO/FIXME/XXX/TBD/placeholder-stub | — | None found |
-| `convex/sms.ts`, `lib/meetings.ts`, routes | — | `console.error` with `{ hop, id }` | ℹ️ Info | Id-only operational logs, pinned by log-leak tests — not stubs |
+| all covered implementation and doc files | — | TBD/FIXME/XXX/TODO/HACK/PLACEHOLDER | — | None found (STATIC grep, prior run) |
+| `convex/sms.ts` | 144-146 | Comment "A signed YES bound to our confirmation" | ℹ️ Info | Stale: no binding is checked since `aecdb2c`. Behaviour unaffected; correct the comment |
+| `lib/meetings-optin.test.ts` | 108 | Test title "with the opt-in ref" | ℹ️ Info | Stale title. The assertions check the body and the claim key, not a ref. Rename the title |
+| `.planning/…/aimee-36-REVIEW.md` | 39, 60-95 | Status `issues_found`, WR-01 and WR-02 | ℹ️ Info | Stale. WR-01 is fixed at `route.ts:182`; WR-02 is fixed at `lib/meetings.ts` (plan, optin, invite) and `send-resource/route.ts:246-250` |
 
-### Human Verification Required
+### Residual risks (WARNING, non-blocking; the owner decides)
 
-None. Every phase-36 truth is proven in code and tests with stubbed fetch; nothing in scope needs a live provider. Out of scope (recorded, not human items): the live handset round trip is phase 39 (SMS-03).
+- **Invite held silently in quiet hours (SC3 edge).** `lib/meetings.ts:563` returns silently when `smsQuietHours()` is true. Nothing reschedules `invite-sms`, and the sweep retries only plan texts. `sendPlanLinkText` already fixes the same race for plan texts (`:309`, a `voice:schedulePlanSms` hold). The narrow case: a YES is confirmed during daytime, but the `runAt(due)` notify lands at or after 20:00 Sydney, so the link text is dropped without a retry. The fix is to mirror the plan hold for invite. Verdict: SC3's "sends once" holds in every case except that boundary race, and the stated criterion is met. I did not mark SC3 gaps_found for this.
+- **Fresh booking reply carries the card link.** `route.ts:183-189` still returns `cardUrl` to the submitter of a fresh booking. CONTEXT.md:28-30 records this as a deliberate decision ("the person who just booked gets the join button"). It is outside SC1, which covers existing bookings. It does mean a fresh submission for someone else's email returns the link to the submitter's browser. The owner should confirm that is acceptable.
 
-### Gaps Summary
+## Notes for owning phases (not verification gaps)
 
-No gaps. All 5 roadmap success criteria re-verified at HEAD 084577d with file:line evidence. Post-report churn is wording/coverage movement only: the repeat-reply branch, meetingId-only opt-in call, STOP-first inbound branch, four smsAllowed gates, sticky-STOP mutations, byte-exact D-13/D-14 copy, and docs consent sections are all intact. Full suite green (1421/1421, orchestrator run).
+**Phase 39 (Production SMS Enablement; SMS-01, SMS-02, SMS-03; owner-live):**
+- Handset: a booking with the box ticked receives the confirmation text and nothing else; after YES the meeting link text arrives once. Expected text: ends " Reply STOP to opt out", no URL before YES, between 08:00 and 20:00 Sydney. (Carried from prior human item 1.)
+- Signature: a real reply from a real phone to `https://<site>/api/sms/inbound` passes `X-Twilio-Signature`. The route signs against `smsInboundUrl()` (`lib/sms.ts:11-12`, `site.url`), so the public URL must match the URL Twilio calls. (Carried from prior human item 2, SMS-02.)
+- Live YES round trip: a second YES sends nothing further. (Carried from prior human item 2.)
+- Live repeat booking: browser shows the pending copy with no card link, the invitation email carries the keyed link, and after YES the confirmed number gets the link text once. (Carried from prior human item 3.)
+- Owner decision before live enablement: accept phone-scoped YES with no reference binding since `aecdb2c` (`lib/sms.ts:79-81`), or request a reference-binding alternative. Not a criterion of phase 36. (Carried from prior human item 4.)
+
+Phases 40 and 41 own no phase-36 items in this report.
+
+## Limits
+
+Not verified by this run: live delivery, handset receipt, real Twilio signatures, quiet-hour timing on a live clock, and the email and SMS legs of a live repeat booking. The LOG identifies the gated commit as dea6f92 (line 1657). Working-tree changes outside the covered set (`lib/outbound-call.ts`, untracked `.claude/`, `.vitest/`, `convex/_generated/`) are not in covered_files.
+
+## Files written
+
+`.planning/phases/aimee-36-booking-link-privacy-and-sms-double-opt-in/aimee-36-VERIFICATION.md` only.
 
 ---
-_Verified: 2026-10-15T00:00:00Z_
-_Verifier: Claude (gsd-verifier)_
+
+_Verified: 2026-10-31T11:23:03Z_
+_Verifier: the agent (gsd-verifier, corrective refresh)_

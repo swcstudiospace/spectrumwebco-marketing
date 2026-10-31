@@ -264,6 +264,98 @@ Deferred. Tracked but not in the v2.2 roadmap. Numbering continues the LATER ids
 | Invented clients or case studies | No client is shown without approved, written consent |
 | "AI" in the brand voice | The brand says SI |
 
+## Cross-Phase Audit Closeout Provenance — Current Evidence Resume
+
+Task `Tphase34-evidence`; correlation `ut-mvvqwxsa-84f89805`. The parent-authorized audit closeout uses existing phase-34 CONTEXT, plan-04 and REVIEW addenda as its scope/acceptance record. It neither creates requirement IDs nor rewrites the original FIX-02/03/04 scope. Nine current lens-qualified audit identities are authorized repair work across existing surfaces; a related historical requirement below is a preservation/regression anchor, not a claim that it originally specified the newly discovered failure.
+
+| Current audit identity | Existing requirement / phase provenance | Scope and acceptance source |
+|------------------------|-----------------------------------------|-----------------------------|
+| lens1/F2 | Phase 53 auth-event/recovery; AUF-04 redaction preserved. Ingress consistency is additional authorized audit hardening. | CONTEXT two-file limiter cohort; plan-04 ingress/quotas acceptance. Isolated implementation reported; parent verification pending. |
+| lens1/F3 | Existing booking/newsletter/contact/voice HTTP surfaces across phases; FIX-07/OPTIN and FIX-01 remain preservation anchors, not invented body-limit requirements. | A03 revision-1 exact C00..C06/C11 cohorts now recorded in CONTEXT/plan-04; helper first and full-union deployment only. |
+| lens1/F6 | Public emitted/stored link authority versus phase 54 AOA-01/02 cookie-bound PKCE. Not the historical F6 of FIX-01. | A03 exact C00..C04/C07..C09 canonical consumers mapped; `origin(request)` remains for cookie/browser redirects. |
+| lens1/F7 | Existing booking/contact/newsletter/repo-access parsing; phase 36 FIX-07 privacy preserved. | A03 C00..C04 shared-helper/caller mapping recorded, including contact bypass; malformed-shape/no-side-effect acceptance. |
+| lens2/EH-1 | Phase 43 SCR-03 motion preservation and phase 32 3D behavior; cached-load recovery itself is additional audit closeout. | READY `components/MotionRuntime.tsx` + `e2e/motion-recovery.spec.ts`; plan-04 failure/recovery/cleanup acceptance. |
+| lens2/EH-2 | Existing outbound voice lifecycle; FIX-01 consent and MEM-02 identity preserved. Persistence recovery is additional audit closeout. | Exact C10 backend + C11 outbound/test/runbook mapped, one serial owner; durable non-expiring pending and fenced settlement, not a log-only fix. Proposed outcome/design co-review remains open. |
+| lens2/EH-3 | Phase 36 booking flow; preserve FIX-07 privacy, without claiming it specified non-JSON conflicts. | READY `components/booking/BookingFlow.tsx` + `e2e/booking-conflict.spec.ts`; plan-04 conflict refresh/body validation/ownership acceptance. |
+| lens3/T1 | Existing phase 27 notification/delivery surface; MAIL-01..03 remain external live acceptance. Not newsletter lens6/T1. | CONTEXT two-file notify cohort; plan-04 auth-first/input-shape/no-lookup-or-send acceptance. Isolated implementation reported; parent verification pending. |
+| lens4/E5 | Existing environment inventory and phase 37 FIX-08 preflight setup; inventory accuracy is additional documentation closeout. | READY `.env.example` + `README.md`; plan-04 blank optional controls and honest inventory-scope acceptance. |
+
+The four current audit artifacts reconcile 89 unique `(lens,id)` dispositions according to the parent's independent full reconciliation: 4 already shipped, 9 concrete repair findings, 26 duplicate/refuted, 49 optional deferred and 1 external provider-blocked query-key migration. These are dispositions, **not 89 runtime fixes**; optional work creates no new milestone. References: `local://ut-mvvqwxsa-84f89805-audit-security-reliability.json`, `local://ut-mvvqwxsa-84f89805-audit-contracts-env.json`, `local://ut-mvvqwxsa-84f89805-audit-tests-seo.json`, `local://ut-mvvqwxsa-84f89805-audit-ux-maintainability.json`. The separate current npm appendix in the contracts/env artifact reports 16 vulnerable package records (not 16 independent advisories); remediation remains separately owned and is not dismissed by historical row dispositions.
+
+Current implementation and repair verification remain open. READY is dispatch provenance only. A03's full `local://ut-mvvqwxsa-84f89805-boundary-contract.json` revision 1 is now bound to exact C00..C11 cohorts in existing CONTEXT/plan-04/REVIEW: at most five write paths each, C00 helper first, all six parser consumers and seven canonical-origin consumers before deployment, C10/C11 one owner/no intermediate deployment. Parent reports C09's KB test handback integrated and no current writer. Proposed 202/claim-fenced internal settlement design and A10 co-review remain review responsibilities, not waived by mapping. Parent-only final union checks, hooks and fingerprint are pending. Original historical checkboxes and external CALL/DEV/MAIL/owner acceptance are not auto-approved; phase 35 evidence refresh remains held.
+
+### Superseding F3 full-reader coverage hold
+
+Parent rejects representative pace-only F3 narrowing. The original authorized finding includes all twelve Tavus tool readers, whose parser currently receives unknown after unbounded `request.json()`, plus explicit GenUI/Tavus webhook ingress coverage. Revision-1 C06 is a subset, not F3 completion; the earlier C00..C11 mapping is incomplete for this finding. Only unchanged C00 byte/http four and C10 backend four contracts remain separately ready. Shared bounded-tool-reader and all twelve migrations plus GenUI/webhook source/test cohorts remain held until A03 revision 2 supplies exact paths, source-backed statuses/auth ordering and budgets suitable for real long-call/30-minute transcripts. No invented IDs, reduced requirement scope, runtime pass or phase transition.
+
+### Revision-2 exact full-reader provenance recorded
+
+`local://ut-mvvqwxsa-84f89805-boundary-contract-v2.json` now supersedes the revision-1 F3 narrowing and pending exact-mapping hold. Existing CONTEXT's canonical C00..C19 table records every exact source/test path and dependency; plan-04 records observable acceptance. C06 is the shared Request-level bounded tool reader plus helper test and twelve-handler auth matrix; C12..C17 migrate all twelve tools; C18 GenUI and C19 webhook add explicit 256 KiB/1 MiB budgets with real-browser-line/long-call-shaped fixtures. Source-specific statuses, native header-independent JSON, six existing-cap exclusions and canonical/cookie origin separation remain.
+
+Only the **mapping** hold is cleared for ordered parent-controlled assignment. Full F3 remains open until all 23 affected readers and their tests join and Main exercises them; no subset/helper/pace-only closure. C00/C10 accepted contracts remain unchanged, C10/C11 one owner/no intermediate deployment, and no new requirement ID or alteration to original FIX-02/03/04 is implied. Final union/lifecycle/review/fingerprint and external/phase-35 holds persist.
+
+### C11 serial-overlap correction
+
+Parent's pre-dispatch correction makes C11 four exact paths: `app/api/voice/outbound/route.ts`, `app/api/voice/outbound/route.test.ts`, `MEETINGS-SETUP.md`, `convex/voice.ts`. The last is deliberate serial overlap with C10 under ONE EH-2 owner so the old `markDialed` export can be removed after its sole route caller migrates. No disjoint/parallel claim, final shim, intermediate deployment or unassigned-file write. Latest CONTEXT/plan/REVIEW reflect the correction; A03 successor's scope addendum was requested. No requirement ID or completion status changes.
+
+The scope amendment of record is now `local://ut-mvvqwxsa-84f89805-boundary-contract-v2-addendum-1.json` (`cohort_override`, `ownership_rule_override`), consumed with revision 2. C11's backend write is limited to obsolete export removal while preserving C10 settlement/callback behavior; explicit C10 completion/handback to the same owner/worktree is required. Other cohorts remain disjoint; no additional unique file or requirement ID is introduced. Scope-mapping readiness is not full-F3 or phase completion.
+
+### Separately authorized docs social image
+
+Parent task `Tmeta31-og` adds one narrowly scoped `/docs` social-image consistency gap outside the 89-row audit/nine repair identities. Phase 50 SEO work is related provenance, not an assertion that original article-scoped SEO-01..07 required this page or a new requirement ID. Existing phase-34 CONTEXT/plan-04/REVIEW addenda record the exact ready source scope: new `app/docs/opengraph-image.tsx` only, reusing the existing OG helper and Documentation copy. Main must observe built metadata selection and a real documentation-specific image response; root generic fallback already exists. Keep authored absolute home title and article 60-character contracts unchanged. No new milestone, generated SEO artifact changes or verification/publication claim.
+
+### Security-required callback amendment — interim provenance only
+
+`Tcb31-provenance` is a new canonical serial docs task with actual satisfied dependency on DONE `Tcb31-design`; old `Tphase34-evidence` remains BLOCKED with its final claim reserved. Source of truth: `local://ut-mvvqwxsa-84f89805-callback-amendment.json`, `EH2-CALLBACK-CORRELATION@1.0.0`, design-v2 addendum 2, plus actual A10 outbound security assessment/result. This is cross-phase EH-2/security gap closure, not new original FIX requirements, a new milestone or risk acceptance.
+
+Latest CONTEXT and plan-04 bind exact **CB10-core five → CB11-callback-routes five → C11-final-cutover-amended four** source/test paths and observable acceptance. ONE reserved `ImplementOutboundCore` owner uses ONE fresh stable post-C05 worktree seeded from parent `6fd88a6` after exclusive C00/C10/C05 handbacks; strict serial completion handbacks, preserve C05 bytes, no stale old C10 tree/parallel callback writer/intermediate deployment. CB10 now owns backend/helper callback identity/monotonicity; CB11 the five signed-route/fallback paths; C11 backend remains final obsolete export removal only.
+
+Preserve native/legacy compatibility, full-history exact attempt/provider-ID resolution without known-old→latest fallback, ambiguous multiattempt fail-closed behavior, monotone no-clock-refresh/no-second-session callbacks, real legacy/SMS scheduling including unique expired-live completion, exact bound cleanup and at-most-once proof across uncertain accepted settlement. Two A10 findings `SEC-OUTBOUND-01`/`02` remain **MAJOR and open** until actual remediation proof/re-review. Live claim-header forwarding remains unverified, existing two-hour admission is not lifetime exactly-once. Original 89 dispositions/nine concrete-open audit findings and final union/hooks/fingerprint/external/phase-35 holds are unchanged.
+
+### Parent interpretation of title advice and freshness
+
+Title-length advice is **not a new global hard 60-character rule** or authorization for bulk editorial rewrites. Preserve actual authored titles/brand and existing requirement scope (for example original news SEO-01), rather than extending it to all pages. Google's primary [title-link guidance](https://developers.google.com/search/docs/appearance/title-link) states there is no `<title>` length limit and that result titles are typically truncated to device width; this is guidance, not a replacement acceptance policy. No new SEO policy file or generated SEO artifacts are authorized.
+
+Parent reports `/docs` OG task already has actual image/metadata proof at `8b89207`, PNG 1200×630; that narrowly satisfies the reported built-image observation, not a new SEO policy, public deployment or callback proof. Original phase 43/46/48 freshness must be reevaluated from actual **final** `init.manager`/covered-input digest evidence; no original fresh count is inherited by this interim task. Parent's room-72 evidence at `46c2519` is pre-FE; seven post-FE scenarios are a different, narrower scope, not a rerun of all 72. Node global-runtime versus userland dependency limitations remain open; runtime-plan inspection is pending.
+
+### Secure runtime and stage-test readiness provenance — Tpolicy31-provenance
+
+New canonical interim task `Tpolicy31-provenance`, correlation `ut-mvvqwxsa-84f89805`, consumes actual runtime inspection/parent portable proof and stage-readiness diagnosis in the same eight existing GSD artifacts before implementation. Parent records callback provenance DONE and old final evidence BLOCKED/reserved. Latest CONTEXT/plan-04 give exact source/test scopes and observable acceptance; no new phase/milestone/requirement ID or outside-phase artifact is introduced.
+
+| Authorized scope | Exact existing paths | Requirement/provenance boundary |
+|------------------|----------------------|--------------------------------|
+| Runtime guard — five paths | `package.json`; `package-lock.json`; `scripts/build.mjs`; `scripts/preflight.mjs`; `.github/workflows/ci.yml` | Existing build/preflight/CI security boundary, not invented original phase-34 FIX work. `^24.22.1` plus actual bundled Undici `>=7.30.1` guard before install/build-deploy/preflight children; preserve pinned setup-node24/Omega read-only-cache policy. |
+| Stage readiness — two paths | `e2e/stage.spec.ts`; `e2e/case-study-stage.spec.ts` | Existing stage/HUD/3D regression contract; test-only hit/native intent/retained-scroll/valid-orbit readiness. Preserve all original assertions, timeouts, pixel/camera requirements and reduced motion; production ping cause is unproven, no production change. |
+
+Actual inspected historical CI selected cached Node24.22.1; portable official24.22.2 observes bundled7.30.1 but proves neither Omega24.22.2 cache nor deployed Vercel patches. Engine declaration/userland Undici does not patch runtime globals/native TLS/DNS/Brotli. No forced uncached patch/Node26/global host/global-fetch/infrastructure change; Vercel build/function patch evidence remains separately unknown.
+
+This supersedes “runtime inspection pending” only as a document-availability statement, not runtime remediation completion. Source truth is `local://ut-mvvqwxsa-84f89805-node-runtime-inspection.json`, `...-node24-runtime-proof.json`, `...-stage-readiness-diagnosis.json`; parent implementation base `0c67f7d` or later actual handoff. All future guard/stage/union checks remain Main-owned; original 89 dispositions/nine concrete-open findings and callback MAJORs remain open.
+
+Fresh published `/login` SSR Google/X/email/wallet keys and phone Soon are surface-only, not auth/device/SMS enablement. Preserve CAPTCHA off and phase54/56 human acceptance. SEO title length remains advisory, not a new hard-60/bulk rewrite rule; preserve authored title/brand/actual requirements and existing Google primary citation. Final freshness/phase fingerprint, phase35 and external barriers remain unchanged.
+
+### Final Claim 3 — Current Evidence Without Requirement Promotion
+
+`Tphase34-evidence` / `ut-mvvqwxsa-84f89805` resumes verification only (`34 --no-transition`), four complete summaries/no plan replay. This final addendum supersedes earlier interim “old task blocked/reserved”, readiness and pending-software-proof statements where actual current evidence is now supplied; it preserves their pre-dispatch provenance and every original requirement ID/acceptance.
+
+| Existing requirement / authorized scope | Current evidence and honest qualification |
+|-----------------------------------------|------------------------------------------|
+| FIX-02 | P1 stage/session tests and fresh P3 share-frame open/stop, two-slot cue/pick, labels and keyboard/focus proofs; remaining original paint-order/compact/open-sheet backstops are source-only or mixed, not all runtime branches. |
+| FIX-03 | P1 mapped/fallback/allowlist/clamp/parser/join/drift/env suites and fresh P3 doc-id cues. Producer-positive create/reuse/print and remote env/live Tavus mapping are not exercised by offline dry-run; CALL-04 remains pending. |
+| FIX-04 | P1 guard/visitor/stream/cache/invariant/echo and P3 caption/log both viewports. Third/post-call render choke point and held-interruption/aria/glass backstops remain source evidence; semantic detection beyond existing BANNED regex/audio is not claimed. |
+| All nine lens-qualified audit repairs | Parent joined f56 software proof supports source behavior across the exact previously authorized cohorts. They remain cross-phase audit hardening, not nine invented originalFIX requirements or89fixes; formal security/review/QA closure remains separate. |
+| Separate runtime-five/stage-two/docsOG | Their prior scope/acceptance and parent evidence stay separately attributed. Current local guard/build/stage/image proof is not hosted function patch, live OAuth/wallet/SMS or real-device acceptance. Parent README_R2 is a docs-only overlay, not a secretly tested f56 change. |
+| CALL-04 / DEV-01..07 / existing owner/operator requirements | **Unmet/external where already recorded**. No live Tavus/Daily/provider/device/screen-reader/owner approval; no checkbox changed or reserved room spent. |
+
+The current VERIFICATION traces **36originaltruths:18automated/12mixed/5source-only/1lifecycle gap**; VALIDATION traces **19rows:16automated/1mixed/2source-only**, remains validated/Nyquistfalse/wave0true. Immutable completed coverage input SHA`83879b2968c0aa4138ba562ba4265ddb089b7149cc226cc0d04a22688349b1ae` proposes61actualsource/test/harness/contract paths with reasons, not61reviewedfiles/all4027branches/newfingerprint. No new ManualOnly skips or quietly narrowed criteria.
+
+Main's actualf56 proof is full196files4027PASS,targeted33/1243PASS,application+Convextypes/preflight/normalkeylessbuild0,lint0errors2unchangedwarnings,tokens4984/4977/1762,localHTTP68PASS; freshroom9/4/12/11/72allPASS/errorsINT0/resultsDICT72, plus Mainactuallyviewed144images/12sheets+3originals. Exact retained artifacts and source/limitations are in phase34 VERIFICATION. Prior46c/preFE72, FE7/frozenstage scopes remain history; local/built/publishedsurface evidence does not approve providers/deployment/devices.
+
+A01's actualdocumentedUI **VIEW→viewed_existing_closed** leaves historicalUI-REVIEW/UI-SPEC untouched; nofakehuman/--auto/newscore. Actualregistered **Treviewf56-review/A09/review.code IN_PROGRESS,resultPENDING** is reachable on93A/Mc25→f56paths plusREADME_R2overlay, noPRrequiredforread-onlyscope. Neither dispatch nor proposedfilelist is reviewed-files/PASS/empty-scopeclosure; no historical582forcedreview/unsignedreviewer/fixer/--auto/--fix.
+
+CurrentSECURITY **draft/ASVS1/blockHIGH/open1** reflects unresolvedwhole-treeT-34-SC supply-chain/operatorVEXauthority, notanordinarynewunfixedcodefinding. ActualA10R1mitigationsupported7controls/fourhistoricalacceptedrisksNOTrenewed; SEC-OUTBOUND-01/02 remainformallyOPEN. Currentimmutable15records11high4low recommendations are notformalVEX/nativeSecPASS; old16-recordappendixremainshistorical. Formal QA/runtime E-CONTRACT and exacthuman-onlyisolation/worktreebase prerequisite remain separate from that securityauthority.
+
+All89dispositions stay4shipped/9concrete/26duplicate-refuted/49optional-deferred/1externalprovider-blockedquery-key migration; no newmilestone orriskwaiver. Keepdeferred`intake:recentIntake`,CAPTCHAoff,allwallets/Reownbuildlicencegating,site-wide3D,phase54/56humanitems,andfourvideo/oneaudioallocation. **Phase34gaps_found;phase35HOLD;liveownerposition39 unchanged**. Originalcheckmarks describecodehistory, notcurrentphase/lifecycle/externalapproval; supportedfinalverifierbinding remainsunboundpendingactualblocking-hookdisposition/stableinputs.
+
 ## Traceability
 
 Which phases cover which requirements. Filled by the roadmapper.
@@ -271,9 +363,9 @@ Which phases cover which requirements. Filled by the roadmapper.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | FIX-01 | Phase 37 | Complete |
-| FIX-02 | Phase 34 | Complete |
-| FIX-03 | Phase 34 | Complete |
-| FIX-04 | Phase 34 | Complete |
+| FIX-02 | Phase 34 | Code implemented; current f56 automated/mixed/source-backstop evidence recorded; phase gaps_found, external acceptance pending |
+| FIX-03 | Phase 34 | Code implemented; current f56 automated/mixed/producer-source evidence recorded; phase gaps_found, live mapping pending |
+| FIX-04 | Phase 34 | Code implemented; current f56 automated/mixed/render-source evidence recorded; phase gaps_found, external acceptance pending |
 | FIX-05 | Phase 35 | Complete |
 | FIX-06 | Phase 35 | Complete |
 | FIX-07 | Phase 36 | Complete |
@@ -406,4 +498,4 @@ Which phases cover which requirements. Filled by the roadmapper.
 
 ---
 *Requirements defined: 2026-10-13*
-*Last updated: 2026-10-29 after phases 53-57 (mobile sign-in) were verified: 38 of 39 requirements complete in code, AID-06 partly demonstrated; device, dashboard and owner items remain in docs/auth/owner-checklist.md*
+*Last refreshed: 2026-10-31 for final phase34 evidence claim3: current parent f56 proof and remaining gaps recorded, no requirement/human checkbox promoted. The 2026-10-29 mobile-sign-in execution history (38 of39 code requirements, AID-06 partly demonstrated) and device/dashboard/owner checklist remain separate.*

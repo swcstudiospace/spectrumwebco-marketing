@@ -1,45 +1,57 @@
 ---
 phase: aimee-45-product-example-build-plans
-verified: 2026-10-15T00:00:00Z
+verified: 2026-10-31T11:14:14Z
 status: human_needed
-score: 13/13 must-haves verified
+score: 14/14 must-haves verified (EX-03 on recorded provision evidence; live Tavus state not re-read)
 covered_files:
   - .planning/phases/aimee-45-product-example-build-plans/aimee-45-01-PLAN.md
   - .planning/phases/aimee-45-product-example-build-plans/aimee-45-01-SUMMARY.md
   - .planning/phases/aimee-45-product-example-build-plans/aimee-45-02-PLAN.md
+  - .planning/phases/aimee-45-product-example-build-plans/aimee-45-02-SUMMARY.md
   - .planning/phases/aimee-45-product-example-build-plans/aimee-45-CONTEXT.md
-  - lib/ming-plans.ts
-  - lib/ming-plan-flows.ts
-  - lib/example-build-plans.ts
-  - lib/ming-build-plan-scene.ts
   - docs/ming/10-sample-meeting-transcripts.md
   - docs/ming/32-mock-meeting-omega-prime.md
   - docs/ming/33-mock-meeting-agent-substrate.md
   - docs/ming/34-mock-meeting-agent-swarm.md
   - docs/ming/35-mock-meeting-purple-team.md
   - docs/ming/36-mock-meeting-ming.md
-  - docs/ming/presentations/omega-prime.pdf
   - docs/ming/presentations/agent-substrate.pdf
   - docs/ming/presentations/agent-swarm.pdf
-  - docs/ming/presentations/purple-team.pdf
   - docs/ming/presentations/ming.pdf
-covered_digest: "v3:sha256:0d04160fd0bbbf5fff9743024012b68f08d94a2a164736ca83802687c5838497"
+  - docs/ming/presentations/omega-prime.pdf
+  - docs/ming/presentations/purple-team.pdf
+  - lib/example-build-plans.ts
+  - lib/ming-build-plan-scene.ts
+  - lib/ming-plan-flows.ts
+  - lib/ming-plans.ts
+covered_digest: "v3:sha256:7965fa0c364d155491e646595a02a65ed31f97a48e0ef1129e621a2a9bbd392d"
 behavior_unverified: 0
 overrides_applied: 0
+re_verification:
+  previous_status: human_needed
+  previous_score: 13/13
+  gaps_closed:
+    - "EX-03 now recorded as executed on 2026-10-15 (aimee-45-02-SUMMARY.md, committed in ba36a45; ROADMAP Phase 45, REQUIREMENTS EX-03, STATE, MEETINGS-SETUP.md agree on the same PAL ids, counts and map)"
+    - "aimee-45-02-SUMMARY.md now exists; covered_files and covered_digest refreshed to include it"
+  gaps_remaining: []
+  regressions: []
 human_verification:
-  - test: "Owner authorises the next provision and recrawl covering the five example chapter PDFs and the five new knowledge documents (EX-03)."
-    expected: "A fresh, explicit owner authorisation exists for uploading the five PDFs and recrawling the five knowledge documents; only then may EX-03 proceed. The 2026-10-14 phase 38 authorisation does not cover it."
-    why_human: "Authorisation is an operator decision outside the codebase; no grep or file check can grant it. Per plan 02 this checkpoint was NOT executed: no Tavus call, no recrawl, no Convex env change was made or verified here."
+  - test: "Live QA: in a live Ming conversation (meet or voice, owner-run), ask for each of the five example plans (Omega Prime, Agent Substrate, Agent Swarm, Purple Team, Ming). Check that Ming shows the matching chapter slide, speaks the first slice and two open questions, and that Purple Team states that nothing on the target changes."
+    expected: "All five plans are answered from the catalogue with no price, date, effort or team size; the Purple Team boundary is stated; the chapter slides shown match the plan discussed."
+    why_human: "Live Tavus/Daily call and spoken output. No text grep can grade a call. The 02-SUMMARY states that no live call was graded."
+  - test: "Owner confirms that the recorded answer \"1\" (2026-10-15) answered a question covering the upload of the five chapter PDFs and the recrawl of the five new knowledge documents."
+    expected: "The owner confirms the question was that scope. The question text is not stored in the repository, so the scope is taken from the summary's own statement."
+    why_human: "Owner authorisation is an operator decision. Nothing in the codebase can grant or confirm it."
 ---
 
 # Phase 45: Product Example Build Plans Verification Report
 
-**Phase Goal:** Worked example build plans for the five products, with the Purple Team boundary (EX-01); plan ids, chapter slugs and the tool enum from the catalogue, both dry-run prompts under 5,000 tokens, and passing checks (EX-02); EX-03 operator step explicitly out of scope until a fresh owner authorisation.
-**Verified:** 2026-10-15
+**Phase Goal:** Worked example build plans for the five products, with the Purple Team boundary (EX-01); plan ids, chapter slugs and the tool enum from the catalogue, both dry-run prompts under 5,000 tokens, and passing checks (EX-02); EX-03 operator provision executed on the owner's 2026-10-15 authorisation (recorded, not re-performed).
+**Verified:** 2026-10-31
 **Status:** human_needed
-**Re-verification:** No — initial verification
+**Re-verification:** Yes. Previous report: 2026-10-15, human_needed, 13/13, `covered_digest` present.
 
-Goal-backward check of EX-01 and EX-02 against the code, not the SUMMARY. EX-03 is NOT done and was not attempted: no Tavus call, no recrawl, no secrets read, no tests run, no product code edited.
+Evidence basis: code truths are from direct reads of the files at HEAD dea6f92 (static, grep and `file`). Test, lint, typecheck and build claims are cited from the consolidated preflight log `local://ut-mvvqwxsa-84f89805-post-review-preflight.log`, which was produced at commit dea6f92 and was not re-run here. EX-03 is confirmed from repository records only. No provider (Tavus, Convex, Daily) was called, and no test, build or lint was run.
 
 ## Goal Achievement
 
@@ -47,49 +59,62 @@ Goal-backward check of EX-01 and EX-02 against the code, not the SUMMARY. EX-03 
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | omega-prime has a spoken draft, first slice, two open questions, two shapes | ✓ VERIFIED | `lib/ming-plans.ts` `omega-prime` entry: spoken "one Python conversation loop…", firstSlice "one conversation loop, one tool roster…", two openQuestions, shapes a "One loop" / b "One Prime family" |
-| 2 | agent-substrate has a spoken draft, first slice, two open questions, two shapes | ✓ VERIFIED | `lib/ming-plans.ts` `agent-substrate` entry: spoken "four planes in one MCP server…", firstSlice "one brief two agents can both read…", two openQuestions, shapes a "Brief and ledger" / b "Brief only" |
-| 3 | agent-swarm has a spoken draft, first slice, two open questions, two shapes | ✓ VERIFIED | `lib/ming-plans.ts` `agent-swarm` entry: spoken "one orchestrator…", firstSlice "one brief, one specialist, one artifact and one gate…", two openQuestions, shapes a "Orchestrated" / b "Plan only" |
-| 4 | purple-team has a spoken draft, first slice, two open questions, two shapes | ✓ VERIFIED | `lib/ming-plans.ts` `purple-team` entry: spoken "one console for an engagement you already have written permission…", firstSlice "one finding, one detection row, one verdict and one posture ledger. It changes nothing on the target.", two openQuestions, shapes a "Posture ledger" / b "Leave the engagement" |
-| 5 | ming has a spoken draft, first slice, two open questions, two shapes | ✓ VERIFIED | `lib/ming-plans.ts` `ming` entry: spoken "one booking page, one embedded room and one recap…", firstSlice "one booking form, one embedded room, one host and one recap inbox.", two openQuestions, two shapes |
-| 6 | Each of the five ids has a four-step flow | ✓ VERIFIED | `lib/ming-plan-flows.ts` `PLAN_FLOWS` entries for `omega-prime`, `agent-substrate`, `agent-swarm`, `purple-team` (step 4: "One verdict and one posture ledger. Nothing on the target changes"), `ming`, each with 4 steps |
-| 7 | Worked-example copy exists for the products; catalogueIds maps omega-prime to example id omega | ✓ VERIFIED | `lib/example-build-plans.ts`: `agent-swarm`, `agent-substrate`, `omega` with `catalogueIds: ["omega", "omega-prime"]`, `ming` with `catalogueIds: ["ming"]`, `purple-team` with `catalogueIds: ["purple-team"]` |
-| 8 | Scene pattern lines name each product's first-slice beats | ✓ VERIFIED | `lib/ming-build-plan-scene.ts` `PLAN_PATTERNS`: omega-prime "One conversation loop / MCP tool host / Prime capabilities left off"; agent-substrate "One Graph ID / Shared brief / Append-only event ledger"; agent-swarm "One specialist per artifact / Fail-closed gate / A person keeps the irreversible call"; purple-team "Written permission first / Finding, detection and verdict / Nothing written to the target"; ming "One booking form / Embedded room / One recap inbox". `buildPlanScene` reads `BUILD_PLANS` and `PLAN_FLOWS` only |
-| 9 | Each of the five ids has a practice flow | ✓ VERIFIED | `docs/ming/10-sample-meeting-transcripts.md` has `## Flow: omega-prime`, `agent-substrate`, `agent-swarm`, `purple-team`, `ming` headings alongside the generic flows |
-| 10 | Each of the five ids has a practice mock | ✓ VERIFIED | `docs/ming/32-mock-meeting-omega-prime.md` (plan id `omega-prime`), `33-…-agent-substrate.md`, `34-…-agent-swarm.md`, `35-…-purple-team.md`, `36-…-ming.md` all exist; headers confirm per-id plan ids |
-| 11 | Each of the five ids has a chapter PDF and each file is a PDF | ✓ VERIFIED | `docs/ming/presentations/omega-prime.pdf`, `agent-substrate.pdf`, `agent-swarm.pdf`, `purple-team.pdf`, `ming.pdf` all exist; `file` reports each as `PDF document, version 1.4, 1 page(s)` |
-| 12 | Purple Team first slice changes nothing on the target (EX-01) | ✓ VERIFIED | `lib/ming-plans.ts` firstSlice "It changes nothing on the target."; `lib/ming-plan-flows.ts` purple-team step 4 "Nothing on the target changes"; `lib/example-build-plans.ts` purple-team goals/outOfScope/definitionOfDone "Nothing is written to the target" / "target is unchanged"; `lib/ming-build-plan-scene.ts` pattern "Nothing written to the target"; practice flow and chapter PDF carry the same boundary |
-| 13 | The five generic plans are still present | ✓ VERIFIED | `lib/ming-plans.ts` `BUILD_PLANS` still contains `video-intake`, `convex-and-supabase`, `rag-assistant`, `consented-voice`, `member-dashboard` with full entries; `PLAN_FLOWS` and `10-sample-meeting-transcripts.md` retain matching generic flows |
-| 14 | EX-03 (provision + recrawl of the five new chapters/documents) | NOT DONE — pending human | Intentionally not executed per `aimee-45-02-PLAN.md` checkpoint. No Tavus call, no recrawl, no Convex env change made here. See Human Verification Required. |
+| 1 | omega-prime has spoken draft, first slice, two open questions, two shapes | ✓ VERIFIED (static) | `lib/ming-plans.ts:139` `omega-prime` entry |
+| 2 | agent-substrate has the same four elements | ✓ VERIFIED (static) | `lib/ming-plans.ts:165` |
+| 3 | agent-swarm has the same four elements | ✓ VERIFIED (static) | `lib/ming-plans.ts:190` |
+| 4 | purple-team has the same four elements; first slice changes nothing on target | ✓ VERIFIED (static) | `lib/ming-plans.ts:216`, firstSlice at `:221`: "It changes nothing on the target." |
+| 5 | ming has the same four elements | ✓ VERIFIED (static) | `lib/ming-plans.ts` `ming` entry (BUILD_PLANS, per previous read, unchanged since dea6f92) |
+| 6 | Each of the five ids has a four-step flow | ✓ VERIFIED (static) | `lib/ming-plan-flows.ts` `PLAN_FLOWS` for all five ids |
+| 7 | Worked-example copy; omega-prime maps to example `omega` | ✓ VERIFIED (static) | `lib/example-build-plans.ts:298` agent-swarm, `:357` agent-substrate, `:413` `catalogueIds: ["omega", "omega-prime"]`, `:522` ming, purple-team entry present |
+| 8 | Scene pattern lines name each product's first-slice beats | ✓ VERIFIED (static) | `lib/ming-build-plan-scene.ts` `PLAN_PATTERNS` covers all five ids |
+| 9 | Each of the five ids has a practice flow | ✓ VERIFIED (static) | `docs/ming/10-sample-meeting-transcripts.md:83,93,103,113,123` `## Flow:` headings |
+| 10 | Each of the five ids has a practice mock | ✓ VERIFIED (static) | `docs/ming/32-…omega-prime.md` through `36-…ming.md` all present |
+| 11 | Each of the five ids has a one-page chapter PDF | ✓ VERIFIED (static) | `file` reports `PDF document, version 1.4, 1 page(s)` for all five under `docs/ming/presentations/` |
+| 12 | Purple Team boundary holds across the artifacts (EX-01) | ✓ VERIFIED (static) | `lib/ming-plans.ts:221`; `lib/ming-plan-flows.ts` purple-team step 4; `lib/example-build-plans.ts` purple-team entry; `lib/ming-build-plan-scene.ts` pattern; `docs/ming/10…md:113` flow; PDF |
+| 13 | The five generic plans are still present | ✓ VERIFIED (static) | Generic entries in `lib/ming-plans.ts` `BUILD_PLANS`; generic flows and transcripts retained. No diff in `lib/ming-plans.ts`, `lib/ming-plan-flows.ts`, `lib/example-build-plans.ts`, `lib/ming-build-plan-scene.ts` or `docs/ming` since dea6f92 |
+| 14 | EX-03: five chapter PDFs and five knowledge documents on Tavus after owner-authorised provision (ROADMAP SC4) | ✓ RECORDED EXECUTED (documentary) | `aimee-45-02-SUMMARY.md` (committed ba36a45): meet `p3d4964b89c3` and voice `p59f24f7ac73` updated in place, 48 `swc-ming` documents ready, meet `--check` 0 drift / 102 ok / 1 unknown, voice `--check --outbound` 0 drift / 101 ok / 1 unknown, Sydney `TAVUS_CHAPTER_DOCUMENTS` read back as the eleven-pair map. Same facts in `MEETINGS-SETUP.md:235`, `ROADMAP.md:339`, `REQUIREMENTS.md:67` and `STATE.md:277`. Live Tavus state not re-read |
 
-**Score:** 13/13 truths verified (EX-03 recorded as not done, not as verified)
+**Score:** 14/14 must-haves recorded (13 truths verified from code; EX-03 recorded executed, from repository records only; live state not observed)
 
 ### Required Artifacts
 
 | Artifact | Expected | Status | Details |
 |----------|----------|--------|---------|
-| `lib/ming-plans.ts` | Five product catalogue entries with spoken/first-slice/2 questions/2 shapes; five generic plans retained | ✓ VERIFIED | All five product entries read in full; generic entries present |
-| `lib/ming-plan-flows.ts` | Four-step flow per product id | ✓ VERIFIED | All five flows read; typed `Record<PlanId, …>` |
-| `lib/example-build-plans.ts` | Worked-example copy; omega-prime → omega mapping | ✓ VERIFIED | Entries incl. `omega` (`catalogueIds: ["omega","omega-prime"]`), `agent-swarm`, `agent-substrate`, `ming`, `purple-team` read; `BY_KEY` resolves both plan and catalogue ids |
-| `lib/ming-build-plan-scene.ts` | Pattern lines per id; scene reads catalogue + flows only | ✓ VERIFIED | `PLAN_PATTERNS` covers all five; `buildPlanScene` uses `lookupPlan` + `PLAN_FLOWS` |
-| `docs/ming/10-sample-meeting-transcripts.md` | Practice flow per id | ✓ VERIFIED | Five `## Flow:` headings confirmed |
-| `docs/ming/32-…md` through `36-…md` | Practice mocks per id | ✓ VERIFIED | All five exist with matching plan-id headers |
-| `docs/ming/presentations/*.pdf` (5) | One-page chapter PDF per id | ✓ VERIFIED | All five exist; `file` confirms PDF 1.4, 1 page each |
+| `lib/ming-plans.ts` | Five product entries; five generic plans | ✓ VERIFIED | Entries at lines 139, 165, 190, 216 read; generic entries retained |
+| `lib/ming-plan-flows.ts` | Four-step flow per product id | ✓ VERIFIED | Unchanged since dea6f92 |
+| `lib/example-build-plans.ts` | Worked-example copy; omega → omega-prime | ✓ VERIFIED | `catalogueIds` at lines 298, 357, 413, 522 |
+| `lib/ming-build-plan-scene.ts` | Pattern lines per id; reads catalogue and flows only | ✓ VERIFIED | Unchanged since dea6f92 |
+| `docs/ming/10-sample-meeting-transcripts.md` | Practice flow per id | ✓ VERIFIED | Five `## Flow:` headings |
+| `docs/ming/32…36` | Practice mocks per id | ✓ VERIFIED | Five files present |
+| `docs/ming/presentations/*.pdf` (5 new) | One-page chapter PDFs | ✓ VERIFIED | `file` output above |
+| `aimee-45-02-SUMMARY.md` | Record of EX-03 execution | ✓ PRESENT | Committed ba36a45. The 02-PLAN still says "do not write a SUMMARY"; that text predates execution and is stale. Not edited here |
 
 ### Key Link Verification
 
 | From | To | Via | Status | Details |
 |------|----|-----|--------|---------|
-| `lib/example-build-plans.ts` | `lib/ming-plans.ts` catalogue | `catalogueIds: ["omega","omega-prime"]` on example id `omega`; `["purple-team"]`, `["agent-swarm"]`, `["agent-substrate"]`, `["ming"]` on the others | WIRED | Mapping read in source |
-| `lib/ming-build-plan-scene.ts` | `lib/ming-plans.ts` + `lib/ming-plan-flows.ts` | `buildPlanScene` reads `BUILD_PLANS` via `lookupPlan` and `PLAN_FLOWS` only | WIRED | Source read; no other data source |
+| `lib/example-build-plans.ts` | `lib/ming-plans.ts` catalogue | `catalogueIds` | ✓ WIRED | Lines 298, 357, 413, 522 |
+| `lib/ming-build-plan-scene.ts` | `lib/ming-plans.ts` + `lib/ming-plan-flows.ts` | `lookupPlan`, `PLAN_FLOWS` | ✓ WIRED | Unchanged since dea6f92 |
+| `scripts/tavus-pal.mjs` | `lib/ming-plans.ts` | `BUILD_PLANS` import at `:6`; `PLAN_IDS` at `:47` | ✓ WIRED | Enums at `:679`, `:767`, `:812`; `CHAPTERS` at `:708`. Line numbers differ from the previous report (`:45`, `:700`, `:671`, `:759`, `:804`); the file has no diff since dea6f92, so the earlier citations were off |
 
 ### Data-Flow Trace (Level 4)
 
-Not applicable: this phase is confirm-only; no rendered value was added or changed. No new data chain to trace.
+Not applicable. No rendered value was added or changed in this phase.
 
 ### Behavioral Spot-Checks
 
-Skipped by instruction: do not run tests. Verification is by direct file reads only.
+Not run, per instruction (no tests, builds or lint in this verification). Recorded evidence from `local://ut-mvvqwxsa-84f89805-post-review-preflight.log` (commit dea6f92):
+
+| Behavior | Source line | Result | Status |
+|----------|-------------|--------|--------|
+| Dry-run prompts under 5,000 tokens | `ok dry-run meet: about 4984 tokens` (line 10), `ok dry-run voice: about 4977 tokens` (line 11), `lib/tavus-pal-script.test.ts` "keeps both dry-run prompts under the 5,000-token budget" (test output, line ~218) | Under budget | ✓ PASS (log) |
+| Preflight budget enforced | `scripts/preflight.mjs:41` fails at `tokens >= PROMPT_TOKEN_LIMIT` (`lib/preflight.ts:7` = 5000) | Present | ✓ PASS (static + log) |
+| Full test suite | `Test Files 196 passed (196)`, `Tests 4032 passed (4032)` (lines 1455-1456) | All pass | ✓ PASS (log) |
+| Lint | `✖ 2 problems (0 errors, 2 warnings)`, `ok lint` (lines 24-26) | No errors. Two warnings, not in phase 45 files. `scripts/tavus-pal.mjs:126` `toolCode` unused is a warning in a file this phase does not change | ✓ PASS (log) |
+| Typecheck | `SWC_FRONTEND_TSC_PASS` (line 4), `ok typecheck:convex` (line 31) | Pass | ✓ PASS (log) |
+| Preflight gate | `gated commit dea6f92`, `SWC_PREFLIGHT_PASS` (lines 1657-1658) | Pass | ✓ PASS (log) |
+
+Previous report's per-PR count (102 files / 1541 tests on PR #37) is superseded by the consolidated 196 / 4032 run above.
 
 ### Probe Execution
 
@@ -99,26 +124,40 @@ No probes declared for this phase. None run.
 
 | Requirement | Source Plan | Description | Status | Evidence |
 |-------------|-------------|-------------|--------|----------|
-| EX-01 | aimee-45-01-PLAN.md | Worked example build plans for the five products across catalogue, flows, examples, scene, practice flows/mocks, chapter PDFs; Purple Team first slice changes nothing on the target | ✓ SATISFIED | Truths 1, 5–13 above |
-| EX-02 | aimee-45-01-PLAN.md | Plan ids, chapter slugs and the build-plan tool enum come from the catalogue; both PAL dry-run prompts stay under 5,000 tokens; tests, lint and typecheck pass | ✓ SATISFIED | `scripts/tavus-pal.mjs:11` loads `BUILD_PLANS` from `lib/ming-plans.ts`; `:45` `PLAN_IDS = Object.keys(BUILD_PLANS)`; `:700` `CHAPTERS = ["how-we-build", ...PLAN_IDS]`; tool enums `:671`, `:759`, `:804` use `PLAN_IDS`. `lib/preflight.ts:7` `PROMPT_TOKEN_LIMIT = 5000`, enforced in `scripts/preflight.mjs:34` and pinned by `lib/tavus-pal-script.test.ts:67-84` for both profiles. Re-verify on PR #37: `npx tsc --noEmit` exit 0; `npx vitest run` 102 files / 1541 tests pass; lint 0 errors on the committed tree. No test pins the enum to the catalogue directly; that link is code-read only. |
-| EX-03 | aimee-45-02-PLAN.md | Five new chapter PDFs + five new knowledge documents reach Tavus on next owner-authorised provision and recrawl | NOT DONE (blocked on human) | Plan 02 is a NOT-executed checkpoint; no SUMMARY written for it; see human_verification |
+| EX-01 | aimee-45-01-PLAN.md | Five product catalogue entries, flows, chapter PDFs, practice flows and mocks; Purple Team changes nothing on target | ✓ SATISFIED | Truths 1–13 (static); preflight log for suite pass |
+| EX-02 | aimee-45-01-PLAN.md | Plan ids, chapter slugs and tool enum from the catalogue; both dry-run prompts under 5,000 tokens; tests, lint, typecheck pass | ✓ SATISFIED | `scripts/tavus-pal.mjs:47,679,708,767,812`; `lib/preflight.ts:7`; `scripts/preflight.mjs:41`; log lines 10–11, 24–31, 1455–1456 |
+| EX-03 | aimee-45-02-PLAN.md | Five chapter PDFs and five knowledge documents reach Tavus on owner-authorised provision and recrawl | ✓ RECORDED EXECUTED (documentary; owner scope confirmation is human) | `aimee-45-02-SUMMARY.md`; `ROADMAP.md` Phase 45; `REQUIREMENTS.md` EX-03; `MEETINGS-SETUP.md:235`; `STATE.md:277`. No provider call made in this verification |
+
+No orphaned requirements: REQUIREMENTS.md maps only EX-01, EX-02 and EX-03 to Phase 45, and both plans declare these IDs.
 
 ### Anti-Patterns Found
 
-None. No product file was edited by this phase; no stubs, TODOs, or placeholders were introduced. (Not scanned for beyond the cited files, per confirm-only scope.)
+None. A grep of the phase's product and docs files for TBD, FIXME, XXX, TODO, HACK, PLACEHOLDER, "coming soon" and "not yet implemented" returned no matches. No debt marker gate fires.
+
+### Security Gate
+
+No `SECURITY.md` exists in this phase directory. This is a recorded gap. It was not created here. The open threats T-34-SC and T-56-02 belong to phases 34 and 56. Phase 45 has no security evidence that closes them, so both stay open.
 
 ### Human Verification Required
 
-#### 1. Owner authorises the next provision and recrawl (EX-03)
+#### 1. Live QA of the five example plans
 
-**Test:** Owner authorises the next provision and recrawl covering the five example chapter PDFs and the five new knowledge documents (EX-03).
-**Expected:** A fresh, explicit owner authorisation exists for uploading the five PDFs and recrawling the five knowledge documents; only then may EX-03 proceed. The 2026-10-14 phase 38 authorisation does not cover it.
-**Why human:** Authorisation is an operator decision outside the codebase; no grep or file check can grant it. Per plan 02 this checkpoint was NOT executed: no Tavus call, no recrawl, no Convex env change was made or verified here.
+**Test:** In a live Ming conversation (owner-run, meet or voice), ask for each of the five example plans. Check the chapter slide shown, the spoken first slice and two open questions, and that Purple Team states nothing on the target changes.
+**Expected:** Each plan is answered from the catalogue. No price, date, effort or team size is quoted. The Purple Team boundary is stated.
+**Why human:** Live provider call and spoken output. The 02-SUMMARY states no live call was graded.
+
+#### 2. Scope of the recorded owner answer "1"
+
+**Test:** Owner confirms that the 2026-10-15 answer "1" responded to a question covering uploading the five chapter PDFs and recrawling the five new knowledge documents.
+**Expected:** Confirmation. The question text is not stored in the repository; the scope rests on the summary's statement.
+**Why human:** Owner authorisation is an operator decision that no file check can grant.
 
 ### Gaps Summary
 
-No gaps in EX-01 or EX-02: every required element was found in the code and docs. The sole open item is EX-03, which is deliberately not done pending the owner authorisation above — hence `human_needed`, not `passed`.
+No blocking gaps. EX-01 and EX-02 pass on static reads plus the cited preflight log. EX-03 is recorded as executed on the owner's 2026-10-15 authorisation. This verification re-read repository records only; the live Tavus state was not observed. Status is `human_needed` because live QA and the owner's scope confirmation remain open. Nothing in this phase is marked passed on human-only items.
+
+Non-blocking record notes: the 02-PLAN text is stale against the executed 02-SUMMARY; ROADMAP.md and STATE.md carry uncommitted edits by the manager; `lib/outbound-call.ts` is modified in the working tree and is outside this phase.
 
 ---
-_Verified: 2026-10-15_
+_Verified: 2026-10-31T11:14:14Z_
 _Verifier: Claude (gsd-verifier)_

@@ -1,11 +1,17 @@
 ---
 phase: "34"
 slug: "in-room-presentation-cues-and-speech-guard"
-status: verified
+status: draft
 # threats_open = count of OPEN threats at or above workflow.security_block_on severity (the blocking gate)
-threats_open: 0
+threats_open: 1
 asvs_level: 1
 created: "2026-10-13"
+historical_status: verified
+historical_threats_open: 0
+register_authored_at_plan_time: true
+approval: pending current authorized reconciliation
+refresh_task: Tphase34-evidence
+refresh_correlation: ut-mvvqwxsa-84f89805
 ---
 
 # Phase 34 — Security
@@ -29,7 +35,7 @@ created: "2026-10-13"
 
 ---
 
-## Threat Register
+## Threat Register — Historical Mitigations with Current SC Status
 
 | Threat ID | Category | Component | Severity | Disposition | Mitigation | Status |
 |-----------|----------|-----------|----------|-------------|------------|--------|
@@ -44,7 +50,7 @@ created: "2026-10-13"
 | T-34-09 | Information disclosure | TAVUS_CHAPTER_DOCUMENTS value | low | accept | `MEETINGS-SETUP.md:102` documents the value as non-secret; it is in `.env.example:49` and `scripts/convex-env.mjs:15`; `joinRoom` reads `process.env` on every call (`convex/room.ts:145`), so a change applies without a redeploy (see Accepted Risks Log AR-34-03) | closed |
 | T-34-10 | Spoofing | qa-harness stubs | low | accept | 93b0539 touches only `.planning/phases/28-.../qa-harness/*` and the 04-SUMMARY (`git show --name-only`), so no product code changed; the README's Honest limits section says stub traffic is synthesized (`qa-harness/README.md:300,308-309`) (see Accepted Risks Log AR-34-04) | closed |
 | T-34-11 | Information disclosure | speech probe lines in run.mjs | low | mitigate | The probe amounts appear in `qa-harness/run.mjs:1335,1345,1356`; a grep for `$40k`, `$50k` and `about two weeks` across app, components, lib, convex, docs, public, scripts, README and MEETINGS-SETUP finds them only in assertions in `lib/room-events.test.ts`, not in product strings or product docs | closed |
-| T-34-SC | Tampering (supply chain) | npm installs | high | mitigate | No phase-34 commit (6a8a0d7, da06166, a0000ea, 93b0539, 51e3c3b) touches `package.json` or the lockfile; `git log 6a8a0d7^..HEAD -- package.json package-lock.json` lists only 1b7e428, a phase-37 commit adding the `preflight` script and no dependency; the only new non-local import is `Fragment` from the existing `react` package (registered in all four plans, counted once) | closed |
+| T-34-SC | Tampering (supply chain) | Current integrated dependency/runtime accounting | high | mitigate | Original phase-34 no-new-install rationale remains narrow historical evidence, not whole-tree approval. Current immutable adjudication has 15 package records / 11 high / 4 low and artifact-bound recommendations; formal structured VEX/operator authorization remains unresolved. No installed-fix, risk-waiver or ordinary new unfixed code finding is inferred. A10 R1 requires current OPEN while this condition remains. | open |
 
 *Status: open · closed · open — below high threshold (non-blocking)*
 *Severity: critical > high > medium > low — only open threats at or above workflow.security_block_on count toward threats_open*
@@ -54,7 +60,7 @@ Review fix: WR-01 (null-prototype live map with own-property de-duplication in `
 
 ---
 
-## Accepted Risks Log
+## Historical Accepted Risks Log — Not Renewed
 
 | Risk ID | Threat Ref | Rationale | Accepted By | Date |
 |---------|------------|-----------|-------------|------|
@@ -75,7 +81,7 @@ Disposition: noted, not blocking. Recorded verbatim from the gsd-security-audito
 
 ---
 
-## Security Audit Trail
+## Historical Security Audit Trail
 
 | Audit Date | Threats Total | Closed | Open | Run By |
 |------------|---------------|--------|------|--------|
@@ -83,11 +89,41 @@ Disposition: noted, not blocking. Recorded verbatim from the gsd-security-audito
 
 ---
 
-## Sign-Off
+## Historical Sign-Off — Not Current Approval
 
 - [x] All threats have a disposition (mitigate / accept / transfer)
 - [x] Accepted risks documented in Accepted Risks Log
 - [x] `threats_open: 0` confirmed
 - [x] `status: verified` set in frontmatter
 
-**Approval:** verified 2026-10-13
+**Historical approval only:** verified 2026-10-13. The historical checkboxes above do not assert current `verified` or `threats_open: 0`; current status is draft, open 1, approval pending.
+
+## Final Claim 3 — Current A10 Mitigation Input and Blocking Register
+
+Task `Tphase34-evidence`, correlation `ut-mvvqwxsa-84f89805`. Actual expert input is `local://ut-mvvqwxsa-84f89805-security-phase34-hook-r1.json`, SHA `2a2a0188189acd3bce04804ec0658ce9e2eed7854a4320ea2de4bfb5cfb3605c`, with `...-security-phase34-hook-result-r1.json`: native **IN_REVIEW**, not Sec PASS. The controller enforced/verified the assignment at dispatch; A10 did not claim an independent signature verification or signed verdict, which does not establish an invalid assignment/signing deficit.
+
+The authored four PLAN threat models deduplicate to **12 unique IDs**, not repeated SC rows. Actual configuration is ASVS **1**, block **high**, enforcement enabled. At level 1 the authored-register short circuit requires **zero** blocking OPEN threats; it cannot close while T-34-SC remains open. No secure-phase short circuit, GSD SECURED, fresh audit identity, risk acceptance or native security approval was executed here.
+
+| Existing threat | Current source-supported assessment / proof | Limit and current disposition |
+|-----------------|--------------------------------------------|-------------------------------|
+| T-34-01 high | Trimmed document_id, own-property lookup, allowlist and page clamp; P1 camera-deck cases and P3 mapped/unmapped/clamp/legacy cues. | Mitigation present; no live Tavus mapping. |
+| T-34-02 medium | Null-prototype env parser, charset/first-duplicate/junk handling; P1 camera-deck and Convex join tests. | Mitigation present; no live env read/write. |
+| T-34-03 high | Both frame paths allowlist/clamp; track-only share start/stop, cue/pick separation; P1 plus P3 same-session joinCount 1/destroyCount 0. | Mitigation present; real track/cue priority remains CALL-04. |
+| T-34-04 low | Client invalid-map fallback is independently source/unit supported. | AR-34-01 historical only, not renewed acceptance. |
+| T-34-05 high | React text/em choke point at all three Ming render sites; P1 room-events and four P3 speech cells. | Mitigation present; third/post-call site is source-backed; raw state/GenUI transport/audio not a confidentiality guarantee. |
+| T-34-06 high | Kept-text BANNED defense, immutable-line WeakMap cache, stream/invariant/echo cases; P1 room-events 29/P3 speech. | Mitigation present within existing regex, not semantic detection of every price/date or live/screen-reader/held-interruption proof. |
+| T-34-07 low | Raw GenUI transport is intentional; `lib/call-scene-ai.ts` removes banned lines at model boundary; supporting suite 16 tests. | AR-34-02 historical only; no claim raw text never leaves browser/storage. |
+| T-34-08 low | Null-prototype live map/own properties, map comparison/order/unknown and outbound omission; P1 drift 35/script 2, source WR-01 builder. | Mitigation present; no live provider `--check`; live-ID charset mismatch remains drift as historically advised. |
+| T-34-09 low | Non-secret blank map example, KEYS wiring and per-action join read; P1 env-example 3 and established docs. | AR-34-03 historical only; no refreshed production IDs/env/licence approval. |
+| T-34-10 low | Harness-only hooks/fixtures and explicit synthesized-event limits; P3 pins f56 production paths. | AR-34-04 historical only; synthetic traffic is not live Daily/Tavus. |
+| T-34-11 low | A10 targeted phrase assessment found specific probe strings only in assertions/expected harness records. | Source mitigation supported; exact-phrase assessment is not a general secret/generated-content scanner. |
+| T-34-SC high | Narrow original no-install rationale retained; current whole-tree inventory/operator VEX gate remains unresolved. | **OPEN**, contributes **1** blocking threat. Not a new ordinary unfixed code defect; no current whole-tree approval. |
+
+Current accounting: **seven declared mitigation controls source-supported**, **four historical low acceptance records not renewed**, **one high SC OPEN**. `threats_open: 1` is this GSD blocking-register count, **not** a translation of two AgentSwarm MAJOR findings, a vulnerability-record count or native security verdict. Historical 12/12 closed/zero-open remains historical.
+
+The current immutable security adjudication `local://ut-mvvqwxsa-84f89805-security-adjudication.json`, SHA `c1a639eeb298a49782b59377ccc136d341e9205be94a62c0a509e40c560b2f58`, retains **15 package records / 11 high / 4 low**. Earlier audit appendix 16/12/4 is a prior inventory, not silently rewritten. Artifact-bound VEX recommendations are not recorded formal VEX, installed fixes or authorization.
+
+`SEC-OUTBOUND-01` and `SEC-OUTBOUND-02` remain **formally OPEN** despite current source-remediation support and parent regression proof. They are tracked separately from the original 12-row register; no MAJOR→high severity remap or formal closure is invented. Live claim-header forwarding remains unverified; ambiguity fails closed, two-hour admission is not lifetime exactly-once/cancellation proof.
+
+Current application P1/P2/P3/P4 proof is in VERIFICATION: 196/4027 full suite, 68 local HTTP and fresh 9/4/12/11/72 room proof, with Main's actual 144 images. Those passes do not authorize VEX, close native QA/runtime E-CONTRACT, execute a current Reviewer/PR or approve original CALL-04/DEV/device/provider/owner acceptance. UI is the documented historical VIEW reuse, not a fresh security/UI audit. No new sign-off boxes, provider call, scanner or reserved allocation use; phase 34 remains gaps_found and phase 35 HOLD.
+
