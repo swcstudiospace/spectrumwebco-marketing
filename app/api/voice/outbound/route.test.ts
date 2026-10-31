@@ -1,3 +1,7 @@
+import * as ConvexSms from "@/convex/lib/sms";
+import { callsUrl } from "@/lib/outbound-call";
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { convexTest } from "convex-test";
 import { makeFunctionReference } from "convex/server";
 import schema from "@/convex/schema";
@@ -10,6 +14,7 @@ import { convexCall } from "@/lib/convex/server";
 import { POST } from "./route";
 
 const call = vi.mocked(convexCall);
+const nativeFetch = globalThis.fetch;
 
 function request(body: unknown, key = siteKey("tavus")) {
   return new Request("https://www.spectrumweb.co/api/voice/outbound", {
@@ -82,6 +87,48 @@ async function realMeeting(fault: "none" | "throw" | "negative" | "lost-claim" =
     scheduler: await ctx.db.system.query("_scheduled_functions").collect(),
   }));
   return { t, meetingId, mutate, snapshot };
+}
+
+async function localRedirectServer(status: 303 | 307 | 308) {
+  const state = { requests: [] as { path: string; method: string; body: string }[], acceptedPosts: 0 };
+  const server = createServer(async (request, response) => {
+    try {
+      let body = "";
+      for await (const chunk of request) body += String(chunk);
+      const path = request.url ?? "";
+      const method = request.method ?? "";
+      state.requests.push({ path, method, body });
+      if (method === "POST") state.acceptedPosts++;
+      if (path === "/calls") {
+        response.writeHead(status, { location: "/destination", "content-type": "application/json", connection: "close" });
+        response.end(JSON.stringify({ accepted: true }));
+      } else {
+        response.writeHead(404, { "content-type": "application/json", connection: "close" });
+        response.end(JSON.stringify({ message: "receipt missing" }));
+      }
+    } catch {
+      response.destroy();
+    }
+  });
+  const listening = once(server, "listening");
+  server.listen(0, "127.0.0.1");
+  await listening;
+  const address = server.address();
+  if (!address || typeof address === "string") {
+    server.close();
+    server.closeAllConnections();
+    throw new Error("missing loopback port");
+  }
+  return {
+    state,
+    origin: `http://127.0.0.1:${address.port}`,
+    async close() {
+      const closed = Promise.withResolvers<void>();
+      server.close((error) => error ? closed.reject(error) : closed.resolve());
+      server.closeAllConnections();
+      await closed.promise;
+    },
+  };
 }
 
 describe("outbound dial route", () => {
@@ -364,5 +411,53 @@ describe("outbound dial route", () => {
     expect(await res.json()).toEqual({ ok: false, reason });
     expect((await fixture.snapshot()).rows).toEqual([]);
     expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it.each([303, 307, 308] as const)("REV-F56-01 native %i cannot release a real claim, replay POST or dial again", async (status) => {
+    vi.useRealTimers();
+    // A01-authorized eligibility seam only: real wall clock/timers and all
+    // consent/history/claim/settlement mutations remain actual. This probe does
+    // not test quiet policy; the existing quiet-window cases remain unchanged.
+    vi.spyOn(ConvexSms, "sydneyHour").mockReturnValue(12);
+    const local = await localRedirectServer(status);
+    const loopbackFetch: typeof fetch = (input, init) => {
+      if (String(input) !== callsUrl("ACtest")) return Promise.reject(new Error("unexpected external URL"));
+      return nativeFetch(`${local.origin}/calls`, init);
+    };
+    vi.stubGlobal("fetch", loopbackFetch);
+    try {
+      const fixture = await realMeeting();
+      const first = await POST(request({ meetingId: fixture.meetingId, consent: true }));
+      const firstBody: unknown = await first.json();
+      const firstState = await fixture.snapshot();
+      const firstId = firstState.rows[0]!._id;
+      // Exercise a real second request before assertions. Default native follow
+      // can expose final404, settle failed and admit/ring a second real claim.
+      const again = await POST(request({ meetingId: fixture.meetingId, consent: true }));
+      const againBody: unknown = await again.json();
+      const againState = await fixture.snapshot();
+      expect({
+        firstStatus: first.status,
+        firstBody,
+        firstRows: firstState.rows.map(({ _id, status, callSid }) => ({ id: _id, status, callSid })),
+        repeatStatus: again.status,
+        repeatBody: againBody,
+        repeatRows: againState.rows.map(({ _id, status, callSid }) => ({ id: _id, status, callSid })),
+        requests: local.state.requests.map(({ path, method }) => ({ path, method })),
+        acceptedPosts: local.state.acceptedPosts,
+      }).toEqual({
+        firstStatus: 502,
+        firstBody: { ok: false, reason: "dial_unknown" },
+        firstRows: [{ id: firstId, status: "dialing", callSid: undefined }],
+        repeatStatus: 409,
+        repeatBody: { ok: false, reason: "open" },
+        repeatRows: [{ id: firstId, status: "dialing", callSid: undefined }],
+        requests: [{ path: "/calls", method: "POST" }],
+        acceptedPosts: 1,
+      });
+      expect(againState).toEqual(firstState);
+    } finally {
+      await local.close();
+    }
   });
 });

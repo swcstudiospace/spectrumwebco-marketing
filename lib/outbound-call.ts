@@ -333,6 +333,7 @@ export async function placeOutboundCall(to: string, meetingId: string, config: S
   try {
     const res = await fetch(callsUrl(config.accountSid), {
       method: "POST",
+      redirect: "manual",
       headers: {
         authorization: `Basic ${btoa(`${config.accountSid}:${config.authToken}`)}`,
         "content-type": "application/x-www-form-urlencoded",

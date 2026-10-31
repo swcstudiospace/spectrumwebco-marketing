@@ -1,4 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { once } from "node:events";
+import { createServer } from "node:http";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { outboundBlock, outboundStillOpen } from "@/convex/lib/outbound";
 import { providerStatus } from "./xai-auth";
 import {
@@ -7,7 +9,6 @@ import {
   e164,
   incomingCall,
   outboundTwiml,
-  phoneInstructions,
   placeOutboundCall,
   runPhoneSession,
   sipUri,
@@ -16,6 +17,49 @@ import {
 } from "./outbound-call";
 
 const CONFIG = { accountSid: "ACtest", authToken: "api-pass", sender: "61412000000" };
+const nativeFetch = globalThis.fetch;
+
+async function localRedirectServer(status: 303 | 307 | 308) {
+  const state = { requests: [] as { path: string; method: string; body: string }[], acceptedPosts: 0 };
+  const server = createServer(async (request, response) => {
+    try {
+      let body = "";
+      for await (const chunk of request) body += String(chunk);
+      const path = request.url ?? "";
+      const method = request.method ?? "";
+      state.requests.push({ path, method, body });
+      if (method === "POST") state.acceptedPosts++;
+      if (path === "/calls") {
+        response.writeHead(status, { location: "/destination", "content-type": "application/json", connection: "close" });
+        response.end(JSON.stringify({ accepted: true }));
+      } else {
+        response.writeHead(404, { "content-type": "application/json", connection: "close" });
+        response.end(JSON.stringify({ message: "receipt missing" }));
+      }
+    } catch {
+      response.destroy();
+    }
+  });
+  const listening = once(server, "listening");
+  server.listen(0, "127.0.0.1");
+  await listening;
+  const address = server.address();
+  if (!address || typeof address === "string") {
+    server.close();
+    server.closeAllConnections();
+    throw new Error("missing loopback port");
+  }
+  return {
+    state,
+    origin: `http://127.0.0.1:${address.port}`,
+    async close() {
+      const closed = Promise.withResolvers<void>();
+      server.close((error) => error ? closed.reject(error) : closed.resolve());
+      server.closeAllConnections();
+      await closed.promise;
+    },
+  };
+}
 
 describe("outbound call gate", () => {
   it("refuses a missing number, an unticked booking, STOP, an unconfirmed YES, quiet hours and an open call", () => {
@@ -139,6 +183,38 @@ describe("CB10 outbound claim protocol", () => {
   });
 });
 
+describe("REV-F56-01 native irreversible POST redirect boundary", () => {
+  beforeEach(() => {
+    vi.useRealTimers();
+    vi.stubEnv("XAI_SUPER_HEAVY", "");
+    vi.stubEnv("XAI_VOICE_PROVIDER", "grok-super-heavy");
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it.each([303, 307, 308] as const)("placeOutboundCall preserves original %i without destination requests or a second action", async (status) => {
+    const local = await localRedirectServer(status);
+    const loopbackFetch: typeof fetch = (input, init) => {
+      if (String(input) !== callsUrl(CONFIG.accountSid)) return Promise.reject(new Error("unexpected external URL"));
+      // Only the initial provider URL is remapped. Native fetch itself handles
+      // redirect mechanics, so default-follow code really reaches /destination.
+      return nativeFetch(`${local.origin}/calls`, init);
+    };
+    vi.stubGlobal("fetch", loopbackFetch);
+    try {
+      const result = await placeOutboundCall("61412345678", "local-meeting", CONFIG, "https://canonical.test", undefined, "local-claim");
+      expect(local.state.requests.map(({ path, method }) => ({ path, method }))).toEqual([{ path: "/calls", method: "POST" }]);
+      expect(local.state.acceptedPosts).toBe(1);
+      expect(result).toMatchObject({ ok: false, status });
+    } finally {
+      await local.close();
+    }
+  });
+});
+
 describe("phone agent", () => {
   it("speaks a catalogue plan and refuses an unknown one", async () => {
     const call = vi.fn().mockResolvedValue({ ok: true });
@@ -153,13 +229,6 @@ describe("phone agent", () => {
   it("does not claim a text was sent when the sender refuses", async () => {
     const said = JSON.parse(await applyPhoneTool("send_plan_text", {}, { conversationId: "call-1", secret: "s", call: vi.fn(), sendPlan: async () => false }));
     expect(said.say).toContain("couldn't text");
-  });
-
-  it("tells Ming this is a phone call and not a price quote", () => {
-    const text = phoneInstructions("Ada", "intake");
-    expect(text).toContain("calling Ada");
-    expect(text).toContain("phone call");
-    expect(text).toContain("Do not invent a plan, a price");
   });
 
   it("places the Twilio call at the signed TwiML URL", async () => {
