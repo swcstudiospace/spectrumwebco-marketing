@@ -1,3 +1,4 @@
+import { readBoundedBytes } from "@/lib/auth/core/body";
 import { convexCall, type ConvexCallOptions } from "@/lib/convex/server";
 import { legacyTavusKey, sameKey, siteKey } from "@/lib/tavus";
 
@@ -22,6 +23,21 @@ export function readToolBody(body: unknown): { conversationId: string; args: Rec
   const conversationId =
     typeof args.conversation_id === "string" ? args.conversation_id : typeof args.conversationId === "string" ? args.conversationId : "";
   return { conversationId, args };
+}
+
+export async function readToolRequest(
+  request: Request,
+): Promise<{ ok: true; conversationId: string; args: Record<string, unknown> } | { ok: false; reason: "too_large" }> {
+  let body: unknown = null;
+  try {
+    const bounded = await readBoundedBytes(request, 32 * 1024);
+    if (!bounded.ok) return bounded;
+    // Like Request.json(), native JSON ignores Content-Type and consumes the BOM.
+    body = await new Response(bounded.bytes).json();
+  } catch {
+    // Malformed JSON and transport failures keep the existing empty-envelope path.
+  }
+  return { ok: true, ...readToolBody(body) };
 }
 
 export function toolText(value: unknown) {

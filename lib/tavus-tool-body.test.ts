@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { authorised, readToolBody, toolText } from "./tavus-tool-body";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { authorised, readToolBody, readToolRequest, toolText } from "./tavus-tool-body";
 import { legacyTavusKey, siteKey } from "./tavus";
 
 beforeEach(() => {
@@ -19,6 +19,173 @@ describe("readToolBody", () => {
     expect(readToolBody({ arguments: "not-json" }).conversationId).toBe("");
     expect(toolText(1)).toBe("");
     expect(toolText("pace")).toBe("pace");
+  });
+});
+
+const limit = 32 * 1024;
+const encoder = new TextEncoder();
+const requestUrl = "https://www.spectrumweb.co/api/tavus/tools/capture-beat";
+const empty = { ok: true, conversationId: "", args: {} };
+
+function jsonRequest(text: string, contentType?: string) {
+  return new Request(requestUrl, {
+    method: "POST",
+    headers: contentType === undefined ? {} : { "content-type": contentType },
+    body: encoder.encode(text),
+  });
+}
+
+function streamed(chunks: Uint8Array[], headers: Record<string, string> = {}, rejectCancel = false) {
+  let pulls = 0;
+  const cancel = vi.fn(() => rejectCancel ? Promise.reject(new Error("cancel failed")) : undefined);
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      const chunk = chunks[pulls++];
+      if (chunk) controller.enqueue(chunk);
+      else controller.close();
+    },
+    cancel,
+  }, { highWaterMark: 0 });
+  const request = new Request(requestUrl, { method: "POST", headers, body, duplex: "half" } as RequestInit);
+  return { request, body, cancel, pulls: () => pulls };
+}
+
+describe("readToolRequest (AC-1/AC-2)", () => {
+  it.each([undefined, "application/json", "text/plain", "application/x-www-form-urlencoded"])(
+    "parses native JSON regardless of content-type %s",
+    async (contentType) => {
+      const args = { conversation_id: "conv1", consent: true, text: "Ship it" };
+      const request = jsonRequest(JSON.stringify(args), contentType);
+      expect(await readToolRequest(request)).toEqual({ ok: true, conversationId: "conv1", args });
+      expect(request.bodyUsed).toBe(true);
+      expect(request.body?.locked).toBe(false);
+    },
+  );
+
+  it.each(["top-level", "arguments object", "arguments string", "args object", "args string"])(
+    "preserves the %s envelope and native consent",
+    async (envelope) => {
+      const fields = { conversationId: "camel", consent: true, text: "nested" };
+      const body = envelope === "top-level" ? fields : {
+        text: "outer",
+        consent: "true",
+        [envelope.startsWith("arguments") ? "arguments" : "args"]: envelope.endsWith("string") ? JSON.stringify(fields) : fields,
+      };
+      expect(await readToolRequest(jsonRequest(JSON.stringify(body)))).toEqual({
+        ok: true, conversationId: "camel", args: fields,
+      });
+    },
+  );
+
+  it("keeps arguments-before-args and nested-before-top-level precedence without mutating pure input", async () => {
+    const body = {
+      conversation_id: "outer",
+      consent: false,
+      text: "outer",
+      arguments: { conversation_id: "nested", consent: true, text: "nested" },
+      args: { conversation_id: "ignored", consent: false },
+    };
+    const expected = { conversationId: "nested", args: { conversation_id: "nested", consent: true, text: "nested" } };
+    expect(readToolBody(body)).toEqual(expected);
+    expect(body.arguments).toEqual({ conversation_id: "nested", consent: true, text: "nested" });
+    expect(body.args).toEqual({ conversation_id: "ignored", consent: false });
+    expect(await readToolRequest(jsonRequest(JSON.stringify(body)))).toEqual({ ok: true, ...expected });
+  });
+
+  it("falls back from null arguments to args, preserving the snake-case conversation alias priority", async () => {
+    const body = { conversation_id: "snake", conversationId: "camel", arguments: null, args: { consent: true } };
+    expect(await readToolRequest(jsonRequest(JSON.stringify(body)))).toEqual({
+      ok: true, conversationId: "snake", args: { conversation_id: "snake", conversationId: "camel", consent: true },
+    });
+  });
+
+  it.each([true, false, "true", "false", 1, null])("does not coerce consent %s", async (consent) => {
+    expect(await readToolRequest(jsonRequest(JSON.stringify({ conversation_id: "conv1", arguments: { consent } })))).toEqual({
+      ok: true, conversationId: "conv1", args: { conversation_id: "conv1", consent },
+    });
+  });
+
+  it.each(["not-json", "null", "[]", "42", '"text"'])("retains top-level fields for invalid nested arguments %s", async (argumentsText) => {
+    const body = { conversation_id: "conv1", text: "outer", arguments: argumentsText, args: { text: "ignored" } };
+    expect(await readToolRequest(jsonRequest(JSON.stringify(body)))).toEqual({
+      ok: true, conversationId: "conv1", args: { conversation_id: "conv1", text: "outer" },
+    });
+  });
+
+  it.each(["", "{", "consent=true", "null", "[]", "true", "42", '"text"'])(
+    "keeps the empty-parser result for malformed or non-record body %s",
+    async (text) => {
+      expect(await readToolRequest(jsonRequest(text, "application/x-www-form-urlencoded"))).toEqual(empty);
+    },
+  );
+
+  it("keeps the empty-parser result for no body and for a rejected transport read", async () => {
+    expect(await readToolRequest(new Request(requestUrl, { method: "POST" }))).toEqual(empty);
+    const body = new ReadableStream<Uint8Array>({
+      pull() { throw new Error("transport failed"); },
+    }, { highWaterMark: 0 });
+    const request = new Request(requestUrl, { method: "POST", body, duplex: "half" } as RequestInit);
+    expect(await readToolRequest(request)).toEqual(empty);
+    expect(body.locked).toBe(false);
+  });
+
+  it("strips a leading BOM and preserves multibyte text split at every byte as native JSON does", async () => {
+    const args = { conversation_id: "conv-é", text: "café €5 😀", consent: true };
+    const bytes = encoder.encode(`\uFEFF${JSON.stringify(args)}`);
+    const { request, body } = streamed(Array.from(bytes, (byte) => Uint8Array.of(byte)));
+    expect(await readToolRequest(request)).toEqual({ ok: true, conversationId: "conv-é", args });
+    expect(body.locked).toBe(false);
+  });
+
+  it("preserves native JSON replacement for invalid UTF-8", async () => {
+    const prefix = encoder.encode('{"text":"');
+    const suffix = encoder.encode('"}');
+    const { request } = streamed([prefix, Uint8Array.of(0xff), suffix]);
+    expect(await readToolRequest(request)).toEqual({ ok: true, conversationId: "", args: { text: "\uFFFD" } });
+  });
+
+  it("accepts exactly 32KiB and refuses one extra byte", async () => {
+    const prefix = '{"conversation_id":"conv1","padding":"';
+    const text = `${prefix}${"a".repeat(limit - encoder.encode(prefix).byteLength - 2)}"}`;
+    const result = await readToolRequest(jsonRequest(text));
+    expect(result).toEqual({ ok: true, conversationId: "conv1", args: JSON.parse(text) });
+    expect(await readToolRequest(jsonRequest(`${text} `))).toEqual({ ok: false, reason: "too_large" });
+  });
+
+  it("counts UTF-8 bytes rather than JavaScript characters", async () => {
+    const text = JSON.stringify({ text: "😀".repeat(limit / 4) });
+    expect(text.length).toBeLessThan(limit);
+    expect(await readToolRequest(jsonRequest(text))).toEqual({ ok: false, reason: "too_large" });
+  });
+
+  it.each([undefined, "1", "not-a-number"])("bounds actual chunks despite content-length %s", async (length) => {
+    const headers: Record<string, string> = length === undefined ? {} : { "content-length": length };
+    const { request, body, cancel, pulls } = streamed([
+      encoder.encode(" ".repeat(limit)), encoder.encode("x"), encoder.encode("unread"),
+    ], headers);
+    expect(await readToolRequest(request)).toEqual({ ok: false, reason: "too_large" });
+    expect(pulls()).toBe(2);
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(body.locked).toBe(false);
+  });
+
+  it("keeps size refusal even when cancellation rejects and releases the reader", async () => {
+    const { request, body, cancel, pulls } = streamed([
+      encoder.encode(" ".repeat(limit)), encoder.encode("x"), encoder.encode("unread"),
+    ], {}, true);
+    expect(await readToolRequest(request)).toEqual({ ok: false, reason: "too_large" });
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(pulls()).toBe(2);
+    expect(body.locked).toBe(false);
+  });
+
+  it("refuses an oversized declaration without acquiring or reading the stream", async () => {
+    const { request, body, cancel, pulls } = streamed([encoder.encode("{}")], { "content-length": String(limit + 1) });
+    expect(await readToolRequest(request)).toEqual({ ok: false, reason: "too_large" });
+    expect(pulls()).toBe(0);
+    expect(cancel).not.toHaveBeenCalled();
+    expect(body.locked).toBe(false);
+    expect(request.bodyUsed).toBe(false);
   });
 });
 
