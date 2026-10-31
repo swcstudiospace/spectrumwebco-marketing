@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/convex/server", () => ({
   convexCall: vi.fn(),
@@ -13,7 +13,7 @@ vi.mock("@/lib/meetings", () => ({
 }));
 
 import { convexCall } from "@/lib/convex/server";
-import { booking } from "@/lib/content";
+import { booking, site } from "@/lib/content";
 import { bookingStatus, openSlots } from "@/lib/meetings";
 import { mailMeeting } from "@/lib/mailers";
 import { TAVUS_REQUEST_MS } from "@/convex/lib/tavus";
@@ -71,13 +71,19 @@ const base = {
 const names = () => call.mock.calls.map(([, name]) => name as string);
 
 beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://www.spectrumweb.co");
   call.mockReset();
   mail.mockReset();
   mail.mockResolvedValue([true, true]);
   slots.mockReset();
   slots.mockResolvedValue([]);
+  status.mockReset();
   status.mockResolvedValue({ db: true, now: true, tavus: true, voice: false });
   installCalls();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe("POST /api/meetings sms opt-in", () => {
@@ -333,5 +339,226 @@ describe("POST /api/meetings scheduled availability", () => {
     expect(slots).not.toHaveBeenCalled();
     expect(call).not.toHaveBeenCalled();
     expect(mail).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/meetings bounded input (AC-1/AC-3)", () => {
+  const limit = 65_536;
+  const encoder = new TextEncoder();
+  const scheduled = { ...base, mode: "scheduled", starts_at: "2026-10-12T00:00:00.000Z", smsOptIn: true };
+
+  function raw(body: BodyInit, headers: Record<string, string> = {}) {
+    return new Request("https://www.spectrumweb.co/api/meetings", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...headers },
+      body,
+      ...(body instanceof ReadableStream ? { duplex: "half" } : {}),
+    } as RequestInit);
+  }
+
+  function expectNoBookingWork() {
+    expect(status).not.toHaveBeenCalled();
+    expect(slots).not.toHaveBeenCalled();
+    expect(call).not.toHaveBeenCalled();
+    expect(mail).not.toHaveBeenCalled();
+  }
+
+  it.each(["", "{bad", "null", "[]", "[{}]", "true", "42", '"text"'])(
+    "returns 400 for malformed or non-record JSON %j before any booking work",
+    async (body) => {
+      const res = await POST(raw(body));
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
+      expectNoBookingWork();
+    },
+  );
+
+  it("rejects declared oversize before acquiring a poisonous body stream", async () => {
+    const pull = vi.fn(() => { throw new Error("must not read"); });
+    const stream = new ReadableStream<Uint8Array>({ pull }, { highWaterMark: 0 });
+    const res = await POST(raw(stream, { "content-length": String(limit + 1) }));
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
+    expect(pull).not.toHaveBeenCalled();
+    expect(stream.locked).toBe(false);
+    expectNoBookingWork();
+  });
+
+  it.each([undefined, "1"])(
+    "rejects actual streamed bytes above 64KiB with content-length %s and cancels before later chunks",
+    async (declared) => {
+      const json = JSON.stringify({ ...scheduled, website: "bot.example", notes: "café 😀" });
+      const bytes = encoder.encode(json + " ".repeat(limit + 1 - encoder.encode(json).byteLength));
+      const chunks = [bytes.subarray(0, 257), bytes.subarray(257, limit), bytes.subarray(limit)];
+      let index = 0;
+      const cancel = vi.fn();
+      const stream = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          if (index < chunks.length) controller.enqueue(chunks[index++]);
+          else throw new Error("must cancel after the first excess byte");
+        },
+        cancel,
+      }, { highWaterMark: 0 });
+      const res = await POST(raw(stream, declared === undefined ? {} : { "content-length": declared }));
+      expect(res.status).toBe(413);
+      expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(stream.locked).toBe(false);
+      expectNoBookingWork();
+    },
+  );
+
+  it("maps an ordinary body transport failure to 400, not 413", async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      pull() { throw new Error("connection lost"); },
+    }, { highWaterMark: 0 });
+    const res = await POST(raw(stream));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
+    expectNoBookingWork();
+  });
+
+  it("books an exact 64KiB UTF-8 JSON record without losing consent or invitation behavior", async () => {
+    const start = new Date(scheduled.starts_at);
+    slots.mockResolvedValueOnce([start]);
+    const json = JSON.stringify({ ...scheduled, name: "Priya café 😀", email: "Priya@Example.COM" });
+    const body = json + " ".repeat(limit - encoder.encode(json).byteLength);
+    const res = await POST(raw(body, { "content-length": String(limit) }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, cardUrl: `https://www.spectrumweb.co/meeting/${CARD_TOKEN}` });
+    expect(call.mock.calls.find(([, name]) => name === "meetings:book")?.[2]).toMatchObject({
+      name: "Priya café 😀",
+      email: "priya@example.com",
+      mode: "scheduled",
+      startsAt: start.getTime(),
+      smsOptIn: true,
+    });
+    expect(names()).toEqual(["meetings:book", "sms:requestOptin"]);
+    expect(mail).toHaveBeenCalledTimes(1);
+    expect(mail.mock.calls[0][0].cardUrl).toBe(`https://www.spectrumweb.co/meeting/${CARD_TOKEN}#k=${EMAIL_KEY}`);
+  });
+
+  it.each(["urlencoded", "multipart"])("keeps native %s fields, duplicate last-wins and checked SMS consent", async (encoding) => {
+    const form = new FormData();
+    form.append("name", "first value");
+    form.append("name", "Priya café 😀");
+    form.append("email", "Priya@Example.COM");
+    form.append("phone", base.phone);
+    form.append("mode", "now");
+    form.append("consent", "on");
+    form.append("smsOptIn", "false");
+    form.append("smsOptIn", "on");
+    let req: Request;
+    if (encoding === "multipart") {
+      form.append("company", new Blob([new Uint8Array([0, 255, 128])]), "binary.dat");
+      req = new Request("https://www.spectrumweb.co/api/meetings", { method: "POST", body: form });
+    } else {
+      const params = new URLSearchParams();
+      for (const [key, value] of form) params.append(key, String(value));
+      req = new Request("https://www.spectrumweb.co/api/meetings", { method: "POST", body: params });
+    }
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, status: "requested" });
+    const args = call.mock.calls.find(([, name]) => name === "meetings:book")?.[2];
+    expect(args).toMatchObject({ name: "Priya café 😀", email: "priya@example.com", smsOptIn: true });
+    expect(args).not.toHaveProperty("company");
+    expect(names()).toEqual(["meetings:book", "sms:requestOptin"]);
+    expect(mail).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["urlencoded", "multipart"])("rejects oversized native %s before field truncation, availability or SMS", async (encoding) => {
+    const fields = { ...base, smsOptIn: "on", notes: "x".repeat(limit) };
+    let req: Request;
+    if (encoding === "multipart") {
+      const form = new FormData();
+      for (const [key, value] of Object.entries(fields)) form.append(key, value);
+      // Finish native multipart serialization before exercising server-side cancellation.
+      const encoded = new Response(form);
+      const bytes = await encoded.arrayBuffer();
+      req = new Request("https://www.spectrumweb.co/api/meetings", {
+        method: "POST", headers: encoded.headers, body: bytes,
+      });
+    } else {
+      req = new Request("https://www.spectrumweb.co/api/meetings", {
+        method: "POST", body: new URLSearchParams(fields),
+      });
+    }
+    const res = await POST(req);
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
+    expectNoBookingWork();
+  });
+
+  it("keeps malformed native multipart at 400 before booking work", async () => {
+    const res = await POST(raw("not multipart", { "content-type": "multipart/form-data; boundary=missing" }));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
+    expectNoBookingWork();
+  });
+
+  it("keeps a valid record with missing consent at 422 before availability or side effects", async () => {
+    const res = await POST(request({ ...base, consent: "" }));
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
+    expectNoBookingWork();
+  });
+
+  it("keeps a small honeypot response indistinguishable from pending with no work", async () => {
+    const res = await POST(request({ ...scheduled, website: "bot.example" }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, message: booking.states.pending });
+    expectNoBookingWork();
+  });
+
+  it.each([
+    { reason: "slot_taken", status: 409 },
+    { reason: "rate_limited", status: 429 },
+    { reason: "busy", status: 503 },
+  ])("preserves the $reason domain refusal and suppresses mail and SMS", async ({ reason, status: code }) => {
+    call.mockResolvedValueOnce({ ok: false, reason });
+    const res = await POST(request({ ...base, smsOptIn: true }));
+    expect(res.status).toBe(code);
+    expect(await res.json()).toMatchObject({ ok: false, reason });
+    expect(names()).toEqual(["meetings:book"]);
+    expect(mail).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/meetings canonical invitations (AC-2/AC-3)", () => {
+  it.each([
+    { configured: undefined, expected: new URL(site.url).origin },
+    { configured: "   ", expected: new URL(site.url).origin },
+    { configured: " https://bookings.example.test/nested?campaign=one#fragment ", expected: "https://bookings.example.test" },
+  ])("uses configured canonical authority $configured instead of request or forwarded authority", async ({ configured, expected }) => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", configured);
+    const start = new Date("2026-10-12T00:00:00.000Z");
+    slots.mockResolvedValueOnce([start]);
+    const res = await POST(new Request("https://attacker.example/api/meetings", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        host: "host.attacker.example",
+        origin: "https://origin.attacker.example",
+        "x-forwarded-host": "forwarded.attacker.example",
+        "x-forwarded-proto": "http",
+      },
+      body: JSON.stringify({ ...base, mode: "scheduled", starts_at: start.toISOString() }),
+    }));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    const cardUrl = `${expected}/meeting/${CARD_TOKEN}`;
+    expect(body).toMatchObject({ ok: true, cardUrl });
+    expect(JSON.stringify(body)).not.toContain(EMAIL_KEY);
+    expect(call.mock.calls.find(([, name]) => name === "meetings:book")?.[2]).toMatchObject({ siteUrl: expected });
+    expect(mail).toHaveBeenCalledTimes(1);
+    const [visitor, owner] = mail.mock.calls[0];
+    expect(visitor.cardUrl).toBe(`${cardUrl}#k=${EMAIL_KEY}`);
+    const ics = visitor.ics?.content.replace(/\r\n /g, "");
+    expect(ics).toContain(`URL:${cardUrl}\r\n`);
+    expect(ics).toContain(`LOCATION:${cardUrl}\r\n`);
+    expect(ics).not.toContain(EMAIL_KEY);
+    expect(JSON.stringify(owner)).not.toContain(EMAIL_KEY);
+    expect(JSON.stringify([body, call.mock.calls, mail.mock.calls])).not.toContain("attacker.example");
   });
 });
