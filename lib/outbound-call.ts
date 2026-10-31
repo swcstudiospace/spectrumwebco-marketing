@@ -159,13 +159,14 @@ export function e164(au: string) {
   return au.startsWith("+") ? au : `+${au}`;
 }
 
-export function sipUri(fromE164: string, meetingId: string) {
-  return `sip:${fromE164}@${XAI_SIP_HOST};transport=tls?X-Meeting-Id=${encodeURIComponent(meetingId)}`;
+export function sipUri(fromE164: string, meetingId: string, claimId?: string) {
+  return `sip:${fromE164}@${XAI_SIP_HOST};transport=tls?X-Meeting-Id=${encodeURIComponent(meetingId)}${claimId === undefined ? "" : `&X-Outbound-Claim-Id=${encodeURIComponent(claimId)}`}`;
 }
 
-export function twimlUrl(meetingId: string, origin = site.url) {
+export function twimlUrl(meetingId: string, origin = site.url, claimId?: string) {
   const url = new URL("/api/voice/twiml", origin);
   url.searchParams.set("meeting", meetingId);
+  if (claimId !== undefined) url.searchParams.set("claim", claimId);
   return url.toString();
 }
 
@@ -173,8 +174,8 @@ export function callsUrl(accountSid: string) {
   return twilioMessagesUrl(accountSid).replace(/Messages\.json$/, "Calls.json");
 }
 
-export function outboundTwiml(fromE164: string, meetingId: string) {
-  const target = xmlText(sipUri(fromE164, meetingId));
+export function outboundTwiml(fromE164: string, meetingId: string, claimId?: string) {
+  const target = xmlText(sipUri(fromE164, meetingId, claimId));
   return `<?xml version="1.0" encoding="UTF-8"?><Response><Dial answerOnBridge="true" timeout="25"><Sip>${target}</Sip></Dial></Response>`;
 }
 
@@ -192,12 +193,21 @@ function sipHeaderItem(item: unknown) {
   }];
 }
 
-export function incomingCall(body: unknown): { callId: string; meetingId: string } | null {
+export function incomingCall(body: unknown): { callId: string; meetingId: string; claimId?: string } | null {
   if (!body || typeof body !== "object" || !("data" in body)) return null;
   const data = body.data;
-  if (!data || typeof data !== "object" || !("call_id" in data) || typeof data.call_id !== "string" || !data.call_id) return null;
+  if (!data || typeof data !== "object" || !("call_id" in data) || typeof data.call_id !== "string" || !data.call_id.trim()) return null;
   const headers = "sip_headers" in data && Array.isArray(data.sip_headers) ? data.sip_headers.flatMap(sipHeaderItem) : undefined;
-  return { callId: data.call_id, meetingId: sipHeader(headers, "X-Meeting-Id") };
+  for (const name of ["X-Meeting-Id", "X-Outbound-Claim-Id"]) {
+    const value = sipHeader(headers, name);
+    // Keep provider strings exact: SIP query encoding was already decoded by
+    // the provider. Present malformed or conflicting metadata is not legacy.
+    if (headers?.some((header) => header.name?.toLowerCase() === name.toLowerCase() &&
+        (typeof header.value !== "string" || !header.value.trim() || header.value !== value))) return null;
+  }
+  const meetingId = sipHeader(headers, "X-Meeting-Id");
+  const claimId = sipHeader(headers, "X-Outbound-Claim-Id");
+  return claimId ? { callId: data.call_id, meetingId, claimId } : { callId: data.call_id, meetingId };
 }
 
 export function phoneInstructions(name: string, topic: string) {
@@ -309,7 +319,7 @@ export async function applyPhoneTool(
   return said("I can't do that from this call. Ove confirms it in writing.");
 }
 
-export async function placeOutboundCall(to: string, meetingId: string, config: SmsConfig, origin = site.url, runtimeConfig?: RuntimeConfig) {
+export async function placeOutboundCall(to: string, meetingId: string, config: SmsConfig, origin = site.url, runtimeConfig?: RuntimeConfig, claimId?: string) {
   const sm = new OutboundCallerStateMachine(runtimeConfig);
   // workflow step 1: init confirm heavy provider (enforce)
   sm.transition("CONNECTING", { step: "INIT_CONFIRM_HEAVY_PROVIDER", hop: "dial_init", meetingId });
@@ -328,12 +338,12 @@ export async function placeOutboundCall(to: string, meetingId: string, config: S
         "content-type": "application/x-www-form-urlencoded",
         accept: "application/json",
       },
-      body: new URLSearchParams({ To: toNumber, From: fromNumber, Url: twimlUrl(meetingId, origin), Method: "POST" }).toString(),
+      body: new URLSearchParams({ To: toNumber, From: fromNumber, Url: twimlUrl(meetingId, origin, claimId), Method: "POST" }).toString(),
       signal: AbortSignal.timeout(4500),
     });
     const data: unknown = await res.json().catch(() => ({}));
     const sid = stringField(data, "sid");
-    if (res.ok && sid) {
+    if (res.ok && sid.trim()) {
       sm.transition("COMPLETED", { hop: "dial", id: sid });
       return { ok: true as const, id: sid };
     }

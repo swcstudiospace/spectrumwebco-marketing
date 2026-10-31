@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { outboundBlock, outboundStillOpen } from "@/convex/lib/outbound";
+import { providerStatus } from "./xai-auth";
 import {
   applyPhoneTool,
   callsUrl,
@@ -9,6 +10,7 @@ import {
   phoneInstructions,
   placeOutboundCall,
   runPhoneSession,
+  sipUri,
   twimlUrl,
   OutboundCallerStateMachine,
 } from "./outbound-call";
@@ -55,6 +57,85 @@ describe("outbound TwiML", () => {
       data: { call_id: "call-1", sip_headers: [{ name: "X-Meeting-Id", value: "k123" }] },
     })).toEqual({ callId: "call-1", meetingId: "k123" });
     expect(incomingCall({ data: {} })).toBeNull();
+  });
+});
+
+describe("CB10 outbound claim protocol", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("round-trips encoded meeting/claim through canonical URL and XML-escaped SIP metadata", () => {
+    const meetingId = 'meeting /雪?&"';
+    const claimId = "claim/+?&'雪";
+    const canonical = new URL(twimlUrl(meetingId, "https://canonical.test/path", claimId));
+    expect(canonical.origin).toBe("https://canonical.test");
+    expect(canonical.pathname).toBe("/api/voice/twiml");
+    expect([...canonical.searchParams]).toEqual([["meeting", meetingId], ["claim", claimId]]);
+    const sip = sipUri("+61412000000", meetingId, claimId);
+    const metadata = new URLSearchParams(sip.slice(sip.indexOf("?") + 1));
+    expect([...metadata]).toEqual([["X-Meeting-Id", meetingId], ["X-Outbound-Claim-Id", claimId]]);
+    const xml = outboundTwiml("+61412000000", meetingId, claimId);
+    expect(xml).toContain(`X-Meeting-Id=${encodeURIComponent(meetingId)}&amp;X-Outbound-Claim-Id=${encodeURIComponent(claimId).replace(/'/g, "&apos;")}`);
+    expect(xml).not.toContain("&X-Outbound-Claim-Id=");
+    expect(incomingCall({ data: { call_id: "xai-1", sip_headers: [...metadata].map(([name, value]) => ({ name, value })) } })).toEqual({ callId: "xai-1", meetingId, claimId });
+  });
+
+  it("preserves actual legacy URL/SIP/parser shapes when the claim is omitted", () => {
+    expect(twimlUrl("meeting /雪", "https://canonical.test")).toBe("https://canonical.test/api/voice/twiml?meeting=meeting+%2F%E9%9B%AA");
+    expect(sipUri("+61412000000", "legacy")).toBe("sip:+61412000000@sip.voice.x.ai;transport=tls?X-Meeting-Id=legacy");
+    expect(incomingCall({ data: { call_id: "xai-legacy", sip_headers: [{ name: "X-Meeting-Id", value: "legacy" }] } })).toEqual({ callId: "xai-legacy", meetingId: "legacy" });
+  });
+
+  it("reads case-insensitive same-value duplicate identities without inventing Twilio/xAI translation", () => {
+    expect(incomingCall({ data: { call_id: "xai-not-twilio", sip_headers: [
+      { name: "x-meeting-id", value: "m1" }, { name: "X-Meeting-Id", value: "m1" },
+      { name: "x-outbound-claim-id", value: "c1" }, { name: "X-Outbound-Claim-Id", value: "c1" },
+    ] } })).toEqual({ callId: "xai-not-twilio", meetingId: "m1", claimId: "c1" });
+  });
+
+  it.each([
+    { extra: [{ name: "X-Outbound-Claim-Id", value: "" }] },
+    { extra: [{ name: "X-Outbound-Claim-Id", value: "   " }] },
+    { extra: [{ name: "X-Outbound-Claim-Id", value: 7 }] },
+    { extra: [{ name: "X-Outbound-Claim-Id" }] },
+    { extra: [{ name: "X-Outbound-Claim-Id", value: "c1" }, { name: "x-outbound-claim-id", value: "c2" }] },
+    { extra: [{ name: "x-meeting-id", value: "different" }] },
+    { extra: [{ name: "X-Meeting-Id", value: " " }] },
+  ])("rejects invalid or conflicting present identity headers rather than dropping to legacy ($extra)", ({ extra }) => {
+    expect(incomingCall({ data: { call_id: "xai-1", sip_headers: [{ name: "X-Meeting-Id", value: "m1" }, ...extra] } })).toBeNull();
+  });
+
+  it("rejects whitespace-only xAI call IDs", () => {
+    expect(incomingCall({ data: { call_id: "  ", sip_headers: [{ name: "X-Meeting-Id", value: "m1" }] } })).toBeNull();
+  });
+
+  it("places one provider request with claim in its real Twilio form URL as the sixth argument", async () => {
+    const fetcher = vi.fn().mockResolvedValue(Response.json({ sid: "CA-with-claim" }));
+    vi.stubGlobal("fetch", fetcher);
+    expect(await placeOutboundCall("61412345678", "m /雪", CONFIG, "https://canonical.test", undefined, "c/+雪")).toEqual({ ok: true, id: "CA-with-claim" });
+    expect(fetcher).toHaveBeenCalledOnce();
+    const [url, request] = fetcher.mock.calls[0]!;
+    expect(url).toBe("https://api.twilio.com/2010-04-01/Accounts/ACtest/Calls.json");
+    expect(request).toMatchObject({ method: "POST", headers: { authorization: `Basic ${btoa("ACtest:api-pass")}`, "content-type": "application/x-www-form-urlencoded", accept: "application/json" } });
+    const form = new URLSearchParams(String(request.body));
+    expect([...form]).toEqual([["To", "+61412345678"], ["From", "+61412000000"], ["Url", "https://canonical.test/api/voice/twiml?meeting=m+%2F%E9%9B%AA&claim=c%2F%2B%E9%9B%AA"], ["Method", "POST"]]);
+  });
+
+  it.each([{}, { sid: "" }, { sid: "   " }, { sid: 42 }])("keeps nominal 2xx without a usable SID ambiguous (%j)", async (body) => {
+    const fetcher = vi.fn().mockResolvedValue(Response.json(body, { status: 201 }));
+    vi.stubGlobal("fetch", fetcher);
+    expect(await placeOutboundCall("61412345678", "m1", CONFIG)).toMatchObject({ ok: false, status: 201 });
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
+
+  it("keeps malformed successful provider JSON as an ambiguous 2xx result", async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response("not-json", { status: 200 }));
+    vi.stubGlobal("fetch", fetcher);
+    expect(await placeOutboundCall("61412345678", "m1", CONFIG)).toMatchObject({ ok: false, status: 200 });
+    expect(fetcher).toHaveBeenCalledOnce();
   });
 });
 
@@ -246,11 +327,20 @@ describe("outbound-caller-state-machine (SPE-16280 n2 states, SPE-16281 n4)", ()
     expect(sm.current).toBe("ERROR");
   });
 
-  it("placeOutboundCall and run use sm (states reachable)", async () => {
+  it("preserves the fifth RuntimeConfig provider override without adding a claim to legacy calls", async () => {
+    vi.stubEnv("XAI_SUPER_HEAVY", "not-heavy");
+    vi.spyOn(Date, "now").mockReturnValue(1_906_000_000_000);
     const fetcher = vi.fn().mockResolvedValue(Response.json({ sid: "CA-sm" }));
     vi.stubGlobal("fetch", fetcher);
-    const placed = await placeOutboundCall("61412345678", "k-sm", CONFIG, "https://example.com", { useHeavyProvider: true });
-    expect(placed.ok).toBe(true);
-    // note: sm logs internal, reach via run in other tests
+    try {
+      expect(await placeOutboundCall("61412345678", "k-sm", CONFIG, "https://example.com", { useHeavyProvider: true })).toEqual({ ok: true, id: "CA-sm" });
+      expect(providerStatus().lastValidated).toBe(1_906_000_000_000);
+      const form = new URLSearchParams(String(fetcher.mock.calls[0]?.[1]?.body));
+      expect(form.get("Url")).toBe("https://example.com/api/voice/twiml?meeting=k-sm");
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+      vi.restoreAllMocks();
+    }
   });
 });

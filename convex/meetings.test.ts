@@ -81,7 +81,7 @@ const saveRoom = makeFunctionReference<"mutation", Record<string, unknown>, null
 const releaseRoom = makeFunctionReference<"mutation", Record<string, unknown>, null>("room:releaseRoom");
 const roomInfo = makeFunctionReference<"query", { token: string }, Record<string, unknown> | null>("room:roomInfo");
 const buildPlanForToken = makeFunctionReference<"query", { token: string }, Record<string, unknown> | null>("meetings:buildPlanForToken");
-const finishOutbound = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean }>("voice:finishOutbound");
+const finishOutbound = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; reason?: string; claimId?: string; duplicate?: boolean }>("voice:finishOutbound");
 const schedulePlanSms = makeFunctionReference<
   "mutation",
   Record<string, unknown>,
@@ -2378,6 +2378,62 @@ describe("voice call end", () => {
     vi.advanceTimersByTime(10 * 3_600_000);
     await t.finishInProgressScheduledFunctions();
     expect(notifyBodies()).toEqual([]);
+  });
+
+  it("CB10 ends a unique legacy live call older than two hours and still schedules its completion", async () => {
+    vi.setSystemTime(new Date("2026-10-09T00:00:00Z"));
+    const { t, id } = await liveCall();
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const result = await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "ended" });
+    expect(result).toMatchObject({ ok: true, claimId: expect.any(String), duplicate: false });
+    vi.advanceTimersByTime(1);
+    await t.finishInProgressScheduledFunctions();
+    expect(notifyBodies()).toEqual([{ id, kind: "plan-sms" }]);
+    expect(await t.run((ctx) => ctx.db.query("outboundCalls").withIndex("by_meeting", (q) => q.eq("meetingId", id)).first())).toMatchObject({ status: "ended" });
+  });
+
+  it("CB10 schedules once for concurrent and later duplicate genuine meeting-only ends", async () => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const { t, id } = await liveCall();
+    const outcomes = await Promise.all(Array.from({ length: 3 }, () => t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "ended" })));
+    expect(outcomes.filter((result) => result.ok && result.duplicate === false)).toHaveLength(1);
+    expect(outcomes.filter((result) => result.duplicate === true)).toHaveLength(2);
+    const terminal = await t.run((ctx) => ctx.db.query("outboundCalls").withIndex("by_meeting", (q) => q.eq("meetingId", id)).first());
+    const scheduled = await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
+    expect(scheduled).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    await t.finishInProgressScheduledFunctions();
+    expect(notifyBodies()).toEqual([{ id, kind: "plan-sms" }]);
+    vi.setSystemTime(Date.now() + 60_000);
+    expect(await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "ended" })).toMatchObject({ ok: true, duplicate: true });
+    expect(await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "failed" })).toEqual({ ok: false, reason: "terminal" });
+    vi.advanceTimersByTime(1);
+    await t.finishInProgressScheduledFunctions();
+    expect(notifyBodies()).toEqual([{ id, kind: "plan-sms" }]);
+    expect(await t.run((ctx) => ctx.db.query("outboundCalls").withIndex("by_meeting", (q) => q.eq("meetingId", id)).first())).toEqual(terminal);
+  });
+
+  it.each(["terminal", "expired-live"] as const)("CB10 stale or ambiguous %s cleanup never schedules for the newer attempt", async (prior) => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const { t, id } = await liveCall();
+    const { oldId, nextId } = await t.run(async (ctx) => {
+      const old = (await ctx.db.query("outboundCalls").withIndex("by_meeting", (q) => q.eq("meetingId", id)).first())!;
+      await ctx.db.patch(old._id, { status: prior === "terminal" ? "ended" : "live", xaiCallId: "xai-A", callSid: "CA-A", updatedAt: Date.now() - 2 * HOUR });
+      await ctx.db.patch(id, { phoneCallId: "xai-A" });
+      const nextId = await ctx.db.insert("outboundCalls", { meetingId: id, phone: "0412345678", status: "dialing", createdAt: Date.now(), updatedAt: Date.now() });
+      return { oldId: old._id, nextId };
+    });
+    const before = await t.run(async (ctx) => ({ old: await ctx.db.get(oldId), next: await ctx.db.get(nextId), meeting: await ctx.db.get(id) }));
+    for (const identity of [{ claimId: oldId, xaiCallId: "xai-A" }, { xaiCallId: "xai-A" }, { callSid: "CA-A" }]) {
+      expect(await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "ended", ...identity })).toEqual({ ok: false, reason: "stale" });
+    }
+    expect(await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "ended" })).toEqual({ ok: false, reason: "ambiguous" });
+    expect(await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "ended", xaiCallId: "xai-unknown" })).toEqual({ ok: false, reason: "ambiguous" });
+    expect(await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).toEqual([]);
+    vi.advanceTimersByTime(1);
+    await t.finishInProgressScheduledFunctions();
+    expect(notifyBodies()).toEqual([]);
+    expect(await t.run(async (ctx) => ({ old: await ctx.db.get(oldId), next: await ctx.db.get(nextId), meeting: await ctx.db.get(id) }))).toEqual(before);
   });
 
   it("schedulePlanSms holds until 08:00 Sydney the same way call-end does", async () => {

@@ -25,19 +25,31 @@ export async function POST(request: Request) {
   const url = new URL(request.url);
   const meetingId = url.searchParams.get("meeting") ?? "";
   if (!meetingId) return hangup();
+  const claims = url.searchParams.getAll("claim");
+  if (claims.length > 1 || (claims.length === 1 && !claims[0].trim())) return unauthorised();
+  const claimId = claims[0];
   const bounded = await readBoundedText(request, 32 * 1024);
   if (!bounded.ok) return Response.json({ ok: false, reason: bounded.reason }, { status: 413 });
   const raw = bounded.text;
   const params = formParams(raw);
   const signature = request.headers.get("x-twilio-signature") ?? "";
-  const expected = twilioSignature(twimlUrl(meetingId), params, config.authToken);
+  const expected = twilioSignature(twimlUrl(meetingId, undefined, claimId), params, config.authToken);
   const actual = Buffer.from(signature);
   const wanted = Buffer.from(expected);
   if (actual.length !== wanted.length || !timingSafeEqual(actual, wanted)) return unauthorised();
   try {
-    await convexCall("mutation", "voice:markBridging", { secret: toolSecret(), meetingId });
+    const result = await convexCall<unknown>("mutation", "voice:markBridging", {
+      secret: toolSecret(),
+      meetingId,
+      ...(claimId === undefined ? {} : { claimId }),
+      ...(params.CallSid === undefined ? {} : { callSid: params.CallSid }),
+    });
+    if (!result || typeof result !== "object" || !("ok" in result) || result.ok !== true ||
+        !("bridge" in result) || result.bridge !== true ||
+        !("claimId" in result) || typeof result.claimId !== "string" || !result.claimId.trim() ||
+        (claimId !== undefined && result.claimId !== claimId)) return hangup();
+    return new Response(outboundTwiml(`+${config.sender}`, meetingId, result.claimId), { headers: { "content-type": "text/xml" } });
   } catch {
-    // The bridge still answers. A missed status write must not drop the call.
+    return hangup();
   }
-  return new Response(outboundTwiml(`+${config.sender}`, meetingId), { headers: { "content-type": "text/xml" } });
 }
