@@ -2041,7 +2041,7 @@ export const tools: {
       seo: {
         title: "Ultrathink: Planning for SI Coding Agents",
         description:
-          "Ultrathink rewrites each prompt into an XML spec, builds a graph of thought with parallel waves and asks up to four clarifying questions. AGPL-3.0-or-later.",
+          `Ultrathink rewrites each prompt into an XML spec, builds a graph of thought with parallel waves and asks up to four clarifying questions. ${repoSpdx(ultrathinkRepo)}.`,
       },
       faq: [
         {

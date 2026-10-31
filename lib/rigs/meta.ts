@@ -1,5 +1,6 @@
 import { AGENT } from "@/convex/lib/site";
 import type { RigName } from "@/lib/rigs/types";
+import { isPublicRepo, repoById, repoCount, repos } from "@/lib/repos";
 
 export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: number }> = {
   engine: { title: "SWC Engine", spec: ["27 units", "3 service rotors", "4 product bays", "1 collective"] },
@@ -8,7 +9,7 @@ export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: nu
   sorter: { title: "Talent Sorter", spec: ["1 hopper", "1 scanner", "5 shortlisted", "1 seat filled"], span: 1.7 },
   mast: { title: "Broadcast Mast", spec: ["4 formats", "2 proof feeds", "planned", "27 stories"] },
   carousel: { title: "Product Turret", spec: ["4 products", "1 spindle", "live", "built in-house"], span: 1.2 },
-  kanban: { title: "Delivery Board", spec: ["3 lanes", "1 merge gate", "30 agents", "1 substrate"], span: 1.9 },
+  kanban: { title: "Delivery Board", spec: ["3 lanes", "1 merge gate", `${repoCount(repoById("swarm"), "agents")} agents`, "1 substrate"], span: 1.9 },
   reels: { title: "Clip Machine", spec: ["2 reels", "1 cutter", "4 networks", "1 vault"], span: 1.9 },
   stadium: { title: "Lane Stadium", spec: ["12 lanes", "1 #1 seat", "+$5 raises", "verified links"], span: 1.35 },
   circuit: { title: "BI Circuit", spec: ["27 cars", "P1–P10", "Solana fuel", "race weekends"], span: 1.7 },
@@ -28,8 +29,8 @@ export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: nu
   reactor: { title: "Substrate Reactor", spec: ["5 shared layers", "sandboxed cells", "1 ledger ring", "MCP + ACP"], span: 1.1 },
   omega: { title: "Omega Prime", spec: ["1 seat", "behaviour ports", "Prime off", "skills · tools · prompts"], span: 1.2 },
   prism: { title: "Planning Prism", spec: ["1 prompt in", "XML spec", "graph of thought", "parallel waves"], span: 1.3 },
-  realm: { title: "Realm Sandbox", spec: ["1 enclosure", "6 tools", "fail-closed mode", "Linux"], span: 1.15 },
-  tools: { title: "Toolbench", spec: ["5 tools", "1 beacon", "4 public repos", "agent-ready"], span: 1.7 },
+  realm: { title: "Realm Sandbox", spec: ["1 enclosure", `${repoCount(repoById("realm"), "tools")} tools`, "fail-closed mode", "Linux"], span: 1.15 },
+  tools: { title: "Toolbench", spec: ["5 tools", "1 beacon", `${repos.filter(isPublicRepo).length} public repos`, "agent-ready"], span: 1.7 },
   wire: { title: "Newswire Tower", spec: ["3 split-flap drums", "SI · Tech · Web3", "1 uplink", "posted to X"], span: 1.15 },
   lens: { title: "Photo Desk", spec: ["1 press lens", "6 iris blades", "3 prints drying", "photos from X"], span: 1.2 },
   paper: { title: "Edition Stack", spec: ["8 folded sheets", "3 desk tabs", "1 masthead", "cited stories"], span: 1.2 },

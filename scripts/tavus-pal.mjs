@@ -3,11 +3,10 @@ import { fileURLToPath } from "node:url";
 import { tsImport } from "tsx/esm/api";
 
 const load = (path) => tsImport(path, import.meta.url);
-const [{ AGENT, AGENT_SURNAME, BRAND, FOUNDER, FOUNDER_ROLE }, content, { repoById, repoUrl }, recapModule, { siteKey }, { BUILD_PLANS }, { attachedSkills, diffPal, hasDrift }, { documentSlug }, { formatChapterDocuments }] =
+const [{ AGENT, AGENT_SURNAME, BRAND, FOUNDER, FOUNDER_ROLE }, content, recapModule, { siteKey }, { BUILD_PLANS }, { attachedSkills, diffPal, hasDrift }, { documentSlug }, { formatChapterDocuments }] =
   await Promise.all([
     load("../convex/lib/site.ts"),
     load("../lib/content.ts"),
-    load("../lib/repos.ts"),
     load("../convex/lib/recap.ts"),
     load("../lib/tavus.ts"),
     load("../lib/ming-plans.ts"),
@@ -121,12 +120,6 @@ const sentences = (text, count) =>
     .slice(0, count)
     .join(" ");
 const domain = spoken(site.url);
-
-// A private repository has no public URL, so the registry returns null and the PAL never speaks an address for it.
-const toolCode = (tool) => {
-  const url = repoUrl(repoById(tool.repoId));
-  return url ? `Code: ${spoken(url)}.` : "Not public yet.";
-};
 
 function knowledge() {
   const lines = [

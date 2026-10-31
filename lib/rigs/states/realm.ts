@@ -1,5 +1,6 @@
 import { st, type StateTable } from "@/lib/rigs/states/util";
 import type { PartPose } from "@/lib/rigs/types";
+import { repoById, repoCount } from "@/lib/repos";
 
 export const REALM = {
   deck: 0.56,
@@ -42,6 +43,9 @@ const SLOT = [2];
 const OPEN = bars(ALL);
 const SHUT = bars([]);
 
+// The tool count comes from the registry; the label spells it out.
+const COUNT_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+
 export const realmStates: StateTable = {
   hero: st("Realm sandbox", [-22, -12, 23, 2.9], {
     formation: "realm:work",
@@ -77,7 +81,7 @@ export const realmStates: StateTable = {
     spin: { policy: 180 },
     labels: ["gate", "policy"],
   }),
-  s2: st("Six tools, one contract", [-50, -14, 19.5, 2.4], {
+  s2: st(`${COUNT_WORDS[repoCount(repoById("realm"), "tools")]} tools, one contract`, [-50, -14, 19.5, 2.4], {
     formation: "realm:keys",
     glow: 1.6,
     light: 10,
