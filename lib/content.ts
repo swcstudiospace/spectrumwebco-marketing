@@ -1893,7 +1893,7 @@ export const tools: {
         },
         {
           q: "Does Realm contain my agent by default?",
-          a: "No. Realm’s default policy mode is fail-closed: while the realm is not active, the Omp guard refuses host edit calls and the realm refuses Realm write calls, each with the code for the realm’s state. That is a guard, not containment of Omp’s own built-in tools. Under the fail-closed policy, every file mutation either lands inside the realm under policy or fails closed, and the user can see whether the realm is active or disconnected for the session. Advisory mode is an explicit opt-in: it warns and lets host edit calls through, and it lets a Realm write through with a warning while the daemon is reachable. With the daemon unreachable, a Realm write is refused.",
+          a: "No. Realm’s default policy mode is fail-closed: while the realm is not active, the policy refuses host edit and Realm write calls, each with the code for the realm’s state. That is a guard, not containment of Omp’s own built-in tools. Under the fail-closed policy, every file mutation either lands inside the realm under policy or fails closed, and the user can see whether the realm is active or disconnected for the session. Advisory mode is an explicit opt-in: it warns and lets host edit calls through, and it lets a Realm write through with a warning while the daemon is reachable. With the daemon unreachable, a Realm write is refused.",
         },
         {
           q: "Can I run Realm today?",
@@ -1938,7 +1938,7 @@ export const tools: {
         {
           eyebrow: "The guarantee",
           title: "A fail-closed guard by default.",
-          body: "The default policy mode is fail-closed. While the realm is not active, the Omp guard refuses host edit calls and the realm refuses Realm write calls, each with the code for its state: REALM_UNBOUND when no workspace is bound, REALM_STOPPING while stopping, and REALM_NOT_ACTIVE while connecting, degraded or in error. The user can see whether the realm is active or disconnected for the session. That is a guard, not containment: it does not contain Omp’s own built-in tools, and the live check for that is still pending. An explicit advisory mode in the policy file warns and lets host edit calls through, and lets Realm writes through with a warning while the daemon is reachable. With the daemon unreachable, a Realm write is refused with REALM_NOT_ACTIVE.",
+          body: "The default policy mode is fail-closed. While the realm is not active, the policy refuses host edit and Realm write calls, each with the code for its state: REALM_UNBOUND when no workspace is bound, REALM_STOPPING while stopping, and REALM_NOT_ACTIVE while connecting, degraded or in error. The user can see whether the realm is active or disconnected for the session. That is a guard, not containment: it does not contain Omp’s own built-in tools, and the live check for that is still pending. An explicit advisory mode in the policy file warns and lets host edit calls through, and lets Realm writes through with a warning while the daemon is reachable. With the daemon unreachable, a Realm write is refused with REALM_NOT_ACTIVE.",
           points: ["Fail-closed is the default", "Advisory is an explicit opt-in: warns, and Realm writes are refused when the daemon is unreachable", "Visible realm active or disconnected state"],
         },
         {
