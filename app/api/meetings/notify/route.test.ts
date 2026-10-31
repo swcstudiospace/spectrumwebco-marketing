@@ -44,6 +44,12 @@ function request(body: unknown, key = siteKey("notify")) {
   });
 }
 
+function expectNoSends() {
+  for (const send of [attendeePdf, planText, optinText, recap, voiceRecap, inviteText, vi.mocked(mailMeetingIssue)]) {
+    expect(send).not.toHaveBeenCalled();
+  }
+}
+
 beforeEach(() => {
   vi.stubEnv("SITE_SERVER_SECRET", "notify-test-secret");
   get.mockReset();
@@ -60,6 +66,149 @@ beforeEach(() => {
   inviteText.mockResolvedValue(undefined);
   recap.mockResolvedValue(true);
   voiceRecap.mockResolvedValue(true);
+});
+
+describe("POST /api/meetings/notify request boundary", () => {
+  it.each([
+    ["null", null],
+    ["array", [{ id: "m1", kind: "recap" }]],
+    ["string", "m1"],
+    ["number", 1],
+    ["boolean", true],
+    ["missing id", { kind: "recap" }],
+    ["empty id", { id: "", kind: "recap" }],
+    ["blank id", { id: " \t\n", kind: "recap" }],
+    ["null id", { id: null, kind: "recap" }],
+    ["numeric id", { id: 1, kind: "recap" }],
+    ["boolean id", { id: true, kind: "recap" }],
+    ["object id", { id: { value: "m1" }, kind: "recap" }],
+    ["array id", { id: ["m1"], kind: "recap" }],
+    ["missing kind", { id: "m1" }],
+    ["null kind", { id: "m1", kind: null }],
+    ["numeric kind", { id: "m1", kind: 1 }],
+    ["object kind", { id: "m1", kind: { value: "recap" } }],
+    ["array kind", { id: "m1", kind: ["recap"] }],
+    ["unknown kind", { id: "m1", kind: "owner-recap" }],
+    ["removed kind", { id: "m1", kind: "confirmed" }],
+  ])("rejects %s before lookup or sends (AC-2)", async (_label, body) => {
+    const res = await POST(request(body));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ ok: false });
+    expect(get).not.toHaveBeenCalled();
+    expectNoSends();
+  });
+
+  it.each(["", "{", '{"id":"m1","kind":'])("keeps malformed JSON as a 400 before lookup or sends (AC-2): %s", async (body) => {
+    const req = new Request("https://www.spectrumweb.co/api/meetings/notify", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-site-key": siteKey("notify") },
+      body,
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ ok: false });
+    expect(get).not.toHaveBeenCalled();
+    expectNoSends();
+  });
+
+  it.each(["", "incorrect-key"])("checks the site key before consuming the body (AC-1): %s", async (key) => {
+    const req = request(null, key);
+    const res = await POST(req);
+    expect(res.status).toBe(401);
+    expect(req.bodyUsed).toBe(false);
+    expect(req.body?.locked).toBe(false);
+    expect(get).not.toHaveBeenCalled();
+    expectNoSends();
+  });
+
+  it.each([false, true])("authenticates before rejecting an oversized declared body (AC-1/AC-2): authenticated=%s", async (authenticated) => {
+    const req = request({ id: "m1", kind: "recap" }, authenticated ? siteKey("notify") : "incorrect-key");
+    req.headers.set("content-length", "1025");
+    const res = await POST(req);
+    expect(res.status).toBe(authenticated ? 413 : 401);
+    expect(req.bodyUsed).toBe(false);
+    expect(req.body?.locked).toBe(false);
+    expect(get).not.toHaveBeenCalled();
+    expectNoSends();
+  });
+
+  it("preserves JSON's UTF-8 BOM handling for valid requests (AC-1)", async () => {
+    const req = new Request("https://www.spectrumweb.co/api/meetings/notify", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-site-key": siteKey("notify") },
+      body: '\uFEFF{"id":"m1","kind":"recap"}',
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(get).toHaveBeenCalledWith("m1");
+    expect(recap).toHaveBeenCalledTimes(1);
+    expect(attendeePdf).toHaveBeenCalledTimes(1);
+  });
+
+  it("bounds an authenticated streamed body without trusting content-length (AC-2)", async () => {
+    const cancel = vi.fn();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(JSON.stringify({ id: "m1", kind: "recap", padding: "x".repeat(1024) })));
+      },
+      cancel,
+    });
+    const req = new Request("https://www.spectrumweb.co/api/meetings/notify", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-site-key": siteKey("notify") },
+      body,
+      duplex: "half",
+    } as RequestInit);
+    const res = await POST(req);
+    expect(res.status).toBe(413);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(get).not.toHaveBeenCalled();
+    expectNoSends();
+  });
+
+  it("returns 400 when reading the authenticated body fails (AC-2)", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.error(new Error("interrupted upload"));
+      },
+    });
+    const req = new Request("https://www.spectrumweb.co/api/meetings/notify", {
+      method: "POST",
+      headers: { "x-site-key": siteKey("notify") },
+      body,
+      duplex: "half",
+    } as RequestInit);
+    expect((await POST(req)).status).toBe(400);
+    expect(get).not.toHaveBeenCalled();
+    expectNoSends();
+  });
+
+  it("preserves a valid meeting id for lookup and returns 404 without sends (AC-1)", async () => {
+    get.mockResolvedValueOnce(null);
+    const res = await POST(request({ id: "missing", kind: "recap" }));
+    expect(res.status).toBe(404);
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(get).toHaveBeenCalledWith("missing");
+    expectNoSends();
+  });
+
+  it("keeps the owner recap idempotent while retrying the attendee PDF (AC-1)", async () => {
+    get.mockResolvedValueOnce({ ...meeting, recapSentAt: Date.now() });
+    const res = await POST(request({ id: "m1", kind: "recap" }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(get).toHaveBeenCalledWith("m1");
+    expect(recap).not.toHaveBeenCalled();
+    expect(attendeePdf).toHaveBeenCalledTimes(1);
+    expect(attendeePdf).toHaveBeenCalledWith(expect.objectContaining({ _id: "m1" }));
+    expect(planText).not.toHaveBeenCalled();
+    expect(optinText).not.toHaveBeenCalled();
+    expect(inviteText).not.toHaveBeenCalled();
+    expect(voiceRecap).not.toHaveBeenCalled();
+    expect(vi.mocked(mailMeetingIssue)).not.toHaveBeenCalled();
+  });
 });
 
 describe("POST /api/meetings/notify attendee kinds", () => {

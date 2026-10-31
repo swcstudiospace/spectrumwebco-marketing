@@ -1,3 +1,4 @@
+import { readBoundedText } from "@/lib/auth/core/body";
 import { site } from "@/lib/content";
 import { mailMeetingIssue } from "@/lib/mailers";
 import { getMeeting, sendAttendeePdf, sendInviteText, sendOptinText, sendPlanLinkText, sendRecap, sendVoiceRecap } from "@/lib/meetings";
@@ -6,11 +7,26 @@ import { sameKey, siteKey } from "@/lib/tavus";
 
 export const dynamic = "force-dynamic";
 
+// Notify requests carry only a meeting id and a notification kind.
+const MAX_BODY_BYTES = 1024;
+
 export async function POST(request: Request) {
   if (!sameKey(request.headers.get("x-site-key") ?? "", siteKey("notify"))) return new Response(null, { status: 401 });
-  const body = (await request.json().catch(() => ({}))) as { id?: string; kind?: string };
+  let json: unknown;
+  try {
+    const read = await readBoundedText(request, MAX_BODY_BYTES);
+    if (!read.ok) return Response.json({ ok: false }, { status: 413 });
+    json = JSON.parse(read.text.replace(/^\uFEFF/, ""));
+  } catch {
+    return Response.json({ ok: false }, { status: 400 });
+  }
+  if (!json || typeof json !== "object" || Array.isArray(json)) {
+    return Response.json({ ok: false }, { status: 400 });
+  }
+  const body = json as { id?: unknown; kind?: unknown };
   if (
-    !body.id ||
+    typeof body.id !== "string" ||
+    !body.id.trim() ||
     (body.kind !== "failed" &&
       body.kind !== "recap" &&
       body.kind !== "voice-recap" &&
