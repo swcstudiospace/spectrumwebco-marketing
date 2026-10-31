@@ -1,7 +1,7 @@
 import { lookupPlan } from "@/lib/ming-plans";
 import { twilioMessagesUrl, type SmsConfig } from "@/lib/sms";
 import { site } from "@/lib/content";
-import { voiceAgentInstructions, voiceAgentSession } from "@/lib/voice-agent";
+import { voiceAgentSession } from "@/lib/voice-agent";
 import { assertProvider, prepareProviderLock, sanitizeTTSInput, surfaceError, degradeFromError, isolateRuntimeCredentials } from "./xai-auth";
 
 export const XAI_SIP_HOST = "sip.voice.x.ai";
@@ -208,10 +208,6 @@ export function incomingCall(body: unknown): { callId: string; meetingId: string
   const meetingId = sipHeader(headers, "X-Meeting-Id");
   const claimId = sipHeader(headers, "X-Outbound-Claim-Id");
   return claimId ? { callId: data.call_id, meetingId, claimId } : { callId: data.call_id, meetingId };
-}
-
-export function phoneInstructions(name: string, topic: string) {
-  return voiceAgentInstructions(name, topic);
 }
 
 export function phoneSession(name: string, topic: string, voice = PHONE_VOICE, collectionId = "", inferenceModel?: string) {
