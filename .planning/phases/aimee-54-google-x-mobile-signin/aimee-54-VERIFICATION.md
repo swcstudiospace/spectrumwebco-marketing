@@ -1,6 +1,6 @@
 ---
 phase: aimee-54-google-x-mobile-signin
-verified: 2026-10-29T06:00:00Z
+verified: 2026-10-31T12:55:24Z
 status: human_needed
 score: 7/7 must-haves verified
 covered_files:
@@ -31,19 +31,27 @@ covered_files:
   - lib/supabase/server.test.ts
   - lib/supabase/server.ts
   - proxy.ts
-covered_digest: "v3:sha256:f1a70aabefb35fbc8760431f526024828d136811f7e2be43c2e99b3e818dbfd4"
+covered_digest: "v3:sha256:fb9a4e12ef445715e2342306301c98c3c163f916ebbb9f08fee2963a0454e08f"
 behavior_unverified: 0
 overrides_applied: 0
+re_verification:
+  previous_status: human_needed
+  previous_score: 7/7
+  previous_verified: 2026-10-29T06:00:00Z
+  reason: e2e/auth-oauth.spec.ts changed in 515c622 (intent test teardown); no covered production file changed since 4e1f2e0
+  gaps_closed: []
+  gaps_remaining: []
+  regressions: []
 ---
 
 # Phase 54: Google and X Mobile Sign-in Verification Report
 
 **Phase Goal:** Google and X sign-in work on a phone, including an old one: a server-started, same-tab PKCE redirect that needs no client JavaScript and never touches email, a callback that explains every failure, an in-app browser notice, recovery copy for app switching and the X login caveat, and an email-less X account that signs in and is labelled by its username (plan objective, AOA-01..AOA-06).
-**Verified:** 2026-10-29T06:00:00Z
+**Verified:** 2026-10-31T12:55:24Z
 **Status:** human_needed
-**Re-verification:** No — initial verification
+**Re-verification:** Yes — stale-record refresh (see the paragraph below)
 
-No SUMMARY.md claim is trusted. Every truth below cites file:line evidence read in this run. I re-ran the phase's own vitest files (9 files, 85 tests, all passed). Everything else is "orchestrator-observed" from `/tmp/swc-auth/final-evidence.md` and was not run by me.
+No SUMMARY.md claim is trusted. This is a stale-record refresh: the 2026-10-29 record went stale because `e2e/auth-oauth.spec.ts` changed in 515c622. `git diff 4e1f2e0 HEAD` over the covered list touches that spec only, so the production truths below keep the file:line evidence from the 2026-10-29 run and are carried forward, not re-read. Per assignment, no vitest, Playwright, tsc, lint or build was run in this pass; the spec result comes from the recorded run-C log.
 
 **Scope of what the code proves.** The Gmail symptom ("opens Gmail, we send emails") is NOT reproduced and NOT proven. The code can only show that nothing on the Google or X path sends email or opens a mail client, and that the e2e records no `/auth/v1/otp` request. Whether the symptom is gone is decided on a real phone (Human Verification). X's mobile behaviour (a logged-out visitor gets x.com's 404 on the authorize page) is external to this code. All e2e specs run against a fake Supabase, not the live project.
 
@@ -113,9 +121,10 @@ No SUMMARY.md claim is trusted. Every truth below cites file:line evidence read 
 | No redirect-suppress flag | `rg -n "skipBrowserRedirect:\|skip_http_redirect" app lib components` excluding tests (run by this verifier) | no output | ✓ PASS |
 | Docs carry no values | secret-pattern `rg` over `docs/auth/oauth.md` (run by this verifier) | no output; 10 section matches | ✓ PASS |
 | Auth e2e on final HEAD `ebcf534` | `npm run test:e2e` auth specs, serial, hermetic (orchestrator-observed) | 228 tests: 222 passed, 4 flaky (passed on retry, including Facebook-on-Android intent and "Show the keys anyway" at 390), 2 failed under CPU starvation from the orchestrator's own control runs: `auth-oauth` "Back from the provider resets the keys..." at 390x844 and an `auth-phone` clock test; both passed in isolation on the same HEAD at `nice -n -10` | ✓ PASS (orchestrator-observed, with those two re-runs) |
+| auth-oauth.spec.ts, full spec, on HEAD dea6f92 plus 14 overlaid working-tree files (spec content = 515c622 per evidence record run-C) | `nice -n 10 npx playwright test e2e/auth-oauth.spec.ts --workers=1 --retries=2` (orchestrator-observed; log read in this pass: `/tmp/swc-auth/oauth-full.log`) | 58 passed, 0 failed, no `✘` or retry lines, rc=0; covers both 390x844 and desktop projects including the first-request Google and X authorize checks, no-JS, Back/bfcache, return errors, in-app notice and the Open in Chrome intent | ✓ PASS (orchestrator-observed; the overlay snapshot was deleted, so spec bytes rest on the evidence record, not a re-diff) |
 | CI parity on `ebcf534` | `npm ci`, lint, typegen + tsc, build (orchestrator-observed) | ok; `npm test` default 5 s timeout: 30 unrelated heavy tests timed out under load 55 (none in an auth file); with `--testTimeout=120000`: 177 files, 2957 tests all passed | ✓ PASS (the default-timeout run is NOT a pass) |
 
-Step 7b constraints honoured: I started no servers, ran no Playwright, no builds, and wrote only this file.
+Step 7b constraints honoured in this pass: no servers started, no test runners, builds or installs; only `gsd-tools query verification.fingerprint` and read-only git were run.
 
 ### Requirements Coverage
 
@@ -145,7 +154,7 @@ No orphaned requirements: `.planning/REQUIREMENTS.md` maps AOA-01..06 (lines 155
 
 Every automated check passes. These cannot be settled from code, and the Gmail and X mobile symptoms stay hypotheses until they are run (`docs/auth/oauth.md:128-141` has the blank result table; record device, OS, browser, result, date):
 
-1. **The Gmail symptom.** On an old Android and an old iPhone logged in to Gmail with the Gmail app installed, tap Google with and without a 2-step "Google prompt" and finish approval in the Gmail app. Confirm no email is sent and the visitor lands signed in. Also open the login link from inside Gmail and tap Google (Gmail's own tab is not detectable as an in-app browser). This is the check that decides the owner's report; the code can only show that its own path sends no email.
+1. **The Gmail symptom.** On an old Android and an old iPhone logged in to Gmail with the Gmail app installed, tap Google with and without a 2-step "Google prompt" and finish approval in the Gmail app. Confirm no email is sent and the visitor lands signed in. Also open the login link from inside Gmail and tap Google (Gmail's own tab is not detectable as an in-app browser). This is the check that decides the owner's report; the code can only show that its own path sends no email. The Gmail root cause is **not proven**: it has not been reproduced, and this item cannot be closed from code.
 2. **X on a phone.** X logged out of x.com in the phone browser (x.com answers a "page doesn't exist" 404, which is X's behaviour and cannot be fixed or even observed here), then log in at x.com and retry from the hint. On Android with the X app installed, check whether the app takes over the authorize link ([INFERENCE], untested). The "Something went wrong after consent" report to X (2026-10) is also external.
 3. **Instagram and Facebook in-app browsers on a real phone.** The notice shows, Copy link and `Open in Chrome` behave, email, text and wallet stay usable (e2e covers a spoofed user agent only).
 4. **An X account with no confirmed email** signs in against the live project and `/account` shows its `@handle` (the live `external_x_email_optional` was read as true on 2026-10-28; GoTrue's no-link behaviour for an unconfirmed X email is from source reading only, owner-checklist item 15).
@@ -160,6 +169,7 @@ No code gaps. All 7 truths for AOA-01..06 are delivered in the tree at HEAD (fin
 Caveats stated exactly:
 
 - The Gmail symptom is **not reproduced and not proven fixed**. The code proves only: no `mailto`, no email send, no `signInWithOtp` or `emailRedirectTo` on the Google or X path, and the e2e asserts no `/auth/v1/otp` request in any test of the spec.
+- Re-verification 2026-10-31: the only covered file changed since 2026-10-29 is `e2e/auth-oauth.spec.ts` (515c622, intent test wrapped in `try/finally` with `unrouteAll`). Its 58 tests passed in run-C. The Gmail takeover remains unreproduced and its root cause is not proven by this code.
 - The callback's session fallback is **limited to duplicate-delivery codes** (`flow_state_not_found`, `pkce_code_verifier_not_found`, `5b4fa93`); the serverSupabase cache-header copy, the proxy no-store (`da4e80c`) and the in-app notice are in place as read above.
 - The e2e specs run against a **fake Supabase**; the relay (phase 55) and everything else live was a one-off; none of that is this phase's claim.
 - On the final HEAD the orchestrator saw two spec failures under CPU starvation, one of them in this phase's spec ("Back from the provider resets the keys..." at 390x844); it passed in isolation on the same HEAD. Four tests across the auth specs, two of them in this spec, were flaky and passed on retry.
@@ -167,5 +177,5 @@ Caveats stated exactly:
 
 ---
 
-_Verified: 2026-10-29T06:00:00Z_
+_Verified: 2026-10-31T12:55:24Z_
 _Verifier: Claude (gsd-verifier)_
