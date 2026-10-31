@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { readBoundedText } from "@/lib/auth/core/body";
 import { convexCall } from "@/lib/convex/server";
 import { sendPlanLinkText, type Meeting } from "@/lib/meetings";
 import { applyPhoneTool, incomingCall, phoneSession, runPhoneSession, workflowStepsOrchestrator } from "@/lib/outbound-call";
@@ -17,7 +18,9 @@ function isMeeting(value: unknown): value is Meeting {
 }
 
 export async function POST(request: Request) {
-  const body = await request.text();
+  const bounded = await readBoundedText(request, 64 * 1024);
+  if (!bounded.ok) return Response.json({ ok: false, reason: bounded.reason }, { status: 413 });
+  const body = bounded.text;
   const verdict = verifyWebhook(body, request.headers, process.env.XAI_SIP_WEBHOOK_SECRET);
   if (verdict !== "ok") {
     console.error("outbound voice rejected", { reason: verdict });

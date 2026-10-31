@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { readBoundedText } from "@/lib/auth/core/body";
 import { convexCall } from "@/lib/convex/server";
 import { outboundTwiml, twimlUrl } from "@/lib/outbound-call";
 import { smsConfig, twilioSignature } from "@/lib/sms";
@@ -24,7 +25,9 @@ export async function POST(request: Request) {
   const url = new URL(request.url);
   const meetingId = url.searchParams.get("meeting") ?? "";
   if (!meetingId) return hangup();
-  const raw = await request.text();
+  const bounded = await readBoundedText(request, 32 * 1024);
+  if (!bounded.ok) return Response.json({ ok: false, reason: bounded.reason }, { status: 413 });
+  const raw = bounded.text;
   const params = formParams(raw);
   const signature = request.headers.get("x-twilio-signature") ?? "";
   const expected = twilioSignature(twimlUrl(meetingId), params, config.authToken);
