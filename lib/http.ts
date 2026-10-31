@@ -1,5 +1,6 @@
 import { safeReturnPath } from "@/lib/login-entry";
 import { site } from "@/lib/content";
+import { readBoundedBytes } from "@/lib/auth/core/body";
 
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const PHONE = /^\+?[0-9()\s-]{6,24}$/;
@@ -8,14 +9,49 @@ export function text(value: unknown, max: number) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
-export async function readBody(request: Request) {
-  const type = request.headers.get("content-type") ?? "";
-  if (type.includes("application/json")) return (await request.json()) as Record<string, unknown>;
-  return Object.fromEntries((await request.formData()).entries()) as Record<string, unknown>;
+export class BodyError extends Error {
+  readonly status: 400 | 413;
+
+  constructor(readonly reason: "invalid_body" | "too_large") {
+    super(reason === "too_large" ? "Request body too large" : "Invalid request body");
+    this.name = "BodyError";
+    this.status = reason === "too_large" ? 413 : 400;
+  }
+}
+
+export async function readBody(request: Request, maxBytes = 65536): Promise<Record<string, unknown>> {
+  try {
+    const bounded = await readBoundedBytes(request, maxBytes);
+    if (!bounded.ok) throw new BodyError("too_large");
+    const type = request.headers.get("content-type") ?? "";
+    const body = new Response(bounded.bytes, { headers: { "content-type": type } });
+    if (type.includes("application/json")) {
+      const value: unknown = await body.json();
+      if (value === null || typeof value !== "object" || Array.isArray(value)) throw new BodyError("invalid_body");
+      return value as Record<string, unknown>;
+    }
+    return Object.fromEntries((await body.formData()).entries());
+  } catch (error) {
+    if (error instanceof BodyError) throw error;
+    throw new BodyError("invalid_body");
+  }
 }
 
 export function origin(request: Request) {
   return process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin || site.url;
+}
+
+// Public emitted/stored URLs never derive authority from an incoming request.
+// Cookie-bound browser redirects deliberately keep using origin(request).
+export function canonicalOrigin() {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim() || site.url;
+  try {
+    const url = new URL(configured);
+    if (url.protocol === "http:" || url.protocol === "https:") return url.origin;
+  } catch {
+    // Invalid configuration is not permission to trust a request authority.
+  }
+  throw new Error("Invalid NEXT_PUBLIC_SITE_URL: expected an absolute HTTP(S) URL");
 }
 
 export function reply(body: Record<string, unknown>, status = 200) {
