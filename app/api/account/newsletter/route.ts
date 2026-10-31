@@ -1,5 +1,5 @@
 import { account, newsletterPage } from "@/lib/content";
-import { origin, readBody, reply, text } from "@/lib/http";
+import { BodyError, canonicalOrigin, readBody, reply, text } from "@/lib/http";
 import { lookup, subscribe, unsubscribe } from "@/lib/newsletter";
 import { dbReady } from "@/lib/supabase/rpc";
 import { serverSupabase } from "@/lib/supabase/server";
@@ -14,8 +14,8 @@ export async function POST(request: Request) {
   let body: Record<string, unknown>;
   try {
     body = await readBody(request);
-  } catch {
-    return reply({ ok: false, message: newsletterPage.states.failed }, 400);
+  } catch (error) {
+    return reply({ ok: false, message: newsletterPage.states.failed }, error instanceof BodyError ? error.status : 400);
   }
   try {
     if (text(body.action, 20) === "unsubscribe") {
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
       await supabase.from("site_profiles").update({ newsletter: false, updated_at: new Date().toISOString() }).eq("id", user.id);
       return reply({ ok: true, message: newsletterPage.states.unsubscribed, redirect: "/account#newsletter" });
     }
-    const status = await subscribe(user.email, "account", origin(request));
+    const status = await subscribe(user.email, "account", canonicalOrigin());
     await supabase.from("site_profiles").update({ newsletter: true, updated_at: new Date().toISOString() }).eq("id", user.id);
     return reply({ ok: true, message: newsletterPage.states[status], redirect: "/account#newsletter" });
   } catch {
