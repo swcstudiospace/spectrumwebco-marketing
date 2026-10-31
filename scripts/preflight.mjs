@@ -5,7 +5,14 @@
 // Convex deploy key so it cannot deploy. Never run from vitest: the gate
 // runs npm test itself.
 import { execFileSync, spawnSync } from "node:child_process";
-import { tsImport } from "tsx/esm/api";
+import { fileURLToPath } from "node:url";
+
+// Run the same dependency-free policy before loading tsx or preparing any child work.
+const runtime = spawnSync(process.execPath, [fileURLToPath(new URL("./build.mjs", import.meta.url)), "--check-runtime"], { stdio: "inherit" });
+if (runtime.error) console.error(`Runtime check failed: ${runtime.error.message}`);
+if (runtime.error || runtime.status !== 0) process.exit(runtime.status ?? 1);
+
+const { tsImport } = await import("tsx/esm/api");
 
 const { PROMPT_TOKEN_LIMIT, offlineEnv, dryRunArgs, promptTokens, voiceDryRunArgs } = await tsImport("../lib/preflight.ts", import.meta.url);
 
