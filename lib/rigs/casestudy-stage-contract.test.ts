@@ -175,9 +175,8 @@ describe("case study rig", () => {
     expect(new Set(cubes).size).toBe(variants.length);
   });
 
-  it("rings the click ping on the deck and reaches every cube", () => {
+  it("reaches every cube", () => {
     for (const r of rigs) {
-      expect(r.surface).toBe(CASESTUDY.deck);
       r.shadow.geometry.computeBoundingSphere();
       expect(FIELD_RADIUS).toBeLessThanOrEqual((r.shadow.geometry.boundingSphere?.radius ?? 0) * 1.25);
     }

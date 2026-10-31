@@ -19,7 +19,7 @@ const ACCENT_MIX = 0.55;
 // ten pylons that rise as the reader goes, in the study's accent, with the 27 cubes on the study's
 // choreography. The accent tints the crystal, the violet trim and the cubes; the labels hang on the bays.
 export function buildCasestudyRig(variant?: RigVariant): Rig {
-  const k = createKit({ floor: 4.2, surface: CASESTUDY.deck, unitIdle: CASESTUDY_IDLE });
+  const k = createKit({ floor: 4.2, unitIdle: CASESTUDY_IDLE });
   const { m } = k;
   const tint = new Color(variant?.accent ?? ink.glow);
   const accent = k.glowMaterial(variant?.accent ?? ink.glow, 0.9);
