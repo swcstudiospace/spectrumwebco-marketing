@@ -1825,7 +1825,7 @@ export const tools: {
         },
         {
           q: "Does Agent Substrate sandbox SI coding agents?",
-          a: "Agent Substrate is described as four planes, runtime, memory, skills and ledger, and per-agent sandboxing is not one of its published claims. Work is claimed and dispatched through the ledger, which keeps parallel lanes independent and makes every result attributable to the agent that produced it. Sandboxed execution is the job of Realm, the agent sandbox component of the same GSD-Core USSR Stack. Realm is pre-release: its default fail-closed policy guards host edit and write calls while the realm is not active, but that is a guard, not containment of Omp’s own tools. Agent Substrate itself is private and in build, and early access is by request.",
+          a: "Agent Substrate is described as four planes, runtime, memory, skills and ledger, and per-agent sandboxing is not one of its published claims. Work is claimed and dispatched through the ledger, which keeps parallel lanes independent and makes every result attributable to the agent that produced it. Sandboxed execution is the job of Realm, the agent sandbox component of the same GSD-Core USSR Stack. Realm is pre-release: its default fail-closed policy guards host edit and Realm write calls while the realm is not active, but that is a guard, not containment of Omp’s own tools. Agent Substrate itself is private and in build, and early access is by request.",
         },
         {
           q: "What has shipped in Agent Substrate?",
@@ -1881,7 +1881,7 @@ export const tools: {
       name: "Realm",
       focus: "realm",
       repoId: "realm",
-      definition: `Realm, the home of AI Generated Code, is the agent sandbox of the GSD-Core USSR Stack. It runs an agent’s execution and file mutations inside a locked-down sandbox. It is open source under ${repoSpdx(realmRepo)} and pre-release. Its default policy is fail-closed: while the realm is not active it refuses host edit and write calls. That is a guard, not containment of Omp’s own tools. Built by Spectrum Web Co in Sydney.`,
+      definition: `Realm, the home of AI Generated Code, is the agent sandbox of the GSD-Core USSR Stack. It runs an agent’s execution and file mutations inside a locked-down sandbox. It is open source under ${repoSpdx(realmRepo)} and pre-release. Its default policy is fail-closed: while the realm is not active it refuses host edit and Realm write calls. That is a guard, not containment of Omp’s own tools. Built by Spectrum Web Co in Sydney.`,
       seo: {
         title: "Realm: Agent Sandbox for SI Coding Agents",
         description: `Realm is the open-source agent sandbox in the GSD-Core USSR Stack: ${realmToolCount} tools, an Omp plugin, MCP and ACP, fail-closed by default. Pre-release, Linux only.`,
@@ -1893,7 +1893,7 @@ export const tools: {
         },
         {
           q: "Does Realm contain my agent by default?",
-          a: "No. Realm’s default policy mode is fail-closed: while the realm is not active, the Omp guard refuses host edit and Realm write calls. That is a guard, not containment of Omp’s own built-in tools. Under the fail-closed policy, every file mutation either lands inside the realm under policy or fails closed, and the user can see whether the realm is active or disconnected for the session. Advisory mode is an explicit opt-in that warns and lets those calls through.",
+          a: "No. Realm’s default policy mode is fail-closed: while the realm is not active, the Omp guard refuses host edit calls and the realm refuses Realm write calls, each with the code for the realm’s state. That is a guard, not containment of Omp’s own built-in tools. Under the fail-closed policy, every file mutation either lands inside the realm under policy or fails closed, and the user can see whether the realm is active or disconnected for the session. Advisory mode is an explicit opt-in: it warns and lets host edit calls through, and it lets a Realm write through with a warning while the daemon is reachable. With the daemon unreachable, a Realm write is refused.",
         },
         {
           q: "Can I run Realm today?",
@@ -1922,7 +1922,7 @@ export const tools: {
       ],
       status: "open",
       category: "SI · Agent sandbox",
-      blurb: `The agent sandbox for the GSD-Core USSR Stack: ${realmToolCount} tools, an Omp plugin, MCP and ACP, and containment you opt into with fail-closed policy.`,
+      blurb: `The agent sandbox for the GSD-Core USSR Stack: ${realmToolCount} tools, an Omp plugin, MCP and ACP, and a fail-closed default policy that is a guard, not containment of Omp’s own tools.`,
       pitch:
         "The user can see whether the realm is active or disconnected.",
       highlights: ["Agent execution and file mutations in a sandbox", "Fail-closed policy by default; advisory is an explicit opt-in", "Omp plugin, CLI, MCP and ACP surfaces"],
@@ -1938,8 +1938,8 @@ export const tools: {
         {
           eyebrow: "The guarantee",
           title: "A fail-closed guard by default.",
-          body: "The default policy mode is fail-closed. While the realm is not active, the Omp guard refuses host edit and Realm write calls with REALM_NOT_ACTIVE, and the user can see whether the realm is active or disconnected for the session. That is a guard, not containment: it does not contain Omp’s own built-in tools, and the live check for that is still pending. An explicit advisory mode in the policy file warns and lets those calls through.",
-          points: ["Fail-closed is the default", "Advisory is an explicit opt-in: warns, lets calls through", "Visible realm active or disconnected state"],
+          body: "The default policy mode is fail-closed. While the realm is not active, the Omp guard refuses host edit calls and the realm refuses Realm write calls, each with the code for its state: REALM_UNBOUND when no workspace is bound, REALM_STOPPING while stopping, and REALM_NOT_ACTIVE while connecting, degraded or in error. The user can see whether the realm is active or disconnected for the session. That is a guard, not containment: it does not contain Omp’s own built-in tools, and the live check for that is still pending. An explicit advisory mode in the policy file warns and lets host edit calls through, and lets Realm writes through with a warning while the daemon is reachable. With the daemon unreachable, a Realm write is refused with REALM_NOT_ACTIVE.",
+          points: ["Fail-closed is the default", "Advisory is an explicit opt-in: warns, and Realm writes are refused when the daemon is unreachable", "Visible realm active or disconnected state"],
         },
         {
           eyebrow: "One contract",

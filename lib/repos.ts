@@ -125,7 +125,7 @@ export const repos: readonly RepoFact[] = [
     platforms: ["Linux"],
     counts: { tools: 6 },
     status: "pre-release",
-    statusNote: "v0.3.x is the current release line. The default fail-closed mode refuses host edit and write calls while the realm is not active, but it is a guard, not containment of Omp's own tools. Linux is the only verified platform.",
+    statusNote: "v0.3.x is the current release line. The default fail-closed mode refuses host edit and Realm write calls while the realm is not active, but it is a guard, not containment of Omp's own tools. Linux is the only verified platform.",
     verifiedAt: "2026-10-31",
     sources: ["GitHub API repos/swcstudiospace/realm", "README.md#status", "package.json", "src/contract/tools.schema.json", "LICENSE"],
   },
