@@ -1,7 +1,6 @@
 // Shared by the Convex claim and the Next dial route. No I/O: the caller
 // supplies the consent row and whether a call is already open.
 
-export const OUTBOUND_STALE_MS = 15 * 60 * 1000;
 export const OUTBOUND_LIVE_MS = 2 * 60 * 60 * 1000;
 
 export type OutboundBlock = "phone" | "consent" | "stopped" | "unconfirmed" | "quiet" | "open";
@@ -25,7 +24,8 @@ export function outboundBlock(input: {
 
 export function outboundStillOpen(status: string, updatedAt: number, now: number) {
   if (status === "ended" || status === "failed") return false;
-  const age = now - updatedAt;
-  if (status === "live") return age < OUTBOUND_LIVE_MS;
-  return age < OUTBOUND_STALE_MS;
+  if (status === "live") return now - updatedAt < OUTBOUND_LIVE_MS;
+  // A committed pending row may already have placed a call even without a
+  // callSid. Only explicit settlement/callbacks may unblock it, never age.
+  return true;
 }

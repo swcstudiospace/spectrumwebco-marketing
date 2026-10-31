@@ -158,8 +158,8 @@ function quietNow(now: number) {
 }
 
 async function latestOutbound(ctx: MutationCtx, meetingId: string) {
-  const rows = await ctx.db.query("outboundCalls").withIndex("by_meeting", (q) => q.eq("meetingId", meetingId)).collect();
-  return rows.sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null;
+  // Attempt identity follows insertion order, not a late callback's updatedAt.
+  return ctx.db.query("outboundCalls").withIndex("by_meeting", (q) => q.eq("meetingId", meetingId)).order("desc").first();
 }
 
 export const claimOutbound = mutation({
@@ -183,14 +183,55 @@ export const claimOutbound = mutation({
       open: !!open && outboundStillOpen(open.status, open.updatedAt, now),
     });
     if (!meeting || block) return { ok: false as const, reason: block ?? ("missing" as const) };
-    await ctx.db.insert("outboundCalls", {
+    const claimId = await ctx.db.insert("outboundCalls", {
       meetingId: args.meetingId,
       phone: phone ?? "",
       status: "dialing",
       createdAt: now,
       updatedAt: now,
     });
-    return { ok: true as const, phone: phone ?? "", name: meeting.name, topic: meeting.topic };
+    return { ok: true as const, claimId, phone: phone ?? "", name: meeting.name, topic: meeting.topic };
+  },
+});
+
+// The durable claim precedes the irreversible provider call. Bookkeeping must
+// address that exact attempt, not whichever attempt is newest when it arrives.
+export const settleOutboundClaim = mutation({
+  args: {
+    secret: v.string(),
+    meetingId: v.string(),
+    claimId: v.string(),
+    outcome: v.union(
+      v.object({ status: v.literal("accepted"), callSid: v.string() }),
+      v.object({ status: v.literal("definitely_failed") }),
+    ),
+  },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const id = ctx.db.normalizeId("outboundCalls", args.claimId);
+    const row = id ? await ctx.db.get(id) : null;
+    if (!row) return { ok: false as const, reason: "missing" as const };
+    if (row.meetingId !== args.meetingId) return { ok: false as const, reason: "mismatch" as const };
+    if (row.status === "ended" || row.status === "failed") return { ok: false as const, reason: "terminal" as const };
+    const latest = await latestOutbound(ctx, args.meetingId);
+    if (latest?._id !== row._id) return { ok: false as const, reason: "stale" as const };
+    if (args.outcome.status === "accepted") {
+      const callSid = args.outcome.callSid;
+      if (!callSid.trim() || (row.callSid && row.callSid !== callSid)) {
+        return { ok: false as const, reason: "callSid" as const };
+      }
+      // Do not reset the live clock or regress a callback's status. A repeated
+      // acknowledgement of the same sid is idempotent, including its timestamp.
+      if (!row.callSid) await ctx.db.patch(row._id, { callSid });
+      return { ok: true as const };
+    }
+    // Provider acceptance or an observed answered call cannot be undone by a late
+    // refusal/config result. Ambiguous provider outcomes never use this branch.
+    if (row.callSid || row.xaiCallId || row.status !== "dialing") {
+      return { ok: false as const, reason: "state" as const };
+    }
+    await ctx.db.patch(row._id, { status: "failed", updatedAt: Date.now() });
+    return { ok: true as const };
   },
 });
 

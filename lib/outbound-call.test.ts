@@ -26,10 +26,15 @@ describe("outbound call gate", () => {
     expect(outboundBlock({ phone: "61412345678", smsOptIn: true, stopped: false, confirmed: true, quiet: false, open: false })).toBeNull();
   });
 
-  it("keeps a live call open longer than a dial that never connected", () => {
-    expect(outboundStillOpen("dialing", 0, 16 * 60 * 1000)).toBe(false);
-    expect(outboundStillOpen("live", 0, 16 * 60 * 1000)).toBe(true);
+  it("AC-1 keeps dialing and bridging pending without expiry while preserving the two-hour live policy", () => {
+    for (const status of ["dialing", "bridging"]) {
+      expect(outboundStillOpen(status, 0, 16 * 60 * 1000)).toBe(true);
+      expect(outboundStillOpen(status, 0, 3 * 24 * 60 * 60 * 1000)).toBe(true);
+    }
+    expect(outboundStillOpen("live", 0, 2 * 60 * 60 * 1000 - 1)).toBe(true);
+    expect(outboundStillOpen("live", 0, 2 * 60 * 60 * 1000)).toBe(false);
     expect(outboundStillOpen("failed", 0, 1)).toBe(false);
+    expect(outboundStillOpen("ended", 0, 1)).toBe(false);
   });
 });
 
