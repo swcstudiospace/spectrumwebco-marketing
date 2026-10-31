@@ -297,7 +297,7 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
     name: "Agent Swarm",
     catalogueIds: ["agent-swarm"],
     outcome:
-      `A multi-agent system, public on GitHub with no licence file, that coordinates ${SWARM_AGENTS} specialised agents, A01 to A${SWARM_AGENTS}, across planning, build, verification, release, maintenance, cloud-native and cluster operations and Web3 work, with one writer per artifact and a fail-closed gate before anything is promoted.`,
+      `A multi-agent system, public on GitHub with no licence file, that coordinates ${SWARM_AGENTS} specialised agents, A01 to A${SWARM_AGENTS}, across planning, build, verification, release and maintenance, with one writer per artifact and a fail-closed gate before anything is promoted.`,
     audience:
       "Engineering organisations that want parallel agents across the software lifecycle without giving up code review, traceability or human control over what ships.",
     goals: [
@@ -308,8 +308,8 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
     inScope: [
       "A brief becomes a task graph. One specialist writes one artifact.",
       "A gate opens only when the result can be proven. A missing verdict is not a promotion.",
-      "Autonomy is set per run from L0 to L4 and enforced by runtime policy.",
-      "Failed work gets at most two automatic retries, then escalates to a person.",
+      "Autonomy ceilings run from L0 to L4 per action class, and runtime policy can lower them but never raise them.",
+      "Failed work gets at most two automatic retries, then goes to arbitration and, if still unresolved, to a person.",
       `Agents run as ${SWARM_RUNTIMES} subagents, with task state in an inspectable SQLite state machine.`,
     ],
     outOfScope: [

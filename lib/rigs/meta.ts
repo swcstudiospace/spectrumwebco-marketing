@@ -25,7 +25,7 @@ export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: nu
   gate: { title: "Access Gate", spec: ["5 keys", "1 gate", "Google · X", "wallet"], span: 1.1 },
   console: { title: "Member Console", spec: ["1 deck", "3 screens", "private repos", "guides"] },
   booth: { title: "Holo Booth", spec: [AGENT, "video room", "30 min", "Sydney time"], span: 1.15 },
-  // agents.json describes A01 as scheduling "the other 29 agents", so specialists are the registry total less the orchestrator.
+  // agents.json describes A01 as scheduling "the other 14 agents", so specialists are the registry total less the orchestrator.
   hive: { title: "Swarm Hive", spec: ["1 orchestrator", `${repoCount(repoById("swarm"), "agents") - 1} specialists`, "fail-closed gates", "human escalation"], span: 1.2 },
   reactor: { title: "Substrate Reactor", spec: ["5 shared layers", "private repository", "1 ledger ring", "MCP + ACP"], span: 1.1 },
   omega: { title: "Omega Prime", spec: ["1 seat", "behaviour ports", "Prime off", "skills · tools · prompts"], span: 1.2 },

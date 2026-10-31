@@ -140,7 +140,7 @@ The controls we'd insist on:
 - **A sandbox per bot.** One VM or container per bot, disposable where possible. [Agent Substrate](/tools/agent-substrate) is four planes, runtime, memory, skills and a ledger. It is in build, with no public repository.
 - **Least-privilege identity.** Give the bot its own accounts and short-lived tokens. Never hand it your personal session.
 - **Default-deny egress.** Open only the domains the job needs.
-- **Fail-closed gates.** In [Agent Swarm](/tools/agent-swarm), a gate opens only when a result can be proven; failed work gets at most two automatic retries, then escalates to a human. Autonomy levels L0 to L4 are enforced by runtime policy, not by prompt.
+- **Fail-closed gates.** In [Agent Swarm](/tools/agent-swarm), a gate opens only when a result can be proven; failed work gets at most two automatic retries, then goes to arbitration and, if still unresolved, to a human. Autonomy levels L0 to L4 are enforced by runtime policy, not by prompt.
 - **Humans on irreversible actions**: merges, releases, payments, deletions and external emails.
 - **An audit trail outside the terminal.** Every claim, dispatch and result written to a ledger, so you can answer "which bot did this, and why?"
 - **A review rhythm.** Read transcripts. Claude Code's docs note that a green run status "does not mean the task in your prompt succeeded".

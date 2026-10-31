@@ -123,7 +123,7 @@ Each page has its own rig, all built from the same CAD kit (white/lavender bodie
 | Recruiting | `sorter` | Hopper, conveyor, scorecard scanner, shortlist tray and a placement seat |
 | Social Narratives | `mast` | Planned broadcast mast with four format dishes fed by Desk Lanes and Auctioning |
 | Products | `carousel` | A turret presenting miniature versions of each product |
-| KanbanOS | `kanban` | Three-lane board, human merge gate, graph-of-thought, 30-agent swarm, substrate |
+| KanbanOS | `kanban` | Three-lane board, human merge gate, graph-of-thought, 15-agent swarm, substrate |
 | ClippyOS | `reels` | Film reels, cutter, command screen, four network ports, inbox, sign-off stamp, vault |
 | Desk Lanes | `stadium` | Twelve lanes on an arc, the #1 seat crown, the price ladder, a source scanner |
 | Auctioning | `circuit` | BI race circuit: grid, start lights, P1–P10 timing tower, pit fuel, telemetry lift, podium |

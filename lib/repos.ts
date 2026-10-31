@@ -103,12 +103,12 @@ export const repos: readonly RepoFact[] = [
     greptileName: "swarm",
     hosts: ["Omp", "Claude Code"],
     platforms: [],
-    // Totals come from the repository's generated catalogues (docs/tools/catalog.md, docs/skills/catalog.md) and drift with every push.
-    counts: { agents: 30, coreAgents: 15, registeredTools: 394, sharedTools: 25, skills: 376 },
+    // Totals are read from main: agents.json (agents), docs/tools/catalog.md (tools) and the SKILL.md files (skills). They drift with every push.
+    counts: { agents: 15, registeredTools: 23, sharedTools: 4, skills: 39 },
     status: "active",
     statusNote: "The repository ships no licence file.",
-    verifiedAt: "2026-10-26",
-    sources: ["GitHub API repos/swcstudiospace/swarm", "README.md (roster A01-A30)", "agents.json:version", "docs/tools/catalog.md", "docs/skills/catalog.md"],
+    verifiedAt: "2026-10-31",
+    sources: ["GitHub API repos/swcstudiospace/swarm (main)", "agents.json:version", "agents.json:agents (A01-A15)", "README.md (15-Agent roster)", "docs/tools/catalog.md", "SKILL.md files on main"],
   },
   {
     id: "realm",

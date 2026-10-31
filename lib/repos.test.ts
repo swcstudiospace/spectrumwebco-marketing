@@ -64,9 +64,4 @@ describe("repo registry", () => {
     expect(() => repoVersion(bare)).toThrow(/no version/);
     expect(() => repoCount(bare, "agents")).toThrow(/no "agents" count/);
   });
-
-  it("records more swarm agents than core agents, so the extension groups are never negative", () => {
-    const swarm = repoById("swarm");
-    expect(repoCount(swarm, "agents")).toBeGreaterThan(repoCount(swarm, "coreAgents"));
-  });
 });
