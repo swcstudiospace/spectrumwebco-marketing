@@ -17,6 +17,7 @@
 //       GET  /__control/profiles the in-memory site_profiles rows
 // PostgREST: GET|POST /rest/v1/site_profiles (eq filter, on_conflict + Prefer resolution=ignore-duplicates: only inserted rows come back),
 //       GET /rest/v1/site_repo_requests (always empty). Enough for the account page and ensureMember.
+//       POST /rest/v1/rpc/site_newsletter_lookup always { status: "none" }: the account page's "You're not subscribed." state.
 // An Override { status, body, headers?, once?, delayMs? } beats the real handler for its "METHOD /path"; { delayMs } alone (no status, body or headers) only holds the real handler's answer back.
 
 import { randomUUID } from "node:crypto";
@@ -233,6 +234,10 @@ const ROUTES = {
   },
   "GET /rest/v1/site_repo_requests"() {
     return ok([]);
+  },
+  // lib/newsletter.ts lookup(): no newsletter rows are modelled, so every member is "none" (no token).
+  "POST /rest/v1/rpc/site_newsletter_lookup"() {
+    return ok({ status: "none" });
   },
 };
 
