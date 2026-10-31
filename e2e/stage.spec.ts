@@ -49,7 +49,7 @@ async function clickStage(page: Page) {
   const x = size.width * 0.85;
   const y = size.height * 0.55;
   await expect
-    .poll(() => page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest(".stage") !== null, [x, y]), { timeout: 10_000 })
+    .poll(() => page.evaluate(([px, py]) => Boolean(document.elementFromPoint(px, py)?.closest(".stage")), [x, y]), { timeout: 10_000 })
     .toBe(true);
   await page.mouse.click(x, y);
 }
@@ -275,21 +275,50 @@ async function settle(page: Page): Promise<StageLayout> {
   }
 }
 
-// The entry overlay can hold the page for a moment after the engine boots,
-// swallowing a single scroll; re-issue it until the page is really there.
+// Release startup pinning with native scroll intent, then observe the target
+// on later frames. A synchronous scrollTo sample can precede a pinTop reset.
 async function scrollToTop(page: Page, target: Locator) {
+  const size = page.viewportSize();
+  if (!size) throw new Error("viewport size unavailable");
+  const point = [size.width * 0.85, size.height * 0.55];
+  let intentSent = false;
+  let retained = 0;
   await expect
     .poll(
-      () =>
-        target.evaluate((el) => {
-          const max = document.documentElement.scrollHeight - window.innerHeight;
-          const top = Math.min(el.getBoundingClientRect().top + window.scrollY, max);
-          window.scrollTo({ top, behavior: "instant" });
+      async () => {
+        if (!intentSent) {
+          const clear = await page.evaluate(([x, y]) => {
+            const hit = document.elementFromPoint(x, y);
+            return Boolean(hit?.closest(".stage, [data-chapter]")) && !hit?.closest("[data-veil], a, button, input, select, textarea, [contenteditable]");
+          }, point);
+          if (!clear) return false;
+          await page.mouse.move(point[0], point[1]);
+          await page.mouse.wheel(0, 1);
+          intentSent = true;
+        }
+        const distance = await target.evaluate(async (el) => {
+          const { promise, resolve } = Promise.withResolvers<void>();
+          requestAnimationFrame(() => resolve());
+          await promise;
+          const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+          const top = Math.max(0, Math.min(el.getBoundingClientRect().top + window.scrollY, max));
           return Math.abs(window.scrollY - top);
-        }),
-      { timeout: 5_000, message: "page did not scroll to the target" },
+        });
+        if (distance < 2) {
+          retained++;
+        } else {
+          retained = 0;
+          await target.evaluate((el) => {
+            const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+            const top = Math.max(0, Math.min(el.getBoundingClientRect().top + window.scrollY, max));
+            window.scrollTo({ top, behavior: "instant" });
+          });
+        }
+        return retained >= 2;
+      },
+      { timeout: 5_000, message: "page did not retain the target scroll position" },
     )
-    .toBeLessThan(2);
+    .toBe(true);
 }
 
 test.describe("screens", () => {

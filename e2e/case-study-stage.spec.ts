@@ -96,19 +96,69 @@ function hueOf(hex: string): number {
   return h * 60;
 }
 
-// The camera's orbit angle from the stage readout, which the spine writes from the live camera.
-async function orbit(page: Page): Promise<number> {
+// Only a complete camera readout is a sample; startup and ping text are pending.
+async function orbit(page: Page): Promise<number | null> {
   const text = (await telemetry(page).textContent()) ?? "";
-  const match = /orbit\s+(\d+)/i.exec(text);
-  if (!match) throw new Error(`no orbit reading in "${text}"`);
-  return Number(match[1]);
+  const match = /^orbit\s+(\d+)°\s*·\s*pitch\s+[+−-]\d+°\s*·\s*dist\s+\d+(?:\.\d+)?$/i.exec(text.trim());
+  return match ? Number(match[1]) : null;
+}
+
+async function waitForOrbit(page: Page, previous?: number): Promise<number> {
+  let observed: number | null = null;
+  await expect
+    .poll(
+      async () => {
+        const angle = await orbit(page);
+        observed = angle !== previous ? angle : null;
+        return observed;
+      },
+      { timeout: ENGINE_TIMEOUT, intervals: [250] },
+    )
+    .not.toBeNull();
+  if (observed === null) throw new Error("no valid camera sample observed");
+  return observed;
 }
 
 async function scrollToShare(page: Page, share: number) {
-  await page.evaluate((s) => {
-    const max = document.documentElement.scrollHeight - window.innerHeight;
-    window.scrollTo({ top: max * s, behavior: "instant" });
-  }, share);
+  const size = page.viewportSize();
+  if (!size) throw new Error("viewport size unavailable");
+  const point = [size.width * 0.85, size.height * 0.55];
+  let intentSent = false;
+  let retained = 0;
+  await expect
+    .poll(
+      async () => {
+        if (!intentSent) {
+          const clear = await page.evaluate(([x, y]) => {
+            const hit = document.elementFromPoint(x, y);
+            return Boolean(hit?.closest(".stage, [data-chapter]")) && !hit?.closest("[data-veil], a, button, input, select, textarea, [contenteditable]");
+          }, point);
+          if (!clear) return false;
+          await page.mouse.move(point[0], point[1]);
+          await page.mouse.wheel(0, 1);
+          intentSent = true;
+        }
+        const distance = await page.evaluate(async (s) => {
+          const { promise, resolve } = Promise.withResolvers<void>();
+          requestAnimationFrame(() => resolve());
+          await promise;
+          const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+          return Math.abs(window.scrollY - max * s);
+        }, share);
+        if (distance < 2) {
+          retained++;
+        } else {
+          retained = 0;
+          await page.evaluate((s) => {
+            const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+            window.scrollTo({ top: max * s, behavior: "instant" });
+          }, share);
+        }
+        return retained >= 2;
+      },
+      { timeout: 5_000, message: "page did not retain the target scroll share" },
+    )
+    .toBe(true);
 }
 
 for (const { slug, accent } of STUDIES) {
@@ -142,15 +192,14 @@ test("each study paints the engine in its own colour", async ({ page }) => {
 test("scrolling through the study turns the camera and redraws the stage", async ({ page }) => {
   test.setTimeout(120_000);
   await openEngine(page, STUDIES[0].slug);
-  await page.waitForTimeout(1_500);
-  const angles = [await orbit(page)];
+  await scrollToShare(page, 0);
+  const angles = [await waitForOrbit(page)];
   let previous = hash(await shot(page));
   for (const share of [0.25, 0.5, 0.75, 1]) {
     await scrollToShare(page, share);
     // The timeline follows the scroll with a smoothing delay and software GL is slow: wait for the
     // camera to land on a new angle, then for a frame that differs from the one before the scroll.
-    await expect.poll(async () => (await orbit(page)) !== angles[angles.length - 1], { timeout: 20_000, intervals: [250] }).toBe(true);
-    angles.push(await orbit(page));
+    angles.push(await waitForOrbit(page, angles[angles.length - 1]));
     await expect.poll(async () => hash(await shot(page)) !== previous, { timeout: 20_000, intervals: [250] }).toBe(true);
     previous = hash(await shot(page));
   }
