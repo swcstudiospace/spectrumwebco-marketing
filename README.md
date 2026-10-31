@@ -4,7 +4,14 @@ Next.js 16 (App Router) + [anime.js v4.5](https://animejs.com/documentation/) + 
 
 ## Run it
 
+Use stable **Node.js `^24.22.1`** (24.x, at least 24.22.1) with **bundled Undici `>=7.30.1`**. Both requirements apply to the executable actually running the commands. Installing a userland `undici` package does not change Node's bundled version.
+
+Check the runtime before installing dependencies. CI runs the dependency-free check below before `npm ci`; the build checks it before reading deployment configuration or spawning build/deploy work, and preflight checks it before loading dependencies. An older or incompatible runtime is rejected.
+
+Runtime verification boundary (2026-10-31): the bounded checks used an official, checksum-verified **temporary Node 24.22.2 / bundled Undici 7.30.1** runtime. This was not a global host upgrade: the host's Node 24.18 remained unchanged and is intentionally rejected. These checks do not prove the deployed runtime; final API-union verification and gates are still pending.
+
 ```bash
+node scripts/build.mjs --check-runtime
 npm install
 npm run dev      # http://localhost:3000
 npm run build && npm start
