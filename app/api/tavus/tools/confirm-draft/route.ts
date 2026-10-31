@@ -1,5 +1,5 @@
 import { SAY } from "@/convex/lib/draft";
-import { authorised, loadTool, speak, toolSecret, toolText, unauthorised, readToolBody } from "@/lib/tavus-tool-body";
+import { authorised, loadTool, speak, toolSecret, toolText, unauthorised, readToolRequest } from "@/lib/tavus-tool-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -8,7 +8,9 @@ const SAYS = { missing: SAY.missing, empty: SAY.empty, blocked: SAY.blocked } as
 
 export async function POST(request: Request) {
   if (!authorised(request)) return unauthorised();
-  const { conversationId, args } = readToolBody(await request.json().catch(() => null));
+  const body = await readToolRequest(request);
+  if (!body.ok) return speak({ ok: false, reason: "too_large" }, 413);
+  const { conversationId, args } = body;
   const text = toolText(args.text);
   if (!conversationId) return speak({ ok: false, reason: "missing", say: SAY.missing });
   const loaded = await loadTool<{ ok: true } | { ok: false; reason: keyof typeof SAYS }>(

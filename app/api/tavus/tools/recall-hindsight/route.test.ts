@@ -19,6 +19,7 @@ function call(body: unknown, key = siteKey("tavus")) {
 
 describe("recall-hindsight", () => {
   beforeEach(() => {
+    vi.stubEnv("SITE_SERVER_SECRET", "route-test-secret");
     callTool.mockReset();
     callTool.mockResolvedValue({ tag: "swc-fixture-tag", id: "meet1" });
   });
@@ -27,6 +28,53 @@ describe("recall-hindsight", () => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
     fetchMock.mockReset();
+  });
+
+  it("keeps malformed input on the spoken missing-note path without looking up a visitor", async () => {
+    vi.stubGlobal("fetch", fetchMock);
+    const request = new Request(call(null), {
+      body: '{"conversation_id":"conv1","bank":"swc-solutions-architect","query":',
+    });
+
+    const res = await POST(request);
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: false, reason: "missing" });
+    expect(callTool).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps a failed body read on the spoken missing-note path without a recall", async () => {
+    vi.stubGlobal("fetch", fetchMock);
+    const request = new Request(call(null), {
+      body: new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.error(new Error("body transport failed"));
+        },
+      }),
+      duplex: "half",
+    } as RequestInit);
+
+    const res = await POST(request);
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: false, reason: "missing" });
+    expect(callTool).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { conversation_id: "", bank: "swc-solutions-architect", query: "stack" },
+    { conversation_id: "conv1", bank: "swc-solutions-architect", query: "" },
+    { conversation_id: "conv1", bank: "unapproved-bank", query: "stack" },
+  ])("refuses invalid recall fields before visitor lookup: %j", async (payload) => {
+    vi.stubGlobal("fetch", fetchMock);
+    const res = await POST(call(payload));
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: false, reason: "missing" });
+    expect(callTool).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("says it does not have the note when Hindsight is not configured, and logs nothing", async () => {

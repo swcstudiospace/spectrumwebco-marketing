@@ -62,6 +62,25 @@ describe("POST /api/tavus/tools/send-resource", () => {
     }
   });
 
+  it.each(["malformed JSON", "failed body read"])("acknowledges %s as missing without lookup or delivery", async (failure) => {
+    const fetcher = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("unexpected delivery"));
+    try {
+      const body = failure === "malformed JSON" ? "{malformed" : new ReadableStream<Uint8Array>({
+        pull() { throw new Error("transport failed"); },
+      }, { highWaterMark: 0 });
+      const res = await POST(new Request(call(null, siteKey("tavus")).url, {
+        method: "POST", body, duplex: "half",
+      } as RequestInit));
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ ok: false, reason: "missing" });
+      expect(callTool).not.toHaveBeenCalled();
+      for (const mailer of [mail, mailOverview, mailCard, mailPdf]) expect(mailer).not.toHaveBeenCalled();
+      expect(fetcher).not.toHaveBeenCalled();
+    } finally {
+      fetcher.mockRestore();
+    }
+  });
+
   it("refuses an unknown plan without touching Convex or mail", async () => {
     const res = await POST(call({ conversation_id: "conv1", plan: "nope" }, siteKey("tavus")));
     expect(await res.json()).toMatchObject({ ok: false, reason: "plan" });

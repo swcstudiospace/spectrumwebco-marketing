@@ -14,7 +14,7 @@ import {
   smsPlanPdfText,
   smsQuietHours,
 } from "@/lib/sms";
-import { authorised, loadTool, readToolBody, speak, toolSecret, toolText, unauthorised } from "@/lib/tavus-tool-body";
+import { authorised, loadTool, readToolRequest, speak, toolSecret, toolText, unauthorised } from "@/lib/tavus-tool-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -62,7 +62,9 @@ function resourceEmailKey(meetingId: string, resourceKey: string): string {
 
 export async function POST(request: Request) {
   if (!authorised(request)) return unauthorised();
-  const { conversationId, args } = readToolBody(await request.json().catch(() => null));
+  const body = await readToolRequest(request);
+  if (!body.ok) return speak({ ok: false, reason: body.reason }, 413);
+  const { conversationId, args } = body;
   const plan = toolText(args.plan);
   const rawKind = toolText(args.kind).trim();
   // An omitted kind is substituted by Tavus as the "{kind}" template. That is

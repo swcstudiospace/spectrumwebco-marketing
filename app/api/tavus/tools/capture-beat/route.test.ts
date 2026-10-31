@@ -15,6 +15,17 @@ function call(body: unknown, key?: string) {
   return new Request(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 }
 
+function rawRequest(body: string | ReadableStream<Uint8Array>, headers: HeadersInit = {}) {
+  const url = new URL("https://www.spectrumweb.co/api/tavus/tools/capture-beat");
+  url.searchParams.set("key", siteKey("tavus"));
+  return new Request(url, {
+    method: "POST",
+    headers,
+    body: typeof body === "string" ? new TextEncoder().encode(body) : body,
+    duplex: "half",
+  } as RequestInit & { duplex: "half" });
+}
+
 beforeEach(() => {
   vi.stubEnv("SITE_SERVER_SECRET", "route-test-secret");
   callTool.mockReset();
@@ -44,5 +55,36 @@ describe("POST /api/tavus/tools/capture-beat", () => {
     callTool.mockResolvedValue({ ok: true, beat: "goal", text: "Ship it" });
     const res = await POST(call({ conversation_id: "conv1", beat: "goal", text: "Ship it" }, legacyTavusKey()));
     expect(await res.json()).toMatchObject({ ok: true, say: SAY.captured });
+  });
+
+  it.each(["{", "beat=goal&text=Ship+it", "null", "[]", '"goal"'])("retains the missing response for malformed or non-record input %s", async (body) => {
+    const res = await POST(rawRequest(body, { "content-type": "application/x-www-form-urlencoded" }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: false, reason: "missing", say: SAY.missing });
+    expect(callTool).not.toHaveBeenCalled();
+  });
+
+  it("retains the missing response on a failed body read", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) { controller.error(new Error("stream failed")); },
+    }, { highWaterMark: 0 });
+    const res = await POST(rawRequest(body));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: false, reason: "missing", say: SAY.missing });
+    expect(callTool).not.toHaveBeenCalled();
+  });
+
+  it("does not mutate a beat without a conversation", async () => {
+    const res = await POST(call({ beat: "goal", text: "Ship it" }, siteKey("tavus")));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: false, reason: "missing", say: SAY.missing });
+    expect(callTool).not.toHaveBeenCalled();
+  });
+
+  it("does not mutate an unsupported beat", async () => {
+    const res = await POST(call({ conversationId: "conv1", beat: "invalid", text: "Ship it" }, siteKey("tavus")));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: false, reason: "beat", say: SAY.beat });
+    expect(callTool).not.toHaveBeenCalled();
   });
 });

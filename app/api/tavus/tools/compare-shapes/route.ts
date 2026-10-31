@@ -1,6 +1,6 @@
 import { SAY } from "@/convex/lib/draft";
 import { compareShapes, shapeSpoken } from "@/lib/ming-plans";
-import { authorised, loadTool, readToolBody, speak, toolSecret, toolText, unauthorised } from "@/lib/tavus-tool-body";
+import { authorised, loadTool, readToolRequest, speak, toolSecret, toolText, unauthorised } from "@/lib/tavus-tool-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,7 +11,9 @@ function choiceOf(value: unknown) {
 
 export async function POST(request: Request) {
   if (!authorised(request)) return unauthorised();
-  const { conversationId, args } = readToolBody(await request.json().catch(() => null));
+  const body = await readToolRequest(request);
+  if (!body.ok) return speak({ ok: false, reason: "too_large" }, 413);
+  const { conversationId, args } = body;
   const plan = toolText(args.plan) || toolText(args.planId);
   const choice = choiceOf(args.choice);
   const shapes = compareShapes(plan);
