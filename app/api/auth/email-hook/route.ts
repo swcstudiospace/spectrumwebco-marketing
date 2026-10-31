@@ -1,7 +1,7 @@
 import { AuthEmailError, planAuthEmails, type AuthEmail, type SendEmailHookPayload } from "@/lib/auth-email";
 import { readBoundedText } from "@/lib/auth/core/body";
 import { emailReady } from "@/lib/email";
-import { origin } from "@/lib/http";
+import { canonicalOrigin } from "@/lib/http";
 import { mailAuth } from "@/lib/mailers";
 import { supabaseUrl } from "@/lib/supabase/config";
 import { verifyWebhook } from "@/lib/webhook";
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
 
   let emails: AuthEmail[];
   try {
-    emails = planAuthEmails(payload ?? {}, { appUrl: origin(request), supabaseUrl });
+    emails = planAuthEmails(payload ?? {}, { appUrl: canonicalOrigin(), supabaseUrl });
   } catch (err) {
     if (!(err instanceof AuthEmailError)) throw err;
     console.error("auth email hook failed", { hop: "plan", type, error: err.message });
