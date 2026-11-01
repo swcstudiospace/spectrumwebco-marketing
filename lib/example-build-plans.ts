@@ -79,13 +79,13 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
       "Product and engineering teams that run coding agents and need plans, shared context and gated delivery on one board they control.",
     goals: [
       "Planning injected into the agents a team already runs",
-      `A ${SWARM_AGENTS}-agent SDLC swarm with signed gates`,
+      `A ${SWARM_AGENTS}-agent SDLC swarm with fail-closed gates`,
       "A kanban board agents can move, with people keeping irreversible calls",
     ],
     inScope: [
       "A graph-of-thought brief and one Graph ID that follows the work across the KanbanOS board, Linear and Notion",
       "Shared memory, skills and a ledger through Agent Substrate, over MCP and ACP",
-      `${SWARM_AGENTS} specialised agents from scoping to verification, with signed fail-closed handoffs`,
+      `${SWARM_AGENTS} specialised agents from scoping to verification, with fail-closed gates on every handoff`,
       "A board where agents claim and move cards, and a person approves the merge and the release",
     ],
     outOfScope: [
@@ -113,7 +113,7 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
     risks: [
       {
         risk: "Uncertain agent work could be treated as finished.",
-        mitigation: "Every handoff is a signed fail-closed gate, and a person keeps the merge.",
+        mitigation: "Every handoff is a fail-closed gate, and a person keeps the merge.",
       },
     ],
     assumptions: [
@@ -297,12 +297,12 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
     name: "Agent Swarm",
     catalogueIds: ["agent-swarm"],
     outcome:
-      `A multi-agent system, public on GitHub with no licence file, that coordinates ${SWARM_AGENTS} specialised agents, A01 to A${SWARM_AGENTS}, across planning, build, verification, release and maintenance, with one writer per artifact and a fail-closed gate before anything is promoted.`,
+      `A multi-agent system, public on GitHub with no licence file, that coordinates ${SWARM_AGENTS} specialised agents, A01 to A${SWARM_AGENTS}, across planning, build, verification, release, maintenance, cloud-native and cluster operations and Web3 work, with one writer per artifact and a fail-closed gate before anything is promoted.`,
     audience:
       "Engineering organisations that want parallel agents across the software lifecycle without giving up code review, traceability or human control over what ships.",
     goals: [
       "One orchestrator and specialists, each owning one kind of artifact",
-      "Signed handoffs that fail closed",
+      "Validated handovers, and gates that fail closed",
       "A person keeps the merge and the release",
     ],
     inScope: [

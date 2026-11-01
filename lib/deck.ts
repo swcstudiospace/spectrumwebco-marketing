@@ -2,8 +2,9 @@ import { repoForTool, repos } from "./repos";
 
 // The Swarm roster size comes from the registry so the deck cannot drift from the repository.
 const swarmCounts = repoForTool("agent-swarm")?.counts;
-if (!swarmCounts?.agents) throw new Error("lib/repos.ts has no Agent Swarm roster count");
+if (!swarmCounts?.agents || !swarmCounts.coreAgents) throw new Error("lib/repos.ts has no Agent Swarm roster counts");
 const SWARM_AGENTS = swarmCounts.agents;
+const SWARM_CORE_AGENTS = swarmCounts.coreAgents;
 
 // Private repositories (Agent Substrate) are not public tools, so the count and names follow the registry rather than a hand-kept list.
 const publicTools = repos.filter((repo) => repo.visibility === "public").map((repo) => repo.name);
@@ -84,7 +85,7 @@ export const deck = {
     lead: "Daytona's shape matches how our agents already work: short-lived, parallel, stateful while they run, disposable when they are done.",
     items: [
       { title: "Sub-90ms spawn", line: "A KanbanOS card goes from planned to executing in the time it takes to render the board. VM provisioning measured in minutes was never an option." },
-      { title: "Per-second billing", line: `Agent work is bursty. ${SWARM_AGENTS} agents for forty minutes, then nothing. We pay for the burst, not the idle.` },
+      { title: "Per-second billing", line: `Agent work is bursty. ${SWARM_CORE_AGENTS} agents for forty minutes, then nothing. We pay for the burst, not the idle.` },
       { title: "Snapshots", line: "Omega verification runs need a reproducible starting state for every sub-issue. Snapshot once, fork for every PRD." },
       { title: "One SDK, every agent", line: "We integrate Daytona once inside Agent Substrate. Every agent and every product inherits sandboxing for free." },
       { title: "Fully managed", line: "A two-to-five person team should be shipping products, not operating a Kubernetes cluster." },
@@ -95,7 +96,7 @@ export const deck = {
     lead: "Our growth metric is sandboxes spawned per month. It is the one number every product above moves; sandbox-hours, billed per second, are the basis for our credit request.",
     rows: [
       { product: "KanbanOS", unit: "1 sandbox per card · ~40 min · cards run around the clock", volume: "27 → 120 peak concurrent (~55 average)" },
-      { product: "Agent Swarm + Omega", unit: `${SWARM_AGENTS} agents per task wave (~40 min) · 1 verification sandbox per sub-issue (~20 min)`, volume: "4 → 20 waves a day" },
+      { product: "Agent Swarm + Omega", unit: `${SWARM_CORE_AGENTS} core agents per task wave (~40 min) · 1 verification sandbox per sub-issue (~20 min)`, volume: "4 → 20 waves a day" },
       { product: "Bounty Bots", unit: "1 isolated sandbox per bounty claim (~2 h) · untrusted code", volume: "0 → 300 claims a month" },
       { product: "Fleet Fund", unit: "1 signing sandbox per transaction · seconds", volume: "0 → 5,000 tx a month" },
       { product: "Desk Lanes + Auctioning", unit: "1 runtime per ranked bot (~1 h a day) · devnet race simulations on weekends", volume: "12 → 60 bots" },

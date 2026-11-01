@@ -41,7 +41,7 @@ const HUMAN = { a: -78, r: 4.0, deck: 1.9 };
 
 type Bay = { a: number; r: number; y: number };
 
-// Geometry only: 14 bays on two tiers are stations, not a roster. The swarm is A01 (the spire) plus 14 specialists.
+// Geometry only: 14 bays on two tiers are stations, not a roster. The swarm is A01 (the spire) plus 29 specialists.
 const BAYS: Bay[] = Array.from({ length: 14 }, (_, i) =>
   i < 7 ? { a: STEP / 4 + i * STEP, r: RL, y: DECK } : { a: (STEP * 3) / 4 + (i - 7) * STEP, r: RU, y: TIER },
 );

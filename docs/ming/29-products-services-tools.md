@@ -44,7 +44,7 @@ Auctioning is a play-to-rank business racing game on Solana. Communities fuel th
 
 ## Agent Swarm
 
-Agent Swarm is public code that coordinates 15 specialised agents, A01 to A15, across the software development lifecycle, from planning and build through verification, release and maintenance, with one orchestrator (A01) and 14 specialists. The repository does not ship a licence. The manifest version is 1.0.0, with no GitHub Release. It runs as Omp or Claude Code subagents. It is for engineering organisations that want parallel agents across the lifecycle without giving up code review, traceability or human control over what ships. It can use Agent Substrate for events, memory, leases, handoffs and Graph ID when SUBSTRATE_URL is set, and it runs without it. Site path: /tools/agent-swarm. Code: https://github.com/swcstudiospace/swarm (formerly agent-swarm).
+Agent Swarm is public code that coordinates 30 specialised agents, A01 to A30, across the software development lifecycle, from planning and build through verification, release and maintenance, with cloud-native, cluster operations and Web3 specialists beside the 15 core agents. One orchestrator (A01) plans and delegates to the other 29. The repository does not ship a licence. The manifest version is 1.0.0, with no GitHub Release. It runs as Omp or Claude Code subagents. It is for engineering organisations that want parallel agents across the lifecycle without giving up code review, traceability or human control over what ships. It can use Agent Substrate for events, memory, leases, handoffs and Graph ID when SUBSTRATE_URL is set, and it runs without it. Site path: /tools/agent-swarm. Code: https://github.com/swcstudiospace/swarm (formerly agent-swarm).
 
 ## Agent Substrate
 

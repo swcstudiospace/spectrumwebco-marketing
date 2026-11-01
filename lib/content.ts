@@ -729,7 +729,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
         },
         {
           q: "How does KanbanOS keep humans in control of SI agents?",
-          a: `KanbanOS keeps humans in control by placing gates where mistakes are expensive. Before work starts, planning raises human-in-the-loop questions so ambiguity is settled up front. During delivery, every handoff in the ${swarmAgentCount}-agent SDLC swarm is a signed, fail-closed gate: uncertain work stops instead of guessing. At the end, humans keep the merge gate and approve releases and anything else that cannot be undone. Because the board is the operator surface, people can see work, owners and progress, including every card an agent has claimed and moved.`,
+          a: `KanbanOS keeps humans in control by placing gates where mistakes are expensive. Before work starts, planning raises human-in-the-loop questions so ambiguity is settled up front. During delivery, every handoff in the ${swarmAgentCount}-agent SDLC swarm is a fail-closed gate: uncertain work stops instead of guessing. At the end, humans keep the merge gate and approve releases and anything else that cannot be undone. Because the board is the operator surface, people can see work, owners and progress, including every card an agent has claimed and moved.`,
         },
         {
           q: "Does KanbanOS replace Linear or Notion?",
@@ -737,7 +737,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
         },
         {
           q: "How does KanbanOS turn a request into a merged pull request?",
-          a: `KanbanOS takes a request through four layers. Planning turns a plain ask into a graph-of-thought brief with clarifying questions and a Graph ID, and it fails open, so a problem inside Ultrathink never blocks the prompt. Agent Substrate gives every agent the same context, skills and ledger. The ${swarmAgentCount}-agent SDLC swarm then works the lifecycle from scoping to verification in parallel worktrees, with signed, fail-closed verdicts at each handoff. Finally, the ship loop opens a pull request and drives review until it passes, and a human approves the merge, with each stage visible as cards moving through dependency chains.`,
+          a: `KanbanOS takes a request through four layers. Planning turns a plain ask into a graph-of-thought brief with clarifying questions and a Graph ID, and it fails open, so a problem inside Ultrathink never blocks the prompt. Agent Substrate gives every agent the same context, skills and ledger. The ${swarmAgentCount}-agent SDLC swarm then works the lifecycle from scoping to verification in parallel worktrees, with fail-closed verdicts at each handoff. Finally, the ship loop opens a pull request and drives review until it passes, and a human approves the merge, with each stage visible as cards moving through dependency chains.`,
         },
         {
           q: "How can my team get early access to KanbanOS?",
@@ -750,7 +750,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
       oneLiner: "A focused kanban and delivery surface for teams that ship.",
       pitch:
         "KanbanOS plans before your agents code, gives every runtime the same memory and skills, and runs the whole delivery lifecycle on a board your team can actually operate. Agents do the work. Humans keep the irreversible calls.",
-      highlights: ["Planning injected into the agents you already run", `A ${swarmAgentCount}-agent SDLC swarm with signed gates`, "A Kanban board agents can move, not just decorate"],
+      highlights: ["Planning injected into the agents you already run", `A ${swarmAgentCount}-agent SDLC swarm with fail-closed gates`, "A Kanban board agents can move, not just decorate"],
       aboutTitle: "What is KanbanOS?",
       about:
         "KanbanOS helps operators see work, owners, and progress without drowning in process. Built by Spectrum Web Co for clarity and cadence — and for teams whose developers now include SI agents.",
@@ -765,7 +765,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
           beat: "blueprint",
           eyebrow: "Plan before you code",
           title: "Every ask becomes a brief.",
-          body: "Ultrathink injects planning into the agents your team already uses — Claude Code, Grok Build, Hermes Agent, Muse Code, Prime Agent and Omp. Each request is turned into a graph-of-thought brief with one Graph ID, which follows the work across every tracker you configure.",
+          body: "Ultrathink injects planning into the agents your team already uses — Claude Code, Grok Build, Hermes Agent, Muse Code and Omp. Prime Agent has no prompt hook, so its agent calls Ultrathink directly. Each request is turned into a graph-of-thought brief with one Graph ID, which follows the work across every tracker you configure.",
           points: ["One Graph ID across Linear and Notion, once tracking is configured", "Up to four clarifying questions; blocking ones are asked before code", "Fails open — a problem inside Ultrathink never blocks your prompt"],
         },
         {
@@ -779,8 +779,8 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
           beat: "gate",
           eyebrow: "A swarm with guardrails",
           title: "Autonomy with a ceiling.",
-          body: `${swarmAgentCount} specialised agents cover the lifecycle, from scoping and build through verification, release and maintenance. Every handoff is a signed, fail-closed gate, and the ship loop can open a pull request and drive review until it passes.`,
-          points: [`${swarmAgentCount}-agent SDLC swarm`, "Fail-closed, signed verdicts", "Parallel worktrees without parallel noise"],
+          body: `${swarmAgentCount} specialised agents cover the lifecycle, from scoping and build through verification, release and maintenance. Every handoff is a fail-closed gate, and the ship loop can open a pull request and drive review until it passes.`,
+          points: [`${swarmAgentCount}-agent SDLC swarm`, "Fail-closed gate verdicts", "Parallel worktrees without parallel noise"],
         },
         {
           beat: "board",
@@ -1702,6 +1702,7 @@ const swarmRepo = repoById("swarm");
 const ultrathinkRepo = publicRepoById("ultrathink");
 const omegaRepo = repoById("omega-prime");
 const realmRepo = repoById("realm");
+const swarmCoreCount = repoCount(swarmRepo, "coreAgents");
 const realmToolCount = repoCount(realmRepo, "tools");
 
 export const tools: {
@@ -1734,7 +1735,7 @@ export const tools: {
       name: "Agent Swarm",
       focus: "swarm",
       repoId: "swarm",
-      definition: `Agent Swarm coordinates ${swarmAgentCount} specialised SI agents, A01 to A${swarmAgentCount}, across the software development lifecycle: one orchestrator, A01, that plans and delegates to ${swarmAgentCount - 1} specialists for requirements, design, engineering, QA, code review, security, DevOps, release, observability, maintenance and documentation. Each artifact type has one single writer, except source code, which several coding agents write in separate paths, and gate verdicts, which the four gate owners write. Quality gates fail closed. Work still unresolved after two automatic rework loops and arbitration, or high-risk work, escalates to a human. Public code that does not ship a licence.`,
+      definition: `Agent Swarm coordinates ${swarmAgentCount} specialised SI agents, A01 to A${swarmAgentCount}, across the software development lifecycle: one orchestrator, A01, that plans and delegates to ${swarmAgentCount - 1} specialists. ${swarmCoreCount - 1} of them are core SDLC specialists for requirements, design, engineering, QA, code review, security, DevOps, release, observability, maintenance and documentation, and ${swarmAgentCount - swarmCoreCount} are cloud-native, cluster and Web3 specialists. Each artifact type has one single writer, except source code, which several coding agents write in separate paths, and gate verdicts, which the four gate owners write. Quality gates fail closed. Work still unresolved after two automatic rework loops and arbitration, or high-risk work, escalates to a human. Public code that does not ship a licence.`,
       seo: {
         title: `Agent Swarm: ${swarmAgentCount} SI Agents Across the SDLC`,
         description: `Agent Swarm coordinates ${swarmAgentCount} SI coding agents across the SDLC with single-writer artifacts, fail-closed gates and human escalation. Public code, no licence file.`,
@@ -1742,19 +1743,19 @@ export const tools: {
       faq: [
         {
           q: "How does Agent Swarm work?",
-          a: `Agent Swarm works as a roster of ${swarmAgentCount} specialised SI agents, A01 to A${swarmAgentCount}, that take a business request through the software development lifecycle: plan, build, verify, ship and maintain. The A01 Orchestrator plans the work and delegates to ${swarmAgentCount - 1} specialists: A02 requirements, A03 architecture, A04 UX design, A05 backend, A06 frontend, A07 data, A08 QA, A09 code review, A10 security, A11 DevOps, A12 release, A13 observability, A14 maintenance and A15 documentation. Independent tasks run in parallel, delegation happens autonomously within policy, and correlation tracking links every artifact back to the original business request, so any release can be traced to the reason it was built.`,
+          a: `Agent Swarm works as a roster of ${swarmAgentCount} specialised SI agents, A01 to A${swarmAgentCount}, that take a business request through the software development lifecycle: plan, build, verify, ship and maintain. The A01 Orchestrator plans the work and delegates to specialists. The ${swarmCoreCount} core agents, A01 to A${swarmCoreCount}, cover requirements, design, backend, frontend and data engineering, QA, code review, security, DevOps, release management, observability, maintenance and documentation. Three further groups extend the roster: cloud-native specialists (A16 to A20: cloud architecture, platform engineering, supply chain, event-driven systems and FinOps), cluster specialists (A21 to A25: Kubernetes operations, GitOps, mesh networking, cluster security and resilience) and Web3 specialists (A26 to A30: smart contracts, contract audit, chain infrastructure, dApp and wallet integration, and custody compliance). Independent tasks run in parallel, delegation happens autonomously within policy, and correlation tracking links every artifact back to the original business request, so any release can be traced to the reason it was built.`,
         },
         {
           q: "How many agents does Agent Swarm have?",
-          a: `Agent Swarm has ${swarmAgentCount} specialised agents, A01 to A${swarmAgentCount}: one orchestrator and ${swarmAgentCount - 1} specialists. Together they cover the software lifecycle, from requirements and design through build, verification, release, observability, maintenance and documentation.`,
+          a: `Agent Swarm has ${swarmAgentCount} specialised agents, A01 to A${swarmAgentCount}. The ${swarmCoreCount} core agents, A01 to A${swarmCoreCount}, cover the software lifecycle. Three further groups of five extend the roster: cloud-native (A16 to A20), cluster (A21 to A25) and Web3 (A26 to A30).`,
         },
         {
           q: "How does Agent Swarm schedule runs and record telemetry?",
-          a: "swarm_run.py runs the latest plan to completion in scheduling rounds. It runs up to 3 tasks at once by default (--max-parallel), each agent is capped by its manifest max_parallel, and telemetry is appended to .swarm/events.jsonl.",
+          a: "Command Center v2.2 runs a continuous scheduler, swarm_run.py. It defaults to 4 in parallel, with a ceiling of 32. Telemetry is written to .swarm/events.jsonl.",
         },
         {
           q: "Which agent hosts does Agent Swarm run on, including Claude Code?",
-          a: `Agent Swarm runs its agents as Omp or Claude Code subagents through its run script's runtime option, which takes claude, grok or omp. The default, auto, picks grok or claude and never picks omp, so omp must be requested. The agents are also generated for Grok Build and Cursor. Cursor cloud sessions are advisory and unsigned, because they have no signing key. Task assignments and gate verdicts travel as signed swarm.v1 envelopes, and task state is held in a SQLite Task Store with a lifecycle state machine you can inspect at any point. Orchestration is driven from the command line with plan and run scripts, with dry-run simulation to preview a plan. The repository includes an in-process ACP fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. With SUBSTRATE_URL set, Agent Swarm can use Agent Substrate for leases, handoffs, governed memory and events, and it runs without it.`,
+          a: `Agent Swarm runs its agents as Omp or Claude Code subagents through its run script's runtime option, which takes claude or omp. The default, auto, never picks omp, so omp must be requested. The run script refuses grok, because Grok's single-prompt interface cannot take its stdin assignment, although the agents are also generated for Grok Build and Cursor. Cursor cloud sessions are advisory and unsigned, because they have no signing key. Task assignments and gate verdicts travel as swarm.v1 envelopes, signed when a signing key is configured, and task state is held in a SQLite Task Store with a lifecycle state machine you can inspect at any point. Orchestration is driven from the command line with plan and run scripts, with dry-run simulation to preview a plan. The repository includes an in-repo ACP message fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. With SUBSTRATE_URL set, Agent Swarm can use Agent Substrate for leases, handoffs, governed memory and events, and it runs without it.`,
         },
         {
           q: "Is the Agent Swarm code public, and is it ready for production teams?",
@@ -1763,9 +1764,9 @@ export const tools: {
       ],
       status: "open",
       category: "SI · Multi-agent orchestration",
-      blurb: `A roster of ${swarmAgentCount} specialised SI agents runs the software lifecycle under one orchestrator, with signed task assignments, fail-closed gates and human escalation.`,
+      blurb: `A roster of ${swarmAgentCount} specialised SI agents runs the software lifecycle under one orchestrator, with fail-closed gates and human escalation.`,
       pitch:
-        "Task assignments and gate verdicts are signed and checked, and runtime policy caps autonomy from L0 to L4, so every step stays traceable to the request.",
+        "When a signing key is configured, task assignments and gate verdicts are signed and checked, and runtime policy caps autonomy from L0 to L4, so every step stays traceable to the request.",
       highlights: [`${swarmAgentCount} specialised agents under the A01 Orchestrator`, "Single-writer artifacts and fail-closed gates", "Autonomy levels L0–L4 enforced at runtime"],
       aboutTitle: "What is Agent Swarm?",
       about: `The code is public on GitHub, the manifest version is ${repoVersion(swarmRepo)} with no GitHub release, and the repository does not ship a licence. It covers the whole lifecycle in one governed system, from requirements and design through backend, frontend and data engineering to QA, code review, security, DevOps, release, observability, maintenance and documentation, and correlation tracking from business request to release.`,
@@ -1773,26 +1774,26 @@ export const tools: {
         {
           eyebrow: "The team",
           title: `One orchestrator, ${swarmAgentCount - 1} specialists.`,
-          body: "The A01 Orchestrator plans each request and delegates to specialist agents for requirements, design, engineering, QA, code review, security, DevOps, release management, observability, maintenance and documentation. Each specialist owns its own artifacts, independent work runs in parallel, and correlation tracking ties every output back to the business request that started it.",
+          body: "The A01 Orchestrator plans each request and delegates to specialist agents for requirements, design, engineering, QA, code review, security, DevOps, release management, observability, maintenance and documentation, with cloud-native, cluster and Web3 groups extending the roster. Each specialist owns its own artifacts, independent work runs in parallel, and correlation tracking ties every output back to the business request that started it.",
           points: ["Single-writer artifact ownership", "Parallel execution and autonomous delegation", "Correlation tracking from request to release"],
         },
         {
           eyebrow: "Scheduling",
-          title: "A plan run to completion.",
-          body: "swarm_run.py runs the latest plan to completion in scheduling rounds. It runs up to 3 tasks at once by default, each agent is capped by its manifest max_parallel, and telemetry is appended to .swarm/events.jsonl.",
-          points: ["swarm_run.py runs the plan to completion", "Default 3 tasks in parallel, capped per agent", "Telemetry in .swarm/events.jsonl"],
+          title: "A continuous scheduler.",
+          body: "Command Center v2.2 runs a continuous scheduler, swarm_run.py. It defaults to 4 in parallel, with a ceiling of 32, and telemetry is written to .swarm/events.jsonl.",
+          points: ["swarm_run.py continuous scheduler", "Default 4 in parallel, ceiling 32", "Telemetry in .swarm/events.jsonl"],
         },
         {
           eyebrow: "Run it",
           title: "Simulate first, then execute.",
-          body: "Orchestration runs from the command line with plan and run scripts, as Omp or Claude Code subagents. Dry-run simulation shows the plan before anything executes, and task state lives in an inspectable SQLite state machine. The repository includes an in-process ACP fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. It ships architecture docs, a seven-level validation protocol and deployment and scalability guides. With SUBSTRATE_URL set, Agent Swarm can also use Agent Substrate for leases, handoffs, governed memory and events; it runs without it.",
+          body: "Orchestration runs from the command line with plan and run scripts, as Omp or Claude Code subagents. Dry-run simulation shows the plan before anything executes, and task state lives in an inspectable SQLite state machine. The repository includes an in-repo ACP message fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. It ships architecture docs, a seven-level validation protocol and deployment and scalability guides. With SUBSTRATE_URL set, Agent Swarm can also use Agent Substrate for leases, handoffs, governed memory and events; it runs without it.",
           points: ["Dry-run simulation before execution", "Omp or Claude Code subagents", "Seven-level validation test protocol"],
         },
         {
           eyebrow: "Traceability",
           title: "From request to release, one thread.",
-          body: "Correlation tracking follows work from the business request that started it through to release. Because each artifact has a single writer and task assignments and gate verdicts are signed, you can see which agent produced what and trace any release back to the request behind it, without reconstructing the story from terminal logs.",
-          points: ["Correlation from business request to release", "Signed task assignments and gate verdicts", "One owner per artifact"],
+          body: "Correlation tracking follows work from the business request that started it through to release. Because each artifact has a single writer, and task assignments and gate verdicts are signed when a signing key is configured, you can see which agent produced what and trace any release back to the request behind it, without reconstructing the story from terminal logs.",
+          points: ["Correlation from business request to release", "Signed task assignments and gate verdicts, when keyed", "One owner per artifact"],
         },
       ],
       audienceTitle: "Built for engineering teams that ship with agents.",
@@ -1824,7 +1825,7 @@ export const tools: {
         },
         {
           q: "Does Agent Substrate sandbox SI coding agents?",
-          a: "Its source includes a VM sandbox host. It runs one rivet-agentos VM per Graph ID, and sandbox egress is deny-all unless SUBSTRATE_SANDBOX_EGRESS lists host:port entries. That host is staged and not installed: its runbook keeps the live install operator-gated. Work is claimed through per-node leases, and the event ledger and hash-chained audit record what agents do.",
+          a: "Its source includes a sandbox host built on rivet-agentos. It runs one sandbox container per Graph ID, and sandbox egress is deny-all unless SUBSTRATE_SANDBOX_EGRESS lists host:port entries. That host is staged and not installed: its runbook keeps the live install operator-gated. Work is claimed through per-node leases, and the event ledger and hash-chained audit record what agents do.",
         },
         {
           q: "What has shipped in Agent Substrate?",
@@ -1990,7 +1991,7 @@ export const tools: {
         },
         {
           q: "Should I use Omega Prime or Agent Swarm?",
-          a: `Choose Omega Prime when one agent in one Python process should carry a programming task through one conversation loop with a tool roster, and Agent Swarm when a team needs ${swarmAgentCount} specialised agents, A01 to A${swarmAgentCount}, coordinated across the software lifecycle. Agent Swarm signs task assignments and gate verdicts, and uses fail-closed gates and human escalation. Its code is public on GitHub and the repository does not ship a licence. Omega Prime is licensed ${repoSpdx(omegaRepo)}.`,
+          a: `Choose Omega Prime when one agent in one Python process should carry a programming task through one conversation loop with a tool roster, and Agent Swarm when a team needs ${swarmAgentCount} specialised agents, A01 to A${swarmAgentCount}, coordinated across the software lifecycle. Agent Swarm uses fail-closed gates and human escalation, and signs task assignments and gate verdicts when a signing key is configured. Its code is public on GitHub and the repository does not ship a licence. Omega Prime is licensed ${repoSpdx(omegaRepo)}.`,
         },
       ],
       status: "open",
