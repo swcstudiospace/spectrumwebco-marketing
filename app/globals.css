@@ -1201,6 +1201,15 @@ textarea {
   color: var(--violet-300);
 }
 
+/* Reduced motion never darkens the stage behind a dark chapter, so on desktop the chapter card carries its own dark surface, as it already does on mobile. */
+@media (min-width: 900px) and (prefers-reduced-motion: reduce) {
+  .chapter--step .chapter__inner,
+  .chapter--dark .chapter__inner {
+    background: rgb(18 8 43 / 0.9);
+    color: var(--moon);
+  }
+}
+
 /* Status and helper lines that sit straight on a dark chapter follow its surface, not the light-panel palette. */
 .chapter--dark .newsletter-form__status,
 .chapter--dark .auth__status,
@@ -2653,6 +2662,11 @@ textarea {
   /* List-item links use the same inline padding: a 17px line needs 14px above and below to reach 44px. */
   .prose li > a {
     padding-block: 14px;
+  }
+
+  /* Figure credit links wrap onto two lines at phone widths: 6px above and below lifts the 32px link to 44px. */
+  .news-figure__caption a {
+    padding-block: 6px;
   }
 
   /* The mark is a pointer-only duplicate of the name link; its box grows to 44px without moving the layout. */
