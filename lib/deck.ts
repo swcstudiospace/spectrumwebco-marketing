@@ -1,3 +1,4 @@
+import { rigMeta } from "./rigs/meta";
 import { repoForTool, repos } from "./repos";
 
 // The Swarm roster size comes from the registry so the deck cannot drift from the repository.
@@ -27,7 +28,7 @@ export const deck = {
       { value: "4", label: "Products live", line: "KanbanOS · ClippyOS · Desk Lanes · Auctioning" },
       { value: String(publicTools.length), label: "Public tools", line: publicTools.join(" · ") },
       { value: `${SWARM_AGENTS}+`, label: "Agents in production", line: `Claude Code, Codex, Hermes, Omega, Grok Build and a ${SWARM_AGENTS}-role SDLC swarm` },
-      { value: "30", label: "3D engine rigs", line: "Shipped across five marketing sites in six weeks on our own anime.js engine" },
+      { value: String(Object.keys(rigMeta).length), label: "3D engine rigs", line: "Shipped across five marketing sites in six weeks on our own anime.js engine" },
       { value: "2–5", label: "Engineers", line: "A small team with a product catalogue that is growing faster than its infrastructure" },
     ],
   },
