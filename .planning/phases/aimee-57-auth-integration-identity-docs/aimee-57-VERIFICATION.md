@@ -2,7 +2,7 @@
 phase: aimee-57-auth-integration-identity-docs
 verified: 2026-11-01T08:38:27Z
 status: human_needed
-score: 10/11 must-haves verified
+score: 11/11 must-haves verified; T11 flake accepted by owner; live device, dashboard and provider items open
 covered_files:
   - ".env.example"
   - ".planning/phases/aimee-57-auth-integration-identity-docs/aimee-57-01-PLAN.md"
@@ -68,9 +68,13 @@ re_verification:
     - "CI parity at HEAD a147187: CI PARITY OK (tsc rc=0, test rc=0, build rc=0). /tmp/swc-orch/ci-parity-a147187.log"
     - "Preflight on the final tree: lint 0 errors and 1 warning; typecheck:convex ok; vitest 196 files and 4032 tests passed; ok build (/tmp/swc-orch/preflight-a147187-phase52.log:17, :19, :24, :1484-1485, :1684)"
   gaps_remaining:
-    - "e2e/auth-phone.spec.ts:109 failed once in the full run and passed 2 of 2 in targeted reruns. Named as an intermittent flake; root cause not diagnosed; owner acceptance of that classification is open"
     - "Login-route bundle bytes at HEAD. Measured at a0e7a01. lib/content.ts, which app/login/page.tsx:8 imports, changed at 95377c6 and 28e19a9 by one prose line each; bytes not re-measured"
   regressions: []
+owner_decisions:
+  - item: "T11 e2e flake auth-phone.spec.ts:109"
+    decision: "Owner accepted the classification as an intermittent flake. Final full run 383 of 384 at a147187; the single failure is outside covered code; targeted rerun 2 of 2 passed. Not root-caused."
+    accepted_by: "Owner, via ask in this session"
+    accepted_at: "2026-11-01"
 behavior_unverified_items:
   - truth: "AID-02 / T3: ensureMember creates exactly one site_profiles row per user under concurrent callbacks"
     test: "Fire two concurrent sign-in callbacks for one new user against the hosted Supabase project, then count site_profiles rows for that id"
@@ -145,9 +149,9 @@ Truth table = `must_haves.truths` of PLAN 57-01 (T1–T6) and 57-02 (T7–T11), 
 | T8 | `docs/auth/convex.md` records that no Convex function reads an identity today, gives the custom-JWT configuration, and no Convex file changed by this phase (AID-03) | ✓ VERIFIED | `docs/auth/convex.md:9` ("No Convex function calls `getUserIdentity`"); `grep getUserIdentity convex` returns no match. `git diff --name-only 2e4e988 HEAD -- convex` is empty. `typecheck:convex` ok at `28e19a9` (`preflight-28e19a9.log:20`). The 2026-10-28 live JWKS read is not re-run here |
 | T9 | `AUTH-SETUP.md`, `docs/auth/*`, README auth section match live reality and the code; links resolve; `.env.example` complete; docs free of secret-shaped strings (AID-05) | ✓ VERIFIED (code and tests; dashboard steps are owner items) | `lib/auth/docs.test.ts:25` every relative markdown link resolves; `:43` every name the auth code reads is declared in `.env.example`; `:75` no secret-shaped string in auth docs, README or `.env.example`. Passed in the 4032-test preflight at `28e19a9`. The `README.md:11` edit (`e453dcc`) is a sentence with no link and no secret-shaped string |
 | T10 | `.env.example` lists every variable the auth code reads, with no values (D-15) | ✓ VERIFIED | `lib/env-example.test.ts:67` "lists every code-read env name"; `:87` "carries values only for the documented non-secret defaults"; `:96` "never ships GOOGLE_CALENDAR_ID". Passed in the 4032-test preflight at `28e19a9` |
-| T11 | `e2e/auth-extensions.spec.ts` proves the desktop extension regression; **and** the full Playwright suite, tsc, lint, vitest, keyless build and CI parity pass (AID-06, AID-07) | ⚠️ DEMONSTRATED WITH ONE NAMED INTERMITTENT FLAKE | **Full Playwright, final tree:** `/tmp/swc-orch/e2e-a147187-final.log`, `Running 384 tests`, `383 passed (37.5m)`, `1 failed`. All 20 `auth-extensions`, 58 `auth-oauth`, 68 `auth-sweep`, 61 `auth-wallet`, 14 `login`, 33 `stage` and 5 `case-study-stage` lines are `✓`. **Named flake:** the one `✘` is `e2e/auth-phone.spec.ts:109:9` (log `:104`), a tap at `:114` that failed with `Element is outside of the viewport` on a disabled `.auth-key` button. Two runs of the same test after the failure both passed (`/tmp/swc-orch/e2e-auth-phone-soonkey-rerun.log`, 2 of 2). No `✘` for `auth-phone` in the earlier `/tmp/swc-auth/*.log` logs. Root cause not diagnosed; the owner has not accepted the flake classification. **Tsc:** `ci-parity-a147187.log` `tsc rc=0`. **Lint:** 0 errors, 1 warning (`preflight-a147187-phase52.log:17`). **Vitest:** 196 files, 4032 tests (`:1484-1485`). **Keyless build:** `ok build` (`:1684`). **CI parity:** `CI PARITY OK` at `a147187` (`ci-parity-a147187.log`, 03:06Z, before the CSS edits). **Extension spec, carried:** run-A at `dea6f92` |
+| T11 | `e2e/auth-extensions.spec.ts` proves the desktop extension regression; **and** the full Playwright suite, tsc, lint, vitest, keyless build and CI parity pass (AID-06, AID-07) | ✓ VERIFIED, with the one named intermittent flake accepted by the owner (owner_decisions, 2026-11-01) | **Full Playwright, final tree:** `/tmp/swc-orch/e2e-a147187-final.log`, `Running 384 tests`, `383 passed (37.5m)`, `1 failed`. All 20 `auth-extensions`, 58 `auth-oauth`, 68 `auth-sweep`, 61 `auth-wallet`, 14 `login`, 33 `stage` and 5 `case-study-stage` lines are `✓`. **Named flake:** the one `✘` is `e2e/auth-phone.spec.ts:109:9` (log `:104`), a tap at `:114` that failed with `Element is outside of the viewport` on a disabled `.auth-key` button. Two runs of the same test after the failure both passed (`/tmp/swc-orch/e2e-auth-phone-soonkey-rerun.log`, 2 of 2). No `✘` for `auth-phone` in the earlier `/tmp/swc-auth/*.log` logs. Root cause not diagnosed; accepted by the owner as an intermittent flake (owner_decisions, 2026-11-01). **Tsc:** `ci-parity-a147187.log` `tsc rc=0`. **Lint:** 0 errors, 1 warning (`preflight-a147187-phase52.log:17`). **Vitest:** 196 files, 4032 tests (`:1484-1485`). **Keyless build:** `ok build` (`:1684`). **CI parity:** `CI PARITY OK` at `a147187` (`ci-parity-a147187.log`, 03:06Z, before the CSS edits). **Extension spec, carried:** run-A at `dea6f92` |
 
-**Score:** 10/11 truths verified. T5 is verified on the forbid criterion at `a0e7a01`, with HEAD changes outside the auth export. T11 is demonstrated on the final tree with one intermittent flake; it is not counted as passed until the owner accepts that classification. Behaviour-unverified: 2 (AID-02 hosted race, COR-07 `after()`), excluded from the score.
+**Score:** 11/11 truths verified with the T11 flake accepted by the owner (owner_decisions, 2026-11-01). T5 is verified on the forbid criterion at `a0e7a01`, with HEAD changes outside the auth export. Behaviour-unverified: 2 (AID-02 hosted race, COR-07 `after()`), excluded from the score.
 
 ## Success criteria (ROADMAP Phase 57)
 
@@ -156,7 +160,7 @@ Truth table = `must_haves.truths` of PLAN 57-01 (T1–T6) and 57-02 (T7–T11), 
 | SC1 | Login screen wired, accessible and measured, with login-route bundle sizes recorded | ✓ VERIFIED (code); device and assistive-technology checks open | T1, T2, T5; `auth-after-14px.log` 140 passed at `fe2a962`; device rows are human items 1 and 2 |
 | SC2 | ensureMember idempotent; every method yields a labelled member | ✓ VERIFIED (fake client); hosted race open | T3; `lib/members.ts:70`; behavior item 1 and human item 5 |
 | SC3 | Convex compatibility documented; auth doctor reports each method's live state, names only | ✓ VERIFIED (code and unit tests); live doctor run is an owner item | T7, T8; `docs/auth/convex.md:9`; `lib/auth/doctor.ts:2-3`; human item 4 |
-| SC4 | AUTH-SETUP.md and docs/auth match reality; regression matrix and existing suites pass; tsc, lint, vitest and keyless build pass; device and dashboard items listed as gaps | ⚠️ **PARTIAL** | Met: docs and env tests (T9, T10); full Playwright on the final tree 383 of 384 (one intermittent flake, `auth-phone.spec.ts:109`, 2 of 2 on targeted rerun; T11); `case-study-stage.spec.ts` 5 of 5 in that run; tsc rc=0, lint 0 errors, vitest 4032 passed, keyless build ok and CI parity OK at `a147187`; device and dashboard items listed as gaps (human items 1 to 6). Open: the flake is not root-caused and the owner has not accepted it; login-route bytes at HEAD are not re-measured (T5) |
+| SC4 | AUTH-SETUP.md and docs/auth match reality; regression matrix and existing suites pass; tsc, lint, vitest and keyless build pass; device and dashboard items listed as gaps | ⚠️ **PARTIAL** (login-route byte re-measure owed, T5) | Met: docs and env tests (T9, T10); full Playwright on the final tree 383 of 384 (one intermittent flake, `auth-phone.spec.ts:109`, 2 of 2 on targeted rerun, accepted by the owner, T11); `case-study-stage.spec.ts` 5 of 5 in that run; tsc rc=0, lint 0 errors, vitest 4032 passed, keyless build ok and CI parity OK at `a147187`; device and dashboard items listed as gaps (human items 1 to 6). Open: login-route bytes at HEAD are not re-measured (T5). |
 
 ## Requirements Coverage (AID-01 to AID-07, ROADMAP Phase 57)
 
@@ -167,7 +171,7 @@ Truth table = `must_haves.truths` of PLAN 57-01 (T1–T6) and 57-02 (T7–T11), 
 | AID-03 Convex documented, no Convex change | ✓ SATISFIED | T8 |
 | AID-04 read-only doctor | ✓ SATISFIED (code and unit tests); live run is an owner item | T7 |
 | AID-05 docs match reality, `.env.example` complete | ✓ SATISFIED (code and tests); dashboard steps are owner items | T9, T10 |
-| AID-06 cross-method matrix and extension regression; existing suites pass | ⚠️ EVIDENCED WITH ONE NAMED FLAKE | Final-tree full run 383 of 384 (`e2e-a147187-final.log`). The one failure, `auth-phone.spec.ts:109`, passed 2 of 2 on targeted rerun. Extension regression in the final run: 20 of 20. The auth matrix at `fe2a962` is 140/140. The three older failures in REQUIREMENTS.md:189 (2026-10-29) do not recur in the final run (stage 33 of 33, case-study-stage 5 of 5). Owner decision needed on the flake |
+| AID-06 cross-method matrix and extension regression; existing suites pass | ✓ EVIDENCED; one named flake accepted by owner | Final-tree full run 383 of 384 (`e2e-a147187-final.log`). The one failure, `auth-phone.spec.ts:109`, passed 2 of 2 on targeted rerun and is accepted by the owner as an intermittent flake (owner_decisions, 2026-11-01). Extension regression in the final run: 20 of 20. The auth matrix at `fe2a962` is 140/140. The three older failures in REQUIREMENTS.md:189 (2026-10-29) do not recur in the final run (stage 33 of 33, case-study-stage 5 of 5). |
 | AID-07 tsc, lint, vitest, keyless build, CI parity; device and dashboard items listed as gaps | ⚠️ MACHINE CHECKS EVIDENCED AT `a147187`; OPEN FOR OWNER | `ci-parity-a147187.log`: lint, tsc rc=0, test, build, `CI PARITY OK`. Final-tree preflight: lint 0 errors, vitest 196 files and 4032 tests, `ok build` (`preflight-a147187-phase52.log`). Device, SMS, wallet, dashboard and Gmail items are human gaps (items 1 to 6). AID-07 stays open for the owner's sign-off |
 
 ### Required Artifacts / Key Links / Data-Flow / Probes
@@ -229,10 +233,10 @@ These are why SC4 and T11 are not `passed`, and why AID-07 stays open for the ow
 
 1. **Literal `tsc`.** Evidenced at HEAD `a147187` by `ci-parity-a147187.log` (`tsc rc=0`); earlier at `28e19a9` by `tsc-28e19a9.log`. The uncommitted diff has no TypeScript or module file, so the result holds for the working tree [INFERENCE from the diff].
 2. **CI parity at HEAD.** `CI PARITY OK` at `a147187` (`ci-parity-a147187.log`), run at 03:06Z, before the uncommitted CSS edits (07:45Z). No CI-parity log exists for the final working tree; the 07:57Z preflight covers lint, vitest and build on it.
-3. **Full Playwright on the final tree.** Run: 383 of 384 (`e2e-a147187-final.log`). Owed: the root cause of the intermittent `auth-phone.spec.ts:109`, and the owner's acceptance of it as a flake. `e2e/case-study-stage.spec.ts` ran inside that run, 5 of 5 passed.
+3. **Full Playwright on the final tree.** Run: 383 of 384 (`e2e-a147187-final.log`). The owner accepted the `auth-phone.spec.ts:109` classification as an intermittent flake (owner_decisions, 2026-11-01). Still owed: its root cause. `e2e/case-study-stage.spec.ts` ran inside that run, 5 of 5 passed.
 4. **Login bundle `--forbid`.** Closed by log at `a0e7a01` (`auth-bundle-a0e7a01.json`, `forbidden: []`). No forbidden marker was added to any covered or login-imported file since (0 matches in the `a0e7a01..HEAD` diff of `lib/content.ts` and `lib/deck.ts`). Byte totals at HEAD are not re-measured; a re-measure is owed for the bytes, not for the forbid list.
 
-If the flake is shown to be a real failure, or a further run fails, the status becomes `gaps_found`. Until the owner accepts item 3, T11 and SC4 cannot be `passed`.
+Owner accepted item 3 on 2026-11-01. If the flake is shown to be a real failure, or a further run fails, the status becomes `gaps_found`.
 
 ## Accepted residuals, recorded and not hidden
 
@@ -246,7 +250,7 @@ If the flake is shown to be a real failure, or a further run fails, the status b
 
 **Code gaps: none.** Every code-level truth for PLAN 57-01 and 57-02 is present and wired at `a147187`. Code is unchanged since `28e19a9` (one `tools` string, `lib/content.ts:2057`). `e453dcc` changed one README sentence, and `a147187` changed only phase records. The uncommitted `app/globals.css` edit is CSS only and matches no auth markup.
 
-**Why `human_needed` and not `passed`:** items 1 to 6 above are device, provider, owner or hosted-dashboard acts. AID-07 stays open for the owner. SC4 and T11 are PARTIAL: one full run on the final tree has a single intermittent failure, `e2e/auth-phone.spec.ts:109`, which is named as a flake (2 of 2 on rerun), is not root-caused, and is not yet accepted by the owner. The login-route bytes at HEAD are not re-measured. No failure is confirmed as a regression, so the status is not `gaps_found`.
+**Why `human_needed` and not `passed`:** items 1 to 6 above are device, provider, owner or hosted-dashboard acts. AID-07 stays open for the owner. The `auth-phone.spec.ts:109` flake is accepted by the owner (owner_decisions, 2026-11-01); its root cause is not diagnosed. The login-route bytes at HEAD are not re-measured. No failure is confirmed as a regression, so the status is not `gaps_found`.
 
 **Deferred:** none. Phase 34 is out of scope.
 
