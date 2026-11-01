@@ -1,10 +1,10 @@
 ---
 phase: 31-in-video-generative-ui-overlays
-verified: 2026-11-01T08:45:16Z
+verified: 2026-10-12T23:55:00Z
 status: human_needed
 score: 30/30 must-haves verified
 covered_files: [".planning/REQUIREMENTS.md", ".planning/phases/aimee-31-in-video-generative-ui-overlays/aimee-31-01-PLAN.md", ".planning/phases/aimee-31-in-video-generative-ui-overlays/aimee-31-01-SUMMARY.md", ".planning/phases/aimee-31-in-video-generative-ui-overlays/aimee-31-02-PLAN.md", ".planning/phases/aimee-31-in-video-generative-ui-overlays/aimee-31-02-SUMMARY.md", ".planning/phases/aimee-31-in-video-generative-ui-overlays/aimee-31-03-PLAN.md", ".planning/phases/aimee-31-in-video-generative-ui-overlays/aimee-31-03-SUMMARY.md", ".planning/phases/aimee-31-in-video-generative-ui-overlays/aimee-31-04-PLAN.md", ".planning/phases/aimee-31-in-video-generative-ui-overlays/aimee-31-04-SUMMARY.md", "components/draft/CallAgenda.tsx", "components/draft/CallVisuals.tsx", "components/draft/CallWhiteboard.tsx", "components/draft/MingRoom.tsx", "components/draft/OrbitPanels.tsx", "components/draft/glass.ts", "lib/call-scene.ts", "lib/call-visuals.test.ts", "lib/camera-deck.ts", "lib/stage-float.test.ts", "lib/stage-float.ts"]
-covered_digest: "v3:sha256:521241c617d44df6e75f188818950de55af2eb61f62aa007f2cca2861038e455"
+covered_digest: "v3:sha256:e6acb5c70677025acfb6fa0edf6a43fd6046bf0af3728c814f091de4ded761d1"
 behavior_unverified: 0
 overrides_applied: 1
 overrides:
@@ -38,7 +38,7 @@ audit_acknowledged:
 
 **Phase Goal:** While a visitor is in the call, the whole room lives inside Ming's video: every element that sat around the video floats on top of it on transparent frosted-glass surfaces arranged around Ming, so the generative UI reads as part of the video instead of page furniture (ROADMAP Phase 31, 7 success criteria = OVL-01..OVL-07).
 **Verified:** 2026-10-12T23:55:00Z at HEAD f6bf36c (phase-33 closeout; only phase-31 files touched by phase 33 are MingRoom.tsx, OrbitPanels.tsx, lib/call-scene.ts, lib/camera-deck.ts, docs/ming/27-call-visuals.md, docs/ming/09-tools-slides-and-voice.md, and the phase-28 harness run.mjs — each checked below).
-**Refresh:** 2026-11-01T08:45:16Z, planning-text refresh at HEAD a147187. covered_digest recomputed over the frontmatter covered_files. The closeout edits to REQUIREMENTS.md touch no OVL line, so no cited criterion changed and status stays human_needed. Code evidence is still the f6bf36c evidence: f6bf36c is not an ancestor of a147187, and MingRoom.tsx, OrbitPanels.tsx, lib/call-scene.ts and lib/camera-deck.ts differ between them. Those differences were not re-verified here; no build, test or gate was run.
+**Stale:** the 2026-11-01 planning-text refresh at HEAD a147187 recomputed covered_digest to v3:sha256:521241c6... without re-verifying covered code, and was reverted. The pre-closeout digest v3:sha256:e6acb5c7... does not reproduce at a147187, so covered code changed since evidence commit f6bf36c and was not re-verified: MingRoom.tsx, OrbitPanels.tsx, lib/call-scene.ts and lib/camera-deck.ts differ from that evidence. Stale until those truths are re-verified against HEAD. No build, test or gate was run.
 **Status:** human_needed
 **Re-verification:** Yes — after Phase 33 debt closure. All 30 prior truths re-pass; 1 superseded artifact recorded as override (D-08/D-09), 0 gaps, 0 regressions. The 3 live/device/taste human items carry forward unchanged.
 
@@ -160,4 +160,4 @@ No gaps. Phase 33's touches to phase-31 files are all additive, behavior-identic
 _Verified: 2026-10-12T23:55:00Z_
 _Verifier: Claude (gsd-verifier, Reverify31)_
 _Re-verification of: 2026-10-12T17:45:00Z report (30/30 human_needed) — post-Phase-33 delta check at f6bf36c_
-_Planning-text refresh: 2026-11-01T08:45:16Z at HEAD a147187; covered_digest v3:sha256:521241c617d44df6e75f188818950de55af2eb61f62aa007f2cca2861038e455_
+_Stale: 2026-11-01 refresh reverted; covered_digest restored to v3:sha256:e6acb5c7...; not current until the code truths are re-verified against HEAD._

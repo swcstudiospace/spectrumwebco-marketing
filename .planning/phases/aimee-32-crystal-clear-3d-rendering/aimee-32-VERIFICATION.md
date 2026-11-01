@@ -1,10 +1,10 @@
 ---
 phase: 32-crystal-clear-3d-rendering
-verified: 2026-11-01T08:44:33Z
+verified: 2026-10-12T13:15:00Z
 status: passed
 score: 4/4 must-haves verified
 covered_files: [".planning/REQUIREMENTS.md", ".planning/phases/aimee-32-crystal-clear-3d-rendering/aimee-32-01-PLAN.md", ".planning/phases/aimee-32-crystal-clear-3d-rendering/aimee-32-01-SUMMARY.md", ".planning/phases/aimee-32-crystal-clear-3d-rendering/aimee-32-CONTEXT.md", ".planning/phases/aimee-32-crystal-clear-3d-rendering/aimee-32-PR28-FIX.md", ".planning/phases/aimee-32-crystal-clear-3d-rendering/aimee-32-REVIEW-FIX.md", ".planning/phases/aimee-32-crystal-clear-3d-rendering/aimee-32-REVIEW.md", "lib/engine/viewport.ts", "lib/motion/snap.test.ts", "lib/motion/snap.ts", "lib/motion/spine.ts"]
-covered_digest: "v3:sha256:1e141d6b58db28fb906025eb6ceeadbf59e4096deab447738f7750e38a3efc26"
+covered_digest: "v3:sha256:b3cc9c2374ac23c531811631c8e6fea03fc183a665119967019f6e6a9c017eea"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
@@ -18,9 +18,10 @@ re_verification:
 # Phase 32: Crystal-Clear 3D Rendering Verification Report
 
 **Phase Goal:** The 3D objects on every page stay crystal clear: the WebGL stage renders at the screen's full pixel density for the whole visit and never lowers its resolution.
-**Verified:** 2026-11-01T08:44:33Z
+**Verified:** 2026-10-12T13:15:00Z
 **Status:** passed
 **Re-verification:** Yes — after PR #28 review fixes (commit 9d8727c); previous report passed with a stale fingerprint
+**Stale:** the 2026-11-01 planning-text refresh at HEAD a147187 recomputed covered_digest to v3:sha256:1e141d6b... without re-verifying covered code, and was reverted. The pre-closeout digest v3:sha256:b3cc9c23... does not reproduce at a147187, so covered code no longer matches the state that digest certified. The truths above rest on the 9d8727c evidence and were not re-verified at HEAD; status passed is not current until they are.
 
 ## Goal Achievement
 
@@ -111,5 +112,5 @@ No gaps. The three PR #28 fixes hold against the codebase at commit 9d8727c: off
 
 ---
 
-_Verified: 2026-11-01T08:44:33Z_
+_Verified: 2026-10-12T13:15:00Z_
 _Verifier: Claude (gsd-verifier)_
