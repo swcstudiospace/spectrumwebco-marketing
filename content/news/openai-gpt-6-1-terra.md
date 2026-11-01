@@ -32,7 +32,7 @@ Terra's standard API pricing is US$1 per million input tokens, US$0.05 per milli
 
 ## The computer-use numbers
 
-On Agents' Last Exam, a benchmark of professional tasks such as turning architectural drawings into a 3D model, OpenAI says Terra at medium reasoning effort scores 15 percentage points higher than GPT-5.6 Terra at about a third of the cost, and performs on par with GPT-6 Astra at a tenth of its price per token[[1]](https://openai.com/index/introducing-gpt-6-1-terra/). At max effort, it says Terra is more than three times as token efficient as Claude Opus 5.5 at a quarter of the price per token, for roughly nine times lower cost per task, and finishes tasks more than three times faster than GPT-6 Astra and GPT-6.1 Sol[[1]](https://openai.com/index/introducing-gpt-6-1-terra/). These are OpenAI's own evaluations.
+On Agents' Last Exam, a benchmark of professional tasks such as turning architectural drawings into a 3D model, OpenAI says Terra at medium reasoning effort scores 15 percentage points higher than GPT-5.6 Terra at about a third of the cost, and performs on par with GPT-6 Astra at a tenth of its price per token[[1]](https://openai.com/index/introducing-gpt-6-1-terra/). At max effort, it says Terra is more than three times as token efficient as Claude Opus 5.5 at a quarter of the price per token, and it separately reports a roughly nine times lower cost per task without showing how that figure is calculated. OpenAI also says Terra finishes tasks more than three times faster than GPT-6 Astra and GPT-6.1 Sol[[1]](https://openai.com/index/introducing-gpt-6-1-terra/). These are OpenAI's own evaluations.
 
 ## Fewer errors, better coding
 
