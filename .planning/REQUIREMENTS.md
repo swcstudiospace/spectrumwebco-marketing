@@ -17,9 +17,9 @@ Order: FIX and OPTIN land and pass the gate before PROV; PROV, SMS-01 and SMS-02
 ### Code fixes before the live call (FIX)
 
 - [x] **FIX-01** [code]: When a visitor agrees aloud to keep talking, the `swc_prepare_voice_followup` request that the provisioned tool delivers carries `consent` as a native boolean `true` (the body template carries `consent` only as the exact `"{consent}"` placeholder, which Tavus renders as the argument's native boolean), so the voice route opens the audio-only room; a string, missing or false `consent` is still refused before any provider work (F6)
-- [x] **FIX-02** [code]: The chapter frame on the room opens when Ming's presentation `screenVideo` track starts and closes when it stops, so a slide she presents shows in the room without relying on the assumed `canvas_show_page`/`canvas_stop` tool names, which neither the Tavus presentation skill page nor the `conversation.tool_call` schema documents (F12)
-- [x] **FIX-03** [code]: A presentation cue that names a Tavus `document_id` opens the chapter whose PDF `scripts/tavus-pal.mjs` uploaded under that id; an id that maps to no chapter keeps the chapter already open (or the plan loaded on the notes) and never opens a page outside that chapter's PDF (F12)
-- [x] **FIX-04** [code]: Ming's lines in the room transcript and captions pass the same banned-content guard as the draft card before they render, so a price, date, effort or team-size phrase she speaks is never shown as text on the page; her audio is unchanged (F14)
+- [ ] **FIX-02** [code]: The chapter frame on the room opens when Ming's presentation `screenVideo` track starts and closes when it stops, so a slide she presents shows in the room without relying on the assumed `canvas_show_page`/`canvas_stop` tool names, which neither the Tavus presentation skill page nor the `conversation.tool_call` schema documents (F12)
+- [ ] **FIX-03** [code]: A presentation cue that names a Tavus `document_id` opens the chapter whose PDF `scripts/tavus-pal.mjs` uploaded under that id; an id that maps to no chapter keeps the chapter already open (or the plan loaded on the notes) and never opens a page outside that chapter's PDF (F12)
+- [ ] **FIX-04** [code]: Ming's lines in the room transcript and captions pass the same banned-content guard as the draft card before they render, so a price, date, effort or team-size phrase she speaks is never shown as text on the page; her audio is unchanged (F14)
 - [x] **FIX-05** [code]: After an intro call ends, that call's notes (passed through the banned-content guard, with no email address) are retained in the Hindsight bank that recall reads, tagged only with the visitor's participant tag, so a returning visitor's recall finds their own notes and never another visitor's; with `TAVUS_MEMORY=off` nothing is retained
 - [x] **FIX-06** [code]: A failed Hindsight retain or recall is logged with the meeting id and the failure reason, never the visitor's email, tag or note text, and never blocks or delays the owner recap or the attendee emails (IN-05)
 - [x] **FIX-07** [code]: A caller who submits an existing booking's email and exact slot gets a response with no card token and no `/meeting/<cardToken>` link; the meeting link reaches only the booking's email address and, after double opt-in, its confirmed number (U-2b)
@@ -82,8 +82,8 @@ Owner complaint (2026-10-18): the news stages do not match the blog stages. On /
 - [x] **NST-01** [code]: /news/[slug] renders the Edition Stack: folded broadsheets that fan per section, a masthead with three desk tabs, a photo frame, a post tile and source clips. It is distinct from every other rig, including the Dispatch Press and the book. /news keeps the Newswire Tower.
 - [x] **NST-02** [code]: Content binding mirrors the blog through scene keys and labels. The index shows the lead story title, "N more stories", per-desk counts and the lead desk lit through `latest.<desk>`. The article shows section-title labels for up to 16 sections, the desk tab lit through `hero.<desk>`, and photo, post, sources and FAQ labels. The fan progresses monotonically, and unknown values fall back to the plain scene.
 - [x] **NST-03** [code]: Units never put a cube into the text column for any non-hero news chapter at 1280x800, 1366x768, 1440x900 and 1920x1080; at 1024x768 they stay at or under the blog reference. Hero orbit units never cross the hero copy's real line boxes at 1024-1920, including a 70-character worst-wrap title. Stage labels never leave the stage or cover chapter copy at any tested width. Mobile (<=899px) keeps the shared stage-on-top layout. Proven by `lib/rigs/news-stage-geometry.test.ts`, `e2e/hero-clearance.spec.ts` and the e2e layout gates.
-- [x] **NST-04** [code]: The hero orbit is `ring()` at scale 1 with `ORBIT_MOVE` {6, 0.4}. Body formations use `BODY_MOVE` {8, 0.5} and `BODY_SCALE` 0.72, are centred, keep one size through a hold, have no `frac` wrap and turn at most 45 degrees per keyframe. The constants live in `lib/rigs/kit.ts` and book and library use them, value-identical.
-- [x] **NST-05** [code]: The click ping draws on the wire plinth deck and the stack base through an opt-in `Rig.surface` (default 0), and every news formation sits within the ping reach. Other rigs are unchanged. Rapid clicks keep the shared behaviour.
+- [x] **NST-04** [code]: The hero orbit is `ring()` at scale 1 with `ORBIT_MOVE` {6, 0.4}. Body formations use `BODY_MOVE` {8, 0.5} and `BODY_SCALE` 0.72, are centred on their own anchor (owner decision, 2026-10-31), keep one size through a hold, have no `frac` wrap and turn at most 45 degrees per keyframe. The constants live in `lib/rigs/kit.ts` and book and library use them, value-identical.
+- [x] **NST-05** [code]: The click ping draws on the wire plinth deck and the stack base through an opt-in `Rig.surface` (default 0), and every news formation sits within the ping reach. The case-study rig pings on the floor (owner decisions q1 and q6, 2026-11-01); the other rigs are unchanged. Rapid clicks keep the shared behaviour.
 - [x] **NST-06** [code]: News cards are product cards like /blog (spotlight, press, cut corners, arrow nudge). Archive and next-story cards are compact. Desk chips use `.tag`, and the duplicated news card CSS is deleted.
 - [x] **NST-07** [code]: The article's dark scenes match the blog: body chapters are light and only post and end are dark. Sources stays blueprint. The draft copy lives in `lib/content.ts`.
 - [x] **NST-08** [code]: Guards. Vitest covers the scene and label derivation and the geometry rule. Playwright e2e covers render, the aria-hidden canvas, a clean console, the stage ping, rapid clicks, reduced motion, the WebGL fallback, the unknown-slug 404 and the card classes, plus the hero clearance gate, the layout gates (5 widths), the 1280/1024 label sweep and the scramble-sink regression. Playwright uses its bundled Chromium. tsc, lint, vitest and the keyless build pass.
@@ -134,10 +134,10 @@ Owner request (2026-10-26): "introduce additional and updated pages for Ultrathi
 
 Owner request (2026-10-26): "Some of the writing in the cards are too light against white. Also on mobile some of the longer bubbles stretch outside of the cards as well so please review and ensure everything is sized correctly and optimised for all screen sizes."
 
-- [x] **MOB-01** [code]: Every text on a card meets WCAG AA contrast (4.5:1, or 3:1 for large text) on the audited pages at 320 to 1920px. The fix lives in tokens and shared components, not per page.
+- [ ] **MOB-01** [code]: Every text on a card meets WCAG AA contrast (4.5:1, or 3:1 for large text) on the audited pages at 320 to 1920px. The fix lives in tokens and shared components, not per page.
 - [x] **MOB-02** [code]: No chip, tag, badge or bubble extends outside its card and no page scrolls horizontally at any width from 320px to 1920px, including at 200% text size.
 - [x] **MOB-03** [code]: Interactive targets are at least 44px by 44px at 768px and below.
-- [x] **MOB-04** [code]: A Playwright audit harness reports zero contrast, overflow and card-escape defects on the final build, and an e2e spec guards overflow. tsc, lint, vitest and the keyless build pass.
+- [ ] **MOB-04** [code]: A Playwright audit harness reports zero contrast, overflow and card-escape defects on the final build, and an e2e spec guards overflow. tsc, lint, vitest and the keyless build pass.
 
 ### Auth foundations and test harness (phase 53)
 
@@ -422,10 +422,10 @@ Which phases cover which requirements. Filled by the roadmapper.
 | PRD-03 | Phase 51 | Complete |
 | PRD-04 | Phase 51 | Complete |
 | PRD-05 | Phase 51 | Complete |
-| MOB-01 | Phase 52 | Complete |
+| MOB-01 | Phase 52 | Open: owner decision P5 (at-rest measurement passes) |
 | MOB-02 | Phase 52 | Complete |
 | MOB-03 | Phase 52 | Complete |
-| MOB-04 | Phase 52 | Complete |
+| MOB-04 | Phase 52 | Open: owner decisions 2 and 3 |
 | AUF-01 | Phase 53 | Complete |
 | AUF-02 | Phase 53 | Complete |
 | AUF-03 | Phase 53 | Complete |

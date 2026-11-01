@@ -83,7 +83,7 @@ Owner request (2026-10-15): phase 46 adds a floating generative build-plan board
 - **Code** phases are executable now: repo changes with tests and no live provider write.
 - **Live** phases need the reserved Tavus allocation, provider credentials or real devices. They are run by the operator or the owner, and each one closes deferred v2.0 and v2.1 verifications with `/gsd-verify-work N`.
 
-- [x] **Phase 34: In-Room Presentation Cues and Speech Guard** - Code summarized 2026-10-13 (4/4 plans); current f56 application proof recorded, **verification gaps_found / formal gates pending**, not a current phase pass. Phase35 evidence refresh HOLD.
+- [ ] **Phase 34: In-Room Presentation Cues and Speech Guard** - Code summarized 2026-10-13 (4/4 plans); current f56 application proof recorded, **verification gaps_found / formal gates pending**, not a current phase pass. Phase35 evidence refresh HOLD.
 - [x] **Phase 35: Hindsight Call Memory Writer** - Code: call notes are retained under the visitor's participant tag, and memory failures are logged without blocking the recap (FIX-05, IN-05) (completed 2026-10-13)
 - [x] **Phase 36: Booking Link Privacy and SMS Double Opt-in** - Code: a repeat booking never returns a card link, and texts go only to a number that replied YES and never said STOP (U-2b, U-1) (completed 2026-10-13)
 - [x] **Phase 37: Voice Consent Payload and Pre-Provisioning Gate** - Code: the voice tool sends a native boolean consent, and the whole code set passes the gate before any re-provisioning (F6, FIX-08) (completed 2026-10-13)
@@ -97,17 +97,17 @@ Owner request (2026-10-15): phase 46 adds a floating generative build-plan board
 - [ ] **Phase 44: Just Ming: Drop the Repeated SI Host Phrasing** - Code, then operator: Ming is just "Ming" except in the disclaimers. WORD-01..03 are done (code merged as PR #33, both PALs re-provisioned, checks exit 0). The phase stays open for the owner's live-call grade and the D-14 keep decision
 - [ ] **Phase 45: Product Example Build Plans** - Code, then operator: five worked examples (Omega Prime, Agent Substrate, Agent Swarm, Purple Team, Ming) sit beside the five generic plans. EX-01, EX-02 and EX-03 are done. The phase stays open only because v2.2 live QA is still owner-blocked
 - [x] **Phase 46: Floating generative build-plan board** - Code: while a call discusses a catalogue build plan, a floating board on the video shows that plan to the left of Ming, the right of Ming, or both, grounded in the existing transcript and draft card (BOARD-01..04) (completed 2026-10-15; a live Tavus call was not run)
-- [x] **Phase 47: News Stage Parity** - Code: /news and /news/[slug] match the Blog stages. The article gets the Edition Stack, both news rigs use the centred Blog motion and size family, the cubes stay off the chapter text, the click ping draws on the visible surface, and the cards are product cards (NST-01..08) (completed 2026-10-18)
+- [ ] **Phase 47: News Stage Parity** - Code: /news and /news/[slug] match the Blog stages. The article gets the Edition Stack, both news rigs use the centred Blog motion and size family, the cubes stay off the chapter text, the click ping draws on the visible surface, and the cards are product cards (NST-01..08) (completed 2026-10-18)
 - [x] **Phase 48: Case Study Engine Stage** - Code: the case study stage is a Case Study Engine in the landing engine's family, its cubes change formation on every beat along arcs with a different choreography per study, one scene contract feeds the page, and the cubes stay off the chapter text (CSE-01..05) (completed 2026-10-26)
 - [x] **Phase 49: Case Study Reading Layout** - Code: case study sections become shorter cards with breather windows between them, spaced like the blog, so the 3D object shows between paragraphs on desktop and mobile (CSL-01..05) (completed 2026-10-26)
 - [x] **Phase 50: SEO/AEO for News, Blog and Case Studies** - Code: derived titles and descriptions, visible breadcrumbs, one article node builder, entity mentions and related links, llms.txt with the news answers plus llms-full.txt, a case study feed and image, all tested over every published page (SEO-01..07) (completed 2026-10-26)
-- [x] **Phase 51: USSR Stack Product Pages** - Code: lib/repos.ts is the single source of repository facts, the Ultrathink, Agent Substrate and Agent Swarm pages carry correct URLs and verified claims, and Realm gets its own page, rig and Toolbench station (PRD-01..05) (completed 2026-10-26)
-- [x] **Phase 52: Mobile Legibility and Fit** - Code: card text meets WCAG AA, no chip or bubble leaves its card, and no page scrolls sideways from 320px to 1920px or at 200% text, proven by an audit harness and e2e gates (MOB-01..04) (completed 2026-10-26)
-- [x] **Phase 53: Auth Foundations and Test Harness** - Code: one typed contract for every sign-in method (error codes, messages, in-app browser and capability detection, persisted flow state, PII-safe logging, availability model), the login screen split into per-method components, and a hermetic Playwright harness with a fake Supabase (AUF-01..06) (completed 2026-10-29)
-- [x] **Phase 54: Google and X Sign-in on Mobile** - Code: a server-started same-tab PKCE redirect with no email path, callback error handling, an in-app browser notice, and X without an email, proven at 390x844 (AOA-01..06) (completed 2026-10-29; the Gmail symptom is not reproduced and needs the owner's phone)
-- [x] **Phase 55: Wallet Sign-in on Mobile** - Code: Ethereum and Solana sign-in on phones through open-in-wallet links, injected and in-wallet providers and a lazy WalletConnect catch-all, a curated accessible picker, signature-only sign-in saved in Supabase (AWL-01..08) (completed 2026-10-29; the catch-all needs the owner's Reown project id and licence decision)
-- [x] **Phase 56: Text Sign-in Readiness** - Code: the phone and code flow, abuse controls, an OTP sender separate from the meeting-text number, honest gating while unconfigured, and a dated decision record for free and branded SMS (ASM-01..06) (completed 2026-10-29; the Phone provider stays off until the owner completes the checklist)
-- [x] **Phase 57: Auth Integration, Identity and Documentation** - Code: one coherent login screen, idempotent member creation for every method, Convex compatibility documented, a read-only auth doctor script, AUTH-SETUP and docs/auth rewritten, and a cross-method regression sweep (AID-01..07) (completed 2026-10-29; the three older stage and case-study e2e tests that still fail also fail on origin/main)
+- [ ] **Phase 51: USSR Stack Product Pages** - Code: lib/repos.ts is the single source of repository facts, the Ultrathink, Agent Substrate and Agent Swarm pages carry correct URLs and verified claims, and Realm gets its own page, rig and Toolbench station (PRD-01..05) (completed 2026-10-26)
+- [ ] **Phase 52: Mobile Legibility and Fit** - Code: card text meets WCAG AA, no chip or bubble leaves its card, and no page scrolls sideways from 320px to 1920px or at 200% text, proven by an audit harness and e2e gates (MOB-01..04) (completed 2026-10-26)
+- [ ] **Phase 53: Auth Foundations and Test Harness** - Code: one typed contract for every sign-in method (error codes, messages, in-app browser and capability detection, persisted flow state, PII-safe logging, availability model), the login screen split into per-method components, and a hermetic Playwright harness with a fake Supabase (AUF-01..06) (completed 2026-10-29)
+- [ ] **Phase 54: Google and X Sign-in on Mobile** - Code: a server-started same-tab PKCE redirect with no email path, callback error handling, an in-app browser notice, and X without an email, proven at 390x844 (AOA-01..06) (completed 2026-10-29; the Gmail symptom is not reproduced and needs the owner's phone)
+- [ ] **Phase 55: Wallet Sign-in on Mobile** - Code: Ethereum and Solana sign-in on phones through open-in-wallet links, injected and in-wallet providers and a lazy WalletConnect catch-all, a curated accessible picker, signature-only sign-in saved in Supabase (AWL-01..08) (completed 2026-10-29; the catch-all needs the owner's Reown project id and licence decision)
+- [ ] **Phase 56: Text Sign-in Readiness** - Code: the phone and code flow, abuse controls, an OTP sender separate from the meeting-text number, honest gating while unconfigured, and a dated decision record for free and branded SMS (ASM-01..06) (completed 2026-10-29; the Phone provider stays off until the owner completes the checklist)
+- [ ] **Phase 57: Auth Integration, Identity and Documentation** - Code: one coherent login screen, idempotent member creation for every method, Convex compatibility documented, a read-only auth doctor script, AUTH-SETUP and docs/auth rewritten, and a cross-method regression sweep (AID-01..07) (completed 2026-10-29; the three older stage and case-study e2e tests that still fail also fail on origin/main)
 
 ## Phase Details
 
@@ -374,17 +374,17 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 | 44. Just Ming: Drop the Repeated SI Host Phrasing | v2.2 | 6/6 | Operator done (human_needed: live call, D-14) | - |
 | 45. Product Example Build Plans | v2.2 | 2/2 | EX-03 executed 2026-10-15 | 2026-10-15 |
 | 46. Floating generative build-plan board | v2.2 | 2/2 | Complete (code; no live Tavus call) | 2026-10-15 |
-| 47. News Stage Parity | v2.2 | 1/1 | Complete    | 2026-10-18 |
+| 47. News Stage Parity | v2.2 | 1/1 | Human-needed: SC6 e2e flake acceptance | - |
 | 48. Case Study Engine Stage | v2.2 | 1/1 | Complete | 2026-10-26 |
 | 49. Case Study Reading Layout | v2.2 | 1/1 | Complete | 2026-10-26 |
 | 50. SEO/AEO for News, Blog and Case Studies | v2.2 | 1/1 | Complete | 2026-10-26 |
-| 51. USSR Stack Product Pages | v2.2 | 1/1 | Complete | 2026-10-26 |
-| 52. Mobile Legibility and Fit | v2.2 | 1/1 | Complete | 2026-10-26 |
-| 53. Auth Foundations and Test Harness | v2.2 | 2/2 | Complete | 2026-10-29 |
-| 54. Google and X Sign-in on Mobile | v2.2 | 1/1 | Complete | 2026-10-29 |
-| 55. Wallet Sign-in on Mobile | v2.2 | 1/1 | Complete | 2026-10-29 |
-| 56. Text Sign-in Readiness | v2.2 | 1/1 | Complete | 2026-10-29 |
-| 57. Auth Integration, Identity and Documentation | v2.2 | 2/2 | Complete | 2026-10-29 |
+| 51. USSR Stack Product Pages | v2.2 | 1/1 | gaps_found: owner items 1-5 | - |
+| 52. Mobile Legibility and Fit | v2.2 | 1/1 | Human-needed: owner decisions P5, 2, 3, 4, P6 | - |
+| 53. Auth Foundations and Test Harness | v2.2 | 2/2 | Human-needed: device, dashboard and provider checks | - |
+| 54. Google and X Sign-in on Mobile | v2.2 | 1/1 | Human-needed: Gmail and X on a real phone | - |
+| 55. Wallet Sign-in on Mobile | v2.2 | 1/1 | Human-needed: Reown project and wallet relay checks | - |
+| 56. Text Sign-in Readiness | v2.2 | 1/1 | Human-needed: Turnstile and provider checks | - |
+| 57. Auth Integration, Identity and Documentation | v2.2 | 2/2 | Human-needed: AID-07, device and dashboard checks | - |
 
 ### Phase 47: News Stage Parity
 
@@ -397,7 +397,7 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
   2. Both news pages bind content through scene keys and labels like the blog: lead desk lit, per-desk counts, section labels up to 16, and a fallback to the plain scene for unknown values
   3. The geometry test shows zero text intrusion for every non-hero news chapter at 1280x800, 1366x768, 1440x900 and 1920x1080, and the hero and 1024x768 at or under the blog reference
   4. Every news formation uses ORBIT_MOVE at scale 1 for the hero orbit or BODY_MOVE with BODY_SCALE for the body, centred, with no frac wrap and at most 45 degrees per keyframe, and book and library keep their values
-  5. A click on either news stage shows the ping on the plinth deck or the stack base, and other rigs ping exactly as before
+  5. A click on either news stage shows the ping on the plinth deck or the stack base, and other rigs ping exactly as before; the case-study rig pings on the floor (owner decisions q1 and q6, 2026-11-01)
   6. News cards carry the product-card classes, only post and end are dark on the article, and tsc, lint, vitest, the Playwright e2e suite and the keyless build pass
 
 **Plans**: 1/1 plans complete

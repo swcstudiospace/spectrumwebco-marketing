@@ -346,9 +346,10 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-10-29T05:35:28.640Z
-Stopped at: Phases 53-57 (mobile sign-in) complete and verified; AID-06 partly demonstrated; next: ship decision with the owner
+Last session: 2026-11-01
+Stopped at: 2026-11-01 closeout: phase 50 passed; phase 47 human_needed (SC6 e2e flake acceptance is an owner item); phases 52 and 57 human_needed on owner decisions; phases 51 and 34 gaps_found; phases 53-56 human_needed on device, dashboard and provider checks; phases 39-42 and 44-45 owner or operator work; v2.2 not complete
 Resume with: the owner's phase 39 steps (Australian Twilio mobile, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`, inbound SMS webhook, production redeploy), then the agent re-checks names and the owner runs the real-phone proof (plan 39-02). Then the live session: phase 40 plan 01 task 2 (entry checklist, which needs Hindsight env, the full allocation and two email addresses), then plans 40-02 and 40-03, phase 41 plan 01 task 3 and plan 02, phase 42 plan 01 task 2 onward and plan 42-02. That session resumes `/gsd-verify-work 38`, `43`, `15`, `33`, `31`, `3`, `4`, `5`, `6`, `8`, `9`, `10` and the v2.1 checks `23`, `24`, `27` and `28`. No Tavus conversation, preview, text or email runs outside the owner's session. Phases 30-38 and 43 are executed; never re-plan them.
+Owner decisions open (2026-11-01): (1) accept the auth-phone.spec.ts:109 flake classification or require a clean full Playwright run (phase 47 SC6 and phase 57 T11); (2) phase 52 P5 normal motion at rest, decision 2 decorative floor, decision 3 harness location, decision 4 1920 and 200 percent confirmation, and P6 inline text-link targets; (3) phase 51 PRD-01 scope, the /docs private names, recruitment-swarm existence, and the Claude Code install route; (4) phase 34 T-34-SC supply-chain threat and native QA approval; (5) phases 39-42 live owner and operator work (Twilio, Hindsight env, reserved Tavus allocation, devices, Supabase); (6) phase 44 greeting grade and D-14, and phase 45 live QA and answer 1; (7) phases 53-57 device, dashboard, Reown and provider checks.
 
 ## Operator Next Steps
 
