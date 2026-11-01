@@ -1,6 +1,6 @@
 ---
 phase: aimee-57-auth-integration-identity-docs
-verified: 2026-11-01T01:25:03Z
+verified: 2026-11-01T01:37:34Z
 status: human_needed
 score: 10/11 must-haves verified
 covered_files:
@@ -50,18 +50,22 @@ covered_files:
   - "proxy.ts"
   - "scripts/auth-bundle-size.mjs"
   - "scripts/auth-doctor.mjs"
-covered_digest: "v3:sha256:3a12e99ae40435880682b54a6953c50b5b1ed9d71c96ac8445d71c59ceb25a2a"
+covered_digest: "v3:sha256:83890b7edcbfae60f49a221eb20ee28189e96a8ac1a0ff898dec5b38aec15f37"
 behavior_unverified: 2
 overrides_applied: 0
 re_verification:
   previous_status: human_needed
   previous_score: 10/11
-  previous_covered_digest: "v3:sha256:dabf41b34ac5228052861ca989d6935d5ef861a98532456d985d9afcb783287d"
-  previous_head: 7b06010
-  head: 3cfd21a
+  previous_covered_digest: "v3:sha256:3a12e99ae40435880682b54a6953c50b5b1ed9d71c96ac8445d71c59ceb25a2a"
+  previous_head: 3cfd21a
+  head: ba45a5d
   gaps_closed:
-    - "Login-route bundle re-measured at 7a0f71c: 13 scripts, 214,959 B gzip (docs/auth/bundle-size.md:100-105; /tmp/swc-orch/auth-bundle-7a0f71c.json). Closes the open 'not re-measured' note on T5, with the caveats listed under T5"
-  gaps_remaining: []
+    - "Literal tsc at the current code: /tmp/swc-orch/tsc-f53af40.log contains tsc_rc=0. Since f53af40 the only commits are 696c73f (README.md, one sentence) and ba45a5d (verification records); no TypeScript file changed"
+    - "Preflight refreshed at f53af40: lint 0 errors and 1 warning; typecheck:convex ok; vitest 196 files and 4032 tests passed; keyless build ok (/tmp/swc-orch/preflight-f53af40.log)"
+  gaps_remaining:
+    - "Full Playwright suite at HEAD, and a clean e2e/case-study-stage.spec.ts run (SC4 existing suites)"
+    - "CI parity at HEAD (last run passed at 7cf99ec)"
+    - "Login-route bundle re-measured at HEAD with --forbid (T5 caveat; last measured at 7a0f71c)"
   regressions: []
 behavior_unverified_items:
   - truth: "AID-02 / T3: ensureMember creates exactly one site_profiles row per user under concurrent callbacks"
@@ -96,76 +100,85 @@ human_verification:
 # Phase 57: Auth Integration, Identity and Documentation Verification Report
 
 **Phase Goal:** One coherent login screen across all methods with idempotent member creation, documented Convex compatibility, a read-only auth doctor, rewritten setup documentation and a cross-method regression sweep (AID-01..07).
-**Verified:** 2026-11-01T01:25:03Z
+**Verified:** 2026-11-01T01:37:34Z
 **Status:** human_needed
-**Re-verification:** Yes. Previous record: human_needed, 10/11, covered digest `dabf41b3...` at `7b06010`. HEAD is now `3cfd21a`. No gap was carried forward and no regression was found.
+**Re-verification:** Yes. Previous record: human_needed, 10/11, covered digest `3a12e99a...` at `3cfd21a`. HEAD is now `ba45a5d`. No gap was carried forward and no regression was found.
 
 ## Method and limits
 
-- Not run here, per the assignment: vitest, Playwright, tsc, ESLint, `next build`, preflight, the CI-parity script and `scripts/auth-bundle-size.mjs`. Read-only work only: git, file and log reads, and the `verification.fingerprint` query.
-- **Covered digest regenerated.** `node /root/.agents/gsd-core/bin/gsd-tools.cjs query verification.fingerprint .planning/phases/aimee-57-auth-integration-identity-docs --files=<the 42 implementation files>` at `3cfd21a` returned 46 covered files (the 42 plus the four phase PLAN/SUMMARY files the command adds) and `v3:sha256:3a12e99a...`. The covered list is identical to the previous record's list. The frontmatter copies the command output verbatim.
-- Commits since the previous record (`git diff --name-only 7b06010 HEAD`, covered set only): `README.md`, `docs/auth/bundle-size.md`, `lib/content.ts`, `lib/repos.ts`. No auth component, route, library, script, e2e spec, Convex file or `.env.example` changed. `git diff 2e4e988 HEAD -- convex` is empty.
-- Evidence logs, with what each one actually shows:
-  - `/tmp/swc-orch/preflight-3c3ffd4.log`: lint 0 errors and 1 warning (`lib/meetings-plan-sms.test.ts:1`, outside the covered set); `typecheck:convex` ok; vitest **196 files, 4032 tests passed**; keyless `scripts/build.mjs` ok, with Next's `Running TypeScript` / `Finished TypeScript` (lines 50-51) and `gated commit 3c3ffd4`. Since `3c3ffd4` the only changes are `README.md`, `366ffeb`, and `.planning` verification records, so this run covers the code at `3cfd21a`.
-  - `/tmp/swc-orch/tsc-30.log`: **0 bytes**. The brief's "exit 0" is not in the file and is not relied on.
-  - `/tmp/swc-orch/ci-parity-7cf99ec.log`: CI parity OK at `7cf99ec`: install, lint, typegen, `tsc rc=0`, test, build (lines 1-8). Since then the changes are copy strings in `lib/content.ts` and `README.md` only.
-  - `/tmp/swc-auth/auth-after-14px.log`: HEAD `fe2a962`, `overlaid: 0 files`. **140 passed, 0 failed**: `login.spec.ts` 14, `auth-sweep.spec.ts` 68, `auth-oauth.spec.ts` 58 (`playwright rc=0`, lines 177-178). The covered auth code is identical from `fe2a962` to `7b06010` (`git diff --name-only 7b06010 fe2a962 -- <covered>` lists only `lib/content.ts`, string-only), and the later delta is copy and docs.
-  - `/tmp/swc-auth/e2e-fix-run.log` (run-A, per `local://ut-mvvqwxsa-84f89805-e2e-auth-fix-evidence.json`): 275 passed, 2 failed. The 2 failures were the Open-in-Chrome intent test, fixed in run-B (2 passed) and run-C (`auth-oauth`, 58 passed). Run-A includes `auth-extensions.spec.ts` (passing, lines 38-62) and `auth-phone.spec.ts`. Run-A ran on the 13px CSS on an overlaid tree, so it is supporting evidence only.
-  - `/tmp/swc-auth/mobile-after-14px.log`: **98 passed** (`mobile-fit`, `hero-clearance`, `case-study-layout`). Its header reads `HEAD e16d1e4` with `overlaid: 2 files`, so it is not a clean run at `3cfd21a`. Cited only as supporting evidence for the existing suites.
-  - `/tmp/swc-orch/e2e-30-working.log`: header `HEAD 6fa66c2`, `overlaid: 17 files`. **115 passed**: `case-study-stage.spec.ts` (5 tests shown), `mobile-fit.spec.ts` and `stage.spec.ts`. Not a clean HEAD run and not auth.
+- Not run here: vitest, Playwright, tsc, ESLint, `next build`, preflight, CI parity, `scripts/auth-bundle-size.mjs`. Read-only work only: git, file and log reads, the code citations below, and the `verification.fingerprint` query.
+- **Covered digest regenerated.** `node /root/.agents/gsd-core/bin/gsd-tools.cjs query verification.fingerprint .planning/phases/aimee-57-auth-integration-identity-docs <the 42 implementation files>` at `ba45a5d` returned `covered_files` (46 entries: the 42 plus the four phase PLAN/SUMMARY files the command adds) and `covered_digest` `v3:sha256:83890b7e...`. The list is identical to the previous record's list. The frontmatter copies the command output verbatim. The digest changed because `README.md` and `lib/content.ts` changed.
+- **Changes since the previous record** (`git diff --name-only 3cfd21a HEAD`): `lib/content.ts` (f53af40), `README.md` (696c73f), and nine `aimee-*-VERIFICATION.md` records (ba45a5d). The full range `f53af40..HEAD` is `README.md` and the verification records only. No TypeScript, test, Convex, component, route, script or e2e file changed after f53af40.
+- **Covered auth code unchanged since `fe2a962`.** `git diff --name-only fe2a962 HEAD -- <the 42 files>` lists `README.md`, `docs/auth/bundle-size.md`, `lib/content.ts` and `lib/repos.ts`. `git diff --name-only 2e4e988 HEAD -- convex` is empty.
+- Evidence logs, with what each one shows:
+  - `/tmp/swc-orch/tsc-f53af40.log`: 9 bytes, `tsc_rc=0`. The file has no command line or commit header, so this record takes it as the literal `tsc` result at f53af40. The commits after f53af40 add no TypeScript, so the result carries to `ba45a5d` by diff, not by re-run.
+  - `/tmp/swc-orch/preflight-f53af40.log`: lint `1 problem (0 errors, 1 warning)` (line 13; the warning is `lib/meetings-plan-sms.test.ts:1:64`, outside the covered set); `Running TypeScript` (line 50) and `Finished TypeScript` (line 51); `typecheck:convex` ok (line 20); `Test Files 196 passed (196)` and `Tests 4032 passed (4032)` (lines 29-30); `ok build` and `gated commit f53af40` (line 230). Line 231 reads `note: tracked files are modified` and does not name the files. At HEAD, `git diff --name-only HEAD` lists one tracked file, a sibling's `.planning` record; no code file. The preflight is taken as covering the committed f53af40 tree, with this caveat.
+  - `/tmp/swc-orch/ci-parity-7cf99ec.log`: `CI PARITY OK` at `7cf99ec` (install, lint, typegen, `tsc rc=0`, test, build all rc=0). Not at HEAD.
+  - `/tmp/swc-orch/e2e-hero-f53af40.log`: header `HEAD f53af40`, `overlaid: 0 files`, `3 passed`, `playwright rc=0`. Hero-clearance spec only. Not auth, not the full suite.
+  - `/tmp/swc-orch/e2e-30-working.log`: header `HEAD 6fa66c2`, `overlaid: 17 files`, `115 passed`, `playwright rc=0`. Not a clean HEAD run and not auth.
+  - `/tmp/swc-auth/auth-after-14px.log`: header `HEAD fe2a962`, `overlaid: 0 files`, `140 passed (6.3m)`, `playwright rc=0`. The split (login 14, auth-sweep 68, auth-oauth 58) is carried from the previous record. This run covers the auth code at HEAD because that code is unchanged since `fe2a962`.
   - `/tmp/swc-orch/auth-bundle-7a0f71c.json`: the login-route measurement at `7a0f71c` (see T5).
-  - `/tmp/swc-orch/vitest-after-swarm15.log`: 196 files, **4031** tests passed. Superseded by the 4032 run above.
+  - The README sentence added at 696c73f was read in full (810 characters). It contains no markdown link and no secret-shaped string, so the `docs.test.ts` checks are not affected by it.
 
-## Stale-record check: what changed in the covered set since `7b06010`
+## Stale-record check: what changed in the covered set since `3cfd21a`
 
-- **`lib/content.ts`**: hunks in `products` (lines 732-782) and `tools` (lines 1738-2085), plus the `3c3ffd4` change at line 1758 (Agent Swarm runtime wording in `tools`). The `site` export (line 13) and the `auth` export (line 1356) are untouched. Every auth component reads `auth` or `site`. The changes are string bodies only.
-- **`lib/repos.ts`**: comment and `verifiedAt`/`sources` strings in the Agent Swarm entry (lines 106-110). No code or type change.
-- **`README.md`** and **`docs/auth/bundle-size.md`**: documentation. The `bundle-size.md` change is the 7a0f71c re-measure section (lines 100-105).
-- The covered digest changed only because these four files changed.
+- **`lib/content.ts`, one line (f53af40).** Hunk `@@ -1755,7 +1755,7 @@`, changed line 1758, is the `a:` body of the Agent Swarm FAQ "Which agent hosts does Agent Swarm run on, including Claude Code?" It sits in the `tools` export, which starts at line 1708 and runs to end of file (`grep '^export ' lib/content.ts` after 1700 returns only line 1708). It does not touch the `site` export (line 13), the `auth` export (line 1356, ends before `account` at 1413), or any phase 57 criterion. The change is wording only: it lists the runtime values the run script accepts (`auto, claude or omp`). Phase 57 does not mention Agent Swarm.
+- **`README.md` (696c73f).** One sentence in the runtime verification paragraph (preflight counts). No link, no auth text.
+- **`lib/repos.ts`, `docs/auth/bundle-size.md`** (earlier, already in the prior record): comment and string changes, and the 7a0f71c re-measure section at `docs/auth/bundle-size.md:100-105`.
+- The covered digest changed only because the two files above changed.
 
 ## Goal Achievement
 
 ### Observable Truths
 
-Truth table = `must_haves.truths` of PLAN 57-01 (T1–T6) and 57-02 (T7–T11), re-checked at `3cfd21a`.
+Truth table = `must_haves.truths` of PLAN 57-01 (T1–T6) and 57-02 (T7–T11), re-checked at `ba45a5d` against the code.
 
-| # | Truth | Status | Evidence (at 3cfd21a) |
+| # | Truth | Status | Evidence (at ba45a5d) |
 |---|-------|--------|------------------------|
-| T1 | One coherent login surface: key order, one live region, focus to the failed method, Support details, `?wallet=1`, degraded mode (AID-01) | ✓ VERIFIED | `KEY_ORDER = ["google","x","email","phone","wallet"]` at `components/auth/SignIn.tsx:20`; rig labels `app/login/page.tsx:16`, rendered via `SpinePage` at `:39`; the only `role="status"` is `components/auth/AuthStatus.tsx:102`. None changed since `fe2a962`. Login run: `login.spec.ts` 14/14 (`auth-after-14px.log` lines 162-175) |
-| T2 | Controls ≥44 px, 16 px inputs, reduced motion, nothing sideways at 320 px, safe-area rules (AID-01) | ✓ VERIFIED | `components/auth/auth.css` unchanged since `7b06010`. Test "sizes: 44 px controls, 16 px inputs and nothing past the edge, in every panel" at `e2e/auth-sweep.spec.ts:323`, passed at mobile 390x844 and tiny 320x640 (`auth-after-14px.log` lines 128, 149) |
-| T3 | `ensureMember` creates one `site_profiles` row per user under concurrent callbacks; every method yields a labelled member (AID-02) | ✓ VERIFIED (fake client; hosted race is behavior item 1) | `lib/members.ts:70` `upsert(..., { onConflict: "id", ignoreDuplicates: true }).select("id")`; the welcome mail is sent only when a row comes back (`members.ts:71-75`). Comment at `:69` states the ON CONFLICT DO NOTHING rationale. Identity sweep for Google, X, text and Ethereum: "one profile however often the member signs in" passed (`auth-after-14px.log` lines 154-157). `lib/members.test.ts` in the 4032-test run |
-| T4 | `app/auth/signout/route.ts` answers 303 to the origin with `Cache-Control: no-store` (D-11) | ✓ VERIFIED | `app/auth/signout/route.ts:14`: `NextResponse.redirect(\`${origin(request)}/\`, { status: 303, headers: { "Cache-Control": "no-store" } })`. `route.test.ts` in the 4032-test run |
-| T5 | Login-route JS measured before and after with one method and recorded; no wallet-connection library in first load (D-12, AID-01) | ⚠️ VERIFIED AS RECORDED; the `--forbid` clause is not re-checked at `7a0f71c` | Before/after recorded at `docs/auth/bundle-size.md:39-42`: 267,242 B gzip before, 211,594 B gzip after (-20.8%). Re-measured at `7a0f71c` (`bundle-size.md:100-105`): route `/login`, **13 scripts, 214,959 B gzip, 691,905 B raw, HTML 68,481 B gzip**. The JSON artifact agrees: `totals.files` 13, `totals.gzip` 214959, `document.gzip` 68481, Node v24.22.2. Against the earlier figure that is +3,365 B gzip and +1 script; against `914669a` it is -52,283 B (-19.6%). Caveats: (a) the JSON carries `"forbid": []`, so the 7a0f71c run had no `--forbid` markers. The no-wallet-library claim rests on the earlier run that did pass `--forbid` (`bundle-size.md:72`). (b) `3c3ffd4` changed one string in `lib/content.ts` after the 7a0f71c build, so the figure is for `7a0f71c`, not `3cfd21a`. (c) The `7a0f71c` heading says 2026-10-31, while the JSON `measuredAt` is 2026-11-01T01:13Z. |
-| T6 | `e2e/auth-sweep.spec.ts` passes for every method and state at desktop, 390x844 and 320x640 against the fake Supabase; hermetic; one profile per user (matrix half of AID-06) | ✓ VERIFIED (68/68 at `fe2a962`) | `e2e/auth-sweep.spec.ts`, `e2e/support/fake-supabase.mjs` unchanged since `2e4e988`. `auth-after-14px.log` lines 92-159: 68 sweep tests passed, 0 failed |
-| T7 | `scripts/auth-doctor.mjs` read-only; one `PASS\|WARN\|FAIL <id> <reason>` per check, names only; exit 0/1/2; covers settings, redirects, email rate, phone, Web3, hooks, Management API (AID-04) | ✓ VERIFIED (code and unit tests; live run is an owner item) | `lib/auth/doctor.ts:2-3` (fixed PASS/WARN/FAIL line from a closed reason union; "Nothing read from a response or the environment is ever copied into a result"). Exit codes `scripts/auth-doctor.mjs:21` ("0 no FAIL, 1 a FAIL (or a WARN with --strict), 2 the doctor could not run") and `:39`. The three POSTs are bounded probes that carry no valid credential: Web3 token probe with a dummy signature (`lib/auth/doctor.ts:295-296`) and unsigned hook calls expecting 401 (`:375`). `lib/auth/doctor.test.ts` in the 4032-test run |
-| T8 | `docs/auth/convex.md` records that no Convex function reads an identity today, gives the custom-JWT configuration, and no Convex file changed by this phase (AID-03) | ✓ VERIFIED | `docs/auth/convex.md:9` ("No Convex function calls `getUserIdentity`"). `rg getUserIdentity convex` returns no match (checked). `git diff 2e4e988 HEAD -- convex` is 0 lines. `typecheck:convex` ok in `preflight-3c3ffd4.log` lines 17-20. The 2026-10-28 live JWKS read is not re-run here |
-| T9 | `AUTH-SETUP.md`, `docs/auth/*`, README auth section match live reality and the code; links resolve; `.env.example` complete; docs free of secret-shaped strings (AID-05) | ✓ VERIFIED (code and tests; dashboard steps are owner items) | `lib/auth/docs.test.ts:25` every relative markdown link resolves; `:43` every name the auth code reads is declared in `.env.example`; `:75` no secret-shaped string in auth docs, README or `.env.example`. Passed in the 4032-test run |
-| T10 | `.env.example` lists every variable the auth code reads, with no values (D-15) | ✓ VERIFIED | `lib/env-example.test.ts:67` "lists every code-read env name"; `:87` "carries values only for the documented non-secret defaults"; `:96` "never ships GOOGLE_CALENDAR_ID". `.env.example` is 114 lines and unchanged. Passed in the 4032-test run |
-| T11 | `e2e/auth-extensions.spec.ts` proves the desktop extension regression; **and** the full Playwright suite, tsc, lint, vitest, keyless build and CI parity pass (AID-06, AID-07) | ⚠️ PARTLY DEMONSTRATED | **Extension spec:** run-A shows the desktop wallet-extension tests passing (`e2e-fix-run.log` lines 38-62, 20 passing lines). Not in the 140-test run at `fe2a962`. **Lint and vitest:** `preflight-3c3ffd4.log` (0 errors; 196 files, 4032 tests). **Keyless build:** same preflight, including the Next TypeScript pass. **Literal `npx tsc --noEmit` at HEAD:** not run. `tsc-30.log` is empty. **CI parity:** passed at `7cf99ec` (`ci-parity-7cf99ec.log` lines 1-8, `tsc rc=0`), not at `3cfd21a`. **Full Playwright suite at HEAD:** not run. The 2026-10-29 full run (ROADMAP AID-06) recorded 3 failures that also fail on `origin/main`. The "addendum" the ROADMAP cites is not in this record. |
+| T1 | One coherent login surface: key order, one live region, focus to the failed method, Support details, `?wallet=1`, degraded mode (AID-01) | ✓ VERIFIED | `KEY_ORDER = ["google","x","email","phone","wallet"]` at `components/auth/SignIn.tsx:20`; the only `role="status"` is `components/auth/AuthStatus.tsx:102`; rig labels at `app/login/page.tsx:16`, rendered via `SpinePage` at `:39`. Covered files unchanged since `fe2a962`. Login spec in the 140-pass run |
+| T2 | Controls ≥44 px, 16 px inputs, reduced motion, nothing sideways at 320 px, safe-area rules (AID-01) | ✓ VERIFIED | `components/auth/auth.css` unchanged since `fe2a962`. Test "sizes: 44 px controls, 16 px inputs and nothing past the edge, in every panel" at `e2e/auth-sweep.spec.ts:323`; in the 140-pass run at fe2a962 |
+| T3 | `ensureMember` creates one `site_profiles` row per user under concurrent callbacks; every method yields a labelled member (AID-02) | ✓ VERIFIED (fake client; hosted race is behavior item 1) | `lib/members.ts:70` `upsert({ id, display_name }, { onConflict: "id", ignoreDuplicates: true }).select("id")`; the comment at `:69` gives the ON CONFLICT DO NOTHING reason; the welcome mail is sent only when a row comes back (`members.ts:71-74`). `lib/members.test.ts` passed in the 4032-test preflight at f53af40 |
+| T4 | `app/auth/signout/route.ts` answers 303 to the origin with `Cache-Control: no-store` (D-11) | ✓ VERIFIED | `app/auth/signout/route.ts:14`: `NextResponse.redirect(\`${origin(request)}/\`, { status: 303, headers: { "Cache-Control": "no-store" } })`. `route.test.ts` in the 4032-test preflight |
+| T5 | Login-route JS measured before and after with one method and recorded; no wallet-connection library in first load (D-12, AID-01) | ⚠️ VERIFIED AS RECORDED; the `--forbid` clause is not re-checked at HEAD | Before and after recorded at `docs/auth/bundle-size.md:39-42` (267,242 B gzip before, 211,594 B gzip after) per the prior record. Re-measured at `7a0f71c`: `docs/auth/bundle-size.md:100-105` gives route `/login`, 13 scripts, 214,959 B gzip, 691,905 B raw, HTML 68,481 B gzip. Caveat: the JSON artifact carries `"forbid": []`, so no `--forbid` check ran at 7a0f71c. The covered files have not changed since then, apart from copy and docs |
+| T6 | `e2e/auth-sweep.spec.ts` passes for every method and state at desktop, 390x844 and 320x640 against the fake Supabase; hermetic; one profile per user (matrix half of AID-06) | ✓ VERIFIED (140/140 at `fe2a962`) | `e2e/auth-sweep.spec.ts`, `e2e/support/fake-supabase.mjs` unchanged since `2e4e988`. `/tmp/swc-auth/auth-after-14px.log`: `140 passed`, `playwright rc=0` |
+| T7 | `scripts/auth-doctor.mjs` read-only; one `PASS\|WARN\|FAIL <id> <reason>` per check, names only; exit 0/1/2; covers settings, redirects, email rate, phone, Web3, hooks, Management API (AID-04) | ✓ VERIFIED (code and unit tests; live run is an owner item) | `lib/auth/doctor.ts:2-3` ("every result a fixed PASS|WARN|FAIL line"; "Nothing read from a response or the environment is ever copied into a result"). Exit codes at `scripts/auth-doctor.mjs:21` (usage text), `:39` (`process.exit(2)`), `:45` (`process.exit(exitCode(results, { strict }))`). The bounded POSTs carry no valid credential: the Web3 token probe with a dummy `signature: "probe"` (`lib/auth/doctor.ts:294-298`) and unsigned hook calls expecting 401 (`:373-375`). `lib/auth/doctor.test.ts` in the 4032-test preflight |
+| T8 | `docs/auth/convex.md` records that no Convex function reads an identity today, gives the custom-JWT configuration, and no Convex file changed by this phase (AID-03) | ✓ VERIFIED | `docs/auth/convex.md:9` ("No Convex function calls `getUserIdentity`"). `grep getUserIdentity convex` returns no match. `git diff --name-only 2e4e988 HEAD -- convex` is empty. `typecheck:convex` ok in `preflight-f53af40.log` line 20. The 2026-10-28 live JWKS read is not re-run here |
+| T9 | `AUTH-SETUP.md`, `docs/auth/*`, README auth section match live reality and the code; links resolve; `.env.example` complete; docs free of secret-shaped strings (AID-05) | ✓ VERIFIED (code and tests; dashboard steps are owner items) | `lib/auth/docs.test.ts:25` every relative markdown link resolves; `:43` every name the auth code reads is declared in `.env.example`; `:75` no secret-shaped string in auth docs, README or `.env.example`. Passed in the 4032-test preflight |
+| T10 | `.env.example` lists every variable the auth code reads, with no values (D-15) | ✓ VERIFIED | `lib/env-example.test.ts:67` "lists every code-read env name"; `:87` "carries values only for the documented non-secret defaults"; `:96` "never ships GOOGLE_CALENDAR_ID". Passed in the 4032-test preflight |
+| T11 | `e2e/auth-extensions.spec.ts` proves the desktop extension regression; **and** the full Playwright suite, tsc, lint, vitest, keyless build and CI parity pass (AID-06, AID-07) | ⚠️ PARTLY DEMONSTRATED | **Extension spec:** the desktop wallet-extension tests passed in the earlier run-A (`/tmp/swc-auth/e2e-fix-run.log`, per the prior record). **Literal tsc:** `tsc-f53af40.log` `tsc_rc=0`, carried to HEAD by diff (see above). **Lint, vitest, keyless build:** `preflight-f53af40.log` (0 errors; 196 files, 4032 tests; `ok build`). **CI parity:** passed at `7cf99ec` only, not at HEAD. **Full Playwright suite at HEAD:** not run. |
 
-**Score:** 10/11 truths verified. T5 is verified as recorded, with the caveats above. T11 is partly demonstrated. Behaviour-unverified: 2 (AID-02 hosted race, COR-07 `after()`), excluded from the score.
+**Score:** 10/11 truths verified. T5 is verified as recorded, with the caveat above. T11 is partly demonstrated. Behaviour-unverified: 2 (AID-02 hosted race, COR-07 `after()`), excluded from the score.
+
+## Success criteria (ROADMAP Phase 57)
+
+| SC | Criterion | Verdict at ba45a5d | Basis |
+|----|-----------|--------------------|-------|
+| SC1 | Login screen wired, accessible and measured, with login-route bundle sizes recorded | ✓ VERIFIED (code); device and assistive-technology checks open | T1, T2, T5; `auth-after-14px.log` 140 passed at fe2a962; device rows are human items 1 and 2 |
+| SC2 | ensureMember idempotent; every method yields a labelled member | ✓ VERIFIED (fake client); hosted race open | T3; `lib/members.ts:70`; behavior item 1 and human item 5 |
+| SC3 | Convex compatibility documented; auth doctor reports each method's live state, names only | ✓ VERIFIED (code and unit tests); live doctor run is an owner item | T7, T8; `docs/auth/convex.md:9`; `lib/auth/doctor.ts:2-3`; human item 4 |
+| SC4 | AUTH-SETUP.md and docs/auth match reality; regression matrix and existing suites pass; tsc, lint, vitest and keyless build pass; device and dashboard items listed as gaps | ⚠️ **PARTIAL** | Met: docs and env tests (T9, T10); auth matrix 140/140 at fe2a962; tsc rc=0 (f53af40, by diff to HEAD); lint 0 errors, vitest 4032 passed, keyless build ok (f53af40); device and dashboard items listed as gaps (human items 1 to 6). Not met at HEAD: the full Playwright suite (existing suites, and the three pre-existing failures named in the ROADMAP) has not been run at HEAD; CI parity was last run at 7cf99ec |
 
 ## Requirements Coverage (AID-01 to AID-07, ROADMAP Phase 57)
 
-| Requirement | Status at 3cfd21a | Evidence |
+| Requirement | Status at ba45a5d | Evidence |
 |-------------|-------------------|----------|
-| AID-01 login surface, measured | ✓ SATISFIED (code); login e2e 14/14 at `fe2a962` | T1, T2, T5. Sizes recorded before and after (`docs/auth/bundle-size.md:39-42`) and re-measured at `7a0f71c` (`:100-105`). The criterion asks only that sizes be recorded |
-| AID-02 idempotent `ensureMember` | ✓ SATISFIED (code and fake client); hosted race is a human item | T3; `lib/members.ts:70`. Hosted concurrency is `behavior_unverified` item 1 |
-| AID-03 Convex documented, no Convex change | ✓ SATISFIED | T8; no `convex/` diff since `2e4e988` |
-| AID-04 read-only doctor | ✓ SATISFIED (code and unit tests) | T7. Live run against the hosted project is an owner item. `.env.local` points at a non-production project, so a local run reports FAIL `settings.reachable` (`owner-checklist.md:150`) |
-| AID-05 docs match reality, `.env.example` complete | ✓ SATISFIED (code and tests) | T9, T10. The dashboard steps they name remain owner items |
-| AID-06 cross-method matrix and extension regression; existing suites pass | ⚠️ PARTLY EVIDENCED | Auth matrix at `fe2a962`: 140/140 (login, auth-sweep, auth-oauth). Extension regression: run-A. Mobile suites: 98 passed (not a clean HEAD). "Existing suites still pass": the ROADMAP records 3 failures, which fail identically on `origin/main`. No full-suite run at HEAD is in evidence, and no run of `case-study-stage.spec.ts` at HEAD is clean |
-| AID-07 tsc, lint, vitest, keyless build, CI parity; device and dashboard items listed as gaps | ⚠️ PARTLY EVIDENCED at `3cfd21a` | Lint, vitest (4032) and keyless build with the TypeScript pass are evidenced at `3c3ffd4`, whose code equals `3cfd21a`. CI parity is evidenced at `7cf99ec`. Not evidenced at `3cfd21a`: literal `npx tsc --noEmit`, and the CI-parity run. Device, SMS, wallet, dashboard and Gmail items are listed as human gaps. `REQUIREMENTS.md:190` shows AID-07 as `[x]`; this record does not support that mark |
+| AID-01 login surface, measured | ✓ SATISFIED (code); login spec at fe2a962 | T1, T2, T5; `docs/auth/bundle-size.md:39-42` and `:100-105` |
+| AID-02 idempotent `ensureMember` | ✓ SATISFIED (code and fake client); hosted race is a human item | T3; `lib/members.ts:70` |
+| AID-03 Convex documented, no Convex change | ✓ SATISFIED | T8 |
+| AID-04 read-only doctor | ✓ SATISFIED (code and unit tests); live run is an owner item | T7 |
+| AID-05 docs match reality, `.env.example` complete | ✓ SATISFIED (code and tests); dashboard steps are owner items | T9, T10 |
+| AID-06 cross-method matrix and extension regression; existing suites pass | ⚠️ PARTLY EVIDENCED | Auth matrix at fe2a962: 140/140. Extension regression: run-A. The full suite at HEAD is not run; the three pre-existing failures are recorded in the ROADMAP |
+| AID-07 tsc, lint, vitest, keyless build, CI parity; device and dashboard items listed as gaps | ⚠️ PARTLY EVIDENCED | tsc rc=0, lint, vitest (4032) and keyless build evidenced at f53af40. CI parity evidenced at 7cf99ec only. Device, SMS, wallet, dashboard and Gmail items listed as human gaps. The AID-07 mark is not supported until CI parity runs at HEAD |
 
 ### Required Artifacts / Key Links / Data-Flow / Probes
 
-Not separately re-derived. Phase 57 is a documentation, doctor and test-harness phase. Its auth artifacts are unchanged since `fe2a962`. The wiring (login → `SignIn`/`AuthStatus` → `members.ts`; `/api/auth/recovery` → `after()` or PKCE, `app/api/auth/recovery/route.ts:78-79`, answering `{ ok: true }` at `:84`; doctor CLI → `lib/auth/doctor.ts`) is unaffected by the `3cfd21a` delta, which touches copy only.
+Not separately re-derived. Phase 57 is a documentation, doctor and test-harness phase. Its auth artifacts are unchanged since `fe2a962`. The wiring (login → `SignIn`/`AuthStatus` → `members.ts`; `/api/auth/recovery` → `after()` or PKCE, `app/api/auth/recovery/route.ts:78-79`, answering `{ ok: true }` at `:84`; doctor CLI → `lib/auth/doctor.ts`) is unaffected by the f53af40 and 696c73f changes, which touch one FAQ sentence and one README sentence.
 
 ### Anti-Patterns (covered files)
 
 | File | Line | Pattern | Severity | Impact |
 |------|------|---------|----------|--------|
-| `lib/content.ts` (`3c3ffd4`) | 1758 | string body changed in `tools` | ℹ️ Info | No marker; not on the auth surface |
+| `lib/content.ts` (`f53af40`) | 1758 | string body changed in `tools` | ℹ️ Info | No marker; not on the auth surface |
 | `lib/meetings-plan-sms.test.ts` | 1 | unused `Mock` import (lint warning) | ℹ️ Info | Outside the covered set |
 
 No TBD, FIXME or XXX marker in covered files.
@@ -212,29 +225,30 @@ These items stay `human_needed` by name. None is reported as passing. Each is op
 
 ## Owed machine checks (not human items; none has failed)
 
-These are why AID-07 and T11 are not `passed`. None is a code failure, and this verifier did not run them.
+These are why SC4, AID-07 and T11 are not `passed`. None is a code failure, and this verifier did not run them.
 
-1. **Literal `npx tsc --noEmit` at `3cfd21a`.** Not run. `tsc-30.log` is empty. The `ci-parity-7cf99ec.log` run had `tsc rc=0`, and the keyless build's TypeScript pass is at `3c3ffd4`.
-2. **CI parity on a clean archive of `3cfd21a`** (`/tmp/swc-auth/ci-parity.sh`). Passed at `7cf99ec`. The `/tmp/swc-auth/ci-parity/` logs from 01:05 are incomplete (`tsc.log` 0 bytes).
-3. **Full Playwright suite at HEAD**, and the clean `e2e/case-study-stage.spec.ts` run. The ROADMAP AID-06 text records 3 pre-existing failures. The referenced addendum is not in this record.
-4. **Login bundle re-measure at HEAD.** Done at `7a0f71c` (214,959 B gzip). Re-running at `3cfd21a` with `--forbid` would close the T5 caveats. That needs a build, which this verifier was not permitted to run.
+1. **Literal `tsc` at HEAD.** Logged at f53af40 (`tsc-f53af40.log`, `tsc_rc=0`). Closed by log and diff; a re-run at HEAD would make this direct.
+2. **CI parity at HEAD.** Passed at `7cf99ec` (`ci-parity-7cf99ec.log`). Owed at HEAD.
+3. **Full Playwright suite at HEAD**, and the clean `e2e/case-study-stage.spec.ts` run. The ROADMAP AID-06 text records three pre-existing failures. Owed.
+4. **Login bundle re-measure at HEAD with `--forbid`.** Measured at `7a0f71c` (214,959 B gzip) without `--forbid`. Owed.
 
-If item 1 or 2 fails, the status becomes `gaps_found`. Until both are run at `3cfd21a`, AID-07 cannot be `passed`.
+If item 2 or 3 fails, the status becomes `gaps_found`. Until items 2 and 3 are run at HEAD, SC4 and AID-07 cannot be `passed`.
 
 ## Accepted residuals, recorded and not hidden
 
 - SEC-12 hardened, not closed (per-instance limiter, no per-address limit, one-hop trust assumption); SEC-04 replay window; SEC-02 CAPTCHA not wired for email and wallet (must stay off); MOB-04 WebGL2 probe not done; the doctor's three bounded POSTs; safe-area insets inert until a page opts into `viewport-fit=cover`.
 - Hosted-project behaviour (`behavior_unverified` items 1 and 2) is not counted in the score.
+- The preflight log's `note: tracked files are modified` line (`preflight-f53af40.log:231`) does not name the files. No tracked code file is modified at HEAD.
 
 ## Gaps Summary
 
-**Code gaps: none.** Every code-level truth for PLAN 57-01 and 57-02 is present and wired at `3cfd21a`. The `7b06010`-to-`3cfd21a` delta in the covered set is copy strings and documentation.
+**Code gaps: none.** Every code-level truth for PLAN 57-01 and 57-02 is present and wired at `ba45a5d`. The f53af40 and 696c73f deltas in the covered set are one copy string in the `tools` export and one README sentence.
 
-**Why `human_needed` and not `passed`:** items 1 to 6 above are device, provider, owner or hosted-dashboard acts named in the ROADMAP and REQUIREMENTS text. The `passed` rule also needs the owed machine checks (literal tsc and CI parity at HEAD) to be evidenced, and they are not. No failure was found, so the status is not `gaps_found`.
+**Why `human_needed` and not `passed`:** items 1 to 6 above are device, provider, owner or hosted-dashboard acts named in the ROADMAP and REQUIREMENTS text. SC4 is PARTIAL because the full Playwright suite has not run at HEAD, and CI parity has not run at HEAD. No failure was found, so the status is not `gaps_found`.
 
 **Deferred:** none. Phase 34 is out of scope.
 
 ---
 
-_Verified: 2026-11-01T01:25:03Z_
+_Verified: 2026-11-01T01:37:34Z_
 _Verifier: Claude (gsd-verifier)_

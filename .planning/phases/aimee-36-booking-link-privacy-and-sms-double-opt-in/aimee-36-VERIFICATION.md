@@ -1,21 +1,21 @@
 ---
 phase: 36-booking-link-privacy-and-sms-double-opt-in
-verified: 2026-11-01T01:23:16Z
+verified: 2026-11-01T01:36:15Z
 status: passed
 score: 5/5 roadmap success criteria verified in code
 covered_files: [".planning/phases/aimee-36-booking-link-privacy-and-sms-double-opt-in/aimee-36-01-PLAN.md", ".planning/phases/aimee-36-booking-link-privacy-and-sms-double-opt-in/aimee-36-01-SUMMARY.md", ".planning/phases/aimee-36-booking-link-privacy-and-sms-double-opt-in/aimee-36-02-PLAN.md", ".planning/phases/aimee-36-booking-link-privacy-and-sms-double-opt-in/aimee-36-02-SUMMARY.md", ".planning/phases/aimee-36-booking-link-privacy-and-sms-double-opt-in/aimee-36-03-PLAN.md", ".planning/phases/aimee-36-booking-link-privacy-and-sms-double-opt-in/aimee-36-03-SUMMARY.md", "MEETINGS-SETUP.md", "app/api/meetings/route.ts", "app/api/sms/inbound/route.ts", "app/api/tavus/tools/send-resource/route.ts", "components/booking/BookingFlow.tsx", "convex/lib/draft.ts", "convex/lib/sms.ts", "convex/meetings.ts", "convex/schema.ts", "convex/sms.ts", "docs/ming/00-ming-brief.md", "docs/ming/09-tools-slides-and-voice.md", "docs/ming/26-meeting-invites.md", "lib/content.ts", "lib/meetings.ts", "lib/sms.ts"]
-covered_digest: "v3:sha256:2523079a99baf9b8144416e9e94a27ea80ea3c8e944ddb549f3c7e2d83e6d2d1"
+covered_digest: "v3:sha256:f65c6822eba58880fbe107a2be3d5fd1b8e2db59e172b0fdadff8b77a38ea853"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
   previous_status: passed
   previous_score: 5/5
-  previous_verified: 2026-10-31T13:49:22Z
-  previous_covered_digest: "v3:sha256:3df77a01a5f2a71d357f83c483a396a7cf92f6c654a2e2d6aafdb99d8d8f1c1b"
+  previous_verified: 2026-11-01T01:23:16Z
+  previous_covered_digest: "v3:sha256:2523079a99baf9b8144416e9e94a27ea80ea3c8e944ddb549f3c7e2d83e6d2d1"
   gaps_closed: []
   gaps_remaining: []
   regressions: []
-  reason: "Stale-record refresh at HEAD 3cfd21a. The covered set changed since 7b06010 only in lib/content.ts, and only in product and tool copy (hunks start at :732; none in the D-14 SMS block at :1302-1308, which is byte-identical to 2e4e988, md5 7e4eeed4 on both). No other covered file changed between 7b06010 and HEAD (git diff --stat over the covered paths lists lib/content.ts alone). Every lib, convex, app and components path is unchanged since 3c3ffd4, which is an ancestor of HEAD. The digest was regenerated with verification.fingerprint over the 16 non-phase covered files and now reads 2523079a. All five statuses were re-read on the current sources and carry."
+  reason: "Refresh at HEAD ba45a5d. Since 3cfd21a the only covered-set change is lib/content.ts:1758, the Swarm FAQ answer edited in f53af40 (one sentence, copy only). It is outside the D-14 SMS block at :1302-1308, which is byte-identical to 2e4e988 (md5 7e4eeed4 on both) and is not a phase 36 criterion. The later commits 696c73f (README.md) and ba45a5d (.planning/ records) are outside the covered set. git diff --stat f53af40 HEAD over lib, convex, app and components is empty. The fingerprint was regenerated with verification.fingerprint over the 16 non-phase covered files and now reads f65c6822. All five statuses were re-read on the current sources and carry."
 human_verification: []
 ---
 
@@ -23,11 +23,11 @@ human_verification: []
 
 **Phase Goal:** The meeting link reaches only the booker's email and a number that confirmed by reply, and no text goes to a number that has not replied YES or has said STOP (FIX-07, OPTIN-01 to OPTIN-05).
 **Roadmap type:** Code (executable now; no live text sent)
-**Verified:** 2026-11-01T01:23:16Z
+**Verified:** 2026-11-01T01:36:15Z
 **Status:** passed
-**Re-verification:** Yes. Previous record: passed (5/5) at 7b06010, covered digest 3df77a01. HEAD is now 3cfd21a. The covered-set change is `lib/content.ts` product and tool copy only. The fingerprint was regenerated with `verification.fingerprint` and now reads 2523079a.
+**Re-verification:** Yes. Previous record: passed (5/5) at 3cfd21a, covered digest 2523079a (verified 01:23:16Z). HEAD is now ba45a5d. The covered-set change is the one-line Swarm FAQ edit at `lib/content.ts:1758` (f53af40), which does not touch any phase 36 criterion. The fingerprint was regenerated with `verification.fingerprint` and now reads f65c6822.
 
-**Evidence basis.** STATIC means a file:line read at HEAD 3cfd21a in this pass. TEST means a named test title in the cited suite; each title was grepped at HEAD. LOG means `/tmp/swc-orch/preflight-3c3ffd4.log` lines 29-30: `Test Files 196 passed (196)` and `Tests 4032 passed (4032)`, with line 230 `gated commit 3c3ffd4`. 3c3ffd4 is an ancestor of HEAD, and `git diff --stat 3c3ffd4 HEAD -- lib convex app components` is empty, so that run covers the code at HEAD. The commits after it are docs only. The verifier ran no tests, builds, lints, installs or sends.
+**Evidence basis.** STATIC means a file:line read at HEAD ba45a5d in this pass. TEST means a named test title in the cited suite; each title was grepped at HEAD. LOG means `/tmp/swc-orch/preflight-f53af40.log` lines 29-30: `Test Files 196 passed (196)` and `Tests 4032 passed (4032)`, with line 230 `gated commit f53af40`. f53af40 is the last source commit, and `git diff --stat f53af40 HEAD -- lib convex app components` is empty, so that run covers the code at HEAD. The commits after it (696c73f, ba45a5d) are docs only. The verifier ran no tests, builds, lints, installs or sends.
 
 ## Goal Achievement
 
@@ -53,7 +53,7 @@ human_verification: []
 | `convex/meetings.ts` | book `existing`, sweep gate | ✓ VERIFIED | `:221-239` existing match; `:545` returns `existing`; `:879` sweep gate |
 | `lib/sms.ts` | smsOptinText, isYesMessage, sendSms blocked flag, twilioSignature | ✓ VERIFIED | `:67` SMS_OPTOUT_SUFFIX, `:82-85` smsOptinText, `:111-114` isYesMessage, `:162-193` sendSms (`blocked` at `:188`), `:195` twilioSignature |
 | `lib/meetings.ts` | sendOptinText, sendInviteText, gated sendPlanLinkText | ✓ VERIFIED | `:263` plan (gate `:303`), `:409-533` optin, `:543-606` invite (gate `:562`, quiet hold `:563`) |
-| `lib/content.ts` | D-14 hint | ✓ VERIFIED | `:1305` label, `:1306` hint, byte-identical to 2e4e988 for `:1302-1308` at HEAD (md5 7e4eeed4 on both). The 7b06010..HEAD hunks are at `:732` and later (product and tool copy) |
+| `lib/content.ts` | D-14 hint | ✓ VERIFIED | `:1305` label, `:1306` hint, byte-identical to 2e4e988 for `:1302-1308` at HEAD (md5 7e4eeed4 on both). The 3cfd21a..HEAD hunk is at `:1758` (Swarm FAQ answer, f53af40), outside the D-14 block |
 | `convex/lib/draft.ts` | D-13 SAY.smsConsent | ✓ VERIFIED | `:124` |
 | `app/api/meetings/route.ts` | No-card repeat reply, meetingId-only requestOptin | ✓ VERIFIED | `:115-133`, `:164-169`, `:182`, `:183-189` |
 | `app/api/sms/inbound/route.ts` | Signed, STOP-first, empty 503 | ✓ VERIFIED | `:27-28` token guard, `:54-81` signature, STOP, confirm, 503 |
@@ -81,11 +81,11 @@ human_verification: []
 
 ### Behavioral Spot-Checks
 
-Not run by this verifier (orchestrator instruction: no tests). Behavioural evidence is the named tests listed in the truths table, each grepped at HEAD, and the full-suite pass recorded in LOG (4032/4032 at 3c3ffd4, which covers HEAD's code).
+Not run by this verifier (orchestrator instruction: no tests). Behavioural evidence is the named tests listed in the truths table, each grepped at HEAD, and the full-suite pass recorded in LOG (4032/4032 at f53af40, which is the last source commit).
 
 | Behavior | Command | Result | Status |
 | -------- | ------- | ------ | ------ |
-| STOP stickiness | `convex/sms.test.ts` "returns stopped with no write and no schedule after a stored STOP" | Existed; full run 4032 passed at 3c3ffd4 | ✓ PASS (LOG) |
+| STOP stickiness | `convex/sms.test.ts` "returns stopped with no write and no schedule after a stored STOP" | Existed; full run 4032 passed at f53af40 | ✓ PASS (LOG) |
 | YES confirms and unions kinds | `convex/sms.test.ts` "confirms within 24 h, unions the kinds and schedules invite-sms for each pending meeting" | Existed; full run passed | ✓ PASS (LOG) |
 | Signed YES; STOP wins | `app/api/sms/inbound/route.test.ts` "confirms a signed YES and lets STOP win" | Existed; full run passed | ✓ PASS (LOG) |
 | Repeat booking hides the card | `app/api/meetings/route.test.ts` "withholds the card link on a repeat booking but still emails it to the booking address" | Existed; full run passed | ✓ PASS (LOG) |
@@ -136,7 +136,7 @@ Phases 40 and 41 own no phase-36 items in this report.
 
 ## Limits
 
-Not verified by this run: live delivery, handset receipt, real Twilio signatures, quiet-hour timing on a live clock, and the email and SMS legs of a live repeat booking. The covered-set change since 7b06010 is `lib/content.ts` only (product and tool copy from `:732` on; the D-14 block is unchanged). Working-tree changes outside the covered set (untracked `.claude/`, `.vitest/`, `convex/_generated/`) are not in covered_files. No test, build, lint or install was run by this verifier; test evidence is the 3c3ffd4 preflight log and the named test titles.
+Not verified by this run: live delivery, handset receipt, real Twilio signatures, quiet-hour timing on a live clock, and the email and SMS legs of a live repeat booking. The covered-set change since 3cfd21a is `lib/content.ts:1758` only (Swarm FAQ copy; the D-14 block is unchanged). Working-tree changes outside the covered set (untracked `.claude/`, `.vitest/`, `convex/_generated/`) are not in covered_files. No test, build, lint or install was run by this verifier; test evidence is the f53af40 preflight log and the named test titles.
 
 ## Files written
 
@@ -144,5 +144,5 @@ Not verified by this run: live delivery, handset receipt, real Twilio signatures
 
 ---
 
-_Verified: 2026-11-01T01:23:16Z_
+_Verified: 2026-11-01T01:36:15Z_
 _Verifier: the agent (gsd-verifier, corrective refresh)_
