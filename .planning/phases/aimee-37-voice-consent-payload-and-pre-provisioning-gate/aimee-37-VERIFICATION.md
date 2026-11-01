@@ -1,6 +1,6 @@
 ---
 phase: 37-voice-consent-payload-and-pre-provisioning-gate
-verified: 2026-10-31
+verified: 2026-11-01
 status: passed
 score: 10/10 must-haves verified
 covered_files: [".env.example", ".planning/PROJECT.md", ".planning/REQUIREMENTS.md", ".planning/ROADMAP.md", ".planning/STATE.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-01-PLAN.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-01-SUMMARY.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-02-PLAN.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-02-SUMMARY.md", ".planning/phases/aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-CONTEXT.md", "MEETINGS-SETUP.md", "app/api/tavus/tools/voice-followup/route.test.ts", "app/api/tavus/tools/voice-followup/route.ts", "convex/meetings.test.ts", "convex/voice.ts", "docs/auth/sms-decision.md", "lib/preflight.test.ts", "lib/preflight.ts", "lib/tavus-drift.test.ts", "lib/tavus-drift.ts", "lib/tavus-pal-script.test.ts", "lib/tavus-tool-body.ts", "package.json", "scripts/preflight.mjs", "scripts/tavus-pal.mjs"]
@@ -10,12 +10,12 @@ overrides_applied: 0
 re_verification:
   previous_status: passed
   previous_score: 10/10
-  previous_head: dea6f92
-  head: e16d1e4
-  stale_reason: "The record stored covered_files without a covered_digest, so the staleness check had no digest to match (verification.status returned stale at e16d1e4). Covered inputs also moved after dea6f92."
+  previous_head: e16d1e4
+  head: a147187
+  stale_reason: "Not stale at a147187. The covered code is byte-identical to e16d1e4 and the stored digest recomputes unchanged. The closeout planning edits are repo-wide planning documents that digest v3 excludes by construction."
   changed_covered_inputs:
-    - "scripts/tavus-pal.mjs: unused toolCode helper and lib/repos.ts load removed (3dcb439); consent schema and body template moved from :798-806 to :791-799. No criterion altered."
-    - ".planning/ROADMAP.md, .planning/REQUIREMENTS.md, .planning/STATE.md: planning text changed; the Phase 37 section, FIX-01 and FIX-08 text, and every cited line still say what the criteria rely on."
+    - "Covered code: none. `git diff e16d1e4 HEAD` over the covered list is empty at a147187."
+    - ".planning/REQUIREMENTS.md, .planning/ROADMAP.md, .planning/STATE.md: closeout planning-text edits, uncommitted at a147187. FIX-01 (:19), FIX-08 (:26), the ROADMAP Phase 37 section (:185-198, checkbox :89) and ROADMAP :188 and :191-195 are unchanged in meaning. STATE.md :36-38 are unchanged. The only STATE change is Session Continuity (:347-352), which moves the phase 39 owner-names line from :357 to :358 and names no phase 37 claim."
   criteria_changed: []
   gaps_closed: []
   gaps_remaining: []
@@ -30,15 +30,15 @@ coincidental_reliance_items:
 
 **Phase Goal:** The provisioned voice tool sends consent the route accepts, and the complete v2.2 code set passes the gate that must be green before any PAL is re-provisioned (FIX-01, FIX-08).
 **Type (ROADMAP.md:188):** Code (executable now; the dry runs make no provider write).
-**Verified:** 2026-10-31
+**Verified:** 2026-11-01
 **Status:** passed
-**Re-verification:** Yes. The previous passed report (dea6f92) was stale at e16d1e4. This refresh re-checks the covered inputs, finds no criterion altered, and stores a current covered digest.
+**Re-verification:** Yes, second refresh. The e16d1e4 report is current at a147187: the covered digest recomputes unchanged, no criterion is altered, and the closeout planning edits touch no Phase 37 requirement or criterion text.
 
 ## Evidence basis
 
 - **Cited gate log, not re-run:** `local://ut-mvvqwxsa-84f89805-post-review-preflight.log`. Key lines: 10-12 `ok dry-run meet: about 4984 tokens`, `ok dry-run voice: about 4977 tokens`, `ok dry-run phone: about 1762 tokens`; 24 `2 problems (0 errors, 2 warnings)`; 26 `ok lint`; 31 `ok typecheck:convex`; 1182 route test file, 49 tests pass; 1372 drift test file, 35 pass; 1448 preflight test file, 5 pass; 1455-1456 `Test Files 196 passed`, `Tests 4032 passed`; 1460 `ok test`; 1656 `ok build`; 1657 `gated commit dea6f92`; 1658 `SWC_PREFLIGHT_PASS`. The log was produced at dea6f92, the commit the gate names.
-- **Commit and digest at HEAD:** HEAD is `e16d1e4`. The covered digest was recomputed with `gsd-tools query verification.fingerprint <phase-dir> --files=<covered list>` at e16d1e4 and is stored in the frontmatter. The report file itself is excluded from the digest.
-- **Delta since dea6f92 (`git diff --stat dea6f92 HEAD`):**
+- **Commit and digest at HEAD:** HEAD is `a147187`. The covered digest was recomputed at a147187 with `gsd-tools query verification.fingerprint <phase-dir> <covered_files>` and is unchanged. Digest v3 excludes repo-wide planning documents (REQUIREMENTS.md, ROADMAP.md, STATE.md, PROJECT.md) by construction (`isSharedPlanningDoc`), so the closeout edits cannot move it. The report file itself is excluded too.
+- **Delta since e16d1e4 (`git diff --stat e16d1e4 HEAD`, covered list):** empty at a147187. The dea6f92 to e16d1e4 delta below still holds, because those commits are already in e16d1e4.
   - Covered and changed: `scripts/tavus-pal.mjs` (1 insertion, 8 deletions, commit 3dcb439); `.planning/ROADMAP.md`, `.planning/REQUIREMENTS.md`, `.planning/STATE.md`.
   - Phase directory: only `aimee-37-VERIFICATION.md` changed. It is a report, so it is excluded from the digest.
   - Covered and byte-identical to dea6f92: `route.ts`, `route.test.ts`, `convex/voice.ts`, `convex/meetings.test.ts`, `lib/tavus-tool-body.ts`, `lib/preflight.ts` and its test, `lib/tavus-drift.ts` and its test, `lib/tavus-pal-script.test.ts`, `scripts/preflight.mjs`, `package.json`, `MEETINGS-SETUP.md`, `docs/auth/sms-decision.md`, `.env.example`, `PROJECT.md`, `aimee-37-CONTEXT.md`, `aimee-37-02-PLAN.md`.
@@ -53,7 +53,7 @@ coincidental_reliance_items:
 - **Gate tests (SC3, truth 9):** the 3dcb439 changes keep the existing assertions valid. `lib/rigs/tools.test.ts:40` expects "4 public repos", and `lib/repos.ts` has exactly four `visibility: "public"` entries. `lib/repos.test.ts:46` expects an ISO `verifiedAt`, and `2026-10-31` matches. `lib/rigs/states/realm.ts` now derives "Six tools, one contract" from the registry through `COUNT_WORDS[6]`, which yields the same string. No test asserts the old `0.1.3` or `v0.1` text. The `toolCode` removal clears the W3 lint warning. The HEAD gate run (`npm run preflight`) is not reproduced here. The main agent should run it once after all work lands.
 - **Dead export (2dfb953):** `phoneInstructions` has no references outside `.planning/`. `voiceAgentInstructions` remains in use by `lib/voice-agent.ts`, its test and `scripts/voice-agent.mjs`.
 
-No criterion changes status. Every cited planning line still holds: ROADMAP.md:188 (Type), :191-195 (criteria, with :193 carrying the native-boolean parenthetical), REQUIREMENTS.md:19 (FIX-01) and :26 (FIX-08), STATE.md:36 (the MOBILE_MESSAGE_* supersession that Truth 6 relies on), PROJECT.md:70 and REQUIREMENTS.md:194 (TWILIO_* production names), ROADMAP.md:240 (phase 39 SC1), STATE.md:357 (phase 39 owner names). The Phase 37 section in ROADMAP.md is byte-identical to dea6f92.
+No criterion changes status. Every cited planning line still holds at a147187: ROADMAP.md:188 (Type), :191-195 (criteria, with :193 carrying the native-boolean parenthetical), REQUIREMENTS.md:19 (FIX-01) and :26 (FIX-08), STATE.md:36 (the MOBILE_MESSAGE_* supersession that Truth 6 relies on), PROJECT.md:70 and REQUIREMENTS.md:194 (TWILIO_* production names), ROADMAP.md:240 (phase 39 SC1), STATE.md:358 (phase 39 owner names; moved from :357 by the closeout's added session line). The Phase 37 section in ROADMAP.md is byte-identical to e16d1e4 and dea6f92.
 
 ## Goal Achievement
 
@@ -87,7 +87,7 @@ No criterion changes status. Every cited planning line still holds: ROADMAP.md:1
 D-11 (`aimee-37-CONTEXT.md:84`, `aimee-37-02-PLAN.md:20`) names `MOBILE_MESSAGE_*`. HEAD strips `TWILIO_*` and `XAI_*` (`lib/preflight.ts:12`). The record settles this as a documented supersession:
 
 1. **`STATE.md:36`** (Current Position, dated 2026-10-31 at `STATE.md:38`): the phase 39 starting point "predates the Twilio move and lists the old MOBILE_MESSAGE_* names, so production's commit and the three TWILIO_* names must be re-recorded first." This documents the MOBILE_MESSAGE_* names as superseded by the Twilio move. Re-read at e16d1e4: unchanged.
-2. **Current production names are TWILIO_:** `PROJECT.md:70`, `REQUIREMENTS.md:194` (SMS-01: `TWILIO_FROM`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`), `ROADMAP.md:240` (phase 39 SC1), `STATE.md:357` (outbound voice uses `XAI_OAUTH_REFRESH_TOKEN`, `XAI_API_KEY`, `XAI_SIP_WEBHOOK_SECRET`).
+2. **Current production names are TWILIO_:** `PROJECT.md:70`, `REQUIREMENTS.md:194` (SMS-01: `TWILIO_FROM`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`), `ROADMAP.md:240` (phase 39 SC1), `STATE.md:358` (outbound voice uses `XAI_OAUTH_REFRESH_TOKEN`, `XAI_API_KEY`, `XAI_SIP_WEBHOOK_SECRET`).
 3. **The code change is the documented move:** commit `aecdb2c` (2026-10-19, "Send login codes and meeting texts through Twilio") replaced `MOBILE_MESSAGE_` with `TWILIO_` in `PROVIDER_ENV_PREFIXES` and `MOBILE_MESSAGE_API_KEY` with `TWILIO_AUTH_TOKEN` in the test fixture, and added `XAI_` for the voice path.
 4. **No `MOBILE_MESSAGE_` name remains in source.** `grep -rn MOBILE_MESSAGE` outside `.planning/`, `.next/`, `.git/` and `node_modules/` matches only `docs/auth/sms-decision.md:90`, which describes Mobile Message as a not-yet-built follow-up ("Nothing was written for it", `:82`). The same file (`:66`, `:81`, `:90`) records Twilio as the provider in the repo today.
 
@@ -157,5 +157,5 @@ Threats T-34-SC and T-56-02 are not part of this phase's security evidence (`aim
 
 ---
 
-_Verified: 2026-10-31_
-_Verifier: gsd-verifier (stale refresh at e16d1e4)_
+_Verified: 2026-11-01_
+_Verifier: gsd-verifier (refresh at a147187)_
