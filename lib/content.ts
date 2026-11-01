@@ -1825,7 +1825,7 @@ export const tools: {
         },
         {
           q: "Does Agent Substrate sandbox SI coding agents?",
-          a: "Its source includes a sandbox host built on rivet-agentos. It runs one sandbox container per Graph ID, and sandbox egress is deny-all unless SUBSTRATE_SANDBOX_EGRESS lists host:port entries. That host is staged and not installed: its runbook keeps the live install operator-gated. Work is claimed through per-node leases, and the event ledger and hash-chained audit record what agents do.",
+          a: "Its source includes a sandbox host. It runs one sandbox per Graph ID, and sandbox egress is deny-all unless SUBSTRATE_SANDBOX_EGRESS lists host:port entries. That host is staged and not installed: its runbook keeps the live install operator-gated. Work is claimed through per-node leases, and the event ledger and hash-chained audit record what agents do.",
         },
         {
           q: "What has shipped in Agent Substrate?",
