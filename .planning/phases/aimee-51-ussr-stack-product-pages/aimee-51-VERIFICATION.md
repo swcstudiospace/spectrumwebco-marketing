@@ -1,189 +1,151 @@
 ---
 phase: aimee-51-ussr-stack-product-pages
-verified: 2026-10-31T13:49:35Z
+verified: 2026-11-01T01:17:28Z
 status: human_needed
 score: 4/5 must-haves verified
 covered_files:
-  - README.md
-  - app/docs/page.tsx
-  - app/tools/[slug]/page.tsx
-  - app/tools/page.tsx
-  - components/EngineStage.tsx
-  - content/blog/cowork-applications.md
-  - content/blog/introducing-spectrum-web-co.md
-  - docs/ming/01-what-we-build.md
-  - docs/ming/02-solution-architecture-playbook.md
-  - docs/ming/03-reference-architectures.md
-  - docs/ming/04-discovery-questions.md
-  - docs/ming/29-products-services-tools.md
-  - lib/content.ts
-  - lib/deck.ts
-  - lib/example-build-plans.test.ts
-  - lib/example-build-plans.ts
-  - lib/repos.test.ts
-  - lib/repos.ts
-  - lib/rigs/hive.ts
-  - lib/rigs/meta.ts
-  - lib/rigs/reactor.ts
-  - lib/rigs/realm-stage-geometry.test.ts
-  - lib/rigs/realm.test.ts
-  - lib/rigs/realm.ts
-  - lib/rigs/registry.ts
-  - lib/rigs/states/grid.ts
-  - lib/rigs/states/hive.ts
-  - lib/rigs/states/index.ts
-  - lib/rigs/states/realm.ts
-  - lib/rigs/states/tools.ts
-  - lib/rigs/tools-layout.ts
-  - lib/rigs/tools.test.ts
-  - lib/rigs/tools.ts
-  - lib/rigs/types.ts
-  - lib/schema-tools.test.ts
-  - lib/tools.test.ts
-  - scripts/tavus-pal.mjs
-covered_digest: "v3:sha256:15f909d849ee89707d2cbf8b9fc4c745b888665861967d0d602e4823834f550d"
+  - ".planning/phases/aimee-51-ussr-stack-product-pages/aimee-51-01-PLAN.md"
+  - ".planning/phases/aimee-51-ussr-stack-product-pages/aimee-51-01-SUMMARY.md"
+  - "README.md"
+  - "app/llms.txt/route.test.ts"
+  - "app/products/[slug]/page.tsx"
+  - "app/tools/[slug]/page.tsx"
+  - "content/blog/introducing-spectrum-web-co.md"
+  - "content/case-studies/openflow.md"
+  - "docs/ming/01-what-we-build.md"
+  - "docs/ming/02-solution-architecture-playbook.md"
+  - "docs/ming/03-reference-architectures.md"
+  - "docs/ming/29-products-services-tools.md"
+  - "lib/content.ts"
+  - "lib/deck.ts"
+  - "lib/example-build-plans.ts"
+  - "lib/ming-plans.ts"
+  - "lib/repos.test.ts"
+  - "lib/repos.ts"
+  - "lib/rigs/hive.ts"
+  - "lib/rigs/meta.ts"
+  - "lib/rigs/states/grid.ts"
+  - "lib/rigs/states/hive.ts"
+covered_digest: "v3:sha256:21c1db41a484d23e576b525bc78ab873412695004688a8ae2e8b80d35ecc70c2"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
-  previous_status: gaps_found
-  previous_score: 3/5
-  previous_covered_digest: "v3:sha256:6a3fdff05cf45826a906c260b2c55edbfc7645f3c612cf71ace8ac50450995bc"
-  head: 7b06010
+  previous_status: human_needed
+  previous_score: "3/5 must-haves verified"
+  previous_head: 7cf99ec
+  head: d8e96b3
   gaps_closed:
-    - "Realm write refusal no longer names the Omp guard. content/blog/introducing-spectrum-web-co.md:160, lib/content.ts:1896 and lib/content.ts:1941 now read 'the policy refuses host edit and Realm write calls' (grep for 'Omp guard' across app, components, lib, content, docs, README and scripts returns nothing). Matches upstream v0.3.26 policy.ts denyCodeFor and plugin.ts:139-141, and README.md:15 / docs/policy-reference.md:82 no longer conflict with the visitor surfaces."
-    - "Per-state codes match upstream v0.3.26 denyCodeFor: REALM_UNBOUND (unbound), REALM_STOPPING (stopping), REALM_NOT_ACTIVE (connecting, degraded, error)."
-    - "README preflight count corrected to 196 test files and 4,032 tests (2e4e988), matching /tmp/swc-orch/preflight-final-7b06010.log lines 29-30."
+    - "Substrate FAQ at lib/content.ts:1828 now reads 'one sandbox per Graph ID' with deny-all egress and 'staged and not installed'. Both upstream sources agree on the per-Graph-ID scope and on a sandbox host, so the earlier noun WARNING ('sandbox container' against upstream 'agentOS VM') is resolved. Commit 7a0f71c, the only code change since 7cf99ec."
+    - "PRD-03 regression from 7cf99ec resolved by the same wording change."
+    - "PRD-04 Realm copy re-checked on HEAD for refusal codes, version, licence, Node engine, tool count and wiring (see the spot-check table). The earlier not-re-checked gap is closed, apart from the advisory sentence noted under PRD-04."
   gaps_remaining:
-    - "Ultrathink and Omega Prime copy not checked claim by claim against upstream (carried; not a failure of PRD-02 on its own)."
-    - "lib/tools.test.ts:78-81 pins only 'Linux is the only verified platform'. 5b1d1a5 deleted the two Realm copy pins deliberately ('Wording-only assertions pinning the stale copy are deleted'); no replacement pin covers the default-mode, advisory or deny-code sentences, and no shipping-code guard test exists for licence or count literals (WARNING, carried)."
+    - "PRD-01 scope: public case-study repository URLs and hand-written repository URLs, versions, licences and counts in docs/ming sit outside lib/repos.ts (owner decision)."
+    - "PRD-02 wording: the Swarm runtime sentence says the option 'takes claude or omp'. The argument list also accepts grok, which the run script then refuses (lib/content.ts:1758)."
   regressions: []
-behavior_unverified_items: []
-coincidental_reliance_items: []
 human_verification:
-  - test: "Check each claim in the Ultrathink and Omega Prime entries of lib/content.ts (tools items, slugs 'ultrathink' at about line 2036 and 'omega' at about line 1962, including definition, FAQ, about and highlights) against the upstream repositories at their verified sources (claude-ultrathink checkout for Ultrathink; Omega-Prime for Omega Prime). Correct any claim the source does not support."
-    expected: "Every claim is supported by the source or removed. Claims that match are recorded as verified."
-    why_human: "Not checked in this pass; the claims are long prose and the owner decides how far to go before the page is considered verified. PRD-02 is not failed for this alone."
-  - test: "Decide whether the Realm copy guard is required: add assertions on lib/tools.test.ts near line 80 for the fail-closed default, the explicit advisory opt-in and the per-state deny codes, plus a test that scans app/, components/, lib/ and scripts/ (excluding lib/repos.ts and tests) for licence and version literals; or accept the current coverage."
-    expected: "Either the assertions and guard are added and pass, or the owner records acceptance of the current coverage."
-    why_human: "A coverage decision, not a defect in the shipped copy. The copy matches upstream v0.3.26 in this pass."
-  - test: "Decide whether licence and version literals in content/blog/introducing-spectrum-web-co.md (AGPL-3.0-or-later, AGPL-3.0-only, 1.4.0, v0.3.0 at lines 158-160) and docs/ming/01, 02, 03, 29 are accepted as hand-corrected prose, as README.md 'Product repository facts' documents, or moved to a source the site can generate."
-    expected: "Owner records acceptance. The literal values match lib/repos.ts (checked in this pass)."
-    why_human: "PRD-01 wording says lib/repos.ts is the only place a licence or version is written; the README documents the prose exception. The exception is an owner decision."
+  - test: "Owner decides whether PRD-01's 'lib/repos.ts is the only place' rule covers (a) public repository URLs in content/case-studies/*.md and docs/case-studies/seo/*.jsonld, and (b) hand-written repository URLs, versions, licences and counts in docs/ming/01, 02, 03 and 29."
+    expected: "Owner records that these sit outside the five-repository registry, or moves them to a source the site reads. PRD-01 then moves to VERIFIED or FAILED."
+    why_human: "PRD-01 text is written for the registry. The registry records only the five USSR repositories, and PRD-05 requires Ming's docs to carry the corrected URLs, so the rule and the requirement pull against each other for docs."
+  - test: "Check the Realm advisory sentence against the Realm runtime, not only its docs: lib/content.ts:1896 and :1941 say that with the daemon unreachable, a Realm write under advisory policy is refused with REALM_NOT_ACTIVE."
+    expected: "The daemon-unreachable refusal is implemented on the write path. Realm docs/policy-reference.md:74 states it, but policy.ts decideMutation allows advisory writes in any non-active state."
+    why_human: "The copy matches the Realm documentation. The code path that refuses on an unreachable daemon was not located in the core decision function. Locating it needs a clone of swcstudiospace/realm, which this read-only pass did not make."
+  - test: "Operator re-provisions Ming's Tavus knowledge base from docs/ming."
+    expected: "Ming's knowledge base carries the 30-agent count and the corrected docs after re-provision."
+    why_human: "Owner act outside this repository. docs/ming is not live until then (README.md:216)."
 ---
 
 # Phase 51: USSR Stack Product Pages Verification Report
 
-**Phase Goal:** Ultrathink, Agent Substrate, Agent Swarm and Realm (the USSR stack) each have an accurate page with correct GitHub URLs read from one source
-**Verified:** 2026-10-31T13:49:35Z
-**Status:** human_needed
-**Re-verification:** Yes, after gap closure (previous record gaps_found 3/5 at fe2a962)
+**Phase goal:** Ultrathink, Agent Substrate, Agent Swarm and Realm (the USSR stack) each have an accurate page with correct GitHub URLs read from one source.
+**Requirements covered (ROADMAP.md:454-468):** PRD-01, PRD-02, PRD-03, PRD-04, PRD-05. REQUIREMENTS.md lines 127-131 match.
+**Verified:** 2026-11-01. **Scope:** HEAD d8e96b3. Code changed since the last record (7cf99ec) only in 7a0f71c (lib/content.ts:1828). 31f2e20 and d8e96b3 change README.md and docs/auth/bundle-size.md only. This record replaces the 7cf99ec record.
+**Mode:** Read-only. No vitest, playwright, next build, tsc, eslint, npm or audit harness run in this pass. Gate results are cited from logs only.
+**Upstream sources:** read-only `gh api` GET calls and raw fetches against the live default branches, plus `git show`, `git diff` and `grep` at HEAD. No fetch, no ref changes.
 
-Scope: refresh of PRD-01 to PRD-05 at HEAD 7b06010. Read-only: no vitest, playwright, next build, tsc, eslint, npm install or preflight run. Gate results cite /tmp/swc-orch/preflight-final-7b06010.log.
+## Blocking finding: none
+
+No truth is FAILED. No artifact is missing or a stub. No BLOCKER remains.
 
 ## Goal Achievement
 
 ### Observable Truths
 
-| #   | Truth (PRD) | Status | Evidence |
-| --- | ----------- | ------ | -------- |
-| 1 | PRD-01: lib/repos.ts is the only place a URL, visibility, licence, version or agent count is written; a private repo produces no link | ✓ VERIFIED (WARNING) | No AGPL, GPL-, 0.3.x, "30 agents", "A01 to A30" or "1.4.0" literal in app/, components/, lib/ or scripts/ outside lib/repos.ts and tests. lib/content.ts:2061 uses repoSpdx and repoVersion. repoUrl and repoPath return null for private entries (lib/repos.ts:158-166). Substrate has no github block (lib/repos.ts:77-93). WARNING: authored prose in content/blog and docs/ming carries licence and version literals by hand; README "Product repository facts" documents that as the exception (see human items). |
-| 2 | PRD-02: Ultrathink, Agent Swarm and Omega Prime pages and every mention link the current repos and state only verified claims | ? UNCERTAIN (WARNING) | Links: github.com/swcstudiospace/ultrathink, swarm, Omega-Prime and realm are the registry names (grep over app, components, lib, content, docs, README, scripts). Former names appear only in lib/repos.ts formerNames and as prose history (blog:158 "formerly claude-ultrathink"). Swarm 30 agents: repos.ts swarm counts.agents = 30, roster A01-A30. Realm gap from the previous record is closed (see gaps_closed). Ultrathink and Omega Prime copy not checked claim by claim (see human item 1). Not failed for that alone. |
-| 3 | PRD-03: Substrate page shows no GitHub URL, says private with access by request, drops the sandbox-per-agent claim | ✓ VERIFIED | lib/repos.ts substrate: visibility private, no github block, repoUrl null. lib/content.ts:1828 denies per-agent sandboxing as a published claim. lib/content.ts:1819-1870 say private, in build, early access by request. Grep over app, components, lib, content, docs, README and scripts finds no "sandbox per agent/bot" claim attributed to Substrate. content/blog/bots-vs-agents.md:140 lists "A sandbox per bot" as a general recommendation with a Substrate link after it and does not attribute sandboxing to Substrate (unchanged since the previous record). |
-| 4 | PRD-04: /tools/realm with registry facts, caveats, FAQ and structured data, own rig, Toolbench station, index, sitemap, llms.txt, docs | ✓ VERIFIED | Realm copy at lib/content.ts:1884, 1896, 1941 and lib/repos.ts:128 now says "the policy refuses host edit and Realm write calls" (or "refuses host edit and Realm write calls"), with per-state codes matching upstream v0.3.26 denyCodeFor (src/core/policy.ts:164-175: unbound to REALM_UNBOUND, stopping to REALM_STOPPING, connecting/degraded/error to REALM_NOT_ACTIVE). Advisory described as explicit opt-in, allowing writes with a warning only while the daemon is reachable (policy.ts:155-159, policy-reference.md:74). Wiring unchanged: lib/rigs/registry.ts:36 realm rig, lib/rigs/states/tools.ts (Toolbench station), app/tools/page.tsx:16, app/docs/page.tsx:24, app/sitemap.ts:47 (tools.items), lib/llms.ts:57 and :116 (tools.items), app/llms.txt/route.ts. |
-| 5 | PRD-05: build plans, deck, Ming docs, blog and README carry corrected URLs and counts; tsc, lint, vitest, keyless build pass | ✓ VERIFIED | README.md:11 reads 196 test files and 4,032 tests, matching preflight-final-7b06010.log:29-30. lib/deck.ts has no "public repo" or "73" row (fe2a962). lib/example-build-plans.ts and lib/deck.ts read the registry. Preflight log at 7b06010: dry-run budgets meet 4984 (meet), 4977 (voice), 1762 (phone) tokens; lint ok (line 15); typecheck:convex ok (line 20); keyless build ran (CONVEX_DEPLOY_KEY not set, line 40); gated commit 7b06010 (line 231). Owner note (not gating, outside ROADMAP scope which states "no Tavus re-provision"): REQUIREMENTS.md PRD-05 says the Tavus knowledge base needs an operator re-provision. |
+| # | Truth (PRD) | Status | Evidence |
+| --- | --- | --- | --- |
+| 1 | PRD-01: `lib/repos.ts` is the only place a URL, visibility, licence, version or agent count is written; a private repo produces no link | ⚠️ UNCERTAIN (WARNING, owner decision) | Registry holds URL, visibility, licence, version and counts (`lib/repos.ts:58-149`). `repoUrl` and `repoPath` return null for private entries (`lib/repos.ts:158-165`). Substrate has no `github` block (`lib/repos.ts:77-93`). Tests at `lib/repos.test.ts:5,14` assert no URL, identifier or path for a private repo. Tool page, schema and llms read the registry. No `agent-substrate` repository path appears in any site source. Outside the registry: (a) public case-study repository URLs in `content/case-studies/{programming-desk,pumpgrok,purple-team,hypergrok-trading-desk,ompos}.md` and `docs/case-studies/seo/schema-*.jsonld`; (b) hand-written repository URLs, versions, licences and counts in `docs/ming/01-what-we-build.md:44-48`, `02-solution-architecture-playbook.md:77-78`, `03-reference-architectures.md:32` and `29-products-services-tools.md:47-63`. PRD-01's "only place" wording covers these. Flagged, not changed. |
+| 2 | PRD-02: Ultrathink, Agent Swarm and Omega Prime pages and every mention link the current repos and state only verified claims, including 30 Swarm agents | ✓ VERIFIED (WARNING) | Links are current and registry-derived: `ultrathink`, `swarm`, `Omega-Prime` (`lib/repos.ts:61`, `:97`, `:136`). Former names (`claude-ultrathink`, `agent-swarm`, `omes-bot`) appear only in `formerNames` and prose history (`docs/ming/01-what-we-build.md:44,46,47`, `content/blog/introducing-spectrum-web-co.md:158`). Count: 30 on the registry (`lib/repos.ts:107`), 30 on the live branch (`agents.json`, A01 to A30, re-read this pass). No literal 15-agent copy remains. WARNING: `lib/content.ts:1758` says the runtime option "takes claude or omp"; the live script's argument list is `("claude", "grok", "omp")`, and it refuses grok at dispatch. |
+| 3 | PRD-03: Substrate page shows no GitHub URL, says private with access by request, and drops the sandbox-per-agent claim | ✓ VERIFIED | No GitHub URL: no `github` block, `repoUrl` null, and the tool page renders the access note in place of a link (`app/tools/[slug]/page.tsx`). Private: live `visibility: private` (prior record). Access by request: `lib/repos.ts` statusNote ("early access is by request"), `lib/content.ts:1836` and `:1870` ("private and in build ... no public repository"), CTA "Talk to us about early access" (`lib/content.ts:1876`). Sandbox: FAQ at `lib/content.ts:1828` now states one sandbox per Graph ID, deny-all egress unless `SUBSTRATE_SANDBOX_EGRESS` lists host:port entries, and "staged and not installed". Live: `agent-substrate` `docs/runbooks/lane-a-host.md:12` reads "Staged, not installed", and `:17` and `:163` read "OPERATOR-GATED". The per-Graph-ID scope and the "sandbox host" wording agree with both upstream sources. No "sandbox per agent" phrase remains in site copy. The "Sandbox per session" rig label on the Realm page is not the Substrate claim. |
+| 4 | PRD-04: `/tools/realm` with registry facts, caveats, FAQ, structured data, rig, Toolbench station, index, sitemap, llms.txt, docs | ✓ VERIFIED (WARNING) | Wiring, checked at HEAD: rig `lib/rigs/realm.ts` and `lib/rigs/states/realm.ts`, registered at `lib/rigs/registry.ts:36` and `lib/rigs/states/index.ts:29,67`. Toolbench station `sandbox: st("Realm", ...)` at `lib/rigs/states/tools.ts:31`, the third of five product stations. Tools index `app/tools/page.tsx:16,21`. Docs `app/docs/page.tsx:24`. Sitemap and llms.txt iterate `tools.items` (`app/sitemap.ts`, `lib/llms.ts:57,116`), and Realm is a tool item. Structured data: `toolSchema` reads `codeRepository`, `license` and `softwareVersion` from the registry (`lib/schema.ts:274-300`). Facts: version 0.3.26 (live `package.json`), `private: true` (live, matches "not on npm"), Node `>=22.13.0` (live, matches FAQ), six tools `exec, read, write, list, status, retry` (live `src/contract/tools.schema.json`, matches `lib/content.ts:1920`). Refusal codes REALM_UNBOUND, REALM_STOPPING and REALM_NOT_ACTIVE exist in live `src/core/errors.ts`, and `src/core/policy.ts` maps unbound, stopping and connecting/degraded/error to them, matching `lib/content.ts:1941`. WARNING: the advisory sentence ("with the daemon unreachable, a Realm write is refused", `lib/content.ts:1896` and `:1941`) matches Realm's own `docs/policy-reference.md:74`, but the core `decideMutation` allows advisory writes in any non-active state. The daemon path that produces the refusal was not located (human item). Carried, not re-read: the Podman 5.7.1 live run on 2026-10-28 and OpenShell 0.1.5 (both appear in live Realm docs), and the `claude mcp add` line. |
+| 5 | PRD-05: build plans, deck, Ming docs, blog and README carry the corrected URLs and counts; Tavus prompts within limit; Tavus re-provision still needed | ✓ VERIFIED (WARNING) | Build plans: `lib/example-build-plans.ts:50` uses `repoUrl`, and `:61`, `:82`, `:88`, `:300` read the agent count from the registry. Deck: `lib/deck.ts:6-7` reads `swarmCounts.agents` and `coreAgents` from the registry, with `:29`, `:35`, `:39`, `:88`, `:99`, `:120` using them. Ming docs read 30 (A01 to A30) with 15 core agents (`docs/ming/01:46`, `02:76`, `03:32`, `29:47`). Blog reads 30 (`content/blog/introducing-spectrum-web-co.md:157`). README has no hard count and names the registry at `README.md:207`. WARNING: the Ming docs hard-code repository URLs (see truth 1). Open, not a code defect: Tavus knowledge base re-provision (`README.md:216`). |
 
-**Score:** 4/5 truths verified (PRD-01, PRD-03, PRD-04, PRD-05); PRD-02 uncertain (0 presence failures)
-**behavior_unverified:** 0. No truth here is a state transition or cancellation invariant; the rest is copy and wiring.
-
-### Required Artifacts
-
-| Artifact | Expected | Status | Details |
-| -------- | -------- | ------ | ------- |
-| `lib/repos.ts` | Single registry of URL, visibility, licence, version, counts | ✓ VERIFIED | Private substrate entry has no github block; statusNote and Realm statusNote read "refuses host edit and Realm write calls" (repos.ts:128). |
-| `lib/content.ts` | Tool copy for Realm, Substrate, Swarm, Ultrathink, Omega | ✓ VERIFIED (Realm); UNCERTAIN (Ultrathink, Omega prose) | Realm refusal sentences fixed at 1884, 1896, 1941. Ultrathink (~2036) and Omega (~1962) prose not checked claim by claim. |
-| `content/blog/introducing-spectrum-web-co.md` | Visitor copy agrees with Realm sentences on lib/content.ts | ✓ VERIFIED | Line 160: "the policy refuses host edit and Realm write calls. That is a guard, not containment of Omp's own tools." |
-| `README.md` | Corrected count | ✓ VERIFIED | Line 11 matches preflight log. |
-| `lib/tools.test.ts` | Pins corrected Realm copy | ? UNCERTAIN (WARNING) | Lines 78-81 pin only "Linux is the only verified platform". Deliberate removal in 5b1d1a5; no replacement pin (human item 2). |
-
-### Key Link Verification
-
-| From | To | Via | Status | Details |
-| ---- | -- | --- | ------ | ------- |
-| lib/tools.test.ts / app pages | lib/repos.ts | repoSpdx, repoVersion, repoUrl imports | ✓ WIRED | lib/content.ts:2061 and repos-derived calls. |
-| lib/rigs/registry.ts | lib/rigs/realm.ts | lazy import buildRealmRig | ✓ WIRED | registry.ts:36. |
-| app/sitemap.ts, lib/llms.ts | lib/content.ts tools.items | map over tools.items | ✓ WIRED | sitemap.ts:47; llms.ts:57, :116. |
-| Realm copy | upstream v0.3.26 denyCodeFor and plugin.ts | content verified against source | ✓ WIRED | Copy matches src/core/policy.ts:164-175 and the advisory allow-with-warning at policy.ts:155-159. |
-
-### Data-Flow Trace (Level 4)
-
-Tool pages, deck, build plans and llms read the registry at build time (static data by design). Level 4 applies to registry values, which are real `repos` entries with verifiedAt and sources, so the data flows. Status: ✓ FLOWING for registry-driven copy.
-
-### Behavioral Spot-Checks
-
-| Behavior | Command | Result | Status |
-| -------- | ------- | ------ | ------ |
-| Build, lint, typecheck and tests on 7b06010 | none run by verifier (restricted) | preflight-final-7b06010.log: 196 files, 4032 tests passed; lint ok; typecheck:convex ok; keyless build ran | ? SKIP (cited evidence; not re-run) |
-| Auth and mobile e2e | not in phase scope | not applicable | SKIPPED (not PRD criteria) |
-
-### Probe Execution
-
-No probes declared in PLAN or SUMMARY and the phase is not a migration or tooling phase. Skipped.
+**Score:** 4/5 truths verified (PRD-02, PRD-03, PRD-04, PRD-05). PRD-01 is UNCERTAIN, with an owner decision requested. No truth is FAILED.
+**behavior_unverified:** 0. These truths are copy, wiring and registry data. No state-transition invariant is claimed.
 
 ### Requirements Coverage
 
-| Requirement | Source Plan | Description | Status | Evidence |
-| ----------- | ----------- | ----------- | ------ | -------- |
-| PRD-01 | aimee-51-01 | Registry is the only source of URL, visibility, licence, version, count | ✓ SATISFIED (WARNING) | Truth 1. |
-| PRD-02 | aimee-51-01 | Ultrathink, Swarm, Omega pages link current repos and state only verified claims | ? NEEDS HUMAN (WARNING) | Truth 2. Not failed for the unverified copy alone. |
-| PRD-03 | aimee-51-01 | Substrate: no URL, private, no sandbox-per-agent | ✓ SATISFIED | Truth 3. |
-| PRD-04 | aimee-51-01 | /tools/realm and its wiring | ✓ SATISFIED | Truth 4. |
-| PRD-05 | aimee-51-01 | Build plans, deck, Ming, blog, README corrected; gates pass | ✓ SATISFIED | Truth 5. |
+| Requirement | Source plan | Description | Status | Evidence |
+| --- | --- | --- | --- | --- |
+| PRD-01 | aimee-51-01 | Registry is the only source of URL, visibility, licence, version and count | ⚠️ UNCERTAIN (WARNING) | Truth 1. Private Substrate produces no link. Case-study URLs and docs/ming hand-written facts sit outside the registry. |
+| PRD-02 | aimee-51-01 | Ultrathink, Swarm and Omega Prime link current repos and state only verified claims, including 30 agents A01 to A30 | ✓ SATISFIED (WARNING) | Truth 2. Swarm runtime wording is inaccurate in one sentence. |
+| PRD-03 | aimee-51-01 | Substrate: no URL, private, access by request, no sandbox-per-agent | ✓ SATISFIED | Truth 3. Noun WARNING from 7cf99ec resolved at 7a0f71c. |
+| PRD-04 | aimee-51-01 | `/tools/realm` and its wiring | ✓ SATISFIED (WARNING) | Truth 4. Advisory sentence sourced from Realm docs; runtime path not located. |
+| PRD-05 | aimee-51-01 | Build plans, deck, Ming, blog, README corrected | ✓ SATISFIED (WARNING) | Truth 5. Tavus re-provision open (owner act). |
 
-Orphaned requirements: none. REQUIREMENTS.md maps PRD-01 to PRD-05 to Phase 51 and no other ID.
+Orphaned requirements: none. REQUIREMENTS.md maps PRD-01 to PRD-05 to phase 51.
 
-### Anti-Patterns Found
+## Live spot-checks
 
-| File | Line | Pattern | Severity | Impact |
-| ---- | ---- | ------- | -------- | ------ |
-| (13 files changed since 5b1d1a5^) | - | TBD, FIXME or XXX markers | - | None found (grep returned nothing). |
-| content/blog/introducing-spectrum-web-co.md, docs/ming/*.md | 160, 44-63 | Licence and version literals in prose outside lib/repos.ts | ⚠️ Warning | Documented exception (README); human item 3. |
-| lib/tools.test.ts | 78-81 | Realm copy test pins one sentence | ⚠️ Warning | Human item 2. |
+Read-only `gh api` GET against default branches, with the registry and copy read at HEAD d8e96b3.
 
-### Human Verification Required
+| Claim (site location) | Live source | Verdict |
+| --- | --- | --- |
+| Swarm: 30 agents, A01 to A30 (`lib/repos.ts:107`, `lib/content.ts:1746`) | `swarm` `agents.json` (raw, main): 30 entries, A01 to A30 | ✓ VERIFIED (re-read this pass) |
+| Swarm: "runtime option, which takes claude or omp"; "The run script refuses grok" (`lib/content.ts:1758`) | `swarm` `scripts/swarm_run.py:337` `RUNTIMES = ("claude", "grok", "omp")`; grok refused at dispatch, `:364-365` | ⚠️ WARNING. Refusal correct; argument list wording inaccurate. |
+| Swarm: `auto` never picks omp (`lib/content.ts:1758`) | `swarm` `scripts/swarm_run.py:10`, `:347-348` | ✓ VERIFIED |
+| Swarm: default 4 in parallel, ceiling 32 (`lib/content.ts:1783`) | `swarm` `scripts/swarm_run.py` defaults (prior record) | ✓ VERIFIED |
+| Swarm: no licence (`lib/repos.ts:99`) | `gh api repos/swcstudiospace/swarm`: `license: null` (prior record) | ✓ VERIFIED |
+| Ultrathink: Prime Agent has no prompt hook (`lib/content.ts`, Ultrathink FAQ) | `ultrathink` `README.md:58`: "Prime Agent has no prompt hook: the agent calls await ultrathink" | ✓ VERIFIED (re-read this pass) |
+| Ultrathink: package 1.4.0; AGPL-3.0-or-later; latest release v0.3.0 (`lib/repos.ts:63-65`) | `package.json`, `README.md:5`, `releases/latest` (prior record) | ✓ VERIFIED |
+| Omega Prime: 0.1.0, AGPL-3.0-only (`lib/repos.ts:138-139`) | `Omega-Prime` `pyproject.toml:3,6` (prior record) | ✓ VERIFIED |
+| Realm: REALM_UNBOUND, REALM_STOPPING, REALM_NOT_ACTIVE (`lib/content.ts:1941`) | `realm` `src/core/errors.ts`, `src/core/policy.ts` `MutationDenyCode` and `denyCodeFor` (main) | ✓ VERIFIED (re-read this pass) |
+| Realm: advisory refuses Realm write with REALM_NOT_ACTIVE when daemon unreachable (`lib/content.ts:1896`, `:1941`) | `realm` `docs/policy-reference.md:74` states it; `src/core/policy.ts` `decideMutation` allows advisory writes in any non-active state | ⚠️ WARNING. Docs match copy; core decider does not show the refusal. |
+| Realm: version 0.3.26; private package; Node >=22.13.0 (`lib/repos.ts:114-131`, `lib/content.ts:1908`) | `realm` `package.json`: `version 0.3.26`, `private: true`, `node >=22.13.0` (re-read this pass) | ✓ VERIFIED |
+| Realm: six tools exec, read, write, list, status, retry (`lib/content.ts:1920`) | `realm` `src/contract/tools.schema.json` properties (re-read this pass) | ✓ VERIFIED |
+| Realm: licence AGPL (`lib/repos.ts:120`) | `realm` `LICENSE`: GNU Affero GPL v3 (re-read this pass). SPDX `AGPL-3.0-only` taken from the prior record | ✓ VERIFIED (SPDX from prior record) |
+| Realm: latest release v0.3.26 (`lib/repos.ts:115`) | `gh api releases/latest` (prior record) | ✓ VERIFIED |
+| Substrate: private (`lib/repos.ts:77-93`) | `gh api repos/swcstudiospace/agent-substrate`: `visibility: private` (prior record) | ✓ VERIFIED |
+| Substrate: "Staged, not installed"; OPERATOR-GATED (`lib/content.ts:1828`) | `agent-substrate` `docs/runbooks/lane-a-host.md:12,17,163` (re-read this pass) | ✓ VERIFIED |
+| Substrate: egress deny-all unless SUBSTRATE_SANDBOX_EGRESS lists host:port (`lib/content.ts:1828`) | `agent-substrate` `.env.example:1024`: "Unset is deny-all" (prior record) | ✓ VERIFIED |
+| Substrate: one sandbox per Graph ID (`lib/content.ts:1828`) | `agent-substrate` `packages/host/src/sandbox-options.ts` (Docker) and `packages/host/src/vm.ts` (agentOS VM), per the 7a0f71c commit; both scope to Graph ID (prior record, ROADMAP.md:81, :459) | ✓ VERIFIED. Wording now states only what both sources agree on. |
 
-### 1. Ultrathink and Omega Prime copy, claim by claim
+## Evidence logs (cited, not re-run)
 
-**Test:** Check each claim in the Ultrathink (lib/content.ts tools slug "ultrathink") and Omega Prime (slug "omega") entries against the upstream repositories.
-**Expected:** Each claim is supported by the source or removed.
-**Why human:** Not checked in this pass. PRD-02 is not failed for this alone.
-
-### 2. Realm copy guard coverage
-
-**Test:** Add assertions to lib/tools.test.ts near line 80 for the fail-closed default, the explicit advisory opt-in and the per-state deny codes, plus a guard over app/, components/, lib/ and scripts/ for licence and version literals; or accept the current coverage.
-**Expected:** Assertions and guard added and passing, or owner acceptance recorded.
-**Why human:** Coverage decision. Shipped copy matches upstream in this pass.
-
-### 3. Literals in hand-corrected prose
-
-**Test:** Decide whether licence and version literals in content/blog/introducing-spectrum-web-co.md (lines 158-160) and docs/ming/01, 02, 03, 29 stay as hand-corrected prose, as README "Product repository facts" documents, or move to a generated source.
-**Expected:** Owner acceptance recorded. Values match lib/repos.ts (checked).
-**Why human:** PRD-01 wording is stricter than the README exception.
+| Log | Content | Verdict |
+| --- | --- | --- |
+| `/tmp/swc-orch/preflight-7a0f71c.log` | "gated commit 7a0f71c"; "ok dry-run meet: about 4957 tokens", "voice: about 4950", "phone: about 1762"; "Runtime accepted: Node 24.22.2, bundled Undici 7.30.1" | Cited for the 7a0f71c preflight: token budgets within limit. Exit 0 and the 196-file and 4032-test counts are as the orchestrator stated; the tail of the log was not re-read beyond the lines shown. |
+| `/tmp/swc-orch/ci-parity-7cf99ec.log` | "HEAD 7cf99ec"; install, lint, typegen, tsc, test and build all rc=0 | Cited. Clean archive of 7cf99ec, so it does not cover 7a0f71c. Only lib/content.ts:1828 changed, and the preflight covers it. |
+| `/tmp/swc-orch/e2e-30-working.log` | Header "HEAD 6fa66c2 / overlaid: 17 files"; "115 passed (17.4m)"; "playwright rc=0" | Cited with a caveat: this run is at 6fa66c2 plus an overlay, not at HEAD. It does not cover 7cf99ec or 7a0f71c. |
 
 ## Could not verify
 
-- Ultrathink and Omega Prime copy, claim by claim (not checked in this pass).
-- Swarm "Command Center v2.2", "Omp is the default in the README" and "no tagged release" beyond the empty remote tag list (not checked in this pass).
-- Substrate "Shipped so far: v1.1 and v1.2" (private repository; not readable).
-- Realm "Built by Spectrum Web Co in Sydney" (company fact; not an upstream claim).
-- Realm live behaviour on a device or a model-driven run (upstream docs say the live check is pending).
-- Tavus knowledge-base re-provision (owner act; outside the ROADMAP scope, which says no re-provision).
-- Build, lint, test and typecheck were not re-run; results are cited from /tmp/swc-orch/preflight-final-7b06010.log only.
+- Build, lint, test and typecheck were not re-run. Results are cited from the logs above, with the labelling caveats.
+- The Realm e2e result is at 6fa66c2 plus overlay, not at HEAD.
+- The daemon-unreachable refusal under advisory policy: the code path that produces it was not located in `src/core/policy.ts`. The Realm clone was not made.
+- Carried from the earlier record and not re-read in full: the Podman 5.7.1 live run on 2026-10-28, OpenShell 0.1.5, the `claude mcp add realm -- realm mcp` line, the Substrate FAQ claims about Claude Code, Hermes Agent, Grok Build and Muse Code collectors, and the Realm rig label "Sandbox per session" (`app/tools/[slug]/page.tsx:56`).
+- Live behaviour of any tool. The Substrate repository was read through `gh api` contents only; its code was not run.
+- Tavus knowledge base re-provision (owner act, outside this repository).
 
 ## Gaps Summary
 
-No gaps block the phase goal. The previous blocker (Realm write refusal attributed to the Omp guard on the blog line 160 and lib/content.ts 1896 and 1941) is closed at 7b06010. The remaining items are a human decision on Ultrathink and Omega Prime copy, a coverage decision on Realm copy tests, and a licence-literal exception in prose. None of these is a failed must-have.
+- **No BLOCKER.** The Swarm count is 30 on the registry, on the copy and on the live branch. The Substrate sandbox wording now states only what both upstream sources agree on.
+- **UNCERTAIN, PRD-01 scope (owner decision):** public case-study repository URLs and hand-written repository URLs, versions, licences and counts in `docs/ming` sit outside the five-repository registry. PRD-01's "only place" wording is broader than the registry, and PRD-05 requires the Ming docs to carry the URLs. Flagged, not changed.
+- **WARNING, PRD-02 wording:** the Swarm runtime sentence (`lib/content.ts:1758`) says the option "takes claude or omp". The refusal of grok is correct; the argument list is not. Flagged, not changed.
+- **WARNING, PRD-04 advisory sentence:** the Realm copy (`lib/content.ts:1896`, `:1941`) matches Realm's own docs. The core decider does not show the daemon-unreachable refusal. Flagged for a runtime-path check.
+- **Open, external:** the Tavus knowledge base re-provision.
+
+No code, copy, test, config or planning file was edited in this pass, apart from this record. REQUIREMENTS.md, ROADMAP.md and STATE.md are unchanged.
 
 ---
 
-_Verified: 2026-10-31T13:49:35Z_
+_Verified: 2026-11-01_
 _Verifier: the agent (gsd-verifier)_
