@@ -1828,6 +1828,10 @@ export const tools: {
           a: "Its source includes a sandbox host, with one sandbox per Graph ID and outbound network access denied by default. That host is not yet installed. Work is claimed through per-node leases, and the event ledger and hash-chained audit record what agents do.",
         },
         {
+          q: "What has shipped in Agent Substrate?",
+          a: "v1.1 shipped swarm identities, graph_bind and governed swarm memory. v1.2 shipped swarm leases, where a lease reaches only its holder, signed handoffs, workspace install and a lessons bank. v1.3, build-plan completion, is closed with accepted debt.",
+        },
+        {
           q: "Is Agent Substrate available, and how do I get early access?",
           a: "Agent Substrate is private and in build. There is no public repository. Use the contact link below to ask about access. Notion and Linear stay the source of truth.",
         },
