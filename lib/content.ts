@@ -1755,7 +1755,7 @@ export const tools: {
         },
         {
           q: "Which agent hosts does Agent Swarm run on, including Claude Code?",
-          a: `Agent Swarm runs its agents as Omp or Claude Code subagents through its run script's runtime option (auto, claude or omp). The default, auto, picks grok or claude and never picks omp, so omp must be requested. Grok dispatch is refused, because its single-prompt interface cannot take the runner's stdin assignment, although the agents are also generated for Grok Build and Cursor. Cursor cloud sessions are advisory and unsigned, because they have no signing key. Task assignments and gate verdicts travel as swarm.v1 envelopes, signed when a signing key is configured, and task state is held in a SQLite Task Store with a lifecycle state machine you can inspect at any point. Orchestration is driven from the command line with plan and run scripts, with dry-run simulation to preview a plan. The repository includes an in-repo ACP message fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. With SUBSTRATE_URL set, Agent Swarm can use Agent Substrate for leases, handoffs, governed memory and events, and it runs without it.`,
+          a: `Agent Swarm runs its agents as Omp or Claude Code subagents through its run script's runtime option, which accepts auto, claude, grok or omp. The default, auto, never picks omp, so omp must be requested. Grok is accepted as a name, but its dispatch is refused until its single-prompt interface supports the runner's stdin assignment, although the agents are also generated for Grok Build and Cursor. Cursor cloud sessions are advisory and unsigned, because they have no signing key. Task assignments and gate verdicts travel as swarm.v1 envelopes, signed when a signing key is configured, and task state is held in a SQLite Task Store with a lifecycle state machine you can inspect at any point. Orchestration is driven from the command line with plan and run scripts, with dry-run simulation to preview a plan. The repository includes an in-repo ACP message fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. With SUBSTRATE_URL set, Agent Swarm can use Agent Substrate for leases, handoffs, governed memory and events, and it runs without it.`,
         },
         {
           q: "Is the Agent Swarm code public, and is it ready for production teams?",
@@ -1821,15 +1821,11 @@ export const tools: {
         },
         {
           q: "Which runtimes and protocols does Agent Substrate support?",
-          a: "Agent-to-substrate is MCP, the Model Context Protocol, served as streamable HTTP at /mcp. Client-to-agent is ACP, the Agent Client Protocol, as the repository documents it. The task key is the Graph ID. Its source has collectors and dispatch paths for Claude Code, Hermes Agent, Grok Build and Muse Code, and Omp appears as a collector surface. Agent Swarm can use Agent Substrate for events, memory, leases, handoffs and the Graph ID when SUBSTRATE_URL is set, and it runs without it. There is no public repository.",
+          a: "Agent-to-substrate is MCP, the Model Context Protocol. Client-to-agent is ACP, the Agent Client Protocol, as the repository documents it. The task key is the Graph ID. Agent Swarm can use Agent Substrate for events, memory, leases, handoffs and the Graph ID when SUBSTRATE_URL is set, and it runs without it. There is no public repository.",
         },
         {
           q: "Does Agent Substrate sandbox SI coding agents?",
-          a: "Its source includes a sandbox host. It runs one sandbox per Graph ID, and sandbox egress is deny-all unless SUBSTRATE_SANDBOX_EGRESS lists host:port entries. That host is staged and not installed: its runbook keeps the live install operator-gated. Work is claimed through per-node leases, and the event ledger and hash-chained audit record what agents do.",
-        },
-        {
-          q: "What has shipped in Agent Substrate?",
-          a: "v1.1 shipped swarm identities, graph_bind and governed swarm memory. v1.2 shipped swarm leases, where a lease reaches only its holder, signed handoffs, workspace install and a lessons bank. v1.3, build-plan completion, shipped on 2026-10-11 and closed on 2026-10-21 with accepted debt.",
+          a: "Its source includes a sandbox host, with one sandbox per Graph ID and outbound network access denied by default. That host is not yet installed. Work is claimed through per-node leases, and the event ledger and hash-chained audit record what agents do.",
         },
         {
           q: "Is Agent Substrate available, and how do I get early access?",
@@ -1844,7 +1840,7 @@ export const tools: {
       highlights: ["Runtime, memory, skills and ledger", "Graph ID as the task key", "MCP agent-to-substrate, ACP client-to-agent"],
       aboutTitle: "What is Agent Substrate?",
       about:
-        "Agent Substrate is four planes under coding agents: runtime, memory, skills and ledger. It is private and in build. Shipped so far: v1.1, v1.2 and v1.3, which closed on 2026-10-21 with accepted debt. Notion and Linear stay the source of truth, and the task key is the Graph ID.",
+        "Agent Substrate is four planes under coding agents: runtime, memory, skills and ledger. It is private and in build. Notion and Linear stay the source of truth, and the task key is the Graph ID.",
       sections: [
         {
           eyebrow: "Four planes",
@@ -1861,7 +1857,7 @@ export const tools: {
         {
           eyebrow: "Protocols",
           title: "MCP and ACP, end to end.",
-          body: "Agent-to-substrate runs over the Model Context Protocol, served as streamable HTTP at /mcp. Client-to-agent is the Agent Client Protocol, as the repository documents it. Runtimes that call substrate-mcp share the same memory, skills and ledger, and the source carries collectors and dispatch paths for Claude Code, Hermes Agent, Grok Build and Muse Code, with Omp as a collector surface.",
+          body: "Agent-to-substrate runs over the Model Context Protocol. Client-to-agent is the Agent Client Protocol, as the repository documents it. Runtimes that call the substrate share the same memory, skills and ledger.",
           points: ["Model Context Protocol (MCP)", "Agent Client Protocol (ACP), as documented", "One substrate for every runtime that calls it"],
         },
         {
@@ -2054,11 +2050,11 @@ export const tools: {
         },
         {
           q: "How do I install and configure Ultrathink?",
-          a: `Install Ultrathink in Claude Code by cloning the repository, running claude plugin marketplace add <clone>, then claude plugin install ultrathink@ultrathink. Without tracking, you can add swcstudiospace/claude-ultrathink from GitHub instead of cloning. Each other host has its own step in the README: a symlink for Grok Build and Hermes Agent, muse plugins install for Muse Code, omp plugin link for Omp, and bun scripts/setup.ts apply for Prime Agent. The tracking steps need the clone. You need Bun 1.2 or newer. Planning uses the host’s own engine by default. Configuration lives in JSON files in ~/.config/ultrathink/, so the setup is plain text you can version and reproduce across machines. When a prompt does not need planning, skip it with the /ultrathink-quick command or a raw: prefix, and the message goes straight through to your agent unchanged.`,
+          a: `Install Ultrathink in Claude Code by cloning the repository, running claude plugin marketplace add <clone>, then claude plugin install ultrathink@ultrathink. Without tracking, you can add swcstudiospace/${ultrathinkRepo.github.repo} from GitHub instead of cloning. Each other host has its own step in the README: a symlink for Grok Build and Hermes Agent, muse plugins install for Muse Code, omp plugin link for Omp, and bun scripts/setup.ts apply for Prime Agent. The tracking steps need the clone. You need Bun 1.2 or newer. Planning uses the host’s own engine by default. Configuration lives in JSON files in ~/.config/ultrathink/, so the setup is plain text you can version and reproduce across machines. When a prompt does not need planning, skip it with the /ultrathink-quick command or a raw: prefix, and the message goes straight through to your agent unchanged.`,
         },
         {
           q: "What is Ultrathink’s licence, and which version is published?",
-          a: `Ultrathink is free software licensed under ${repoSpdx(ultrathinkRepo)}. The package version is ${repoVersion(ultrathinkRepo)}. Use /ultrathink-quick or the raw: prefix for trivial requests that do not need a plan. If you modify Ultrathink and offer it to others over a network, review the AGPL’s source-availability terms first.`,
+          a: `Ultrathink is free software licensed under ${repoSpdx(ultrathinkRepo)}. The package version is ${repoVersion(ultrathinkRepo)}. The latest GitHub Release is ${ultrathinkRepo.release}. Use /ultrathink-quick or the raw: prefix for trivial requests that do not need a plan. If you modify Ultrathink and offer it to others over a network, review the AGPL’s source-availability terms first.`,
         },
         {
           q: "How does Ultrathink connect to Linear, Notion and PR review?",

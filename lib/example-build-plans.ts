@@ -309,7 +309,7 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
       "A brief becomes a task graph. One specialist writes one artifact.",
       "A gate opens only when the result can be proven. A missing verdict is not a promotion.",
       "Autonomy ceilings run from L0 to L4 per action class, and runtime policy can lower them but never raise them.",
-      "Failed work gets at most two automatic retries, then goes to arbitration and, if still unresolved, to a person.",
+      "Failed work gets at most two automatic rework loops, then goes to arbitration and, if still unresolved, to a person.",
       `Agents run as ${SWARM_RUNTIMES} subagents, with task state in an inspectable SQLite state machine.`,
     ],
     outOfScope: [
