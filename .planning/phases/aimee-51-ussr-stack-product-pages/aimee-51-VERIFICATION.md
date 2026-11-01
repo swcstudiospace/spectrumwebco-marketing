@@ -1,6 +1,6 @@
 ---
 phase: aimee-51-ussr-stack-product-pages
-verified: 2026-11-01T02:57:07Z
+verified: 2026-11-01T06:05:18Z
 status: gaps_found
 score: 2/5 must-haves verified
 covered_files:
@@ -55,14 +55,15 @@ overrides_applied: 0
 re_verification:
   previous_status: gaps_found
   previous_score: "2/5 must-haves verified"
-  previous_head: 72f0720
-  head: e453dcc
+  previous_head: e453dcc
+  head: a147187
   code_head: 28e19a9
   gaps_closed:
     - "PRD-02 config sentence: lib/content.ts:2057 now says three JSON files are merged key by key, later files winning: ~/.config/ultrathink/config.json, then ~/.claude/ultrathink.json, then a project .claude/ultrathink.json. Matches live README.md:203-209 and docs/configuration.md:29-35 and :39 (this pass). The contradiction introduced at 95377c6 is closed at 28e19a9."
     - "PRD-02 install line: lib/content.ts:2057 clone-once and per-host steps match live README.md:128, :138-139 and :142-161 (this pass)."
     - "PRD-02 Swarm runtime sentence: lib/content.ts:1758 runtime values, the auto default, auto never picking omp, and the grok refusal match live scripts/swarm_run.py:2447, :337, :346-355, :364-367 (this pass). Its ACP, Greptile, swarm.v1 and Cursor clauses match live docs and agents (this pass)."
     - "PRD-05 README: README.md:11 cites the 28e19a9 preflight count (196 test files, 4,032 tests). preflight-28e19a9.log:29-30 supports it."
+    - "PRD-01 WARNING (literal counts in lib/rigs/meta.ts lines 6, 7, 10, 11, 16, 34, 40, 41) classified at a147187: none of the eight lines is a PRD-01 category (repo URL, visibility, licence, version, agent count). They are geometry constants, product copy or caption text; see the classification section. PRD-01 stays NOT PASSED on owner items 1-3."
   gaps_remaining:
     - "PRD-02 owner item 4: upstream docs/getting-started.md:57 and docs/install.md:65,111 document a GitHub-direct Claude Code install and conflict with README.md:128. The site copy follows README.md:128. The route decision is the owner's or the upstream maintainer's."
     - "PRD-02 unchecked copy: the Ultrathink FAQ hosts list (lib/content.ts:2053), the Linear and Notion answer (lib/content.ts:2065) and Omega copy beyond manifest facts were not checked in any pass."
@@ -94,10 +95,10 @@ human_verification:
 
 **Phase goal:** Ultrathink, Agent Substrate, Agent Swarm and Realm (the USSR stack) each have an accurate page with correct GitHub URLs read from one source.
 **Requirements covered (.planning/ROADMAP.md:454-468):** PRD-01, PRD-02, PRD-03, PRD-04, PRD-05. .planning/REQUIREMENTS.md:123-131 match.
-**Verified:** 2026-11-01. **Scope:** HEAD e453dcc (`git log -1`); code HEAD 28e19a9. `git show --stat` lists `lib/content.ts` (28e19a9, line 2057) and `README.md` (e453dcc, line 11) only. The working tree matches HEAD for every covered file (`git status` is empty for app, content, docs, lib, scripts and README.md). This record replaces the 72f0720 record.
-**Changes since 72f0720:** `git diff --stat 72f0720 HEAD` lists `lib/content.ts:2057` (28e19a9, `fix(copy): describe the three merged Ultrathink config files the live docs list`) and `README.md:11` (e453dcc, `docs(readme): state the 28e19a9 preflight count, 4,032 tests`). No PRD-03 or PRD-04 path changed.
-**Mode:** Read-only. No vitest, playwright, next build, tsc, eslint, npm or audit harness run. Gate results cited from logs only.
-**Upstream:** `gh api` GET and raw reads of live `main`, saved under /tmp/tv51 for line reads. Live `main` SHAs this pass: ultrathink 3e0dd5f2, swarm c900a510, Omega-Prime a7c9dfa, realm 3be6b70, all unchanged since the prior record. agent-substrate b1b42f9 is unchanged; the name now resolves to swcstudiospace/substrate through a rename redirect, and it is private. "live ultrathink" = swcstudiospace/ultrathink; "live swarm" = swcstudiospace/swarm. Bare paths such as `lib/...` are the working tree at HEAD.
+**Verified:** 2026-11-01. **Scope:** HEAD a147187 (`git log -1`); code HEAD 28e19a9. `git show --stat a147187` lists seven phase VERIFICATION records and no covered path. The working tree matches HEAD for every covered file (`git status` is empty for them). This record replaces the e453dcc record.
+**Changes since e453dcc:** none in covered paths (`git diff --name-only e453dcc a147187` lists only .planning verification files). This pass re-read the meta literals, rig states, registry, test pins and consumers, and recomputed the digest. It made no network call, so GitHub and upstream facts are carried from the e453dcc pass; in the tables, "(this pass)" means that pass.
+**Mode:** Read-only. No vitest, playwright, next build, tsc, eslint, npm, audit or network call. Gate results cited from logs only.
+**Upstream:** carried from the e453dcc pass (`gh api` GET and raw reads of live `main`, saved under /tmp/tv51). Live `main` SHAs at that pass: ultrathink 3e0dd5f2, swarm c900a510, Omega-Prime a7c9dfa, realm 3be6b70. agent-substrate b1b42f9 resolves to swcstudiospace/substrate through a rename redirect and is private. "live ultrathink" = swcstudiospace/ultrathink; "live swarm" = swcstudiospace/swarm. Bare paths such as `lib/...` are the working tree at HEAD.
 
 ## Blocking finding: none
 
@@ -118,11 +119,36 @@ No check is red and no artifact is missing. At 28e19a9 the logs show lint with 0
 **Score:** 2/5 truths verified (PRD-03, PRD-04). PRD-01, PRD-02 and PRD-05 are not passed: each has an owner item open, and PRD-02 also has two FAQ answers and Omega copy not yet checked. No check is red.
 **behavior_unverified:** 0. These truths are copy, wiring, registry data and upstream facts. No state-transition invariant is claimed.
 
+### PRD-01 WARNING: literal counts in lib/rigs/meta.ts
+
+Rule applied: a literal is a PRD-01 category only if it states a repository URL, visibility, licence, version or agent count that `lib/repos.ts` should supply. Each line below was read at a147187 with its rig state, its consumers and the registry.
+
+| meta.ts line | Rig | Literal | Category | Cited evidence |
+| --- | --- | --- | --- | --- |
+| 6 | engine | "27 units" | Rig geometry, not PRD-01 | `lib/engine/parts.ts:85` `UNIT_COUNT = 27`; `lib/motion/spine.ts:278` builds that many swarm instances |
+| 7 | hub | "27 units" | Rig geometry, not PRD-01 | `lib/engine/parts.ts:85`; `lib/motion/spine.ts:278` |
+| 10 | mast | "4 formats", "2 proof feeds", "27 stories" | Caption text, not PRD-01. "2 proof feeds" and "27 stories" have no source in `lib`; the mast states hold state names only (`lib/rigs/states/mast.ts:10`, `:18`) | `lib/news-stage.ts:56` builds the news "more stories" count from data, not from this string |
+| 11 | carousel | "4 products" | Product copy, not PRD-01 | Four bays, `lib/rigs/states/carousel.ts:39-42` (p0 to p3); copy `lib/deck.ts:45` "Four products live.", `docs/ming/01-what-we-build.md:35` |
+| 16 | constellation | "4 products" | Product copy, not PRD-01 | Bays `lib/rigs/states/constellation.ts:34` (bay-0 to bay-3); copy `lib/content.ts:202` "Spectrum Web Co’s own four products" |
+| 34 | tools | "5 tools" | Product copy about the Toolbench set. Not PRD-01, and not Realm's count. Its "4 public repos" is derived (`repos.filter(isPublicRepo)`) | `lib/content.ts:1726` "Five tools cover agentic software engineering end to end."; test pin `lib/tools.test.ts:40`; Realm's registry tools count is 6 (`lib/repos.ts:126`), a different fact |
+| 40 | catalogue | "27 units", "8 studies" | Geometry, and a fixed module constant. Not read from `content/case-studies/` | `lib/rigs/catalogue.ts:6` `CATALOGUE_MODULES = 8`; state label `lib/rigs/states/catalogue.ts:8` "Eight studies"; `UNIT_COUNT` as line 6 |
+| 41 | casestudy | "27 units" | Rig geometry, not PRD-01 | `lib/engine/parts.ts:85` |
+
+Checked by reading each line: none carries a `github` path, an SPDX licence, a version string or an agent count. The agent captions (`meta.ts:12` and `:29`) are derived through `repoCount(repoById("swarm"), "agents")`, which is 30 (`lib/repos.ts:107`), and sit outside the eight lines. Caption text is rendered as `data-text` spans in `.stage__spec` (`components/EngineStage.tsx:79-81`) inside a stage marked `aria-hidden="true" data-nosnippet` (`:22`). No caller passes a `spec` override.
+
+**Outcome.** None of the eight lines (6, 7, 10, 11, 16, 34, 40, 41) is a PRD-01 category. The WARNING is closed as not PRD-01 and keeps no PRD-01 item open. PRD-01 stays NOT PASSED on owner items 1 to 3.
+
+Observations for the owner (copy accuracy, not PRD-01 gaps):
+- "27 units" is not the agent count. The Swarm has 30 agents; 27 is the fixed geometry constant `UNIT_COUNT`.
+- "8 studies" is a fixed module count and is not read from the folder. `content/case-studies/` holds nine .md files; at least four set `published: true` (`autonogrammer.md:43`, `faceless-desk.md:10`, `hypergrok-trading-desk.md:10`, `ompos.md:61`). This pass did not decide the public study count.
+- "27 stories" and "2 proof feeds" are unsourced captions.
+- Other literal counts on lines outside the eight (for example `12 lanes` at meta.ts:14 and `27 cars` at :15) were not classified in this pass.
+
 ### Requirements Coverage
 
 | Requirement | Source plan | Description | Status | Evidence |
 | --- | --- | --- | --- | --- |
-| PRD-01 | aimee-51-01 | Registry is the only source of URL, visibility, licence, version and count; private repo produces no link; a test fails on a URL or private path | ⚠️ NOT PASSED (owner items 1-3 OPEN) | Truth 1. |
+| PRD-01 | aimee-51-01 | Registry is the only source of URL, visibility, licence, version and count; private repo produces no link; a test fails on a URL or private path | ⚠️ NOT PASSED (owner items 1-3 OPEN) | Truth 1. The meta.ts literal WARNING is classified: none of its eight lines is a PRD-01 category (section above). |
 | PRD-02 | aimee-51-01 | Ultrathink, Swarm and Omega link current repos and state only verified claims, including 30 agents A01 to A30 | ⚠️ NOT PASSED (owner item 4 OPEN; FAQ answers and Omega copy unchecked) | Truth 2. Install, config and Swarm runtime copy now match live sources. |
 | PRD-03 | aimee-51-01 | Substrate: no URL, private, access by request, no sandbox-per-agent | ✓ SATISFIED | Truth 3. |
 | PRD-04 | aimee-51-01 | `/tools/realm` and its wiring | ✓ SATISFIED (WARNING carried) | Truth 4. |
@@ -132,7 +158,7 @@ Orphaned requirements: none. REQUIREMENTS.md maps PRD-01 to PRD-05 to phase 51.
 
 ## Live spot-checks
 
-Read-only `gh api` GET and raw reads of live `main`, compared with the working tree at HEAD e453dcc. "(carried)" means read in an earlier pass at the same SHA, with main unchanged.
+Read-only `gh api` GET and raw reads of live `main`, compared with the working tree at e453dcc. The working tree at a147187 has no covered-path change. "(carried)" and "(this pass)" in these tables mean the e453dcc pass; no network call was made at a147187.
 
 | Claim (site location) | Live source | Verdict |
 | --- | --- | --- |
@@ -206,17 +232,18 @@ Read-only `gh api` GET and raw reads of live `main`, compared with the working t
 
 - **No BLOCKER.**
 - **Closed this pass:** the PRD-02 config sentence (`lib/content.ts:2057`) now describes the three merged files that live `README.md:203-209` and `docs/configuration.md:29-35` list. The credential-store clause is accurate. The install line (`:2057`) and the Swarm runtime sentence (`lib/content.ts:1758`) match live sources. The deck rig count (`lib/deck.ts:31`, 35) and `README.md:11` are current.
+- **WARNING classified (a147187 pass):** the meta.ts literal counts are not PRD-01 categories (section above). The owner copy observations there (the unsourced "stories" caption; "8 studies" against nine case-study files) are not PRD-01 gaps.
 - **OPEN, owner decision:** PRD-01 scope (item 1); /docs private names (item 2); recruitment-swarm (item 3); Claude Code install route (item 4, which keeps PRD-02 NOT PASSED).
 - **OPEN, operator act:** Tavus re-provision (item 5).
 - **Carried, not re-checked this pass:** upstream metadata, org permission and Substrate visibility (items 6-8); phase 48 text (item 9).
 - **Unchecked copy, not a known error:** the Ultrathink FAQ hosts list and Linear/Notion answer (`lib/content.ts:2053`, `:2065`) and Omega copy beyond manifest facts. PRD-02 cannot pass until they are checked or the owner rules them out of scope.
-- **PRD-03 and PRD-04:** verified as recorded; the citations were spot-checked at HEAD and no covered file changed since 72f0720.
+- **PRD-03 and PRD-04:** verified as recorded; the citations were spot-checked at e453dcc. No PRD-03 or PRD-04 path changed since 72f0720, and none changed at a147187.
 
-No code, copy, test, config or planning file was edited in this pass, apart from this record. REQUIREMENTS.md, ROADMAP.md and STATE.md are unchanged.
+No code, copy, test, config or planning file was edited in this pass, apart from this record. `.planning/REQUIREMENTS.md` (NST-04 and NST-05, lines 85 and 86) and `.planning/ROADMAP.md` (line 400) carry uncommitted working-tree edits that this pass did not make and did not rely on. The PRD-05 text cited here (`ROADMAP.md:454-468`, `REQUIREMENTS.md:123-131`) lies outside those edits. STATE.md was not read.
 
 ## Digest
 
-`gsd-tools.cjs query verification.fingerprint .planning/phases/aimee-51-ussr-stack-product-pages` was run at HEAD e453dcc over 43 implementation files; the command added the PLAN and SUMMARY, 45 entries in all. `covered_files` and `covered_digest` are copied verbatim into the frontmatter: `v3:sha256:234d5c84cb378e8e6180c6a39913dbbaaead82b6a437e7d4316d4b7d6a0ba041`. The previous digest was `v3:sha256:c3a59169396e15f6deb00570bb37f408dfae2067ed87e2f354d4ab1258142c79` (72f0720). Later edits to any covered file will mark this record stale.
+`gsd-tools.cjs query verification.fingerprint .planning/phases/aimee-51-ussr-stack-product-pages` needs the covered files as arguments; a bare run fails with "at least one covered file required". Run at HEAD a147187 with the 43 implementation files; the command adds the PLAN and SUMMARY, 45 entries in all. Output: `v3:sha256:234d5c84cb378e8e6180c6a39913dbbaaead82b6a437e7d4316d4b7d6a0ba041`, identical to the e453dcc value. `git diff --name-only e453dcc a147187` lists no covered path, and `git status` is empty for them. Later edits to any covered file will mark this record stale.
 
 ---
 _Verified: 2026-11-01_
