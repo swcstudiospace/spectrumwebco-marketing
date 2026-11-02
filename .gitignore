@@ -16,3 +16,6 @@ emails-preview
 # Playwright output
 /test-results/
 /playwright-report/
+
+# owner gate key (blocked-items #18): never commit
+gate.key
