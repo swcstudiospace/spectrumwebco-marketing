@@ -3,7 +3,7 @@ title: "ServiceNow releases Apriel Voice 27B Preview, an open model that listens
 seo_title: "ServiceNow Apriel Voice 27B: open speech and tool-use model"
 summary: "ServiceNow AI Research has released Apriel Voice 27B Preview under the MIT licence. Built on Google's Gemma 4 26B-A4B with a Whisper speech encoder, it takes spoken requests and answers with text and tool calls, leaving speech synthesis to a separate engine."
 date: 2026-11-03T10:30:00+11:00
-category: AI
+category: SI
 tags: ["ServiceNow", "Apriel", "Voice AI", "Open Weights", "Speech", "Tool Use", "Gemma 4"]
 image:
   src: /news/servicenow-apriel-voice-27b-preview.jpg
