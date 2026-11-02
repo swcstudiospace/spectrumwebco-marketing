@@ -1,6 +1,6 @@
 ---
 title: "Apple Intelligence is coming to China, with Alibaba's Qwen inside Siri"
-seo_title: "Apple Intelligence in China: iOS 27.3, Qwen in Siri, 4 Nov beta"
+seo_title: "Apple Intelligence in China: Qwen in Siri, iOS 27.3 beta"
 summary: "Apple says the first Apple Intelligence features reach iPhone users in China with iOS 27.3 in December, with testing in the iOS developer beta from 4 November. Alibaba's Qwen will be available inside Siri, Writing Tools and Visual Intelligence, but Siri AI and Apple's other WWDC 2026 features are not part of the rollout."
 date: 2026-11-02T11:15:00+11:00
 category: Tech
