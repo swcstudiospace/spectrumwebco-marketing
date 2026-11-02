@@ -5,6 +5,7 @@
 // Convex deploy key so it cannot deploy. Never run from vitest: the gate
 // runs npm test itself.
 import { execFileSync, spawnSync } from "node:child_process";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Run the same dependency-free policy before loading tsx or preparing any child work.
@@ -21,6 +22,9 @@ const env = offlineEnv(process.env);
 // unless disabled, so the gate opts its children out. Bracket form because the
 // env-name guard documents dot-read names.
 env["NEXT_TELEMETRY_DISABLED"] = "1";
+// Children resolve node and npm from PATH, so the runtime that passed the check goes first.
+const pathKey = Object.keys(env).find((key) => key.toUpperCase() === "PATH") ?? "PATH";
+env[pathKey] = [path.dirname(process.execPath), env[pathKey]].filter(Boolean).join(path.delimiter);
 
 const fail = (step, code) => {
   console.error(`FAIL ${step} (exit ${code})`);

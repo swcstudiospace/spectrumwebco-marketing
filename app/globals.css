@@ -2664,9 +2664,11 @@ textarea {
     padding-block: 14px;
   }
 
-  /* Figure credit links wrap onto two lines at phone widths: 6px above and below lifts the 32px link to 44px. */
+  /* Figure credit links are a 44px target whether or not the credit wraps. */
   .news-figure__caption a {
-    padding-block: 6px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 
   /* The mark is a pointer-only duplicate of the name link; its box grows to 44px without moving the layout. */
