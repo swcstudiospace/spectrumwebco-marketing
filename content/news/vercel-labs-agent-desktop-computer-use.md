@@ -42,7 +42,7 @@ The tool is written in Rust and ships 60 command names covering observation, cli
 
 Actions are headless by default. They go through the accessibility API without moving the pointer or taking focus, and a `--headed` flag turns physical input on when it's needed[[1]](https://github.com/vercel-labs/agent-desktop). Tate's launch post pitches that as agents running in the background while you keep working, with several agents using the computer in parallel[[5]](https://x.com/ctatedev/status/2116323148706771302).
 
-Platform support isn't identical. macOS and Windows get the full set, while Linux works through AT-SPI and limits mouse input, screenshots and window control to X11 in places[[1]](https://github.com/vercel-labs/agent-desktop).
+Platform support isn't identical. macOS and Windows get the full set, while Linux works through AT-SPI and limits mouse input and window control to X11, with Wayland screenshots going through the desktop portal[[1]](https://github.com/vercel-labs/agent-desktop).
 
 ## Getting it
 
