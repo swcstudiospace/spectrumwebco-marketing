@@ -32,7 +32,7 @@ export function authorizeUrl(input: { challenge: string; state: string; nonce: s
   url.searchParams.set("plan", "generic");
   return url.toString();
 }
-// provider-enforcement-component (maps to discovered xai-auth per scouts; file-disjoint from outbound-caller-state-machine)
+// The voice provider the runtime must be on.
 export const GROK_SUPER_HEAVY = "grok-super-heavy";
 const RUNTIME_PROVIDER_FLAG = "XAI_SUPER_HEAVY";
 
@@ -44,7 +44,7 @@ export function getProvider(env: Record<string, string | undefined> = process.en
 }
 
 export function assertProvider(envOrAny: unknown = process.env, useHeavy?: boolean) {
-  // q1/q4: support env or (bearer, useHeavy) call sig from integration; runtime flag
+  // Accepts an env record, or a bearer-shaped object (process.env is then used).
   let env: Record<string, string | undefined> = process.env;
   let heavy = useHeavy;
   if (envOrAny && typeof envOrAny === "object" && !("XAI_SUPER_HEAVY" in envOrAny) && "token" in envOrAny) {
@@ -63,7 +63,7 @@ export function assertProvider(envOrAny: unknown = process.env, useHeavy?: boole
 }
 
 export function revalidateOnCall(envOrAny: unknown = process.env, useHeavy?: boolean) {
-  // q4 re-eval per call and after transients/failures; supports mixed call from route
+  // Re-validates the provider before each call and after transient failures.
   lastProviderValidation = 0;
   clearVoiceBearerCache();
   return assertProvider(envOrAny, useHeavy);
@@ -88,7 +88,7 @@ export function sanitizeTTSInput(input: unknown): string | { name: string; topic
 }
 
 export function prepareProviderLock(env: Record<string, string | undefined> = process.env, useHeavy?: boolean) {
-  // step 2 prepare lock provider: assert heavy, runtime lock, isolation. descriptive for workflow-steps-orchestrator. wave3 security-deg
+  // Asserts the provider and takes the runtime lock. Transient failures return a degraded lock; others rethrow.
   try {
     const asserted = assertProvider(env, useHeavy);
     const provider = getProvider(env);
@@ -188,13 +188,12 @@ export async function resolveVoiceBearer(env: Record<string, string | undefined>
 }
 
 /**
- * security-degradation-logic (wave 3; descriptive per GoT n4/n6 + spec)
- * TTS sanitization, credential isolation at runtime, error surfacing, graceful degradation.
- * Provider + states integrated. SPE-16281 etc.
+ * Credential isolation at runtime, error surfacing, and graceful degradation. Surfaced messages
+ * redact bearer tokens and long secret-shaped strings.
  */
 export function surfaceError(err: unknown, hop = "unknown"): { surfaced: string; hop: string; at: number } {
   const raw = err instanceof Error ? err.message : String(err || "error");
-  const safe = raw.replace(/Bearer\s+[A-Za-z0-9_\-\.]+/gi, "Bearer [redacted]").replace(/[A-Za-z0-9_\-]{32,}/g, (m) => m.slice(0,6)+".."+m.slice(-4)).slice(0,280);
+  const safe = raw.replace(/Bearer\s+[A-Za-z0-9_\-\.]+/gi, "Bearer [redacted]").replace(/[A-Za-z0-9_\-]{32,}/g, "[redacted]").slice(0,280);
   console.error("[security-degradation-logic] surfaceError", { hop, msg: safe });
   return { surfaced: safe, hop, at: Date.now() };
 }
