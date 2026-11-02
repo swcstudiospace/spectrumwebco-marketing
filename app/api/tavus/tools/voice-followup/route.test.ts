@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SAY } from "@/convex/lib/draft";
 import { dryRunArgs, offlineEnv } from "@/lib/preflight";
 import { siteKey } from "@/lib/tavus";
@@ -260,6 +260,11 @@ describe("authored voice tool configuration (no PAL execution)", () => {
     }
     throw new Error("Voice tool definition missing");
   }
+  // The dry run is one slow child process shared by every test. Warm it here, under an explicit budget, so the first
+  // test that needs the tool is not charged for the spawn.
+  beforeAll(() => {
+    authoredVoiceTool();
+  }, 120_000);
   function renderedVoiceBody(options: { consent?: unknown; includeConsent?: boolean; dropMissing?: boolean }): unknown {
     const { consent, includeConsent = true, dropMissing = false } = options;
     const tool = authoredVoiceTool() as { delivery: { api: { body_template: unknown } } };
