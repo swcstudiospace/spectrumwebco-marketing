@@ -1,11 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { ProductCaseStudy } from "@/lib/product-case-studies";
 import { caseStudySchema, siteSchema } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
 
 // Derived copies of what the case-study pages emit, kept for SEO review. Regenerate with `npx tsx scripts/sync-case-study-seo.ts`; never edit by hand.
-export const SEO_ARTIFACT_DIR = path.join("docs", "case-studies", "seo");
+// Repo-relative: the sync script writes the same files whatever the working directory.
+export const SEO_ARTIFACT_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "docs", "case-studies", "seo");
 export const METADATA_SHEET = "metadata-sheet.csv";
 const ARTIFACT_FILE = /^(metadata-sheet\.csv|schema-.+\.jsonld)$/;
 

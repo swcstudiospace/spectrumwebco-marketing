@@ -17,14 +17,25 @@ const KEYS = [
   "HINDSIGHT_API_KEY",
 ];
 
-const file = process.argv[2];
+// dotenv-style value: a quoted value is read up to its closing quote, so a ` #` inside it stays in the
+// secret. An unquoted value ends at an inline ` #` comment.
+function parseValue(raw) {
+  const value = raw.trim();
+  if (value[0] === '"' || value[0] === "'") {
+    const end = value.indexOf(value[0], 1);
+    if (end !== -1) return value.slice(1, end);
+  }
+  return value.replace(/\s+#.*$/, "");
+}
+
+// The env file is the first argument that is not a flag, so `--prod` may come before it.
+const file = process.argv.slice(2).find((arg) => !arg.startsWith("--"));
 const values = { ...process.env };
 if (file) {
   for (const line of readFileSync(file, "utf8").split(/\r?\n/)) {
-    const m = line.match(/^\s*(?:export\s+)?([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+    const m = line.match(/^\s*(?:export\s+)?([A-Z0-9_]+)\s*=\s*(.*)$/);
     if (!m) continue;
-    const quoted = m[2].match(/^(["'])(.*)\1$/);
-    values[m[1]] = quoted ? quoted[2] : m[2].replace(/\s+#.*$/, "");
+    values[m[1]] = parseValue(m[2]);
   }
 }
 
@@ -35,7 +46,8 @@ for (const key of KEYS) {
     console.log(`skip  ${key} (not set)`);
     continue;
   }
-  const res = spawnSync("npx", ["convex", "env", "set", ...prod, key, values[key]], { stdio: ["ignore", "ignore", "inherit"] });
+  // The value goes on stdin, which the Convex CLI reads when the value argument is omitted, so the secret never appears in argv.
+  const res = spawnSync("npx", ["convex", "env", "set", ...prod, key], { input: values[key], stdio: ["pipe", "ignore", "inherit"] });
   console.log(res.status === 0 ? `set   ${key}` : `FAIL  ${key}`);
   if (res.status !== 0) failed++;
 }

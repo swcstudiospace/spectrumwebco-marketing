@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { VOICE_PROMPT_TOKEN_LIMIT, voiceAgentInstructions, voiceAgentReady, voiceAgentSession, voiceAgentTools } from "./voice-agent";
+import { voiceAgentInstructions, voiceAgentReady, voiceAgentSession, voiceAgentTools } from "./voice-agent";
+import { VOICE_PROMPT_TOKEN_LIMIT } from "./preflight";
 
 describe("phone voice agent", () => {
   it("follows the PAL call flow and stays under the phone prompt budget", () => {

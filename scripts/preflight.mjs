@@ -15,7 +15,7 @@ if (runtime.error || runtime.status !== 0) process.exit(runtime.status ?? 1);
 
 const { tsImport } = await import("tsx/esm/api");
 
-const { PROMPT_TOKEN_LIMIT, offlineEnv, dryRunArgs, promptTokens, voiceDryRunArgs } = await tsImport("../lib/preflight.ts", import.meta.url);
+const { PROMPT_TOKEN_LIMIT, VOICE_PROMPT_TOKEN_LIMIT, offlineEnv, dryRunArgs, promptTokens, voiceDryRunArgs } = await tsImport("../lib/preflight.ts", import.meta.url);
 
 const env = offlineEnv(process.env);
 // Write-only build toggle, never operator config: Next telemetry phones home
@@ -52,7 +52,7 @@ for (const outbound of [false, true]) {
   if (run.error) fail(`${step} (${run.error.message})`, 1);
   if (run.status !== 0) fail(step, run.status ?? 1);
   const tokens = promptTokens(run.stdout);
-  if (tokens === null || tokens >= 3500) fail(`${step} budget (${tokens ?? "no budget line"})`, 1);
+  if (tokens === null || tokens >= VOICE_PROMPT_TOKEN_LIMIT) fail(`${step} budget (${tokens ?? "no budget line"})`, 1);
   console.log(`ok ${step}: about ${tokens} tokens`);
 }
 

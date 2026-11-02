@@ -1,5 +1,6 @@
 import http from "node:http";
-import { exec } from "node:child_process";
+import { execFile } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import readline from "node:readline";
 
 const PORT = 5178;
@@ -29,6 +30,8 @@ if (!id || !secret) {
 console.log(`Client ID ends ...${id.slice(-24)}; secret is ${secret.length} characters and starts with "${secret.slice(0, 7)}" (Google secrets are usually 35 characters starting with GOCSPX-).`);
 
 const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+// Google echoes this state on its redirect. A request without it is not this run's callback and is ignored.
+const state = randomBytes(16).toString("hex");
 url.search = new URLSearchParams({
   client_id: id,
   redirect_uri: redirect,
@@ -36,10 +39,16 @@ url.search = new URLSearchParams({
   access_type: "offline",
   prompt: "consent",
   scope: scopes.join(" "),
+  state,
 }).toString();
 
 const server = http.createServer(async (req, res) => {
   const params = new URL(req.url ?? "/", redirect).searchParams;
+  if (params.get("state") !== state) {
+    res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("Not the Google sign-in redirect.");
+    return;
+  }
   const error = params.get("error");
   const code = params.get("code");
   if (error) {
@@ -83,5 +92,12 @@ server.listen(PORT, () => {
   console.log("\nOpening Google. Sign in as the calendar owner (ove@spectrumweb.co).");
   console.log(`Web OAuth clients must list ${redirect} under Authorized redirect URIs; Desktop clients need nothing extra.`);
   console.log("If the browser does not open, paste this URL:\n\n" + url + "\n");
-  exec(`open "${url.toString()}"`, () => {});
+  execFile("open", [url.toString()], () => {});
 });
+
+// A sign-in nobody completes must not hold the redirect port forever.
+setTimeout(() => {
+  console.error("\nGoogle sign-in timed out after 5 minutes. Run the script again.");
+  server.close();
+  process.exit(1);
+}, 5 * 60 * 1000).unref();

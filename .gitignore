@@ -17,5 +17,8 @@ emails-preview
 /test-results/
 /playwright-report/
 
+# Vitest output
+.vitest/
+
 # owner gate key (blocked-items #18): never commit
 gate.key

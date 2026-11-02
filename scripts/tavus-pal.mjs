@@ -83,7 +83,13 @@ function connectorLayer() {
     visual_updates: "none",
   };
 }
-const mcpLayer = connectorLayer();
+let mcpLayer;
+try {
+  mcpLayer = connectorLayer();
+} catch (err) {
+  console.error(`${err.message}\nExpected: TAVUS_CONNECTORS='[{"id":"<connector_id>","tools":["<tool_name>"]}]'`);
+  process.exit(1);
+}
 
 const usage = () =>
   console.error(
@@ -93,7 +99,7 @@ const usage = () =>
       "Voice:   TAVUS_API_KEY=... TAVUS_OUTBOUND_PAL_ID=... node scripts/tavus-pal.mjs --outbound",
       "Check:   TAVUS_API_KEY=... TAVUS_PAL_ID=... node scripts/tavus-pal.mjs --check [--outbound]  (read-only drift report, exits 1 on drift)",
       "Preview: node scripts/tavus-pal.mjs --dry-run [--outbound]",
-      "Connector: TAVUS_API_KEY=... node scripts/tavus-pal.mjs --connector-add <name> <server_url> [--auth oauth2|none]",
+      "Connector: TAVUS_API_KEY=... node scripts/tavus-pal.mjs --connector-add <name> <server_url> [--auth oauth2|none] [--dry-run]",
       "Flags:   --skip-documents (don't upsert Knowledge documents from SITE_URL/ming/kb)",
     ].join("\n"),
   );
@@ -104,7 +110,7 @@ if (!dryRun && (!apiKey || (!outbound && !palId && !faceId))) {
 }
 const connectorAddAt = process.argv.indexOf("--connector-add");
 if (connectorAddAt !== -1) {
-  if (!apiKey) {
+  if (!apiKey && !dryRun) {
     usage();
     process.exit(1);
   }
@@ -932,11 +938,18 @@ if (check && (!apiKey || !palId)) {
   process.exit(1);
 }
 
+// Every Tavus call is bounded: a stalled request fails the run instead of hanging it.
+const API_TIMEOUT_MS = 30_000;
+
 async function api(method, path, body) {
   const res = await fetch(`${API}${path}`, {
     method,
     headers: { "x-api-key": apiKey, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
     body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(API_TIMEOUT_MS),
+  }).catch((err) => {
+    if (err.name === "TimeoutError") throw new Error(`${method} ${path} timed out after ${API_TIMEOUT_MS / 1000} s`);
+    throw err;
   });
   const text = await res.text();
   let data = null;
@@ -1097,7 +1110,7 @@ async function attachCapabilities(id, presentationIds) {
   const want = expectedSkills(presentationIds);
   const attached = [];
   if (want.includes("presentation")) {
-    await api("PUT", `/v2/pals/${id}/skills/presentation`, {
+    await api("PUT", `/v2/pals/${encodeURIComponent(id)}/skills/presentation`, {
       config: {
         document_ids: presentationIds,
         slides_trigger: slidesTrigger,
@@ -1108,22 +1121,22 @@ async function attachCapabilities(id, presentationIds) {
     attached.push("presentation");
   }
   if (want.includes("magic_canvas")) {
-    await api("PUT", `/v2/pals/${id}/skills/magic_canvas`, { config: { usage_guidance: MAGIC_CANVAS_GUIDANCE } });
+    await api("PUT", `/v2/pals/${encodeURIComponent(id)}/skills/magic_canvas`, { config: { usage_guidance: MAGIC_CANVAS_GUIDANCE } });
     attached.push("magic_canvas");
   }
   if (want.includes("internet_search")) {
-    await api("PUT", `/v2/pals/${id}/skills/internet_search`, { config: {} });
+    await api("PUT", `/v2/pals/${encodeURIComponent(id)}/skills/internet_search`, { config: {} });
     attached.push("internet_search");
   }
   if (want.includes("memory")) {
-    await api("PUT", `/v2/pals/${id}/skills/memory`, { config: {} });
+    await api("PUT", `/v2/pals/${encodeURIComponent(id)}/skills/memory`, { config: {} });
     attached.push("memory");
   }
   const detached = [];
   for (const skill of KNOWN_SKILLS) {
     if (!want.includes(skill)) {
       try {
-        await api("DELETE", `/v2/pals/${id}/skills/${skill}`);
+        await api("DELETE", `/v2/pals/${encodeURIComponent(id)}/skills/${skill}`);
         detached.push(skill);
       } catch (err) {
         if (err.status !== 404) throw err;
@@ -1162,11 +1175,16 @@ async function addConnector(args) {
     console.error(`Unknown --auth "${auth}": expected oauth2 or none.`);
     process.exit(1);
   }
-  const created = await api("POST", "/v2/connectors", {
+  const body = {
     name,
     server_url: serverUrl,
     auth_config: auth === "oauth2" ? { type: "oauth2" } : { type: "none" },
-  });
+  };
+  if (dryRun) {
+    console.log(`Dry run: would POST /v2/connectors ${JSON.stringify(body)}. Nothing was sent.`);
+    return;
+  }
+  const created = await api("POST", "/v2/connectors", body);
   console.log(`Connector: ${created.connector_id ?? created.id ?? name}`);
   if (created.authorize_url) console.log(`Authorize: ${created.authorize_url}`);
 }
@@ -1175,7 +1193,7 @@ const patchOps = (fields, current) =>
   Object.entries(fields).map(([field, value]) => ({ op: field in current ? "replace" : "add", path: `/${field}`, value }));
 
 async function main() {
-  const current = palId ? await api("GET", `/v2/pals/${palId}`) : null;
+  const current = palId ? await api("GET", `/v2/pals/${encodeURIComponent(palId)}`) : null;
   const currentConferencing = current?.layers?.conferencing;
 
   const guardrailIds = await upsertGuardrails();
@@ -1216,18 +1234,18 @@ async function main() {
     id = created.pal_id;
     // Create drops " - " from pal_name (the meet PAL kept it; the voice create did not). A replace puts it back.
     if (created.pal_name !== authored.pal_name) {
-      await api("PATCH", `/v2/pals/${id}`, [{ op: "replace", path: "/pal_name", value: authored.pal_name }]);
+      await api("PATCH", `/v2/pals/${encodeURIComponent(id)}`, [{ op: "replace", path: "/pal_name", value: authored.pal_name }]);
     }
   } else {
     const layerOps =
       current.layers && typeof current.layers === "object"
         ? Object.entries(liveLayers).map(([layer, value]) => ({ op: layer in current.layers ? "replace" : "add", path: `/layers/${layer}`, value }))
         : [{ op: "add", path: "/layers", value: liveLayers }];
-    await api("PATCH", `/v2/pals/${id}${force ? "?force=true" : ""}`, [...patchOps(fields, current), ...layerOps]);
+    await api("PATCH", `/v2/pals/${encodeURIComponent(id)}${force ? "?force=true" : ""}`, [...patchOps(fields, current), ...layerOps]);
     // Neither profile carries a conferencing identity: a live layer left from
     // an earlier provisioning is PATCHed away on every update.
     if (currentConferencing) {
-      await api("PATCH", `/v2/pals/${id}`, [{ op: "remove", path: "/layers/conferencing" }]);
+      await api("PATCH", `/v2/pals/${encodeURIComponent(id)}`, [{ op: "remove", path: "/layers/conferencing" }]);
     }
     if (current.objectives_id && current.objectives_id !== objectivesId) {
       await api("DELETE", `/v2/objectives/${current.objectives_id}`).catch((err) => console.warn(`Old objectives ${current.objectives_id} not deleted: ${err.message}`));
@@ -1241,7 +1259,7 @@ async function main() {
   const extraIds = [];
   for (const tool of meetingTools) extraIds.push(await upsertTool(tool));
   const toolIds = [toolId, lookupId, ...extraIds].filter(Boolean);
-  if (toolIds.length) await api("POST", `/v2/pals/${id}/tools`, { tool_ids: toolIds });
+  if (toolIds.length) await api("POST", `/v2/pals/${encodeURIComponent(id)}/tools`, { tool_ids: toolIds });
 
   console.log(`${current ? "Updated" : "Created"} ${AGENT} (${outbound ? "voice" : "meet"}).`);
   console.log(`${outbound ? "TAVUS_OUTBOUND_PAL_ID" : "TAVUS_PAL_ID"}=${id}`);
@@ -1270,7 +1288,7 @@ async function main() {
 
 // Read-only drift report: compares the authored PAL with the live one and never writes to Tavus.
 async function checkDrift() {
-  const pal = await api("GET", `/v2/pals/${palId}`);
+  const pal = await api("GET", `/v2/pals/${encodeURIComponent(palId)}`);
   let objectiveNames = null;
   if (typeof pal?.objectives_id === "string" && pal.objectives_id) {
     try {
@@ -1302,14 +1320,14 @@ async function checkDrift() {
   const expectedDocumentNames = [...new Set([...manifestNames, ...CHAPTERS])];
   let liveTools = null;
   try {
-    liveTools = list(await api("GET", `/v2/pals/${palId}/tools`));
+    liveTools = list(await api("GET", `/v2/pals/${encodeURIComponent(palId)}/tools`));
   } catch (err) {
     console.warn(`PAL tools not readable: ${err.message}`);
   }
   let liveAttachedSkills = attachedSkills(pal);
   if (!liveAttachedSkills) {
     try {
-      liveAttachedSkills = list(await api("GET", `/v2/pals/${palId}/skills`))
+      liveAttachedSkills = list(await api("GET", `/v2/pals/${encodeURIComponent(palId)}/skills`))
         .map((skill) => skill?.skill_id ?? skill?.id)
         .filter((skill) => typeof skill === "string");
     } catch (err) {

@@ -69,6 +69,9 @@ jobs:
           npx next typegen
           npx tsc --noEmit
 
+      - name: Typecheck Convex backend
+        run: npm run typecheck:convex
+
       - name: Unit tests
         run: npm test
 

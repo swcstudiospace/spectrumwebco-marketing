@@ -71,16 +71,19 @@ const external = post.links.filter((url) => !SITE.test(url) && !/^https?:\/\/(?:
 const cardTitle = (url) => (post.card?.url === url ? post.card.title : null);
 const q = (value) => JSON.stringify(value);
 
+// Remote timestamps are normalised to ISO, so the frontmatter date is always a plain timestamp.
+const created = new Date(post.createdAt || Date.now());
+const date = Number.isNaN(created.getTime()) ? new Date().toISOString() : created.toISOString();
 const lines = [
   "---",
   `title: ${q(sentence.replace(/[.!?]$/, ""))}`,
   `summary: ${q(summary)}`,
-  `date: ${post.createdAt || new Date().toISOString()}`,
-  `category: ${category}`,
+  `date: ${date}`,
+  `category: ${q(category)}`,
   `x: ${canonical}`,
   `tags: [${post.hashtags.map(q).join(", ")}]`,
   ...(external.length
-    ? ["sources:", ...external.flatMap((url) => [`  - title: ${q(cardTitle(url) ?? new URL(url).hostname.replace(/^www\./, ""))}`, `    url: ${url}`])]
+    ? ["sources:", ...external.flatMap((url) => [`  - title: ${q(cardTitle(url) ?? new URL(url).hostname.replace(/^www\./, ""))}`, `    url: ${q(url)}`])]
     : []),
   "---",
   "",

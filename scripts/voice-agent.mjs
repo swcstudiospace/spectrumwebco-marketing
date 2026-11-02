@@ -2,8 +2,9 @@ import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { tsImport } from "tsx/esm/api";
 
-const { VOICE_AGENT_NAME, VOICE_PROMPT_TOKEN_LIMIT, voiceAgentInstructions, voiceAgentReady, voiceAgentSession, voiceAgentTools } =
+const { VOICE_AGENT_NAME, voiceAgentInstructions, voiceAgentReady, voiceAgentSession, voiceAgentTools } =
   await tsImport("../lib/voice-agent.ts", import.meta.url);
+const { VOICE_PROMPT_TOKEN_LIMIT } = await tsImport("../lib/preflight.ts", import.meta.url);
 
 const flags = new Set(process.argv.slice(2));
 const dryRun = flags.has("--dry-run");
