@@ -10,8 +10,15 @@ export function createLimiter({ windowMs, max, maxTracked }: Options) {
   const hits = new Map<string, { count: number; windowStart: number }>();
 
   return function limited(request: Request, now: number): boolean {
-    const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
-    const key = createHash("sha256").update(salt).update(address).digest("hex");
+    // Trust boundary: the platform must append exactly one hop for the connecting client.
+    // Client-supplied prefixes are not trusted; deployments with extra proxies must revisit this assumption.
+    const forwarded = request.headers.get("x-forwarded-for")?.split(",") ?? [];
+    let address = "";
+    for (let i = forwarded.length - 1; i >= 0; i -= 1) {
+      address = forwarded[i].trim();
+      if (address) break;
+    }
+    const key = createHash("sha256").update(salt).update(address || request.headers.get("x-real-ip") || "unknown").digest("hex");
     const entry = hits.get(key);
     if (!entry || now - entry.windowStart >= windowMs) {
       // Re-inserting moves the key to the end, so the first key is always the oldest.

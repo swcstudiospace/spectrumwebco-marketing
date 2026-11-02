@@ -1,3 +1,4 @@
+import { readBoundedBytes } from "@/lib/auth/core/body";
 import { convexCall } from "@/lib/convex/server";
 import { sendAttendeePdf, sendRecap, sendVoiceRecap, serverSecret, type Meeting } from "@/lib/meetings";
 import { readTavusEvent } from "@/lib/recap";
@@ -8,7 +9,16 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   if (!authorised(request)) return new Response(null, { status: 401 });
-  const event = readTavusEvent(await request.json().catch(() => ({})));
+  let body: unknown = {};
+  try {
+    // Full-call transcripts have a separate 1 MiB budget, not the 32 KiB tool cap.
+    const bounded = await readBoundedBytes(request, 1024 * 1024);
+    if (!bounded.ok) return Response.json({ ok: false, reason: "too_large" }, { status: 413 });
+    body = await new Response(bounded.bytes).json();
+  } catch {
+    // Preserve native JSON/BOM decoding and the malformed/failed-read ACK path.
+  }
+  const event = readTavusEvent(body);
   if (!event) return Response.json({ ok: true });
 
   let out: { duplicate: boolean; recap: boolean; channel: "meet" | "voice"; meeting: Meeting } | null;

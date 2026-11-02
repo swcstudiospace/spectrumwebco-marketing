@@ -1,7 +1,7 @@
 import { createLimiter } from "@/lib/auth/core/rate-limit";
 import { account } from "@/lib/content";
 import { recordIntake } from "@/lib/convex/server";
-import { readBody, reply, text } from "@/lib/http";
+import { BodyError, readBody, reply, text } from "@/lib/http";
 import { mailRepoAccess } from "@/lib/mailers";
 import { serverSupabase } from "@/lib/supabase/server";
 
@@ -21,8 +21,8 @@ export async function POST(request: Request) {
   let body: Record<string, unknown>;
   try {
     body = await readBody(request);
-  } catch {
-    return reply({ ok: false, message: account.repos.failed }, 400);
+  } catch (error) {
+    return reply({ ok: false, message: account.repos.failed }, error instanceof BodyError ? error.status : 400);
   }
   const github = text(body.github, 40).replace(/^@/, "");
   const note = text(body.note, 1000);

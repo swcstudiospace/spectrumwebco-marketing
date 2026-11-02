@@ -38,6 +38,7 @@ audit_acknowledged:
 
 **Phase Goal:** While a visitor is in the call, the whole room lives inside Ming's video: every element that sat around the video floats on top of it on transparent frosted-glass surfaces arranged around Ming, so the generative UI reads as part of the video instead of page furniture (ROADMAP Phase 31, 7 success criteria = OVL-01..OVL-07).
 **Verified:** 2026-10-12T23:55:00Z at HEAD f6bf36c (phase-33 closeout; only phase-31 files touched by phase 33 are MingRoom.tsx, OrbitPanels.tsx, lib/call-scene.ts, lib/camera-deck.ts, docs/ming/27-call-visuals.md, docs/ming/09-tools-slides-and-voice.md, and the phase-28 harness run.mjs — each checked below).
+**Stale:** the 2026-11-01 planning-text refresh at HEAD a147187 recomputed covered_digest to v3:sha256:521241c6... without re-verifying covered code, and was reverted. The pre-closeout digest v3:sha256:e6acb5c7... does not reproduce at a147187, so covered code changed since evidence commit f6bf36c and was not re-verified: MingRoom.tsx, OrbitPanels.tsx, lib/call-scene.ts and lib/camera-deck.ts differ from that evidence. Stale until those truths are re-verified against HEAD. No build, test or gate was run.
 **Status:** human_needed
 **Re-verification:** Yes — after Phase 33 debt closure. All 30 prior truths re-pass; 1 superseded artifact recorded as override (D-08/D-09), 0 gaps, 0 regressions. The 3 live/device/taste human items carry forward unchanged.
 
@@ -62,7 +63,7 @@ audit_acknowledged:
 | 13 | P3: Phones get a taller pinned stage, in-video tab row with one sheet over the lower video, 44px targets, no h-scroll at 360px, call bar reachable in short landscape | ✓ VERIFIED | Stage/tab/sheet code untouched; sweep phone + short-landscape cells ok |
 | 14 | P3: A picked chapter fills the stage with Ming in PiP; Hide chapter restores Ming; no layout switch restarts the call | ✓ VERIFIED | Chapter frame + PiP track effect untouched; D-07 only refactors the two iframe titles to chapterFrameTitle (same string: `Chapter deck: <title>` + `, page N` iff N>1, lib/camera-deck.ts:32, used at MingRoom.tsx:1394+1404); cues cue-frame-open frame=true pipLive=true; cue-frame-stop presenting=false frameGone=true videos=1; resize 11/11 |
 | 15 | P3: Keyboard order, toggle state, transcript log, media announcements, join/leave focus, scroll-into-view, reduced motion keep working | ✓ VERIFIED | A8 focus-tracker code intact (lastPanelFocus { tab, el } + isConnected gates at MingRoom.tsx:690,856-858,1257,1264,1272-1275); keyboard 12/12 incl. toggle-focus-no-steal |
-| 16 | P4: Room copy, docs 09/27, MEETINGS-SETUP, stage-float + tests, harness describe and check the in-video layout | ✓ VERIFIED | Banned-word grep (under/beside the video) over MingRoom.tsx, camera-deck.ts, docs 27/09, MEETINGS-SETUP.md → 0 hits; D-11 strengthens doc 09 (Overlays now "inside the video"); doc-27 diffs are genui scene-cache accuracy + bound number only; MEETINGS-SETUP diffs are conferencing/KB, QA script positions intact; OVL-01..07 still marked complete in REQUIREMENTS.md |
+| 16 | P4: Room copy, docs 09/27, MEETINGS-SETUP, stage-float + tests, harness describe and check the in-video layout | ✓ VERIFIED | Banned-word grep (under/beside the video) over MingRoom.tsx, camera-deck.ts, docs 27/09, MEETINGS-SETUP.md → 0 hits; D-11 strengthens doc 09 (Overlays now "inside the video"); doc-27 diffs are genui scene-cache accuracy + bound number only; MEETINGS-SETUP diffs are conferencing/KB, QA script positions intact; OVL-01..07 wording as recorded from f6bf36c REQUIREMENTS.md (no OVL rows in a147187 REQUIREMENTS.md, see Requirements Coverage note) |
 | 17 | P4: Every UI Considerations explicit row checked by unit vectors or harness; backstop rows covered by unit vectors or recorded human checks | ✓ VERIFIED | checks.mjs still carries all 24 phase-31 check references (bandHits/flowHits/zonesOutsideStage/pipClearance/sheetToggles/hiddenFocusables/ariaControlsMissing); QA_CUES additive (cues 5/5); 0 unresolved |
 | 18 | P4: Empty states show visible text; caption plate absent with no lines except the waiting note | ✓ VERIFIED | Panel files untouched; sweep cells ok |
 | 19 | P4: Columns scroll inside their zone; tab/call-bar rows scroll inside themselves; no page h-scroll at 360px | ✓ VERIFIED | Zone scroll styles untouched; sweep 72/72 |
@@ -128,7 +129,9 @@ Unchanged; phase 33 added no data source to the room path (genui guard only filt
 
 ### Requirements Coverage
 
-| Requirement | Source Plans | REQUIREMENTS.md Description | Status | Evidence |
+Traceability note (refresh 2026-11-01, HEAD a147187): OVL-01..07 are not in the current REQUIREMENTS.md. Their rows (lines 145-151 and 289-295 at f6bf36c) were removed in a9c09f7, outside this refresh's edits, which leave every OVL line unchanged. The descriptions below are the f6bf36c text. This is a planning traceability gap for the owner, not a code gap; the status stays human_needed because the code evidence is unchanged and the open items are the three human checks.
+
+| Requirement | Source Plans | Description (REQUIREMENTS.md text at f6bf36c) | Status | Evidence |
 |-------------|--------------|-----------------------------|--------|----------|
 | OVL-01 | 03 | In-video stage; nothing in page flow | ✓ SATISFIED in code; live over-real-video read human-gated | Truth 11; sweep flowHits-equivalent cells; human item 1 |
 | OVL-02 | 01, 02 | Frosted glass + AA contrast | ✓ SATISFIED in code; real-video legibility, devices, taste human-gated | Truths 1, 6, 7; human items 1–3 |
@@ -157,3 +160,4 @@ No gaps. Phase 33's touches to phase-31 files are all additive, behavior-identic
 _Verified: 2026-10-12T23:55:00Z_
 _Verifier: Claude (gsd-verifier, Reverify31)_
 _Re-verification of: 2026-10-12T17:45:00Z report (30/30 human_needed) — post-Phase-33 delta check at f6bf36c_
+_Stale: 2026-11-01 refresh reverted; covered_digest restored to v3:sha256:e6acb5c7...; not current until the code truths are re-verified against HEAD._

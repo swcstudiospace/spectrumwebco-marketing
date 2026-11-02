@@ -317,11 +317,16 @@ for (const profile of PROFILES) {
             test("offers Open in Chrome as an intent that falls back to the https page", async ({ page }) => {
               // Serve the app under an https origin without leaving the machine: the route answers every request.
               await page.route("https://swc.test/**", async (route) => route.fulfill({ response: await route.fetch({ url: route.request().url().replace("https://swc.test", APP) }) }));
-              await page.goto("https://swc.test/login", { timeout: NAVIGATION_TIMEOUT, waitUntil: "domcontentloaded" });
-              await expect(page.locator(".oauth-notice")).toBeVisible({ timeout: NAVIGATION_TIMEOUT });
-              const href = (await page.locator('a[href^="intent://"]').getAttribute("href", { timeout: WAIT_TIMEOUT })) ?? "";
-              expect(href).toMatch(/^intent:\/\/swc\.test\/login\?next=%2Faccount#Intent;scheme=https;package=com\.android\.chrome;S\.browser_fallback_url=/);
-              expect(decodeURIComponent(href.split("S.browser_fallback_url=")[1].replace(/;end$/, ""))).toBe("https://swc.test/login?next=%2Faccount");
+              try {
+                await page.goto("https://swc.test/login", { timeout: NAVIGATION_TIMEOUT, waitUntil: "domcontentloaded" });
+                await expect(page.locator(".oauth-notice")).toBeVisible({ timeout: NAVIGATION_TIMEOUT });
+                const href = (await page.locator('a[href^="intent://"]').getAttribute("href", { timeout: WAIT_TIMEOUT })) ?? "";
+                expect(href).toMatch(/^intent:\/\/swc\.test\/login\?next=%2Faccount#Intent;scheme=https;package=com\.android\.chrome;S\.browser_fallback_url=/);
+                expect(decodeURIComponent(href.split("S.browser_fallback_url=")[1].replace(/;end$/, ""))).toBe("https://swc.test/login?next=%2Faccount");
+              } finally {
+                // Next's prefetches (e.g. /blog?_rsc) can still be inside the handler after the last assertion; let them finish before the test ends.
+                await page.unrouteAll({ behavior: "ignoreErrors" });
+              }
             });
           }
 

@@ -2,6 +2,8 @@ import { Buffer } from "node:buffer";
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthEmail } from "@/lib/auth-email";
+import { site } from "@/lib/content";
+import { supabaseUrl } from "@/lib/supabase/config";
 import { POST } from "./route";
 
 const mocks = vi.hoisted(() => ({
@@ -15,18 +17,39 @@ vi.mock("@/lib/email", () => ({ emailReady: mocks.emailReady }));
 const KEY = Buffer.from("spectrum-web-co-route-test-key");
 const SECRET = `v1,whsec_${KEY.toString("base64")}`;
 
-function hookRequest(payload: unknown, { secret = KEY, signed = true }: { secret?: Buffer; signed?: boolean } = {}) {
-  const body = JSON.stringify(payload);
+type HookRequestOptions = {
+  secret?: Buffer;
+  signed?: boolean;
+  url?: string;
+  headers?: Record<string, string>;
+  signatureBody?: string;
+};
+
+function rawHookRequest(
+  body: string,
+  {
+    secret = KEY,
+    signed = true,
+    url = "https://www.spectrumweb.co/api/auth/email-hook",
+    headers: extraHeaders = {},
+    signatureBody = body,
+  }: HookRequestOptions = {},
+) {
   const id = "msg_route_test";
   const ts = String(Math.floor(Date.now() / 1000));
   const headers: Record<string, string> = {
     "content-type": "application/json",
     "webhook-id": id,
     "webhook-timestamp": ts,
+    ...extraHeaders,
   };
   if (signed)
-    headers["webhook-signature"] = `v1,${createHmac("sha256", secret).update(`${id}.${ts}.${body}`).digest("base64")}`;
-  return new Request("https://www.spectrumweb.co/api/auth/email-hook", { method: "POST", headers, body });
+    headers["webhook-signature"] = `v1,${createHmac("sha256", secret).update(`${id}.${ts}.${signatureBody}`).digest("base64")}`;
+  return new Request(url, { method: "POST", headers, body });
+}
+
+function hookRequest(payload: unknown, options: HookRequestOptions = {}) {
+  return rawHookRequest(JSON.stringify(payload), options);
 }
 
 const payload = (email_data: Record<string, string>, user: Record<string, string> = {}) => ({
@@ -43,6 +66,12 @@ const payload = (email_data: Record<string, string>, user: Record<string, string
 });
 
 const sentTo = () => mocks.mailAuth.mock.calls.map(([mail]) => [mail.template, mail.to]);
+
+function linkOf(mail: AuthEmail) {
+  if ("confirmationUrl" in mail.props) return new URL(mail.props.confirmationUrl);
+  if ("actionLink" in mail.props) return new URL(mail.props.actionLink);
+  throw new Error(`${mail.template} has no action link`);
+}
 
 beforeEach(() => {
   vi.stubEnv("SEND_EMAIL_HOOK_SECRET", SECRET);
@@ -124,6 +153,176 @@ describe("POST /api/auth/email-hook", () => {
   });
 });
 
+describe("POST /api/auth/email-hook canonical links", () => {
+  const hostileRequest = {
+    url: "https://request-attacker.example/api/auth/email-hook",
+    headers: {
+      host: "host-attacker.example",
+      origin: "https://origin-attacker.example",
+      forwarded: "proto=https;host=forwarded-attacker.example",
+      "x-forwarded-host": "forwarded-attacker.example",
+      "x-forwarded-proto": "http",
+    },
+  };
+
+  it.each([undefined, "", " \t "])(
+    "uses the public fallback rather than webhook authority when the setting is %j",
+    async (setting) => {
+      vi.stubEnv("NEXT_PUBLIC_SITE_URL", setting);
+      for (const type of ["magiclink", "recovery"]) {
+        mocks.mailAuth.mockClear();
+        const res = await POST(hookRequest(payload({ email_action_type: type, redirect_to: "" }), hostileRequest));
+        expect(res.status).toBe(200);
+        expect(mocks.mailAuth).toHaveBeenCalledTimes(1);
+        const link = linkOf(mocks.mailAuth.mock.calls[0][0]);
+        expect(link.origin).toBe(new URL(site.url).origin);
+        expect(link.pathname).toBe("/auth/confirm");
+        expect(Object.fromEntries(link.searchParams)).toEqual({
+          token_hash: "pkce_hash_for_new",
+          type,
+          next: "/account",
+        });
+        expect(link.href).not.toContain("attacker.example");
+      }
+    },
+  );
+
+  it("normalizes the configured public origin and preserves a signed same-app return path", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", " https://public.example/deployment?ignored=1#ignored ");
+    const res = await POST(
+      hookRequest(
+        payload({
+          email_action_type: "magiclink",
+          redirect_to: "https://public.example/auth/callback?next=%2Fguides%2Fagents%3Fref%3Dmail",
+        }),
+        hostileRequest,
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect(mocks.mailAuth).toHaveBeenCalledTimes(1);
+    const link = linkOf(mocks.mailAuth.mock.calls[0][0]);
+    expect(`${link.origin}${link.pathname}`).toBe("https://public.example/auth/confirm");
+    expect(Object.fromEntries(link.searchParams)).toEqual({
+      token_hash: "pkce_hash_for_new",
+      type: "magiclink",
+      next: "/guides/agents?ref=mail",
+    });
+    expect(link.hash).toBe("");
+  });
+
+  it.each([
+    "https://os.swcstudio.space/auth/callback?next=%2Fworkspace",
+    "http://localhost:3000/auth/callback?next=%2Faccount",
+    "https://request-attacker.example/auth/callback?next=%2Faccount",
+  ])("preserves the signed cross-app redirect through Supabase: %s", async (redirect_to) => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", undefined);
+    const event = payload({ email_action_type: "magiclink", redirect_to });
+    const res = await POST(hookRequest(event, hostileRequest));
+    expect(res.status).toBe(200);
+    expect(mocks.mailAuth).toHaveBeenCalledTimes(1);
+    const link = linkOf(mocks.mailAuth.mock.calls[0][0]);
+    expect(link.origin).toBe(new URL(supabaseUrl || event.email_data.site_url).origin);
+    expect(link.pathname).toBe("/auth/v1/verify");
+    expect(Object.fromEntries(link.searchParams)).toEqual({
+      token: "pkce_hash_for_new",
+      type: "magiclink",
+      redirect_to,
+    });
+  });
+
+  it("keeps both secure email-change recipients and signed cross-app token routing", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    const redirect_to = "https://os.swcstudio.space/auth/callback";
+    const event = payload(
+      { email_action_type: "email_change", redirect_to, token_hash_new: "pkce_hash_for_current" },
+      { new_email: "priya.raman@harbourlogistics.com.au" },
+    );
+    const res = await POST(hookRequest(event, hostileRequest));
+    expect(res.status).toBe(200);
+    expect(sentTo()).toEqual([
+      ["ChangeEmail", "priya@harbourlogistics.com.au"],
+      ["ChangeEmail", "priya.raman@harbourlogistics.com.au"],
+    ]);
+    const links = mocks.mailAuth.mock.calls.map(([mail]) => linkOf(mail));
+    expect(links.map((link) => Object.fromEntries(link.searchParams))).toEqual([
+      { token: "pkce_hash_for_current", type: "email_change", redirect_to },
+      { token: "pkce_hash_for_new", type: "email_change", redirect_to },
+    ]);
+    for (const link of links) {
+      expect(link.origin).toBe(new URL(supabaseUrl || event.email_data.site_url).origin);
+      expect(link.pathname).toBe("/auth/v1/verify");
+    }
+  });
+});
+
+describe("POST /api/auth/email-hook raw signed protocol", () => {
+  it("verifies whitespace, escapes and split multibyte UTF-8 without reserializing the body", async () => {
+    const body = ` \n${JSON.stringify(
+      payload({ email_action_type: "magiclink", redirect_to: "" }, { pad: "café 雪\n\"quoted\"\\escaped" }),
+      null,
+      2,
+    ).replace("café", "caf\\u00e9")}\r\n`;
+    const signed = rawHookRequest(body);
+    const bytes = Buffer.from(body);
+    const split = bytes.indexOf(Buffer.from("雪")) + 1;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes.subarray(0, split));
+        controller.enqueue(bytes.subarray(split, split + 1));
+        controller.enqueue(bytes.subarray(split + 1));
+        controller.close();
+      },
+    });
+    const res = await POST(new Request(signed.url, {
+      method: "POST",
+      headers: signed.headers,
+      body: stream,
+      duplex: "half",
+    } as RequestInit));
+    expect(res.status).toBe(200);
+    expect(mocks.mailAuth).toHaveBeenCalledTimes(1);
+    expect(linkOf(mocks.mailAuth.mock.calls[0][0]).searchParams.get("token_hash")).toBe("pkce_hash_for_new");
+    expect(stream.locked).toBe(false);
+  });
+
+  it("rejects a signature for reserialized JSON even when the parsed payload would be identical", async () => {
+    const signatureBody = JSON.stringify(payload({ email_action_type: "magiclink" }));
+    const res = await POST(rawHookRequest(` \n${signatureBody}\r\n`, { signatureBody }));
+    expect(res.status).toBe(401);
+    expect((await res.json()).error.http_code).toBe(401);
+    expect(mocks.emailReady).not.toHaveBeenCalled();
+    expect(mocks.mailAuth).not.toHaveBeenCalled();
+  });
+
+  it.each(["", "{broken", "null", "[]", "42"])(
+    "rejects signed malformed or unusable payload %j before email configuration or delivery",
+    async (body) => {
+      const res = await POST(rawHookRequest(body));
+      expect(res.status).toBe(400);
+      expect((await res.json()).error.http_code).toBe(400);
+      expect(mocks.emailReady).not.toHaveBeenCalled();
+      expect(mocks.mailAuth).not.toHaveBeenCalled();
+    },
+  );
+
+  it("checks the signature before parsing malformed JSON", async () => {
+    const res = await POST(rawHookRequest("{broken", { signed: false }));
+    expect(res.status).toBe(401);
+    expect(mocks.emailReady).not.toHaveBeenCalled();
+    expect(mocks.mailAuth).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])("keeps the BOM in signature input (signed with BOM: %s)", async (signedWithBom) => {
+    const json = JSON.stringify(payload({ email_action_type: "magiclink" }));
+    const res = await POST(rawHookRequest(`\uFEFF${json}`, { signatureBody: signedWithBom ? `\uFEFF${json}` : json }));
+    // The exact signed BOM reaches JSON.parse, which rejects it; removing it before verification would change the verdict.
+    expect(res.status).toBe(signedWithBom ? 400 : 401);
+    expect((await res.json()).error.http_code).toBe(signedWithBom ? 400 : 401);
+    expect(mocks.emailReady).not.toHaveBeenCalled();
+    expect(mocks.mailAuth).not.toHaveBeenCalled();
+  });
+});
+
 describe("POST /api/auth/email-hook body limit", () => {
   const LIMIT = 32 * 1024;
   const sized = (bytes: number) => {
@@ -153,5 +352,57 @@ describe("POST /api/auth/email-hook body limit", () => {
     });
     const res = await POST(new Request("https://www.spectrumweb.co/api/auth/email-hook", { method: "POST", body, duplex: "half" } as RequestInit));
     expect(res.status).toBe(413);
+  });
+});
+
+describe("POST /api/auth/email-hook early body refusals", () => {
+  const LIMIT = 32 * 1024;
+
+  it("refuses a declared oversized body without pulling it or checking email configuration", async () => {
+    const pull = vi.fn();
+    const stream = new ReadableStream<Uint8Array>({ pull }, { highWaterMark: 0 });
+    const res = await POST(new Request("https://request-attacker.example/api/auth/email-hook", {
+      method: "POST",
+      headers: { "content-length": String(LIMIT + 1) },
+      body: stream,
+      duplex: "half",
+    } as RequestInit));
+    expect(res.status).toBe(413);
+    expect((await res.json()).error.http_code).toBe(413);
+    expect(pull).not.toHaveBeenCalled();
+    expect(stream.locked).toBe(false);
+    expect(mocks.emailReady).not.toHaveBeenCalled();
+    expect(mocks.mailAuth).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, "1"])("cancels actual oversized bytes with Content-Length %j before sending", async (length) => {
+    const base = payload({ email_action_type: "magiclink" }, { pad: "" });
+    const body = JSON.stringify({
+      ...base,
+      user: { ...base.user, pad: "x".repeat(LIMIT + 1 - Buffer.byteLength(JSON.stringify(base))) },
+    });
+    const signed = rawHookRequest(body);
+    if (length !== undefined) signed.headers.set("content-length", length);
+    const bytes = Buffer.from(body);
+    const cancel = vi.fn();
+    let chunk = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        controller.enqueue(chunk++ === 0 ? bytes.subarray(0, LIMIT) : bytes.subarray(LIMIT));
+      },
+      cancel,
+    }, { highWaterMark: 0 });
+    const res = await POST(new Request(signed.url, {
+      method: "POST",
+      headers: signed.headers,
+      body: stream,
+      duplex: "half",
+    } as RequestInit));
+    expect(res.status).toBe(413);
+    expect((await res.json()).error.http_code).toBe(413);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(stream.locked).toBe(false);
+    expect(mocks.emailReady).not.toHaveBeenCalled();
+    expect(mocks.mailAuth).not.toHaveBeenCalled();
   });
 });

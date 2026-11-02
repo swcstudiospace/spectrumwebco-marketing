@@ -1,5 +1,8 @@
 import { st, type StateTable } from "@/lib/rigs/states/util";
 import type { PartPose } from "@/lib/rigs/types";
+import { repoById, repoCount } from "@/lib/repos";
+
+const SWARM_AGENTS = repoCount(repoById("swarm"), "agents");
 
 const STEP = 360 / 7;
 const links = { linksLower: { scale: 1 }, linksUpper: { scale: 1 } };
@@ -14,7 +17,7 @@ export const hiveStates: StateTable = {
     spin: { crown: 120 },
     labels: ["orchestrator", "release"],
   }),
-  s0: st("Thirty agents", [20, -7, 20.5, 2.9], {
+  s0: st(`${SWARM_AGENTS} agents`, [20, -7, 20.5, 2.9], {
     formation: "hive:team",
     glow: 2.2,
     light: 11,

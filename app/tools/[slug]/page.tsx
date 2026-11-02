@@ -54,7 +54,7 @@ const rigs: Record<string, { rig: RigName; mode: string; labels: StageLabel[] }>
       { key: "realm", text: "Realm" },
       { key: "policy", text: "Policy" },
       { key: "cells", text: "Sandbox per session" },
-      { key: "contract", text: "6 tools" },
+      { key: "contract", text: `${repoCount(repoById("realm"), "tools")} tools` },
       { key: "gate", text: "Fail-closed mode" },
     ],
   },

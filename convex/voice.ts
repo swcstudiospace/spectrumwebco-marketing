@@ -158,8 +158,60 @@ function quietNow(now: number) {
 }
 
 async function latestOutbound(ctx: MutationCtx, meetingId: string) {
-  const rows = await ctx.db.query("outboundCalls").withIndex("by_meeting", (q) => q.eq("meetingId", meetingId)).collect();
-  return rows.sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null;
+  // Attempt identity follows insertion order, not a late callback's updatedAt.
+  return ctx.db.query("outboundCalls").withIndex("by_meeting", (q) => q.eq("meetingId", meetingId)).order("desc").first();
+}
+
+type CallbackIdentity = { meetingId: string; claimId?: string; callSid?: string; xaiCallId?: string };
+type CallbackReason = "missing" | "mismatch" | "stale" | "terminal" | "ambiguous" | "identity" | "state";
+
+function callbackFailure(reason: CallbackReason) {
+  return { ok: false as const, reason };
+}
+
+// An authenticated event is not necessarily about the latest call. Resolve
+// against complete history before permitting any row, meeting or SMS effect.
+async function resolveOutboundCallback(ctx: MutationCtx, args: CallbackIdentity) {
+  for (const value of [args.claimId, args.callSid, args.xaiCallId]) {
+    if (value !== undefined && !value.trim()) return callbackFailure("identity");
+  }
+  const meetingId = ctx.db.normalizeId("meetings", args.meetingId);
+  const meeting = meetingId ? await ctx.db.get(meetingId) : null;
+  if (!meeting) return callbackFailure("missing");
+  const claimId = args.claimId === undefined ? null : ctx.db.normalizeId("outboundCalls", args.claimId);
+  const explicit = claimId ? await ctx.db.get(claimId) : null;
+  if (args.claimId !== undefined && !explicit) return callbackFailure("missing");
+  if (explicit && explicit.meetingId !== args.meetingId) return callbackFailure("mismatch");
+  const history = await ctx.db.query("outboundCalls").withIndex("by_meeting", (q) => q.eq("meetingId", args.meetingId)).order("desc").collect();
+  if (!history.length) return callbackFailure("missing");
+  const sids = new Set<string>();
+  const xaiIds = new Set<string>();
+  let matched: (typeof history)[number] | undefined;
+  for (const row of history) {
+    // Namespaces stay separate, and duplicate stored identities never select a
+    // convenient latest match, even when a caller also supplied an explicit id.
+    if (row.callSid) {
+      if (sids.has(row.callSid)) return callbackFailure("ambiguous");
+      sids.add(row.callSid);
+    }
+    if (row.xaiCallId) {
+      if (xaiIds.has(row.xaiCallId)) return callbackFailure("ambiguous");
+      xaiIds.add(row.xaiCallId);
+    }
+    if ((args.callSid !== undefined && row.callSid === args.callSid) || (args.xaiCallId !== undefined && row.xaiCallId === args.xaiCallId)) {
+      if (matched && matched._id !== row._id) return callbackFailure("identity");
+      matched = row;
+    }
+  }
+  if (explicit && matched && explicit._id !== matched._id) return callbackFailure("identity");
+  if (!explicit && !matched && history.length !== 1) return callbackFailure("ambiguous");
+  const row = explicit ?? matched ?? history[0];
+  if ((args.callSid !== undefined && row.callSid && row.callSid !== args.callSid) ||
+      (args.xaiCallId !== undefined && row.xaiCallId && row.xaiCallId !== args.xaiCallId)) {
+    return callbackFailure("identity");
+  }
+  if (row._id !== history[0]._id) return callbackFailure("stale");
+  return { ok: true as const, meeting, row };
 }
 
 export const claimOutbound = mutation({
@@ -183,14 +235,59 @@ export const claimOutbound = mutation({
       open: !!open && outboundStillOpen(open.status, open.updatedAt, now),
     });
     if (!meeting || block) return { ok: false as const, reason: block ?? ("missing" as const) };
-    await ctx.db.insert("outboundCalls", {
+    const claimId = await ctx.db.insert("outboundCalls", {
       meetingId: args.meetingId,
       phone: phone ?? "",
       status: "dialing",
       createdAt: now,
       updatedAt: now,
     });
-    return { ok: true as const, phone: phone ?? "", name: meeting.name, topic: meeting.topic };
+    return { ok: true as const, claimId, phone: phone ?? "", name: meeting.name, topic: meeting.topic };
+  },
+});
+
+// The durable claim precedes the irreversible provider call. Bookkeeping must
+// address that exact attempt, not whichever attempt is newest when it arrives.
+export const settleOutboundClaim = mutation({
+  args: {
+    secret: v.string(),
+    meetingId: v.string(),
+    claimId: v.string(),
+    outcome: v.union(
+      v.object({ status: v.literal("accepted"), callSid: v.string() }),
+      v.object({ status: v.literal("definitely_failed") }),
+    ),
+  },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const id = ctx.db.normalizeId("outboundCalls", args.claimId);
+    const row = id ? await ctx.db.get(id) : null;
+    if (!row) return { ok: false as const, reason: "missing" as const };
+    if (row.meetingId !== args.meetingId) return { ok: false as const, reason: "mismatch" as const };
+    if (row.status === "ended" || row.status === "failed") return { ok: false as const, reason: "terminal" as const };
+    const latest = await latestOutbound(ctx, args.meetingId);
+    if (latest?._id !== row._id) return { ok: false as const, reason: "stale" as const };
+    if (args.outcome.status === "accepted") {
+      const callSid = args.outcome.callSid;
+      if (!callSid.trim() || (row.callSid && row.callSid !== callSid)) {
+        return { ok: false as const, reason: "callSid" as const };
+      }
+      const history = await ctx.db.query("outboundCalls").withIndex("by_meeting", (q) => q.eq("meetingId", args.meetingId)).collect();
+      if (history.some((other) => other._id !== row._id && other.callSid === callSid)) {
+        return { ok: false as const, reason: "callSid" as const };
+      }
+      // Do not reset the live clock or regress a callback's status. A repeated
+      // acknowledgement of the same sid is idempotent, including its timestamp.
+      if (!row.callSid) await ctx.db.patch(row._id, { callSid });
+      return { ok: true as const };
+    }
+    // Provider acceptance or an observed answered call cannot be undone by a late
+    // refusal/config result. Ambiguous provider outcomes never use this branch.
+    if (row.callSid || row.xaiCallId || row.status !== "dialing") {
+      return { ok: false as const, reason: "state" as const };
+    }
+    await ctx.db.patch(row._id, { status: "failed", updatedAt: Date.now() });
+    return { ok: true as const };
   },
 });
 
@@ -216,52 +313,69 @@ export const schedulePlanSms = mutation({
 });
 
 export const finishOutbound = mutation({
-  args: { secret: v.string(), meetingId: v.string(), status: v.union(v.literal("failed"), v.literal("ended")) },
-  handler: async (ctx, args) => {
-    guard(args.secret);
-    const row = await latestOutbound(ctx, args.meetingId);
-    if (row && outboundStillOpen(row.status, row.updatedAt, Date.now())) {
-      await ctx.db.patch(row._id, { status: args.status, updatedAt: Date.now() });
-    }
-    // Schedule only: sendPlanLinkText enforces consent, quiet hours, SMS budget and once-only when the notify runs.
-    if (args.status === "ended") await enqueuePlanSms(ctx, args.meetingId);
-    return { ok: true as const };
+  args: {
+    secret: v.string(),
+    meetingId: v.string(),
+    status: v.union(v.literal("failed"), v.literal("ended")),
+    claimId: v.optional(v.string()),
+    xaiCallId: v.optional(v.string()),
+    callSid: v.optional(v.string()),
   },
-});
-
-export const markDialed = mutation({
-  args: { secret: v.string(), meetingId: v.string(), callSid: v.string() },
   handler: async (ctx, args) => {
     guard(args.secret);
-    const row = await latestOutbound(ctx, args.meetingId);
-    if (!row) return { ok: false as const, reason: "missing" as const };
-    await ctx.db.patch(row._id, { callSid: args.callSid, updatedAt: Date.now() });
-    return { ok: true as const };
+    const resolved = await resolveOutboundCallback(ctx, args);
+    if (!resolved.ok) return resolved;
+    const { row } = resolved;
+    if (row.status === "ended" || row.status === "failed") {
+      return row.status === args.status
+        ? { ok: true as const, claimId: row._id, duplicate: true as const }
+        : callbackFailure("terminal");
+    }
+    // The admission clock does not authorize completion: a unique current live
+    // call may legitimately finish after two hours, but can only schedule once.
+    await ctx.db.patch(row._id, {
+      status: args.status,
+      updatedAt: Date.now(),
+      callSid: args.callSid ?? row.callSid,
+      xaiCallId: args.xaiCallId ?? row.xaiCallId,
+    });
+    if (args.status === "ended") await enqueuePlanSms(ctx, args.meetingId);
+    return { ok: true as const, claimId: row._id, duplicate: false as const };
   },
 });
 
 export const markBridging = mutation({
-  args: { secret: v.string(), meetingId: v.string() },
+  args: { secret: v.string(), meetingId: v.string(), claimId: v.optional(v.string()), callSid: v.optional(v.string()) },
   handler: async (ctx, args) => {
     guard(args.secret);
-    const row = await latestOutbound(ctx, args.meetingId);
-    if (!row || row.status === "failed" || row.status === "ended") return { ok: false as const, reason: "missing" as const };
-    await ctx.db.patch(row._id, { status: "bridging", updatedAt: Date.now() });
-    return { ok: true as const };
+    const resolved = await resolveOutboundCallback(ctx, args);
+    if (!resolved.ok) return resolved;
+    const { row } = resolved;
+    if (row.status === "failed" || row.status === "ended") return callbackFailure("terminal");
+    if (row.status === "dialing") {
+      await ctx.db.patch(row._id, { status: "bridging", updatedAt: Date.now(), callSid: args.callSid ?? row.callSid });
+    } else if (args.callSid && !row.callSid) {
+      await ctx.db.patch(row._id, { callSid: args.callSid });
+    }
+    return { ok: true as const, claimId: row._id, bridge: row.status !== "live" };
   },
 });
 
 export const bindPhoneCall = mutation({
-  args: { secret: v.string(), meetingId: v.string(), xaiCallId: v.string() },
+  args: { secret: v.string(), meetingId: v.string(), xaiCallId: v.string(), claimId: v.optional(v.string()) },
   handler: async (ctx, args) => {
     guard(args.secret);
-    const id = ctx.db.normalizeId("meetings", args.meetingId);
-    const meeting = id ? await ctx.db.get(id) : null;
-    const row = await latestOutbound(ctx, args.meetingId);
-    if (!meeting || !row || (row.status !== "dialing" && row.status !== "bridging")) return { ok: false as const, reason: "missing" as const };
-    const now = Date.now();
+    const resolved = await resolveOutboundCallback(ctx, args);
+    if (!resolved.ok) return resolved;
+    const { row, meeting } = resolved;
+    if (row.status === "failed" || row.status === "ended") return callbackFailure("terminal");
+    if (row.status === "live") {
+      return row.xaiCallId === args.xaiCallId
+        ? { ok: true as const, claimId: row._id, duplicate: true as const }
+        : callbackFailure("state");
+    }
     await ctx.db.patch(meeting._id, { phoneCallId: args.xaiCallId });
-    await ctx.db.patch(row._id, { status: "live", xaiCallId: args.xaiCallId, updatedAt: now });
-    return { ok: true as const, name: meeting.name, topic: meeting.topic };
+    await ctx.db.patch(row._id, { status: "live", xaiCallId: args.xaiCallId, updatedAt: Date.now() });
+    return { ok: true as const, claimId: row._id, duplicate: false as const, name: meeting.name, topic: meeting.topic };
   },
 });

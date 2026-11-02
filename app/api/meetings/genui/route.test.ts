@@ -436,3 +436,167 @@ describe("POST /api/meetings/genui", () => {
     expect(JSON.stringify(body)).not.toContain("$500");
   });
 });
+
+describe("C18 bounded GenUI input", () => {
+  const limit = 256 * 1024;
+  const encoder = new TextEncoder();
+
+  function streamed(chunks: Uint8Array[], headers: Record<string, string> = {}) {
+    let sent = 0;
+    const cancelled = vi.fn();
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        const chunk = chunks[sent++];
+        if (chunk) controller.enqueue(chunk);
+        else controller.close();
+      },
+      cancel: cancelled,
+    }, { highWaterMark: 0 });
+    const req = new Request("https://www.spectrumweb.co/api/meetings/genui", {
+      method: "POST", headers, body, duplex: "half",
+    } as RequestInit);
+    return { req, cancelled };
+  }
+
+  it.each([undefined, "text/plain", "multipart/form-data; boundary=not-json"])(
+    "accepts exactly 256 KiB of native JSON regardless of content-type %s",
+    async (contentType) => {
+      call.mockResolvedValue({ planId: "video-intake", shapeChoice: "a" });
+      const scene = modelSceneFor("video-intake");
+      refine.mockResolvedValue(scene);
+      // Native JSON consumes a split BOM and decodes escaped token units.
+      const json = `\uFEFF{"token":"\\u0061${"a".repeat(31)}"}`;
+      const bytes = encoder.encode(json + " ".repeat(limit - encoder.encode(json).byteLength));
+      expect(bytes.byteLength).toBe(limit);
+      const { req } = streamed(
+        [bytes.subarray(0, 1), bytes.subarray(1, 2), bytes.subarray(2, 64), bytes.subarray(64)],
+        contentType ? { "content-type": contentType } : {},
+      );
+      const res = await POST(req);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual(scene);
+      expect(call).toHaveBeenCalledWith("query", "draft:publicCard", { token: TOKEN });
+      expect(refine).toHaveBeenCalledTimes(1);
+      expect(genuiSceneCacheSizesForTest()).toEqual({ lastCall: 1, scenes: 1, inFlight: 0 });
+    },
+  );
+
+  it("retains native UTF-8 replacement semantics for a valid token with malformed line bytes", async () => {
+    const prefix = encoder.encode(`{"token":"${TOKEN}","lines":[{"who":"visitor","text":"`);
+    const { req } = streamed([prefix, Uint8Array.of(0xff), encoder.encode('"}]}')]);
+    call.mockResolvedValue(null);
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(buildCallScene({ planId: null }));
+    expect(call).toHaveBeenCalledWith("query", "draft:publicCard", { token: TOKEN });
+    expect(refine).not.toHaveBeenCalled();
+    expect(genuiSceneCacheSizesForTest()).toEqual({ lastCall: 0, scenes: 0, inFlight: 0 });
+  });
+
+  it.each(["single chunk", "chunked", "understated length", "invalid length"])(
+    "refuses 256 KiB plus one actual byte before card, cache or model work: %s",
+    async (delivery) => {
+      const json = JSON.stringify({ token: TOKEN, planId: "video-intake" });
+      const bytes = encoder.encode(json + " ".repeat(limit + 1 - encoder.encode(json).byteLength));
+      expect(bytes.byteLength).toBe(limit + 1);
+      const headers: Record<string, string> = {};
+      if (delivery === "understated length") headers["content-length"] = "1";
+      if (delivery === "invalid length") headers["content-length"] = "not-a-number";
+      const chunks = delivery === "single chunk" ? [bytes] : [bytes.subarray(0, limit), bytes.subarray(limit)];
+      const { req, cancelled } = streamed(chunks, headers);
+      const res = await POST(req);
+      expect(res.status).toBe(413);
+      expect(await res.json()).toEqual({ ok: false, reason: "too_large" });
+      expect(call).not.toHaveBeenCalled();
+      expect(refine).not.toHaveBeenCalled();
+      expect(genuiSceneCacheSizesForTest()).toEqual({ lastCall: 0, scenes: 0, inFlight: 0 });
+      expect(cancelled).toHaveBeenCalledTimes(1);
+      expect(req.body?.locked).toBe(false);
+    },
+  );
+
+  it("counts UTF-8 bytes rather than string units before accepting a token", async () => {
+    const json = JSON.stringify({ token: TOKEN, lines: [{ who: "visitor", text: "€".repeat(90000) }] });
+    expect(json.length).toBeLessThan(limit);
+    expect(encoder.encode(json).byteLength).toBeGreaterThan(limit);
+    const { req } = streamed([encoder.encode(json)]);
+    const res = await POST(req);
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ ok: false, reason: "too_large" });
+    expect(call).not.toHaveBeenCalled();
+    expect(refine).not.toHaveBeenCalled();
+    expect(genuiSceneCacheSizesForTest()).toEqual({ lastCall: 0, scenes: 0, inFlight: 0 });
+  });
+
+  it.each(["", "{", "null", "[]", "42", "true", JSON.stringify(TOKEN), '{"token":32}', '{"token":{}}'])(
+    "keeps the token 400 boundary for malformed or nonrecord input %s",
+    async (json) => {
+      const { req } = streamed([encoder.encode(json)]);
+      const res = await POST(req);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ ok: false, reason: "token" });
+      expect(call).not.toHaveBeenCalled();
+      expect(refine).not.toHaveBeenCalled();
+      expect(genuiSceneCacheSizesForTest()).toEqual({ lastCall: 0, scenes: 0, inFlight: 0 });
+    },
+  );
+
+  it("keeps a transport failure on the token 400 path without scene work", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      pull() { throw new Error("disconnected"); },
+    }, { highWaterMark: 0 });
+    const req = new Request("https://www.spectrumweb.co/api/meetings/genui", {
+      method: "POST", body, duplex: "half",
+    } as RequestInit);
+    const res = await POST(req);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ ok: false, reason: "token" });
+    expect(call).not.toHaveBeenCalled();
+    expect(refine).not.toHaveBeenCalled();
+    expect(genuiSceneCacheSizesForTest()).toEqual({ lastCall: 0, scenes: 0, inFlight: 0 });
+  });
+
+  it("fits eight 4000-unit escaped and multibyte lines without reflecting their content", async () => {
+    const text = "\u0000".repeat(3994) + "é€😀\\\"";
+    expect(text.length).toBe(4000);
+    const lines = Array.from({ length: 8 }, (_, index) => ({
+      who: index % 2 ? "ming" : "visitor",
+      text,
+    }));
+    const bytes = encoder.encode(JSON.stringify({ token: TOKEN, lines }));
+    expect(bytes.byteLength).toBeGreaterThan(192000);
+    expect(bytes.byteLength).toBeLessThan(limit);
+    // Split the first multibyte character between reads, not just ASCII padding.
+    const split = bytes.indexOf(0xc3) + 1;
+    const { req } = streamed([bytes.subarray(0, split), bytes.subarray(split)]);
+    call.mockResolvedValue({ planId: "video-intake", shapeChoice: "a" });
+    const scene = modelSceneFor("video-intake");
+    refine.mockResolvedValue(scene);
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const result = await res.json();
+    expect(result).toEqual(scene);
+    expect(JSON.stringify(result)).not.toContain("é€😀");
+    expect(refine).toHaveBeenCalledTimes(1);
+    expect(genuiSceneCacheSizesForTest()).toEqual({ lastCall: 1, scenes: 1, inFlight: 0 });
+  });
+
+  it("leaves a cached scene and its throttle untouched when a later body is oversized", async () => {
+    call.mockResolvedValue({ planId: "video-intake", shapeChoice: "a" });
+    const scene = modelSceneFor("video-intake");
+    refine.mockResolvedValue(scene);
+    expect(await (await POST(request({ token: TOKEN }))).json()).toEqual(scene);
+    call.mockClear();
+    refine.mockClear();
+    const json = JSON.stringify({ token: TOKEN });
+    const { req } = streamed([encoder.encode(json + " ".repeat(limit + 1 - json.length))]);
+    const res = await POST(req);
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ ok: false, reason: "too_large" });
+    expect(call).not.toHaveBeenCalled();
+    expect(refine).not.toHaveBeenCalled();
+    expect(genuiSceneCacheSizesForTest()).toEqual({ lastCall: 1, scenes: 1, inFlight: 0 });
+    expect(await (await POST(request({ token: TOKEN }))).json()).toEqual(scene);
+    expect(refine).not.toHaveBeenCalled();
+  });
+});

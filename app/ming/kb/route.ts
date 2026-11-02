@@ -1,8 +1,8 @@
 import { KB_HEADERS, listDocuments } from "@/lib/ming-kb";
-import { origin } from "@/lib/http";
+import { canonicalOrigin } from "@/lib/http";
 
-export async function GET(request: Request) {
-  const base = origin(request);
+export async function GET() {
+  const base = canonicalOrigin();
   const documents = (await listDocuments()).map(({ slug, title }) => ({
     slug,
     title,

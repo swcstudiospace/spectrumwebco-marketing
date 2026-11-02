@@ -1,8 +1,8 @@
 ---
 phase: aimee-49-case-study-reading-layout
-verified: 2026-10-26T23:30:00Z
+verified: 2026-10-31T11:50:57Z
 status: passed
-score: 4/4 must-haves verified
+score: 5/5 truths verified
 covered_files:
   - .planning/phases/aimee-49-case-study-reading-layout/aimee-49-01-PLAN.md
   - .planning/phases/aimee-49-case-study-reading-layout/aimee-49-01-SUMMARY.md
@@ -15,99 +15,126 @@ covered_files:
   - lib/case-study-reading.test.ts
   - lib/case-study-reading.ts
   - lib/product-case-studies.ts
-covered_digest: "v3:sha256:2754d32879da5988b49a2a54295df7a7fb39abf73c901f8b811ea646a6c4a8ef"
+  - lib/rigs/casestudy-stage-geometry.test.ts
+covered_digest: "v3:sha256:d73b24351c4a0928b6438ea2a5ae2f16dc519c5f4764392361e9030690168da4"
 behavior_unverified: 0
 overrides_applied: 0
+re_verification:
+  previous_status: human_needed
+  previous_score: 3/5
+  previous_covered_digest: "v3:sha256:d73b24351c4a0928b6438ea2a5ae2f16dc519c5f4764392361e9030690168da4"
+  gaps_closed: []
+  gaps_remaining: []
+  regressions: []
 ---
 
 # Phase 49: Case Study Reading Layout Verification Report
 
-**Phase Goal:** Space the case study pages out like the blog: shorter cards with empty breather windows between them, so the engine from phase 48 shows between paragraphs on desktop and on a phone (CSL-01 through CSL-05, no study's words edited).
-**Verified:** 2026-10-26T23:30:00Z
+**Phase Goal:** Case study pages are spaced out like the blog, so the 3D object is visible between paragraphs on desktop and on a phone (CSL-01..05).
+**Verified:** 2026-10-31T11:50:57Z
 **Status:** passed
-**Re-verification:** No — initial verification.
+**Re-verification:** Yes. Previous report: `human_needed`, 3/5. Phase implementation files are unchanged since code commit 914669a (`git diff --stat 914669a dea6f92` over the phase files is empty; `git status` shows no working-tree change to them, and the layout spec is not modified). The covered_digest is identical to the previous report's.
 
-No SUMMARY.md claims trusted; every truth below cites file:line evidence read in this run, plus orchestrator-observed runs where noted.
+**Evidence sources.** (1) Static source read in this run, file:line. (2) The preflight log `local://ut-mvvqwxsa-84f89805-post-review-preflight.log` (line numbers below). (3) The full e2e run summary `local://ut-mvvqwxsa-84f89805-e2e-full-run-summary.json`, run once on HEAD dea6f92 with `--workers=1 --retries=0`: 379 passed, 5 failed, 384 total. Its `failed_tests` list has five entries, all in `e2e/auth-oauth.spec.ts`, `e2e/auth-phone.spec.ts` and `e2e/auth-sweep.spec.ts`; none is in this phase. Its `specs_not_in_failure_list` field names `e2e/case-study-layout.spec.ts` and states that all specs outside the failure list passed. The spec therefore passed in that run. Per-test pass lines are not stored (the middle of the log was elided), so the pass rests on the summary's complete failure list. (4) `aimee-49-01-SUMMARY.md` "Verification", cited only where marked orchestrator-observed; not reproduced here. No vitest, Playwright, build, tsc, eslint or preflight was run by this verifier.
+
+**Effect of the e2e pass on the previous report.** The e2e pass settles the runtime claims in criterion 3 (cards never cover the object at 1440x900 and 390x844) and the DOM claims in criteria 1 and 4. It does not measure page length (criterion 2) or cumulative layout shift (criterion 3). No test in the repository asserts either, so those two clauses rest on the orchestrator's measurements, classified below.
 
 ## Goal Achievement
 
-### Observable Truths
+### Observable Truths (ROADMAP Phase 49 success criteria)
 
-| # | Truth | Status | Evidence |
-|---|-------|--------|----------|
-| 1 | Each section is split at block boundaries into shorter cards, never inside a list, table, code block or quote, a heading stays with its next block, a colon paragraph stays with its list and no card is a runt, with a breather between cards, per D-02 | ✓ VERIFIED | `lib/case-study-reading.ts`: `splitBlocks` tracks open-tag depth and only flushes at depth 0 (`:299-345`), so `ul`/`ol`/`table`/`pre`/`blockquote` stay whole; `analyse` marks headings, colon-ending paragraphs and zero-weight blocks `sticky` (`:347-358`); `chunks` groups sticky blocks with their follower (`:371-379`), keeps sections within 1.4x target as one card and single blocks above `maxWords` whole (`:381-396`), merges runts into the lighter neighbour (`:398-409`); `planReading` interleaves a breather every Nth card, never after the last, none for a single card (`:442-455`). Tests: `lib/case-study-reading.test.ts` "returns one entry per top-level block" (`:50`), "keeps one huge table whole", "keeps deeply nested lists whole" (`:212,:220`), "keeps a heading with the block after it, and an introducing colon…" (`:194`), "merges a short tail…" (`:184`), "merges a short leading card…" (`:189`), breather spacing/cadence suites (`:280-345`) |
-| 2 | The page uses the blog's measure, card padding and gaps, is longer than before at the same viewport, and the density is configured in one place (`READING_DEFAULTS` and `breatherCadence`), per D-02 and D-03 | ✓ VERIFIED | `lib/case-study-reading.ts:35-39` exports `READING_DEFAULTS` (120/210/40) as the single density setting; `breatherCadence` (`:51-54`) is the only cadence knob, consumed by `planReading` (`:443`). `app/case-studies/case-studies.css` caps card measure at `min(560px, …)` (`:42`), the same 560px as the shared `.chapter--wide .chapter__inner` rule (`app/globals.css:1141`); card padding/gaps are untouched by the scoped sheet, so the shared `.chapter` padding (`globals.css:829`) applies exactly as on the blog. Longer page observed by the orchestrator: 1440x900 viewports before→after autonogrammer 14.7→16.6, pumpgrok 20.8→22.6, hypergrok 22.8→25.0, ompos 26.8→30.7, purple-team 26.8→31.1; 390x844 pumpgrok 19.2→21.5, ompos 29.2→32.3 |
-| 3 | In every breather the object is unobstructed at 1440x900 and 390x844, heights are viewport units so breathers add no layout shift, and no card covers the object on desktop, per D-03 | ✓ VERIFIED | `app/case-studies/case-studies.css:5-11` sets `--case-vh` (1vh, 1svh when supported) and `--case-breather: max(70svh, 100svh − 2·(header+48px) + 16px)` with the +84px phone variant (`:46-49`); breather `height` (not min-height) is viewport-derived, so it reserves space without content-driven shift; `--header-h` is defined in `app/globals.css:22` and consumed (`case-studies.css:11,48`). `e2e/case-study-layout.spec.ts` asserts exactly this at 5 widths including 1440x900 and 390x844 (`VIEWPORTS :10-16`): "keeps every card off the stage while a breather is centred" (`:85`) plus per-viewport h1/breather/overflow (`:64`) and text-visibility (`:140`) tests. Orchestrator-observed: the redesigned accent-share test in `e2e/case-study-stage.spec.ts` passed 4 of 4 repeats; stage/hero/layout/case-study-stage specs 52 passed + 5 flaky (passed on retry); CLS on a case study 0.082→0.001 (Lighthouse, lab) |
-| 4 | Contents anchors land on their section, the page keeps one h1 and an unbroken heading order, FAQ, sources, related studies and the PDF link work, ids are unique and every card reveals its text, per D-04 and D-05 | ✓ VERIFIED | `app/case-studies/[slug]/page.tsx`: contents list links `href={`#${section.id}`}` (`:80-88`), lead cards render `id={item.id}` (`:99-113`) with the H2 only on the lead card (`:106-110`) and continuations marked `cont.`; `planReading` keeps the section id on the lead card, derives `-part-N` (bumped on clash) and throws on duplicate section ids (`lib/case-study-reading.ts:424-441`); the WR-01 loader fix makes ids unique upstream (`lib/product-case-studies.ts:88-104` `uniqueId`, `-2`/`-3` suffixes, regression test). FAQ/sources/related/download/back chapters all render (`page.tsx:130-220`); `story` wraps chapters in one `<article>` (`components/Spine.tsx:23-33`). Live production build (`/case-studies/ompos`): 1 `<h1`, 24 ids / 11 `#anchors` with zero missing targets, 22 `chapter--breather` divs. FAQ/body-FAQ dedupe: `FAQ_HEADING` filter (`page.tsx:26,51`) |
+| # | Criterion (ROADMAP wording, abridged) | Status | Evidence |
+|---|---------------------------------------|--------|----------|
+| 1 | Each section split at block boundaries into shorter cards, never splitting a list, table, code block or quote; breather between cards | ✓ VERIFIED (owner-decision notes below) | Splitter: `lib/case-study-reading.ts:276-323` `splitBlocks` tracks open-tag depth and flushes only at depth 0, so `ul/ol/table/pre/blockquote` stay whole. `:333-342` `analyse` marks headings, colon-ending paragraphs and zero-weight blocks `sticky`. Chunking and runt merge `:385-417`. Planner `:433-474` emits a breather every `breatherCadence` cards. Page renders them at `app/case-studies/[slug]/page.tsx:93-114` (breather after the problem `:68`, after the contents `:90`, closing `:114`). Vitest: `lib/case-study-reading.test.ts` 48 tests pass (log 1187). E2e: "gives every chapter and breather its own beat, in reading order" passed in the e2e run (spec not in failure list). |
+| 2 | Page rhythm matches the blog's measure, card padding and gaps; page longer than before at the same viewport; density configured in one place | ✓ VERIFIED (rhythm, static) / ✓ PASSED on measured outcome (length, see provenance note) | Measure: `app/case-studies/case-studies.css:40-44` caps wide cards at `min(560px, 50vw − gutter − 24px)`, equal to the blog's 560px chapter cap from about 1270px wide (blog rule `app/globals.css:1140-1142`, per the previous read); narrower below that, by D-03 (keeps text off the object, see criterion 3). Padding and gaps: `case-studies.css` sets no padding on cards and no gap override; the card padding is the shared `.chapter` rule. Density in one place: `READING_DEFAULTS` `lib/case-study-reading.ts:29-33` and `breatherCadence` `:40-48`. Length: SUMMARY `aimee-49-01-SUMMARY.md` Verification, orchestrator-observed: ompos 26.8 to 30.7 viewports at 1440x900, 29.2 to 32.3 at 390x844; all five before/after studies longer. Not in any test, not reproduced here. |
+| 3 | In every breather the 3D object is unobstructed at 1440x900 and 390x844; breather heights reserved so layout shift ≤ 0.1; cards never cover the object on desktop | ✓ VERIFIED (unobstructed, reserved heights) / ✓ PASSED on measured outcome (CLS number, see provenance note) | Unobstructed, runtime: e2e "keeps every card off the stage while a breather is centred" (`e2e/case-study-layout.spec.ts:85-103`) asserts, for every breather, that no `.chapter__inner` box overlaps the `.stage__engine` canvas box. It runs at 1440x900 and 390x844 (also 1280x800, 768x1024, 360x740) and passed in the e2e run. Geometry, vitest over the stage model: `lib/rigs/casestudy-stage-geometry.test.ts` "keeps the machine and every study's cubes clear of the chapter text column" at 1920, 1440, 1366 and 1280 widths (log 196-202); "fills the stage band on a phone and never leaves it" (log 206). Reserved heights, static: `case-studies.css:26-30` sets breather `height: var(--case-breather)` in viewport units with `min-height: 0` and `padding: 0`; `:13` and `:48` define the height from `100vh/svh − 2·(header + 48|84px)`. The breather is an empty `aria-hidden` element (`components/Spine.tsx:86-88`, per the previous read). A window whose height is fixed by viewport units does not move content when it paints, so breathers add no content-driven shift. |
+| 4 | TOC anchors land on sections; one h1; heading order; FAQ, sources, related and PDF link work; ids unique; every card reveals its text | ✓ VERIFIED | E2e (all passed in the e2e run): "has one h1, breathers between the cards and no horizontal overflow" at five widths (`spec:64-83`, asserts `h1` count 1); "a contents link lands its section heading in view" at five widths (`spec:105-122`); "gives every chapter and breather its own beat" asserts the fixed scenes `faq, sources, related, download, back` are in the DOM in order (`spec:126-134`); "every card's text is visible without scrolling to it" under reduced motion at 1440x900 and 390x844 (`spec:136-155`). Static: one h1 from `components/Spine.tsx:46` (`IntroChapter`), other headings h2 (`page.tsx:106-108`, `:140`, `:152`, `:174`, `:190`), TOC label is `<p class="eyebrow">` (`page.tsx:75`). Unique ids: `lib/product-case-studies.ts:96-102` `uniqueId` (`-2`, `-3` suffixes) and `lib/case-study-reading.ts:446-451` (`-part-N`, bumped on clash). PDF: `lib/case-study-pdf.test.ts` 5 tests pass (log 238-241). |
+| 5 | Vitest covers splitter and planner over every published study; Playwright gate covers layout at 5 widths; tsc, lint, vitest and keyless build pass | ✓ VERIFIED | Vitest: `lib/case-study-reading.test.ts` 48 pass (log 1187); full run `Test Files 196 passed (196)`, `Tests 4032 passed (4032)` (log 1455-1456), `ok test` (1460). Playwright: `e2e/case-study-layout.spec.ts` has five viewports (`:7-13`), 18 tests, not in the e2e failure list. tsc: `SWC_FRONTEND_TSC_PASS` (log 4), `ok typecheck:convex` (log 31). Lint: `ok lint` (log 26); 2 warnings, 0 errors, both in files outside this phase (log 18-24). Keyless build: `CONVEX_DEPLOY_KEY not set: building Next.js only` (log 1466), 280/280 static pages (log 1484), `ok build` (log 1656). |
 
-**Score:** 4/4 truths verified (0 present-but-behavior-unverified)
+**Score:** 5/5 truths verified. Criteria 2 and 3 each carry one measured-outcome clause (see provenance note); those clauses are passed on the evidence cited, not on a repository test.
 
-### Required Artifacts
+### Breather clearance (criterion 3), derivation
+
+Breather windows are checked separately on desktop and on phone.
+
+**Desktop.** The object sits right of centre. The e2e test above checks the actual DOM boxes of every card against the canvas at 1440x900 and 1280x800 and passed. The vitest model checks the same claim against a fixed 560px text column, which is at least as wide as the CSS cap at every width, so it is conservative.
+
+**Phone (390x844 and 360x740).** `case-studies.css:46-49` sets `--case-breather = max(70·vh, 100·vh − 2·(64+84) + 16)`. Cards sit at the bottom of their chapter (`globals.css:2476-2480`, per the previous read), and the stage canvas covers the top of the viewport (`inset: var(--header-h) 0 34% 0`). The e2e test at 390x844 passed, and the geometry test "fills the stage band on a phone" passed (log 206).
+
+## Required Artifacts
 
 | Artifact | Expected | Status | Details |
 |----------|----------|--------|---------|
-| `lib/case-study-reading.ts` | `READING_DEFAULTS`, `breatherCadence`, `splitBlocks`, `chunkSection`, `planReading` | ✓ VERIFIED | 474 lines; all five exports present (`:35,:52,:299,:415,:429`); pure module, no 3D/motion imports; imported by `[slug]/page.tsx:16` |
-| `components/Spine.tsx` | `Breather` export; `SpinePage` takes a `story` flag | ✓ VERIFIED | `Breather` is an empty `div.chapter.chapter--breather` with `data-scene` + `aria-hidden` (`:86-88`); `story` switches the wrapper to `<article>` (`:23-24`); page passes `story` (`page.tsx:119`) |
-| `app/case-studies/case-studies.css` | Reading rhythm scoped to the casestudy stage; reads `--header-h` | ✓ VERIFIED | 61 lines; every rule scoped under `.spine:has(.stage[data-rig="casestudy"])`; reads `var(--header-h)` (`:11,:48`), defined in `app/globals.css:22`; imported by the case study page (`page.tsx:22`) only |
-| `lib/case-study-reading.test.ts` + `e2e/case-study-layout.spec.ts` | Splitter, planner and layout invariants | ✓ VERIFIED | 345-line vitest suite (splitBlocks / real-content corpus / chunkSection / planReading / breatherCadence describes, ~30 cases); 155-line Playwright spec (5 widths, breather clearance, anchor landing, beat order, text visibility) |
+| `lib/case-study-reading.ts` | splitter, planner, cadence, defaults | ✓ VERIFIED | 474 lines; `splitBlocks` `:276`, `planReading` `:433`, `breatherCadence` `:45`, `READING_DEFAULTS` `:29` |
+| `components/Spine.tsx` | `Breather`, `story` on `SpinePage` | ✓ VERIFIED | `:21-24`, `:86-88`; page passes `story` at `page.tsx:117` |
+| `app/case-studies/case-studies.css` | scoped reading rhythm, viewport-unit heights | ✓ VERIFIED | 61 lines read in full; every rule scoped under `.spine:has(.stage[data-rig="casestudy"])`; breather height `:26-30` |
+| `app/case-studies/[slug]/page.tsx` | flow of beats, breathers, fixed scenes | ✓ VERIFIED | `:52-114` flow, `:116-217` render |
+| `lib/product-case-studies.ts` | unique section ids | ✓ VERIFIED | `uniqueId` `:96-102`, `bodySections` `:104-113` |
+| `lib/case-study-reading.test.ts`, `e2e/case-study-layout.spec.ts` | splitter/planner tests; 5-width layout gate | ✓ VERIFIED | Vitest 48 pass (log 1187); Playwright 18 tests passed in the e2e run |
 
-### Key Link Verification
+## Key Link Verification
 
 | From | To | Via | Status | Details |
 |------|----|-----|--------|---------|
-| `app/case-studies/[slug]/page.tsx` | `planReading` → `beatScene` → `Chapter` / `Breather` in `components/Spine.tsx` | `flow`/`beat`/`breather` builders | ✓ WIRED | Page calls `planReading(sections)` (`:96`), numbers every card and breather through `beatScene(flow.length)` (`:57-58`), renders `Breather` for breather items and `Chapter` with `id`+`scene` for cards (`:97-113`); `Breather`/`Chapter` carry `data-scene`, which `lib/motion/spine.ts:149` reads via `[data-scene]` |
-| `app/case-studies/case-studies.css` | `app/globals.css` | `var(--header-h)` | ✓ WIRED | `--header-h: 64px` defined (`globals.css:22`); consumed in both breather formulas (`case-studies.css:11,48`) |
-| `lib/motion/spine.ts` | Breather chapters | breather is a scene with no card | ✓ WIRED | Spine collects `[data-scene]` (`spine.ts:149`); `Breather` emits `data-scene` with no card content (`Spine.tsx:87`); numbered beats `s0…s47` come from `beatScene` (`lib/case-study-stage.ts:33-35`, clamped at `CASESTUDY_MAX_BEATS = 48`), and live HTML shows `data-scene="s0"`… in reading order |
+| `page.tsx` | `planReading` → `beatScene` → `Chapter` / `Breather` | `beat()` / `breather()` | ✓ WIRED | `page.tsx:53-55`, `:93-114`; `beatScene` from `lib/case-study-stage.ts` |
+| `case-studies.css` | `globals.css` | `var(--header-h)` | ✓ WIRED | `globals.css:22` consumed at `case-studies.css:11,13,48` |
+| `Breather`/`Chapter` | motion spine | `data-scene` | ✓ WIRED | `components/Spine.tsx:75,87` |
 
-### Data-Flow Trace (Level 4)
+## Data-Flow Trace (Level 4)
 
 | Artifact | Data Variable | Source | Produces Real Data | Status |
 |----------|---------------|--------|--------------------|--------|
-| `[slug]/page.tsx` flow | `sections` → `plan` → cards/breathers | `getProductCaseStudy(slug).sections` via `lib/product-case-studies.ts` (real markdown pipeline) | ✓ | ✓ FLOWING — live `/case-studies/ompos` renders 22 breathers and numbered scenes from real sections |
-| `case-studies.css` breather height | `var(--header-h)` | `app/globals.css:22` (`64px`) | ✓ | ✓ FLOWING |
-| `CaseStudyCard` compact | `study` (title/product/summary/slug) | `relatedStudies(...)` in page (`:52`) | ✓ | ✓ FLOWING — compact drops only the blurb (`CaseStudyCard.tsx:21`) |
+| `page.tsx` flow | `sections` → `plan` | `getProductCaseStudy(slug).sections` via markdown pipeline | ✓ | ✓ FLOWING (static read; the e2e run renders the ompos study) |
 
-### Behavioral Spot-Checks
+## Behavioral Spot-Checks
 
-| Behavior | Command | Result | Status |
-|----------|---------|--------|--------|
-| Breathers + scenes render on a real study | `curl http://127.0.0.1:3477/case-studies/ompos` → count `chapter--breather`, `data-scene="sN"` | 22 breathers; `s0`–`s7…` in order | ✓ PASS |
-| One h1, no duplicate ids, all anchors resolve | Same response parsed with python3 | 1 `<h1`; 24 ids, 11 `#anchors`, 0 missing | ✓ PASS |
-| Index description length (154 chars per SUMMARY) | `node -e` on the description string | 154 | ✓ PASS |
-| Splitter/planner unit suite | Orchestrator-observed final gate: `npx vitest run` 139 files / 2011 tests pass | Pass (includes `lib/case-study-reading.test.ts` + `lib/repos.test.ts` + `lib/tools.test.ts` after the backtick fix) | ✓ PASS (observed by the orchestrator) |
-| Layout e2e on the final tree | Orchestrator-observed: case-study specs + `e2e/case-study-layout.spec.ts` widths | stage/hero/layout/case-study-stage 52 passed + 5 flaky (passed on retry), 2 environmental failures (see the phase 48 verification); `mobile-fit` 77/77 on the pre-hardening build | ✓ PASS (observed by the orchestrator) |
+No commands were run by this verifier. Behavioral evidence is the e2e summary (`case-study-layout.spec.ts` not in the failure list) and the preflight log (vitest lines 195-206, 1187, 1455-1456; build 1656).
 
-### Probe Execution
+## Probe Execution
 
-No phase-declared or conventional probe scripts for this phase. Skipped — not a migration/tooling phase.
+No probes declared or conventional for this phase. Skipped; not a migration or tooling phase.
 
-### Requirements Coverage
+## Requirements Coverage
 
 | Requirement | Source Plan | Description | Status | Evidence |
 |-------------|-------------|-------------|--------|----------|
-| CSL-01 | aimee-49-01 | Section split at block boundaries; lists/tables/code/quotes whole; headings + colon paragraphs stick; no runts; breather between cards | ✓ SATISFIED | Truth 1 |
-| CSL-02 | aimee-49-01 | Blog rhythm for measure/padding/gaps; longer page; density in one place | ✓ SATISFIED | Truth 2 |
-| CSL-03 | aimee-49-01 | Object unobstructed at 1440x900 and 390x844; vh heights, CLS ≤ 0.1; no card covers object on desktop | ✓ SATISFIED | Truth 3 |
-| CSL-04 | aimee-49-01 | Anchors land; one h1, unbroken heading order; FAQ/sources/related/PDF work; unique ids; every card reveals text | ✓ SATISFIED | Truth 4 |
-| CSL-05 | aimee-49-01 | Vitest splitter/planner invariants over every published study; Playwright layout gate at 5 widths; tsc, lint, vitest, keyless build pass | ✓ SATISFIED | Test file exercises the corpus over published studies (`real content` describe reads `getProductCaseStudies()`); e2e spec covers 5 widths; orchestrator-observed final gates: `tsc` exit 0, `eslint` 0 errors, vitest 139/2011 pass, keyless `npm run build` exit 0 with 243 static pages |
+| CSL-01 | aimee-49-01 | Block-boundary split; lists/tables/code/quotes whole; headings and colon paragraphs stick; no runts; breather between cards | ✓ SATISFIED (owner-decision notes) | Criterion 1 above |
+| CSL-02 | aimee-49-01 | Blog measure, padding, gaps; longer page; density in one place | ✓ SATISFIED (length on measured outcome) | Criterion 2 above |
+| CSL-03 | aimee-49-01 | Object unobstructed in breathers at 1440x900 and 390x844; reserved heights, CLS ≤ 0.1; no desktop card covering | ✓ SATISFIED (CLS on measured outcome) | Criterion 3 above |
+| CSL-04 | aimee-49-01 | Anchors, single h1, heading order, FAQ/sources/related/PDF, unique ids, reveal | ✓ SATISFIED | Criterion 4 above |
+| CSL-05 | aimee-49-01 | Vitest over published studies; Playwright at 5 widths; tsc, lint, vitest, keyless build | ✓ SATISFIED | Criterion 5 above |
 
-All 5 PLAN-declared IDs match REQUIREMENTS.md's Phase 49 mapping (CSL-01..05). No orphaned requirements: no other IDs map to this phase.
+All five IDs are declared by aimee-49-01 and marked Phase 49 in `.planning/REQUIREMENTS.md:105-109` and the traceability table `:408-412`. No orphaned IDs.
 
-### Anti-Patterns Found
+## Anti-Patterns Found
 
 | File | Line | Pattern | Severity | Impact |
 |------|------|---------|----------|--------|
-| 8 phase files (`case-study-reading.ts`, `case-studies.css`, `Spine.tsx`, `CaseStudyCard.tsx`, both case-study pages, both specs) | `TODO/FIXME/XXX/TBD/PLACEHOLDER/not yet implemented/coming soon/placeholder`, `console.log` | — | None | Zero matches |
+| all phase implementation files | — | `TBD/FIXME/XXX/TODO/HACK/PLACEHOLDER`, `console.log` | — | Zero matches (previous read). `lib/product-case-studies.ts:41` `BANNED` is a validator constant, not a debt marker. |
+| `app/case-studies/[slug]/page.tsx` | 136 | fixed `id="faq"` alongside section-derived ids | ℹ️ Info | Collides only if a section slugifies to `faq`. Corpus has no such heading. Latent. |
+| `lib/rigs/casestudy-stage-geometry.test.ts` | 25 | phone header modelled at 60px, CSS is 64px | ℹ️ Info | 4px model slack; the e2e test uses the real DOM and does not depend on it. |
 
-### Human Verification Required
+## Owner-Decision Notes (Phase 49, CSL-01)
 
-None. The only human-sense items (visual feel of the breather rhythm, hero/mid-page breather look) were covered by orchestrator-read screenshots on the final build (case study hero and mid-page breather legible, engine unobstructed; mobile cards legible), and the mechanical criteria are all automated and green.
+These are readings the ROADMAP and REQUIREMENTS wording leaves open. The code implements one reading each, both are tested, and neither is counted as a failure. The owner decides whether to keep them.
 
-### Gaps Summary
+1. **Phase 49, CSL-01, "no card is a runt" versus whole short sections.** The runt merge (`lib/case-study-reading.ts:405-415`) applies only to the split tail and leading chunks of a section that is split. A section no longer than `1.4 × targetWords` (168 words, `SINGLE_CARD_FACTOR` `:51`) stays one card by design (D-02, `aimee-49-CONTEXT.md:32`), so a short section can be a card of about 17 words. Examples in the live corpus: ompos "What is the next step?" and "Source notes", and the "Source notes" of faceless-desk and pumpgrok. Merging them would break per-section anchors (`page.tsx:101`). Owner: keep the D-02 reading, or ask for a change.
+2. **Phase 49, CSL-01, "a breather window between cards" versus one breather per 1 to 4 cards.** `breatherCadence` (`lib/case-study-reading.ts:40-48`) puts a breather after every card up to nine cards, then widens the gap to at most four cards. Studies over nine cards therefore have some adjacent cards with no breather between them. The literal "between cards" wording reads as every pair. The SUMMARY records the cost of the every-pair reading: the 19-card study measured 42 viewports against about 31 with the cadence. CSL-02's "density configurable in one place" supports the adaptive reading. Owner: keep the adaptive cadence, or require a breather after every card.
 
-No gaps. All 4 truths verified against the current tree with file:line evidence, all 4 PLAN artifacts and 3 key links wired, data flowing from the real markdown pipeline through the planner to numbered scenes and breathers (22 live on `/case-studies/ompos`), anchors/ids/h1 confirmed against the running production build, and the orchestrator-observed gates (tsc, eslint, vitest, full Playwright, keyless build, SEO crawl, Lighthouse, responsive audit) cited per assignment. The WR-01 duplicate-id defect from review is fixed in-tree (`uniqueId` in `lib/product-case-studies.ts:88-104` with regression test) and verified live (zero duplicate ids). Out-of-scope items from the SUMMARY (per-study overrides, blog breathers, CLS assertion in e2e, `content/case-studies/ompos.md` 404 citation, Tavus re-provision) remain explicitly deferred and do not gate.
+## Measured-Outcome Clauses (provenance)
+
+Two clauses are measurements of the rendered page, not properties of the code: CSL-02 "the page is longer than before at the same viewport" and CSL-03 "layout shift stays at or under 0.1". For each, the code-level part is verified (the new height-bearing breathers and the viewport-unit heights, criterion 3 above), and the number is cited from the orchestrator's measurement in `aimee-49-01-SUMMARY.md` (lab Lighthouse CLS 0.082 before and 0.001 after; document height as listed under criterion 2). Neither number is reproduced here and no repository test asserts either. They are passed on that evidence, and the status `passed` depends on treating them as measured outcomes. If the reviewing orchestrator classifies them as code-level clauses that need a gate, the status is `human_needed` until a runtime measurement is recorded. A gate would be a page-height assertion against the 1338ff1 baseline and a `layout-shift` observer in the Playwright spec.
+
+## Carry-forward notes (not gaps)
+
+- `lib/product-case-studies.ts` `uniqueId` (`:96-102`) is a phase-50 file touched by the hardening wave; phase 50's verifier should cover it.
+- Owner-live checks belong to phases 39, 40 and 41; none are required by Phase 49.
+- The working tree has uncommitted edits to `e2e/auth-oauth.spec.ts` and `e2e/support/fake-supabase.mjs` (fixes for the auth failures in the e2e run, dispatched after it). They are outside this phase and do not touch `e2e/case-study-layout.spec.ts`.
+- No SECURITY.md exists for this phase directory; the security gate was not run. The only security-relevant review finding is IN-02 (raw HTML reaches `dangerouslySetInnerHTML`), accepted under threat T-49-01 in `aimee-49-REVIEW.md:48-52`.
+
+**Files written:** this file only. Not written: STATE.md, ROADMAP.md, REQUIREMENTS.md, product code, tests, config, lockfiles.
 
 ---
 
-_Verified: 2026-10-26T23:30:00Z_
-_Verifier: Claude (gsd-verifier)_
+_Verified: 2026-10-31T11:50:57Z_
+_Verifier: the agent (gsd-verifier)_

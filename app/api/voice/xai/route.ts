@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { readBoundedText } from "@/lib/auth/core/body";
 import { convexCall } from "@/lib/convex/server";
 import { sendPlanLinkText, type Meeting } from "@/lib/meetings";
 import { applyPhoneTool, incomingCall, phoneSession, runPhoneSession, workflowStepsOrchestrator } from "@/lib/outbound-call";
@@ -16,8 +17,19 @@ function isMeeting(value: unknown): value is Meeting {
   return !!value && typeof value === "object" && "name" in value && "email" in value && "topic" in value;
 }
 
+type BoundCall = { ok: true; claimId: string; duplicate: false; name: string; topic: string };
+
+function isFirstBind(value: unknown): value is BoundCall {
+  return !!value && typeof value === "object" && "ok" in value && value.ok === true &&
+    "duplicate" in value && value.duplicate === false &&
+    "claimId" in value && typeof value.claimId === "string" && !!value.claimId.trim() &&
+    "name" in value && typeof value.name === "string" && "topic" in value && typeof value.topic === "string";
+}
+
 export async function POST(request: Request) {
-  const body = await request.text();
+  const bounded = await readBoundedText(request, 64 * 1024);
+  if (!bounded.ok) return Response.json({ ok: false, reason: bounded.reason }, { status: 413 });
+  const body = bounded.text;
   const verdict = verifyWebhook(body, request.headers, process.env.XAI_SIP_WEBHOOK_SECRET);
   if (verdict !== "ok") {
     console.error("outbound voice rejected", { reason: verdict });
@@ -31,20 +43,24 @@ export async function POST(request: Request) {
   }
   const incoming = incomingCall(parsed);
   if (!incoming?.meetingId) return ack();
-  let bound: { ok?: boolean; name?: string; topic?: string } | null = null;
+  let bound: unknown;
   try {
     bound = await convexCall("mutation", "voice:bindPhoneCall", {
       secret: toolSecret(),
       meetingId: incoming.meetingId,
       xaiCallId: incoming.callId,
+      ...(incoming.claimId === undefined ? {} : { claimId: incoming.claimId }),
     });
   } catch {
     console.error("outbound voice failed", { hop: "bind" });
     return ack();
   }
-  if (!bound || bound.ok !== true) return ack();
+  if (!isFirstBind(bound) || (incoming.claimId !== undefined && incoming.claimId !== bound.claimId)) return ack();
+  const { claimId, name: boundName, topic: boundTopic } = bound;
   const finish = (status: "ended" | "failed") =>
-    convexCall("mutation", "voice:finishOutbound", { secret: toolSecret(), meetingId: incoming.meetingId, status }).catch(() => undefined);
+    convexCall("mutation", "voice:finishOutbound", {
+      secret: toolSecret(), meetingId: incoming.meetingId, claimId, xaiCallId: incoming.callId, status,
+    }).catch(() => undefined);
   const bearer = await resolveVoiceBearer().catch(() => null);
   if (!bearer) {
     console.error("outbound voice failed", { hop: "config" });
@@ -72,8 +88,8 @@ export async function POST(request: Request) {
         runtimeConfig,
         meetingId: incoming.meetingId,
         callId: incoming.callId,
-        boundName: bound.name,
-        boundTopic: bound.topic,
+        boundName,
+        boundTopic,
         providerEnv: process.env,
         onExecute: async (sm, extra: unknown) => {
           // step 3/4 inside: route to inference TTS + execute , wave3
@@ -93,8 +109,8 @@ export async function POST(request: Request) {
             if (typeof e.model === "string") useModel = e.model;
           }
           if (!safeName && !safeTopic) {
-            safeName = bound.name ?? "";
-            safeTopic = bound.topic ?? "";
+            safeName = boundName;
+            safeTopic = boundTopic;
           }
           safeName = sanitizeTTSInput(safeName) as string;
           safeTopic = sanitizeTTSInput(safeTopic) as string;

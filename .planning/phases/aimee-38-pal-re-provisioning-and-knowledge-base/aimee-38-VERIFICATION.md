@@ -1,21 +1,20 @@
 ---
 phase: 38-pal-re-provisioning-and-knowledge-base
-verified: 2026-10-14T00:00:00Z
+verified: 2026-10-31T00:00:00Z
 status: human_needed
-score: 4/5 success criteria verified (criterion 5 deferred to phase 40 by design)
+score: 3/5 success criteria verified on current evidence; criterion 3 needs an operator re-run at HEAD; criterion 5 deferred to phase 40
 covered_files:
-  - .planning/phases/aimee-38-pal-re-provisioning-and-knowledge-base/aimee-38-CONTEXT.md
   - .planning/phases/aimee-38-pal-re-provisioning-and-knowledge-base/aimee-38-01-PLAN.md
-  - .planning/phases/aimee-38-pal-re-provisioning-and-knowledge-base/aimee-38-02-PLAN.md
-  - .planning/phases/aimee-38-pal-re-provisioning-and-knowledge-base/aimee-38-03-PLAN.md
   - .planning/phases/aimee-38-pal-re-provisioning-and-knowledge-base/aimee-38-01-SUMMARY.md
+  - .planning/phases/aimee-38-pal-re-provisioning-and-knowledge-base/aimee-38-02-PLAN.md
   - .planning/phases/aimee-38-pal-re-provisioning-and-knowledge-base/aimee-38-02-SUMMARY.md
+  - .planning/phases/aimee-38-pal-re-provisioning-and-knowledge-base/aimee-38-03-PLAN.md
   - .planning/phases/aimee-38-pal-re-provisioning-and-knowledge-base/aimee-38-03-SUMMARY.md
   - MEETINGS-SETUP.md
-  - scripts/tavus-pal.mjs
-  - lib/tavus-drift.ts
   - convex/room.ts
-covered_digest: "v3:sha256:eebbbf8ce5e81a99dbfc0d4c04377a3de1b61c593ab171841b6abd334b46eea3"
+  - lib/tavus-drift.ts
+  - scripts/tavus-pal.mjs
+covered_digest: "v3:sha256:94a9b869a2455cf2950ac85049bdf11714acbf7459aac418f5fd7dbd2747ca9f"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
@@ -24,22 +23,32 @@ re_verification:
   gaps_closed: []
   gaps_remaining: []
   regressions: []
-  note: "2026-10-14 fourth pass after phase 44 edited scripts/tavus-pal.mjs. Structural checks re-run against the live PALs; criterion 5 still deferred."
+  note: "2026-10-31 refresh. The 2026-10-14 report went stale because MEETINGS-SETUP.md and scripts/tavus-pal.mjs changed. Commit 3dcb439 removed the unused toolCode helper and the repos import; it does not change any criterion (dry-run output identical before and after). Commit 1cdf374 (2026-10-30) did change the authored meet and voice system prompts after the last recorded live provision (2026-10-15), so the live PALs are behind HEAD. This is recorded as an operator re-provision item under criterion 3, not as a code gap."
 human_verification:
+  - test: "Re-provision both PALs from HEAD and re-run the checks: `node scripts/tavus-pal.mjs` (meet), `node scripts/tavus-pal.mjs --outbound` (voice), then `node scripts/tavus-pal.mjs --check` and `--check --outbound`, with TAVUS_CONNECTORS set to the same value as the last run. Recrawl the swc-ming documents so their content matches docs/ming at HEAD, then record the result in MEETINGS-SETUP.md Production ids."
+    expected: "Both provisioning runs exit 0; both --check runs exit 0 with 0 drift; the live system_prompt, tools and documents rows match HEAD; Convex TAVUS_CHAPTER_DOCUMENTS still matches the live ready chapter map."
+    why_human: "Tavus and Convex env writes are operator acts (ROADMAP phase 38 Type: Live, operator). The live payload cannot be read in this verification session (no TAVUS_API_KEY available here). Owner: operator, phase 38."
   - test: "On the first live call (phase 40), listen to Ming and watch the stage: she speaks the SI wording and the in-video positions from the recrawled knowledge base."
-    expected: "Ming's speech and on-screen positions match the recrawled KB content (criterion 5; the spoken leg of PROV-04)."
-    why_human: "Only observable on a real Tavus call; no log, check row, or document-readiness state proves spoken wording. Deferred to phase 40 by ROADMAP and CONTEXT D-10/D-13 scope. Tracked in aimee-38-UAT.md test 1 (pending)."
+    expected: "Ming says SI (never AI) for the brand, discloses that she is an SI host and that the call is transcribed, and answers from the recrawled documents."
+    why_human: "Only observable on a real Tavus call; no log, check row or document-readiness state proves spoken wording. Deferred to phase 40 by ROADMAP and CONTEXT D-10/D-13. Tracked in aimee-38-UAT.md test 1 (pending). Owner: phase 40 live call."
 ---
 
 # Phase 38: PAL Re-provisioning and Knowledge Base — Verification Report (Re-verification)
 
 **Phase goal:** Both live PALs carry the final v2.2 tool schema, prompts and knowledge base, Convex production points at them, and `--check` proves there is no drift.
-**Status:** human_needed — criteria 1–4 proven; criterion 5 is observable only on the phase 40 live call.
-**Re-verification:** Yes — third verification. The previous report (status human_needed, 4/5, written earlier today) went stale because `aimee-38-02-SUMMARY.md` changed after it was written: a Greptile review found the SUMMARY wrongly said the chapter map is compared for the outbound profile. What changed since the previous report, and what was re-checked rather than trusted:
-1. 02 SUMMARY voice `--check --outbound` section rewritten (re-checked verbatim): `chapter_documents` is skipped for the outbound profile — the voice profile carries no presentations, so neither an expected nor a live map exists and the row is omitted, never unknown. The 2 `?` rows are `default_face_id` and `layers.knowledge_base`, and a clean voice check says nothing about the chapter map.
-2. The corrected claim verified directly in code (read, not trusted): `lib/tavus-drift.ts:122-131` `chapterDocumentsRow` returns `[]` when neither `want` nor `have` exists (comment at `:109-111`: "With neither side present (the outbound profile, which carries no presentations) the row is skipped, never unknown"); `scripts/tavus-pal.mjs:1333-1335` passes a null live map with no expectation for outbound, and `:1361` only sets the `chapterDocuments` expectation when `env("TAVUS_CHAPTER_DOCUMENTS") && !outbound`; `:1257` prints the chapter map only for the meet run. The face row (`lib/tavus-drift.ts:321-323`) is unknown when `TAVUS_FACE_ID` is unset and compared once passed.
-3. Rest of the evidence re-checked and still holding: the 03 SUMMARY evidence map (O-marked orchestrator re-checks), the meet 3-unknown versus voice 2-unknown arithmetic against the code above, the operator doc `MEETINGS-SETUP.md` Production ids (2026-10-14), `convex/room.ts:153` as the sole `TAVUS_CHAPTER_DOCUMENTS` reader, and the PROV marks in `.planning/REQUIREMENTS.md` (PROV-01, 02, 03, 05, 06, 07 complete; PROV-04 open with the corpus-done/spoken-on-phase-40 status note).
-4. Fourth pass, 2026-10-14, after phase 44 changed the identity paragraph in `scripts/tavus-pal.mjs` (a covered file, so the previous digest was stale). The chapter-row, conferencing, tool and connector code cited above was not part of that edit. Live re-check after WORD-03, with `TAVUS_FACE_ID=r16378524035` and the unchanged Sydney chapter map: meet `p3d4964b89c3` (`updated_at` 2026-10-14T09:43:13Z, prompt 19,904 characters / 4,976 tokens) `--check` exit 0, 0 drift, 102 ok, 1 unknown (`layers.knowledge_base`); voice `p59f24f7ac73` (`updated_at` 2026-10-14T10:01:10Z, prompt 19,875 characters / 4,969 tokens) `--check --outbound` exit 0, 0 drift, 101 ok, 1 unknown, chapter row still absent. `system_prompt` ok means the live prompt matches the authored prompt, which is now the phase 44 wording. The 06:02 and 06:04 timestamps in truth 1 are the phase 38 run record, not the current live timestamps. Criterion 5 stays deferred. The phase 40 grader should hear the Tavus disclosure before a greeting that opens "I'm Ming" (phase 44 D-12).
+**Status:** human_needed. Criteria 1, 2 and 4 hold on dated live records and unchanged code. Criterion 3 was proven on 2026-10-15 but is not re-established at HEAD, because the authored prompt has changed since. Criterion 5 is the phase 40 live call. The phase is NOT passed: live acceptance is open.
+**Re-verification:** Yes. Previous report: 2026-10-14, human_needed, 4/5.
+
+## What changed since the 2026-10-14 report
+
+1. `scripts/tavus-pal.mjs`: commit `3dcb439` (2026-10-31) removed the `toolCode` helper and the `repos` import. Checked directly:
+   - At `3dcb439^`, `toolCode` appears once, in its own definition, so it had no call site. `repoById` and `repoUrl` appeared only in the import and in that helper.
+   - `node scripts/tavus-pal.mjs --dry-run --skip-documents` (meet and `--outbound`) run from `git archive` copies of `3dcb439^` and `3dcb439` produces byte-identical output (60,732 bytes for meet). No criterion changes because of `3dcb439`.
+2. Other commits in the same file since 2026-10-14 (`3c8807c`, `033af66`) also leave the dry-run output unchanged (hash-identical to HEAD). The `documentSlug` swap in `3c8807c` keeps the README exclusion.
+3. `1cdf374` (2026-10-30, "Tools, services and agents") DOES change the authored payloads. Dry-run before and after it differs in both profiles: the Social Narratives line ("coming soon" becomes "live"), the Business Suite and Realm catalogue entries, the hotwords, and the Omega Prime and Agent Substrate description lines. Measured lengths: the 2026-10-14 live meet prompt is recorded as 19,904 characters, and the dry-run of `0df777d` gives exactly 19,904, so the measure matches. HEAD gives 19,937 for meet and 19,908 for voice (the 2026-10-14 voice record is 19,875). No Tavus write is recorded after 2026-10-15, so the live prompt is behind HEAD.
+4. `MEETINGS-SETUP.md`: the "Production ids (2026-10-14)" section is unchanged since `0df777d`. A later note (2026-10-15, under "Chapter PDFs the site serves") records the next provision: 48 ready `swc-ming` documents, an 11-entry chapter map read back from Convex, meet check 0 drift / 102 ok / 1 unknown, voice check 0 drift / 101 ok / 1 unknown. The Production ids section therefore lists a stale state (38 documents, six chapters). That is a documentation accuracy warning, not a criterion failure.
+5. Covered files `lib/tavus-drift.ts` and `convex/room.ts` last changed in `302895c` (2026-10-14), before the earlier verification passes. Unchanged.
+6. Fingerprint recomputed with `node /root/.agents/gsd-core/bin/gsd-tools.cjs query verification.fingerprint` over the four non-phase covered files (the phase PLAN and SUMMARY files are added automatically). The digest above is that output.
 
 ## Goal Achievement
 
@@ -47,75 +56,58 @@ human_verification:
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | Meet PAL re-provisioned: no conferencing layer or invite identity, carries the in-video system prompt; voice PAL re-provisioned with the FIX-01 voice tool and no presentation or Magic Canvas skill | ✓ VERIFIED | 02 SUMMARY: meet run exit 0 (`Updated Ming (meet)`, prompt ~4,990 tokens), voice run exit 0 (`Updated Ming (voice)`, prompt ~4,982 tokens). Live reads: meet `p3d4964b89c3` `updated_at` 2026-10-14T06:02:10Z, `layers.conferencing` = `{allowlist: [], username: null}` with no email field (oracle rows `conferencing.username`/`conferencing.allowlist` ok — code proves these rows pass iff no live username/non-empty allowlist); voice `p59f24f7ac73` `updated_at` 2026-10-14T06:04:45Z, skills `memory` + `internet_search` only, `swc_prepare_voice_followup` with `consent` parameter (FIX-01 shape, parameters row ok). Objectives superseded (`o8e17af29176d`→`o8004efddf8e5`, `oae31651b64d3`→`od4c3ec01e00f`), 13 tools incl. created `swc_confirm_draft` `t77b77ce81f31`. |
-| 2 | No `docs/ming/README.md` document and no `swc-ming` operator-instruction document in Tavus; every `/ming/kb` manifest document and every chapter deck ready under `swc-ming` after the recrawl | ✓ VERIFIED | 02 SUMMARY task 2: docs confirmed `DELETE /v2/documents/{id}`; re-read `d9-34c16767644f` → 200 `document_name=README`; DELETE → 204; re-read → 404. Security auditor independently re-read README → 404 and the tagged set with no README (SECURITY.md T-38-04/T-38-09). Readiness poll: 38/38 `ready` on first attempt — 32 manifest slugs (`00`–`31`, incl. newly created `31-build-plan-and-checklist` `d0-bae8d996a085`) + 6 chapter decks, none missing, none not-ready, none extra; full 38-row id table recorded. Cross-check: plan-01 baseline (38 docs incl. README + 6 chapters, corpus gap at `31`) → 02 table (38 docs, README gone, `31` present). |
-| 3 | `--check` and `--check --outbound` both exit 0 against live payloads, reporting every `TAVUS_CONNECTORS` connector with only its listed tools, or no MCP layer when empty | ✓ VERIFIED (with stated caveat) | 02 SUMMARY: meet `--check` exit 0 (0 drift, 100 ok, 3 unknown: `default_face_id`, `chapter_documents`, `layers.knowledge_base`); voice `--check --outbound` exit 0 (0 drift, 100 ok, 2 unknown: `default_face_id`, `layers.knowledge_base` — chapter row skipped, not unknown, per the code cited above). 03 SUMMARY: orchestrator re-runs — with chapter map set, meet 0 drift/101 ok/2 unknown, voice 0 drift/100 ok/2 unknown (map correctly changes nothing for outbound); with `TAVUS_FACE_ID=r16378524035` also passed, meet 0 drift/102 ok/1 unknown, voice 0 drift/101 ok/1 unknown. Count arithmetic verified against code (`scripts/tavus-pal.mjs:1360-1361`, `lib/tavus-drift.ts:122-131,321-323`): each newly supplied env input flips exactly one `?` row to `ok`; the outbound profile has no chapter row to flip. Caveat (disclosed in 03 SUMMARY, unchanged): the `layers.mcp.connectors` row compares connector ids only; the per-connector tool list is proven by live reads (both PALs exactly `cb-957c05c70ed8`/`save_issue`). |
-| 4 | Sydney Convex `loyal-scorpion-703` has `TAVUS_PAL_ID`, `TAVUS_OUTBOUND_PAL_ID`, `TAVUS_FACE_ID` pointing at the provisioned PALs and Ming's face, with `TAVUS_API_KEY` and `SITE_SERVER_SECRET` set | ✓ VERIFIED (on recorded read-back) | 03 SUMMARY task 1: `env set TAVUS_CHAPTER_DOCUMENTS` exit 0 on `loyal-scorpion-703`; read-back byte-identical to the meet-run map (`how-we-build=d7-ca577c0763c1,video-intake=d5-09e44c57dc5e,convex-and-supabase=d9-c212e9ab42a7,rag-assistant=dc-62c895f1dfa8,consented-voice=d2-ce63785e4be1,member-dashboard=df-343eb12a328d`). Id reads match (`p3d4964b89c3` / `p59f24f7ac73` / `r16378524035`); both secrets confirmed set by name only. Code fact checked: `convex/room.ts:153` is the sole reader (`parseChapterDocuments(process.env.TAVUS_CHAPTER_DOCUMENTS)`), so Convex-only placement is correct. |
-| 5 | On the first live call (phase 40), Ming speaks the SI wording and the in-video positions from the recrawled knowledge base | ⏳ DEFERRED to phase 40 | Not observable in this phase by design (ROADMAP: "graded on the first live call"; CONTEXT out-of-scope; 03 SUMMARY open item; UAT test 1 pending). Listed under Human Verification with the exact observation. |
+| 1 | Meet PAL has no conferencing layer or invite identity and carries the in-video system prompt; voice PAL carries the FIX-01 voice tool and no presentation or Magic Canvas skill | ✓ VERIFIED (recorded live state, 2026-10-14) | Code: `scripts/tavus-pal.mjs:40-41` (neither profile carries a conferencing identity) and `:1227-1230` (PATCH removes a live `/layers/conferencing`). Meet payload carries the Overlays section (`${outbound ? "" : overlaysSection}`, line 270; the dry-run prompt contains it). Voice payload has `swc_prepare_voice_followup` with its `consent` parameter (dry-run lines 1073-1105). Voice base skills are `internet_search` and `memory` only (`:1092`). Live reads (02 SUMMARY, recorded): meet `p3d4964b89c3` conferencing emptied; voice `p59f24f7ac73` skills `memory` and `internet_search`. Caveat: the live prompt predates `1cdf374` (see Truth 3). |
+| 2 | No `docs/ming/README.md` and no operator-instruction `swc-ming` document in Tavus; every manifest document and chapter deck ready under `swc-ming` | ✓ VERIFIED (recorded, 2026-10-15) | Code: `lib/ming-kb.ts` `documentSlug` returns null for `readme.md`, so the README is never in the manifest or the expected set. Manifest: 37 `docs/ming/*.md` (00-36) without README, plus 11 chapter PDFs in `docs/ming/presentations/` (how-we-build and ten plan chapters): 48 expected names, matching the 2026-10-15 record (48 ready). Live: README `d9-34c16767644f` DELETE 204, re-read 404 (2026-10-14). Caveat: document content in Tavus predates the `docs/ming` changes since 2026-10-15 (23 files under `docs/ming` changed since `0df777d`, including chapter PDFs). Ready state and names are proven; content freshness needs the recrawl in human item 1. |
+| 3 | `--check` and `--check --outbound` both exit 0 against live tool and document payloads, reporting every connector with only its listed tools, or no MCP layer when empty | ⏳ NOT RE-ESTABLISHED AT HEAD — operator re-run required (human) | Recorded passes: 2026-10-14 (meet 100/101/102 ok, voice 100/101 ok, 0 drift) and 2026-10-15 (meet 102 ok / 1 unknown, voice 101 ok / 1 unknown, 0 drift; the unknown row is `layers.knowledge_base`, which the API does not report). At HEAD, `1cdf374` changed the authored `system_prompt` (meet and voice) and catalogue text after the last recorded provision, so the `system_prompt` row is expected to report drift now. The check logic itself is unchanged in the `0df777d..HEAD` delta for connectors, conferencing and skills; only prompt text, the document source and the removed helper changed. Not a code gap: the remedy is a live provision named in the ROADMAP. |
+| 4 | Sydney Convex `loyal-scorpion-703` has `TAVUS_PAL_ID`, `TAVUS_OUTBOUND_PAL_ID`, `TAVUS_FACE_ID` pointing at the provisioned PALs and Ming's face, with `TAVUS_API_KEY` and `SITE_SERVER_SECRET` set | ✓ VERIFIED (recorded read-back, 2026-10-15; env names only) | Code: `convex/room.ts:153` is the sole reader of `TAVUS_CHAPTER_DOCUMENTS` (`parseChapterDocuments(process.env.TAVUS_CHAPTER_DOCUMENTS)`); file unchanged since `302895c`. Recorded: ids `p3d4964b89c3` / `p59f24f7ac73` / `r16378524035`; secrets set (names only); `TAVUS_CHAPTER_DOCUMENTS` read back at 2026-10-15 as the 11-entry map (`how-we-build=d7-…`, `omega-prime=d0-a35f3a7751da` … `ming=d6-175f8afafe59`). Caveat: the Production ids section still shows the 2026-10-14 six-entry map. Documentation fix needed, not a criterion failure. |
+| 5 | On the first live call (phase 40), Ming speaks the SI wording and the in-video positions from the recrawled knowledge base | ⏳ DEFERRED to phase 40 (human) | Not observable in this phase. ROADMAP: "graded on the first live call". UAT `aimee-38-UAT.md` test 1 is pending. Listed under Human Verification. |
 
-**Score:** 4/5 truths verified; 1 deferred (human, phase 40).
-
-### What each `--check` row does and does not prove (code-side facts, read in this re-verification)
-
-| Row | Proves | Does NOT prove |
-|-----|--------|----------------|
-| `system_prompt` (hash + length ok) | Live prompt text is byte-identical to the repo-authored prompt (both profiles) | That Ming will say any particular wording aloud (criterion 5 needs the live call) |
-| `conferencing.username` / `conferencing.allowlist` (ok) | No live invite identity and no allowlist entry (null username, empty allowlist both pass) | Nothing further — but combined with the script's unconditional conferencing-removal PATCH, the identity is gone, not merely hidden |
-| `tools` + per-tool definition rows (ok) | All 13 authored tools incl. `swc_confirm_draft` present with matching URL/method/auth/parameter sets; voice `consent` parameter present (FIX-01 shape) | Live tool delivery on a call (phase 40) |
-| `skills.attached` (ok) | Voice has exactly `memory` + `internet_search` (no presentation/Magic Canvas); meet has all four | On-screen behaviour (phase 40/41) |
-| `documents` (ok) | Live ready-name set equals the expected manifest + chapters set (README would be drift — hence check-after-delete ordering) | Spoken use of the documents |
-| `chapter_documents` (meet: unknown → ok once map passed; voice: row absent) | Meet: Convex map equals the live ready chapter-id map (order-insensitive map comparison). Voice: nothing — the row is skipped by the `!outbound` guards, so a clean voice check says nothing about the chapter map | — |
-| `layers.mcp.connectors` (ok) | Live connector id set equals the expected id set | The per-connector tool list (ids-only comparison — covered by live reads instead) |
-| `layers.knowledge_base` (?) | Nothing — unknown by API limitation, not by phase failure | RAG behaviour on a call |
-| `default_face_id` (? → ok once id passed) | Live face equals `r16378524035` once compared | — |
+**Score:** 3/5 truths verified on current evidence (1, 2, 4); 1 needs an operator re-run at HEAD (3); 1 deferred to the phase 40 live call (5).
 
 ### Requirements Coverage (PROV-01 → PROV-07)
 
 | Requirement | Proof | Status |
 |-------------|-------|--------|
-| PROV-01 meet PAL re-provisioned, no conferencing, in-video prompt | Truth 1 evidence (run exit 0, live conferencing emptied, oracle rows ok, prompt carries Overlays per 03 SUMMARY (O) live read) | ✓ SATISFIED |
-| PROV-02 voice PAL re-provisioned, FIX-01 tool, no presentation/Magic Canvas | Truth 1 evidence (voice run exit 0, skills read, consent-parameter row ok) | ✓ SATISFIED |
-| PROV-03 README deleted, no operator-instruction doc | Truth 2 evidence (200→204→404; expected-set comparison shows no extra; auditor re-read agrees) | ✓ SATISFIED |
-| PROV-04 KB recrawled, all ready, Ming speaks SI wording/positions | Corpus leg proven (Truth 2); speech leg = Truth 5, phase 40. REQUIREMENTS.md leaves PROV-04 open with exactly this status note; neither the 38-02 nor the 38-03 SUMMARY claims it | ◐ PARTIAL (corpus ✓, speech deferred) — not a gap; open by design |
-| PROV-05 both `--check` exit 0 | Truth 3 evidence (all count stages: meet 100/101/102 ok, voice 100/101 ok with no chapter row, always 0 drift) | ✓ SATISFIED |
-| PROV-06 Sydney Convex env | Truth 4 evidence (single authorised write + identical read-back + id reads; auditor re-read agrees) | ✓ SATISFIED |
-| PROV-07 connectors linked, only listed tools, reported by `--check` | Truth 3 caveat evidence incl. ids-only disclosure; plan-01 connector GET `oauth_status: linked`; live reads show exactly `cb-957c05c70ed8`/`save_issue` on both PALs | ✓ SATISFIED (with disclosed caveat) |
+| PROV-01 meet PAL re-provisioned, no conferencing, in-video prompt | Truth 1 | ✓ SATISFIED (recorded; prompt text behind HEAD, see PROV-05) |
+| PROV-02 voice PAL re-provisioned, FIX-01 tool, no presentation or Magic Canvas | Truth 1 | ✓ SATISFIED (recorded; voice tool and skill gating in code) |
+| PROV-03 README deleted, no operator-instruction document | Truth 2 | ✓ SATISFIED (code exclusion, 204→404, 2026-10-15 name set) |
+| PROV-04 KB recrawled, all ready, Ming speaks SI wording and positions | Corpus leg: Truth 2. Speech leg: Truth 5 (phase 40) | ◐ PARTIAL, open by design |
+| PROV-05 both `--check` exit 0 | Truth 3 | ⏳ NEEDS OPERATOR RE-RUN at HEAD (recorded pass 2026-10-15) |
+| PROV-06 Sydney Convex env | Truth 4 | ✓ SATISFIED (recorded read-back 2026-10-15) |
+| PROV-07 connectors linked, only listed tools, reported by `--check` | Truth 3 caveat: ids-only connector comparison; the per-tool list comes from live reads recorded on 2026-10-14 | ✓ SATISFIED (recorded; connector code outside the changed range) |
 
-Note on PROV-07 vs CONTEXT D-05 (unchanged, still consistent): the plan-01 tracer ran voice `--check` with `TAVUS_CONNECTORS` unset (5 drift incl. `layers.mcp.connectors`), then found via direct GET that the live voice PAL already carried the Linear layer; D-05 was revised 2026-10-14 to run voice with the same connector value. The voice run/check therefore prove the keep-connector state, not the originally assumed empty state. The script never removes a live `layers.mcp` (layerOps only add/replace authored layers), so keeping the pre-existing layer is the conservative reading of D-01, and the revision is documented in CONTEXT, the 02 SUMMARY and the 03 SUMMARY deviations.
-
-### Cross-SUMMARY Consistency Checks (re-run against the changed files)
-
-- **Chapter map:** identical string in 02 SUMMARY (meet-run print), 03 SUMMARY (set value + read-back), and `MEETINGS-SETUP.md` Production ids. ✓
-- **Chapter row semantics:** 02 SUMMARY now states the voice profile skips `chapter_documents` (neither map exists) and lists the 2 voice unknowns as `default_face_id` + `layers.knowledge_base` — matches `lib/tavus-drift.ts:122-131` and `scripts/tavus-pal.mjs:1333-1335,1361` read in this re-verification. A clean voice check says nothing about the chapter map; the map is proven by the meet check (101/102 ok stages) and the Convex read-back. ✓
-- **Document count:** 01 inventory (31 kb `00`–`30` + README + 6 chapters = 38) → 02 table (32 manifest `00`–`31` + 6 chapters = 38, README gone). ✓
-- **Tool count:** 01 baseline 12 live tool ids (lacked `swc_confirm_draft`) → 02 run reports 13 tools incl. created `t77b77ce81f31` = `swc_confirm_draft`; both exit-0 checks show all per-tool rows ok. ✓
-- **Objectives:** meet `o8e17af29176d` → `o8004efddf8e5`; voice `oae31651b64d3` → `od4c3ec01e00f`; superseded sets deleted by the script (D-03 authorised). Matches baselines. ✓
-- **Check counts:** 02 meet check 100 ok/3 unknown (chapter map + face id unset) → orchestrator re-run 101 ok/2 unknown (map set) → 102 ok/1 unknown (face id also passed); voice 100 ok/2 unknown (chapter row absent, so no map stage) → 101 ok/1 unknown (only the face row flips). Each `+1 ok` is exactly one env input flipping one `?` row — consistent with the code, not contradictory. ✓
-- **Proof-strength check:** every PROV maps to a run artifact (exit code, live GET, DELETE status chain, poll table, env read-back) — not to a weaker claim. The one soft spot (ids-only connector comparison) is disclosed, with the tool list covered by live reads. ✓
-- **Requirements-completed consistency:** 01 SUMMARY `[]` (zero-write baseline, both checks exit 1) → 02 SUMMARY `[PROV-01, PROV-02, PROV-03, PROV-05, PROV-07]` (no Convex write by plan 02, so no PROV-06; no PROV-04 spoken leg) → 03 SUMMARY adds PROV-06. Matches REQUIREMENTS.md (PROV-01, 02, 03, 05, 06, 07 complete; PROV-04 open). ✓
-- **Security/UAT consistency:** SECURITY.md SECURED 9/9 with 0 open (residual Linear-write risk recorded as owner decision SEC-38-R1, below the high block threshold); UAT holds exactly the one deferred observation (criterion 5) as pending. ✓
+`REQUIREMENTS.md` currently marks PROV-01 to PROV-03, PROV-05 to PROV-07 complete and PROV-04 pending. That is consistent with the rows above, except that PROV-05 rests on a 2026-10-15 record and needs the operator re-run for HEAD. No edits made here.
 
 ### Anti-Patterns / Redaction
 
-Secret-pattern scan posture per SECURITY.md Examination 1 (auditor-run, 9-file scope): no `sk-`/`tvs-` values, no long hex/base64 tokens, no secret values, no email addresses or phone numbers in any artifact or in `MEETINGS-SETUP.md` new text. Only pre-existing runbook mentions of the `x-site-key` header *name* and the `@tavusinvite.com` domain pattern (documentation, not values). New phase-38 text carries names and non-secret ids only. `MEETINGS-SETUP.md` "Production ids" reads "(2026-10-14)" with the outcome; the "phase 38 sets …" future-tense line is replaced. ✓ (Verifier did not re-run the secret scan — the auditor's same-day scan stands; no covered file changed after it except the 02 SUMMARY wording fix and this report, both names-and-ids only.)
+- No secret values were read or written. `TAVUS_API_KEY` is not in this session's environment; no Convex or Tavus call was made. Dry runs used `--skip-documents` and no key.
+- The new dry-run output and measurements were taken from `git archive` copies in `/tmp`. Nothing in the repository was modified.
+- `MEETINGS-SETUP.md` Production ids section (2026-10-14 snapshot) conflicts with the 2026-10-15 note under "Chapter PDFs the site serves" (48 documents, 11-entry map). Doc fix needed (operator/owner).
 
 ### Notes (not gaps — outside any PROV requirement)
 
-1. **Hindsight env unset:** `HINDSIGHT_API_URL` / `HINDSIGHT_API_KEY` are set neither on Sydney Convex nor in Vercel production, so call memory is inert until the owner supplies them. Phase 40 prerequisite (CALL-07 / FIX-05 live confirmation depend on it). Must not hold up this phase. (CONTEXT D-13, 03 SUMMARY open items.)
-2. **Voice PAL keeps a Linear connector:** the `save_issue` write connector (left by the 2026-10-10 provisioning) was deliberately preserved on the voice PAL per the D-05 resolution. Whether it should stay is an open owner question (STATE.md, SECURITY.md SEC-38-R1 residual risk, below blocking threshold).
+1. **Hindsight env unset (as of 2026-10-14):** `HINDSIGHT_API_URL` and `HINDSIGHT_API_KEY` were unset on Sydney Convex and Vercel production. Not re-checked here. Phase 40 prerequisite (CALL-07 and FIX-05 depend on it).
+2. **Voice PAL keeps a Linear write connector** (`cb-957c05c70ed8`, `save_issue`). Open owner question (SEC-38-R1, below block threshold).
+3. **Authored prompt has moved on since the last live write:** `1cdf374` (see above) and any later prompt input changes. The operator re-provision in human item 1 closes this.
 
 ### Human Verification Required
 
-#### 1. Ming speaks the SI wording and the in-video positions on the first live call
+#### 1. Re-provision both PALs from HEAD and re-run `--check` (criterion 3, PROV-05; operator, phase 38)
 
-**Test:** On the first live call (the phase 40 session), listen to Ming and watch the stage: she speaks the SI wording and the in-video positions from the recrawled knowledge base.
-**Expected:** Ming's speech and on-screen positions match the recrawled KB content (criterion 5; the spoken leg of PROV-04). She says SI (never AI) for the brand, discloses that she is an SI host and that the call is transcribed, and answers from the recrawled documents.
-**Why human:** Only observable on a real Tavus call; no log, check row, or document-readiness state proves spoken wording. Deferred to phase 40 by ROADMAP and CONTEXT D-10/D-13 scope. Tracked in `aimee-38-UAT.md` test 1 (pending).
+**Test:** From HEAD: `node scripts/tavus-pal.mjs`, then `node scripts/tavus-pal.mjs --outbound`, then `--check` and `--check --outbound` with the same `TAVUS_CONNECTORS` value as the last run. Recrawl the `swc-ming` documents so their content matches `docs/ming` at HEAD. Record the outcome in `MEETINGS-SETUP.md` Production ids and correct the stale 38-document, six-entry text.
+**Expected:** Both provisioning runs exit 0. Both `--check` runs exit 0 with 0 drift. Live `system_prompt`, tools and documents rows match HEAD. The Convex `TAVUS_CHAPTER_DOCUMENTS` map matches the ready chapter decks.
+**Why human:** Tavus and Convex writes are operator acts (ROADMAP phase 38, Type: Live, operator). The live payload cannot be read from this verification session.
+
+#### 2. Ming speaks the SI wording and the in-video positions on the first live call (criterion 5; phase 40)
+
+**Test:** On the first live call (the phase 40 session), listen to Ming and watch the stage.
+**Expected:** She says SI (never AI) for the brand, discloses that she is an SI host and that the call is transcribed, and answers from the recrawled documents.
+**Why human:** Only observable on a real Tavus call; no log, check row or readiness state proves spoken wording. Deferred to phase 40 by ROADMAP and CONTEXT D-10/D-13. Tracked in `aimee-38-UAT.md` test 1 (pending).
 
 ### Gaps Summary
 
-No gaps. Criteria 1–4 each have real proof (run exit codes + live reads + exit-0 oracles + read-backs, cross-checked for internal consistency and against the code's actual comparison semantics in `scripts/tavus-pal.mjs` and `lib/tavus-drift.ts`, including the corrected outbound chapter-row skip). Criterion 5 cannot be proven until the phase 40 live call, so the phase verifies as `human_needed` for that single deferred observation. PROV-04 stays open by design for the same reason.
+No code gaps. The code paths for criteria 1 to 4 exist and are unchanged in the relevant ranges. Commit `3dcb439` does not change any criterion. Criteria 1, 2 and 4 hold on dated live records. Criterion 3 was proven on 2026-10-15 but is not re-established at HEAD: the live PALs are behind the authored prompt changed by `1cdf374`, so an operator re-provision and `--check` run is required. Criterion 5 is the phase 40 live call. Status is human_needed. The phase is not passed, because the live acceptance is open.
 
 ---
-_Verified: 2026-10-14_
-_Verifier: Reverify38Again (goal-backward re-verification)_
+_Verified: 2026-10-31_
+_Verifier: the agent (gsd-verifier)_

@@ -34,6 +34,51 @@ describe("POST /api/tavus/tools/followup-preference", () => {
     }
   });
 
+  it.each(["{", "channel=email&windows=Tuesday"])("acknowledges malformed input %s without recording a preference", async (body) => {
+    const url = new URL("https://www.spectrumweb.co/api/tavus/tools/followup-preference");
+    url.searchParams.set("key", siteKey("tavus"));
+    const res = await POST(new Request(url, { method: "POST", body }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: false, reason: "missing", say: SAY.missing });
+    expect(callTool).not.toHaveBeenCalled();
+  });
+
+  it("keeps the missing acknowledgement when the request stream fails", async () => {
+    const url = new URL("https://www.spectrumweb.co/api/tavus/tools/followup-preference");
+    url.searchParams.set("key", siteKey("tavus"));
+    const body = new ReadableStream<Uint8Array>({
+      pull() { throw new Error("transport failed"); },
+    }, { highWaterMark: 0 });
+    const res = await POST(new Request(url, { method: "POST", body, duplex: "half" } as RequestInit));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: false, reason: "missing", say: SAY.missing });
+    expect(callTool).not.toHaveBeenCalled();
+  });
+
+  it("refuses a blank follow-up window before recording a preference", async () => {
+    const res = await POST(call({ conversation_id: "conv1", channel: "email", windows: " \n " }, siteKey("tavus")));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: false, reason: "empty", say: SAY.empty });
+    expect(callTool).not.toHaveBeenCalled();
+  });
+
+  it("cleans a nested follow-up window before recording it", async () => {
+    callTool.mockResolvedValueOnce({ ok: true });
+    const res = await POST(call({
+      conversation_id: "conv1",
+      arguments: { channel: "phone", windows: "  Tuesday \n afternoon  " },
+    }, siteKey("tavus")));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, say: SAY.preferenceNoted });
+    expect(callTool).toHaveBeenCalledTimes(1);
+    expect(callTool).toHaveBeenCalledWith("mutation", "draft:notePreference", {
+      secret: "route-test-secret",
+      conversationId: "conv1",
+      channel: "phone",
+      windows: "Tuesday afternoon",
+    });
+  });
+
   it("refuses a channel outside email, phone and video", async () => {
     const body = await (
       await POST(call({ conversation_id: "conv1", channel: "sms", windows: "Tuesday afternoon" }, siteKey("tavus")))

@@ -74,7 +74,6 @@ const meeting = {
   notes: "We run six clinics across Sydney and want to cut admin time on patient intake.",
   when: "Thursday 9 October, 10:30 am",
   timezone: "Australia/Sydney",
-  roomUrl: "https://tavus.daily.co/c1",
 };
 
 const transcript = [

@@ -1,3 +1,4 @@
+import { readBoundedBytes } from "@/lib/auth/core/body";
 import { convexCall } from "@/lib/convex/server";
 import { buildCallScene, callSceneCardSignature, sceneIsSafe, type CallScene } from "@/lib/call-scene";
 import { refineCallScene } from "@/lib/call-scene-ai";
@@ -81,7 +82,19 @@ function text(value: unknown) {
 }
 
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  let body: Record<string, unknown> | null = null;
+  try {
+    // Eight 4000-unit browser lines fit even with six-byte JSON escapes.
+    const bounded = await readBoundedBytes(request, 256 * 1024);
+    if (!bounded.ok) return Response.json({ ok: false, reason: "too_large" }, { status: 413 });
+    // Keep Request.json() semantics: header-independent UTF-8 and BOM handling.
+    const parsed: unknown = await new Response(bounded.bytes).json();
+    if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
+      body = parsed as Record<string, unknown>;
+    }
+  } catch {
+    // Malformed JSON and transport failures retain the existing token refusal.
+  }
   const token = text(body?.token);
   if (!/^[a-f0-9]{32}$/.test(token)) {
     return Response.json({ ok: false, reason: "token" }, { status: 400 });

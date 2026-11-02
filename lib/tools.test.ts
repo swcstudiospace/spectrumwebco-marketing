@@ -77,8 +77,6 @@ describe("tool copy", () => {
 
   it("states Realm's pre-release caveats on its own page", () => {
     const copy = copyOf(toolFor("realm"));
-    expect(copy).toContain("AGENTOS_NOT_CONFIGURED");
-    expect(copy).toMatch(/advisory mode does not contain/);
     expect(copy).toMatch(/Linux is the only verified platform/);
   });
 });

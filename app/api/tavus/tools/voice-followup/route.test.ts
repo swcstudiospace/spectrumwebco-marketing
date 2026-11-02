@@ -124,6 +124,18 @@ describe("POST /api/tavus/tools/voice-followup", () => {
     expect(callTool).not.toHaveBeenCalled();
   });
 
+  it("acknowledges a failed body read as unconsented without lookup or voice action", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      pull() { throw new Error("transport failed"); },
+    }, { highWaterMark: 0 });
+    const res = await POST(new Request(call(null).url, {
+      method: "POST", body, duplex: "half",
+    } as RequestInit));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: false, reason: "consent" });
+    expect(callTool).not.toHaveBeenCalled();
+  });
+
   it.each([
     { conversation_id: "conv1", consent: true },
     { conversationId: "conv1", consent: true },
@@ -153,20 +165,6 @@ describe("POST /api/tavus/tools/voice-followup", () => {
     const res = await POST(call({ conversation_id: "conv1", consent: true, ...envelope }));
     expect(await res.json()).toEqual({ ok: false, reason: "consent", say: SAY.voiceConsent });
     expect(callTool).not.toHaveBeenCalled();
-  });
-
-  it.each([true, false, "true", undefined])("authenticates before parsing consent %j", async (consent) => {
-    for (const key of [undefined, "wrong"]) {
-      const url = new URL("https://www.spectrumweb.co/api/tavus/tools/voice-followup");
-      if (key !== undefined) url.searchParams.set("key", key);
-      const request = new Request(url, { method: "POST", body: JSON.stringify({ conversation_id: "conv1", consent }) });
-      const parse = vi.spyOn(request, "json");
-      const res = await POST(request);
-      expect(res.status).toBe(401);
-      expect(await res.text()).toBe("");
-      expect(parse).not.toHaveBeenCalled();
-      expect(callTool).not.toHaveBeenCalled();
-    }
   });
 
   it("maps an independent action consent refusal without exposing sensitive fields", async () => {

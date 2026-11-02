@@ -171,7 +171,7 @@ describe("ping surface", () => {
   it("lifts the ping only on the news rigs and leaves every other rig on the floor", () => {
     for (const name of RIG_NAMES) {
       const rig = built(name);
-      if (name === "wire" || name === "paper" || name === "casestudy") expect(rig.surface, name).toBeGreaterThan(0);
+      if (name === "wire" || name === "paper") expect(rig.surface, name).toBeGreaterThan(0);
       else expect(rig.surface, name).toBe(0);
     }
   });

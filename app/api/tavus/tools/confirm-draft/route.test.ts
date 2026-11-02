@@ -15,6 +15,12 @@ function call(body: unknown, key?: string) {
   return new Request(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 }
 
+function rawRequest(bytes: Uint8Array<ArrayBuffer>, headers: HeadersInit = {}) {
+  const url = new URL("https://www.spectrumweb.co/api/tavus/tools/confirm-draft");
+  url.searchParams.set("key", siteKey("tavus"));
+  return new Request(url, { method: "POST", headers, body: bytes });
+}
+
 beforeEach(() => {
   vi.stubEnv("SITE_SERVER_SECRET", "route-test-secret");
   callTool.mockReset();
@@ -75,5 +81,35 @@ describe("POST /api/tavus/tools/confirm-draft", () => {
       text: "Yes, that draft looks right",
     });
     expect(JSON.stringify(body)).not.toContain("@");
+  });
+
+  it.each(["{", "conversation_id=conv1&text=yes", "null", "[]", "3", '"text"'])(
+    "AC-2 preserves malformed missing200 for %s", async (text) => {
+      const response = await POST(rawRequest(new TextEncoder().encode(text), { "content-type": "application/x-www-form-urlencoded" }));
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ ok: false, reason: "missing", say: SAY.missing });
+      expect(callTool).not.toHaveBeenCalled();
+    },
+  );
+
+  it("AC-2 keeps transport failures on the existing empty-envelope path", async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) { controller.error(new Error("read failed")); },
+    }, { highWaterMark: 0 });
+    const url = new URL("https://www.spectrumweb.co/api/tavus/tools/confirm-draft");
+    url.searchParams.set("key", siteKey("tavus"));
+    const response = await POST(new Request(url, {
+      method: "POST", body: stream, duplex: "half",
+    } as RequestInit & { duplex: "half" }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: false, reason: "missing", say: SAY.missing });
+    expect(callTool).not.toHaveBeenCalled();
+  });
+
+  it("AC-2 maps an unknown backend refusal to the existing missing envelope", async () => {
+    callTool.mockResolvedValueOnce({ ok: false, reason: "unknown" });
+    const response = await POST(call({ conversation_id: "conv1", text: "Confirm this draft" }, siteKey("tavus")));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: false, reason: "missing", say: SAY.missing });
   });
 });

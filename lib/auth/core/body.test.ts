@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readBoundedText } from "./body";
+import { readBoundedBytes, readBoundedText } from "./body";
 
 const encoder = new TextEncoder();
 
@@ -67,5 +67,75 @@ describe("readBoundedText", () => {
   it("keeps a leading byte order mark so a signature sees the bytes that were sent", async () => {
     const result = await readBoundedText(plain("\uFEFF{}"), 16);
     expect(result).toEqual({ ok: true, text: "\uFEFF{}" });
+  });
+});
+
+describe("readBoundedBytes (AC-1/AC-2)", () => {
+  it("preserves binary bytes and their order across chunks at the exact limit", async () => {
+    const bytes = Uint8Array.of(0xef, 0xbb, 0xbf, 0, 0xff, 0x80, 0xc3, 0xa9);
+    const { request } = chunked([bytes.subarray(0, 4), bytes.subarray(4)]);
+    expect(await readBoundedBytes(request, bytes.length)).toEqual({ ok: true, bytes });
+    expect(request.body?.locked).toBe(false);
+  });
+
+  it("returns empty bytes for a missing body and a zero-byte limit", async () => {
+    expect(await readBoundedBytes(new Request("https://www.spectrumweb.co/x"), 0)).toEqual({
+      ok: true,
+      bytes: new Uint8Array(0),
+    });
+    expect(await readBoundedBytes(plain(""), 0)).toEqual({ ok: true, bytes: new Uint8Array(0) });
+    expect(await readBoundedBytes(plain("a"), 0)).toEqual({ ok: false, reason: "too_large" });
+  });
+
+  it.each(["1", "not-a-number", "Infinity"])("counts actual bytes despite content-length %s", async (length) => {
+    const { request } = chunked([encoder.encode("abc"), encoder.encode("def")], { "content-length": length });
+    expect(await readBoundedBytes(request, 5)).toEqual({ ok: false, reason: "too_large" });
+    expect(request.body?.locked).toBe(false);
+  });
+
+  it("rejects an excessive declared length without acquiring a reader", async () => {
+    let pulls = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull() {
+        pulls += 1;
+        throw new Error("must not read");
+      },
+    }, { highWaterMark: 0 });
+    const request = new Request("https://www.spectrumweb.co/x", {
+      method: "POST", headers: { "content-length": "6" }, body, duplex: "half",
+    } as RequestInit);
+    expect(await readBoundedBytes(request, 5)).toEqual({ ok: false, reason: "too_large" });
+    expect(pulls).toBe(0);
+    expect(body.locked).toBe(false);
+  });
+
+  it("stops at the first over-limit chunk and releases the reader even if cancellation rejects", async () => {
+    let pulls = 0;
+    let cancellations = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulls += 1;
+        controller.enqueue(encoder.encode("abc"));
+      },
+      cancel() {
+        cancellations += 1;
+        return Promise.reject(new Error("cancel failed"));
+      },
+    }, { highWaterMark: 0 });
+    const request = new Request("https://www.spectrumweb.co/x", { method: "POST", body, duplex: "half" } as RequestInit);
+    expect(await readBoundedBytes(request, 5)).toEqual({ ok: false, reason: "too_large" });
+    expect(pulls).toBe(2);
+    expect(cancellations).toBe(1);
+    expect(body.locked).toBe(false);
+  });
+
+  it("propagates transport errors and releases the reader", async () => {
+    const failure = new Error("transport failed");
+    const body = new ReadableStream<Uint8Array>({
+      pull() { throw failure; },
+    }, { highWaterMark: 0 });
+    const request = new Request("https://www.spectrumweb.co/x", { method: "POST", body, duplex: "half" } as RequestInit);
+    await expect(readBoundedBytes(request, 5)).rejects.toBe(failure);
+    expect(body.locked).toBe(false);
   });
 });

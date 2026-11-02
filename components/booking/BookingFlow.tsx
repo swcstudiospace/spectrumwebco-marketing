@@ -138,13 +138,31 @@ export function BookingFlow() {
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ ...form, mode: current.mode, starts_at: current.slot, timezone: zone, consent: form.consent ? "yes" : "", smsOptIn: form.smsOptIn === "on" }),
       });
+      if (!res.ok) {
+        let message = res.status === 409 ? booking.states.taken : booking.states.failed;
+        let reason: string | undefined;
+        try {
+          const json = readBookingResult(await res.json());
+          message = json.message?.trim() || message;
+          reason = json.reason;
+        } catch {
+          // Error bodies are optional; HTTP status still owns conflict recovery.
+        }
+        if (!mountedRef.current || controller.signal.aborted || bookingRequestRef.current !== controller) return;
+        setError(message);
+        updateInventory({ type: "rejected", reason, status: res.status });
+        if (reason === "busy" || reason === "unavailable" || res.status === 409) {
+          void refresh();
+        }
+        return;
+      }
       const payload: unknown = await res.json();
       const json = readBookingResult(payload);
       if (!mountedRef.current || controller.signal.aborted || bookingRequestRef.current !== controller) return;
-      if (!res.ok || json.ok === false) {
-        setError(json.message ?? booking.states.failed);
+      if (json.ok === false) {
+        setError(json.message?.trim() || booking.states.failed);
         updateInventory({ type: "rejected", reason: json.reason, status: res.status });
-        if (json.reason === "busy" || json.reason === "unavailable" || res.status === 409) {
+        if (json.reason === "busy" || json.reason === "unavailable") {
           void refresh();
         }
         return;
@@ -158,7 +176,7 @@ export function BookingFlow() {
         email: String(form.email ?? ""),
       });
     } catch {
-      if (mountedRef.current && !controller.signal.aborted) setError(booking.states.failed);
+      if (mountedRef.current && !controller.signal.aborted && bookingRequestRef.current === controller) setError(booking.states.failed);
     } finally {
       if (bookingRequestRef.current === controller) {
         bookingRequestRef.current = null;

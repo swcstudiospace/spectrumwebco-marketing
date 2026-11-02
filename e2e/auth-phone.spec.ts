@@ -36,7 +36,21 @@ async function openPhone(page: Page, options: { clock?: boolean } = {}) {
   await stubAccount(page);
   if (options.clock) await page.clock.install({ time: START });
   await openLogin(page);
-  if (options.clock) await page.clock.pauseAt(new Date(START.getTime() + PAUSE_AFTER_MS));
+  if (options.clock) {
+    // The entry veil arms its reveal guard on a timer. Pausing the clock before the page has revealed strands the
+    // veil over the keys, so wait for the reveal on the running clock first.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const veil = document.querySelector<HTMLElement>("[data-veil]");
+            return !veil || veil.style.visibility === "hidden" || getComputedStyle(veil).display === "none";
+          }),
+        { timeout: WAIT_TIMEOUT },
+      )
+      .toBe(true);
+    await page.clock.pauseAt(new Date(START.getTime() + PAUSE_AFTER_MS));
+  }
   await press(key(page, "phone"), page);
   await expect(page.locator(PHONE)).toBeVisible();
 }
@@ -96,6 +110,7 @@ for (const size of [
       await openLogin(page);
       await expect(key(page, "phone")).toBeDisabled();
       await expect(key(page, "phone").locator(".auth-key__soon")).toHaveCount(1);
+      await key(page, "phone").scrollIntoViewIfNeeded();
       await key(page, "phone").tap({ force: true });
       await expect(page.locator(PHONE)).toHaveCount(0);
       expect(await otpRequests()).toEqual([]);

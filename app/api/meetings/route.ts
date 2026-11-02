@@ -3,7 +3,7 @@ import { AGENT } from "@/convex/lib/site";
 import { TAVUS_REQUEST_MS } from "@/convex/lib/tavus";
 import { booking, contact, site } from "@/lib/content";
 import { convexCall, ConvexUnavailable } from "@/lib/convex/server";
-import { EMAIL, PHONE, origin, readBody, reply, text } from "@/lib/http";
+import { BodyError, EMAIL, PHONE, canonicalOrigin, readBody, reply, text } from "@/lib/http";
 import { icsInvite } from "@/lib/ics";
 import { mailMeeting } from "@/lib/mailers";
 import { bookingStatus, clientHash, openSlots, serverSecret } from "@/lib/meetings";
@@ -33,8 +33,8 @@ export async function POST(request: Request) {
   let body: Record<string, unknown>;
   try {
     body = await readBody(request);
-  } catch {
-    return reply({ ok: false, message: booking.states.failed }, 400);
+  } catch (error) {
+    return reply({ ok: false, message: booking.states.failed }, error instanceof BodyError ? error.status : 400);
   }
   if (text(body.website, 200)) return reply({ ok: true, message: booking.states.pending });
 
@@ -72,7 +72,7 @@ export async function POST(request: Request) {
     }
   }
   const end = new Date(start.getTime() + SLOT_MINUTES * 60000);
-  const base = origin(request);
+  const base = canonicalOrigin();
   const ipHash = clientHash(request);
 
   let result: Booked;

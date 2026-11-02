@@ -4,7 +4,14 @@ Next.js 16 (App Router) + [anime.js v4.5](https://animejs.com/documentation/) + 
 
 ## Run it
 
+Use stable **Node.js `^24.22.1`** (24.x, at least 24.22.1) with **bundled Undici `>=7.30.1`**. Both requirements apply to the executable actually running the commands. Installing a userland `undici` package does not change Node's bundled version.
+
+Check the runtime before installing dependencies. CI runs the dependency-free check below before `npm ci`; the build checks it before reading deployment configuration or spawning build/deploy work, and preflight checks it before loading dependencies. An older or incompatible runtime is rejected.
+
+Runtime verification boundary (2026-10-31): the bounded checks used an official, checksum-verified **temporary Node 24.22.2 / bundled Undici 7.30.1** runtime. This was not a global host upgrade: the host's Node 24.18 remained unchanged and is intentionally rejected. Application verification of source `28e19a9` passed credential-free preflight (196 test files, 4,032 tests and a keyless normal Next.js build); lint had zero errors and one warning in `lib/meetings-plan-sms.test.ts`, which these commits do not touch. The 68 local HTTP/SSR checks were run on `f56f7f9` and are not repeated for `28e19a9`. These checks do not establish the deployed runtime's patch level. Formal quality, security, release and lifecycle approvals, plus live-provider, device and deployed acceptance, are separate requirements.
+
 ```bash
+node scripts/build.mjs --check-runtime
 npm install
 npm run dev      # http://localhost:3000
 npm run build && npm start
@@ -13,18 +20,49 @@ npm run lint
 
 ## Environment
 
-Copy `.env.example` to `.env.local`.
+Copy `.env.example` to `.env.local`, then set only the values needed for your run. The template covers project-specific runtime/deployment settings and operator-script inputs, with a separate non-secret build/test section. It is **not** an inventory of every environment variable used by Next.js, the host, CI or browser tests.
+
+Only three non-secret defaults have values in the template: `NEXT_PUBLIC_SITE_URL=https://www.spectrumweb.co`, `EMAIL_FROM=Spectrum Web Co <ove@spectrumweb.co>`, and `CONTACT_TO_EMAIL=ove@spectrumweb.co`. All other assignments stay blank, including every secret. Keep real credentials out of git. Remove `NEXT_PUBLIC_SITE_URL` for local sign-in and previews: a production origin sends Google/X callbacks away from the host holding the PKCE cookie. `NEXT_PUBLIC_*` settings are inlined at build time; changing them needs a rebuild.
+
+### Runtime and provider settings
+
+The table highlights the main runtime settings; `.env.example` also groups Google/Gmail, Tavus, outbound xAI voice, optional Hindsight memory and AI Gateway inputs. Provider setup remains in `AUTH-SETUP.md`, `MEETINGS-SETUP.md` and `docs/auth/`. Those files describe setup, not proof of live provider availability.
 
 | Variable | Purpose |
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | Canonical URL for metadata, sitemap and robots. Defaults to `https://www.spectrumweb.co`. |
-| `CONTACT_WEBHOOK_URL` | Contact form posts JSON here (Slack/Discord/Zapier/n8n/etc). Takes priority. |
-| `RESEND_API_KEY`, `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL` | Alternative: send contact form submissions as email through Resend. |
+| `CONTACT_WEBHOOK_URL` | Optional contact-form JSON destination (Slack/Discord/Zapier/n8n/etc), attempted alongside email and database storage. |
+| `RESEND_API_KEY`, `CONTACT_TO_EMAIL`, `EMAIL_FROM` | Send contact submissions through Resend. `EMAIL_FROM` is the sender name read by the code; there is no `CONTACT_FROM_EMAIL` setting. |
 | `SEND_EMAIL_HOOK_SECRET` | `v1,whsec_…` secret of the Supabase Send Email hook (see `AUTH-SETUP.md`). |
 | `SEND_SMS_HOOK_SECRET`, `AUTH_SMS_SENDER` | Secret of the Supabase Send SMS hook, and the sender of sign-in text codes (`docs/auth/sms.md`). |
 | `NEXT_PUBLIC_REOWN_PROJECT_ID`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Project id for the "Other wallets" catch-all and the Cloudflare Turnstile site key. Public, inlined at build: redeploy after setting. |
 
-With neither configured, `/api/contact` answers `503 not_configured` and the form tells the visitor to reach out on X instead.
+Contact delivery succeeds if Supabase storage, Resend email or the webhook succeeds. If none succeeds, `/api/contact` returns HTTP 503 with `error: "not_delivered"`.
+
+The current SMS adapter is **Twilio**: sign-in codes use the Supabase Send SMS hook with `SEND_SMS_HOOK_SECRET`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `AUTH_SMS_SENDER` (falling back to `TWILIO_FROM`). Meeting texts need the numeric `TWILIO_FROM` for replies. Do not also enable the dashboard Twilio sender. The Phone provider remains off pending owner setup; Mobile Message is a documented option, not an implemented adapter (`docs/auth/sms-decision.md`).
+
+Shared-project Supabase **CAPTCHA stays off**; leave `NEXT_PUBLIC_TURNSTILE_SITE_KEY` blank. Only the phone panel can send a Turnstile token today; email and wallet grants do not. A site key alone is not server-side CAPTCHA enforcement (`docs/auth/sms.md`).
+
+`SUPABASE_ACCESS_TOKEN` is for the local read-only auth doctor, not Vercel or CI. PAL setup switches such as `TAVUS_FORCE`, `TAVUS_SKILLS_OFF`, `TAVUS_SLIDES_TRIGGER` and `TAVUS_CONNECTORS` are operator-script inputs, not proof that those capabilities are enabled in a live PAL. `CONVEX_DEPLOY_KEY` is a deployment credential used by `scripts/build.mjs`; `NEXT_PUBLIC_CONVEX_OFFLINE` is a generated offline-preview flag, not a value to set by hand.
+
+### Build, browser and CI controls (not provider secrets)
+
+These controls are separate from operator credentials. Keep browser fixtures out of production. The sources of truth are `next.config.ts`, `playwright.config.ts`, `package.json` and `.github/workflows/ci.yml`.
+
+| Variable | Consumer and behavior |
+| --- | --- |
+| `NEXT_BUILD_CPUS` | Optional `next.config.ts` build-worker override. Unset or empty omits `experimental.cpus`, leaving Next.js's default. Any nonempty string is converted with `Number()` and passed through without validation or clamping; use a positive integer. CI sets `2`; that is a runner choice, not a site-wide default. |
+| `E2E_PORT` | Playwright app port; defaults to `3468` when unset. |
+| `E2E_FAKE_SUPABASE_PORT`, `FAKE_SUPABASE_PORT` | Fake Supabase port; the first name takes precedence, the second is an alias, and the default when both are unset is `3481`. Use `E2E_FAKE_SUPABASE_PORT` for a standalone `build:e2e`, whose command reads only that name. |
+| `E2E_SERVER_TIMEOUT_MS` | Playwright app build/start wait; defaults to `600000` ms when unset. The fake server's start wait is fixed at `30000` ms, not controlled by this value. |
+| `PORT` | Next.js listener port; Playwright supplies its app port to `next start`. It is not a provider setting. |
+| `AUTH_SETTINGS_REVALIDATE_SECONDS` | Test-only auth settings cache override; Playwright sets `0` so fixture changes are visible. Leave unset in production. |
+| `NEWS_CONTENT_DIR` | Test fixture directory; `build:e2e` and the Playwright app start use `e2e/fixtures/news`. Leave unset in production to use `content/news`. |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_REOWN_PROJECT_ID` | Runtime settings reused with local/dummy fixture values by `build:e2e`. The Playwright app start also pins Supabase to the fake. These fixture values are not production credentials. |
+| `TOKIO_WORKER_THREADS`, `RAYON_NUM_THREADS` | CI native-worker pool limits, currently `4` each; separate from `NEXT_BUILD_CPUS`. |
+| `NEXT_TELEMETRY_DISABLED`, `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD` | CI tooling controls, both set to `1` by the workflow. |
+
+The browser support helpers also set fixed navigation and wait timeouts of `60000` and `20000` ms (`e2e/support/login.ts`); these are constants, not environment knobs. Platform/framework flags such as `NODE_ENV`, `NEXT_RUNTIME`, `VERCEL`, `VERCEL_ENV` and `CI` are supplied by their tools or host, not provider secrets to copy from the template.
 
 ## Structure
 
@@ -85,7 +123,7 @@ Each page has its own rig, all built from the same CAD kit (white/lavender bodie
 | Recruiting | `sorter` | Hopper, conveyor, scorecard scanner, shortlist tray and a placement seat |
 | Social Narratives | `mast` | Planned broadcast mast with four format dishes fed by Desk Lanes and Auctioning |
 | Products | `carousel` | A turret presenting miniature versions of each product |
-| KanbanOS | `kanban` | Three-lane board, human merge gate, graph-of-thought, 30-agent swarm, substrate |
+| KanbanOS | `kanban` | Three-lane board, human merge gate, graph-of-thought, agent swarm, substrate |
 | ClippyOS | `reels` | Film reels, cutter, command screen, four network ports, inbox, sign-off stamp, vault |
 | Desk Lanes | `stadium` | Twelve lanes on an arc, the #1 seat crown, the price ladder, a source scanner |
 | Auctioning | `circuit` | BI race circuit: grid, start lights, P1–P10 timing tower, pit fuel, telemetry lift, podium |

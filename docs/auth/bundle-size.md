@@ -96,3 +96,11 @@ At `2f6cd82` the first load was 64.3 KiB gzip larger than `914669a`. Measured: t
 ## Smoke check of the lazy client
 
 A configured (fake Supabase) build of the same tree passed `e2e/auth-sweep.spec.ts` "email: a rate limit lands on the panel with its support details, and a retry succeeds" at desktop and 390 px, and at 320 px when run on its own (its first attempt at 320 px timed out waiting for the panel on the loaded host). `e2e/auth-phone.spec.ts` passed 13 of 14; the one failure was a tap on the text key blocked by the stage's `.veil` overlay before the panel opened, so before any Supabase call. This confirms the on-demand client sends the code request, verifies a code and recovers after a rate limit. It does not measure anything on a real phone.
+
+## Re-measured at a0e7a01 (2026-10-31)
+
+The branch named in the "After" note above is no longer the head. The current baseline is branch `feat/autonomous-quality-closeout` at `a0e7a01`, measured on the production build of the same tree with the pinned Node v24.22.2 and Next 16.4.3. No delta is computed against the Next 16.3.6 rows above, because the framework version differs and the difference would count framework bytes as sign-in cost.
+
+- Route `/login`: 13 scripts, 214,966 B gzip (209.9 KiB), 691,929 B raw (675.7 KiB), HTML 68,485 B gzip.
+- Forbidden markers from the list above (`w3m-modal`, `w3m_`, `wc@2`, `walletconnect.org`, `walletconnect.com`, `eip155:1`) are absent from the first load.
+- Command: `node scripts/auth-bundle-size.mjs --base http://127.0.0.1:3562 --route /login --label "a0e7a01 login" --forbid "w3m-modal,w3m_,wc@2,walletconnect.org,walletconnect.com,eip155:1" --out <file>`, run against `next start` on that build.

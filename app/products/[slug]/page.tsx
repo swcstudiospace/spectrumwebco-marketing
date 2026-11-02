@@ -8,6 +8,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { ToolLinks } from "@/components/ToolLinks";
 import { Chapter, IntroChapter, SpinePage } from "@/components/Spine";
 import { products } from "@/lib/content";
+import { repoById, repoCount } from "@/lib/repos";
 import { isDark } from "@/lib/rigs/states";
 import type { RigName } from "@/lib/rigs/types";
 import { productSchema } from "@/lib/schema";
@@ -36,7 +37,7 @@ const rigs: Record<string, { rig: RigName; mode: string; labels: StageLabel[] }>
       { key: "gate", text: "Human merge gate" },
       { key: "graph", text: "Graph ID" },
       { key: "substrate", text: "Agent Substrate" },
-      { key: "drones", text: "15-agent swarm" },
+      { key: "drones", text: `${repoCount(repoById("swarm"), "agents")}-agent swarm` },
     ],
   },
   clippyos: {

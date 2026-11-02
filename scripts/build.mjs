@@ -2,6 +2,34 @@ import { spawn, spawnSync } from "node:child_process";
 
 const shell = process.platform === "win32";
 
+// Check the running executable, not userland Undici or advisory engines metadata.
+// Node 24.22.1 is the official security baseline available in the Omega cache.
+const parseVersion = (version) => {
+  if (typeof version !== "string" || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) return null;
+  const parts = version.split(".").map(Number);
+  return parts.every(Number.isSafeInteger) ? parts : null;
+};
+
+const atLeast = (version, minimum) => {
+  if (!version) return false;
+  for (let i = 0; i < minimum.length; i++) {
+    if (version[i] !== minimum[i]) return version[i] > minimum[i];
+  }
+  return true;
+};
+
+const checkRuntime = () => {
+  const node = parseVersion(process.versions.node);
+  const undici = parseVersion(process.versions.undici);
+  const observed = `Node ${process.versions.node ?? "unknown"}, bundled Undici ${process.versions.undici ?? "unknown"}`;
+  if (node?.[0] !== 24 || !atLeast(node, [24, 22, 1]) || !atLeast(undici, [7, 30, 1])) {
+    console.error(`Runtime rejected: ${observed}; require Node ^24.22.1 and bundled Undici >=7.30.1 (stable versions).`);
+    return false;
+  }
+  console.log(`Runtime accepted: ${observed}`);
+  return true;
+};
+
 // Piped stdout/stderr accept writes into a buffer and finish them later.
 // process.exit ends the process before that buffer is flushed, which drops
 // the tail of a build log. The callback runs once this chunk, and anything
@@ -86,6 +114,10 @@ const offlinePreviewEnv = (base) => ({
 });
 
 const main = async () => {
+  if (!checkRuntime()) return await exit(1);
+  // Dependency-free CI check: exit before reading deployment configuration or spawning work.
+  if (process.argv.includes("--check-runtime")) return await exit(0);
+
   const key = process.env.CONVEX_DEPLOY_KEY ?? "";
   if (!key) {
     console.warn("CONVEX_DEPLOY_KEY not set: building Next.js only, Convex functions are not deployed.");

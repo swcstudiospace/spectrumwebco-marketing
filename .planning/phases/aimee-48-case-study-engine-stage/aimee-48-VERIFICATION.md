@@ -1,8 +1,8 @@
 ---
 phase: aimee-48-case-study-engine-stage
-verified: 2026-10-26T23:30:00Z
+verified: 2026-11-01T01:27:21Z
 status: passed
-score: 5/5 must-haves verified
+score: 5/5 must-haves verified (1 present, behavior-unverified)
 covered_files:
   - .planning/phases/aimee-48-case-study-engine-stage/aimee-48-01-PLAN.md
   - .planning/phases/aimee-48-case-study-engine-stage/aimee-48-01-SUMMARY.md
@@ -19,116 +19,112 @@ covered_files:
   - lib/rigs/news-rigs.test.ts
   - lib/rigs/news-stage-geometry.test.ts
   - lib/rigs/states/casestudy.ts
-covered_digest: "v3:sha256:510acc8bf11af466872d0f642ccf8e1a182f0a01e99efe6bc481d4e92380a585"
-behavior_unverified: 0
+covered_digest: "v3:sha256:4636287bbf5c0911b707ea228c8c8317a9844a4ae157d83feb087105e87caf45"
+behavior_unverified: 1
 overrides_applied: 0
+behavior_unverified_items:
+  - truth: "CSE-05 click ping on the case study stage still rings when the stage is clicked"
+    test: "Desktop viewport, open /case-studies/ompos, click the stage canvas, then click rapidly"
+    expected: "A ping ring appears on the floor (rig.surface 0) and the telemetry readout shows ping; rapid clicks keep the busy window and the readout clears after about 1.3 s"
+    why_human: "No e2e test clicks the case study stage. The ping specs in e2e/stage.spec.ts:83-86 cover /news and /news/e2e-lead-story only. The surface value is asserted in lib/rigs/news-rigs.test.ts:171-177, but the click path is not exercised for the case study rig"
+re_verification:
+  previous_status: passed
+  previous_score: 5/5
+  gaps_closed: []
+  gaps_remaining: []
+  regressions: []
 ---
 
 # Phase 48: Case Study Engine Stage Verification Report
 
-**Phase Goal:** Turn the case study stage into a Case Study Engine in the landing family, with cubes that change formation on every beat and a scene contract the page can bind to, while keeping the cubes off the chapter text (CSE-01 through CSE-05)
-**Verified:** 2026-10-26T23:30:00Z
+**Phase Goal:** The case study stage is a Case Study Engine in the landing engine's family, and its cubes move on every beat instead of sitting in one formation (CSE-01 through CSE-05)
+**Verified:** 2026-11-01T01:27:21Z
 **Status:** passed
-**Re-verification:** No — initial verification
+**Re-verification:** Yes. Refresh after the stored digest went stale (e29d4fa5 became stale when ede0145 changed `casestudy.ts`, the contract test and `news-rigs.test.ts`). Code-level truths were re-read against HEAD 3cfd21a. The click ping was checked against the current code because ede0145 changed its surface.
+
+## Scope and evidence rules
+
+- Read-only for code: no vitest, playwright, next build, tsc, eslint or preflight was run by this verifier. Evidence is the existing logs listed below.
+- Covered files have no uncommitted changes (`git status` clean for `lib`, `e2e`, `app`, `components`).
+- Code at HEAD 3cfd21a equals code at 3c3ffd4 (since then only `.planning/`, `README.md` and `docs/` changed). Covered files have not changed since 6fa66c2.
+
+## Evidence logs
+
+| Log | What it shows | Used for |
+| --- | --- | --- |
+| `/tmp/swc-orch/preflight-3c3ffd4.log` | lint ok (0 errors, 1 unrelated warning), `typecheck:convex` ok, `test` 196 files and 4032 tests passed, `build` ok | vitest, keyless build, lint |
+| `/tmp/swc-orch/ci-parity-7cf99ec.log` | install, lint, typegen, `tsc` rc=0, test, build rc=0, "CI PARITY OK" | tsc (main app) |
+| `/tmp/swc-orch/e2e-30-working.log` | HEAD 6fa66c2 (after ede0145): 115 passed. Includes the five `e2e/case-study-stage.spec.ts` tests at lines 165, 175, 192 and 212 | Playwright stage spec |
+| `/tmp/swc-orch/vitest-after-swarm15.log` | 196 files, 4031 tests passed (earlier run, before ede0145) | supporting only |
+
+`/tmp/swc-orch/tsc-30.log` is 0 bytes and carries no exit marker. It is not cited. The `tsc rc=0` line in `ci-parity-7cf99ec.log` is used instead.
 
 ## Goal Achievement
 
 ### Observable Truths
 
-| # | Truth | Status | Evidence |
-|---|-------|--------|----------|
-| 1 | The casestudy rig builds a core column with a crystal, counter-rotating rotors, ten pylons that rise with the reader's progress, a crown and four label bays from the landing part builders, tinted in the study's accent, per D-01 and D-02 | ✓ VERIFIED | `lib/rigs/casestudy.ts:3-8` imports `buildChassis/buildCore/buildRotor/buildPiston/buildCrown/buildCartridge` from `lib/engine/parts.ts` and builds all of them: chassis+core (`:22-30`), 3 `rotor${i}` (`:32-37`), 10 `module${j}` pylons (`:42-50`), crown (`:52-53`), 4 `bay${i}` cartridge bays with anchors (`:55-64`); accent tint via `ACCENT_MIX = 0.55` (`:11,23-27`); counter-rotation proved by `spin()` signs `+90/-140/+210` in `states/casestudy.ts:45-47` and alternating idle boosts (`casestudy.ts:87`); rising proved by `modules(lit)` poses (`states/casestudy.ts:32-37`) driven by `litModules` with contract test "raises pylons cumulatively" and "speeds the rotors up and opens the crown only at the end" (`crownOpen` only at download/back); per-study tint proved by contract test "tints the machine in each study's accent" (distinct crystal/cube colours across all 8 variants) and the orchestrator-observed e2e accent-share test (each study's share of saturated pixels near its own accent hue beats its share near the other study's accent, 4/4 repeats) |
-| 2 | The 27 cubes change preset on every beat from the hero to the last beat, travel on arcs, keep drifting while the page is idle, and each study's motif selects its own sequence and tempo, per D-04 | ✓ VERIFIED | `CUBES = 27 = UNIT_COUNT` (`choreography.ts:13`, choreography test "place exactly the engine's 27 cubes"); preset change on every beat proved by choreography test "changes preset on every beat from the hero to the last beat" (neighbours and wrap-round always differ, prime-7 ring + stride in {1,2,3}) and contract test "changes the cubes' formation on every beat" (mean cube travel > 0.5 between consecutive scenes); arcs proved by `transit()` (`choreography.ts:162-190`: sweep + `ARC_LIFT` + swirl blend, ends exactly in the next beat's rest pose — "leaves each beat exactly in the next beat's rest pose" test); idle drift via `CASESTUDY_IDLE` sway/tilt/hover (`casestudy.ts:14`) + contract test "keeps the cubes alive without scrolling"; motif→sequence/tempo via `choreographyFor` (`choreography.ts:148-152`, 5 distinct orders, unknown falls back to `orbit`) with `CASE_STUDY_VARIANTS` giving each study its own motif (`lib/case-study-engine.ts:4-12`) and test "makes the eight studies play different opening beats"; bounds (radius ≤ 3, y in [0.9, 5.7], ≤45°/keyframe) covered by the presets and motion-budget tests |
-| 3 | lib/case-study-stage.ts is the one scene contract, and every key it can emit resolves to a state that is not the hero state, per D-03 | ✓ VERIFIED | `lib/case-study-stage.ts:1-40` is pure (no three import): `CASESTUDY_MAX_BEATS = 48`, clamped `beatIndex` (NaN/negatives→0, past-cap→47), `beatScene`, `litModules` (hero 1, else `min(10, 2+floor(beat/2))`), 4 bays with `bayLabels` dropping extras; `casestudyStates` defines hero + all `s0..s47` + faq/sources/related/download/back (`states/casestudy.ts:106-137`); contract test "gives every emitted scene its own state, never the hero fallback" iterates all 48 beats + 5 fixed scenes against `stateFor`; contract test "maps any number to a numbered beat inside the cap" pins the clamp; test "only poses built parts, shows anchored labels and uses defined formations, for every study" proves the contract binds to the real rig for every variant |
-| 4 | No non-hero beat intrudes into the text column at 1280x800, 1366x768, 1440x900 and 1920x1080, the hero never exceeds the blog book, 1024x768 stays at or under the book, and at 390x844 the object lies inside the stage band, per D-05 | ✓ VERIFIED | `lib/rigs/casestudy-stage-geometry.test.ts` reuses the real camera chain (`cameraFor` mirrors spine + viewport: fov 24, canvas 66% from 34%, drifts 0-12°, narrow-aspect zoom) over a full 12-turn orbit × every keyframe × both hover bobs: desktop suite asserts zero offenders (cubes and machine, every study, every non-hero scene) at all four sizes (`:205-216`); hero suite asserts casestudy ≤ book on cubes and machine at all four sizes (`:218-223`); 1024x768 suite asserts chapters and hero ≤ book (`:227-234`); phone suite asserts the object stays inside the 390x844 stage band with ≥4px margins and fills ≥60% of its width (`:254-260`); footprint suite asserts ≥85% of the book's mean chapter area at 1440x900 and 1280x800 (`:246-249`). Orchestrator-observed: responsive audit 312 runs, card escapes 394→0, mobile-fit subset 25 passed |
-| 5 | Click ping, WebGL fallback, DPR cap, off-screen pause and dispose are unchanged, per D-02 | ✓ VERIFIED | Ping: `surface = CASESTUDY.deck` wired through `createKit` (`casestudy.ts:20`, `kit.ts:248`) + contract test "rings the click ping on the deck and reaches every cube" (`FIELD_RADIUS ≤ shadow×1.25`); dispose: `kit.ts:261-272` cancels every `k.loop` handle then `swarm?.dispose()` (CR-03/CR-04 fixes) + `kit-dispose.test.ts` proves cancel + buffer-free + double-dispose tolerance for casestudy; fallback/DPR/pause untouched by this phase — fallback paths at `spine.ts:163,193,382,587`, DPR cap `min(dpr,2)` at `viewport.ts:47,97`, off-screen pause at `spine.ts:553` + `viewport.ts:89,103-116` are outside the phase diff (phase diff touches none of those lines); e2e asserts `data-rig="casestudy"`, canvas present, no `is-fallback`, and a clean console/page-error gate on every test (Vercel 404s filtered as in existing specs); reduced-motion still frame covered by the e2e reduced-motion suite (canvas paints, then frozen), observed passing |
+| # | Truth (ROADMAP SC / requirement) | Status | Evidence |
+|---|---|---|---|
+| 1 | CSE-01: core column, counter-rotating rotors, rising pylons, crown and label bays from the landing part builders, in the study's accent, larger on screen than the old plinth | ✓ VERIFIED (old-plinth size from source values) | Builders imported from `lib/engine/parts.ts` (`lib/rigs/casestudy.ts:5`): `buildChassis`, `buildCore`, `buildRotor` (x3, `:39-44`), `buildPiston` (x10 pylons, `:50-59`), `buildCrown` (`:61-62`), `buildCartridge` (x4 bays, `:64-73`). Accent: `ACCENT_MIX = 0.55` (`:16`) and tint on crystal, violet, unit (`:24-30`). Counter-rotation: `spin()` gives rotor0 +90, rotor1 -140, rotor2 +210 (`lib/rigs/states/casestudy.ts:57-59`). Pylon rise: `litModules` (`lib/case-study-stage.ts:38-41`), tested "raises pylons cumulatively and never lowers one" (`lib/rigs/casestudy-stage-contract.test.ts:96`). Size: old rig used `k.plinth(plinth, 2.1, 8)` with pylons at radius 1.5 and camera distances 37-39 (`git show 914669a^:lib/rigs/casestudy.ts:40-42`, `:44-45`, `git show 914669a^:lib/rigs/states/casestudy.ts:19-27`). Now bays sit at radius 2.86 and poles reach 3.1 (`lib/rigs/states/casestudy.ts:15`, `lib/rigs/casestudy.ts:15`), with camera distances 23.4-24.5 (`lib/rigs/states/casestudy.ts:23-30`). No test measures the old plinth (see Notes). |
+| 2 | CSE-02: 27 cubes change formation on every beat along arcs; each study's motif selects choreography and tempo; cubes drift while idle; amplitudes bounded; reduced motion shows one still frame | ✓ VERIFIED | Every beat changes preset: `lib/rigs/choreography.test.ts:107` ("changes preset on every beat from the hero to the last beat"). Each motif sequence is 7 distinct presets, so neighbours differ, including the wrap (`MOTIFS` `lib/rigs/choreography.ts:111-117`; test `:78`). Arcs: `transit()` with `ARC_LIFT` and swirl (`lib/rigs/choreography.ts:168-194`), test "leaves each beat exactly in the next beat's rest pose" (`choreography.test.ts:144`). Motif and tempo: `choreographyFor` (`choreography.ts:151-156`), tests `lib/case-study-engine.test.ts:39-44` and `choreography.test.ts:94`. Bounds: "turns a cube at most 45 degrees and moves it at most 1.25 units per keyframe" (`choreography.test.ts:128`). Idle drift: `CASESTUDY_IDLE` sway, spin, hover (`lib/rigs/casestudy.ts:12`) and four `k.loop` idle starters (`:85-90`); contract test "keeps the cubes alive without scrolling" (`casestudy-stage-contract.test.ts:185`) checks only that these values are present. Reduced motion: `spine.ts:381-409` returns before the scroll timeline (`:451`), `setupLive` (`:561`) and idle starters (`:567`); e2e "draws one complete still frame and stays still" (`e2e/case-study-stage.spec.ts:209-225`, passed in log). |
+| 3 | CSE-03: `lib/case-study-stage.ts` is the one scene contract; every emitted key resolves to a non-hero state; beats capped | ✓ VERIFIED | `lib/case-study-stage.ts` is pure (no three import, `:4`). `CASESTUDY_MAX_BEATS = 48` (`:8`). `beatIndex` clamps NaN and negatives to 0 and overflow to 47 (`:28-31`). States `s0..s47` (`lib/rigs/states/casestudy.ts:85-86`) and fixed scenes `faq`, `sources`, `related`, `download`, `back` (`:102-136`). `stateFor` falls back to hero on a missing key (`lib/rigs/states/index.ts:76-80`). The contract test asserts `state(scene)` is not the hero state for every emitted key (`casestudy-stage-contract.test.ts:50-57`, `EMITTED` at `:19`). The page routes beats through `beatScene` (`app/case-studies/[slug]/page.tsx:54`). |
+| 4 | CSE-04: zero text intrusion for every non-hero beat at 1280x800, 1366x768, 1440x900, 1920x1080; hero never worse than blog reference; at 390x844 the object lies inside the stage band | ✓ VERIFIED | Geometry test on the real camera chain: `describe.each(DESKTOP)` at `lib/rigs/casestudy-stage-geometry.test.ts:28-33` and `:200-212` (offenders must be empty for every non-hero scene, machine and cubes). Hero vs blog book engine: `:214-219`. Phone band: "fills the stage band on a phone and never leaves it" (`:249-`), with bounds inside 4 px margins of the canvas (`:27`, `:38`) and width share at least 0.6. The mirrored canvas matches the CSS: desktop `.stage__engine` inset `var(--header-h) 0 0 34%` (`app/globals.css:614-617`), phone inset `60px` top and `34%` bottom (`app/globals.css:2422`, `:2445-2446`). Camera mirror: fov 24 and the narrow-aspect zoom match `lib/motion/spine.ts:205` and `:276-277`. The geometry test passed in `preflight-3c3ffd4.log`. |
+| 5 | CSE-05: click ping, WebGL fallback, DPR cap, off-screen pause and dispose behave exactly as before; vitest, Playwright stage spec, tsc, lint and keyless build pass | ✓ VERIFIED (ping: unchanged baseline, not click-tested; dispose: additive, see Notes 1-2) | See Notes 1 and 2 for the ping and dispose details. WebGL fallback: `is-fallback` at `lib/motion/spine.ts:176`, `:206`, `:395`, `:592`, and `viewport.ts:44` returns null without WebGL. DPR cap: `viewport.ts:47` and `:97`, `Math.min(devicePixelRatio, 2)`. Off-screen pause: `IntersectionObserver` sets `inView` (`viewport.ts:108-114`), and render is held while out of view (`viewport.ts:154`). `lib/engine/viewport.ts`, `lib/motion/live.ts` and `components/EngineStage.tsx` (rig-agnostic stage code) have no change in phase scope since before 914669a. Gates: lint, typecheck:convex, vitest 196/4032 and build (`preflight-3c3ffd4.log`), tsc rc=0 (`ci-parity-7cf99ec.log`), Playwright 115 passed including the five case study stage tests (`e2e-30-working.log`). |
 
-**Score:** 5/5 truths verified (0 present, behavior-unverified)
+**Score:** 5/5 truths verified (1 present, behavior-unverified: the case study click ping, see `behavior_unverified_items`)
 
 ### Required Artifacts
 
-| Artifact | Expected | Status | Details |
-|----------|----------|--------|---------|
-| `lib/case-study-stage.ts` | Pure scene contract (beats, bays, labels) | ✓ VERIFIED | Exports `CASESTUDY_MAX_BEATS`, `CASESTUDY_SCENES`, `CASESTUDY_MODULES`, `CASESTUDY_BAYS`, `beatIndex`, `beatScene`, `litModules`, `bayKey`, `bayLabels`; no three import; substantive, imported by rig + states |
-| `lib/rigs/choreography.ts` | Pure presets, motif sequences, arc transitions | ✓ VERIFIED | Exports `PRESETS` (10), `MOTIF_NAMES`, `DEFAULT_MOTIF`, `FIXED_SCENES`, `choreographyFor`, `beatPreset`, `transit`, `beatMove`, `fixedMove`; substantive, imported by rig + tests |
-| `lib/rigs/casestudy.ts` | Engine rig build | ✓ VERIFIED | Builds chassis/core/rotors/pylons/crown/bays from `parts.ts`, tints per variant, registers 48+6 formations, 4 looping idle starters via `k.loop`; substantive |
-| `lib/rigs/states/casestudy.ts` | State table (hero + 48 beats + 5 fixed) | ✓ VERIFIED | `CASESTUDY` constants, `modules`/`rotors`/`spin`/`facingBay`/`beatCam`, `casestudyStates`; substantive, registered in `states/index.ts:73` |
-| `lib/rigs/casestudy-stage-contract.test.ts` | Contract + progression + rig invariants | ✓ VERIFIED | 3 describes (contract, beat progression, rig); clamp, non-hero, parts/anchors/formations, bay labels, pylons, formation change, crown gating, tint, ping reach |
-| `lib/rigs/casestudy-stage-geometry.test.ts` | Clearance + footprint invariants | ✓ VERIFIED | Desktop/1024/phone/footprint suites on the real camera chain, all studies |
-| `lib/rigs/choreography.test.ts` | Preset bounds + sequence + motion budget | ✓ VERIFIED | Presets, motif sequences, per-study choreographies (bounds, 45°/1.25u budget, rest-pose handoff, scale/roll fixed, actually moves) |
-| `e2e/case-study-stage.spec.ts` | Stage spec under `npm run test:e2e` | ✓ VERIFIED | Boot-per-variant, accent-share, scroll-camera, reduced-motion suites; auto clean console/page-error gate; `test:e2e` script exists in `package.json:11` |
-
-**Artifacts:** 8/8 verified
+| Artifact | Status | Details |
+|---|---|---|
+| `lib/case-study-stage.ts` | ✓ VERIFIED | Pure scene contract; imported by page, rig, states and tests |
+| `lib/rigs/casestudy.ts` | ✓ VERIFIED | Built from `lib/engine/parts.ts`; registers hero, 48 beats and 5 fixed formations; `k.loop` idle starters (`:85-90`); default surface 0 (`:22`) |
+| `lib/rigs/states/casestudy.ts` | ✓ VERIFIED | `casestudyStates` covers every emitted key (`:92-137`) |
+| `lib/rigs/choreography.ts` | ✓ VERIFIED | 10 presets (`:44-104`), 5 motif sequences of length 7 (`:111-117`), `transit`/`beatMove` arcs (`:168-199`) |
+| `lib/rigs/kit.ts` | ✓ VERIFIED | `loops` (`:88`) and `loop` (`:242-245`), `dispose()` cancels loops and frees swarm (`:270-274`); additive, see Note 2 |
+| Test files (7 in covered set) | ✓ VERIFIED | Passed in `preflight-3c3ffd4.log`. No `.skip`, `.only`, TODO or debt markers |
+| `e2e/case-study-stage.spec.ts` | ✓ VERIFIED | Five tests (`:165`, `:175`, `:192`, `:212`); all passed in `e2e-30-working.log`. Changed in 8aa3114, which is in HEAD's history |
 
 ### Key Link Verification
 
 | From | To | Via | Status | Details |
-|------|----|-----|--------|---------|
-| `lib/case-study-engine.ts` | `lib/rigs/casestudy.ts` | `CASE_STUDY_VARIANTS` accent/motif/labels → `buildCasestudyRig(variant)` | ✓ WIRED | `registry.ts:42` passes the loader variant through; `casestudy.ts:21` tints from `variant.accent`, `:83` selects choreography from `variant.motif`/`variant.key`; `case-study-engine.test.ts:44` pins every variant motif to a known `MOTIF_NAMES` entry |
-| `lib/rigs/states/casestudy.ts` + `lib/rigs/casestudy.ts` | `lib/case-study-stage.ts` | `beatScene`/`litModules`/bays | ✓ WIRED | States file imports 6 names (`states/casestudy.ts:1`); rig imports `CASESTUDY_BAYS/MAX_BEATS/MODULES/SCENES/bayKey` (`casestudy.ts:3`); note: `choreographyFor` is read by the rig (`casestudy.ts:7`), not the states file — the states↔choreography join is the shared `casestudy:${scene}` formation-key namespace, proven by the "registers one formation per scene" + "defined formations for every study" contract tests |
-| `lib/motion/spine.ts` | `casestudyStates` | `stateFor` in `lib/rigs/states/index.ts` | ✓ WIRED | `spine.ts:12` imports `stateFor`, `:149,182` map every `[data-scene]` chapter through it; `states/index.ts:73` registers `casestudy: casestudyStates`; full-chain proof is the geometry test's `stateFor(name, scene)` + formation lookup per scene |
-| Geometry test | spine + viewport camera chain | fov 24, canvas 66% from 34%, drift 0-12° | ✓ WIRED | `casestudy-stage-geometry.test.ts:66-83` mirrors the production chain constants; same pattern as the phase-47 news geometry test |
-
-**Wiring:** 4/4 connections verified
-
-### Data-Flow Trace (Level 4)
-
-| Artifact | Data Variable | Source | Produces Real Data | Status |
-|----------|---------------|--------|--------------------|--------|
-| `buildCasestudyRig(variant)` | accent/motif/labels | `CASE_STUDY_VARIANTS[slug]` via registry loader + `stage.dataset.variant` (`spine.ts:136-158`) | ✓ FLOWING | Crystal/trim/cube tint distinct per study (contract tint test); choreography distinct per study (opening-beats test); bay anchors `bay0..3` exist for every variant's labels |
-| beat states | `litModules` / `facingBay` | `beatIndex` clamp + beat number; camera azimuth | ✓ FLOWING | Pylon count rises 1→10 across beats; exactly one facing-bay label per beat (contract tests) |
-| e2e stage | `data-rig` / `data-variant` | spine boot from `stage.dataset` | ✓ FLOWING | Spec asserts `data-rig="casestudy"` and variant JSON `{key, accent}` per study |
-
-### Behavioral Spot-Checks
-
-| Behavior | Command | Result | Status |
-|----------|---------|--------|--------|
-| Full typecheck | `npx tsc --noEmit` (orchestrator-observed on final tree) | exit 0 | ✓ PASS (cited) |
-| Lint | `npm run lint` (orchestrator-observed) | 0 errors (4 pre-existing warnings in untracked convex/_generated) | ✓ PASS (cited) |
-| Full unit suite | `npx vitest run` (orchestrator-observed) | 139 files / 2011 passed | ✓ PASS (cited) |
-| Keyless production build | `npm run build` (orchestrator-observed) | exit 0, 243 static pages | ✓ PASS (cited) |
-| E2E stage/hero/layout/case-study specs | `npm run test:e2e` (orchestrator-observed, loaded machine) | 52 passed + 5 flaky-passed; 2 failures environmental (news@1024 passed on re-run; scramble-markup fails identically on untouched baseline) | ✓ PASS (cited) |
-| Accent-share spec repeats | `e2e/case-study-stage.spec.ts` (orchestrator-observed) | passed 4 of 4 | ✓ PASS (cited) |
-| Mobile-fit subset | `e2e/mobile-fit.spec.ts` (orchestrator-observed) | 25 passed; full 77/77 on pre-hardening build | ✓ PASS (cited) |
-| SEO crawl (55 news/blog/case-study URLs, JS off) | orchestrator-observed before→after | titles ≤60: 9/39→38/39; descriptions 120-160: 0/39→39/39; wordCount/timeRequired/mentions/articleSection/RSS: all present; JSON-LD valid 55/55 | ✓ PASS (cited) |
-| Lighthouse lab (SwiftShader, shared machine) | orchestrator-observed baseline→final | case-study mobile 46→51, CLS 0.082→0.001; desktop 53→76; a11y 100 / best-practices 96 / SEO 100 | ✓ PASS (cited) |
-| Responsive audit (312 runs) | orchestrator-observed | card escapes 394→0; mobile sweep sub-4.5:1 share 0% | ✓ PASS (cited) |
-| Visual spot-checks (final build) | orchestrator-observed screenshots | hero + mid-page breather unobstructed; mobile cards legible | ✓ PASS (cited) |
-
-Not re-run by this verifier per assignment (shared saturated machine; orchestrator already ran them). Spec/test names above were read from the spec files in this run; pass counts are the orchestrator-observed results on this exact tree.
-
-### Probe Execution
-
-No phase-declared or conventional `scripts/*/tests/probe-*.sh` probes apply to this engine-stage phase. Skipped.
+|---|---|---|---|---|
+| `app/case-studies/[slug]/page.tsx` | `lib/case-study-stage.ts` | `beatScene`, `CASESTUDY_SCENES`, `bayLabels` | ✓ WIRED | page.tsx:15, 54, 117, 120-209 |
+| `lib/rigs/casestudy.ts` | `lib/rigs/choreography.ts` | `choreographyFor`, `beatMove`, `fixedMove` registered per scene | ✓ WIRED | casestudy.ts:76-83 |
+| `lib/rigs/states/casestudy.ts` | `lib/case-study-stage.ts` | `litModules`, `bayKey`, `CASESTUDY_MAX_BEATS` | ✓ WIRED | states/casestudy.ts:1 |
+| `lib/rigs/kit.ts` `loop` | rig `dispose()` | `loops.forEach(cancel)` | ✓ WIRED | kit.ts:270-272; covered by kit-dispose.test.ts |
+| `lib/motion/live.ts` click ping | case study rig | `setupLive` (`spine.ts:561`), click listener (`live.ts:486`), floor plane at `rig.surface` (`live.ts:138`) | ⚠️ WIRED, click not exercised for this rig | See behavior_unverified_items |
 
 ### Requirements Coverage
 
-| Requirement | Source Plan | Description | Status | Evidence |
-|-------------|-------------|-------------|--------|----------|
-| CSE-01 | aimee-48-01 | Case Study Engine from landing part builders, study accent + labels, larger than old plinth | ✓ SATISFIED | Truth 1 |
-| CSE-02 | aimee-48-01 | New formation every beat on arcs, per-motif choreography + tempo, idle drift with bounds, reduced-motion still frame | ✓ SATISFIED | Truth 2 + reduced-motion e2e suite |
-| CSE-03 | aimee-48-01 | `lib/case-study-stage.ts` is the one scene contract; every emitted key resolves to a defined non-hero state; beats capped | ✓ SATISFIED | Truth 3 |
-| CSE-04 | aimee-48-01 | Text clearance at 4 desktop sizes, hero ≤ book, 1024 ≤ book, phone inside stage band, proven on the real camera chain | ✓ SATISFIED | Truth 4 |
-| CSE-05 | aimee-48-01 | Ping/fallback/DPR/pause/dispose unchanged; choreography + contract vitest guards; stage-spec e2e; gates green | ✓ SATISFIED | Truth 5 |
+| Req | Verdict | Evidence |
+|---|---|---|
+| CSE-01 | ✓ SATISFIED | Truth 1 |
+| CSE-02 | ✓ SATISFIED | Truth 2 |
+| CSE-03 | ✓ SATISFIED | Truth 3 |
+| CSE-04 | ✓ SATISFIED | Truth 4 |
+| CSE-05 | ✓ SATISFIED with the notes below | Truth 5 |
 
-All 5 PLAN-declared IDs match REQUIREMENTS.md's Phase 48 mapping (CSE-01..05). No orphaned requirements: no other IDs map to this phase.
+### Owner and Operator Items
 
-### Anti-Patterns Found
-
-| File | Line | Pattern | Severity | Impact |
-|------|------|---------|----------|--------|
-| 8 phase source/spec files + 5 test files | `TODO/FIXME/XXX/TBD/PLACEHOLDER/not implemented/coming soon` | — | None | Zero matches |
-| Same set | `console.log`-only handlers / `return null` / `=> {}` stubs | — | None | Zero matches; idle starters and formations are all registered and asserted used |
-
-### Human Verification Required
-
-None. All five truths are proven by unit/geometry/e2e evidence or orchestrator-observed runs; the remaining subjective feel items (engine look, choreography taste) are owner spot-checks, not gates.
+None. ROADMAP marks phase 48 as Type: Code with "No Tavus, PAL, Convex or env write". The owner decision in ede0145 is recorded in Note 1.
 
 ### Gaps Summary
 
-No gaps. All 5 truths verified against the current tree with file:line evidence read in this run, all 8 artifacts substantive and wired, all 4 key links connected with real data flowing from `CASE_STUDY_VARIANTS` through the rig to the stage, and the orchestrator-observed gates green (tsc 0, lint 0 errors, vitest 139/2011, keyless build 243 pages, e2e environmental-only failures identical on baseline). Review findings touching this phase (CR-03, CR-04) were fixed in-tree (`k.loop` + `swarm?.dispose()`) and are covered by `kit-dispose.test.ts`. Out-of-scope owner/operator items (Tavus KB re-provision, private repo names in docs, `lib/deck.ts` rig count, lab Lighthouse, editorial nits) remain outside this phase per the assignment and are not gaps.
+No gaps. All five CSE criteria pass on the evidence above. One behavior is present and wired but not exercised by any test (the case study click ping), recorded as behavior_unverified: 1.
+
+## Notes (not gaps)
+
+1. **Click ping (CSE-05), checked against current code.** The ping was not removed from the case study stage. At 914669a the rig passed `surface: CASESTUDY.deck` (deck 0.62), which lifted the ping to the deck. ede0145 removed that argument. The rig now calls `createKit({ floor: 4.2, unitIdle: CASESTUDY_IDLE })` (`lib/rigs/casestudy.ts:22`), so `surface` defaults to 0 (`lib/rigs/kit.ts:257`). Before phase 48 the rig called `createKit({ floor: 4.2 })` (`git show 914669a^:lib/rigs/casestudy.ts:39`), which is also surface 0. So the ping now matches the pre-phase baseline, which is what "unchanged" in CSE-05 asks for. The ping code is untouched: `live.ts` has no change since before 914669a, and the ping, click listener and floor plane are at `live.ts:191`, `:486` and `:138`. The guard is `lib/rigs/news-rigs.test.ts:171-177`, which expects surface 0 for casestudy. The deck assertion was removed from `casestudy-stage-contract.test.ts:178`. Two things remain stale. `aimee-48-01-PLAN.md:103` ("the click ping reaches every cube from the deck") and `aimee-48-01-SUMMARY.md:66` ("surface = CASESTUDY.deck") describe the reverted state. Both are covered files and were not edited here. The ede0145 commit message cites "phase 47 SC5" as the owner decision, not "q1". `aimee-47-VERIFICATION.md:50` records the same change.
+2. **Dispose (CSE-05) is additive, not byte-identical.** `kit.ts` `dispose()` gained `loops.forEach(cancel)` and `swarm?.dispose()` (`kit.ts:270-274`), added by review fixes CR-03 and CR-04 (`aimee-48-REVIEW.md`). Nothing was removed. The change applies to every rig built by `createKit`. The spine cleanup order is unchanged (`spine.ts:368-378`: live, scanner, rig, viewport). `kit-dispose.test.ts` covers the new behaviour for casestudy and realm (3 tests). The ROADMAP word "unchanged" for dispose could be tightened. This verifier did not treat it as a failure.
+3. **Digest.** Regenerated with `verification.fingerprint` over the 13 implementation files. The command added the PLAN and SUMMARY automatically. The covered set does not include `spine.ts`, `viewport.ts`, `live.ts` or `globals.css`, so a change to those files would not mark this record stale. They were checked by hand: `spine.ts` has phase hunks only from 914669a (`holdPoints`, `SCRUB_IDLE`), and `globals.css` gained only link-padding rules after the phase (826fb39, d297ee2, at `globals.css:2644+`), none on stage selectors.
+4. **Larger than old plinth (CSE-01)** is established from pre-phase and current source values, not a rendered comparison. No test measures the old plinth. The footprint test compares against the blog book engine only (at least 0.85 of book area at 1440x900 and 1280x800, `casestudy-stage-geometry.test.ts:232-247`).
+5. **Geometry mirror.** `casestudy-stage-geometry.test.ts` re-implements the camera chain (`cameraFor`) and canvas bounds. It matches current `spine.ts` and the CSS, but drift in those files would not fail the test by itself.
+6. **Reduced motion under scroll.** The reduced branch in `lib/motion/spine.ts:381-409` returns before the scroll timeline (`:451`), the render loop, `setupLive` and the idle starters. Scrolling does not redraw the stage under reduced motion. The e2e reduced-motion test checks stillness without scrolling, which is what this path guarantees.
+7. **e2e per-test lines.** `e2e-30-working.log` lists the five case-study-stage tests by name (lines 1-5 of the matches) and the total of 115 passed. The earlier `local://` artifacts cited by the previous record are not reachable from this verifier and are not cited here.
+8. **SECURITY.md gap.** No `aimee-48-SECURITY.md` exists in this phase directory. Recorded as a gap. Not created.
 
 ---
 
-_Verified: 2026-10-26T23:30:00Z_
-_Verifier: Claude (gsd-verifier)_
+_Verified: 2026-11-01T01:27:21Z_
+_Verifier: the agent (gsd-verifier)_

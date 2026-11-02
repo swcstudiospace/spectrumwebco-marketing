@@ -19,6 +19,17 @@ function call(body: unknown, key?: string) {
   });
 }
 
+function rawRequest(body: string | ReadableStream<Uint8Array>, headers: HeadersInit = {}) {
+  const url = new URL("https://www.spectrumweb.co/api/tavus/tools/build-plan");
+  url.searchParams.set("key", siteKey("tavus"));
+  return new Request(url, {
+    method: "POST",
+    headers,
+    body: typeof body === "string" ? new TextEncoder().encode(body) : body,
+    duplex: "half",
+  } as RequestInit & { duplex: "half" });
+}
+
 beforeEach(() => {
   vi.stubEnv("SITE_SERVER_SECRET", "route-test-secret");
   callTool.mockReset();
@@ -85,5 +96,22 @@ describe("POST /api/tavus/tools/build-plan", () => {
       conversationId: "conv-123",
       planId: "convex-and-supabase",
     });
+  });
+
+  it.each(["{", "plan=member-dashboard", "null", "[]", '"member-dashboard"'])("retains unknown_plan for malformed or non-record input %s", async (body) => {
+    const res = await POST(rawRequest(body, { "content-type": "application/x-www-form-urlencoded" }));
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "unknown_plan" });
+    expect(callTool).not.toHaveBeenCalled();
+  });
+
+  it("retains the unknown_plan response on a failed body read", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) { controller.error(new Error("stream failed")); },
+    }, { highWaterMark: 0 });
+    const res = await POST(rawRequest(body));
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "unknown_plan" });
+    expect(callTool).not.toHaveBeenCalled();
   });
 });

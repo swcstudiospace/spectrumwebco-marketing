@@ -1,17 +1,22 @@
 ---
 phase: 34-in-room-presentation-cues-and-speech-guard
-verified: 2026-10-15T00:00:00Z
-status: passed
-score: 36/36 must-haves verified
-covered_files: [".env.example", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-01-PLAN.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-01-SUMMARY.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-02-PLAN.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-02-SUMMARY.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-03-PLAN.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-03-SUMMARY.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-04-PLAN.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-04-SUMMARY.md", "MEETINGS-SETUP.md", "components/draft/BuildPlanBoard.tsx", "components/draft/MingRoom.tsx", "components/draft/OrbitPanels.tsx", "convex/lib/room.ts", "convex/room.ts", "lib/camera-deck.ts", "lib/room-events.ts", "lib/room-session.ts", "lib/tavus-drift.ts", "scripts/convex-env.mjs", "scripts/tavus-pal.mjs"]
-covered_digest: "v3:sha256:7e50edc4cfbcea6acb2173839df01421b21f3675fda1fcf6782bbf47db81e344"
-behavior_unverified: 0
+historical_verified: 2026-10-15T00:00:00Z
+historical_status: passed
+status: gaps_found
+score: "18 automated-covered; 12 mixed; 5 source-only; 1 lifecycle gap; 36 original truths"
+refresh_status: application_evidence_recorded_formal_gates_pending
+refresh_task: Tphase34-evidence
+refresh_correlation: ut-mvvqwxsa-84f89805
+historical_covered_files: [".env.example", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-01-PLAN.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-01-SUMMARY.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-02-PLAN.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-02-SUMMARY.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-03-PLAN.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-03-SUMMARY.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-04-PLAN.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-04-SUMMARY.md", "MEETINGS-SETUP.md", "components/draft/BuildPlanBoard.tsx", "components/draft/MingRoom.tsx", "components/draft/OrbitPanels.tsx", "convex/lib/room.ts", "convex/room.ts", "lib/camera-deck.ts", "lib/room-events.ts", "lib/room-session.ts", "lib/tavus-drift.ts", "scripts/convex-env.mjs", "scripts/tavus-pal.mjs"]
+historical_covered_digest: "v3:sha256:7e50edc4cfbcea6acb2173839df01421b21f3675fda1fcf6782bbf47db81e344"
+current_binding_status: pending_authorized_final_verifier
+behavior_unverified: 17
 overrides_applied: 0
 re_verification:
   previous_status: passed
   previous_score: 36/36
-  gaps_closed: []
-  gaps_remaining: []
+  gaps_closed: ["Current f56 application types/full/HTTP/browser proof received", "All original truth and validation rows reconciled", "Existing UI VIEW route recorded without re-audit"]
+  gaps_remaining: ["Current authorized code/PR review", "Formal QA/runtime adapter prerequisite", "Structured security/VEX authorization and callback finding closure", "Explicit source-only/backstop limits and original external acceptance"]
   regressions: []
 human_verification: []
 ---
@@ -19,11 +24,158 @@ human_verification: []
 # Phase 34: In-Room Presentation Cues and Speech Guard Verification Report
 
 **Phase Goal:** A slide Ming presents shows in the room from the signals Tavus actually sends, and nothing she says reaches the page as a price, date, effort or team-size phrase (FIX-02, FIX-03, FIX-04).
-**Verified:** 2026-10-15T00:00:00Z
-**Status:** passed
-**Re-verification:** Yes — round 5 against the current committed tree (HEAD 8121cfa on main, equal to origin/main). All 36 prior truths re-checked file:line against current bytes; the floating board (MingRoom.tsx useFloatingBoard :1297, board-dock :1652-1656; BuildPlanBoard.tsx showRef/focus :284/:338-354, per-lane aria :383, pass-through :358-360) does not replace the chapter frame, PiP, cue reducer, or banned-phrase guard.
+**Current status:** `gaps_found`, not a phase approval. Final claim 3 of `Tphase34-evidence`, correlation `ut-mvvqwxsa-84f89805`, resumes `/gsd-execute-phase 34 --no-transition`; all four summaries are complete and no implementation plan is replayed. Main's final application proof is at `f56f7f9a7e1c9667e801c18bc307ec2c19c0c37b`. The final reconciliation below supersedes earlier pending-software-proof annotations, while formal QA/security/review and existing external acceptance remain open.
 
-## Goal Achievement
+**Historical verification:** 2026-10-15, passed, 36/36, against `8121cfa`. The original 21-input digest `v3:sha256:7e50edc4cfbcea6acb2173839df01421b21f3675fda1fcf6782bbf47db81e344` is historical, not current behavior evidence. A canonical current input binding, if emitted below by the supported owner method, binds inspected bytes only and does not change `gaps_found`, approve a gate or refresh any later phase.
+
+**Current input binding is deliberately unbound.** The supported owner emitter is `query verification.fingerprint <phase-directory> --files=<exact inputs>`; source inspection confirms it derives the canonical versioned input union, not a behavioral result. It was **not invoked** here: the installed verification workflow's secure-phase halt remains active with current SC OPEN/high, and no authorized final GSD verifier has completed its lifecycle prerequisite. After actual gate disposition and stable plan/context inputs, the authorized owner must emit the exact supported covered-files/digest pair and read `verification.status`; never copy this historical pair, manually SHA source into a fingerprint or write `passed` to force freshness. The 61-path assessment remains a proposal with exact reasons, not a falsely emitted binding.
+
+## Current Refresh Evidence and Pending Gates
+
+This report's final-claim reconciliation takes precedence over every historical VERIFIED/SATISFIED/closed claim and earlier pending-baseline annotation below. All 36 original truths now have an explicit evidence class. Executed assertions, source-only original backstops and lifecycle obligations remain distinct; 4027 passing tests are not 4027 branches or a new 36/36 score.
+
+### Source-to-requirement inspection
+
+| Requirement | Current source inspected | Evidence class | Still required |
+|-------------|--------------------------|----------------|----------------|
+| FIX-02 | `lib/camera-deck.ts:27-64,147-176`: two-slot reducer, identity-preserving no-ops, loading/playable-only sharing. `components/draft/MingRoom.tsx:699-741,1042,1051-1079,1216-1218,1520-1532,1576-1613`: share transitions, camera/PiP attachment and exclusive frame rendering. | Static source inspection only | Unit execution; real-browser track/frame/PiP, share-stop and focus-rescue proofs |
+| FIX-03 | `lib/camera-deck.ts:88-120`: document-id own-property lookup, allowlisted fallback and per-chapter page clamp. `convex/room.ts:153-158,175-179,219-220`: map carried on new/rejoin/adopted success paths. `convex/lib/room.ts:63-103`, `lib/room-session.ts:1`, `MingRoom.tsx:1018,1072-1073`: parser and session carriage. `scripts/tavus-pal.mjs:1081-1089,1194-1203,1263-1268,1333-1368`, `lib/tavus-drift.ts:122-130,351`, `scripts/convex-env.mjs:15`, `.env.example:66`: map production/check/env wiring. | Static source inspection only; no provider call or provisioning | Helper/backend/drift/env/script suites and browser mapped/clamped/unmapped/legacy-ignored cue proofs |
+| FIX-04 | `lib/room-events.ts:40-122`: Ming-only guard, visitor pass-through, held-run merge, kept-text defense, echo drop and identity cache. `MingRoom.tsx:210-220,256-258,491-493,1682,1702-1704`: one renderer on all three text surfaces with suffixes outside it. Audio remains on its separate attachment at `:1218`. | Static source inspection only | Guard/invariant/streaming tests and browser caption/log held-text exclusion plus visitor-verbatim proofs |
+
+### Evidence scope
+
+- The historical digest covers 21 source/config/operator-doc/plan/summary paths. It includes **no unit tests and no browser harness files**. A matching source fingerprint alone cannot establish that those tests still exist, retain their assertions, or pass.
+- The validation contract separately names `lib/camera-deck.test.ts`, `lib/room-events.test.ts`, `convex/meetings.test.ts`, `lib/tavus-drift.test.ts`, `lib/env-example.test.ts`, `lib/preflight.test.ts`, and `lib/tavus-pal-script.test.ts`. Plan 01 also names `lib/room-session.test.ts`; include it when recording session-carriage regression evidence.
+- Browser evidence is separate: the phase-28 `qa-harness/` runner, checks and Daily/Convex stubs. Keep source binding, executed test inventory, and harness outputs distinct in the refreshed report. Incidental prompt-copy changes must not remove exact contract strings, prompt budgets, speech filtering, map bounds, auth or provider-isolation assertions.
+
+### Parent-only executable gates
+
+No command in this table has been executed by this writer. Main owns union verification, actual output/exit retention and tested-tree identification. The supplied baseline results are recorded separately below; the final repaired union must not inherit their pass silently. Historical counts below are expectations to reconcile, not fresh results.
+
+| Gate | Exact command / working directory | Required evidence |
+|------|-----------------------------------|-------------------|
+| Application types | Repository root: `npx tsc --noEmit -p .` | Actual exit/output; preflight does not run this command |
+| Consolidated offline gate | Repository root: `npm run preflight` | Meet/outbound/phone dry-run token estimates; lint, Convex types, full unit-suite inventory/results and keyless build output. `scripts/preflight.mjs:12-50` strips provider/deployment credentials and stops at the first failure. Do not infer later stages ran after a failure. |
+| Named suite detail, if full-suite output does not identify it | Repository root: `npx vitest run lib/camera-deck.test.ts lib/room-events.test.ts lib/room-session.test.ts convex/meetings.test.ts lib/tavus-drift.test.ts lib/env-example.test.ts lib/preflight.test.ts lib/tavus-pal-script.test.ts` | Actual named-file counts, failures/skips and exit; no need to duplicate an already identified successful full-suite run |
+| Production-shell harness build | Phase-28 `qa-harness/`: `node shell.mjs && node build.mjs` | Uses the keyless build's real `.next` shell/CSS; retain shell/build exit and source-tree identity |
+| Cue proof | Same harness: `QA_CUES=1 node run.mjs` | `cue.json`, all 9 historical scenarios including focus rescue/page clamp, actual errors and exit |
+| Speech proof | Same harness: `QA_SPEECH=1 node run.mjs` | `speech.json`, all 4 historical caption/log scenarios, held-text absence and visitor preservation, actual errors and exit |
+| Keyboard / resize / full sweep | Same harness: `QA_KEYBOARD=1 node run.mjs`; `QA_RESIZE=1 node run.mjs`; `node run.mjs` | Actual JSON/results and exits; reconcile historical 12 keyboard, 11 resize and 72 sweep cells without inventing current counts |
+
+Run preflight before generating harness outputs in its lint tree. Existing user-generated `dist/`, `results/` and `shell.html` must not be deleted by this writer; use a disposable harness staging directory with `REPO_ROOT` set to the union tree and dependencies resolved, or let Main preserve its own generated files outside lint scope. Never use a standalone inherited-credential build that could invoke `convex deploy`.
+
+### Refresh disposition and boundaries
+
+- Pending: final repaired union-tree gate outputs, reconciliation of every named requirement/truth, and a CLI-generated covered-input fingerprint over the final inspected inputs. Main's baseline evidence below does not justify copying the historical digest or minting a fresh one.
+- Deferred workflow actions: regression/test execution, active review/security hook execution and final verifier completion belong to Main's verification wave; this writer has not declared those gates green. `docs_bundle` Python/TypeScript audit twins are not run because this assignment prohibits specialist lint/verification and limits file writes.
+- No `phase.complete`, commits, checkpoint auto-approval, phase transition or phase-35 refresh is authorized here. Phase 34 must be genuinely green first.
+- Real Tavus/Daily payload observation remains phase 40 CALL-04; real-device/screen-reader and owner glass judgments remain phase 41 DEV-01..07. Local stubs, static inspection and offline dry runs cannot close those acceptance gates. Reserved allocation, CAPTCHA-off/Reown gating, all wallets, site-wide 3D and owner-deferred `intake:recentIntake` are unchanged.
+
+## Parent-Executed Automated Baseline — Source Checkpoint 46c2519
+
+Evidence sources: `local://ut-mvvqwxsa-84f89805-parent-evidence.json` (`checks`, `tree`, `build_warnings`) plus Main's later direct browser completion report supplied through the parent. The local evidence file predates browser completion and still says running; the later report supersedes **only that browser status**. This writer did not run checks, generate timestamps/digests or infer a clean/deployed tree. Parent identifies the current integration branch as `feat/autonomous-quality-closeout`.
+
+| Evidence stage | Genuine parent observation | Limit / remaining work |
+|----------------|----------------------------|-------------------------|
+| Initial wrapper invocation | `npx next typegen && npx tsc --noEmit` stopped at the shell npx wrapper, exit 1 after 1.14 s. | Not a source failure or a pass; the chained tsc/preflight did not run in that invocation. |
+| Raw application types | `node node_modules/next/dist/bin/next typegen` exit 0; raw TypeScript CLI `--noEmit` exit 0. | Applies to the reported baseline, not later repairs. |
+| Consolidated offline gate | Main `bg_740`, `npm run preflight`, exit 0. Meet 4984, voice 4977, phone 1762 dry-run tokens. Lint 0 errors / 2 existing unused warnings; Convex typecheck exit 0. Vitest 193 files / 3149 tests passed, 29.94 s. Keyless Next 16.4.3 build: 279 static pages. | Full aggregate result, not an invented per-suite breakdown. Preserve named-suite inventory as a distinct evidence requirement when final output does not expose it. |
+| Build tracing warnings | Real dynamic filesystem tracing warnings remain at `lib/ming-kb.ts:35` (`path.join`) and `:49` (`path.resolve`); other occurrences require full-output review per parent. | Do not suppress or convert exit 0 into warning-free. KB remediation/trace accounting is separately owned. |
+| Production-shell browser baseline | Main `bg_743` exit 0, 455.42 s. Cue 9/9, speech 4/4, keyboard 12/12, resize 11/11, full sweep 72 cells, `fatalErrors: 0`. Disposable harness `/tmp/swc-phase34-qa-Jb5SAX`, explicit `REPO_ROOT`, JSON/images preserved. | Offline stub-driven browser observation; no Tavus call. It cannot stand in for new EH-1/EH-3 proofs or later UI regression after MotionRuntime/BookingFlow changes. |
+
+The production-shell browser observations cover baseline synthesized cue/speech/keyboard/resize/layout scenarios. They do not prove real Tavus/Daily payloads or audio, real-device behavior, live provider writes, owner glass judgment, or end-to-end email delivery. CALL-04 and DEV-01..07 remain external; no human checkpoint was approved. The frontmatter's historical source digest still covers neither unit tests nor harness files.
+
+## Final Closeout Gate Register
+
+- Existing CONTEXT, plan-04 and REVIEW addenda plus REQUIREMENTS record user-authorized cross-phase audit closeout before new HTTP/async source cohorts. Nine current lens-qualified findings are not nine original phase-34 requirements, and 89 disposition rows are not 89 runtime fixes.
+- Ready exact provenance: EH-1 MotionRuntime/recovery browser spec, EH-3 BookingFlow/conflict browser spec, E5 env/README, and now A03 revision-1 C00..C11 helper/caller/Convex lifecycle cohorts recorded in existing CONTEXT/plan-04/REVIEW. C00 precedes caller cohorts; parent reports C09 KB handback integrated; C10/C11 require one serial owner/no intermediate deployment. Design/security review is not waived. F2 limiter and lens3/T1 notify isolated implementations are reported, not yet union-verified.
+- Primary implementation and eleven exact repair verification tasks remain open per parent. Request final tree identity, focused repair results and union application types/preflight, new motion/booking browser proofs and affected harness regressions after all source owners land.
+- Still pending: validate-phase/Nyquist, secure-phase, code-review and UI-review hook dispositions for current inputs; genuine integration PR Greptile/review-quality gate accounting; final truth reconciliation and canonical CLI fingerprint. No fresh signed approval, source digest, verifier date or phase pass is claimed.
+- Superseding F3 hold: revision-1 C06 pace-only is not original all-tool coverage. Parent reports twelve tool routes parsing before an unknown-value parser, plus GenUI/Tavus webhook gaps. Only C00 byte/http four and C10 backend four are separately ready; all-reader/tool migration and GenUI/webhook exact cohorts/status/budgets await A03 revision 2. Do not call F3 or phase 34 complete from revision-1 mapping or baseline evidence.
+- Revision-2 update supersedes the pending exact-mapping hold: `local://ut-mvvqwxsa-84f89805-boundary-contract-v2.json` now maps all C00..C19 source/test cohorts in CONTEXT/plan-04, including all twelve tools and explicit GenUI/webhook budgets/statuses. Full F3 still requires all 23 affected readers and preserved six existing-cap exclusions to join and Main's actual full-union proof. No helper/pace-only/subset completion or future UI/HTTP pass is inferred.
+- Main alone verifies the final union. This specialist runs no tests/build/lint/formatter/smoke or commits. No phase completion/transition or phase-35 evidence refresh until phase 34 is genuinely green; the live phase-39 owner checkpoint is not moved.
+
+## Later Parent-Focused KB Evidence — Not Final HTTP/UI Union Proof
+
+A01 relays Main's later actual KB repair proof: build produced 279 pages with no overtrace warnings; NFT counts were KB 167 and presentation 165 (versus earlier 1001/999), with all 49 corpus paths present and no `.env`, `.planning` or `.swarm` paths. Served-file probe returned 37 Markdown documents and README 404. The script's outside-cwd isolated `unshare` probe exited 0. Parent also reports 113 selected tests and TypeScript exit 0. This writer did not execute those checks; no later immutable tree id or full-union preflight/browser result was supplied in that message.
+
+These focused post-KB observations supersede any implication that the **later KB build** still emitted the baseline overtrace warnings; they do not rewrite the authentic warnings observed at checkpoint `46c2519`. Future UI/HTTP repair proof, revision-2 full F3 coverage, current lifecycle hooks and final fingerprint remain pending.
+## Final Claim 3 — Current Application Proof and Remaining Barriers
+
+This is an internal evidence rollup, not a new test run, GSD auditor identity, native gate verdict or human acceptance. Writer mode is the established exclusive primary single ledger at `/root/src/repos/spectrumwebco-marketing`; the old isolated `c25a75b` worktree is not the evidence tree. Cohort A changes only this report, VALIDATION, SECURITY, REVIEW and 04-PLAN; serial cohort B changes CONTEXT, STATE, ROADMAP and REQUIREMENTS. UI-REVIEW/UI-SPEC remain untouched.
+
+### Frozen evidence inputs
+
+| Ref | Artifact / actual observation | Scope and limit |
+|-----|-------------------------------|-----------------|
+| P1 | `local://ut-mvvqwxsa-84f89805-final-preflight-r1-result.json` and `.log`: Main reports full **196 files / 4027 tests PASS**, raw typegen/frontend types and Convex types exit 0, normal keyless Next build exit 0, lint 0 errors / 2 unchanged baseline warnings; meet/voice/phone estimates **4984/4977/1762**. Targeted repair union **33 files / 1243 PASS** is separately parent-attested. | Current `f56f7f9` application proof; not hosted/deployed runtime or formal QA adapter success. Earlier R0 wrapper-flag failures are retained history, not product regressions. |
+| P2 | `local://ut-mvvqwxsa-84f89805-http-smoke-r2-result.json` and `...-http-smoke-r2-command.log`: **68 local HTTP checks PASS**. | Local built application only; earlier fixture/cwd failures are not source regressions or silently erased history. |
+| P3 | `local://ut-mvvqwxsa-84f89805-room-f56-result.json`, `...-room-f56-command.json`, and frozen `/tmp/swc-room-f56-1mpu0tdc/results/`: cues **9**, speech **4**, keyboard **12**, resize **11**, full sweep **72**, all PASS. `errors` is integer **0**; full `results` is a **72-entry dictionary**, not an array. | Fresh post-repair production-shell, synthesized Daily/Convex traffic. Launch-time running labels and a wrong-schema rollup are superseded by actual completed results, not rerun. |
+| P4 | `local://ut-mvvqwxsa-84f89805-room-f56-visual-review.json`: Main actually viewed **144 new captures** in **12 labelled contact sheets plus 3 critical originals**, with no new layout defect observed. | Current application image inspection, not a new formal six-pillar UI audit, real device, screen reader, live Tavus or owner/brand approval. |
+| S1 | `local://ut-mvvqwxsa-84f89805-security-phase34-hook-r1.json`, SHA `2a2a0188189acd3bce04804ec0658ce9e2eed7854a4320ea2de4bfb5cfb3605c`, and its actual result: native input IN_REVIEW; all **12** existing threats assessed. | A10 source-mitigation input, not native Sec PASS, executed GSD SECURED or risk acceptance. See current SECURITY draft/open 1. |
+| C1 | `local://ut-mvvqwxsa-84f89805-phase34-controller-dispositions.json` and final-writer receipt SHA `18ce53eb0d3ee248a2708eb8d3de2f66f2ac320f5de1bc02ef90dec12daeeeb1`. | A01 explicitly chose documented VIEW of the existing historical UI report; step outcome `viewed_existing_closed`, unchanged artifact. Code review is NOT EXECUTED; bounded scope is future input only. |
+
+The historical `46c2519` 193/3149 and 72-cell browser baseline remains historical, not the current post-repair proof. Stage-38 frozen `8aa` observations and the narrower FE seven-scenario proof retain their separate scopes. Parent separately attests current f56 NFT counts **168/164/165**, all 49 corpus paths/no private paths; `...-nft-proof.json` with **167/164/165** remains historical and is not relabelled. The retained f56 `.next` and local proof do not establish a hosted deployment. No Tavus/provider call, SMS, live wallet or reserved room was used.
+
+### All 36 original truths — current evidence reconciliation
+
+`A` = automated assertions covered in P1/P3; `M` = automated assertions plus explicit source inspection; `S` = original source/backstop criterion, not a new dynamic case; `G` = lifecycle gap. Source anchors are the completed input assessment, not newly executed greps. Full trace: immutable `...-phase34-coverage-input-r2.json`, SHA `83879b2968c0aa4138ba562ba4265ddb089b7149cc226cc0d04a22688349b1ae`, `original_36_truth_trace`. No original truth or task is removed.
+
+| Original truth | Class | Exact source/test/scenario trace and limit |
+|----------------|-------|-------------------------------------------|
+| 1 | A | `lib/camera-deck.test.ts` slideView; P3 `share-frame-open` at 1440/390 and `share-frame-stop`; `MingRoom.tsx:1216-1218` attachment. Same session, frame/PiP then live face/audio. |
+| 2 | A | `camera-deck.test.ts:323`: loading/playable versus every face-only state. |
+| 3 | M | `camera-deck.test.ts:114`, `room-events.test.ts:55`, P3 `cue-legacy-ignored`, `MingRoom.tsx:1062-1074`. No new global static-gate execution asserted. |
+| 4 | M | `camera-deck.test.ts:165-221` two-slot transitions; `MingRoom.tsx:1040-1042` leave clear; P3 `chapter-while-sharing`. |
+| 5 | A | `camera-deck.test.ts:176,188,196,215`: identity-preserving no-ops. |
+| 6 | A | `camera-deck.test.ts:64,77,85,95,104`; P3 `cue-doc-open` / `cue-unmapped`. |
+| 7 | A | `camera-deck.test.ts:77,85` fallback cases; P3 `cue-unmapped`. |
+| 8 | A | `camera-deck.test.ts:129,141`: every chapter/three routes/page and page_number; P3 clamp; allowlisted iframe `MingRoom.tsx:1596-1609`. |
+| 9 | M | Empty/undefined map parsing, exact unset Convex replies, independent slideView, `MingRoom.tsx:1072`. |
+| 10 | A | `convex/meetings.test.ts`: new/rejoin/adopted chapterDocuments and exact unset replies; P1 meetings 116 tests. |
+| 11 | M | `camera-deck.test.ts:281-296` no automatic pick report; P3 `cue-share-stop.during.chipPressed`; manual-only report/cue source path. |
+| 12 | S | `MingRoom.tsx:714-741` layout-effect share end. Resulting state is tested; before-paint ordering is source evidence, not frame instrumentation. |
+| 13 | A | `camera-deck.test.ts:224-240`; P3 bare share label and mapped `cue-share-stop` label. |
+| 14 | M | P3 single frame; `MingRoom.tsx:1340-1341,1576-1623` frame/Hide gates. Compact floating-Hide subbranch has no dedicated runtime scenario. |
+| 15 | M | P3 rescue/focusTarget and cue-doc-open unchanged focus; `MingRoom.tsx:900-934,1062-1074`. Initial columns/no-expanded-tab scenario is not every already-open sheet/compact-focus permutation. |
+| 16 | A | `camera-deck.test.ts:205`; P3 `chapter-while-sharing` chip/note/repick proof. |
+| 17 | S | Original 01-PLAN backstops `:43-52`; source `MingRoom.tsx:900-934,1037-1042,1062-1074,1337-1341,1604-1623`. Not five invented extra passing browser cases/manual skips. |
+| 18 | A | `room-events.test.ts:177` visitor amounts/dates; all four P3 speech visitor variants. |
+| 19 | A | `room-events.test.ts:160,170,184` hold/clean/merge; four P3 first/fully-held variants. |
+| 20 | M | `room-events.test.ts:200,218` clean straddle pass and invariant sweep; kept-text source defense. Terminator-faithful true-straddle branch is unreachable under the current contiguous guard; no fake trigger/manual-only skip. |
+| 21 | M | Exact clean placeholder, four heldExact/emCount/absence checks; React text/em source `MingRoom.tsx:210-222`. Not exhaustive hidden-attribute/post-call runtime coverage. |
+| 22 | M | P3 fully held Ming label/lastText; row/key/data-line-id source `MingRoom.tsx:481-493`. |
+| 23 | M | All three SpeechText uses `:256,491,1702`; P3 audio remains live. Post-call renderer parity remains source evidence, not a post-call harness case. |
+| 24 | S | Text-node order/spaces `MingRoom.tsx:210-222`; suffix/aria `:257-258,492-493,1682,1703-1704`. No supplied held+interrupted DOM scenario. |
+| 25 | A | `room-events.test.ts:160,211,218,244,250`: clean placeholder, streaming flip, invariant, overblock and cache. |
+| 26 | A | Five echo cases `room-events.test.ts:268-293`; P3 blocked emCount 0, unrelated held text retained. |
+| 27 | M | Name-free parser/legacy cases and all source choke points `MingRoom.tsx:210-222,256,491,1062-1074,1160,1702`; raw GenUI transport remains by design. No new forbidden-copy test. |
+| 28 | S | Original 02-PLAN `:32-41` backstops and source/glass; P3 captionFit/tailVisible plus P4 images support layout. No exact two-line held+interrupted experiment or fresh page-contrast measurement; historical 4.56 remains historical. |
+| 29 | S | `tavus-pal.mjs:1196-1204,1264-1268,1348,1371`; original 03-SUMMARY `:74-79`. Dry runs prove config/budgets/no-provider path, not positive provider create/reuse execution. No provisioning call added. |
+| 30 | A | `tavus-drift.test.ts:641,651,663,673,682` map/order/unknown/skip and FIELDS/null cases; P1 35 tests. |
+| 31 | M | P1 env-example 3; blank `.env.example:64`, `convex-env.mjs:15`, established setup map/Sydney instructions. No remote env mutation. |
+| 32 | A | P3 two share-open cells and stop; harness `run.mjs:1023-1081` / checks label-prefix assertion. |
+| 33 | A | P3 doc-open/clamp/unmapped/share-stop/legacy/camera-error cells and keyboard chapter-while-sharing. |
+| 34 | A | P3 caption/log at 1440/390: held/clean/blocked/visitor variants, all pageErrors empty. |
+| 35 | A | P3 cue 9/speech 4/keyboard 12/resize 11/dictionary sweep 72; integer errors 0 and empty checkFails. |
+| 36 | G | UI VIEW is closed/reused historically by A01; current code/PR review remains pending, VALIDATION is partial, SECURITY draft/open 1, formal QA/runtime and VEX authority unresolved. Application PASS alone does not close lifecycle truth. |
+
+This yields **18 A / 12 M / 5 S / 1 G**. `behavior_unverified: 17` conservatively identifies the 12 mixed plus five source-only whole-truth classifications, not 17 failing tests or newly manual requirements. Source-supported controls are not automatically runtime branch proof. The existing three Manual-Only requirements in VALIDATION stay CALL-04/DEV, with no new skips.
+
+### Coverage binding versus review and release
+
+The 61 proposed inputs are enumerated with exact paths/reasons in the immutable coverage input: original source/config/docs 13; original plans/summaries 8; behavior tests 8; harness sources 12; direct contract sources 4; gate infrastructure 6; model-boundary support 4; faithful-shell CSS/layout 4; phase context/UI contract 2. Seven original PLAN unit commands are camera-deck 32, room-events 29, room-session 31, meetings 116, drift 35, env-example 3 and tavus-pal-script 2; call-scene-ai 16 and preflight 5 are separate support, not invented original commands. All observations are in P1's full log.
+
+These are **input coverage**, not 61 reviewed files. A01's exact current integration A/M paths are in C1 `code_review.integrated_paths`, base `c25a75b`, code snapshot `f56f7f9`; no current deletion. Historical degraded 582-file scope/four missing paths is not that diff or an empty-scope pass. REVIEW records the future explicit scope and `.planning` harness filter limit. No actual current Reviewer/PR/Greptile result exists.
+
+Formal blockers: actual runtime-owner result records planning completed/kicked off but isolated launch **REFUSED_BEFORE_CHILD_CREATION**, `task.isolation.enabled=false`, default base protected under `~/.omp/wt`; proposed runtime correlation not persisted, no source/lease/PR/activation. Exact human-only interactive step is `omp --cwd=/root/src/repos/agent-swarm --resume=01a190c0-e8ab-719c-868d-5a536e08ede5`: session-only isolation true and owned absolute worktree base outside `.omp`/`.swarm`, **without `/save`**, then effective readback. No chat/config-file/flags workaround or signing-deficit inference. QA E-CONTRACT and separate structured security/VEX authorization remain distinct.
+
+Preserve immutable security adjudication SHA `c1a639eeb298a49782b59377ccc136d341e9205be94a62c0a509e40c560b2f58`: 15 package records / 11 high / 4 low, recommendations not formal VEX. T-34-SC remains open high for whole-tree supply-chain/operator accounting, not a new ordinary unfixed code finding; formal callback findings remain open despite source-supported remediation. Historical risk acceptances are not renewed.
+
+CALL-04 and DEV-01..07, phase-39 SMS/owner checkpoint, phase-54/56 human steps, phase-55 Reown licence/build gating and all real-provider/device/screen-reader/owner acceptance remain external/unmet. Keep four video rooms plus one audio-only allocation reserved, CAPTCHA off, Ethereum/Solana/catch-all wallets, site-wide 3D and owner-deferred `intake:recentIntake`. Phase 34 is the first blocking refresh route; phase 35 and the remaining 25-phase queue do not advance. No milestone archive, manual approval or `phase.complete`.
+
+
+## Historical Goal Achievement — 2026-10-15
 
 ### Observable Truths (roadmap SC 1-4 + all four plans' must_haves, deduplicated)
 
@@ -113,7 +265,7 @@ human_verification: []
 
 ### Behavioral Spot-Checks
 
-Not run — re-verification mandate is read-only (no npm test/lint/build) and forbids network providers. Behavior is proven by the static wiring above plus the carried orchestrator suite evidence from the prior passed report.
+Historical round 5 did not run behavioral checks under its read-only mandate. Its static wiring and carried suite evidence describe that historical scope only; they do not prove behavior on the current union tree. Current executable evidence is pending as listed above.
 
 ### Probe Execution
 
@@ -135,12 +287,34 @@ No phase-declared `probe-*.sh` files; the plan-declared verify chains are the vi
 
 ### Human Verification Required
 
-None. Every phase-34 truth is proven in code on the committed tree; nothing in scope needs a live provider. Out of scope (recorded, not human items): live screen share and `document_id` cue with real Tavus (phase 40, CALL-04), and real devices/screen readers (phase 41, DEV).
+No new human approval is claimed. Phase-34 offline verification is pending Main's current gate output. Live screen share and `document_id` cues with real Tavus remain phase 40 CALL-04; real-device/screen-reader and glass acceptance remain phase 41 DEV-01..07.
 
 ### Gaps Summary
 
-No gaps. All 36 must-haves verified against HEAD 8121cfa. Chapter cues, the speech guard, captions, and the call bar are all intact, and the floating board (board-dock zone, per-lane aria, showRef focus) does not replace or rewire any of them.
+Historical round 5 reported no gaps against `8121cfa`. The current refresh has an evidence gap: parent executable results and final covered-input fingerprint are absent. Keep the phase refresh pending and do not start phase 35.
 
 ---
 _Verified: 2026-10-15T00:00:00Z_
 _Verifier: Claude (gsd-verifier)_
+
+## Current Interim Callback Provenance — No Verification Regeneration
+
+Task `Tcb31-provenance`, correlation `ut-mvvqwxsa-84f89805`, has actual dependency on DONE `Tcb31-design`. It records A03 `local://ut-mvvqwxsa-84f89805-callback-amendment.json`, `EH2-CALLBACK-CORRELATION@1.0.0`/design-v2 addendum 2, and actual A10 assessment/result before callback source dispatch. It does **not** resume blocked `Tphase34-evidence`, alter report frontmatter/dates/truth scores/historical fingerprint or claim final phase/security approval.
+
+The latest CONTEXT/plan-04 exact scope is CB10 five→CB11 five→C11 four with one reserved `ImplementOutboundCore` owner/ONE stable fresh post-C05 worktree after exclusive handbacks, seeded from parent `6fd88a6`. Parent's 34 signed tests/types/lint and 22 successful stored navigation requests are seed evidence, not this amendment's execution. C05 bounds/signatures/ACK/XML and genuine legacy/SMS are preserved; callbacks need exact history/identity resolution, monotone/idempotent transitions and captured bound cleanup, not latest-meeting fallback or route-settlement-only proof.
+
+Two actual A10 MAJOR findings remain open (`SEC-OUTBOUND-01`, `SEC-OUTBOUND-02`) until actual final remediation proof and A10 re-review. Live provider identity-header forwarding is unknown; two-hour live admission is unchanged and not lifetime exactly-once/provider cancellation. No intermediate deployment, new schema/service/provider calls or specialist checks. Final joined behavioral/union/browser/lifecycle/review proof and canonical verifier fingerprint are still required; phase 35 and external acceptance stay held.
+
+Parent decisions retained for final evidence reconciliation: reevaluate original phase 43/46/48 freshness from final actual `init.manager`/digests, separate `46c2519` pre-FE room 72-cell baseline from seven narrower post-FE scenarios, and attribute `/docs` OG image/metadata proof (parent `8b89207`, PNG 1200×630) only to that scope. SEO title-length advice creates no new global 60-character rule/bulk rewrite; preserve authored title/brand and actual requirements. Node global-runtime/userland limitation remains open and runtime-plan inspection pending. None of these observations is a callback fix pass.
+
+
+## Current Runtime / Stage Provenance — No New Verification Verdict
+
+Task `Tpolicy31-provenance`, correlation `ut-mvvqwxsa-84f89805`, reads actual runtime inspection/parent portable proof/stage diagnosis and records exact Node-five/stage-two paths and observable acceptance before implementation in latest CONTEXT/plan-04. Parent records previous callback provenance DONE, old final `Tphase34-evidence` BLOCKED/reserved; no final phase report/dates/truth score/fingerprint is regenerated here. Ready source base is parent `0c67f7d` or later actual handoff.
+
+Historical actual CI run41099593228/job124214137075 selected cached Node24.22.1 and succeeded on its recorded main checkpoint, not this repaired union. It did not separately print bundled Undici; official24.22.1 release/source provides bundle7.30.1, while parent portable official24.22.2 proof independently observes that bundle only in the owned temporary executable. Upstream24.22.2 is not proven cached, deployed Vercel build/function patch is unknown, and userland Undici/engine metadata is not bundled/native-runtime remediation. Guard scope is CI/build/preflight only, preserving pinned major24/Omega read-only-cache and actual Convex behavior; no host/global-fetch/Node26/uncached-patch change.
+
+Stage diagnosis supports test helper/readiness repair only: real hit/native intent, retained later scroll and valid satisfying orbit samples. It does not establish historical production ping causality or authorize hud/spine/live changes. Preserve all original HUD/DOM/opacity/reticle/layout/camera/pixel and reduced-motion assertions, four shares/five distinct valid angles and all deadlines, including original ping1250ms; any persistent ping failure needs causal evidence before a new production proposal. No test/build/lint/browser check was run by this writer or implied by static inspection.
+
+Fresh parent login SSR keys and phone Soon are surface-only; CAPTCHA off, phase54/56 human/device/auth/SMS and all provider/owner barriers stay open. Google title guidance is advisory, not a new hard60/bulk rewrite policy. Existing pre-FE72/post-FE7 proof scopes, original43/46/48 final manager/digest reevaluation, open callback MAJORs and nine audit findings, final joined guard/stage/union/security/lifecycle/fingerprint and phase35 holds are unchanged.
+

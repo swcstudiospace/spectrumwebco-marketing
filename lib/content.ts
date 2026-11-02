@@ -729,15 +729,15 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
         },
         {
           q: "How does KanbanOS keep humans in control of SI agents?",
-          a: `KanbanOS keeps humans in control by placing gates where mistakes are expensive. Before work starts, planning raises human-in-the-loop questions so ambiguity is settled up front. During delivery, every handoff in the ${swarmAgentCount}-agent SDLC swarm is a signed, fail-closed gate: uncertain work stops instead of guessing. At the end, humans keep the merge gate and approve releases and anything else that cannot be undone. Because the board is the operator surface, people can see work, owners and progress, including every card an agent has claimed and moved.`,
+          a: `KanbanOS keeps humans in control by placing gates where mistakes are expensive. Before work starts, planning raises human-in-the-loop questions so ambiguity is settled up front. During delivery, every handoff in the ${swarmAgentCount}-agent SDLC swarm is a fail-closed gate: uncertain work stops instead of guessing. At the end, humans keep the merge gate and approve releases and anything else that cannot be undone. Because the board is the operator surface, people can see work, owners and progress, including every card an agent has claimed and moved.`,
         },
         {
           q: "Does KanbanOS replace Linear or Notion?",
-          a: "No. KanbanOS works alongside Linear and Notion rather than replacing them. Each request receives one Graph ID when it is planned, and that ID follows the work across the KanbanOS board, Linear and Notion, so status stays consistent wherever your team looks. Product and engineering leads keep their existing tracking and documentation habits while agents work from the same plan. On top of them, KanbanOS adds the agent layer: planning injected into coding agents, shared memory and skills across every runtime, and a gated delivery swarm, all on a board agents can actually move.",
+          a: "No. KanbanOS works alongside Linear and Notion rather than replacing them. Each request receives one Graph ID when it is planned, and once tracking is configured, that ID follows the work into Linear and Notion, so status stays consistent wherever your team looks. Product and engineering leads keep their existing tracking and documentation habits while agents work from the same plan. On top of them, KanbanOS adds the agent layer: planning injected into coding agents, shared memory and skills across every runtime, and a gated delivery swarm, all on a board agents can actually move.",
         },
         {
           q: "How does KanbanOS turn a request into a merged pull request?",
-          a: `KanbanOS takes a request through four layers. Planning turns a plain ask into a graph-of-thought brief with clarifying questions and a Graph ID, and it fails open, so planning never blocks a run. Agent Substrate gives every agent the same context, skills and ledger. The ${swarmAgentCount}-agent SDLC swarm then works the lifecycle from scoping to verification in parallel worktrees, with signed, fail-closed verdicts at each handoff. Finally, the ship loop opens a pull request and drives review until it passes, and a human approves the merge, with each stage visible as cards moving through dependency chains.`,
+          a: `KanbanOS takes a request through four layers. Planning turns a plain ask into a graph-of-thought brief with clarifying questions and a Graph ID, and it fails open, so a problem inside Ultrathink never blocks the prompt. Agent Substrate gives every agent the same context, skills and ledger. The ${swarmAgentCount}-agent SDLC swarm then works the lifecycle from scoping to verification in parallel worktrees, with fail-closed verdicts at each handoff. Finally, the ship loop opens a pull request and drives review until it passes, and a human approves the merge, with each stage visible as cards moving through dependency chains.`,
         },
         {
           q: "How can my team get early access to KanbanOS?",
@@ -750,7 +750,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
       oneLiner: "A focused kanban and delivery surface for teams that ship.",
       pitch:
         "KanbanOS plans before your agents code, gives every runtime the same memory and skills, and runs the whole delivery lifecycle on a board your team can actually operate. Agents do the work. Humans keep the irreversible calls.",
-      highlights: ["Planning injected into the agents you already run", `A ${swarmAgentCount}-agent SDLC swarm with signed gates`, "A Kanban board agents can move, not just decorate"],
+      highlights: ["Planning injected into the agents you already run", `A ${swarmAgentCount}-agent SDLC swarm with fail-closed gates`, "A Kanban board agents can move, not just decorate"],
       aboutTitle: "What is KanbanOS?",
       about:
         "KanbanOS helps operators see work, owners, and progress without drowning in process. Built by Spectrum Web Co for clarity and cadence — and for teams whose developers now include SI agents.",
@@ -765,8 +765,8 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
           beat: "blueprint",
           eyebrow: "Plan before you code",
           title: "Every ask becomes a brief.",
-          body: "Ultrathink injects planning into the agents your team already uses — Claude Code, Grok Build, Hermes and more. Each request is turned into a graph-of-thought brief with one Graph ID that follows the work across every tracker.",
-          points: ["One Graph ID across the board, Linear and Notion", "Human-in-the-loop questions before a line is written", "Fails open — planning never blocks a run"],
+          body: "Ultrathink injects planning into the agents your team already uses — Claude Code, Grok Build, Hermes Agent, Muse Code and Omp. Prime Agent has no prompt hook, so its agent calls Ultrathink directly. Each request is turned into a graph-of-thought brief with one Graph ID, which follows the work across every tracker you configure.",
+          points: ["One Graph ID across Linear and Notion, once tracking is configured", "Up to four clarifying questions; blocking ones are asked before code", "Fails open — a problem inside Ultrathink never blocks your prompt"],
         },
         {
           beat: "orbit",
@@ -779,8 +779,8 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
           beat: "gate",
           eyebrow: "A swarm with guardrails",
           title: "Autonomy with a ceiling.",
-          body: `${swarmAgentCount} specialised agents cover the lifecycle, from scoping and build through verification, release and maintenance. Every handoff is a signed, fail-closed gate, and the ship loop can open a pull request and drive review until it passes.`,
-          points: [`${swarmAgentCount}-agent SDLC swarm`, "Fail-closed, signed verdicts", "Parallel worktrees without parallel noise"],
+          body: `${swarmAgentCount} specialised agents cover the lifecycle, from scoping and build through verification, release and maintenance. Every handoff is a fail-closed gate, and the ship loop can open a pull request and drive review until it passes.`,
+          points: [`${swarmAgentCount}-agent SDLC swarm`, "Fail-closed gate verdicts", "Parallel worktrees without parallel noise"],
         },
         {
           beat: "board",
@@ -1735,7 +1735,7 @@ export const tools: {
       name: "Agent Swarm",
       focus: "swarm",
       repoId: "swarm",
-      definition: `Agent Swarm coordinates ${swarmAgentCount} specialised SI agents, A01 to A${swarmAgentCount}, across the software development lifecycle: ${swarmCoreCount} core agents for planning, build, verification, release and maintenance, plus ${swarmAgentCount - swarmCoreCount} cloud-native, cluster and Web3 specialists. Every artifact has a single writer, quality gates fail closed and stalled work escalates to a human. Public code that does not ship a licence. Built by Spectrum Web Co in Sydney.`,
+      definition: `Agent Swarm coordinates ${swarmAgentCount} specialised SI agents, A01 to A${swarmAgentCount}, across the software development lifecycle: one orchestrator, A01, that plans and delegates to ${swarmAgentCount - 1} specialists. ${swarmCoreCount - 1} of them are core SDLC specialists for requirements, design, engineering, QA, code review, security, DevOps, release, observability, maintenance and documentation, and ${swarmAgentCount - swarmCoreCount} are cloud-native, cluster and Web3 specialists. Each artifact type has one single writer, except source code, which several coding agents write in separate paths, and gate verdicts, which the four gate owners write. Quality gates fail closed. Work still unresolved after two automatic rework loops and arbitration, or high-risk work, escalates to a human. Public code that does not ship a licence.`,
       seo: {
         title: `Agent Swarm: ${swarmAgentCount} SI Agents Across the SDLC`,
         description: `Agent Swarm coordinates ${swarmAgentCount} SI coding agents across the SDLC with single-writer artifacts, fail-closed gates and human escalation. Public code, no licence file.`,
@@ -1755,21 +1755,21 @@ export const tools: {
         },
         {
           q: "Which agent hosts does Agent Swarm run on, including Claude Code?",
-          a: `Agent Swarm runs its agents as Omp or Claude Code subagents: its run script takes a runtime option, and Omp is the default in the repository’s README. The agents are also generated for Grok Build and Cursor, with caveats: headless Grok dispatch currently fails closed, and Cursor cloud agents are advisory and unsigned. Agents communicate through a signed message protocol, swarm.v1, and task state is held in a SQLite-backed state machine you can inspect at any point. Orchestration is driven from the command line with plan and run scripts, with dry-run simulation to preview a plan. The repository includes an in-process ACP fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. Agent Swarm can use Agent Substrate for leases, signed handoffs, governed memory and events when SUBSTRATE_URL is set, and it runs without it. Agent Swarm is the SDLC swarm inside KanbanOS.`,
+          a: `Agent Swarm runs its agents as Omp or Claude Code subagents through its run script's runtime option, which accepts auto, claude, grok or omp. The default, auto, never picks omp, so omp must be requested. Grok is accepted as a name, but its dispatch is refused until its single-prompt interface supports the runner's stdin assignment, although the agents are also generated for Grok Build and Cursor. Cursor cloud sessions are advisory and unsigned, because they have no signing key. Task assignments and gate verdicts travel as swarm.v1 envelopes, signed when a signing key is configured, and task state is held in a SQLite Task Store with a lifecycle state machine you can inspect at any point. Orchestration is driven from the command line with plan and run scripts, with dry-run simulation to preview a plan. The repository includes an in-repo ACP message fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. With SUBSTRATE_URL set, Agent Swarm can use Agent Substrate for leases, handoffs, governed memory and events, and it runs without it.`,
         },
         {
           q: "Is the Agent Swarm code public, and is it ready for production teams?",
-          a: `The Agent Swarm code is public on GitHub and in active development. The repository does not ship a licence, its manifest version is ${repoVersion(swarmRepo)} and it has no tagged release. It does ship more than code: architecture documentation, a seven-level validation test protocol, and deployment and scalability guides, so a platform team can evaluate how it behaves before trusting it with real work. A sensible adoption path is to start with dry-run simulation, run at a low autonomy level on a contained repository, and raise autonomy only as the gates prove themselves on your codebase. Teams that want it wired into their own delivery workflow can talk to Spectrum Web Co about Ship a Product.`,
+          a: `The Agent Swarm code is public on GitHub and in active development. The repository does not ship a licence, its manifest version is ${repoVersion(swarmRepo)} and it has no GitHub release. It does ship more than code: architecture documentation, a seven-level validation test protocol, and deployment and scalability guides, so a platform team can evaluate how it behaves before trusting it with real work. A sensible adoption path is to start with dry-run simulation, run at a low autonomy level on a contained repository, and raise autonomy only as the gates prove themselves on your codebase. Teams that want it wired into their own delivery workflow can talk to Spectrum Web Co about Ship a Product.`,
         },
       ],
       status: "open",
       category: "SI · Multi-agent orchestration",
-      blurb: `A roster of ${swarmAgentCount} specialised SI agents runs the software lifecycle under one orchestrator, with signed handoffs, fail-closed gates and human escalation.`,
+      blurb: `A roster of ${swarmAgentCount} specialised SI agents runs the software lifecycle under one orchestrator, with fail-closed gates and human escalation.`,
       pitch:
-        "Each handoff is signed and checked, and runtime policy caps autonomy from L0 to L4, so every step stays traceable to the request.",
+        "When a signing key is configured, task assignments and gate verdicts are signed and checked, and runtime policy caps autonomy from L0 to L4, so every step stays traceable to the request.",
       highlights: [`${swarmAgentCount} specialised agents under the A01 Orchestrator`, "Single-writer artifacts and fail-closed gates", "Autonomy levels L0–L4 enforced at runtime"],
       aboutTitle: "What is Agent Swarm?",
-      about: `Agent Swarm is the SDLC swarm inside KanbanOS. The code is public on GitHub, the manifest version is ${repoVersion(swarmRepo)} with no tagged release, and the repository does not ship a licence. It covers the whole lifecycle in one governed system, from requirements and design through backend, frontend and data engineering to QA, code review, security, DevOps, release, observability, maintenance and documentation, with cloud-native, cluster and Web3 specialists alongside, and correlation tracking from business request to release.`,
+      about: `The code is public on GitHub, the manifest version is ${repoVersion(swarmRepo)} with no GitHub release, and the repository does not ship a licence. It covers the whole lifecycle in one governed system, from requirements and design through backend, frontend and data engineering to QA, code review, security, DevOps, release, observability, maintenance and documentation, and correlation tracking from business request to release.`,
       sections: [
         {
           eyebrow: "The team",
@@ -1786,14 +1786,14 @@ export const tools: {
         {
           eyebrow: "Run it",
           title: "Simulate first, then execute.",
-          body: "Orchestration runs from the command line with plan and run scripts, as Omp or Claude Code subagents. Dry-run simulation shows the plan before anything executes, and task state lives in an inspectable SQLite state machine. The repository includes an in-process ACP fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. It ships architecture docs, a seven-level validation protocol and deployment and scalability guides. With SUBSTRATE_URL set, Agent Swarm can also use Agent Substrate for leases, signed handoffs and governed memory; it runs without it.",
+          body: "Orchestration runs from the command line with plan and run scripts, as Omp or Claude Code subagents. Dry-run simulation shows the plan before anything executes, and task state lives in an inspectable SQLite state machine. The repository includes an in-repo ACP message fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. It ships architecture docs, a seven-level validation protocol and deployment and scalability guides. With SUBSTRATE_URL set, Agent Swarm can also use Agent Substrate for leases, handoffs, governed memory and events; it runs without it.",
           points: ["Dry-run simulation before execution", "Omp or Claude Code subagents", "Seven-level validation test protocol"],
         },
         {
           eyebrow: "Traceability",
           title: "From request to release, one thread.",
-          body: "Correlation tracking follows work from the business request that started it through to release. Because each artifact has a single writer and each handoff is a signed message, you can see which agent produced what and trace any release back to the request behind it, without reconstructing the story from terminal logs.",
-          points: ["Correlation from business request to release", "Signed, attributable handoffs", "One owner per artifact"],
+          body: "Correlation tracking follows work from the business request that started it through to release. Because each artifact has a single writer, and task assignments and gate verdicts are signed when a signing key is configured, you can see which agent produced what and trace any release back to the request behind it, without reconstructing the story from terminal logs.",
+          points: ["Correlation from business request to release", "Signed task assignments and gate verdicts, when keyed", "One owner per artifact"],
         },
       ],
       audienceTitle: "Built for engineering teams that ship with agents.",
@@ -1808,66 +1808,66 @@ export const tools: {
       focus: "substrate",
       repoId: "substrate",
       definition:
-        "Agent Substrate is four planes for SI (Super Intelligence) coding agents: runtime, memory, skills and ledger. The task key is the Graph ID. Agent-to-substrate is MCP and client-to-agent is ACP. Notion and Linear stay the source of truth. It is private and in build, with no public repository. Built by Spectrum Web Co in Sydney.",
+        "Agent Substrate is four planes for coding agents: runtime, memory, skills and ledger. The task key is the Graph ID. Agent-to-substrate is MCP and client-to-agent is ACP. Notion and Linear stay the source of truth. It is private and in build, with no public repository. Built by Spectrum Web Co.",
       seo: {
         title: "Agent Substrate: Four Planes for SI Agents",
         description:
-          "Agent Substrate: four planes (runtime, memory, skills, ledger) with Graph ID as the task key, MCP and ACP. Private and in build; early access by request.",
+          "Agent Substrate: four planes (runtime, memory, skills, ledger) with Graph ID as the task key, MCP and ACP. Private and in build.",
       },
       faq: [
         {
           q: "What does Agent Substrate do?",
-          a: "Agent Substrate holds agent work across four planes: runtime, memory, skills and ledger. Agent-to-substrate is MCP, the Model Context Protocol, and client-to-agent is ACP, the Agent Client Protocol. The task key is the Graph ID, and Notion and Linear stay the source of truth. The repository is private, the tool is in build, and early access is by request.",
+          a: "Agent Substrate holds agent work across four planes: runtime, memory, skills and ledger. Agent-to-substrate is MCP, the Model Context Protocol, and client-to-agent is ACP, the Agent Client Protocol. The task key is the Graph ID, and Notion and Linear stay the source of truth. The repository is private and the tool is in build.",
         },
         {
           q: "Which runtimes and protocols does Agent Substrate support?",
-          a: "Agent-to-substrate is MCP, the Model Context Protocol. Client-to-agent is ACP, the Agent Client Protocol. A runtime connects through interfaces it already speaks, instead of through custom glue written for each agent. The task key is the Graph ID. Notion and Linear stay the source of truth. Agent Swarm can use Agent Substrate for events, memory, leases, signed handoffs and the Graph ID when SUBSTRATE_URL is set, and it runs without it. There is no public repository.",
+          a: "Agent-to-substrate is MCP, the Model Context Protocol. Client-to-agent is ACP, the Agent Client Protocol, as the repository documents it. The task key is the Graph ID. Agent Swarm can use Agent Substrate for events, memory, leases, handoffs and the Graph ID when SUBSTRATE_URL is set, and it runs without it. There is no public repository.",
         },
         {
           q: "Does Agent Substrate sandbox SI coding agents?",
-          a: "Agent Substrate is described as four planes, runtime, memory, skills and ledger, and per-agent sandboxing is not one of its published claims. Work is claimed and dispatched through the ledger, which keeps parallel lanes independent and makes every result attributable to the agent that produced it. Sandboxed execution is the job of Realm, the agent sandbox component of the same GSD-Core USSR Stack. Realm is pre-release: its default advisory mode does not contain an agent, and containment is opt-in. Agent Substrate itself is private and in build, and early access is by request.",
+          a: "Its source includes a sandbox host, with one sandbox per Graph ID and outbound network access denied by default. That host is not yet installed. Work is claimed through per-node leases, and the event ledger and hash-chained audit record what agents do.",
         },
         {
           q: "What has shipped in Agent Substrate?",
-          a: "v1.1 shipped swarm identities, graph_bind and governed swarm memory. v1.2 shipped swarm leases, where a lease reaches only its holder, signed handoffs, workspace install and a lessons bank. v1.3, build-plan completion, is in progress.",
+          a: "v1.1 shipped swarm identities, graph_bind and governed swarm memory. v1.2 shipped swarm leases, where a lease reaches only its holder, signed handoffs, workspace install and a lessons bank. v1.3, build-plan completion, is closed with accepted debt.",
         },
         {
           q: "Is Agent Substrate available, and how do I get early access?",
-          a: "Agent Substrate is private and in build. There is no public repository and no public URL. Early access is by request, and Notion and Linear stay the source of truth.",
+          a: "Agent Substrate is private and in build. There is no public repository. Use the contact link below to ask about access. Notion and Linear stay the source of truth.",
         },
       ],
       status: "build",
       category: "SI · Agent infrastructure",
       blurb: "Four planes (runtime, memory, skills and ledger), with Graph ID as the task key, MCP from agent to substrate and ACP from client to agent.",
       pitch:
-        "One Graph ID follows a request across all four planes, so there is no second source of truth to reconcile.",
+        "One Graph ID keys a request across all four planes, while Notion and Linear stay the source of truth.",
       highlights: ["Runtime, memory, skills and ledger", "Graph ID as the task key", "MCP agent-to-substrate, ACP client-to-agent"],
       aboutTitle: "What is Agent Substrate?",
       about:
-        "Agent Substrate is four planes under SI coding agents: runtime, memory, skills and ledger. It is private and in build, with early access by request. Shipped so far: v1.1 and v1.2. Notion and Linear stay the source of truth, and the task key is the Graph ID.",
+        "Agent Substrate is four planes under coding agents: runtime, memory, skills and ledger. It is private and in build. Notion and Linear stay the source of truth, and the task key is the Graph ID.",
       sections: [
         {
           eyebrow: "Four planes",
           title: "Runtime, memory, skills, ledger.",
-          body: "Agent Substrate organises agent work into four planes. Agent-to-substrate runs over MCP and client-to-agent over ACP. The task key is the Graph ID, which Ultrathink mints in the form ut-, then a base-36 timestamp and eight hex characters.",
+          body: "Agent Substrate organises agent work into four planes. Agent-to-substrate runs over MCP and client-to-agent over ACP. The task key is the Graph ID, which Ultrathink mints in the form ut-<token>-<8 hex>.",
           points: ["Runtime, memory, skills and ledger", "MCP from agent to substrate", "ACP from client to agent"],
         },
         {
           eyebrow: "Ledger",
           title: "Claims, dispatch, shared proof.",
-          body: "Work is claimed and dispatched through a ledger, so parallel lanes stay independent, no task is double-booked and every result is attributable to the agent that produced it. Memory, skills and the ledger are shared through the substrate. Sandboxed execution is a separate component of the same stack, Realm, which is pre-release.",
-          points: ["Claims and dispatch across parallel lanes", "An audit trail outside any terminal", "Sandbox component of the stack: Realm"],
+          body: "Work is claimed through per-node leases: a node has at most one holder, and a lease reaches only its holder, so parallel lanes stay independent. Every action is recorded in an append-only event ledger, and memory, skills and the ledger are shared through the substrate.",
+          points: ["Per-node leases across parallel lanes", "Append-only event ledger and hash-chained audit", "Memory, skills and ledger shared through the substrate"],
         },
         {
           eyebrow: "Protocols",
           title: "MCP and ACP, end to end.",
-          body: "Agent Substrate speaks the Model Context Protocol and the Agent Client Protocol natively, so any runtime that speaks them shares the same memory, skills and ledger. It is protocol native rather than a wrapper, and integrations for Claude Code, Grok Build, Hermes Agent, Omp and Muse Code are in its source, all on one substrate.",
-          points: ["Model Context Protocol (MCP)", "Agent Client Protocol (ACP)", "One substrate for every runtime"],
+          body: "Agent-to-substrate runs over the Model Context Protocol. Client-to-agent is the Agent Client Protocol, as the repository documents it. Runtimes that call the substrate share the same memory, skills and ledger.",
+          points: ["Model Context Protocol (MCP)", "Agent Client Protocol (ACP), as documented", "One substrate for every runtime that calls it"],
         },
         {
           eyebrow: "Status",
           title: "Private, in build.",
-          body: "Agent Substrate is private and in build. There is no public repository, and early access is by request. It can hold events, memory, leases and Graph ID, and Agent Swarm can use it for them when SUBSTRATE_URL is set. Notion and Linear stay the source of truth.",
+          body: "Agent Substrate is private and in build. There is no public repository. It can hold events, memory, leases and Graph ID, and Agent Swarm can use it for them when SUBSTRATE_URL is set. Notion and Linear stay the source of truth.",
         },
       ],
       audienceTitle: "For teams outgrowing one terminal.",
@@ -1881,10 +1881,10 @@ export const tools: {
       name: "Realm",
       focus: "realm",
       repoId: "realm",
-      definition: `Realm, the home of AI Generated Code, is the agent sandbox of the GSD-Core USSR Stack. It runs an agent’s execution and file mutations inside a locked-down sandbox. It is open source under ${repoSpdx(realmRepo)} and pre-release, and it contains an agent only if you opt into fail-closed policy. Built by Spectrum Web Co in Sydney.`,
+      definition: `Realm, the home of AI Generated Code, is the agent sandbox of the GSD-Core USSR Stack. It runs an agent’s execution and file mutations inside a locked-down sandbox. It is open source under ${repoSpdx(realmRepo)} and pre-release. Its default policy is fail-closed: while the realm is not active it refuses host edit and Realm write calls. That is a guard, not containment of Omp’s own tools. Built by Spectrum Web Co in Sydney.`,
       seo: {
         title: "Realm: Agent Sandbox for SI Coding Agents",
-        description: `Realm is the open-source agent sandbox in the GSD-Core USSR Stack: ${realmToolCount} tools, an Omp plugin, MCP and ACP, fail-closed policy opt-in. Pre-release, Linux only.`,
+        description: `Realm is the open-source agent sandbox in the GSD-Core USSR Stack: ${realmToolCount} tools, an Omp plugin, MCP and ACP, fail-closed by default. Pre-release, Linux only.`,
       },
       faq: [
         {
@@ -1893,11 +1893,11 @@ export const tools: {
         },
         {
           q: "Does Realm contain my agent by default?",
-          a: "No. Realm’s default advisory mode does not contain: while the realm is disconnected, the Omp guard warns and still allows host write and edit calls. Containment requires opting into the fail-closed policy. Under fail-closed, every file mutation either lands inside the realm under policy or fails closed, and the user can see whether the realm is active or disconnected for the session.",
+          a: "No. Realm’s default policy mode is fail-closed: while the realm is not active, the policy refuses host edit and Realm write calls, each with the code for the realm’s state. That is a guard, not containment of Omp’s own built-in tools. Under the fail-closed policy, every file mutation either lands inside the realm under policy or fails closed, and the user can see whether the realm is active or disconnected for the session. Advisory mode is an explicit opt-in: it warns and lets host edit calls through, and it lets a Realm write through with a warning while the daemon is reachable. With the daemon unreachable, a Realm write is refused.",
         },
         {
           q: "Can I run Realm today?",
-          a: "Partly. Realm is pre-release: v0.1.x is the first release line, for a milestone provisionally named v1.0. In that milestone, realm up refuses to start with the error AGENTOS_NOT_CONFIGURED until an AgentOS driver is bound, and that driver is deferred to a follow-up milestone. Podman-gated and host-gated checks still await human verification on a Podman 5.x host. You can build and test Realm from a clone with npm ci, npm run build and npm test.",
+          a: `Yes, but it is pre-release. The latest release is ${realmRepo.release}, and you can build and test it from a clone with npm ci, npm run build and npm test. Linux is the only verified platform. The Podman-gated live suite ran on one Podman 5.7.1 host on 2026-10-28, and other hosts are not verified live.`,
         },
         {
           q: "Which agents can use Realm?",
@@ -1905,7 +1905,7 @@ export const tools: {
         },
         {
           q: "What does Realm need to run?",
-          a: "Realm needs Node.js 22.13.0 or later. Linux is the only verified platform, and macOS and Windows are out of scope. The live sandbox suites need Podman 5.x, and Realm does not install or upgrade Podman for you.",
+          a: "Realm needs Node.js 22.13.0 or later. Linux is the only verified platform. The live sandbox suites need Podman 5.x, and Realm does not install it.",
         },
         {
           q: "How is Realm licensed and versioned?",
@@ -1922,12 +1922,12 @@ export const tools: {
       ],
       status: "open",
       category: "SI · Agent sandbox",
-      blurb: `The agent sandbox for the GSD-Core USSR Stack: ${realmToolCount} tools, an Omp plugin, MCP and ACP, and containment you opt into with fail-closed policy.`,
+      blurb: `The agent sandbox for the GSD-Core USSR Stack: ${realmToolCount} tools, an Omp plugin, MCP and ACP, and a fail-closed default policy that is a guard, not containment of Omp’s own tools.`,
       pitch:
         "The user can see whether the realm is active or disconnected.",
-      highlights: ["Agent execution and file mutations in a sandbox", "Fail-closed policy is opt-in; advisory by default", "Omp plugin, CLI, MCP and ACP surfaces"],
+      highlights: ["Agent execution and file mutations in a sandbox", "Fail-closed policy by default; advisory is an explicit opt-in", "Omp plugin, CLI, MCP and ACP surfaces"],
       aboutTitle: "What is Realm?",
-      about: `Realm is the agent sandbox component of the GSD-Core USSR Stack. It is open source under ${repoSpdx(realmRepo)} and in its first release line, v0.1.x. It sits between an agent and the files it changes: under fail-closed policy, what an agent executes and writes happens inside the sandbox under policy instead of on the host.`,
+      about: `Realm is the agent sandbox component of the GSD-Core USSR Stack. It is open source under ${repoSpdx(realmRepo)}, pre-release, and its latest release is ${realmRepo.release}. It sits between an agent and the files it changes. Under the default fail-closed policy, every file mutation either lands inside the realm under policy or fails closed. That guard is not containment of Omp’s own tools.`,
       sections: [
         {
           eyebrow: "What it is",
@@ -1937,20 +1937,20 @@ export const tools: {
         },
         {
           eyebrow: "The guarantee",
-          title: "Contained only when you opt in.",
-          body: "Under the fail-closed policy, every file mutation either lands inside the realm under policy or fails closed, and the user can see whether the realm is active or disconnected. The default advisory mode does not contain: while the realm is disconnected, the Omp guard warns and still allows host write and edit calls. Containment requires opting into fail-closed.",
-          points: ["Fail-closed is opt-in", "Advisory by default: warns, does not block", "Visible realm active or disconnected state"],
+          title: "A fail-closed guard by default.",
+          body: "The default policy mode is fail-closed. While the realm is not active, the policy refuses host edit and Realm write calls, each with the code for its state: REALM_UNBOUND when no workspace is bound, REALM_STOPPING while stopping, and REALM_NOT_ACTIVE while connecting, degraded or in error. The user can see whether the realm is active or disconnected for the session. That is a guard, not containment: it does not contain Omp’s own built-in tools, and the live check for that is still pending. An explicit advisory mode in the policy file warns and lets host edit calls through, and lets Realm writes through with a warning while the daemon is reachable. With the daemon unreachable, a Realm write is refused with REALM_NOT_ACTIVE.",
+          points: ["Fail-closed is the default", "Advisory is an explicit opt-in: warns, and Realm writes are refused when the daemon is unreachable", "Visible realm active or disconnected state"],
         },
         {
           eyebrow: "One contract",
           title: `${realmToolCount} tools, one schema.`,
-          body: `An agent inside Realm gets ${realmToolCount} tools behind one frozen schema: exec, read, write, list, status and retry. Paths are workspace-relative, exec is argument-vector first, and shell mode is gated by policy. The documented design is an OpenShell gateway running rootless on the host, a Podman driver that creates one rootless, digest-pinned sandbox container per session, and AgentOS as the workload inside it, with Anda Engine as a separate HTTP service. Realm needs Podman 5.x and does not install it.`,
-          points: ["exec, read, write, list, status, retry", "Workspace-relative paths", "One rootless container per session"],
+          body: `An agent inside Realm gets ${realmToolCount} tools behind one frozen schema: exec, read, write, list, status and retry. Exec takes an argument vector or a shell form, and shell mode is gated by policy. The production stack is the OpenShell 0.1.5 gateway, the Realm compute driver and rootless Podman 5.x. Realm needs Podman 5.x and does not install it.`,
+          points: ["exec, read, write, list, status, retry", "Argument vector or shell form for exec", "OpenShell gateway on rootless Podman 5.x"],
         },
         {
           eyebrow: "Status",
           title: "Pre-release, and plain about it.",
-          body: "v0.1.x is Realm’s first release line, for milestone v1.0, a provisional name. realm up refuses to start with AGENTOS_NOT_CONFIGURED until an AgentOS driver is bound, and that driver is deferred to a follow-up milestone. Podman-gated and host-gated checks await human verification on a Podman 5.x host. Linux is the only verified platform, and the package is private: it ships as a release tarball, not on npm.",
+          body: `Realm is pre-release. The latest release is ${realmRepo.release}, and the package is private: it ships as a release tarball, not on npm. Linux is the only verified platform. The Podman-gated live suite ran on one Podman 5.7.1 host on 2026-10-28, and other hosts are not verified live.`,
         },
       ],
       audienceTitle: "For teams whose agents write files.",
@@ -1963,27 +1963,27 @@ export const tools: {
       name: "Omega Prime",
       focus: "omega",
       repoId: "omega-prime",
-      definition: `Omega Prime is the Autonomous Event-Driven ADLC (Agentic Development Life Cycle) Programming Bot: one Python process, omega-prime ${repoVersion(omegaRepo)}, ${repoSpdx(omegaRepo)}. An operator provides the start of a task as a /gsd-autonomous prompt; Omega Prime provides the end: uplift, tracker kickoff, build, pull request, a Greptile 5/5 plus green-CI merge gate, its own merge and a report back, all triggered by events. Built by Spectrum Web Co in Sydney.`,
+      definition: `Omega Prime is one Grok programming bot: one Python process, omega-prime ${repoVersion(omegaRepo)}, ${repoSpdx(omegaRepo)}. It runs one conversation loop with an MCP tool host, Hermes and oh-my-pi behaviour ports, and Prime capability families that default off. Built by Spectrum Web Co.`,
       seo: {
-        title: "Omega Prime: Autonomous ADLC Programming Bot",
-        description: `Omega Prime is an event-driven ADLC programming bot in one Python process, package omega-prime ${repoVersion(omegaRepo)} under ${repoSpdx(omegaRepo)}. Prime capabilities default off.`,
+        title: "Omega Prime: One Grok Programming Bot",
+        description: `Omega Prime is a Grok programming bot in one Python process, package omega-prime ${repoVersion(omegaRepo)} under ${repoSpdx(omegaRepo)}. Prime capabilities default off.`,
       },
       faq: [
         {
           q: "What is Omega Prime?",
-          a: `Omega Prime is the Autonomous Event-Driven ADLC Programming Bot, where ADLC is the Agentic Development Life Cycle. An operator provides the start of a task as a /gsd-autonomous prompt; Omega Prime provides the end: uplift, tracker kickoff, build, pull request, a Greptile 5/5 plus green-CI merge gate, its own merge and a report back. Work is triggered by events such as a pull request, review, CI result, intake or message, never by timers, and its only stop is new paid spend, which it presents with a projected cost. It is one Python process, package omega-prime ${repoVersion(omegaRepo)}, licensed ${repoSpdx(omegaRepo)}, and pre-release.`,
+          a: `Omega Prime is one Grok programming bot: one agent in one Python process, with one conversation loop, an MCP tool host and one tool roster. Hermes and oh-my-pi are behaviour ports inside it. Work starts from operator commands and messages, cron jobs and the lead intake queue. The heartbeat family is off by default, and cron jobs run only once created. When autonomous mode is enabled, it enforces turn, token and elapsed-time limits and runs its quality gates on completed responses. It is package omega-prime ${repoVersion(omegaRepo)}, licensed ${repoSpdx(omegaRepo)}, and pre-release.`,
         },
         {
           q: "How does Omega Prime relate to Hermes and oh-my-pi?",
-          a: "Hermes and oh-my-pi are behaviour ports inside Omega Prime, not imported upstream runtimes. Omega Prime does not consolidate or import the Hermes runtime. One conversation loop combines the Hermes and Omp behaviour ports with selected Prime capabilities, so there is no separate runtime to wire together. The code is on GitHub.",
+          a: "Hermes and oh-my-pi are behaviour ports inside Omega Prime, not imported upstream runtimes. Omega Prime does not import the Hermes runtime. One conversation loop combines the Hermes and Omp behaviour ports with selected Prime capabilities, so there is no separate runtime to wire together. The code is on GitHub.",
         },
         {
           q: "How do I configure Omega Prime?",
-          a: "Omega Prime is one agent with one tool roster, shipped skills and routines, and prompts assembled from its omega_prime/prompts folder. The roster covers coding, browser, devices, X, Telegram and Discord connectors, Programming Desk packs, Ultrathink and substrate tools; enabled registrations, seat policy and approval gates decide which tools can be called. Prime capability families, such as harness, goals, heartbeat, autonomous, kernel, rlm and messaging, default off and are enabled per family in omega-prime.json or with an OMEGA_PRIME_PRIME_<FAMILY>_ENABLED=1 environment variable. It ships an MCP tool host and a Grok Bot template; that template is not proof of a connected Grok account or a published listing. The optional Red Team pack stays off unless switched on.",
+          a: "Omega Prime is one agent with one tool roster, shipped skills and routines, and prompts assembled from its omega_prime/prompts folder. The roster covers coding, browser, devices, X, Telegram and Discord connectors, domain packs (the seven former Programming Desk seats), Ultrathink and substrate tools; enabled registrations, seat policy and approval gates decide which tools can be called. Prime capability families, such as harness, goals, heartbeat, autonomous, kernel, rlm and messaging, default off and are enabled per family in omega-prime.json or with an OMEGA_PRIME_PRIME_<FAMILY>_ENABLED=1 environment variable. It ships an MCP tool host and a Grok Bot template; that template is not proof of a connected Grok account or a published listing. The optional Red Team pack stays off unless switched on.",
         },
         {
           q: "What is the Omega Prime package version and licence?",
-          a: `The package is omega-prime ${repoVersion(omegaRepo)}, licensed ${repoSpdx(omegaRepo)}. GitHub’s licence badge shows Other because the LICENSE file carries a custom header, but its text is the ${repoSpdx(omegaRepo)} licence. No tagged release has been published yet, so teams evaluating it should pin a known commit, review changes before upgrading and keep the tool roster limited to what each task needs. Prime capabilities default off, and the optional Red Team pack stays off unless switched on.`,
+          a: `The package is omega-prime ${repoVersion(omegaRepo)}, licensed ${repoSpdx(omegaRepo)}. GitHub’s licence badge shows Other, and the LICENSE file begins with a custom header, but its text is the ${repoSpdx(omegaRepo)} licence. No GitHub Release has been published yet, so teams evaluating it should pin a known commit, review changes before upgrading and keep the tool roster limited to what each task needs. Prime capabilities default off, and the optional Red Team pack stays off unless switched on.`,
         },
         {
           q: "What does the Omega Prime Grok Bot template mean?",
@@ -1991,44 +1991,44 @@ export const tools: {
         },
         {
           q: "Should I use Omega Prime or Agent Swarm?",
-          a: `Choose Omega Prime when one agent in one Python process should run the loop from a /gsd-autonomous start to a gated merge and a report, and Agent Swarm when a team needs ${swarmAgentCount} specialised agents, A01 to A${swarmAgentCount}, coordinated across the software lifecycle. Agent Swarm uses signed handoffs, fail-closed gates and human escalation. Its code is public on GitHub and the repository does not ship a licence. Omega Prime is licensed ${repoSpdx(omegaRepo)}.`,
+          a: `Choose Omega Prime when one agent in one Python process should carry a programming task through one conversation loop with a tool roster, and Agent Swarm when a team needs ${swarmAgentCount} specialised agents, A01 to A${swarmAgentCount}, coordinated across the software lifecycle. Agent Swarm uses fail-closed gates and human escalation, and signs task assignments and gate verdicts when a signing key is configured. Its code is public on GitHub and the repository does not ship a licence. Omega Prime is licensed ${repoSpdx(omegaRepo)}.`,
         },
       ],
       status: "open",
       category: "SI · Programming agent",
-      blurb: "An autonomous, event-driven ADLC programming bot in one Python process. Hermes and oh-my-pi are behaviour ports, and Prime capabilities default off.",
+      blurb: "One Grok programming bot in one Python process: a conversation loop with an MCP tool host. Hermes and oh-my-pi are behaviour ports, and Prime capabilities default off.",
       pitch:
         "Hermes and oh-my-pi are behaviour ports, not imported runtimes, and Prime capabilities, including the optional Red Team pack, default off.",
-      highlights: [`One Python process, package omega-prime ${repoVersion(omegaRepo)}`, "Event-driven ADLC loop to a gated merge", "Prime capabilities off unless switched on"],
+      highlights: [`One Python process, package omega-prime ${repoVersion(omegaRepo)}`, "One conversation loop with an MCP tool host", "Prime capabilities off unless switched on"],
       aboutTitle: "What is Omega Prime?",
-      about: `Omega Prime is the Autonomous Event-Driven ADLC Programming Bot, licensed ${repoSpdx(omegaRepo)} and pre-release. It is one agent in one Python process with one tool roster, shipped skills and routines, and prompts assembled from its own prompt folder. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes. The code is on GitHub.`,
+      about: `Omega Prime is one Grok programming bot, licensed ${repoSpdx(omegaRepo)} and pre-release. It is one agent in one Python process with one tool roster, shipped skills and routines, and prompts assembled from its own prompt folder. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes. The code is on GitHub.`,
       sections: [
         {
           eyebrow: "One process",
           title: "One agent, one process.",
-          body: "Omega Prime is one Python process with one conversation loop. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes, and Omega Prime does not consolidate or import the Hermes runtime. Prime capabilities default off.",
+          body: "Omega Prime is one Python process with one conversation loop. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes, and Omega Prime does not import the Hermes runtime. Prime capabilities default off.",
           points: [`Package omega-prime ${repoVersion(omegaRepo)}`, "Behaviour ports, not imported runtimes", repoSpdx(omegaRepo)],
         },
         {
           eyebrow: "Configure",
           title: "Roster, families, prompts.",
-          body: "One tool roster covers coding, browser, devices, connectors, Programming Desk packs, Ultrathink and substrate tools; enabled registrations, seat policy and approval gates decide what can be called. Prime capability families are enabled one at a time in omega-prime.json or with an OMEGA_PRIME_PRIME_<FAMILY>_ENABLED=1 environment variable, and prompts are assembled from the omega_prime/prompts folder. It ships an MCP tool host and a Grok Bot template; that template is not proof of a connected Grok account or a published listing.",
+          body: "One tool roster covers coding, browser, devices, connectors, domain packs (the seven former Programming Desk seats), Ultrathink and substrate tools; enabled registrations, seat policy and approval gates decide what can be called. Prime capability families are enabled one at a time in omega-prime.json or with an OMEGA_PRIME_PRIME_<FAMILY>_ENABLED=1 environment variable, and prompts are assembled from the omega_prime/prompts folder. It ships an MCP tool host and a Grok Bot template; that template is not proof of a connected Grok account or a published listing.",
           points: ["One tool roster with policy and approval gates", "Prime families opt-in, off by default", "MCP tool host"],
         },
         {
           eyebrow: "Run a task",
-          title: "From prompt to gated merge.",
-          body: "An operator gives a /gsd-autonomous prompt. Omega Prime does the uplift, tracker kickoff, build and pull request, waits for a Greptile 5/5 plus green-CI merge gate, merges and reports back. Work is triggered by events, never by timers, and the only stop is new paid spend, which it presents with a projected cost. The optional Red Team pack stays off unless switched on.",
-          points: ["Event-driven, not timer-driven", "Greptile 5/5 plus green-CI merge gate", "Stops only for new paid spend"],
+          title: "Work starts from a message or a job.",
+          body: "Work starts from an operator command or message, from a cron job, or from the lead intake queue. Heartbeat timers are off by default, and cron jobs run only once created. When autonomous mode is enabled, Omega Prime enforces turn, token and elapsed-time limits and runs its quality gates on completed responses. The optional Red Team pack stays off unless switched on.",
+          points: ["Commands, messages, cron and intake", "Heartbeat timers off by default", "Autonomous mode: turn, token and time limits"],
         },
         {
           eyebrow: "Status",
           title: "Prime capabilities default off.",
-          body: `Omega Prime is package omega-prime ${repoVersion(omegaRepo)}, licensed ${repoSpdx(omegaRepo)}, and no tagged release has been published yet. Prime capabilities default off. The Grok Bot template is not proof of a connected Grok account or a published listing, and Cursor and Grok Bot imports are unproven until user acceptance testing. The code is on GitHub.`,
+          body: `Omega Prime is package omega-prime ${repoVersion(omegaRepo)}, licensed ${repoSpdx(omegaRepo)}, and no GitHub Release has been published yet. Prime capabilities default off. The Grok Bot template is not proof of a connected Grok account or a published listing, and Cursor and Grok Bot imports are unproven until user acceptance testing. The code is on GitHub.`,
         },
       ],
-      audienceTitle: "For developers who want one agent to run the loop.",
-      audience: "Omega Prime is for developers and teams who want one programming agent to run the whole loop from a prompt to a gated merge, with its behaviour defined in files and policy rather than hidden in a dashboard.",
+      audienceTitle: "For developers who want one agent to run a task.",
+      audience: "Omega Prime is for developers and teams who want one programming agent to run a task in one conversation loop, with its behaviour defined in files and policy rather than hidden in a dashboard.",
       audienceList: ["Python developers building with agents", "Teams that want Hermes and oh-my-pi as behaviour ports", "Engineers who prefer files and policy to dashboards"],
       secondaryCta: { label: "Talk to us about agentic delivery", href: "/contact?interest=ship" },
     },
@@ -2037,11 +2037,11 @@ export const tools: {
       name: "Ultrathink",
       focus: "think",
       repoId: "ultrathink",
-      definition: `Ultrathink is an open-source planning plugin for SI (Super Intelligence) coding agents: it rewrites each prompt into an XML spec with a dependency graph, builds a graph of thought with parallel waves and asks clarifying questions before the agent writes code. Published as ${ultrathinkRepo.github.repo} (formerly ${list(ultrathinkRepo.github.formerNames)}). Built by Spectrum Web Co in Sydney.`,
+      definition: `Ultrathink is an open-source planning plugin for SI (Super Intelligence) coding agents: it rewrites each prompt into an XML spec with a dependency graph, builds a graph of thought with parallel waves and drafts clarifying questions, with the blocking ones asked before the agent writes code. Published as ${ultrathinkRepo.github.repo} (formerly ${list(ultrathinkRepo.github.formerNames)}). Built by Spectrum Web Co in Sydney.`,
       seo: {
         title: "Ultrathink: Planning for SI Coding Agents",
         description:
-          "Ultrathink rewrites each prompt into an XML spec, builds a graph of thought with parallel waves and asks up to four clarifying questions. AGPL-3.0-or-later.",
+          `Ultrathink rewrites each prompt into an XML spec, builds a graph of thought with parallel waves and drafts up to four clarifying questions. ${repoSpdx(ultrathinkRepo)}.`,
       },
       faq: [
         {
@@ -2050,29 +2050,29 @@ export const tools: {
         },
         {
           q: "Which coding agents does Ultrathink support?",
-          a: `Ultrathink supports ${list(ultrathinkRepo.hosts)}, each tested against a specific host version in its README. A Cursor adapter is in the source but has not been verified in a live session. Planning runs with the host’s own engine by default, such as the Claude CLI, Grok, Muse or the Omp session’s model, and the engine is configurable. The package version is ${repoVersion(ultrathinkRepo)}, while the only GitHub Release is still ${ultrathinkRepo.release}. Bun 1.2 or newer is required. Each host has its own install step, listed in the README. Inside KanbanOS, Ultrathink is the planning layer.`,
+          a: `Ultrathink supports ${list(ultrathinkRepo.hosts)}, each tested against a specific host version in its README. A Cursor adapter is in the source but has not been verified in a live session. Planning runs with the host’s own engine by default, such as the Claude CLI, Grok, Muse or the Omp session’s model, and the engine is configurable. The package version is ${repoVersion(ultrathinkRepo)}. Bun 1.2 or newer is required. Each host has its own install step, listed in the README. Inside KanbanOS, Ultrathink is the planning layer.`,
         },
         {
           q: "How do I install and configure Ultrathink?",
-          a: `Install Ultrathink by cloning the ${ultrathinkRepo.github.repo} repository from GitHub, then following the per-host step in its README: a plugin marketplace add for Claude Code, a plugin link for Omp, or a symlink into the plugin directory for Grok Build and Hermes Agent. You need Bun 1.2 or newer. Planning uses the host’s own engine by default. Configuration lives in JSON files in ~/.config/ultrathink/, so the setup is plain text you can version and reproduce across machines. When a prompt does not need planning, skip it with the /ultrathink-quick command or a raw: prefix, and the message goes straight through to your agent unchanged.`,
+          a: `Install Ultrathink by cloning the repository once. In Claude Code, run claude plugin marketplace add <clone>, then claude plugin install ultrathink@ultrathink. Every other host loads Ultrathink from the same clone, with its own step in the README: a symlink for Grok Build and Hermes Agent, muse plugins install for Muse Code, omp plugin link for Omp, and bun scripts/setup.ts apply for Prime Agent. You need Bun 1.2 or newer. Planning uses the host’s own engine by default. Configuration is optional: three JSON files are merged key by key, with later files winning, namely ~/.config/ultrathink/config.json, then ~/.claude/ultrathink.json, then a project’s .claude/ultrathink.json. Credentials are kept in a separate store. When a prompt does not need planning, skip it with the /ultrathink-quick command or a raw: prefix, and the message goes straight through to your agent unchanged.`,
         },
         {
           q: "What is Ultrathink’s licence, and which version is published?",
-          a: `Ultrathink is free software licensed under ${repoSpdx(ultrathinkRepo)}. The package version is ${repoVersion(ultrathinkRepo)}, while the only GitHub Release is still ${ultrathinkRepo.release}. Use /ultrathink-quick or the raw: prefix for trivial requests that do not need a plan. If you modify Ultrathink and offer it to others over a network, review the AGPL’s source-availability terms first.`,
+          a: `Ultrathink is free software licensed under ${repoSpdx(ultrathinkRepo)}. The package version is ${repoVersion(ultrathinkRepo)}. The latest GitHub Release is ${ultrathinkRepo.release}. Use /ultrathink-quick or the raw: prefix for trivial requests that do not need a plan. If you modify Ultrathink and offer it to others over a network, review the AGPL’s source-availability terms first.`,
         },
         {
           q: "How does Ultrathink connect to Linear, Notion and PR review?",
-          a: "Ultrathink can optionally sync planned tasks to Linear and Notion, so the plan your agent works from is visible in the trackers your team already uses; tracking stays off until you configure it. Its Ship flow is optional and off by default: when enabled, it opens a pull request and runs a Greptile review loop until the review reaches 5/5. It merges only if you enable auto-merge, and deletes the branch only if you enable branch deletion. Inside KanbanOS, Ultrathink is the planning layer, where one Graph ID follows each request across the board, Linear and Notion. Teams that do not need tracking or the Ship flow can leave both switched off and use Ultrathink purely for planning.",
+          a: "Ultrathink can optionally sync planned tasks to Linear and Notion, so the plan your agent works from is visible in the trackers your team already uses; tracking stays off until you configure it. Its Ship flow is optional and off by default: when enabled, it opens a pull request and runs a Greptile review loop until the review reaches 5/5. It merges only if you enable auto-merge, and deletes the branch only if you enable branch deletion. Inside KanbanOS, Ultrathink is the planning layer, where each request gets one Graph ID, which reaches Linear and Notion once tracking is configured. Teams that do not need tracking or the Ship flow can leave both switched off and use Ultrathink purely for planning.",
         },
       ],
       status: "open",
       category: "SI · Planning tool",
-      blurb: "Rewrites each prompt into an XML spec, builds a graph of thought with parallel waves and asks clarifying questions before code is written.",
+      blurb: "Rewrites each prompt into an XML spec, builds a graph of thought with parallel waves and asks its blocking clarifying questions before code is written.",
       pitch:
         "An optional Ship flow takes the plan through to a Greptile-reviewed pull request, with tasks tracked in Linear and Notion.",
       highlights: ["Prompt to XML spec and dependency graph", "Graph-of-thought parallel execution waves", "Optional Ship flow: PR and Greptile review"],
       aboutTitle: "What is Ultrathink?",
-      about: `Ultrathink is the planning layer in KanbanOS, released as an open-source plugin under ${repoSpdx(ultrathinkRepo)}. The package version is ${repoVersion(ultrathinkRepo)}, and the only GitHub Release is still ${ultrathinkRepo.release}. It sits in front of the coding agent you already use, including ${list(ultrathinkRepo.hosts)}, and makes sure the work is understood before it is started.`,
+      about: `Ultrathink is the planning layer in KanbanOS, released as an open-source plugin under ${repoSpdx(ultrathinkRepo)}. The package version is ${repoVersion(ultrathinkRepo)}. It sits in front of the coding agent you already use, including ${list(ultrathinkRepo.hosts)}, and makes sure the work is understood before it is started.`,
       sections: [
         {
           eyebrow: "Plan",
@@ -2082,8 +2082,8 @@ export const tools: {
         },
         {
           eyebrow: "Ask",
-          title: "Up to four questions first.",
-          body: "Ultrathink asks up to four clarifying (HITL) questions before any code is written, so ambiguity is settled before the work starts.",
+          title: "Up to four questions, blocking ones first.",
+          body: "Ultrathink drafts up to four clarifying (HITL) questions. Blocking ones are asked once, before any code is written; the rest go ahead with their recommended default.",
         },
         {
           eyebrow: "Track",

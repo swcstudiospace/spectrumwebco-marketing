@@ -10,8 +10,15 @@ const modules = {
 };
 
 const SECRET = "test-secret";
-const claim = makeFunctionReference<"mutation", { secret: string; meetingId: string }, { ok: boolean; reason?: string; phone?: string }>("voice:claimOutbound");
-const bind = makeFunctionReference<"mutation", { secret: string; meetingId: string; xaiCallId: string }, { ok: boolean; name?: string }>("voice:bindPhoneCall");
+const claim = makeFunctionReference<"mutation", { secret: string; meetingId: string }, { ok: boolean; reason?: string; phone?: string; claimId?: string }>("voice:claimOutbound");
+const bind = makeFunctionReference<"mutation", { secret: string; meetingId: string; xaiCallId: string; claimId?: string }, { ok: boolean; reason?: string; name?: string; claimId?: string; duplicate?: boolean }>("voice:bindPhoneCall");
+const bridge = makeFunctionReference<"mutation", { secret: string; meetingId: string; claimId?: string; callSid?: string }, { ok: boolean; reason?: string; claimId?: string; bridge?: boolean }>("voice:markBridging");
+const finish = makeFunctionReference<"mutation", { secret: string; meetingId: string; status: "ended" | "failed"; claimId?: string; callSid?: string; xaiCallId?: string }, { ok: boolean; reason?: string; claimId?: string; duplicate?: boolean }>("voice:finishOutbound");
+const settle = makeFunctionReference<
+  "mutation",
+  { secret: string; meetingId: string; claimId: string; outcome: { status: "accepted"; callSid: string } | { status: "definitely_failed" } },
+  { ok: boolean; reason?: string }
+>("voice:settleOutboundClaim");
 
 async function meeting(t: { run: <T>(fn: (ctx: { db: { insert: (table: "meetings", doc: Record<string, unknown>) => Promise<T> } }) => Promise<T>) => Promise<T> }, phone = "0412345678", smsOptIn = true) {
   return t.run(async (ctx) => {
@@ -33,6 +40,32 @@ async function meeting(t: { run: <T>(fn: (ctx: { db: { insert: (table: "meetings
       createdAt: now,
     });
   });
+}
+
+async function confirmedMeeting() {
+  const t = convexTest(schema, modules);
+  const id = await meeting(t);
+  await t.run(async (ctx) => {
+    await ctx.db.insert("smsConsents", {
+      phone: "61412345678",
+      consentedAt: Date.now(),
+      confirmedAt: Date.now(),
+      kinds: ["invite", "plan"],
+      stopped: false,
+      updatedAt: Date.now(),
+    });
+  });
+  const attempt = async () => {
+    const result = await t.mutation(claim, { secret: SECRET, meetingId: id });
+    expect(result).toMatchObject({ ok: true, claimId: expect.any(String) });
+    if (!result.claimId) throw new Error("missing claimId");
+    return result.claimId;
+  };
+  const row = (claimId: string) => t.run(async (ctx) => {
+    const rowId = ctx.db.normalizeId("outboundCalls", claimId);
+    return rowId ? ctx.db.get(rowId) : null;
+  });
+  return { t, id, attempt, row };
 }
 
 describe("outbound claim", () => {
@@ -98,5 +131,387 @@ describe("outbound claim", () => {
       });
     });
     expect(await t.mutation(claim, { secret: SECRET, meetingId: id })).toMatchObject({ ok: false, reason: "stopped" });
+  });
+
+  it("AC-1 admits exactly one concurrent claim and returns its durable row id", async () => {
+    const { t, id, row } = await confirmedMeeting();
+    const results = await Promise.all(Array.from({ length: 4 }, () => t.mutation(claim, { secret: SECRET, meetingId: id })));
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results.filter((result) => !result.ok)).toEqual(Array.from({ length: 3 }, () => ({ ok: false, reason: "open" })));
+    const winner = results.find((result) => result.ok);
+    expect(winner?.claimId).toEqual(expect.any(String));
+    expect(await row(winner!.claimId!)).toMatchObject({ meetingId: id, status: "dialing" });
+    expect(await t.run(async (ctx) => ctx.db.query("outboundCalls").collect())).toHaveLength(1);
+  });
+
+  it.each(["dialing", "bridging"] as const)("AC-1 retains %s without a callSid beyond the former deadline and for days", async (status) => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const claimId = await attempt();
+    if (status === "bridging") expect(await t.mutation(bridge, { secret: SECRET, meetingId: id })).toEqual({ ok: true, claimId, bridge: true });
+    for (const age of [16 * 60_000, 3 * 86_400_000]) {
+      vi.setSystemTime(new Date(Date.parse("2026-10-09T03:00:00Z") + age));
+      expect(await t.mutation(claim, { secret: SECRET, meetingId: id })).toEqual({ ok: false, reason: "open" });
+      expect(await row(claimId)).toMatchObject({ status });
+      expect((await row(claimId))?.callSid).toBeUndefined();
+    }
+    expect(await t.run(async (ctx) => ctx.db.query("outboundCalls").collect())).toHaveLength(1);
+  });
+
+  it("AC-2 keeps an accepted call blocked after an unconfirmed settlement beyond fifteen minutes", async () => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const claimId = await attempt();
+    // The provider accepted, but the bookkeeping write could not authenticate.
+    // This exercises a real rejected mutation rather than a successful claim mock.
+    await expect(t.mutation(settle, { secret: "wrong", meetingId: id, claimId, outcome: { status: "accepted", callSid: "CA-accepted" } })).rejects.toThrow("unauthorized");
+    vi.setSystemTime(new Date("2026-10-09T03:16:00Z"));
+    expect(await t.mutation(claim, { secret: SECRET, meetingId: id })).toEqual({ ok: false, reason: "open" });
+    expect((await row(claimId))?.callSid).toBeUndefined();
+    expect(await t.mutation(settle, { secret: SECRET, meetingId: id, claimId, outcome: { status: "accepted", callSid: "CA-accepted" } })).toEqual({ ok: true });
+    expect(await row(claimId)).toMatchObject({ status: "dialing", callSid: "CA-accepted" });
+  });
+
+  it("AC-2 allows callbacks to progress durable pending and settlement does not regress live", async () => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const claimId = await attempt();
+    vi.setSystemTime(new Date("2026-10-09T03:16:00Z"));
+    expect(await t.mutation(bridge, { secret: SECRET, meetingId: id })).toEqual({ ok: true, claimId, bridge: true });
+    expect(await t.mutation(bind, { secret: SECRET, meetingId: id, xaiCallId: "xai-1" })).toMatchObject({ ok: true });
+    const live = await row(claimId);
+    expect(live).toMatchObject({ status: "live", xaiCallId: "xai-1" });
+    vi.setSystemTime(new Date("2026-10-09T03:20:00Z"));
+    expect(await t.mutation(settle, { secret: SECRET, meetingId: id, claimId, outcome: { status: "accepted", callSid: "CA-1" } })).toEqual({ ok: true });
+    expect(await row(claimId)).toMatchObject({ status: "live", callSid: "CA-1", updatedAt: live!.updatedAt });
+    expect(await t.mutation(claim, { secret: SECRET, meetingId: id })).toEqual({ ok: false, reason: "open" });
+  });
+
+  it("AC-1 retains the exact two-hour live policy without extending it on accepted settlement retries", async () => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const claimId = await attempt();
+    await t.mutation(bind, { secret: SECRET, meetingId: id, xaiCallId: "xai-1" });
+    const liveAt = Date.now();
+    vi.setSystemTime(liveAt + 60_000);
+    const accepted = { secret: SECRET, meetingId: id, claimId, outcome: { status: "accepted" as const, callSid: "CA-1" } };
+    expect(await t.mutation(settle, accepted)).toEqual({ ok: true });
+    vi.setSystemTime(liveAt + 2 * 3_600_000 - 1);
+    expect(await t.mutation(settle, accepted)).toEqual({ ok: true });
+    expect((await row(claimId))?.updatedAt).toBe(liveAt);
+    expect(await t.mutation(claim, { secret: SECRET, meetingId: id })).toEqual({ ok: false, reason: "open" });
+    vi.setSystemTime(liveAt + 2 * 3_600_000);
+    const nextId = await attempt();
+    expect(nextId).not.toBe(claimId);
+  });
+
+  it("AC-2 fences late settlement of an expired live claim from a newer attempt", async () => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const oldId = await attempt();
+    await t.mutation(bind, { secret: SECRET, meetingId: id, xaiCallId: "xai-old" });
+    vi.setSystemTime(new Date("2026-10-09T05:00:00Z"));
+    const nextId = await attempt();
+    const beforeOld = await row(oldId);
+    const beforeNext = await row(nextId);
+    for (const outcome of [{ status: "accepted" as const, callSid: "CA-old" }, { status: "definitely_failed" as const }]) {
+      expect(await t.mutation(settle, { secret: SECRET, meetingId: id, claimId: oldId, outcome })).toEqual({ ok: false, reason: "stale" });
+      expect(await row(oldId)).toEqual(beforeOld);
+      expect(await row(nextId)).toEqual(beforeNext);
+    }
+    expect(await t.mutation(claim, { secret: SECRET, meetingId: id })).toEqual({ ok: false, reason: "open" });
+  });
+
+  it.each(["failed", "ended"] as const)("AC-2 refuses delayed settlement or callback revival of terminal %s", async (status) => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const claimId = await attempt();
+    await t.mutation(finish, { secret: SECRET, meetingId: id, status });
+    const terminal = await row(claimId);
+    expect(terminal?.status).toBe(status);
+    for (const outcome of [{ status: "accepted" as const, callSid: "CA-late" }, { status: "definitely_failed" as const }]) {
+      expect(await t.mutation(settle, { secret: SECRET, meetingId: id, claimId, outcome })).toEqual({ ok: false, reason: "terminal" });
+    }
+    expect(await t.mutation(bridge, { secret: SECRET, meetingId: id })).toEqual({ ok: false, reason: "terminal" });
+    expect(await t.mutation(bind, { secret: SECRET, meetingId: id, xaiCallId: "xai-late" })).toEqual({ ok: false, reason: "terminal" });
+    expect(await row(claimId)).toEqual(terminal);
+    vi.setSystemTime(Date.now() + 1);
+    const nextId = await attempt();
+    expect(nextId).not.toBe(claimId);
+  });
+
+  it("AC-2 settles a definite pre-acceptance failure and fences that old claim after a new attempt", async () => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const oldId = await attempt();
+    expect(await t.mutation(settle, { secret: SECRET, meetingId: id, claimId: oldId, outcome: { status: "definitely_failed" } })).toEqual({ ok: true });
+    const terminal = await row(oldId);
+    expect(terminal?.status).toBe("failed");
+    vi.setSystemTime(Date.now() + 1);
+    const nextId = await attempt();
+    expect(await t.mutation(settle, { secret: SECRET, meetingId: id, claimId: oldId, outcome: { status: "accepted", callSid: "CA-late" } })).toEqual({ ok: false, reason: "terminal" });
+    expect(await row(oldId)).toEqual(terminal);
+    expect(await row(nextId)).toMatchObject({ status: "dialing" });
+    expect((await row(nextId))?.callSid).toBeUndefined();
+  });
+
+  it("AC-2 rejects missing, wrong-table and mismatched claim ids without modifying either meeting", async () => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const claimId = await attempt();
+    const before = await row(claimId);
+    const other = await meeting(t);
+    const outcome = { status: "accepted" as const, callSid: "CA-1" };
+    for (const missingId of ["not-an-id", id]) {
+      expect(await t.mutation(settle, { secret: SECRET, meetingId: id, claimId: missingId, outcome })).toEqual({ ok: false, reason: "missing" });
+    }
+    expect(await t.mutation(settle, { secret: SECRET, meetingId: other, claimId, outcome })).toEqual({ ok: false, reason: "mismatch" });
+    expect(await row(claimId)).toEqual(before);
+  });
+
+  it("AC-2 rejects an empty or conflicting provider id and never releases an accepted claim", async () => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const claimId = await attempt();
+    for (const callSid of ["", "   "]) {
+      expect(await t.mutation(settle, { secret: SECRET, meetingId: id, claimId, outcome: { status: "accepted", callSid } })).toEqual({ ok: false, reason: "callSid" });
+    }
+    expect(await t.mutation(settle, { secret: SECRET, meetingId: id, claimId, outcome: { status: "accepted", callSid: "CA-1" } })).toEqual({ ok: true });
+    const accepted = await row(claimId);
+    expect(await t.mutation(settle, { secret: SECRET, meetingId: id, claimId, outcome: { status: "accepted", callSid: "CA-2" } })).toEqual({ ok: false, reason: "callSid" });
+    expect(await t.mutation(settle, { secret: SECRET, meetingId: id, claimId, outcome: { status: "definitely_failed" } })).toEqual({ ok: false, reason: "state" });
+    expect(await row(claimId)).toEqual(accepted);
+  });
+
+  it.each(["bridging", "live"] as const)("AC-2 refuses definite failure after a %s callback even before callSid persistence", async (status) => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const claimId = await attempt();
+    if (status === "bridging") await t.mutation(bridge, { secret: SECRET, meetingId: id });
+    else await t.mutation(bind, { secret: SECRET, meetingId: id, xaiCallId: "xai-1" });
+    const observed = await row(claimId);
+    expect(observed?.status).toBe(status);
+    expect(await t.mutation(settle, { secret: SECRET, meetingId: id, claimId, outcome: { status: "definitely_failed" } })).toEqual({ ok: false, reason: "state" });
+    expect(await row(claimId)).toEqual(observed);
+  });
+
+  it("AC-1 preserves secret refusal for claim, settlement and lifecycle callbacks", async () => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const claimId = await attempt();
+    const before = await row(claimId);
+    await expect(t.mutation(claim, { secret: "wrong", meetingId: id })).rejects.toThrow("unauthorized");
+    await expect(t.mutation(settle, { secret: "wrong", meetingId: id, claimId, outcome: { status: "definitely_failed" } })).rejects.toThrow("unauthorized");
+    await expect(t.mutation(bridge, { secret: "wrong", meetingId: id })).rejects.toThrow("unauthorized");
+    await expect(t.mutation(bind, { secret: "wrong", meetingId: id, xaiCallId: "xai-1" })).rejects.toThrow("unauthorized");
+    await expect(t.mutation(finish, { secret: "wrong", meetingId: id, status: "failed" })).rejects.toThrow("unauthorized");
+    expect(await row(claimId)).toEqual(before);
+  });
+
+  it.each(["ended", "expired-live"] as const)("CB10 fences all delayed A callbacks when %s A has a newer pending B", async (prior) => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const oldId = await attempt();
+    await t.mutation(bridge, { secret: SECRET, meetingId: id, claimId: oldId, callSid: "CA-A" });
+    await t.mutation(bind, { secret: SECRET, meetingId: id, claimId: oldId, xaiCallId: "xai-A" });
+    if (prior === "ended") await t.mutation(finish, { secret: SECRET, meetingId: id, claimId: oldId, xaiCallId: "xai-A", status: "ended" });
+    vi.setSystemTime(Date.now() + (prior === "ended" ? 1 : 2 * 3_600_000));
+    const nextId = await attempt();
+    const oldBefore = await row(oldId);
+    const nextBefore = await row(nextId);
+    const meetingBefore = await t.run((ctx) => ctx.db.get(id));
+    const scheduledBefore = await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
+    for (const explicit of [true, false]) {
+      const identity = { secret: SECRET, meetingId: id, ...(explicit ? { claimId: oldId } : {}) };
+      expect(await t.mutation(bridge, { ...identity, callSid: "CA-A" })).toEqual({ ok: false, reason: "stale" });
+      expect(await t.mutation(bind, { ...identity, xaiCallId: "xai-A" })).toEqual({ ok: false, reason: "stale" });
+      for (const status of ["ended", "failed"] as const) {
+        expect(await t.mutation(finish, { ...identity, xaiCallId: "xai-A", status })).toEqual({ ok: false, reason: "stale" });
+        expect(await t.mutation(finish, { ...identity, callSid: "CA-A", status })).toEqual({ ok: false, reason: "stale" });
+      }
+    }
+    expect(await row(oldId)).toEqual(oldBefore);
+    expect(await row(nextId)).toEqual(nextBefore);
+    expect(await t.run((ctx) => ctx.db.get(id))).toEqual(meetingBefore);
+    expect(await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).toEqual(scheduledBefore);
+    expect(await t.mutation(claim, { secret: SECRET, meetingId: id })).toEqual({ ok: false, reason: "open" });
+  });
+
+  it("CB10 makes reordered/concurrent bridge and bind callbacks monotone and grants one session", async () => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const claimId = await attempt();
+    const identity = { secret: SECRET, meetingId: id, claimId };
+    vi.setSystemTime(Date.now() + 1000);
+    const bridges = await Promise.all(Array.from({ length: 3 }, () => t.mutation(bridge, { ...identity, callSid: "CA-1" })));
+    expect(bridges).toEqual(Array.from({ length: 3 }, () => ({ ok: true, claimId, bridge: true })));
+    const bridged = await row(claimId);
+    vi.setSystemTime(Date.now() + 1000);
+    expect(await t.mutation(bridge, { ...identity, callSid: "CA-1" })).toEqual({ ok: true, claimId, bridge: true });
+    expect(await row(claimId)).toEqual(bridged);
+    const bindings = await Promise.all(Array.from({ length: 3 }, () => t.mutation(bind, { ...identity, xaiCallId: "xai-1" })));
+    expect(bindings.filter((result) => result.ok && result.duplicate === false)).toEqual([{ ok: true, claimId, duplicate: false, name: "Ada", topic: "intake" }]);
+    expect(bindings.filter((result) => result.duplicate === true)).toEqual(Array.from({ length: 2 }, () => ({ ok: true, claimId, duplicate: true })));
+    const live = await row(claimId);
+    const meetingBefore = await t.run((ctx) => ctx.db.get(id));
+    vi.setSystemTime(Date.now() + 60_000);
+    expect(await t.mutation(bridge, { ...identity, callSid: "CA-1" })).toEqual({ ok: true, claimId, bridge: false });
+    expect(await t.mutation(bind, { ...identity, xaiCallId: "xai-1" })).toEqual({ ok: true, claimId, duplicate: true });
+    expect(await t.mutation(bind, { ...identity, xaiCallId: "xai-other" })).toEqual({ ok: false, reason: "identity" });
+    expect(await row(claimId)).toEqual(live);
+    expect(await t.run((ctx) => ctx.db.get(id))).toEqual(meetingBefore);
+  });
+
+  it("CB10 fills a signed SID on live without regressing its state or refreshing its clock", async () => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const claimId = await attempt();
+    await t.mutation(bind, { secret: SECRET, meetingId: id, claimId, xaiCallId: "xai-1" });
+    const live = await row(claimId);
+    vi.setSystemTime(Date.now() + 60_000);
+    expect(await t.mutation(bridge, { secret: SECRET, meetingId: id, claimId, callSid: "CA-1" })).toEqual({ ok: true, claimId, bridge: false });
+    expect(await row(claimId)).toEqual({ ...live, callSid: "CA-1" });
+  });
+
+  it("CB10 resolves a genuine single-attempt legacy bridge/bind then legacy provider-ID cleanup", async () => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const claimId = await attempt();
+    expect(await t.mutation(bridge, { secret: SECRET, meetingId: id, callSid: "CA-legacy" })).toEqual({ ok: true, claimId, bridge: true });
+    expect(await t.mutation(bind, { secret: SECRET, meetingId: id, xaiCallId: "xai-legacy" })).toEqual({ ok: true, claimId, duplicate: false, name: "Ada", topic: "intake" });
+    expect(await t.mutation(finish, { secret: SECRET, meetingId: id, xaiCallId: "xai-legacy", status: "failed" })).toEqual({ ok: true, claimId, duplicate: false });
+    expect(await row(claimId)).toMatchObject({ status: "failed", callSid: "CA-legacy", xaiCallId: "xai-legacy" });
+  });
+
+  it("CB10 refuses unknown-ID and identityless legacy fallback across complete multiattempt history", async () => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const oldId = await attempt();
+    await t.mutation(finish, { secret: SECRET, meetingId: id, status: "failed" });
+    vi.setSystemTime(Date.now() + 1);
+    const nextId = await attempt();
+    const before = await row(nextId);
+    const scheduled = await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
+    expect(await t.mutation(bridge, { secret: SECRET, meetingId: id, callSid: "CA-unknown" })).toEqual({ ok: false, reason: "ambiguous" });
+    expect(await t.mutation(bind, { secret: SECRET, meetingId: id, xaiCallId: "xai-unknown" })).toEqual({ ok: false, reason: "ambiguous" });
+    expect(await t.mutation(finish, { secret: SECRET, meetingId: id, status: "ended" })).toEqual({ ok: false, reason: "ambiguous" });
+    expect(await t.mutation(finish, { secret: SECRET, meetingId: id, xaiCallId: "xai-unknown", status: "ended" })).toEqual({ ok: false, reason: "ambiguous" });
+    expect(await row(nextId)).toEqual(before);
+    expect((await row(oldId))?.status).toBe("failed");
+    expect(await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).toEqual(scheduled);
+    expect(await t.mutation(claim, { secret: SECRET, meetingId: id })).toEqual({ ok: false, reason: "open" });
+  });
+
+  it("CB10 rejects malformed/present identity, wrong-table/meeting claims and conflicts atomically", async () => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const claimId = await attempt();
+    const otherId = await meeting(t);
+    const before = await row(claimId);
+    for (const badId of ["", "  ", "not-an-id", id]) {
+      const reason = badId.trim() ? "missing" : "identity";
+      expect(await t.mutation(bridge, { secret: SECRET, meetingId: id, claimId: badId })).toEqual({ ok: false, reason });
+      expect(await t.mutation(bind, { secret: SECRET, meetingId: id, claimId: badId, xaiCallId: "xai-1" })).toEqual({ ok: false, reason });
+      expect(await t.mutation(finish, { secret: SECRET, meetingId: id, claimId: badId, status: "ended" })).toEqual({ ok: false, reason });
+    }
+    expect(await t.mutation(bridge, { secret: SECRET, meetingId: otherId, claimId })).toEqual({ ok: false, reason: "mismatch" });
+    expect(await t.mutation(bind, { secret: SECRET, meetingId: otherId, claimId, xaiCallId: "xai-1" })).toEqual({ ok: false, reason: "mismatch" });
+    expect(await t.mutation(finish, { secret: SECRET, meetingId: otherId, claimId, status: "ended" })).toEqual({ ok: false, reason: "mismatch" });
+    for (const callSid of ["", "   "]) {
+      expect(await t.mutation(bridge, { secret: SECRET, meetingId: id, claimId, callSid })).toEqual({ ok: false, reason: "identity" });
+      expect(await t.mutation(finish, { secret: SECRET, meetingId: id, claimId, callSid, status: "ended" })).toEqual({ ok: false, reason: "identity" });
+    }
+    expect(await t.mutation(bind, { secret: SECRET, meetingId: id, claimId, xaiCallId: " " })).toEqual({ ok: false, reason: "identity" });
+    expect(await row(claimId)).toEqual(before);
+    expect(await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).toEqual([]);
+  });
+
+  it("CB10 never assigns historical provider identity to an explicit newer empty claim", async () => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const oldId = await attempt();
+    await t.mutation(bridge, { secret: SECRET, meetingId: id, claimId: oldId, callSid: "CA-A" });
+    await t.mutation(bind, { secret: SECRET, meetingId: id, claimId: oldId, xaiCallId: "xai-A" });
+    await t.mutation(finish, { secret: SECRET, meetingId: id, claimId: oldId, status: "failed" });
+    vi.setSystemTime(Date.now() + 1);
+    const nextId = await attempt();
+    const before = await row(nextId);
+    const identity = { secret: SECRET, meetingId: id, claimId: nextId };
+    expect(await t.mutation(bridge, { ...identity, callSid: "CA-A" })).toEqual({ ok: false, reason: "identity" });
+    expect(await t.mutation(bind, { ...identity, xaiCallId: "xai-A" })).toEqual({ ok: false, reason: "identity" });
+    expect(await t.mutation(finish, { ...identity, callSid: "CA-A", xaiCallId: "xai-A", status: "ended" })).toEqual({ ok: false, reason: "identity" });
+    expect(await t.mutation(settle, { ...identity, outcome: { status: "accepted", callSid: "CA-A" } })).toEqual({ ok: false, reason: "callSid" });
+    expect(await row(nextId)).toEqual(before);
+  });
+
+  it("CB10 rejects a pair of provider IDs that identifies different attempts", async () => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const oldId = await attempt();
+    await t.mutation(bridge, { secret: SECRET, meetingId: id, claimId: oldId, callSid: "CA-A" });
+    await t.mutation(finish, { secret: SECRET, meetingId: id, claimId: oldId, status: "failed" });
+    vi.setSystemTime(Date.now() + 1);
+    const nextId = await attempt();
+    await t.mutation(bind, { secret: SECRET, meetingId: id, claimId: nextId, xaiCallId: "xai-B" });
+    const before = await row(nextId);
+    expect(await t.mutation(finish, { secret: SECRET, meetingId: id, callSid: "CA-A", xaiCallId: "xai-B", status: "ended" })).toEqual({ ok: false, reason: "identity" });
+    expect(await row(nextId)).toEqual(before);
+    expect(await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).toEqual([]);
+  });
+
+  it.each(["callSid", "xaiCallId"] as const)("CB10 refuses duplicated stored %s identity instead of picking the newest match", async (field) => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const oldId = await attempt();
+    await t.mutation(finish, { secret: SECRET, meetingId: id, status: "failed" });
+    vi.setSystemTime(Date.now() + 1);
+    const nextId = await attempt();
+    await t.run(async (ctx) => {
+      for (const claimId of [oldId, nextId]) {
+        const rowId = ctx.db.normalizeId("outboundCalls", claimId)!;
+        await ctx.db.patch(rowId, { [field]: "duplicate-id" });
+      }
+    });
+    const before = await row(nextId);
+    const identity = { secret: SECRET, meetingId: id, [field]: "duplicate-id" };
+    expect(await t.mutation(finish, { ...identity, status: "ended" })).toEqual({ ok: false, reason: "ambiguous" });
+    expect(await t.mutation(bridge, { secret: SECRET, meetingId: id, claimId: nextId })).toEqual({ ok: false, reason: "ambiguous" });
+    expect(await row(nextId)).toEqual(before);
+    expect(await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).toEqual([]);
+  });
+
+  it("CB10 keeps Twilio and xAI identity namespaces distinct even for equal strings", async () => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const claimId = await attempt();
+    await t.mutation(bridge, { secret: SECRET, meetingId: id, callSid: "same-text" });
+    expect(await t.mutation(bind, { secret: SECRET, meetingId: id, xaiCallId: "same-text" })).toMatchObject({ ok: true, claimId, duplicate: false });
+    expect(await row(claimId)).toMatchObject({ callSid: "same-text", xaiCallId: "same-text" });
+  });
+
+  it("CB10 returns explicit missing for deleted claim/meeting and schedules nothing", async () => {
+    const { t, id, attempt } = await confirmedMeeting();
+    const claimId = await attempt();
+    await t.run(async (ctx) => ctx.db.delete(ctx.db.normalizeId("outboundCalls", claimId)!));
+    expect(await t.mutation(finish, { secret: SECRET, meetingId: id, claimId, status: "ended" })).toEqual({ ok: false, reason: "missing" });
+    expect(await t.mutation(bridge, { secret: SECRET, meetingId: id })).toEqual({ ok: false, reason: "missing" });
+    await t.run((ctx) => ctx.db.delete(id));
+    expect(await t.mutation(bind, { secret: SECRET, meetingId: id, xaiCallId: "xai-1" })).toEqual({ ok: false, reason: "missing" });
+    expect(await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).toEqual([]);
+  });
+
+  it("CB10 recognizes unique stored current provider IDs across history, without a latest fallback", async () => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const oldId = await attempt();
+    await t.mutation(finish, { secret: SECRET, meetingId: id, status: "failed" });
+    vi.setSystemTime(Date.now() + 1);
+    const claimId = await attempt();
+    await t.mutation(bridge, { secret: SECRET, meetingId: id, claimId, callSid: "CA-current" });
+    await t.mutation(bind, { secret: SECRET, meetingId: id, claimId, xaiCallId: "xai-current" });
+    expect(await t.mutation(bridge, { secret: SECRET, meetingId: id, callSid: "CA-current" })).toEqual({ ok: true, claimId, bridge: false });
+    expect(await t.mutation(bind, { secret: SECRET, meetingId: id, xaiCallId: "xai-current" })).toEqual({ ok: true, claimId, duplicate: true });
+    expect(await t.mutation(finish, { secret: SECRET, meetingId: id, callSid: "CA-current", xaiCallId: "xai-current", status: "failed" })).toEqual({ ok: true, claimId, duplicate: false });
+    expect((await row(oldId))?.status).toBe("failed");
+    expect(await row(claimId)).toMatchObject({ status: "failed", callSid: "CA-current", xaiCallId: "xai-current" });
+  });
+
+  it("CB10 rejects current SID conflicts without changing rows, phone ownership or scheduler", async () => {
+    const { t, id, attempt, row } = await confirmedMeeting();
+    const claimId = await attempt();
+    await t.mutation(bridge, { secret: SECRET, meetingId: id, claimId, callSid: "CA-current" });
+    const before = await row(claimId);
+    const meetingBefore = await t.run((ctx) => ctx.db.get(id));
+    expect(await t.mutation(bridge, { secret: SECRET, meetingId: id, claimId, callSid: "CA-conflict" })).toEqual({ ok: false, reason: "identity" });
+    expect(await t.mutation(finish, { secret: SECRET, meetingId: id, claimId, callSid: "CA-conflict", status: "ended" })).toEqual({ ok: false, reason: "identity" });
+    expect(await row(claimId)).toEqual(before);
+    expect(await t.run((ctx) => ctx.db.get(id))).toEqual(meetingBefore);
+    expect(await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).toEqual([]);
+  });
+
+  it("CB10 advances a compatible legacy pending row carrying the same xAI identity only once", async () => {
+    const { t, id, attempt } = await confirmedMeeting();
+    const claimId = await attempt();
+    await t.run(async (ctx) => ctx.db.patch(ctx.db.normalizeId("outboundCalls", claimId)!, { xaiCallId: "xai-legacy" }));
+    expect(await t.mutation(bind, { secret: SECRET, meetingId: id, xaiCallId: "xai-legacy" })).toMatchObject({ ok: true, claimId, duplicate: false, name: "Ada" });
+    expect(await t.mutation(bind, { secret: SECRET, meetingId: id, xaiCallId: "xai-legacy" })).toEqual({ ok: true, claimId, duplicate: true });
   });
 });

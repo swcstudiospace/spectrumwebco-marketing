@@ -204,7 +204,7 @@ export const BUILD_PLANS = {
         id: "a",
         label: "Orchestrated",
         spoken:
-          "One orchestrator, one specialist for the artifact, and a signed fail-closed gate. A person keeps the irreversible call.",
+          "One orchestrator, one specialist for the artifact, and a fail-closed gate. A person keeps the irreversible call.",
       },
       {
         id: "b",

@@ -25,6 +25,61 @@ afterEach(() => {
 });
 
 describe("POST /api/tavus/tools/screen-observed", () => {
+  it("keeps malformed input on the spoken missing-card path without saving an observation", async () => {
+    const request = new Request(call(null, siteKey("tavus")), {
+      body: '{"conversation_id":"conv1","kind":"dashboard","summary":',
+    });
+
+    const res = await POST(request);
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: false, reason: "missing" });
+    expect(callTool).not.toHaveBeenCalled();
+  });
+
+  it("keeps a failed body read on the spoken missing-card path without saving an observation", async () => {
+    const request = new Request(call(null, siteKey("tavus")), {
+      body: new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.error(new Error("body transport failed"));
+        },
+      }),
+      duplex: "half",
+    } as RequestInit);
+
+    const res = await POST(request);
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: false, reason: "missing" });
+    expect(callTool).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { summary: "The price is $500", reason: "blocked" },
+    { summary: " <>\n\t ", reason: "empty" },
+  ])("refuses a $reason summary without saving an observation", async ({ summary, reason }) => {
+    const res = await POST(call({ conversation_id: "conv1", kind: "dashboard", summary }, siteKey("tavus")));
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: false, reason });
+    expect(callTool).not.toHaveBeenCalled();
+  });
+
+  it("cleans the screen description before storing it with its kind", async () => {
+    callTool.mockResolvedValueOnce({ ok: true });
+    const res = await POST(
+      call({ conversation_id: "conv1", kind: "diagram", summary: " <Service>\n\t connects   <Database> " }, siteKey("tavus")),
+    );
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, kind: "diagram" });
+    expect(callTool).toHaveBeenCalledExactlyOnceWith("mutation", "draft:observeScreen", {
+      secret: "route-test-secret",
+      conversationId: "conv1",
+      text: "diagram: Service connects Database",
+    });
+  });
+
   it("rejects a missing or wrong key", async () => {
     const payload = { conversation_id: "conv1", kind: "dashboard", summary: "Revenue chart" };
     for (const req of [call(payload), call(payload, "nope")]) {

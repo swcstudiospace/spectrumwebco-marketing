@@ -1,6 +1,6 @@
 import { cleanBeat } from "@/convex/lib/draft";
 import { hindsightConfig, isHindsightBank, recallNotes } from "@/convex/lib/hindsight";
-import { authorised, loadTool, readToolBody, speak, toolSecret, toolText, unauthorised } from "@/lib/tavus-tool-body";
+import { authorised, loadTool, readToolRequest, speak, toolSecret, toolText, unauthorised } from "@/lib/tavus-tool-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,7 +9,9 @@ const FAIL = "I don't have that in front of me. Ove will confirm it in writing."
 
 export async function POST(request: Request) {
   if (!authorised(request)) return unauthorised();
-  const { conversationId, args } = readToolBody(await request.json().catch(() => null));
+  const body = await readToolRequest(request);
+  if (!body.ok) return speak({ ok: false, reason: "too_large" }, 413);
+  const { conversationId, args } = body;
   const bank = toolText(args.bank);
   const query = toolText(args.query).slice(0, 300);
   if (!conversationId || !query || !isHindsightBank(bank)) {

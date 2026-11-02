@@ -21,6 +21,7 @@ re_verification:
 **Verified:** 2026-10-12T13:15:00Z
 **Status:** passed
 **Re-verification:** Yes — after PR #28 review fixes (commit 9d8727c); previous report passed with a stale fingerprint
+**Stale:** the 2026-11-01 planning-text refresh at HEAD a147187 recomputed covered_digest to v3:sha256:1e141d6b... without re-verifying covered code, and was reverted. The pre-closeout digest v3:sha256:b3cc9c23... does not reproduce at a147187, so covered code no longer matches the state that digest certified. The truths above rest on the 9d8727c evidence and were not re-verified at HEAD; status passed is not current until they are.
 
 ## Goal Achievement
 
@@ -85,7 +86,7 @@ re_verification:
 | GFX-02 | aimee-32-01-PLAN.md | devicePixelRatio change re-applies min(new ratio, 2) without reload; off-screen still frame repaints on return | ✓ SATISFIED | listener + fallback + pendingRedraw flush; proof 2→1→2 followed, no reload |
 | GFX-03 | aimee-32-01-PLAN.md | Stage labels land on whole device pixels at DPR 1, 2, 3 | ✓ SATISFIED | screen-space snap + 7 tests; proof label on whole device pixels |
 
-No orphaned requirements: REQUIREMENTS.md maps exactly GFX-01..03 to Phase 32, and all three appear in the PLAN frontmatter.
+No orphaned requirements: GFX-01..03 are the three IDs the PLAN frontmatter and SUMMARY claim for Phase 32. The current `.planning/REQUIREMENTS.md` has no GFX traceability row or GFX-01..03 definition; the only reference is DEV-06 (line 229, "GFX-01 to GFX-03"), whose text the 2026-11-01 closeout did not change. The GFX wording in the table above comes from the phase PLAN, not from REQUIREMENTS.md.
 
 ### Anti-Patterns Found
 

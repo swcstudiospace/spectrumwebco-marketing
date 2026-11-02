@@ -1,6 +1,6 @@
 import type { NewsletterIssueItem } from "@/emails/NewsletterIssue";
 import { emailReady, ownerEmail } from "@/lib/email";
-import { origin, readBody, reply, text } from "@/lib/http";
+import { BodyError, canonicalOrigin, readBody, reply, text } from "@/lib/http";
 import { mailNewsletterIssue } from "@/lib/mailers";
 import { RpcError, dbReady, rpc } from "@/lib/supabase/rpc";
 import { currentUser } from "@/lib/supabase/server";
@@ -30,6 +30,7 @@ import { currentUser } from "@/lib/supabase/server";
 type Recipient = { email: string; token: string };
 
 const MAX_ITEMS = 12;
+const MAX_BODY_BYTES = 128 * 1024;
 const BATCH = 5;
 
 const isUrl = (value: string) => /^https?:\/\//.test(value);
@@ -60,9 +61,9 @@ export function parseSendPayload(body: Record<string, unknown>): { ok: true; val
 export async function POST(request: Request) {
   let body: Record<string, unknown>;
   try {
-    body = await readBody(request);
-  } catch {
-    return reply({ ok: false, message: "Bad request." }, 400);
+    body = await readBody(request, MAX_BODY_BYTES);
+  } catch (error) {
+    return reply({ ok: false, message: "Bad request." }, error instanceof BodyError ? error.status : 400);
   }
   const user = await currentUser();
   if (!user) return reply({ ok: false, message: "Sign in first." }, 401);
@@ -87,7 +88,7 @@ export async function POST(request: Request) {
   if (!recipients.length) return reply({ ok: true, sent: 0, failed: 0, total: 0 });
   if (dryRun) return reply({ ok: true, dryRun: true, total: recipients.length });
 
-  const base = origin(request);
+  const base = canonicalOrigin();
   const failed: string[] = [];
   for (let i = 0; i < recipients.length; i += BATCH) {
     const jobs = recipients.slice(i, i + BATCH).map(async ({ email, token }) => {

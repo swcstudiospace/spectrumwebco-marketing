@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   mailContact: vi.fn<(props: { email: string }) => Promise<boolean>>(),
   recordIntake: vi.fn(),
+  forward: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/rpc", () => ({ dbReady: () => true, rpc: mocks.rpc }));
@@ -33,16 +34,41 @@ function post(body: unknown, ip: string) {
   );
 }
 
+function streamed(body: string, ip: string, headers: Record<string, string> = {}) {
+  const bytes = new TextEncoder().encode(body);
+  let offset = 0;
+  const cancel = vi.fn();
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (offset === bytes.length) return controller.close();
+      const end = Math.min(offset + 1024, bytes.length);
+      controller.enqueue(bytes.subarray(offset, end));
+      offset = end;
+    },
+    cancel,
+  }, { highWaterMark: 0 });
+  const request = new Request("https://www.spectrumweb.co/api/contact", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-forwarded-for": ip, ...headers },
+    body: stream,
+    duplex: "half",
+  } as RequestInit);
+  return { request, stream, cancel };
+}
+
 describe("POST /api/contact", () => {
   beforeEach(() => {
     vi.stubEnv("CONTACT_WEBHOOK_URL", "");
     vi.clearAllMocks();
+    vi.stubGlobal("fetch", mocks.forward);
+    mocks.forward.mockResolvedValue(new Response(null, { status: 204 }));
     mocks.rpc.mockResolvedValue(undefined);
     mocks.mailContact.mockResolvedValue(true);
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   it("stores and mails a valid request once and answers ok", async () => {
@@ -97,5 +123,141 @@ describe("POST /api/contact", () => {
     expect(await res.json()).toEqual({ ok: true });
     expect(mocks.rpc).not.toHaveBeenCalled();
     expect(mocks.mailContact).not.toHaveBeenCalled();
+  });
+
+  it("AC-1 rejects malformed and non-record JSON before quota or delivery", async () => {
+    vi.stubEnv("CONTACT_WEBHOOK_URL", "https://delivery.example.test/contact");
+    const ip = address();
+    for (const body of ["{bad", "", "null", "[]", "[{}]", "true", "42", '"text"']) {
+      const res = await post(body, ip);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ ok: false, error: "invalid_body" });
+    }
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.mailContact).not.toHaveBeenCalled();
+    expect(mocks.forward).not.toHaveBeenCalled();
+    expect(mocks.recordIntake).not.toHaveBeenCalled();
+    for (let i = 0; i < 5; i += 1) expect((await post(VALID, ip)).status).toBe(200);
+    expect((await post(VALID, ip)).status).toBe(429);
+  });
+
+  it("AC-1 accepts exactly 64KiB of JSON and refuses the next streamed byte", async () => {
+    const raw = JSON.stringify(VALID);
+    const exact = raw + " ".repeat(65536 - new TextEncoder().encode(raw).byteLength);
+    const ip = address();
+    expect((await POST(streamed(exact, ip).request)).status).toBe(200);
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    expect(mocks.mailContact).toHaveBeenCalledTimes(1);
+    const over = streamed(`${exact} `, ip);
+    const refused = await POST(over.request);
+    expect(refused.status).toBe(413);
+    expect(await refused.json()).toEqual({ ok: false, error: "too_large" });
+    expect(over.cancel).toHaveBeenCalledOnce();
+    expect(over.stream.locked).toBe(false);
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    expect(mocks.mailContact).toHaveBeenCalledTimes(1);
+    expect(mocks.recordIntake).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["json", "chunked", "understated", "utf8", "urlencoded", "multipart"])(
+    "AC-1 refuses oversized %s before quota, storage, mail or forwarding",
+    async (kind) => {
+      vi.stubEnv("CONTACT_WEBHOOK_URL", "https://delivery.example.test/contact");
+      const ip = address();
+      const oversized = { ...VALID, company: "bot", padding: "x".repeat(65536) };
+      let request: Request;
+      if (kind === "chunked" || kind === "understated") {
+        request = streamed(JSON.stringify(oversized), ip, kind === "understated" ? { "content-length": "1" } : {}).request;
+      } else if (kind === "multipart") {
+        const form = new FormData();
+        for (const [key, value] of Object.entries(VALID)) form.append(key, value);
+        form.append("company", "bot");
+        form.append("attachment", new Blob([new Uint8Array(65536)]), "large.bin");
+        const encoded = new Response(form);
+        const bytes = await encoded.arrayBuffer();
+        request = new Request("https://www.spectrumweb.co/api/contact", {
+          method: "POST", headers: { "x-forwarded-for": ip, "content-type": encoded.headers.get("content-type")! }, body: bytes,
+        });
+      } else {
+        const isForm = kind === "urlencoded";
+        const body = isForm ? new URLSearchParams(oversized) : JSON.stringify({
+          ...oversized, padding: kind === "utf8" ? "é".repeat(32768) : oversized.padding,
+        });
+        request = new Request("https://www.spectrumweb.co/api/contact", {
+          method: "POST",
+          headers: { "x-forwarded-for": ip, "content-type": isForm ? "application/x-www-form-urlencoded" : "application/json" },
+          body,
+        });
+      }
+      const res = await POST(request);
+      expect(res.status).toBe(413);
+      expect(await res.json()).toEqual({ ok: false, error: "too_large" });
+      expect(mocks.rpc).not.toHaveBeenCalled();
+      expect(mocks.mailContact).not.toHaveBeenCalled();
+      expect(mocks.forward).not.toHaveBeenCalled();
+      expect(mocks.recordIntake).not.toHaveBeenCalled();
+      for (let i = 0; i < 5; i += 1) expect((await post(VALID, ip)).status).toBe(200);
+      expect((await post(VALID, ip)).status).toBe(429);
+    },
+  );
+
+  it("AC-1 rejects declared oversize without acquiring the incoming stream", async () => {
+    const pull = vi.fn(() => { throw new Error("must not read"); });
+    const stream = new ReadableStream<Uint8Array>({ pull }, { highWaterMark: 0 });
+    const res = await POST(new Request("https://www.spectrumweb.co/api/contact", {
+      method: "POST",
+      headers: { "content-type": "application/json", "content-length": "65537", "x-forwarded-for": address() },
+      body: stream, duplex: "half",
+    } as RequestInit));
+    expect(res.status).toBe(413);
+    expect(pull).not.toHaveBeenCalled();
+    expect(stream.locked).toBe(false);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.mailContact).not.toHaveBeenCalled();
+    expect(mocks.recordIntake).not.toHaveBeenCalled();
+  });
+
+  it("AC-1 maps a transport failure to 400 without delivery", async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      pull() { throw new Error("connection lost"); },
+    }, { highWaterMark: 0 });
+    const res = await POST(new Request("https://www.spectrumweb.co/api/contact", {
+      method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": address() },
+      body: stream, duplex: "half",
+    } as RequestInit));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ ok: false, error: "invalid_body" });
+    expect(stream.locked).toBe(false);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.mailContact).not.toHaveBeenCalled();
+    expect(mocks.recordIntake).not.toHaveBeenCalled();
+  });
+
+  it.each(["json", "urlencoded", "multipart"])("AC-1 preserves native %s fields and delivery", async (kind) => {
+    const expected = { ...VALID, name: "Zoë 😀", message: "A café site + booking", phone: "" };
+    let body: string | URLSearchParams | FormData = JSON.stringify(expected);
+    const headers: Record<string, string> = { "x-forwarded-for": address() };
+    if (kind === "json") {
+      headers["content-type"] = "application/json; charset=utf-8";
+    } else if (kind === "urlencoded") {
+      body = new URLSearchParams({ ...expected, email: "old@example.test" });
+      body.append("email", VALID.email);
+    } else {
+      body = new FormData();
+      for (const [key, value] of Object.entries(expected)) body.append(key, value);
+      body.append("email", "old@example.test");
+      body.append("email", VALID.email);
+      body.append("phone", new Blob([Uint8Array.of(0, 255, 128, 13, 10)]), "proof.bin");
+    }
+    const res = await POST(new Request("https://www.spectrumweb.co/api/contact", { method: "POST", headers, body }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(mocks.rpc).toHaveBeenCalledWith("site_contact_create", { p: expect.objectContaining({
+      name: expected.name, email: expected.email, message: expected.message, phone: expected.phone,
+    }) });
+    expect(mocks.mailContact).toHaveBeenCalledWith(expect.objectContaining({
+      name: expected.name, email: expected.email, message: expected.message, phone: undefined,
+    }));
+    expect(mocks.recordIntake).toHaveBeenCalledOnce();
   });
 });
