@@ -40,4 +40,4 @@ Mubadala, Inception42 and OpenAI signed an agreement to apply AI to investment a
 
 ## Why it matters
 
-Coming the same weekend Aramco closed its 49% stake in Saudi Arabia's HUMAIN, this is another sign of the Gulf turning energy money and sovereign compute into AI deployment at national scale. The detail worth watching is in-country inference: every one of these deals keeps model computation inside the UAE, which is the condition that lets a national oil company and a government's permitting process run on a US frontier model at all.
+Coming a day after Aramco and PIF announced the closing of Aramco's 49% stake in Saudi Arabia's HUMAIN, this is another sign of the Gulf turning energy money and sovereign compute into AI deployment at national scale. The detail worth watching is in-country inference: every one of these deals keeps model computation inside the UAE, which is the condition that lets a national oil company and a government's permitting process run on a US frontier model at all.
