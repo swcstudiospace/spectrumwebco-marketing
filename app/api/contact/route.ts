@@ -76,11 +76,13 @@ export async function POST(request: Request) {
         () => false,
       )
     : false;
-  const [mailed, forwarded] = await Promise.all([
+  const [mail, forwarded] = await Promise.all([
     mailContact({ name: payload.name || undefined, email: payload.email, phone: payload.phone || undefined, preferred: payload.preferred, need: needLabel, message: payload.message }),
     forward(payload, needLabel),
   ]);
-  if (!stored && !mailed && !forwarded) return Response.json({ ok: false, error: "not_delivered" }, { status: 503 });
+  if (!mail.owner) console.error("contact owner notification failed", { hop: "contact-owner-mail" });
+  // The lead is kept if any channel holds it: the store, the owner's mailbox or the forwarding webhook.
+  if (!stored && !mail.owner && !forwarded) return Response.json({ ok: false, error: "not_delivered" }, { status: 503 });
   recordIntake("contact", { ...payload, needLabel });
   return Response.json({ ok: true });
 }

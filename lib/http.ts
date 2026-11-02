@@ -38,7 +38,19 @@ export async function readBody(request: Request, maxBytes = 65536): Promise<Reco
 }
 
 export function origin(request: Request) {
-  return process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin || site.url;
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured) return configured;
+  // Production without a configured site URL must not let the Host header choose the redirect authority.
+  if (process.env.NODE_ENV === "production") return canonicalOrigin();
+  return new URL(request.url).origin;
+}
+
+// Cookie-authenticated POST routes call this first. Browsers send Sec-Fetch-Site and Origin on cross-site
+// submissions, and the victim's cookies would otherwise ride along. Server-to-server callers send neither.
+export function sameOriginRequest(request: Request): boolean {
+  if (request.headers.get("sec-fetch-site") === "cross-site") return false;
+  const sent = request.headers.get("origin");
+  return sent === null || sent === new URL(request.url).origin;
 }
 
 // Public emitted/stored URLs never derive authority from an incoming request.

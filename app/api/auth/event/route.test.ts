@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import * as route from "./route";
-import { POST } from "./route";
+import type * as Route from "./route";
+
+let route: typeof Route;
 
 const IOS_SAFARI = "Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1";
 const VALID = { event: "sign_in", method: "wallet", outcome: "failure", code: "request_rejected", ref: "abcd2345" };
@@ -9,7 +10,7 @@ let client = 0;
 
 function post(body: unknown, headers: Record<string, string> = {}) {
   client += 1;
-  return POST(
+  return route.POST(
     new Request("https://www.spectrumweb.co/api/auth/event", {
       method: "POST",
       headers: { "content-type": "application/json", "user-agent": IOS_SAFARI, "x-forwarded-for": `198.51.100.${client}`, ...headers },
@@ -21,7 +22,10 @@ function post(body: unknown, headers: Record<string, string> = {}) {
 describe("POST /api/auth/event", () => {
   let log: ReturnType<typeof vi.spyOn>;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    // A fresh module per test gives each test its own limiter state, so no reset export is needed.
+    vi.resetModules();
+    route = await import("./route");
     log = vi.spyOn(console, "info").mockImplementation(() => {});
   });
 
@@ -99,7 +103,7 @@ describe("POST /api/auth/event", () => {
       });
     const chunkedPost = (text: string) => {
       client += 1;
-      return POST(
+      return route.POST(
         new Request("https://www.spectrumweb.co/api/auth/event", {
           method: "POST",
           headers: { "x-forwarded-for": `198.51.100.${client}` },

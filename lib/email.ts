@@ -13,7 +13,7 @@ type Mail = {
   idempotencyKey?: string;
 };
 
-export const ownerEmail = () => process.env.CONTACT_TO_EMAIL || site.email;
+export const ownerEmail = () => process.env.CONTACT_TO_EMAIL?.trim() || site.email;
 export const emailReady = () => Boolean(process.env.RESEND_API_KEY);
 
 export async function sendEmail({ to, subject, react, replyTo, bcc, headers, attachments, idempotencyKey }: Mail) {

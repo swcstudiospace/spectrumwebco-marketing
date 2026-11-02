@@ -3,7 +3,6 @@ import { readBoundedText } from "@/lib/auth/core/body";
 import { emailReady } from "@/lib/email";
 import { canonicalOrigin } from "@/lib/http";
 import { mailAuth } from "@/lib/mailers";
-import { supabaseUrl } from "@/lib/supabase/config";
 import { verifyWebhook } from "@/lib/webhook";
 
 export const runtime = "nodejs";
@@ -40,7 +39,7 @@ export async function POST(request: Request) {
 
   let emails: AuthEmail[];
   try {
-    emails = planAuthEmails(payload ?? {}, { appUrl: canonicalOrigin(), supabaseUrl });
+    emails = planAuthEmails(payload ?? {}, { appUrl: canonicalOrigin() });
   } catch (err) {
     if (!(err instanceof AuthEmailError)) throw err;
     console.error("auth email hook failed", { hop: "plan", type, error: err.message });

@@ -10,7 +10,7 @@ import {
 } from "./auth-email";
 import { authEmailElement } from "./mailers";
 
-const config = { appUrl: "https://www.spectrumweb.co", supabaseUrl: "https://xpfoidcvbwmpbwodjvqb.supabase.co" };
+const config = { appUrl: "https://www.spectrumweb.co" };
 const CURRENT = "priya@harbourlogistics.com.au";
 const NEW = "priya.raman@harbourlogistics.com.au";
 const user: HookUser = { id: "8484b834-f29e-4af2-bf42-80644d154f76", email: CURRENT, phone: "61412345678" };
@@ -84,15 +84,16 @@ describe("planAuthEmails — links", () => {
     expect(query(linkOf(deep)).next).toBe("/guides/agents?ref=mail");
   });
 
-  it("uses the Supabase verify URL when redirect_to belongs to another app or origin", () => {
+  it("never forwards a cross-origin redirect_to: the link stays on this app with the default next", () => {
     for (const redirect_to of [
       "http://localhost:3000/auth/callback?next=%2Faccount",
       "https://os.swcstudio.space/auth/callback",
+      "https://www.spectrumweb.co.attacker.example/auth/callback?next=%2Fguides",
     ]) {
       const [mail] = plan({ email_action_type: "magiclink", redirect_to });
       const link = linkOf(mail);
-      expect(`${link.origin}${link.pathname}`).toBe("https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/verify");
-      expect(query(link)).toEqual({ token: "pkce_7d5b7b1964cf5d388340a7f04f1dbb5e", type: "magiclink", redirect_to });
+      expect(`${link.origin}${link.pathname}`).toBe("https://www.spectrumweb.co/auth/confirm");
+      expect(query(link)).toEqual({ token_hash: "pkce_7d5b7b1964cf5d388340a7f04f1dbb5e", type: "magiclink", next: "/account" });
     }
   });
 

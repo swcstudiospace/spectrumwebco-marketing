@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sendEmail } from "./email";
+import { site } from "@/lib/content";
+import { ownerEmail, sendEmail } from "./email";
 
 const mail = {
   to: "visitor@example.test",
@@ -100,5 +101,17 @@ describe("sendEmail HTTP boundary (isolated provider, no real mail)", () => {
     vi.stubEnv("RESEND_API_KEY", "isolated-test-key");
     expect(await sendEmail({ ...mail, idempotencyKey: "same-key" })).toBe(false);
     expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ownerEmail", () => {
+  it("trims a configured CONTACT_TO_EMAIL", () => {
+    vi.stubEnv("CONTACT_TO_EMAIL", "  owner@example.test \n");
+    expect(ownerEmail()).toBe("owner@example.test");
+  });
+
+  it("falls back to the site address when CONTACT_TO_EMAIL is only whitespace", () => {
+    vi.stubEnv("CONTACT_TO_EMAIL", "   ");
+    expect(ownerEmail()).toBe(site.email);
   });
 });

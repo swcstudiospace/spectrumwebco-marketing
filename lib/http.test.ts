@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BodyError, readBody } from "./http";
+import { BodyError, readBody, sameOriginRequest } from "./http";
 
 const encoder = new TextEncoder();
 const url = "https://attacker.test/input";
@@ -193,5 +193,45 @@ describe("canonicalOrigin and browser origin (AC-3)", () => {
     const { origin } = await import("./http");
     expect(origin(new Request("http://localhost:3000/auth/start/google"))).toBe("https://configured.test");
     expect(origin(new Request("http://localhost:3000/auth/callback?code=123"))).toBe("https://configured.test");
+  });
+});
+
+describe("origin without a configured site URL, and the same-origin guard", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", undefined);
+    vi.resetModules();
+  });
+
+  it.each(["", "   "])("ignores the Host header in production when the configured site URL is %j", async (value) => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", value);
+    vi.stubEnv("NODE_ENV", "production");
+    const { origin } = await import("./http");
+    const spoofed = new Request("https://attacker.test/auth/start/google", { headers: { host: "other-attacker.test" } });
+    expect(origin(spoofed)).toBe("https://www.spectrumweb.co");
+  });
+
+  it.each(["", "   "])("treats blank configuration %j as unset outside production, keeping the request origin", async (value) => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", value);
+    const { origin } = await import("./http");
+    expect(origin(new Request("http://localhost:3000/auth/start/google"))).toBe("http://localhost:3000");
+  });
+
+  it("trims a configured site URL before using it, even in production", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "  https://configured.test  ");
+    vi.stubEnv("NODE_ENV", "production");
+    const { origin } = await import("./http");
+    expect(origin(new Request("https://attacker.test/auth/callback"))).toBe("https://configured.test");
+  });
+
+  it.each([
+    ["no origin headers, as from a server-to-server caller", {}, true],
+    ["same-origin Sec-Fetch-Site", { "sec-fetch-site": "same-origin" }, true],
+    ["same-site Sec-Fetch-Site", { "sec-fetch-site": "same-site" }, true],
+    ["an Origin matching this request", { origin: "https://www.spectrumweb.co" }, true],
+    ["cross-site Sec-Fetch-Site", { "sec-fetch-site": "cross-site" }, false],
+    ["an Origin that differs from this request", { origin: "https://evil.test" }, false],
+    ["an opaque null Origin", { origin: "null" }, false],
+  ])("same-origin guard with %s allows: %s", (_name, headers, allowed) => {
+    expect(sameOriginRequest(new Request("https://www.spectrumweb.co/api/newsletter/send", { method: "POST", headers }))).toBe(allowed);
   });
 });

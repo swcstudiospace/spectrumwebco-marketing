@@ -45,7 +45,7 @@ export type AuthEmail =
   | Mail<"VerificationCode", VerificationCodeProps>
   | Mail<"SecurityNotice", SecurityNoticeProps>;
 
-export type AuthLinkConfig = { appUrl: string; supabaseUrl: string };
+export type AuthLinkConfig = { appUrl: string };
 
 export class AuthEmailError extends Error {}
 
@@ -113,26 +113,19 @@ function httpUrl(value: string) {
   }
 }
 
-export function nextFromRedirect(redirectTo: string | undefined) {
+// Only a same-origin redirect contributes a path; a foreign origin or an unparsable value falls back to the default.
+function nextFromRedirect(redirectTo: string | undefined, app: string) {
   const url = redirectTo ? httpUrl(redirectTo) : null;
-  if (!url) return safeNext(null);
-  if (url.pathname === "/auth/callback" || url.pathname === "/auth/confirm")
-    return safeNext(url.searchParams.get("next"));
+  if (!url || url.origin !== app) return safeNext(null);
+  if (url.pathname === "/auth/callback" || url.pathname === "/auth/confirm") return safeNext(url.searchParams.get("next"));
   if (url.pathname === "/" && !url.search) return safeNext(null);
   return safeNext(`${url.pathname}${url.search}`);
 }
 
 export function authActionLink(data: HookEmailData, type: LinkType, tokenHash: string, config: AuthLinkConfig) {
   const app = new URL(config.appUrl).origin;
-  const redirectTo = clean(data.redirect_to);
-  if (!redirectTo || httpUrl(redirectTo)?.origin === app) {
-    const params = new URLSearchParams({ token_hash: tokenHash, type, next: nextFromRedirect(redirectTo) });
-    return `${app}/auth/confirm?${params}`;
-  }
-  const supabase = clean(config.supabaseUrl);
-  const base = supabase ? `${supabase.replace(/\/+$/, "")}/auth/v1` : clean(data.site_url)?.replace(/\/+$/, "");
-  const params = new URLSearchParams({ token: tokenHash, type, redirect_to: redirectTo });
-  return `${need(base, "Supabase URL")}/verify?${params}`;
+  const params = new URLSearchParams({ token_hash: tokenHash, type, next: nextFromRedirect(clean(data.redirect_to), app) });
+  return `${app}/auth/confirm?${params}`;
 }
 
 function emailChange(user: HookUser, data: HookEmailData, config: AuthLinkConfig): AuthEmail[] {

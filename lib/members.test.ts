@@ -1,8 +1,10 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 import { displayName, ensureMember, identityLabel } from "./members";
+import { authLog } from "@/lib/auth/core/log";
 
 vi.mock("@/lib/mailers", () => ({ mailWelcome: vi.fn() }));
+vi.mock("@/lib/auth/core/log", () => ({ authLog: vi.fn() }));
 
 const user = (fields: Partial<User>) => ({ id: "u1", app_metadata: {}, aud: "authenticated", created_at: "", user_metadata: {}, ...fields }) as User;
 
@@ -99,6 +101,21 @@ describe("ensureMember", () => {
 
     expect(await ensureMember(client, user({ email: "a@b.test" }), mail)).toBe(true);
     expect(rows.has("u1")).toBe(true);
+  });
+
+  it("logs a welcome mail that reports failure, and keeps the row and the sign-in", async () => {
+    const { client, rows } = fakeClient();
+
+    expect(await ensureMember(client, user({ email: "a@b.test" }), vi.fn(async () => false))).toBe(true);
+
+    expect(rows.has("u1")).toBe(true);
+    expect(authLog).toHaveBeenCalledWith({ event: "callback", outcome: "failure", note: "welcome mail" });
+  });
+
+  it("uses the first non-empty string name field and ignores non-string metadata", () => {
+    expect(displayName(user({ user_metadata: { full_name: 42, name: "Ada Lovelace" } }))).toBe("Ada Lovelace");
+    expect(displayName(user({ user_metadata: { full_name: "", user_name: "ada" } }))).toBe("ada");
+    expect(displayName(user({ user_metadata: { full_name: ["x"] } }))).toBe("");
   });
 
   it("stores a cleaned display name: no control characters, at most 80 characters, null when empty", async () => {

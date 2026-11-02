@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { authLog } from "@/lib/auth/core/log";
 import { mailWelcome } from "@/lib/mailers";
@@ -6,20 +7,23 @@ const NAME_MAX = 80;
 const HANDLE_MAX = 40;
 const CHAIN_NAMES: Record<string, string> = { ethereum: "Ethereum", solana: "Solana" };
 
-export function displayName(user: User) {
+export function displayName(user: User): string {
   const meta = user.user_metadata ?? {};
-  return (meta.full_name || meta.name || meta.user_name || meta.preferred_username || "") as string;
+  const names: unknown[] = [meta.full_name, meta.name, meta.user_name, meta.preferred_username];
+  return names.find((value): value is string => typeof value === "string" && value.length > 0) ?? "";
 }
 
 // Metadata is user-editable: it is cleaned before it is stored or mailed, and React escapes it on render.
 function profileName(user: User): string {
-  const raw = displayName(user);
-  return typeof raw === "string" ? raw.replace(/\p{Cc}/gu, " ").trim().slice(0, NAME_MAX).trim() : "";
+  return displayName(user).replace(/\p{Cc}/gu, " ").trim().slice(0, NAME_MAX).trim();
 }
 
 function textOf(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
+
+// Wallet claims come from user-editable metadata: parsed once here, never trusted by shape.
+const CustomClaims = z.object({ address: z.unknown().optional(), chain: z.unknown().optional() });
 
 // GoTrue writes a wallet's `sub` and identity `provider_id` as `web3:<chain>:<address>`.
 function parseWeb3(value: unknown): { chain: string; address: string } | null {
@@ -30,7 +34,7 @@ function parseWeb3(value: unknown): { chain: string; address: string } | null {
 
 function walletOf(user: User): { chain: string; address: string } | null {
   const meta = user.user_metadata ?? {};
-  const claims = meta.custom_claims as { address?: unknown; chain?: unknown } | undefined;
+  const claims = CustomClaims.safeParse(meta.custom_claims).data;
   const claimed = textOf(claims?.address);
   if (claimed) return { chain: textOf(claims?.chain), address: claimed };
   const fromIdentity = (user.identities ?? []).map((identity) => parseWeb3(identity.identity_data?.provider_id) ?? parseWeb3(identity.id)).find(Boolean);
@@ -71,11 +75,9 @@ export async function ensureMember(supabase: SupabaseClient, user: User, mail: (
     if (inserted.error) return miss(inserted.error.code);
     const created = Array.isArray(inserted.data) && inserted.data.length > 0;
     if (created && user.email) {
-      try {
-        await mail(user.email, name || undefined);
-      } catch {
-        // A failed welcome mail never fails the sign-in.
-      }
+      // A failed welcome mail never fails the sign-in, but it is logged so the gap is visible.
+      const welcomed = await mail(user.email, name || undefined).catch(() => false);
+      if (!welcomed) authLog({ event: "callback", outcome: "failure", note: "welcome mail" });
     }
     return created;
   } catch {

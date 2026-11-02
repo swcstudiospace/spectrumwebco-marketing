@@ -12,6 +12,8 @@ export function createLimiter({ windowMs, max, maxTracked }: Options) {
   return function limited(request: Request, now: number): boolean {
     // Trust boundary: the platform must append exactly one hop for the connecting client.
     // Client-supplied prefixes are not trusted; deployments with extra proxies must revisit this assumption.
+    // A request with no forwarding header at all shares the "unknown" bucket on purpose. The platform always sets one,
+    // so such a request did not come through it; limiting all of them together keeps them from bypassing the limit.
     const forwarded = request.headers.get("x-forwarded-for")?.split(",") ?? [];
     let address = "";
     for (let i = forwarded.length - 1; i >= 0; i -= 1) {
