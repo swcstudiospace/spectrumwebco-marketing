@@ -1,7 +1,7 @@
 ---
 title: "OpenAI signs four Abu Dhabi deals, from ADNOC to a machine-readable government"
 seo_title: "OpenAI signs four Abu Dhabi deals including ADNOC and DGE"
-summary: "OpenAI has signed four agreements with Abu Dhabi entities. ADNOC becomes the first energy company to deploy OpenAI's frontier technology, the Abu Dhabi Government launches a Machine-Readable Government initiative already piloting food-import compliance, and Mubadala and G42's Inception42 sign investment and five-year adoption deals, all running on in-country UAE inference."
+summary: "OpenAI has signed four agreements with Abu Dhabi entities. ADNOC becomes the first energy company to deploy OpenAI's frontier technology, the Abu Dhabi Government launches a Machine-Readable Government initiative already piloting food-import compliance, and Mubadala and G42's Inception42 sign investment and five-year adoption deals."
 date: 2026-11-02T17:20:00+11:00
 category: SI
 tags: ["OpenAI", "Abu Dhabi", "ADNOC", "G42", "Mubadala", "Sovereign AI"]
@@ -40,4 +40,4 @@ Mubadala, Inception42 and OpenAI signed an agreement to apply AI to investment a
 
 ## Why it matters
 
-Coming a day after Aramco and PIF announced the closing of Aramco's 49% stake in Saudi Arabia's HUMAIN, this is another sign of the Gulf turning energy money and sovereign compute into AI deployment at national scale. The detail worth watching is in-country inference: every one of these deals keeps model computation inside the UAE, which is the condition that lets a national oil company and a government's permitting process run on a US frontier model at all.
+Coming a day after Aramco and PIF announced the closing of Aramco's 49% stake in Saudi Arabia's HUMAIN, this is another sign of the Gulf turning energy money and sovereign compute into AI deployment at national scale. The detail worth watching is in-country inference: both the ADNOC deal and the government pilot keep model computation inside the UAE, which is what lets a national oil company and a government's permitting process run on a US frontier model at all.
