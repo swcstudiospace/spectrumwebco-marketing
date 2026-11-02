@@ -123,7 +123,7 @@ describe("mailBuildPlanPdf bcc matrix (isolated provider, no real mail)", () => 
     expect(body.to).toEqual(["ada@example.test"]);
   });
 
-  it("trims whitespace before the owner-equals-recipient check and never bccs a blank owner", async () => {
+  it("trims whitespace before the owner-equals-recipient check and falls back to the site owner for a whitespace-only owner, never bccing a blank address", async () => {
     vi.stubEnv("CONTACT_TO_EMAIL", "  ADA@EXAMPLE.TEST  ");
     expect(await mailBuildPlanPdf({ ...planPdfVisitor, idempotencyKey: "padded-self-key" })).toBe(true);
     expect(bodies).toHaveLength(1);
@@ -133,6 +133,7 @@ describe("mailBuildPlanPdf bcc matrix (isolated provider, no real mail)", () => 
     vi.stubEnv("CONTACT_TO_EMAIL", "   ");
     expect(await mailBuildPlanPdf({ ...planPdfVisitor, idempotencyKey: "blank-owner-key" })).toBe(true);
     expect(bodies).toHaveLength(1);
-    expect("bcc" in parsed(0)).toBe(false);
+    expect(parsed(0).bcc).toEqual(["ove@spectrumweb.co"]);
+    expect(parsed(0).to).toEqual(["ada@example.test"]);
   });
 });
