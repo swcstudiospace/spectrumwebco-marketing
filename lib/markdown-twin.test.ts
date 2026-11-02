@@ -15,6 +15,8 @@ afterEach(async () => {
 });
 
 describe("markdownTwin", () => {
+  // Walks every published page: about 3 s locally, slower on the CI runner, which timed out at the 5 s default.
+  // The budget is longer; the assertions are unchanged.
   it("has a twin for every published page, titled and canonicalised to its HTML page", () => {
     for (const collection of TWIN_COLLECTIONS) {
       const slugs = twinSlugs(collection);
@@ -25,7 +27,7 @@ describe("markdownTwin", () => {
         expect(twin).toContain(`- Canonical page: ${absUrl(`/${collection}/${slug}`)}\n`);
       }
     }
-  });
+  }, 30_000);
 
   it("appends each news story's FAQ and numbered sources, which live in front matter rather than the body", () => {
     const story = getNews().find((item) => item.faq.length && item.sources.length);
