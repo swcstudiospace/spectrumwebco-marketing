@@ -30,7 +30,7 @@ Meituan's LongCat team has released LongCat-2.5, a mixture-of-experts model with
 
 ## Vision becomes just more tokens
 
-The headline change from LongCat-2.0, which was text-only, is native vision[[1]](https://longcat.ai/blog/longcat-2.5)[[3]](https://huggingface.co/meituan-longcat/LongCat-2.0). Rather than bolting a vision encoder onto the language model, LongCat-2.5 converts images into multi-level discrete tokens using residual vector quantization on native-resolution features, so the backbone processes visual and text input in one token format[[1]](https://longcat.ai/blog/longcat-2.5).
+The headline change is native vision: LongCat-2.0 was released as a language model[[1]](https://longcat.ai/blog/longcat-2.5)[[3]](https://huggingface.co/meituan-longcat/LongCat-2.0). Rather than bolting a vision encoder onto the language model, LongCat-2.5 converts images into multi-level discrete tokens using residual vector quantization on native-resolution features, so the backbone processes visual and text input in one token format[[1]](https://longcat.ai/blog/longcat-2.5).
 
 Because the image tokenizer is fixed, visual token IDs can be precomputed and cached offline. LongCat says that removes the vision encoder from the training graph and makes it easier to balance image and text workloads across a large cluster[[1]](https://longcat.ai/blog/longcat-2.5). The team pitches the result as visual coding, creative design and 3D work, alongside conventional agentic coding[[2]](https://longcat.ai/platform/docs/change-log).
 
