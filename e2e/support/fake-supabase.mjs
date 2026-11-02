@@ -1,7 +1,7 @@
 // Hermetic stand-in for the Supabase Auth (GoTrue) HTTP API, used by the login e2e suite.
 // Node built-ins only. Run through Playwright's webServer or by hand (`npm run e2e:fake`).
 //
-//   E2E_FAKE_SUPABASE_PORT  listen port (default 3481); FAKE_SUPABASE_PORT is accepted as an alias
+//   E2E_FAKE_SUPABASE_PORT  listen port (default and FAKE_SUPABASE_PORT alias: e2e/support/env.mjs)
 //
 // Auth: GET /auth/v1/settings, GET /auth/v1/authorize, POST /auth/v1/otp, POST /auth/v1/verify,
 //       POST /auth/v1/token?grant_type=web3|refresh_token|pkce, POST /auth/v1/logout, GET /auth/v1/user, GET /auth/v1/.well-known/jwks.json,
@@ -22,8 +22,9 @@
 
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
+import { FAKE_PORT } from "./env.mjs";
 
-const PORT = Number(process.env.E2E_FAKE_SUPABASE_PORT ?? process.env.FAKE_SUPABASE_PORT ?? 3481);
+const PORT = FAKE_PORT;
 const ISSUER = `http://127.0.0.1:${PORT}/auth/v1`;
 const SESSION_SECONDS = 3600;
 const MAX_BODY_BYTES = 64 * 1024;

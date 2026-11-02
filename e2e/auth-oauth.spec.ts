@@ -17,19 +17,18 @@ const INSTAGRAM_IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) Ap
 const FACEBOOK_ANDROID = "Mozilla/5.0 (Linux; Android 12; SM-G991B Build/SP1A.210812.016; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.6099.144 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/443.0.0.30.109;]";
 const UNKNOWN_AGENT = "SomeNewBrowser/9.9 (Unknown OS 1.0)";
 
-// Next builds the absolute URLs a Route Handler sees (request.url, and so the callback and login redirects) on
-// "localhost", whatever host the request used. The PKCE verifier cookie belongs to one host, so the page is
-// opened on that same host. The shared config's 127.0.0.1 would send the callback to a host without the cookie.
-const APP = `http://localhost:${WEB_PORT}`;
+// The e2e servers pin NEXT_PUBLIC_SITE_URL to this origin (e2e/support/env.mjs), so the redirects and the callback come
+// back to it. The PKCE verifier cookie belongs to one host, so the page is opened on that same origin.
+const APP = `http://127.0.0.1:${WEB_PORT}`;
 
 test.describe.configure({ timeout: 120_000 });
 test.use({ baseURL: APP });
 // Sign-in does not depend on the 3D stage: without WebGL the page takes its CSS fallback instead of starving the page (see e2e/login.spec.ts).
 test.use({ launchOptions: { args: ["--disable-3d-apis"] } });
 
-// guardHermetic from support/login.ts only admits 127.0.0.1; the same rule with the app's own localhost origin added.
+// Same rule as guardHermetic in support/login.ts: only the app origin and the fake Supabase are admitted.
 function guardHermetic(page: Page) {
-  const allowed = new Set([`localhost:${WEB_PORT}`, `127.0.0.1:${WEB_PORT}`, `127.0.0.1:${FAKE_PORT}`]);
+  const allowed = new Set([`127.0.0.1:${WEB_PORT}`, `127.0.0.1:${FAKE_PORT}`]);
   const leaked: string[] = [];
   void page.route(
     (url) => /^https?:$/.test(url.protocol) && !allowed.has(url.host),
@@ -60,7 +59,7 @@ async function openLoginInApp(page: Page) {
 // Main-frame hops with query values redacted, to record the chain the browser really followed.
 function trackChain(page: Page) {
   const hosts = new Map([
-    [`localhost:${WEB_PORT}`, "app"],
+    [`127.0.0.1:${WEB_PORT}`, "app"],
     [`127.0.0.1:${FAKE_PORT}`, "fake-supabase"],
   ]);
   const chain: string[] = [];

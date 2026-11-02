@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { FAKE_PORT, WEB_PORT } from "./env.mjs";
 
-export const WEB_PORT = Number(process.env.E2E_PORT ?? 3468);
-export const FAKE_PORT = Number(process.env.E2E_FAKE_SUPABASE_PORT ?? process.env.FAKE_SUPABASE_PORT ?? 3481);
+export { FAKE_PORT, WEB_PORT };
 const FAKE_URL = `http://127.0.0.1:${FAKE_PORT}`;
 
 // The shared Supabase project the app's .env.local names; no request in this suite may reach it.
@@ -16,11 +16,10 @@ export const PROFILES = [
   { name: "mobile 390x844", use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },
 ] as const;
 
-// Next builds the absolute URLs a Route Handler sees (request.url, so the callback and login redirects) on
-// "localhost", whatever host the request used. The PKCE verifier cookie belongs to one host, so a spec that
-// follows a Google or X round trip opens the app on this origin (`test.use({ baseURL: APP_ORIGIN })`);
-// the shared config's 127.0.0.1 would send the callback to a host without the cookie.
-export const APP_ORIGIN = `http://localhost:${WEB_PORT}`;
+// The e2e servers pin NEXT_PUBLIC_SITE_URL to this origin (e2e/support/env.mjs), and the app builds its redirects and
+// callbacks from that origin. The PKCE verifier cookie belongs to one host, so a spec that follows a Google or X
+// round trip opens the app on this origin (`test.use({ baseURL: APP_ORIGIN })`); the two must match.
+export const APP_ORIGIN = `http://127.0.0.1:${WEB_PORT}`;
 
 // The cross-method sweep also runs on the smallest phone the design supports.
 export const SWEEP_PROFILES = [...PROFILES, { name: "tiny 320x640", use: { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } }] as const;

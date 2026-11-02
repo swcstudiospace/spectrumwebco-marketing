@@ -2,8 +2,8 @@ import { gzipSync } from "node:zlib";
 import { expect, test, type Page, type Response } from "@playwright/test";
 import { authMessages } from "@/lib/auth/core/errors";
 import { relayCopy } from "@/lib/auth/wallet/messages";
-import { auth, site } from "@/lib/content";
-import { WAIT_TIMEOUT, NAVIGATION_TIMEOUT, fake, guardHermetic, key, openLogin, press, stubAccount, waitForRequest } from "./support/login";
+import { auth } from "@/lib/content";
+import { APP_ORIGIN, WAIT_TIMEOUT, NAVIGATION_TIMEOUT, fake, guardHermetic, key, openLogin, press, stubAccount, waitForRequest } from "./support/login";
 
 // Wallet sign-in on a phone: the sheet, the open-in-wallet links, injected Ethereum and Solana wallets, the wallet
 // browser shortcut and the failures. Mock wallets are installed before the page loads; the app talks to the fake
@@ -16,7 +16,7 @@ test.use({ launchOptions: { args: ["--disable-3d-apis"] } });
 
 const CHECKSUMMED = "0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B";
 const SOLFLARE_ADDRESS = "SoLfLaReAddReSs1111111111111111111111111111";
-const ORIGIN = new URL(site.url).origin;
+const ORIGIN = APP_ORIGIN;
 const METAMASK_BROWSER_UA = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 MetaMaskMobile";
 
 const PROFILES = [
@@ -261,7 +261,7 @@ for (const profile of PROFILES) {
       expect(eth.map(([id]) => id)).toEqual(["metamask", "coinbase", "trust", "okx"]);
       const links = Object.fromEntries(eth.map(([id, href, text]) => [id, { href: String(href), text: String(text) }]));
 
-      expect(links.metamask?.href).toBe(`https://link.metamask.io/dapp/${landing().replace("https://", "")}`);
+      expect(links.metamask?.href).toBe(`https://link.metamask.io/dapp/${landing().replace(/^https?:\/\//, "")}`);
       expect(new URL(links.coinbase?.href ?? "").searchParams.get("cb_url")).toBe(landing());
       const trust = new URL(links.trust?.href ?? "");
       expect([trust.host, trust.pathname, trust.searchParams.get("coin_id"), trust.searchParams.get("url")]).toEqual(["link.trustwallet.com", "/open_url", "60", landing()]);
