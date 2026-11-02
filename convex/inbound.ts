@@ -1,13 +1,6 @@
+import { guard } from "./lib/guard";
 import { mutation } from "./lib/fn";
 import { v } from "convex/values";
-
-function guard(secret: string) {
-  const expected = process.env.SITE_SERVER_SECRET ?? "";
-  if (!expected || secret.length !== expected.length) throw new Error("unauthorized");
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ secret.charCodeAt(i);
-  if (diff !== 0) throw new Error("unauthorized");
-}
 
 export const recordInbound = mutation({
   args: {

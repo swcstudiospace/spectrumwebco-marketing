@@ -1,0 +1,202 @@
+/// <reference types="vite/client" />
+import { convexTest, type TestConvex } from "convex-test";
+import { makeFunctionReference } from "convex/server";
+import type { GenericId } from "convex/values";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import schema from "./schema";
+import { VOICE_LEASE_MS } from "./voice";
+
+type T = TestConvex<typeof schema>;
+const modules = {
+  "./_generated/api.js": async () => ({}),
+  ...import.meta.glob(["./voice.ts"]),
+};
+
+const SECRET = "voice-test-secret";
+const startVoice = makeFunctionReference<
+  "action",
+  { secret: string; id: string; consent: boolean },
+  Record<string, unknown>
+>("voice:startVoice");
+const settleOutboundClaim = makeFunctionReference<
+  "mutation",
+  Record<string, unknown>,
+  Record<string, unknown>
+>("voice:settleOutboundClaim");
+const finishOutbound = makeFunctionReference<"mutation", Record<string, unknown>, Record<string, unknown>>(
+  "voice:finishOutbound",
+);
+
+type ActiveRow = { conversation_id: string; conversation_name: string; conversation_url: string };
+type CreateMode = "ok" | "timeout" | "http";
+
+// The Tavus side of a voice start: a create that succeeds, times out or is refused, and a List Conversations answer
+// the reconcile reads. posts counts creates so a test can assert that no second paid conversation was made.
+let createMode: CreateMode = "ok";
+let listRows: ActiveRow[] = [];
+let listStatus = 200;
+let posts = 0;
+
+beforeEach(() => {
+  vi.stubEnv("SITE_SERVER_SECRET", SECRET);
+  vi.stubEnv("TAVUS_API_KEY", "key");
+  vi.stubEnv("TAVUS_OUTBOUND_PAL_ID", "voice-pal");
+  vi.stubEnv("TAVUS_MEMORY", "off");
+  createMode = "ok";
+  listRows = [];
+  listStatus = 200;
+  posts = 0;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        posts += 1;
+        if (createMode === "timeout") {
+          const timedOut = new Error("The operation timed out");
+          timedOut.name = "TimeoutError";
+          throw timedOut;
+        }
+        if (createMode === "http") return new Response("nope", { status: 400 });
+        return Response.json({ conversation_id: "v-new", conversation_url: "https://tavus.daily.co/v-new" });
+      }
+      if (listStatus !== 200) return new Response("nope", { status: listStatus });
+      return Response.json({ data: listRows, total_count: listRows.length });
+    }),
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+const seedMeeting = (t: T, name = "Ada Lovelace") =>
+  t.run((ctx) =>
+    ctx.db.insert("meetings", {
+      name,
+      email: "ada@example.com",
+      topic: "Ship a Product",
+      mode: "now",
+      startsAt: Date.now(),
+      endsAt: Date.now() + 30 * 60_000,
+      timezone: "Australia/Sydney",
+      siteUrl: "https://example.test",
+      status: "scheduled",
+      attempts: 0,
+      lastError: "",
+      createdAt: Date.now(),
+    }),
+  );
+
+const meetingRow = (t: T, id: GenericId<"meetings">) => t.run((ctx) => ctx.db.get(id));
+
+const expireLease = (t: T, id: GenericId<"meetings">) =>
+  t.run((ctx) => ctx.db.patch(id, { voiceClaimedAt: Date.now() - VOICE_LEASE_MS - 1 }));
+
+describe("voice:startVoice", () => {
+  it("keeps the lease and marks an aborted create uncertain, then adopts the room it left behind", async () => {
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t);
+    createMode = "timeout";
+    await expect(t.action(startVoice, { secret: SECRET, id, consent: true })).rejects.toThrow("tavus_timeout");
+    const uncertain = await meetingRow(t, id);
+    expect(uncertain?.voiceUncertainAt).toBeGreaterThan(0);
+    expect(uncertain?.voiceClaimedAt).toBeGreaterThan(0);
+
+    // While the lease holds, a second start waits rather than creating.
+    expect(await t.action(startVoice, { secret: SECRET, id, consent: true })).toEqual({ ok: true, pending: true });
+
+    // The lease lapses and the room the create left behind is on the active list under the meeting marker.
+    await expireLease(t, id);
+    listRows = [
+      {
+        conversation_id: "v-left",
+        conversation_name: `Voice follow-up — Ada · m:${id}`,
+        conversation_url: "https://tavus.daily.co/v-left",
+      },
+    ];
+    expect(await t.action(startVoice, { secret: SECRET, id, consent: true })).toEqual({
+      ok: true,
+      url: "https://tavus.daily.co/v-left",
+    });
+    expect(posts).toBe(1);
+    const saved = await meetingRow(t, id);
+    expect(saved).toMatchObject({ voiceConversationId: "v-left", voiceUrl: "https://tavus.daily.co/v-left" });
+    expect(saved?.voiceUncertainAt).toBeUndefined();
+    expect(saved?.voiceClaimedAt).toBeUndefined();
+  });
+
+  it("keeps the claim and creates nothing when the reconcile lookup fails", async () => {
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t);
+    createMode = "timeout";
+    await expect(t.action(startVoice, { secret: SECRET, id, consent: true })).rejects.toThrow("tavus_timeout");
+    await expireLease(t, id);
+    listStatus = 500;
+    await expect(t.action(startVoice, { secret: SECRET, id, consent: true })).rejects.toThrow("tavus_lookup_500");
+    expect(posts).toBe(1);
+    expect((await meetingRow(t, id))?.voiceUncertainAt).toBeGreaterThan(0);
+    expect(await t.action(startVoice, { secret: SECRET, id, consent: true })).toEqual({ ok: true, pending: true });
+  });
+
+  it("releases the claim on a definitive create failure, so the next attempt can run", async () => {
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t);
+    createMode = "http";
+    await expect(t.action(startVoice, { secret: SECRET, id, consent: true })).rejects.toThrow("tavus_400");
+    const released = await meetingRow(t, id);
+    expect(released?.voiceClaimedAt).toBeUndefined();
+    expect(released?.voiceUncertainAt).toBeUndefined();
+    createMode = "ok";
+    expect(await t.action(startVoice, { secret: SECRET, id, consent: true })).toEqual({
+      ok: true,
+      url: "https://tavus.daily.co/v-new",
+    });
+  });
+});
+
+describe("voice call id uniqueness", () => {
+  it("refuses to write a provider call id already held by another meeting's attempt", async () => {
+    const t = convexTest(schema, modules);
+    const meetingA = String(await seedMeeting(t, "Ada"));
+    const meetingB = String(await seedMeeting(t, "Grace"));
+    const now = Date.now();
+    await t.run((ctx) =>
+      ctx.db.insert("outboundCalls", {
+        meetingId: meetingB,
+        phone: "+61412345678",
+        status: "live",
+        callSid: "CA-shared",
+        createdAt: now,
+        updatedAt: now,
+      }),
+    );
+    const claimA = await t.run((ctx) =>
+      ctx.db.insert("outboundCalls", {
+        meetingId: meetingA,
+        phone: "+61412345679",
+        status: "dialing",
+        createdAt: now,
+        updatedAt: now,
+      }),
+    );
+    expect(
+      await t.mutation(settleOutboundClaim, {
+        secret: SECRET,
+        meetingId: meetingA,
+        claimId: String(claimA),
+        outcome: { status: "accepted", callSid: "CA-shared" },
+      }),
+    ).toEqual({ ok: false, reason: "callSid" });
+    expect(
+      await t.mutation(finishOutbound, {
+        secret: SECRET,
+        meetingId: meetingA,
+        claimId: String(claimA),
+        status: "failed",
+        callSid: "CA-shared",
+      }),
+    ).toEqual({ ok: false, reason: "identity" });
+    expect((await t.run((ctx) => ctx.db.get(claimA)))?.callSid).toBeUndefined();
+  });
+});

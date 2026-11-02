@@ -17,10 +17,21 @@ const recentIntake = makeFunctionReference<"query", Record<string, unknown>, Arr
   "intake:recentIntake",
 );
 
+const CONTACT = {
+  name: "Ada",
+  email: "ada@example.com",
+  phone: "",
+  preferred: "email",
+  need: "other",
+  message: "Hello there",
+  needLabel: "Something else",
+};
+const NEWSLETTER = { email: "grace@example.com", source: "site", status: "pending" };
+
 const row = (over: Record<string, unknown> = {}) => ({
   secret: SECRET,
   kind: "contact",
-  payload: { email: "ada@example.com" },
+  payload: CONTACT,
   ...over,
 });
 
@@ -51,6 +62,16 @@ describe("intake:recordIntake", () => {
     expect(typeof rows[0].createdAt).toBe("number");
   });
 
+  it("refuses a payload whose shape belongs to another kind, and writes nothing", async () => {
+    await expect(t.mutation(recordIntake, row({ kind: "newsletter", payload: CONTACT }))).rejects.toThrow("intake_kind_mismatch");
+    expect(await storedRows()).toHaveLength(0);
+  });
+
+  it("refuses a payload that carries a field outside its kind's shape, and writes nothing", async () => {
+    await expect(t.mutation(recordIntake, row({ payload: { ...CONTACT, extra: "x" } }))).rejects.toThrow();
+    expect(await storedRows()).toHaveLength(0);
+  });
+
   it("rejects an empty secret as unauthorized and writes nothing", async () => {
     await expect(t.mutation(recordIntake, row({ secret: "" }))).rejects.toThrow("unauthorized");
     expect(await storedRows()).toHaveLength(0);
@@ -78,7 +99,7 @@ describe("intake:recordIntake", () => {
 describe("intake:recentIntake", () => {
   const seed = async () => {
     await t.mutation(recordIntake, row());
-    await t.mutation(recordIntake, row({ kind: "newsletter", payload: { email: "grace@example.com" } }));
+    await t.mutation(recordIntake, row({ kind: "newsletter", payload: NEWSLETTER }));
   };
 
   it("returns stored rows when the secret matches, filtered by kind", async () => {

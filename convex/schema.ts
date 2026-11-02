@@ -62,7 +62,8 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_meeting", ["meetingId"])
-    .index("by_status_updated", ["status", "updatedAt"]),
+    .index("by_status_updated", ["status", "updatedAt"])
+    .index("by_call_sid", ["callSid"]),
 
   meetings: defineTable({
     name: v.string(),
@@ -94,6 +95,7 @@ export default defineSchema({
     voiceUrl: v.optional(v.string()),
     phoneCallId: v.optional(v.string()),
     voiceClaimedAt: v.optional(v.number()),
+    voiceUncertainAt: v.optional(v.number()),
     voiceStartsAt: v.optional(v.number()),
     voiceEndsAt: v.optional(v.number()),
     roomUrl: v.optional(v.string()),

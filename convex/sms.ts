@@ -1,6 +1,7 @@
 import { makeFunctionReference } from "convex/server";
 import { v, type GenericId } from "convex/values";
 import { mutation, query } from "./lib/fn";
+import { guard } from "./lib/guard";
 import {
   OPTIN_COUNT_WINDOW_MS,
   OPTIN_MAX_UNANSWERED,
@@ -9,14 +10,6 @@ import {
   nextSmsWindow,
   normalizeAuMobile,
 } from "./lib/sms";
-
-function guard(secret: string) {
-  const expected = process.env.SITE_SERVER_SECRET ?? "";
-  if (!expected || secret.length !== expected.length) throw new Error("unauthorized");
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ secret.charCodeAt(i);
-  if (diff !== 0) throw new Error("unauthorized");
-}
 
 export const consentFor = query({
   args: { secret: v.string(), phone: v.string() },

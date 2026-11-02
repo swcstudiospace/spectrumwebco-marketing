@@ -2,10 +2,11 @@ import { makeFunctionReference } from "convex/server";
 import { v, type GenericId } from "convex/values";
 import { action, internalAction, internalMutation, internalQuery, mutation, query, type ActionCtx } from "./lib/fn";
 import { siteKey } from "./lib/keys";
+import { guard } from "./lib/guard";
 import { findMeetingByConversation } from "./lib/conversation";
 import { BEATS, fillFromDraft, hasRecapCardContent, type DraftCard } from "./lib/draft";
 import { SMS_MAX_PER_CALL, normalizeAuMobile, sydneyHour, smsAllowed } from "./lib/sms";
-import { RECAP_EVENT, recapFields, type Recap } from "./lib/recap";
+import { RECAP_EVENT, recapFields, sanitiseRecap, type Recap } from "./lib/recap";
 import { AGENT } from "./lib/site";
 import { ROOM_LEASE_MS } from "./lib/room";
 import { findRoom, roomMarker, startRoom, tavusReady, voiceReady } from "./lib/tavus";
@@ -25,6 +26,7 @@ export const MAX_RECAP_ATTEMPTS = 6;
 // Post-email plan text retry window: never texts a visitor days later.
 export const PLAN_SMS_MAX_AGE_MS = 2 * 24 * 3_600_000;
 const DAY_MS = 24 * 3_600_000;
+const SWEEP_CALL_BATCH = 200;
 const ACTIVE = ["requested", "scheduled", "joining", "live"] as const;
 const isActive = (status: string) => (ACTIVE as readonly string[]).includes(status);
 
@@ -142,14 +144,6 @@ function newToken() {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-function guard(secret: string) {
-  const expected = process.env.SITE_SERVER_SECRET ?? "";
-  if (!expected || secret.length !== expected.length) throw new Error("unauthorized");
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ secret.charCodeAt(i);
-  if (diff !== 0) throw new Error("unauthorized");
-}
-
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 300);
 
 // At least one stored draft beat exists: the sweep's attendee leg mirrors
@@ -205,7 +199,9 @@ export const create = internalMutation({
     siteUrl: v.string(),
     ipHash: v.optional(v.string()),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, input) => {
+    // Keyed in one normalised form, so the rate limit and the same-slot match cannot be dodged by case or spacing.
+    const args = { ...input, email: input.email.trim().toLowerCase() };
     const now = Date.now();
     const mine = await ctx.db
       .query("meetings")
@@ -285,7 +281,10 @@ export const get = query({
   handler: async (ctx, args) => {
     guard(args.secret);
     const id = ctx.db.normalizeId("meetings", args.id);
-    return id ? await ctx.db.get(id) : null;
+    const meeting = id ? await ctx.db.get(id) : null;
+    // The per-meeting email key is the visitor's proof of their email. No server reader of this query needs it, so it
+    // is withheld. cardToken stays: sendPlanLinkText builds the visitor's link from it.
+    return meeting ? { ...meeting, emailKey: undefined } : null;
   },
 });
 
@@ -582,6 +581,9 @@ export const tavusEvent = mutation({
     const found = await findMeetingByConversation(ctx, args.conversationId);
     if (!found) return null;
     const { meeting, channel } = found;
+    // Phone calls are keyed by their xAI call id and never arrive through Tavus. An event naming one is ignored rather
+    // than read as an intro-call event.
+    if (channel === "phone") return { duplicate: false, recap: false, channel, meeting };
     if (channel === "voice") {
       // The audio-only follow-up never touches the intro transcript, recap or status. Like the intro path, one callback
       // claims the send for RECAP_LEASE_MS before the email goes out, so a transcript and a recap arriving together
@@ -606,7 +608,7 @@ export const tavusEvent = mutation({
         return { duplicate, recap: send, channel, meeting: { ...meeting, ...fields, voiceTranscript } };
       }
       if (args.event === RECAP_EVENT) {
-        const voiceRecap = meeting.voiceRecap ?? fillFromDraft(args.recap, meeting.draft);
+        const voiceRecap = meeting.voiceRecap ?? fillFromDraft(sanitiseRecap(args.recap), meeting.draft);
         const voiceRecapError = voiceRecap ? undefined : (meeting.voiceRecapError ?? args.recapError ?? "recap_empty");
         const send = Boolean(meeting.voiceTranscript) && claimable;
         const fields = {
@@ -638,7 +640,7 @@ export const tavusEvent = mutation({
       return { duplicate: Boolean(meeting.recapSentAt), recap: send, channel, meeting: { ...meeting, ...fields, transcript, status: "completed" as const } };
     }
     if (args.event === RECAP_EVENT) {
-      const recap = meeting.recap ?? fillFromDraft(args.recap, meeting.draft);
+      const recap = meeting.recap ?? fillFromDraft(sanitiseRecap(args.recap), meeting.draft);
       const recapError = recap ? undefined : (meeting.recapError ?? args.recapError ?? "recap_empty");
       const send = Boolean(meeting.transcript) && claimable(meeting);
       const fields = {
@@ -790,9 +792,11 @@ export const sweep = internalMutation({
       if (m.endsAt + 45 * 60_000 < now) await ctx.db.patch(m._id, { status: "completed" });
     }
     let recapped = 0;
+    // Newest completed meetings first: an ascending read would fill the batch with the oldest rows in the window.
     const completed = await ctx.db
       .query("meetings")
       .withIndex("by_status_start", (q) => q.eq("status", "completed").gte("startsAt", now - 2 * DAY_MS))
+      .order("desc")
       .take(100);
     for (const m of completed) {
       if (!m.transcript || m.recapSentAt || !m.recapDueAt || m.recapDueAt > now) continue;
@@ -895,11 +899,15 @@ export const sweep = internalMutation({
       if (!emailLanded) continue;
       await schedulePlanSmsRetry(m, m.endsAt);
     }
-    // Stream every ended call in the window rather than take(100): handled rows keep occupying the oldest index positions until they age out, so a bounded read could starve a newer caller. for-await streams without .paginate() (Convex allows one per function) and stays uncapped because the 2-day window holds one row per outbound call.
+    // Newest ended calls first, at most SWEEP_CALL_BATCH per run. A call older than that batch is reached in a run where it
+    // is among the newest, so the bound trades a fixed read cost per sweep for that wait.
     const phoneSeen = new Set<string>();
-    for await (const call of ctx.db
+    const endedCalls = await ctx.db
       .query("outboundCalls")
-      .withIndex("by_status_updated", (q) => q.eq("status", "ended").gte("updatedAt", now - 2 * DAY_MS))) {
+      .withIndex("by_status_updated", (q) => q.eq("status", "ended").gte("updatedAt", now - 2 * DAY_MS))
+      .order("desc")
+      .take(SWEEP_CALL_BATCH);
+    for (const call of endedCalls) {
       if (phoneSeen.has(call.meetingId)) continue;
       phoneSeen.add(call.meetingId);
       const id = ctx.db.normalizeId("meetings", call.meetingId);

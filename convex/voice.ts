@@ -4,7 +4,8 @@ import { makeFunctionReference } from "convex/server";
 import { v, type GenericId } from "convex/values";
 import { action, internalMutation, mutation, type ActionCtx, type MutationCtx } from "./lib/fn";
 import { siteKey } from "./lib/keys";
-import { startConsentedVoice } from "./lib/tavus";
+import { guard } from "./lib/guard";
+import { findRoom, roomMarker, startConsentedVoice } from "./lib/tavus";
 
 type Id = GenericId<"meetings">;
 
@@ -23,6 +24,8 @@ type Meeting = {
   // Whether the originating meeting was email-verified when claimed;
   // the voice room never marks verification itself.
   verified: boolean;
+  // Set when a create may have reached Tavus without a reply. The next claim reconciles against Tavus before it may create.
+  voiceUncertainAt?: number;
 };
 
 // A claim older than this is treated as abandoned (the action died between claim and save), so the next request may create the room.
@@ -32,20 +35,13 @@ type Claim = { state: "missing" } | { state: "open"; url: string } | { state: "p
 
 const claimVoiceRef = makeFunctionReference<"mutation", { id: string }, Claim>("voice:claimVoice");
 const releaseVoiceRef = makeFunctionReference<"mutation", { id: Id }, null>("voice:releaseVoice");
+const markVoiceUncertainRef = makeFunctionReference<"mutation", { id: Id }, null>("voice:markVoiceUncertain");
 const saveVoiceRef = makeFunctionReference<
   "mutation",
   { id: Id; voiceConversationId: string; voiceUrl: string; voiceStartsAt: number; voiceEndsAt: number },
   null
 >("voice:saveVoice");
 const notifyRef = makeFunctionReference<"action", { id: Id; kind: "plan-sms" }, null>("meetings:notify");
-
-function guard(secret: string) {
-  const expected = process.env.SITE_SERVER_SECRET ?? "";
-  if (!expected || secret.length !== expected.length) throw new Error("unauthorized");
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ secret.charCodeAt(i);
-  if (diff !== 0) throw new Error("unauthorized");
-}
 
 // Mutations are serialised, so two overlapping tool calls cannot both see an unclaimed meeting:
 // the first claims it and creates the room, the second is told the room is already on its way.
@@ -74,6 +70,7 @@ export const claimVoice = internalMutation({
         timezone: meeting.timezone,
         siteUrl: meeting.siteUrl,
         verified: typeof meeting.emailVerifiedAt === "number",
+        voiceUncertainAt: meeting.voiceUncertainAt,
       },
     };
   },
@@ -82,7 +79,17 @@ export const claimVoice = internalMutation({
 export const releaseVoice = internalMutation({
   args: { id: v.id("meetings") },
   handler: async (ctx, args) => {
-    await ctx.db.patch(args.id, { voiceClaimedAt: undefined });
+    await ctx.db.patch(args.id, { voiceClaimedAt: undefined, voiceUncertainAt: undefined });
+    return null;
+  },
+});
+
+// A create that may have reached Tavus without a reply. The lease stays, so nothing creates again until it lapses;
+// the next claim reconciles against Tavus before it may create.
+export const markVoiceUncertain = internalMutation({
+  args: { id: v.id("meetings") },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.id, { voiceUncertainAt: Date.now() });
     return null;
   },
 });
@@ -96,6 +103,7 @@ export const saveVoice = internalMutation({
       voiceStartsAt: args.voiceStartsAt,
       voiceEndsAt: args.voiceEndsAt,
       voiceClaimedAt: undefined,
+      voiceUncertainAt: undefined,
     });
     return null;
   },
@@ -120,24 +128,36 @@ export const startVoice = action({
     const voiceStartsAt = Date.now();
     const seconds = maxSeconds(meeting);
     const voiceEndsAt = voiceStartsAt + seconds * 1000;
+    // The lease outlives the work: a reconcile lookup and a create are each bounded by TAVUS_REQUEST_MS, inside VOICE_LEASE_MS.
     let conversation: { id: string; url: string };
+    let phase: "lookup" | "create" = "lookup";
     try {
-      conversation = await startConsentedVoice({
-        name: meeting.name,
-        email: meeting.email,
-        company: meeting.company,
-        topic: meeting.topic,
-        notes: meeting.notes,
-        mode: meeting.mode,
-        startsAt: voiceStartsAt,
-        endsAt: voiceEndsAt,
-        timezone: meeting.timezone,
-        verified: meeting.verified,
-        callbackUrl: `${base}/api/tavus/webhook?key=${await siteKey("tavus")}`,
-        maxSeconds: seconds,
-      });
+      // An earlier create may have reached Tavus without a reply: adopt the room it left behind rather than create twice.
+      const found = meeting.voiceUncertainAt !== undefined ? await findRoom(roomMarker(String(meeting._id))) : null;
+      phase = "create";
+      conversation =
+        found ??
+        (await startConsentedVoice({
+          name: meeting.name,
+          email: meeting.email,
+          company: meeting.company,
+          topic: meeting.topic,
+          notes: meeting.notes,
+          mode: meeting.mode,
+          startsAt: voiceStartsAt,
+          endsAt: voiceEndsAt,
+          timezone: meeting.timezone,
+          verified: meeting.verified,
+          callbackUrl: `${base}/api/tavus/webhook?key=${await siteKey("tavus")}`,
+          maxSeconds: seconds,
+          meetingId: String(meeting._id),
+        }));
     } catch (err) {
-      await ctx.runMutation(releaseVoiceRef, { id: meeting._id });
+      // A failed lookup, or a create that timed out, may have left a room behind: keep the claim and mark it uncertain.
+      // Any other create failure is definitive, so the claim is released for the next attempt.
+      const ambiguous = phase === "lookup" || (err instanceof Error && err.message === "tavus_timeout");
+      if (ambiguous) await ctx.runMutation(markVoiceUncertainRef, { id: meeting._id });
+      else await ctx.runMutation(releaseVoiceRef, { id: meeting._id });
       throw err;
     }
     await ctx.runMutation(saveVoiceRef, {
@@ -167,6 +187,13 @@ type CallbackReason = "missing" | "mismatch" | "stale" | "terminal" | "ambiguous
 
 function callbackFailure(reason: CallbackReason) {
   return { ok: false as const, reason };
+}
+
+// A provider call id names one outbound attempt across every meeting. The by_call_sid index sees every row that
+// holds the id, so a write checks the whole table rather than only the meeting being settled.
+async function callSidFree(ctx: MutationCtx, callSid: string, rowId: string) {
+  const holders = await ctx.db.query("outboundCalls").withIndex("by_call_sid", (q) => q.eq("callSid", callSid)).take(2);
+  return holders.every((holder) => holder._id === rowId);
 }
 
 // An authenticated event is not necessarily about the latest call. Resolve
@@ -272,8 +299,7 @@ export const settleOutboundClaim = mutation({
       if (!callSid.trim() || (row.callSid && row.callSid !== callSid)) {
         return { ok: false as const, reason: "callSid" as const };
       }
-      const history = await ctx.db.query("outboundCalls").withIndex("by_meeting", (q) => q.eq("meetingId", args.meetingId)).collect();
-      if (history.some((other) => other._id !== row._id && other.callSid === callSid)) {
+      if (!(await callSidFree(ctx, callSid, row._id))) {
         return { ok: false as const, reason: "callSid" as const };
       }
       // Do not reset the live clock or regress a callback's status. A repeated
@@ -331,6 +357,9 @@ export const finishOutbound = mutation({
         ? { ok: true as const, claimId: row._id, duplicate: true as const }
         : callbackFailure("terminal");
     }
+    if (args.callSid !== undefined && args.callSid !== row.callSid && !(await callSidFree(ctx, args.callSid, row._id))) {
+      return callbackFailure("identity");
+    }
     // The admission clock does not authorize completion: a unique current live
     // call may legitimately finish after two hours, but can only schedule once.
     await ctx.db.patch(row._id, {
@@ -352,6 +381,9 @@ export const markBridging = mutation({
     if (!resolved.ok) return resolved;
     const { row } = resolved;
     if (row.status === "failed" || row.status === "ended") return callbackFailure("terminal");
+    if (args.callSid !== undefined && args.callSid !== row.callSid && !(await callSidFree(ctx, args.callSid, row._id))) {
+      return callbackFailure("identity");
+    }
     if (row.status === "dialing") {
       await ctx.db.patch(row._id, { status: "bridging", updatedAt: Date.now(), callSid: args.callSid ?? row.callSid });
     } else if (args.callSid && !row.callSid) {

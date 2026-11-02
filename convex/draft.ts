@@ -10,15 +10,8 @@ import {
   type DraftCard,
 } from "./lib/draft";
 import { memoryOff, participantTag } from "./lib/tavus";
+import { guard } from "./lib/guard";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./lib/fn";
-
-function guard(secret: string) {
-  const expected = process.env.SITE_SERVER_SECRET ?? "";
-  if (!expected || secret.length !== expected.length) throw new Error("unauthorized");
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ secret.charCodeAt(i);
-  if (diff !== 0) throw new Error("unauthorized");
-}
 
 async function byConversation(ctx: QueryCtx | MutationCtx, conversationId: string) {
   const found = await findMeetingByConversation(ctx, conversationId);

@@ -51,7 +51,7 @@ const seedMeeting = (t: T, over: Record<string, unknown> = {}) =>
   });
 
 beforeEach(() => {
-  process.env.SITE_SERVER_SECRET = SECRET;
+  vi.stubEnv("SITE_SERVER_SECRET", SECRET);
   calls = [];
   vi.stubGlobal(
     "fetch",
@@ -65,6 +65,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe("sms express opt-in", () => {
