@@ -27,8 +27,14 @@ const MAGIC_CANVAS_GUIDANCE =
   "Narrate briefly what you place on the canvas as you place it, and keep each card to a few words. Never put prices, dates, effort or team size on the canvas.";
 const KNOWN_SKILLS = ["presentation", "magic_canvas", "internet_search", "memory"];
 const flags = new Set(process.argv.slice(2));
-const dryRun = flags.has("--dry-run");
+// Writes need --apply. Without it every run is a preview that writes nothing, so a bare run cannot change the live PAL.
+const apply = flags.has("--apply");
 const check = flags.has("--check");
+const dryRun = flags.has("--dry-run") || (!apply && !check);
+if (apply && check) {
+  console.error("--check is read-only; drop --apply.");
+  process.exit(1);
+}
 const skipDocuments = flags.has("--skip-documents");
 const outbound = flags.has("--outbound");
 const env = (name, fallback = "") => (process.env[name] ?? "").trim() || fallback;
@@ -94,13 +100,13 @@ try {
 const usage = () =>
   console.error(
     [
-      "Create:  TAVUS_API_KEY=... TAVUS_FACE_ID=... SITE_SERVER_SECRET=... node scripts/tavus-pal.mjs",
-      "Update:  TAVUS_API_KEY=... TAVUS_PAL_ID=... SITE_SERVER_SECRET=... node scripts/tavus-pal.mjs",
-      "Voice:   TAVUS_API_KEY=... TAVUS_OUTBOUND_PAL_ID=... node scripts/tavus-pal.mjs --outbound",
+      "Create:  TAVUS_API_KEY=... TAVUS_FACE_ID=... SITE_SERVER_SECRET=... node scripts/tavus-pal.mjs --apply",
+      "Update:  TAVUS_API_KEY=... TAVUS_PAL_ID=... SITE_SERVER_SECRET=... node scripts/tavus-pal.mjs --apply",
+      "Voice:   TAVUS_API_KEY=... TAVUS_OUTBOUND_PAL_ID=... node scripts/tavus-pal.mjs --outbound --apply",
       "Check:   TAVUS_API_KEY=... TAVUS_PAL_ID=... node scripts/tavus-pal.mjs --check [--outbound]  (read-only drift report, exits 1 on drift)",
-      "Preview: node scripts/tavus-pal.mjs --dry-run [--outbound]",
-      "Connector: TAVUS_API_KEY=... node scripts/tavus-pal.mjs --connector-add <name> <server_url> [--auth oauth2|none] [--dry-run]",
-      "Flags:   --skip-documents (don't upsert Knowledge documents from SITE_URL/ming/kb)",
+      "Preview: node scripts/tavus-pal.mjs [--outbound]  (default: writes nothing; same as --dry-run)",
+      "Connector: TAVUS_API_KEY=... node scripts/tavus-pal.mjs --connector-add <name> <server_url> [--auth oauth2|none] --apply  (without --apply it previews)",
+      "Flags:   --apply (required for any write); --skip-documents (don't upsert Knowledge documents from SITE_URL/ming/kb)",
     ].join("\n"),
   );
 
@@ -867,6 +873,7 @@ const redactTool = (tool) => ({
 });
 
 if (dryRun) {
+  if (!flags.has("--dry-run")) console.log("Preview only: no writes. Pass --apply to change the live PAL.");
   const redacted = redactTool(recapTool);
   const redactedLookup = redactTool(lookupTool);
   let manifest = "skipped (--skip-documents)";
