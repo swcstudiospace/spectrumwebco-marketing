@@ -40,8 +40,9 @@ export async function readBody(request: Request, maxBytes = 65536): Promise<Reco
 export function origin(request: Request) {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (configured) return configured;
-  // Production without a configured site URL must not let the Host header choose the redirect authority.
-  if (process.env.NODE_ENV === "production") return canonicalOrigin();
+  // Only the production deployment pins the redirect authority. Previews run in production mode but keep the request
+  // host, because their PKCE cookie is host-only and the callback has to return to the host the visitor started on.
+  if (process.env.VERCEL_ENV === "production") return canonicalOrigin();
   return new URL(request.url).origin;
 }
 

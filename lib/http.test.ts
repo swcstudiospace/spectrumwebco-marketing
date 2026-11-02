@@ -202,12 +202,22 @@ describe("origin without a configured site URL, and the same-origin guard", () =
     vi.resetModules();
   });
 
-  it.each(["", "   "])("ignores the Host header in production when the configured site URL is %j", async (value) => {
+  it.each(["", "   "])("ignores the Host header on the production deployment when the configured site URL is %j", async (value) => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", value);
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("VERCEL_ENV", "production");
     const { origin } = await import("./http");
     const spoofed = new Request("https://attacker.test/auth/start/google", { headers: { host: "other-attacker.test" } });
     expect(origin(spoofed)).toBe("https://www.spectrumweb.co");
+  });
+
+  it.each(["", "   "])("keeps the request host on a Vercel preview with the site URL %j, though previews run in production mode", async (value) => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", value);
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("VERCEL_ENV", "preview");
+    const { origin } = await import("./http");
+    expect(origin(new Request("https://feature-branch-abc.example.test/auth/start/google"))).toBe("https://feature-branch-abc.example.test");
+    expect(origin(new Request("https://feature-branch-abc.example.test/auth/callback?code=123"))).toBe("https://feature-branch-abc.example.test");
   });
 
   it.each(["", "   "])("treats blank configuration %j as unset outside production, keeping the request origin", async (value) => {
