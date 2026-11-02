@@ -1,5 +1,7 @@
+import { execFileSync } from "node:child_process";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SAY } from "@/convex/lib/draft";
+import { dryRunArgs, offlineEnv } from "@/lib/preflight";
 import { siteKey } from "@/lib/tavus";
 
 vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
@@ -200,5 +202,115 @@ describe("POST /api/tavus/tools/voice-followup", () => {
     } finally {
       log.mockRestore();
     }
+  });
+});
+
+describe("authored voice tool configuration (no PAL execution)", () => {
+  // Renders a delivery body_template the way the Tavus tool-delivery page documents it
+  // ("Request body"): a string that is exactly one placeholder keeps the argument's native
+  // type, a placeholder inside a longer string becomes String(value), and non-string
+  // template values pass through unchanged.
+  // https://docs.tavus.io/sections/conversational-video-interface/pal/llm-tool-delivery
+  const EXACT_PLACEHOLDER = /^\{([A-Za-z_][A-Za-z0-9_]*)\}$/;
+  function renderTemplate(template: unknown, values: Record<string, unknown>, dropMissing = false): unknown {
+    if (typeof template === "string") {
+      const exact = EXACT_PLACEHOLDER.exec(template);
+      if (exact) return exact[1] in values ? values[exact[1]] : dropMissing ? undefined : template;
+      return template.replace(
+        /\{([A-Za-z_][A-Za-z0-9_]*)\}/g,
+        (all: string, key: string) => (key in values ? String(values[key]) : all),
+      );
+    }
+    if (template && typeof template === "object" && !Array.isArray(template)) {
+      return Object.fromEntries(
+        Object.entries(template)
+          .map(([key, value]) => [key, renderTemplate(value, values, dropMissing)] as [string, unknown])
+          .filter(([, value]) => value !== undefined),
+      );
+    }
+    return template;
+  }
+  // The authored tool is the one the dry run prints under "--- meeting tools": the script's own contract. The
+  // script is not imported, because its module body runs the live sync entry point. One child serves every test.
+  let authored: unknown;
+  function authoredVoiceTool(): unknown {
+    if (authored !== undefined) return authored;
+    const output = execFileSync(process.execPath, dryRunArgs(false), {
+      cwd: process.cwd(),
+      env: offlineEnv(process.env),
+      encoding: "utf8",
+      timeout: 120_000,
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    const header = "--- meeting tools\n";
+    const start = output.indexOf(header);
+    if (start < 0) throw new Error("meeting tools section missing");
+    const section = output.slice(start + header.length, output.indexOf("\n--- capabilities", start));
+    // A top-level tool object closes on a line that holds only "}".
+    let chunk = "";
+    for (const line of section.split("\n")) {
+      chunk += `${line}\n`;
+      if (line !== "}") continue;
+      const tool = JSON.parse(chunk) as { name?: unknown };
+      chunk = "";
+      if (tool.name === "swc_prepare_voice_followup") {
+        authored = tool;
+        return tool;
+      }
+    }
+    throw new Error("Voice tool definition missing");
+  }
+  function renderedVoiceBody(options: { consent?: unknown; includeConsent?: boolean; dropMissing?: boolean }): unknown {
+    const { consent, includeConsent = true, dropMissing = false } = options;
+    const tool = authoredVoiceTool() as { delivery: { api: { body_template: unknown } } };
+    const values: Record<string, unknown> = { tavus_conversation_id: "conv1" };
+    if (includeConsent) values.consent = consent;
+    return renderTemplate(tool.delivery.api.body_template, values, dropMissing);
+  }
+  it("constructs a required boolean attestation with a sole typed placeholder and no default", () => {
+    const tool: unknown = authoredVoiceTool();
+    expect(tool).toMatchObject({
+      name: "swc_prepare_voice_followup",
+      parameters: {
+        type: "object",
+        properties: { consent: { type: "boolean", description: expect.any(String) } },
+        required: ["consent"],
+      },
+      delivery: {
+        api: {
+          url: expect.stringMatching(/\/api\/tavus\/tools\/voice-followup$/),
+          body_template: { conversation_id: "{tavus_conversation_id}", consent: "{consent}" },
+        },
+      },
+    });
+    expect(tool).not.toHaveProperty("parameters.properties.consent.default");
+  });
+  it("forwards native true rendered from the authored template to voice:startVoice", async () => {
+    callTool.mockImplementation(async (kind) => (kind === "query" ? { id: "meet1" } : { ok: true }));
+    const rendered = renderedVoiceBody({ consent: true });
+    expect(rendered, "the authored template renders consent as a native boolean").toMatchObject({ consent: true });
+    const res = await POST(call(rendered));
+    expect(await res.json()).toEqual({ ok: true, say: SAY.voiceReady });
+    expect(callTool.mock.calls).toEqual([
+      ["query", "draft:meetingForVoice", { secret: "route-test-secret", conversationId: "conv1" }],
+      ["action", "voice:startVoice", { secret: "route-test-secret", id: "meet1", consent: true }, { timeoutMs: 35000 }],
+    ]);
+  });
+  it.each([
+    ["string true", "true", true, false],
+    ["false", false, true, false],
+    ["yes", "yes", true, false],
+    ["missing with the placeholder left verbatim", undefined, false, false],
+    ["missing with the key dropped", undefined, false, true],
+  ])("refuses rendered %s consent before any backend work", async (_label, consent, includeConsent, dropMissing) => {
+    callTool.mockImplementation(async (kind) =>
+      kind === "query"
+        ? { id: "meet1", email: "private@example.test", phone: "+61400000000" }
+        : { ok: true, duplicate: true, url: "https://tavus.daily.co/private-room" },
+    );
+    const res = await POST(call(renderedVoiceBody({ consent, includeConsent, dropMissing })));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: false, reason: "consent", say: SAY.voiceConsent });
+    expect(callTool).not.toHaveBeenCalled();
   });
 });
