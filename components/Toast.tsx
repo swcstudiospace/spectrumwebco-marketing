@@ -49,9 +49,10 @@ export function Toast() {
       const detail = (event as CustomEvent<ToastDetail>).detail;
       if (!detail || typeof detail.message !== "string" || detail.message.trim() === "") return;
       const tone: ToastTone = detail.tone === "error" ? "error" : "ok";
+      const message = detail.message;
       idRef.current += 1;
       const id = idRef.current;
-      setItems((prev) => [...prev.slice(-(MAX_VISIBLE - 1)), { id, tone, message: detail.message as string }]);
+      setItems((prev) => [...prev.slice(-(MAX_VISIBLE - 1)), { id, tone, message }]);
     };
     window.addEventListener("swc:toast", onToast);
     for (const detail of consumePendingToasts()) {

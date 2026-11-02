@@ -124,7 +124,7 @@ export function MemberStudio() {
   const [selectedAi, setSelectedAi] = useState<string[]>(PRESETS[0].defaultAi);
   const [selectedWeb3, setSelectedWeb3] = useState<string[]>(PRESETS[0].defaultWeb3);
   const [targetPlan, setTargetPlan] = useState<PlanId>(PRESETS[0].recommendedPlan);
-  const [copied, setCopied] = useState<boolean>(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const copiedTimerRef = useRef<number | undefined>(undefined);
   useEffect(() => {
     return () => {
@@ -155,8 +155,8 @@ export function MemberStudio() {
   const basePlan = BUILD_PLANS[targetPlan];
 
   const buildMarkdownSpec = () => {
-    const aiLabels = selectedAi.map((id) => AI_OPTIONS.find((o) => o.id === id)?.label).filter(Boolean);
-    const web3Labels = selectedWeb3.map((id) => WEB3_OPTIONS.find((o) => o.id === id)?.label).filter(Boolean);
+    const aiLabels = selectedAi.map((id) => AI_OPTIONS.find((o) => o.id === id)?.label).filter((label): label is string => label !== undefined);
+    const web3Labels = selectedWeb3.map((id) => WEB3_OPTIONS.find((o) => o.id === id)?.label).filter((label): label is string => label !== undefined);
     const infrastructure = infrastructureFor(basePlan);
 
     return `# Architecture Build Plan: ${basePlan.title}
@@ -194,12 +194,13 @@ ${basePlan.boundaries}
   const copyMarkdown = async () => {
     try {
       await navigator.clipboard.writeText(buildMarkdownSpec());
-      setCopied(true);
-      window.clearTimeout(copiedTimerRef.current);
-      copiedTimerRef.current = window.setTimeout(() => setCopied(false), 2500);
+      setCopyState("copied");
     } catch {
-      // Clipboard fallback
+      // Insecure contexts and refused writes land here. The button reports it rather than failing silently.
+      setCopyState("failed");
     }
+    window.clearTimeout(copiedTimerRef.current);
+    copiedTimerRef.current = window.setTimeout(() => setCopyState("idle"), 2500);
   };
 
   const downloadJson = () => {
@@ -503,7 +504,7 @@ ${basePlan.boundaries}
           className="btn btn--secondary"
           style={{ fontSize: "12px" }}
         >
-          <span className="btn__label">{copied ? "✓ Copied to Clipboard" : "Copy Markdown Spec"}</span>
+          <span className="btn__label">{copyState === "copied" ? "✓ Copied to Clipboard" : copyState === "failed" ? "Copy failed — try again" : "Copy Markdown Spec"}</span>
         </button>
         <button
           type="button"

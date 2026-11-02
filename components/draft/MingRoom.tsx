@@ -558,7 +558,13 @@ function attachTrack(element: HTMLMediaElement | null, track: MediaStreamTrack |
   if (!element) return;
   const current = element.srcObject instanceof MediaStream ? (element.srcObject.getTracks()[0] ?? null) : null;
   if (current !== track) element.srcObject = track ? new MediaStream([track]) : null;
-  if (track) void element.play().catch(() => undefined);
+  if (track) {
+    // An interrupted start (the source changed under it) is expected. Anything else is a blocked or broken element.
+    void element.play().catch((error: unknown) => {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      console.warn("ming media play failed", { hop: "media-play", reason: error instanceof Error ? error.name : "unknown" });
+    });
+  }
 }
 
 function mingVideoPlayable(pal: DailyParticipant | undefined): boolean {
@@ -1553,7 +1559,7 @@ function MingRoomOwner({
             <span className="visually-hidden">{AGENT} · SI Solutions Architect</span>
           ) : layout && layout.identity === "logo" ? (
             <div data-glass-surface="" style={{ ...glassSurface, width: c, height: c, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {/* eslint-disable-next-line @next/next/no-img-element -- a fixed 22x24 brand mark: the optimizer buys nothing at that size */}
               <img src={brand.logo} alt="" style={{ width: 22, height: 24, display: "block" }} />
               <span className="visually-hidden">{AGENT} · SI Solutions Architect</span>
             </div>

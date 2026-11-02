@@ -69,6 +69,17 @@ describe("GET /meeting/[token]/plan.pdf", () => {
     expect(res.headers.get("content-type")).not.toContain("application/pdf");
   });
 
+  it("answers a Convex outage with a logged, uncached 503, never 404", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    call.mockReset();
+    call.mockRejectedValue(new Error("connect ECONNREFUSED"));
+    const res = await get(TOKEN);
+    expect(res.status).toBe(503);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(log).toHaveBeenCalledWith("plan pdf lookup failed", { hop: "convex", reason: "Error" });
+    log.mockRestore();
+  });
+
   it("serves bytes equal to the emailed PDF for the same draft", async () => {
     call.mockReset();
     call.mockResolvedValue(card);

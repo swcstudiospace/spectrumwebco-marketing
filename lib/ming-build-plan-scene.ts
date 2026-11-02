@@ -1,6 +1,6 @@
 import { BANNED, isShapeChoice } from "@/convex/lib/draft";
 import type { DraftCard } from "@/convex/lib/draft";
-import { PLAN_FLOWS } from "@/lib/ming-plan-flows";
+import { flowFor } from "@/lib/ming-plan-flows";
 import { lookupPlan, type PlanId } from "@/lib/ming-plans";
 
 // Typed Build Plan scene: the single source the room (Phase 23) and the PDF
@@ -80,8 +80,8 @@ export function buildPlanScene(planId: string, draft?: DraftCard): BuildPlanScen
   try {
     const plan = lookupPlan(planId);
     if (!plan) return null;
-    // Keyed by PlanId so a plan without a flow fails the type check.
-    const flow = PLAN_FLOWS[plan.id as PlanId];
+    // A plan with no flow has no scene; lib/ming-plan-flows.test.ts pins every build plan to one.
+    const flow = flowFor(plan.id);
     if (!flow) return null;
 
     const nodes: SceneNode[] = flow.map((step, index) => ({

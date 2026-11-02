@@ -1,7 +1,7 @@
 import { SocialIcon } from "@/components/FooterIcons";
 import { NewsPhoto, PlayBadge } from "@/components/news/NewsPhoto";
 import { news } from "@/lib/content";
-import { isOwnUrl } from "@/lib/news";
+import { isOwnUrl } from "@/lib/own-url";
 import { compactCount, xIntent, type XMedia, type XPost, type XSegment } from "@/lib/x-post";
 
 const stamp = new Intl.DateTimeFormat("en-AU", { dateStyle: "medium", timeStyle: "short", timeZone: "Australia/Sydney" });

@@ -68,3 +68,8 @@ export const PLAN_FLOWS: Record<PlanId, readonly FlowStep[]> = {
     { step: "4. Recap", role: "Resend", desc: "One recap inbox" },
   ],
 };
+
+// Checked lookup by plan id: an id with no flow returns null, so no caller casts a missing flow into place.
+export function flowFor(id: string): readonly FlowStep[] | null {
+  return Object.prototype.hasOwnProperty.call(PLAN_FLOWS, id) ? PLAN_FLOWS[id as PlanId] : null;
+}

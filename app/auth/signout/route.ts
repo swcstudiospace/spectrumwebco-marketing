@@ -7,9 +7,16 @@ import { serverSupabase } from "@/lib/supabase/server";
 export async function POST(request: Request) {
   try {
     const supabase = await serverSupabase();
-    await supabase.auth.signOut();
-  } catch {
-    // Home either way: the next request's getUser() decides whether the session is still good.
+    const { error } = await supabase.auth.signOut();
+    if (error) logSignOutFailure(error);
+  } catch (error) {
+    logSignOutFailure(error);
   }
+  // Home either way: the next request's getUser() decides whether the session is still good.
   return NextResponse.redirect(`${origin(request)}/`, { status: 303, headers: { "Cache-Control": "no-store" } });
+}
+
+// auth-js reports a refused sign-out as a returned error, not a throw, so both paths are logged. Never the token.
+function logSignOutFailure(error: unknown) {
+  console.error("global sign-out failed", { hop: "signout", reason: error instanceof Error ? error.name : "unknown" });
 }
