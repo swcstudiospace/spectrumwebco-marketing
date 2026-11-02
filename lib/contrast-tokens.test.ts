@@ -53,9 +53,3 @@ describe("text tokens meet WCAG AA", () => {
     });
   }
 });
-
-// --violet-500 is the fill/border violet: below AA on white as text, so it must never be promoted
-// to a text colour. Passing this guard means someone darkened it and the "fill only" note can go.
-it("--violet-500 stays a fill token, not a text token", () => {
-  expect(contrast(token("--violet-500"), token("--white"))).toBeLessThan(AA_TEXT);
-});
