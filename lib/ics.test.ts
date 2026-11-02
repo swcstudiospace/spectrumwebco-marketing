@@ -84,4 +84,10 @@ describe("icsInvite line folding", () => {
 
     expect(out.replace(/\r\n /g, "").split("\r\n")).toContain(`DESCRIPTION:${description}`);
   });
+
+  it("escapes a lone CR like CRLF and LF so no raw break can end a content line", () => {
+    const out = icsInvite({ ...base, description: "first\rsecond\r\nthird\nfourth" });
+    expect(out.replace(/\r\n/g, "")).not.toContain("\r");
+    expect(out.replace(/\r\n /g, "").split("\r\n")).toContain("DESCRIPTION:first\\nsecond\\nthird\\nfourth");
+  });
 });

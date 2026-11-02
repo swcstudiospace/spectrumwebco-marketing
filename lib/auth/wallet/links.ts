@@ -1,4 +1,5 @@
-import { safeNext } from "@/lib/http";
+// Client-safe: this module is in the wallet client graph, so it takes the redirect guard from login-entry, not lib/http.
+import { safeReturnPath } from "@/lib/login-entry";
 
 export type Chain = "ethereum" | "solana";
 export type LinkArgs = { origin: string; next: string; chain: Chain };
@@ -16,7 +17,7 @@ export function walletLinkOrigin(raw: string): string {
 // Where every open-in-wallet link lands. `next` is the single user-influenced value, so it goes through the
 // same guard as every other return path and an unsafe one becomes the default.
 export function landingUrl(origin: string, next: string): string {
-  return `${origin}/login?next=${encodeURIComponent(safeNext(next))}&wallet=1`;
+  return `${origin}/login?next=${encodeURIComponent(safeReturnPath(next, "/account"))}&wallet=1`;
 }
 
 const enc = encodeURIComponent;

@@ -58,10 +58,6 @@ export function reply(body: Record<string, unknown>, status = 200) {
   return Response.json(body, { status });
 }
 
-export function wantsJson(request: Request) {
-  return (request.headers.get("accept") ?? "").includes("application/json");
-}
-
 export function safeNext(value: string | null | undefined, fallback = "/account") {
   return safeReturnPath(value, fallback);
 }

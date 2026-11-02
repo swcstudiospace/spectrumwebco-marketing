@@ -145,12 +145,24 @@ async function deliverRecap(meeting: Meeting, channel: "meet" | "voice") {
   const sent = await mailMeetingRecap(channel === "voice" ? voiceRecapEmail(meeting) : recapEmail(meeting));
   if (!sent) {
     console.error("meeting recap failed", { hop: "mail", id: meeting._id, channel });
-  // The sweep retries a voice recap after voiceRecapDueAt, and a Tavus callback retry may come back inside the send
-  // lease, so hand back the claim this send held (and no newer one). The intro recap keeps its claim: the sweep retries it after the lease.
-  if (channel === "voice") await settle(meeting, channel, "meetings:releaseVoiceRecap", { claimedAt: meeting.voiceRecapClaimedAt ?? 0 });
+    // The sweep retries a voice recap after voiceRecapDueAt, and a Tavus callback retry may come back inside the send
+    // lease, so hand back the claim this send held (and no newer one). The intro recap keeps its claim: the sweep retries it after the lease.
+    // A meeting with no voice claim has nothing to hand back.
+    if (channel === "voice" && meeting.voiceRecapClaimedAt !== undefined) {
+      await settle(meeting, channel, "meetings:releaseVoiceRecap", { claimedAt: meeting.voiceRecapClaimedAt });
+    }
     return false;
   }
-  await settle(meeting, channel, channel === "voice" ? "meetings:markVoiceRecapSent" : "meetings:markRecapSent");
+  // The mail has landed, so this recap counts as delivered and this request never resends it. A failed marker write leaves
+  // the row unmarked, which the sweep may see again, so it is logged on its own rather than as a mail failure.
+  try {
+    await convexCall("mutation", channel === "voice" ? "meetings:markVoiceRecapSent" : "meetings:markRecapSent", {
+      secret: serverSecret(),
+      id: meeting._id,
+    });
+  } catch (err) {
+    console.error("meeting recap sent but marker write failed", { hop: "recap-marker", id: meeting._id, channel, error: errorName(err) });
+  }
   return true;
 }
 

@@ -25,13 +25,6 @@ export async function rpc<T>(fn: string, args: Record<string, unknown> = {}) {
   if (!c || !secret) throw new RpcError("db_unavailable", "db_unavailable");
   const { data, error } = await c.rpc(fn, { p_secret: secret, ...args });
   if (error) throw new RpcError(error.message, error.code);
-  return data as T;
-}
-
-export async function rpcPublic<T>(fn: string, args: Record<string, unknown> = {}) {
-  const c = db();
-  if (!c) throw new RpcError("db_unavailable", "db_unavailable");
-  const { data, error } = await c.rpc(fn, args);
-  if (error) throw new RpcError(error.message, error.code);
+  // T is the shape this app's own SQL function returns, as its caller declares it. Nothing here validates it at run time.
   return data as T;
 }

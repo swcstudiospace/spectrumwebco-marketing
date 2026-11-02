@@ -45,10 +45,6 @@ function septets(text: string): number | null {
   return count;
 }
 
-export function isGsm7(text: string) {
-  return septets(text) !== null;
-}
-
 export function smsSegments(text: string) {
   const count = septets(text);
   if (count === null) return null;
