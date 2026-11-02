@@ -20,7 +20,7 @@ faq:
   - q: "How does it handle images?"
     a: "LongCat-2.5 turns images into multi-level discrete tokens, using residual vector quantization on native-resolution features, so the same backbone reads visual and text tokens in one format. Because the tokenizer is fixed, image tokens can be precomputed offline, which takes the vision encoder out of the training graph."
   - q: "How does it compare with frontier models?"
-    a: "On LongCat's own table it scores 88.4 on Terminal Bench v2.1, 38.5 on Terminal Bench v4.0, 91.9 on BrowseComp and 83.1 on MCP Atlas. That puts it ahead of GPT-5.6-Sol on Terminal Bench v4.0 (37.3) and BrowseComp (90.4) but behind Claude Opus 5 on both (53.9 and 90.8). These are vendor-reported numbers, and some competitor scores were self-run by LongCat."
+    a: "On LongCat's own table it scores 88.4 on Terminal Bench v2.1, 38.5 on Terminal Bench v4.0, 91.9 on BrowseComp and 83.1 on MCP Atlas. That puts it ahead of GPT-5.6-Sol on Terminal Bench v4.0 (37.3) and BrowseComp (90.4). It trails Claude Opus 5 on Terminal Bench v4.0 (53.9) but edges it on BrowseComp (90.8). These are vendor-reported numbers, and some competitor scores were self-run by LongCat."
   - q: "Can I use it now?"
     a: "Yes, through the chat site at longcat.ai and the LongCat API. LongCat says it works inside agent harnesses such as Claude Code, Codex and Hermes. The launch post does not include downloadable weights, and the Hugging Face organisation still lists LongCat-2.0 as its latest model."
   - q: "What hardware was it trained on?"
