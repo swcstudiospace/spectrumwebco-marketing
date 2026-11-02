@@ -18,7 +18,7 @@ type KeyId = (typeof KEYS)[number];
 
 test.describe.configure({ timeout: 180_000 });
 // The 3D stage starves the page under software WebGL; without it the page takes its CSS fallback (see e2e/login.spec.ts).
-// The app opens on localhost because a Google or X round trip lands there (APP_ORIGIN in support/login.ts).
+// The app opens on APP_ORIGIN (support/login.ts) because a Google or X round trip lands on the origin the e2e servers pin.
 test.use({ baseURL: APP_ORIGIN, launchOptions: { args: ["--disable-3d-apis"] } });
 
 const status = (page: Page) => page.locator(STATUS);
@@ -345,10 +345,24 @@ for (const profile of SWEEP_PROFILES) {
       await openLogin(page);
       await press(page.locator(".auth__trouble"), page);
       await page.locator("#auth-recovery-email").fill("person@example.com");
+      // Every swc:toast dispatched from here on is counted on <html>, so the check below reads a count, not a timer.
+      await page.evaluate(() => {
+        document.documentElement.dataset.toasts = "0";
+        window.addEventListener("swc:toast", () => {
+          document.documentElement.dataset.toasts = String(Number(document.documentElement.dataset.toasts) + 1);
+        });
+      });
       await press(page.locator(SUBMIT), page);
       await expect(status(page)).toHaveClass(/auth__status--ok/, { timeout: WAIT_TIMEOUT });
       await expect(status(page)).not.toBeEmpty();
-      await page.waitForTimeout(500);
+      // The status settles with the response, and React commits what that response raised; two frames later every
+      // toast it dispatched has been counted.
+      await page.evaluate(() => {
+        const { promise, resolve } = Promise.withResolvers<void>();
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        return promise;
+      });
+      await expect(page.locator("html"), "toasts raised by the request").toHaveAttribute("data-toasts", "0");
       await expect(page.locator(".swc-toast")).toHaveCount(0);
     });
 

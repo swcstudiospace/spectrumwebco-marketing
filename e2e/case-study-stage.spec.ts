@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { test as base, expect, type Page } from "@playwright/test";
+import { clickStage, frames, recordReadouts } from "./support/stage";
 
 const ENGINE_TIMEOUT = 20_000;
 const STUDIES = [
@@ -119,6 +120,26 @@ async function waitForOrbit(page: Page, previous?: number): Promise<number> {
   return observed;
 }
 
+// A frame counts only when the camera readout reads the new angle both before and after the screenshot, so a stale
+// frame or an unrelated repaint cannot pass as the redraw for that scroll.
+async function redrawnAt(page: Page, angle: number, previous: string): Promise<string> {
+  let frame: string | null = null;
+  await expect
+    .poll(
+      async () => {
+        const before = await orbit(page);
+        const digest = hash(await shot(page));
+        const after = await orbit(page);
+        frame = before === angle && after === angle && digest !== previous ? digest : null;
+        return frame;
+      },
+      { timeout: 20_000, intervals: [250] },
+    )
+    .not.toBeNull();
+  if (frame === null) throw new Error("no redrawn frame observed");
+  return frame;
+}
+
 async function scrollToShare(page: Page, share: number) {
   const size = page.viewportSize();
   if (!size) throw new Error("viewport size unavailable");
@@ -178,7 +199,7 @@ test("each study paints the engine in its own colour", async ({ page }) => {
   const shares: { slug: string; own: number; other: number }[] = [];
   for (const [i, { slug }] of STUDIES.entries()) {
     await openEngine(page, slug);
-    await page.waitForTimeout(1_500);
+    await waitForOrbit(page);
     const measured = await saturatedShares(page, [hues[i], hues[1 - i]]);
     shares.push({ slug, own: measured[0], other: measured[1] });
   }
@@ -197,13 +218,23 @@ test("scrolling through the study turns the camera and redraws the stage", async
   let previous = hash(await shot(page));
   for (const share of [0.25, 0.5, 0.75, 1]) {
     await scrollToShare(page, share);
-    // The timeline follows the scroll with a smoothing delay and software GL is slow: wait for the
-    // camera to land on a new angle, then for a frame that differs from the one before the scroll.
-    angles.push(await waitForOrbit(page, angles[angles.length - 1]));
-    await expect.poll(async () => hash(await shot(page)) !== previous, { timeout: 20_000, intervals: [250] }).toBe(true);
-    previous = hash(await shot(page));
+    // The timeline follows the scroll with a smoothing delay and software GL is slow: wait for the camera to land on
+    // a new angle, then for a frame drawn at that angle that differs from the one before the scroll.
+    const angle = await waitForOrbit(page, angles[angles.length - 1]);
+    angles.push(angle);
+    previous = await redrawnAt(page, angle, previous);
   }
   expect(new Set(angles).size, `orbit readings ${angles.join(", ")}`).toBe(angles.length);
+});
+
+test("clicking the stage pings the engine and the readout reports the hit", async ({ page }) => {
+  await openEngine(page, STUDIES[0].slug);
+  await waitForOrbit(page);
+  const seen = await recordReadouts(page);
+  await clickStage(page);
+  // The ping ring is a WebGL mesh with no DOM hook. The readout is set by the same ping() call that shows the ring,
+  // so a recorded ping readout means the click reached the live engine and its ring was drawn with it.
+  await expect.poll(() => seen().some((text) => /ping · x .* units ok/i.test(text)), { timeout: ENGINE_TIMEOUT }).toBe(true);
 });
 
 test.describe("reduced motion", () => {
@@ -219,7 +250,7 @@ test.describe("reduced motion", () => {
     await canvas.evaluate((el) => (el.style.visibility = ""));
     expect(still, "the canvas paints the engine over the bare stage").not.toBe(bare);
     await saturatedShares(page, []);
-    await page.waitForTimeout(1_000);
+    await frames(page, 60);
     expect(hash(await shot(page)), "no idle animation under reduced motion").toBe(still);
   });
 });
