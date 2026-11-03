@@ -1,7 +1,7 @@
 ---
 title: "AGIBOT's GO-3 Preview robot model tops three embodied AI leaderboards, open source promised by year-end"
 seo_title: "AGIBOT GO-3 Preview tops three embodied AI benchmarks"
-summary: "Chinese robotics firm AGIBOT has unveiled GO-3 Preview, an embodied foundation model built on its WRAM architecture that it says ranks first on RoboDojo, RoboTwin and RoboColiseum. It pairs the model with a 100-robot post-training fleet and an agent framework that lets deployed robots keep learning, and says GO-3 Preview will be fully open-sourced by the end of 2026."
+summary: "AGIBOT has unveiled GO-3 Preview, an embodied foundation model it says ranks first on three robot benchmarks. It pairs the model with a 100-robot post-training fleet and an agent framework that lets deployed robots keep learning, and says GO-3 Preview will be fully open-sourced by the end of 2026."
 date: 2026-11-03T15:20:00+11:00
 category: Robotics
 tags: ["AGIBOT", "Robotics", "Embodied AI", "Foundation Models", "Open Source", "China"]
