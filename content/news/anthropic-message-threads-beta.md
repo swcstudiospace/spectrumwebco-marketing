@@ -1,6 +1,6 @@
 ---
 title: "Anthropic's message threads beta lets Claude agents stop resending the whole conversation"
-seo_title: "Anthropic message threads beta: faster long-running Claude agents"
+seo_title: "Anthropic message threads beta speeds up Claude agents"
 summary: "Anthropic has put message threads into public beta on the Claude Messages API. Agents send a conversation once, then only the new turns, which Anthropic says cuts median time to first token by about 35% on 500k to 1M token requests. Prices and rate limits don't change."
 date: 2026-11-03T11:15:00+11:00
 category: SI
