@@ -137,8 +137,20 @@ export function getPosts(): Post[] {
   return readCollection(DIR);
 }
 
+// A slug names one file, so a lookup reads that file alone. collectionFile is the one rule for which slugs have an entry.
+export function collectionFile(slug: string): string | null {
+  if (!slug || slug.startsWith("_") || /[\\/]/.test(slug) || slug.includes("..")) return null;
+  return `${slug}.md`;
+}
+
+function readEntry(dir: string, slug: string): Post | undefined {
+  const file = collectionFile(slug);
+  if (!file || !fs.existsSync(path.join(dir, file))) return undefined;
+  return read(file, dir) ?? undefined;
+}
+
 export function getPost(slug: string) {
-  return getPosts().find((p) => p.slug === slug);
+  return readEntry(DIR, slug);
 }
 
 export function formatDate(date: string) {

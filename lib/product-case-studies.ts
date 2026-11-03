@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
 import { z } from "zod";
-import { slugify, splitSections, toHtml, WORDS_PER_MINUTE } from "@/lib/blog";
+import { collectionFile, slugify, splitSections, toHtml, WORDS_PER_MINUTE } from "@/lib/blog";
 import type { Faq } from "@/lib/content";
 
 export type CaseStudySection = { id: string; title: string; html: string };
@@ -167,6 +167,14 @@ export function getProductCaseStudies(): ProductCaseStudy[] {
   return selectPublished(loadProductCaseStudies(DIR));
 }
 
+// Parses the one file the slug names; the published filter stays with the caller.
+function readCaseStudy(dir: string, slug: string): CaseStudyRecord | null {
+  const file = collectionFile(slug);
+  if (!file || !fs.existsSync(path.join(dir, file))) return null;
+  return parseProductCaseStudy(slug, fs.readFileSync(path.join(dir, file), "utf8"));
+}
+
 export function getProductCaseStudy(slug: string): ProductCaseStudy | null {
-  return findPublishedBySlug(loadProductCaseStudies(DIR), slug);
+  const record = readCaseStudy(DIR, slug);
+  return record?.published ? record : null;
 }

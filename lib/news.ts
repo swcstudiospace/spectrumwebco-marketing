@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
-import { splitSections, slugify, toDate, toFaq, toHtml, toStamp, WORDS_PER_MINUTE, type PostSection } from "@/lib/blog";
+import { collectionFile, splitSections, slugify, toDate, toFaq, toHtml, toStamp, WORDS_PER_MINUTE, type PostSection } from "@/lib/blog";
 import { site, type Faq } from "@/lib/content";
 import { deriveValidSeoDescription, deriveValidSeoTitle, seoDescriptionIssue, seoTitleIssue } from "@/lib/seo-text";
 import { getXPost, xPostId, type XPost } from "@/lib/x-post";
@@ -134,8 +134,11 @@ export function getNews(): NewsItem[] {
     .sort((a, b) => b.published.localeCompare(a.published));
 }
 
-export function getNewsItem(slug: string) {
-  return getNews().find((n) => n.slug === slug);
+// Reads only the file the slug names. A slug that collectionFile rejects, or a draft, has no story.
+export function getNewsItem(slug: string): NewsItem | undefined {
+  const file = collectionFile(slug);
+  if (!file || !fs.existsSync(path.join(DIR, file))) return undefined;
+  return read(file) ?? undefined;
 }
 
 function fromPost(post: XPost, title: string): NewsImage[] {
