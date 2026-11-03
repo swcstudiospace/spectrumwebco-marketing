@@ -104,3 +104,14 @@ The branch named in the "After" note above is no longer the head. The current ba
 - Route `/login`: 13 scripts, 214,966 B gzip (209.9 KiB), 691,929 B raw (675.7 KiB), HTML 68,485 B gzip.
 - Forbidden markers from the list above (`w3m-modal`, `w3m_`, `wc@2`, `walletconnect.org`, `walletconnect.com`, `eip155:1`) are absent from the first load.
 - Command: `node scripts/auth-bundle-size.mjs --base http://127.0.0.1:3562 --route /login --label "a0e7a01 login" --forbid "w3m-modal,w3m_,wc@2,walletconnect.org,walletconnect.com,eip155:1" --out <file>`, run against `next start` on that build.
+
+## AWL-07 measurement at 20be3f9 (before)
+
+Keyless production build (`env -u CONVEX_DEPLOY_KEY node scripts/build.mjs`, which runs `next build` alone when the key is unset) of `20be3f9` in the lane worktree, served by `next start -p 3591`, Node v24.22.1, Next 16.4.3.
+
+- Route `/login`: 13 scripts, 215,038 B gzip (210.0 KiB), 692,137 B raw (675.9 KiB), HTML 68,554 B gzip.
+- Command: `node scripts/auth-bundle-size.mjs --base http://127.0.0.1:3591 --route /login --label "20be3f9 login (before)" --out <file>`.
+- Wallet markers in the first-load scripts, found by searching each first-load file under `.next/static/chunks`: `2k36n76gf6fhq.js` holds the wallet code table (`providerErrorCodes`, `supabaseCodes`), the wallet message texts (`no_wallet_detected:{` and the others) and the wallet copy object (`listOpen`, `lost`, `signInAs`). `3s_bctx7pt-cx.js` holds the `walletLinks` line. `0-ibdyn0uvjlt.js` holds the literal "Opening your wallet options…" from `WalletPanel.tsx`.
+- The initial HTML also inlines wallet stylesheet rules (`.wallet-overlay`, `.wallet-sheet`) through `WalletList.tsx`'s `wallet.css` import. This is CSS, not JavaScript.
+- Route `/login` after the change: not measured. The AWL-07 change is not in this commit; see the lane report for the blocker.
+
