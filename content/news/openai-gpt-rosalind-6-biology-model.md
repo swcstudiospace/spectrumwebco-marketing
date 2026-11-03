@@ -1,8 +1,8 @@
 ---
 title: "OpenAI's GPT-Rosalind-6 brings its flagship GPT-6 Astra to vetted biology labs, with fewer refusals"
-seo_title: "GPT-Rosalind-6: OpenAI's trusted-access biology model explained"
+seo_title: "GPT-Rosalind-6: OpenAI's gated biology model explained"
 summary: "OpenAI's GPT-Rosalind-6 is a life sciences deployment of GPT-6 Astra's weights, offered only to vetted scientists, institutes, companies and governments. It answers more dual-use biology questions than public models, and OpenAI says it beats GPT-Rosalind-5.5 on medicinal chemistry, genomics and applied research benchmarks."
-date: 2026-11-03T18:40:00+11:00
+date: 2026-11-03T18:20:00+11:00
 category: SI
 tags: ["OpenAI", "GPT-Rosalind-6", "GPT-6 Astra", "Life sciences", "AI safety", "Biosecurity"]
 sources:
