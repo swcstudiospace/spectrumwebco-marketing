@@ -22,7 +22,7 @@ faq:
   - q: "How were the tasks chosen?"
     a: "OpenAI started from the American Time Use Survey and the Multinational Time Use Study, then ran its own demographically representative survey of 3,995 people to find where they most wanted help. The tasks cover caregiving, health, education, household administration, personal finances, shopping and government services."
   - q: "How do OpenAI's models score?"
-    a: "OpenAI's page shows example tasks scoring between 90.4% and 100%, such as 93.1% for enrolling in a kindergarten after moving. Coverage of OpenAI's chart reports an average reward rising from 49.3% for GPT-5.2 to 80.6% for GPT-6 Astra. These are OpenAI's own figures."
+    a: "OpenAI's page shows example tasks scoring between 90.4% and 100%, such as 93.1% for comparing and shortlisting kindergartens after a move. Coverage of OpenAI's chart reports an average reward rising from 49.3% for GPT-5.2 to 80.6% for GPT-6 Astra. These are OpenAI's own figures."
   - q: "Can other labs or researchers run LifeVal?"
     a: "Not as published. The announcement doesn't release the task set, the number of tasks or the grading method, and it only shows OpenAI models, so the results can't yet be independently reproduced or compared across labs."
   - q: "Why does this matter?"
