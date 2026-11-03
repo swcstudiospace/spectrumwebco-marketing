@@ -20,7 +20,7 @@ faq:
   - q: "When and where will Anthropic list?"
     a: "It has applied to list Class A common stock on the Nasdaq Global Select Market under the symbol ANT. The amended filing still leaves the share count and price range blank, so no IPO date or valuation has been set."
 ---
-Anthropic has filed its first amendment to its IPO prospectus, adding third-quarter results to the first-half numbers it published last week[[1]](https://www.sec.gov/Archives/edgar/data/2130357/000162828026068676/anthropicpbc-sx1ax1.htm)[[2]](https://www.cnbc.com/2026/11/02/anthropic-ant-s-1-quarter-financials.html). The filing, dated November 2, 2026 in the US, shows revenue still climbing fast but growing more slowly from one quarter to the next,, alongside close to $900 billion of committed spending[[1]](https://www.sec.gov/Archives/edgar/data/2130357/000162828026068676/anthropicpbc-sx1ax1.htm).
+Anthropic has filed its first amendment to its IPO prospectus, adding third-quarter results to the first-half numbers it published last week[[1]](https://www.sec.gov/Archives/edgar/data/2130357/000162828026068676/anthropicpbc-sx1ax1.htm)[[2]](https://www.cnbc.com/2026/11/02/anthropic-ant-s-1-quarter-financials.html). The filing, dated November 2, 2026 in the US, shows revenue still climbing fast but growing more slowly from one quarter to the next, alongside close to $900 billion of committed spending[[1]](https://www.sec.gov/Archives/edgar/data/2130357/000162828026068676/anthropicpbc-sx1ax1.htm).
 
 ## The quarter
 
