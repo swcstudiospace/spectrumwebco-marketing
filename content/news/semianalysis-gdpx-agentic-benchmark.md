@@ -52,4 +52,4 @@ Most of GDPx is private. Each partner open-sourced the rollouts for a single tas
 
 ## Why it matters
 
-Benchmarks like SWE-bench and Terminal Bench are getting crowded at the top. GDPx resets the scale: on hours-long work in chip design, finance or RL research, today's best agents still fail almost nine times in ten. It also shows the cost spread clearly, with Gemini 4 Carbon getting within about a point of Opus 5.5 for roughly a third of the price per task[[2]](https://gdpx.semianalysis.com/).
+Benchmarks like SWE-bench and Terminal Bench are getting crowded at the top. GDPx resets the scale: on hours-long work in chip design, finance or RL research, even the best model earns an overall score of just 12.0%. It also shows the cost spread clearly, with Gemini 4 Carbon getting within about a point of Opus 5.5 for roughly a third of the price per task[[2]](https://gdpx.semianalysis.com/).
