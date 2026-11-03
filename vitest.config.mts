@@ -3,9 +3,10 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
-    // Default budget for every project. Render, PDF and child-process tests run several seconds on a shared host;
-    // assertions are unchanged, and the explicit budgets on the cap-loop tests still apply.
+    // Default budgets for every project, tests and setup hooks alike. Render, PDF and child-process tests run several seconds on a shared host;
+    // assertions are unchanged, and the explicit budgets on the cap-loop and per-hook tests still apply.
     testTimeout: 15_000,
+    hookTimeout: 15_000,
     projects: [
       {
         extends: true,
