@@ -80,7 +80,7 @@ re_verification:
   gaps_remaining:
     - "None in AWL-01 to AWL-08. Human verification items 1 to 7 remain open and are not counted as passes."
   risks_carried:
-    - "AWL-07 residual (c): the WalletPanel shell (10,085 B gzip, docs/auth/bundle-size.md:117) stays in the first load. A literal reading of 'no wallet code' would keep AWL-07 open on it. Owner decision; see the AWL-07 decision."
+    - "AWL-07 residual (c): the WalletPanel shell (10,085 B gzip, docs/auth/bundle-size.md:117) stays in the first load. A literal reading of 'no wallet code' would keep AWL-07 open on it. Owner decision, accepted under the codes-and-messages scope; see the AWL-07 decision."
     - "AWL-07 residual (b): wallet copy in the first load (walletLinks, the panel loading literal, the boundary text). Outside the owner's scope of codes and messages; recorded, not counted."
     - "/account (outside AWL-07): components/account/SignOutForm.tsx:4 imports lib/auth/wallet/relay.ts, which reaches lib/auth/core/catalog.ts through lib/auth/wallet/errors.ts:1. Not measured. Before b84a355 the same route already carried the wallet table and messages (lib/auth/core/errors.ts imports at 20be3f9)."
     - "AWL-08: advisory acceptance is the owner's (human item 6). The audit figures are carried from the 25ab7e9 record and were not re-read in this pass."
@@ -140,7 +140,7 @@ Rows 1 to 6 cite files that have not changed since 25ab7e9, except `components/a
 
 ### AWL-07 decision
 
-**Scope applied.** The owner chose to lazy-load the wallet codes and messages. The assignment states this scope, and it is the scope applied here. ROADMAP SC4 reads "No wallet code is in the initial /login bundle", and the literal reading is noted under residual (c).
+**Scope applied.** The owner chose to lazy-load the wallet codes and messages. The assignment states this scope, and it is the scope applied here. ROADMAP SC4 reads "No wallet code is in the initial /login bundle", and the literal reading is noted under residual (c). The owner accepted residual (c) under this scope: owner decision, accepted under the codes-and-messages scope.
 
 **Criteria applied:**
 
@@ -153,11 +153,11 @@ Rows 1 to 6 cite files that have not changed since 25ab7e9, except `components/a
 
 - **(a) Wallet codes, table and messages in the first load:** none. This is C1, not a residual.
 - **(b) Wallet copy in the first load:** recorded, not counted. The owner's scope names codes and messages, not copy. The copy is: `lib/content.ts:1366-1368` (`auth.methods` wallet labels, rendered as keys by `AuthKeys.tsx:125`); `lib/content.ts:1392` `walletLinks` ("No wallet here? Open this page in a wallet app"), rendered at `SignIn.tsx:122-125` when JavaScript has not hydrated; `WalletPanel.tsx:29` "Opening your wallet options…" (`docs/auth/bundle-size.md:119` measured it in `2w3ugiym6-gd9.js`); `WalletPanel.tsx:54` "The wallet options didn’t load." and `:63` "Try again", the boundary fallback. The last two are not named by the doc. They are in the same module as the measured literal, so they sit in the same chunk [INFERENCE from module membership; not byte-checked]. The SSR HTML also carries the resolved failure copy for a wallet error URL, through the inline flight payload (`login-failure.ts:27`; `docs/auth/bundle-size.md:120`, +175 B for `wallet_locked`). That is HTML, not JavaScript.
-- **(c) The WalletPanel shell in the first load:** recorded, not counted under the owner's scope. Evidence: `SignIn.tsx:17` is a static import of `./wallet/WalletPanel`, so `WalletPanel.tsx` is in the client set, and its chunk is 10,085 B gzip (`docs/auth/bundle-size.md:117`, 4.7 % of the 214,420 B total). The shell's static imports are `react` and `@/lib/auth/core/errors` (`WalletPanel.tsx:3-4`, the second already in the `/login` graph) and a type import of `use-auth-flow` (`:5`). Its wallet-specific imports are dynamic: `WalletPanel.tsx:18` (the whole picker, which holds detection, the adapters, Wallet Standard, the relay UI and the relay library) and `:80` (the catalog). The shell holds no code name, table, message, adapter, relay or library. It is the lazy boundary that renders the wallet key's panel and starts the picker load. Strict-letter risk: if "no wallet code" is read to cover any wallet-named component, this shell keeps AWL-07 open. Closing that reading would mean loading `WalletPanel` through `next/dynamic` from `SignIn.tsx` with a non-wallet placeholder. That change is not built or measured here. It is the owner's decision.
+- **(c) The WalletPanel shell in the first load:** recorded, not counted under the owner's scope. Evidence: `SignIn.tsx:17` is a static import of `./wallet/WalletPanel`, so `WalletPanel.tsx` is in the client set, and its chunk is 10,085 B gzip (`docs/auth/bundle-size.md:117`, 4.7 % of the 214,420 B total). The shell's static imports are `react` and `@/lib/auth/core/errors` (`WalletPanel.tsx:3-4`, the second already in the `/login` graph) and a type import of `use-auth-flow` (`:5`). Its wallet-specific imports are dynamic: `WalletPanel.tsx:18` (the whole picker, which holds detection, the adapters, Wallet Standard, the relay UI and the relay library) and `:80` (the catalog). The shell holds no code name, table, message, adapter, relay or library. It is the lazy boundary that renders the wallet key's panel and starts the picker load. Strict-letter risk: if "no wallet code" is read to cover any wallet-named component, this shell keeps AWL-07 open. Closing that reading would mean loading `WalletPanel` through `next/dynamic` from `SignIn.tsx` with a non-wallet placeholder. That change is not built or measured here. Owner decision, accepted under the codes-and-messages scope: the shell stays in the first load.
 
 **Net effect (stated exactly):** −618 B gzip (214,420 − 215,038; `docs/auth/bundle-size.md:112,116`). Raw −2,591 B (689,546 − 692,137). HTML gzip +3 B (68,557 − 68,554). Composition, by first-load file (`:117`): −5,760 (`2k36n76gf6fhq.js`, gone) + 4,973 (`176v7rsfmbze8.js`, the non-wallet remainder of the errors module) + 169 (`2w3ugiym6-gd9.js` 10,085 minus `0-ibdyn0uvjlt.js` 9,916) = −618. The wallet-specific part removed from the first load is about 787 B gzip (5,760 − 4,973), using the doc's split; that split was not measured separately. The owner's note stands: the wallet table and messages were small, so this change buys little in bytes and mainly meets the requirement's letter.
 
-**Status:** AWL-07 is met under the owner's scope. It is not met under the literal reading in residual (c), and that is recorded as a risk for the owner.
+**Status:** AWL-07 is met under the owner's scope. It is not met under the literal reading in residual (c), and residual (c) is accepted: owner decision, accepted under the codes-and-messages scope.
 
 ### Required Artifacts
 
@@ -237,7 +237,7 @@ Orphaned requirements: none. All eight AWL IDs are in the plan and in ROADMAP Ph
 |------|------|---------|----------|--------|
 | `lib/auth/core/errors.ts` | 5-6 (prior) | Wallet table and messages statically imported by the login error module | ✓ Resolved | Now type-only at `:5`; dynamic at `:52,105`. |
 | `lib/auth/wallet/errors.ts` | 1 | Static import of `lib/auth/core/catalog.ts` (the whole table) | ℹ️ Info | Lazy-lane only for `/login`. It is on `/account` through `relay.ts` (see Problems). |
-| `components/auth/wallet/WalletPanel.tsx` | 4, 18, 80 | Shell statically imports `errors.ts`; the picker and catalog are dynamic | ⚠️ Warning (residual (c)) | The shell is in the first load (10,085 B gzip). Owner decision. |
+| `components/auth/wallet/WalletPanel.tsx` | 4, 18, 80 | Shell statically imports `errors.ts`; the picker and catalog are dynamic | ⚠️ Warning (residual (c)) | The shell is in the first load (10,085 B gzip). Owner decision, accepted under the codes-and-messages scope. |
 | `components/auth/wallet/WalletPanel.tsx` | 29, 54, 63 | Wallet copy in the shell | ℹ️ Info (residual (b)) | Not in the owner's scope. |
 | `docs/auth/bundle-size.md` | 116 | Cites `c2876b5` as the after commit | ⚠️ Warning (docs) | `c2876b5` is on `lane/awl-07-wallet-lazy`, not an ancestor of HEAD. The HEAD commit with the same auth tree is `b84a355`. Not edited (docs are out of scope for this pass). |
 | `docs/auth/bundle-size.md` | 27, 74 | Says `lib/auth/wallet/messages.ts` is first-load text (`relayCopy`, `licences`) | ⚠️ Warning (docs) | Stale at HEAD: the client-graph walk puts `messages.ts` outside `/login`. Not edited. |
@@ -257,7 +257,7 @@ These are owner, device, provider or assistive-technology acts. None is marked p
 5. **VoiceOver, TalkBack and old phones (device).** The sheet at 320 px; whether the owner's older phone parses and hydrates the page (floor Safari 16.4 / Chrome 94). ROADMAP SC3 names screen-reader operation. **Open.**
 6. **AWL-08 advisory acceptance (owner decision).** Eleven packages are flagged high, all through GHSA-mrhx-c7xc-m3w5 (zod, range `<4.6.6`), per the prior record's audit. The figures are carried, not re-read here. The acceptance decision is the owner's. **Open.**
 7. **Sign-out clears WalletConnect storage end to end (browser).** Sign in with a relay session, sign out, and check `wc@2`, `@appkit` localStorage and `WALLET_CONNECT_V2_INDEXED_DB`. No e2e seeds the library's state. **Open.**
-8. **AWL-07 reading of ROADMAP SC4 (owner decision).** Decide whether "no wallet code" covers the WalletPanel shell (residual (c), 10,085 B gzip). If it does, the shell must move behind a dynamic import and the bundle re-measured. **Open.** This is a scope decision; it is not counted as a pass or a failure.
+8. **AWL-07 reading of ROADMAP SC4 (owner decision).** Decide whether "no wallet code" covers the WalletPanel shell (residual (c), 10,085 B gzip). If it does, the shell must move behind a dynamic import and the bundle re-measured. **Accepted.** Owner decision, accepted under the codes-and-messages scope; the shell stays in the first load. This is a scope decision; it is not counted as a pass or a failure.
 
 ## Unverified Items
 
@@ -280,11 +280,12 @@ These are owner, device, provider or assistive-technology acts. None is marked p
 
 ## Gaps Summary
 
-No AWL requirement is open. AWL-07 is met under the owner's scope (codes, tables and messages lazy; sizes recorded; −618 B gzip). Two decisions remain with the owner: whether ROADMAP SC4's "no wallet code" covers the WalletPanel shell (residual (c), human item 8), and the AWL-08 advisory acceptance (human item 6). All device, provider, e2e and owner items remain open and are not counted as passes. Status is `human_needed`.
+No AWL requirement is open. AWL-07 is met under the owner's scope (codes, tables and messages lazy; sizes recorded; −618 B gzip). One decision remains with the owner: the AWL-08 advisory acceptance (human item 6). Residual (c), the WalletPanel shell, is accepted: owner decision, accepted under the codes-and-messages scope (human item 8). All device, provider, e2e and the remaining owner items remain open and are not counted as passes. Status is `human_needed`.
 
 ## Fingerprint validation
 
-- Tool output (run 1, cwd `/tmp/swc-verify8`, relative paths, 61 implementation files): `covered_digest` `v3:sha256:427e5f63ff8c37a2df3241c08d973760d0ce7877b1e06c70e9760a4b60d5c376`; `covered_files` as written in the frontmatter (63 entries: the phase PLAN and SUMMARY, which the tool adds, and the 61 files).
-- Validation (run 2): the tool was rerun with the record's 61 non-`.planning` entries, quotes stripped. It returned 63 entries, the same as `covered_files` in the frontmatter, in the same order (identical lists). Its `covered_digest` equals the frontmatter value `v3:sha256:427e5f63…d5c376` (digests equal).
+- Tool output (run 1, cwd `/tmp/swc-verify8` at HEAD 1a87bc3, relative paths, 61 implementation files): `covered_digest` `v3:sha256:427e5f63ff8c37a2df3241c08d973760d0ce7877b1e06c70e9760a4b60d5c376`, before the bundle-doc text correction at `41acdf8`. `covered_files` as written in the frontmatter (63 entries: the phase PLAN and SUMMARY, which the tool adds, and the 61 files).
+- Recomputed at HEAD `ae8c75f` (relative paths, cwd the repository): after `41acdf8` changed text only in `docs/auth/bundle-size.md` (lines 27, 74 and 116; no measured value changed), the digest is `v3:sha256:38f9401a3612a2b8a7cb1618a84a3bda51fdca26636cf904404ecd4c72c139e9`. The frontmatter carries this value. The verdicts were reached at 1a87bc3 and no verdict changed.
+- Validation: the tool was rerun on the record's 61 non-`.planning` entries, quotes stripped. It returned 63 entries, identical in order to `covered_files` in the frontmatter, and its `covered_digest` equals the frontmatter value.
 
 _Verifier: gsd-verifier (refresh at HEAD 1a87bc3; AWL-07 decided on source and cited evidence; fingerprint via `gsd-tools query verification.fingerprint`, run with relative paths from /tmp/swc-verify8)._
