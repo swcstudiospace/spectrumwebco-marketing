@@ -1,8 +1,8 @@
 ---
 phase: aimee-50-seo-aeo-news-blog-case-studies
 verified: 2026-11-03
-status: gaps_found
-score: 4/5 ROADMAP success criteria verified at HEAD 0c41656; SC5 reopened as gaps_found because the G1 walk timed out in the gated run at e958d1c (39521 ms against a 30000 ms budget)
+status: passed
+score: 5/5 ROADMAP success criteria verified at HEAD 1a87bc3; SC5 closed (G1 root cause removed in efec1ea, gated run at 1a87bc3 passed 4148 of 4148)
 covered_files:
   - .planning/phases/aimee-50-seo-aeo-news-blog-case-studies/aimee-50-01-PLAN.md
   - .planning/phases/aimee-50-seo-aeo-news-blog-case-studies/aimee-50-01-SUMMARY.md
@@ -96,6 +96,7 @@ covered_files:
   - lib/blog.ts
   - lib/case-study-seo-artifacts.test.ts
   - lib/case-study-seo-artifacts.ts
+  - lib/content-lookup.test.ts
   - lib/entities.test.ts
   - lib/entities.ts
   - lib/feed.test.ts
@@ -119,51 +120,54 @@ covered_files:
   - lib/xml-check.ts
   - next.config.ts
   - scripts/sync-case-study-seo.ts
-covered_digest: "v3:sha256:853938605ed0ac313c2d5112a9f29a619c9de0f56545d38f22b0b23365f17b3d"
+covered_digest: "v3:sha256:7ab5848ff8a2f9e7f078e80eccc1cf6c384b231b38d19d6f53f9673c2fd8c4e4"
 behavior_unverified: 1
 overrides_applied: 0
 re_verification:
-  previous_status: passed
-  previous_score: 5/5 (SC5 verified in the full-suite run at 488a767)
-  previous_head: 488a767
-  verified_head: 0c41656
-  gaps_closed: []
-  gaps_remaining:
-    - "SC5: lib/markdown-twin.test.ts full-walk test timed out at e958d1c (39521 ms against its 30000 ms budget); under the G1 rule SC5 reopens as gaps_found"
-    - "G1: walk timing; the cost is quadratic in stories; the offered fix is not approved and the budget is unchanged"
-    - "SEO-05: PARTIAL again, because its evidence rests on the same walk test"
+  previous_status: gaps_found
+  previous_score: 4/5 (SC5 reopened at 0c41656)
+  previous_head: 0c41656
+  verified_head: 1a87bc3
+  gaps_closed:
+    - "SC5: the G1 root cause is removed in efec1ea (each per-slug lookup reads one file); the gated run at 1a87bc3 passed 4148 of 4148 (/tmp/gate-final.log lines 27-28)"
+    - "SEO-05: PARTIAL was a citation error. The record cited the twin walk, which is SEO-07 and SC5 scope; REQUIREMENTS.md SEO-05 is satisfied by SC4 evidence"
+  gaps_remaining: []
   risks_carried:
-    - "G1 timing: the walk keeps its explicit 30000 ms budget (markdown-twin.test.ts:30), so the 15 s default does not apply to it. The cost is quadratic in stories: each per-slug lookup reloads the whole news collection. It timed out at 39521 ms in the e958d1c gated run, which reopened SC5 as gaps_found. The fix is an offered code change, not approved; the budget is unchanged."
+    - "G1 residual timing: the gate log has totals only (no per-file duration), and the timing figures are single orchestrator probe samples; margin about 11 times by inference (see SC5)"
+    - "Per-slug lookups validate only their own file: a malformed sibling no longer throws for an unrelated slug; index, sitemap and llms pages still validate every story and fail the build (code-reasoned; no test covers the malformed-sibling case)"
+    - "N11: case study OG image has no test (behavior_unverified 1)"
   regressions:
-    - "e958d1c: the walk test timed out in the gated full run (1 failed of 4139); no covered code changed in that commit, only vitest.config.mts"
-  regression_note: "No regression in covered code between 488a767 and 0c41656. git diff --name-only 488a767 0c41656 lists docs/auth/wallets.md, vitest.config.mts and phase records only; no path under lib/, app/, content/, components/, scripts/, docs/case-studies/ or next.config.ts changed. vitest.config.mts is not a covered path, but e958d1c changed it (adds hookTimeout 15000 beside testTimeout 15000) and the failing run used that config. The walk's own 30000 ms budget is the it() timeout argument (lib/markdown-twin.test.ts:30), so neither default applies to it. The orchestrator expected only docs/auth/wallets.md and the records; vitest.config.mts is the extra path."
+    - "e958d1c: walk timed out at 39521 ms in the gated full run; resolved at 1a87bc3 by the efec1ea code change and a gated pass"
+  regression_note: "Between 0c41656 and 1a87bc3 the covered paths changed are lib/blog.ts, lib/news.ts and lib/product-case-studies.ts (efec1ea) plus the new lib/content-lookup.test.ts. No content/, app/, components/, scripts/, docs/case-studies/ or next.config.ts path changed. The covered-path intersection with 488a767..1a87bc3 is the same three files. vitest.config.mts (changed at e958d1c) is not a covered path; the walk budget is its explicit 30000 ms argument, so neither default applies to it. Decision rule: the prior record held that a later pass does not close SC5 while the cause is open. The cause is now removed in code and the gated pass is at the fixed HEAD, so SC5 closes on both."
 ---
 
 # Phase 50: SEO/AEO for News, Blog and Case Studies Verification Report
 
 **Phase Goal:** Every News story, Blog article and Case Study is optimised for search and for answer engines through shared template and helper code, so new content inherits it (ROADMAP.md Phase 50, `Type: Code`; SEO-01..07).
-**Verified:** 2026-11-03 at HEAD `0c41656` (clean worktree `/tmp/swc-verify6`)
-**Status:** gaps_found
-**Re-verification:** Yes. Supersedes the prior record (HEAD `488a767`, status `passed`, 5 of 5). SC5 reopens as `gaps_found` under the record's own rule: the full-walk test failed in the gated run at `e958d1c`, and a later pass does not close it under that rule. Between `488a767` and `0c41656` no covered path changed (see the regression note). The G1 diagnosis is corrected: the cost is quadratic in stories, not host load on a 3 s walk.
+**Verified:** 2026-11-03 at HEAD `1a87bc3` (clean worktree `/tmp/swc-verify8`)
+**Status:** passed
+**Re-verification:** Yes. Supersedes the prior record (HEAD `0c41656`, status `gaps_found`, 4 of 5). SC5 closes: the G1 root cause is removed in `efec1ea` and the gated run at `1a87bc3` passed. SEO-05 is re-decided as satisfied; its earlier PARTIAL cited the walk test, which belongs to SEO-07. Covered code changed only in `efec1ea`; the covered list gains `lib/content-lookup.test.ts`.
 
 ## Verification scope
 
-- The verifier ran read-only commands only: `git rev-parse`, `git status --short`, `git log`, `git diff --name-only` and `git diff --stat` between `488a767` and `0c41656`, `git show --stat`, `git merge-base --is-ancestor`, `git ls-files`, `sed`, `grep` and file reads. It also ran the GSD fingerprint tool (`node /root/.agents/gsd-core/bin/gsd-tools.cjs query verification.fingerprint`) with the record's 113 non-`.planning` covered entries. No npm, npx, node test or build, vitest, Playwright, install or server was run, and the orchestrator probe was not re-run.
-- Evidence is orchestrator-produced and cited by line: `/tmp/final-preflight.log` (gated `npm run preflight` at `e958d1c`, the failing run), `/tmp/chain-preflight.log` (gated preflight at `488a767`, totals only) and `/tmp/walk-probe.json` (orchestrator timing probe at load1 37.86 on 8 cores, uncommitted). The probe is cited as orchestrator evidence, not verifier evidence.
-- Rows that cite "the 4139/4139 run" cite the `488a767` gate. In the `e958d1c` run every other test passed (`/tmp/final-preflight.log` line 47: 4138 of 4139).
-- Stated as an inference: a pass of a named file at `488a767` follows from the totals; per-file counts are not in the logs.
-- Per-file counts quoted in the prior record come from runs at `7efb5b4`. They are used only to show the covered code is unchanged.
-- Code anchors were read at HEAD `0c41656`. `git diff --name-only 488a767 0c41656` shows no change under `lib/`, `app/`, `content/`, `components/`, `scripts/`, `docs/case-studies/` or `next.config.ts`. `git status --short` is empty.
+- Worktree `/tmp/swc-verify8` at HEAD `1a87bc3`; `git status --short` is empty. The verifier wrote only this record.
+- Commands run by this verifier, all read-only: `git rev-parse HEAD`, `git status --short`, `git log --oneline`, `git show --stat efec1ea`, `git show efec1ea -- lib/blog.ts lib/news.ts lib/product-case-studies.ts`, `git diff --name-only` for `0c41656..1a87bc3` and `488a767..1a87bc3`, `sed`, `grep`, `ls`, `comm`, `cat -n` and file reads, and the GSD fingerprint tool (`node /root/.agents/gsd-core/bin/gsd-tools.cjs query verification.fingerprint .planning/phases/aimee-50-seo-aeo-news-blog-case-studies` with the implementation files, run twice). No npm, npx, node test or build, vitest, Playwright, install, server or orchestrator probe was run.
+- Orchestrator evidence, not verifier measurements: `/tmp/gate-final-summary.txt`, `/tmp/walk-probe-final.json` (load1 53.62; the JSON has no head field, so its run location rests on the orchestrator's statement) and the pre-fix `/tmp/walk-probe.json` (load1 37.86). The gated preflight at 1a87bc3 is read from `/tmp/gate-final.log`. The gate log has totals only, so the walk file's pass is read from zero failures in 4148 tests, not from a per-file line.
+- Stated as an inference: the walk margin, which scales the failing run's test time by its ratio to the pre-fix probe sum. The probes are single samples.
+- Code anchors read at HEAD `1a87bc3`: `lib/news.ts:138-141`, `lib/blog.ts:146-154`, `lib/product-case-studies.ts:171-180`, `lib/markdown-twin.ts:41, 58, 67`, `lib/markdown-twin.test.ts:20-30`, `lib/content-lookup.test.ts:21-124`, `next.config.ts:26`, `app/md/[collection]/[slug]/route.ts:27`, and the SC4 anchors `lib/llms.ts:42, 86` and `app/sitemap.ts:63`. SC1 to SC4 code is unchanged since `488a767` apart from the three G1 files (covered-path intersection), and the 4148 of 4148 gate covers its tests. `lib/seo-text.ts:5, 7` was spot-checked.
+- Per-file counts quoted in earlier records came from runs at `7efb5b4` and are not used as current evidence.
+- Rows that say "inside the 4139/4139 run" cite the `488a767` gate. At `1a87bc3` the gate is 4148 of 4148 and includes those tests; SC1 to SC4 rest on that gate together with the unchanged code.
 
 ## Evidence logs
 
 | Log | What it shows | Used for |
 | --- | --- | --- |
-| `/tmp/chain.log` | `PREFLIGHT_EXIT=0 head=488a7679...`; `E2E_HEAD_EXIT=1`; `E2E_CONTROL_EXIT=1`; "gated commit 488a767" | Gate exit at HEAD |
-| `/tmp/chain-preflight.log` | lint ok; typecheck:convex ok; `Test Files 204 passed (204)`; `Tests 4139 passed (4139)`; keyless build (`CONVEX_DEPLOY_KEY not set`), `ok build` | SC1 to SC5 tests (inference from totals); SC5 walk test (inference from totals) |
-| `/tmp/chain-e2e-head.log`, `/tmp/chain-e2e-control.log` | Phase 48 regression context only (`stage.spec.ts` and `case-study-stage.spec.ts`); no Phase 50 spec | Not used for a phase 50 criterion |
-| `/tmp/final-preflight.log` | Gated `npm run preflight` at `e958d1c`. Lines 26-28: the walk file ran 43692 ms, with "has a twin for every published page" at 39521 ms. Lines 32-33: "Error: Test timed out in 30000ms." Lines 46-47: "Test Files 1 failed \| 203 passed (204)" and "Tests 1 failed \| 4138 passed (4139)". Line 51: "FAIL test (exit 1)". No build ran. | SC5 reopen (a gated log, read in full) |
-| `/tmp/walk-probe.json` | Orchestrator timing probe at load1 37.86 on 8 cores; uncommitted, and the probe file was removed from the repo. `oneGetNewsMs` 509 (median of three); news 56 slugs, `newsWalkMs` 16813; blog 5 slugs, `blogWalkMs` 206; case studies 8 slugs, `caseStudyWalkMs` 303. | G1 diagnosis; orchestrator evidence, not verifier evidence |
+| `/tmp/gate-final-summary.txt` | `PREFLIGHT_EXIT=0 head=1a87bc3...`; points to `gate-final.log` lines 13, 18, 27, 28, 38, 289, 290 | Gate exit at HEAD |
+| `/tmp/gate-final.log` | line 13 "ok lint"; 18 "ok typecheck:convex"; 27 "Test Files 205 passed (205)"; 28 "Tests 4148 passed (4148)"; 30 "Duration 158.89s" (suite total only); 38 "CONVEX_DEPLOY_KEY not set: building Next.js only"; 289 "ok build"; 290 "gated commit 1a87bc3" | SC5 gated pass (totals); build |
+| `/tmp/walk-probe-final.json` | Orchestrator probe, load1 53.62: `oneGetNewsMs` 492; `newsWalkMs` 796 over 56 slugs; `blogWalkMs` 387 over 5; `caseStudyWalkMs` 17 over 8. The JSON has an empty `head` field | SC5 timing after the fix (orchestrator evidence) |
+| `/tmp/walk-probe.json` | Orchestrator probe, load1 37.86, before the fix: `oneGetNewsMs` 509; `newsWalkMs` 16813 over 56; `blogWalkMs` 206 over 5; `caseStudyWalkMs` 303 over 8 | Pre-fix baseline (orchestrator evidence) |
+| `/tmp/final-preflight.log` | Gated run at e958d1c (read by the prior verifier): lines 26-28 walk file 43692 ms, test 39521 ms; lines 32-33 "Error: Test timed out in 30000ms."; lines 46-47 "1 failed" | Reopen basis, now resolved |
+| `/tmp/chain-preflight.log`, `/tmp/chain.log`, `/tmp/chain-e2e-*.log` | Gate at 488a767 (totals); phase 48 e2e context only | History; not used for SC5 at 1a87bc3 |
 
 ## Goal Achievement
 
@@ -175,9 +179,9 @@ re_verification:
 | 2 | News, blog and case study pages show a visible breadcrumb equal to their BreadcrumbList data | VERIFIED | One trail source `lib/seo.ts:22` (`sectionTrail`), `:25` (`articleTrail`), `:31` (`trailItems`). Visible nav `components/seo/Breadcrumbs.tsx` (`nav[aria-label="Breadcrumb"]`, `aria-current` on the last item). BreadcrumbList built from the same trail at `lib/schema.ts` (`crumbs`). Page call sites: `app/news/page.tsx`, `app/news/[slug]/page.tsx`, `app/blog/page.tsx`, `app/blog/[slug]/page.tsx`, `app/case-studies/page.tsx`, `app/case-studies/[slug]/page.tsx`. Equality is asserted by `app/news/news-pages.test.ts` inside the 4139/4139 run |
 | 3 | News, blog and case study JSON-LD come from one article node builder with wordCount, timeRequired, articleSection, speakable, citation where sources exist, and derived mentions | VERIFIED | Single builder in `lib/schema.ts`: `wordCount` `:367`, `timeRequired` `:368` (`PT<n>M`), `speakable` `:372`, `citation` `:375` (only when citations exist), `articleSection`, `mentions` from `findToolMentions`. Three callers (BlogPosting, NewsArticle, Article for case studies). Citations come only from https sources (`lib/news.ts` `toSources`, and `lib/product-case-studies.ts` https-only `url`). Asserted inside the 4139/4139 run |
 | 4 | `/llms.txt` is a concise index and `/llms-full.txt` carries every FAQ answer including each news story's; the case study feed and its image exist; sitemap and feed hygiene gaps are closed | VERIFIED | Index `lib/llms.ts:42` (`llmsIndex`, one line per page, points to `/llms-full.txt`). Full text `lib/llms.ts:86` (`llmsFull`, every FAQ answer and news summary and sources). Routes present: `app/llms.txt/route.ts`, `app/llms-full.txt/route.ts`, `app/case-studies/rss.xml/route.ts`. Feed advertised by `lib/seo.ts:64` (`feedFor`) and alternates at `:83`. Case study image file present: `app/case-studies/opengraph-image.tsx` (N11: no test renders it). Route and hygiene tests inside the 4139/4139 run |
-| 5 | Acceptance tests iterate every published page; a before and after crawl plus Lighthouse run is recorded in the phase summary | GAP (reopened, G1) | Iteration: `lib/markdown-twin.test.ts` walks `TWIN_COLLECTIONS` and `twinSlugs` for every published page, with its own 30 000 ms budget (`:30`). The gated run at `e958d1c` failed it: `/tmp/final-preflight.log` line 28 "39521ms", lines 32-33 "Error: Test timed out in 30000ms.", lines 46-47 "Test Files 1 failed \| 203 passed (204)" and "Tests 1 failed \| 4138 passed (4139)". The gated run at `488a767` passed it by totals only (`/tmp/chain-preflight.log` lines 27-28). `lib/seo-aeo.test.ts` loads the real news, blog and case study loaders (`:86-92`). Recording: `aimee-50-01-SUMMARY.md` "Verification" section: baseline crawl of 55 URLs and Lighthouse (`:158`); snapshot crawl after waves 2 and 3 with Lighthouse before and after (`:159`, `:160`). See G1 |
+| 5 | Acceptance tests iterate every published page; a before and after crawl plus Lighthouse run is recorded in the phase summary | VERIFIED (reopened SC5 closed at 1a87bc3) | Iteration: `lib/markdown-twin.test.ts:20-30` walks every `TWIN_COLLECTIONS` slug; the budget stays 30 000 ms (`:30`, unchanged). Root cause of the e958d1c timeout removed in `efec1ea`: per-slug lookups read one file (`lib/news.ts:138-141` `getNewsItem`; `lib/blog.ts:146-154` `readEntry`/`getPost`; `lib/product-case-studies.ts:171-180` `readCaseStudy`/`getProductCaseStudy`), and `markdownTwin` calls `meta(slug)` once per slug (`lib/markdown-twin.ts:41, 58, 67`). Equivalence to the full list for every slug, and nothing for unresolvable slugs, is asserted in `lib/content-lookup.test.ts:21-40`, with a fixture tree of drafts, unpublished studies and underscore files at `:43-124`. Gated pass at 1a87bc3: `/tmp/gate-final.log` lines 27-28 (4148 of 4148, zero failures, so the walk file passed in that run). Timing: `/tmp/walk-probe-final.json` (orchestrator, load1 53.62) totals 796 + 387 + 17 = 1200 ms against the 30 000 ms budget. Margin, an inference from single samples: the failing run's test time was 2.28 times the pre-fix probe sum (39521 / 17322 ms); scaled to 1200 ms that is about 2.7 s, roughly 9% of budget, about 11 times margin. Recording: before and after crawl and Lighthouse are recorded in `aimee-50-01-SUMMARY.md` Verification (lines 158-160); the after crawl predates the hardening wave (N3). |
 
-Score: 4 of 5 verified. SC5 is reopened as `gaps_found` because the G1 walk failed in the gated run at `e958d1c`. The walk is quadratic in stories; the fix is offered, not approved.
+Score: 5 of 5 verified at HEAD 1a87bc3. SC5 is closed: the G1 root cause is removed in `efec1ea` and the gated run at `1a87bc3` passed. The owner items N-a to N12 remain as before and are not gaps.
 
 ### Requirements Coverage (REQUIREMENTS.md SEO-01..07, all mapped to Phase 50)
 
@@ -187,16 +191,16 @@ Score: 4 of 5 verified. SC5 is reopened as `gaps_found` because the G1 walk fail
 | SEO-02 | SATISFIED | SC2 |
 | SEO-03 | SATISFIED | SC3. OG `section` and `publishedTime` (`lib/seo.ts`, prior record `:77-96`) |
 | SEO-04 | SATISFIED | `lib/related.ts`, `lib/entities.ts`, `components/seo/RelatedLinks.tsx`, inside the 4139/4139 run |
-| SEO-05 | PARTIAL | Rewrite at `next.config.ts:26` (`/:collection(news\|blog\|case-studies)/:slug.md` to `/md/:collection/:slug`); `X-Robots-Tag: noindex, follow` at `app/md/[collection]/[slug]/route.ts:27`. The twin walk test `lib/markdown-twin.test.ts` is the test that timed out at `e958d1c` (G1), so the requirement is PARTIAL again, as it was at `7efb5b4` |
+| SEO-05 | SATISFIED | Requirement wording (`.planning/REQUIREMENTS.md:119`) is ROADMAP SC4's scope: `/llms.txt` index `lib/llms.ts:42` (`llmsIndex`); `/llms-full.txt` `lib/llms.ts:86` (`llmsFull`), routes `app/llms.txt/route.ts` and `app/llms-full.txt/route.ts`; case study feed `app/case-studies/rss.xml/route.ts` and image `app/case-studies/opengraph-image.tsx`; sitemap `lastModified` at `app/sitemap.ts:63`; feed and sitemap hygiene tests, inside the 4148 of 4148 gate at 1a87bc3. Correction: the earlier PARTIAL cited the markdown twin rewrite (`next.config.ts:26`, `X-Robots-Tag` at `app/md/[collection]/[slug]/route.ts:27`) and the walk test. Twins are not in the SEO-05 wording; they are SEO-07 and SC5 scope and are supporting evidence only |
 | SEO-06 | SATISFIED | Public-only source links: `lib/product-case-studies.ts` (https-only `url`); `lib/case-study-seo-artifacts.test.ts` drift check and `app/llms.txt/route.test.ts` private-repository guard, inside the 4139/4139 run |
-| SEO-07 | SATISFIED | Acceptance suites iterate real content (SC5). No editorial content changed since `7efb5b4` (the `content/news` count is 56 stories; see N1) |
+| SEO-07 | SATISFIED | Acceptance suites iterate real content: `lib/markdown-twin.test.ts:20-30`, `lib/seo-aeo.test.ts`, `lib/content-lookup.test.ts`. SC5 closed at 1a87bc3 (see SC5). Before and after crawl and Lighthouse recorded (`aimee-50-01-SUMMARY.md` lines 158-160); the after crawl predates the hardening wave (N3). No `content/` path changed between `488a767` and `1a87bc3` |
 
 All seven IDs match the Phase 50 rows of REQUIREMENTS.md. No orphaned requirements.
 
 ### Risks Carried (not criterion failures)
 
-- **G1: markdown-twin walk timing (reopened SC5).** `lib/markdown-twin.test.ts` "has a twin for every published page" (`:20`) keeps its explicit 30 000 ms budget (`:30`), so the 15 s default in `vitest.config.mts` does not apply to it. At `e958d1c` the gated full run failed it at 39521 ms (`/tmp/final-preflight.log` lines 28, 32-33). The file comment at `:18` says "about 3 s locally"; the measured cost contradicts that. The cost is quadratic in stories. `markdownTwin` calls `meta(slug)` once per slug; for news that is `getNewsItem(slug)` (`lib/markdown-twin.ts:39-52`), which is `getNews().find` (`lib/news.ts:137-139`). `getNews` reads, parses and renders every story on each call, including `toHtml` for the intro and sections (`lib/news.ts:119-120`, listing at `:128-134`). The walk therefore makes one listing call plus N full loads for N stories: (N+1) x N story reads and renders, which at N = 56 is 3192. The orchestrator probe (`/tmp/walk-probe.json`, load1 37.86) puts 16813 ms of a 17322 ms walk (about 97 percent) in the news loop. Blog (`lib/blog.ts:136-141`, `readCollection` reloaded by each `getPost`) and case studies (`lib/product-case-studies.ts:166-172`, `loadProductCaseStudies` reloaded by each `getProductCaseStudy`) have the same shape at N = 5 and N = 8 (206 ms and 303 ms). Load scales that quadratic base; it does not replace it as the cause. The fix, a per-file lookup or a per-directory cache, is an offered code change, not an approved one, and it is not made here. The test budget was not changed. The `488a767` pass is by totals only; its duration is not logged. A failure of this test in a later parallel run reopens SC5 as `gaps_found`, and that has now happened.
-  Caveat: the probe measured one news size (N = 56), not a curve. The quadratic shape comes from the code path, and the single cold `getNews()` figure (509 ms) is higher than the average in-loop cost (about 300 ms per lookup), so the 16813 ms figure is not a cold-start estimate.
+- **G1 (resolved at 1a87bc3): markdown-twin walk timing.** The cost was quadratic in stories: each per-slug lookup (`getNewsItem`, called from `markdownTwin` at `lib/markdown-twin.ts:41`) ran `getNews().find`, which reads, parses and renders every story. `efec1ea` reads only the file the slug names. The walk keeps its explicit 30 000 ms budget (`lib/markdown-twin.test.ts:30`).
+  Residual: the gate log has totals only, not a per-file duration, and the timing evidence is single orchestrator samples (load1 53.62 after the fix, 37.86 before). The blog walk measured 387 ms after the fix against 206 ms before, although each blog lookup now reads one file; the probe has no per-step breakdown, so the rise is unexplained by the change and immaterial to the budget. A malformed story throws only for its own slug lookup; index, sitemap and llms pages still validate every story. No test covers the malformed-sibling case; this is code-reasoned.
 
 ### Required Artifacts
 
@@ -211,7 +215,7 @@ All seven IDs match the Phase 50 rows of REQUIREMENTS.md. No orphaned requiremen
 | `app/llms.txt/route.ts`, `app/llms-full.txt/route.ts` | VERIFIED | Present; route tests inside the 4139/4139 run |
 | `app/case-studies/rss.xml/route.ts`, `app/case-studies/opengraph-image.tsx` | PRESENT | Feed route tested; OG image exists, no test renders it (N11) |
 | `lib/markdown-twin.ts`, `app/md/[collection]/[slug]/route.ts`, `next.config.ts` | VERIFIED | Rewrite `next.config.ts:26`; `X-Robots-Tag` `route.ts:27` |
-| `lib/markdown-twin.test.ts` | FAILED at `e958d1c` (walk timeout, G1); passed at `488a767` by totals only | `/tmp/final-preflight.log` lines 26-33; not re-run |
+| `lib/markdown-twin.test.ts` | PASSED at 1a87bc3 (gated totals, zero failures: `/tmp/gate-final.log` lines 27-28); FAILED at e958d1c (walk timeout, `/tmp/final-preflight.log` lines 26-33) | Walk file passed at HEAD by totals; per-file duration not logged |
 | `lib/product-case-studies.ts`, `content/case-studies/*.md`, `lib/case-study-seo-artifacts.ts`, `scripts/sync-case-study-seo.ts` | VERIFIED | Drift test inside the 4139/4139 run; artifacts tree at `docs/case-studies/seo/` unchanged since `7efb5b4` |
 | `docs/case-studies/seo/*` | VERIFIED | Generated artifacts; no covered change since `7efb5b4` |
 
@@ -243,9 +247,9 @@ All seven IDs match the Phase 50 rows of REQUIREMENTS.md. No orphaned requiremen
 
 ## Gaps Summary
 
-SC5 is open. The record's rule (the G1 risk entry and `regressions`) reopens SC5 as `gaps_found` when the walk test fails in a later parallel run. The gated run at `e958d1c` failed it (`/tmp/final-preflight.log` lines 26-33 and 46-47), and no later pass closes SC5 under that rule. The measured cause is the quadratic structure of the per-slug lookups in `markdownTwin`, which reload the whole news collection each time (`lib/news.ts:128-139`), not host load alone. The fix is an offered code change, not approved and not made. The 30 000 ms budget is unchanged. Every other test passed in that run (`/tmp/final-preflight.log` line 47: 4138 of 4139), and the covered code is unchanged since `488a767`, so SC1 to SC4 stand as verified at `488a767`. The owner items (N-a, N1, N2, N3) concern wording and policy, not failing behavior.
+No open gaps. SC5 closed: the G1 root cause (a per-slug lookup that reloaded the whole news collection) is removed in `efec1ea`, and the gated run at `1a87bc3` passed 4148 of 4148 (`/tmp/gate-final.log` lines 27-28). SEO-05 is satisfied on its own wording (SC4 scope). The 30 000 ms budget is unchanged. Owner items N-a and N1 to N12 are not gaps. Carried residuals are listed under Risks Carried.
 
 ---
 
 _Verified: 2026-11-03_
-_Verifier: gsd-verifier (read-only re-verification at HEAD 0c41656)_
+_Verifier: gsd-verifier (read-only re-verification at HEAD 1a87bc3)_
