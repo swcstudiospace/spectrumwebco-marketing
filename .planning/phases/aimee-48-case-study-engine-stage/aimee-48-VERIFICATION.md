@@ -23,7 +23,7 @@ covered_files:
   - lib/rigs/news-rigs.test.ts
   - lib/rigs/news-stage-geometry.test.ts
   - lib/rigs/states/casestudy.ts
-covered_digest: "not computed: the v3 digest scheme is not defined in this worktree; the prior digest is stale (e2e/case-study-stage.spec.ts changed in 0e67f98)"
+covered_digest: "v3:sha256:fcc3bac3ca7456448c1131a2d0c295f4b43a39c380b1b16389a5da71817bd563"
 behavior_unverified: 5
 overrides_applied: 0
 re_verification:
@@ -159,7 +159,7 @@ The status is `human_needed` because the open criteria need a quiet-host rerun o
 2. **Surface drift.** See owner item 5. Click ping works at surface 0, so the drift does not block the criterion. It does mean the planning text describes a surface value the code does not set.
 3. **Dispose.** `kit.ts` gained `loops.forEach(cancel)` and `swarm?.dispose()` from review fixes CR-03 and CR-04 (`aimee-48-REVIEW.md`). Nothing was removed. `kit-dispose.test.ts` is inside the 4139/4139 run.
 4. **Geometry mirror.** `casestudy-stage-geometry.test.ts` re-implements `cameraFor` and the canvas bounds. It matches current `spine.ts` and the CSS. Drift in those files would not fail the test by itself.
-5. **Digest not computed.** The v3 digest scheme is not defined in this worktree, so no fingerprint was produced. The prior `covered_digest` is stale.
+5. **Digest computed.** `covered_digest` is the output of `query verification.fingerprint` over the 17 implementation files at HEAD 488a767 (the tool adds the PLAN and SUMMARY). Those files are unmodified in the working tree, so the digest is the HEAD digest.
 6. **Non-phase e2e failures at HEAD.** Fifteen further HEAD failures are outside the phase 48 criteria: thirteen in `stage.spec.ts` (`screens`, `label sweep`, `scramble sinks` rows for news and e2e-lead-story) and two in `motion-recovery.spec.ts`. All fifteen also fail at `de54c2a`. They are noted, not assessed.
 7. **Security record.** No `aimee-48-SECURITY.md` exists in this phase directory. Not created.
 

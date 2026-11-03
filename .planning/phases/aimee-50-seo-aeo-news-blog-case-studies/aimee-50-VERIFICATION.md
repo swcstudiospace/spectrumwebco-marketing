@@ -20,8 +20,8 @@ covered_files:
   - app/llms.txt/route.ts
   - app/md/[collection]/[slug]/route.test.ts
   - app/md/[collection]/[slug]/route.ts
-  - app/news-sitemap.xml/route.test.ts
   - app/news-sitemap.xml/route.escaping.test.ts
+  - app/news-sitemap.xml/route.test.ts
   - app/news-sitemap.xml/route.ts
   - app/news/[slug]/page.tsx
   - app/news/news-pages.test.ts
@@ -34,7 +34,62 @@ covered_files:
   - components/seo/RelatedLinks.tsx
   - components/seo/seo.css
   - content/news/_template.md
-  - content/news (57 entries including _template.md; 56 stories)
+  - content/news/anthropic-claude-nist-ecdsa-curve-seeds.md
+  - content/news/anthropic-draft-frontier-ai-safety-bill.md
+  - content/news/anthropic-public-benefit-fund.md
+  - content/news/apple-intelligence-china-qwen.md
+  - content/news/asymptote-labs-beacon-5-5m-seed.md
+  - content/news/canada-cohere-equity-investment.md
+  - content/news/cloudflare-clairic-extraction-model.md
+  - content/news/deep-robotics-five-outdoor-studies.md
+  - content/news/deepseek-dsh-superagent-open-source-coding-agent.md
+  - content/news/deepseek-v4-1-flash-1017-open-weights.md
+  - content/news/devin-oncall-generally-available.md
+  - content/news/dream-labs-dream-1-robot-api-90m-seed.md
+  - content/news/eba-usdc-significant-e-money-token.md
+  - content/news/eka-robotics-150m-series-a-vision-force-action.md
+  - content/news/elorian-glimpse-visual-reasoning-model.md
+  - content/news/gemini-4-argon-generally-available.md
+  - content/news/gemini-4-carbon-frontier-model.md
+  - content/news/google-deepmind-genie-4-world-model.md
+  - content/news/google-harness2-recursive-agent-harnessing.md
+  - content/news/grok-voice-3-speech-to-speech.md
+  - content/news/hsbc-redcoin-payme.md
+  - content/news/hyperliquid-policy-center-cftc-compute-perpetuals.md
+  - content/news/inception-mercury-3-diffusion-llm.md
+  - content/news/jpm-coin-ethereum-deposit-token.md
+  - content/news/kimi-k3-1-pro.md
+  - content/news/ledger-atom-secure-device-agents.md
+  - content/news/liquid-lfm2-5-24b-a2b-on-device-agents.md
+  - content/news/meta-muse-spark-open-weights.md
+  - content/news/microsoft-agensh-1024-agents.md
+  - content/news/minicpm-v-4-7-on-device-moe.md
+  - content/news/minimax-m3-1-flash-agent-model.md
+  - content/news/mistral-large-4-open-weights.md
+  - content/news/modal-series-d-1b-run-rate.md
+  - content/news/neodradynamics-neo1-hydraulic-humanoid.md
+  - content/news/nvidia-nemotron-3-5-super-vl-bolt.md
+  - content/news/openai-frontier-training-no-internet.md
+  - content/news/openai-gpt-6-1-terra.md
+  - content/news/openai-models-google-cloud-model-garden.md
+  - content/news/opencode-console-breach-provider-keys.md
+  - content/news/ornith-1-5-122b-open-weights-mit.md
+  - content/news/perplexity-space-open-source-agent-sandbox.md
+  - content/news/pika-h3-flex-open-weights-video-model.md
+  - content/news/radical-numerics-omnii-1-ai-designed-phage-patient.md
+  - content/news/reflection-beam-open-weights.md
+  - content/news/replit-openai-default-anthropic.md
+  - content/news/roboparty-rp1-open-source-humanoid.md
+  - content/news/shared-ai-training-opt-out-robots-txt.md
+  - content/news/stepfun-step-5-preview-open-weights.md
+  - content/news/tesla-q3-2026-optimus-ai-compute.md
+  - content/news/tess-4-5-27b-open-weights-apache.md
+  - content/news/tether-invests-in-aisa-agent-payments.md
+  - content/news/tolan-30m-usv-ai-companion.md
+  - content/news/ultramarine-1-flash-knowledge-work-model.md
+  - content/news/vercel-labs-agent-desktop-computer-use.md
+  - content/news/visa-direct-usdc-prefunding-production.md
+  - content/news/vllm-kimi-k3-agent-built-decode-kernels.md
   - docs/case-studies/seo/metadata-sheet.csv
   - lib/article-seo.ts
   - lib/blog.test.ts
@@ -50,8 +105,8 @@ covered_files:
   - lib/markdown-twin.ts
   - lib/news.test.ts
   - lib/news.ts
-  - lib/own-url.ts
   - lib/own-url.test.ts
+  - lib/own-url.ts
   - lib/product-case-studies.ts
   - lib/related.test.ts
   - lib/related.ts
@@ -64,7 +119,7 @@ covered_files:
   - lib/xml-check.ts
   - next.config.ts
   - scripts/sync-case-study-seo.ts
-covered_digest: "not computed: the v3 digest scheme is not defined in this worktree"
+covered_digest: "v3:sha256:853938605ed0ac313c2d5112a9f29a619c9de0f56545d38f22b0b23365f17b3d"
 behavior_unverified: 1
 overrides_applied: 0
 re_verification:
