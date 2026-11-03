@@ -335,6 +335,7 @@ describe("POST /api/meetings/genui", () => {
     expect(refine).toHaveBeenCalledTimes(2);
   });
 
+  // Each loop makes GENUI_SCENE_CACHE_MAX + 1 requests, so its cost is linear in the cap. Give it an explicit budget.
   it("evicts the oldest entry when the cache is full", async () => {
     call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
     refine.mockImplementation(async () => modelSceneFor("video-intake"));
@@ -350,7 +351,7 @@ describe("POST /api/meetings/genui", () => {
     const res = await POST(request({ token: tokenAt(0) }));
     expect(refine).toHaveBeenCalledTimes(1);
     expect((await res.json()).source).toBe("catalogue");
-  });
+  }, 30_000);
 
   it("never grows either map past the cap after many failed-then-successful keys", async () => {
     call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
@@ -376,7 +377,7 @@ describe("POST /api/meetings/genui", () => {
     expect(sizes.lastCall).toBeLessThanOrEqual(GENUI_SCENE_CACHE_MAX);
     expect(sizes.scenes).toBeLessThanOrEqual(GENUI_SCENE_CACHE_MAX);
     expect(sizes.inFlight).toBe(0);
-  });
+  }, 30_000);
 
   it("keeps a recently used key while older ones go", async () => {
     call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
@@ -396,7 +397,7 @@ describe("POST /api/meetings/genui", () => {
     const oldest = await POST(request({ token: tokenAt(0) }));
     expect(refine).toHaveBeenCalledTimes(1);
     expect((await oldest.json()).source).toBe("catalogue");
-  });
+  }, 30_000);
 
   it("attaches the scene-model scene for a known plan", async () => {
     call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
