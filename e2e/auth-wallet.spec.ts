@@ -1,6 +1,6 @@
 import { gzipSync } from "node:zlib";
 import { expect, test, type Page, type Response } from "@playwright/test";
-import { authMessages } from "@/lib/auth/core/errors";
+import { authMessages } from "@/lib/auth/core/catalog";
 import { relayCopy } from "@/lib/auth/wallet/messages";
 import { auth } from "@/lib/content";
 import { APP_ORIGIN, WAIT_TIMEOUT, NAVIGATION_TIMEOUT, fake, guardHermetic, key, openLogin, press, stubAccount, waitForRequest } from "./support/login";

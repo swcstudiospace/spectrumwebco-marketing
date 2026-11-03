@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useId, useReducer, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { detectEnvironment } from "@/lib/auth/core/environment";
-import { authMessages, failure } from "@/lib/auth/core/errors";
+import { authMessages } from "@/lib/auth/core/catalog";
+import { failure } from "@/lib/auth/core/errors";
 import { clearPending } from "@/lib/auth/core/pending";
 import type { AuthFlow } from "@/lib/auth/core/use-auth-flow";
 import { walletBrowserAction, watchWallets, type DetectedWallet } from "@/lib/auth/wallet/detect";

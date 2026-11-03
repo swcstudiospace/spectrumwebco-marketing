@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { SignIn } from "@/components/auth/SignIn";
 import { WalletLinks } from "@/components/auth/wallet/WalletList";
 import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
-import { parseLoginFailure } from "@/lib/auth/core/errors";
+import { parseLoginFailure } from "@/lib/auth/core/login-failure";
 import { authMethods } from "@/lib/auth/core/methods";
 import { auth } from "@/lib/content";
 import { safeNext } from "@/lib/http";

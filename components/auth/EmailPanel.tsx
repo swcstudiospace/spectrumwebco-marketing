@@ -23,10 +23,10 @@ export function EmailPanel({ flow, redirectTo }: { flow: AuthFlow; redirectTo: (
       const emailRedirectTo = redirectTo();
       const client = await loadBrowserSupabase();
       const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo, shouldCreateUser: true } });
-      if (error) flow.fail(fromSupabaseError(error, { method: "email", online: navigator.onLine }));
+      if (error) flow.fail(await fromSupabaseError(error, { method: "email", online: navigator.onLine }));
       else flow.settle({ text: auth.states.emailSent, tone: "ok" });
     } catch (thrown) {
-      flow.fail(fromSupabaseError(thrown, { method: "email", online: navigator.onLine }));
+      flow.fail(await fromSupabaseError(thrown, { method: "email", online: navigator.onLine }));
     }
   };
 

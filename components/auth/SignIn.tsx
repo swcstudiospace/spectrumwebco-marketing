@@ -70,13 +70,19 @@ export function SignIn({ next, methods, failure, openWallet = false, walletLinks
   const { fail } = flow;
   useEffect(() => {
     if (phase !== "handoff") return;
+    // Stays true only while this phase lasts: the cleanup on a later phase stops a copy still loading for this one.
+    let live = true;
     const onVisible = () => {
       if (document.visibilityState !== "visible") return;
-      const stuck = stuckHandoffFailure({ phase, method }, loadPending());
-      if (stuck) fail(stuck);
+      void stuckHandoffFailure({ phase, method }, loadPending()).then((stuck) => {
+        if (live && stuck) fail(stuck);
+      });
     };
     document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
+    return () => {
+      live = false;
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [phase, method, fail]);
 
   useEffect(() => {

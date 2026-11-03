@@ -37,10 +37,10 @@ export async function GET(request: Request, { params }: RouteContext<"/auth/star
   try {
     const supabase = await serverSupabase(sink);
     const { data, error } = await supabase.auth.signInWithOAuth({ provider, options: oauthOptions(provider, base, next) });
-    if (error || !data.url) return refuse(error ? fromSupabaseError(error, { method: provider }) : failure("unexpected", provider));
+    if (error || !data.url) return refuse(error ? await fromSupabaseError(error, { method: provider }) : failure("unexpected", provider));
     authLog({ event: "sign_in", method: provider, outcome: "start", uaClass, status: 302 });
     return redirect(data.url, 302);
   } catch (thrown) {
-    return refuse(fromSupabaseError(thrown, { method: provider }));
+    return refuse(await fromSupabaseError(thrown, { method: provider }));
   }
 }

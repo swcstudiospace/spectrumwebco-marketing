@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { authMessages } from "@/lib/auth/core/errors";
+import { authMessages } from "@/lib/auth/core/catalog";
 import { auth } from "@/lib/content";
 import { PROFILES, WAIT_TIMEOUT, fake, guardHermetic, key, openLogin, press, stubAccount, waitForRequest } from "./support/login";
 

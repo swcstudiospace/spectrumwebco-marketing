@@ -38,7 +38,7 @@ export async function GET(request: Request) {
     return redirect(loginRedirect(base, failed, next));
   };
 
-  const reported = callbackFailure(params);
+  const reported = await callbackFailure(params);
   if (reported) return refuse(reported);
   const { code } = params;
   if (!code) return refuse(failure("callback_invalid", method));
@@ -49,7 +49,7 @@ export async function GET(request: Request) {
   // A reload or a duplicate delivery of this URL arrives after the first request already signed the visitor in. Only
   // that lost-verifier shape may fall back to the session: any other refusal is reported even if someone is signed in.
   if (!user && isDuplicateDelivery(error)) user = (await supabase.auth.getUser()).data.user;
-  if (!user) return refuse(fromSupabaseError(error, { method }));
+  if (!user) return refuse(await fromSupabaseError(error, { method }));
 
   await ensureMember(supabase, user);
   authLog({ event: "callback", ...(method ? { method } : {}), outcome: "success", uaClass, status: 307 });

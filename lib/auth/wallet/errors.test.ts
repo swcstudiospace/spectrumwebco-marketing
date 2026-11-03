@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAuthErrorCode } from "../core/errors";
+import { isAuthErrorCode } from "../core/catalog";
 import { isUserCancel, normalizeWalletError, WalletFlowError, type WalletStep } from "./errors";
 
 const online = (step: WalletStep) => ({ step, online: true });

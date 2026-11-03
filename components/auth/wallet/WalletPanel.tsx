@@ -74,7 +74,14 @@ export function WalletPanel({ flow, next, autoOpen = false }: PickerProps) {
   const { fail, reset } = flow;
   return (
     <WalletBoundary
-      onCatch={() => fail(failure("wallet_library_failed", "wallet"))}
+      onCatch={() => {
+        // The code is a wallet code, so it is built in the catalog chunk and never sits in the /login chunk. If that
+        // chunk cannot load either, the status falls back to the generic unexpected copy.
+        void import("@/lib/auth/core/catalog").then(
+          ({ walletLibraryFailure }) => fail(walletLibraryFailure()),
+          () => fail(failure("unexpected", "wallet")),
+        );
+      }}
       onRetry={() => {
         // A crash after a tap leaves the flow busy; a fresh attempt must be able to begin.
         reset();

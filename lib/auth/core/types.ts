@@ -19,7 +19,8 @@ export type AuthFlowPhase =
   | "unexpected";
 
 // Optional keys stay absent rather than undefined: an AuthFailure crosses from the server page to a client component as a prop.
-export type AuthFailure = { code: AuthErrorCode; method?: AuthMethod; ref: string; retryAfterSeconds?: number };
+// `message` is set only for a wallet failure the server resolved: its copy then travels with the failure, so the client never loads the wallet catalog to show it.
+export type AuthFailure = { code: AuthErrorCode; method?: AuthMethod; ref: string; retryAfterSeconds?: number; message?: AuthMessage };
 export type AuthFlowState = { phase: AuthFlowPhase; method?: AuthMethod; failure?: AuthFailure };
 export type AuthAction = {
   kind: "retry" | "other_method" | "open_browser" | "open_wallet" | "unlock_wallet" | "wait" | "none";
