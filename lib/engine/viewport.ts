@@ -105,13 +105,13 @@ export function createViewport(host: HTMLElement, options: { fov?: number; dista
   resize();
   const observer = new ResizeObserver(resize);
   observer.observe(host);
-  const seen: IntersectionObserver =
+  const seen: Pick<IntersectionObserver, "observe" | "disconnect"> =
     "IntersectionObserver" in window
       ? new IntersectionObserver((entries) => {
           inView = entries[entries.length - 1]?.isIntersecting ?? inView;
           flushPending();
         })
-      : ({ observe: () => {}, disconnect: () => {} } as unknown as IntersectionObserver);
+      : { observe: () => {}, disconnect: () => {} };
   seen.observe(host);
   document.addEventListener("visibilitychange", flushPending);
   // Follow density changes (other screen, browser zoom) without a reload:

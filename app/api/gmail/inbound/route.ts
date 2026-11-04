@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import type { FunctionReference } from "convex/server";
+import { makeFunctionReference, type FunctionReference } from "convex/server";
 import { convexClient } from "@/lib/convex/server";
 import { getMessage, gmailReady, listUnread } from "@/lib/gmail";
 import { serverSecret } from "@/lib/meetings";
@@ -13,7 +13,7 @@ type RecordInboundFn = FunctionReference<
 
 // Function-path reference keeps this route compiling before
 // `npx convex dev` generates `convex/_generated/api`.
-const RECORD_INBOUND_REF = "inbound:recordInbound" as unknown as RecordInboundFn;
+const RECORD_INBOUND_REF: RecordInboundFn = makeFunctionReference("inbound:recordInbound");
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
