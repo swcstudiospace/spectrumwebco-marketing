@@ -84,6 +84,8 @@ open_items:
     reason: "See human_verification."
 ---
 
+> Orchestrator note (2026-11-04). The full Playwright run at e18d0aa passed `e2e/stage.spec.ts` (33 tests) and `e2e/hero-clearance.spec.ts` (3 tests). That is the DOM hero-clearance evidence this record lacked (previously only at a147187). The SC4 "centred" decision, the SC5 floor surface and the SC6 flake classification remain owner items. Status unchanged.
+
 # Phase 47: News Stage Parity Verification Report
 
 **Phase Goal:** /news and /news/[slug] match the Blog stages in rig identity, content binding, motion and size, text clearance, click ping and cards.

@@ -74,6 +74,8 @@ human_verification:
     why_human: "Hosted settings are owner actions. This record does not contact any provider or dashboard."
 ---
 
+> Orchestrator note (2026-11-04). The full Playwright run at e18d0aa passed `e2e/auth-oauth.spec.ts` (58 tests, desktop and 390x844). The in-app notice test asserts one `role=status` region in the auth surface and no `.swc-toast`. The real WebView, Gmail, X-app and bfcache checks remain human.
+
 # Phase 54: Google and X Mobile Sign-in Verification Report
 
 **Phase Goal:** Google and X sign-in work on a phone, including an old one: a server-started, same-tab PKCE redirect that needs no client JavaScript and never touches email, a callback that explains every failure, an in-app browser notice, recovery copy for app switching and the X login caveat, and an email-less X account that signs in and is labelled by its username (plan objective, AOA-01..AOA-06).

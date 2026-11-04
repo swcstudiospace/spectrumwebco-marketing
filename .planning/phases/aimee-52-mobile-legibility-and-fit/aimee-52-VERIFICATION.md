@@ -35,6 +35,8 @@ human_verification:
   - "Runs needed before MOB-01 and MOB-04 can close (authorised browser runs): reduced-motion 200% at 320 and 390 px; normal-motion 1536 and 1920 px on the final build; the figure-caption cell at HEAD. Why human: browser run needs owner authorisation."
 ---
 
+> Orchestrator note (2026-11-04). The full Playwright run at e18d0aa passed `e2e/mobile-fit.spec.ts` (77 tests) on committed HEAD, without the owner's uncommitted `app/globals.css` edits. MOB-04 stays open until the owner records decisions P5, 2 and 3 and confirms decision 4 (1920 and 200 percent).
+
 # Phase 52: Mobile Legibility and Fit Verification Report
 
 **Phase goal:** Card text is readable on white, bubbles stay inside their cards, and every page fits every screen size.

@@ -54,7 +54,7 @@ covered_files:
   - "proxy.ts"
   - "scripts/auth-bundle-size.mjs"
   - "scripts/auth-doctor.mjs"
-covered_digest: "v3:sha256:6f0ad206ede23e70ebea676e6fa559ae6fc313cf4b3eb6084f48122022c47d4e"
+covered_digest: "v3:sha256:60d50735f899c20190eb7b5c52b0d6cb6ad622123207cb291c0743edf12eadae"
 behavior_unverified: 2
 overrides_applied: 0
 re_verification:
@@ -134,6 +134,8 @@ human_verification:
     expected: "A recorded owner decision, not an inference from passing runs"
     why_human: "Owner decision"
 ---
+
+> Orchestrator update (2026-11-04). The covered digest is refreshed to the value at e18d0aa, because `docs/auth/wallets.md` and `docs/auth/bundle-size.md` changed there. T9: `lib/auth/docs.test.ts` and `lib/env-example.test.ts` pass at e18d0aa, and G2 and G3 are fixed in e18d0aa. T5: the login first load is 214,381 B gzip, against the 280,600 B budget in `bundle-size.md`. T2 and T6: `e2e/auth-sweep.spec.ts` (68 tests) passed at e18d0aa. T11 is not closed. The full run had two failures: `case-study-stage.spec.ts:213` (fails in 2 of 2 runs) and `booking-conflict.spec.ts:164` (failed once, passed on rerun). The 2026-11-01 owner decision allows either accepting the flake classification or requiring a clean full run, and this run is not clean. G5 (the library-marker list), the T11 flake at `auth-phone.spec.ts:109`, and the AID-07 sign-off remain owner items. Status stays `gaps_found`.
 
 # Phase 57: Auth Integration, Identity and Documentation Verification Report
 

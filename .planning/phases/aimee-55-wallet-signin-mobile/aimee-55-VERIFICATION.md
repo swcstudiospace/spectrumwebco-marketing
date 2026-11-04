@@ -67,7 +67,7 @@ covered_files:
   - "package.json"
   - "public/licenses/reown-appkit-license.md"
   - "public/licenses/walletconnect-community-license.md"
-covered_digest: "v3:sha256:5c72cb7ab3df4dc46d03cc3463927354db1456f1d548fbd16bed278d574a7261"
+covered_digest: "v3:sha256:292b264d02aa8cc217affc38d694ebfffc97890508d3a38796eb7f686c1dd5cb"
 behavior_unverified: 2
 overrides_applied: 0
 re_verification:
@@ -115,6 +115,8 @@ human_verification:
     expected: "Each setting matches the owner steps in wallets.md."
     why_human: "Provider dashboard and hosting, owner only."
 ---
+
+> Orchestrator update (2026-11-04). The covered digest is refreshed to the value at e18d0aa, because `docs/auth/wallets.md` changed there. The AWL-08 table is fixed: five cells per row, pinned publish dates, and the 226-entry lockfile figure measured for 4e1f2e0. AWL-07: the login first load at e18d0aa is 13 scripts, 214,381 B gzip, with the documented forbid list absent (`/tmp/bundle-e18d0aa.json`). The keyboard test `e2e/auth-wallet.spec.ts:299` passed on desktop and at both mobile widths in the full run, but one passing run does not settle the flake, which failed in about 1 of 15 to 1 of 30 earlier runs. AWL-06 and the GHSA-mrhx-c7xc-m3w5 acceptance remain owner items. Status stays `gaps_found`.
 
 # Phase 55: Wallet Sign-in on Mobile, verification record
 

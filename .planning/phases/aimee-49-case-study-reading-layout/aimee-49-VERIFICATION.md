@@ -49,6 +49,8 @@ human_verification:
     why_human: "The wording 'a breather window between cards' and 'no card is a runt' is open to two readings. The code implements the documented D-02 reading, which fits the owner's own words 'here and there'. The owner decides."
 ---
 
+> Orchestrator note (2026-11-04). The full Playwright run at e18d0aa passed `e2e/case-study-layout.spec.ts` (18 tests, five widths), which this record had not run. The Lighthouse CLS run, the visual checks at 1440x900 and 390x844, and the owner's reading of CSL-01 remain open.
+
 # Phase 49: Case Study Reading Layout Verification Report
 
 **Phase goal:** Case study pages are spaced out like the blog, so the 3D object is visible between paragraphs on desktop and on a phone (CSL-01..05).

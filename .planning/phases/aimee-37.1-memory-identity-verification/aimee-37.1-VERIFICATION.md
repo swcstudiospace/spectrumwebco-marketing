@@ -1,7 +1,7 @@
 ---
 phase: aimee-37.1-memory-identity-verification
 verified: 2026-11-04T22:16:00Z
-status: gaps_found
+status: human_needed
 score: "7/7 code must-haves verified at 6f96b72 (SC1-SC3, MEM-01 to MEM-04); SC4 gate evidence: tests, lint, build and preflight pass at HEAD, phase-28 harness not evidenced (G1)"
 covered_files:
   - ".planning/phases/aimee-37.1-memory-identity-verification/aimee-37.1-01-PLAN.md"
@@ -75,6 +75,8 @@ human_verification:
     expected: "The delivered invitation keeps the #k= fragment in its meeting link. Click rewriting that drops the fragment would make every emailed-link join unverified."
     why_human: "The setting lives in the Resend dashboard, and the delivered mail must be checked on a real inbox. This verifier sent no mail."
 ---
+
+> Orchestrator update (2026-11-04). SC4 is closed by evidence at e18d0aa. The phase-28 harness ran in a clean worktree at e18d0aa (`node shell.mjs`, `node build.mjs`, `node run.mjs`): 72 of 72 cells printed `ok`, with `fatalErrors=0` (log `/tmp/e18-harness-run.log`). Preflight at 6f96b72 passed, and its PAL prompt check (meet about 4,957 and voice about 4,950 tokens, under 5,000) is in `/tmp/final6f9-preflight.log`. Status is now `human_needed`: CALL-07 (live recall on a phase 40 call) and the Resend click-tracking check remain.
 
 # Phase 37.1: Memory Identity Verification Report
 

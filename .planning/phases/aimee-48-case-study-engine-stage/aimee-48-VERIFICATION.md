@@ -1,7 +1,7 @@
 ---
 phase: aimee-48-case-study-engine-stage
 verified: 2026-11-04T21:25:37Z
-status: human_needed
+status: gaps_found
 score: 2/5 roadmap success criteria verified at HEAD 69d2a54 (SC3, SC4); SC1, SC2 and SC5 partial; no code gap shown
 covered_files:
   - .planning/phases/aimee-48-case-study-engine-stage/aimee-48-01-PLAN.md
@@ -69,6 +69,8 @@ human_verification:
     expected: "Kept human_needed as assigned. MOB-04 belongs to phase 52, not to any criterion in this phase, and was not evaluated here."
     why_human: "Device and final-build check, outside phase 48 scope"
 ---
+
+> Orchestrator update (2026-11-04). The full Playwright run at e18d0aa passed 383 of 385 tests. The two failures were `e2e/case-study-stage.spec.ts:213` ("scrolling through the study turns the camera and redraws the stage") and `e2e/booking-conflict.spec.ts:164`. The 213 failure is an assertion: no redrawn frame within 20 s (`case-study-stage.spec.ts:138`). A quiet-host rerun of the two specs failed 213 again, and the booking test passed. `:243` passed in both runs. This record's rule makes an assertion failure `gaps_found` until the cause is fixed or shown to be environmental. Not investigated here. Logs: `/tmp/e18-e2e-full2.log`, `/tmp/e18-rerun-2specs.log`.
 
 # Phase 48: Case Study Engine Stage Verification Report
 
