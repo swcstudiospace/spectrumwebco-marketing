@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { authMessages } from "@/lib/auth/core/catalog";
 import { auth } from "@/lib/content";
 import { PROFILES, WAIT_TIMEOUT, fake, guardHermetic, key, openLogin, press, stubAccount, waitForRequest } from "./support/login";
 
@@ -118,7 +117,7 @@ for (const profile of PROFILES) {
       await page.locator("#auth-code").fill("123456");
       await press(page.locator(SUBMIT), page);
       await expect(page.locator(STATUS)).toHaveClass(/auth__status--error/);
-      await expect(page.locator(STATUS)).toHaveText(authMessages.otp_invalid.text);
+      await expect(page.locator(STATUS)).toHaveText("That code didn’t match, or it has expired. Check the digits, or ask for a new code.");
 
       await fake.config({ otpCode: "123456" });
       await press(page.locator(SUBMIT), page);
@@ -129,11 +128,11 @@ for (const profile of PROFILES) {
     });
 
     test("the legacy error parameters show their mapped failure message on load", async ({ page }) => {
-      const legacy = { callback: authMessages.unexpected, confirm: authMessages.callback_invalid } as const;
+      const legacy = { callback: "That didn’t work. Try again or pick another method.", confirm: "That sign-in link didn’t check out. Start again from this page." } as const;
       for (const [error, message] of Object.entries(legacy)) {
         await openLogin(page, `?error=${error}`);
         await expect(page.locator(STATUS)).toHaveClass(/auth__status--error/);
-        await expect(page.locator(STATUS)).toHaveText(message.text);
+        await expect(page.locator(STATUS)).toHaveText(message);
       }
     });
 

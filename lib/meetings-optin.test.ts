@@ -105,7 +105,7 @@ afterEach(() => {
 });
 
 describe("sendOptinText", () => {
-  it("sends the meeting confirmation once with the opt-in ref and marks it sent", async () => {
+  it("sends the meeting confirmation once without a link and marks it sent", async () => {
     const m = meeting();
     const fetcher = mockSms(m);
     await sendOptinText(m);
