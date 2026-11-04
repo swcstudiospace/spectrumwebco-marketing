@@ -85,6 +85,8 @@ human_verification:
     why_human: "Provider write and read operations on live PALs and the Tavus knowledge base, owner-authorised 2026-10-14 under the phase 38 scope; not run by this verifier"
 ---
 
+> Orchestrator note (2026-11-04). The owner item "guide line 21 scope" is closed. The memory gate is `emailVerifiedAt`. It is set only when `emailKeyMatches(meeting.emailKey, args.emailKey)` holds (`convex/room.ts:82-83` and `:94`), and that key arrives in the emailed link. `visitorTag` (`convex/draft.ts:228`) and `notes` (`convex/memory.ts:29`) both require `emailVerifiedAt` and tag memory by the meeting's email. So notes carry over only between calls joined from the emailed link with the same address, which is what `content/guides/ai-hosted-intro-call.md:21` says. No wording change. The earlier statement that the gate ignores the link was wrong. Status stays `human_needed`: the greeting grade, the D-14 decision and WORD-03 remain open.
+
 # Phase 44: Just Ming — Drop the Repeated SI Host Phrasing Verification Report
 
 **Phase Goal:** Ming is just "Ming" everywhere except the disclaimers: the site, emails, calendar invite, per-call greeting, PAL prompt and knowledge base stop restating that she is an SI host, while every disclosure surface stays exactly as it is

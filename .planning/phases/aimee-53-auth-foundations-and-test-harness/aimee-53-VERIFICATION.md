@@ -1,8 +1,8 @@
 ---
 phase: aimee-53-auth-foundations-and-test-harness
 verified: 2026-11-04T21:56:00Z
-status: gaps_found
-score: 10/11 truths verified at HEAD 6eaa6b3; truth 8 is a gap (G1, wallet sign-in not in login.spec.ts, owner decision open); G2 closed
+status: human_needed
+score: 10/11 truths verified at HEAD 6eaa6b3; the G1 wallet clause is superseded by phase 55 D-19 (orchestrator note, 2026-11-04); G2 closed
 covered_files:
   - ".planning/phases/aimee-53-auth-foundations-and-test-harness/aimee-53-01-PLAN.md"
   - ".planning/phases/aimee-53-auth-foundations-and-test-harness/aimee-53-01-SUMMARY.md"
@@ -90,6 +90,8 @@ human_verification:
     expected: "Owner accepts or asks for the flags back."
     why_human: "Owner decision, not a verifier act."
 ---
+
+> Orchestrator correction (2026-11-04). G1 is closed as superseded, not left to the owner. `aimee-55-CONTEXT.md:83` (D-19) says phase 55 deliberately replaces the two wallet behaviours that phase 53-02 pinned in `e2e/login.spec.ts`: the no-wallet hint without an injected provider, and the single Ethereum button posting the web3 grant. Phase 55 deletes exactly those two test blocks and moves the coverage to `e2e/auth-wallet.spec.ts`. `aimee-55-01-PLAN.md:73` says the same. With G1 closed, the open items are the device and provider checks, so the status is `human_needed`. The verdicts in the body are as recorded at 6eaa6b3.
 
 # Phase 53: Auth Foundations and Test Harness Verification Report
 

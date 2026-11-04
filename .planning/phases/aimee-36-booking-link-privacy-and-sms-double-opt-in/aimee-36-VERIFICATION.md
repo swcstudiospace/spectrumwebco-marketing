@@ -81,6 +81,8 @@ human_verification:
     why_human: "Operator dashboard and environment writes. Not performed here."
 ---
 
+> Orchestrator note (2026-11-04). GAP-1 to GAP-3 are not controls that were never built. Phase 36 added them in `3a3ffa4` (2026-10-13): the swc-optin YES binding (`SMS_OPTIN_REF`), the `shorten_urls` and `custom_ref` fields on the send, and an inbound timestamp window (±300 s, per the validation row). The timestamp freshness check itself predates phase 36 (phase 29, `ea5b48e`). Commit `e8bb50e` (2026-10-15, "Send login codes and meeting texts through Twilio.") removed all of them. Inspect it with `git show e8bb50e -- app/api/sms/inbound/route.ts lib/sms.ts lib/meetings-optin.test.ts app/api/sms/inbound/route.test.ts`. That commit is an ancestor of HEAD and is on `origin/main`. This note does not check whether main is deployed. The 17/17 verification at `01213cd` predates the removal. Validation row 36-02-02 (`aimee-36-VALIDATION.md:61`) still marks the ±300 s test green, but no such test exists at HEAD. Owner decision: restore the three controls for the Twilio path, or accept their absence in writing after a security re-audit against the Twilio code. `threats_open` in `aimee-36-SECURITY.md` is 2. The earlier 0 was false, and 4f78039 corrected it.
+
 > Orchestrator correction: status is gaps_found, not human_needed. Three plan-02 must-haves are code criteria that fail at 6eaa6b3 (YES reference binding, sendSms shorten_urls and customRef, inbound timestamp window). They need owner decisions, so none of them is passed.
 
 # Phase 36: Booking Link Privacy and SMS Double Opt-in Verification Report
