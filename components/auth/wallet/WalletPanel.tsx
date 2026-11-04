@@ -37,17 +37,17 @@ function LoadedPicker(props: PickerProps) {
 // A picker that cannot load, or crashes, must not take the sign-in screen with it: Google, X and email stay usable.
 // The full message goes through the flow, so the screen's one status region announces it once.
 class WalletBoundary extends Component<{ onCatch: () => void; onRetry: () => void; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
+  override state = { failed: false };
 
   static getDerivedStateFromError() {
     return { failed: true };
   }
 
-  componentDidCatch() {
+  override componentDidCatch() {
     this.props.onCatch();
   }
 
-  render() {
+  override render() {
     if (!this.state.failed) return this.props.children;
     return (
       <div className="auth__panel auth__panel--row">

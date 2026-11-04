@@ -56,7 +56,7 @@ const SOURCES: readonly (keyof DiscoveryInput)[] = [
 // Pure function: no I/O, no Date, no AI calls. Whitespace-only beats count
 // as unanswered.
 function progressFlags(draft?: DiscoveryInput): boolean[] {
-  return DISCOVERY_CHECKLIST.map((item, index) => {
+  return DISCOVERY_CHECKLIST.map((_item, index) => {
     const raw = draft?.[SOURCES[index]];
     return typeof raw === "string" && raw.trim().length > 0;
   });
