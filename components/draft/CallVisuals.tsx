@@ -87,7 +87,7 @@ export function BrandFrame() {
       }}
     >
       {/* Fixed-size email asset: the optimizer buys nothing at 22x24. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- a fixed 22x24 email brand mark: the optimizer buys nothing at that size */}
       <img src={brand.logo} alt="" style={{ width: 22, height: 24, display: "block", flex: "none" }} />
       <span style={{ ...label, overflowWrap: "anywhere" }}>
         {AGENT} · SI Solutions Architect
