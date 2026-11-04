@@ -40,4 +40,4 @@ The funding will support expansion in the US and Canada, prepare entry into more
 
 ## Why it matters
 
-As agents start doing real finance work, the regulated plumbing underneath matters more, not less, as Seaya Nova partner Vinoth Jayakumar put it[[1]](https://www.getpliant.com/en/press/80-million-series-c). Pliant is one of the first card issuers to make MCP a front door to its platform, which turns "let the agent pay the invoice" from a demo into something a finance team can switch on with controls attached.
+As agents start doing real finance work, the regulated plumbing underneath matters more, not less, as Seaya Nova partner Vinoth Jayakumar put it[[1]](https://www.getpliant.com/en/press/80-million-series-c). By making MCP a front door to a licensed card issuer, Pliant is trying to turn "let the agent pay the invoice" from a demo into something a finance team can switch on with controls attached.
