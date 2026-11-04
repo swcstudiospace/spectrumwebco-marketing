@@ -41,7 +41,7 @@ The hook runner turns any 400 or 401 from our route into a 500 for the visitor, 
 
 | Value | Where | Must match |
 |---|---|---|
-| Code length 6 (`SMS_OTP_LENGTH`) | `lib/auth/sms/otp.ts` | Supabase dashboard, Authentication, Phone, OTP length (live value 6). If the dashboard length changes, change the constant. The hook deliberately checks only that a code is 4 to 10 digits, so a changed dashboard length never breaks sending. |
+| Code length 6 (`SMS_OTP_LENGTH`) | `lib/auth/sms/otp.ts` | Supabase dashboard, Authentication, Phone, OTP length (live value 6). If the dashboard length changes, change the constant in the same release. The hook accepts only codes of exactly this length and refuses any other, so a changed dashboard length breaks sending until the constant matches. |
 | Expiry 300 seconds (`SMS_OTP_EXPIRY_SECONDS`) | `lib/auth/sms/otp.ts` | Dashboard OTP expiry (live 300) and `SMS_CODE_MINUTES * 60` in `lib/sms.ts`, which is the "expires in 5 minutes" in the text. A test pins the pair. |
 | Resend wait 60 seconds (`SMS_RESEND_SECONDS`) | `lib/auth/sms/otp.ts` | The Supabase per-user limit of one code per 60 seconds (the live `sms_max_frequency` is 5, so the panel is the more cautious one). |
 | 5 attempts (`SMS_MAX_ATTEMPTS`) | `lib/auth/sms/otp.ts` | Nothing on the server: it only stops blind guessing in the panel. The real limit is Supabase's per-IP `/verify` limit (30 per 5 minutes). |
