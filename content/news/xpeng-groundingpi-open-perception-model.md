@@ -3,7 +3,7 @@ title: "XPENG-backed GroundingPI is a 4B open model that teaches robots where th
 seo_title: "XPENG GroundingPI: open 4B perception model for robots"
 summary: "Researchers from XPENG, Peking University, the University of Hong Kong and others have released GroundingPI, a 4B-parameter open visual perception model for physical AI. It scored 73.68 across 34 perception benchmarks versus 71.54 for GPT-6 Astra in the team's tests, and as a robot vision backbone it beat rivals with half the demonstration data in simulation."
 date: 2026-11-05T08:45:00+11:00
-category: Robotics
+category: SI
 tags: ["XPENG", "GroundingPI", "Physical AI", "Robotics", "Computer vision", "Open-weight models", "China AI"]
 image:
   src: /news/xpeng-groundingpi-open-perception-model.jpg
