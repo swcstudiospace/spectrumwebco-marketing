@@ -87,7 +87,7 @@ Disposition: accepted as AR-36-02 (orchestrator, 2026-10-13); comment wording co
 | Audit Date | Threats Total | Closed | Open | Run By |
 |------------|---------------|--------|------|--------|
 | 2026-10-13 | 17 | 17 | 0 | gsd-security-auditor (ASVS level 1, block_on high; code at HEAD covering 893fef9, 3a3ffa4, 2a9288d and 666f7b4; 16 mitigate verified in code or docs, 1 accept logged above as AR-36-01; review fixes WR-01, WR-02 and IN-02 from 2a9288d confirmed; one non-blocking advisory, A-1) |
-| 2026-11-04 | 17 | 15 | 2 | re-check at 69d2a54 (GAP-4): T-36-02-01 and T-36-02-03 re-opened because their controls are absent at HEAD; the other 15 unchanged from the 2026-10-13 audit |
+| 2026-11-04 | 17 | 15 | 2 | re-check at 69d2a54 (GAP-4): T-36-02-01 and T-36-02-03 re-opened because their controls are absent at HEAD. Commit e8bb50e (2026-10-15, the Twilio switch) removed the swc-optin ref, the inbound timestamp window, and the shorten_urls and custom_ref sends; the other 15 unchanged from the 2026-10-13 audit |
 
 ---
 
