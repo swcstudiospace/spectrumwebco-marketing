@@ -1,6 +1,6 @@
 ---
 title: "FBI ties record $6.3B Binance hack to North Korea as withdrawals reopen"
-seo_title: "Binance $6.3B hack: FBI blames North Korea, withdrawals resume"
+seo_title: "FBI blames North Korea for $6.3B Binance hack"
 summary: "The FBI has attributed the October 29 Binance hack, about $6.3 billion and the largest crypto theft on record, to North Korea's TraderTraitor group. Binance has reopened withdrawals in phases, says it has covered about 95% of the loss, and has published a zero-knowledge proof of reserves for 10 tokens."
 date: 2026-11-04T15:30:00+11:00
 category: Web3
