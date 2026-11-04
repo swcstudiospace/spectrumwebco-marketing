@@ -1,7 +1,7 @@
 ---
 title: "Anthropic open-sources FlashProve, a zero-knowledge proof that a reply came from the model you were promised"
 seo_title: "Anthropic open-sources FlashProve provable inference"
-summary: "Anthropic's Frontier Red Team has released FlashProve, an open-source zkSNARK prototype that lets a provider prove a reply came from a committed model without revealing its weights. On Llama 4 Maverick it proves about 110 tokens per second on a single H100, with 19 MB proofs that check on a CPU in about 17 seconds, at roughly 70 to 95 times the GPU cost of normal inference."
+summary: "Anthropic's Frontier Red Team has released FlashProve, an open-source zkSNARK prototype that lets a provider prove a reply came from a committed model without revealing its weights. On Llama 4 Maverick a single H100 proves about 110 tokens per second of prefill (the 1,024-token request windows), with 19 MB proofs that check on a CPU in about 17 seconds, at roughly 70 to 95 times the GPU cost of normal inference."
 date: 2026-11-04T12:30:00+11:00
 category: SI
 tags: ["Anthropic", "Cryptography", "Zero-knowledge proofs", "AI safety", "Open source", "Llama 4", "Lean"]
@@ -22,7 +22,7 @@ faq:
   - q: "What is FlashProve?"
     a: "FlashProve is an open-source research prototype from Anthropic for provable inference. A model provider publishes a commitment that binds it to one set of weights, then attaches a zero-knowledge proof to replies showing that the committed model produced exactly those tokens. Anyone with the commitment, prompt and reply can check the proof without seeing the weights."
   - q: "How fast is it?"
-    a: "On Llama 4 Maverick, a 400B-parameter mixture-of-experts model in 4-bit weights, a single H100 proves about 110 tokens per second on a batch of 24 requests of 1,024 tokens. Each proof is about 18.78 MB and takes about 17 seconds to verify on a 24-thread CPU. Anthropic says that is roughly 70 to 95 times the GPU time vLLM needs to process the same prompts."
+    a: "On Llama 4 Maverick, a 400B-parameter mixture-of-experts model in 4-bit weights, a single H100 proves about 110 tokens per second of prefill, measured on a batch of 24 requests that each cover a 1,024-token window. That is prefill-style throughput over finished text, not the speed of generating a reply. Each proof is about 18.78 MB and takes about 17 seconds to verify on a 24-thread CPU. Anthropic says that is roughly 70 to 95 times the GPU time vLLM needs to process the same prompts."
   - q: "Why would anyone need this?"
     a: "Anthropic lists several uses: confirming a router or third-party host really served the model you paid for, letting evaluators check they are testing the deployed model, detecting a compromised inference server, proving a specific model reviewed some code, and giving regulators a way to check that providers serve only approved models or use hardware for inference."
   - q: "Is the code formally verified?"
@@ -32,7 +32,7 @@ faq:
   - q: "Can I use it?"
     a: "The code, Lean proofs and documentation are released under the Apache 2.0 license on GitHub. The Llama 4 Maverick weights are not included; users download them from Hugging Face under Meta's license, and running the full example needs a large GPU machine."
 ---
-Anthropic has released FlashProve, an open-source prototype that lets an AI provider prove a reply came from a specific model without revealing that model's weights. The company says it is substantially faster than prior open systems, proving a 400B-parameter model at around 110 tokens per second on a single H100 GPU[[1]](https://www.anthropic.com/research/provable-inference).
+Anthropic has released FlashProve, an open-source prototype that lets an AI provider prove a reply came from a specific model without revealing that model's weights. The company says it is substantially faster than prior open systems, proving a 400B-parameter model's prefill at around 110 tokens per second on a single H100 GPU[[1]](https://www.anthropic.com/research/provable-inference).
 
 ## The problem it solves
 
@@ -42,7 +42,7 @@ FlashProve does this in two phases. Offline, the provider publishes a short comm
 
 ## The numbers
 
-Anthropic measured FlashProve on Llama 4 Maverick, a 400B-parameter mixture-of-experts model with about 17B parameters active per token, using public 4-bit weights. The one-time commitment takes about 39 minutes and is good for about 16 million requests. Proving a batch of 24 requests of 1,024 tokens takes about 223 seconds, or 110 tokens per second, and each proof is 18.78 MB. Verifying needs no GPU: about 17 seconds on 24 CPU threads, or 21 seconds on one[[1]](https://www.anthropic.com/research/provable-inference).
+Anthropic measured FlashProve on Llama 4 Maverick, a 400B-parameter mixture-of-experts model with about 17B parameters active per token, using public 4-bit weights. The one-time commitment takes about 39 minutes and is good for about 16 million requests. Proving a batch of 24 requests of 1,024 tokens takes about 223 seconds, or 110 tokens per second of prefill, and each proof is 18.78 MB. Proving runs after the fact over finished text in one parallel pass, so this is not a measure of how fast a reply is generated. Verifying needs no GPU: about 17 seconds on 24 CPU threads, or 21 seconds on one[[1]](https://www.anthropic.com/research/provable-inference).
 
 The cost is real. Compared with vLLM serving the same model on eight H100s, proving takes about 72 times longer per GPU, and about 94 times longer at the highest load Anthropic tried[[1]](https://www.anthropic.com/research/provable-inference). That is still a huge leap: the only earlier proof of the same model Anthropic knows of, VerInf, reported 14.3 hours for 1,000 tokens with a 93.6 GB proof that took almost a day to verify[[1]](https://www.anthropic.com/research/provable-inference).
 
