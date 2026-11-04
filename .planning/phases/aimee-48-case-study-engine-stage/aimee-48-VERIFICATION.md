@@ -1,8 +1,8 @@
 ---
 phase: aimee-48-case-study-engine-stage
-verified: 2026-11-03
+verified: 2026-11-04T21:25:37Z
 status: human_needed
-score: 2/5 roadmap success criteria verified at HEAD 488a767 (SC3, SC4); SC1, SC2 and SC5 partial; no code gap shown
+score: 2/5 roadmap success criteria verified at HEAD 69d2a54 (SC3, SC4); SC1, SC2 and SC5 partial; no code gap shown
 covered_files:
   - .planning/phases/aimee-48-case-study-engine-stage/aimee-48-01-PLAN.md
   - .planning/phases/aimee-48-case-study-engine-stage/aimee-48-01-SUMMARY.md
@@ -13,6 +13,7 @@ covered_files:
   - lib/case-study-stage.ts
   - lib/engine/viewport.ts
   - lib/motion/live.ts
+  - lib/motion/spine.ts
   - lib/rigs/casestudy-stage-contract.test.ts
   - lib/rigs/casestudy-stage-geometry.test.ts
   - lib/rigs/casestudy.ts
@@ -23,147 +24,147 @@ covered_files:
   - lib/rigs/news-rigs.test.ts
   - lib/rigs/news-stage-geometry.test.ts
   - lib/rigs/states/casestudy.ts
-covered_digest: "v3:sha256:fcc3bac3ca7456448c1131a2d0c295f4b43a39c380b1b16389a5da71817bd563"
-behavior_unverified: 5
+  - lib/rigs/states/index.ts
+covered_digest: "v3:sha256:75f8e0d7f2f522ade1af092acef4b3b00869e609f8f91f1cc27bde1ba1eb8c24"
+behavior_unverified: 3
 overrides_applied: 0
 re_verification:
   previous_status: human_needed
-  previous_score: 2/5 (CSE-03, CSE-04 verified; CSE-01, CSE-02 partial; CSE-05 unverified)
-  previous_head: 0d65dbb
-  verified_head: 488a767
-  gaps_closed:
-    - "CSE-05 click ping: passes at HEAD in the chain e2e run (case-study-stage.spec.ts:230, 15.6 s, one worker)"
-    - "CSE-01 accent colour: 'each study paints the engine in its own colour' passes at HEAD (spec line 196)"
-    - "Case study boot with its own variant passes for ompos and purple-team at HEAD (spec line 186)"
-    - "lint and keyless build pass at HEAD (chain-preflight.log); previously not re-run"
+  previous_score: 2/5 (SC3, SC4 verified; SC1, SC2, SC5 partial)
+  previous_head: 488a767
+  verified_head: 69d2a54
+  gaps_closed: []
   gaps_remaining:
-    - "Playwright case-study-stage spec: 2 of 6 fail at HEAD (scroll redraw, line 213; reduced-motion still frame, line 243); both fail identically at de54c2a"
-    - "'Larger than the old plinth' (CSE-01): not measured by any test or log"
-    - "DPR cap and off-screen pause (CSE-05): code present, never exercised"
-    - "Standalone tsc --noEmit at HEAD: not run in the cited evidence"
-    - "Dispose is additive (kit.ts loop cancel and swarm dispose), not 'unchanged' as ROADMAP SC5 states"
+    - "Playwright case-study-stage spec: scroll redraw (line 213) and reduced-motion still frame (line 243) timed out at 488a767 and at de54c2a. Not re-run at 69d2a54 (Playwright is outside this verifier's permitted commands)."
+    - "'Larger than the old plinth' (CSE-01, SC1): still not measured by any test or log."
+    - "DPR cap and off-screen pause (SC5): code present and unchanged since baseline, no test exercises them."
+    - "Standalone tsc --noEmit, lint and keyless build at 69d2a54: not run by this verifier."
+    - "Plan/SUMMARY text says casestudy surface = CASESTUDY.deck (0.62); code and news-rigs test pin 0."
+    - "SC5 wording 'behave exactly as before': dispose is additive (kit.ts loop cancel and swarm dispose)."
   regressions: []
-  regression_note: "No regression shown. All 17 HEAD e2e failures also fail at de54c2a; none passes at de54c2a and fails at HEAD. The control spec carries the same two case-study failures, so they predate the 0e67f98 spec rewrite. The cause (host load or product) is not isolated and no pass is inferred from the control."
+  regression_note: "No regression shown. Between 488a767 and 69d2a54 the covered set changed in one file only: lib/engine/viewport.ts, a type-only change (an IntersectionObserver Pick type and removal of an 'as unknown as' cast, runtime identical). The 1338ff1 to 69d2a54 diff of viewport.ts and live.ts touches no DPR, pause, visibility or ping logic."
+human_verification:
+  - test: "Render the case study page at 1440x900 at HEAD 69d2a54 and at baseline 1338ff1, same study, side by side"
+    expected: "The engine's bounding box on screen is visibly larger than the old plinth (CSE-01 'larger than the old plinth')"
+    why_human: "Size on screen is a visual comparison; no test or log measures it"
+  - test: "Run e2e/case-study-stage.spec.ts on a quiet host at 69d2a54, with the de54c2a control on the same host"
+    expected: "Lines 213 (scroll redraw) and 243 (reduced-motion still frame, 'no idle animation') pass. An assertion failure (not a timeout) moves status to gaps_found."
+    why_human: "Both tests timed out in earlier runs; host load is not isolated and the rerun needs a quiet machine"
+  - test: "Click the stage on /case-studies/ompos in a real browser and look at the ping ring"
+    expected: "The ring is visible on the engine's floor at rig.surface 0 (lib/rigs/casestudy.ts sets no surface); it is not hidden under the chassis deck at 0.62"
+    why_human: "Visibility of a WebGL ring is visual; the readout test proves the hit, not the ring position"
+  - test: "Owner decision: ping on the floor or on the deck"
+    expected: "Either keep surface 0 and correct the planning text (Task 3, D-08, SUMMARY 'Built', the 'so the ping rings on the deck' claim), or set createKit surface to CASESTUDY.deck and flip the news-rigs.test.ts:175 assertion. Record the decision."
+    why_human: "Owner decision; code and test currently agree on 0, the plan text says 0.62"
+  - test: "Owner decision: wording of ROADMAP SC5 'behave exactly as before'"
+    expected: "Accept that dispose is additive (lib/rigs/kit.ts:242-245, 270-274), or restate the criterion"
+    why_human: "Owner decision on criterion wording"
+  - test: "Real phone at 390x844 and a 60 fps check on a laptop with the page scrolled and tab switched"
+    expected: "Object lies inside the stage band; frame loop pauses off-screen and when hidden (viewport.ts:89,103,152-154); DPR capped at 2 (viewport.ts:47,97)"
+    why_human: "Device and runtime performance; no test exercises DPR or pause"
+  - test: "Orchestrator gates at 69d2a54: npx tsc --noEmit, npm run lint, npx vitest run (full), npm run test:e2e -- e2e/case-study-stage.spec.ts, keyless npm run build"
+    expected: "All exit 0; the case study spec's 6 tests pass or fail only on assertions, which are then recorded"
+    why_human: "Not run by this verifier (method limits it to the seven targeted vitest files); ROADMAP SC5 names these gates"
+  - test: "MOB-04 zero-defect harness on the final build"
+    expected: "Kept human_needed as assigned. MOB-04 belongs to phase 52, not to any criterion in this phase, and was not evaluated here."
+    why_human: "Device and final-build check, outside phase 48 scope"
 ---
 
 # Phase 48: Case Study Engine Stage Verification Report
 
 **Phase Goal:** The case study stage is a Case Study Engine in the landing engine's family, and its cubes move on every beat instead of sitting in one formation (CSE-01 through CSE-05)
-**Verified:** 2026-11-03 at HEAD `488a767` (detached worktree `/tmp/swc-verify3`)
+**Verified:** 2026-11-04 at committed HEAD `69d2a54` (detached worktree `/tmp/swc-verify-48`)
 **Status:** human_needed
-**Re-verification:** Yes. Supersedes the 2026-11-02 record (HEAD `0d65dbb`). Between `0d65dbb` and `488a767` no covered source, spec or helper path changed (`git diff --stat` over the covered set is empty, including `e2e/case-study-stage.spec.ts`, `e2e/stage.spec.ts`, `lib/motion/spine.ts`, `lib/engine/viewport.ts`, `lib/motion/live.ts`, `lib/engine/parts.ts`). The e2e evidence is a clean-checkout run at `488a767`. The prior record's run included uncommitted `lib/motion/spine.ts` edits, which are not in this worktree and are not part of this evidence.
+**Re-verification:** Yes. Supersedes the 2026-11-03 record (HEAD `488a767`). Every verdict below is re-derived from the code at 69d2a54. The prior record's logs were cited only where labelled "carried forward".
+
+This record covers committed HEAD 69d2a54. The owner's uncommitted working-tree edits (`app/globals.css`, `app/news/news.css`, `lib/motion/reveal.ts`, `lib/motion/spine.ts`) are excluded. The worktree holds committed content only, so the `spine.ts` cited here is the committed file.
 
 ## Verification scope
 
-- The verifier ran no commands beyond read-only git and file reads (`git cat-file`, `git log`, `git diff`, `git show --stat`, `git status`, `ls`, `grep`, `sed`). No npm, npx, node, Playwright, vitest, build, install or server was run. The only files written are this record and the Phase 50 record.
-- Evidence is the four logs below, all produced for commit `488a767`. The e2e logs cite `/tmp/swc-chain/e2e/...` paths from a chain checkout that has since been removed. Its spec line numbers (186, 196, 213, 230, 243) match `e2e/case-study-stage.spec.ts` in this worktree.
-- Not cited: `/tmp/chain-tsc*.log` and `/tmp/chain-test*.log`. The tsc logs predate the chain (02:40 to 02:50, the chain started at 06:35) and report only `node_modules/fast-check` TS2307 errors. `chain-test*.log` is from a different repository (`agent-realm-lanes`).
-- Host condition during the chain is not recorded in the logs. The load figures in the prior record belong to a different run and are not used here.
-- The worktree has an untracked `convex/_generated/` directory (`git status`). This verification did not create or read it, and it is not on any covered path.
+- Worktree: `git worktree add --detach /tmp/swc-verify-48 69d2a54`. `node_modules` linked with `cp -al`, `convex/_generated` copied. `CONVEX_DEPLOY_KEY` unset.
+- Run once: `npx vitest run` on the seven targeted files (contract, geometry, choreography, case-study-engine, kit-dispose, news-rigs, news-stage-geometry). Result: **7 files passed, 202 tests passed, exit 0** (`/tmp/swc-verify-48-vitest.log`). Per-file counts are not in the log.
+- Not run, per the method: lint, `tsc --noEmit`, full vitest suite, Playwright, keyless build. Playwright was not run at all, so no e2e result below is a pass at 69d2a54.
+- Read-only: `grep`, `git diff`, `git cat-file`, file reads, and the `verification.fingerprint` query.
+- Covered-set drift since 488a767: `git diff --stat 488a767 69d2a54` over the covered files shows one file, `lib/engine/viewport.ts`, 2 lines changed, type-only (see regression note).
 
-## Evidence logs
+## Success criteria (ROADMAP Phase 48)
 
-| Log | What it shows | Used for |
-| --- | --- | --- |
-| `/tmp/chain.log` | Timeline. `PREFLIGHT_EXIT=0 head=488a7679...`; `E2E_HEAD_EXIT=1`; `E2E_CONTROL_EXIT=1`; "gated commit 488a767" | Gate exit codes at HEAD |
-| `/tmp/chain-preflight.log` | lint ok; typecheck:convex ok; dry runs ok; `Test Files 204 passed (204)`, `Tests 4139 passed (4139)`; keyless build (`CONVEX_DEPLOY_KEY not set: building Next.js only`), Next's TypeScript step finished, `ok build` | Unit and contract tests (inference from totals); lint; keyless build |
-| `/tmp/chain-e2e-head.log` and `chain-e2e-head.failing.txt` | 41 tests, one worker, `24 passed`, `17 failed` (24.4 m), at `488a767` | CSE-05 click ping pass; WebGL fallback pass; case-study spec 4 of 6; the two failing phase tests and their errors |
-| `/tmp/chain-e2e-control.log` and `chain-e2e-control.failing.txt` | Same three specs at `de54c2a` (pre-wave-2): 40 tests, `20 passed`, `20 failed` (27.8 m) | Regression control |
-
-Inferences from totals: all 4139 tests pass, so the seven phase test files (the contract, geometry, choreography, case-study engine, kit-dispose, news-rigs and news-stage-geometry tests) pass at `488a767`. Per-file counts are not in the cited logs. Lint and the keyless build passed at `488a767` (`chain-preflight.log`). A standalone `tsc --noEmit` is not in the cited logs. Next's TypeScript step inside the keyless build finished without error. That is not the same check, and it is not counted as a pass for `tsc`.
-
-## Regression control (`de54c2a` against `488a767`)
-
-- Comparing the two `.failing.txt` lists as sets: every HEAD failure also fails at `de54c2a`. HEAD-only failures: none. The control fails three further titles that pass at HEAD: `stage.spec.ts` "ping › /news/e2e-lead-story pings on click and survives rapid clicks", "screens › e2e-lead-story at 390x844", and "label sweep e2e-lead-story at 1024x768".
-- The two phase-specific failures have the same shape at both commits. Scroll: `Timeout 20000ms exceeded while waiting on the predicate` (HEAD at `redrawnAt`, line 138, called from line 225; control at line 203). Reduced motion: `Test timeout of 30000ms exceeded` (HEAD inside `page.evaluate` in `saturatedShares`; control at the test level).
-- The control spec at `de54c2a` predates the `0e67f98` spec rewrite and carries the same two failing tests, so the rewrite does not explain them. The control does not separate host load from product behaviour, so the cause remains unisolated. No regression is shown and no pass is inferred from the control.
-
-## Goal Achievement
-
-### Success Criteria (ROADMAP Phase 48)
-
-| # | Success criterion | Status | Evidence |
+| # | Criterion | Status | Evidence at 69d2a54 |
 |---|---|---|---|
-| 1 | Core column, rotors, rising pylons, crown and label bays from the shared landing part builders; larger on screen than the old plinth; in each study's accent | PARTIAL | Built from `lib/engine/parts.ts` (`lib/rigs/casestudy.ts`: chassis, core, `rotor0..2`, `module0..9`, crown, `bay0..3`; accent tint). Contract tests inside the 4139/4139 run. Accent: "each study paints the engine in its own colour" PASSED at HEAD (`chain-e2e-head`, `✓ 3`). Boot with own variant PASSED for ompos and purple-team (`✓ 1`, `✓ 2`). "Larger than the old plinth" is not measured by any test or log: UNVERIFIED |
-| 2 | 27 cubes change formation on every beat along arcs; motif selects choreography; cubes drift while idle; reduced-motion visitor sees a complete still frame | PARTIAL | Formation per beat, arcs, bounds, idle drift: `lib/rigs/choreography.test.ts` and `casestudy-stage-contract.test.ts` inside the 4139/4139 run. Reduced motion on real pages: `stage.spec.ts` "/case-studies renders a still frame without the live layer" PASSED (`✓ 18`) and "/case-studies/ompos" PASSED (`✓ 19`). That test asserts only that the live class is absent and no ping readout appears. The phase's own test "draws one complete still frame and stays still" (`case-study-stage.spec.ts:243`) FAILED at HEAD and at control, so complete-and-stationary is not shown |
-| 3 | `lib/case-study-stage.ts` is the one scene contract; every emitted key resolves to a non-hero state; beats capped | VERIFIED | `lib/case-study-stage.ts:8` (`CASESTUDY_MAX_BEATS = 48`), `:29-30` (`beatIndex`: NaN to 0, clamp to 47), `:33` (`beatScene`), `:38` (`litModules`). Page binds at `app/case-studies/[slug]/page.tsx:54` (`beatScene(flow.length)`), `:15`, `:117`. Contract tests inside the 4139/4139 run (inference from totals) |
-| 4 | Zero text intrusion for non-hero beats at 1280x800, 1366x768, 1440x900, 1920x1080; hero never worse than the blog reference; object inside the stage band at 390x844 | VERIFIED (caveat) | `lib/rigs/casestudy-stage-geometry.test.ts` inside the 4139/4139 run (inference from totals). Caveat: the test re-implements `cameraFor` and the canvas bounds (record Note 5), so it proves the rule on its own copy of the camera chain |
-| 5 | Click ping, WebGL fallback, DPR cap, off-screen pause and dispose behave exactly as before; vitest, Playwright stage spec, tsc, lint and keyless build pass | PARTIAL | See sub-items below. The Playwright stage spec is not green, so this criterion is not met as written |
+| 1 | Core column, rotors, rising pylons, crown and label bays from the shared landing part builders; larger on screen than the old plinth; in each study's accent | PARTIAL | Built from `lib/engine/parts.ts` (`buildChassis`, `buildCore`, `buildRotor`, `buildPiston`, `buildCrown`, `buildCartridge` at parts.ts:179, 200, 224, 257, 281; imported at `lib/rigs/casestudy.ts:5`). Parts `rotor0..2`, `module0..9`, `crown`, `bay0..3` at casestudy.ts:32-72. Accent tint: "tints the machine in each study's accent" PASSED (vitest, 202/202). "Larger than the old plinth": no test or log measures it. UNVERIFIED, see human item 1 |
+| 2 | 27 cubes change formation on every beat along arcs; motif selects choreography; cubes drift while idle; reduced-motion visitor sees a complete still frame | PARTIAL | Preset per beat: "changes preset on every beat from the hero to the last beat" (choreography.test.ts:107) PASSED. Arcs and rest-pose handoff: choreography.test.ts:128, 144 PASSED. Motif order and fallback: choreography.test.ts:84, 89 PASSED; `lib/case-study-engine.test.ts:44` PASSED. Idle drift without scroll: contract test "keeps the cubes alive without scrolling" PASSED. Reduced motion in code: `lib/motion/spine.ts:381` reduce branch returns at :405 before `setupLive` (:561) and the scanner (:208 gates on `!reduce`), so no idle starters run. "Complete still frame, stays still" is the phase's own Playwright test at `e2e/case-study-stage.spec.ts:243`, not run here (last recorded result: timeout, see carried-forward evidence). Not verified in this run |
+| 3 | `lib/case-study-stage.ts` is the one scene contract; every emitted key resolves to a non-hero state; beats capped | VERIFIED | `lib/case-study-stage.ts:8` (`CASESTUDY_MAX_BEATS = 48`), `:29-31` (`beatIndex`: NaN to 0, clamp 0..47, infinity to 47), `:38` (`litModules`). Page binds `beatScene(flow.length)` at `app/case-studies/[slug]/page.tsx:54` and passes `CASESTUDY_SCENES` at :120, :136, :148, :173, :188, :209. Every page `data-scene` is `beatScene` output or a `CASESTUDY_SCENES` value (`components/Spine.tsx:41,75,82,87`). Legacy `problem` and `toc` appear in the page only as React keys and chapter titles (page.tsx:59, 73), not as scenes. States table has `hero`, `s0`..`s47`, `faq`, `sources`, `related`, `download`, `back` (`lib/rigs/states/casestudy.ts:85-137`). "Gives every emitted scene its own state, never the hero fallback" PASSED (contract test :50). `stateFor` falls back to hero only on a missing key (`lib/rigs/states/index.ts:79`) |
+| 4 | Zero text intrusion for non-hero beats at 1280x800, 1366x768, 1440x900, 1920x1080; hero never worse than the blog reference; 1024x768 at or under the book; object inside the stage band at 390x844 | VERIFIED (caveat) | `lib/rigs/casestudy-stage-geometry.test.ts:201` (desktop, non-hero intrusion), `:214` (hero vs book), `:223` (1024x768), `:249` (390x844 footprint). All PASSED in the 202/202 run. Caveat: the test re-implements `cameraFor` and the canvas bounds (geometry test:75-76 "Mirrors lib/motion/spine.ts + lib/engine/viewport.ts"). It proves the rule on its own copy of the camera chain, so drift in spine.ts or viewport.ts would not fail it |
+| 5 | Click ping, WebGL fallback, DPR cap, off-screen pause and dispose behave exactly as before; vitest, Playwright stage spec, tsc, lint and keyless build pass | PARTIAL | See sub-items. Not met as written: Playwright not run here, tsc/lint/build not run here, dispose is additive |
 
-Score: 2 of 5 verified (SC3, SC4). SC1, SC2 and SC5 partial. Not passed.
+Score: 2 of 5 verified (SC3, SC4). SC1, SC2, SC5 partial. Not passed.
 
-SC5 sub-items:
+### SC5 sub-items
 
-- **Click ping: PASSED at HEAD.** `case-study-stage.spec.ts:230` "clicking the stage pings the engine and the readout reports the hit", `✓ 5`, 15.6 s. The spec asserts the readout matches `/ping · x .* units ok/i`. The prior record's timeout at `waitForOrbit` (line 232) did not recur in this run.
-- **WebGL fallback: PASSED** for `/case-studies` (`stage.spec.ts`, `✓ 21`) and `/case-studies/ompos` (`✓ 22`). The news page fallback also passed (`✓ 20`).
-- **DPR cap: code only, not exercised.** `lib/engine/viewport.ts:47` and `:97` (`Math.min(window.devicePixelRatio || 1, 2)`). No test or log exercises it. UNVERIFIED at runtime.
-- **Off-screen pause: code only, not exercised.** `lib/engine/viewport.ts:89`, `:103` (`!inView || document.hidden` gate), `:108-116` (`IntersectionObserver`, `visibilitychange`). UNVERIFIED at runtime.
-- **Dispose: additive, not "unchanged".** `lib/rigs/kit.ts:242-245` (`loop`), `:270-274` (`loops.forEach(cancel)`, `swarm?.dispose()`). `kit-dispose.test.ts` is inside the 4139/4139 run (inference). The wording "behave exactly as before" does not match an additive change.
-- **Playwright stage spec: not green.** `case-study-stage.spec.ts`: 4 of 6 passed at HEAD (`✓ 1`, `✓ 2`, `✓ 3`, `✓ 5`); 2 failed (`✘ 4` scroll, `✘ 6` reduced motion). `stage.spec.ts` case-study rows pass (see above). The fifteen other HEAD failures are outside this phase's spec; see Notes 6.
-- **Lint: ok; keyless build: ok** (`chain-preflight.log`).
-- **tsc: not verified standalone.** No `tsc --noEmit` at `488a767` in the cited logs.
+- **Click ping:** `lib/motion/live.ts` is unchanged since 1338ff1 (`git diff --stat`, empty). Ping floor at `live.ts:138` (`-rig.surface`), rings at :199 and :214. Rig surface is 0 (see Finding 1). Behavioural test `case-study-stage.spec.ts:230` NOT RUN at 69d2a54; carried-forward result below.
+- **WebGL fallback:** `lib/motion/spine.ts:176, 395, 592` add `is-fallback` on the failure paths. Code unchanged in this phase's range. Behavioural tests in `e2e/stage.spec.ts` NOT RUN here.
+- **DPR cap:** `lib/engine/viewport.ts:47` and `:97` (`Math.min(window.devicePixelRatio || 1, 2)`). No unit test references `devicePixelRatio`, so it is code-verified only. UNVERIFIED at runtime.
+- **Off-screen pause:** `lib/engine/viewport.ts:82, 89, 103, 108-111, 125, 152-154` (`inView` from IntersectionObserver, `document.hidden` gate, `visible()`). Spine render loop pauses on `onLeave` (`spine.ts:556-558`). No unit test references `IntersectionObserver` or `document.hidden`. UNVERIFIED at runtime.
+- **Dispose:** additive. `lib/rigs/kit.ts:242-245` (`loop` records handles), `:270-274` (`loops.forEach(cancel)`, `swarm?.dispose()`). `kit-dispose.test.ts` 3/3 PASSED. The SC5 wording "exactly as before" does not describe an additive change (Finding 3).
+- **Playwright stage spec:** not run at 69d2a54. Carried-forward result below.
+- **tsc, lint, keyless build:** not run here.
 
-### Required Artifacts
+### Required artifacts
 
 | Artifact | Status | Details |
 |---|---|---|
-| `lib/case-study-stage.ts` | VERIFIED | Pure contract; anchors checked at HEAD; contract tests inside the 4139/4139 run |
-| `lib/rigs/casestudy.ts` | VERIFIED (build and accent) | Built from parts. `createKit({ floor: 4.2, unitIdle: CASESTUDY_IDLE })` at `:22` passes no `surface`, so surface is 0 (Note 2). Accent render PASSED |
-| `lib/rigs/states/casestudy.ts` | VERIFIED (inference) | Imports `bayLabels`, `beatScene`, `CASESTUDY_SCENES` and `litModules` from the contract; tests inside the 4139/4139 run |
-| `lib/rigs/choreography.ts` | VERIFIED (inference) | `choreographyFor` called from `lib/rigs/casestudy.ts:76`; choreography tests inside the 4139/4139 run |
-| `lib/rigs/kit.ts` | VERIFIED, additive change | `loop` at `:242`; `dispose()` at `:270-274`; `kit-dispose.test.ts` inside the 4139/4139 run |
-| `lib/engine/viewport.ts` | PRESENT, not exercised | DPR cap `:47`, `:97`; pause `:89-124`. No run |
-| Seven phase test files | PASSED (inference from totals) | Inside the 4139/4139 run at `488a767`; per-file counts not in the cited logs |
-| `e2e/case-study-stage.spec.ts` | PARTIAL | 4 of 6 pass at HEAD; scroll and reduced-motion fail |
-| `e2e/stage.spec.ts` (case-study rows) | PASSED for boot, reduced motion, WebGL fallback | `✓ 13`, `✓ 14`, `✓ 18`, `✓ 19`, `✓ 21`, `✓ 22` |
+| `lib/case-study-stage.ts` | VERIFIED | Pure, no three import; exports `CASESTUDY_MAX_BEATS`, `CASESTUDY_SCENES`, `CASESTUDY_MODULES`, `CASESTUDY_BAYS`, `beatIndex`, `beatScene`, `litModules`, `bayKey`, `bayLabels` |
+| `lib/rigs/casestudy.ts` | VERIFIED (build, accent); surface not set | `createKit({ floor: 4.2, unitIdle: CASESTUDY_IDLE })` at :22 passes no `surface` (Finding 1). Idle starters wrapped in `k.loop` at :86-89 |
+| `lib/rigs/states/casestudy.ts` | VERIFIED | `casestudyStates` keys match the contract (see Truth 3) |
+| `lib/rigs/choreography.ts` | VERIFIED | Ten presets plus rest pose, five motif sequences of 7 distinct presets (:117-121), `choreographyFor` :155, `transit` :168, `beatMove` :197, `fixedMove` :201; `choreographyFor` used at casestudy.ts:76 |
+| `lib/rigs/kit.ts` | VERIFIED, additive | `loop` :242, `dispose` :270-274 |
+| `lib/engine/viewport.ts` | PRESENT, not exercised | DPR `:47, :97`; pause `:82-154`. Changed only in types since 488a767 |
+| `lib/rigs/meta.ts` readout | VERIFIED | `casestudy` entry at :41: "Case Study Engine", `27 units`, `3 rotor rings`, `10 rising pylons`, `4 label bays` |
+| Seven phase test files | PASSED | 7 files, 202 tests, exit 0 |
+| `e2e/case-study-stage.spec.ts` | NOT RUN at 69d2a54 | Six tests at :186 (x2), :196, :213, :230, :243. Carried-forward result below |
 
-### Key Link Verification
+### Key links
 
-| From | To | Via | Status | Details |
-|---|---|---|---|---|
-| `app/case-studies/[slug]/page.tsx` | `lib/case-study-stage.ts` | `beatScene`, `CASESTUDY_SCENES`, `bayLabels` | WIRED | `:15`, `:54`, `:117`, `:120`, `:136`; unchanged since `0d65dbb` |
-| `lib/rigs/casestudy.ts` | `lib/rigs/choreography.ts` | `choreographyFor`, `beatMove`, `fixedMove` | WIRED | `:6`, `:76` |
-| `lib/rigs/states/casestudy.ts` | `lib/case-study-stage.ts` | `bayLabels`, `beatScene`, `litModules`, `CASESTUDY_MAX_BEATS` | WIRED | `:1` (import list) |
-| `lib/rigs/kit.ts` `loop` | rig `dispose()` | `loops.forEach(cancel)` | WIRED | `:270-274`; `kit-dispose.test.ts` inside the 4139/4139 run |
-| `lib/motion/live.ts` click ping | case study rig | floor plane at `rig.surface` (`:138`); rings at `:199` and `:214` | WIRED, exercised | Surface is 0 for casestudy, so the ping lands on the floor. The click test passes with this wiring |
+| From | To | Via | Status |
+|---|---|---|---|
+| `app/case-studies/[slug]/page.tsx` | `lib/case-study-stage.ts` | `beatScene`, `CASESTUDY_SCENES`, `bayLabels` (:15, :54, :117, :120) | WIRED |
+| `lib/rigs/casestudy.ts` | `lib/case-study-engine.ts` | `variant` from `caseStudyVariant` (accent, motif, labels) | WIRED (via `RigVariant` argument) |
+| `lib/rigs/casestudy.ts` | `lib/rigs/choreography.ts` | `choreographyFor`, `beatMove`, `fixedMove` (:6, :76, :81-89) | WIRED |
+| `lib/rigs/states/casestudy.ts` | `lib/case-study-stage.ts` | `bayLabels`, `beatScene`, `litModules`, `CASESTUDY_SCENES` (:1) | WIRED |
+| `lib/motion/spine.ts` | `lib/rigs/states/index.ts` | `stateFor(rigName, el.dataset.scene)` (spine.ts:195) to `casestudyStates` (index.ts:73) | WIRED |
+| `lib/rigs/kit.ts` `loop` | rig `dispose()` | `loops.forEach(cancel)` (kit.ts:272) | WIRED; kit-dispose tests PASSED |
+| `lib/rigs/casestudy-stage-geometry.test.ts` | `spine.ts` and `viewport.ts` camera chain | mirrored copy (:75-76) | MIRRORED, not imported (Caveat, SC4) |
 
-### Requirements Coverage
+## Findings (not code gaps)
 
-| Req | Verdict | Evidence |
-|---|---|---|
-| CSE-01 | PARTIAL | Build and accent verified; accent render PASSED. "Larger than the old plinth" unmeasured |
-| CSE-02 | PARTIAL | Choreography and drift by inference from totals. Reduced-motion still frame passes on real pages (`stage.spec.ts`) but not in the phase's own assertion (`case-study-stage.spec.ts:243`, FAILED). Scroll redraw FAILED (`:213`) |
-| CSE-03 | VERIFIED | Truth 3 |
-| CSE-04 | VERIFIED | Truth 4 (inference from totals; re-implemented camera chain, Note 5) |
-| CSE-05 | PARTIAL | Click ping PASSED and WebGL fallback PASSED. Dispose is additive. DPR cap and off-screen pause not exercised. Playwright stage spec not green. Standalone tsc not run. Lint and keyless build PASSED |
+1. **Surface drift (owner decision).** Plan `aimee-48-01` Task 3, D-08 and the SUMMARY "Built" section say `surface = CASESTUDY.deck` (0.62) so the ping rings on the deck. At 69d2a54 `lib/rigs/casestudy.ts:22` passes no `surface`, so `rig.surface` is 0 (`kit.ts:257`). `lib/rigs/news-rigs.test.ts:170-175` pins 0 for every rig except `wire` and `paper`. Code and test agree; the planning text does not. Owner decides: keep 0 and correct the text, or set `CASESTUDY.deck` and flip the assertion. Visual check in human item 3.
+2. **Carried-forward e2e failures, not re-run.** At 488a767 (`/tmp/chain-e2e-head.failing.txt`), `case-study-stage.spec.ts:213` and `:243` failed. Both are timeouts, not assertion failures: `:213` ends in a 20 s `.poll` (`redrawnAt`, :128-138); `:243` fails in `saturatedShares` at a 30 s test budget (:57), so its stillness assertion (`expect(hash(...)).toBe(still)`) was never reached. The same two tests fail at the control `de54c2a`, so host load is not ruled out. A quiet-host run is needed. If an assertion fails there, status becomes gaps_found.
+3. **SC5 wording.** "Behave exactly as before" does not match the additive dispose change. Owner accepts the wording or restates it.
+4. **Mirrored camera chain.** The geometry test proves the clearance rule on its own copy of `cameraFor` (geometry test :75-76). It is a guard for the copy, not for `spine.ts`/`viewport.ts`. Recommend, as a follow-up and not in this record's scope, importing the real chain.
+5. **Untested runtime guards.** DPR cap (`viewport.ts:47, 97`) and off-screen pause (`viewport.ts:82-154`) have no unit test. Code-verified only.
+6. **Out-of-phase change in `lib/motion/spine.ts`.** Between 1338ff1 and 69d2a54 the file gained a `SCRUB_IDLE` constant (phase 52's scrub dimming, spine.ts:22-23, :546-547) and a `holdPoints` extraction (spine.ts:124-136, :500-505) that replaces inline hold-point code. Neither is in phase 48's stated change list. The extraction sits on the casestudy hold path. The seven test files do not call `holdPoints` directly. Not a phase 48 gap; noted for the owner.
+7. **`problem`/`toc` (D-07) holds.** The only occurrences are React keys and chapter titles in `page.tsx`. Emitted `data-scene` values are all `beatScene` output or `CASESTUDY_SCENES` values.
 
-### Owner and Operator Items
+## Carried-forward evidence (NOT a result at 69d2a54)
 
-1. **Quiet-host rerun of the two failing phase tests** at `488a767`: `case-study-stage.spec.ts:213` (scroll redraw) and `:243` (reduced-motion still frame). Pair it with a rerun of the `de54c2a` control on the same host, so host load and the rewritten waits can be separated. If either test fails on an assertion (not a timeout) on a quiet host, the status moves to `gaps_found`.
-2. **Measure "larger than the old plinth"** (CSE-01 and ROADMAP SC1). No test or render compares the two sizes.
-3. **Standalone `tsc --noEmit` at `488a767`.** ROADMAP SC5 lists tsc. Not in the cited logs.
-4. **DPR cap and off-screen pause** (SC5). Either exercise them in a run or accept them as code-verified.
-5. **Planning text drift.** PLAN `aimee-48-01` Task 3 and SUMMARY "Built" say `surface = CASESTUDY.deck` (0.62) so the ping rings on the deck. HEAD passes no `surface` (`lib/rigs/casestudy.ts:22`), so surface is 0. The click test passes at surface 0. `lib/rigs/news-rigs.test.ts:170-175` asserts 0. The owner should confirm the decision recorded in REQUIREMENTS NST-05 and update the planning text. Not edited here.
-6. **SC5 wording.** "Behave exactly as before" does not match the additive dispose change (`kit.ts:270-274`). The owner should accept the wording or restate it.
-7. **Weaker reduced-motion check in `stage.spec.ts`.** Its reduced-motion test (`:93-108`) asserts the absence of the live class and of a ping readout. It does not assert a complete, unchanging frame. Only `case-study-stage.spec.ts:243` does, and it fails.
+From `/tmp/chain-e2e-head.log` (HEAD 488a767, 41 tests, 24 passed, 17 failed) and `/tmp/chain-e2e-control.log` (de54c2a). The covered set changed since then only by the type-only change to `viewport.ts`, so these are inference, not a run at 69d2a54:
 
-### Gaps Summary
+- `case-study-stage.spec.ts:186` boot with own variant: ompos PASSED (15.2 s), purple-team PASSED (26.3 s)
+- `:196` each study paints its own colour: PASSED (1.0 m)
+- `:213` scroll redraw: FAILED (timeout, 53.1 s)
+- `:230` click ping: PASSED (15.6 s)
+- `:243` reduced-motion still frame: FAILED (timeout, 31.0 s)
+- `stage.spec.ts` case-study rows (`:144`, `:151`, and the reduced-motion and WebGL fallback rows): PASSED at 488a767
+- Other HEAD failures (`stage.spec.ts` news and e2e-lead-story screens, label sweep, scramble sinks; `motion-recovery.spec.ts`): fail at de54c2a too; outside phase 48's criteria; not assessed
 
-No code gap is shown at HEAD. The two failing phase-specific tests fail on timeouts (a 20 s redraw predicate and a 30 s test budget). Both fail the same way at `de54c2a`. No assertion failure in the cited logs points at product code.
+## Notes
 
-The status is `human_needed` because the open criteria need a quiet-host rerun or a measurement that the cited evidence cannot give: the scroll and reduced-motion tests, the size comparison, DPR and off-screen behaviour, and a standalone tsc. What would change the status: a quiet-host assertion failure in either of the two tests moves it to `gaps_found`. Quiet-host passes of both tests, plus the size, DPR, off-screen and tsc evidence, would allow `passed`.
-
-## Notes (not gaps)
-
-1. **Click ping (CSE-05) is now evidenced.** The `case-study-stage.spec.ts:230` test passed at HEAD. The prior record's Note 1 timeout claim is superseded for this run.
-2. **Surface drift.** See owner item 5. Click ping works at surface 0, so the drift does not block the criterion. It does mean the planning text describes a surface value the code does not set.
-3. **Dispose.** `kit.ts` gained `loops.forEach(cancel)` and `swarm?.dispose()` from review fixes CR-03 and CR-04 (`aimee-48-REVIEW.md`). Nothing was removed. `kit-dispose.test.ts` is inside the 4139/4139 run.
-4. **Geometry mirror.** `casestudy-stage-geometry.test.ts` re-implements `cameraFor` and the canvas bounds. It matches current `spine.ts` and the CSS. Drift in those files would not fail the test by itself.
-5. **Digest computed.** `covered_digest` is the output of `query verification.fingerprint` over the 17 implementation files at HEAD 488a767 (the tool adds the PLAN and SUMMARY). Those files are unmodified in the working tree, so the digest is the HEAD digest.
-6. **Non-phase e2e failures at HEAD.** Fifteen further HEAD failures are outside the phase 48 criteria: thirteen in `stage.spec.ts` (`screens`, `label sweep`, `scramble sinks` rows for news and e2e-lead-story) and two in `motion-recovery.spec.ts`. All fifteen also fail at `de54c2a`. They are noted, not assessed.
-7. **Security record.** No `aimee-48-SECURITY.md` exists in this phase directory. Not created.
+1. The `behavior_unverified` count is 3: truths 1 (size on screen not measured), 2 (reduced-motion still frame has no vitest test; e2e only, not run) and 5 (DPR cap and off-screen pause have no test; click ping and WebGL fallback are e2e only, not run). The 488a767 record counted 5 under a different basis.
+2. Per-test status for the seven files is inferred from the file-level result: all seven passed, so every test in them passed. Per-test output was not captured in the log.
+3. Security: no `aimee-48-SECURITY.md` in this phase directory. Not created.
+4. No file was written inside `/root/src/repos/spectrumwebco-marketing`. The worktree was created with `git worktree add`, which adds worktree metadata under the owner repo's `.git`; it is removed in cleanup.
 
 ---
 
-_Verified: 2026-11-03_
-_Verifier: gsd-verifier (read-only re-verification at HEAD 488a767)_
+_Verified: 2026-11-04 at HEAD 69d2a54_
+_Verifier: gsd-verifier (read-only re-derivation at committed HEAD 69d2a54)_

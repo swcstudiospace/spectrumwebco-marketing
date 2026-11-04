@@ -1,8 +1,8 @@
 ---
 phase: aimee-54-google-x-mobile-signin
-verified: 2026-11-03T09:44:00Z
+verified: 2026-11-04T21:56:28Z
 status: human_needed
-score: 7/7 truths evidenced at HEAD e958d1c in code and suite totals; AOA-06 Playwright and SC5 e2e part not verified (no cited log); 0 code gaps
+score: "7/7 truths verified by code and automated runs at 6eaa6b3 (targeted vitest 164/164; orchestrator Playwright auth-oauth 58/58); 0 code gaps; device, live-provider and owner-dashboard items open"
 covered_files:
   - ".planning/phases/aimee-54-google-x-mobile-signin/aimee-54-01-PLAN.md"
   - ".planning/phases/aimee-54-google-x-mobile-signin/aimee-54-01-SUMMARY.md"
@@ -11,10 +11,12 @@ covered_files:
   - "app/auth/start/[provider]/route.test.ts"
   - "app/auth/start/[provider]/route.ts"
   - "components/auth/AuthKeys.tsx"
+  - "components/auth/SignIn.tsx"
   - "components/auth/oauth/InAppBrowserNotice.tsx"
   - "components/auth/oauth/oauth.css"
   - "docs/auth/oauth.md"
   - "e2e/auth-oauth.spec.ts"
+  - "lib/auth/core/use-auth-flow.ts"
   - "lib/auth/oauth/codes.ts"
   - "lib/auth/oauth/errors.test.ts"
   - "lib/auth/oauth/errors.ts"
@@ -28,122 +30,160 @@ covered_files:
   - "lib/supabase/server.test.ts"
   - "lib/supabase/server.ts"
   - "proxy.ts"
-covered_digest: "v3:sha256:8d42347d6897de458acc74887742e6ce72585de4166077a87c2f354e95bc83f6"
-behavior_unverified: 2
+covered_digest: "v3:sha256:4aafd2a17b27bfb6344773dd5131bc0aba02f3e144bf8106f2ca153824dc6ec3"
+behavior_unverified: 6
 overrides_applied: 0
 re_verification:
   previous_status: human_needed
-  previous_score: 7/7 (AOA-01 to AOA-06)
-  previous_head: ebcf534 (record basis; e2e run logs under /tmp/swc-auth are not cited here)
-  verified_head: e958d1c
-  gaps_closed: []
+  previous_score: "3/7 code-verified with Playwright not run; 1/7 partial; 0 code gaps (basis 69d2a54)"
+  previous_head: 69d2a54
+  verified_head: 6eaa6b3
+  gaps_closed:
+    - "AOA-06 Playwright portion: e2e/auth-oauth.spec.ts run at 6eaa6b3, 58 passed (orchestrator log /tmp/e2e-6ea-auth-oauth.log). Covers truths 1, 2, 3, 4, 5 and the 390x844 and desktop redirect chains."
+    - "Truth 4 notice copy confirmation: now routed through AuthStatus (the one live region) and asserted by the e2e spec; no toast."
+    - "Truths 2, 4 and 5 moved from code-only to code plus automated run."
   gaps_remaining:
-    - "AOA-06 Playwright at 390x844 and the SC5 e2e part: no cited log covers auth-oauth.spec.ts at e958d1c. The spec changed after the prior basis (commits 554d52a and 4602262, after 515c622)."
-    - "Final-tree gate at e958d1c is not green (one timeout in lib/markdown-twin.test.ts, not a covered file). The rerun is not complete."
-    - "Owner dashboard and device items (Human Verification Required) are unchanged."
+    - "Device and provider checks (Human Verification Required) are unchanged and open. They are owner actions, not code gaps."
+    - "Full unit suite, tsc and lint were not run in this pass (method). The orchestrator gate runs them once."
   regressions: []
-  regression_note: "No regression shown. Covered production changes since the prior basis are lib/members.ts (identityLabel reads the first non-empty handle, same branch order), lib/supabase/server.ts (logs the error name only on a refused cookie write) and lib/supabase/server.test.ts (one new test pinning that log)."
+  regression_note: "Covered-file changes 69d2a54..6eaa6b3: components/auth/AuthKeys.tsx (new onConfirm prop, passed into the notice), components/auth/oauth/InAppBrowserNotice.tsx (copy result via onConfirm instead of a swc:toast event), components/auth/SignIn.tsx (passes flow.settle as onConfirm), lib/auth/core/use-auth-flow.ts (settle tone type widened to AuthStatusValue[\"tone\"]). SignIn.tsx and use-auth-flow.ts are shared core but were not in the prior digest; they are now in covered_files because the notice path runs through them. Targeted vitest at 6eaa6b3: 10 files, 164 tests, exit 0. Playwright auth-oauth: 58 passed. No regression found."
+human_verification:
+  - test: "Old Android and old iPhone, logged in to Gmail with the Gmail app installed: tap Google with and without the 2-step Google prompt, and finish approval in the Gmail app."
+    expected: "No email is sent by the site. The visitor lands signed in, or on /login with a message and a ref. The Gmail symptom is gone or reproduced."
+    why_human: "Needs a real phone, a real Google account and the Gmail app. The root cause is not proven by code."
+  - test: "Open the login link from inside Gmail (Android Custom Tab, iOS embedded view) and tap Google."
+    expected: "The visitor reaches Google and returns signed in, or ends on /login with a message."
+    why_human: "Gmail's own browser surface cannot be detected or reproduced from code."
+  - test: "X logged out of x.com in the phone browser, tap X, then log in at x.com and retry from the hint. On Android with the X app installed, check whether the app captures the authorize link."
+    expected: "Logged-out case shows X's 404 and the hint. Logged-in retry completes. App capture is recorded as observed or not observed."
+    why_human: "X's mobile behaviour is external to this code and needs a real device and a real X account."
+  - test: "Instagram (iOS) and Facebook (Android) in-app browsers on real phones."
+    expected: "The notice replaces the Google and X keys. Copy link works and its confirmation appears in the status line. Open in Chrome works on Android. Email, text and wallet keys stay usable. Show the keys anyway restores the keys."
+    why_human: "Real WebViews differ from the emulated user agents used in Playwright."
+  - test: "An X account with no confirmed email signs in against the live project."
+    expected: "The account signs in and /account shows its @handle."
+    why_human: "Needs the live X provider and a real X account. external_x_email_optional was read as true on 2026-10-28 (prior record); GoTrue no-link behaviour is from source reading only."
+  - test: "JavaScript off, or a very old browser: tap Google and X."
+    expected: "The anchors reach the provider. The script parse floor is Safari 16.4 / Chrome 94 (prior record)."
+    why_human: "Needs a real old device or a configured browser profile. The headless JS-off test covers the markup, not an old engine."
+  - test: "Real bfcache Back from a provider page on a phone."
+    expected: "The keys are not stuck busy, and the return hint shows once."
+    why_human: "Headless Chromium disables bfcache, so the automated test dispatches a synthetic pageshow with persisted true."
+  - test: "Owner dashboards, read only: Supabase Site URL, Redirect URLs per environment, Google and X providers enabled with Skip nonce check off, X Allow users without an email on, the project email limit; Google Cloud redirect URI and consent screen In production; X Developer Portal OAuth 2.0 Web App, callback, Request email from users, usage credits; Vercel NEXT_PUBLIC_SITE_URL equal to the production host and unset on previews."
+    expected: "Each setting matches docs/auth/oauth.md. Results are recorded by the owner."
+    why_human: "Hosted settings are owner actions. This record does not contact any provider or dashboard."
 ---
 
 # Phase 54: Google and X Mobile Sign-in Verification Report
 
 **Phase Goal:** Google and X sign-in work on a phone, including an old one: a server-started, same-tab PKCE redirect that needs no client JavaScript and never touches email, a callback that explains every failure, an in-app browser notice, recovery copy for app switching and the X login caveat, and an email-less X account that signs in and is labelled by its username (plan objective, AOA-01..AOA-06).
-**Verified:** 2026-11-03T09:44:00Z at HEAD `e958d1c` (detached worktree `/tmp/swc-verify5`, clean at start)
-**Status:** human_needed
-**Re-verification:** Yes. The prior record (2026-10-31) went stale because covered files changed after its basis: `lib/members.ts`, `lib/supabase/server.ts`, `lib/supabase/server.test.ts` and `e2e/auth-oauth.spec.ts`. Every cited line below was re-read at `e958d1c`, not carried forward.
 
-**Scope of what the code proves.** The Gmail symptom ("opens Gmail, we send emails") is NOT reproduced and NOT proven. The code can only show that nothing on the Google or X path sends email or opens a mail client. X's mobile behaviour is external to this code. Whether either symptom is gone is decided on a real phone (Human Verification).
+**Verified:** 2026-11-04T21:56:28Z at committed HEAD `6eaa6b3` (detached worktree `/tmp/swc-verify-54-r2`, created from `6eaa6b3`; clean except for the dependency links and `convex/_generated` copied in).
+
+**Status:** human_needed
+
+**Re-verification:** Yes. The prior record (basis `69d2a54`) is stale for `6eaa6b3`. Every cited line was re-read at `6eaa6b3`. No verdict is carried forward.
+
+**Scope of this record.** It covers committed HEAD `6eaa6b3` only. The owner's uncommitted working-tree edits (`app/globals.css`, `app/news/news.css`, `lib/motion/reveal.ts`, `lib/motion/spine.ts`) are excluded. Nothing was written to the owner repository. No provider, dashboard, phone or hosted system was contacted. No SMS or email was sent.
+
+**What the code and runs can and cannot prove.** The Gmail symptom ("opens Gmail, we send emails") is NOT reproduced and NOT proven. The code shows only that nothing on the Google or X path sends email or opens a mail client. X's mobile behaviour is external to this code. Whether either symptom is gone is decided on a real phone (Human Verification).
 
 ## Verification scope
 
-- HEAD `e958d1c`. The worktree was clean (`git status --short` empty) before and after the reads.
-- Read-only commands used: `git rev-parse`, `git status --short`, `git ls-files --error-unmatch`, `git diff --name-only|--stat|--name-status`, `git show <rev>:<path>`, `git log`, `grep`, `sed`, `awk`, and `node /root/.agents/gsd-core/bin/gsd-tools.cjs query verification.fingerprint` (read-only) run from `/tmp/swc-verify5`.
-- Not run: npm, npx, node test or build runs, vitest, Playwright, `next build`, tsc, eslint, installs, servers.
-- Runtime identity (`git diff --name-only 488a767 e958d1c`), output verbatim: `.planning/phases/aimee-48-case-study-engine-stage/aimee-48-VERIFICATION.md`, `.planning/phases/aimee-50-seo-aeo-news-blog-case-studies/aimee-50-VERIFICATION.md`, `vitest.config.mts`. The application runtime at `e958d1c` is identical to `488a767`, so the `488a767` suite and build totals apply to this phase's covered code. They do not cover `vitest.config.mts`, which changed.
-- Covered-file changes since the prior basis (`git diff --name-only 4e1f2e0 e958d1c` restricted to the covered set): `e2e/auth-oauth.spec.ts`, `lib/members.ts`, `lib/supabase/server.ts`, `lib/supabase/server.test.ts`. The digest covers 22 implementation files plus the phase's PLAN and SUMMARY (24 entries).
-- Shared modules imported by covered files that changed since 4e1f2e0, outside the covered set and therefore outside this digest: `lib/supabase/config.ts` (values are now `.trim()`ed; used by `app/auth/start/[provider]/route.ts:8` and `lib/auth/core/methods.ts:1`). Not a gap; noted so the digest is read correctly.
+- HEAD `6eaa6b3`, subject `docs(auth): add maintenance evidence to the wallet dependency table`. Worktree clean before the reads (only the copied `convex/_generated` is untracked).
+- Phase-54 commit range `69d2a54..6eaa6b3` (`git diff --stat`) touches these phase-54 files: `components/auth/AuthKeys.tsx`, `components/auth/oauth/InAppBrowserNotice.tsx`, `components/auth/SignIn.tsx`, `lib/auth/core/use-auth-flow.ts`, `e2e/auth-oauth.spec.ts`, `docs/auth/wallets.md` (not a phase-54 file). Commit `8c14c5d` is the notice change. `components/auth/oauth/oauth.css`, `lib/auth/oauth/*` (except the test already covered), `app/auth/*`, `lib/members.ts`, `proxy.ts`, `lib/supabase/server.ts` and `docs/auth/oauth.md` are unchanged in this range.
+- Commands run in this pass:
+  - Read-only: `git rev-parse`, `git status`, `git diff --stat` and `git diff` over the range, `cat -n`, `grep`, `node /root/.agents/gsd-core/bin/gsd-tools.cjs query verification.fingerprint`.
+  - Test (once): `npx vitest run lib/auth/oauth app/auth lib/supabase/server.test.ts lib/members-identity.test.ts lib/auth/core/errors.test.ts --testTimeout=120000`, env from `/tmp/gates/env.sh`, `CONVEX_DEPLOY_KEY` unset. Exit 0. Log: `/tmp/swc-verify-out2/54/vitest-targeted.log`.
+  - Orchestrator Playwright (already run, cited, not re-run): `e2e/auth-oauth.spec.ts`, 58 passed, log `/tmp/e2e-6ea-auth-oauth.log`. The log was produced in `/tmp/swc-e2e-6ea`, a worktree at `6eaa6b3`. Checked this pass: `e2e/auth-oauth.spec.ts`, `components/auth/AuthKeys.tsx`, `components/auth/oauth/InAppBrowserNotice.tsx`, `components/auth/SignIn.tsx` and `lib/auth/core/use-auth-flow.ts` are byte-identical between that worktree and this one. The only untracked path there is `convex/_generated/`, which was copied in.
+- Not run, by method: lint, `tsc`, the full unit suite, `next build`, and Playwright (the orchestrator's run is cited instead). No live or paid provider was called.
 
 ## Evidence logs (cited lines)
 
 | Log | Lines cited | What it shows |
 |-----|-------------|---------------|
-| `/tmp/chain-preflight.log` | 27 `Test Files 204 passed (204)`; 28 `Tests 4139 passed (4139)`; 228 `ok build`; 229 `gated commit 488a767` | Gated preflight at `488a767`. Runtime identical to `e958d1c`. Totals only; passing files not listed. |
-| `/tmp/chain.log` | line 5 `PREFLIGHT_EXIT=0 head=488a767…` | Preflight exit 0 at `488a767`. |
-| `/tmp/final-preflight.log` | 46 `Test Files 1 failed \| 203 passed (204)`; 47 `Tests 1 failed \| 4138 passed (4139)`; 26 and 33 the `lib/markdown-twin.test.ts` timeout | Gated preflight at `e958d1c`. One host-load timeout, no assertion failure. The build did not run. **Not a green final-tree gate.** |
-| `/tmp/rerun-watch.log` | line 1 only: `09:41:49 watch start head=e958d1c…` | Rerun started; no `PREFLIGHT_EXIT=0` line; `/tmp/final2-preflight.log` absent. **Not cited as a pass.** |
-| `/tmp/chain-e2e-head.log`, `/tmp/chain-e2e-control.log` | line 474 `24 passed`, line 456 `17 failed` (HEAD); line 546 `20 passed`, line 525 `20 failed` (control) | Three specs only: stage, case-study-stage, motion-recovery. **No `auth-oauth` spec appears (zero matches).** |
-
-Not cited, by rule: `/tmp/swc-auth/oauth-full.log` (run-C, 58 passed) and the orchestrator-observed runs of the prior record.
+| `/tmp/swc-verify-out2/54/vitest-targeted.log` | `Test Files 10 passed (10)`, `Tests 164 passed (164)`, `EXIT=0` | Targeted vitest at `6eaa6b3`. |
+| `/tmp/e2e-6ea-auth-oauth.log` | final line `58 passed (1.8m)`; `[47/58]`-`[58/58]` rows for the in-app browsers (Instagram on iOS, Facebook on Android) and `[50/58]`, `[51/58]`, `[56/58]`, `[57/58]` for Copy link and the clipboard fallback; `REDIRECT_CHAIN google desktop`, `x desktop`, `google mobile 390x844`, `x mobile 390x844` | Orchestrator Playwright run at `6eaa6b3`, exit 0 per the orchestrator. No `failed`, `flaky` or `error` lines. |
+| `covered_digest` (this pass) | `v3:sha256:4aafd2a17b27bfb6344773dd5131bc0aba02f3e144bf8106f2ca153824dc6ec3` | Output of `gsd-tools query verification.fingerprint` over the phase directory and the 24 covered source files listed above (`SignIn.tsx` and `use-auth-flow.ts` added). |
 
 ## Goal Achievement
 
 ### Observable Truths
 
-Each row cites HEAD lines re-read in this pass. "Suite" means the `488a767` totals applied to identical runtime code.
-
-| # | Truth | Status | Evidence at e958d1c |
+| # | Truth | Status | Evidence at 6eaa6b3 |
 |---|-------|--------|---------------------|
-| 1 | `GET /auth/start/{google,x}` starts OAuth with PKCE on the server, sets the verifier cookie on the 302, sends `prompt=select_account` for Google only, validates `next`, answers no-store, 404s any other provider, and 303s to `/login` with a code and ref when Supabase is unconfigured or the call fails. The user agent is never read (AOA-01) | ✓ VERIFIED (code; suite) | `app/auth/start/[provider]/route.ts:18` unknown provider → 404 with `Cache-Control: private, no-store` before any Supabase call (`NO_STORE` at `:11`); `:20` `safeNext(...)`; `:25-30` redirect helper; `:28` `Cache-Control` set to no-store; `:36` `!supabaseReady` → `refuse(failure("not_configured", provider))`; `:38` `serverSupabase(sink)`; `:39` the single `signInWithOAuth` call (`oauthOptions` builds `prompt`). Route tests: 9 `it(` blocks in `route.test.ts`. |
-| 2 | The Google and X keys are same-tab anchors to the start route, so they work with JavaScript off, and no email path exists on the Google or X flow (AOA-01, AOA-04) | ✓ VERIFIED (code; grep this pass) | `components/auth/AuthKeys.tsx:145` `<a className="auth-key" href={startHref(k.id, next)} onClick={onStart(k.id)} …>`; `lib/auth/oauth/start.ts:8-10` `startHref`. No `next/link` in `AuthKeys.tsx` or `components/auth/oauth/*` (grep empty). Grep this pass over `components/auth/AuthKeys.tsx`, `lib/auth/oauth`, `app/auth/start`, `app/auth/callback` for `mailto`, `signInWithOtp`, `emailRedirectTo`: no output. `signInWithOtp` appears only at `components/auth/EmailPanel.tsx:25` (the Email key). Disabled-method branch at `AuthKeys.tsx:148-152`. |
-| 3 | `/auth/callback` reads `error`, `error_code`, `error_description` before the code, maps them with fixed precedence, exchanges the code exactly once, continues to `next` only for a duplicate delivery that finds the user signed in, redirects every failure to `/login?error&ref&next`, and never logs a code, verifier, token or URL (AOA-02) | ✓ VERIFIED (code; suite) | `app/auth/callback/route.ts:23` `safeNext`; `:28` `sink`; `:36` `refuse`; `:41-42` `callbackFailure(params)` runs first and refuses before any exchange; `:46-47` one `serverSupabase(sink)` and one `exchangeCodeForSession(code)`. `:37` `authLog` receives event, method, outcome, code, uaClass and ref only. `lib/auth/oauth/errors.ts:14` `MAX_PARAM_CHARS = 512`; `:21-31` `readCallbackParams`; `:40` comment on the documented precedence deviation from core. Route tests: 16 `it(` blocks in `app/auth/callback/route.test.ts`. |
-| 4 | A known in-app browser sees an "Open in your browser" notice with steps, Copy link and a "Show the keys anyway" override in place of the Google and X keys; email, text and wallet stay usable; an unknown or empty user agent is never blocked (AOA-03) | ✓ VERIFIED (code; suite) | `AuthKeys.tsx:74-75` `useSyncExternalStore(noSubscription, () => navigator.userAgent, () => "")` and `detectEnvironment`; `:100` `noticeShown = env.inApp !== null && !keysForced && (methods.google \|\| methods.x)`; `:141-142` the notice replaces only the OAuth keys; `:154-166` panel keys still render. `components/auth/oauth/InAppBrowserNotice.tsx:39` `<section className="oauth-notice">`, `:64` close. Copy: `lib/auth/oauth/messages.ts:38-41` `returnHints`, `:43-58` `noticeCopy`. Notice URL rules: `lib/auth/oauth/notice.ts` (https only, semicolons escaped). |
-| 5 | Busy is reset on a bfcache return, overlapping starts are blocked, and a return without a callback shows the X or Google hint (AOA-04, D-10) | ✓ VERIFIED (code; suite for the helpers; e2e and bfcache not verified) | `AuthKeys.tsx:79-97` `useEffect` with `pageshow`; `:81` `if (restored)` releases the busy shell; `:86` `loadPending()`; `:89` hint shown unless the URL has `error`. `:105-109` `onStart` returns early while locked and ignores modified or non-primary clicks; `:114-115` `newPending` and `savePending` before navigation. `:145` `aria-busy` and `aria-disabled`; `:160` `disabled={locked \|\| !k.on}`. Hint copy `messages.ts:38-41`. |
-| 6 | An X account without an email signs in and is labelled by its username; the wallet label is unchanged (AOA-04) | ✓ VERIFIED (code; suite) | `lib/members.ts:45` `identityLabel`: `:46` email, `:47` phone, `:50` `preferred_username` then `user_name`, trimmed, one leading `@` stripped, capped at `HANDLE_MAX`, returned as `@handle`; `:51` the handle branch; `:53` wallet branch; `:58` `"Member"`. The change since the prior basis (`displayName` now picks the first non-empty string; `lib/members.ts:10-14`) keeps the same order. Callback test "signs in an X account that has no email" is in `route.test.ts`. Label tests: `lib/members-identity.test.ts`, 6 `it(` blocks. |
-| 7 | `docs/auth/oauth.md` lists the Supabase, Google Cloud and X Developer Portal steps, the X log-in-first caveat, the Google two-step prompt note and how to read Auth logs (AOA-05); Vitest and Playwright at 390x844 cover the builders, mapping, both routes, the label, and the first request after tapping Google (AOA-06) | ◐ PARTIAL. Doc present and unchanged since 4e1f2e0; Vitest portion passed (suite); Playwright portion not verified | `docs/auth/oauth.md` is unchanged since 4e1f2e0 (`git diff --name-only 4e1f2e0 e958d1c` does not list it), so the prior record's section cites carry forward (not re-read here). Vitest: suite totals at `488a767`. Playwright at 390x844 and the first-request assertion: `e2e/auth-oauth.spec.ts` changed after the prior basis (commits 554d52a, 4602262); no cited log covers it at e958d1c. |
+| 1 | `GET /auth/start/{google,x}` starts OAuth with PKCE on the server, sets the verifier cookie on the 302, sends `prompt=select_account` for Google only, validates `next`, answers no-store, 404s any other provider, and 303s to `/login` with a code and ref when Supabase is unconfigured or the call fails. The user agent is never read for a decision (AOA-01) | ✓ VERIFIED (code, unit, e2e) | `app/auth/start/[provider]/route.ts:18` non-allow-listed provider → 404 with `Cache-Control: private, no-store` before any Supabase call; `:20` `safeNext`; `:23` `userAgentClass` used for the log only (`:32`); `:25-30` `redirect()` copies the sink and sets `NO_STORE`; `:33` `refuse` → 303; `:36` `!supabaseReady` → `not_configured` refusal; `:38-39` `serverSupabase(sink)` and `signInWithOAuth`; `:40` error → refusal; `:42` 302 to `data.url`. `lib/auth/oauth/start.ts:18-24` `oauthOptions` sets `prompt: select_account` only for google. Unit: `app/auth/start/[provider]/route.test.ts:39` (Google PKCE and chooser), `:55` verifier cookie and no-store, `:61` X without prompt, `:68` unsafe next, `:75` 404 before cookies or Supabase, `:85` and `:97` 303 with code and ref, `:110` never gates on user agent. E2E: "the start route answers 404 for any other provider" (`e2e/auth-oauth.spec.ts:287`); the first-request test (`:103`) passed for google and x at desktop and 390x844, with `REDIRECT_CHAIN` lines in the log showing `302 app/auth/start/<p>` → `302 …/auth/v1/authorize` → `200 …/__idp`. |
+| 2 | The Google and X keys are same-tab anchors to the start route, so they work with JavaScript off, and no email code path exists on the Google or X flow (AOA-01, AOA-04) | ✓ VERIFIED (code, e2e "without JavaScript" passed) | `components/auth/AuthKeys.tsx:149` `<a className="auth-key" href={startHref(k.id, next)} onClick={onStart(k.id)} …>`; `lib/auth/oauth/start.ts:8-10` `startHref`. Disabled branch `:153` is a `<button disabled>` for an unconfigured method. E2E: `describe("without JavaScript")` at `e2e/auth-oauth.spec.ts:152`, test "`<provider> still reaches the provider`" (`:156`), passed in the 58. Email-path greps over the Google/X surfaces (`components/auth/AuthKeys.tsx`, `components/auth/oauth/`, `lib/auth/oauth/`, `app/auth/`, `lib/supabase/`, `proxy.ts`): no `signInWithOtp`, `emailRedirectTo` or `mailto:`. The only `signInWithOtp` calls in `components/auth` are in the email and text lanes (`components/auth/EmailPanel.tsx:25`, `components/auth/phone/PhonePanel.tsx:160`), which are outside this phase's flow. `signInWithOAuth` outside tests: only `app/auth/start/[provider]/route.ts:39`. No `skipBrowserRedirect` or `skip_http_redirect` outside tests. |
+| 3 | `/auth/callback` reads `error`, `error_code`, `error_description` before the code, maps them with fixed precedence, exchanges the code exactly once, continues to `next` only for a duplicate delivery that finds the user signed in, redirects every failure to `/login?error&ref&next`, and never logs a code, verifier, token or URL (AOA-02) | ✓ VERIFIED (code, unit, e2e) | `app/auth/callback/route.ts:25` `readCallbackParams`; `:41` `await callbackFailure(params)` runs before any exchange; `:42` refusal; `:44` no code → `callback_invalid`; `:46` one `serverSupabase(sink)`; `:47` one `exchangeCodeForSession(code)`; `:51` `getUser()` only when `isDuplicateDelivery` (`:11`, `:13-16`: `flow_state_not_found`, `pkce_code_verifier_not_found`); `:52` `await fromSupabaseError`; `:37` log line carries the same `ref` as the redirect (`:38`). `lib/auth/oauth/errors.ts:41-56` `callbackFailure` precedence (1 specific `error_code`, 2 `access_denied`, 3 description naming verifier or flow state, 4 other error, 5 neither); `:58-60` `loginRedirect`. Unit: `app/auth/callback/route.test.ts:60` to `:173` (no-code, exchange once, no provider, unsafe next, X without email, duplicate delivery, refused exchange even when signed in, expired email link, lost verifier, unexpected, no-store, cookie headers, provider allow-list, ref in log, never logs code or token). E2E: `returns to /auth/callback` describe (`e2e/auth-oauth.spec.ts:228-285`), including "ends on /login with a message and a reference" per return kind and "the callback never echoes the code or the provider's description" (`:258`) — passed in the 58. |
+| 4 | A known in-app browser sees an "Open in your browser" notice with steps, Copy link and a "Show the keys anyway" override in place of the Google and X keys; email, text and wallet stay usable; an unknown or empty user agent is never blocked (AOA-03) | ✓ VERIFIED (code, e2e passed); real WebViews human | `AuthKeys.tsx:78-79` `useSyncExternalStore(noSubscription, () => navigator.userAgent, () => "")` and `detectEnvironment`; `:104` `noticeShown = env.inApp !== null && !keysForced && (methods.google \|\| methods.x)`; `:146` the notice replaces only the OAuth keys, passing `onConfirm`; `:158-170` the email, phone and wallet keys still render. `components/auth/oauth/InAppBrowserNotice.tsx:37-62` the `section.oauth-notice` with title, intro, steps for the OS, fallback, Copy link button (`:47-51`), Open in Chrome (Android only, `:18` `androidChromeIntent`), and the override button (`:59`). The copy path (`:20-33`) reports through `onConfirm` (`:24`, `:32`); no `swc:toast` event is dispatched from `components/auth/oauth` (grep). E2E in the 58 passed: "shows the notice instead of the Google and X keys and keeps the other methods" (Instagram iOS, Facebook Android; `e2e/auth-oauth.spec.ts:305`), Open in Chrome intent fallback (`:316`), "Show the keys anyway restores both links" (`:332`), "the server never gates on the user agent" (`:339`), "Copy link puts the login URL on the clipboard" (`:345`), the Clipboard-API-missing fallback (`:357`), and "an unrecognised browser is never blocked" (`:386`).
+| 5 | Busy is reset on a bfcache return, overlapping starts are blocked, and a return without a callback shows the X or Google hint (AOA-04, D-10) | ✓ VERIFIED (code, e2e passed with synthetic pageshow); real bfcache human | `AuthKeys.tsx:83-101` mount effect and `pageshow` listener; `:86-88` a persisted return clears `starting` and the opening state; `:90-93` a saved pending record with no `error` in the URL shows the hint; `:103` `locked = busy \|\| starting !== null`; `:108-112` `onStart` refuses a second start while locked; `:114-119` `newPending` and `savePending` before navigation; `:149` `aria-disabled` and `aria-busy`; `:164` panel keys `disabled={locked \|\| !k.on}`. Hint copy `lib/auth/oauth/messages.ts:38-41` `returnHints`. E2E passed: "Back from the provider resets the keys, shows the return hint and allows a second start" (`e2e/auth-oauth.spec.ts:166`); "a busy key blocks every other key and a bfcache return releases it" (`:180`, dispatches `new PageTransitionEvent("pageshow", { persisted: true })`); "a return that skipped the callback shows the hint for that provider once" (`:212`). No component unit test exists (vitest `node` project). |
+| 6 | An X account without an email signs in and is labelled by its username; the wallet label is unchanged (AOA-04) | ✓ VERIFIED (code and unit) | `lib/members.ts:45-58` `identityLabel`: `:46` email, `:47` phone, `:49-51` `preferred_username` then `user_name`, trimmed, one leading `@` stripped, `@` prefixed, capped at `HANDLE_MAX`; `:52-57` wallet branch unchanged; `:58` `"Member"`. Unit: `lib/members-identity.test.ts:16` "labels an email-less X account by its handle", `:21` user_name fallback with no doubled `@`, `:27` long handle capped, `:31` wallet still clipped, `:36` "Member". Callback test `app/auth/callback/route.test.ts:88` "signs in an X account that has no email". Live X payload not read (Human). |
+| 7 | `docs/auth/oauth.md` lists the Supabase, Google Cloud and X Developer Portal steps, the X log-in-first caveat, the Google two-step prompt note and how to read Auth logs (AOA-05); Vitest and Playwright at 390x844 cover the builders, mapping, both routes, the label, and the first request after tapping Google (AOA-06) | ✓ VERIFIED (document and automated runs); owner settings open | `docs/auth/oauth.md` headings: `## What the flow does` (:7), `## Supabase Dashboard` (:23), `## Google Cloud Console` (:48), `## X Developer Portal` (:56), `## Vercel` (:67), `## What a phone does` (:74, X log-in-first caveat at :80, Google 2-step note at :85), `## Reading failures` (:102), `## Device checks that remain` (:128). The required-check grep (`Redirect URL\|Authorized redirect\|Request email\|external_x_email_optional\|log in to x.com\|Google prompt`) returns 10 lines. Secret-pattern grep (`sb_secret_\|sb_publishable_\|eyJ\|apps.googleusercontent.com`) returns nothing. AOA-06: Vitest targeted run passed (164/164); Playwright `auth-oauth.spec.ts` at 390x844 and desktop passed (58/58, orchestrator). Whether the dashboards hold these values is a human item. |
 
-**Score:** 7 truths evidenced in code and suite totals at `e958d1c`. Truth 7 is partial: its Playwright portion is not verified. 0 code gaps.
+**Score:** 7 of 7 truths verified by code and automated runs at `6eaa6b3`. 0 code gaps. Human items open (device, live provider, owner dashboards).
 
 ### Required Artifacts
 
 | Artifact | Expected | Status | Details |
 |----------|----------|--------|---------|
-| `lib/auth/oauth/codes.ts` | Provider allow-list, supabase and callback code tables | ✓ VERIFIED (code) | Consumed by `lib/auth/core/errors.ts:1-2`. |
-| `lib/auth/oauth/messages.ts` | One message per OAuth code, `returnHints`, `noticeCopy` | ✓ VERIFIED (code) | `:4` `Record<OAuthCode, AuthMessage>`; `:35` close; `:38-41` `returnHints`; `:43-58` `noticeCopy`. |
-| `lib/auth/oauth/start.ts` | Allow-list guard, `startHref`, `callbackUrl`, `oauthOptions` | ✓ VERIFIED (code) | `:8-10` `startHref`; `:14` `callbackUrl` writes `?next=&provider=`. |
-| `lib/auth/oauth/errors.ts` | `readCallbackParams`, `callbackFailure`, `loginRedirect` | ✓ VERIFIED (code) | `:14`, `:21-31`, `:40`. |
-| `lib/auth/oauth/notice.ts` | `handoffUrl`, `androidChromeIntent` | ✓ VERIFIED (code; suite) | Wired into `InAppBrowserNotice.tsx`. |
-| `lib/supabase/server.ts` | `serverSupabase(responseHeaders?)` copying `setAll` headers; refused cookie write logged by name only | ✓ VERIFIED (code; suite) | `:13-14` copies every header onto the sink before the cookie write; `:16` `list.forEach(store.set)`; `:19` `console.warn("supabase cookie write refused", { hop, error: err.name })`. The value is never logged. The new test in `lib/supabase/server.test.ts` (5 `it(` blocks) pins this. |
-| `proxy.ts` | No-store copied from `setAll` on refresh | ✓ VERIFIED (code) | `:16` `setAll(list, headers)`; `:22`; `:30` matcher includes `/auth/:path*`. No unit test for `proxy.ts` itself. |
-| `app/auth/start/[provider]/route.ts` | Only caller of `signInWithOAuth`, `GET` only | ✓ VERIFIED (code; grep) | Only `signInWithOAuth` call in `app`, `components`, `lib` outside tests: `route.ts:39`. |
-| `app/auth/callback/route.ts` | Hardened callback, single exchange | ✓ VERIFIED (code; suite) | `:41-42`, `:46-47`. |
-| `lib/members.ts` `identityLabel` | `@handle` for an email-less X account | ✓ VERIFIED (code; suite) | `:45-58`. |
-| `components/auth/AuthKeys.tsx` | Anchors, busy, pageshow, hint, notice host | ✓ VERIFIED (code) | `:74-166`. No component unit test; covered by e2e only. |
-| `components/auth/oauth/InAppBrowserNotice.tsx` + `oauth.css` | Notice and the lane's CSS | ✓ VERIFIED (code) | `AuthKeys.tsx:12` imports the CSS. |
-| `e2e/auth-oauth.spec.ts` | 390x844 and desktop proof against the fake | ◐ NOT VERIFIED at e958d1c | Changed after the prior basis (554d52a, 4602262). No cited log. |
-| `docs/auth/oauth.md` | Owner checklist, no values | ✓ VERIFIED (unchanged since 4e1f2e0; content carried forward) | Not re-read in this pass. |
+| `lib/auth/oauth/codes.ts` | Provider allow-list, Supabase and callback code tables | ✓ VERIFIED | `:2` `OAUTH_PROVIDERS = ["google","x"]`; `:9-19` `supabaseCodes`; `:22-31` `callbackCodes`. |
+| `lib/auth/oauth/messages.ts` | One message per OAuth code, `returnHints`, `noticeCopy` | ✓ VERIFIED | `:4` `oauthMessages`; `:38-41` `returnHints`; `:43-54` `noticeCopy` incl. `copied` (`:53`) and `copyFailed` (`:54`). |
+| `lib/auth/oauth/start.ts` | Allow-list, `startHref`, `callbackUrl`, `oauthOptions` | ✓ VERIFIED | `:3-5`, `:8-10`, `:13-15`, `:18-24`. |
+| `lib/auth/oauth/errors.ts` | `readCallbackParams`, `callbackFailure`, `loginRedirect` | ✓ VERIFIED | `:21-31`, `:41-56`, `:58-60`. |
+| `lib/auth/oauth/notice.ts` | `handoffUrl`, `androidChromeIntent` | ✓ VERIFIED | `:1-3`; `:9-19`, null for non-https. |
+| `lib/supabase/server.ts` | `serverSupabase(responseHeaders?)` copying `setAll` headers; refused write logged by name only | ✓ VERIFIED | `:8` signature; `:14` headers copied before the cookie write; `:17-20` catch logs `err.name` only. |
+| `proxy.ts` | No-store copied from `setAll` on refresh | ✓ VERIFIED (code) | `:16-21`; matcher `:30` includes `/auth/:path*`. No unit test (noted as Info below). |
+| `app/auth/start/[provider]/route.ts` | Only caller of `signInWithOAuth`, GET only | ✓ VERIFIED | `:16` only export; `:39` only `signInWithOAuth` call outside tests. |
+| `app/auth/callback/route.ts` | Hardened callback, single exchange | ✓ VERIFIED | `:41-42`, `:47`, `:51-52`. |
+| `lib/members.ts` `identityLabel` | `@handle` for an email-less X account | ✓ VERIFIED | `:45-58`. |
+| `components/auth/AuthKeys.tsx` | Anchors, busy, pageshow, hint, notice host, `onConfirm` | ✓ VERIFIED (code) | `:57` `onConfirm` prop; `:67` typed `AuthFlow["settle"]`; `:146` passed to the notice. No component unit test; behaviour in the 58 passed e2e. |
+| `components/auth/oauth/InAppBrowserNotice.tsx` + `oauth.css` | Notice and the lane's CSS | ✓ VERIFIED (code) | Notice `:13` takes `onConfirm`; copy routes to `AuthStatus` via `onConfirm` (`:24`, `:32`). `oauth.css` unchanged in the range. |
+| `components/auth/SignIn.tsx` | Passes the flow's `settle` to the keys | ✓ VERIFIED | `:102` `onConfirm={flow.settle}`; `:139` renders `<AuthStatus flow={flow} …/>` in the same `.auth` root. |
+| `lib/auth/core/use-auth-flow.ts` | `settle` accepts the status tone type | ✓ VERIFIED | `:23` and `:103` `tone: AuthStatusValue["tone"]`; `:105-108` clears busy, dispatches `settle`, sets the status. |
+| `e2e/auth-oauth.spec.ts` | 390x844 and desktop proof against the fake Supabase | ✓ VERIFIED (run) | 58 passed at `6eaa6b3` (orchestrator log). Copy-link status and live-region assertions at `:351-353` and `:375-377`. |
+| `docs/auth/oauth.md` | Owner checklist, no values | ✓ VERIFIED | Read in full; secret-pattern grep empty; 10 required-check lines. |
 
 ### Key Link Verification
 
 | From | To | Via | Status | Details |
 |------|----|-----|--------|---------|
-| Start route `redirectTo` | Callback reader | Same `next` and `provider` names | ✓ WIRED | `start.ts:14` writes `?next=&provider=`; `errors.ts:21-31` reads `provider`; `route.ts:23` reads `next`. |
-| `oauth/codes.ts` + `messages.ts` | `lib/auth/core/errors.ts` | `oauthCodes`, `oauthMessages`, `callbackCodes`, `supabaseCodes` | ✓ WIRED (static) | `errors.ts:1-2` imports. |
-| `AuthKeys` | `detectEnvironment` | Client-only classification | ✓ WIRED | `AuthKeys.tsx:75`; the start route does not import it. |
-| Route log lines | `/login` ref | `authLog` + `failure().ref` | ✓ WIRED (code) | `callback/route.ts:37` logs the same `ref` passed to `loginRedirect`. |
-| `serverSupabase(sink)` | Redirects of both routes | Sink copied onto `NextResponse.redirect` | ✓ WIRED | `start/route.ts:22,38`; `callback/route.ts:28,46`. |
-| `identityLabel` | `/account` | Import | ✓ WIRED | `app/account/page.tsx:9,61` (unchanged since the prior record). |
-| `e2e/auth-oauth.spec.ts` | Fake Supabase harness | Helpers | ◐ NOT VERIFIED | Spec result not in any cited log. |
+| Start route `redirectTo` | Callback reader | Same `next` and `provider` names | ✓ WIRED | `start.ts:14` writes `?next=&provider=`; `errors.ts:23` reads `provider`; `callback/route.ts:25` reads them via `readCallbackParams`. |
+| `oauth/codes.ts` + `messages.ts` | `lib/auth/core/errors.ts` | `supabaseCodes`, `callbackCodes`, `oauthMessages` | ✓ WIRED | Not changed in this range; consumed as before. |
+| `AuthKeys` | `detectEnvironment` | Client-only classification | ✓ WIRED | `AuthKeys.tsx:79`; the start route does not import it. |
+| Notice copy result | Auth status live region | `onConfirm` = `flow.settle` = `setStatus` → `AuthStatus` `role="status"` | ✓ WIRED | `SignIn.tsx:102` → `AuthKeys.tsx:146` → `InAppBrowserNotice.tsx:24/32` → `use-auth-flow.ts:102-108` → `AuthStatus.tsx:102`. The e2e asserts `.auth__status` text `Link copied. Paste it into your browser.`, `.auth [role=status]` count 1 and `.swc-toast` count 0 (`e2e/auth-oauth.spec.ts:351-353`, `:375-377`); passed. |
+| Route log lines | `/login` ref | `authLog` plus `failure().ref` | ✓ WIRED | `callback/route.ts:37-38` and `start/route.ts:32-33` log the ref passed to `loginRedirect`. |
+| `serverSupabase(sink)` | Redirects of both routes | Sink copied onto `NextResponse` | ✓ WIRED | `start/route.ts:22,27,38`; `callback/route.ts:28,32,46`. |
+| `identityLabel` | `/account` | Import | ✓ WIRED | `app/account/page.tsx:9` import; file unchanged since `69d2a54`. |
+
+### Live region check (the in-app notice, requested focus)
+
+- The sign-in screen has one status region: `components/auth/AuthStatus.tsx:102` `<p role="status" aria-live="polite" aria-atomic="true">`, rendered once from `SignIn.tsx:139`. The notice (`InAppBrowserNotice.tsx`) has no `role`, no `aria-live` and no toast dispatch. Its copy result goes through `flow.settle`, which sets the same status.
+- `components/auth/WalletPicker` has its own `role="status"` (`WalletPicker.tsx:539`). It is rendered only while the wallet panel is open. The `AuthStatus` comment states that the wallet sheet keeps a scoped region by design. With the notice shown, the wallet key can still open that panel, which then has two status regions on the screen. The e2e count check (`.auth [role=status]` = 1) runs with the panels closed. This is pre-existing design, not a regression and not a code gap; see Info below.
+- Passed: the two copy tests in the 58 (`e2e/auth-oauth.spec.ts:345` and `:357`) assert the status text, a count of 1, and no `.swc-toast`.
 
 ### Data-Flow Trace (Level 4)
 
 | Artifact | Data Variable | Source | Produces Real Data | Status |
 |----------|---------------|--------|--------------------|--------|
-| Start route | `data.url` | `@supabase/ssr` PKCE client; route tests parse the authorize URL | Yes (unit) | ✓ FLOWING (unit) |
-| `/login` status | `error`, `ref` → `AuthStatus` | `loginRedirect` → page → `oauthMessages` | Yes in code | ✓ FLOWING (code) |
-| `AuthKeys` hint | `loadPending()` | `savePending` in `onStart` (`:114-115`) | Yes in code | ✓ FLOWING (code) |
+| Start route | `data.url` | `@supabase/ssr` PKCE client via `signInWithOAuth` | Yes (unit; route test parses the authorize URL; e2e chain to the fake authorize endpoint) | ✓ FLOWING (unit and e2e against fake Supabase) |
+| `/login` status | `error`, `ref` → status | `loginRedirect` → page | Yes | ✓ FLOWING |
+| `AuthKeys` hint | `loadPending()` | `savePending` in `onStart` (`:114-119`) | Yes | ✓ FLOWING (e2e "return that skipped the callback") |
+| Notice copy status | `noticeCopy.copied` / `copyFailed` | `onConfirm` → `setStatus` → `AuthStatus` | Yes | ✓ FLOWING (e2e) |
 | `/account` label | `user.user_metadata.preferred_username` | Supabase X identity payload | Yes in unit tests with an X-shaped user; a live payload was not read | ⚠️ UNVERIFIED on live (owner device check) |
 
 ### Behavioral Spot-Checks
 
 | Behavior | Source | Result | Status |
 |----------|--------|--------|--------|
-| Full unit suite at `488a767` (identical runtime) | `chain-preflight.log:27-28` | `204 passed (204)`; `4139 passed (4139)` | ✓ PASS (totals; not re-run) |
-| Full unit suite at `e958d1c` | `final-preflight.log:46-47` | `203 passed (204)`; `4138 passed (4139)`; failing file `lib/markdown-twin.test.ts` only | ◐ NOT GREEN. No auth file is named as failing (inference from the single failing file) |
-| No email path in the lane | `rg`-equivalent grep, this pass | no output | ✓ PASS (grep) |
-| One OAuth call site | grep, this pass | `app/auth/start/[provider]/route.ts:39` only | ✓ PASS (grep) |
-| No redirect-suppress flag | grep `skipBrowserRedirect\|skip_http_redirect`, this pass | no output | ✓ PASS (grep) |
-| Auth e2e incl. `auth-oauth.spec.ts`, desktop and 390x844 | none cited | none | NOT VERIFIED |
-| Keyless build at `e958d1c` | none run at `e958d1c` | — | NOT VERIFIED at this HEAD (`488a767` build log `chain-preflight.log:228`, identical runtime, is inference only) |
+| Targeted suites at `6eaa6b3`: `lib/auth/oauth`, `app/auth`, `lib/supabase/server.test.ts`, `lib/members-identity.test.ts`, `lib/auth/core/errors.test.ts` | `/tmp/swc-verify-out2/54/vitest-targeted.log`, run this pass | `10 files passed (10)`; `164 tests passed (164)`; `EXIT=0` | ✓ PASS (run) |
+| `e2e/auth-oauth.spec.ts` at `6eaa6b3` (desktop and 390x844, Google and X, JS-off, notice, bfcache, returns) | `/tmp/e2e-6ea-auth-oauth.log`, orchestrator run | `58 passed (1.8m)` | ✓ PASS (orchestrator) |
+| No email path on the Google and X surfaces | grep this pass | no output | ✓ PASS (grep) |
+| One OAuth call site | grep this pass | `app/auth/start/[provider]/route.ts:39` only | ✓ PASS (grep) |
+| No redirect-suppress flag | grep outside tests | no output | ✓ PASS (grep) |
+| No TODO, FIXME, `as any`, `@ts-ignore` in covered implementation files | grep this pass | no output | ✓ PASS (grep) |
+| Owner doc carries no secret values | grep on `docs/auth/oauth.md` | no output | ✓ PASS (grep) |
+| Owner doc contains the required checks | grep count | 10 lines | ✓ PASS (grep) |
+| `tsc`, lint, full unit suite, `next build` at `6eaa6b3` | not run (by method) | none | NOT RUN |
 
 Probe execution (Step 7c): no probe scripts declared for this phase; skipped.
 
@@ -151,54 +191,54 @@ Probe execution (Step 7c): no probe scripts declared for this phase; skipped.
 
 | Requirement | Description | Status | Evidence |
 |-------------|-------------|--------|----------|
-| AOA-01 | Server-started PKCE start route, no-store, 404 for unknown providers, same-tab keys | ✓ SATISFIED in code | Truths 1, 2 |
-| AOA-02 | Callback maps provider and Supabase errors to `/login?error&ref` with message and next action; one exchange; no secret logging | ✓ SATISFIED in code | Truth 3 |
-| AOA-03 | Known in-app browser gets the notice; other methods stay usable; unknown agent never blocked | ✓ SATISFIED in code | Truth 4 |
-| AOA-04 | No email path on the Google path; Back or bfcache resets busy; email-less X labelled by username | ✓ SATISFIED in code; bfcache and on-device outcome not verified | Truths 2, 5, 6 |
-| AOA-05 | Owner checklist names every Supabase, Google Cloud and X Portal setting | ✓ SATISFIED as a document (carried forward) | Truth 7; whether the dashboards hold those values is Human Verification |
-| AOA-06 | Vitest and Playwright at 390x844 prove routes, mapping, detection, and the no-OTP first request | ◐ PARTIAL | Vitest portion: suite totals. Playwright portion: not verified at e958d1c. |
+| AOA-01 | Server-started PKCE start route, no-store, 404 for unknown providers, same-tab keys | ✓ SATISFIED (code, unit, e2e) | Truths 1, 2 |
+| AOA-02 | Callback maps provider and Supabase error parameters to `/login?error&ref` with message and next action; one exchange; no secret logging | ✓ SATISFIED (code, unit, e2e) | Truth 3 |
+| AOA-03 | Known in-app browser gets the notice; other methods stay usable; unknown agent never blocked | ✓ SATISFIED (code, e2e); real WebViews human | Truth 4 |
+| AOA-04 | No email path on the Google path; Back or bfcache resets busy; email-less X labelled by username | ✓ SATISFIED (code, unit, e2e); real bfcache and X live outcome human | Truths 2, 5, 6 |
+| AOA-05 | Owner checklist names every Supabase, Google Cloud and X Portal setting | ✓ SATISFIED as a document | Truth 7; whether dashboards hold those values is Human Verification |
+| AOA-06 | Vitest and Playwright at 390x844 prove routes, mapping, detection, and the no-OTP first request | ✓ SATISFIED (Vitest 164/164; Playwright 58/58 incl. 390x844) | Truths 1, 7 |
 
 REQUIREMENTS.md maps AOA-01 to AOA-06 to Phase 54. No orphaned requirements.
+
+### Regression check (prior basis 69d2a54 to 6eaa6b3)
+
+- `components/auth/AuthKeys.tsx`: adds the `onConfirm` prop and passes it to the notice. No other behaviour change.
+- `components/auth/oauth/InAppBrowserNotice.tsx`: the copy result is announced through `onConfirm` instead of a `swc:toast` event. Both branches (clipboard success, and fallback with `execCommand`) are preserved. The only `toast` helper is removed.
+- `components/auth/SignIn.tsx`: passes `flow.settle` as `onConfirm`. No other change in this range.
+- `lib/auth/core/use-auth-flow.ts`: `settle` tone type widened to `AuthStatusValue["tone"]` (adds nothing at runtime).
+- `e2e/auth-oauth.spec.ts`: three assertions added to each copy test.
+- Targeted vitest at `6eaa6b3`: 164 of 164. Orchestrator Playwright `auth-oauth`: 58 of 58.
+- Compile-level checks (`tsc`) were not run in this pass; the orchestrator gate runs them.
+- No regression found in the covered set.
 
 ### Anti-Patterns Found
 
 | File | Line | Pattern | Severity | Impact |
 |------|------|---------|----------|--------|
-| Covered implementation files | n/a | `TODO`, `FIXME`, `XXX`, `HACK`, `as any`, `@ts-ignore`, `@ts-expect` (grep, this pass) | None | No matches in the covered implementation set. |
-| `e2e/auth-oauth.spec.ts` | n/a | `console.log` of the redirect chain (prior record) | Info | Test diagnostic only; not re-read in this pass. |
-| `lib/auth/oauth/start.ts` | 13-14 | `callbackUrl` exported for tests and used inside `start.ts` | Info | Not dead; pinned by the round-trip test. |
-| `proxy.ts` | 16-22 | No unit test for the no-store header copy | Info | Verified by reading plus `serverSupabase` and route tests. |
-| `components/auth/AuthKeys.tsx` | n/a | No component unit test | Info | Busy, pageshow, hint and notice are covered only by e2e, which is not verified at e958d1c. |
-| `lib/auth/oauth/errors.ts` | 40 | Wrapper deviates from core's lookup order | Info | Documented; precedence pinned by `errors.test.ts`. |
-
-## Human Verification Required
-
-Every automated check above passes or is listed as not verified. These cannot be settled from code:
-
-1. **The Gmail symptom (device).** On an old Android and an old iPhone signed in to Gmail with the Gmail app installed, tap Google with and without a 2-step prompt, and finish approval in the Gmail app. Confirm no email is sent and the visitor lands signed in. Also open the login link from inside Gmail and tap Google. The root cause is **not proven**. **Open.**
-2. **X on a phone (device and external).** X logged out of x.com in the phone browser (x.com answers a 404 on the authorize page, which is X's behaviour and cannot be observed here), then log in at x.com and retry from the hint. On Android with the X app installed, check whether the app takes over the authorize link ([INFERENCE], untested). **Open.**
-3. **Instagram and Facebook in-app browsers on a real phone.** The notice shows; Copy link and Open in Chrome behave; email, text and wallet stay usable. **Open.**
-4. **An X account with no confirmed email** signs in against the live project and `/account` shows its `@handle`. The live `external_x_email_optional` was read as true on 2026-10-28 (prior record); GoTrue's no-link behaviour is from source reading only. **Open.**
-5. **JavaScript off or a very old browser:** the anchors reach the provider. The script parse floor is Safari 16.4 / Chrome 94 (prior record). **Open.**
-6. **A real bfcache Back** from a provider page: headless Chromium disables bfcache, so only a synthetic `pageshow` was exercised by the prior run. **Open.**
-7. **Owner dashboard state** (nothing was written to a hosted system): Supabase Site URL, Redirect URLs per environment, Google and X providers enabled with "Skip nonce check" off, `external_x_email_optional` on, the project email limit; Google Cloud redirect URI and consent screen *In production*; X Developer Portal OAuth 2.0 Web App, callback, "Request email from users", usage credits; Vercel `NEXT_PUBLIC_SITE_URL` equals the production host. `docs/auth/oauth.md` is the checklist. **Open.**
+| Covered implementation files | n/a | `TODO`, `FIXME`, `as any`, `@ts-ignore` (grep, this pass) | None | No matches. |
+| `components/auth/oauth/InAppBrowserNotice.tsx` | 27-33 | The `copyFailed` branch (`execCommand` returns false) is not asserted by the e2e spec; the spec covers success via the old command | Info | Copy failure text is set by the same `onConfirm` call; not exercised by any run. |
+| `components/auth/AuthKeys.tsx` | 74-130 | No component unit test; busy, pageshow and hint behaviour rest on the e2e spec | Info | Covered by the passed 58. |
+| `proxy.ts` | 16-21 | No unit test for the no-store header copy | Info | Covered by reading and the route tests. |
+| Sign-in screen with the wallet panel open | `WalletPicker.tsx:539` | A second `role="status"` exists while the wallet panel is open, alongside `AuthStatus` | Info | Scoped by design (per the `AuthStatus` comment). Not exercised by the e2e count check, which runs with panels closed. |
+| `lib/auth/oauth/errors.ts` | 41-56 | Wrapper deviates from core's lookup order (rule 2) | Info | Documented in the file header; precedence pinned by `errors.test.ts`. |
 
 ## Unverified Items
 
-- `e2e/auth-oauth.spec.ts` at `e958d1c` (AOA-06 Playwright portion; SC5 e2e part; truths 2 and 5 behaviour beyond the code anchors). No cited log.
-- The prior record's run-C result (58 passed) is not admissible here, and the spec has changed since.
-- `docs/auth/oauth.md` content was not re-read; carried forward on the basis that it is unchanged since 4e1f2e0.
-- Final-tree gate at `e958d1c` is not green (`final-preflight.log:46-47`). The rerun has not completed.
-- Standalone `tsc` at `e958d1c`: not run.
+- Device and live-provider behaviour, listed under Human Verification (six behaviour items plus the owner dashboards). These are human, not automated.
+- The copy-failure branch of the notice (`copyFailed`) is not run by any test at `6eaa6b3`. Automated, low risk. The orchestrator may add an assertion if desired; this is not a gap for the owner.
+- `tsc`, lint and the full unit suite at `6eaa6b3`: not run in this pass (method). The orchestrator gate runs them.
 
 ## Gaps Summary
 
-No code gaps. Every AOA-01 to AOA-05 must-have is present at HEAD and anchored above. AOA-06's Playwright portion is not verified, and the status is `human_needed` because of that, the device items, and the owner's dashboard checks. None of these is a code failure.
+No code gaps. Every AOA-01 to AOA-06 must-have is present at `6eaa6b3` and anchored above. The targeted vitest run is green (164/164). The orchestrator's Playwright run of `e2e/auth-oauth.spec.ts` is green (58/58) at the same HEAD, which closes the AOA-06 Playwright portion that the prior record left open. The single live region check passes: the notice copy result is announced through `AuthStatus`, with no toast.
+
+Status is `human_needed` rather than `passed` only because the device, live-provider and owner-dashboard items remain open. Those are owner actions. None of them is a code failure.
 
 Caveats, stated exactly:
 - The Gmail symptom is not reproduced and not proven fixed. The code shows only that the Google and X path sends no email and calls no `signInWithOtp`.
 - The e2e specs run against a fake Supabase, not the live project.
+- Nothing in this record was checked against a live provider, a phone, or a hosted dashboard.
 
 ---
 
-_Verifier: gsd-verifier (read-only refresh at e958d1c; fingerprint via `gsd-tools query verification.fingerprint`)_
+_Verifier: Verify54 (fresh verification at committed HEAD 6eaa6b3, read-only on code; targeted vitest once; orchestrator Playwright log cited; fingerprint via gsd-tools)_
