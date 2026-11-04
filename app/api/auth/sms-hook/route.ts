@@ -1,6 +1,7 @@
 import { readBoundedText } from "@/lib/auth/core/body";
 import type { AuthErrorCode } from "@/lib/auth/core/errors";
 import { authLog, refId } from "@/lib/auth/core/log";
+import { SMS_OTP_LENGTH } from "@/lib/auth/sms/otp";
 import { SMS_ALLOWED_COUNTRIES, maskPhone, normalizePhone } from "@/lib/auth/sms/phone";
 import { authSmsConfig, sendSms, smsText, type SendSmsHookPayload } from "@/lib/sms";
 import { verifyWebhook } from "@/lib/webhook";
@@ -9,8 +10,8 @@ export const runtime = "nodejs";
 
 // Supabase gives a Send SMS hook 5 s in total; this leaves room for a cold start to answer with our own error.
 const PROVIDER_TIMEOUT_MS = 3500;
-// The dashboard OTP length may change, so only the shape of a code is checked here.
-const OTP_SHAPE = /^\d{4,10}$/;
+// Exactly the dashboard OTP length (D-04); the constant mirrors the dashboard, so a change there is a change here.
+const OTP_SHAPE = new RegExp(`^\\d{${SMS_OTP_LENGTH}}$`);
 const MAX_IDEMPOTENCY_KEY = 64;
 // The hook body is the user record (id, phone, identities, metadata of a few hundred bytes to a few KB) plus a
 // short otp and uuid; 32 KiB is roughly ten times a realistic payload and far below the platform limit.

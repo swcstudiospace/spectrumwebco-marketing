@@ -112,9 +112,15 @@ describe("send SMS hook", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it("keeps accepting any plausible code length: the dashboard length may change", async () => {
-    vi.stubGlobal("fetch", accepted());
-    for (const otp of ["1234", "1234567890"]) expect((await POST(request(withOtp(otp)))).status).toBe(200);
+  it("accepts a six-digit code and refuses every other length", async () => {
+    const fetcher = accepted();
+    vi.stubGlobal("fetch", fetcher);
+    for (const otp of ["1234", "48291", "4829150", "48291503", "482915034", "4829150345"]) {
+      expect((await POST(request(withOtp(otp)))).status).toBe(400);
+    }
+    expect(fetcher).not.toHaveBeenCalled();
+    expect((await POST(request(PAYLOAD))).status).toBe(200);
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
   it("refuses an unreadable body", async () => {
