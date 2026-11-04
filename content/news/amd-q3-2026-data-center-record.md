@@ -38,7 +38,7 @@ Revenue was $13.38 billion against $9.25 billion a year ago and $11.54 billion i
 
 The Data Center segment brought in a record $8.55 billion, up 97% from $4.34 billion a year earlier and up from $6.72 billion in Q2[[1]](https://ir.amd.com/news-events/press-releases/detail/1303/amd-reports-third-quarter-2026-financial-results). AMD credits strong demand for EPYC server processors and the launch of its Instinct MI450 Series GPUs[[1]](https://ir.amd.com/news-events/press-releases/detail/1303/amd-reports-third-quarter-2026-financial-results). The segment now makes up about 64% of AMD's revenue, up from 47% a year ago[[2]](https://www.cnbc.com/2026/11/03/amd-amd-q3-earnings-report-2026-.html), and earned $2.88 billion of operating income, compared with $1.07 billion a year earlier[[1]](https://ir.amd.com/news-events/press-releases/detail/1303/amd-reports-third-quarter-2026-financial-results).
 
-The rest of the business was mixed. Client and Gaming revenue fell 8% to $3.72 billion: PC processor sales rose 7% to $2.95 billion, but gaming revenue fell 40% to $773 million on lower console and graphics sales. Embedded revenue rose 29% to $1.11 billion[[1]](https://ir.amd.com/news-events/press-releases/detail/1303/amd-reports-third-quarter-2026-financial-results).
+The rest of the business was mixed. Client and Gaming revenue fell 8% to $3.72 billion: PC processor sales rose 7% to $2.95 billion, but gaming revenue fell 40% to $773 million on lower semi-custom and graphics revenue. Embedded revenue rose 29% to $1.11 billion[[1]](https://ir.amd.com/news-events/press-releases/detail/1303/amd-reports-third-quarter-2026-financial-results).
 
 ## Helios goes live
 
