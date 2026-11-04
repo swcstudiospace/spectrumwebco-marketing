@@ -347,6 +347,10 @@ for (const profile of PROFILES) {
             await openLoginInApp(page);
             await page.locator(".oauth-notice .btn--secondary").click({ timeout: NAVIGATION_TIMEOUT });
             await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()), { timeout: WAIT_TIMEOUT }).toBe(`${APP}/login?next=%2Faccount`);
+            // The confirmation goes through the auth status, the one live region on the surface; no toast is raised beside it.
+            await expect(page.locator(".auth__status")).toHaveText("Link copied. Paste it into your browser.");
+            await expect(page.locator(".auth [role=status]")).toHaveCount(1);
+            await expect(page.locator(".swc-toast")).toHaveCount(0);
             await expect(page.locator(".oauth-notice__link")).toHaveCount(0);
           });
 
@@ -368,6 +372,9 @@ for (const profile of PROFILES) {
             const selected = await field.evaluate((input: HTMLInputElement) => input.selectionStart === 0 && input.selectionEnd === input.value.length);
             expect(selected).toBe(true);
             expect(await page.evaluate(() => Reflect.get(window, "__commands"))).toEqual(["copy"]);
+            await expect(page.locator(".auth__status")).toHaveText("Link copied. Paste it into your browser.");
+            await expect(page.locator(".auth [role=status]")).toHaveCount(1);
+            await expect(page.locator(".swc-toast")).toHaveCount(0);
           });
         });
       }

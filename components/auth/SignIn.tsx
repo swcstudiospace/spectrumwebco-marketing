@@ -99,7 +99,7 @@ export function SignIn({ next, methods, failure, openWallet = false, walletLinks
 
   return (
     <div className="auth" ref={root}>
-      <AuthKeys methods={methods} panel={panel} busy={flow.busy} next={next} onPanel={toggle} onOpening={onOpening} />
+      <AuthKeys methods={methods} panel={panel} busy={flow.busy} next={next} onPanel={toggle} onOpening={onOpening} onConfirm={flow.settle} />
 
       {panel === "email" ? (
         <div id={panelId("email")} data-auth-slot="email">

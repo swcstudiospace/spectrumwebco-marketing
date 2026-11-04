@@ -20,7 +20,7 @@ export type AuthFlow = {
   fail: (failure: AuthFailure) => void;
   succeed: () => void;
   // A request ended with an announcement and no navigation (link sent, code sent).
-  settle: (message: { text: string; tone: "ok" | "neutral" }) => void;
+  settle: (message: { text: string; tone: AuthStatusValue["tone"] }) => void;
   cancel: () => void;
   reset: () => void;
 };
@@ -100,7 +100,7 @@ export function useAuthFlow(initial?: AuthFailure): AuthFlow {
     reportAuthEvent({ event: "sign_in", ...(methodRef.current ? { method: methodRef.current } : {}), outcome: "success" });
   }, []);
   const settle = useCallback(
-    (message: { text: string; tone: "ok" | "neutral" }) => {
+    (message: { text: string; tone: AuthStatusValue["tone"] }) => {
       busyRef.current = false;
       dispatch({ type: "settle" });
       setStatus(message);

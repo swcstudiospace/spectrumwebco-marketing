@@ -3,16 +3,14 @@
 import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { OsClass } from "@/lib/auth/core/environment";
+import type { AuthFlow } from "@/lib/auth/core/use-auth-flow";
 import { noticeCopy } from "@/lib/auth/oauth/messages";
 import { androidChromeIntent, handoffUrl } from "@/lib/auth/oauth/notice";
 
-function toast(tone: "ok" | "error", message: string) {
-  window.dispatchEvent(new CustomEvent("swc:toast", { detail: { tone, message } }));
-}
-
 // Google refuses embedded browsers, and the refusal appears on Google's page after the redirect, so the visitor is
 // told before the tap. It is advice, not a gate: "Show the keys anyway" is the way out of a false positive.
-export function InAppBrowserNotice({ os, next, onShowKeys }: { os: OsClass; next: string; onShowKeys: () => void }) {
+// The copy result is announced through the auth flow's one live region (onConfirm), never a second region.
+export function InAppBrowserNotice({ os, next, onShowKeys, onConfirm }: { os: OsClass; next: string; onShowKeys: () => void; onConfirm: AuthFlow["settle"] }) {
   const headingId = useId();
   const field = useRef<HTMLInputElement>(null);
   const [manual, setManual] = useState(false);
@@ -23,7 +21,7 @@ export function InAppBrowserNotice({ os, next, onShowKeys }: { os: OsClass; next
     try {
       if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
       await navigator.clipboard.writeText(url);
-      toast("ok", noticeCopy.copied);
+      onConfirm({ text: noticeCopy.copied, tone: "ok" });
     } catch {
       // Show the link selected so a long-press copies it even when scripted copying is refused.
       flushSync(() => setManual(true));
@@ -31,7 +29,7 @@ export function InAppBrowserNotice({ os, next, onShowKeys }: { os: OsClass; next
       field.current?.select();
       field.current?.setSelectionRange(0, url.length);
       const copied = typeof document.execCommand === "function" && document.execCommand("copy");
-      toast(copied ? "ok" : "error", copied ? noticeCopy.copied : noticeCopy.copyFailed);
+      onConfirm(copied ? { text: noticeCopy.copied, tone: "ok" } : { text: noticeCopy.copyFailed, tone: "error" });
     }
   };
 

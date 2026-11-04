@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseE
 import { detectEnvironment } from "@/lib/auth/core/environment";
 import type { AuthMethods } from "@/lib/auth/core/methods";
 import { clearPending, loadPending, newPending, savePending } from "@/lib/auth/core/pending";
+import type { AuthFlow } from "@/lib/auth/core/use-auth-flow";
 import type { OAuthProvider } from "@/lib/auth/oauth/codes";
 import { returnHints } from "@/lib/auth/oauth/messages";
 import { isOAuthProvider, startHref } from "@/lib/auth/oauth/start";
@@ -53,6 +54,7 @@ export function AuthKeys({
   next,
   onPanel,
   onOpening,
+  onConfirm,
 }: {
   methods: AuthMethods;
   panel: AuthPanel | null;
@@ -61,6 +63,8 @@ export function AuthKeys({
   onPanel: (panel: "email" | "phone" | "wallet") => void;
   // A provider key was tapped (the page is about to leave for it), or the page came back from one.
   onOpening: (provider: OAuthProvider | null) => void;
+  // The in-app notice announces its copy result through the auth flow's one live region.
+  onConfirm: AuthFlow["settle"];
 }) {
   const [starting, setStarting] = useState<OAuthProvider | null>(null);
   const startedRef = useRef(false);
@@ -139,7 +143,7 @@ export function AuthKeys({
     <>
       <div className="auth__keys">
         {noticeShown
-          ? <InAppBrowserNotice os={env.os} next={next} onShowKeys={() => setKeysForced(true)} />
+          ? <InAppBrowserNotice os={env.os} next={next} onShowKeys={() => setKeysForced(true)} onConfirm={onConfirm} />
           : oauthKeys.map((k, n) =>
               k.on ? (
                 <a key={k.id} className="auth-key" href={startHref(k.id, next)} onClick={onStart(k.id)} aria-disabled={locked || undefined} aria-busy={starting === k.id || undefined}>
