@@ -3,16 +3,14 @@ name: CI
 # Install, lint, typecheck, unit tests and a production build of the Next.js site, against the
 # committed package-lock.json.
 #
-# Every job runs on the Omega CI runner pool ([self-hosted, linux, x64, omega-ci],
-# swcstudiospace/Omega-Prime docs/ci-runners.md), never on GitHub-hosted runners. Select cached
-# Node 24 explicitly with setup-node; the image's system/default Node is not the site runtime.
-# The read-only tool cache must already contain a compatible release; no cache-write fallback.
+# The job runs on a GitHub-hosted runner (ubuntu-24.04). setup-node reads the Node version from
+# package.json engines (^24.22.1), the floor scripts/build.mjs enforces; the image default is not used.
 #
 # The build runs without CONVEX_DEPLOY_KEY, so scripts/build.mjs builds Next.js only and never
 # deploys Convex functions. No repository secrets are used. The Playwright e2e suite (npm run
-# test:e2e) is not run here: it needs browser binaries the image does not ship.
+# test:e2e) is not run here; this job covers lint, typecheck, unit tests and the build.
 #
-# Pull requests from forks never reach the pool: the job is skipped for them.
+# Pull requests from forks are skipped.
 
 on:
   push:
@@ -30,10 +28,8 @@ permissions:
 env:
   NEXT_TELEMETRY_DISABLED: "1"
   PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
-  # A pool runner is budgeted 2 vCPU but sees every host CPU, and jobs share a per-user
-  # process/thread limit (RLIMIT_NPROC). Size the worker pools to the budget, not the host:
-  # next build workers (next.config.ts reads NEXT_BUILD_CPUS) and the tokio runtimes inside
-  # Next.js's native compiler.
+  # Worker pools are capped at two vCPUs: next build workers (next.config.ts reads NEXT_BUILD_CPUS)
+  # and the tokio and rayon pools inside Next.js's native compiler.
   NEXT_BUILD_CPUS: "2"
   TOKIO_WORKER_THREADS: "4"
   RAYON_NUM_THREADS: "4"
@@ -42,7 +38,7 @@ jobs:
   site:
     name: lint, typecheck, test, build
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, linux, x64, omega-ci]
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -51,7 +47,7 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "24"
+          node-version-file: package.json
           cache: npm
 
       - name: Check actual Node and bundled Undici before install
