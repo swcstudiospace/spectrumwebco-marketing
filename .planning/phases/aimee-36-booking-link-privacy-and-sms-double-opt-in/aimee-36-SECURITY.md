@@ -12,6 +12,8 @@ created: "2026-10-13"
 
 > Per-phase security contract: threat register, accepted risks, and audit trail.
 
+> Orchestrator note (2026-11-04): owner option A is implemented at eaa11d4. The YES binding (the code in the text, which the YES must echo) and the once-only MessageSid apply on the Twilio path. The freshness window has no Twilio equivalent, because the signature carries no timestamp; the one-time sid and the 24 hour window replace it. This note does not change the register rows or `threats_open`; the verifier records those.
+
 ---
 
 ## Trust Boundaries

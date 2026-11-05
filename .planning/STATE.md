@@ -299,7 +299,7 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 | 41 | verification_deferred_human | /gsd-verify-work 41 (owner: real devices and glass sign-off) |
 | 42 | verification_deferred_human | /gsd-verify-work 42 (operator and owner: real phone, Supabase active) |
 | 35 | verification_deferred_human | /gsd-verify-work 35 (owner: CALL-07 live Hindsight recall on the phase 40 call; operator sets HINDSIGHT_API_URL and HINDSIGHT_API_KEY; owner decides the privacy line in lib/legal.ts) |
-| 36 | verification_deferred_gaps | /gsd-plan-phase 36 --gaps (owner: restore the three controls that e8bb50e removed for the Twilio path, the swc-optin YES binding, the shorten_urls and custom_ref sends and the inbound timestamp window, or accept their absence in writing after a security re-audit against the Twilio code; the ±300 s validation test is gone; SECURITY.md threats_open is 2) |
+| 36 | verification_deferred_gaps | /gsd-verify-work 36 (owner chose option A on 2026-11-04: a code in the opt-in text plus MessageSid dedupe, implemented at eaa11d4; the Twilio signature has no timestamp, so the ±300 s window has no equivalent; re-verify at HEAD; SECURITY.md threats_open stays 2 until the verifier records it) |
 | 37 | verification_deferred_human | /gsd-verify-work 37 (owner: live voice consent check on the phase 40 call) |
 | 37.1 | verification_deferred_human | /gsd-verify-work 37.1 (owner: CALL-07 live recall on a phase 40 call; operator: Resend click tracking off; the phase-28 harness passed at e18d0aa, 72 of 72 cells) |
 | 44 | verification_deferred_human | /gsd-verify-work 44 (owner: greeting grade on the phase 40 call; D-14 keep decision; operator WORD-03 re-provision and recrawl with --apply, fresh authorization needed) |
