@@ -16,7 +16,7 @@ faq:
   - q: "What is TwIL-8B?"
     a: "It's an 8.79B-parameter dense reasoning model from webAI, post-trained from IBM's Granite 4.2 8B with full-parameter supervised fine-tuning and GRPO/DAPO reinforcement learning. It targets contest maths, code and instruction following, and thinks in a reasoning block before it answers."
   - q: "How does it score?"
-    a: "webAI reports 98.2 on MATH-500, 88.3 on AIME 2025, 81.6 on LiveCodeBench and 74.4 on IFBench, all at high effort with thinking on. It trails on knowledge-heavy tests, with 70.2 on GPQA Diamond, well behind Qwen3.5-9B."
+    a: "webAI reports 98.2 on MATH-500 and 88.3 on AIME 2025, plus 81.6 on LiveCodeBench and 74.4 on IFBench for the verbose variant, all at high effort with thinking on. It trails on knowledge-heavy tests, with 70.2 on GPQA Diamond, well behind Qwen3.5-9B."
   - q: "Can I run it locally?"
     a: "Yes. The full bf16 weights are 16.38 GiB, and there's a 4.98 GiB Q4_K_M GGUF build for llama.cpp that fits on a CPU or a modest GPU. It has a 131,072-token context window."
   - q: "Can I use it commercially?"
@@ -30,7 +30,7 @@ TwIL-8B went through full-parameter supervised fine-tuning, then GRPO/DAPO reinf
 
 ## Benchmarks
 
-In webAI's comparison against open models of similar size and up to 3.5 times larger, TwIL-8B has the top MATH-500 score at 98.2, against 96.6 for Qwen3.5-9B, and the top LiveCodeBench score at 81.6, against 80.0 for Gemma 4 31B[[1]](https://huggingface.co/webAI-Official/TwIL-8B). It scores 74.4 on IFBench, 9.9 points above Qwen3.5-9B[[1]](https://huggingface.co/webAI-Official/TwIL-8B). The balanced variant also uses about 19.5k output tokens per AIME 2026 problem, 38% fewer than Qwen3.5-9B's 31.2k[[1]](https://huggingface.co/webAI-Official/TwIL-8B).
+In webAI's comparison against open models of similar size and up to 3.5 times larger, TwIL-8B has the top MATH-500 score at 98.2, against 96.6 for Qwen3.5-9B, and the top LiveCodeBench score at 81.6, against 80.0 for Gemma 4 31B[[1]](https://huggingface.co/webAI-Official/TwIL-8B). It scores 74.4 on IFBench, 9.9 points above Qwen3.5-9B[[1]](https://huggingface.co/webAI-Official/TwIL-8B). The LiveCodeBench and IFBench figures were measured on the longer-thinking verbose variant, not the default balanced one[[1]](https://huggingface.co/webAI-Official/TwIL-8B). The balanced variant also uses about 19.5k output tokens per AIME 2026 problem, 38% fewer than Qwen3.5-9B's 31.2k[[1]](https://huggingface.co/webAI-Official/TwIL-8B).
 
 The weak spot is knowledge. TwIL-8B gets 70.2 on GPQA Diamond, 11.5 points behind Qwen3.5-9B, and 12.6 on Humanity's Last Exam with the verbose variant[[2]](https://www.marktechpost.com/2026/11/04/webai-twil-8b-reasoning-model/). The competitor numbers were taken from public sources rather than re-run, so treat the comparison as webAI's own[[1]](https://huggingface.co/webAI-Official/TwIL-8B).
 
