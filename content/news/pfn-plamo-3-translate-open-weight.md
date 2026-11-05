@@ -1,7 +1,7 @@
 ---
 title: "Preferred Networks opens PLaMo 3 Translate, offline translation models from 0.8B to 31B"
 seo_title: "PFN PLaMo 3 Translate: open-weight offline translation"
-summary: "Japan's Preferred Networks has released PLaMo 3 Translate as open weights in four sizes, from 0.8B to 31B parameters, covering 53 languages. The models run fully offline on phones, laptops and internal servers, and are free for organisations with under 1 billion yen in annual revenue."
+summary: "Japan's Preferred Networks has released PLaMo 3 Translate as open weights in four sizes, from 0.8B to 31B parameters, covering 53 languages. The models run fully offline on phones, laptops and internal servers, free for personal and non-commercial use and, after registration, for commercial use by organisations with up to 1 billion yen in annual revenue."
 date: 2026-11-05T13:20:00+11:00
 category: SI
 tags: ["Preferred Networks", "PLaMo", "Translation", "Open weights", "Edge AI", "LLM"]
@@ -18,7 +18,7 @@ faq:
   - q: "Which languages does it cover?"
     a: "PFN says it translates across 53 languages, including English and Japanese. When translating into Japanese you can choose formal honorific or plain style."
   - q: "Can I use it commercially?"
-    a: "Under the PLaMo Community License, individuals and organisations with less than 1 billion yen (about US$6.5 million) in annual revenue can use it free, commercially or not. Larger organisations need a commercial licence from PFN."
+    a: "Under the PLaMo Community License, personal and non-commercial use, including academic use, is free with no revenue limit and no registration. Commercial use is free if you and your affiliates had revenue of 1 billion yen (about US$6.5 million) or less last fiscal year, but you must first register through PFN's form. Above that, you need a separate licence agreement with PFN."
   - q: "Does it really run offline?"
     a: "Yes. PFN demonstrated the 0.8B model translating on a smartphone in airplane mode. Because it runs on your own device or server, the source text and translation never leave it."
   - q: "How good is it?"
@@ -42,7 +42,7 @@ PFN says even the 0.8B model outperforms comparable translation LLMs such as Goo
 
 ## Licence
 
-The models use the PLaMo Community License. Individuals and organisations with under 1 billion yen (about US$6.5 million) in annual revenue in their most recent fiscal year can use them free for commercial and non-commercial work[[1]](https://www.preferred.jp/en/news/pr20261105). Bigger companies need a commercial agreement with PFN[[1]](https://www.preferred.jp/en/news/pr20261105). That makes it open weights rather than open source in the strict sense.
+The models use the PLaMo Community License[[2]](https://huggingface.co/pfnet/plamo-3-translate-0.8b). Personal and non-commercial use, including academic work, is free with no revenue limit and no registration[[2]](https://huggingface.co/pfnet/plamo-3-translate-0.8b). Commercial use is also free when the user and its affiliates had revenue of 1 billion yen (about US$6.5 million) or less in the most recent fiscal year, but it requires submitting PFN's commercial-use registration form first[[2]](https://huggingface.co/pfnet/plamo-3-translate-0.8b)[[1]](https://www.preferred.jp/en/news/pr20261105). Bigger companies need a separate licence agreement with PFN[[2]](https://huggingface.co/pfnet/plamo-3-translate-0.8b). That makes it open weights rather than open source in the strict sense.
 
 ## Why it matters
 
