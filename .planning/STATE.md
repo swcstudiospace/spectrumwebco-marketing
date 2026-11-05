@@ -305,14 +305,14 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 | 44 | verification_deferred_human | /gsd-verify-work 44 (owner: greeting grade on the phase 40 call; D-14 keep decision; operator WORD-03 re-provision and recrawl with --apply, fresh authorization needed) |
 | 45 | verification_deferred_human | /gsd-verify-work 45 (owner: live QA of the five plans; greeting grade; confirm answer 1; operator EX-03 re-provision with --apply, fresh authorization needed) |
 | 47 | verification_deferred_human | /gsd-verify-work 47 (owner: NST-04 "centred"; NST-05 floor surface; SC6 flake classification) |
-| 48 | verification_deferred_gaps | /gsd-plan-phase 48 --gaps (case-study-stage.spec.ts:213 fails 2 of 2 runs at e18d0aa: no redrawn frame in 20 s; then device and visual checks; ping-surface decision) |
+| 48 | verification_deferred_gaps | /gsd-verify-work 48 (case-study-stage.spec.ts:213 was a test-helper defect; fix committed 9a30960; re-verify at HEAD; then device and visual checks; ping-surface decision) |
 | 49 | verification_deferred_human | /gsd-verify-work 49 (owner: CSL-01 two readings; visual check at 1440x900 and 390x844; Lighthouse CLS) |
 | 51 | verification_deferred_gaps | /gsd-plan-phase 51 --gaps (owner: PRD-01 registry scope, the /docs private names, recruitment-swarm 404, the install-route conflict; operator: Tavus re-provision) |
 | 52 | verification_deferred_human | /gsd-verify-work 52 (owner: decisions P5, 2, 3, 4 and P6; MOB-04 harness at HEAD; cyber.css D-03 claim) |
 | 53 | verification_deferred_human | /gsd-verify-work 53 (owner: real-device and hosted checks; the G1 wallet clause is superseded by phase 55 D-19) |
 | 54 | verification_deferred_human | /gsd-verify-work 54 (owner: real-device and dashboard checks for Google and X) |
 | 55 | verification_deferred_gaps | /gsd-plan-phase 55 --gaps (owner: AWL-06 focus-return trace and fix or accept; GHSA-mrhx-c7xc-m3w5 acceptance; WalletPanel boundary test) |
-| 56 | verification_deferred_human | /gsd-verify-work 56 (owner: decide the hook rule, six digits per D-04 or the earlier accepted 4 to 10 deviation; Twilio handset delivery; device autofill, WebOTP and 320 px; Turnstile with a site key; hosted Supabase toggle; D-01 wording reconciliation) |
+| 56 | verification_deferred_human | /gsd-verify-work 56 (owner decided 2026-11-04: six digits per D-04; SUMMARY lines 84 and 92 still state 4 to 10; Twilio handset delivery; device autofill, WebOTP and 320 px; Turnstile with a site key; hosted Supabase toggle; D-01 wording reconciliation) |
 | 57 | verification_deferred_gaps | /gsd-plan-phase 57 --gaps (owner: T11 is open because the full run at e18d0aa has two failures, one of them the phase-48 test; G5 library-marker list decision; T11 flake decision at auth-phone.spec.ts:109; AID-07 sign-off) |
 
 Status note (2026-11-04): the paragraph below was written when this table had ten rows. The rows added on 2026-11-04 supersede it for the phases they list.

@@ -84,6 +84,8 @@ human_verification:
 
 > Orchestrator note (2026-11-04). Truth 4 is not a new defect. Commit fe84391 tightens the send-SMS hook's code shape to exactly `SMS_OTP_LENGTH` digits (D-04). That reverses the 4 to 10 digit deviation that the earlier record accepted at `e958d1c` (the "Override applied" section of `56f988e:.planning/phases/aimee-56-text-signin-readiness/aimee-56-VERIFICATION.md`). The owner must choose which rule stands. Option A keeps six digits: other lengths are refused before any SMS is sent, and a dashboard length change stops sending until `SMS_OTP_LENGTH` changes with it. Option B restores the 4 to 10 digit deviation: a dashboard length change cannot stop the SMS itself, but the client caps codes at six (`normalizeCode`), so sign-in would still fail. Until the owner decides, the code follows D-04, the locked spec. G2 needs only a wording fix. Status stays `human_needed`.
 
+> Owner decision (2026-11-04, ask answer): six digits per D-04. The send-SMS hook accepts only `SMS_OTP_LENGTH` digits (`fe84391`), which reverses the 4 to 10 deviation accepted at `e958d1c`. Code and `docs/auth/sms.md:44` already match. Still open for the record: `aimee-56-01-SUMMARY.md:84` and `:92` state the superseded 4 to 10 rule; correcting them is a separate record edit.
+
 # Phase 56: Text Sign-in Readiness Verification Report
 
 **Phase Goal:** "Text me a code" is a finished, dark, mobile-grade, abuse-aware feature, and the free-SMS and sender-name question is answered in a dated record. Nothing is bought and no second provider is wired. The Phone provider stays OFF in Supabase and the key reads Soon until the owner acts.
