@@ -204,12 +204,14 @@ describe("POST /api/sms/inbound", () => {
   it("keeps the success response when Convex settles at once and clears the deadline timer", async () => {
     vi.useFakeTimers();
     try {
-      const res = await POST(signed({ From: "+61412345678", Body: "YES" }));
+      const res = await POST(signed({ From: "+61412345678", Body: "YES 4821", MessageSid: "SMYES1" }));
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual({ ok: true });
       expect(call).toHaveBeenCalledWith("mutation", "sms:confirmOptin", {
         secret: "route-test-secret",
         phone: "61412345678",
+        code: "4821",
+        sid: "SMYES1",
       });
       expect(vi.getTimerCount()).toBe(0);
     } finally {
@@ -218,12 +220,14 @@ describe("POST /api/sms/inbound", () => {
   });
 
   it("confirms a signed YES and lets STOP win", async () => {
-    const yes = await POST(signed({ From: "+61412345678", Body: "YES" }));
+    const yes = await POST(signed({ From: "+61412345678", Body: "YES 4821", MessageSid: "SMYES2" }));
     expect(yes.status).toBe(200);
     expect(await yes.json()).toEqual({ ok: true });
     expect(call).toHaveBeenCalledWith("mutation", "sms:confirmOptin", {
       secret: "route-test-secret",
       phone: "61412345678",
+      code: "4821",
+      sid: "SMYES2",
     });
     call.mockClear();
     const hello = await POST(signed({ From: "+61412345678", Body: "hello there" }));
@@ -236,6 +240,18 @@ describe("POST /api/sms/inbound", () => {
       phone: "61412345678",
     });
     expect(call).not.toHaveBeenCalledWith("mutation", "sms:confirmOptin", expect.anything());
+  });
+
+  it("ignores a bare YES", async () => {
+    const res = await POST(signed({ From: "+61412345678", Body: "YES", MessageSid: "SMBARE" }));
+    expect(res.status).toBe(200);
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("ignores a YES that has no MessageSid", async () => {
+    const res = await POST(signed({ From: "+61412345678", Body: "YES 4821" }));
+    expect(res.status).toBe(200);
+    expect(call).not.toHaveBeenCalled();
   });
 
   it("never logs a phone number or message text", async () => {

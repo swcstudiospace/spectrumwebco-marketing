@@ -73,11 +73,12 @@ export function smsInviteText(meetingUrl: string) {
 }
 
 // Double opt-in confirmation: one link-free text naming Spectrum Web Co and
-// asking for YES. Twilio inbound has no custom ref; confirmOptin is
-// phone-scoped and ignores unknown numbers, STOP, and expired windows.
-export function smsOptinText(variant: "meeting" | "plan" = "meeting") {
+// asking for YES with the four-digit code. Twilio inbound has no reference to
+// this message, so the code is the binding: confirmOptin matches it, and it
+// ignores unknown numbers, STOP, and expired windows.
+export function smsOptinText(code: string, variant: "meeting" | "plan" = "meeting") {
   const link = variant === "plan" ? "your Build Plan link" : "your meeting link";
-  return `Spectrum Web Co: reply YES to get ${link} by text. If you did not book with us, ignore this.${SMS_OPTOUT_SUFFIX}`;
+  return `Spectrum Web Co: reply YES ${code} to get ${link} by text. If you did not book with us, ignore this.${SMS_OPTOUT_SUFFIX}`;
 }
 
 // Post-call build-plan link: the PDF travels by email and this text carries
@@ -101,12 +102,13 @@ export function isStopMessage(text: string) {
   return STOP_WORDS.some((word) => normalised === word || normalised.startsWith(`${word} `));
 }
 
-// Double opt-in YES: exactly yes or y after NFKC, lowercase and collapsing
-// every run of non-letters to one space. Yes with an emoji or a bang
-// matches; yes please, yeah and yes stop do not. The STOP check runs first.
-export function isYesMessage(text: string) {
-  const normalised = text.normalize("NFKC").toLowerCase().replace(/[^a-z]+/g, " ").trim();
-  return normalised === "yes" || normalised === "y";
+// Double opt-in YES: "yes" or "y" and then the four-digit code from our
+// confirmation text, after NFKC, lowercase and collapsing every run of
+// non-alphanumerics to one space. A bare YES does not confirm, and yes please
+// or yes stop do not match. The STOP check runs first.
+export function yesCode(text: string): string | null {
+  const normalised = text.normalize("NFKC").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return /^(?:yes|y) \d{4}$/.test(normalised) ? normalised.slice(-4) : null;
 }
 
 export function smsIdempotencyKey(kind: string, conversationId: string) {

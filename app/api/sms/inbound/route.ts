@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { convexCall } from "@/lib/convex/server";
 import { auMobile } from "@/lib/phone";
-import { isStopMessage, isYesMessage, smsConfig, smsInboundUrl, twilioSignature } from "@/lib/sms";
+import { isStopMessage, smsConfig, smsInboundUrl, twilioSignature, yesCode } from "@/lib/sms";
 import { toolSecret, unauthorised } from "@/lib/tavus-tool-body";
 
 export const runtime = "nodejs";
@@ -60,10 +60,13 @@ export async function POST(request: Request) {
   const body = params.Body ?? "";
   const optOut = (params.OptOutType ?? "").toUpperCase();
   const stop = optOut === "STOP" || isStopMessage(body);
-  const yes = !stop && isYesMessage(body);
-  if (!stop && !yes) return ack();
+  const code = stop ? null : yesCode(body);
+  if (!stop && code === null) return ack();
   const phone = auMobile(from);
   if (!phone) return ack();
+  // A YES applies once per Twilio MessageSid, so a YES without one is ignored.
+  const sid = params.MessageSid ?? "";
+  if (!stop && sid === "") return ack();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<typeof DEADLINE>((resolve) => {
     timer = setTimeout(() => resolve(DEADLINE), CONVEX_DEADLINE_MS);
@@ -72,7 +75,9 @@ export async function POST(request: Request) {
     // The Convex mutation is idempotent, so a late completion after the
     // deadline is harmless: Twilio's retry replays the same write.
     const outcome = await Promise.race([
-      convexCall("mutation", stop ? "sms:recordStop" : "sms:confirmOptin", { secret: toolSecret(), phone }),
+      stop || code === null
+        ? convexCall("mutation", "sms:recordStop", { secret: toolSecret(), phone })
+        : convexCall("mutation", "sms:confirmOptin", { secret: toolSecret(), phone, code, sid }),
       deadline,
     ]);
     if (outcome === DEADLINE) {

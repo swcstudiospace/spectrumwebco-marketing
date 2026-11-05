@@ -39,6 +39,12 @@ export default defineSchema({
     optinSentAt: v.optional(v.number()),
     optinCount: v.optional(v.number()),
     pendingMeetings: v.optional(v.array(v.string())),
+    // Double opt-in YES binding (phase 36): the outstanding text carries
+    // optinCode, and a YES counts only when it echoes it. inboundSids keeps
+    // the recent Twilio MessageSids a YES was applied for, so one inbound
+    // message applies at most once.
+    optinCode: v.optional(v.string()),
+    inboundSids: v.optional(v.array(v.string())),
     updatedAt: v.number(),
   }).index("by_phone", ["phone"]),
 

@@ -3,7 +3,7 @@ import { BANNED, SAY } from "@/convex/lib/draft";
 import { must } from "@/lib/must";
 import { booking } from "./content";
 import { auMobile } from "./phone";
-import { SMS_OPTOUT_SUFFIX, authSmsConfig, isStopMessage, isYesMessage, sendSms, smsConfig, smsFitsBudget, smsInviteText, smsOptinText, smsPlanPdfText, smsQuietHours, smsSegments, smsText, twilioMessagesUrl } from "./sms";
+import { SMS_OPTOUT_SUFFIX, authSmsConfig, isStopMessage, yesCode, sendSms, smsConfig, smsFitsBudget, smsInviteText, smsOptinText, smsPlanPdfText, smsQuietHours, smsSegments, smsText, twilioMessagesUrl } from "./sms";
 
 const CONFIG = { accountSid: "ACtest", authToken: "api-pass", sender: "61412000000" };
 
@@ -228,47 +228,47 @@ describe("sms double opt-in copy", () => {
   });
 
   it("keeps the meeting confirmation to one link-free GSM-7 segment", () => {
-    const text = smsOptinText();
+    const text = smsOptinText("4821");
     expect(text).toBe(
-      `Spectrum Web Co: reply YES to get your meeting link by text. If you did not book with us, ignore this.${SMS_OPTOUT_SUFFIX}`,
+      `Spectrum Web Co: reply YES 4821 to get your meeting link by text. If you did not book with us, ignore this.${SMS_OPTOUT_SUFFIX}`,
     );
     expect(text).toContain("Spectrum Web Co");
     expect(text).toContain("YES");
     expect(text).not.toMatch(/http/);
-    expect(text.split(SMS_OPTOUT_SUFFIX)[0]).not.toMatch(/[0-9$/]/);
-    expect(text.length).toBe(124);
+    expect(text.split(SMS_OPTOUT_SUFFIX)[0].replace("4821", "")).not.toMatch(/[0-9$/]/);
+    expect(text.length).toBe(129);
     expect(smsSegments(text)).toBe(1);
     expect(smsFitsBudget(text, 1)).toBe(true);
   });
 
   it("keeps the plan-only confirmation to one link-free GSM-7 segment", () => {
-    const text = smsOptinText("plan");
+    const text = smsOptinText("4821", "plan");
     expect(text).toBe(
-      `Spectrum Web Co: reply YES to get your Build Plan link by text. If you did not book with us, ignore this.${SMS_OPTOUT_SUFFIX}`,
+      `Spectrum Web Co: reply YES 4821 to get your Build Plan link by text. If you did not book with us, ignore this.${SMS_OPTOUT_SUFFIX}`,
     );
     expect(text).toContain("Spectrum Web Co");
     expect(text).toContain("YES");
     expect(text).toContain("Build Plan");
     expect(text).not.toMatch(/http/);
-    expect(text.split(SMS_OPTOUT_SUFFIX)[0]).not.toMatch(/[0-9$/]/);
-    expect(text.length).toBe(127);
+    expect(text.split(SMS_OPTOUT_SUFFIX)[0].replace("4821", "")).not.toMatch(/[0-9$/]/);
+    expect(text.length).toBe(132);
     expect(smsSegments(text)).toBe(1);
     expect(smsFitsBudget(text, 1)).toBe(true);
   });
 
-  it("matches exactly yes or y, never a STOP-charged message", () => {
-    for (const text of ["YES", "yes", " Yes! ", "y", "Y.", "YES \u{1F44B}"]) {
-      expect(isYesMessage(text), text).toBe(true);
+  it("accepts a YES that echoes the four-digit code, and nothing else", () => {
+    for (const text of ["yes 4821", " Yes! 4821 ", "y 4821", "Y 4821.", "yes-4821"]) {
+      expect(yesCode(text), text).toBe("4821");
     }
-    for (const text of ["yes please", "yeah", "ok", "yes stop", "stop", ""]) {
-      expect(isYesMessage(text), text).toBe(false);
+    for (const text of ["YES", "yes", "y", "yes please 4821", "yeah 4821", "yes 48210", "yes 482", "4821", "yes stop 4821", "stop", ""]) {
+      expect(yesCode(text), text).toBeNull();
     }
   });
 
   it("keeps price, date, effort and team size off the consent surfaces", () => {
     expect(BANNED.test(booking.states.smsOptIn.hint)).toBe(false);
-    expect(BANNED.test(smsOptinText())).toBe(false);
-    expect(BANNED.test(smsOptinText("plan"))).toBe(false);
+    expect(BANNED.test(smsOptinText("4821"))).toBe(false);
+    expect(BANNED.test(smsOptinText("4821", "plan"))).toBe(false);
     expect(SAY.smsConsent).toBe("I can only text a number you've confirmed by replying YES to our text. Ove confirms it in writing.");
     expect(BANNED.test(SAY.smsConsent)).toBe(false);
   });
