@@ -104,13 +104,22 @@ async function orbit(page: Page): Promise<number | null> {
   return match ? Number(match[1]) : null;
 }
 
+// Returns the angle once the readout has held still for 1.5 s and moved off `previous`. A reading taken mid-ease is
+// not where the camera lands, so the first reading that differs is not a target.
 async function waitForOrbit(page: Page, previous?: number): Promise<number> {
   let observed: number | null = null;
+  let last: number | null = null;
+  let since = Date.now();
   await expect
     .poll(
       async () => {
         const angle = await orbit(page);
-        observed = angle !== previous ? angle : null;
+        const now = Date.now();
+        if (angle !== last) {
+          last = angle;
+          since = now;
+        }
+        observed = angle !== null && angle !== previous && now - since >= 1500 ? angle : null;
         return observed;
       },
       { timeout: ENGINE_TIMEOUT, intervals: [250] },
@@ -120,9 +129,9 @@ async function waitForOrbit(page: Page, previous?: number): Promise<number> {
   return observed;
 }
 
-// A frame counts only when the camera readout reads the new angle both before and after the screenshot, so a stale
-// frame or an unrelated repaint cannot pass as the redraw for that scroll.
-async function redrawnAt(page: Page, angle: number, previous: string): Promise<string> {
+// A frame counts only when the camera holds still across the screenshot (the readout before and after read the same
+// angle) and the frame differs from the one before the scroll, so a frame caught mid-ease cannot pass for the redraw.
+async function redrawnAt(page: Page, previous: string): Promise<string> {
   let frame: string | null = null;
   await expect
     .poll(
@@ -130,7 +139,7 @@ async function redrawnAt(page: Page, angle: number, previous: string): Promise<s
         const before = await orbit(page);
         const digest = hash(await shot(page));
         const after = await orbit(page);
-        frame = before === angle && after === angle && digest !== previous ? digest : null;
+        frame = before !== null && before === after && digest !== previous ? digest : null;
         return frame;
       },
       { timeout: 20_000, intervals: [250] },
@@ -222,7 +231,7 @@ test("scrolling through the study turns the camera and redraws the stage", async
     // a new angle, then for a frame drawn at that angle that differs from the one before the scroll.
     const angle = await waitForOrbit(page, angles[angles.length - 1]);
     angles.push(angle);
-    previous = await redrawnAt(page, angle, previous);
+    previous = await redrawnAt(page, previous);
   }
   expect(new Set(angles).size, `orbit readings ${angles.join(", ")}`).toBe(angles.length);
 });
