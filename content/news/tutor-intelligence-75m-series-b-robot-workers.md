@@ -3,7 +3,7 @@ title: "Tutor Intelligence raises $75M from a16z to rent out robot workers by th
 seo_title: "Tutor Intelligence raises $75M Series B led by a16z"
 summary: "Tutor Intelligence, the Watertown, Massachusetts robotics company behind the Sonny and Cassie robot workers, has raised a $75 million Series B led by Andreessen Horowitz. Customers pay for robot work by the hour or by the pick, and every shift feeds data back into Tutor's robot foundation model."
 date: 2026-11-05T14:25:00+11:00
-category: Robotics
+category: Tech
 tags: ["Tutor Intelligence", "Robotics", "Funding", "Series B", "a16z", "Robot foundation models"]
 sources:
   - title: "Tutor Intelligence Raises $75 Million Series B Led by Andreessen Horowitz (Business Wire)"
