@@ -266,3 +266,5 @@ Corrected and verified (see T9). The prior record's clause "no existing entry ch
 
 _Verified: 2026-11-04T22:26:03Z_
 _Verifier: Claude (gsd-verifier)_
+
+> Orchestrator note (2026-11-04), T11, not a verifier result. `e2e/booking-conflict.spec.ts:164` ("leaving the booking form aborts a pending conflict and does not refresh the next page") is its own item, separate from the auth-phone flake at :109. It fails in the full suite in both full runs: `e18d0aa` (`/tmp/e18-e2e-full2.log`) and the backlog tree, identical to `0a23f5d` (`/tmp/nuia-e2e-full.log`), with the same assertion (expected `/contact`, received `/book`). It passes when the spec runs alone: `:164` passed in each of three isolated repeats on the backlog tree (`/tmp/nuia-booking-rerun.log`, 15 of 15 tests), and in the quiet two-spec rerun at `e18d0aa`. That is a full-suite ordering or load failure, not a rare flake. Owner decision: fix the test's isolation, or accept the full-suite failure as known. No further full run is planned for it.
