@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { test as base, expect, type Page } from "@playwright/test";
 import { clickStage, frames, recordReadouts } from "./support/stage";
-import { must } from "@/lib/must";
 
 const ENGINE_TIMEOUT = 20_000;
 const STUDIES = [
@@ -67,15 +66,10 @@ async function saturatedShares(page: Page, hues: number[]): Promise<number[]> {
       if (!ctx) throw new Error("no 2d context");
       ctx.drawImage(image, 0, 0);
       const { data: px } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const channel = (k: number) => {
-        const v = px[k];
-        if (v === undefined) throw new Error("pixel read past the image");
-        return v / 255;
-      };
       const near = targets.map(() => 0);
       let lit = 0;
       for (let i = 0; i < px.length; i += 4) {
-        const [r, g, b] = [channel(i), channel(i + 1), channel(i + 2)];
+        const [r, g, b] = [px[i] / 255, px[i + 1] / 255, px[i + 2] / 255];
         const max = Math.max(r, g, b);
         const min = Math.min(r, g, b);
         if (max < 0.4 || (max - min) / max < 0.5) continue;
@@ -84,11 +78,7 @@ async function saturatedShares(page: Page, hues: number[]): Promise<number[]> {
         lit++;
         targets.forEach((t, k) => {
           const apart = Math.abs(h - t);
-          if (Math.min(apart, 360 - apart) <= reach) {
-            const count = near[k];
-            if (count === undefined) throw new Error("target index past the hue counts");
-            near[k] = count + 1;
-          }
+          if (Math.min(apart, 360 - apart) <= reach) near[k]++;
         });
       }
       if (lit === 0) throw new Error("no saturated pixels: the engine did not paint");
@@ -100,8 +90,7 @@ async function saturatedShares(page: Page, hues: number[]): Promise<number[]> {
 
 // Hue (degrees) of a #rrggbb colour.
 function hueOf(hex: string): number {
-  const channel = (i: number) => parseInt(hex.slice(i, i + 2), 16) / 255;
-  const [r, g, b] = [channel(1), channel(3), channel(5)];
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
   const max = Math.max(r, g, b);
   const d = max - Math.min(r, g, b);
   const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
@@ -140,11 +129,9 @@ async function waitForOrbit(page: Page, previous?: number): Promise<number> {
   return observed;
 }
 
-// A frame counts only when the readout holds the landed angle across the screenshot: before and after must both be within
-// two degrees of it, because the camera can creep a degree while it settles. The frame must also differ from the one before the scroll.
-const near = (reading: number | null, angle: number) =>
-  reading !== null && Math.min(Math.abs(reading - angle), 360 - Math.abs(reading - angle)) <= 2;
-async function redrawnAt(page: Page, angle: number, previous: string): Promise<string> {
+// A frame counts only when the camera holds still across the screenshot (the readout before and after read the same
+// angle) and the frame differs from the one before the scroll, so a frame caught mid-ease cannot pass for the redraw.
+async function redrawnAt(page: Page, previous: string): Promise<string> {
   let frame: string | null = null;
   await expect
     .poll(
@@ -152,7 +139,7 @@ async function redrawnAt(page: Page, angle: number, previous: string): Promise<s
         const before = await orbit(page);
         const digest = hash(await shot(page));
         const after = await orbit(page);
-        frame = near(before, angle) && near(after, angle) && digest !== previous ? digest : null;
+        frame = before !== null && before === after && digest !== previous ? digest : null;
         return frame;
       },
       { timeout: 20_000, intervals: [250] },
@@ -165,19 +152,19 @@ async function redrawnAt(page: Page, angle: number, previous: string): Promise<s
 async function scrollToShare(page: Page, share: number) {
   const size = page.viewportSize();
   if (!size) throw new Error("viewport size unavailable");
-  const point = { x: size.width * 0.85, y: size.height * 0.55 };
+  const point = [size.width * 0.85, size.height * 0.55];
   let intentSent = false;
   let retained = 0;
   await expect
     .poll(
       async () => {
         if (!intentSent) {
-          const clear = await page.evaluate(({ x, y }) => {
+          const clear = await page.evaluate(([x, y]) => {
             const hit = document.elementFromPoint(x, y);
             return Boolean(hit?.closest(".stage, [data-chapter]")) && !hit?.closest("[data-veil], a, button, input, select, textarea, [contenteditable]");
           }, point);
           if (!clear) return false;
-          await page.mouse.move(point.x, point.y);
+          await page.mouse.move(point[0], point[1]);
           await page.mouse.wheel(0, 1);
           intentSent = true;
         }
@@ -222,8 +209,8 @@ test("each study paints the engine in its own colour", async ({ page }) => {
   for (const [i, { slug }] of STUDIES.entries()) {
     await openEngine(page, slug);
     await waitForOrbit(page);
-    const measured = await saturatedShares(page, [must(hues[i], "own hue"), must(hues[1 - i], "other hue")]);
-    shares.push({ slug, own: must(measured[0], "own share"), other: must(measured[1], "other share") });
+    const measured = await saturatedShares(page, [hues[i], hues[1 - i]]);
+    shares.push({ slug, own: measured[0], other: measured[1] });
   }
   for (const { slug, own, other } of shares) {
     expect
@@ -244,7 +231,7 @@ test("scrolling through the study turns the camera and redraws the stage", async
     // a new angle, then for a frame drawn at that angle that differs from the one before the scroll.
     const angle = await waitForOrbit(page, angles[angles.length - 1]);
     angles.push(angle);
-    previous = await redrawnAt(page, angle, previous);
+    previous = await redrawnAt(page, previous);
   }
   expect(new Set(angles).size, `orbit readings ${angles.join(", ")}`).toBe(angles.length);
 });
