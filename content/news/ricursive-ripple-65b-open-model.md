@@ -1,6 +1,6 @@
 ---
 title: "Ricursive's Ripple-65B Preview is a 65B open model that beats far bigger US rivals at agentic coding"
-seo_title: "Ricursive releases Ripple-65B Preview open-weight coding model"
+seo_title: "Ricursive releases Ripple-65B Preview open coding model"
 summary: "Ricursive Intelligence has released Ripple-65B Preview, a dense 65-billion-parameter model trained from scratch on 12 trillion tokens and published under Apache 2.0. It scores 80.52 on TerminalBench 2.1, ahead of several much larger US open-weight models, and is small enough to run on an NVIDIA DGX Spark."
 date: 2026-11-05T11:20:00+11:00
 category: SI
