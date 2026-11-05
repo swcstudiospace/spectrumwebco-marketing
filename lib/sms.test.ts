@@ -94,6 +94,14 @@ describe("sendSms", () => {
     expect(new URLSearchParams(init.body).get("Body")).toBe("hi");
   });
 
+  it("sends only To, From and Body, so no shortening or reference field reaches Twilio", async () => {
+    const fetcher = vi.fn().mockResolvedValue(Response.json({ sid: "SM123", status: "queued" }, { status: 201 }));
+    vi.stubGlobal("fetch", fetcher);
+    await sendSms("61412345678", "hi", CONFIG, "msg_1");
+    const [, init] = must(fetcher.mock.calls[0], "fetch call");
+    expect([...new URLSearchParams(init.body).keys()].sort()).toEqual(["Body", "From", "To"]);
+  });
+
   it("sends an alphanumeric sender as it is and a number with a plus", async () => {
     const fetcher = vi.fn().mockImplementation(() => Promise.resolve(Response.json({ sid: "SM1", status: "queued" }, { status: 201 })));
     vi.stubGlobal("fetch", fetcher);
@@ -228,7 +236,7 @@ describe("sms double opt-in copy", () => {
   });
 
   it("keeps the meeting confirmation to one link-free GSM-7 segment", () => {
-    const text = smsOptinText("4821");
+    const text = smsOptinText({ code: "4821", variant: "meeting" });
     expect(text).toBe(
       `Spectrum Web Co: reply YES 4821 to get your meeting link by text. If you did not book with us, ignore this.${SMS_OPTOUT_SUFFIX}`,
     );
@@ -242,7 +250,7 @@ describe("sms double opt-in copy", () => {
   });
 
   it("keeps the plan-only confirmation to one link-free GSM-7 segment", () => {
-    const text = smsOptinText("4821", "plan");
+    const text = smsOptinText({ code: "4821", variant: "plan" });
     expect(text).toBe(
       `Spectrum Web Co: reply YES 4821 to get your Build Plan link by text. If you did not book with us, ignore this.${SMS_OPTOUT_SUFFIX}`,
     );
@@ -257,7 +265,7 @@ describe("sms double opt-in copy", () => {
   });
 
   it("accepts a YES that echoes the four-digit code, and nothing else", () => {
-    for (const text of ["yes 4821", " Yes! 4821 ", "y 4821", "Y 4821.", "yes-4821"]) {
+    for (const text of ["yes 4821", " Yes! 4821 ", "y 4821", "Y 4821.", "yes-4821", "yes4821"]) {
       expect(yesCode(text), text).toBe("4821");
     }
     for (const text of ["YES", "yes", "y", "yes please 4821", "yeah 4821", "yes 48210", "yes 482", "4821", "yes stop 4821", "stop", ""]) {
@@ -267,8 +275,8 @@ describe("sms double opt-in copy", () => {
 
   it("keeps price, date, effort and team size off the consent surfaces", () => {
     expect(BANNED.test(booking.states.smsOptIn.hint)).toBe(false);
-    expect(BANNED.test(smsOptinText("4821"))).toBe(false);
-    expect(BANNED.test(smsOptinText("4821", "plan"))).toBe(false);
+    expect(BANNED.test(smsOptinText({ code: "4821", variant: "meeting" }))).toBe(false);
+    expect(BANNED.test(smsOptinText({ code: "4821", variant: "plan" }))).toBe(false);
     expect(SAY.smsConsent).toBe("I can only text a number you've confirmed by replying YES to our text. Ove confirms it in writing.");
     expect(BANNED.test(SAY.smsConsent)).toBe(false);
   });

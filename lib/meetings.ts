@@ -486,7 +486,7 @@ export async function sendOptinText(meeting: Meeting): Promise<void> {
       );
       return;
     }
-    const text = smsOptinText(code, active ? "meeting" : "plan");
+    const text = smsOptinText({ code, variant: active ? "meeting" : "plan" });
     if (!smsFitsBudget(text, 1)) {
       await convexCall("mutation", "sms:releaseOptin", { secret, phone: to }).catch((err) =>
         console.error("meeting optin sms release write failed", { hop: "optin-sms-release-budget", id: meeting._id, error: errorName(err) }),

@@ -76,7 +76,7 @@ export function smsInviteText(meetingUrl: string) {
 // asking for YES with the four-digit code. Twilio inbound has no reference to
 // this message, so the code is the binding: confirmOptin matches it, and it
 // ignores unknown numbers, STOP, and expired windows.
-export function smsOptinText(code: string, variant: "meeting" | "plan" = "meeting") {
+export function smsOptinText({ code, variant }: { code: string; variant: "meeting" | "plan" }) {
   const link = variant === "plan" ? "your Build Plan link" : "your meeting link";
   return `Spectrum Web Co: reply YES ${code} to get ${link} by text. If you did not book with us, ignore this.${SMS_OPTOUT_SUFFIX}`;
 }
@@ -104,11 +104,11 @@ export function isStopMessage(text: string) {
 
 // Double opt-in YES: "yes" or "y" and then the four-digit code from our
 // confirmation text, after NFKC, lowercase and collapsing every run of
-// non-alphanumerics to one space. A bare YES does not confirm, and yes please
-// or yes stop do not match. The STOP check runs first.
+// non-alphanumerics to one space. The space before the code is optional. A bare
+// YES does not confirm, and yes please or yes stop do not match. The STOP check runs first.
 export function yesCode(text: string): string | null {
   const normalised = text.normalize("NFKC").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  return /^(?:yes|y) \d{4}$/.test(normalised) ? normalised.slice(-4) : null;
+  return /^(?:yes|y) ?\d{4}$/.test(normalised) ? normalised.slice(-4) : null;
 }
 
 export function smsIdempotencyKey(kind: string, conversationId: string) {

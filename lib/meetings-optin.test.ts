@@ -114,7 +114,7 @@ describe("sendOptinText", () => {
     const body = sentFields(fetcher);
     expect(body.get("To")).toBe("+61412345678");
     expect(body.get("From")).toBe("+61412000000");
-    expect(body.get("Body")).toBe(smsOptinText("4821"));
+    expect(body.get("Body")).toBe(smsOptinText({ code: "4821", variant: "meeting" }));
     expect(body.get("Body")).not.toMatch(/http/);
     expect(fetcher.mock.calls[0]?.[1]?.headers["idempotency-key"]).toBe(`swc-sms-optin-meet1-${Date.now()}`);
     expect(call.mock.calls).toContainEqual(
@@ -141,7 +141,7 @@ describe("sendOptinText", () => {
     const fetcher = mockSms(m);
     await sendOptinText(m);
     expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(sentFields(fetcher).get("Body")).toBe(smsOptinText("4821", "plan"));
+    expect(sentFields(fetcher).get("Body")).toBe(smsOptinText({ code: "4821", variant: "plan" }));
     expect(mutations()).toContain("sms:markOptinSent");
   });
 
@@ -154,7 +154,7 @@ describe("sendOptinText", () => {
     });
     await sendOptinText(ended);
     expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(sentFields(fetcher).get("Body")).toBe(smsOptinText("4821"));
+    expect(sentFields(fetcher).get("Body")).toBe(smsOptinText({ code: "4821", variant: "meeting" }));
   });
 
   it("treats an unreadable pending meeting as ended", async () => {
@@ -165,7 +165,7 @@ describe("sendOptinText", () => {
     });
     await sendOptinText(m);
     expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(sentFields(fetcher).get("Body")).toBe(smsOptinText("4821", "plan"));
+    expect(sentFields(fetcher).get("Body")).toBe(smsOptinText({ code: "4821", variant: "plan" }));
   });
 
   it("refuses an alphanumeric sender before claiming and releases the due time", async () => {
@@ -316,11 +316,11 @@ describe("sendInviteText", () => {
 describe("optin copy budget", () => {
   it("keeps both confirmation variants to one GSM-7 segment", async () => {
     for (const variant of ["meeting", "plan"] as const) {
-      const text = smsOptinText("4821", variant);
+      const text = smsOptinText({ code: "4821", variant });
       expect(text.endsWith(SMS_OPTOUT_SUFFIX)).toBe(true);
       expect(smsFitsBudget(text, 1)).toBe(true);
     }
-    expect(smsOptinText("4821").length).toBe(129);
-    expect(smsOptinText("4821", "plan").length).toBe(132);
+    expect(smsOptinText({ code: "4821", variant: "meeting" }).length).toBe(129);
+    expect(smsOptinText({ code: "4821", variant: "plan" }).length).toBe(132);
   });
 });

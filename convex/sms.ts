@@ -225,7 +225,8 @@ export const recordStop = mutation({
       });
       return { ok: true as const };
     }
-    await ctx.db.patch(found._id, { stopped: true, stoppedAt: now, updatedAt: now });
+    // A STOP drops the code too, so nothing can confirm after it even if a later YES arrives.
+    await ctx.db.patch(found._id, { stopped: true, stoppedAt: now, updatedAt: now, optinCode: undefined });
     return { ok: true as const };
   },
 });
