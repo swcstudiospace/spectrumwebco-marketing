@@ -13,6 +13,7 @@ vi.mock("@/lib/x-draft", () => ({ getXDraft: () => draft.current }));
 import NewsArticlePage from "@/app/news/[slug]/page";
 import NewsPage from "@/app/news/page";
 import { news } from "@/lib/content";
+import { must } from "@/lib/must";
 
 afterAll(() => {
   delete process.env.NEWS_CONTENT_DIR;
@@ -68,7 +69,7 @@ describe("/news/[slug]", () => {
     draft.current = null;
     const html = await article("e2e-lead-story");
     const nav = /<nav aria-label="Breadcrumb"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? "";
-    const visible = [...nav.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map(([, li]) => li.replace(/<[^>]+>/g, ""));
+    const visible = [...nav.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map(([, li]) => must(li, "list item").replace(/<[^>]+>/g, ""));
     const ld = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? "{}") as { "@graph": { "@type": string; itemListElement?: { name: string }[] }[] };
     const declared = ld["@graph"].find((node) => node["@type"] === "BreadcrumbList")?.itemListElement?.map((entry) => entry.name);
 

@@ -1,5 +1,6 @@
 import { animate } from "animejs";
 import { Group, type Object3D } from "three";
+import { must } from "@/lib/must";
 import { createKit, noise, tilt, unit, yaw, type Rig, type Vec } from "@/lib/rigs/kit";
 import type { RigState } from "@/lib/rigs/types";
 
@@ -77,7 +78,7 @@ export function buildDishRig(): Rig {
   };
   k.moving["dish:incoming"] = { frames: 8, reach: 1 };
   k.formations["dish:queue"] = (n) => {
-    const r = RACKS[n % 2];
+    const r = must(RACKS[n % 2], "rack");
     const i = Math.floor(n / 2);
     const p = yaw([((i % 2) - 0.5) * 0.3, 0.44 + Math.floor(i / 2) * 0.24, 0.5], n % 2 ? -28.6 : 28.6);
     return unit([r[0] + p[0], p[1], r[2] + p[2]], 0, n % 2 ? -28.6 : 28.6, 0, 0.62);

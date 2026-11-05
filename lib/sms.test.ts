@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BANNED, SAY } from "@/convex/lib/draft";
+import { must } from "@/lib/must";
 import { booking } from "./content";
 import { auMobile } from "./phone";
 import { SMS_OPTOUT_SUFFIX, authSmsConfig, isStopMessage, isYesMessage, sendSms, smsConfig, smsFitsBudget, smsInviteText, smsOptinText, smsPlanPdfText, smsQuietHours, smsSegments, smsText, twilioMessagesUrl } from "./sms";
@@ -84,7 +85,7 @@ describe("sendSms", () => {
     vi.stubGlobal("fetch", fetcher);
     const result = await sendSms("61412345678", "hi", CONFIG, "msg_1");
     expect(result).toEqual({ ok: true, id: "SM123" });
-    const [url, init] = fetcher.mock.calls[0];
+    const [url, init] = must(fetcher.mock.calls[0], "fetch call");
     expect(url).toBe(twilioMessagesUrl("ACtest"));
     expect(init.headers.authorization).toBe(`Basic ${btoa("ACtest:api-pass")}`);
     expect(init.headers["idempotency-key"]).toBe("msg_1");
@@ -97,9 +98,9 @@ describe("sendSms", () => {
     const fetcher = vi.fn().mockImplementation(() => Promise.resolve(Response.json({ sid: "SM1", status: "queued" }, { status: 201 })));
     vi.stubGlobal("fetch", fetcher);
     await sendSms("61412345678", "hi", { ...CONFIG, sender: "SpectrumWeb" });
-    expect(new URLSearchParams(fetcher.mock.calls[0][1].body).get("From")).toBe("SpectrumWeb");
+    expect(new URLSearchParams(must(fetcher.mock.calls[0], "first sms call")[1].body).get("From")).toBe("SpectrumWeb");
     await sendSms("61412345678", "hi", CONFIG);
-    expect(new URLSearchParams(fetcher.mock.calls[1][1].body).get("From")).toBe("+61412000000");
+    expect(new URLSearchParams(must(fetcher.mock.calls[1], "second sms call")[1].body).get("From")).toBe("+61412000000");
   });
 
   it("aborts the provider call after the budget it is given", async () => {

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { BANNED } from "@/convex/lib/draft";
+import { must } from "@/lib/must";
 import { BUILD_PLANS } from "./ming-plans";
 import { hostSummary, keyExcerpts, type Turn } from "./recap";
 
@@ -39,13 +40,13 @@ function parseMock(file: string): Mock {
       if (!match) throw new Error(`${file}: bad turn "${block.slice(0, 60)}"`);
       return {
         role: match[1] === "Ming" ? "assistant" : "user",
-        content: match[2].replace(/\s*\[swc_[^\]]*\]\s*/g, " ").replace(/\s+/g, " ").trim(),
+        content: must(match[2], "turn text").replace(/\s*\[swc_[^\]]*\]\s*/g, " ").replace(/\s+/g, " ").trim(),
       };
     });
   const sections: Record<string, string> = {};
   for (const part of section(text, "Build plan").split(/^### /m).slice(1)) {
     const [heading, ...body] = part.split("\n");
-    sections[heading.trim()] = body.join("\n").trim();
+    sections[must(heading, "section heading").trim()] = body.join("\n").trim();
   }
   return { file, planId, about: section(text, "About this mock"), turns, toolCalls, sections };
 }

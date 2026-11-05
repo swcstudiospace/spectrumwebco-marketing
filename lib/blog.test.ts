@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { readCollection, toHtml } from "@/lib/blog";
+import { must } from "@/lib/must";
 
 describe("toHtml links", () => {
   it("names the source a numbered footnote points to", () => {
@@ -33,7 +34,7 @@ describe("readCollection search copy", () => {
   });
 
   it("derives a title and description within bounds from a headline and description with no breaks", () => {
-    const [post] = readCollection(collection(`title: "${"T".repeat(90)}"\ndescription: "${"d".repeat(300)}"\n`));
+    const post = must(readCollection(collection(`title: "${"T".repeat(90)}"\ndescription: "${"d".repeat(300)}"\n`))[0], "blog post");
     expect(post.seoTitle.length).toBeLessThanOrEqual(60);
     expect(post.seoDescription.length).toBeGreaterThanOrEqual(120);
     expect(post.seoDescription.length).toBeLessThanOrEqual(160);

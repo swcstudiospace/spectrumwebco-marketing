@@ -3,6 +3,7 @@ import path from "node:path";
 import matter from "gray-matter";
 import { Marked } from "marked";
 import { site, type Faq } from "@/lib/content";
+import { must } from "@/lib/must";
 import { deriveValidSeoDescription, deriveValidSeoTitle } from "@/lib/seo-text";
 
 const DIR = path.join(process.cwd(), "content", "blog");
@@ -67,8 +68,8 @@ export function splitSections(body: string) {
   for (const line of body.split("\n")) {
     if (/^\s*```/.test(line)) fenced = !fenced;
     const heading = fenced ? null : line.match(/^##\s+(.+?)\s*#*\s*$/);
-    if (heading) parts.push({ title: heading[1], lines: [] });
-    else parts[parts.length - 1].lines.push(line);
+    if (heading) parts.push({ title: must(heading[1], "heading title"), lines: [] });
+    else must(parts[parts.length - 1], "section").lines.push(line);
   }
   return parts;
 }
@@ -118,7 +119,7 @@ function read(file: string, dir: string): Post | null {
     tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
     minutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)),
     words,
-    intro: toHtml(lead.lines.join("\n")),
+    intro: toHtml(must(lead, "lead section").lines.join("\n")),
     sections: rest.map((s) => ({ id: slugify(s.title), title: s.title, html: toHtml(s.lines.join("\n")) })),
     faq: toFaq(data.faq),
   };

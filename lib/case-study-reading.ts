@@ -10,6 +10,8 @@
  * and instead weighs MEDIA_WEIGHT words when sizing cards.
  */
 
+import { must } from "@/lib/must";
+
 export type ReadingOptions = Partial<{
   /** Preferred card size in words. */
   targetWords: number;
@@ -178,7 +180,7 @@ function tagEnd(html: string, from: number): number {
   let quote = "";
   let previous = "";
   for (let i = from; i < html.length; i++) {
-    const char = html[i];
+    const char = must(html[i], "html char");
     if (quote) {
       if (char === quote) quote = "";
     } else if ((char === '"' || char === "'") && previous === "=") {
@@ -411,7 +413,9 @@ function chunks(html: string, options: ResolvedOptions): Chunk[] {
     const before = merged[runt - 1];
     const after = merged[runt + 1];
     const into = after && (!before || after.weight < before.weight) ? runt : runt - 1;
-    merged.splice(into, 2, join([merged[into], merged[into + 1]]));
+    const left = must(merged[into], "merged card");
+    const right = must(merged[into + 1], "merged card");
+    merged.splice(into, 2, join([left, right]));
   }
   return merged;
 }

@@ -1,6 +1,7 @@
 import { animate } from "animejs";
 import { CatmullRomCurve3, ExtrudeGeometry, Group, Mesh, Shape, TorusGeometry, Vector3 } from "three";
 import { ink } from "@/lib/engine/palette";
+import { must } from "@/lib/must";
 import { createKit, deg, frac, noise, path, rad, tilt, unit, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
 import { OMEGA } from "@/lib/rigs/states/omega";
 import type { RigState } from "@/lib/rigs/types";
@@ -35,7 +36,7 @@ function outline(reach: number): Vec[] {
 }
 
 function loop(points: Vec[]) {
-  const p = path([...points, points[0]]);
+  const p = path([...points, must(points[0], "loop start")]);
   return (t: number) => p(frac(t));
 }
 
@@ -260,8 +261,8 @@ export function buildOmegaRig(): Rig {
     return [p[0], p[1] + (s.parts?.arch?.y ?? 0), AZ + dz];
   };
   const cartAt = (i: number, s: RigState): Vec => {
-    const pose = s.parts?.[OMEGA.carts[i]];
-    return [pose?.x ?? OMEGA.bayX[i], pose?.y ?? OMEGA.cartY, pose?.z ?? OMEGA.bayZ];
+    const pose = s.parts?.[must(OMEGA.carts[i], "cart name")];
+    return [pose?.x ?? must(OMEGA.bayX[i], "cart bay x"), pose?.y ?? OMEGA.cartY, pose?.z ?? OMEGA.bayZ];
   };
 
   k.formations["omega:halo"] = (n, step) => {
@@ -279,12 +280,12 @@ export function buildOmegaRig(): Rig {
   ];
   const belt = loop([
     ...trace.map((p): Vec => [p[0], p[1], AZ + 0.46]),
-    ...over(trace[trace.length - 1][0]),
+    ...over(must(trace[trace.length - 1], "trace end")[0]),
     ...trace
       .slice()
       .reverse()
       .map((p): Vec => [p[0], p[1], AZ - 0.46]),
-    ...over(trace[0][0]).reverse(),
+    ...over(must(trace[0], "trace start")[0]).reverse(),
   ]);
   k.formations["omega:glyph"] = (n, step) => unit(belt(n / 27 + step * 0.3), 0, n * 17, 0, 0.9);
   k.moving["omega:glyph"] = { frames: 32, reach: 1 };

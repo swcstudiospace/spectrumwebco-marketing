@@ -1,4 +1,5 @@
 import { ROTOR_Y, UNIT_COUNT, ringPoint } from "@/lib/engine/parts";
+import { must } from "@/lib/must";
 
 export type Cam = { rot: number; pitch: number; dist: number; y: number };
 export type Bay = { y: number; z: number; s: number };
@@ -133,7 +134,7 @@ const presets: Record<string, (arg: number) => Scene> = {
 };
 
 export function sceneFor(key: string): Scene {
-  const make = presets[key] ?? presets["home-core"];
+  const make = must(presets[key] ?? presets["home-core"], "scene preset");
   return make(0);
 }
 
@@ -173,7 +174,7 @@ export function unitsFor(s: Scene, step = 0): Unit[] {
         const r = 2.5 + Math.sin(step * Math.PI * 2 + k * 0.7 + g) * 0.18;
         return {
           x: Math.sin(a) * r,
-          y: s.rotorY[g] + Math.sin(a * 2 + step * Math.PI * 2) * 0.16,
+          y: must(s.rotorY[g], "rotor height") + Math.sin(a * 2 + step * Math.PI * 2) * 0.16,
           z: Math.cos(a) * r,
           rotateX: 0,
           rotateY: (a * 180) / Math.PI,
@@ -289,8 +290,8 @@ export function unitsFor(s: Scene, step = 0): Unit[] {
         const counts = [7, 6, 5, 4, 3, 2];
         let lane = 0;
         let k = n;
-        while (lane < counts.length - 1 && k >= counts[lane]) {
-          k -= counts[lane];
+        while (lane < counts.length - 1 && k >= must(counts[lane], "lane count")) {
+          k -= must(counts[lane], "lane count");
           lane++;
         }
         const a = rad(rot - 76);

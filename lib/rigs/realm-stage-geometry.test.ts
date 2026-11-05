@@ -7,6 +7,7 @@ import { buildReactorRig } from "@/lib/rigs/reactor";
 import { buildRealmRig } from "@/lib/rigs/realm";
 import { stateFor } from "@/lib/rigs/states/index";
 import type { Cam, RigName, RigState } from "@/lib/rigs/types";
+import { must } from "@/lib/must";
 
 // The kit's shadow texture draws on a canvas; a 2D stub is enough for geometry.
 vi.stubGlobal("document", {
@@ -85,7 +86,7 @@ function intrusions(name: RigName, W: number, H: number): Map<string, number> {
     const s = stateFor(name, scene);
     const f = s.formation ? rig.formations[s.formation] : undefined;
     if (!s.formation || !f) throw new Error(`${name} ${scene} has no formation`);
-    const move = rig.moving[s.formation];
+    const move = must(rig.moving[s.formation], "formation moving config");
     const steps = [0, ...Array.from({ length: move.frames }, (_, i) => ((i + 1) / move.frames) * move.reach)];
     const right = textRight(kind, W);
     let worst = 0;

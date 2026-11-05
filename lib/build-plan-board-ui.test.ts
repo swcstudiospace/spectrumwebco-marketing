@@ -9,6 +9,7 @@ import { boardFocusMemory, boardKeyAction, shouldRestoreBoardFocus, useFloatingB
 import type { StageLayoutResult } from "@/lib/stage-float";
 import type { BoardPreference } from "@/lib/board-layout";
 import type { BuildPlanScene } from "@/lib/ming-build-plan-scene";
+import { must } from "@/lib/must";
 
 const el = React.createElement;
 
@@ -128,7 +129,7 @@ describe("BuildPlanBoard", () => {
   it("escapes catalogue text instead of rendering it as markup", () => {
     const scene = buildPlanScene("video-intake");
     const marked = scene
-      ? { ...scene, nodes: [{ ...scene.nodes[0], label: "<b>Intake</b>" }, ...scene.nodes.slice(1)] }
+      ? { ...scene, nodes: [{ ...must(scene.nodes[0], "intake node"), label: "<b>Intake</b>" }, ...scene.nodes.slice(1)] }
       : null;
     const markup = view({ scene: marked });
     expect(markup).toContain("&lt;b&gt;Intake&lt;/b&gt;");

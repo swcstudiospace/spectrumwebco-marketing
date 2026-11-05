@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { authLog, redact, REF_PATTERN, refId, userAgentClass, type AuthLogEvent } from "./log";
+import { must } from "../../must";
 
 const JWT = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U";
 const ETH = "0x71C7656EC7ab88b098defB751B7401B5f6d8976F";
@@ -36,7 +37,7 @@ describe("authLog", () => {
   it("writes one JSON line with the documented fields and an ISO timestamp", () => {
     const [line, ...rest] = lines({ event: "sign_in", method: "wallet", outcome: "failure", code: "request_rejected", uaClass: "ios-safari", ref: "abcd2345", status: 400 });
     expect(rest).toEqual([]);
-    expect(JSON.parse(line)).toEqual({
+    expect(JSON.parse(must(line, "log line"))).toEqual({
       scope: "auth",
       ts: "2026-10-28T00:00:00.000Z",
       event: "sign_in",
@@ -51,7 +52,7 @@ describe("authLog", () => {
 
   it("omits undefined values and drops keys outside the closed set", () => {
     const [line] = lines(hostile({ method: undefined, extra: "x", cookie: "session=1" }));
-    expect(Object.keys(JSON.parse(line))).toEqual(["scope", "ts", "event", "outcome"]);
+    expect(Object.keys(JSON.parse(must(line, "log line")))).toEqual(["scope", "ts", "event", "outcome"]);
   });
 
   it("never lets a credential-shaped value through any string field", () => {
@@ -63,7 +64,7 @@ describe("authLog", () => {
 
   it("keeps a correctly masked phone number in the note but drops a full one", () => {
     const [masked] = lines({ event: "notice", outcome: "info", note: "otp send to +61 4** *** 678" });
-    expect(JSON.parse(masked).note).toBe("otp send to +61 4** *** 678");
+    expect(JSON.parse(must(masked, "masked log line")).note).toBe("otp send to +61 4** *** 678");
     for (const full of ["+61412345678", "0412 345 678", "61412345678", "ove@spectrumweb.co", ETH, JWT]) {
       const [line] = lines({ event: "notice", outcome: "info", note: `otp send to ${full}` });
       expect(line).not.toContain(full);
@@ -72,11 +73,11 @@ describe("authLog", () => {
 
   it("limits the note to 48 characters after redaction", () => {
     const [line] = lines({ event: "notice", outcome: "info", note: "otp sent ".repeat(30) });
-    expect(JSON.parse(line).note).toHaveLength(48);
+    expect(JSON.parse(must(line, "log line")).note).toHaveLength(48);
   });
 
   it("keeps status a number", () => {
-    expect(JSON.parse(lines({ event: "callback", outcome: "info", status: 302 })[0]).status).toBe(302);
+    expect(JSON.parse(must(lines({ event: "callback", outcome: "info", status: 302 })[0], "log line")).status).toBe(302);
   });
 });
 

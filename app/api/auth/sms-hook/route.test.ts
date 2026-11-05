@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock, type MockInstance } from "vitest";
 import type * as SmsModule from "@/lib/sms";
 import { sendSms } from "@/lib/sms";
+import { must } from "@/lib/must";
 import { POST } from "./route";
 
 vi.mock("@/lib/sms", async (importOriginal) => {
@@ -54,7 +55,7 @@ describe("send SMS hook", () => {
     vi.restoreAllMocks();
   });
 
-  const sentForm = (fetcher: Mock) => new URLSearchParams(fetcher.mock.calls[0][1].body);
+  const sentForm = (fetcher: Mock) => new URLSearchParams(must(fetcher.mock.calls[0], "fetch call")[1].body);
 
   it("texts the code to an Australian mobile and dedupes on the hook invocation, not on the attempt", async () => {
     const fetcher = accepted();
@@ -64,7 +65,7 @@ describe("send SMS hook", () => {
     expect(res.headers.get("content-type")).toContain("application/json");
     expect(sentForm(fetcher).get("To")).toBe("+61412345678");
     expect(sentForm(fetcher).get("Body")).toContain("482915");
-    expect(fetcher.mock.calls[0][1].headers["idempotency-key"]).toBe("6f1d3c2a-hook-invocation");
+    expect(must(fetcher.mock.calls[0], "fetch call")[1].headers["idempotency-key"]).toBe("6f1d3c2a-hook-invocation");
   });
 
   it("sends no idempotency key when the payload has none", async () => {
@@ -72,9 +73,9 @@ describe("send SMS hook", () => {
     vi.stubGlobal("fetch", fetcher);
     const bare = { user: PAYLOAD.user, sms: PAYLOAD.sms };
     expect((await POST(request(bare))).status).toBe(200);
-    expect(fetcher.mock.calls[0][1].headers).not.toHaveProperty("idempotency-key");
+    expect(must(fetcher.mock.calls[0], "fetch call")[1].headers).not.toHaveProperty("idempotency-key");
     expect((await POST(request({ ...PAYLOAD, metadata: { uuid: "x".repeat(65) } }))).status).toBe(200);
-    expect(fetcher.mock.calls[1][1].headers).not.toHaveProperty("idempotency-key");
+    expect(must(fetcher.mock.calls[1], "fetch call")[1].headers).not.toHaveProperty("idempotency-key");
   });
 
   it("sends from AUTH_SMS_SENDER when set and from TWILIO_FROM otherwise", async () => {
@@ -152,8 +153,8 @@ describe("send SMS hook", () => {
     const fetcher = accepted();
     vi.stubGlobal("fetch", fetcher);
     await POST(request(PAYLOAD));
-    expect(vi.mocked(sendSms).mock.calls[0][4]).toBe(3500);
-    expect(fetcher.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+    expect(must(vi.mocked(sendSms).mock.calls[0], "sendSms call")[4]).toBe(3500);
+    expect(must(fetcher.mock.calls[0], "fetch call")[1].signal).toBeInstanceOf(AbortSignal);
   });
 
   it("logs one redacted line per outcome and never the code, the number or the user", async () => {

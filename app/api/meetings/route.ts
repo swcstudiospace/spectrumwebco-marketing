@@ -6,6 +6,7 @@ import { convexCall, ConvexUnavailable } from "@/lib/convex/server";
 import { BodyError, EMAIL, PHONE, canonicalOrigin, readBody, reply, text } from "@/lib/http";
 import { icsInvite } from "@/lib/ics";
 import { mailMeeting } from "@/lib/mailers";
+import { must } from "@/lib/must";
 import { bookingStatus, clientHash, openSlots, serverSecret } from "@/lib/meetings";
 import { SLOT_MINUTES, ZONE, validZone, whenLabel } from "@/lib/slots";
 
@@ -43,7 +44,7 @@ export async function POST(request: Request) {
   const company = text(body.company, 120);
   const phone = text(body.phone, 40);
   const notes = text(body.notes, 2000);
-  const need = contact.needs.find((n) => n.value === text(body.topic, 40)) ?? contact.needs[contact.needs.length - 1];
+  const need = must(contact.needs.find((n) => n.value === text(body.topic, 40)) ?? contact.needs[contact.needs.length - 1], "contact need");
   const mode = text(body.mode, 20) === "now" ? "now" : "scheduled";
   const zone = validZone(text(body.timezone, 60)) ? text(body.timezone, 60) : ZONE;
   const consent = ["yes", "true", "on"].includes(text(body.consent, 10));

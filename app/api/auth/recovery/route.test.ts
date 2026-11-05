@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import type * as NextServer from "next/server";
 import { site } from "@/lib/content";
+import { must } from "@/lib/must";
 import type * as Recovery from "./route";
 
 let POST: typeof Recovery.POST;
@@ -110,7 +111,7 @@ describe("POST /api/auth/recovery", () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
     await post({ email: EMAIL }, { origin: "https://evil.example" });
     await flush();
-    const redirectTo = mocks.generateLink.mock.calls[0][0].options.redirectTo as string;
+    const redirectTo = must(mocks.generateLink.mock.calls[0], "generateLink call")[0].options.redirectTo as string;
     expect(redirectTo).toBe(`${site.url.replace(/\/+$/, "")}/auth/confirm`);
     expect(redirectTo).not.toContain("preview-abc.vercel.app");
     expect(redirectTo).not.toContain("evil.example");

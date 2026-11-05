@@ -14,7 +14,7 @@ export async function clickStage(page: Page) {
   const x = size.width * 0.85;
   const y = size.height * 0.55;
   await expect
-    .poll(() => page.evaluate(([px, py]) => Boolean(document.elementFromPoint(px, py)?.closest(".stage")), [x, y]), { timeout: 10_000 })
+    .poll(() => page.evaluate(({ px, py }) => Boolean(document.elementFromPoint(px, py)?.closest(".stage")), { px: x, py: y }), { timeout: 10_000 })
     .toBe(true);
   await page.mouse.click(x, y);
 }

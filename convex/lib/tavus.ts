@@ -57,7 +57,7 @@ const visitorText = (text: string | undefined, max: number) =>
 
 export const firstName = (name: string) =>
   visitorText(name, 120)
-    .split(" ")[0]
+    .replace(/ .*/, "")
     .replace(/[0-9"()[\]{}.,;:!?@#$%^&*=+_|\\/~`]/g, "")
     .slice(0, 40) || "there";
 

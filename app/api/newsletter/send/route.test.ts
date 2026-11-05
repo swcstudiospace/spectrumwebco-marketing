@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as Rpc from "@/lib/supabase/rpc";
 import { RpcError } from "@/lib/supabase/rpc";
 import { POST } from "./route";
+import { must } from "@/lib/must";
 
 const mocks = vi.hoisted(() => ({
   currentUser: vi.fn<() => Promise<{ email: string; email_confirmed_at?: string } | null>>(),
@@ -261,7 +262,7 @@ describe("POST /api/newsletter/send", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ ok: true, sent: recipients.length });
     expect(mocks.mailNewsletterIssue).toHaveBeenCalledTimes(recipients.length);
-    expect(mocks.mailNewsletterIssue.mock.calls[0][1]).toMatchObject(ISSUE);
+    expect(must(mocks.mailNewsletterIssue.mock.calls[0], "newsletter call")[1]).toMatchObject(ISSUE);
     expect(cancel).not.toHaveBeenCalled();
     expect(body.locked).toBe(false);
   });

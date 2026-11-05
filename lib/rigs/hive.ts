@@ -18,6 +18,7 @@ import {
 import { ink } from "@/lib/engine/palette";
 import { createKit, path, rad, tilt, unit, yaw, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
 import type { RigState } from "@/lib/rigs/types";
+import { must } from "@/lib/must";
 
 const DECK = 0.46;
 const TIER = 1.38;
@@ -33,7 +34,7 @@ const RU = 1.54;
 const RP = 3.0;
 const RIDE = DECK + 0.26;
 const STEP = 360 / 7;
-const STAGES = [-100, -60, -20, 20, 56];
+const STAGES: [number, ...number[]] = [-100, -60, -20, 20, 56];
 const VERIFY = 20;
 const TRACK: [number, number] = [-108, 62];
 const DOCK = { a: 74, r: 4.0, top: 0.28 };
@@ -282,8 +283,8 @@ export function buildHiveRig(): Rig {
     at(-94, 1.4, 3.05),
     at(-82, 1.22, CROWN + 0.08),
     at(-70, 1.35, 3.1),
-    perch(BAYS[12]),
-    perch(BAYS[6]),
+    perch(must(BAYS[12], "bay 12")),
+    perch(must(BAYS[6], "bay 6")),
     at(-28, RP, RIDE),
     ...[-13, 2, 17, 32, 47, TRACK[1]].map((a) => at(a, RP, RIDE)),
     ...exit,
@@ -312,7 +313,7 @@ export function buildHiveRig(): Rig {
 
   k.formations["hive:work"] = (n, step) => {
     if (n < 10) {
-      const b = BAYS[BUSY[n]];
+      const b = must(BAYS[must(BUSY[n], "busy bay")], "bay");
       return unit(perch(b, 0, 0.16 * wave(step * 2 + n * 0.17)), 0, b.a, 0, 0.9);
     }
     if (n < 12) {
@@ -335,12 +336,12 @@ export function buildHiveRig(): Rig {
 
   k.formations["hive:team"] = (n, step, s) => {
     if (n < 14) {
-      const b = BAYS[n];
+      const b = must(BAYS[n], "team bay");
       const t = turn(s, n < 7 ? "lower" : "upper", step);
       return unit(perch(b, t), 0, b.a + t, 0, 0.9);
     }
     const m = n - 14;
-    const b = BAYS[m];
+    const b = must(BAYS[m], "team bay");
     const t = turn(s, m < 7 ? "lower" : "upper", step);
     const w = 0.06 + 0.82 * wave(step * 1.5 + m / 13);
     return unit(mix(at(b.a + t, 1.14, CROWN + 0.14), at(b.a + t, b.r + 0.02, b.y + APO * 2 + 0.56), w), 0, b.a + t, 0, 0.8);
@@ -375,7 +376,7 @@ export function buildHiveRig(): Rig {
   };
   k.moving["hive:held"] = { frames: 28, reach: 1 };
 
-  k.formations["hive:flow"] = (n, step) => unit(flows[n](Math.min(1, (n / 27) * 0.95 + step * 0.55)), 0, n * 13, 0, 0.88);
+  k.formations["hive:flow"] = (n, step) => unit(must(flows[n], "flow path")(Math.min(1, (n / 27) * 0.95 + step * 0.55)), 0, n * 13, 0, 0.88);
   k.moving["hive:flow"] = { frames: 32, reach: 1 };
 
   k.formations["hive:trace"] = (n, step) => {
@@ -402,7 +403,7 @@ export function buildHiveRig(): Rig {
 
   k.formations["hive:rest"] = (n, step, s) => {
     if (n < 14) {
-      const b = BAYS[n];
+      const b = must(BAYS[n], "rest bay");
       const t = turn(s, n < 7 ? "lower" : "upper", step);
       return unit(perch(b, t), 0, b.a + t, 0, 0.9);
     }

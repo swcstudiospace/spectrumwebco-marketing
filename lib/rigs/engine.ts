@@ -6,6 +6,7 @@ import type { Formation, Rig } from "@/lib/rigs/kit";
 import { CUBE_IDLE, applyPose } from "@/lib/rigs/kit";
 import { engineState } from "@/lib/rigs/states/engine";
 import type { PartPose, Unit } from "@/lib/rigs/types";
+import { must } from "@/lib/must";
 
 const FORMATIONS = ["ring", "offers", "lattice", "cadence", "ship", "halo", "shortlist", "orbit", "board", "stack", "race", "lanes", "bento", "helix", "vortex", "armillary"];
 
@@ -23,10 +24,10 @@ export function buildEngineRig(): Rig {
 
   const home = engineState("home-core");
   const base: Record<string, Required<PartPose>> = {};
-  for (const name of Object.keys(parts)) {
+  for (const [name, part] of Object.entries(parts)) {
     base[name] = { x: 0, y: 0, z: 0, rotateX: 0, rotateY: 0, rotateZ: 0, scale: 1, ...(home.parts?.[name] ?? {}) };
     if (name.startsWith("bay")) base[name].x = 0;
-    applyPose(parts[name], base[name]);
+    applyPose(part, base[name]);
   }
 
   const anchors: Record<string, Object3D> = {};
@@ -44,7 +45,7 @@ export function buildEngineRig(): Rig {
     return list;
   };
   const formations: Record<string, Formation> = {};
-  for (const f of FORMATIONS) formations[`engine:${f}`] = (n, step, s) => pick(s.extra as Scene, step)[n];
+  for (const f of FORMATIONS) formations[`engine:${f}`] = (n, step, s) => must(pick(s.extra as Scene, step)[n], `engine ${f} unit ${n}`);
 
   const moving: Record<string, { frames: number; reach: number }> = {
     "engine:cadence": { frames: 12, reach: 1 },
@@ -73,9 +74,9 @@ export function buildEngineRig(): Rig {
     light: e.coreLight,
     parts,
     base,
-    spinners: { boost0: e.rotors[0].boost, boost1: e.rotors[1].boost, boost2: e.rotors[2].boost },
+    spinners: { boost0: must(e.rotors[0], "rotor 0").boost, boost1: must(e.rotors[1], "rotor 1").boost, boost2: must(e.rotors[2], "rotor 2").boost },
     anchors,
-    intro: [e.crownMount.children[0], ...e.rotors.map((r) => r.boost), ...e.pistons.map((p) => p.arm)],
+    intro: [must(e.crownMount.children[0], "crown mount child"), ...e.rotors.map((r) => r.boost), ...e.pistons.map((p) => p.arm)],
     formations,
     moving,
     unitIdle: CUBE_IDLE,

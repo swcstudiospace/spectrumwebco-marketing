@@ -6,6 +6,7 @@ import { site, type Faq } from "@/lib/content";
 import { deriveValidSeoDescription, deriveValidSeoTitle, seoDescriptionIssue, seoTitleIssue } from "@/lib/seo-text";
 import { getXPost, xPostId, type XPost } from "@/lib/x-post";
 import { hostOf, isOwnHost } from "@/lib/own-url";
+import { must } from "@/lib/must";
 
 const DIR = process.env.NEWS_CONTENT_DIR ? path.resolve(process.env.NEWS_CONTENT_DIR) : path.join(process.cwd(), "content", "news");
 
@@ -116,7 +117,7 @@ function read(file: string): NewsItem | null {
     tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
     minutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)),
     words,
-    intro: toHtml(lead.lines.join("\n")),
+    intro: toHtml(must(lead, "lead section").lines.join("\n")),
     sections: rest.map((s) => ({ id: slugify(s.title), title: s.title, html: toHtml(s.lines.join("\n")) })),
     faq: toFaq(data.faq),
     x,

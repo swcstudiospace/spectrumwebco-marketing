@@ -9,6 +9,7 @@ import {
   type HookUser,
 } from "./auth-email";
 import { authEmailElement } from "./mailers";
+import { must } from "@/lib/must";
 
 const config = { appUrl: "https://www.spectrumweb.co" };
 const CURRENT = "priya@harbourlogistics.com.au";
@@ -55,8 +56,9 @@ describe("planAuthEmails — links", () => {
     ["email", "MagicLink", "Your Spectrum Web Co sign-in link"],
     ["recovery", "PasswordReset", "Get back into your Spectrum Web Co account"],
   ])("%s → %s to user.email through /auth/confirm", (type, template, subject) => {
-    const [mail, ...rest] = plan({ email_action_type: type });
+    const [first, ...rest] = plan({ email_action_type: type });
     expect(rest).toHaveLength(0);
+    const mail = must(first, "sign-in email");
     expect(mail).toMatchObject({ template, to: CURRENT, subject });
     const link = linkOf(mail);
     expect(`${link.origin}${link.pathname}`).toBe("https://www.spectrumweb.co/auth/confirm");
@@ -65,7 +67,7 @@ describe("planAuthEmails — links", () => {
 
   it("puts the one-time code in sign-in emails", () => {
     const [mail] = plan({ email_action_type: "magiclink" });
-    expect(mail.props).toMatchObject({ token: "305805" });
+    expect(must(mail, "sign-in email").props).toMatchObject({ token: "305805" });
   });
 
   it("falls back to /account when redirect_to is missing, the site root, or unsafe", () => {
@@ -75,13 +77,13 @@ describe("planAuthEmails — links", () => {
       "https://www.spectrumweb.co/auth/callback?next=%2F%2Fevil.example",
     ]) {
       const [mail] = plan({ email_action_type: "magiclink", redirect_to });
-      expect(query(linkOf(mail)).next).toBe("/account");
+      expect(query(linkOf(must(mail, "sign-in email"))).next).toBe("/account");
     }
     const [deep] = plan({
       email_action_type: "magiclink",
       redirect_to: "https://www.spectrumweb.co/guides/agents?ref=mail",
     });
-    expect(query(linkOf(deep)).next).toBe("/guides/agents?ref=mail");
+    expect(query(linkOf(must(deep, "sign-in email"))).next).toBe("/guides/agents?ref=mail");
   });
 
   it("never forwards a cross-origin redirect_to: the link stays on this app with the default next", () => {
@@ -91,7 +93,7 @@ describe("planAuthEmails — links", () => {
       "https://www.spectrumweb.co.attacker.example/auth/callback?next=%2Fguides",
     ]) {
       const [mail] = plan({ email_action_type: "magiclink", redirect_to });
-      const link = linkOf(mail);
+      const link = linkOf(must(mail, "sign-in email"));
       expect(`${link.origin}${link.pathname}`).toBe("https://www.spectrumweb.co/auth/confirm");
       expect(query(link)).toEqual({ token_hash: "pkce_7d5b7b1964cf5d388340a7f04f1dbb5e", type: "magiclink", next: "/account" });
     }
@@ -137,8 +139,8 @@ describe("planAuthEmails — email change", () => {
       changing,
     );
     expect(mails).toHaveLength(1);
-    expect(mails[0].to).toBe(NEW);
-    expect(query(linkOf(mails[0])).token_hash).toBe("hash_for_new_address");
+    expect(must(mails[0], "email change").to).toBe(NEW);
+    expect(query(linkOf(must(mails[0], "email change"))).token_hash).toBe("hash_for_new_address");
   });
 
   it("adding an email to an account without one sends only to the new address", () => {
@@ -147,7 +149,7 @@ describe("planAuthEmails — email change", () => {
       { id: user.id, new_email: NEW },
     );
     expect(mails.map((mail) => mail.to)).toEqual([NEW]);
-    expect(mails[0].props).toMatchObject({ email: "", newEmail: NEW });
+    expect(must(mails[0], "new-address email").props).toMatchObject({ email: "", newEmail: NEW });
   });
 
   it("rejects an email change without user.new_email", () => {
@@ -181,11 +183,11 @@ describe("planAuthEmails — security notifications", () => {
     const mails = plan({ email_action_type: type, token: "", token_hash: "", ...extra[type] });
     expect(mails).toHaveLength(1);
     expect(mails[0]).toMatchObject({ template: "SecurityNotice", to, props: { kind, ...props } });
-    expect(mails[0].subject).toMatch(/Spectrum Web Co/);
+    expect(must(mails[0], "security notice").subject).toMatch(/Spectrum Web Co/);
   });
 
   it("falls back to user.email when email_changed has no old_email", () => {
-    expect(plan({ email_action_type: "email_changed_notification" })[0].to).toBe(CURRENT);
+    expect(must(plan({ email_action_type: "email_changed_notification" })[0], "email change notice").to).toBe(CURRENT);
   });
 });
 

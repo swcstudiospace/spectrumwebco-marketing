@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { must } from "@/lib/must";
 
 // The auth docs are an operator's only map of a system that spans four dashboards. This guard keeps
 // their links resolving, keeps .env.example in step with the auth code, and keeps secrets out of text.
@@ -26,9 +27,9 @@ describe("auth documentation links", () => {
     const broken: string[] = [];
     for (const doc of [...docsAuth(), "AUTH-SETUP.md"]) {
       for (const match of read(doc).matchAll(/\]\(([^)\s]+)\)/g)) {
-        const target = match[1];
+        const target = must(match[1], "link target");
         if (/^(https?:|mailto:|#)/.test(target)) continue;
-        const file = target.split("#")[0];
+        const file = must(target.split("#")[0], "link path");
         if (!existsSync(path.resolve(ROOT, path.dirname(doc), file))) broken.push(`${doc} -> ${target}`);
       }
     }
@@ -44,13 +45,13 @@ describe("auth environment names", () => {
     const declared = new Set<string>();
     for (const line of read(".env.example").split(/\r?\n/)) {
       const match = line.match(/^\s*(?:#\s*)?([A-Z][A-Z0-9_]*)=/);
-      if (match) declared.add(match[1]);
+      if (match) declared.add(must(match[1], "env name"));
     }
     const missing = new Map<string, string[]>();
     for (const file of SOURCES.flatMap(walk)) {
       if (!/\.tsx?$/.test(file) || /\.test\.tsx?$/.test(file)) continue;
       for (const match of read(file).matchAll(/\b(?:process\.)?env\.([A-Z][A-Z0-9_]{2,})/g)) {
-        const name = match[1];
+        const name = must(match[1], "env name");
         if (PLATFORM.test(name) || declared.has(name)) continue;
         missing.set(name, [...(missing.get(name) ?? []), file]);
       }

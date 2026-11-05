@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildCaseStudySeoArtifacts, diffArtifacts, METADATA_SHEET, SEO_ARTIFACT_DIR, SYNC_COMMAND } from "./case-study-seo-artifacts";
+import { must } from "./must";
 import { getProductCaseStudies } from "./product-case-studies";
 
 const studies = getProductCaseStudies();
@@ -12,7 +13,7 @@ function parseCsv(text: string): string[][] {
   return text
     .trimEnd()
     .split("\n")
-    .map((line) => [...line.matchAll(/"((?:[^"]|"")*)"|([^,]+)/g)].map((match) => (match[1] ?? match[2]).replaceAll('""', '"')));
+    .map((line) => [...line.matchAll(/"((?:[^"]|"")*)"|([^,]+)/g)].map((match) => must(match[1] ?? match[2], "csv cell").replaceAll('""', '"')));
 }
 
 describe("case study SEO artifacts", () => {
@@ -30,13 +31,16 @@ describe("case study SEO artifacts", () => {
   });
 
   it("keeps every sheet description within the 160-character search snippet limit", () => {
-    const [header, ...rows] = parseCsv(fs.readFileSync(path.join(SEO_ARTIFACT_DIR, METADATA_SHEET), "utf8"));
+    const table = parseCsv(fs.readFileSync(path.join(SEO_ARTIFACT_DIR, METADATA_SHEET), "utf8"));
+    const header = must(table[0], "sheet header row");
+    const rows = table.slice(1);
     const descriptionAt = header.indexOf("seo_description");
     const countAt = header.indexOf("seo_description_chars");
 
     for (const row of rows) {
-      expect(row[descriptionAt].length).toBeLessThanOrEqual(160);
-      expect(Number(row[countAt])).toBe(row[descriptionAt].length);
+      const description = must(row[descriptionAt], "sheet description cell");
+      expect(description.length).toBeLessThanOrEqual(160);
+      expect(Number(row[countAt])).toBe(description.length);
     }
   });
 });

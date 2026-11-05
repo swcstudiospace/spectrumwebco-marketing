@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { subject as welcomeSubject } from "@/emails/NewsletterWelcome";
 import type { GET as ConfirmGet } from "./route";
+import { must } from "@/lib/must";
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock("@/lib/supabase/rpc", () => ({ rpc: mocks.rpc }));
@@ -62,7 +63,7 @@ describe("GET /newsletter/confirm", () => {
     expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("site_newsletter_confirm", { p_token: TOKEN });
     expect(transport).toHaveBeenCalledOnce();
     expect(deliveries).toHaveLength(1);
-    const delivery = deliveries[0];
+    const delivery = must(deliveries[0], "welcome delivery");
     expect(delivery.url).toBe("https://api.resend.com/emails");
     expect(delivery.method).toBe("POST");
     const mail = await delivery.json();
@@ -89,7 +90,7 @@ describe("GET /newsletter/confirm", () => {
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe("http://localhost:4321/newsletter?status=confirmed");
     expect(deliveries).toHaveLength(1);
-    const mail = await deliveries[0].json();
+    const mail = await must(deliveries[0], "welcome delivery").json();
     const unsubscribe = `https://www.spectrumweb.co/newsletter/unsubscribe?token=${UNSUBSCRIBE_TOKEN}`;
     expect(mail.html).toContain(`href="${unsubscribe}"`);
     expect(mail.text).toContain(unsubscribe);

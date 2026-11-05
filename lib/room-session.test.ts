@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { RoomSession, type BrowserRoom, type Device, type RoomCall, type RoomState } from "@/lib/room-session";
 import { applyAppMessage, type TranscriptLine } from "@/lib/room-events";
 import type { RoomDependencies } from "@/lib/room-session";
+import { must } from "@/lib/must";
 
 type Deferred<T> = { promise: Promise<T>; resolve: (value: T) => void; reject: (error: Error) => void };
 function deferred<T>(): Deferred<T> {
@@ -77,7 +78,7 @@ function harness(calls: LocalCall[] = [new LocalCall()]): RoomHarness {
       const loading = deferred<void>();
       imports.push(loading);
       await loading.promise;
-      return { occupied: () => occupied, create: () => calls[creates++] };
+      return { occupied: () => occupied, create: () => must(calls[creates++], "room call") };
     },
     configure: (call, current) => {
       callbacks.push({
@@ -104,9 +105,9 @@ async function flush() { for (let i = 0; i < 8; i += 1) await Promise.resolve();
 async function atJoin(h: RoomHarness, index = 0) {
   const importIndex = h.imports.length;
   const opening = h.owner.open();
-  h.actions[index].resolve({ ...room, conversationId: index ? "conversation-B" : room.conversationId });
+  must(h.actions[index], "room action").resolve({ ...room, conversationId: index ? "conversation-B" : room.conversationId });
   await flush();
-  h.imports[importIndex].resolve();
+  must(h.imports[importIndex], "room import").resolve();
   await flush();
   const call = h.owner.currentCall();
   if (!call) throw new Error("Expected the controlled boundary to reach joining");
@@ -263,8 +264,8 @@ describe("obsolete work and setup failures", () => {
     const abandoned = h.owner.open();
     await h.owner.close();
     const current = await connected(h, 1);
-    if (completion === "resolve") h.actions[0].resolve(room);
-    else h.actions[0].reject(new Error("Old action failed"));
+    if (completion === "resolve") must(h.actions[0], "room action").resolve(room);
+    else must(h.actions[0], "room action").reject(new Error("Old action failed"));
     await abandoned;
     expect(h.owner.state).toMatchObject({ phase: "joined", problem: null, session: { conversationId: "conversation-B" } });
     expect(h.owner.currentCall()).toBe(current);
@@ -276,12 +277,12 @@ describe("obsolete work and setup failures", () => {
   it.each(["resolve", "reject"] as const)("ignores a stale import %s after the replacement session joined", async (completion) => {
     const h = harness();
     const abandoned = h.owner.open();
-    h.actions[0].resolve(room);
+    must(h.actions[0], "room action").resolve(room);
     await flush();
     await h.owner.close();
     const current = await connected(h, 1);
-    if (completion === "resolve") h.imports[0].resolve();
-    else h.imports[0].reject(new Error("Old import failed"));
+    if (completion === "resolve") must(h.imports[0], "room import").resolve();
+    else must(h.imports[0], "room import").reject(new Error("Old import failed"));
     await abandoned;
     expect(h.owner.state.phase).toBe("joined");
     expect(h.owner.state.problem).toBeNull();
@@ -323,20 +324,20 @@ describe("browser room ownership and cancellation", () => {
     const duplicate = h.owner.open();
     expect(h.actions).toHaveLength(1);
     expect(h.owner.state.phase).toBe("opening");
-    h.actions[0].resolve(room);
+    must(h.actions[0], "room action").resolve(room);
     await flush();
-    h.imports[0].resolve();
+    must(h.imports[0], "room import").resolve();
     await flush();
     expect(h.owner.state.phase).toBe("joining");
     expect(h.owner.state.audio.enabled).toBeNull();
-    const ask = h.owner.askFor(h.calls[0], room.conversationId);
+    const ask = h.owner.askFor(must(h.calls[0], "room call"), room.conversationId);
     expect(ask("Show a chapter")).toBe(false);
-    expect(h.calls[0].messages).toEqual([]);
-    h.calls[0].joining.resolve();
+    expect(must(h.calls[0], "room call").messages).toEqual([]);
+    must(h.calls[0], "room call").joining.resolve();
     await Promise.all([first, duplicate]);
     expect(h.owner.state.phase).toBe("joined");
     expect(h.owner.state.session?.conversationId).toBe(room.conversationId);
-    expect(h.calls[0].joins).toBe(1);
+    expect(must(h.calls[0], "room call").joins).toBe(1);
     await h.owner.close();
   });
 
@@ -344,31 +345,31 @@ describe("browser room ownership and cancellation", () => {
     const h = harness();
     const opening = h.owner.open();
     if (boundary !== "action") {
-      h.actions[0].resolve(room);
+      must(h.actions[0], "room action").resolve(room);
       await flush();
     }
     if (boundary === "join") {
-      h.imports[0].resolve();
+      must(h.imports[0], "room import").resolve();
       await flush();
     }
     await h.owner.close();
-    if (boundary === "action") h.actions[0].resolve(room);
-    else if (boundary === "import") h.imports[0].resolve();
-    else h.calls[0].joining.resolve();
+    if (boundary === "action") must(h.actions[0], "room action").resolve(room);
+    else if (boundary === "import") must(h.imports[0], "room import").resolve();
+    else must(h.calls[0], "room call").joining.resolve();
     await opening;
     expect(h.owner.state.phase).toBe("idle");
     expect(h.owner.state.session).toBeNull();
     expect(h.owner.currentCall()).toBeNull();
-    expect(h.owner.askFor(h.calls[0], room.conversationId)("Late ask")).toBe(false);
+    expect(h.owner.askFor(must(h.calls[0], "room call"), room.conversationId)("Late ask")).toBe(false);
     expect(h.creates).toBe(boundary === "join" ? 1 : 0);
-    expect(h.calls[0].destroys).toBe(boundary === "join" ? 1 : 0);
+    expect(must(h.calls[0], "room call").destroys).toBe(boundary === "join" ? 1 : 0);
     expect(h.states.at(-1)?.phase).toBe("idle");
   });
 
   it("allows retry after an action fails and ignores its old result", async () => {
     const h = harness();
     const opening = h.owner.open();
-    h.actions[0].reject(new Error("Room unavailable"));
+    must(h.actions[0], "room action").reject(new Error("Room unavailable"));
     await opening;
     expect(h.owner.state).toMatchObject({ phase: "error", problem: "Room unavailable", session: null });
     const retry = h.owner.open();
@@ -376,45 +377,45 @@ describe("browser room ownership and cancellation", () => {
     expect(h.owner.state.problem).toBeNull();
     expect(h.actions).toHaveLength(2);
     await h.owner.close();
-    h.actions[1].resolve(room);
+    must(h.actions[1], "room action").resolve(room);
     await retry;
   });
 
   it("fails visibly on import and join rejection, releasing only its owned call", async () => {
     const h = harness();
     const opening = h.owner.open();
-    h.actions[0].resolve(room);
+    must(h.actions[0], "room action").resolve(room);
     await flush();
-    h.imports[0].reject(new Error("SDK unavailable"));
+    must(h.imports[0], "room import").reject(new Error("SDK unavailable"));
     await opening;
     expect(h.owner.state.phase).toBe("error");
     expect(h.owner.state.problem).toBeTruthy();
     expect(h.creates).toBe(0);
 
     const retry = h.owner.open();
-    h.actions[1].resolve(room);
+    must(h.actions[1], "room action").resolve(room);
     await flush();
-    h.imports[1].resolve();
+    must(h.imports[1], "room import").resolve();
     await flush();
-    h.calls[0].joining.reject(new Error("Join unavailable"));
+    must(h.calls[0], "room call").joining.reject(new Error("Join unavailable"));
     await retry;
     expect(h.owner.state.phase).toBe("error");
     expect(h.owner.state.session).toBeNull();
-    expect(h.calls[0].destroys).toBe(1);
+    expect(must(h.calls[0], "room call").destroys).toBe(1);
   });
 
   it("does not create or destroy an unrelated Daily singleton", async () => {
     const h = harness();
     h.setOccupied(true);
     const opening = h.owner.open();
-    h.actions[0].resolve(room);
+    must(h.actions[0], "room action").resolve(room);
     await flush();
-    h.imports[0].resolve();
+    must(h.imports[0], "room import").resolve();
     await opening;
     expect(h.owner.state.phase).toBe("error");
     expect(h.owner.state.problem).toMatch(/another browser call/i);
     expect(h.creates).toBe(0);
-    expect(h.calls[0].destroys).toBe(0);
+    expect(must(h.calls[0], "room call").destroys).toBe(0);
   });
 
   it("waits for owned teardown, destroys once, and cannot be closed by old callbacks", async () => {
@@ -424,7 +425,7 @@ describe("browser room ownership and cancellation", () => {
     await connected(h);
     const oldAsk = h.owner.askFor(a, "conversation-A");
     a.destroying = deferred<void>();
-    a.onDestroy = h.callbacks[0].error;
+    a.onDestroy = must(h.callbacks[0], "room callbacks").error;
     const closing = h.owner.close();
     const closingAgain = h.owner.close();
     await h.owner.open();
@@ -437,9 +438,9 @@ describe("browser room ownership and cancellation", () => {
     await Promise.all([closing, closingAgain]);
     await connected(h, 1);
     a.audio = true;
-    h.callbacks[0].participant();
-    h.callbacks[0].error();
-    h.callbacks[0].app({ event_type: "conversation.utterance", inference_id: "stale", properties: { role: "pal", speech: "Stale room" } });
+    must(h.callbacks[0], "room callbacks").participant();
+    must(h.callbacks[0], "room callbacks").error();
+    must(h.callbacks[0], "room callbacks").app({ event_type: "conversation.utterance", inference_id: "stale", properties: { role: "pal", speech: "Stale room" } });
     expect(h.owner.state.phase).toBe("joined");
     expect(h.owner.state.session?.conversationId).toBe("conversation-B");
     expect(h.owner.state.audio.enabled).toBe(false);
@@ -510,7 +511,7 @@ describe("browser room ownership and cancellation", () => {
 describe("reported joined-only media state", () => {
   it("never touches media before join, after cancellation, or from an obsolete call", async () => {
     const h = harness([new LocalCall(), new LocalCall()]);
-    const a = h.calls[0];
+    const a = must(h.calls[0], "room call");
     h.owner.toggle(a, "audio");
     const first = await atJoin(h);
     h.owner.toggle(a, "audio");
@@ -539,18 +540,18 @@ describe("reported joined-only media state", () => {
     expect(device === "audio" ? call.audioRequests : call.videoRequests).toEqual([true]);
     // A synchronous DailyCall return, unrelated participant event and microtask
     // settlement do not mean the requested device state has changed.
-    h.callbacks[0].participant();
+    must(h.callbacks[0], "room callbacks").participant();
     await flush();
     expect(h.owner.state[device].pending).toBe(true);
     expect(h.owner.state[device].enabled).toBe(false);
     call[device] = true;
-    h.callbacks[0].participant();
+    must(h.callbacks[0], "room callbacks").participant();
     expect(h.owner.state[device]).toEqual({ enabled: true, pending: false, error: null });
     h.owner.toggle(call, device);
     expect(device === "audio" ? call.audioRequests : call.videoRequests).toEqual([true, false]);
     expect(h.owner.state[device].enabled).toBe(true);
     call[device] = false;
-    h.callbacks[0].participant();
+    must(h.callbacks[0], "room callbacks").participant();
     expect(h.owner.state[device]).toEqual({ enabled: false, pending: false, error: null });
     await h.owner.close();
   });
@@ -568,14 +569,14 @@ describe("reported joined-only media state", () => {
     expect(call.audioRequests).toEqual([false]);
     expect(call.videoRequests).toEqual([true]);
     call.audio = false;
-    h.callbacks[0].participant();
+    must(h.callbacks[0], "room callbacks").participant();
     expect(h.owner.state.audio.pending).toBe(false);
     expect(h.owner.state.video.pending).toBe(true);
     call.video = true;
-    h.callbacks[0].participant();
+    must(h.callbacks[0], "room callbacks").participant();
     expect(h.owner.state.video.pending).toBe(false);
     call.audio = true;
-    h.callbacks[0].participant();
+    must(h.callbacks[0], "room callbacks").participant();
     expect(h.owner.state.audio.enabled).toBe(true);
     await h.owner.close();
   });
@@ -593,7 +594,7 @@ describe("reported joined-only media state", () => {
     call.throwsFor = null;
     h.owner.toggle(call, device);
     call[device] = false;
-    h.callbacks[0].participant();
+    must(h.callbacks[0], "room callbacks").participant();
     expect(h.owner.state[device]).toEqual({ enabled: false, pending: false, error: null });
     await h.owner.close();
   });
@@ -610,7 +611,7 @@ describe("reported joined-only media state", () => {
     expect(h.owner.state.video.error).toMatch(/camera/);
     h.owner.toggle(call, "video");
     call.video = false;
-    h.callbacks[0].participant();
+    must(h.callbacks[0], "room callbacks").participant();
     expect(h.owner.state.video).toEqual({ enabled: false, pending: false, error: null });
     await h.owner.close();
   });
@@ -626,7 +627,7 @@ describe("reported joined-only media state", () => {
     expect(call.audioRequests).toEqual([]);
     expect(h.owner.state.audio.enabled).toBeNull();
     call.unreadable = false;
-    h.callbacks[0].participant();
+    must(h.callbacks[0], "room callbacks").participant();
     expect(h.owner.state.audio.enabled).toBe(false);
     await h.owner.close();
   });
@@ -656,13 +657,13 @@ describe("reported joined-only media state", () => {
     h.owner.toggle(b, "audio");
     a.asynchronous.reject(new Error("Old device failure"));
     a.audio = true;
-    h.callbacks[0].participant();
+    must(h.callbacks[0], "room callbacks").participant();
     h.owner.mediaFailure(a, "audio");
     await flush();
     expect(h.owner.state.audio).toEqual({ enabled: false, pending: true, error: null });
     expect(b.audioRequests).toEqual([true]);
     b.audio = true;
-    h.callbacks[1].participant();
+    must(h.callbacks[1], "room callbacks").participant();
     expect(h.owner.state.audio).toEqual({ enabled: true, pending: false, error: null });
     await h.owner.close();
   });

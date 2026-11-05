@@ -1,5 +1,6 @@
 import { animate, onScroll, scrambleText, stagger, utils } from "animejs";
 import { pad, qs, qsa } from "@/lib/motion/dom";
+import { must } from "@/lib/must";
 
 export function setupHud(root: HTMLElement, reduce: boolean) {
   const hud = qs(document, "[data-hud]");
@@ -22,7 +23,7 @@ export function setupHud(root: HTMLElement, reduce: boolean) {
     if (indexEl) indexEl.textContent = `${pad(index + 1)}/${pad(chapters.length)}`;
     if (!labelEl) return;
     if (reduce) {
-      labelEl.textContent = names[index];
+      labelEl.textContent = must(names[index], "chapter name");
       return;
     }
     animate(labelEl, {
@@ -57,7 +58,7 @@ export function setupHud(root: HTMLElement, reduce: boolean) {
   const locate = () => {
     const line = scrollY + half;
     let index = 0;
-    for (let n = 0; n < tops.length; n++) if (tops[n] <= line) index = n;
+    for (const [n, top] of tops.entries()) if (top <= line) index = n;
     setChapter(index);
   };
 

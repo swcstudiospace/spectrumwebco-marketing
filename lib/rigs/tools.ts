@@ -2,6 +2,7 @@ import { animate } from "animejs";
 import { Group, TorusGeometry, type Object3D } from "three";
 import { createKit, unit, type Rig } from "@/lib/rigs/kit";
 import { BEACON, BENCH_W, DRONES, SLAB_COUNT, STATIONS, TOP } from "@/lib/rigs/tools-layout";
+import { must } from "@/lib/must";
 
 const BENCH = { ...STATIONS, beacon: BEACON };
 
@@ -18,7 +19,7 @@ export function buildToolsRig(): Rig {
   bench.add(k.box(BENCH_W + 0.04, 0.05, 2.74, m.violet, [0, 0.44, 0]));
   bench.add(k.box(BENCH_W - 0.4, 0.06, 2.3, m.panel, [0, 0.49, 0]));
   const spots = Object.values(STATIONS);
-  for (let n = 1; n < spots.length; n++) bench.add(k.box(0.05, 0.02, 2.3, m.metal, [(spots[n - 1][0] + spots[n][0]) / 2, TOP + 0.02, 0]));
+  for (let n = 1; n < spots.length; n++) bench.add(k.box(0.05, 0.02, 2.3, m.metal, [(must(spots[n - 1], "station")[0] + must(spots[n], "station")[0]) / 2, TOP + 0.02, 0]));
 
   const mast = k.part("mast");
   mast.add(k.box(0.22, 4.2, 0.22, m.body, [0, 2.6, -1.25]));
@@ -201,7 +202,7 @@ export function buildToolsRig(): Rig {
   k.formations["tools:graph"] = (n, step) => {
     const c = BENCH.think;
     const t = n < 3 ? 0 : n < 9 ? 1 : n < 17 ? 2 : 3;
-    const a = ((n - [0, 3, 9, 17][t]) / RINGS[t]) * Math.PI * 2 + t * 0.5 + step * Math.PI * 2 * (t % 2 ? -1 : 1);
+    const a = ((n - must([0, 3, 9, 17][t], "ring start")) / must(RINGS[t], "ring size")) * Math.PI * 2 + t * 0.5 + step * Math.PI * 2 * (t % 2 ? -1 : 1);
     const r = 0.25 + t * 0.35;
     const y = TOP + 4.05 - t * 0.3 + Math.sin((step * 2 - t * 0.2) * Math.PI * 2) * 0.08;
     return unit([c[0] + Math.sin(a) * r, y, c[2] + Math.cos(a) * r], 0, deg(a), 0, 0.8);

@@ -1,6 +1,7 @@
 import { animate } from "animejs";
 import { BoxGeometry, BufferGeometry, CylinderGeometry, Euler, Group, Matrix4, Mesh, Quaternion, Vector3, type Material } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { must } from "@/lib/must";
 import { BODY_MOVE, createKit, noise, ORBIT_MOVE, rad, ring, unit, yaw, type Rig, type Vec } from "@/lib/rigs/kit";
 import type { RigState } from "@/lib/rigs/types";
 
@@ -61,7 +62,7 @@ export function buildLibraryRig(): Rig {
         const d = 0.22 + noise(seed, 7) * 0.08;
         const lean = noise(seed, 9) > 0.88 ? -0.22 : 0;
         const tone = seed % 9 === 0 ? 0 : seed % 5 === 0 ? 1 : noise(seed, 11) > 0.5 ? 2 : 3;
-        books[tone].push(placed(new BoxGeometry(w, h, d), onFace(f, x + w / 2, y + 0.025 + h / 2, APOTHEM + 0.02 + d / 2), faceAngle(f), lean));
+        must(books[tone], "book tone").push(placed(new BoxGeometry(w, h, d), onFace(f, x + w / 2, y + 0.025 + h / 2, APOTHEM + 0.02 + d / 2), faceAngle(f), lean));
         x += w + (lean ? 0.05 : 0.008);
       }
     }
@@ -73,7 +74,7 @@ export function buildLibraryRig(): Rig {
   };
   revolve.add(merged(boards, m.body), merged(uprights, m.metal));
   const tones = [m.violet, m.deep, m.panel, m.body];
-  books.forEach((list, t) => revolve.add(merged(list, tones[t])));
+  books.forEach((list, t) => revolve.add(merged(list, must(tones[t], "tone material"))));
 
   revolve.add(k.cyl(CORE_R + 0.24, CORE_R + 0.14, 0.22, 8, m.body, [0, TOP + 0.11, 0]));
   revolve.add(k.cyl(CORE_R + 0.26, CORE_R + 0.26, 0.05, 8, m.violet, [0, TOP + 0.02, 0]));
@@ -153,7 +154,7 @@ export function buildLibraryRig(): Rig {
   const from: Vec = [CATALOG[0], 1.35, CATALOG[2]];
   k.formations["library:index"] = (n, step) => {
     const t = Math.min(1, (n / 27) * 0.6 + step * 0.55);
-    const to = yaw([0, SHELVES[n % 5] + 0.34, APOTHEM + 0.55], faceAngle(n % 3) + 10);
+    const to = yaw([0, must(SHELVES[n % 5], "shelf height") + 0.34, APOTHEM + 0.55], faceAngle(n % 3) + 10);
     const lift = Math.sin(t * Math.PI) * 0.9;
     return unit([from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t + lift, from[2] + (to[2] - from[2]) * t], 0, t * 200, 0, 0.72);
   };

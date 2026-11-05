@@ -1,3 +1,4 @@
+import { must } from "@/lib/must";
 import { st, type StateTable } from "@/lib/rigs/states/util";
 import type { PartPose } from "@/lib/rigs/types";
 
@@ -16,7 +17,7 @@ export const REACTOR = {
 
 const C = REACTOR.compact;
 const E = REACTOR.exploded;
-const LIFT = [C[0], C[1], C[2], C[3], C[4] + 0.45];
+const LIFT = [...C.slice(0, 4), must(C[4], "compact top") + 0.45];
 
 function core(stack: number[], twist: number[] = [], arms = 0, cell: PartPose = {}): Record<string, PartPose> {
   const parts: Record<string, PartPose> = {};

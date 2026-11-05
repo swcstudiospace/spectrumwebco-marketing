@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { DISCOVERY_CHECKLIST } from "./discovery-checklist";
 import { buildCallAgenda, type CallAgendaData } from "./call-agenda";
+import { must } from "./must";
 import { CallAgenda } from "../components/draft/CallAgenda";
 
 const el = React.createElement;
@@ -39,7 +40,7 @@ describe("CallAgenda", () => {
 
   it("shows the next question and the discovery phase", () => {
     const markup = renderToStaticMarkup(el(CallAgenda, { agenda: agendaFor(PARTIAL), narrow: false }));
-    expect(markup).toContain(DISCOVERY_CHECKLIST[2].question);
+    expect(markup).toContain(must(DISCOVERY_CHECKLIST[2], "discovery checklist item").question);
     expect(markup).toContain("Discovery");
   });
 

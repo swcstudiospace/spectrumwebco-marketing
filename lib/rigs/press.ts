@@ -1,6 +1,7 @@
 import { animate } from "animejs";
 import { BoxGeometry, Group, type Object3D } from "three";
 import { createKit, noise, path, roll, unit, type Kit, type Rig, type UnitIdle, type Vec } from "@/lib/rigs/kit";
+import { must } from "@/lib/must";
 
 const DECK = 0.52;
 const RX = -0.75;
@@ -168,7 +169,7 @@ export function buildPressRig(): Rig {
   );
   k.formations["press:run"] = (n, step) => {
     const t = Math.min(1, (n / 27) * 0.92 + step * 0.5);
-    return unit(lanes[n](t), 0, 0, 0);
+    return unit(must(lanes[n], "press lane")(t), 0, 0, 0);
   };
   k.moving["press:run"] = { frames: 10, reach: 1 };
   k.formations["press:pages"] = (n, step) => {

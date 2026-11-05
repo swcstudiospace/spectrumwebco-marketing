@@ -3,6 +3,7 @@ import { getPosts } from "@/lib/blog";
 import { products, services, site, tools } from "@/lib/content";
 import { absUrl, latest } from "@/lib/feed";
 import { getGuides } from "@/lib/guides";
+import { must } from "@/lib/must";
 import { getNewsWithMedia } from "@/lib/news";
 import { getProductCaseStudies } from "@/lib/product-case-studies";
 import { xImage } from "@/lib/x-post";
@@ -46,13 +47,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...products.items.map((p): Entry => ({ path: `/products/${p.slug}`, modified: site.updated })),
     ...tools.items.map((t): Entry => ({ path: `/tools/${t.slug}`, modified: site.updated })),
     ...posts.map((p): Entry => ({ path: `/blog/${p.slug}`, modified: p.modified })),
-    ...stories.map(
-      ({ item, media }): Entry => ({
+    ...stories.map(({ item, media }): Entry => {
+      const hero = must(media, `news media for ${item.slug}`).hero;
+      return {
         path: `/news/${item.slug}`,
         modified: item.modified,
-        images: media.hero ? [xml(media.hero.src.startsWith("/") ? absUrl(media.hero.src) : xImage(media.hero.src, "large", "jpg"))] : undefined,
-      }),
-    ),
+        images: hero ? [xml(hero.src.startsWith("/") ? absUrl(hero.src) : xImage(hero.src, "large", "jpg"))] : undefined,
+      };
+    }),
     ...guides.map((g): Entry => ({ path: `/guides/${g.slug}`, modified: g.modified })),
   ];
   // The Ming Chen knowledge base under /ming/ is for the Tavus crawler only and is never listed.

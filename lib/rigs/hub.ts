@@ -1,5 +1,6 @@
 import { animate } from "animejs";
 import { BoxGeometry, CylinderGeometry, Group, Mesh } from "three";
+import { must } from "@/lib/must";
 import { createKit, frac, ring, unit, yaw, type Rig, type Vec } from "@/lib/rigs/kit";
 
 const ANGLES = [20, 140, 260, 320];
@@ -78,8 +79,8 @@ export function buildHubRig(): Rig {
   k.units();
 
   const nacelleAt = (i: number, local: Vec): Vec => {
-    const p = yaw([REACH + local[0], local[1], local[2]], ANGLES[i]);
-    return [p[0], p[1] + HEIGHTS[i], p[2]];
+    const p = yaw([REACH + local[0], local[1], local[2]], must(ANGLES[i], "fan angle"));
+    return [p[0], p[1] + must(HEIGHTS[i], "fan height"), p[2]];
   };
 
   k.formations["hub:ring"] = ring(3.5, 2.3);
@@ -89,7 +90,7 @@ export function buildHubRig(): Rig {
       const a = t * Math.PI * 2;
       const local: Vec = [1.65 + Math.cos(a) * 1.95, Math.sin(a) * 0.62, Math.sin(a * 3 + n) * 0.12];
       const p = yaw(local, angle);
-      return unit([p[0], p[1] + HEIGHTS[i], p[2]], 30 + t * 360, angle + t * 180, 12);
+      return unit([p[0], p[1] + must(HEIGHTS[i], "fan height"), p[2]], 30 + t * 360, angle + t * 180, 12);
     };
     k.moving[`hub:feed${i}`] = { frames: 8, reach: 0.5 };
   });
@@ -101,7 +102,7 @@ export function buildHubRig(): Rig {
     const i = n % 3;
     const slot = Math.floor(n / 3);
     const a = (slot / 9) * Math.PI * 2 + step * Math.PI * 2 * (i % 2 ? -1 : 1);
-    return unit(nacelleAt(i, [0.05, Math.cos(a) * 0.98, Math.sin(a) * 0.98]), 20, ANGLES[i] + slot * 40, 45);
+    return unit(nacelleAt(i, [0.05, Math.cos(a) * 0.98, Math.sin(a) * 0.98]), 20, must(ANGLES[i], "orbit angle") + slot * 40, 45);
   };
   k.moving["hub:orbit"] = { frames: 8, reach: 0.5 };
   k.moving["hub:ring"] = { frames: 4, reach: 0.35 };

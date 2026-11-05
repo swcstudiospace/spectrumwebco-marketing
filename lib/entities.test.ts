@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findToolMentions, TOOL_ENTITIES, toolPath, type ToolEntity } from "@/lib/entities";
+import { must } from "@/lib/must";
 
 const html = (...blocks: string[]) => ({ sections: [{ html: blocks.join("\n") }] });
 const slugs = (...blocks: string[]) => findToolMentions(html(...blocks)).map((tool) => tool.slug);
@@ -7,7 +8,8 @@ const slugs = (...blocks: string[]) => findToolMentions(html(...blocks)).map((to
 describe("findToolMentions", () => {
   it("covers every tool the site has a page for", () => {
     expect(TOOL_ENTITIES.map((tool) => tool.slug)).toEqual(expect.arrayContaining(["agent-swarm", "agent-substrate", "omega", "ultrathink"]));
-    expect(toolPath(TOOL_ENTITIES[0])).toBe(`/tools/${TOOL_ENTITIES[0].slug}`);
+    const first = must(TOOL_ENTITIES[0], "first tool entity");
+    expect(toolPath(first)).toBe(`/tools/${first.slug}`);
   });
 
   it("counts a link to the tool's own page", () => {

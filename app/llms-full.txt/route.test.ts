@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getPosts } from "@/lib/blog";
 import { home, news, products, services, tools } from "@/lib/content";
+import { must } from "@/lib/must";
 import { getNews } from "@/lib/news";
 import { getProductCaseStudies } from "@/lib/product-case-studies";
 import { repoForTool, repoUrl } from "@/lib/repos";
@@ -28,7 +29,7 @@ describe("/llms-full.txt", () => {
     for (const study of getProductCaseStudies()) {
       const start = text.indexOf(`### [${study.title}](`);
       expect(start, study.slug).toBeGreaterThanOrEqual(0);
-      const block = text.slice(start).split(/\n### \[|\n## /)[0];
+      const block = must(text.slice(start).split(/\n### \[|\n## /)[0], "study block");
       for (const { q } of study.faq) expect(block.split(`\n#### ${q}\n`), `${study.slug}: ${q}`).toHaveLength(2);
     }
   });

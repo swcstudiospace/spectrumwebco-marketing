@@ -1,5 +1,6 @@
 import { animate } from "animejs";
 import { Group } from "three";
+import { must } from "@/lib/must";
 import { createKit, noise, path, ring, scatter, unit, yaw, type Rig, type Vec } from "@/lib/rigs/kit";
 
 const FOOT = 0.8;
@@ -15,8 +16,9 @@ const CARTS: Vec[] = [
 const radiusAt = (y: number) => FOOT - ((FOOT - NECK) * (y - BASE)) / (TOP - BASE);
 
 function dishAt(q: number, reach: number): Vec {
-  const p = yaw([radiusAt(DISH_Y[q]) + reach, 0, 0], 45 + q * 90);
-  return [p[0], DISH_Y[q], p[2]];
+  const y = must(DISH_Y[q], "dish height");
+  const p = yaw([radiusAt(y) + reach, 0, 0], 45 + q * 90);
+  return [p[0], y, p[2]];
 }
 
 export function buildMastRig(): Rig {
@@ -28,17 +30,17 @@ export function buildMastRig(): Rig {
   k.plinth(base, 1.8, 8);
 
   const tower = k.part("tower");
-  const corners = [
+  const corners: [number, number][] = [
     [1, 1],
     [1, -1],
     [-1, -1],
     [-1, 1],
   ];
-  const at = (c: number[], y: number): Vec => [c[0] * radiusAt(y), y, c[1] * radiusAt(y)];
+  const at = (c: [number, number], y: number): Vec => [c[0] * radiusAt(y), y, c[1] * radiusAt(y)];
   corners.forEach((c) => k.rod(tower, at(c, BASE), at(c, TOP), 0.08, g));
   for (let y = 1.3; y < TOP; y += 0.75) {
     corners.forEach((c, n) => {
-      const d = corners[(n + 1) % 4];
+      const d = must(corners[(n + 1) % 4], "corner");
       k.rod(tower, at(c, y), at(d, y), 0.045, g);
       k.rod(tower, at(c, y), at(d, Math.min(y + 0.75, TOP)), 0.025, g);
     });
@@ -50,11 +52,12 @@ export function buildMastRig(): Rig {
 
   const dishes = k.part("dishes");
   for (let q = 0; q < 4; q++) {
+    const y = must(DISH_Y[q], "dish height");
     const holder = new Group();
     holder.rotation.y = ((45 + q * 90) * Math.PI) / 180;
-    holder.position.y = DISH_Y[q];
+    holder.position.y = y;
     dishes.add(holder);
-    const r = radiusAt(DISH_Y[q]);
+    const r = radiusAt(y);
     holder.add(k.box(0.36, 0.08, 0.08, g, [r + 0.16, 0, 0]));
     const dish = k.cyl(0.48, 0.12, 0.2, 18, g, [r + 0.42, 0, 0]);
     dish.rotation.z = -Math.PI / 2;
@@ -97,7 +100,7 @@ export function buildMastRig(): Rig {
   const routes = CARTS.map((c) => path([[c[0], 0.75, c[2]], [c[0] * 0.36, 0.7, c[2] * 0.36], [0, 1.1, 0], [0, TOP - 0.3, 0]]));
   k.formations["mast:fromCarts"] = (n, step) => {
     const t = (n / 27) * 0.55 + step * 0.45;
-    const p = routes[n % 2](t);
+    const p = must(routes[n % 2], "cart route")(t);
     return unit(p, 0, n * 20 + t * 180, 0, 0.8);
   };
   k.moving["mast:fromCarts"] = { frames: 8, reach: 1 };

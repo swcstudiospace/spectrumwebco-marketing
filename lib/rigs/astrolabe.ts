@@ -4,10 +4,13 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { createKit, deg, noise, rad, ring, roll, tilt, unit, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
 import { ASTROLABE } from "@/lib/rigs/states/astrolabe";
 import type { RigState } from "@/lib/rigs/types";
+import { must } from "@/lib/must";
 
 const BASE = ASTROLABE.base;
 const C = ASTROLABE.center;
-const [RO, RM, RI] = ASTROLABE.rings;
+const RO = must(ASTROLABE.rings[0], "astrolabe outer ring");
+const RM = must(ASTROLABE.rings[1], "astrolabe middle ring");
+const RI = must(ASTROLABE.rings[2], "astrolabe inner ring");
 const CRADLE = 2.3;
 const TIP = 1.05;
 
@@ -149,12 +152,13 @@ export function buildAstrolabeRig(): Rig {
   const shackle = new Mesh(new TorusGeometry(0.2, 0.045, 8, 24, Math.PI), m.metal);
   shackle.position.set(0, 0.3, 0.26);
   clasp.add(shackle);
-  for (const [x, y] of [
+  const corners: [number, number][] = [
     [0, RO - 0.06],
     [0, -RO + 0.06],
     [RO - 0.06, 0],
     [-RO + 0.06, 0],
-  ]) {
+  ];
+  for (const [x, y] of corners) {
     clasp.add(k.box(0.26, 0.26, 0.34, m.body, [x, y, 0]));
   }
   k.anchor("clasp", clasp, [0, 0.72, 0.3]);
@@ -170,7 +174,7 @@ export function buildAstrolabeRig(): Rig {
     [-58, 0, -30],
   ];
   k.formations["astrolabe:shells"] = (n, step) => {
-    const o = orbits[n % 3];
+    const o = must(orbits[n % 3], "astrolabe orbit");
     const j = Math.floor(n / 3);
     const a = (j / 9) * Math.PI * 2 + step * Math.PI * (n % 2 ? 1 : -1) * 0.8;
     const rr = 2.72 + (n % 3) * 0.1;

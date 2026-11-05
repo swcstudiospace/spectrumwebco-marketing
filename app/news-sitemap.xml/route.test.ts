@@ -4,12 +4,13 @@ import type * as XPost from "@/lib/x-post";
 vi.mock("@/lib/x-post", async (importOriginal) => ({ ...(await importOriginal<typeof XPost>()), getXPost: async () => null }));
 
 import { absUrl } from "@/lib/feed";
+import { must } from "@/lib/must";
 import { getNews } from "@/lib/news";
 import { assertWellFormedXml } from "@/lib/xml-check";
 import { GET } from "./route";
 
 const HOUR = 60 * 60 * 1000;
-const [newest] = getNews();
+const newest = must(getNews()[0], "newest story");
 const older = getNews().find((item) => item.published < newest.published);
 
 beforeEach(() => {

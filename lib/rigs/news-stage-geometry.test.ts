@@ -12,6 +12,7 @@ import { PAPER } from "@/lib/rigs/states/paper";
 import { WIRE } from "@/lib/rigs/states/wire";
 import type { Cam, RigName, RigState, Unit } from "@/lib/rigs/types";
 import { buildWireRig } from "@/lib/rigs/wire";
+import { must } from "@/lib/must";
 
 // The kit's shadow texture draws on a canvas; a 2D stub is enough for geometry.
 vi.stubGlobal("document", {
@@ -224,7 +225,7 @@ describe("news stage motion family", () => {
       expect(heroFormation).toBeDefined();
       const formation = heroFormation ?? "";
       expect(rig.moving[formation]).toEqual(ORBIT_MOVE);
-      const f = rig.formations[formation];
+      const f = must(rig.formations[formation], "formation");
       expect(f).toBeDefined();
       const hero = stateFor(name, "hero");
       for (const step of stepsFor(ORBIT_MOVE)) {
@@ -236,7 +237,7 @@ describe("news stage motion family", () => {
       for (const { scene, state } of used) {
         if (!state.formation || state.formation === heroFormation) continue;
         expect(rig.moving[state.formation], `${scene} → ${state.formation}`).toEqual(BODY_MOVE);
-        const f = rig.formations[state.formation];
+        const f = must(rig.formations[state.formation], "body formation");
         expect(f, `${scene} → ${state.formation}`).toBeDefined();
         for (const step of stepsFor(BODY_MOVE)) {
           unitsAt(f, step, state).forEach((u, n) => expect(u.scale, `${scene} → ${state.formation} unit ${n} step ${step}`).toBeCloseTo(BODY_SCALE, 6));
@@ -258,7 +259,7 @@ describe("news stage motion family", () => {
           units.forEach((u, n) => {
             const label = `${scene} → ${state.formation} unit ${n} step ${step.toFixed(3)}`;
             expect(Math.hypot(u.x, u.z), `${label} radius vs ping reach ${reach.toFixed(2)}`).toBeLessThanOrEqual(reach);
-            if (prev) expect(Math.abs(u.rotateY - prev[n].rotateY), `${label} yaw per keyframe`).toBeLessThanOrEqual(45);
+            if (prev) expect(Math.abs(u.rotateY - must(prev[n], "previous unit").rotateY), `${label} yaw per keyframe`).toBeLessThanOrEqual(45);
           });
           prev = units;
         }

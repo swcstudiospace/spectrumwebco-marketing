@@ -15,6 +15,7 @@ import {
   Vector3,
 } from "three";
 import { ink } from "@/lib/engine/palette";
+import { must } from "@/lib/must";
 import type { Viewport } from "@/lib/engine/viewport";
 import type { Rig, UnitOffset } from "@/lib/rigs/kit";
 import type { Unit } from "@/lib/rigs/types";
@@ -181,11 +182,13 @@ export function setupLive(
   const SWELL = 0.5;
   const smooth = (x: number) => x * x * (3 - 2 * x);
   const flashAt = (n: number, now: number) => {
-    const t = now - flashStart[n];
-    if (t < 0) return flashFrom[n];
-    if (t < FLASH_RISE) return flashFrom[n] + (flashAmp[n] - flashFrom[n]) * smooth(t / FLASH_RISE);
+    const from = must(flashFrom[n], "flash from");
+    const amp = must(flashAmp[n], "flash amp");
+    const t = now - must(flashStart[n], "flash start");
+    if (t < 0) return from;
+    if (t < FLASH_RISE) return from + (amp - from) * smooth(t / FLASH_RISE);
     const f = 1 - (t - FLASH_RISE) / FLASH_FALL;
-    return f <= 0 ? 0 : flashAmp[n] * smooth(f);
+    return f <= 0 ? 0 : amp * smooth(f);
   };
 
   const ping = (cx: number, cz: number) => {
@@ -194,7 +197,7 @@ export function setupLive(
     const reach = floorRadius * 1.25;
 
     for (let k = 0; k < 2; k++) {
-      const { mesh, material } = rings[ringTurn++ % RINGS];
+      const { mesh, material } = must(rings[ringTurn++ % RINGS], "ring");
       mesh.visible = true;
       mesh.position.set(cx, rig.surface + 0.03 + k * 0.01, cz);
       animate(mesh.scale, { x: [0.15, reach], y: [0.15, reach], duration: 1300 + k * 300, delay: k * 170, ease: "out(3)" });
@@ -209,7 +212,7 @@ export function setupLive(
       });
     }
 
-    const disc = discs[fxTurn++ % 2];
+    const disc = must(discs[fxTurn++ % 2], "disc");
     disc.mesh.visible = true;
     disc.mesh.position.set(cx, rig.surface + 0.02, cz);
     animate(disc.mesh.scale, { x: [0.2, 1.1], y: [0.2, 1.1], duration: 700, ease: "out(3)" });
@@ -224,31 +227,32 @@ export function setupLive(
     const shake = prox.map((p) => 0.3 + 0.7 * p);
     animate(kick, {
       x: [
-        { to: (_?: unknown, n = 0) => 0.18 * shake[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => -0.135 * shake[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => 0.09 * shake[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => -0.045 * shake[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => 0.18 * must(shake[n], "shake"), duration: 55 },
+        { to: (_?: unknown, n = 0) => -0.135 * must(shake[n], "shake"), duration: 55 },
+        { to: (_?: unknown, n = 0) => 0.09 * must(shake[n], "shake"), duration: 55 },
+        { to: (_?: unknown, n = 0) => -0.045 * must(shake[n], "shake"), duration: 55 },
         { to: 0, duration: 90, ease: "out(2)" },
       ],
       z: [
-        { to: (_?: unknown, n = 0) => -0.15 * shake[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => 0.12 * shake[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => -0.075 * shake[n], duration: 55 },
-        { to: (_?: unknown, n = 0) => 0.0375 * shake[n], duration: 55 },
+        { to: (_?: unknown, n = 0) => -0.15 * must(shake[n], "shake"), duration: 55 },
+        { to: (_?: unknown, n = 0) => 0.12 * must(shake[n], "shake"), duration: 55 },
+        { to: (_?: unknown, n = 0) => -0.075 * must(shake[n], "shake"), duration: 55 },
+        { to: (_?: unknown, n = 0) => 0.0375 * must(shake[n], "shake"), duration: 55 },
         { to: 0, duration: 90, ease: "out(2)" },
       ],
       s: [
-        { to: (_?: unknown, n = 0) => SWELL * shake[n], duration: FLASH_RISE, ease: "outBack(2.2)" },
+        { to: (_?: unknown, n = 0) => SWELL * must(shake[n], "shake"), duration: FLASH_RISE, ease: "outBack(2.2)" },
         { to: 0, duration: FLASH_FALL, ease: "outElastic(1, 0.7)" },
       ],
       r: { to: "+=90", duration: 650, ease: "out(3)" },
-      delay: (_?: unknown, n = 0) => dist[n] * WAVE_MS,
+      delay: (_?: unknown, n = 0) => must(dist[n], "distance") * WAVE_MS,
     });
-    for (let n = 0; n < instances.length; n++) {
-      if ((instances[n].scale ?? 1) <= 0.05) continue;
+    for (const [n, unit] of instances.entries()) {
+      if ((unit.scale ?? 1) <= 0.05) continue;
+      const d = must(dist[n], "distance");
       flashFrom[n] = flashAt(n, now);
-      flashAmp[n] = Math.max(flashFrom[n], 0.85 + 0.15 * prox[n]);
-      flashStart[n] = now + dist[n] * WAVE_MS;
+      flashAmp[n] = Math.max(must(flashFrom[n], "flash from"), 0.85 + 0.15 * must(prox[n], "proximity"));
+      flashStart[n] = now + d * WAVE_MS;
     }
     flashUntil = now + FLASH_RISE + FLASH_FALL + reach * WAVE_MS + 60;
 
@@ -275,7 +279,7 @@ export function setupLive(
       const ray = aimRay(x, y);
       if (swarm) {
         const hits = raycaster.intersectObject(swarm, false);
-        if (hits.length > 0) pick = hits[0].instanceId ?? -1;
+        if (hits.length > 0) pick = must(hits[0], "pick hit").instanceId ?? -1;
       }
       if (ray.intersectPlane(floor, hit)) {
         const len = Math.hypot(hit.x, hit.z);
@@ -292,8 +296,8 @@ export function setupLive(
         // scene (identity transform) so its world position is exactly the
         // cube world position derived from the swarm matrices below.
         vp.scene.add(pickProbe);
-        for (let n = 0; n < instances.length; n++) {
-          if ((instances[n].scale ?? 1) <= 0.05) continue;
+        for (const [n, unit] of instances.entries()) {
+          if ((unit.scale ?? 1) <= 0.05) continue;
           swarm.getMatrixAt(n, pickMatrix);
           pickProbe.position.setFromMatrixPosition(pickMatrix).applyMatrix4(swarm.matrixWorld);
           const p = vp.project(pickProbe);
@@ -311,17 +315,22 @@ export function setupLive(
     if (pick >= 0 && pick < instances.length) {
       // Center the wave on the picked cube itself, not on the floor point
       // behind it, so the tapped cube reacts first.
-      cx = instances[pick].x;
-      cz = instances[pick].z;
+      const picked = must(instances[pick], "picked unit");
+      cx = picked.x;
+      cz = picked.z;
     }
     ping(cx, cz);
   };
 
   const release = () => {
     for (let n = 0; n < push.length; n++) {
-      const w = wanted[n];
+      const w = must(wanted[n], "wanted");
       if (w.x || w.y || w.z || w.s) {
-        springs[n].x(0).y(0).z(0).s(0);
+        const spring = must(springs[n], "spring");
+        must(spring.x, "spring x")(0);
+        must(spring.y, "spring y")(0);
+        must(spring.z, "spring z")(0);
+        must(spring.s, "spring s")(0);
         w.x = w.y = w.z = w.s = 0;
       }
     }
@@ -329,12 +338,11 @@ export function setupLive(
 
   const sense = () => {
     const ray = aimRay(px, py);
-    for (let n = 0; n < instances.length; n++) {
-      const u = instances[n];
+    for (const [n, u] of instances.entries()) {
       point.set(u.x, u.y, u.z);
       if (swarm) point.applyMatrix4(swarm.matrixWorld);
       const d = ray.distanceToPoint(point);
-      const w = wanted[n];
+      const w = must(wanted[n], "wanted");
       let tx = 0;
       let ty = 0;
       let tz = 0;
@@ -351,7 +359,11 @@ export function setupLive(
         ts = f * 0.5;
       }
       if (Math.abs(tx - w.x) + Math.abs(ty - w.y) + Math.abs(tz - w.z) + Math.abs(ts - w.s) > 0.03) {
-        springs[n].x(tx).y(ty).z(tz).s(ts);
+        const spring = must(springs[n], "spring");
+        must(spring.x, "spring x")(tx);
+        must(spring.y, "spring y")(ty);
+        must(spring.z, "spring z")(tz);
+        must(spring.s, "spring s")(ts);
         w.x = tx;
         w.y = ty;
         w.z = tz;
@@ -365,7 +377,7 @@ export function setupLive(
   const heightOf = (n: number) => {
     let h = heights.get(n);
     if (h === undefined) {
-      h = labels[n].offsetHeight;
+      h = must(labels[n], "label").offsetHeight;
       heights.set(n, h);
     }
     return h;
@@ -377,7 +389,7 @@ export function setupLive(
     reticle.classList.toggle("is-on", inside);
     if (!inside) {
       if (locked !== -1) {
-        labels[locked].classList.remove("is-target");
+        must(labels[locked], "locked label").classList.remove("is-target");
         locked = -1;
         reticle.classList.remove("is-locked");
       }
@@ -389,7 +401,7 @@ export function setupLive(
     let ly = py;
     for (let n = 0; n < anchors.length; n++) {
       const anchor = anchors[n];
-      if (!anchor || Number(labels[n].style.opacity || 0) < 0.5) continue;
+      if (!anchor || Number(must(labels[n], "label").style.opacity || 0) < 0.5) continue;
       const p = vp.project(anchor);
       if (!p.front) continue;
       const cy = p.y - 10 - heightOf(n) / 2;
@@ -402,16 +414,17 @@ export function setupLive(
       }
     }
     if (Math.abs(lx - lastX) > 0.5 || Math.abs(ly - lastY) > 0.5) {
-      mover.x(lx).y(ly);
+      must(mover.x, "mover x")(lx);
+      must(mover.y, "mover y")(ly);
       lastX = lx;
       lastY = ly;
     }
     if (lock !== locked) {
-      if (locked >= 0) labels[locked].classList.remove("is-target");
+      if (locked >= 0) must(labels[locked], "locked label").classList.remove("is-target");
       locked = lock;
       reticle.classList.toggle("is-locked", lock >= 0);
       if (lock >= 0) {
-        const label = labels[lock];
+        const label = must(labels[lock], "label");
         label.classList.add("is-target");
         reticle.style.setProperty("--fw", `${label.offsetWidth + 22}px`);
         reticle.style.setProperty("--fh", `${label.offsetHeight + 18}px`);
@@ -446,16 +459,19 @@ export function setupLive(
       if (Math.abs(nx * 7 - ry) > 0.05 || Math.abs(ny * 3 - rx) > 0.05) {
         ry = nx * 7;
         rx = ny * 3;
-        aimer.rx(rx).ry(ry);
+        must(aimer.rx, "aimer rx")(rx);
+        must(aimer.ry, "aimer ry")(ry);
       }
     }
     for (let n = 0; n < offsets.length; n++) {
-      const o = offsets[n];
-      o.x = push[n].x + kick[n].x;
-      o.y = push[n].y;
-      o.z = push[n].z + kick[n].z;
-      o.s = push[n].s + kick[n].s;
-      o.r = kick[n].r;
+      const o = must(offsets[n], "offset");
+      const p = must(push[n], "push");
+      const k = must(kick[n], "kick");
+      o.x = p.x + k.x;
+      o.y = p.y;
+      o.z = p.z + k.z;
+      o.s = p.s + k.s;
+      o.r = k.r;
     }
     const flashing = performance.now() < flashUntil;
     if ((flashing || flashLive) && swarm && swarm.instanceColor) {
@@ -463,7 +479,8 @@ export function setupLive(
       let changed = false;
       for (let n = 0; n < shown.length; n++) {
         const level = flashAt(n, now);
-        if (Math.abs(level - shown[n]) > 0.002 || (level === 0 && shown[n] !== 0)) {
+        const prev = must(shown[n], "shown level");
+        if (Math.abs(level - prev) > 0.002 || (level === 0 && prev !== 0)) {
           shown[n] = level;
           swarm.setColorAt(n, glowTmp.copy(unitClearColor).lerp(unitGlowColor, Math.min(1, level)));
           changed = true;

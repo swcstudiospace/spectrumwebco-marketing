@@ -1,5 +1,6 @@
 import { st, type CamTuple, type StateTable } from "@/lib/rigs/states/util";
 import type { PartPose } from "@/lib/rigs/types";
+import { must } from "@/lib/must";
 
 export const LENS = {
   camY: 2.75,
@@ -88,7 +89,7 @@ export const lensStates: StateTable = {
 };
 
 for (let k = 0; k < LENS.sections; k++) {
-  lensStates[`s${k}`] = st(`Frame ${String(k + 1).padStart(2, "0")}`, cams[k % cams.length], {
+  lensStates[`s${k}`] = st(`Frame ${String(k + 1).padStart(2, "0")}`, must(cams[k % cams.length], "lens cam"), {
     dark: k % 3 === 2,
     formation: looks[k % looks.length],
     glow: 1.3 + (k % 3) * 0.4,

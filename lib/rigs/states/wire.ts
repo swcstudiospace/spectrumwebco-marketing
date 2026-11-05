@@ -1,3 +1,4 @@
+import { must } from "@/lib/must";
 import { st, type StateTable } from "@/lib/rigs/states/util";
 
 export const WIRE = {
@@ -66,11 +67,12 @@ export const wireStates: StateTable = {
   }),
 };
 
-wireStates.empty = { ...wireStates.latest, name: "On the wire", formation: "wire:uplink", labels: ["uplink"] };
+const latest = must(wireStates.latest, "latest state");
+wireStates.empty = { ...latest, name: "On the wire", formation: "wire:uplink", labels: ["uplink"] };
 
 WIRE.desks.forEach((desk, row) => {
   wireStates[`latest.${desk}`] = {
-    ...wireStates.latest,
+    ...latest,
     spin: { [`drum${row}`]: 360, uplink: 120 },
     parts: { [`tab-${desk}`]: { z: 0.18, scale: 1.25 } },
     labels: ["board", desk],

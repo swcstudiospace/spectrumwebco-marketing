@@ -2,6 +2,7 @@ import { animate } from "animejs";
 import { Group, type Object3D } from "three";
 import { createKit, deg, frac, noise, path, ring, unit, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
 import { LENS } from "@/lib/rigs/states/lens";
+import { must } from "@/lib/must";
 
 const axial = (z: number, parent: Object3D) => {
   const holder = new Group();
@@ -151,7 +152,7 @@ export function buildLensRig(): Rig {
     const cell = Math.floor(n / 3);
     const c = cell % 3;
     const r = Math.floor(cell / 3);
-    const at: Vec = [LENS.prints[i] + (c - 1) * 0.22, LENS.wireY - 0.41 + (1 - r) * 0.16, LENS.printZ + 0.16];
+    const at: Vec = [must(LENS.prints[i], "print position") + (c - 1) * 0.22, LENS.wireY - 0.41 + (1 - r) * 0.16, LENS.printZ + 0.16];
     return unit(at, 0, (step * 2 - (c + r) * 0.1 - i * 0.15) * 360, 0, 0.55);
   };
   k.moving["lens:develop"] = { frames: 24, reach: 1 };

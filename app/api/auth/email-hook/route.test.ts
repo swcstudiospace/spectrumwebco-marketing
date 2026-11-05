@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthEmail } from "@/lib/auth-email";
 import { site } from "@/lib/content";
+import { must } from "@/lib/must";
 import { POST } from "./route";
 
 const mocks = vi.hoisted(() => ({
@@ -173,7 +174,7 @@ describe("POST /api/auth/email-hook canonical links", () => {
         const res = await POST(hookRequest(payload({ email_action_type: type, redirect_to: "" }), hostileRequest));
         expect(res.status).toBe(200);
         expect(mocks.mailAuth).toHaveBeenCalledTimes(1);
-        const link = linkOf(mocks.mailAuth.mock.calls[0][0]);
+        const link = linkOf(must(mocks.mailAuth.mock.calls[0], "mailAuth call")[0]);
         expect(link.origin).toBe(new URL(site.url).origin);
         expect(link.pathname).toBe("/auth/confirm");
         expect(Object.fromEntries(link.searchParams)).toEqual({
@@ -199,7 +200,7 @@ describe("POST /api/auth/email-hook canonical links", () => {
     );
     expect(res.status).toBe(200);
     expect(mocks.mailAuth).toHaveBeenCalledTimes(1);
-    const link = linkOf(mocks.mailAuth.mock.calls[0][0]);
+    const link = linkOf(must(mocks.mailAuth.mock.calls[0], "mailAuth call")[0]);
     expect(`${link.origin}${link.pathname}`).toBe("https://public.example/auth/confirm");
     expect(Object.fromEntries(link.searchParams)).toEqual({
       token_hash: "pkce_hash_for_new",
@@ -218,7 +219,7 @@ describe("POST /api/auth/email-hook canonical links", () => {
     const res = await POST(hookRequest(payload({ email_action_type: "magiclink", redirect_to }), hostileRequest));
     expect(res.status).toBe(200);
     expect(mocks.mailAuth).toHaveBeenCalledTimes(1);
-    const link = linkOf(mocks.mailAuth.mock.calls[0][0]);
+    const link = linkOf(must(mocks.mailAuth.mock.calls[0], "mailAuth call")[0]);
     expect(link.origin).toBe(new URL(site.url).origin);
     expect(link.pathname).toBe("/auth/confirm");
     expect(Object.fromEntries(link.searchParams)).toEqual({
@@ -279,7 +280,7 @@ describe("POST /api/auth/email-hook raw signed protocol", () => {
     } as RequestInit));
     expect(res.status).toBe(200);
     expect(mocks.mailAuth).toHaveBeenCalledTimes(1);
-    expect(linkOf(mocks.mailAuth.mock.calls[0][0]).searchParams.get("token_hash")).toBe("pkce_hash_for_new");
+    expect(linkOf(must(mocks.mailAuth.mock.calls[0], "mailAuth call")[0]).searchParams.get("token_hash")).toBe("pkce_hash_for_new");
     expect(stream.locked).toBe(false);
   });
 

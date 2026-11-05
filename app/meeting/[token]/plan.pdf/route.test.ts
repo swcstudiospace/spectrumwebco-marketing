@@ -4,6 +4,7 @@ vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
 
 import { mailBuildPlanPdf } from "@/lib/mailers";
 import { convexCall } from "@/lib/convex/server";
+import { must } from "@/lib/must";
 import { GET } from "./route";
 
 afterEach(() => {
@@ -107,7 +108,7 @@ describe("GET /meeting/[token]/plan.pdf", () => {
       }),
     ).toBe(true);
     const attachments = sent.attachments as { filename: string; content: string }[];
-    const emailed = Buffer.from(attachments[0].content, "base64");
+    const emailed = Buffer.from(must(attachments[0], "mail attachment").content, "base64");
     const served = Buffer.from(await (await get(TOKEN)).arrayBuffer());
     expect(served.equals(emailed)).toBe(true);
   });

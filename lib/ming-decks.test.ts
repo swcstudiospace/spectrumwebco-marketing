@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { CAMERA_CHAPTERS } from "./camera-deck";
 import { BUILD_PLANS } from "./ming-plans";
+import { must } from "@/lib/must";
 
 const DIR = path.join(process.cwd(), "docs", "ming", "presentations");
 const PDFS = readdirSync(DIR)
@@ -15,7 +16,7 @@ const PDFS = readdirSync(DIR)
 function deckText(file: string) {
   const raw = readFileSync(path.join(DIR, file), "latin1");
   return [...raw.matchAll(/\(((?:[^()\\]|\\.)*)\)\s*Tj/g)]
-    .map((match) => match[1].replace(/\\([()\\])/g, "$1"))
+    .map((match) => must(match[1], "deck text").replace(/\\([()\\])/g, "$1"))
     .join(" ")
     .replace(/\s+/g, " ")
     .trim();
@@ -90,7 +91,7 @@ function checkPdfStructure(raw: string): string[] {
   // Every stream's /Length equals the bytes between "stream" + newline and
   // the newline + "endstream".
   for (const match of raw.matchAll(/(\d+) 0 obj\s*<<([\s\S]*?)>>\s*stream(\r?\n)/g)) {
-    const length = /\/Length\s+(\d+)/.exec(match[2])?.[1];
+    const length = /\/Length\s+(\d+)/.exec(must(match[2], "stream dictionary"))?.[1];
     const start = (match.index ?? 0) + match[0].length;
     const endMark = /\r?\nendstream/.exec(raw.slice(start));
     if (length === undefined || !endMark) {

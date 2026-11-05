@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { must } from "@/lib/must";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { buildCallScene, type CallScene } from "./call-scene";
@@ -85,7 +86,7 @@ describe("CallWhiteboard", () => {
       ...scene,
       sceneModel: {
         ...model,
-        nodes: [ { ...model.nodes[0], label: "The price is $500 a week" }, ...model.nodes.slice(1) ],
+        nodes: [ { ...must(model.nodes[0], "model node"), label: "The price is $500 a week" }, ...model.nodes.slice(1) ],
       },
     };
     const markup = renderToStaticMarkup(el(CallWhiteboard, { scene: poisoned, narrow: false, onAsk: () => true }));

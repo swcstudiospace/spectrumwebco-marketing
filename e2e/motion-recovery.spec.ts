@@ -119,7 +119,7 @@ async function pageWorks(page: Page) {
   if (!size) throw new Error("viewport missing");
   const x = size.width * 0.85;
   const y = size.height * 0.55;
-  await expect.poll(() => page.evaluate(([px, py]) => Boolean(document.elementFromPoint(px, py)?.closest(".stage")), [x, y]), { timeout: TIMEOUT }).toBe(true);
+  await expect.poll(() => page.evaluate(({ px, py }) => Boolean(document.elementFromPoint(px, py)?.closest(".stage")), { px: x, py: y }), { timeout: TIMEOUT }).toBe(true);
   await page.mouse.click(x, y);
   await expect(stage.locator("[data-telemetry]")).toContainText(/ping/i);
 

@@ -1,5 +1,6 @@
 import { animate, createAnimatable } from "animejs";
 import { qsa } from "@/lib/motion/dom";
+import { must } from "@/lib/must";
 
 export function setupLogo() {
   const bodies = qsa(document, "[data-logo-body]");
@@ -22,9 +23,10 @@ export function setupLogo() {
 
   const aim = (n: number) => {
     const progress = scrollY / max;
-    aims[n].rotateX(progress * 360);
-    aims[n].rotateY(progress * 720);
-    aims[n].rotateZ(Math.sin(progress * Math.PI * 4) * 18);
+    const body = must(aims[n], "logo body");
+    must(body.rotateX, "logo rotateX")(progress * 360);
+    must(body.rotateY, "logo rotateY")(progress * 720);
+    must(body.rotateZ, "logo rotateZ")(Math.sin(progress * Math.PI * 4) * 18);
   };
   const update = () => {
     frame = 0;

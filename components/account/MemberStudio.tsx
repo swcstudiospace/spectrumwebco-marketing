@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { BUILD_PLANS, type BuildPlan, type PlanId } from "@/lib/ming-plans";
+import { must } from "@/lib/must";
 
 type ProblemPreset = {
   id: string;
@@ -115,15 +116,17 @@ const WEB3_OPTIONS = [
   { id: "anchor-program", label: "Custom Anchor Program", desc: "Deterministic on-chain Rust smart contracts with verified hashes" },
 ];
 
+const DEFAULT_PRESET = must(PRESETS[0], "default problem preset");
+
 export function MemberStudio() {
   const problemInputId = useId();
   const [selectedPreset, setSelectedPreset] = useState<string>("consult-intake");
   const [problemDescription, setProblemDescription] = useState<string>(
-    PRESETS[0].description
+    DEFAULT_PRESET.description
   );
-  const [selectedAi, setSelectedAi] = useState<string[]>(PRESETS[0].defaultAi);
-  const [selectedWeb3, setSelectedWeb3] = useState<string[]>(PRESETS[0].defaultWeb3);
-  const [targetPlan, setTargetPlan] = useState<PlanId>(PRESETS[0].recommendedPlan);
+  const [selectedAi, setSelectedAi] = useState<string[]>(DEFAULT_PRESET.defaultAi);
+  const [selectedWeb3, setSelectedWeb3] = useState<string[]>(DEFAULT_PRESET.defaultWeb3);
+  const [targetPlan, setTargetPlan] = useState<PlanId>(DEFAULT_PRESET.recommendedPlan);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const copiedTimerRef = useRef<number | undefined>(undefined);
   useEffect(() => {

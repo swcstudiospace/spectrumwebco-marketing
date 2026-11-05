@@ -4,6 +4,7 @@ import { convexCall } from "@/lib/convex/server";
 import { outboundTwiml, twimlUrl } from "@/lib/outbound-call";
 import { smsConfig, twilioSignature } from "@/lib/sms";
 import { toolSecret, unauthorised } from "@/lib/tavus-tool-body";
+import { must } from "@/lib/must";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
   const meetingId = url.searchParams.get("meeting") ?? "";
   if (!meetingId) return hangup();
   const claims = url.searchParams.getAll("claim");
-  if (claims.length > 1 || (claims.length === 1 && !claims[0].trim())) return unauthorised();
+  if (claims.length > 1 || (claims.length === 1 && !must(claims[0], "claim").trim())) return unauthorised();
   const claimId = claims[0];
   const bounded = await readBoundedText(request, 32 * 1024);
   if (!bounded.ok) return Response.json({ ok: false, reason: bounded.reason }, { status: 413 });

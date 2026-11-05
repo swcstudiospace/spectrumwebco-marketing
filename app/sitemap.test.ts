@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type * as XPost from "@/lib/x-post";
+import { must } from "@/lib/must";
 
 // Hero lookups would otherwise reach the X API; the sitemap only needs the stories themselves.
 vi.mock("@/lib/x-post", async (importOriginal) => ({ ...(await importOriginal<typeof XPost>()), getXPost: async () => null }));
@@ -23,7 +24,7 @@ describe("sitemap", () => {
     for (const [path, modified] of expected) {
       const matches = entries.filter((entry) => entry.url === absUrl(path));
       expect(matches, path).toHaveLength(1);
-      expect(matches[0].lastModified, path).toEqual(new Date(modified));
+      expect(must(matches[0], "sitemap entry").lastModified, path).toEqual(new Date(modified));
     }
   });
 

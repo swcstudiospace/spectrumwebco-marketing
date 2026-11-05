@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { must } from "./must";
 import { compactCount, fetchXPost, toXPost, xAvatar, xImage, xIntent, xPostId, xSrcSet, xToken } from "./x-post";
 
 const AUTHOR = {
@@ -250,7 +251,7 @@ describe("fetchXPost", () => {
     vi.stubGlobal("fetch", fetcher);
     const post = await fetchXPost("https://x.com/TheEllenShow/status/440322224407314432");
     expect(post?.id).toBe("440322224407314432");
-    expect(String(fetcher.mock.calls[0][0])).toContain("id=440322224407314432");
+    expect(String(must(fetcher.mock.calls[0], "fetch call")[0])).toContain("id=440322224407314432");
   });
 
   it("returns null on errors without throwing", async () => {

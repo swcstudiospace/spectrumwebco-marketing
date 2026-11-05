@@ -7,6 +7,7 @@ import {
   bookingDays, canSubmitBooking, initialBookingInventory, loadBookingAvailability, reduceBookingInventory,
   type BookingInventoryAction,
 } from "@/lib/booking-availability";
+import { must } from "@/lib/must";
 type Result = { status: string; cardUrl: string; when: string; message: string; mode: "now" | "scheduled"; email: string };
 
 const [consentLead, consentTail = ""] = booking.consent.includes("Privacy Policy")
@@ -303,7 +304,7 @@ export function BookingFlow() {
                   <div className="booking__days" role="group" aria-label="Day">
                     {days.map(([k, list]) => (
                       <button key={k} type="button" aria-pressed={day === k} className={day === k ? "booking__day is-on" : "booking__day"} onClick={() => updateInventory({ type: "day", day: k })} disabled={busy || !available} style={{ minHeight: 44 }} onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })}>
-                        {dayLabel(list[0])}
+                        {dayLabel(must(list[0], "day slot"))}
                       </button>
                     ))}
                   </div>

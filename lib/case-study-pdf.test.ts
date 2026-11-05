@@ -1,5 +1,6 @@
 import type * as Fs from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+import { must } from "@/lib/must";
 import { renderCaseStudyPdf } from "./case-study-pdf";
 import { sectionBlocks } from "./case-study-pdf-document";
 import type { ProductCaseStudy } from "./product-case-studies";
@@ -66,7 +67,7 @@ describe("renderCaseStudyPdf", () => {
 
 describe("sectionBlocks", () => {
   it("turns paragraphs and list items into plain text blocks with entities decoded", () => {
-    expect(sectionBlocks(study.sections[0].html)).toEqual([
+    expect(sectionBlocks(must(study.sections[0], "first section").html)).toEqual([
       { kind: "p", text: "Forms feed one queue & calendar." },
       { kind: "li", text: 'Triage "fast" \'safe\' done' },
     ]);

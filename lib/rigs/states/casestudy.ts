@@ -1,4 +1,5 @@
 import { CASESTUDY_BAYS, CASESTUDY_MAX_BEATS, CASESTUDY_MODULES, CASESTUDY_SCENES, bayKey, litModules } from "@/lib/case-study-stage";
+import { must } from "@/lib/must";
 import { st, type CamTuple, type StateTable } from "@/lib/rigs/states/util";
 import type { PartPose, RigState } from "@/lib/rigs/types";
 
@@ -65,7 +66,7 @@ function facingBay(rot: number): string {
 }
 
 function beatCam(n: number): CamTuple {
-  const [pitch, dist, y] = BEAT_VIEWS[n % BEAT_VIEWS.length];
+  const [pitch, dist, y] = must(BEAT_VIEWS[n % BEAT_VIEWS.length], "beat view");
   return [28 + n * BEAT_TURN, pitch, dist, y];
 }
 

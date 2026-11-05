@@ -1,6 +1,7 @@
 import { convexTest } from "convex-test";
 import { makeFunctionReference } from "convex/server";
 import schema from "@/convex/schema";
+import { must } from "@/lib/must";
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as OutboundCall from "@/lib/outbound-call";
@@ -98,7 +99,7 @@ describe("xAI voice authentication fallback", () => {
     const res = await POST(request(meetingId, withClaim ? claimId : undefined));
     expect(res.status).toBe(200);
     expect(starts).toHaveLength(1);
-    await starts[0]();
+    await must(starts[0], "scheduled start")();
     expect(finished).toEqual([{ ok: true, claimId, duplicate: false }]);
     expect(run.mock.calls.map(([input]) => [input.callId, input.apiKey])).toEqual([["call-9", "oauth-1"], ["call-9", "api-key-1"]]);
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);

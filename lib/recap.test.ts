@@ -7,6 +7,7 @@ import MeetingResource, { subject as resourceSubject } from "../emails/MeetingRe
 import { hostSummary, keyExcerpts, parseRecap, readTavusEvent, recapEmail, voiceRecapEmail, type Turn } from "./recap";
 import { paceLine } from "../convex/lib/draft";
 import { whenLabel, ZONE } from "./slots";
+import { must } from "./must";
 
 const filled = {
   summary: "Priya runs a logistics firm and wants a stalled dispatch tool production-ready.",
@@ -338,7 +339,8 @@ describe("voiceRecapEmail", () => {
     });
     expect(props.excerpts?.map((excerpt) => excerpt.label)).not.toContain("Budget range");
     expect(props.questions).toContain("Is there a budget range they're working within?");
-    expect(props.hostSummary).toBe(isolated.voiceTranscript?.[1].content);
+    const hostTurn = must(must(isolated.voiceTranscript, "voice transcript")[1], "voice host turn");
+    expect(props.hostSummary).toBe(hostTurn.content);
     expect(props.fallbackReason).toBe("Tavus's post-call analysis failed (timeout)");
     const html = await render(createElement(MeetingRecap, props));
     expect(html).toContain("VOICE_TRANSCRIPT_ONLY");

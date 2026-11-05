@@ -210,7 +210,8 @@ async function resolveOutboundCallback(ctx: MutationCtx, args: CallbackIdentity)
   if (args.claimId !== undefined && !explicit) return callbackFailure("missing");
   if (explicit && explicit.meetingId !== args.meetingId) return callbackFailure("mismatch");
   const history = await ctx.db.query("outboundCalls").withIndex("by_meeting", (q) => q.eq("meetingId", args.meetingId)).order("desc").collect();
-  if (!history.length) return callbackFailure("missing");
+  const first = history[0];
+  if (!first) return callbackFailure("missing");
   const sids = new Set<string>();
   const xaiIds = new Set<string>();
   let matched: (typeof history)[number] | undefined;
@@ -232,12 +233,12 @@ async function resolveOutboundCallback(ctx: MutationCtx, args: CallbackIdentity)
   }
   if (explicit && matched && explicit._id !== matched._id) return callbackFailure("identity");
   if (!explicit && !matched && history.length !== 1) return callbackFailure("ambiguous");
-  const row = explicit ?? matched ?? history[0];
+  const row = explicit ?? matched ?? first;
   if ((args.callSid !== undefined && row.callSid && row.callSid !== args.callSid) ||
       (args.xaiCallId !== undefined && row.xaiCallId && row.xaiCallId !== args.xaiCallId)) {
     return callbackFailure("identity");
   }
-  if (row._id !== history[0]._id) return callbackFailure("stale");
+  if (row._id !== first._id) return callbackFailure("stale");
   return { ok: true as const, meeting, row };
 }
 

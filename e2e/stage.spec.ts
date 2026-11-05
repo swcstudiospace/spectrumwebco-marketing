@@ -267,19 +267,19 @@ async function settle(page: Page): Promise<StageLayout> {
 async function scrollToTop(page: Page, target: Locator) {
   const size = page.viewportSize();
   if (!size) throw new Error("viewport size unavailable");
-  const point = [size.width * 0.85, size.height * 0.55];
+  const point = { x: size.width * 0.85, y: size.height * 0.55 };
   let intentSent = false;
   let retained = 0;
   await expect
     .poll(
       async () => {
         if (!intentSent) {
-          const clear = await page.evaluate(([x, y]) => {
+          const clear = await page.evaluate(({ x, y }) => {
             const hit = document.elementFromPoint(x, y);
             return Boolean(hit?.closest(".stage, [data-chapter]")) && !hit?.closest("[data-veil], a, button, input, select, textarea, [contenteditable]");
           }, point);
           if (!clear) return false;
-          await page.mouse.move(point[0], point[1]);
+          await page.mouse.move(point.x, point.y);
           await page.mouse.wheel(0, 1);
           intentSent = true;
         }

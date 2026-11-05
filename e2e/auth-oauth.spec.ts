@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { auth } from "@/lib/content";
+import { must } from "@/lib/must";
 import { FAKE_PORT, NAVIGATION_TIMEOUT, PROFILES, WAIT_TIMEOUT, WEB_PORT, fake, key, openLogin, press, stubAccount, waitForRequest } from "./support/login";
 
 // Google and X sign-in from /login at a desktop and a phone viewport. The keys are same-tab links to the server
@@ -112,13 +113,13 @@ for (const profile of PROFILES) {
 
         const slice = (await fake.requests()).slice(before);
         expect(`${slice[0]?.method} ${slice[0]?.path}`).toBe("GET /auth/v1/authorize");
-        const { query } = slice[0];
+        const { query } = must(slice[0], "authorize request");
         expect(query.provider).toBe(provider.id);
         expect(query.code_challenge, "PKCE challenge").toBeTruthy();
         expect(query.code_challenge_method).toMatch(/^s256$/i);
         if (provider.id === "google") expect(query.prompt).toBe("select_account");
         else expect(query).not.toHaveProperty("prompt");
-        const redirect = new URL(query.redirect_to);
+        const redirect = new URL(must(query.redirect_to, "redirect_to"));
         expect(redirect.pathname).toBe("/auth/callback");
         expect(redirect.searchParams.get("provider")).toBe(provider.id);
         expect(redirect.searchParams.get("next")).toBe("/account");
@@ -321,7 +322,7 @@ for (const profile of PROFILES) {
                 await expect(page.locator(".oauth-notice")).toBeVisible({ timeout: NAVIGATION_TIMEOUT });
                 const href = (await page.locator('a[href^="intent://"]').getAttribute("href", { timeout: WAIT_TIMEOUT })) ?? "";
                 expect(href).toMatch(/^intent:\/\/swc\.test\/login\?next=%2Faccount#Intent;scheme=https;package=com\.android\.chrome;S\.browser_fallback_url=/);
-                expect(decodeURIComponent(href.split("S.browser_fallback_url=")[1].replace(/;end$/, ""))).toBe("https://swc.test/login?next=%2Faccount");
+                expect(decodeURIComponent(must(href.split("S.browser_fallback_url=")[1], "fallback URL").replace(/;end$/, ""))).toBe("https://swc.test/login?next=%2Faccount");
               } finally {
                 // Next's prefetches (e.g. /blog?_rsc) can still be inside the handler after the last assertion; let them finish before the test ends.
                 await page.unrouteAll({ behavior: "ignoreErrors" });

@@ -1,4 +1,5 @@
 import { animate } from "animejs";
+import { must } from "@/lib/must";
 import { BODY_MOVE, BODY_SCALE, ORBIT_MOVE, createKit, deg, noise, ring, unit, yaw, type Rig, type Vec } from "@/lib/rigs/kit";
 import { MAST, PAPER, sheetY } from "@/lib/rigs/states/paper";
 
@@ -22,8 +23,8 @@ export function buildPaperRig(): Rig {
     }
     return sheet;
   });
-  for (let s = 0; s < PAPER.sections; s++) k.anchor(`sec-${s}`, sheets[Math.min(s, PAPER.sheets - 1)], [1.1, 0.14, 0.75]);
-  k.anchor("faq", sheets[PAPER.sheets - 1], [0, 0.45, 0]);
+  for (let s = 0; s < PAPER.sections; s++) k.anchor(`sec-${s}`, must(sheets[Math.min(s, PAPER.sheets - 1)], "sheet"), [1.1, 0.14, 0.75]);
+  k.anchor("faq", must(sheets[PAPER.sheets - 1], "last sheet"), [0, 0.45, 0]);
 
   const masthead = k.part("masthead");
   masthead.add(k.box(2.6, 0.9, 0.12, m.deep, [0, MAST.y, MAST.z]));

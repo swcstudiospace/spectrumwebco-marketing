@@ -2,6 +2,7 @@ import { animate } from "animejs";
 import { Group, type Material, type Object3D } from "three";
 import { BODY_MOVE, BODY_SCALE, ORBIT_MOVE, createKit, deg, ring, unit, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
 import { WIRE } from "@/lib/rigs/states/wire";
+import { must } from "@/lib/must";
 
 const APOTHEM = WIRE.drumRadius * Math.cos(Math.PI / 6);
 const TILE_X = [-1.35, -0.81, -0.27, 0.27, 0.81, 1.35];
@@ -9,7 +10,7 @@ const TILE_X = [-1.35, -0.81, -0.27, 0.27, 0.81, 1.35];
 function drum(k: Kit, parent: Object3D, row: number) {
   const { m } = k;
   const holder = new Group();
-  holder.position.set(0, WIRE.rows[row], 0.02);
+  holder.position.set(0, must(WIRE.rows[row], "wire row"), 0.02);
   holder.rotation.z = Math.PI / 2;
   parent.add(holder);
   const drive = k.spinner(`drum${row}`, new Group());
@@ -70,7 +71,7 @@ export function buildWireRig(): Rig {
   WIRE.desks.forEach((desk, row) => {
     const tab = k.part(`tab-${desk}`, { x: -2.12, y: WIRE.rows[row] }, board, false);
     tab.add(k.box(0.12, 0.34, 0.5, row === 1 ? m.violet : m.panel));
-    k.anchor(desk, board, [-1.45, WIRE.rows[row] + 0.12, 0.3]);
+    k.anchor(desk, board, [-1.45, must(WIRE.rows[row], "wire row") + 0.12, 0.3]);
   });
   k.gem(board, [0, 1.36, 0], 0.11, 1.5);
   k.anchor("board", board, [1.3, 1.45, 0.2]);
@@ -112,7 +113,7 @@ export function buildWireRig(): Rig {
     const c = n % 9;
     const r = Math.floor(n / 9);
     const drift = Math.sin(step * Math.PI * 2 + (r * Math.PI * 2) / 3) * 0.12;
-    return unit([-1.6 + c * 0.4 + drift, WIRE.boardY + WIRE.rows[r], 0.62], 0, n * 23 + step * 360, 0, BODY_SCALE);
+    return unit([-1.6 + c * 0.4 + drift, WIRE.boardY + must(WIRE.rows[r], "wire row"), 0.62], 0, n * 23 + step * 360, 0, BODY_SCALE);
   };
   k.moving["wire:flaps"] = { ...BODY_MOVE };
 
@@ -129,7 +130,7 @@ export function buildWireRig(): Rig {
     const row = n % 3;
     const i = Math.floor(n / 3);
     const a = ((i + row / 3) / 9) * Math.PI * 2 + step * Math.PI * 2;
-    return unit([-2.4 + Math.sin(a) * 0.36, WIRE.boardY + WIRE.rows[row], 0.86 + Math.cos(a) * 0.36], 0, deg(a), 0, BODY_SCALE);
+    return unit([-2.4 + Math.sin(a) * 0.36, WIRE.boardY + must(WIRE.rows[row], "wire row"), 0.86 + Math.cos(a) * 0.36], 0, deg(a), 0, BODY_SCALE);
   };
   k.moving["wire:desks"] = { ...BODY_MOVE };
 

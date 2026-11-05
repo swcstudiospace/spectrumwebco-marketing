@@ -4,6 +4,7 @@ import matter from "gray-matter";
 import { z } from "zod";
 import { collectionFile, slugify, splitSections, toHtml, WORDS_PER_MINUTE } from "@/lib/blog";
 import type { Faq } from "@/lib/content";
+import { must } from "@/lib/must";
 
 export type CaseStudySection = { id: string; title: string; html: string };
 // `url` is set only for a source anyone can open (a public repository file); a private path has none and is never cited.
@@ -118,7 +119,7 @@ export function parseProductCaseStudy(slug: string, source: string): CaseStudyRe
   assertNoBanned(slug, "frontmatter", JSON.stringify(data), BANNED_IN_FRONTMATTER);
   const parsed = frontmatterSchema.safeParse(data);
   if (!parsed.success) {
-    const issue = parsed.error.issues[0];
+    const issue = must(parsed.error.issues[0], "zod issue");
     throw invalid(slug, issue.path.join("."), issue.message);
   }
   const front = parsed.data;

@@ -21,6 +21,7 @@ import {
   type PresetName,
 } from "@/lib/rigs/choreography";
 import type { Unit } from "@/lib/rigs/types";
+import { must } from "@/lib/must";
 
 const variants = Object.values(CASE_STUDY_VARIANTS);
 const choreographies = variants.map((v) => ({ key: v.key, c: choreographyFor(v.motif, v.key) }));
@@ -98,7 +99,7 @@ describe("motif sequences", () => {
   });
 
   it("is stable for the same study", () => {
-    const v = CASE_STUDY_VARIANTS.ompos;
+    const v = must(CASE_STUDY_VARIANTS.ompos, "ompos study");
     expect(choreographyFor(v.motif, v.key)).toEqual(choreographyFor(v.motif, v.key));
   });
 });
@@ -129,13 +130,15 @@ describe.each(choreographies)("choreography of $key", ({ c }) => {
     for (const [scene, move] of movesOf(c)) {
       const frames = keyframes(c);
       for (let k = 1; k < frames.length; k++) {
-        const a = units(move, frames[k - 1]);
-        const b = units(move, frames[k]);
+        const a = units(move, must(frames[k - 1], `keyframe ${k - 1}`));
+        const b = units(move, must(frames[k], `keyframe ${k}`));
         for (let n = 0; n < CUBES; n++) {
           const label = `${scene} unit ${n} keyframe ${k}`;
-          expect(Math.abs(b[n].rotateY - a[n].rotateY), `${label} yaw`).toBeLessThanOrEqual(MAX_TURN);
-          expect(Math.abs(b[n].rotateX - a[n].rotateX), `${label} pitch`).toBeLessThanOrEqual(MAX_TURN);
-          expect(Math.hypot(b[n].x - a[n].x, b[n].y - a[n].y, b[n].z - a[n].z), `${label} travel`).toBeLessThanOrEqual(MAX_TRAVEL);
+          const from = must(a[n], `${label} from`);
+          const to = must(b[n], `${label} to`);
+          expect(Math.abs(to.rotateY - from.rotateY), `${label} yaw`).toBeLessThanOrEqual(MAX_TURN);
+          expect(Math.abs(to.rotateX - from.rotateX), `${label} pitch`).toBeLessThanOrEqual(MAX_TURN);
+          expect(Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z), `${label} travel`).toBeLessThanOrEqual(MAX_TRAVEL);
         }
       }
     }
@@ -148,7 +151,8 @@ describe.each(choreographies)("choreography of $key", ({ c }) => {
       const end = units(hold(beat), 1);
       const rest = units(hold(next), 0);
       end.forEach((u, n) => {
-        for (const key of ["x", "y", "z", "rotateX", "rotateY"] as const) expect(u[key], `beat ${beat} unit ${n} ${key}`).toBeCloseTo(rest[n][key], 9);
+        const r = must(rest[n], `beat ${beat} unit ${n} rest`);
+        for (const key of ["x", "y", "z", "rotateX", "rotateY"] as const) expect(u[key], `beat ${beat} unit ${n} ${key}`).toBeCloseTo(r[key], 9);
       });
     }
   });
@@ -158,8 +162,9 @@ describe.each(choreographies)("choreography of $key", ({ c }) => {
       const first = units(move, 0);
       for (const t of keyframes(c)) {
         units(move, t).forEach((u, n) => {
-          expect(u.scale, `${scene} unit ${n}`).toBe(first[n].scale);
-          expect(u.rotateZ, `${scene} unit ${n}`).toBe(first[n].rotateZ);
+          const f = must(first[n], `${scene} unit ${n} start`);
+          expect(u.scale, `${scene} unit ${n}`).toBe(f.scale);
+          expect(u.rotateZ, `${scene} unit ${n}`).toBe(f.rotateZ);
         });
       }
     }
@@ -169,7 +174,10 @@ describe.each(choreographies)("choreography of $key", ({ c }) => {
     for (const [scene, move] of movesOf(c)) {
       const start = units(move, 0);
       const mid = units(move, 0.3);
-      const travelled = start.reduce((sum, u, n) => sum + Math.hypot(mid[n].x - u.x, mid[n].y - u.y, mid[n].z - u.z), 0) / CUBES;
+      const travelled = start.reduce((sum, u, n) => {
+        const m = must(mid[n], `${scene} unit ${n} mid`);
+        return sum + Math.hypot(m.x - u.x, m.y - u.y, m.z - u.z);
+      }, 0) / CUBES;
       expect(travelled, scene).toBeGreaterThan(0.2);
     }
   });

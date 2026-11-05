@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { authMessages } from "@/lib/auth/core/catalog";
 import { describe as describeFailure, failure, type AuthErrorCode } from "@/lib/auth/core/errors";
 import { auth } from "@/lib/content";
+import { must } from "@/lib/must";
 import { APP_ORIGIN, NAVIGATION_TIMEOUT, SWEEP_PROFILES, WAIT_TIMEOUT, fake, guardHermetic, key, mockEthereum, mockSolana, openLogin, press, stubAccount, waitForRequest } from "./support/login";
 
 // Phase 57: the cross-method sweep of the /login screen. Each method has its own spec for detail (auth-oauth,
@@ -480,7 +481,7 @@ test.describe("auth sweep: identity", () => {
 
   // A refused sign-in redirects to /login?error=..., and the page used to send anyone already signed in straight on to `next`.
   test("a refused sign-in while someone is signed in says so instead of opening the old account", async ({ page }) => {
-    const [existing] = SHAPES;
+    const existing = must(SHAPES[0], "first sign-in shape");
     await fake.config({ user: existing.user });
     await existing.signIn(page);
     await expect(page).toHaveURL(/\/account$/, { timeout: NAVIGATION_TIMEOUT });

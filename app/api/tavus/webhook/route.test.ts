@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Meeting } from "@/lib/meetings";
 import { legacyTavusKey, siteKey } from "@/lib/tavus";
+import { must } from "@/lib/must";
 
 vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
 vi.mock("@/lib/mailers", () => ({ mailMeetingRecap: vi.fn(), mailBuildPlanPdf: vi.fn() }));
@@ -67,7 +68,8 @@ function streamedRequest(chunks: Uint8Array[], headers: Record<string, string> =
 
 function paddedEventBytes(size: number) {
   const event = ready("conv-limit");
-  event.properties.transcript[0].content = "café 東京 🙂 \"quoted\"\nC:\\notes";
+  const line = must(event.properties.transcript[0], "transcript line");
+  line.content = "café 東京 🙂 \"quoted\"\nC:\\notes";
   const json = JSON.stringify(event);
   const encoder = new TextEncoder();
   return encoder.encode(json + " ".repeat(size - encoder.encode(json).byteLength));
@@ -132,7 +134,7 @@ describe("POST /api/tavus/webhook", () => {
     expect(call.mock.calls[0]?.slice(0, 2)).toEqual(["mutation", "meetings:tavusEvent"]);
     expect(call.mock.calls[0]?.[2]).toMatchObject({ conversationId: "voice1", event: "spectrum.intro_call_recap" });
     expect(mail).toHaveBeenCalledTimes(1);
-    expect(mail.mock.calls[0][0]).toMatchObject({ channel: "voice", analysis: { summary: "Voice recap" }, transcript: meeting.voiceTranscript });
+    expect(must(mail.mock.calls[0], "mail call")[0]).toMatchObject({ channel: "voice", analysis: { summary: "Voice recap" }, transcript: meeting.voiceTranscript });
     expect(markCalls()).toEqual(["meetings:tavusEvent", "meetings:markVoiceRecapSent"]);
     expect(call.mock.calls[1]?.[2]).toMatchObject({ id: "m1" });
   });
@@ -141,8 +143,8 @@ describe("POST /api/tavus/webhook", () => {
     call.mockResolvedValueOnce({ duplicate: false, recap: true, channel: "meet", meeting }).mockResolvedValueOnce(null);
     const res = await POST(request(ready("conv1"), legacyTavusKey()));
     expect(await res.json()).toEqual({ ok: true });
-    expect(mail.mock.calls[0][0]).toMatchObject({ analysis: { summary: "Meet recap" }, transcript: meeting.transcript });
-    expect(mail.mock.calls[0][0].channel).toBeUndefined();
+    expect(must(mail.mock.calls[0], "mail call")[0]).toMatchObject({ analysis: { summary: "Meet recap" }, transcript: meeting.transcript });
+    expect(must(mail.mock.calls[0], "mail call")[0].channel).toBeUndefined();
     expect(markCalls()).toEqual(["meetings:tavusEvent", "meetings:markRecapSent"]);
   });
 

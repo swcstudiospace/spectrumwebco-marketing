@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { tools } from "@/lib/content";
 import { UNIT_COUNT } from "@/lib/engine/parts";
 import { holdPoints } from "@/lib/motion/spine";
+import { must } from "@/lib/must";
 import type { Formation, Rig } from "@/lib/rigs/kit";
 import { rigMeta } from "@/lib/rigs/meta";
 import { loadRig } from "@/lib/rigs/registry";
@@ -76,7 +77,7 @@ describe("realm rig contract", () => {
   it("is registered with its mode name and a spec", () => {
     expect(rigMeta.realm.title).toBe("Realm Sandbox");
     expect(rigMeta.realm.spec).toHaveLength(4);
-    expect(realmStates.hero.name).toBe("Realm sandbox");
+    expect(must(realmStates.hero, "hero state").name).toBe("Realm sandbox");
   });
 
   it.each(ANCHORS)("exposes the %s anchor the page labels bind to", (key) => {
@@ -126,7 +127,7 @@ describe("realm formations", () => {
   it("place 27 finite units inside the plinth footprint and below the finial", () => {
     for (const [scene, state] of Object.entries(realmStates)) {
       const f = formationOf(state);
-      for (const step of stepsFor(rig.moving[state.formation ?? ""])) {
+      for (const step of stepsFor(must(rig.moving[state.formation ?? ""], `${scene} motion`))) {
         const units = unitsAt(f, step, state);
         expect(units, scene).toHaveLength(UNIT_COUNT);
         units.forEach((u, n) => {
@@ -143,7 +144,7 @@ describe("realm formations", () => {
   it("never pass a unit through the enclosure walls, only through the gate", () => {
     for (const [scene, state] of Object.entries(realmStates)) {
       const f = formationOf(state);
-      for (const step of stepsFor(rig.moving[state.formation ?? ""])) {
+      for (const step of stepsFor(must(rig.moving[state.formation ?? ""], `${scene} motion`))) {
         unitsAt(f, step, state).forEach((u, n) => {
           expect(inWall(u.x, u.y, u.z, true), `${scene} unit ${n} step ${step.toFixed(3)} at ${u.x.toFixed(2)},${u.y.toFixed(2)},${u.z.toFixed(2)}`).toBe(false);
         });
@@ -165,8 +166,8 @@ describe("realm formations", () => {
     for (const [scene, state] of Object.entries(realmStates)) {
       holdOf(state).forEach((points, n) => {
         for (let k = 1; k < points.length; k++) {
-          const a = points[k - 1];
-          const b = points[k];
+          const a = must(points[k - 1], "keyframe");
+          const b = must(points[k], "keyframe");
           expect(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), `${scene} unit ${n} keyframe ${k}`).toBeLessThanOrEqual(1.4);
         }
       });
@@ -174,12 +175,12 @@ describe("realm formations", () => {
   });
 
   it("hold the queue outside a closed gate and admit it only through the one open bar", () => {
-    const state = realmStates.s1;
+    const state = must(realmStates.s1, "s1 state");
     const f = formationOf(state);
-    for (const step of stepsFor(rig.moving[state.formation ?? ""])) {
+    for (const step of stepsFor(must(rig.moving[state.formation ?? ""], "s1 motion"))) {
       unitsAt(f, step, state).forEach((u, n) => {
         if (u.z < REALM.wall - 0.05 || u.z > REALM.wall + 0.5) return;
-        const lane = Math.abs(u.x) <= (REALM.barX[3] - REALM.barX[2]) * 0.8;
+        const lane = Math.abs(u.x) <= (must(REALM.barX[3], "barX[3]") - must(REALM.barX[2], "barX[2]")) * 0.8;
         expect(lane, `unit ${n} at x ${u.x.toFixed(2)} z ${u.z.toFixed(2)} step ${step.toFixed(3)} crossed the closed bars`).toBe(true);
       });
     }

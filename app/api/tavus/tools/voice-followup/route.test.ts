@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SAY } from "@/convex/lib/draft";
+import { must } from "@/lib/must";
 import { dryRunArgs, offlineEnv } from "@/lib/preflight";
 import { siteKey } from "@/lib/tavus";
 
@@ -215,7 +216,10 @@ describe("authored voice tool configuration (no PAL execution)", () => {
   function renderTemplate(template: unknown, values: Record<string, unknown>, dropMissing = false): unknown {
     if (typeof template === "string") {
       const exact = EXACT_PLACEHOLDER.exec(template);
-      if (exact) return exact[1] in values ? values[exact[1]] : dropMissing ? undefined : template;
+      if (exact) {
+        const key = must(exact[1], "placeholder name");
+        return key in values ? values[key] : dropMissing ? undefined : template;
+      }
       return template.replace(
         /\{([A-Za-z_][A-Za-z0-9_]*)\}/g,
         (all: string, key: string) => (key in values ? String(values[key]) : all),

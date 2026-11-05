@@ -3,6 +3,7 @@ import type { StageLabel } from "@/components/EngineStage";
 import { news } from "@/lib/content";
 import type { NewsCategory, NewsItem } from "@/lib/news";
 import { SECTION_LABEL_MAX, clampLabel, deskCounts, deskKey, deskScene, newsArticleLabels, newsIndexLabels } from "@/lib/news-stage";
+import { must } from "@/lib/must";
 
 let serial = 0;
 
@@ -136,7 +137,7 @@ describe("newsIndexLabels", () => {
 
   it("labels each desk with its story count", () => {
     const items = [...inDesk("SI", 2), ...inDesk("Tech", 1), ...inDesk("Web3", 4)];
-    const labels = newsIndexLabels({ lead: items[0], moreCount: items.length - 1, items, handle });
+    const labels = newsIndexLabels({ lead: must(items[0], "lead story"), moreCount: items.length - 1, items, handle });
     expect(labelText(labels, "ai")).toMatch(/^SI .* · 2$/);
     expect(labelText(labels, "tech")).toMatch(/^Tech .* · 1$/);
     expect(labelText(labels, "web3")).toMatch(/^Web3 .* · 4$/);

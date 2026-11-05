@@ -1,3 +1,4 @@
+import { must } from "@/lib/must";
 import { bookStates } from "@/lib/rigs/states/book";
 import { carouselStates } from "@/lib/rigs/states/carousel";
 import { casestudyStates } from "@/lib/rigs/states/casestudy";
@@ -76,7 +77,7 @@ const tables: Record<Exclude<RigName, "engine">, StateTable> = {
 export function stateFor(rig: RigName, key: string): RigState {
   if (rig === "engine") return engineState(key);
   const table = tables[rig] ?? tables.hub;
-  return table[key] ?? table.hero;
+  return table[key] ?? must(table.hero, "hero state");
 }
 
 export function isDark(rig: RigName, key: string) {

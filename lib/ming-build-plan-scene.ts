@@ -2,6 +2,7 @@ import { BANNED, isShapeChoice } from "@/convex/lib/draft";
 import type { DraftCard } from "@/convex/lib/draft";
 import { flowFor } from "@/lib/ming-plan-flows";
 import { lookupPlan, type PlanId } from "@/lib/ming-plans";
+import { must } from "@/lib/must";
 
 // Typed Build Plan scene: the single source the room (Phase 23) and the PDF
 // (Phase 24) read. Every string originates in BUILD_PLANS, PLAN_FLOWS or a
@@ -91,7 +92,7 @@ export function buildPlanScene(planId: string, draft?: DraftCard): BuildPlanScen
       detail: step.desc,
     }));
     const edges: SceneEdge[] = nodes.slice(1).map((node, index) => ({
-      from: nodes[index].id,
+      from: must(nodes[index], "scene node").id,
       to: node.id,
       label: "then",
     }));

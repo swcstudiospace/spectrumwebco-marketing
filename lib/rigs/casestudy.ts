@@ -3,6 +3,7 @@ import { Color, Group } from "three";
 import { CASESTUDY_BAYS, CASESTUDY_MAX_BEATS, CASESTUDY_MODULES, CASESTUDY_SCENES, bayKey } from "@/lib/case-study-stage";
 import { ink } from "@/lib/engine/palette";
 import { buildCartridge, buildChassis, buildCore, buildCrown, buildPiston, buildRotor } from "@/lib/engine/parts";
+import { must } from "@/lib/must";
 import { DEFAULT_MOTIF, FIXED_SCENES, beatMove, choreographyFor, fixedMove, type Move } from "@/lib/rigs/choreography";
 import { createKit, type Rig, type UnitIdle } from "@/lib/rigs/kit";
 import { CASESTUDY, casestudyFormation } from "@/lib/rigs/states/casestudy";
@@ -84,7 +85,7 @@ export function buildCasestudyRig(variant?: RigVariant): Rig {
 
   k.idle.push(
     () => k.loop(animate(crystal, { rotateY: 360, duration: 10000, ease: "linear", loop: true })),
-    () => rotors.forEach((r, i) => k.loop(animate(r.boost, { rotateY: i % 2 ? -360 : 360, duration: ROTOR_PERIOD[i], ease: "linear", loop: true }))),
+    () => rotors.forEach((r, i) => k.loop(animate(r.boost, { rotateY: i % 2 ? -360 : 360, duration: must(ROTOR_PERIOD[i], "rotor period"), ease: "linear", loop: true }))),
     () => k.loop(animate(pumps, { y: [-PUMP, PUMP], duration: 950, ease: "inOut(2)", loop: true, alternate: true, delay: stagger(110) })),
     () => leds.forEach((led, i) => k.loop(animate(led.scale, { x: [0.25, 1], duration: 700 + i * 160, ease: "inOut(2)", loop: true, alternate: true }))),
   );

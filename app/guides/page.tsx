@@ -34,7 +34,7 @@ export default async function GuidesPage() {
           extra: {
             mainEntity: {
               "@type": "ItemList",
-              itemListElement: [featured, ...rest].filter(Boolean).map((g, n) => ({
+              itemListElement: [featured, ...rest].filter((g) => g !== undefined).map((g, n) => ({
                 "@type": "ListItem",
                 position: n + 1,
                 name: g.title,

@@ -1,5 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { must } from "@/lib/must";
 
 export type KbDocument = { slug: string; title: string; file: string };
 
@@ -25,7 +26,7 @@ export function documentSlug(name: string): string | null {
 
 function titleOf(markdown: string, fallback: string) {
   const match = markdown.match(/^#\s+(.+?)\s*$/m);
-  return match ? match[1].trim() : fallback;
+  return match ? must(match[1], "document title").trim() : fallback;
 }
 
 export async function listDocuments(): Promise<KbDocument[]> {

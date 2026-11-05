@@ -10,11 +10,15 @@ import { deskScene, newsIndexLabels } from "@/lib/news-stage";
 import { isDark } from "@/lib/rigs/states";
 import { newsIndexSchema } from "@/lib/schema";
 import { pageMetadata, sectionTrail, trailItems } from "@/lib/seo";
+import { must } from "@/lib/must";
 import "./news.css";
 
 export const revalidate = 900;
 
 export const metadata = pageMetadata({ ...news.seo, path: "/news" });
+
+const followPrimary = must(news.follow.ctas[0], "news follow cta");
+const followSecondary = must(news.follow.ctas[1], "news second follow cta");
 
 export default async function NewsPage() {
   const stories = await getNewsWithMedia();
@@ -28,14 +32,14 @@ export default async function NewsPage() {
 
   return (
     <SpinePage rig="wire" mode="Newsroom" labels={labels} label="Spectrum Web Co news">
-      <JsonLd data={newsIndexSchema(stories.map(({ item, media }) => ({ item, hero: media.hero })))} />
+      <JsonLd data={newsIndexSchema(stories.map(({ item, media }) => ({ item, hero: must(media, "news media").hero })))} />
       <IntroChapter scene="hero" chapter={news.eyebrow} eyebrow={news.eyebrow} title={news.title}>
         <p className="lede" data-hero-item>
           {news.intro}
         </p>
         <div className="actions" data-hero-item>
-          <ButtonLink href={news.follow.ctas[0].href} external>
-            {news.follow.ctas[0].label}
+          <ButtonLink href={followPrimary.href} external>
+            {followPrimary.label}
           </ButtonLink>
         </div>
         <Breadcrumbs items={trailItems(sectionTrail("news"))} />
@@ -46,7 +50,7 @@ export default async function NewsPage() {
           <p className="eyebrow" data-reveal>
             {news.latest}
           </p>
-          <NewsCard item={lead.item} image={lead.media.hero} lead />
+          <NewsCard item={lead.item} image={must(lead.media, "lead news media").hero} lead />
         </Chapter>
       ) : (
         <Chapter scene="empty" chapter={news.empty.title} dark={isDark("wire", "empty")}>
@@ -60,8 +64,8 @@ export default async function NewsPage() {
             {news.empty.body}
           </p>
           <div className="actions" data-reveal>
-            <ButtonLink href={news.follow.ctas[0].href} external>
-              {news.follow.ctas[0].label}
+            <ButtonLink href={followPrimary.href} external>
+              {followPrimary.label}
             </ButtonLink>
           </div>
         </Chapter>
@@ -74,7 +78,7 @@ export default async function NewsPage() {
           </p>
           <div className="post-list">
             {more.map(({ item, media }) => (
-              <NewsCard key={item.slug} item={item} image={media.hero} compact />
+              <NewsCard key={item.slug} item={item} image={must(media, "news media").hero} compact />
             ))}
           </div>
         </Chapter>
@@ -138,11 +142,11 @@ export default async function NewsPage() {
           {news.follow.body}
         </p>
         <div className="actions" data-reveal>
-          <ButtonLink href={news.follow.ctas[0].href} variant="light" external>
-            {news.follow.ctas[0].label}
+          <ButtonLink href={followPrimary.href} variant="light" external>
+            {followPrimary.label}
           </ButtonLink>
-          <a href={news.follow.ctas[1].href} className="btn btn--ghost-light">
-            <span className="btn__label">{news.follow.ctas[1].label}</span>
+          <a href={followSecondary.href} className="btn btn--ghost-light">
+            <span className="btn__label">{followSecondary.label}</span>
           </a>
         </div>
       </Chapter>

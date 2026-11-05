@@ -10,6 +10,7 @@ const dir = vi.hoisted(() => {
 });
 
 import { getNews } from "@/lib/news";
+import { must } from "@/lib/must";
 
 beforeAll(() => {
   fs.mkdirSync(dir, { recursive: true });
@@ -25,7 +26,7 @@ const LONG_TITLE = "Acme releases Orbit 2, an agent runtime that starts in milli
 
 function story(extra: string, title = LONG_TITLE) {
   fs.writeFileSync(path.join(dir, "orbit.md"), `---\ntitle: "${title}"\nsummary: "${SUMMARY}"\ndate: 2026-10-20T09:00:00+11:00\ncategory: SI\n${extra}---\nBody text of the story.\n`);
-  return () => getNews()[0];
+  return () => must(getNews()[0], "news story");
 }
 
 describe("news seo fields", () => {

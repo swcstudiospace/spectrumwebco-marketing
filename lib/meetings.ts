@@ -7,6 +7,7 @@ import { mailBuildPlanPdf, mailMeetingRecap } from "@/lib/mailers";
 import { recapEmail, voiceRecapEmail } from "@/lib/recap";
 import { candidateSlots, overlaps, SLOT_MINUTES } from "@/lib/slots";
 import { auMobile } from "@/lib/phone";
+import { must } from "@/lib/must";
 import {
   SMS_MAX_PER_CALL,
 
@@ -119,8 +120,8 @@ export async function bookingStatus() {
 export async function openSlots() {
   const slots = candidateSlots();
   if (!slots.length || !convexReady()) return [];
-  const from = slots[0];
-  const to = new Date(slots[slots.length - 1].getTime() + SLOT_MINUTES * 60000);
+  const from = must(slots[0], "first open slot");
+  const to = new Date(must(slots[slots.length - 1], "last open slot").getTime() + SLOT_MINUTES * 60000);
   const out = await convexCall<{ busy: { start: number; end: number }[] }>("action", "meetings:busy", {
     secret: serverSecret(),
     from: from.getTime(),

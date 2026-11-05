@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BANNED, SAY } from "@/convex/lib/draft";
+import { must } from "@/lib/must";
 import { applyAppMessage, applyRoomMessage, HELD_SPEECH, MAX_LINES, parseRoomMessage, speakerOf, speechParts, type TranscriptLine } from "@/lib/room-events";
 
 // Payload layouts below are copied from a real browser-room call (field names and nesting as Tavus sent them; speech trimmed).
@@ -133,8 +134,8 @@ describe("applyRoomMessage", () => {
     const payloads = Array.from({ length: MAX_LINES + 25 }, (_, n) => utterance("user", `line ${n}`, `id${n}`));
     const lines = feed(payloads);
     expect(lines).toHaveLength(MAX_LINES);
-    expect(lines[0].text).toBe("line 25");
-    expect(lines[lines.length - 1].text).toBe(`line ${MAX_LINES + 24}`);
+    expect(must(lines[0], "first line").text).toBe("line 25");
+    expect(must(lines[lines.length - 1], "last line").text).toBe(`line ${MAX_LINES + 24}`);
   });
 
   it("does not mutate the previous state", () => {
@@ -210,9 +211,9 @@ describe("speechParts", () => {
 
   it("flips a growing streaming line to held exactly when the banned word arrives", () => {
     const growing = feed([streaming("pal", 0, "The first slice takes about two")]);
-    expect(speechParts(growing[0])).toEqual([{ text: "The first slice takes about two", held: false }]);
+    expect(speechParts(must(growing[0], "growing line"))).toEqual([{ text: "The first slice takes about two", held: false }]);
     const held = feed([streaming("pal", 1, "The first slice takes about two weeks", { final: true })], growing);
-    expect(speechParts(held[0])).toEqual([{ text: HELD_SPEECH, held: true }]);
+    expect(speechParts(must(held[0], "held line"))).toEqual([{ text: HELD_SPEECH, held: true }]);
   });
 
   it("never leaves BANNED-matching text in a rendered non-held part (Finding 6 sweep)", () => {

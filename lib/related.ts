@@ -1,6 +1,7 @@
 import type { Post } from "@/lib/blog";
 import type { NewsItem } from "@/lib/news";
 import type { ProductCaseStudy } from "@/lib/product-case-studies";
+import { must } from "@/lib/must";
 
 // Related reading for the end of an article. Ranking is by topical overlap first, so every page links
 // to the pages that share its subject, and ends in slug order so the same inputs always give the same links.
@@ -18,7 +19,7 @@ function rank<T extends Entry>(subject: T, all: readonly T[], n: number, score: 
     .filter((candidate) => candidate.slug !== subject.slug)
     .map((candidate) => ({ candidate, keys: [sharedTags(subject, candidate), ...score(candidate)] }));
   scored.sort((a, b) => {
-    for (let k = 0; k < a.keys.length; k++) if (a.keys[k] !== b.keys[k]) return b.keys[k] - a.keys[k];
+    for (let k = 0; k < a.keys.length; k++) if (a.keys[k] !== b.keys[k]) return must(b.keys[k], "rank key") - must(a.keys[k], "rank key");
     return a.candidate.slug.localeCompare(b.candidate.slug);
   });
   return scored.slice(0, Math.max(0, n)).map(({ candidate }) => candidate);

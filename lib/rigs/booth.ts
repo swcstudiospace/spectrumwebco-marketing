@@ -1,6 +1,7 @@
 import { animate } from "animejs";
 import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, Group, Mesh, Shape, SphereGeometry, TorusGeometry, type Object3D } from "three";
 import { ink } from "@/lib/engine/palette";
+import { must } from "@/lib/must";
 import { createKit, deg, noise, ring, tilt, unit, yaw, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
 import { BOOTH } from "@/lib/rigs/states/booth";
 import type { RigState } from "@/lib/rigs/types";
@@ -143,8 +144,8 @@ export function buildBoothRig(): Rig {
     const y = bottom + ((top - bottom) * b) / 6;
     const r = 0.22 - (0.14 * b) / 6;
     for (let l = 0; l < 3; l++) {
-      const [ax, , az] = legs[l];
-      const [bx, , bz] = legs[(l + 1) % 3];
+      const [ax, , az] = must(legs[l], "booth leg");
+      const [bx, , bz] = must(legs[(l + 1) % 3], "booth leg");
       k.rod(mast, [ax * r, y, az * r], [bx * r, y, bz * r], 0.03, m.body);
     }
   }
@@ -182,7 +183,7 @@ export function buildBoothRig(): Rig {
   k.formations["booth:calendar"] = (n, _step, s) => {
     const lit = Array.from({ length: BOOTH.slots }, (_, i) => i).filter((i) => (s.parts?.[`lit${i}`]?.scale ?? 0) > 0.5);
     const list = lit.length ? lit : [BOOTH.chosen];
-    const i = list[n % list.length];
+    const i = must(list[n % list.length], "booth calendar slot");
     const j = Math.floor(n / list.length);
     const p = slotTop(i, s);
     return unit([p[0], p[1] + 0.1 + j * 0.26, p[2]], 0, (i / BOOTH.slots) * 360, 0, 0.62);

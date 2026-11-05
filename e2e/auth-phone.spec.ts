@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { authMessages } from "@/lib/auth/core/catalog";
+import { must } from "@/lib/must";
 import { WAIT_TIMEOUT, fake, guardHermetic, key, openLogin, press, stubAccount, waitForRequest } from "./support/login";
 
 // Text sign-in on a phone-sized screen against the fake Supabase (e2e/support/fake-supabase.mjs): the number and
@@ -150,7 +151,7 @@ for (const size of [
 
       await press(page.locator(SUBMIT), page);
       await expect.poll(async () => (await verifyRequests()).length, { timeout: WAIT_TIMEOUT }).toBe(1);
-      expect((await verifyRequests())[0].body).toMatchObject({ type: "sms", phone: E164, token: "482915" });
+      expect(must((await verifyRequests())[0], "verify request").body).toMatchObject({ type: "sms", phone: E164, token: "482915" });
       await expect(page).toHaveURL(/\/account$/, { timeout: WAIT_TIMEOUT });
     });
 

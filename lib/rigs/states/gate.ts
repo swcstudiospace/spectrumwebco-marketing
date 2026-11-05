@@ -1,5 +1,6 @@
 import { st, type StateTable } from "@/lib/rigs/states/util";
 import type { PartPose } from "@/lib/rigs/types";
+import { must } from "@/lib/must";
 
 const SOCKETS = [162, 126, 90, 54, 18];
 const rad = (d: number) => (d * Math.PI) / 180;
@@ -28,7 +29,7 @@ export const GATE = {
     return { x: d * 1.2, y: [1.9, 2.5, 2.12, 2.5, 1.9][i], z: 2.2 - Math.abs(d) * 0.26, rotateX: -6, rotateY: -d * 9, rotateZ: 0, scale: 1.1 };
   },
   dock(i: number): PartPose {
-    const a = SOCKETS[i];
+    const a = must(SOCKETS[i], "gate socket");
     return {
       x: Math.cos(rad(a)) * GATE.arch,
       y: GATE.top + Math.sin(rad(a)) * GATE.arch,
