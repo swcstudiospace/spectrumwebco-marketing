@@ -140,9 +140,11 @@ async function waitForOrbit(page: Page, previous?: number): Promise<number> {
   return observed;
 }
 
-// A frame counts only when the camera holds still across the screenshot (the readout before and after read the same
-// angle) and the frame differs from the one before the scroll, so a frame caught mid-ease cannot pass for the redraw.
-async function redrawnAt(page: Page, previous: string): Promise<string> {
+// A frame counts only when the readout holds the landed angle across the screenshot: before and after must both be within
+// two degrees of it, because the camera can creep a degree while it settles. The frame must also differ from the one before the scroll.
+const near = (reading: number | null, angle: number) =>
+  reading !== null && Math.min(Math.abs(reading - angle), 360 - Math.abs(reading - angle)) <= 2;
+async function redrawnAt(page: Page, angle: number, previous: string): Promise<string> {
   let frame: string | null = null;
   await expect
     .poll(
@@ -150,7 +152,7 @@ async function redrawnAt(page: Page, previous: string): Promise<string> {
         const before = await orbit(page);
         const digest = hash(await shot(page));
         const after = await orbit(page);
-        frame = before !== null && before === after && digest !== previous ? digest : null;
+        frame = near(before, angle) && near(after, angle) && digest !== previous ? digest : null;
         return frame;
       },
       { timeout: 20_000, intervals: [250] },
@@ -242,7 +244,7 @@ test("scrolling through the study turns the camera and redraws the stage", async
     // a new angle, then for a frame drawn at that angle that differs from the one before the scroll.
     const angle = await waitForOrbit(page, angles[angles.length - 1]);
     angles.push(angle);
-    previous = await redrawnAt(page, previous);
+    previous = await redrawnAt(page, angle, previous);
   }
   expect(new Set(angles).size, `orbit readings ${angles.join(", ")}`).toBe(angles.length);
 });
