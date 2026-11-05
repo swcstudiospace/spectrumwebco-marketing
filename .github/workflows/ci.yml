@@ -28,8 +28,8 @@ permissions:
 env:
   NEXT_TELEMETRY_DISABLED: "1"
   PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
-  # Worker pools are capped at two vCPUs: next build workers (next.config.ts reads NEXT_BUILD_CPUS)
-  # and the tokio and rayon pools inside Next.js's native compiler.
+  # NEXT_BUILD_CPUS caps the Next.js build workers (next.config.ts reads it). TOKIO_WORKER_THREADS
+  # and RAYON_NUM_THREADS set the tokio and rayon thread pools to four threads each.
   NEXT_BUILD_CPUS: "2"
   TOKIO_WORKER_THREADS: "4"
   RAYON_NUM_THREADS: "4"
