@@ -3,7 +3,7 @@ import { after, NextResponse } from "next/server";
 import { readBoundedText } from "@/lib/auth/core/body";
 import { authLog, refId } from "@/lib/auth/core/log";
 import { createLimiter } from "@/lib/auth/core/rate-limit";
-import { site } from "@/lib/content";
+import { canonicalOrigin } from "@/lib/http";
 import { mailPasswordRecovery } from "@/lib/mailers";
 import { supabaseUrl } from "@/lib/supabase/config";
 import { serverSupabase } from "@/lib/supabase/server";
@@ -59,7 +59,7 @@ export async function POST(req: Request) {
   try {
     // The redirect target comes from the configured site origin, never the request: the Origin header is
     // forgeable by any client, and the mail is sent from our domain with a real recovery link.
-    const base = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "") || site.url.replace(/\/+$/, "");
+    const base = canonicalOrigin();
 
     // An address is at most 254 characters, so 1 KiB leaves room for the JSON around it and nothing more.
     const read = await readBoundedText(req, MAX_BODY_BYTES);
