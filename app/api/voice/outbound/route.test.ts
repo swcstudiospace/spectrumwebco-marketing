@@ -425,6 +425,24 @@ describe("outbound dial route", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
+  it("C11 real operator finish of an unbridged dialing row frees the meeting for the next dial", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const fixture = await realMeeting();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({ sid: "CA1" }, { status: 201 })));
+    expect((await POST(request({ meetingId: fixture.meetingId, consent: true }))).status).toBe(200);
+    const [unbridged] = (await fixture.snapshot()).rows;
+    if (!unbridged) throw new Error("missing accepted attempt");
+    expect(unbridged).toMatchObject({ status: "dialing", callSid: "CA1" });
+    expect(await fixture.mutate("voice:finishOutbound", { claimId: unbridged._id, callSid: "CA1", status: "failed" })).toEqual({ ok: true, claimId: unbridged._id, duplicate: false });
+    expect((await fixture.snapshot()).rows).toMatchObject([{ status: "failed", callSid: "CA1" }]);
+    const nextDial = vi.fn().mockResolvedValueOnce(Response.json({ sid: "CA2" }, { status: 201 }));
+    vi.stubGlobal("fetch", nextDial);
+    expect((await POST(request({ meetingId: fixture.meetingId, consent: true }))).status).toBe(200);
+    expect(nextDial).toHaveBeenCalledOnce();
+    expect((await fixture.snapshot()).rows).toMatchObject([{ status: "failed" }, { status: "dialing", callSid: "CA2" }]);
+  });
+
   it.each(["phone", "consent", "stopped", "unconfirmed", "quiet"] as const)("C11 real %s gate refuses before a durable claim or provider call", async (reason) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
