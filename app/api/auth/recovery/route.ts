@@ -23,6 +23,16 @@ function logFailure(note: string) {
   authLog({ event: "sign_in", method: "recovery", outcome: "failure", code: "unexpected", ref: refId(), note });
 }
 
+// A misconfigured site URL cannot produce a safe link. The fixed note is the only trace; nothing is sent.
+function redirectBase(): string | null {
+  try {
+    return canonicalOrigin();
+  } catch {
+    logFailure("recovery config");
+    return null;
+  }
+}
+
 // Runs after the response has gone, so how long it takes cannot tell a caller whether the account exists.
 async function sendWithServiceRole(email: string, base: string, serviceKey: string) {
   try {
@@ -59,7 +69,8 @@ export async function POST(req: Request) {
   try {
     // The redirect target comes from the configured site origin, never the request: the Origin header is
     // forgeable by any client, and the mail is sent from our domain with a real recovery link.
-    const base = canonicalOrigin();
+    const base = redirectBase();
+    if (!base) return NextResponse.json({ ok: true });
 
     // An address is at most 254 characters, so 1 KiB leaves room for the JSON around it and nothing more.
     const read = await readBoundedText(req, MAX_BODY_BYTES);

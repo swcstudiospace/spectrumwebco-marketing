@@ -125,6 +125,8 @@ describe("POST /api/auth/recovery", () => {
     await flush();
     expect(mocks.generateLink).not.toHaveBeenCalled();
     expect(mocks.resetPasswordForEmail).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls.map(String).join("\n")).not.toContain(EMAIL);
   });
 
   it("answers before any mail work happens, so the response does not depend on the account", async () => {
