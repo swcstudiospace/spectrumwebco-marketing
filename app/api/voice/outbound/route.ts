@@ -12,9 +12,13 @@ type Claim =
   | { ok: false; reason: string };
 
 function refused(reason: string, pending = false) {
-  const status = reason === "config" ? 503 : reason === "quiet" || reason === "open" ? 409 : 422;
+  const status = reason === "config" || reason === "claim_unknown" ? 503 : reason === "quiet" || reason === "open" ? 409 : 422;
   return Response.json({ ok: false, reason, ...(pending ? { persistence: "pending" } : {}) }, { status });
 }
+
+// Twilio documents these as rejected or unprocessed requests (429 is not processed), so the claim may be released.
+// Everything else, including 405, 408, 425, redirects, 5xx and nominal success without a usable SID, stays pending.
+const DEFINITE_REFUSAL = new Set([400, 401, 403, 404, 422, 429]);
 
 export async function POST(request: Request) {
   if (!authorised(request)) return unauthorised();
@@ -35,11 +39,11 @@ export async function POST(request: Request) {
     claimed = await convexCall<Claim>("mutation", "voice:claimOutbound", { secret: toolSecret(), meetingId });
   } catch {
     console.error("outbound call failed", { hop: "claim" });
-    return refused("config");
+    return refused("claim_unknown");
   }
-  if (!claimed || typeof claimed !== "object" || typeof claimed.ok !== "boolean") return refused("config");
+  if (!claimed || typeof claimed !== "object" || typeof claimed.ok !== "boolean") return refused("claim_unknown");
   if (!claimed.ok) return refused(typeof claimed.reason === "string" ? claimed.reason : "config");
-  if (typeof claimed.claimId !== "string" || !claimed.claimId.trim() || typeof claimed.phone !== "string" || !claimed.phone.trim()) return refused("config");
+  if (typeof claimed.claimId !== "string" || !claimed.claimId.trim() || typeof claimed.phone !== "string" || !claimed.phone.trim()) return refused("claim_unknown");
   const claimId = claimed.claimId;
 
   const settle = async (outcome: { status: "accepted"; callSid: string } | { status: "definitely_failed" }) => {
@@ -62,9 +66,9 @@ export async function POST(request: Request) {
 
   const placed = await placeOutboundCall(claimed.phone, meetingId, config, undefined, undefined, claimId);
   if (!placed.ok) {
-    // Only an explicit provider refusal may release the intent. Timeout, 5xx,
-    // redirects or nominal success without a usable id do not prove nonplacement.
-    if (placed.status < 400 || placed.status >= 500) {
+    // Only a documented refusal may release the intent. Timeout, redirects, 5xx and
+    // nominal success without a usable id keep it pending.
+    if (!DEFINITE_REFUSAL.has(placed.status)) {
       console.error("outbound call outcome unknown", { hop: "dial", status: placed.status });
       return Response.json({ ok: false, reason: "dial_unknown" }, { status: 502 });
     }
