@@ -308,7 +308,7 @@ Owner-approved paths (D5). Use these paths only for the row states listed below.
 |---|---|---|---|
 | `dialing`, no `callSid`, no `xaiCallId` | `voice:settleOutboundClaim` with `{status:"definitely_failed"}` on the exact claim | Provider-account evidence that no call was created for this attempt. A timeout, a lost response, or the age of the row is not evidence. | The mutation refuses any other row state and any attempt that is not the latest. |
 | `bridging` or `live`, with `callSid` or `xaiCallId` | `voice:finishOutbound` with `claimId`, the known provider identity, and `status` `ended` or `failed` | Provider termination record for that identity. Use `ended` only for a call that completed: it schedules the call-end plan text once. `failed` schedules nothing. | Identity-scoped. Never a meeting-only finish against a newer attempt. |
-| `dialing` with a `callSid` | No path in this runbook | Not applicable | The provider accepted the call but it has not bridged. The row stays open and blocks new dials for this meeting until an owner decides a path. |
+| `dialing` with a `callSid` | No path in this runbook | Not applicable | The provider accepted the call but it has not bridged. The row stays open and blocks new dials for this meeting until a bridging or terminal callback moves it. No operator release path is added (owner decision). |
 
 Already-issued meeting-only callbacks remain supported only when their stored provider identity resolves uniquely, or the complete meeting history has one compatible attempt. An old known identity never falls through to the newest row. Missing claim propagation with multiple attempts and an unrecognized provider ID is ambiguous and fails closed, which can reduce availability.
 
