@@ -10,6 +10,7 @@ import { RelatedLinks } from "@/components/seo/RelatedLinks";
 import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
 import { postMetadata } from "@/lib/article-seo";
 import { formatDate, getPost, getPosts } from "@/lib/blog";
+import { splitBlocks } from "@/lib/case-study-reading";
 import { blog, site } from "@/lib/content";
 import { findToolMentions, toolPath } from "@/lib/entities";
 import { relatedPosts } from "@/lib/related";
@@ -90,17 +91,33 @@ export default async function PostPage(props: PageProps<"/blog/[slug]">) {
         </Chapter>
       ) : null}
 
-      {post.sections.map((section, k) => (
-        <Chapter key={section.id} id={section.id} scene={scene(k)} chapter={section.title} wide dark={isDark("book", scene(k))}>
-          <p className="eyebrow" data-reveal>
-            {pad(k + 1)} / {pad(post.sections.length)}
-          </p>
-          <h2 className="chapter__title" data-split>
-            {section.title}
-          </h2>
-          <div className="prose" data-prose dangerouslySetInnerHTML={{ __html: section.html }} />
-        </Chapter>
-      ))}
+      {post.sections.flatMap((section, k) => {
+        // One beat per block, as on Products and Tools, so the 3D object gets room between paragraphs.
+        const blocks = splitBlocks(section.html);
+        const beats = blocks.length ? blocks : [""];
+        return beats.map((block, b) => (
+          <Chapter
+            key={`${section.id}-${b}`}
+            id={b === 0 ? section.id : undefined}
+            scene={scene(k)}
+            chapter={section.title}
+            wide
+            dark={isDark("book", scene(k))}
+          >
+            {b === 0 ? (
+              <>
+                <p className="eyebrow" data-reveal>
+                  {pad(k + 1)} / {pad(post.sections.length)}
+                </p>
+                <h2 className="chapter__title" data-split>
+                  {section.title}
+                </h2>
+              </>
+            ) : null}
+            {block ? <div className="prose" data-prose dangerouslySetInnerHTML={{ __html: block }} /> : null}
+          </Chapter>
+        ));
+      })}
 
       {post.faq.length ? (
         <Chapter id="faq" scene={faqScene} chapter={blog.post.faq} dark={isDark("book", faqScene)} faq>
