@@ -10,6 +10,7 @@ import { ToolLinks } from "@/components/ToolLinks";
 import { home, products, services as servicesCatalogue, site } from "@/lib/content";
 import { homeSchema } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
+import "./home.css";
 
 export const metadata = pageMetadata({ ...site.meta, path: "/", absolute: true });
 
