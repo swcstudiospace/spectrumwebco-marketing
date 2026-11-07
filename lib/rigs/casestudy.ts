@@ -9,8 +9,9 @@ import { createKit, type Rig, type UnitIdle } from "@/lib/rigs/kit";
 import { CASESTUDY, casestudyFormation } from "@/lib/rigs/states/casestudy";
 import type { RigVariant } from "@/lib/rigs/types";
 
-// Cubes sway and tilt with the scroll standing still; hover stays small so the field keeps its bounds.
-const CASESTUDY_IDLE: UnitIdle = { spin: 40, tilt: 9, sway: 14, hover: 0.12 };
+// Landing cube idle, plus a little sway so a still page still reads as alive.
+const CASESTUDY_IDLE: UnitIdle = { spin: 55, tilt: 14, sway: 8, hover: 0.1 };
+
 const ROTOR_PERIOD = [16000, 12000, 9000];
 const PUMP = 0.07;
 const POLE_TOP = 3.1;

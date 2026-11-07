@@ -1,11 +1,15 @@
 import { animate } from "animejs";
 import { Group, type Material, type Object3D } from "three";
-import { BODY_MOVE, BODY_SCALE, ORBIT_MOVE, createKit, deg, ring, unit, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
+import { createKit, deg, ring, unit, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
 import { WIRE } from "@/lib/rigs/states/wire";
 import { must } from "@/lib/must";
 
 const APOTHEM = WIRE.drumRadius * Math.cos(Math.PI / 6);
 const TILE_X = [-1.35, -0.81, -0.27, 0.27, 0.81, 1.35];
+// Landing hero orbit: four samples across a full turn. Body holds play the full cycle in eight samples so yaw stays at 45 degrees.
+const LANDING_ORBIT = { frames: 4, reach: 1 } as const;
+const LANDING_BODY = { frames: 8, reach: 0.96 } as const;
+const ENGINE = 1.22;
 
 function drum(k: Kit, parent: Object3D, row: number) {
   const { m } = k;
@@ -38,10 +42,11 @@ export function buildWireRig(): Rig {
   const k = createKit({ floor: 3.6, surface: WIRE.deck });
   const { m } = k;
 
-  const base = k.part("base");
+  const engine = k.part("engine", { scale: ENGINE }, undefined, false);
+  const base = k.part("base", {}, engine);
   const deck = k.plinth(base, 2.3, 8);
 
-  const rail = k.part("rail");
+  const rail = k.part("rail", {}, engine);
   rail.add(k.torus(WIRE.railRadius, 0.035, m.violet, [0, WIRE.railY, 0]));
   rail.add(k.torus(WIRE.railRadius, 0.018, m.metal, [0, WIRE.railY - 0.08, 0]));
   for (let p = 0; p < 8; p++) {
@@ -52,7 +57,7 @@ export function buildWireRig(): Rig {
   }
   k.anchor("ticker", rail, [0, WIRE.railY + 0.35, WIRE.railRadius]);
 
-  const pylon = k.part("pylon");
+  const pylon = k.part("pylon", {}, engine);
   for (const x of [-1.05, 1.05]) {
     k.rod(pylon, [x * 1.15, deck, 0.35], [x, WIRE.boardY - 1.08, 0], 0.13, m.body);
     k.rod(pylon, [x * 1.15, deck, -0.35], [x, WIRE.boardY - 1.08, 0], 0.13, m.body);
@@ -61,7 +66,7 @@ export function buildWireRig(): Rig {
   pylon.add(k.box(2.5, 0.16, 0.3, m.panel, [0, WIRE.boardY - 1.12, 0]));
   pylon.add(k.box(2.52, 0.05, 0.32, m.violet, [0, WIRE.boardY - 1.21, 0]));
 
-  const board = k.part("board", { y: WIRE.boardY });
+  const board = k.part("board", { y: WIRE.boardY }, engine);
   board.add(k.box(3.96, 0.14, 0.62, m.body, [0, 1.0, 0]), k.box(3.96, 0.14, 0.62, m.body, [0, -1.0, 0]));
   for (const x of [-1.98, 1.98]) board.add(k.box(0.16, 2.14, 0.62, m.body, [x, 0, 0]));
   board.add(k.box(3.98, 0.04, 0.64, m.violet, [0, 1.09, 0]), k.box(3.98, 0.04, 0.64, m.violet, [0, -1.09, 0]));
@@ -76,7 +81,7 @@ export function buildWireRig(): Rig {
   k.gem(board, [0, 1.36, 0], 0.11, 1.5);
   k.anchor("board", board, [1.3, 1.45, 0.2]);
 
-  const mast = k.part("mast");
+  const mast = k.part("mast", {}, engine);
   const top = WIRE.beacon[1];
   mast.add(k.cyl(0.08, 0.16, top - 0.3 - deck, 8, m.metal, [0, (top - 0.3 + deck) / 2, WIRE.beacon[2]]));
   mast.add(k.box(0.3, 0.12, 0.3, m.deep, [0, deck + 0.06, WIRE.beacon[2]]));
@@ -101,38 +106,38 @@ export function buildWireRig(): Rig {
   k.units();
 
   k.formations["wire:orbit"] = ring(3.25, 2.3, 0.26);
-  k.moving["wire:orbit"] = { ...ORBIT_MOVE };
+  k.moving["wire:orbit"] = { ...LANDING_ORBIT };
 
   k.formations["wire:ticker"] = (n, step) => {
     const a = (n / 27) * Math.PI * 2 + step * Math.PI * 2;
-    return unit([Math.sin(a) * WIRE.railRadius, WIRE.railY + 0.17, Math.cos(a) * WIRE.railRadius], 0, deg(a) + 90, 0, BODY_SCALE);
+    return unit([Math.sin(a) * WIRE.railRadius, WIRE.railY + 0.17, Math.cos(a) * WIRE.railRadius], 0, deg(a) + 90, 0, 1);
   };
-  k.moving["wire:ticker"] = { ...BODY_MOVE };
+  k.moving["wire:ticker"] = { ...LANDING_BODY };
 
   k.formations["wire:flaps"] = (n, step) => {
     const c = n % 9;
     const r = Math.floor(n / 9);
     const drift = Math.sin(step * Math.PI * 2 + (r * Math.PI * 2) / 3) * 0.12;
-    return unit([-1.6 + c * 0.4 + drift, WIRE.boardY + must(WIRE.rows[r], "wire row"), 0.62], 0, n * 23 + step * 360, 0, BODY_SCALE);
+    return unit([-1.6 + c * 0.4 + drift, WIRE.boardY + must(WIRE.rows[r], "wire row"), 0.62], 0, n * 23 + step * 360, 0, 1);
   };
-  k.moving["wire:flaps"] = { ...BODY_MOVE };
+  k.moving["wire:flaps"] = { ...LANDING_BODY };
 
   k.formations["wire:uplink"] = (n, step) => {
     const t = (n + 0.5) / 27;
     const a = n * 0.9 + step * Math.PI * 2;
     const r = 0.3 + t * 0.18;
     const lift = deck + 0.3 + t * (top - 0.4 - (deck + 0.3));
-    return unit([Math.sin(a) * r, lift, WIRE.beacon[2] + Math.cos(a) * r], 0, deg(a), 0, BODY_SCALE);
+    return unit([Math.sin(a) * r, lift, WIRE.beacon[2] + Math.cos(a) * r], 0, deg(a), 0, 1);
   };
-  k.moving["wire:uplink"] = { ...BODY_MOVE };
+  k.moving["wire:uplink"] = { ...LANDING_BODY };
 
   k.formations["wire:desks"] = (n, step) => {
     const row = n % 3;
     const i = Math.floor(n / 3);
     const a = ((i + row / 3) / 9) * Math.PI * 2 + step * Math.PI * 2;
-    return unit([-2.4 + Math.sin(a) * 0.36, WIRE.boardY + must(WIRE.rows[row], "wire row"), 0.86 + Math.cos(a) * 0.36], 0, deg(a), 0, BODY_SCALE);
+    return unit([-2.15 + Math.sin(a) * 0.3, WIRE.boardY + must(WIRE.rows[row], "wire row"), 0.96 + Math.cos(a) * 0.3], 0, deg(a), 0, 1);
   };
-  k.moving["wire:desks"] = { ...BODY_MOVE };
+  k.moving["wire:desks"] = { ...LANDING_BODY };
 
   k.formations["wire:burst"] = (n, step) => {
     const t = (n + 0.5) / 27;
@@ -141,9 +146,9 @@ export function buildWireRig(): Rig {
     const a = n * 2.399963 + step * Math.PI * 2;
     const reach = 0.6 + t * 1.3;
     const at: Vec = [WIRE.beacon[0] + Math.cos(a) * r * reach, top + y * reach, WIRE.beacon[2] + Math.sin(a) * r * reach];
-    return unit(at, n * 31, deg(a), 0, BODY_SCALE);
+    return unit(at, n * 31, deg(a), 0, 1);
   };
-  k.moving["wire:burst"] = { ...BODY_MOVE };
+  k.moving["wire:burst"] = { ...LANDING_BODY };
 
   const flips = (pause: number) =>
     Array.from({ length: 6 }, (_, i) => [

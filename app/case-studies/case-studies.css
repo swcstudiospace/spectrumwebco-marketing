@@ -5,7 +5,7 @@
 
 .spine:has(.stage[data-rig="casestudy"]) {
   --case-vh: 1vh;
-  --case-card: calc(80 * var(--case-vh));
+  --case-card: calc(125 * var(--case-vh));
   /* A window clears its neighbours from the stage when each card's text sits outside the viewport while
      the window is centred. A card taller than its chapter ends 96px (desktop) or 84px (phone, cards sit at
      the bottom) above the window and starts a header and 48px below it, hence the second term; the last

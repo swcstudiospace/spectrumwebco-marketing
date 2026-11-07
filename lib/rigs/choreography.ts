@@ -64,9 +64,9 @@ export const PRESETS = {
     const a = (Math.floor(n / 3) / 9) * TAU + p * (q === 1 ? -1.25 : 1.25);
     const x = Math.sin(a) * 2.85;
     const z = Math.cos(a) * 2.85;
-    if (q === 1) return cube(n, p, x, 2.8 - z * Math.sin(SHELL_TILT), z * Math.cos(SHELL_TILT), 25, 0.9);
-    if (q === 2) return cube(n, p, x * Math.cos(SHELL_TILT), 2.8 + x * Math.sin(SHELL_TILT), z, 25, 0.9);
-    return cube(n, p, x, 2.8, z, 25, 0.9);
+    if (q === 1) return cube(n, p, x, 2.8 - z * Math.sin(SHELL_TILT), z * Math.cos(SHELL_TILT), 25);
+    if (q === 2) return cube(n, p, x * Math.cos(SHELL_TILT), 2.8 + x * Math.sin(SHELL_TILT), z, 25);
+    return cube(n, p, x, 2.8, z, 25);
   },
   // A 3x3x3 cage that turns as one body.
   lattice: (n, p) => {
@@ -80,7 +80,7 @@ export const PRESETS = {
   curtain: (n, p) => {
     const q = Math.floor(n / 9);
     const a = ((n % 9) / 9) * TAU + p * (q % 2 ? -1.1 : 1.1) + q * 0.5;
-    return polar(n, p, 2.8, a, 1.55 + q * 1.2 + Math.sin(a * 2) * 0.5, 12, 0.9);
+    return polar(n, p, 2.8, a, 1.55 + q * 1.2 + Math.sin(a * 2) * 0.5, 12);
   },
   // Three jets leaving the crown and falling to the deck, breathing in and out.
   fountain: (n, p) => {

@@ -221,26 +221,26 @@ describe("news stage motion family", () => {
     const heroFormation = stateFor(name, "hero").formation;
     const used = scenes.map(([scene]) => ({ scene, state: stateFor(name, scene) }));
 
-    it("orbits on the hero with the blog's orbit timing at full scale", () => {
+    it("orbits on the hero with the landing timing at full scale", () => {
       expect(heroFormation).toBeDefined();
       const formation = heroFormation ?? "";
-      expect(rig.moving[formation]).toEqual(ORBIT_MOVE);
+      expect(rig.moving[formation]).toEqual({ frames: 4, reach: 1 });
       const f = must(rig.formations[formation], "formation");
       expect(f).toBeDefined();
       const hero = stateFor(name, "hero");
-      for (const step of stepsFor(ORBIT_MOVE)) {
+      for (const step of stepsFor({ frames: 4, reach: 1 })) {
         for (const u of unitsAt(f, step, hero)) expect(u.scale, `${formation} step ${step}`).toBe(1);
       }
     });
 
-    it("moves every body formation with the blog's body timing at body scale", () => {
+    it("moves every body formation through a full landing cycle at landing cube scale", () => {
       for (const { scene, state } of used) {
         if (!state.formation || state.formation === heroFormation) continue;
-        expect(rig.moving[state.formation], `${scene} → ${state.formation}`).toEqual(BODY_MOVE);
+        expect(rig.moving[state.formation], `${scene} → ${state.formation}`).toEqual({ frames: 8, reach: 0.96 });
         const f = must(rig.formations[state.formation], "body formation");
         expect(f, `${scene} → ${state.formation}`).toBeDefined();
-        for (const step of stepsFor(BODY_MOVE)) {
-          unitsAt(f, step, state).forEach((u, n) => expect(u.scale, `${scene} → ${state.formation} unit ${n} step ${step}`).toBeCloseTo(BODY_SCALE, 6));
+        for (const step of stepsFor({ frames: 8, reach: 0.96 })) {
+          unitsAt(f, step, state).forEach((u, n) => expect(u.scale, `${scene} → ${state.formation} unit ${n} step ${step}`).toBe(1));
         }
       }
     });
