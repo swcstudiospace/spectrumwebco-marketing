@@ -1,14 +1,11 @@
 import { animate } from "animejs";
 import { Group, type Material, type Object3D } from "three";
-import { createKit, deg, ring, unit, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
+import { LANDING_BODY, LANDING_ORBIT, createKit, deg, ring, unit, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
 import { WIRE } from "@/lib/rigs/states/wire";
 import { must } from "@/lib/must";
 
 const APOTHEM = WIRE.drumRadius * Math.cos(Math.PI / 6);
 const TILE_X = [-1.35, -0.81, -0.27, 0.27, 0.81, 1.35];
-// Landing hero orbit: four samples across a full turn. Body holds play 96% of a turn in sixteen samples so each step stays under the wrap-jump cap.
-const LANDING_ORBIT = { frames: 4, reach: 1 } as const;
-const LANDING_BODY = { frames: 16, reach: 0.96 } as const;
 const ENGINE = 1.12;
 
 function drum(k: Kit, parent: Object3D, row: number) {

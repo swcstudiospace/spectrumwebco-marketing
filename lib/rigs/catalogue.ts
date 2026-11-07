@@ -1,12 +1,10 @@
-import { createKit, lattice, ring, unit, type Rig } from "@/lib/rigs/kit";
+import { LANDING_BODY, LANDING_ORBIT, createKit, lattice, ring, unit, type Rig } from "@/lib/rigs/kit";
 
 // Index rig for the case study catalogue: eight study modules on a plinth ring, one per study.
 // The fixed 27 units are dealt round the modules: unit n hovers over module n % 8 at level floor(n / 8).
 // Each module exposes the anchor study-<n>, which the page labels by product name.
 const CATALOGUE_MODULES = 8;
 const RING_RADIUS = 2.7;
-const LANDING_ORBIT = { frames: 4, reach: 1 } as const;
-const LANDING_BODY = { frames: 16, reach: 0.96 } as const;
 
 export function buildCatalogueRig(): Rig {
   const k = createKit({ floor: 4.6 });

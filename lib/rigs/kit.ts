@@ -36,7 +36,10 @@ export const CAR_IDLE: UnitIdle = { spin: 0, tilt: 0, sway: 0, hover: 0.025 };
 // The blog stages' motion family, shared so news stages move the same way.
 export const ORBIT_MOVE = { frames: 6, reach: 0.4 } as const;
 export const BODY_MOVE = { frames: 8, reach: 0.5 } as const;
-export const BODY_SCALE = 0.72;
+// The landing engine's orbit and body motion, shared by the news and case-study rigs. A body hold plays 96% of a
+// turn in sixteen samples, so each step stays under the wrap-jump cap.
+export const LANDING_ORBIT = { frames: 4, reach: 1 } as const;
+export const LANDING_BODY = { frames: 16, reach: 0.96 } as const;
 
 export type Rig = {
   root: Group;
