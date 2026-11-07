@@ -6,27 +6,21 @@ import { createKit, lattice, ring, unit, type Rig } from "@/lib/rigs/kit";
 const CATALOGUE_MODULES = 8;
 const RING_RADIUS = 2.7;
 const LANDING_ORBIT = { frames: 4, reach: 1 } as const;
-const LANDING_BODY = { frames: 8, reach: 0.96 } as const;
-const ENGINE = 1.22;
+const LANDING_BODY = { frames: 16, reach: 0.96 } as const;
 
 export function buildCatalogueRig(): Rig {
   const k = createKit({ floor: 4.6 });
   const { m } = k;
-  const engine = k.part("engine", { scale: ENGINE }, undefined, false);
-  const top = k.plinth(k.part("plinth", {}, engine), 4, 8);
+  const top = k.plinth(k.part("plinth"), 4, 8);
 
   for (let n = 0; n < CATALOGUE_MODULES; n++) {
     const a = (n / CATALOGUE_MODULES) * Math.PI * 2;
-    const pad = k.part(
-      `module-${n}`,
-      {
-        x: Math.sin(a) * RING_RADIUS,
-        y: top,
-        z: Math.cos(a) * RING_RADIUS,
-        rotateY: (a * 180) / Math.PI,
-      },
-      engine,
-    );
+    const pad = k.part(`module-${n}`, {
+      x: Math.sin(a) * RING_RADIUS,
+      y: top,
+      z: Math.cos(a) * RING_RADIUS,
+      rotateY: (a * 180) / Math.PI,
+    });
     pad.add(k.box(0.9, 0.42, 0.9, m.body, [0, 0.21, 0]));
     pad.add(k.box(0.96, 0.05, 0.96, m.violet, [0, 0.44, 0]));
     k.gem(pad, [0, 0.82, 0], 0.12, 1.3);

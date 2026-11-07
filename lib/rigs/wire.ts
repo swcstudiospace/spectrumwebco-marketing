@@ -6,10 +6,10 @@ import { must } from "@/lib/must";
 
 const APOTHEM = WIRE.drumRadius * Math.cos(Math.PI / 6);
 const TILE_X = [-1.35, -0.81, -0.27, 0.27, 0.81, 1.35];
-// Landing hero orbit: four samples across a full turn. Body holds play the full cycle in eight samples so yaw stays at 45 degrees.
+// Landing hero orbit: four samples across a full turn. Body holds play 96% of a turn in sixteen samples so each step stays under the wrap-jump cap.
 const LANDING_ORBIT = { frames: 4, reach: 1 } as const;
-const LANDING_BODY = { frames: 8, reach: 0.96 } as const;
-const ENGINE = 1.22;
+const LANDING_BODY = { frames: 16, reach: 0.96 } as const;
+const ENGINE = 1.12;
 
 function drum(k: Kit, parent: Object3D, row: number) {
   const { m } = k;
@@ -42,7 +42,7 @@ export function buildWireRig(): Rig {
   const k = createKit({ floor: 3.6, surface: WIRE.deck });
   const { m } = k;
 
-  const engine = k.part("engine", { scale: ENGINE }, undefined, false);
+  const engine = k.part("engine", { scale: ENGINE, x: 0.7 }, undefined, false);
   const base = k.part("base", {}, engine);
   const deck = k.plinth(base, 2.3, 8);
 

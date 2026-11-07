@@ -4,13 +4,13 @@ import { createKit, deg, noise, ring, unit, yaw, type Rig, type Vec } from "@/li
 import { MAST, PAPER, sheetY } from "@/lib/rigs/states/paper";
 
 const LANDING_ORBIT = { frames: 4, reach: 1 } as const;
-const LANDING_BODY = { frames: 8, reach: 0.96 } as const;
-const ENGINE = 1.22;
+const LANDING_BODY = { frames: 16, reach: 0.96 } as const;
+const ENGINE = 1.12;
 
 export function buildPaperRig(): Rig {
   const k = createKit({ floor: 3.4, surface: PAPER.base });
   const { m } = k;
-  const engine = k.part("engine", { scale: ENGINE }, undefined, false);
+  const engine = k.part("engine", { scale: ENGINE, x: 0.7 }, undefined, false);
 
   const base = k.part("base", {}, engine);
   base.add(k.box(3.2, 0.3, 2.4, m.body, [0, 0.15, 0]));
