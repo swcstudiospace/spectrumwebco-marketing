@@ -337,13 +337,13 @@ describe("news stage text overlap", () => {
       expect(offenders, `${page} at ${W}x${H}: ${offenders.join(" ")}`).toEqual([]);
     });
 
-    it.each(["wire", "paper"] as const)("%s machine stays clear of the text column", (page) => {
+    it.each(["wire", "paper", "catalogue"] as const)("%s machine stays clear of the text column", (page) => {
       const table = machineIntrusions(page, W, H);
       const offenders = PAGES[page].scenes.filter(([scene, kind]) => kind !== "hero" && (table.get(scene) ?? 0) > 0).map(([scene]) => `${scene}:${table.get(scene)}px`);
       expect(offenders, `${page} machine at ${W}x${H}: ${offenders.join(" ")}`).toEqual([]);
     });
 
-    it.each([["wire", "library"], ["paper", "book"]] as const)("%s machine intrudes no more than the %s machine", (page, reference) => {
+    it.each([["wire", "library"], ["paper", "book"], ["catalogue", "library"]] as const)("%s machine intrudes no more than the %s machine", (page, reference) => {
       const ours = worstMachine(page, W, H, true);
       const theirs = worstMachine(reference, W, H, true);
       expect(ours.px, `${page} ${ours.scene} ${ours.px}px vs ${reference} ${theirs.scene} ${theirs.px}px at ${W}x${H}`).toBeLessThanOrEqual(theirs.px);

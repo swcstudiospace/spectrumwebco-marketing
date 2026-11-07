@@ -9,7 +9,9 @@ const RING_RADIUS = 2.7;
 export function buildCatalogueRig(): Rig {
   const k = createKit({ floor: 4.6 });
   const { m } = k;
-  const top = k.plinth(k.part("plinth"), 4, 8);
+  // The plinth and modules move as one machine, which each scene poses so it clears the chapter text.
+  const engine = k.part("engine", {}, undefined, false);
+  const top = k.plinth(k.part("plinth", {}, engine), 4, 8);
 
   for (let n = 0; n < CATALOGUE_MODULES; n++) {
     const a = (n / CATALOGUE_MODULES) * Math.PI * 2;
@@ -18,7 +20,7 @@ export function buildCatalogueRig(): Rig {
       y: top,
       z: Math.cos(a) * RING_RADIUS,
       rotateY: (a * 180) / Math.PI,
-    });
+    }, engine);
     pad.add(k.box(0.9, 0.42, 0.9, m.body, [0, 0.21, 0]));
     pad.add(k.box(0.96, 0.05, 0.96, m.violet, [0, 0.44, 0]));
     k.gem(pad, [0, 0.82, 0], 0.12, 1.3);
