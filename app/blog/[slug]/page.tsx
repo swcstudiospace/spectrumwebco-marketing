@@ -10,7 +10,7 @@ import { RelatedLinks } from "@/components/seo/RelatedLinks";
 import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
 import { postMetadata } from "@/lib/article-seo";
 import { formatDate, getPost, getPosts } from "@/lib/blog";
-import { splitBlocks } from "@/lib/case-study-reading";
+import { chunkSection } from "@/lib/case-study-reading";
 import { blog, site } from "@/lib/content";
 import { findToolMentions, toolPath } from "@/lib/entities";
 import { relatedPosts } from "@/lib/related";
@@ -92,9 +92,9 @@ export default async function PostPage(props: PageProps<"/blog/[slug]">) {
       ) : null}
 
       {post.sections.flatMap((section, k) => {
-        // One beat per block, as on Products and Tools, so the 3D object gets room between paragraphs.
-        const blocks = splitBlocks(section.html);
-        const beats = blocks.length ? blocks : [""];
+        // One beat per unit: a heading or lead-in stays with the block it introduces, so it never sits alone.
+        const units = chunkSection(section.html, { targetWords: 1, maxWords: 1, minTailWords: 0 });
+        const beats = units.length ? units : [""];
         return beats.map((block, b) => (
           <Chapter
             key={`${section.id}-${b}`}
