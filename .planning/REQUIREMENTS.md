@@ -108,6 +108,13 @@ Owner request (2026-10-26): "Our Case Study pages need to be more spaced out lik
 - [x] **CSL-04** [code]: Table-of-contents anchors still land on their section, the page keeps one h1 and an unbroken heading order, FAQ, sources, related studies and the PDF link work, ids are unique, and every card reveals its text.
 - [x] **CSL-05** [code]: Vitest covers the splitter and planner invariants over every published study, a Playwright gate covers the layout at 5 widths, and tsc, lint, vitest and the keyless build pass.
 
+> Orchestrator note (2026-11-07, not a verifier result; no status changed). 3D audit against the session's asks at HEAD `db9e3c0`.
+> NST-04: the cube target is now the landing rig, chosen by the owner on 2026-11-07. Body scale is 1.0 (was 0.72), and body and orbit moves are LANDING_BODY {16, 0.96} and LANDING_ORBIT {4, 1} (were BODY_MOVE {8, 0.5} and ORBIT_MOVE {6, 0.4}). Commits 3aadfe1 and bbf39de. This supersedes the 2026-10-31 owner decision recorded above.
+> NST-03: catalogue machine clearance is open. The restored test is red at 1440x900 (contact 45px), 1366x768 (contact 28px) and 1280x800 (catalogue 42px, contact 98px). The plinth radius drives it, and origin/main has identical geometry. Three bounded probes did not converge, so the test is uncommitted.
+> CSE-04: the case-study engine enlargement is not applied. At 1.05 and 1.12 the hero machine exceeds the book reference at every desktop width. At 1.12 the machine crosses chapter text in 52 non-hero scenes at 1280x800. Awaiting the owner's decision.
+> CSL-02: blog sections are split one beat per paragraph block (app/blog/[slug]/page.tsx, commit 135087e). Median gap 1080px at 1440x900, against Products at 1013px (origin/main 406px).
+> Landing cue: guarded by e2e/hero-cue.spec.ts (commit db9e3c0). It fails on origin/main at 5 of 7 short desktop sizes and passes at HEAD.
+
 ### SEO and AEO for News, Blog and Case Studies (phase 50)
 
 Owner request (2026-10-26): optimise all News pages, all Blog articles and all Case Studies for SEO and AEO. A baseline audit of 55 URLs found Lighthouse SEO and accessibility at 100, valid JSON-LD, complete Open Graph and a full llms.txt URL list, and these gaps: news descriptions of 230 to 442 characters, news titles over 60 characters, no news answers in llms.txt, no visible breadcrumbs on news and blog, no entity markup, no word counts, thin blog and case study JSON-LD, and no case study feed or index image.
