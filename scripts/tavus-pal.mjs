@@ -114,6 +114,10 @@ if (!dryRun && (!apiKey || (!outbound && !palId && !faceId))) {
   usage();
   process.exit(1);
 }
+// Every Tavus call is bounded: a stalled request fails the run instead of hanging it. Declared above the early
+// --connector-add dispatch, which calls api() at module load.
+const API_TIMEOUT_MS = 30_000;
+
 const connectorAddAt = process.argv.indexOf("--connector-add");
 if (connectorAddAt !== -1) {
   if (!apiKey && !dryRun) {
@@ -944,9 +948,6 @@ if (check && (!apiKey || !palId)) {
   usage();
   process.exit(1);
 }
-
-// Every Tavus call is bounded: a stalled request fails the run instead of hanging it.
-const API_TIMEOUT_MS = 30_000;
 
 async function api(method, path, body) {
   const res = await fetch(`${API}${path}`, {
