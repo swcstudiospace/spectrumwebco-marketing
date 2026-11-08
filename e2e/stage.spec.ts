@@ -77,11 +77,12 @@ test.describe("ping", () => {
       await clickStage(page);
       await expect.poll(() => seen().some((text) => /ping/i.test(text)), { timeout: ENGINE_TIMEOUT }).toBe(true);
 
+      const mark = seen().length;
       for (let n = 0; n < 6; n++) {
         await clickStage(page);
       }
-      // The ping readout after the last click ends with the unit count, however long it held.
-      await expect.poll(() => seen().some((text) => /units ok[^a-z]*$/i.test(text)), { timeout: ENGINE_TIMEOUT }).toBe(true);
+      // Only readouts recorded after the rapid clicks start count, so the first click's reading cannot satisfy this.
+      await expect.poll(() => seen().slice(mark).some((text) => /units ok[^a-z]*$/i.test(text)), { timeout: ENGINE_TIMEOUT }).toBe(true);
     });
   }
 });
