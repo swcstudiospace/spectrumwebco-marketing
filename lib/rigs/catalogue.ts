@@ -11,7 +11,7 @@ export function buildCatalogueRig(): Rig {
   const { m } = k;
   // The plinth and modules move as one machine, which each scene poses so it clears the chapter text.
   const engine = k.part("engine", {}, undefined, false);
-  const top = k.plinth(k.part("plinth", {}, engine), 4, 8);
+  const top = k.plinth(k.part("plinth", {}, engine), 3.4, 8);
 
   for (let n = 0; n < CATALOGUE_MODULES; n++) {
     const a = (n / CATALOGUE_MODULES) * Math.PI * 2;

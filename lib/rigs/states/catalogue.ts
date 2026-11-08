@@ -6,7 +6,7 @@ const studyLabels = Array.from({ length: 8 }, (_, n) => `study-${n}`);
 // Each scene poses the machine (the plinth and modules, one part named engine) so it clears the chapter text. A
 // camera at rotation rot has its right vector at (cos rot, 0, -sin rot), so an offset of d along that vector moves
 // the machine d units right on screen. The offsets differ by scene because the cameras face different ways.
-const SHIFT = { hero: 2.5, catalogue: 1, contact: 1.5 };
+const SHIFT = { hero: 1.2, catalogue: 1, contact: 0.9 };
 
 function posed(rot: number, d: number) {
   const a = (rot * Math.PI) / 180;
