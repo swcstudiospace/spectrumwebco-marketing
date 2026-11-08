@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { icsInvite } from "./ics";
+import { must } from "./must";
 
 const START = new Date("2026-10-20T09:00:00Z");
 const END = new Date("2026-10-20T09:30:00Z");
@@ -56,8 +57,11 @@ describe("icsInvite line folding", () => {
     const out = icsInvite({ ...base, description });
     const lines = out.slice(0, -2).split("\r\n");
     const start = lines.findIndex((line) => line.startsWith("DESCRIPTION:"));
-    const fieldLines = [lines[start]];
-    for (let i = start + 1; i < lines.length && lines[i].startsWith(" "); i++) fieldLines.push(lines[i]);
+    const fieldLines = [must(lines[start], "DESCRIPTION line")];
+    for (const line of lines.slice(start + 1)) {
+      if (!line.startsWith(" ")) break;
+      fieldLines.push(line);
+    }
 
     expect(fieldLines.length).toBeGreaterThan(1);
     for (const line of lines) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
@@ -83,5 +87,11 @@ describe("icsInvite line folding", () => {
     }
 
     expect(out.replace(/\r\n /g, "").split("\r\n")).toContain(`DESCRIPTION:${description}`);
+  });
+
+  it("escapes a lone CR like CRLF and LF so no raw break can end a content line", () => {
+    const out = icsInvite({ ...base, description: "first\rsecond\r\nthird\nfourth" });
+    expect(out.replace(/\r\n/g, "")).not.toContain("\r");
+    expect(out.replace(/\r\n /g, "").split("\r\n")).toContain("DESCRIPTION:first\\nsecond\\nthird\\nfourth");
   });
 });

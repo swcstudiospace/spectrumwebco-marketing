@@ -14,8 +14,9 @@ export async function serverSupabase(responseHeaders?: Headers) {
         if (responseHeaders) for (const [name, value] of Object.entries(headers)) responseHeaders.set(name, value);
         try {
           list.forEach(({ name, value, options }) => store.set(name, value, options));
-        } catch {
-          return;
+        } catch (err) {
+          // A Server Component cannot write cookies, so a refusal is expected there. Only the error name is logged.
+          console.warn("supabase cookie write refused", { hop: "supabase-cookie", error: err instanceof Error ? err.name : "unknown" });
         }
       },
     },

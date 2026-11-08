@@ -2,6 +2,7 @@ import { animate } from "animejs";
 import { BoxGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Mesh, OctahedronGeometry, Shape, type Object3D } from "three";
 import { createKit, deg, noise, rad, ring, unit, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
 import { CONSOLE } from "@/lib/rigs/states/console";
+import { must } from "@/lib/must";
 
 const BASE = CONSOLE.base;
 const DESK = CONSOLE.desk;
@@ -72,10 +73,11 @@ export function buildConsoleRig(): Rig {
   desk.add(top);
   desk.add(k.solid(deskSector(1.31, 1.36, 24, 156, 0.12), m.violet, [O[0], DESK - 0.1, O[2]], 24));
   desk.add(k.solid(deskSector(2.06, 2.14, 24, 156, DESK - BASE - 0.09), m.panel, [O[0], BASE, O[2]], 24));
-  for (const [a0, a1] of [
+  const drawerSectors: [number, number][] = [
     [24, 46],
     [134, 156],
-  ]) {
+  ];
+  for (const [a0, a1] of drawerSectors) {
     desk.add(k.solid(deskSector(1.4, 2.06, a0, a1, DESK - BASE - 0.09), m.body, [O[0], BASE, O[2]], 24));
     const mid = (a0 + a1) / 2;
     for (let d = 0; d < 3; d++) {
@@ -128,8 +130,8 @@ export function buildConsoleRig(): Rig {
     screenFace(k, tilt, name, w, h);
     screenTilts[name] = tilt;
   });
-  k.anchor("guides", screenTilts.screenC, [0, 0.72, 0]);
-  k.anchor("newsletter", screenTilts.screenR, [0, 0.64, 0]);
+  k.anchor("guides", must(screenTilts.screenC, "screenC tilt"), [0, 0.72, 0]);
+  k.anchor("newsletter", must(screenTilts.screenR, "screenR tilt"), [0, 0.64, 0]);
   const knob = k.part("knob", { x: 0.2, y: 0.1, z: 0.08 }, screenTilts.screenR, false);
   knob.add(k.cyl(0.05, 0.05, 0.04, 16, m.metal).rotateX(Math.PI / 2));
   const optin = k.part("optin", { x: 0.28, y: 0.1, z: 0.07, scale: 0.0001 }, screenTilts.screenR, false);

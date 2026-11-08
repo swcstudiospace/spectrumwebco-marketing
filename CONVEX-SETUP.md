@@ -25,7 +25,7 @@ Set on the project (Production + Preview as needed):
 
 | Var | Where | Purpose |
 | --- | --- | --- |
-| `CONVEX_DEPLOYMENT` | Server | Lets `npx convex deploy` target the right deployment in CI |
+| `CONVEX_DEPLOYMENT` | Server | Selects the Convex deployment for `npx convex` commands run by a developer or operator. CI does not set it: `.github/workflows/ci.yml:11-12` and `:78-81` build without `CONVEX_DEPLOY_KEY` and never run `convex deploy` |
 | `NEXT_PUBLIC_CONVEX_URL` | Public | Client provider (`components/ConvexProvider.tsx`) + server fallback |
 | `CONVEX_URL` (optional) | Server-only | Preferred by `lib/convex/server.ts`; falls back to `NEXT_PUBLIC_CONVEX_URL` |
 | `SITE_SERVER_SECRET` | Server-only, **and** Convex env | Shared secret the app passes to Convex. `intake:recordIntake`, `intake:recentIntake` and the inbound email mutations reject a call whose secret is missing or wrong. Set the same nonempty value in the app (Vercel) and in Convex (`npx convex env set SITE_SERVER_SECRET ...`). |

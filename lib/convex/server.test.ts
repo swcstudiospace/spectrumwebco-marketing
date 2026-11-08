@@ -18,7 +18,7 @@ vi.mock("convex/server", () => ({
   makeFunctionReference: (name: string) => ({ name }),
 }));
 
-import { CONVEX_CALL_TIMEOUT_MS, ConvexTimeout, convexCall, runMutation } from "@/lib/convex/server";
+import { CONVEX_CALL_TIMEOUT_MS, ConvexTimeout, convexCall, recordIntake, runMutation } from "@/lib/convex/server";
 
 // Records settlement without changing the outcome, so a test can check whether a call has finished.
 function track(call: Promise<unknown>) {
@@ -119,5 +119,19 @@ describe("runMutation", () => {
     expect(logged).toContain("ConvexError");
     expect(logged).not.toContain("alice@example.com");
     expect(logged).not.toContain("contact");
+  });
+});
+
+describe("recordIntake", () => {
+  it("sends nothing when the server secret is unset, since Convex would refuse the write", () => {
+    vi.stubEnv("SITE_SERVER_SECRET", "");
+    recordIntake("contact", { email: "alice@example.com" });
+    expect(fake.mutation).not.toHaveBeenCalled();
+  });
+
+  it("sends the intake once the client and the server secret are both ready", () => {
+    vi.stubEnv("SITE_SERVER_SECRET", "test-secret");
+    recordIntake("newsletter", { email: "alice@example.com" });
+    expect(fake.mutation).toHaveBeenCalledTimes(1);
   });
 });

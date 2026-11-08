@@ -1,22 +1,17 @@
 import { makeFunctionReference } from "convex/server";
 import { v, type GenericId } from "convex/values";
 import { mutation, query } from "./lib/fn";
+import { guard } from "./lib/guard";
 import {
   OPTIN_COUNT_WINDOW_MS,
   OPTIN_MAX_UNANSWERED,
   OPTIN_PENDING_MAX,
   OPTIN_TTL_MS,
+  newOptinCode,
+  OPTIN_SID_MEMORY,
   nextSmsWindow,
   normalizeAuMobile,
 } from "./lib/sms";
-
-function guard(secret: string) {
-  const expected = process.env.SITE_SERVER_SECRET ?? "";
-  if (!expected || secret.length !== expected.length) throw new Error("unauthorized");
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ secret.charCodeAt(i);
-  if (diff !== 0) throw new Error("unauthorized");
-}
 
 export const consentFor = query({
   args: { secret: v.string(), phone: v.string() },
@@ -35,6 +30,7 @@ export const consentFor = query({
       confirmedAt: found.confirmedAt,
       optinDueAt: found.optinDueAt,
       optinSentAt: found.optinSentAt,
+      optinCode: found.optinCode,
       pendingMeetings: found.pendingMeetings,
     };
   },
@@ -104,6 +100,7 @@ export const requestOptin = mutation({
         kinds: [],
         stopped: false,
         optinDueAt: due,
+        optinCode: newOptinCode(),
         optinCount: 0,
         pendingMeetings: pending,
         updatedAt: now,
@@ -125,14 +122,14 @@ export const requestOptin = mutation({
     ) {
       return { action: "capped" as const };
     }
-    await ctx.db.patch(row._id, { optinDueAt: due, updatedAt: now });
+    await ctx.db.patch(row._id, { optinDueAt: due, optinCode: newOptinCode(), updatedAt: now });
     await ctx.scheduler.runAt(due, notifyRef, { id: meeting._id, kind: "optin-sms" });
     return { action: "request" as const };
   },
 });
 
 export const confirmOptin = mutation({
-  args: { secret: v.string(), phone: v.string() },
+  args: { secret: v.string(), phone: v.string(), code: v.string(), sid: v.string() },
   handler: async (ctx, args) => {
     guard(args.secret);
     const now = Date.now();
@@ -141,13 +138,18 @@ export const confirmOptin = mutation({
       .withIndex("by_phone", (q) => q.eq("phone", args.phone))
       .first();
     const confirmed = typeof row?.confirmedAt === "number";
-    // A signed YES bound to our confirmation already proves the text reached
-    // the handset, so a first-cycle lost mark still counts through the due
-    // time. Once any text has gone out, though, only a marked send opens
-    // the window: a late YES to an expired text cannot confirm an unmarked
-    // newer request.
+    // One inbound message applies at most once: a Twilio retry reuses its
+    // MessageSid, and a replayed request repeats it. A signed YES bound to
+    // the code proves the text reached the handset, so a first-cycle lost
+    // mark still counts through the due time. Once any text has gone out,
+    // only a marked send opens the window: a late YES to an expired text
+    // cannot confirm an unmarked newer request.
+    const seen = row?.inboundSids ?? [];
+    if (!row || seen.includes(args.sid)) return { ok: true as const, confirmed };
+    await ctx.db.patch(row._id, { inboundSids: [...seen, args.sid].slice(-OPTIN_SID_MEMORY), updatedAt: now });
     const start = confirmWindowStart(row);
-    if (!row || row.stopped || confirmed || start === undefined || now < start || now - start > OPTIN_TTL_MS) {
+    const echoed = row.optinCode !== undefined && row.optinCode === args.code;
+    if (row.stopped || confirmed || !echoed || start === undefined || now < start || now - start > OPTIN_TTL_MS) {
       return { ok: true as const, confirmed };
     }
     await ctx.db.patch(row._id, {
@@ -155,6 +157,7 @@ export const confirmOptin = mutation({
       consentedAt: now,
       kinds: [...new Set([...row.kinds, "invite", "plan"])],
       optinCount: 0,
+      optinCode: undefined,
       pendingMeetings: [],
       updatedAt: now,
     });
@@ -222,7 +225,8 @@ export const recordStop = mutation({
       });
       return { ok: true as const };
     }
-    await ctx.db.patch(found._id, { stopped: true, stoppedAt: now, updatedAt: now });
+    // A STOP drops the code too, so nothing can confirm after it even if a later YES arrives.
+    await ctx.db.patch(found._id, { stopped: true, stoppedAt: now, updatedAt: now, optinCode: undefined });
     return { ok: true as const };
   },
 });

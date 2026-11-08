@@ -6,6 +6,7 @@ import {
   mailResource,
   mailResourceOverview,
 } from "./mailers";
+import { must } from "./must";
 
 const bodies: string[] = [];
 const keys: (string | null)[] = [];
@@ -42,7 +43,7 @@ const planPdfVisitor = {
 };
 
 function parsed(index: number): Record<string, unknown> {
-  return JSON.parse(bodies[index]) as Record<string, unknown>;
+  return JSON.parse(must(bodies[index], "request body")) as Record<string, unknown>;
 }
 
 describe("mailBuildPlanPdf bcc matrix (isolated provider, no real mail)", () => {
@@ -55,8 +56,8 @@ describe("mailBuildPlanPdf bcc matrix (isolated provider, no real mail)", () => 
     expect(body.to).toEqual(["ada@example.test"]);
     const attachments = body.attachments as { filename: string; content: string }[];
     expect(attachments).toHaveLength(1);
-    expect(attachments[0].filename).toBe("video-intake-build-plan.pdf");
-    const pdf = Buffer.from(attachments[0].content, "base64");
+    expect(must(attachments[0], "attachment").filename).toBe("video-intake-build-plan.pdf");
+    const pdf = Buffer.from(must(attachments[0], "attachment").content, "base64");
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
   });
 
@@ -111,7 +112,7 @@ describe("mailBuildPlanPdf bcc matrix (isolated provider, no real mail)", () => 
     expect("bcc" in body).toBe(false);
     expect(body.to).toEqual(["ada@example.test"]);
     const attachments = body.attachments as { filename: string; content: string }[];
-    expect(attachments[0].filename).toBe("video-intake-build-plan.pdf");
+    expect(must(attachments[0], "attachment").filename).toBe("video-intake-build-plan.pdf");
   });
 
   it("falls back to the site owner address when no owner address is configured", async () => {
@@ -123,7 +124,7 @@ describe("mailBuildPlanPdf bcc matrix (isolated provider, no real mail)", () => 
     expect(body.to).toEqual(["ada@example.test"]);
   });
 
-  it("trims whitespace before the owner-equals-recipient check and never bccs a blank owner", async () => {
+  it("trims whitespace before the owner-equals-recipient check and falls back to the site owner for a whitespace-only owner, never bccing a blank address", async () => {
     vi.stubEnv("CONTACT_TO_EMAIL", "  ADA@EXAMPLE.TEST  ");
     expect(await mailBuildPlanPdf({ ...planPdfVisitor, idempotencyKey: "padded-self-key" })).toBe(true);
     expect(bodies).toHaveLength(1);
@@ -133,6 +134,7 @@ describe("mailBuildPlanPdf bcc matrix (isolated provider, no real mail)", () => 
     vi.stubEnv("CONTACT_TO_EMAIL", "   ");
     expect(await mailBuildPlanPdf({ ...planPdfVisitor, idempotencyKey: "blank-owner-key" })).toBe(true);
     expect(bodies).toHaveLength(1);
-    expect("bcc" in parsed(0)).toBe(false);
+    expect(parsed(0).bcc).toEqual(["ove@spectrumweb.co"]);
+    expect(parsed(0).to).toEqual(["ada@example.test"]);
   });
 });

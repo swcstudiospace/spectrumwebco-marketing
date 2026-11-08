@@ -59,4 +59,4 @@ The site serves each file at https://www.spectrumweb.co/ming/kb/<slug>.md (for e
 
 ## After editing
 
-Re-run `node scripts/tavus-pal.mjs` (with the production environment variables described in MEETINGS-SETUP.md) after editing any file here, so Tavus recrawls the documents and Ming's prompt, objectives and guardrails stay consistent with them. Keep the Hard Rules in the script and the boundaries in these documents in agreement.
+Re-run `node scripts/tavus-pal.mjs --apply` (with the production environment variables described in MEETINGS-SETUP.md) after editing any file here, so Tavus recrawls the documents and Ming's prompt, objectives and guardrails stay consistent with them. Keep the Hard Rules in the script and the boundaries in these documents in agreement.

@@ -4,6 +4,7 @@ import matter from "gray-matter";
 import { getPost, getPosts, splitSections } from "@/lib/blog";
 import type { Faq } from "@/lib/content";
 import { absUrl, sourceMarkdown } from "@/lib/feed";
+import { must } from "@/lib/must";
 import { getNews, getNewsItem } from "@/lib/news";
 import { getProductCaseStudies, getProductCaseStudy, renderedSections } from "@/lib/product-case-studies";
 
@@ -78,7 +79,13 @@ const collections: Record<TwinCollection, Collection> = {
           const [lead, ...parts] = splitSections(markdown);
           const kept = new Set(renderedSections(study));
           if (study.sections.every((section) => kept.has(section))) return markdown;
-          return [...lead.lines, ...parts.flatMap((part, n) => (kept.has(study.sections[n]) ? [`## ${part.title}`, ...part.lines] : []))].join("\n");
+          return [
+            ...must(lead, "lead section").lines,
+            ...parts.flatMap((part, n) => {
+              const section = study.sections[n];
+              return section !== undefined && kept.has(section) ? [`## ${part.title}`, ...part.lines] : [];
+            }),
+          ].join("\n");
         },
         sources: study.sources.map(sourceMarkdown),
       };

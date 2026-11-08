@@ -10,6 +10,7 @@ import { caseStudyMetadata, newsMetadata, postMetadata } from "@/lib/article-seo
 import { getPosts } from "@/lib/blog";
 import { site } from "@/lib/content";
 import { findToolMentions, toolPath } from "@/lib/entities";
+import { must } from "@/lib/must";
 import { getNews } from "@/lib/news";
 import { getProductCaseStudies, parseProductCaseStudy } from "@/lib/product-case-studies";
 import { caseStudySchema, newsArticleSchema, postSchema } from "@/lib/schema";
@@ -229,7 +230,7 @@ describe("Article structured data", () => {
   });
 
   it("puts the story's own hero photo first when it has one", () => {
-    const item = news[0];
+    const item = must(news[0], "first news item");
     const hero = { src: "/news/hero.jpg", alt: "A hero", width: 1600, height: 900, credit: "Credit" };
     const node = nodeOf(newsArticleSchema(item, hero), "NewsArticle");
     expect((node.image as Node[])[0]).toMatchObject({ url: abs("/news/hero.jpg"), width: 1600, height: 900 });
@@ -315,7 +316,7 @@ describe("BreadcrumbList", () => {
         expect(entry.item, a.path).toMatch(/^https?:\/\//);
       }
       expect(list.map(({ name, item }) => ({ name, item })), a.path).toEqual(trailItems(a.trail).map(({ name, href }) => ({ name, item: abs(href) })));
-      expect(list[0].name, a.path).toBe("Home");
+      expect(must(list[0], "first crumb").name, a.path).toBe("Home");
       expect(trailItems(a.trail).at(-1)?.name, a.path).toBe(a.title);
     }
   });

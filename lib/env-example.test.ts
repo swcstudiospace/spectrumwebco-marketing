@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { must } from "@/lib/must";
 
 // D-13: .env.example lists every environment name the code reads, names
 // only. This guard statically scans non-test source and fails naming any
@@ -33,9 +34,9 @@ function sources(dir: string): string[] {
 // (the scripts/tavus-pal.mjs helper).
 function namesIn(text: string): string[] {
   const found = new Set<string>();
-  for (const match of text.matchAll(/process\.env\.([A-Z][A-Z0-9_]*)/g)) found.add(match[1]);
-  for (const match of text.matchAll(/\benv\.([A-Z][A-Z0-9_]*)/g)) found.add(match[1]);
-  for (const match of text.matchAll(/\benv\(\s*["']([A-Z][A-Z0-9_]*)["']/g)) found.add(match[1]);
+  for (const match of text.matchAll(/process\.env\.([A-Z][A-Z0-9_]*)/g)) found.add(must(match[1], "env name"));
+  for (const match of text.matchAll(/\benv\.([A-Z][A-Z0-9_]*)/g)) found.add(must(match[1], "env name"));
+  for (const match of text.matchAll(/\benv\(\s*["']([A-Z][A-Z0-9_]*)["']/g)) found.add(must(match[1], "env name"));
   return [...found];
 }
 
@@ -58,7 +59,7 @@ function exampleNames(): Set<string> {
   const names = new Set<string>();
   for (const line of readFileSync(path.join(ROOT, ".env.example"), "utf8").split(/\r?\n/)) {
     const match = line.match(/^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=/);
-    if (match) names.add(match[1]);
+    if (match) names.add(must(match[1], "env name"));
   }
   return names;
 }
@@ -88,7 +89,7 @@ describe("env example coverage", () => {
     const valued: Record<string, string> = {};
     for (const line of readFileSync(path.join(ROOT, ".env.example"), "utf8").split(/\r?\n/)) {
       const match = line.match(/^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=\s*(.*?)\s*$/);
-      if (match && match[2] !== "") valued[match[1]] = match[2];
+      if (match && match[2] !== "") valued[must(match[1], "env name")] = must(match[2], "env value");
     }
     expect(valued, ".env.example lines carrying values").toEqual(VALUED_ALLOWLIST);
   });

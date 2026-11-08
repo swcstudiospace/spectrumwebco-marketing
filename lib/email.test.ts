@@ -1,6 +1,8 @@
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sendEmail } from "./email";
+import { site } from "@/lib/content";
+import { must } from "@/lib/must";
+import { ownerEmail, sendEmail } from "./email";
 
 const mail = {
   to: "visitor@example.test",
@@ -28,7 +30,8 @@ describe("sendEmail HTTP boundary (isolated provider, no real mail)", () => {
     const mimeHeaders = { "List-Unsubscribe": "<https://example.test/unsubscribe>" };
     expect(await sendEmail({ ...mail, headers: mimeHeaders, idempotencyKey: "opaque-resource-key" })).toBe(true);
     expect(await sendEmail({ ...mail, headers: mimeHeaders })).toBe(true);
-    const [keyed, ordinary] = requests;
+    const keyed = must(requests[0], "keyed request");
+    const ordinary = must(requests[1], "ordinary request");
     expect(keyed.url).toBe("https://api.resend.com/emails");
     expect(keyed.method).toBe("POST");
     expect(keyed.headers.get("Idempotency-Key")).toBe("opaque-resource-key");
@@ -56,8 +59,9 @@ describe("sendEmail HTTP boundary (isolated provider, no real mail)", () => {
     }));
     expect(await sendEmail({ ...mail, bcc: ["owner@example.test"], idempotencyKey: "bcc-key" })).toBe(true);
     expect(requests).toHaveLength(1);
-    expect(requests[0].headers.get("Idempotency-Key")).toBe("bcc-key");
-    const body: Record<string, unknown> = JSON.parse(await requests[0].text());
+    const request = must(requests[0], "bcc request");
+    expect(request.headers.get("Idempotency-Key")).toBe("bcc-key");
+    const body: Record<string, unknown> = JSON.parse(await request.text());
     expect(body.bcc).toEqual(["owner@example.test"]);
     expect(body.reply_to).toBe("owner@example.test");
   });
@@ -70,9 +74,10 @@ describe("sendEmail HTTP boundary (isolated provider, no real mail)", () => {
     }));
     expect(await sendEmail({ ...mail, bcc: bcc as unknown as string[] | undefined, idempotencyKey: "same-key" })).toBe(true);
     expect(requests).toHaveLength(1);
-    const body: Record<string, unknown> = JSON.parse(await requests[0].text());
+    const request = must(requests[0], "bcc-omitted request");
+    const body: Record<string, unknown> = JSON.parse(await request.text());
     expect("bcc" in body).toBe(false);
-    expect(requests[0].headers.get("Idempotency-Key")).toBe("same-key");
+    expect(request.headers.get("Idempotency-Key")).toBe("same-key");
     expect(body.reply_to).toBe("owner@example.test");
   });
 
@@ -100,5 +105,17 @@ describe("sendEmail HTTP boundary (isolated provider, no real mail)", () => {
     vi.stubEnv("RESEND_API_KEY", "isolated-test-key");
     expect(await sendEmail({ ...mail, idempotencyKey: "same-key" })).toBe(false);
     expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ownerEmail", () => {
+  it("trims a configured CONTACT_TO_EMAIL", () => {
+    vi.stubEnv("CONTACT_TO_EMAIL", "  owner@example.test \n");
+    expect(ownerEmail()).toBe("owner@example.test");
+  });
+
+  it("falls back to the site address when CONTACT_TO_EMAIL is only whitespace", () => {
+    vi.stubEnv("CONTACT_TO_EMAIL", "   ");
+    expect(ownerEmail()).toBe(site.email);
   });
 });

@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { render } from "@react-email/components";
 import type { ReactElement } from "react";
 import {
@@ -50,7 +51,7 @@ import { keyExcerpts } from "../lib/recap";
 
 type Preview = { name: string; subject: string; element: ReactElement };
 
-const root = process.cwd();
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const previewDir = path.join(root, "emails-preview");
 const supabaseDir = path.join(root, "supabase", "templates");
 const unsubscribeUrl = "https://www.spectrumweb.co/newsletter/unsubscribe?token=sample-token";
@@ -304,7 +305,7 @@ const authHookPreviews: Preview[] = authEmailActionTypes.flatMap((type) => {
         factor_type: "totp",
       },
     },
-    { appUrl: "https://www.spectrumweb.co", supabaseUrl: "https://xpfoidcvbwmpbwodjvqb.supabase.co" },
+    { appUrl: "https://www.spectrumweb.co" },
   );
   return mails.map((mail, index) => ({
     name: `AuthHook-${type}${mails.length > 1 ? `-${index === 0 ? "current" : "new"}` : ""}`,

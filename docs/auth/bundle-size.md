@@ -24,7 +24,7 @@ node scripts/auth-bundle-size.mjs --base http://127.0.0.1:3560 --route /login --
 node scripts/auth-bundle-size.mjs --compare /tmp/swc-57-bundle-before.json /tmp/swc-perf-after.json
 ```
 
-The `--forbid` list holds markers of the library's own code and constants only. The words `reown`, `appkit` and `walletconnect` are not in it because the relay disclosure and licence links (`relayCopy` and `licences` in `lib/auth/wallet/messages.ts`) are first-load text and would fail the check without the library being there (see "Forbidden libraries").
+The `--forbid` list holds markers of the library's own code and constants only. The words `reown`, `appkit` and `walletconnect` are not in it because, at the before measurement, the relay disclosure and licence links (`relayCopy` and `licences` in `lib/auth/wallet/messages.ts`) were first-load text and would have failed the check without the library being there (see "Forbidden libraries"). AWL-07 moved them into the lazy catalog, and the list was not extended.
 
 Same machine (a shared Linux host under heavy load; byte counts do not depend on load), Node v24.18.0, Next 16.3.6 (Turbopack).
 
@@ -71,7 +71,7 @@ Both levers went into one build (a build takes a quarter of an hour on this host
 
 `--forbid` over the 12 first-load scripts, by their URLs and their contents: `w3m_`, `wc@2`, `@walletconnect`, `walletconnect.org`, `walletconnect.com` and `@reown` are absent. The wallet relay (Reown AppKit) is not in the first load.
 
-The bare words `reown` and `appkit` do match the screen chunk, and so do `walletconnect` and `Reown AppKit` in general: they are text, not the library. The wallet messages module (`lib/auth/wallet/messages.ts`, whose error messages `lib/auth/core/errors.ts` imports, so the bundler keeps it in the first load) carries the relay disclosure: "Connects through WalletConnect, a third-party service." (`relayCopy`) and the licence links (`licences`: the labels "Reown AppKit" and "WalletConnect" and their `/licenses/*.md` paths). Use the library's own constants listed above as the check, not the bare words.
+At the 8e74a2a CI-parity build (13 first-load scripts, 214,381 B gzip, checked 2026-11-04), none of them contains `reown`, `appkit`, `walletconnect`, `Reown AppKit`, `Connects through WalletConnect` or `licenses/`, so those bare words are no longer a usable check. Before AWL-07, the wallet messages module (`lib/auth/wallet/messages.ts`, whose error messages `lib/auth/core/errors.ts` imported, so the bundler kept it in the first load) carried the relay disclosure: "Connects through WalletConnect, a third-party service." (`relayCopy`) and the licence links (`licences`: the labels "Reown AppKit" and "WalletConnect" and their `/licenses/*.md` paths). AWL-07 moved that module into the lazy catalog. Use the library's own constants listed above as the check.
 
 ### Loaded on demand (not in the first load)
 
@@ -104,3 +104,18 @@ The branch named in the "After" note above is no longer the head. The current ba
 - Route `/login`: 13 scripts, 214,966 B gzip (209.9 KiB), 691,929 B raw (675.7 KiB), HTML 68,485 B gzip.
 - Forbidden markers from the list above (`w3m-modal`, `w3m_`, `wc@2`, `walletconnect.org`, `walletconnect.com`, `eip155:1`) are absent from the first load.
 - Command: `node scripts/auth-bundle-size.mjs --base http://127.0.0.1:3562 --route /login --label "a0e7a01 login" --forbid "w3m-modal,w3m_,wc@2,walletconnect.org,walletconnect.com,eip155:1" --out <file>`, run against `next start` on that build.
+
+## AWL-07 measurement at 20be3f9 (before)
+
+Keyless production build (`env -u CONVEX_DEPLOY_KEY node scripts/build.mjs`, which runs `next build` alone when the key is unset) of `20be3f9` in the lane worktree, served by `next start -p 3591`, Node v24.22.1, Next 16.4.3.
+
+- Route `/login`: 13 scripts, 215,038 B gzip (210.0 KiB), 692,137 B raw (675.9 KiB), HTML 68,554 B gzip.
+- Command: `node scripts/auth-bundle-size.mjs --base http://127.0.0.1:3591 --route /login --label "20be3f9 login (before)" --out <file>`.
+- Wallet markers in the first-load scripts, found by searching each first-load file under `.next/static/chunks`: `2k36n76gf6fhq.js` holds the wallet code table (`providerErrorCodes`, `supabaseCodes`), the wallet message texts (`no_wallet_detected:{` and the others) and the wallet copy object (`listOpen`, `lost`, `signInAs`). `3s_bctx7pt-cx.js` holds the `walletLinks` line. `0-ibdyn0uvjlt.js` holds the literal "Opening your wallet options…" from `WalletPanel.tsx`.
+- The initial HTML also inlines wallet stylesheet rules (`.wallet-overlay`, `.wallet-sheet`) through `WalletList.tsx`'s `wallet.css` import. This is CSS, not JavaScript.
+- Route `/login` after the AWL-07 change (measured at commit `c2876b5` on `lane/awl-07-wallet-lazy`; `b84a355` on this branch has the same code), the same build and command with `--base http://127.0.0.1:3592 --label "awl07 login (after)"`: 13 scripts, 214,420 B gzip (209.4 KiB), 689,546 B raw (673.4 KiB), HTML 68,557 B gzip. Against before: −618 B gzip, −2,591 B raw.
+- First-load files that changed (gzip B, before to after): `2k36n76gf6fhq.js`, the errors module with the wallet table and messages, 5,760 to gone; its non-wallet part is `176v7rsfmbze8.js` at 4,973. `0-ibdyn0uvjlt.js`, the WalletPanel shell, 9,916 to `2w3ugiym6-gd9.js` at 10,085 (+169, the lazy failure calls). The other eleven files are unchanged.
+- No wallet code name (`no_wallet_detected` to `web3_unsupported_chain`), no wallet message text, and no `providerErrorCodes`, `supabaseCodes`, `walletMessages` or `relayCopy` in any of the 13 first-load files. Checked by searching each file under `.next/static/chunks`. The same search finds these markers in the lazy chunks `0e9ol-s2rps2w.js`, `16p4va-jdowxn.js` and `2gg4icrjn7537.js`, so the search is live.
+- Still in the first load, copy rather than codes or tables, outside this lane's list: `3s_bctx7pt-cx.js` holds `walletLinks` ("No wallet here? Open this page in a wallet app", from `lib/content`); `2w3ugiym6-gd9.js` holds the panel loading literal "Opening your wallet options…" (`WalletPanel.tsx`). The inline wallet stylesheet in the HTML is unchanged.
+- SSR parity for the 73 `/login?error=` cases (35 codes with and without `ref`, plus empty, no error, an invalid `ref`, and `callback`, `confirm`, `toString`, `bogus-code`): the visible HTML is identical before and after in all 73. After masking chunk names, the build id and the random ref (a failure with no URL `ref` gets a random one), 50 cases are byte-identical. The other 23 are the 11 wallet codes (with and without `ref`) and the invalid-`ref` case. Their inline flight payload now carries the same message text as the failure's `message`, so the document is 175 B longer for `wallet_locked`.
+

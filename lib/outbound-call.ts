@@ -15,16 +15,16 @@ const TOOL_FAILED = JSON.stringify({ say: sanitizeTTSInput("I don't have that in
 const XML: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" };
 
 
-/** outbound-caller-state-machine (descriptive per plan map; uses discovered lib/outbound-call.ts outbound logic, scouts files only, no new invented paths/names).
- * Defines/implements 6 states (IDLE, CONNECTING, TTS_GENERATION, IN_PROGRESS, ERROR, COMPLETED) + entry/validation/TTS assert/logs/trans/mismatch per GoT n2/n4/spec.
- * Workflow 5 steps, TTS=model from inference, security, degradation, acceptance.
- * Clarifs q1 (runtime config flag at init/before calls), q4 (re-eval per call/after transients) incorporated.
- * Provider enforcement unit file-disjoint (see xai-auth). SPE-16280(n2), SPE-16281(n4), SPE-16282(n6), SPE-16283(n7).
+/**
+ * Lifecycle of one outbound call: IDLE, CONNECTING, TTS_GENERATION, IN_PROGRESS, ERROR, COMPLETED.
+ * Only the transitions listed in `validate` are legal. An illegal transition, or a TTS model that is
+ * not an inference model when the heavy provider is off, moves the machine to ERROR and is logged.
+ * Steps that do not change state (the provider lock, the socket open) are recorded with `annotate`.
  */
 export type OutboundCallerState = "IDLE" | "CONNECTING" | "TTS_GENERATION" | "IN_PROGRESS" | "ERROR" | "COMPLETED";
 
 export interface RuntimeConfig {
-  useHeavyProvider?: boolean; // q1 flag for Super Heavy via runtime config
+  useHeavyProvider?: boolean; // Super Heavy provider flag, read per call
   reEvaluatePerCall?: boolean;
 }
 
@@ -71,9 +71,9 @@ export class OutboundCallerStateMachine {
 
   transition(next: OutboundCallerState, meta: Record<string, unknown> = {}) {
     const prev = this.state;
-    if (this.runtimeConfig.reEvaluatePerCall) this.log("re-evaluate", prev, { next, ...meta }); // q4
+    if (this.runtimeConfig.reEvaluatePerCall) this.log("re-evaluate", prev, { next, ...meta });
     const model = typeof meta.model === "string" ? meta.model : undefined;
-    if (next === "TTS_GENERATION") this.assertTTS(model);
+    if (next === "TTS_GENERATION" && !this.assertTTS(model)) return this.state;
     if (!this.validate(prev, next)) {
       this.mismatch(`invalid_${prev}_to_${next}`);
       return this.state;
@@ -84,11 +84,23 @@ export class OutboundCallerStateMachine {
     return this.state;
   }
 
-  private assertTTS(model?: string) {
-    // TTS as model from inference per spec
+  /** Records a step inside the current state without changing it. */
+  annotate(action: string, meta: Record<string, unknown> = {}) {
+    this.log(action, this.state, meta);
+  }
+
+  /** Moves to ERROR unless the machine has already errored or completed. */
+  fail(meta: Record<string, unknown> = {}): OutboundCallerState {
+    if (this.state === "ERROR" || this.state === "COMPLETED") return this.state;
+    return this.transition("ERROR", meta);
+  }
+
+  private assertTTS(model?: string): boolean {
+    // The TTS model must be an inference model unless the heavy provider is in use.
     const fromInference = !model || /inference|realtime|heavy/i.test(model) || !!this.runtimeConfig.useHeavyProvider;
     if (!fromInference) this.mismatch("tts_not_inference_model");
     this.log("tts_assert", this.state, { model, fromInference, heavy: !!this.runtimeConfig.useHeavyProvider });
+    return fromInference;
   }
 
   getLogs(): string[] { return [...this.logs]; }
@@ -109,8 +121,10 @@ export const WORKFLOW_ORCHESTRATION_STEPS = [
 
 export type WorkflowStep = typeof WORKFLOW_ORCHESTRATION_STEPS[number];
 
-/** workflow-steps-orchestrator descriptive per wave2/GoT n3. Sequences 5 steps enforcing provider+TTS model. Integrates sm from wave1.
- * wave3 security-degradation-logic: on error use surfaceError + degradeFromError for graceful paths, state ERROR.
+/**
+ * Runs one outbound call in five steps: confirm the provider, take the provider lock, route TTS to
+ * the inference model, execute, then clean up. A failure moves the machine to ERROR, is surfaced,
+ * and is rethrown.
  */
 export async function workflowStepsOrchestrator(config: {
   runtimeConfig?: RuntimeConfig;
@@ -126,26 +140,26 @@ export async function workflowStepsOrchestrator(config: {
   const env = config.providerEnv || process.env;
   const useHeavy = !!config.runtimeConfig?.useHeavyProvider;
   try {
-    // 1. init confirm heavy provider
+    // Step 1: confirm the heavy provider. This enters CONNECTING.
     sm.transition("CONNECTING", { step: "INIT_CONFIRM_HEAVY_PROVIDER", hop: "init", meetingId: config.meetingId, useHeavy });
     assertProvider(env, useHeavy);
-    // 2. prepare lock provider
-    sm.transition("CONNECTING", { step: "PREPARE_LOCK_PROVIDER", hop: "lock" });
+    // Step 2: take the provider lock while still connecting.
+    sm.annotate("provider_lock", { step: "PREPARE_LOCK_PROVIDER", hop: "lock" });
     prepareProviderLock(env, useHeavy);
-    // 3. route to inference TTS
+    // Step 3: route TTS to the inference model.
     const safe = sanitizeTTSInput({ name: config.boundName, topic: config.boundTopic });
     const model = env.XAI_INFERENCE_MODEL?.trim() || "inference";
     sm.transition("TTS_GENERATION", { step: "ROUTE_TO_INFERENCE_TTS", hop: "route_tts", model, heavy: useHeavy });
-    // 4. execute call (delegate)
-    sm.transition("IN_PROGRESS", { step: "EXECUTE_CALL", hop: "exec" });
+    // Step 4: execute. A rejected TTS model has already moved the machine to ERROR; the call still runs.
+    if (sm.current !== "ERROR") sm.transition("IN_PROGRESS", { step: "EXECUTE_CALL", hop: "exec" });
     const res = await config.onExecute(sm, { safe, model, callId: config.callId });
-    // 5. handle termination/cleanup/log
+    // Step 5: clean up and log.
     sm.transition("COMPLETED", { step: "HANDLE_TERMINATION_CLEANUP_LOG", hop: "term" });
     if (config.onCleanup) await config.onCleanup("ended", sm.getLogs());
     return res;
   } catch (err) {
     const deg = degradeFromError(err, sm.current);
-    sm.transition("ERROR", { step: "HANDLE_TERMINATION_CLEANUP_LOG", hop: "err", reason: err instanceof Error ? err.name : "err", degrade: deg });
+    sm.fail({ step: "HANDLE_TERMINATION_CLEANUP_LOG", hop: "err", reason: err instanceof Error ? err.name : "err", degrade: deg });
     surfaceError(err, "orchestrator_catch");
     if (config.onCleanup) await config.onCleanup("failed", sm.getLogs());
     throw err;
@@ -321,9 +335,9 @@ export async function placeOutboundCall(to: string, meetingId: string, config: S
   sm.transition("CONNECTING", { step: "INIT_CONFIRM_HEAVY_PROVIDER", hop: "dial_init", meetingId });
   try { assertProvider(process.env, !!runtimeConfig?.useHeavyProvider); } catch (e) { surfaceError(e, "place_provider"); }
   // step 2: prepare lock provider
-  sm.transition("CONNECTING", { step: "PREPARE_LOCK_PROVIDER", hop: "dial_lock" });
+  sm.annotate("provider_lock", { step: "PREPARE_LOCK_PROVIDER", hop: "dial_lock" });
   try { prepareProviderLock(process.env, !!runtimeConfig?.useHeavyProvider); } catch (err) { console.error("provider lock failed", { hop: "provider-lock", reason: err instanceof Error ? err.name : "lock" }); /* degrade later */ }
-  sm.transition("CONNECTING", { hop: "dial", meetingId });
+  sm.annotate("dial", { hop: "dial", meetingId });
   const toNumber = e164(to);
   const fromNumber = e164(config.sender);
   try {
@@ -345,12 +359,12 @@ export async function placeOutboundCall(to: string, meetingId: string, config: S
       return { ok: true as const, id: sid };
     }
     const errInfo = { hop: "dial", status: res.status };
-    sm.transition("ERROR", errInfo);
+    sm.fail(errInfo);
     surfaceError(new Error(`dial_${res.status}`), "place_dial");
     return { ok: false as const, status: res.status, reason: stringField(data, "message") || res.statusText };
   } catch (err) {
     const deg = degradeFromError(err, sm.current);
-    sm.transition("ERROR", { hop: "dial", reason: err instanceof Error ? err.name : "network", degrade: deg });
+    sm.fail({ hop: "dial", reason: err instanceof Error ? err.name : "network", degrade: deg });
     surfaceError(err, "place_dial_catch");
     return { ok: false as const, status: 0, reason: err instanceof Error ? err.name : "network", degrade: deg };
   }
@@ -377,21 +391,27 @@ export async function runPhoneSession(input: {
   runtimeConfig?: RuntimeConfig;
 }) {
   if (!input.apiKey || !input.callId) return;
-  // wave3: credential isolation at runtime + surface
+  // Credential isolation: report a runtime key that differs from the key this session was given.
   const isolated = isolateRuntimeCredentials();
   if (isolated && isolated.token !== input.apiKey) {
     surfaceError(new Error("runtime_cred_isolation_violation"), "run_isolate");
   }
   const sm = new OutboundCallerStateMachine(input.runtimeConfig);
-  // workflow-steps-orchestrator integration: step 1 init confirm heavy provider
+  // Step 1: confirm the heavy provider. This enters CONNECTING.
   sm.transition("CONNECTING", { step: "INIT_CONFIRM_HEAVY_PROVIDER", hop: "run_init" });
   try { assertProvider(process.env, !!input.runtimeConfig?.useHeavyProvider); } catch (e) { surfaceError(e, "run_provider"); }
-  // step 2 prepare lock
-  sm.transition("CONNECTING", { step: "PREPARE_LOCK_PROVIDER", hop: "run_lock" });
+  // Step 2: take the provider lock while still connecting.
+  sm.annotate("provider_lock", { step: "PREPARE_LOCK_PROVIDER", hop: "run_lock" });
   try { prepareProviderLock(process.env, !!input.runtimeConfig?.useHeavyProvider); } catch (err) { console.error("provider lock failed", { hop: "provider-lock", reason: err instanceof Error ? err.name : "lock" }); }
-  // step 3 route to inference TTS (model enforced in session + assertTTS)
-  sm.transition("TTS_GENERATION", { step: "ROUTE_TO_INFERENCE_TTS", hop: "run_route_tts", model: "inference" });
-  sm.transition("CONNECTING", { hop: "voice_ws" });
+  // Step 3: route TTS to the session's model. assertTTS checks that model when the transition is made.
+  let model: string | undefined;
+  const s = input.session;
+  if (s && typeof s === "object" && !Array.isArray(s) && "model" in s) {
+    const m = (s as Record<string, unknown>).model;
+    if (typeof m === "string") model = m;
+  }
+  sm.transition("TTS_GENERATION", { step: "ROUTE_TO_INFERENCE_TTS", hop: "run_route_tts", model: model ?? "inference" });
+  sm.annotate("voice_ws", { hop: "voice_ws" });
   const url = `wss://api.x.ai/v1/realtime?call_id=${encodeURIComponent(input.callId)}`;
   const headers = { authorization: `Bearer ${input.apiKey}` };
   const ws = input.connect ? input.connect(url, headers) : new openVoiceSocket(url, { headers });
@@ -400,15 +420,8 @@ export async function runPhoneSession(input: {
     ws.addEventListener("error", () => reject(new Error("voice_socket")));
     ws.addEventListener("close", () => reject(new Error("voice_socket_closed")));
   });
-  // model extraction with type guard (no any)
-  let model: string | undefined;
-  const s = input.session;
-  if (s && typeof s === "object" && !Array.isArray(s) && "model" in s) {
-    const m = (s as Record<string, unknown>).model;
-    if (typeof m === "string") model = m;
-  }
-  sm.transition("TTS_GENERATION", { hop: "session_update", model: model ?? "inference" });
-  // TTS sanitization per wave3 before to inference TTS model
+  sm.annotate("session_update", { hop: "session_update" });
+  // Sanitize instructions before they reach the TTS model.
   let sanSess: Record<string, unknown> = { ...input.session };
   const instr = sanSess.instructions;
   if (typeof instr === "string") {
@@ -417,7 +430,10 @@ export async function runPhoneSession(input: {
   ws.send(JSON.stringify({ type: "session.update", session: sanSess }));
   await new Promise<void>((resolve) => {
     let grace: NodeJS.Timeout | undefined;
+    let settled = false;
     const settle = () => {
+      if (settled) return;
+      settled = true;
       clearTimeout(wrapUp);
       clearTimeout(hangUp);
       clearTimeout(grace);
@@ -430,12 +446,13 @@ export async function runPhoneSession(input: {
     );
     const hangUp = setTimeout(() => {
       ws.close();
-      grace = setTimeout(settle, input.closeGraceMs ?? 15_000);
+      // A close that settled the call during ws.close() leaves no grace timer behind.
+      if (!settled) grace = setTimeout(settle, input.closeGraceMs ?? 15_000);
     }, input.closeAfterMs ?? CLOSE_AFTER_MS);
     ws.addEventListener("close", settle);
     ws.addEventListener("error", () => {
       const deg = degradeFromError(new Error("ws_error"), "ERROR");
-      sm.transition("ERROR", { hop: "ws_error", degrade: deg });
+      sm.fail({ hop: "ws_error", degrade: deg });
       surfaceError(new Error("ws_error"), "run_phone_ws");
       settle();
     });

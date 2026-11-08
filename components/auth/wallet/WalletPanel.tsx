@@ -37,17 +37,17 @@ function LoadedPicker(props: PickerProps) {
 // A picker that cannot load, or crashes, must not take the sign-in screen with it: Google, X and email stay usable.
 // The full message goes through the flow, so the screen's one status region announces it once.
 class WalletBoundary extends Component<{ onCatch: () => void; onRetry: () => void; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
+  override state = { failed: false };
 
   static getDerivedStateFromError() {
     return { failed: true };
   }
 
-  componentDidCatch() {
+  override componentDidCatch() {
     this.props.onCatch();
   }
 
-  render() {
+  override render() {
     if (!this.state.failed) return this.props.children;
     return (
       <div className="auth__panel auth__panel--row">
@@ -74,7 +74,14 @@ export function WalletPanel({ flow, next, autoOpen = false }: PickerProps) {
   const { fail, reset } = flow;
   return (
     <WalletBoundary
-      onCatch={() => fail(failure("wallet_library_failed", "wallet"))}
+      onCatch={() => {
+        // The code is a wallet code, so it is built in the catalog chunk and never sits in the /login chunk. If that
+        // chunk cannot load either, the status falls back to the generic unexpected copy.
+        void import("@/lib/auth/core/catalog").then(
+          ({ walletLibraryFailure }) => fail(walletLibraryFailure()),
+          () => fail(failure("unexpected", "wallet")),
+        );
+      }}
       onRetry={() => {
         // A crash after a tap leaves the flow busy; a fresh attempt must be able to begin.
         reset();

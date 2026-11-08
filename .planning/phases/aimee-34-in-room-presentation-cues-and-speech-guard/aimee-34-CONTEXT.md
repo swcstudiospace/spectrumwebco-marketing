@@ -267,6 +267,7 @@ The current audit identities are lens-qualified. In particular lens1/F6 is the c
 | lens4/E5 | Existing environment inventory and phase 37 FIX-08 preflight operator setup; inventory accuracy is cross-phase documentation closeout, not a new FIX requirement. | READY: `.env.example`, `README.md`. Document blank optional build control and browser test setup; no scanner rewrite or wiring-only test. |
 
 READY means provenance and acceptance are ready for parent-controlled dispatch, not implemented, tested, approved or deployed. F2/T1 implementation reports likewise are not current gate evidence. The initial HTTP mapping hold is superseded only by the exact A03 contract/dependency register below; normal assignment/review gates, C09 handback and C10/C11 single-owner rules remain binding.
+> Orchestrator reconciliation (2026-11-06, not a verifier result; no status changed): the READY entries above for lens2/EH-1, lens2/EH-3 and lens4/E5 are superseded, and Tmeta31-og needs no dispatch. The verified state and its evidence are in the dated note in `.planning/STATE.md`, after the "Ready for parent-controlled dispatch" entry.
 
 Unchanged boundaries: no live calls/messages/provisioning, no dependency/spend or SEO regeneration by this writer; reserve the room allocation; preserve site-wide 3D, Ethereum/Solana/other-wallet catch-all, Reown build gating, CAPTCHA off and deferred `intake:recentIntake`. External CALL-04, DEV-01..07 and owner/provider decisions remain open. Phase 35 refresh remains held until the final phase-34 evidence/hook gates are green.
 

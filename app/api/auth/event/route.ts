@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { readBoundedText } from "@/lib/auth/core/body";
-import { authErrorCodes } from "@/lib/auth/core/errors";
+import { authErrorCodes } from "@/lib/auth/core/catalog";
 import { AUTH_EVENTS, AUTH_OUTCOMES, authLog, REF_PATTERN, userAgentClass } from "@/lib/auth/core/log";
 import { createLimiter } from "@/lib/auth/core/rate-limit";
 import { AUTH_METHOD_IDS } from "@/lib/auth/core/types";

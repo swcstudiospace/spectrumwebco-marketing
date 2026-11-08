@@ -1,9 +1,9 @@
 ---
 phase: "36"
 slug: "booking-link-privacy-and-sms-double-opt-in"
-status: verified
+status: open
 # threats_open = count of OPEN threats at or above workflow.security_block_on severity (the blocking gate)
-threats_open: 0
+threats_open: 2
 asvs_level: 1
 created: "2026-10-13"
 ---
@@ -11,6 +11,10 @@ created: "2026-10-13"
 # Phase 36 — Security
 
 > Per-phase security contract: threat register, accepted risks, and audit trail.
+
+> Orchestrator note (2026-11-04): owner option A is implemented at eaa11d4. The YES binding (the code in the text, which the YES must echo) and the once-only MessageSid apply on the Twilio path. The freshness window has no Twilio equivalent, because the signature carries no timestamp; the one-time sid and the 24 hour window replace it. This note does not change the register rows or `threats_open`; the verifier records those.
+
+> Orchestrator note (2026-11-04), evidence per mitigation; statuses unchanged. T-36-02-01 (YES attribution): a YES counts only when it echoes the four-digit code stored for the current request (`yesCode` in `lib/sms.ts`; `confirmOptin` in `convex/sms.ts`). Tests: `convex/sms.test.ts` "ignores a YES whose code does not match", "spends a wrong-code YES's MessageSid without blocking the right code later", "clears the code on confirmation, so a replayed YES cannot confirm anything later", and "a STOP clears the stored code, and a YES after it cannot confirm"; `app/api/sms/inbound/route.test.ts` "ignores a bare YES" and "ignores a YES that has no MessageSid". Commits `eaa11d4` and `856a86d`. T-36-02-03 (link shortening): the outbound body is pinned to exactly `To`, `From` and `Body` (`lib/sms.test.ts` "sends only To, From and Body, so no shortening or reference field reaches Twilio"; `lib/sms.ts`). The closure also rests on Twilio's documentation: `ShortenUrls` applies only to Messaging Services with link shortening. Replay has no register row of its own. It is covered by `convex/sms.test.ts` "applies a MessageSid once", where the `inboundSids` memory keeps the last 20 per number, and by the 24 h window. T-36-02-02 is the repeat-booking reply and is not a replay row. The trust-boundary rows at lines 24 and 26 still name the Mobile Message provider (`original_custom_ref`, a timestamp); they describe the removed provider, and the Twilio form is in the CONTEXT amendment. `threats_open` stays 2, and every status belongs to the security re-audit (`/gsd-secure-phase 36`).
 
 ---
 
@@ -39,9 +43,9 @@ created: "2026-10-13"
 | T-36-01-03 | Tampering | sms:recordConsent deletion and STOP stickiness | high | mitigate | No `recordConsent` / `recordSmsInviteConsent` outside `.planning`; the only `stopped: false` write is the fresh insert (`convex/sms.ts:85`); `recordStop` sets `stopped: true` (`:195`); `requestOptin` returns `stopped` before any write (`:68`); `confirmOptin`, `markOptinSent` and `releaseOptin` early-return on `stopped` (`:120`, `:150`, `:169`); `convex/meetings.ts:881-885` only reads `smsConsents`; tests `convex/sms.test.ts:109-120`, `:274-326` (D-05, D-09) | closed |
 | T-36-01-04 | Spoofing | legacy consent rows with kinds but no confirmedAt | medium | mitigate | `smsAllowed` fails closed when `typeof consent.confirmedAt !== "number"` (`convex/lib/sms.ts:71-72`); all four link-text gates call it: sweep `convex/meetings.ts:885`, plan `lib/meetings.ts:281`, invite `lib/meetings.ts:505`, in-call `app/api/tavus/tools/send-resource/route.ts:176`; `confirmedAt` is `v.optional` with no migration (`convex/schema.ts:37`); legacy sweep case pinned at `convex/meetings.test.ts:682-711` (D-04) | closed |
 | T-36-01-05 | Tampering (supply chain) | npm installs | high | mitigate | `git show --name-only` on 893fef9, 3a3ffa4, 2a9288d and 666f7b4 lists no change to `package.json` or `package-lock.json`; every new import resolves to `convex`, `convex-test` or `vitest`, already at `package.json:23,38,44` | closed |
-| T-36-02-01 | Spoofing | inbound YES attribution | high | mitigate | HMAC-SHA256 over the raw bytes with a constant-time compare (`app/api/sms/inbound/route.ts:66-71`); freshness within 300 s (`:55-60`); YES requires `type === "inbound" && isYesMessage && ref === SMS_OPTIN_REF` (`"swc-optin"`, `:81,86`); 24 h `optinSentAt` window (`convex/sms.ts:120`); test `route.test.ts:279-314` (wrong or missing ref causes no Convex call; STOP with the ref records STOP, not confirm) (D-08, D-09) | closed |
+| T-36-02-01 | Spoofing | inbound YES attribution | high | mitigate | Re-checked at 69d2a54 (GAP-4): the inbound route verifies a Twilio signature with a timing-safe compare (`app/api/sms/inbound/route.ts:58`), built by `twilioSignature` as HMAC-SHA1 (`lib/sms.ts:191-193`), not the HMAC-SHA256 with a freshness window described before. No `swc-optin` reference binding exists in code at HEAD, and any signed YES for an open window reaches `sms:confirmOptin` (`route.ts:62-76`). No timestamp check exists (GAP-3). The owner decision on the phone-scoped design is open (GAP-1). | open |
 | T-36-02-02 | Information disclosure | repeat booking reply | high | mitigate | WR-01 (2a9288d): the repeat reply is `{ok, message: pending}` with no `cardUrl`, `status` or `when` (`app/api/meetings/route.ts:172`); mail goes only to the lowercased request email (`route.ts:32`), equal to the matched stored email; test `route.test.ts:145-166` (no `cardUrl`, no 32-hex token, no `/meeting/`, deep-equal to a live honeypot response at `:153-158`) (D-01; residual existence bit in Advisory A-1) | closed |
-| T-36-02-03 | Information disclosure | sendSms link shortening | high | mitigate | `sendSms` sets top-level `shorten_urls: false` (`lib/sms.ts:147`); it is the only call to the provider endpoint (`SMS_ENDPOINT` referenced only at `lib/sms.ts:4,139`); pinned by `lib/sms.test.ts:56,89-99` and `lib/meetings-optin.test.ts:117,251` (D-03) | closed |
+| T-36-02-03 | Information disclosure | sendSms link shortening | high | mitigate | Re-checked at 69d2a54 (GAP-4): `sendSms` (`lib/sms.ts:158-189`) sends only `To`, `From` and `Body` in its form body (`lib/sms.ts:174`). No `shorten_urls` pin and no `custom_ref` exists in `lib`, `app` or `convex` at HEAD, so the pin cited before (`lib/sms.ts:147`) is absent. Whether the Twilio account shortens links is unverified (GAP-2). | open |
 | T-36-02-04 | Repudiation | lost YES or STOP on Convex outage | medium | mitigate | A failed Convex record returns an empty 503 (`app/api/sms/inbound/route.ts:93-99`), so the provider retries; `recordStop` sets `stopped: true` unconditionally (`convex/sms.ts:184-195`) and `confirmOptin` returns early when already confirmed (`:119-122`); tests `route.test.ts:265-277`, `convex/sms.test.ts:328` (D-08) | closed |
 | T-36-02-05 | Information disclosure | log exfiltration of numbers and texts | medium | mitigate | Inbound failure log is `{ hop: "convex" }` only (`route.ts:98`); opt-in and invite logs are `{hop, id}` plus a Convex `reason` on settle failures (`lib/meetings.ts:385-551`); booking-route log `{hop: "sms-optin", id, reason}` (`app/api/meetings/route.ts:159-163`); test `route.test.ts:316-334` asserts no number, `STOP` or `YES` in console error, log or warn (D-16). WR-02 (2a9288d): a provider `blocked` result records STOP on the plan path (`lib/meetings.ts:326-328`) and the in-call path (`send-resource/route.ts:229,247-249`), matching the opt-in (`lib/meetings.ts:467`) and invite (`:537`) paths; tests `lib/meetings-attendee.test.ts:280-290`, `send-resource/route.test.ts:513-519` | closed |
 | T-36-02-06 | Spoofing | alphanumeric-sender confirmation | medium | mitigate | `if (!config \|\| !auMobile(config.sender))` runs before the claim, releases the due time and returns (`lib/meetings.ts:400-407`); the default sender `SpectrumWeb` (`lib/sms.ts:5`) fails `auMobile`; test `lib/meetings-optin.test.ts:167-185` (no fetch, no claim, `releaseOptin` called, a single `{hop, id}` warning); IN-02 (2a9288d): a budget refusal in `sendOptinText` calls `sms:releaseOptin` (`lib/meetings.ts:419-422`) (D-06) | closed |
@@ -87,6 +91,7 @@ Disposition: accepted as AR-36-02 (orchestrator, 2026-10-13); comment wording co
 | Audit Date | Threats Total | Closed | Open | Run By |
 |------------|---------------|--------|------|--------|
 | 2026-10-13 | 17 | 17 | 0 | gsd-security-auditor (ASVS level 1, block_on high; code at HEAD covering 893fef9, 3a3ffa4, 2a9288d and 666f7b4; 16 mitigate verified in code or docs, 1 accept logged above as AR-36-01; review fixes WR-01, WR-02 and IN-02 from 2a9288d confirmed; one non-blocking advisory, A-1) |
+| 2026-11-04 | 17 | 15 | 2 | re-check at 69d2a54 (GAP-4): T-36-02-01 and T-36-02-03 re-opened because their controls are absent at HEAD. Commit e8bb50e (2026-10-15, the Twilio switch) removed the swc-optin ref, the inbound timestamp window, and the shorten_urls and custom_ref sends; the other 15 unchanged from the 2026-10-13 audit |
 
 ---
 
@@ -94,7 +99,7 @@ Disposition: accepted as AR-36-02 (orchestrator, 2026-10-13); comment wording co
 
 - [x] All threats have a disposition (mitigate / accept / transfer)
 - [x] Accepted risks documented in Accepted Risks Log
-- [x] `threats_open: 0` confirmed
-- [x] `status: verified` set in frontmatter
+- [ ] `threats_open: 0` not confirmed at 69d2a54: 2 threats are open (GAP-4)
+- [ ] `status: verified` not set: the register is re-opened (`status: open`, GAP-4)
 
-**Approval:** verified 2026-10-13
+**Approval:** verified 2026-10-13; re-opened 2026-11-04 (GAP-4): two high-severity threats are open at HEAD 69d2a54.

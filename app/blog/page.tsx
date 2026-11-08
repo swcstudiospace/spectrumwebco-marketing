@@ -8,6 +8,7 @@ import { blog } from "@/lib/content";
 import { isDark } from "@/lib/rigs/states";
 import { blogSchema } from "@/lib/schema";
 import { pageMetadata, sectionTrail, trailItems } from "@/lib/seo";
+import { must } from "@/lib/must";
 
 export const metadata = pageMetadata({ ...blog.seo, path: "/blog" });
 
@@ -84,11 +85,11 @@ export default function BlogPage() {
           {blog.follow.body}
         </p>
         <div className="actions" data-reveal>
-          <ButtonLink href={blog.follow.ctas[0].href} variant="light" external>
-            {blog.follow.ctas[0].label}
+          <ButtonLink href={must(blog.follow.ctas[0], "primary follow cta").href} variant="light" external>
+            {must(blog.follow.ctas[0], "primary follow cta").label}
           </ButtonLink>
-          <a href={blog.follow.ctas[1].href} className="btn btn--ghost-light">
-            <span className="btn__label">{blog.follow.ctas[1].label}</span>
+          <a href={must(blog.follow.ctas[1], "secondary follow cta").href} className="btn btn--ghost-light">
+            <span className="btn__label">{must(blog.follow.ctas[1], "secondary follow cta").label}</span>
           </a>
         </div>
       </Chapter>

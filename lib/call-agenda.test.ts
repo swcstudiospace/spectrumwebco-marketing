@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { agendaForRender, buildCallAgenda } from "./call-agenda";
 import { DISCOVERY_CHECKLIST, DISCOVERY_MINUTES } from "./discovery-checklist";
+import { must } from "@/lib/must";
 
 const NOW = 1_700_000_000_000;
 const MIN = 60_000;
@@ -15,13 +16,13 @@ describe("buildCallAgenda", () => {
     // goal answers q1; constraints answers both q2 and q5.
     expect(agenda?.answered).toBe(3);
     expect(agenda?.total).toBe(8);
-    expect(agenda?.next).toBe(DISCOVERY_CHECKLIST[2].question);
+    expect(agenda?.next).toBe(must(DISCOVERY_CHECKLIST[2], "third checklist item").question);
   });
 
   it("treats whitespace-only beats as unanswered", () => {
     const agenda = buildCallAgenda({ draft: { goal: "   " }, now: NOW });
     expect(agenda?.answered).toBe(0);
-    expect(agenda?.next).toBe(DISCOVERY_CHECKLIST[0].question);
+    expect(agenda?.next).toBe(must(DISCOVERY_CHECKLIST[0], "first checklist item").question);
   });
 
   it("stays in discovery with no endsAt and leaves minutesLeft null", () => {
@@ -70,7 +71,7 @@ describe("buildCallAgenda", () => {
     const agenda = buildCallAgenda({ endsAt: NOW + 20 * MIN, now: NOW });
     expect(agenda?.answered).toBe(0);
     expect(agenda?.total).toBe(8);
-    expect(agenda?.next).toBe(DISCOVERY_CHECKLIST[0].question);
+    expect(agenda?.next).toBe(must(DISCOVERY_CHECKLIST[0], "first checklist item").question);
     expect(agenda?.minutesLeft).toBe(20);
   });
 

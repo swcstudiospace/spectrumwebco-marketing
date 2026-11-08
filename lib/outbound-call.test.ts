@@ -14,6 +14,7 @@ import {
   sipUri,
   twimlUrl,
   OutboundCallerStateMachine,
+  workflowStepsOrchestrator,
 } from "./outbound-call";
 
 const CONFIG = { accountSid: "ACtest", authToken: "api-pass", sender: "61412000000" };
@@ -411,5 +412,183 @@ describe("outbound-caller-state-machine (SPE-16280 n2 states, SPE-16281 n4)", ()
       vi.unstubAllEnvs();
       vi.restoreAllMocks();
     }
+  });
+});
+
+describe("outbound caller lifecycle in production paths", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  // Captures the state-machine log records emitted through console.log.
+  function captureStateLogs() {
+    const spy = vi.spyOn(console, "log").mockImplementation(() => {});
+    return () => spy.mock.calls
+      .filter(([tag]) => tag === "[outbound-caller-state-machine]")
+      .map(([, rec]) => JSON.parse(String(rec)) as { action: string; state: string; reason?: string });
+  }
+
+  function recordingSocket() {
+    const sent: string[] = [];
+    const listeners = new Map<string, (event: { data?: unknown }) => void>();
+    const socket = {
+      addEventListener(type: string, listener: (event: { data?: unknown }) => void) {
+        listeners.set(type, listener);
+        if (type === "open") listener({});
+      },
+      send(data: string) {
+        sent.push(data);
+      },
+      close() {
+        listeners.get("close")?.({});
+      },
+    };
+    return { sent, listeners, socket };
+  }
+
+  it("a dial that Twilio accepts walks CONNECTING to COMPLETED with no mismatch", async () => {
+    const logged = captureStateLogs();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ sid: "CA-ok" })));
+    expect(await placeOutboundCall("61412345678", "m-ok", CONFIG, "https://example.com")).toEqual({ ok: true, id: "CA-ok" });
+    expect(logged().filter((r) => r.action === "transition").map((r) => r.state)).toEqual(["CONNECTING", "COMPLETED"]);
+    expect(logged().filter((r) => r.action === "mismatch")).toEqual([]);
+  });
+
+  it("a dial that Twilio refuses ends in ERROR once with no mismatch", async () => {
+    const logged = captureStateLogs();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ message: "no" }, { status: 400 })));
+    expect(await placeOutboundCall("61412345678", "m-no", CONFIG, "https://example.com")).toMatchObject({ ok: false, status: 400 });
+    expect(logged().filter((r) => r.action === "transition").map((r) => r.state)).toEqual(["CONNECTING", "ERROR"]);
+    expect(logged().filter((r) => r.action === "mismatch")).toEqual([]);
+  });
+
+  it("a socket error followed by close completes the session once", async () => {
+    const logged = captureStateLogs();
+    const { sent, listeners, socket } = recordingSocket();
+    const running = runPhoneSession({
+      callId: "call-err",
+      apiKey: "key",
+      session: {},
+      onTool: async () => "{}",
+      connect: () => socket,
+      wrapUpAfterMs: 60_000,
+      closeAfterMs: 60_000,
+    });
+    await vi.waitFor(() => expect(sent.some((line) => line.includes("session.update"))).toBe(true));
+    listeners.get("error")?.({});
+    listeners.get("close")?.({});
+    await running;
+    expect(logged().filter((r) => r.action === "transition").map((r) => r.state)).toEqual(["CONNECTING", "TTS_GENERATION", "ERROR", "COMPLETED"]);
+    expect(logged().filter((r) => r.action === "mismatch")).toEqual([]);
+  });
+
+  it("a close fired by the hang-up does not schedule a second completion", async () => {
+    vi.useFakeTimers();
+    try {
+      const logged = captureStateLogs();
+      const { socket } = recordingSocket();
+      const running = runPhoneSession({
+        callId: "call-close",
+        apiKey: "key",
+        session: {},
+        onTool: async () => "{}",
+        connect: () => socket,
+        wrapUpAfterMs: 60_000,
+        closeAfterMs: 5,
+        closeGraceMs: 5,
+      });
+      await vi.advanceTimersByTimeAsync(5);
+      await running;
+      await vi.advanceTimersByTimeAsync(30);
+      expect(logged().filter((r) => r.action === "transition").map((r) => r.state)).toEqual(["CONNECTING", "TTS_GENERATION", "COMPLETED"]);
+      expect(logged().filter((r) => r.action === "mismatch")).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a rejected TTS model at CONNECTING stays in ERROR instead of being overwritten", () => {
+    const logged = captureStateLogs();
+    const sm = new OutboundCallerStateMachine({ useHeavyProvider: false });
+    sm.transition("CONNECTING");
+    sm.transition("TTS_GENERATION", { model: "bad-model" });
+    expect(sm.current).toBe("ERROR");
+    expect(logged().filter((r) => r.action === "transition").map((r) => r.state)).toEqual(["CONNECTING", "ERROR"]);
+  });
+
+  it("fail() moves to ERROR once and never leaves COMPLETED", () => {
+    const logged = captureStateLogs();
+    const failing = new OutboundCallerStateMachine();
+    failing.transition("CONNECTING");
+    failing.fail({ hop: "a" });
+    failing.fail({ hop: "b" });
+    expect(failing.current).toBe("ERROR");
+    const done = new OutboundCallerStateMachine();
+    done.transition("CONNECTING");
+    done.transition("COMPLETED");
+    done.fail({ hop: "late" });
+    expect(done.current).toBe("COMPLETED");
+    expect(logged().filter((r) => r.action === "mismatch")).toEqual([]);
+  });
+
+  it("the orchestrator runs its five steps without a mismatch", async () => {
+    const logged = captureStateLogs();
+    const onCleanup = vi.fn(async () => {});
+    const result = await workflowStepsOrchestrator({
+      runtimeConfig: { useHeavyProvider: true },
+      providerEnv: {},
+      meetingId: "m-orch",
+      onExecute: async () => "executed",
+      onCleanup,
+    });
+    expect(result).toBe("executed");
+    expect(onCleanup).toHaveBeenCalledWith("ended", expect.any(Array));
+    expect(logged().filter((r) => r.action === "transition").map((r) => r.state)).toEqual(["CONNECTING", "TTS_GENERATION", "IN_PROGRESS", "COMPLETED"]);
+    expect(logged().filter((r) => r.action === "mismatch")).toEqual([]);
+  });
+
+  it("an execute failure that already set ERROR records no mismatch when the orchestrator catches it", async () => {
+    const logged = captureStateLogs();
+    const onCleanup = vi.fn(async () => {});
+    await expect(workflowStepsOrchestrator({
+      runtimeConfig: { useHeavyProvider: true },
+      providerEnv: {},
+      onExecute: async (sm) => {
+        sm.transition("ERROR", { hop: "run" });
+        throw new Error("socket went away");
+      },
+      onCleanup,
+    })).rejects.toThrow("socket went away");
+    expect(onCleanup).toHaveBeenCalledWith("failed", expect.any(Array));
+    expect(logged().filter((r) => r.action === "transition").map((r) => r.state)).toEqual(["CONNECTING", "TTS_GENERATION", "IN_PROGRESS", "ERROR"]);
+    expect(logged().filter((r) => r.action === "mismatch")).toEqual([]);
+  });
+
+  it("a cleanup failure after COMPLETED is not recorded as a transition out of COMPLETED", async () => {
+    const logged = captureStateLogs();
+    await expect(workflowStepsOrchestrator({
+      runtimeConfig: { useHeavyProvider: true },
+      providerEnv: {},
+      onExecute: async () => "ok",
+      onCleanup: async (status) => {
+        if (status === "ended") throw new Error("cleanup broke");
+      },
+    })).rejects.toThrow("cleanup broke");
+    expect(logged().filter((r) => r.action === "transition").map((r) => r.state)).toEqual(["CONNECTING", "TTS_GENERATION", "IN_PROGRESS", "COMPLETED"]);
+    expect(logged().filter((r) => r.action === "mismatch")).toEqual([]);
+  });
+
+  it("a rejected TTS model lets the call run in ERROR and then complete, with only the model mismatch logged", async () => {
+    const logged = captureStateLogs();
+    const onExecute = vi.fn(async () => "ran");
+    await expect(workflowStepsOrchestrator({
+      runtimeConfig: { useHeavyProvider: false },
+      providerEnv: { XAI_INFERENCE_MODEL: "bad-model" },
+      onExecute,
+    })).resolves.toBe("ran");
+    expect(onExecute).toHaveBeenCalledOnce();
+    expect(logged().filter((r) => r.action === "transition").map((r) => r.state)).toEqual(["CONNECTING", "ERROR", "COMPLETED"]);
+    expect(logged().filter((r) => r.action === "mismatch").map((r) => r.reason)).toEqual(["tts_not_inference_model"]);
   });
 });

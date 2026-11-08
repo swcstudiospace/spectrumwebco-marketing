@@ -20,9 +20,8 @@ export type Visit = {
   timezone: string;
   callbackUrl: string;
   maxSeconds: number;
-  // The meeting this visit belongs to. startRoom tags the Tavus conversation
-  // name with a per-meeting marker for uncertain-create reconciliation;
-  // omit it and the name keeps its legacy shape (no marker).
+  // The meeting this visit belongs to. startRoom and startConsentedVoice tag the Tavus conversation name with a
+  // per-meeting marker for uncertain-create reconciliation; omit it and the name keeps its legacy shape (no marker).
   meetingId?: string;
   // The meeting was email-verified when this conversation was created;
   // absent means unverified, so no memory tags.
@@ -58,7 +57,7 @@ const visitorText = (text: string | undefined, max: number) =>
 
 export const firstName = (name: string) =>
   visitorText(name, 120)
-    .split(" ")[0]
+    .replace(/ .*/, "")
     .replace(/[0-9"()[\]{}.,;:!?@#$%^&*=+_|\\/~`]/g, "")
     .slice(0, 40) || "there";
 
@@ -178,59 +177,86 @@ export async function startRoom(visit: Visit) {
   return { id: data.conversation_id, url: data.conversation_url };
 }
 
-// Reconciliation for an uncertain create: list the active conversations and
-// adopt the first whose name carries our per-meeting marker. Field paths
-// follow the Tavus List Conversations reference
-// (`data[].conversation_id`, `conversation_name`, `conversation_url`,
-// `status=active`, `limit`). Throws on transport or shape failures — the
-// caller treats that as still-uncertain and creates nothing.
+// Reconciliation for an uncertain create: page through the active conversations and adopt the first whose name
+// carries our per-meeting marker. Tavus List Conversations takes `limit` per page with `page` counted from 1, and the
+// response carries `data` and `total_count`. The walk stops at the marker, at a short page, or once every row the
+// count reports has been read. A list still unread after ROOM_LOOKUP_MAX_PAGES throws, and the caller treats that
+// as still-uncertain and creates nothing. Throws on transport or shape failures for the same reason.
+const ROOM_LOOKUP_PAGE = 50;
+const ROOM_LOOKUP_MAX_PAGES = 20;
+
 export async function findRoom(marker: string): Promise<{ id: string; url: string } | null> {
-  let res: Response;
-  try {
-    res = await fetch("https://tavusapi.com/v2/conversations?status=active&limit=50", {
-      headers: { "x-api-key": process.env.TAVUS_API_KEY ?? "" },
-      signal: AbortSignal.timeout(TAVUS_REQUEST_MS),
-    });
-  } catch (err) {
-    if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) throw new Error("tavus_lookup_timeout");
-    throw err;
+  // The whole walk shares one TAVUS_REQUEST_MS budget, so a reconcile plus its create stays inside the lease that guards them.
+  const deadline = Date.now() + TAVUS_REQUEST_MS;
+  let seen = 0;
+  for (let page = 1; page <= ROOM_LOOKUP_MAX_PAGES; page++) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw new Error("tavus_lookup_timeout");
+    let res: Response;
+    try {
+      res = await fetch(`https://tavusapi.com/v2/conversations?status=active&limit=${ROOM_LOOKUP_PAGE}&page=${page}`, {
+        headers: { "x-api-key": process.env.TAVUS_API_KEY ?? "" },
+        signal: AbortSignal.timeout(remaining),
+      });
+    } catch (err) {
+      if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) throw new Error("tavus_lookup_timeout");
+      throw err;
+    }
+    if (!res.ok) throw new Error(`tavus_lookup_${res.status}`);
+    const data = (await res.json()) as {
+      data?: { conversation_id: string; conversation_name?: string; conversation_url?: string }[];
+      total_count?: number;
+    };
+    const rows = data.data ?? [];
+    const match = rows.find((c) => (c.conversation_name ?? "").includes(marker));
+    if (match) {
+      if (!match.conversation_url) throw new Error("tavus_lookup_no_url");
+      return { id: match.conversation_id, url: match.conversation_url };
+    }
+    seen += rows.length;
+    if (rows.length < ROOM_LOOKUP_PAGE || (typeof data.total_count === "number" && seen >= data.total_count)) return null;
   }
-  if (!res.ok) throw new Error(`tavus_lookup_${res.status}`);
-  const data = (await res.json()) as {
-    data?: { conversation_id: string; conversation_name?: string; conversation_url?: string }[];
-  };
-  const match = (data.data ?? []).find((c) => (c.conversation_name ?? "").includes(marker));
-  if (!match) return null;
-  if (!match.conversation_url) throw new Error("tavus_lookup_no_url");
-  return { id: match.conversation_id, url: match.conversation_url };
+  throw new Error("tavus_lookup_truncated");
 }
 
 function voiceGreeting(visit: Brief) {
   return `Hi ${firstName(visit.name)}, this is ${AGENT}. This is a voice-only follow-up you asked for, and I cannot see you.`;
 }
 
+// The audio-only follow-up. It carries the same per-meeting marker as the browser room, so an uncertain create can be
+// reconciled by findRoom, and it is bounded by TAVUS_REQUEST_MS. An aborted create is ambiguous, so it surfaces as
+// tavus_timeout for the caller to reconcile rather than as a plain failure.
 export async function startConsentedVoice(visit: Visit) {
   const palId = process.env.TAVUS_OUTBOUND_PAL_ID;
   if (!palId) throw new Error("outbound_pal_missing");
-  const res = await fetch("https://tavusapi.com/v2/conversations", {
-    method: "POST",
-    headers: { "x-api-key": process.env.TAVUS_API_KEY ?? "", "Content-Type": "application/json" },
-    body: JSON.stringify({
-      pal_id: palId,
-      audio_only: true,
-      ...(memoryOff() || visit.verified !== true ? {} : { participant_tags: [await participantTag(visit.email)] }),
-      conversation_name: `Voice follow-up — ${visitorText(visit.name, 120)}`.slice(0, 120),
-      conversational_context: callContext({ ...visit, channel: "voice" }),
-      custom_greeting: voiceGreeting(visit),
-      callback_url: visit.callbackUrl,
-      properties: {
-        max_call_duration: visit.maxSeconds,
-        participant_left_timeout: 60,
-        participant_absent_timeout: 600,
-        enable_recording: false,
-      },
-    }),
-  });
+  const prefix = "Voice follow-up — ";
+  const marker = visit.meetingId ? roomMarker(visit.meetingId) : "";
+  let res: Response;
+  try {
+    res = await fetch("https://tavusapi.com/v2/conversations", {
+      method: "POST",
+      headers: { "x-api-key": process.env.TAVUS_API_KEY ?? "", "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(TAVUS_REQUEST_MS),
+      body: JSON.stringify({
+        pal_id: palId,
+        audio_only: true,
+        ...(memoryOff() || visit.verified !== true ? {} : { participant_tags: [await participantTag(visit.email)] }),
+        conversation_name: `${prefix}${visitorText(visit.name, 120 - prefix.length - marker.length)}${marker}`,
+        conversational_context: callContext({ ...visit, channel: "voice" }),
+        custom_greeting: voiceGreeting(visit),
+        callback_url: visit.callbackUrl,
+        properties: {
+          max_call_duration: visit.maxSeconds,
+          participant_left_timeout: 60,
+          participant_absent_timeout: 600,
+          enable_recording: false,
+        },
+      }),
+    });
+  } catch (err) {
+    if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) throw new Error("tavus_timeout");
+    throw err;
+  }
   if (!res.ok) {
     let detail = "";
     try {

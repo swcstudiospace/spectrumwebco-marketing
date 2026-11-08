@@ -2,10 +2,11 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { Font } from "@react-pdf/renderer";
 import { brand, fonts } from "../emails/theme";
+import { must } from "./must";
 
 // Family names come from the CSS stacks in emails/theme.ts so the PDF and the
 // email/site typography share one definition: the first family in each stack.
-const familyOf = (stack: string) => stack.split(",")[0].trim().replace(/^'(.*)'$/, "$1");
+const familyOf = (stack: string) => must(stack.split(",")[0], "font stack").trim().replace(/^'(.*)'$/, "$1");
 
 export const BRAND = brand.name;
 export const BRAND_DOMAIN = brand.domain;

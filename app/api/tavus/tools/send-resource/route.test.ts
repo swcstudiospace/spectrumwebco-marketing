@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SAY } from "@/convex/lib/draft";
+import { must } from "@/lib/must";
 import { siteKey } from "@/lib/tavus";
 
 vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
@@ -115,12 +116,12 @@ describe("POST /api/tavus/tools/send-resource", () => {
     ).json();
     expect(body).toEqual({ ok: true, say: SAY.resourceSent });
     expect(mail).toHaveBeenCalledTimes(1);
-    expect(mail.mock.calls[0][0]).toMatchObject({
+    expect(must(mail.mock.calls[0], "mail call")[0]).toMatchObject({
       name: "Ada Lovelace",
       email: "ada@example.com",
       planId: "video-intake",
     });
-    const { deckUrl, cardUrl } = mail.mock.calls[0][0];
+    const { deckUrl, cardUrl } = must(mail.mock.calls[0], "mail call")[0];
     expect(deckUrl.endsWith("/ming/presentations/video-intake.pdf")).toBe(true);
     expect(cardUrl).toContain("/meeting/");
     expect(JSON.stringify(body)).not.toContain("@");
@@ -176,7 +177,7 @@ describe("POST /api/tavus/tools/send-resource", () => {
     ).json();
     expect(first).toEqual({ ok: true, say: SAY.overviewSent });
     expect(mailOverview).toHaveBeenCalledTimes(1);
-    expect(mailOverview.mock.calls[0][0].deckUrl.endsWith("/ming/presentations/how-we-build.pdf")).toBe(true);
+    expect(must(mailOverview.mock.calls[0], "overview call")[0].deckUrl.endsWith("/ming/presentations/how-we-build.pdf")).toBe(true);
     expect(JSON.stringify(first)).not.toContain("@");
 
     callTool.mockImplementation(async (_kind, name) => {
@@ -200,9 +201,9 @@ describe("POST /api/tavus/tools/send-resource", () => {
     ).json();
     expect(sent).toEqual({ ok: true, say: SAY.cardSent });
     expect(mailCard).toHaveBeenCalledTimes(1);
-    expect(mailCard.mock.calls[0][0].cardUrl).toContain("/meeting/");
-    expect(String(mailCard.mock.calls[0][0].cardUrl)).not.toContain("#");
-    expect(JSON.stringify(mailCard.mock.calls[0][0])).not.toContain(KEY);
+    expect(must(mailCard.mock.calls[0], "card call")[0].cardUrl).toContain("/meeting/");
+    expect(String(must(mailCard.mock.calls[0], "card call")[0].cardUrl)).not.toContain("#");
+    expect(JSON.stringify(must(mailCard.mock.calls[0], "card call")[0])).not.toContain(KEY);
     expect(JSON.stringify(sent)).not.toContain("@");
 
     callTool.mockReset();
@@ -397,7 +398,7 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
     ).json();
     expect(first).toEqual({ ok: true, say: SAY.smsSent });
     expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(fetcher.mock.calls[0][1].headers["idempotency-key"]).toBe("swc-sms-sms-plan-conv1");
+    expect(must(fetcher.mock.calls[0], "sms fetch call")[1].headers["idempotency-key"]).toBe("swc-sms-sms-plan-conv1");
     expect(JSON.stringify(first)).not.toContain("61412345678");
     const markedSms = callTool.mock.calls.some(([, name, args]) => {
       if (name !== "draft:markResourceSent" || !args || typeof args !== "object" || !("plan" in args)) return false;
@@ -430,7 +431,7 @@ describe("POST /api/tavus/tools/send-resource sms kinds", () => {
     ).json();
     expect(first).toEqual({ ok: true, say: SAY.smsSent });
     expect(fetcher).toHaveBeenCalledTimes(1);
-    const sent = new URLSearchParams(String(fetcher.mock.calls[0][1].body));
+    const sent = new URLSearchParams(String(must(fetcher.mock.calls[0], "sms fetch call")[1].body));
     expect(sent.get("To")).toBe("+61412345678");
     expect(sent.get("Body")).toContain(`/meeting/${TOKEN}/plan.pdf`);
     expect(sent.get("Body")).not.toContain(KEY);

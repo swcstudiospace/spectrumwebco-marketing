@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { UNIT_COUNT } from "@/lib/engine/parts";
+import { must } from "@/lib/must";
 import { BODY_MOVE, ORBIT_MOVE, type Rig } from "@/lib/rigs/kit";
 import { rigMeta } from "@/lib/rigs/meta";
 import { loadRig } from "@/lib/rigs/registry";
@@ -90,8 +91,8 @@ describe("Edition Stack fan", () => {
     const order = ["hero", "photo", "story", ...SECTIONS];
     const fanned = (state: RigState) => SHEETS.filter((sheet) => sheetPose(state, sheet).rotateY > 0).length;
     for (let k = 1; k < order.length; k++) {
-      const prev = stateFor("paper", order[k - 1]);
-      const next = stateFor("paper", order[k]);
+      const prev = stateFor("paper", must(order[k - 1], "scene"));
+      const next = stateFor("paper", must(order[k], "scene"));
       expect(fanned(next), `${order[k - 1]} → ${order[k]}`).toBeGreaterThanOrEqual(fanned(prev));
       for (const sheet of SHEETS) {
         expect(sheetPose(next, sheet).rotateY, `${sheet} ${order[k - 1]} → ${order[k]}`).toBeGreaterThanOrEqual(sheetPose(prev, sheet).rotateY);
@@ -122,7 +123,7 @@ describe("news motion family", () => {
     it("keeps every formation off the +x side the old stages leaned to", () => {
       const rig = built(name);
       for (const [formation, state] of used) {
-        const f = rig.formations[formation];
+        const f = must(rig.formations[formation], `${formation} formation`);
         for (const step of stepsFor(rig.moving[formation] ?? BODY_MOVE)) {
           let sum = 0;
           for (let n = 0; n < UNIT_COUNT; n++) sum += f(n, step, state).x;
@@ -136,11 +137,12 @@ describe("news motion family", () => {
       const hero = stateFor(name, "hero");
       const f = rig.formations[hero.formation ?? ""];
       expect(f).toBeDefined();
+      const orbit = must(f, "hero formation");
       for (const step of stepsFor(ORBIT_MOVE)) {
         let x = 0;
         let z = 0;
         for (let n = 0; n < UNIT_COUNT; n++) {
-          const u = f(n, step, hero);
+          const u = orbit(n, step, hero);
           x += u.x;
           z += u.z;
         }
@@ -152,12 +154,12 @@ describe("news motion family", () => {
     it("moves every unit without a wrap jump between keyframes", () => {
       const rig = built(name);
       for (const [formation, state] of used) {
-        const f = rig.formations[formation];
+        const f = must(rig.formations[formation], `${formation} formation`);
         const steps = stepsFor(rig.moving[formation] ?? BODY_MOVE);
         for (let n = 0; n < UNIT_COUNT; n++) {
           for (let k = 1; k < steps.length; k++) {
-            const a = f(n, steps[k - 1], state);
-            const b = f(n, steps[k], state);
+            const a = f(n, must(steps[k - 1], "step"), state);
+            const b = f(n, must(steps[k], "step"), state);
             const jump = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
             expect(jump, `${formation} unit ${n} keyframe ${k}`).toBeLessThanOrEqual(1);
           }

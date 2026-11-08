@@ -6,6 +6,7 @@ import type { NewsImage, NewsItem } from "@/lib/news";
 import type { ProductCaseStudy } from "@/lib/product-case-studies";
 import { articleTrail, CASE_STUDY_SECTION, caseStudyStamp, HOME, postSection, sectionTrail, type Crumb } from "@/lib/seo";
 import { xImage } from "@/lib/x-post";
+import { must } from "@/lib/must";
 
 const abs = (path: string) => new URL(path, site.url).toString();
 
@@ -99,7 +100,7 @@ export function siteSchema() {
 function crumbs(items: Crumb[]) {
   return {
     "@type": "BreadcrumbList",
-    "@id": `${abs(items[items.length - 1].path)}#breadcrumb`,
+    "@id": `${abs(must(items[items.length - 1], "breadcrumb item").path)}#breadcrumb`,
     itemListElement: [HOME, ...items].map((c, n) => ({
       "@type": "ListItem",
       position: n + 1,
@@ -357,7 +358,7 @@ function articleNode(a: ArticleInput) {
     url,
     mainEntityOfPage: { "@type": "WebPage", "@id": url, breadcrumb: { "@id": `${url}#breadcrumb` } },
     image: a.images,
-    thumbnailUrl: a.thumbnail ?? a.images[0].url,
+    thumbnailUrl: a.thumbnail ?? must(a.images[0], "article image").url,
     ...(a.published ? { datePublished: a.published } : {}),
     dateModified: a.modified,
     inLanguage: LANGUAGE,

@@ -2,6 +2,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 import { CASESTUDY_BAYS, CASESTUDY_MAX_BEATS, CASESTUDY_MODULES, CASESTUDY_SCENES, bayLabels, beatScene, litModules } from "@/lib/case-study-stage";
 import { CASE_STUDY_VARIANTS } from "@/lib/case-study-engine";
 import { UNIT_COUNT } from "@/lib/engine/parts";
+import { must } from "@/lib/must";
 import { buildCasestudyRig } from "@/lib/rigs/casestudy";
 import { FIELD_RADIUS } from "@/lib/rigs/choreography";
 import type { Rig } from "@/lib/rigs/kit";
@@ -20,7 +21,7 @@ const EMITTED = [CASESTUDY_SCENES.hero, ...BEATS, ...FIXED];
 
 const variants = Object.values(CASE_STUDY_VARIANTS);
 const rigs = [buildCasestudyRig(), ...variants.map((v) => buildCasestudyRig(v))];
-const rig: Rig = rigs[0];
+const rig: Rig = must(rigs[0], "casestudy rig");
 
 afterAll(() => {
   for (const r of rigs) r.dispose();
@@ -31,7 +32,7 @@ const state = (scene: string) => stateFor("casestudy", scene);
 const beatState = (n: number) => state(beatScene(n));
 const modulesLit = (s: RigState) => Array.from({ length: CASESTUDY_MODULES }, (_, j) => s.parts?.[`module${j}`]?.y).filter((y) => y === CASESTUDY.headHigh).length;
 const unitsAt = (r: Rig, s: RigState, step: number): Unit[] => {
-  const f = r.formations[s.formation ?? ""];
+  const f = must(r.formations[s.formation ?? ""], "formation");
   return Array.from({ length: UNIT_COUNT }, (_, n) => f(n, step, s));
 };
 
@@ -73,7 +74,7 @@ describe("scene contract", () => {
     for (const scene of BEATS) {
       const labels = state(scene).labels ?? [];
       expect(labels, scene).toHaveLength(1);
-      const bay = Number(labels[0].replace("bay", ""));
+      const bay = Number(must(labels[0], "bay label").replace("bay", ""));
       // Angular distance from the camera's azimuth to each bay, which stand at 90 degree intervals.
       const gap = (i: number) => Math.abs((((state(scene).cam.rot - i * 90) % 360) + 540) % 360 - 180);
       expect(gap(bay), scene).toBe(Math.min(...Array.from({ length: CASESTUDY_BAYS }, (_, i) => gap(i))));
@@ -139,12 +140,15 @@ describe("beat progression", () => {
   it("changes the cubes' formation on every beat", () => {
     const scenes = [CASESTUDY_SCENES.hero, ...BEATS];
     for (let i = 1; i < scenes.length; i++) {
-      const a = state(scenes[i - 1]);
-      const b = state(scenes[i]);
+      const a = state(must(scenes[i - 1], "scene"));
+      const b = state(must(scenes[i], "scene"));
       expect(b.formation, scenes[i]).not.toBe(a.formation);
       const from = unitsAt(rig, a, 0);
       const to = unitsAt(rig, b, 0);
-      const moved = from.reduce((sum, u, n) => sum + Math.hypot(to[n].x - u.x, to[n].y - u.y, to[n].z - u.z), 0) / UNIT_COUNT;
+      const moved = from.reduce((sum, u, n) => {
+        const v = must(to[n], "cube");
+        return sum + Math.hypot(v.x - u.x, v.y - u.y, v.z - u.z);
+      }, 0) / UNIT_COUNT;
       expect(moved, `${scenes[i - 1]} → ${scenes[i]} mean cube travel`).toBeGreaterThan(0.5);
     }
   });

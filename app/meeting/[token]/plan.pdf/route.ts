@@ -15,14 +15,24 @@ function notFound() {
   return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }
 
+// Not-found is for a card that does not exist. An outage or a render fault is a different answer, never cached.
+function failure(status: 500 | 503, message: string) {
+  return new Response(message, {
+    status,
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" },
+  });
+}
+
 export async function GET(_request: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   if (!/^[a-f0-9]{32}$/.test(token)) return notFound();
   let card: PlanCard;
   try {
     card = await convexCall<PlanCard>("query", "meetings:buildPlanForToken", { token });
-  } catch {
-    return notFound();
+  } catch (error) {
+    // Convex is down, unconfigured or past its deadline: the draft may exist, so this is unavailable, not not-found.
+    console.error("plan pdf lookup failed", { hop: "convex", reason: error instanceof Error ? error.name : "unknown" });
+    return failure(503, "Plan unavailable");
   }
   if (!card || !card.planId || !isPlanId(card.planId)) return notFound();
   // Narrowed once for the closures below: card is a let-bound query result,
@@ -35,29 +45,36 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
   // The same document the attendee email carries: the Phase 22 scene when it
   // builds, otherwise the text layout. Blocked content never leaks bytes.
   const scene = buildPlanScene(planId, card.draft ?? undefined);
-  const pdf = scene
-    ? await renderSceneBuildPlanPdf({
-        name: card.name,
-        scene,
-        draft: card.draft,
-        cardUrl,
-        checklist: checklistProgress(card.draft),
-      })
-    : await (async () => {
-        const plan = lookupPlan(planId);
-        if (!plan) return { ok: false as const, reason: "blocked" as const };
-        return renderBuildPlanPdf({
+  let pdf;
+  try {
+    pdf = scene
+      ? await renderSceneBuildPlanPdf({
           name: card.name,
-          planTitle: plan.title,
-          spoken: plan.spoken,
-          firstSlice: plan.firstSlice,
-          openQuestions: [...plan.openQuestions],
-          boundaries: plan.boundaries,
-          shapes: plan.shapes.map((shape) => ({ label: shape.label, spoken: shape.spoken })),
+          scene,
           draft: card.draft,
           cardUrl,
-        });
-      })();
+          checklist: checklistProgress(card.draft),
+        })
+      : await (async () => {
+          const plan = lookupPlan(planId);
+          if (!plan) return { ok: false as const, reason: "blocked" as const };
+          return renderBuildPlanPdf({
+            name: card.name,
+            planTitle: plan.title,
+            spoken: plan.spoken,
+            firstSlice: plan.firstSlice,
+            openQuestions: [...plan.openQuestions],
+            boundaries: plan.boundaries,
+            shapes: plan.shapes.map((shape) => ({ label: shape.label, spoken: shape.spoken })),
+            draft: card.draft,
+            cardUrl,
+          });
+        })();
+  } catch (error) {
+    console.error("plan pdf render failed", { hop: "render", reason: error instanceof Error ? error.name : "unknown" });
+    return failure(500, "PDF unavailable");
+  }
+  // Blocked content is refused on purpose: no bytes leave the server, and that is not a server fault.
   if (!pdf.ok) return notFound();
   return new Response(new Uint8Array(pdf.bytes), {
     headers: {

@@ -106,7 +106,7 @@ export const convexReady = () => Boolean(convexClient() && process.env.SITE_SERV
 // Fire-and-forget: records intake without ever throwing or failing the caller.
 export function recordIntake(kind: IntakeKind, payload: unknown): void {
   try {
-    if (!convexClient()) return;
+    if (!convexReady()) return;
     void runMutation("intake:recordIntake", { secret: process.env.SITE_SERVER_SECRET ?? "", kind, payload });
   } catch {
     // Never fail a user request because Convex is down/unconfigured.

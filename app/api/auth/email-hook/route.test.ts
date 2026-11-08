@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthEmail } from "@/lib/auth-email";
 import { site } from "@/lib/content";
-import { supabaseUrl } from "@/lib/supabase/config";
+import { must } from "@/lib/must";
 import { POST } from "./route";
 
 const mocks = vi.hoisted(() => ({
@@ -174,7 +174,7 @@ describe("POST /api/auth/email-hook canonical links", () => {
         const res = await POST(hookRequest(payload({ email_action_type: type, redirect_to: "" }), hostileRequest));
         expect(res.status).toBe(200);
         expect(mocks.mailAuth).toHaveBeenCalledTimes(1);
-        const link = linkOf(mocks.mailAuth.mock.calls[0][0]);
+        const link = linkOf(must(mocks.mailAuth.mock.calls[0], "mailAuth call")[0]);
         expect(link.origin).toBe(new URL(site.url).origin);
         expect(link.pathname).toBe("/auth/confirm");
         expect(Object.fromEntries(link.searchParams)).toEqual({
@@ -200,7 +200,7 @@ describe("POST /api/auth/email-hook canonical links", () => {
     );
     expect(res.status).toBe(200);
     expect(mocks.mailAuth).toHaveBeenCalledTimes(1);
-    const link = linkOf(mocks.mailAuth.mock.calls[0][0]);
+    const link = linkOf(must(mocks.mailAuth.mock.calls[0], "mailAuth call")[0]);
     expect(`${link.origin}${link.pathname}`).toBe("https://public.example/auth/confirm");
     expect(Object.fromEntries(link.searchParams)).toEqual({
       token_hash: "pkce_hash_for_new",
@@ -214,23 +214,22 @@ describe("POST /api/auth/email-hook canonical links", () => {
     "https://os.swcstudio.space/auth/callback?next=%2Fworkspace",
     "http://localhost:3000/auth/callback?next=%2Faccount",
     "https://request-attacker.example/auth/callback?next=%2Faccount",
-  ])("preserves the signed cross-app redirect through Supabase: %s", async (redirect_to) => {
+  ])("never carries a cross-app redirect into the link and falls back to /account: %s", async (redirect_to) => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", undefined);
-    const event = payload({ email_action_type: "magiclink", redirect_to });
-    const res = await POST(hookRequest(event, hostileRequest));
+    const res = await POST(hookRequest(payload({ email_action_type: "magiclink", redirect_to }), hostileRequest));
     expect(res.status).toBe(200);
     expect(mocks.mailAuth).toHaveBeenCalledTimes(1);
-    const link = linkOf(mocks.mailAuth.mock.calls[0][0]);
-    expect(link.origin).toBe(new URL(supabaseUrl || event.email_data.site_url).origin);
-    expect(link.pathname).toBe("/auth/v1/verify");
+    const link = linkOf(must(mocks.mailAuth.mock.calls[0], "mailAuth call")[0]);
+    expect(link.origin).toBe(new URL(site.url).origin);
+    expect(link.pathname).toBe("/auth/confirm");
     expect(Object.fromEntries(link.searchParams)).toEqual({
-      token: "pkce_hash_for_new",
+      token_hash: "pkce_hash_for_new",
       type: "magiclink",
-      redirect_to,
+      next: "/account",
     });
   });
 
-  it("keeps both secure email-change recipients and signed cross-app token routing", async () => {
+  it("keeps both email-change recipients on the app's own confirm route", async () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
     const redirect_to = "https://os.swcstudio.space/auth/callback";
     const event = payload(
@@ -245,12 +244,12 @@ describe("POST /api/auth/email-hook canonical links", () => {
     ]);
     const links = mocks.mailAuth.mock.calls.map(([mail]) => linkOf(mail));
     expect(links.map((link) => Object.fromEntries(link.searchParams))).toEqual([
-      { token: "pkce_hash_for_current", type: "email_change", redirect_to },
-      { token: "pkce_hash_for_new", type: "email_change", redirect_to },
+      { token_hash: "pkce_hash_for_current", type: "email_change", next: "/account" },
+      { token_hash: "pkce_hash_for_new", type: "email_change", next: "/account" },
     ]);
     for (const link of links) {
-      expect(link.origin).toBe(new URL(supabaseUrl || event.email_data.site_url).origin);
-      expect(link.pathname).toBe("/auth/v1/verify");
+      expect(link.origin).toBe(new URL(site.url).origin);
+      expect(link.pathname).toBe("/auth/confirm");
     }
   });
 });
@@ -281,7 +280,7 @@ describe("POST /api/auth/email-hook raw signed protocol", () => {
     } as RequestInit));
     expect(res.status).toBe(200);
     expect(mocks.mailAuth).toHaveBeenCalledTimes(1);
-    expect(linkOf(mocks.mailAuth.mock.calls[0][0]).searchParams.get("token_hash")).toBe("pkce_hash_for_new");
+    expect(linkOf(must(mocks.mailAuth.mock.calls[0], "mailAuth call")[0]).searchParams.get("token_hash")).toBe("pkce_hash_for_new");
     expect(stream.locked).toBe(false);
   });
 

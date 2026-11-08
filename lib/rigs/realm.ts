@@ -4,6 +4,7 @@ import { ink } from "@/lib/engine/palette";
 import { createKit, deg, noise, path, rad, tilt, unit, yaw, type Rig, type Vec } from "@/lib/rigs/kit";
 import { REALM } from "@/lib/rigs/states/realm";
 import type { RigState, Unit } from "@/lib/rigs/types";
+import { must } from "@/lib/must";
 
 const R = REALM;
 const D = R.deck;
@@ -48,7 +49,7 @@ const HUB = at(0, 0.55, LANE + 0.1);
 
 function keyAt(i: number): Vec {
   const c = R.console;
-  const local = tilt([KEY_X[i % 3], 0.1, KEY_Z[Math.floor(i / 3)]], c.slope);
+  const local = tilt([must(KEY_X[i % 3], `key x ${i}`), 0.1, must(KEY_Z[Math.floor(i / 3)], `key z ${i}`)], c.slope);
   const p = yaw([local[0], local[1] + c.deckY, local[2] + 0.05], c.a);
   const base = at(c.a, c.r, D);
   return [base[0] + p[0], base[1] + p[1], base[2] + p[2]];
@@ -61,7 +62,7 @@ function cellBase(i: number, s: RigState) {
 
 function inCell(i: number, local: Vec, s: RigState): Vec {
   const b = cellBase(i, s);
-  return yaw([local[0], b.y + local[1], b.z + local[2]], R.cellA[i]);
+  return yaw([local[0], b.y + local[1], b.z + local[2]], must(R.cellA[i], `cell ${i} angle`));
 }
 
 // Five cubes share a cell in two columns so a full cell never pokes through its glass.
@@ -165,7 +166,7 @@ export function buildRealmRig(): Rig {
 
   for (let i = 0; i < CELLS; i++) {
     const pivot = new Group();
-    pivot.rotation.y = rad(R.cellA[i]);
+    pivot.rotation.y = rad(must(R.cellA[i], `cell ${i} angle`));
     k.root.add(pivot);
     const cell = k.part(`cell${i}`, { y: D, z: R.cellR }, pivot);
     cell.add(k.box(0.7, 0.08, 0.7, m.deep, [0, 0.04, 0]));
@@ -217,7 +218,7 @@ export function buildRealmRig(): Rig {
   slab.add(k.box(1.04, 0.03, 0.68, m.violet, [0, -0.045, 0]));
   R.tools.forEach((_, i) => {
     const key = k.part(`key${i}`, {}, slab, false);
-    key.add(k.box(0.2, 0.06, 0.2, i % 2 ? m.panel : m.violet, [KEY_X[i % 3], 0.065, KEY_Z[Math.floor(i / 3)]]));
+    key.add(k.box(0.2, 0.06, 0.2, i % 2 ? m.panel : m.violet, [must(KEY_X[i % 3], `key x ${i}`), 0.065, must(KEY_Z[Math.floor(i / 3)], `key z ${i}`)]));
   });
   const screen = new Group();
   screen.position.set(0, 0.98, -0.3);
@@ -279,7 +280,7 @@ export function buildRealmRig(): Rig {
     if (n < 18) return sit(n % CELLS, Math.floor(n / CELLS), step, s);
     if (n < 24) {
       const i = n - 18;
-      return unit(inCell(i, [0, 0.95 + wave(step + i / CELLS) * 0.1, 0], s), 0, R.cellA[i] + step * 360, 0, FREE);
+      return unit(inCell(i, [0, 0.95 + wave(step + i / CELLS) * 0.1, 0], s), 0, must(R.cellA[i], `cell ${i} angle`) + step * 360, 0, FREE);
     }
     const a = (n - 24) * 120 + step * 360;
     return unit(at(a, 0.5, D + 1.0), 0, a, 0, FREE);
@@ -288,7 +289,7 @@ export function buildRealmRig(): Rig {
 
   k.formations["realm:surfaces"] = (n, step, s) => {
     const l = n % 4;
-    const a = LANES[l];
+    const a = must(LANES[l], `lane ${l}`);
     return flow(Math.floor(n / 4), l < 3 ? 7 : 6, step, n % CELLS, s, [at(a, 4.9, LANE + 0.55), at(a * 0.4, 3.7, LANE + 0.2)]);
   };
   k.moving["realm:surfaces"] = { frames: 32, reach: 1 };

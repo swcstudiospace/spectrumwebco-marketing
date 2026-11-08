@@ -5,7 +5,7 @@ import { REF_PATTERN } from "../core/log";
 import { callbackFailure, loginRedirect, readCallbackParams } from "./errors";
 
 const read = (query: string) => readCallbackParams(new URL(`https://site.test/auth/callback?${query}`));
-const codeOf = (query: string) => callbackFailure(read(query))?.code ?? null;
+const codeOf = async (query: string) => (await callbackFailure(read(query)))?.code ?? null;
 
 describe("callbackFailure precedence", () => {
   const table: [string, string, string | null][] = [
@@ -33,26 +33,26 @@ describe("callbackFailure precedence", () => {
     ["a code with a provider error", "code=abc&error=access_denied", "cancelled"],
   ];
 
-  it.each(table)("%s", (_name, query, expected) => {
-    expect(codeOf(query)).toBe(expected);
+  it.each(table)("%s", async (_name, query, expected) => {
+    expect(await codeOf(query)).toBe(expected);
   });
 
-  it("names the method only for an allow-listed provider", () => {
-    expect(callbackFailure(read("provider=google&error=access_denied"))?.method).toBe("google");
-    expect(callbackFailure(read("provider=x"))?.method).toBe("x");
-    expect(callbackFailure(read("provider=facebook&error=access_denied"))).not.toHaveProperty("method");
-    expect(callbackFailure(read("error=access_denied"))).not.toHaveProperty("method");
+  it("names the method only for an allow-listed provider", async () => {
+    expect((await callbackFailure(read("provider=google&error=access_denied")))?.method).toBe("google");
+    expect((await callbackFailure(read("provider=x")))?.method).toBe("x");
+    expect(await callbackFailure(read("provider=facebook&error=access_denied"))).not.toHaveProperty("method");
+    expect(await callbackFailure(read("error=access_denied"))).not.toHaveProperty("method");
   });
 
-  it("never carries the raw error description into the failure", () => {
+  it("never carries the raw error description into the failure", async () => {
     const secret = "eyJhbGciOiJIUzI1NiJ9.payload.signature secret@example.com";
     for (const query of [`error=server_error&error_description=${encodeURIComponent(secret)}`, `error_description=${encodeURIComponent(`code verifier ${secret}`)}`]) {
-      expect(JSON.stringify(callbackFailure(read(query)))).not.toContain("secret");
+      expect(JSON.stringify(await callbackFailure(read(query)))).not.toContain("secret");
     }
   });
 
-  it("gives every failure its own reference", () => {
-    const [a, b] = [callbackFailure(read("error=access_denied")), callbackFailure(read("error=access_denied"))];
+  it("gives every failure its own reference", async () => {
+    const [a, b] = [await callbackFailure(read("error=access_denied")), await callbackFailure(read("error=access_denied"))];
     expect(a?.ref).toMatch(REF_PATTERN);
     expect(a?.ref).not.toBe(b?.ref);
   });
@@ -73,14 +73,14 @@ describe("readCallbackParams", () => {
 });
 
 describe("exchange errors", () => {
-  it("maps the real missing-verifier error to interrupted_flow", () => {
-    expect(fromSupabaseError(new AuthPKCECodeVerifierMissingError(), { method: "google" }).code).toBe("interrupted_flow");
+  it("maps the real missing-verifier error to interrupted_flow", async () => {
+    expect((await fromSupabaseError(new AuthPKCECodeVerifierMissingError(), { method: "google" })).code).toBe("interrupted_flow");
   });
 });
 
 describe("loginRedirect", () => {
-  it("parses back to the code, a reference and the original next", () => {
-    const failed = callbackFailure(read("error=access_denied"));
+  it("parses back to the code, a reference and the original next", async () => {
+    const failed = await callbackFailure(read("error=access_denied"));
     if (!failed) throw new Error("expected a failure");
     const url = new URL(loginRedirect("https://site.test", failed, "/a?b=1&c=2"));
     expect(url.pathname).toBe("/login");

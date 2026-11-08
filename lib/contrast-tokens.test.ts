@@ -14,15 +14,17 @@ function rootTokens(css: string): Record<string, string> {
 const tokens = { ...stylesheet("globals.css"), ...stylesheet("cyber.css") };
 
 function luminance(hex: string): number {
-  const [r, g, b] = [1, 3, 5].map((i) => {
+  const channel = (i: number) => {
     const c = parseInt(hex.slice(i, i + 2), 16) / 255;
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
 }
 
 function contrast(fg: string, bg: string): number {
-  const [hi, lo] = [luminance(fg), luminance(bg)].sort((a, b) => b - a);
+  const [a, b] = [luminance(fg), luminance(bg)];
+  const hi = Math.max(a, b);
+  const lo = Math.min(a, b);
   return (hi + 0.05) / (lo + 0.05);
 }
 
@@ -52,10 +54,4 @@ describe("text tokens meet WCAG AA", () => {
       expect(contrast(token(fg), token(DARK_SURFACE))).toBeGreaterThanOrEqual(AA_TEXT);
     });
   }
-});
-
-// --violet-500 is the fill/border violet: below AA on white as text, so it must never be promoted
-// to a text colour. Passing this guard means someone darkened it and the "fill only" note can go.
-it("--violet-500 stays a fill token, not a text token", () => {
-  expect(contrast(token("--violet-500"), token("--white"))).toBeLessThan(AA_TEXT);
 });

@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { must } from "@/lib/must";
 
 export type XMedia = { url: string; width: number; height: number; alt: string };
 
@@ -57,7 +58,7 @@ export function xPostId(input: string): string | null {
     const url = new URL(value);
     if (!X_HOST.test(url.hostname)) return null;
     const match = url.pathname.match(/\/status(?:es)?\/(\d{1,25})/);
-    return match ? match[1] : null;
+    return match ? must(match[1], "tweet id") : null;
   } catch {
     return null;
   }
@@ -74,7 +75,7 @@ export function xImage(url: string, size: XImageSize = "medium", format: "webp" 
     const ext = parsed.pathname.match(/\.(jpe?g|png|webp|gif)$/i);
     parsed.pathname = parsed.pathname.replace(/\.(jpe?g|png|webp|gif)$/i, "");
     parsed.search = "";
-    parsed.searchParams.set("format", format === "webp" ? "webp" : (ext?.[1].toLowerCase().replace("jpeg", "jpg") ?? format));
+    parsed.searchParams.set("format", format === "webp" ? "webp" : (ext ? must(ext[1], "image extension").toLowerCase().replace("jpeg", "jpg") : format));
     parsed.searchParams.set("name", size);
     return parsed.toString();
   } catch {

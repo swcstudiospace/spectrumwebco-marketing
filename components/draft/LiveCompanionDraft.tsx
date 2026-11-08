@@ -7,7 +7,7 @@ import { useConvexReady } from "@/components/ConvexProvider";
 import { MingRoom, type AskMing, type ShowChapter } from "@/components/draft/MingRoom";
 import { AGENT } from "@/convex/lib/site";
 import { convexRegion } from "@/lib/convex/region";
-import { PLAN_FLOWS, type FlowStep } from "@/lib/ming-plan-flows";
+import { flowFor, type FlowStep } from "@/lib/ming-plan-flows";
 import { BUILD_PLANS, lookupPlan, type BuildPlan } from "@/lib/ming-plans";
 import { captureEmailKey } from "@/lib/meeting-link";
 
@@ -93,7 +93,7 @@ function AskMingButtons({ plan, ask, showChapter }: { plan: BuildPlan; ask: AskM
 function PlanArchitecture({ plan, chosenShape, ask, showChapter }: { plan: BuildPlan; chosenShape?: string; ask: AskMing | null; showChapter: ShowChapter | null }) {
   const [showDeck, setShowDeck] = useState(false);
   const narrow = useNarrow();
-  const flow: readonly FlowStep[] = (PLAN_FLOWS as Record<string, readonly FlowStep[]>)[plan.id] ?? [];
+  const flow: readonly FlowStep[] = flowFor(plan.id) ?? [];
   const pdf = `/ming/presentations/${plan.id}.pdf`;
 
   return (

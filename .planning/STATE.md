@@ -5,11 +5,11 @@ milestone_name: Live Launch
 current_phase: 39
 current_phase_name: Production SMS Enablement
 status: paused
-stopped_at: "Phase34 evidence rollup recorded; gaps_found, current A09 review pending and formal QA/security/operator/external barriers open; phase35 HOLD, live owner position remains39"
-last_updated: "2026-10-31T08:54:33Z"
+stopped_at: "2026-11-04 autonomous run: records refreshed at 931fbcc; gates green at 6f96b72; owner-action rows in Deferred Verification"
+last_updated: "2026-11-04T22:28:34.833Z"
 last_activity: 2026-10-31
 last_activity_desc: Final phase34 verification-resume docs record f56 software proof and explicit remaining gates without phase completion or human approval
-state_head: f56f7f9a7e1c9667e801c18bc307ec2c19c0c37b
+state_head: 931fbcc3c27518693b8035fc1faaad739234327c
 progress:
   total_phases: 25
   completed_phases: 18
@@ -51,11 +51,16 @@ Historical execution bookkeeping: [███████░░░] 72% (18/25 ph
 - Parent-directed integration is in `/root/src/repos/spectrumwebco-marketing` on `feat/autonomous-quality-closeout`; the old evidence worktree/branch note is historical. The previously integrated five planning docs are preserved, not replaced from an old whole-file diff.
 - Existing phase-34 CONTEXT and plan-04 addenda now define the nine current lens-qualified audit identities, exact ready source/test cohorts and observable acceptance; REQUIREMENTS records their real cross-phase preservation anchors without inventing IDs or calling all nine original phase-34 FIX work.
 - Ready for parent-controlled dispatch: lens2/EH-1 (`components/MotionRuntime.tsx`, `e2e/motion-recovery.spec.ts`), lens2/EH-3 (`components/booking/BookingFlow.tsx`, `e2e/booking-conflict.spec.ts`), lens4/E5 (`.env.example`, `README.md`). F2 limiter and lens3/T1 notify have isolated two-file implementations reported, but verification remains open.
+> Orchestrator reconciliation (2026-11-06, not a verifier result; no status changed). The READY wording above and in the phase-34 CONTEXT register (lens2/EH-1, lens2/EH-3, lens4/E5), the REQUIREMENTS rows for lens2/EH-3 and lens4/E5, and the Tmeta31-og provenance are superseded for dispatch: those repairs are already on `main`, and none of them needs dispatch.
+> Evidence tree: `605fa18` (the closeout branch head that PR #110 carried, merged as `4602262`) plus the F6 two-file change to `app/api/auth/recovery/route.ts` and `app/api/auth/recovery/route.test.ts`. That change is draft PR #171 as `940c4b3` and, after the logging follow-up, `2069c90`. `2e3addc` was a local commit with the same F6 content as `940c4b3`; it was dropped from the closeout branch during cleanup, and this note does not rely on it. `components/MotionRuntime.tsx`, `e2e/motion-recovery.spec.ts`, `components/booking/BookingFlow.tsx`, `e2e/booking-conflict.spec.ts`, `.env.example`, `README.md` and `app/docs/opengraph-image.tsx` are byte-identical to `origin/main` (checked at `4e11799`).
+> Browser proofs: `motion-recovery.spec.ts` and `booking-conflict.spec.ts`, three repeats each, passed 21 of 21 on that evidence tree, on a quiet host (1-minute load 2.0 at start; local log `/tmp/e2e-quiet.log`). The logging follow-up `2069c90` changes only the two recovery-route files, so it is covered by its own unit tests and CI run `42163336614`, not by these proofs. Earlier runs under host load of about 10 failed 6 of 14 times; the quiet reruns passed, which is recorded as load-correlated, not as a verdict on the repair. Affected regression `stage`, `hero-clearance` and `mobile-fit`: 113 of 113 on the same tree (`/tmp/e2e-regression.log`). The built `/docs` advertises `/docs/opengraph-image` (image/png, 1200×630), which is the Tmeta31-og acceptance.
+> F2 (`lib/auth/core/rate-limit.ts`) and lens3/T1 (`app/api/meetings/notify/route.ts`) are byte-identical to `origin/main` and pass the unit suite (4,035 tests on the evidence tree). F6 (`app/api/auth/recovery/route.ts`) is fixed on draft PR #171 (`fix/recovery-canonical-origin`, head `2069c90`, CI run `42163336614` green), not on this branch.
+> Still open, unchanged: F3 (reviewer read only), F7 (partial), EH-2 (held for the 202-pending design decision), the phase-34 formal review, security, Nyquist and UI gates, and verifier re-runs for phases 36, 48 and 56. `gsd-verifier` now fails with HTTP 400 (tool schema nested deeper than 10 levels), not the earlier 403. The 89-row disposition ledger is unchanged; 49 optional items stay deferred by decision.
+> Owner decisions, 2026-11-06 (no status changed): F7 keeps the reviewed reading. Tool routes absorb non-record JSON into normal responses with no dereference and no side effects, and no route changes follow; F7 stays partial in the register. PR #171 stays a draft until the formal gates clear.
 - Exact HTTP/async provenance is now mapped from A03 revision-1 `local://ut-mvvqwxsa-84f89805-boundary-contract.json`: C00 helper four paths precedes C01..C09 route cohorts; C10 backend four paths then C11 outbound route/test/runbook three paths have ONE owner, no intermediate deployment. Parent reports C09 KB test handback integrated/no current writer. Preserve existing cookie-origin PKCE versus separate canonical emitted URLs, protocol-specific malformed 200/422 exceptions and bounded 413/auth ordering. This clears the mapping prerequisite, not pending design/security review or actual verification.
 - Parent independently reconciled all four audit artifacts: 89 unique `(lens,id)` rows, missing/extra/duplicate 0; disposition totals 4 shipped, 9 concrete, 26 duplicate/refuted, 49 optional deferred (no new milestone), 1 external provider-blocked query-key migration. This is disposition-only, not 89 fixes. Artifact refs and the separate 16-package current npm appendix are in REQUIREMENTS and the phase REVIEW addendum.
 - At source checkpoint `46c2519`, Main reports raw Next typegen/tsc exit 0, preflight exit 0 (193 files / 3149 tests, 29.94 s; meet 4984, voice 4977, phone 1762 tokens; lint 0 errors / 2 existing warnings, Convex types 0; Next 16.4.3 keyless build 279 static pages), and browser job `bg_743` exit 0 (455.42 s; cues 9/9, speech 4/4, keyboard 12/12, resize 11/11, sweep 72, fatalErrors 0). These are parent-executed baseline observations, not this writer's checks or future post-repair UI proof.
 - Primary implementation plus eleven exact repair verification tasks remain open per parent. Final lifecycle hooks, final union evidence/fingerprint and genuine integration-review accounting remain pending. Do not advance phase 35, close external CALL-04/DEV/live acceptance or spend the reserved room allocation.
-
 
 - Additional parent-authorized metadata task `Tmeta31-og` is outside the 89 dispositions/nine audit repairs: ready provenance now scopes only new `app/docs/opengraph-image.tsx`, reusing `lib/og.tsx` and existing Documentation copy. Root fallback exists but is generic; preserve authored absolute home/article title contracts. Main verifies built metadata/image behavior; no new milestone or source edits by this writer.
 - SUPERSEDING F3 correction: parent rejects representative pace-only scope. Revision-1 C00..C11 is not complete reader coverage: shared tool reader/all twelve Tavus migrations plus explicit GenUI/Tavus webhook cohorts and long-transcript budgets remain HELD for A03 revision 2. Only unchanged C00 byte/http four and C10 backend four contracts are separately ready. Same task/owner attempt 2 continues; prior BLOCKED draft not ingested per A01, handover.2 predates correction. No F3 closure or phase pass.
@@ -88,13 +93,6 @@ Historical execution bookkeeping: [███████░░░] 72% (18/25 ph
 - Actual inspected CI run41099593228/job124214137075 selected `/opt/hostedtoolcache/node/24.22.1/x64`/Nodev24.22.1; no separate bundled-Undici print in that log. Official24.22.1 security release supplies the floor; parent-owned portable24.22.2 proof separately observes bundled7.30.1. Upstream24.22.2 availability is not cache proof; Vercel deployed build/function patches remain UNKNOWN. Engines are metadata, not runtime installation; userland Undici cannot patch bundled/native runtime.
 - Stage exact TWO paths: `e2e/stage.spec.ts`, `e2e/case-study-stage.spec.ts`. Truthful hit-test/native user intent, retained later scroll and valid satisfying orbit samples only. Keep ALL existing literal HUD/DOM safety/opacity/reticle/layout/camera/pixel assertions, four shares/five distinct angles, deadlines (scroll5000, camera/pixel20s, test120s, original ping1250ms) and reduced motion. No production hud/spine/live/3D/ping edit, forced text, arbitrary wait or weaker assertion; ping production cause remains unproven.
 - Fresh published login SSR keys Google/X/email/wallet and phone Soon prove surface presence ONLY, not auth/device/SMS enablement. CAPTCHA stays off, phase54/56 human checks stay open. Preserve authored SEO title/brand/actual requirement scope: Google guidance is not a new global60-character/bulk rewrite policy. Final original43/46/48 manager/digest freshness, preFE72-versus-postFE7 proof separation, callback MAJORs, full union/lifecycle/fingerprint, phase35 and external/owner/provider allocation holds remain unchanged.
-
-
-
-
-
-
-
 
 ## Performance Metrics
 
@@ -306,10 +304,29 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 | 40 | verification_deferred_human | /gsd-verify-work 40 (owner: spends the reserved Tavus allocation) |
 | 41 | verification_deferred_human | /gsd-verify-work 41 (owner: real devices and glass sign-off) |
 | 42 | verification_deferred_human | /gsd-verify-work 42 (operator and owner: real phone, Supabase active) |
+| 35 | verification_deferred_human | /gsd-verify-work 35 (owner: CALL-07 live Hindsight recall on the phase 40 call; operator sets HINDSIGHT_API_URL and HINDSIGHT_API_KEY; owner decides the privacy line in lib/legal.ts) |
+| 36 | verification_deferred_gaps | /gsd-verify-work 36 (owner chose option A on 2026-11-04: a code in the opt-in text plus MessageSid dedupe, implemented at eaa11d4; the Twilio signature has no timestamp, so the ±300 s window has no equivalent; re-verify at HEAD; SECURITY.md threats_open stays 2 until the verifier records it) |
+| 37 | verification_deferred_human | /gsd-verify-work 37 (owner: live voice consent check on the phase 40 call) |
+| 37.1 | verification_deferred_human | /gsd-verify-work 37.1 (owner: CALL-07 live recall on a phase 40 call; operator: Resend click tracking off; the phase-28 harness passed at e18d0aa, 72 of 72 cells) |
+| 44 | verification_deferred_human | /gsd-verify-work 44 (owner: greeting grade on the phase 40 call; D-14 keep decision; operator WORD-03 re-provision and recrawl with --apply, fresh authorization needed) |
+| 45 | verification_deferred_human | /gsd-verify-work 45 (owner: live QA of the five plans; greeting grade; confirm answer 1; operator EX-03 re-provision with --apply, fresh authorization needed) |
+| 47 | verification_deferred_human | /gsd-verify-work 47 (owner: NST-04 "centred"; NST-05 floor surface; SC6 flake classification) |
+| 48 | verification_deferred_gaps | /gsd-verify-work 48 (case-study-stage.spec.ts:213 was a test-helper defect; fix committed 9a30960; re-verify at HEAD; then device and visual checks; ping-surface decision) |
+| 49 | verification_deferred_human | /gsd-verify-work 49 (owner: CSL-01 two readings; visual check at 1440x900 and 390x844; Lighthouse CLS) |
+| 51 | verification_deferred_gaps | /gsd-plan-phase 51 --gaps (owner: PRD-01 registry scope, the /docs private names, recruitment-swarm 404, the install-route conflict; operator: Tavus re-provision) |
+| 52 | verification_deferred_human | /gsd-verify-work 52 (owner: decisions P5, 2, 3, 4 and P6; MOB-04 harness at HEAD; cyber.css D-03 claim) |
+| 53 | verification_deferred_human | /gsd-verify-work 53 (owner: real-device and hosted checks; the G1 wallet clause is superseded by phase 55 D-19) |
+| 54 | verification_deferred_human | /gsd-verify-work 54 (owner: real-device and dashboard checks for Google and X) |
+| 55 | verification_deferred_gaps | /gsd-plan-phase 55 --gaps (owner: AWL-06 focus-return trace and fix or accept; GHSA-mrhx-c7xc-m3w5 acceptance; WalletPanel boundary test) |
+| 56 | verification_deferred_human | /gsd-verify-work 56 (owner decided 2026-11-04: six digits per D-04; SUMMARY lines 84 and 92 still state 4 to 10; Twilio handset delivery; device autofill, WebOTP and 320 px; Turnstile with a site key; hosted Supabase toggle; D-01 wording reconciliation) |
+| 57 | verification_deferred_gaps | /gsd-plan-phase 57 --gaps (owner: T11 is open because the full run at e18d0aa has two failures, one of them the phase-48 test; G5 library-marker list decision; T11 flake decision at auth-phone.spec.ts:109; AID-07 sign-off) |
 
+Status note (2026-11-04): the paragraph below was written when this table had ten rows. The rows added on 2026-11-04 supersede it for the phases they list.
 All ten phases remain human-deferred. The user's explicit 2026-10-10 quota decision adds Phase 15; it does not invalidate the historical code-level checks, PAL create/`--check`, voice profile or Sydney Convex cutover evidence (see MEETINGS-SETUP.md "Production ids"), and does not convert any human result to a pass. Phase 15/VER-04 stays open until actual human acceptance; milestone v2.0 closed on 2026-10-13 as an override closeout with these checks carried into Live launch. The current room-only roadmap supersedes historical Meet/retired-PAL instructions in older reports; do not reprovision or roll back to those absent ids. No new live calls or retirement API calls are part of this deferral. Phase 31 joined on 2026-10-12: its code-checkable must-haves pass (30/30 at 1ef8939, harness evidence in its phase directory). Still open: real Tavus video legibility through the glass, iOS Safari and Android Chrome rendering, and the owner's transparency sign-off.
 
 Autonomous run 2026-10-31 (user decision): phase 34 is deferred as `gaps_found` and is never marked passed, because T-34-SC (11 high and 4 low npm records, with no in-range fix) and the native QA approval need the owner. The remaining v2.2 queue continues in roadmap order with a verification refresh. Owner-live phases 39-42 are recorded as human work and are not executed here.
+
+Autonomous run 2026-11-04 (user request): the agent-checkable records were re-derived, and each record names the commit it was verified at. Covered digests were checked against the commit that is current: 35, 47, 48, 49 and 52 at 69d2a54; 36, 44, 45, 53 and 54 at 6eaa6b3; 37.1 and 56 at 6f96b72; 55 and 57 at e18d0aa, with digests refreshed there. Status after this run: human_needed for 35, 37, 37.1, 44, 45, 47, 49, 52, 53, 54 and 56; gaps_found for 36, 48, 51, 55 and 57; passed for 43, 46 and 50. Fixes in this run: the SMS hook accepts exactly six digits (a reversal of an earlier accepted deviation, for the owner to confirm), the in-app notice uses one live region, the login copy tests use literal strings, and the wallet table and lockfile figures are measured. The full Playwright suite at e18d0aa passed 383 of 385 tests. Its failures are case-study-stage.spec.ts:213 (2 of 2 runs) and booking-conflict.spec.ts:164 (passed on rerun). Phases 34, 38 and 39 to 42 remain owner or operator work.
 
 Commit and ship decisions (user, 2026-10-31): one labelled checkpoint commit for the existing planning edits, then one commit per verified phase on `feat/autonomous-quality-closeout`, never on main. ultrathink-ship waits for the roadmap gates; no `--ignore-gsd` override. The branch is 28 commits ahead of main (`c25a75b`, an ancestor) with zero overlapping files, so no merge is needed before a PR. The T-34-SC residual has no in-range dependency fix: the Reown 1.8.24 family, `@coinbase/cdp-sdk` and the nested abitype and zod copies need major or canary changes, which PR #104 deferred to the owner. T-56-02 is an owner decision (SMS pumping controls), so phase 56 stays `human_needed`.
 
@@ -346,8 +363,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-01
-Stopped at: 2026-11-01 closeout: phase 50 passed; phase 47 human_needed (SC6 e2e flake acceptance is an owner item); phases 52 and 57 human_needed on owner decisions; phases 51 and 34 gaps_found; phases 53-56 human_needed on device, dashboard and provider checks; phases 39-42 and 44-45 owner or operator work; v2.2 not complete
+Last session: 2026-11-04T22:28:34.261Z
+Stopped at: 2026-11-04 autonomous run: records refreshed at 931fbcc; gates green at 6f96b72; owner-action rows in Deferred Verification
 Resume with: the owner's phase 39 steps (Australian Twilio mobile, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`, inbound SMS webhook, production redeploy), then the agent re-checks names and the owner runs the real-phone proof (plan 39-02). Then the live session: phase 40 plan 01 task 2 (entry checklist, which needs Hindsight env, the full allocation and two email addresses), then plans 40-02 and 40-03, phase 41 plan 01 task 3 and plan 02, phase 42 plan 01 task 2 onward and plan 42-02. That session resumes `/gsd-verify-work 38`, `43`, `15`, `33`, `31`, `3`, `4`, `5`, `6`, `8`, `9`, `10` and the v2.1 checks `23`, `24`, `27` and `28`. No Tavus conversation, preview, text or email runs outside the owner's session. Phases 30-38 and 43 are executed; never re-plan them.
 Owner decisions open (2026-11-01): (1) accept the auth-phone.spec.ts:109 flake classification or require a clean full Playwright run (phase 47 SC6 and phase 57 T11); (2) phase 52 P5 normal motion at rest, decision 2 decorative floor, decision 3 harness location, decision 4 1920 and 200 percent confirmation, and P6 inline text-link targets; (3) phase 51 PRD-01 scope, the /docs private names, recruitment-swarm existence, and the Claude Code install route; (4) phase 34 T-34-SC supply-chain threat and native QA approval; (5) phases 39-42 live owner and operator work (Twilio, Hindsight env, reserved Tavus allocation, devices, Supabase); (6) phase 44 greeting grade and D-14, and phase 45 live QA and answer 1; (7) phases 53-57 device, dashboard, Reown and provider checks.
 
@@ -384,3 +401,16 @@ Current source binding is explicitly **unbound/pending authorized final verifier
 
 Integration ownership: the exclusive primary ledger's initial eight dirty planning preimages match **exactly** A15 `Tpolicy31-provenance.1` sealed output digests; SECURITY baseline matches the f56 committed blob. Final per-file pre/post hashes, new incremental hunks and conservative ancestry/whole-file safety are returned separately for Main. Prior authorized provenance/user bytes are preserved, not overwritten from an old worktree.
 
+Autonomous run 2026-11-04 (review follow-up): `0a23f5d`, the backlog narrowing, changed covered files of 24 verification records. Each needs a digest refresh or re-verification before its status is cited at HEAD: 01, 02, 04, 06, 07, 08, 14, 22, 23, 24, 25, 26, 28, and aimee-30, aimee-36, aimee-44, aimee-45, aimee-46, aimee-47, aimee-48, aimee-49, aimee-50, aimee-52, aimee-56. The phase 36 route is `/gsd-verify-work 36`; its register is `/gsd-secure-phase 36`.
+
+## Needs Human
+
+| Phase | State | Resume |
+|-------|-------|--------|
+| 34 | needs_human | resolve blocker, then /gsd:autonomous --from 34 |
+
+Orchestrator note, 2026-11-08 (not a verifier result). Phase 34 (In-Room Presentation Cues and Speech Guard) failed three "Fix and retry" attempts. Each returned gsd-verifier HTTP 400, "JSON schema exceeds the maximum nesting depth of 10 levels (param=parameters)". Attempt 3 is job Phase34Retry3; raw request /root/.omp/logs/http-400-requests/1794126062440-74s1yf7na3yd.json. The shallow output contract did not clear it, so the depth sits in the verifier's tool definitions, outside this repo. Unmet items: formal review, security, Nyquist and UI gates; T-34-SC (11 high, 4 low npm records, no in-range fix) needs the owner's supply-chain decision; native QA approval needs the owner. No checkbox, verifier record or phase status changed.
+
+Landing decision (user, 2026-11-08; ultrathink q1 answer persisted in sessions/01a19b32-1fcc-74c6-8578-ace31ba20649.xml): merge via gated PRs. Each merge waits for CI green, Greptile 5/5 on the same head, resolved review threads and required human approvals. PR #157 is 1/5 on a238ba2 (review 39020497); the re-review of 4ed4c7a was still running at read time. Findings 1 and 2 stay gated on the EH-2 owner. The owner's four modified files and three untracked paths stay uncommitted and must be committed or moved by the owner before a merge. The roadmap gate needs --ignore-gsd, approved once and not yet used.
+
+Closeout (audit, complete, cleanup) does not run before the owner's live session (2026-10-14 decision).

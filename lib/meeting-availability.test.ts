@@ -4,6 +4,7 @@ vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn(), convexReady: vi.fn(
 vi.mock("@/lib/mailers", () => ({ mailMeetingRecap: vi.fn() }));
 
 import { convexCall, convexReady } from "@/lib/convex/server";
+import { must } from "@/lib/must";
 import { openSlots } from "./meetings";
 import * as slots from "./slots";
 
@@ -38,18 +39,18 @@ describe("openSlots occupancy boundary", () => {
     expect(await openSlots()).toEqual(candidates);
     expect(call).toHaveBeenCalledWith("action", "meetings:busy", {
       secret: expect.any(String),
-      from: candidates[0].getTime(),
-      to: candidates[candidates.length - 1].getTime() + slots.SLOT_MINUTES * 60_000,
+      from: must(candidates[0], "first candidate").getTime(),
+      to: must(candidates[candidates.length - 1], "last candidate").getTime() + slots.SLOT_MINUTES * 60_000,
     });
   });
 
   it("excludes the occupied slot while keeping the exactly adjacent free slot", async () => {
     const candidates = slots.candidateSlots();
-    const first = candidates[0];
+    const first = must(candidates[0], "first candidate");
     call.mockResolvedValueOnce({ busy: [{ start: first.getTime(), end: first.getTime() + slots.SLOT_MINUTES * 60_000 }] });
     const available = await openSlots();
     expect(available).toEqual(candidates.slice(1));
-    expect(available[0].getTime()).toBe(first.getTime() + slots.SLOT_MINUTES * 60_000);
+    expect(must(available[0], "first available slot").getTime()).toBe(first.getTime() + slots.SLOT_MINUTES * 60_000);
   });
 
   it("permits a later successful lookup after rejection without retaining fabricated inventory", async () => {

@@ -12,8 +12,7 @@ export function useConvexReady(): boolean {
 // The Convex client module loads after hydration so it never competes with
 // first paint; server output is identical either way (children render
 // unwrapped until the client arrives, and the provider renders no DOM).
-// Note: the first component to call useQuery/useMutation must handle the
-// brief unprovided window (none exists yet — intake runs server-side).
+// Anything that calls useQuery or useMutation must check useConvexReady() first: until the client loads, no Convex context exists.
 export function ConvexClientProvider({ children }: { children: ReactNode }) {
   const url = process.env.NEXT_PUBLIC_CONVEX_URL ?? "";
   const [ready, setReady] = useState<{
@@ -31,15 +30,19 @@ export function ConvexClientProvider({ children }: { children: ReactNode }) {
         try {
           client = new m.ConvexReactClient(url);
           setReady({ Provider: m.ConvexProvider, client });
-        } catch {
-          // Unconfigured or unreachable Convex never breaks the page.
+        } catch (error) {
+          // A constructor fault leaves the page up without Convex. It is logged, not thrown.
+          console.error("convex client connect failed", { hop: "convex-connect", reason: error instanceof Error ? error.name : "unknown" });
         }
       })
-      .catch(() => {});
+      .catch((error: unknown) => {
+        // A failed bundle load leaves the page up without Convex. It is logged, not thrown.
+        console.error("convex client load failed", { hop: "convex-load", reason: error instanceof Error ? error.name : "unknown" });
+      });
     return () => {
       live = false;
       setReady(null);
-      client?.close().catch(() => {});
+      client?.close().catch(() => undefined);
     };
   }, [url]);
 

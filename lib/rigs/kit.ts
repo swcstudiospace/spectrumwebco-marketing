@@ -21,6 +21,7 @@ import {
 } from "three";
 import { ink } from "@/lib/engine/palette";
 import { UNIT_COUNT, createMaterials, type EngineMaterials } from "@/lib/engine/parts";
+import { must } from "@/lib/must";
 import type { PartPose, RigState, Unit } from "@/lib/rigs/types";
 
 export type Formation = (n: number, step: number, s: RigState) => Unit;
@@ -35,7 +36,10 @@ export const CAR_IDLE: UnitIdle = { spin: 0, tilt: 0, sway: 0, hover: 0.025 };
 // The blog stages' motion family, shared so news stages move the same way.
 export const ORBIT_MOVE = { frames: 6, reach: 0.4 } as const;
 export const BODY_MOVE = { frames: 8, reach: 0.5 } as const;
-export const BODY_SCALE = 0.72;
+// The landing engine's orbit and body motion, shared by the news and case-study rigs. A body hold plays 96% of a
+// turn in sixteen samples, so each step stays under the wrap-jump cap.
+export const LANDING_ORBIT = { frames: 4, reach: 1 } as const;
+export const LANDING_BODY = { frames: 16, reach: 0.96 } as const;
 
 export type Rig = {
   root: Group;
@@ -218,24 +222,22 @@ export function createKit(options: { floor?: number; unitGeometry?: BufferGeomet
   };
 
   const ripple = (parent: Object3D, at: Vec, radius = 0.5, count = 3, period = 2400) => {
-    const rings: Mesh[] = [];
-    const mats: MeshBasicMaterial[] = [];
+    const parts: { ring: Mesh; mat: MeshBasicMaterial }[] = [];
     for (let n = 0; n < count; n++) {
       const mat = glowMaterial(ink.glow, 0);
       const r = new Mesh(new TorusGeometry(radius, 0.018, 6, 48), mat);
       r.rotation.x = Math.PI / 2;
       r.position.set(at[0], at[1], at[2]);
       parent.add(r);
-      rings.push(r);
-      mats.push(mat);
+      parts.push({ ring: r, mat });
     }
     idle.push(() => {
-      rings.forEach((r, n) => {
+      parts.forEach(({ ring: r, mat }, n) => {
         loop(animate(r.scale, { x: [0.3, 2.4], y: [0.3, 2.4], z: [0.3, 2.4], duration: period, delay: (n * period) / count, ease: "out(2)", loop: true }));
-        loop(animate(mats[n], { opacity: [0.7, 0], duration: period, delay: (n * period) / count, ease: "out(2)", loop: true }));
+        loop(animate(mat, { opacity: [0.7, 0], duration: period, delay: (n * period) / count, ease: "out(2)", loop: true }));
       });
     });
-    return rings;
+    return parts.map(({ ring }) => ring);
   };
 
   // Records an endless idle animation so the rig's dispose() can stop it; every `loop: true` starter wraps its handle in this.
@@ -373,18 +375,22 @@ export function hidden(): Formation {
 
 export function path(points: Vec[]) {
   const lengths = [0];
+  let length = 0;
   for (let n = 1; n < points.length; n++) {
-    const [a, b] = [points[n - 1], points[n]];
-    lengths.push(lengths[n - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
+    const a = must(points[n - 1], "path point");
+    const b = must(points[n], "path point");
+    length += Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    lengths.push(length);
   }
   const total = lengths[lengths.length - 1] || 1;
   return (t: number): Vec => {
     const d = Math.min(Math.max(t, 0), 1) * total;
     let n = 1;
-    while (n < lengths.length - 1 && lengths[n] < d) n++;
-    const span = lengths[n] - lengths[n - 1] || 1;
-    const k = (d - lengths[n - 1]) / span;
-    const [a, b] = [points[n - 1], points[n]];
+    while (n < lengths.length - 1 && must(lengths[n], "path length") < d) n++;
+    const span = must(lengths[n], "path length") - must(lengths[n - 1], "path length") || 1;
+    const k = (d - must(lengths[n - 1], "path length")) / span;
+    const a = must(points[n - 1], "path point");
+    const b = must(points[n], "path point");
     return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
   };
 }
@@ -432,14 +438,14 @@ export function unitWriter(swarm: InstancedMesh, idle: UnitIdle) {
   const rates = Array.from({ length: swarm.count }, (_, n) => (0.6 + noise(n, 17) * 0.8) * (n % 2 ? 1 : -1));
   return (units: Unit[], time: number, amount = 1, offsets?: UnitOffset[]) => {
     for (let n = 0; n < units.length; n++) {
-      const u = units[n];
+      const u = must(units[n], "unit");
       const o = offsets?.[n] ?? REST;
       const wobble = n * 1.37;
       const bob = Math.sin(time * 1.6 + u.x * 1.3 + u.z * 1.7) * idle.hover * amount;
       dummy.position.set(u.x + o.x, u.y + bob + o.y, u.z + o.z);
       dummy.rotation.set(
         rad(u.rotateX + Math.sin(time * 0.9 + wobble) * idle.tilt * amount),
-        rad(u.rotateY + o.r + (rates[n] * idle.spin * time + Math.sin(time * 1.1 + wobble) * idle.sway) * amount),
+        rad(u.rotateY + o.r + (must(rates[n], "unit rate") * idle.spin * time + Math.sin(time * 1.1 + wobble) * idle.sway) * amount),
         rad(u.rotateZ + Math.cos(time * 0.7 + wobble) * idle.tilt * amount),
       );
       dummy.scale.setScalar(Math.max((u.scale ?? 1) * (1 + o.s), 0.0001));

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TURNSTILE_SCRIPT_URL, loadTurnstile, type TurnstileApi, type TurnstileDeps } from "./captcha";
+import { must } from "../../must";
 
 type FakeScript = { src: string; removed: boolean; fire: (type: "load" | "error") => void };
 
@@ -39,10 +40,10 @@ describe("loadTurnstile", () => {
     const first = loadTurnstile(deps);
     const second = loadTurnstile(deps);
     expect(scripts).toHaveLength(1);
-    expect(scripts[0].src).toBe(TURNSTILE_SCRIPT_URL);
+    expect(must(scripts[0], "script").src).toBe(TURNSTILE_SCRIPT_URL);
     expect(document.head.appendChild).toHaveBeenCalledTimes(1);
     win.turnstile = api;
-    scripts[0].fire("load");
+    must(scripts[0], "script").fire("load");
     await expect(first).resolves.toBe(api);
     await expect(second).resolves.toBe(api);
   });
@@ -51,7 +52,7 @@ describe("loadTurnstile", () => {
     const { scripts, win, api, deps } = harness();
     const first = loadTurnstile(deps);
     win.turnstile = api;
-    scripts[0].fire("load");
+    must(scripts[0], "script").fire("load");
     await first;
     await expect(loadTurnstile(deps)).resolves.toBe(api);
     expect(scripts).toHaveLength(1);
@@ -60,21 +61,21 @@ describe("loadTurnstile", () => {
   it("rejects when the script fails to load, and a later call tries again with a fresh script", async () => {
     const { scripts, win, api, deps } = harness();
     const failed = loadTurnstile(deps);
-    scripts[0].fire("error");
+    must(scripts[0], "script").fire("error");
     await expect(failed).rejects.toThrow();
-    expect(scripts[0].removed).toBe(true);
+    expect(must(scripts[0], "script").removed).toBe(true);
 
     const retry = loadTurnstile(deps);
     expect(scripts).toHaveLength(2);
     win.turnstile = api;
-    scripts[1].fire("load");
+    must(scripts[1], "retry script").fire("load");
     await expect(retry).resolves.toBe(api);
   });
 
   it("rejects when the script loads without exposing the API", async () => {
     const { scripts, deps } = harness();
     const loading = loadTurnstile(deps);
-    scripts[0].fire("load");
+    must(scripts[0], "script").fire("load");
     await expect(loading).rejects.toThrow();
   });
 

@@ -36,7 +36,8 @@ export function buildSorterRig(): Rig {
   frame.add(k.box(5.9, 0.1, 2.5, m.panel, [0, 0.37, 0.1]));
 
   const hopper = k.part("hopper");
-  for (const [x, z] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) {
+  const hopperCorners: [number, number][] = [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]];
+  for (const [x, z] of hopperCorners) {
     hopper.add(k.box(0.08, 1.95, 0.08, m.metal, [HOPPER_X + x, 1.4, z]));
   }
   hopper.add(k.solid(new CylinderGeometry(1.08, 0.3, 1.25, 8, 1, true), m.glass, [HOPPER_X, 2.95, 0]));

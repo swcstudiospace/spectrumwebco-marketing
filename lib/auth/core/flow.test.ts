@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { failure } from "./errors";
 import { initialFlow, isBusy, phaseForCode, reduceFlow, type FlowEvent } from "./flow";
 import type { AuthFlowPhase, AuthFlowState } from "./types";
+import { must } from "@/lib/must";
 
 const PHASES: AuthFlowPhase[] = ["idle", "initiating", "handoff", "returning", "success", "cancelled", "timeout", "offline", "rate_limited", "not_configured", "unsupported_env", "unexpected"];
 const stateIn = (phase: AuthFlowPhase): AuthFlowState => Object.freeze({ phase, method: "google" as const });
@@ -41,7 +42,7 @@ describe("reduceFlow transitions", () => {
     it.each(PHASES)(`${name} from %s`, (from) => {
       const before = stateIn(from);
       const after = reduceFlow(before, event);
-      const expected = EXPECT[name](from);
+      const expected = must(EXPECT[name], "expectation for event")(from);
       if (expected === null) expect(after).toBe(before);
       else expect(after.phase).toBe(expected);
     });

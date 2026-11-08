@@ -80,7 +80,7 @@ The gate does not prove live tool delivery, the document recrawl, or live calls.
 Create Ming (the primary path; a fresh PAL is reproducible from the script and checkable with `--check`):
 
 ```
-TAVUS_API_KEY=... TAVUS_FACE_ID=<Ming's face id> SITE_URL=https://www.spectrumweb.co SITE_SERVER_SECRET=... node scripts/tavus-pal.mjs
+TAVUS_API_KEY=... TAVUS_FACE_ID=<Ming's face id> SITE_URL=https://www.spectrumweb.co SITE_SERVER_SECRET=... node scripts/tavus-pal.mjs --apply
 ```
 
 Leave `TAVUS_PAL_ID` unset for a create. Neither profile takes a `@tavusinvite.com` invite address: the embedded room is the only venue, so there is no conferencing username to reserve and no allowlist to set. If the live PAL still carries a conferencing layer from an earlier provisioning, the next update run PATCHes it away, and `--check` reports it as drift until then.
@@ -94,7 +94,7 @@ Then: node scripts/tavus-pal.mjs --check
 Update her later (same PAL id, so nothing changes in Convex; add `TAVUS_FACE_ID` to swap the face):
 
 ```
-TAVUS_API_KEY=... TAVUS_PAL_ID=... SITE_URL=https://www.spectrumweb.co SITE_SERVER_SECRET=... node scripts/tavus-pal.mjs
+TAVUS_API_KEY=... TAVUS_PAL_ID=... SITE_URL=https://www.spectrumweb.co SITE_SERVER_SECRET=... node scripts/tavus-pal.mjs --apply
 ```
 
 Optional script variables: `TAVUS_LLM_MODEL` (default `tavus-gpt-5.6-terra`), `TAVUS_SKILLS_OFF` (comma list of `presentation`, `magic_canvas`, `internet_search`, `memory` to detach; default all attached), `TAVUS_SLIDES_TRIGGER` (default `on_demand`), `TAVUS_MEMORY` (default on; `off` omits `participant_tags`), `TAVUS_CONNECTORS` (JSON array of connector id plus tools; default none), `TAVUS_VOICE_ID` (a Tavus Voice that overrides the face's voice) and `TAVUS_FORCE=1` (overwrite unapplied PAL Maker edits; without it a PAL with pending Maker changes is left alone). Edits made in PAL Maker are overwritten on the next run, so make lasting changes in the script.
@@ -148,7 +148,7 @@ Operator note: a visitor who replies to the invite quotes the keyed link into th
 `TAVUS_CONNECTORS` is a JSON array of connector id plus tools (for example `[{"id":"c8-abc123","tools":["save_issue"]}]`) that becomes `layers.mcp` with `spoken_updates: "outcome"` and `visual_updates: "none"`. Empty or unset means no `layers.mcp` at all. Create a connector first, then link it:
 
 ```
-TAVUS_API_KEY=... node scripts/tavus-pal.mjs --connector-add Linear https://mcp.linear.app/mcp --auth oauth2
+TAVUS_API_KEY=... node scripts/tavus-pal.mjs --connector-add Linear https://mcp.linear.app/mcp --auth oauth2 --apply
 ```
 
 The command POSTs `/v2/connectors`, prints the connector id and an `authorize_url`, and exits before the PAL flow. Open the `authorize_url` in a browser to link OAuth for the Spectrum Web Co team, then set `TAVUS_CONNECTORS` to the id plus the scoped tools (`save_issue` only: Ming files issues, never deletes, never touches anything else) and re-run `node scripts/tavus-pal.mjs` so `layers.mcp` lands on the PAL, then `--check`. Ming says exactly what a connector is about to write and waits for yes before every action.
@@ -197,7 +197,7 @@ npx convex env set HINDSIGHT_API_KEY ...
 ```
 Set both Hindsight names in Vercel as well: the recall route reads them there.
 
-Or put them in a local file and run `npm run convex:env -- .env.meetings` (add `--prod` for the production deployment). `SITE_SERVER_SECRET` must be identical in Convex, Vercel and the PAL script run: it authenticates every Next.js → Convex call, and separate HMAC-SHA256 keys derived from it sign the Tavus webhook URL, the recap action and the Convex → Next.js notify call. The webhook still accepts the previous key format, so calls queued before an upgrade keep verifying. If you rotate it, rerun the PAL script so the recap action gets the new key.
+Or put them in a local file and run `npm run convex:env -- .env.meetings` for the development deployment, or `npm run convex:env -- .env.meetings --prod` for production. The script takes the first argument that is not a flag as the env file, so `--prod` may come before it; it sets only the keys listed in `KEYS` in `scripts/convex-env.mjs` and skips unset ones. `SITE_SERVER_SECRET` must be identical in Convex, Vercel and the PAL script run: it authenticates every Next.js → Convex call, and separate HMAC-SHA256 keys derived from it sign the Tavus webhook URL, the recap action and the Convex → Next.js notify call. The webhook still accepts the previous key format, so calls queued before an upgrade keep verifying. If you rotate it, rerun the PAL script so the recap action gets the new key.
 
 ### Deploying the Convex functions
 The Vercel build runs `scripts/build.mjs`: with `CONVEX_DEPLOY_KEY` set (Vercel, Production scope; create it in the Convex dashboard under Settings > Deploy Keys) it runs `npx convex deploy --cmd "next build"`, so functions, cron and the Convex URL ship with every deploy. Without the key it builds Next.js only. Locally, `npx convex dev` keeps functions in sync.
@@ -258,14 +258,14 @@ After the call, `sendAttendeePdf` in `lib/meetings.ts` emails the Build Plan PDF
 
 ### The plan SMS consent kind
 Consent counts only after a verified YES reply to one link-free confirmation text naming Spectrum Web Co (`smsOptinText` in `lib/sms.ts`). The text ends with ` Reply STOP to opt out`. Twilio does not expand a token, so that suffix is what is sent and what is budgeted. The booking checkbox says: "We’ll text this number once to ask you to reply YES. We send no meeting or Build Plan text until you do. After that: your meeting link, and your Build Plan link after the call. Texts go out between 8am and 8pm Sydney time, and you can reply STOP at any time to opt out." This booking's checkbox is also stored on the meeting as `meetings.smsOptIn`; rows created before the field read as not opted in.
-The confirmation reads `Spectrum Web Co: reply YES to get your meeting link by text. If you did not book with us, ignore this. Reply STOP to opt out`. The plan-only variant, sent when no pending meeting for the number is still active, names the Build Plan link instead. Texts wait for the 08:00 to 20:00 Sydney window. A STOP reply records the opt-out through `sms:recordStop`. At most one confirmation goes out per 24 h. The plan text goes out only with this booking's opt-in plus stored, confirmed `plan` consent, outside quiet hours, inside the per-call budget, and never after STOP.
+The confirmation reads `Spectrum Web Co: reply YES 4821 to get your meeting link by text. If you did not book with us, ignore this. Reply STOP to opt out`. `4821` is a four-digit code created with each new request and stored on the number's consent row; the YES must echo it. The plan-only variant, sent when no pending meeting for the number is still active, names the Build Plan link instead. Texts wait for the 08:00 to 20:00 Sydney window. A STOP reply records the opt-out through `sms:recordStop`. At most one confirmation goes out per 24 h. The plan text goes out only with this booking's opt-in plus stored, confirmed `plan` consent, outside quiet hours, inside the per-call budget, and never after STOP.
 
 #### SMS provider setup (unrun operator steps)
 Texts stay off until a human completes these steps. Login codes and meeting texts use the same Twilio account. Leave the Send SMS Hook on (`POST /api/auth/sms-hook`, secret `SEND_SMS_HOOK_SECRET`) so the Android WebOTP line stays in the login text. Do not also enable Supabase's dashboard phone provider; the hook and the built-in provider cannot run together.
 1. Buy an Australian mobile on that Twilio account and complete the regulatory bundle. An alphanumeric sender cannot receive YES or STOP. Set `TWILIO_FROM` to that number.
 2. Set `TWILIO_ACCOUNT_SID` and `TWILIO_AUTH_TOKEN` in Vercel. The auth token also signs the inbound webhook.
 3. Set the number's inbound SMS webhook to `https://www.spectrumweb.co/api/sms/inbound`, HTTP POST, no key in the URL. The signature is checked against that exact URL.
-4. `POST /api/sms/inbound` verifies `X-Twilio-Signature` before touching Convex. `OptOutType=STOP` or a STOP word records through `sms:recordStop` from `From` only. A YES reply confirms through `sms:confirmOptin`. Convex ignores unknown numbers, YES after STOP, and expired requests. A replay of a valid signed YES or STOP is idempotent.
+4. `POST /api/sms/inbound` verifies `X-Twilio-Signature` before touching Convex. `OptOutType=STOP` or a STOP word records through `sms:recordStop` from `From` only. A YES counts only when it reads `YES` and the four-digit code (`yesCode` in `lib/sms.ts`); a bare YES is ignored. The route then calls `sms:confirmOptin` with the code and the Twilio `MessageSid`. Convex ignores unknown numbers, YES after STOP, expired requests and a code that does not match. Each `MessageSid` applies once (the last 20 are kept per number), so a retry or a replayed request changes nothing. The Twilio signature covers no timestamp, so there is no freshness window: the one-time sid and the 24 hour window bound a replay. STOP is idempotent.
 
 A YES that lands before the sent mark still counts: the due time starts its 24 hour window. Until that window lapses the visitor cannot be re-asked. A fresh ticked booking after it lapses sends a new confirmation.
 
@@ -318,7 +318,7 @@ Live forwarding of `X-Outbound-Claim-Id` by Twilio/xAI is **unverified**. The co
 `client`, `url` and `built` stay absent until approved; a missing name or a missing built line stays missing. An unconsented row, or a row with a banned line, never renders (`caseStudyForPlan` returns null).
 
 ### Web publication, Tavus recrawl and PAL provisioning are separate, unrun steps
-Web publication is done by the 6ac56ff deploy, which serves the updated `docs/ming/` pages and chapter PDFs. The Tavus recrawl (a live `node scripts/tavus-pal.mjs` run, which upserts the `swc-ming` documents) and PAL provisioning (a live `node scripts/tavus-pal.mjs` run that creates or updates the PAL) were NOT run in this phase and stay unrun steps owned by a human after this phase. No provider write was performed here: the PAL script ran only with `--dry-run`, and no live email, SMS, Tavus call, booking submission or deployment occurred. Scheduled reminder texts were deferred and do not exist.
+Web publication is done by the 6ac56ff deploy, which serves the updated `docs/ming/` pages and chapter PDFs. The Tavus recrawl (a live `node scripts/tavus-pal.mjs --apply` run, which upserts the `swc-ming` documents) and PAL provisioning (a live `node scripts/tavus-pal.mjs --apply` run that creates or updates the PAL) were NOT run in this phase and stay unrun steps owned by a human after this phase. No provider write was performed here: the PAL script ran only with `--dry-run`, and no live email, SMS, Tavus call, booking submission or deployment occurred. Scheduled reminder texts were deferred and do not exist.
 
 ### Human QA script (one real call, once allocation returns)
 Run in order on a single live 30-minute call:
@@ -338,7 +338,7 @@ A rerunnable browser harness lives in `.planning/phases/28-visual-qa-documentati
 
 ## Voice follow-up
 
-Set `TAVUS_OUTBOUND_PAL_ID` after an authorized voice-profile publication with `node scripts/tavus-pal.mjs --outbound` (then `--check --outbound`). Neither profile carries an invite address: the embedded room is the only venue. `voice:startVoice` takes `{ secret, id, consent: boolean }` for an existing meeting. Its handler authenticates first, then requires native `true` before any claim/provider work; missing or wrong-type consent fails Convex validation. It creates an `audio_only: true` Tavus conversation and stores `voiceUrl`, `voiceConversationId`, `voiceStartsAt` and `voiceEndsAt`. It does not dial the visitor's phone or make cold calls.
+Set `TAVUS_OUTBOUND_PAL_ID` after an authorized voice-profile publication with `node scripts/tavus-pal.mjs --outbound --apply` (then `--check --outbound`). Neither profile carries an invite address: the embedded room is the only venue. `voice:startVoice` takes `{ secret, id, consent: boolean }` for an existing meeting. Its handler authenticates first, then requires native `true` before any claim/provider work; missing or wrong-type consent fails Convex validation. It creates an `audio_only: true` Tavus conversation and stores `voiceUrl`, `voiceConversationId`, `voiceStartsAt` and `voiceEndsAt`. It does not dial the visitor's phone or make cold calls.
 
 The authored `swc_prepare_voice_followup` schema in `scripts/tavus-pal.mjs` requires `consent` of type boolean with no default. Its body template is `consent: "{consent}"`: a string that is exactly one placeholder renders as the argument's native value per the Tavus tool-delivery rule (https://docs.tavus.io/sections/conversational-video-interface/pal/llm-tool-delivery), so a `consent: true` argument arrives as JSON `true` rather than the string `"true"` or the unresolved template; the render-to-route cases in `app/api/tavus/tools/voice-followup/route.test.ts` prove the authored template through the route. `readToolBody` accepts top-level fields and the existing `arguments`/`args` object or JSON-string envelopes; nested fields override top-level ones, so nested false cannot be bypassed by top-level true. After authentication, anything other than native true returns HTTP 200 `{ ok: false, reason: "consent", say: … }` before lookup/action work; bad auth still returns empty 401. Ready, duplicate and pending responses retain their speak-only shape without exposing the URL. Local meet/outbound dry-runs checked this proposed configuration; it has not been published to the live PAL as part of this batch, and human consent elicitation/native template delivery remain unproven.
 

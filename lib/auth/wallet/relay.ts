@@ -268,6 +268,7 @@ export const createRelay = createRelayLoader(
   async () => {
     if (process.env.NEXT_PUBLIC_REOWN_PROJECT_ID) {
       const { UniversalConnector } = await import("@reown/appkit-universal-connector");
+      // The library declares appKit private; ConnectorLike exposes it as an optional public member, so no direct assignment fits.
       return { UniversalConnector: { init: async (config) => (await UniversalConnector.init(config)) as unknown as ConnectorLike } };
     }
     throw new Error("relay_not_configured");

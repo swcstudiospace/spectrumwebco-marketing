@@ -3,6 +3,7 @@ import { Group, Matrix4, Mesh, PerspectiveCamera, Vector3 } from "three";
 import { CASESTUDY_MAX_BEATS, CASESTUDY_SCENES, beatScene } from "@/lib/case-study-stage";
 import { CASE_STUDY_VARIANTS } from "@/lib/case-study-engine";
 import { UNIT_COUNT } from "@/lib/engine/parts";
+import { must } from "@/lib/must";
 import { buildBookRig } from "@/lib/rigs/book";
 import { buildCasestudyRig } from "@/lib/rigs/casestudy";
 import { applyPose, rad, type Rig } from "@/lib/rigs/kit";
@@ -92,7 +93,7 @@ function cameraFor(name: RigName, state: RigState, canvas: Canvas, turn: number)
 // Every vertex of the machine in world space with the state's part poses applied; the cubes and the
 // shadow disc are not part of it.
 function machinePoints(rig: Rig, state: RigState): Float32Array {
-  for (const name of Object.keys(rig.parts)) applyPose(rig.parts[name], { ...rig.base[name], ...(state.parts?.[name] ?? {}) });
+  for (const name of Object.keys(rig.parts)) applyPose(must(rig.parts[name], "rig part"), { ...rig.base[name], ...(state.parts?.[name] ?? {}) });
   rig.root.updateMatrixWorld(true);
   const out: number[] = [];
   const v = new Vector3();
@@ -180,7 +181,7 @@ function profile(rig: Rig, name: RigName, scene: string, kind: Kind, W: number, 
       }
     }
     for (let i = 0; i < points.length; i += 3) {
-      const hitPx = project(points[i], points[i + 1], points[i + 2], 0);
+      const hitPx = project(must(points[i], "machine vertex x"), must(points[i + 1], "machine vertex y"), must(points[i + 2], "machine vertex z"), 0);
       if (hitPx !== null) result.machine = Math.max(result.machine, hitPx);
     }
     const width = seen.right - seen.left;

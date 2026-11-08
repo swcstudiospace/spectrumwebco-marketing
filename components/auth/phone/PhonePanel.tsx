@@ -160,7 +160,7 @@ export function PhonePanel({
       const { error } = await client.auth.signInWithOtp({ phone: target.e164, options: captchaToken ? { captchaToken } : undefined });
       settleCaptcha();
       if (error) {
-        const failed = smsFailure(error, "send", { online: navigator.onLine });
+        const failed = await smsFailure(error, "send", { online: navigator.onLine });
         apply({ type: "send_failed", ...(failed.retryAfterSeconds !== undefined ? { retryAfterSeconds: failed.retryAfterSeconds } : {}) });
         flow.fail(failed);
         return;
@@ -172,14 +172,14 @@ export function PhonePanel({
       flow.settle({ text: auth.states.codeSent, tone: "ok" });
     } catch (thrown) {
       settleCaptcha();
-      const failed = smsFailure(thrown, "send", { online: navigator.onLine });
+      const failed = await smsFailure(thrown, "send", { online: navigator.onLine });
       apply({ type: "send_failed", ...(failed.retryAfterSeconds !== undefined ? { retryAfterSeconds: failed.retryAfterSeconds } : {}) });
       flow.fail(failed);
     }
   };
 
-  const failVerify = (error: unknown) => {
-    const failed = smsFailure(error, "verify", { online: navigator.onLine, clientExpired: isExpired(otpRef.current, Date.now()) });
+  const failVerify = async (error: unknown) => {
+    const failed = await smsFailure(error, "verify", { online: navigator.onLine, clientExpired: isExpired(otpRef.current, Date.now()) });
     const kind = failed.code === "otp_invalid" ? "invalid" : failed.code === "otp_expired" ? "expired" : "other";
     const state = apply({ type: "verify_failed", kind });
     setCodeRejected(kind === "invalid");
@@ -196,13 +196,13 @@ export function PhonePanel({
       const client = await loadBrowserSupabase();
       const { error } = await client.auth.verifyOtp({ phone: current.phone, token: code, type: "sms" });
       if (error) {
-        failVerify(error);
+        await failVerify(error);
         return;
       }
       flow.succeed();
       window.location.assign(next);
     } catch (thrown) {
-      failVerify(thrown);
+      await failVerify(thrown);
     }
   };
 

@@ -10,8 +10,7 @@ const nextConfig: NextConfig = {
   experimental: {
     inlineCss: true,
     optimizePackageImports: ["animejs", "three"],
-    // CI caps build workers (NEXT_BUILD_CPUS): the shared runner sees every host CPU but has a
-    // per-user process/thread limit. Unset (Vercel, local), Next.js picks its default.
+    // CI caps the build workers with NEXT_BUILD_CPUS. Unset (Vercel, local), Next.js picks its default.
     ...(process.env.NEXT_BUILD_CPUS ? { cpus: Number(process.env.NEXT_BUILD_CPUS) } : {}),
   },
   outputFileTracingIncludes: {
@@ -34,6 +33,9 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          // HSTS: this site is served over HTTPS only. Camera and microphone stay with this origin for the Tavus room; other powerful features are off.
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()" },
         ],
       },
     ];

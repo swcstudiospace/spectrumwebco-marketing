@@ -15,9 +15,14 @@ export function isLeftoverOAuthRecord(pending: PendingFlow | null, navigationTyp
 
 // The page left for a provider or a wallet app and is visible again, but the record that would resume the flow is
 // gone or expired: nothing will ever finish it, so it ends with the lane's timeout code instead of staying busy.
-export function stuckHandoffFailure(state: AuthFlowState, pending: PendingFlow | null): AuthFailure | null {
+export async function stuckHandoffFailure(state: AuthFlowState, pending: PendingFlow | null): Promise<AuthFailure | null> {
   if (state.phase !== "handoff" || pending) return null;
-  return failure(state.method === "wallet" ? "connection_timeout" : "interrupted_flow", state.method);
+  // Dynamic on purpose: the wallet code is built in the catalog chunk, so it stays out of the /login chunk.
+  if (state.method === "wallet") {
+    const { walletConnectionFailure } = await import("./core/catalog");
+    return walletConnectionFailure();
+  }
+  return failure("interrupted_flow", state.method);
 }
 
 // The recovery route answers 200 whatever the address, and 429 with no body once an address is over its limit.

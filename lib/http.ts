@@ -38,7 +38,20 @@ export async function readBody(request: Request, maxBytes = 65536): Promise<Reco
 }
 
 export function origin(request: Request) {
-  return process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin || site.url;
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured) return configured;
+  // Only the production deployment pins the redirect authority. Previews run in production mode but keep the request
+  // host, because their PKCE cookie is host-only and the callback has to return to the host the visitor started on.
+  if (process.env.VERCEL_ENV === "production") return canonicalOrigin();
+  return new URL(request.url).origin;
+}
+
+// Cookie-authenticated POST routes call this first. Browsers send Sec-Fetch-Site and Origin on cross-site
+// submissions, and the victim's cookies would otherwise ride along. Server-to-server callers send neither.
+export function sameOriginRequest(request: Request): boolean {
+  if (request.headers.get("sec-fetch-site") === "cross-site") return false;
+  const sent = request.headers.get("origin");
+  return sent === null || sent === new URL(request.url).origin;
 }
 
 // Public emitted/stored URLs never derive authority from an incoming request.
@@ -56,10 +69,6 @@ export function canonicalOrigin() {
 
 export function reply(body: Record<string, unknown>, status = 200) {
   return Response.json(body, { status });
-}
-
-export function wantsJson(request: Request) {
-  return (request.headers.get("accept") ?? "").includes("application/json");
 }
 
 export function safeNext(value: string | null | undefined, fallback = "/account") {

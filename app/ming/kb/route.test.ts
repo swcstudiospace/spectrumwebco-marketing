@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { must } from "@/lib/must";
 
 const fixture = vi.hoisted(() => ({ dir: "" }));
 
@@ -105,6 +106,6 @@ describe("GET /ming/kb", () => {
       },
     }));
     const body = (await res.json()) as { documents: { url: string }[] };
-    expect(body.documents[0].url).toBe(expected);
+    expect(must(body.documents[0], "first kb document").url).toBe(expected);
   });
 });

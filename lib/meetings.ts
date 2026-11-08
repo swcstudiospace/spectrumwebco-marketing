@@ -7,6 +7,7 @@ import { mailBuildPlanPdf, mailMeetingRecap } from "@/lib/mailers";
 import { recapEmail, voiceRecapEmail } from "@/lib/recap";
 import { candidateSlots, overlaps, SLOT_MINUTES } from "@/lib/slots";
 import { auMobile } from "@/lib/phone";
+import { must } from "@/lib/must";
 import {
   SMS_MAX_PER_CALL,
 
@@ -119,8 +120,8 @@ export async function bookingStatus() {
 export async function openSlots() {
   const slots = candidateSlots();
   if (!slots.length || !convexReady()) return [];
-  const from = slots[0];
-  const to = new Date(slots[slots.length - 1].getTime() + SLOT_MINUTES * 60000);
+  const from = must(slots[0], "first open slot");
+  const to = new Date(must(slots[slots.length - 1], "last open slot").getTime() + SLOT_MINUTES * 60000);
   const out = await convexCall<{ busy: { start: number; end: number }[] }>("action", "meetings:busy", {
     secret: serverSecret(),
     from: from.getTime(),
@@ -145,12 +146,24 @@ async function deliverRecap(meeting: Meeting, channel: "meet" | "voice") {
   const sent = await mailMeetingRecap(channel === "voice" ? voiceRecapEmail(meeting) : recapEmail(meeting));
   if (!sent) {
     console.error("meeting recap failed", { hop: "mail", id: meeting._id, channel });
-  // The sweep retries a voice recap after voiceRecapDueAt, and a Tavus callback retry may come back inside the send
-  // lease, so hand back the claim this send held (and no newer one). The intro recap keeps its claim: the sweep retries it after the lease.
-  if (channel === "voice") await settle(meeting, channel, "meetings:releaseVoiceRecap", { claimedAt: meeting.voiceRecapClaimedAt ?? 0 });
+    // The sweep retries a voice recap after voiceRecapDueAt, and a Tavus callback retry may come back inside the send
+    // lease, so hand back the claim this send held (and no newer one). The intro recap keeps its claim: the sweep retries it after the lease.
+    // A meeting with no voice claim has nothing to hand back.
+    if (channel === "voice" && meeting.voiceRecapClaimedAt !== undefined) {
+      await settle(meeting, channel, "meetings:releaseVoiceRecap", { claimedAt: meeting.voiceRecapClaimedAt });
+    }
     return false;
   }
-  await settle(meeting, channel, channel === "voice" ? "meetings:markVoiceRecapSent" : "meetings:markRecapSent");
+  // The mail has landed, so this recap counts as delivered and this request never resends it. A failed marker write leaves
+  // the row unmarked, which the sweep may see again, so it is logged on its own rather than as a mail failure.
+  try {
+    await convexCall("mutation", channel === "voice" ? "meetings:markVoiceRecapSent" : "meetings:markRecapSent", {
+      secret: serverSecret(),
+      id: meeting._id,
+    });
+  } catch (err) {
+    console.error("meeting recap sent but marker write failed", { hop: "recap-marker", id: meeting._id, channel, error: errorName(err) });
+  }
   return true;
 }
 
@@ -401,6 +414,7 @@ type OptinConsent = {
   confirmedAt?: number;
   optinDueAt?: number;
   optinSentAt?: number;
+  optinCode?: string;
   pendingMeetings?: string[];
 } | null;
 
@@ -463,7 +477,16 @@ export async function sendOptinText(meeting: Meeting): Promise<void> {
         break;
       }
     }
-    const text = smsOptinText(active ? "meeting" : "plan");
+    // The text carries the code the YES must echo. A request without one (made
+    // before the code existed) cannot be confirmed, so it does not send.
+    const code = consent.optinCode;
+    if (code === undefined) {
+      await convexCall("mutation", "sms:releaseOptin", { secret, phone: to }).catch((err) =>
+        console.error("meeting optin sms release write failed", { hop: "optin-sms-release-no-code", id: meeting._id, error: errorName(err) }),
+      );
+      return;
+    }
+    const text = smsOptinText({ code, variant: active ? "meeting" : "plan" });
     if (!smsFitsBudget(text, 1)) {
       await convexCall("mutation", "sms:releaseOptin", { secret, phone: to }).catch((err) =>
         console.error("meeting optin sms release write failed", { hop: "optin-sms-release-budget", id: meeting._id, error: errorName(err) }),

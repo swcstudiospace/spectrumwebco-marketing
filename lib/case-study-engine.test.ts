@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CASE_STUDY_VARIANTS, caseStudyVariant } from "@/lib/case-study-engine";
+import { must } from "@/lib/must";
 import { MOTIF_NAMES } from "@/lib/rigs/choreography";
 
 // The eight published studies (D11). openflow stays unpublished and has no variant.
@@ -23,26 +24,26 @@ describe("case study variant table", () => {
   });
 
   it.each(PUBLISHED_SLUGS)("%s keys its variant by slug", (slug) => {
-    expect(CASE_STUDY_VARIANTS[slug].key).toBe(slug);
+    expect(must(CASE_STUDY_VARIANTS[slug], "variant").key).toBe(slug);
   });
 
   it("gives every study a distinct accent", () => {
-    const accents = PUBLISHED_SLUGS.map((slug) => CASE_STUDY_VARIANTS[slug].accent);
+    const accents = PUBLISHED_SLUGS.map((slug) => must(CASE_STUDY_VARIANTS[slug], "variant").accent);
     expect(new Set(accents).size, accents.join(", ")).toBe(PUBLISHED_SLUGS.length);
   });
 
   it("gives every study a distinct label set", () => {
-    const labels = PUBLISHED_SLUGS.map((slug) => JSON.stringify(CASE_STUDY_VARIANTS[slug].labels));
+    const labels = PUBLISHED_SLUGS.map((slug) => JSON.stringify(must(CASE_STUDY_VARIANTS[slug], "variant").labels));
     expect(new Set(labels).size).toBe(PUBLISHED_SLUGS.length);
   });
 
   it("uses at least four distinct motifs across the studies", () => {
-    const motifs = new Set(PUBLISHED_SLUGS.map((slug) => CASE_STUDY_VARIANTS[slug].motif));
+    const motifs = new Set(PUBLISHED_SLUGS.map((slug) => must(CASE_STUDY_VARIANTS[slug], "variant").motif));
     expect(motifs.size).toBeGreaterThanOrEqual(4);
   });
 
   it("names only motifs the choreography knows, so none silently falls back to orbit", () => {
-    for (const slug of PUBLISHED_SLUGS) expect(MOTIF_NAMES, slug).toContain(CASE_STUDY_VARIANTS[slug].motif);
+    for (const slug of PUBLISHED_SLUGS) expect(MOTIF_NAMES, slug).toContain(must(CASE_STUDY_VARIANTS[slug], "variant").motif);
   });
 
   it.each(PUBLISHED_SLUGS)("%s survives a JSON round trip", (slug) => {

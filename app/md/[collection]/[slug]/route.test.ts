@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { absUrl } from "@/lib/feed";
+import { must } from "@/lib/must";
 import { getPosts } from "@/lib/blog";
 import * as route from "./route";
 
@@ -10,7 +11,7 @@ const call = (collection: string, slug: string) =>
 
 describe("/md/[collection]/[slug]", () => {
   it("serves markdown that is noindex and canonical to the HTML page", async () => {
-    const [post] = getPosts();
+    const post = must(getPosts()[0], "blog post");
     const res = await call("blog", post.slug);
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");

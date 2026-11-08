@@ -1,6 +1,7 @@
 import { animate } from "animejs";
 import { Group, Mesh, CylinderGeometry } from "three";
 import { createKit, frac, noise, roll, scatter, tilt, unit, yaw, type Rig, type Vec } from "@/lib/rigs/kit";
+import { must } from "@/lib/must";
 
 export const ORBIT = { y: 2.7, radius: 3.35, tiltX: 14, tiltZ: -9 };
 
@@ -101,7 +102,7 @@ export function buildLaunchRig(): Rig {
 
   const stacks = [200, 290, 120].map((d) => yaw([0, 0, 1.75], d));
   k.formations["launch:crates"] = (n) => {
-    const s = stacks[n % 3];
+    const s = must(stacks[n % 3], "crate stack");
     const i = Math.floor(n / 3);
     const layer = i < 4 ? 0 : i < 8 ? 1 : 2;
     const j = i % 4;

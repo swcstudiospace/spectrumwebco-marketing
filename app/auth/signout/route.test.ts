@@ -6,10 +6,12 @@ vi.mock("@/lib/supabase/server", () => ({ serverSupabase: vi.fn() }));
 
 const signOut = vi.fn();
 const call = () => POST(new Request("https://elsewhere.test/auth/signout", { method: "POST" }));
+const log = vi.spyOn(console, "error");
 
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://site.test");
   vi.clearAllMocks();
+  log.mockImplementation(() => undefined);
   signOut.mockResolvedValue({ error: null });
   vi.mocked(serverSupabase).mockResolvedValue({ auth: { signOut } } as never);
 });
@@ -22,17 +24,27 @@ describe("POST /auth/signout", () => {
     expect(signOut).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toBe("https://site.test/");
+    expect(log).not.toHaveBeenCalled();
   });
 
   it("is never cached, because it clears session cookies", async () => {
     expect((await call()).headers.get("cache-control")).toContain("no-store");
   });
 
-  it("still sends the member home when signing out throws", async () => {
+  it("logs a sign-out the auth server refuses, and still sends the member home", async () => {
+    signOut.mockResolvedValue({ error: new Error("refused") });
+    const res = await call();
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("https://site.test/");
+    expect(log).toHaveBeenCalledWith("global sign-out failed", { hop: "signout", reason: "Error" });
+  });
+
+  it("logs a sign-out that throws, and still sends the member home", async () => {
     signOut.mockRejectedValue(new Error("network"));
     const res = await call();
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toBe("https://site.test/");
     expect(res.headers.get("cache-control")).toContain("no-store");
+    expect(log).toHaveBeenCalledWith("global sign-out failed", { hop: "signout", reason: "Error" });
   });
 });

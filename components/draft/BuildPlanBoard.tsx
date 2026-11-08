@@ -41,7 +41,7 @@ function useReducedMotion(): boolean {
   );
 }
 
-const STATUS: Record<string, string> = {
+const STATUS = {
   hidden: "Build plan hidden",
   "stage-docked": "Board is stage-docked. Ming is not on the stage.",
   "shared-content": "Board is docked while something else is on the stage.",
@@ -51,7 +51,7 @@ const STATUS: Record<string, string> = {
   error: "Showing the last plan.",
   ended: "Plan frozen.",
   quiet: "Discussion has not arrived.",
-};
+} satisfies Record<string, string>;
 
 function groundingLabel(block: BoardBlock): string {
   if (block.grounding === "mentioned") {

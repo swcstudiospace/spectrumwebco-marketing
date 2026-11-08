@@ -1,13 +1,12 @@
 import type { NewsletterIssueItem } from "@/emails/NewsletterIssue";
 import { emailReady, ownerEmail } from "@/lib/email";
-import { BodyError, canonicalOrigin, readBody, reply, text } from "@/lib/http";
+import { BodyError, canonicalOrigin, readBody, reply, sameOriginRequest, text } from "@/lib/http";
 import { mailNewsletterIssue } from "@/lib/mailers";
 import { RpcError, dbReady, rpc } from "@/lib/supabase/rpc";
 import { currentUser } from "@/lib/supabase/server";
 
-// Owner-only newsletter broadcast. The caller must be signed in as the owner
-// address (CONTACT_TO_EMAIL, else site.email), so there is no separate send
-// key to leak or rotate.
+// Owner-only newsletter broadcast. The caller must be signed in with a verified owner address (CONTACT_TO_EMAIL,
+// else site.email), so there is no separate send key to leak or rotate.
 //
 // Recipients come from the `site_newsletter_recipients(p_secret)` RPC, which
 // must return one row per confirmed subscriber: { email, token }. Create it
@@ -59,6 +58,7 @@ export function parseSendPayload(body: Record<string, unknown>): { ok: true; val
 }
 
 export async function POST(request: Request) {
+  if (!sameOriginRequest(request)) return reply({ ok: false, message: "Cross-site request refused." }, 403);
   let body: Record<string, unknown>;
   try {
     body = await readBody(request, MAX_BODY_BYTES);
@@ -67,7 +67,8 @@ export async function POST(request: Request) {
   }
   const user = await currentUser();
   if (!user) return reply({ ok: false, message: "Sign in first." }, 401);
-  if ((user.email ?? "").toLowerCase() !== ownerEmail().toLowerCase()) {
+  // An owner address that was never verified must not reach the subscriber list.
+  if (!user.email_confirmed_at || (user.email ?? "").toLowerCase() !== ownerEmail().toLowerCase()) {
     return reply({ ok: false, message: "Owner only." }, 403);
   }
 

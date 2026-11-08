@@ -1,8 +1,9 @@
 import { animate } from "animejs";
 import { BoxGeometry, Group, OctahedronGeometry, type Object3D } from "three";
 import { CARD_IDLE, createKit, noise, path, unit, yaw, type Rig, type Vec } from "@/lib/rigs/kit";
+import { must } from "@/lib/must";
 
-export const COLS = [-2.2, -0.7, 0.8];
+export const COLS: [number, number, number] = [-2.2, -0.7, 0.8];
 const GATE_X = 2.3;
 const SHIP: Vec = [3.05, 0.62, 0];
 const COUNTS = [10, 8, 6];
@@ -17,7 +18,7 @@ const NODES: Vec[] = [
   [0.9, 0.2, 0],
   [1.8, 0, 0],
 ];
-const EDGES = [
+const EDGES: [number, number][] = [
   [0, 1],
   [0, 2],
   [1, 3],
@@ -31,7 +32,8 @@ const EDGES = [
 ];
 
 function slot(col: number, i: number): Vec {
-  return [COLS[col] + (i % 2 ? 0.29 : -0.29), 0.95 + Math.floor(i / 2) * 0.42, 0.12];
+  const x = must(COLS[col], `column ${col}`);
+  return [x + (i % 2 ? 0.29 : -0.29), 0.95 + Math.floor(i / 2) * 0.42, 0.12];
 }
 
 function shipped(j: number): Vec {
@@ -40,9 +42,9 @@ function shipped(j: number): Vec {
 
 function boardSlot(n: number): { at: Vec; flat: boolean } {
   let i = n;
-  for (let c = 0; c < 3; c++) {
-    if (i < COUNTS[c]) return { at: slot(c, i), flat: false };
-    i -= COUNTS[c];
+  for (const [c, count] of COUNTS.entries()) {
+    if (i < count) return { at: slot(c, i), flat: false };
+    i -= count;
   }
   return { at: shipped(i), flat: true };
 }
@@ -80,11 +82,12 @@ export function buildKanbanRig(): Rig {
     graph.add(node);
   });
   EDGES.forEach(([a, b]) => {
-    const pa = NODES[a];
-    const pb = NODES[b];
+    const pa = must(NODES[a], "graph edge start");
+    const pb = must(NODES[b], "graph edge end");
     k.rod(graph, [GRAPH_C[0] + pa[0], GRAPH_C[1] + pa[1], GRAPH_C[2] + pa[2]], [GRAPH_C[0] + pb[0], GRAPH_C[1] + pb[1], GRAPH_C[2] + pb[2]], 0.02, m.metal);
   });
-  k.anchor("graph", graph, [GRAPH_C[0] + NODES[7][0], GRAPH_C[1] + 0.35, 0]);
+  const tip = must(NODES[7], "graph tip");
+  k.anchor("graph", graph, [GRAPH_C[0] + tip[0], GRAPH_C[1] + 0.35, 0]);
 
   const drones = k.part("drones", { y: 4.6, x: 0.2, scale: 0.0001 });
   const orbit = k.spinner("drones", new Group());
@@ -110,7 +113,7 @@ export function buildKanbanRig(): Rig {
   };
   const terminals = [0, 72, 144, 216, 288].map((d) => yaw([0, 0, 3.6], d + 20));
   k.formations["kanban:chaos"] = (n, step) => {
-    const c = terminals[n % 5];
+    const c = must(terminals[n % 5], `chaos terminal ${n % 5}`);
     const j = Math.floor(n / 5);
     return unit(
       [c[0] + (noise(n, 2) - 0.5) * 0.9 + Math.sin(step * 7 + n) * 0.1, 1.4 + (n % 5) * 0.55 + j * 0.2, c[2] + (noise(n, 3) - 0.5) * 0.9],
@@ -121,7 +124,7 @@ export function buildKanbanRig(): Rig {
   };
   k.moving["kanban:chaos"] = { frames: 4, reach: 0.4 };
   k.formations["kanban:plan"] = (n, step) => {
-    const node = NODES[n % 8];
+    const node = must(NODES[n % 8], `plan node ${n % 8}`);
     const a = Math.floor(n / 8) * 2.1 + step * Math.PI * 2;
     const r = n >= 24 ? 0.55 : 0.36;
     return unit([GRAPH_C[0] + node[0] + Math.sin(a) * r, GRAPH_C[1] + node[1] + Math.cos(a) * 0.18, GRAPH_C[2] + node[2] + Math.cos(a) * r], 0, (a * 180) / Math.PI, 0, 0.7);
@@ -145,7 +148,8 @@ export function buildKanbanRig(): Rig {
   });
   k.formations["kanban:flow"] = (n, step) => {
     const t = Math.min(1, (n / 27) * 0.78 + step * 0.62);
-    const p = flows[n](t);
+    const flow = must(flows[n], `kanban flow ${n}`);
+    const p = flow(t);
     return unit(p, t > 0.9 ? -90 * ((t - 0.9) / 0.1) : 0, 0, 0);
   };
   k.moving["kanban:flow"] = { frames: 10, reach: 1 };

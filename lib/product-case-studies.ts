@@ -2,8 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
 import { z } from "zod";
-import { slugify, splitSections, toHtml, WORDS_PER_MINUTE } from "@/lib/blog";
+import { collectionFile, slugify, splitSections, toHtml, WORDS_PER_MINUTE } from "@/lib/blog";
 import type { Faq } from "@/lib/content";
+import { must } from "@/lib/must";
 
 export type CaseStudySection = { id: string; title: string; html: string };
 // `url` is set only for a source anyone can open (a public repository file); a private path has none and is never cited.
@@ -118,7 +119,7 @@ export function parseProductCaseStudy(slug: string, source: string): CaseStudyRe
   assertNoBanned(slug, "frontmatter", JSON.stringify(data), BANNED_IN_FRONTMATTER);
   const parsed = frontmatterSchema.safeParse(data);
   if (!parsed.success) {
-    const issue = parsed.error.issues[0];
+    const issue = must(parsed.error.issues[0], "zod issue");
     throw invalid(slug, issue.path.join("."), issue.message);
   }
   const front = parsed.data;
@@ -167,6 +168,14 @@ export function getProductCaseStudies(): ProductCaseStudy[] {
   return selectPublished(loadProductCaseStudies(DIR));
 }
 
+// Parses the one file the slug names; the published filter stays with the caller.
+function readCaseStudy(dir: string, slug: string): CaseStudyRecord | null {
+  const file = collectionFile(slug);
+  if (!file || !fs.existsSync(path.join(dir, file))) return null;
+  return parseProductCaseStudy(slug, fs.readFileSync(path.join(dir, file), "utf8"));
+}
+
 export function getProductCaseStudy(slug: string): ProductCaseStudy | null {
-  return findPublishedBySlug(loadProductCaseStudies(DIR), slug);
+  const record = readCaseStudy(DIR, slug);
+  return record?.published ? record : null;
 }

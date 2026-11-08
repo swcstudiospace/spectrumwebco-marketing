@@ -126,8 +126,9 @@ async function cycle() {
   console.log(`route=${route ? route.name : "none"}`);
 }
 
-function logCheckerError() {
-  console.log(`${new Date().toISOString()} level=error reason=checker_error`);
+function logCheckerError(err) {
+  const cause = err instanceof Error ? err.message : String(err);
+  console.log(`${new Date().toISOString()} level=error reason=checker_error cause=${JSON.stringify(cause.slice(0, 200))}`);
 }
 
 function sleep(ms) {
@@ -141,8 +142,8 @@ async function main() {
   if (once) {
     try {
       await cycle();
-    } catch {
-      logCheckerError();
+    } catch (err) {
+      logCheckerError(err);
       process.exit(1);
     }
     process.exit(0);
@@ -151,8 +152,8 @@ async function main() {
   for (;;) {
     try {
       await cycle();
-    } catch {
-      logCheckerError();
+    } catch (err) {
+      logCheckerError(err);
     }
     await sleep(loginEntry.health.intervalMs);
   }

@@ -1,10 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
-import { splitSections, slugify, toDate, toFaq, toHtml, toStamp, WORDS_PER_MINUTE, type PostSection } from "@/lib/blog";
+import { collectionFile, splitSections, slugify, toDate, toFaq, toHtml, toStamp, WORDS_PER_MINUTE, type PostSection } from "@/lib/blog";
 import { site, type Faq } from "@/lib/content";
 import { deriveValidSeoDescription, deriveValidSeoTitle, seoDescriptionIssue, seoTitleIssue } from "@/lib/seo-text";
 import { getXPost, xPostId, type XPost } from "@/lib/x-post";
+import { hostOf, isOwnHost } from "@/lib/own-url";
+import { must } from "@/lib/must";
 
 const DIR = process.env.NEWS_CONTENT_DIR ? path.resolve(process.env.NEWS_CONTENT_DIR) : path.join(process.cwd(), "content", "news");
 
@@ -40,23 +42,6 @@ export type NewsItem = {
 
 export type NewsMedia = { post: XPost | null; hero: NewsImage | null; gallery: NewsImage[] };
 
-const OWN_HOST = new URL(site.url).hostname.replace(/^www\./, "");
-
-const host = (url: string) => {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return "";
-  }
-};
-
-const isOwn = (domain: string) => {
-  const d = domain.replace(/^www\./, "");
-  return d === OWN_HOST || d.endsWith(`.${OWN_HOST}`);
-};
-
-export const isOwnUrl = (url: string) => isOwn(host(url));
-
 const humanise = (slug: string) => slug.replace(/[-_]+/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 
 function toCategory(value: unknown): NewsCategory {
@@ -85,7 +70,7 @@ function toSources(value: unknown): NewsSource[] {
     const data: Record<string, unknown> = item && typeof item === "object" ? (item as Record<string, unknown>) : { url: item };
     const url = String(data.url ?? "").trim();
     if (!/^https?:\/\//.test(url)) return [];
-    const domain = host(url);
+    const domain = hostOf(url);
     return [{ title: String(data.title ?? data.label ?? domain).trim() || domain, url, domain }];
   });
 }
@@ -132,7 +117,7 @@ function read(file: string): NewsItem | null {
     tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
     minutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)),
     words,
-    intro: toHtml(lead.lines.join("\n")),
+    intro: toHtml(must(lead, "lead section").lines.join("\n")),
     sections: rest.map((s) => ({ id: slugify(s.title), title: s.title, html: toHtml(s.lines.join("\n")) })),
     faq: toFaq(data.faq),
     x,
@@ -150,8 +135,11 @@ export function getNews(): NewsItem[] {
     .sort((a, b) => b.published.localeCompare(a.published));
 }
 
-export function getNewsItem(slug: string) {
-  return getNews().find((n) => n.slug === slug);
+// Reads only the file the slug names. A slug that collectionFile rejects, or a draft, has no story.
+export function getNewsItem(slug: string): NewsItem | undefined {
+  const file = collectionFile(slug);
+  if (!file || !fs.existsSync(path.join(DIR, file))) return undefined;
+  return read(file) ?? undefined;
 }
 
 function fromPost(post: XPost, title: string): NewsImage[] {
@@ -166,7 +154,7 @@ function fromPost(post: XPost, title: string): NewsImage[] {
 
 function fromCard(post: XPost): NewsImage | null {
   const card = post.card;
-  if (!card?.image || isOwn(card.domain) || isOwn(host(card.url))) return null;
+  if (!card?.image || isOwnHost(card.domain) || isOwnHost(hostOf(card.url))) return null;
   return { src: card.image.url, alt: card.image.alt || card.title, width: card.image.width, height: card.image.height, credit: card.domain, href: card.url };
 }
 

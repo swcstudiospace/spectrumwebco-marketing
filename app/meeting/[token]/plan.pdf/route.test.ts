@@ -4,6 +4,7 @@ vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
 
 import { mailBuildPlanPdf } from "@/lib/mailers";
 import { convexCall } from "@/lib/convex/server";
+import { must } from "@/lib/must";
 import { GET } from "./route";
 
 afterEach(() => {
@@ -69,6 +70,17 @@ describe("GET /meeting/[token]/plan.pdf", () => {
     expect(res.headers.get("content-type")).not.toContain("application/pdf");
   });
 
+  it("answers a Convex outage with a logged, uncached 503, never 404", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    call.mockReset();
+    call.mockRejectedValue(new Error("connect ECONNREFUSED"));
+    const res = await get(TOKEN);
+    expect(res.status).toBe(503);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(log).toHaveBeenCalledWith("plan pdf lookup failed", { hop: "convex", reason: "Error" });
+    log.mockRestore();
+  });
+
   it("serves bytes equal to the emailed PDF for the same draft", async () => {
     call.mockReset();
     call.mockResolvedValue(card);
@@ -96,7 +108,7 @@ describe("GET /meeting/[token]/plan.pdf", () => {
       }),
     ).toBe(true);
     const attachments = sent.attachments as { filename: string; content: string }[];
-    const emailed = Buffer.from(attachments[0].content, "base64");
+    const emailed = Buffer.from(must(attachments[0], "mail attachment").content, "base64");
     const served = Buffer.from(await (await get(TOKEN)).arrayBuffer());
     expect(served.equals(emailed)).toBe(true);
   });

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
-  mailContact: vi.fn<(props: { email: string }) => Promise<boolean>>(),
+  mailContact: vi.fn<(props: { email: string }) => Promise<{ owner: boolean; sender: boolean }>>(),
   recordIntake: vi.fn(),
   forward: vi.fn(),
 }));
@@ -63,7 +63,7 @@ describe("POST /api/contact", () => {
     vi.stubGlobal("fetch", mocks.forward);
     mocks.forward.mockResolvedValue(new Response(null, { status: 204 }));
     mocks.rpc.mockResolvedValue(undefined);
-    mocks.mailContact.mockResolvedValue(true);
+    mocks.mailContact.mockResolvedValue({ owner: true, sender: true });
   });
 
   afterEach(() => {
@@ -79,6 +79,39 @@ describe("POST /api/contact", () => {
     expect(mocks.rpc).toHaveBeenCalledWith("site_contact_create", expect.anything());
     expect(mocks.mailContact).toHaveBeenCalledTimes(1);
     expect(mocks.mailContact).toHaveBeenCalledWith(expect.objectContaining({ email: VALID.email }));
+  });
+
+  it("answers 503 not_delivered when the store, the owner mailbox and the webhook all miss the lead", async () => {
+    mocks.rpc.mockRejectedValue(new Error("db down"));
+    mocks.mailContact.mockResolvedValue({ owner: false, sender: true });
+
+    const res = await post(VALID, address());
+
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ ok: false, error: "not_delivered" });
+    expect(mocks.recordIntake).not.toHaveBeenCalled();
+  });
+
+  it("logs a failed owner notification and still answers ok when the store kept the lead", async () => {
+    mocks.mailContact.mockResolvedValue({ owner: false, sender: true });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const res = await post(VALID, address());
+
+    expect(res.status).toBe(200);
+    expect(log).toHaveBeenCalledWith("contact owner notification failed", { hop: "contact-owner-mail" });
+    log.mockRestore();
+  });
+
+  it("answers ok when only the webhook kept the lead", async () => {
+    vi.stubEnv("CONTACT_WEBHOOK_URL", "https://hooks.example.test/contact");
+    mocks.rpc.mockRejectedValue(new Error("db down"));
+    mocks.mailContact.mockResolvedValue({ owner: false, sender: false });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect((await post(VALID, address())).status).toBe(200);
+    expect(mocks.forward).toHaveBeenCalledTimes(1);
+    log.mockRestore();
   });
 
   it("answers 429 with a fixed body after 5 valid requests from one client, and sends nothing more", async () => {

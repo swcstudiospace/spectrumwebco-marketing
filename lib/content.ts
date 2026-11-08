@@ -1435,6 +1435,8 @@ export const account = {
     failed: "That didn’t go through. Check the username and try again.",
     history: "Your requests",
     statuses: { pending: "Pending", granted: "Granted", declined: "Declined" },
+    profileFailed: "We couldn’t load your saved GitHub username. Check it before you send.",
+    historyFailed: "We couldn’t load your earlier requests. Try again in a moment.",
   },
   newsletter: {
     eyebrow: "Newsletter",
@@ -1445,6 +1447,7 @@ export const account = {
     pending: "Check your inbox to confirm.",
     none: "You’re not subscribed.",
     needsEmail: "Add an email to your account to subscribe.",
+    unavailable: "We couldn’t check your newsletter status. Try again in a moment.",
   },
   session: {
     eyebrow: "Session",

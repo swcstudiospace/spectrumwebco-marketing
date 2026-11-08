@@ -38,7 +38,7 @@ export function readCallbackParams(url: URL): CallbackParams {
 //  4. any other error or error_code
 //  5. neither an error nor a code
 // Core's own order tries error_code before error, so rule 2 cannot be expressed through its tables alone.
-export function callbackFailure(params: CallbackParams): AuthFailure | null {
+export async function callbackFailure(params: CallbackParams): Promise<AuthFailure | null> {
   const method = params.provider ?? undefined;
   const { error, errorCode, errorDescription } = params;
   if (!error && !errorCode) {
@@ -46,12 +46,12 @@ export function callbackFailure(params: CallbackParams): AuthFailure | null {
     return params.code ? null : failure("callback_invalid", method);
   }
   if (errorCode) {
-    const specific = fromSupabaseError({ code: errorCode }, { method: params.provider ?? "email" });
+    const specific = await fromSupabaseError({ code: errorCode }, { method: params.provider ?? "email" });
     if (specific.code !== "unexpected") return failure(specific.code, method, specific.retryAfterSeconds);
   }
   if (error === "access_denied" || errorCode === "access_denied") return failure("cancelled", method);
   if (errorDescription && /code verifier|flow state/i.test(errorDescription)) return failure("interrupted_flow", method);
-  const mapped = fromCallbackParams({ error, error_code: errorCode });
+  const mapped = await fromCallbackParams({ error, error_code: errorCode });
   return { ...mapped, ...(method ? { method } : {}) };
 }
 

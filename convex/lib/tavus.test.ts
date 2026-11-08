@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { callContext, memoryOff, participantTag, startConsentedVoice, startRoom } from "./tavus";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { callContext, findRoom, memoryOff, participantTag, startConsentedVoice, startRoom } from "./tavus";
 
 const visit = {
   name: "Ove Hansen",
@@ -40,6 +40,11 @@ beforeEach(() => {
   delete process.env.TAVUS_MEMORY;
 });
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
 describe("participantTag", () => {
   it("maps case and spacing variants to one tag with no address in it", async () => {
     const a = await participantTag("Ove@Example.com");
@@ -52,13 +57,13 @@ describe("participantTag", () => {
 
 describe("memoryOff", () => {
   it("is true only for exact off", () => {
-    delete process.env.TAVUS_MEMORY;
+    vi.stubEnv("TAVUS_MEMORY", "");
     expect(memoryOff()).toBe(false);
-    process.env.TAVUS_MEMORY = "OFF";
+    vi.stubEnv("TAVUS_MEMORY", "OFF");
     expect(memoryOff()).toBe(false);
-    process.env.TAVUS_MEMORY = "  ";
+    vi.stubEnv("TAVUS_MEMORY", "  ");
     expect(memoryOff()).toBe(false);
-    process.env.TAVUS_MEMORY = "off";
+    vi.stubEnv("TAVUS_MEMORY", "off");
     expect(memoryOff()).toBe(true);
   });
 });
@@ -92,11 +97,32 @@ describe("startConsentedVoice", () => {
   });
 
   it("omits participant_tags when TAVUS_MEMORY is off", async () => {
-    process.env.TAVUS_MEMORY = "off";
+    vi.stubEnv("TAVUS_MEMORY", "off");
     const calls = installFetch();
     await startConsentedVoice({ ...voice, verified: true });
     const body = JSON.parse(String(calls[0]?.init?.body));
     expect("participant_tags" in body).toBe(false);
+  });
+
+  it("names the voice room with the meeting marker inside the name cap, under an abort signal", async () => {
+    const calls = installFetch();
+    await startConsentedVoice({ ...voice, name: "A".repeat(300), meetingId: "m1" });
+    const body = JSON.parse(String(calls[0]?.init?.body));
+    expect(body.conversation_name.endsWith(" · m:m1")).toBe(true);
+    expect(body.conversation_name.length).toBeLessThanOrEqual(120);
+    expect(calls[0]?.init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("surfaces an aborted create as tavus_timeout, so the caller reconciles instead of releasing", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        const timedOut = new Error("The operation timed out");
+        timedOut.name = "TimeoutError";
+        throw timedOut;
+      }),
+    );
+    await expect(startConsentedVoice({ ...voice })).rejects.toThrow("tavus_timeout");
   });
 });
 
@@ -137,7 +163,7 @@ describe("startRoom", () => {
   });
 
   it("omits participant_tags when TAVUS_MEMORY is off", async () => {
-    process.env.TAVUS_MEMORY = "off";
+    vi.stubEnv("TAVUS_MEMORY", "off");
     const calls = installFetch();
     await startRoom({ ...room, verified: true });
     expect("participant_tags" in JSON.parse(String(calls[0]?.init?.body))).toBe(false);
@@ -148,6 +174,53 @@ describe("startRoom", () => {
     await expect(startRoom(room)).rejects.toThrow(/^tavus_500:nope$/);
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ conversation_id: "c1" }), { status: 200 })));
     await expect(startRoom(room)).rejects.toThrow("tavus_no_room_url");
+  });
+});
+
+type ActiveRow = { conversation_id: string; conversation_name: string; conversation_url: string };
+
+describe("findRoom", () => {
+  const row = (i: number, name: string): ActiveRow => ({
+    conversation_id: `c${i}`,
+    conversation_name: name,
+    conversation_url: `https://tavus.daily.co/c${i}`,
+  });
+  // Serves the active list the way Tavus does: `limit` rows per page counted from page 1, with the total under the filter.
+  function serve(rows: ActiveRow[]) {
+    const pages: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const params = new URL(String(url)).searchParams;
+        pages.push(params.get("page") ?? "");
+        const page = Number(params.get("page"));
+        const limit = Number(params.get("limit"));
+        return Response.json({ data: rows.slice((page - 1) * limit, page * limit), total_count: rows.length });
+      }),
+    );
+    return pages;
+  }
+
+  it("pages past the first 50 active conversations to adopt the marked room", async () => {
+    const rows = Array.from({ length: 120 }, (_, i) => row(i, i === 75 ? "Browser call · m:meet-1" : `Other ${i}`));
+    const pages = serve(rows);
+    expect(await findRoom(" · m:meet-1")).toEqual({ id: "c75", url: "https://tavus.daily.co/c75" });
+    expect(pages).toEqual(["1", "2"]);
+  });
+
+  it("returns null once every row the count reports has been read without a match", async () => {
+    const pages = serve(Array.from({ length: 60 }, (_, i) => row(i, `Other ${i}`)));
+    expect(await findRoom(" · m:missing")).toBeNull();
+    expect(pages).toEqual(["1", "2"]);
+  });
+
+  it("throws rather than report absence when the list is not exhausted within the page budget", async () => {
+    const rows = Array.from({ length: 50 }, (_, i) => row(i, `Other ${i}`));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ data: rows, total_count: 1_000_000 })),
+    );
+    await expect(findRoom(" · m:missing")).rejects.toThrow("tavus_lookup_truncated");
   });
 });
 

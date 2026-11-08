@@ -86,16 +86,17 @@ function installFetch() {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  process.env.SITE_SERVER_SECRET = SECRET;
-  process.env.HINDSIGHT_API_URL = HINDSIGHT_URL;
-  process.env.HINDSIGHT_API_KEY = "hindsight-key";
-  delete process.env.TAVUS_MEMORY;
+  vi.stubEnv("SITE_SERVER_SECRET", SECRET);
+  vi.stubEnv("HINDSIGHT_API_URL", HINDSIGHT_URL);
+  vi.stubEnv("HINDSIGHT_API_KEY", "hindsight-key");
+  vi.stubEnv("TAVUS_MEMORY", "");
   installFetch();
 });
 
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 const FULL_DRAFT = {
@@ -174,7 +175,7 @@ describe("memory writer", () => {
     expect(found?.tag).toBe(await participantTag("ada@example.com"));
     expect(found?.items).toHaveLength(2);
 
-    process.env.TAVUS_MEMORY = "off";
+    vi.stubEnv("TAVUS_MEMORY", "off");
     expect(await t.query(notes, { id })).toBeNull();
   });
 
@@ -255,7 +256,7 @@ describe("memory writer", () => {
     const off = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const first = await seedMeeting();
-      process.env.TAVUS_MEMORY = "off";
+      vi.stubEnv("TAVUS_MEMORY", "off");
       await first.t.mutation(tavusEvent, { ...ready, transcript: [{ role: "user", content: "Hello" }] });
       await first.t.finishAllScheduledFunctions(vi.runAllTimers);
       expect(hindsightCalls()).toHaveLength(0);
@@ -265,8 +266,8 @@ describe("memory writer", () => {
     }
 
     installFetch();
-    delete process.env.TAVUS_MEMORY;
-    delete process.env.HINDSIGHT_API_URL;
+    vi.stubEnv("TAVUS_MEMORY", "");
+    vi.stubEnv("HINDSIGHT_API_URL", "");
     const noUrl = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const second = await seedMeeting();
@@ -278,8 +279,8 @@ describe("memory writer", () => {
       noUrl.mockRestore();
     }
     installFetch();
-    process.env.HINDSIGHT_API_URL = HINDSIGHT_URL;
-    process.env.HINDSIGHT_API_KEY = "   ";
+    vi.stubEnv("HINDSIGHT_API_URL", HINDSIGHT_URL);
+    vi.stubEnv("HINDSIGHT_API_KEY", "   ");
     const noKey = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const third = await seedMeeting();

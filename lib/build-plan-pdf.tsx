@@ -10,6 +10,7 @@ import {
 } from "@/convex/lib/draft";
 import type { BuildPlanScene } from "@/lib/ming-build-plan-scene";
 import { checklistProgress, type ChecklistProgress } from "@/lib/discovery-checklist";
+import { must } from "@/lib/must";
 import { brand, colors, firstName } from "@/emails/theme";
 
 export type { BuildPlanPdfInput };
@@ -153,8 +154,8 @@ const CONNECTOR_WIDTH = 30;
 
 function edgeLabelFor(scene: BuildPlanScene, index: number): string | null {
   if (index === 0) return null;
-  const prev = scene.nodes[index - 1];
-  const node = scene.nodes[index];
+  const prev = must(scene.nodes[index - 1], "previous scene node");
+  const node = must(scene.nodes[index], "scene node");
   const edge = scene.edges.find((candidate) => candidate.from === prev.id && candidate.to === node.id);
   return edge?.label ?? null;
 }
@@ -214,7 +215,7 @@ function DocHeader({ logo }: { logo: string | null }) {
     <View>
       <View style={styles.headerRow}>
         {/* react-pdf Image is a PDF primitive, not an HTML img: it takes no alt prop. The mark is decorative beside the brand text. */}
-        {/* eslint-disable-next-line jsx-a11y/alt-text */}
+        {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image is a PDF primitive with no alt prop; the mark is decorative */}
         {logo ? <Image src={logo} style={styles.logoMark} /> : null}
         <Text style={styles.header}>
           {brand.name} - {brand.location}

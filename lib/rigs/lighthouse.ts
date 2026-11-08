@@ -84,11 +84,12 @@ export function buildLighthouseRig(): Rig {
     const y1 = FOOT + ((b + 1) / bands) * H;
     tower.add(k.cyl(r(y1), r(y0), y1 - y0, 20, b % 2 ? m.violet : m.body, [0, (y0 + y1) / 2, 0], 30));
   }
-  [
+  const windows: [number, number][] = [
     [1.25, DOOR + 150],
     [1.95, DOOR - 70],
     [2.65, DOOR + 40],
-  ].forEach(([h, a]) => {
+  ];
+  windows.forEach(([h, a]) => {
     const y = FOOT + h;
     const p = yaw([0, y, r(y) - 0.01], a);
     const win = k.box(0.15, 0.26, 0.06, m.deep, p);

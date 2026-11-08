@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { BUILD_PLANS, type BuildPlan, type PlanId } from "@/lib/ming-plans";
+import { must } from "@/lib/must";
 
 type ProblemPreset = {
   id: string;
@@ -115,16 +116,18 @@ const WEB3_OPTIONS = [
   { id: "anchor-program", label: "Custom Anchor Program", desc: "Deterministic on-chain Rust smart contracts with verified hashes" },
 ];
 
+const DEFAULT_PRESET = must(PRESETS[0], "default problem preset");
+
 export function MemberStudio() {
   const problemInputId = useId();
   const [selectedPreset, setSelectedPreset] = useState<string>("consult-intake");
   const [problemDescription, setProblemDescription] = useState<string>(
-    PRESETS[0].description
+    DEFAULT_PRESET.description
   );
-  const [selectedAi, setSelectedAi] = useState<string[]>(PRESETS[0].defaultAi);
-  const [selectedWeb3, setSelectedWeb3] = useState<string[]>(PRESETS[0].defaultWeb3);
-  const [targetPlan, setTargetPlan] = useState<PlanId>(PRESETS[0].recommendedPlan);
-  const [copied, setCopied] = useState<boolean>(false);
+  const [selectedAi, setSelectedAi] = useState<string[]>(DEFAULT_PRESET.defaultAi);
+  const [selectedWeb3, setSelectedWeb3] = useState<string[]>(DEFAULT_PRESET.defaultWeb3);
+  const [targetPlan, setTargetPlan] = useState<PlanId>(DEFAULT_PRESET.recommendedPlan);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const copiedTimerRef = useRef<number | undefined>(undefined);
   useEffect(() => {
     return () => {
@@ -155,8 +158,8 @@ export function MemberStudio() {
   const basePlan = BUILD_PLANS[targetPlan];
 
   const buildMarkdownSpec = () => {
-    const aiLabels = selectedAi.map((id) => AI_OPTIONS.find((o) => o.id === id)?.label).filter(Boolean);
-    const web3Labels = selectedWeb3.map((id) => WEB3_OPTIONS.find((o) => o.id === id)?.label).filter(Boolean);
+    const aiLabels = selectedAi.map((id) => AI_OPTIONS.find((o) => o.id === id)?.label).filter((label): label is string => label !== undefined);
+    const web3Labels = selectedWeb3.map((id) => WEB3_OPTIONS.find((o) => o.id === id)?.label).filter((label): label is string => label !== undefined);
     const infrastructure = infrastructureFor(basePlan);
 
     return `# Architecture Build Plan: ${basePlan.title}
@@ -194,12 +197,13 @@ ${basePlan.boundaries}
   const copyMarkdown = async () => {
     try {
       await navigator.clipboard.writeText(buildMarkdownSpec());
-      setCopied(true);
-      window.clearTimeout(copiedTimerRef.current);
-      copiedTimerRef.current = window.setTimeout(() => setCopied(false), 2500);
+      setCopyState("copied");
     } catch {
-      // Clipboard fallback
+      // Insecure contexts and refused writes land here. The button reports it rather than failing silently.
+      setCopyState("failed");
     }
+    window.clearTimeout(copiedTimerRef.current);
+    copiedTimerRef.current = window.setTimeout(() => setCopyState("idle"), 2500);
   };
 
   const downloadJson = () => {
@@ -503,7 +507,7 @@ ${basePlan.boundaries}
           className="btn btn--secondary"
           style={{ fontSize: "12px" }}
         >
-          <span className="btn__label">{copied ? "✓ Copied to Clipboard" : "Copy Markdown Spec"}</span>
+          <span className="btn__label">{copyState === "copied" ? "✓ Copied to Clipboard" : copyState === "failed" ? "Copy failed — try again" : "Copy Markdown Spec"}</span>
         </button>
         <button
           type="button"

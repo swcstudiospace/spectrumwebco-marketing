@@ -1,5 +1,6 @@
 import { BUILD_PLANS } from "@/lib/ming-plans";
 import { AGENT } from "@/convex/lib/site";
+import { must } from "@/lib/must";
 
 // Chapters Ming can put on the notes page during a browser-room call.
 // `how-we-build` plus every allowlisted plan. The PDF route serves the same set.
@@ -170,7 +171,7 @@ export function slideView(participants: unknown): SlideView {
     const state = tracks && isObj(tracks[key]) ? tracks[key].state : null;
     return typeof state === "string" ? state : "off";
   };
-  const pal = remotes.find(([, remote]) => stateOf(remote, "video") === "playable") ?? remotes[0];
+  const pal = remotes.find(([, remote]) => stateOf(remote, "video") === "playable") ?? must(remotes[0], "remote participant");
   const raw = stateOf(pal[1], "screenVideo");
   const screen: SlideScreen = raw === "playable" || raw === "loading" ? raw : "off";
   return { palId: pal[0], screen, sharing: screen !== "off" };

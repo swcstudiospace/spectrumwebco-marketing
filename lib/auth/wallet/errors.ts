@@ -1,4 +1,5 @@
-import { fromSupabaseError, isAuthErrorCode, type AuthErrorCode } from "../core/errors";
+import { isAuthErrorCode, walletSupabaseCodes } from "../core/catalog";
+import { supabaseFailure, type AuthErrorCode } from "../core/errors";
 import { providerErrorCodes, type WalletCode } from "./codes";
 
 export type WalletStep = "connecting" | "handoff" | "signing" | "verifying";
@@ -86,7 +87,7 @@ function classify(input: unknown, ctx: WalletErrorContext): AuthErrorCode {
   if (timer && !verifying) return "connection_timeout";
   // Only the request to Supabase can fail with a Supabase-shaped error or a dropped connection.
   const supabaseShaped = typeof shape.code === "string" || name.startsWith("Auth") || (verifying && (timer || name === "TypeError"));
-  return supabaseShaped ? fromSupabaseError(input, { method: "wallet", online: ctx.online }).code : "unexpected";
+  return supabaseShaped ? supabaseFailure(input, { method: "wallet", online: ctx.online }, walletSupabaseCodes).code : "unexpected";
 }
 
 // Never throws (a hostile getter included) and never copies the input into the result: the code comes from a fixed table.

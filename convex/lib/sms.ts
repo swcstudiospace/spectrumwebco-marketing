@@ -20,6 +20,19 @@ export const OPTIN_MAX_UNANSWERED = 3;
 export const OPTIN_COUNT_WINDOW_MS = 30 * 24 * 3_600_000;
 export const OPTIN_PENDING_MAX = 3;
 
+// Inbound MessageSids remembered per number. A YES already applied for one
+// of them is ignored, so a Twilio retry or a replayed request cannot apply
+// twice.
+export const OPTIN_SID_MEMORY = 20;
+
+// The four-digit code the confirmation text asks the visitor to echo back.
+// confirmOptin matches it, so a bare YES, or a YES to another message, does
+// not confirm.
+export function newOptinCode(): string {
+  for (const n of crypto.getRandomValues(new Uint32Array(1))) return String(n % 10_000).padStart(4, "0");
+  throw new Error("no random bytes");
+}
+
 // Convex-safe port of lib/phone.ts auMobile: normalises an AU mobile to
 // the 614xxxxxxxx form, or null when it is not one.
 export function normalizeAuMobile(input: string): string | null {

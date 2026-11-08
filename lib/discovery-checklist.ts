@@ -1,4 +1,5 @@
 import type { DraftCard } from "@/convex/lib/draft";
+import { must } from "@/lib/must";
 
 // Discovery checklist for the thirty-minute intro call, in the
 // docs/ming/28-question-checklist.md "Product-build order" sequence.
@@ -56,8 +57,8 @@ const SOURCES: readonly (keyof DiscoveryInput)[] = [
 // Pure function: no I/O, no Date, no AI calls. Whitespace-only beats count
 // as unanswered.
 function progressFlags(draft?: DiscoveryInput): boolean[] {
-  return DISCOVERY_CHECKLIST.map((item, index) => {
-    const raw = draft?.[SOURCES[index]];
+  return DISCOVERY_CHECKLIST.map((_item, index) => {
+    const raw = draft?.[must(SOURCES[index], "beat source")];
     return typeof raw === "string" && raw.trim().length > 0;
   });
 }
@@ -77,7 +78,7 @@ export function checklistProgress(draft?: DiscoveryInput): ChecklistProgress {
   return {
     answered,
     total: DISCOVERY_CHECKLIST.length,
-    next: nextIndex === -1 ? null : DISCOVERY_CHECKLIST[nextIndex].question,
+    next: nextIndex === -1 ? null : must(DISCOVERY_CHECKLIST[nextIndex], "checklist item").question,
     done: answered === DISCOVERY_CHECKLIST.length,
   };
 }

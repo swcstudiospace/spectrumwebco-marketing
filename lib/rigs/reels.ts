@@ -1,8 +1,9 @@
 import { animate } from "animejs";
 import { BoxGeometry, Group } from "three";
 import { CARD_IDLE, createKit, deg, noise, path, unit, type Rig, type Vec } from "@/lib/rigs/kit";
+import { must } from "@/lib/must";
 
-const REELS = [-2.35, -0.85];
+const REELS: [number, number] = [-2.35, -0.85];
 const REEL_Y = 2.2;
 const REEL_R = 0.7;
 const STRIP_Y = REEL_Y - REEL_R + 0.02;
@@ -126,7 +127,7 @@ export function buildReelsRig(): Rig {
   k.units();
 
   const lanes = Array.from({ length: 27 }, (_, n) => {
-    const p = PORTS[n % 4];
+    const p = must(PORTS[n % 4], "port");
     const j = Math.floor(n / 4);
     return path([
       [REELS[0] + 0.1, STRIP_Y + 0.16, -0.2],
@@ -138,8 +139,8 @@ export function buildReelsRig(): Rig {
   });
   k.formations["reels:pipeline"] = (n, step) => {
     const t = Math.min(1, (n / 27) * 0.92 + step * 0.5);
-    const p = lanes[n](t);
-    return unit(p, 0, t < 0.9 ? 0 : deg(portFacing(PORTS[n % 4])), 0, 0.72);
+    const p = must(lanes[n], "reel lane")(t);
+    return unit(p, 0, t < 0.9 ? 0 : deg(portFacing(must(PORTS[n % 4], "port"))), 0, 0.72);
   };
   k.moving["reels:pipeline"] = { frames: 10, reach: 1 };
   k.formations["reels:dashboard"] = (n) => {
@@ -149,7 +150,7 @@ export function buildReelsRig(): Rig {
     return unit([SCREEN[0] + (col - 4) * 0.225, SCREEN[1] + y * Math.cos(0.18), SCREEN[2] + 0.1 + y * Math.sin(0.18)], -10, 0, 0, 0.48);
   };
   k.formations["reels:fanout"] = (n, step) => {
-    const p = PORTS[n % 4];
+    const p = must(PORTS[n % 4], "port");
     const dx = p[0] - 1.2;
     const l = Math.hypot(dx, p[2]);
     const t = noise(n, 7) * 0.45 + step * 0.55;
@@ -159,7 +160,7 @@ export function buildReelsRig(): Rig {
   };
   k.moving["reels:fanout"] = { frames: 6, reach: 1 };
   k.formations["reels:inbox"] = (n, step) => {
-    const c = INBOX[n % 3];
+    const c = must(INBOX[n % 3], "inbox slot");
     const j = Math.floor(n / 3);
     return unit([c[0] + (j % 2 ? 0.1 : -0.1), 1.4 + j * 0.28 + Math.sin(step * 6 + n) * 0.03, c[2]], 0, 0, 0, 0.9);
   };

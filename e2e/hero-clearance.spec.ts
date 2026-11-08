@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { Group, PerspectiveCamera, Vector3 } from "three";
 import { UNIT_COUNT } from "@/lib/engine/parts";
+import { must } from "@/lib/must";
 import type { Rig } from "@/lib/rigs/kit";
 import { buildPaperRig } from "@/lib/rigs/paper";
 import { stateFor } from "@/lib/rigs/states";
@@ -137,7 +138,7 @@ function sameBox(a: Box, b: Box): boolean {
 function sameShot(a: Shot, b: Shot): boolean {
   if (a.scene !== b.scene || a.lines.length !== b.lines.length) return false;
   if (a.canvas === null || b.canvas === null) return a.canvas === b.canvas;
-  return sameBox(a.canvas, b.canvas) && a.lines.every((l, i) => sameBox(l, b.lines[i]));
+  return sameBox(a.canvas, b.canvas) && a.lines.every((l, i) => sameBox(l, must(b.lines[i], "line box")));
 }
 
 // Fonts and the h1 split reveal move line boxes after load; measure only once two samples agree.

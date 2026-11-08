@@ -4,6 +4,7 @@ import schema from "@/convex/schema";
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as OutboundCall from "@/lib/outbound-call";
+import { must } from "@/lib/must";
 
 const afterMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
@@ -304,7 +305,7 @@ describe("xAI SIP webhook", () => {
     expect(await fixture.snapshot()).toEqual(live);
     expect(starts).toHaveLength(1);
     expect(bearer).toHaveBeenCalledTimes(1);
-    await starts[0]();
+    await must(starts[0], "scheduled start")();
     expect(run).toHaveBeenCalledTimes(1);
     const ended = await fixture.snapshot();
     expect(ended.rows).toMatchObject([{ status: "ended" }]);
@@ -385,7 +386,7 @@ describe("xAI SIP webhook", () => {
     expect((await pending).status).toBe(200);
     if (failure === "orchestrator") {
       expect(starts).toHaveLength(1);
-      await starts[0]();
+      await must(starts[0], "scheduled start")();
     } else expect(starts).toHaveLength(0);
     expect(fixture.finishes).toHaveLength(failure === "orchestrator" ? 2 : 1);
     expect(await fixture.snapshot()).toEqual(before);

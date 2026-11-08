@@ -1,3 +1,4 @@
+import { must } from "@/lib/must";
 import { st, type CamTuple, type StateTable } from "@/lib/rigs/states/util";
 import type { PartPose, RigState } from "@/lib/rigs/types";
 
@@ -40,14 +41,14 @@ const heroState = (name: string, parts: Record<string, PartPose> = {}): RigState
 
 export const paperStates: StateTable = {
   hero: heroState("The edition"),
-  photo: st("The picture", cams[1], {
+  photo: st("The picture", must(cams[1], "photo camera"), {
     formation: "paper:rise",
     parts: { ...fanned(0), photo: { x: -0.3, y: PAPER.base + 1.55, z: 1.1, rotateX: -18, scale: 1 } },
     glow: 1.6,
     light: 11,
     labels: ["photo"],
   }),
-  story: st("The story", cams[0], {
+  story: st("The story", must(cams[0], "story camera"), {
     formation: "paper:fan",
     parts: fanned(1),
     extra: { fanned: 1 },
@@ -55,7 +56,7 @@ export const paperStates: StateTable = {
     light: 9,
     labels: ["masthead"],
   }),
-  post: st("On X", cams[2], {
+  post: st("On X", must(cams[2], "post camera"), {
     dark: true,
     formation: "paper:ring",
     parts: { ...fanned(PAPER.sheets), post: { x: 0.75, y: PAPER.base + 1.75, z: 0.95, rotateX: -20, scale: 1 } },
@@ -63,7 +64,7 @@ export const paperStates: StateTable = {
     light: 14,
     labels: ["post"],
   }),
-  sources: st("Sources", cams[3], {
+  sources: st("Sources", must(cams[3], "sources camera"), {
     blueprint: true,
     formation: "paper:rise",
     parts: { ...fanned(PAPER.sheets), clips: { x: 0.35, y: 1 } },
@@ -71,7 +72,7 @@ export const paperStates: StateTable = {
     light: 6,
     labels: ["sources"],
   }),
-  faq: st("Answered", cams[5], {
+  faq: st("Answered", must(cams[5], "faq camera"), {
     formation: "paper:fan",
     parts: fanned(PAPER.sheets),
     extra: { fanned: PAPER.sheets },
@@ -97,7 +98,7 @@ const BODY = ["paper:fan", "paper:rise", "paper:ring"];
 
 for (let k = 0; k < PAPER.sections; k++) {
   const count = Math.min(k + 1, PAPER.sheets);
-  paperStates[`s${k}`] = st(`Section ${String(k + 1).padStart(2, "0")}`, cams[k % cams.length], {
+  paperStates[`s${k}`] = st(`Section ${String(k + 1).padStart(2, "0")}`, must(cams[k % cams.length], "section camera"), {
     formation: BODY[k % 3],
     parts: fanned(count),
     extra: { fanned: count },

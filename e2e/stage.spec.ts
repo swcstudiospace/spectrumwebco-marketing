@@ -1,5 +1,6 @@
 import path from "node:path";
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
+import { clickStage, frames, recordReadouts } from "./support/stage";
 
 const LEAD = "/news/e2e-lead-story";
 const SECOND = "/news/e2e-second-story";
@@ -41,19 +42,6 @@ async function openEngine(page: Page, url: string) {
   await expect(page.locator(".stage.is-engine")).toHaveCount(1, { timeout: ENGINE_TIMEOUT });
 }
 
-// Empty canvas to the right of the chapter text column. The entry overlay
-// lifts on its own clock, so only click once the stage owns the point.
-async function clickStage(page: Page) {
-  const size = page.viewportSize();
-  if (!size) throw new Error("viewport size unavailable");
-  const x = size.width * 0.85;
-  const y = size.height * 0.55;
-  await expect
-    .poll(() => page.evaluate(([px, py]) => Boolean(document.elementFromPoint(px, py)?.closest(".stage")), [x, y]), { timeout: 10_000 })
-    .toBe(true);
-  await page.mouse.click(x, y);
-}
-
 // Stops every canvas from handing out a WebGL context, so the stage takes its CSS fallback.
 async function blockWebGL(page: Page) {
   await page.addInitScript(() => {
@@ -85,18 +73,16 @@ test.describe("ping", () => {
     test(`${url} pings on click and survives rapid clicks`, async ({ page }) => {
       await openEngine(page, url);
       await settle(page);
+      const seen = await recordReadouts(page);
       await clickStage(page);
-      await expect(telemetry(page)).toContainText(/ping/i, { timeout: 2_000 });
+      await expect.poll(() => seen().some((text) => /ping/i.test(text)), { timeout: ENGINE_TIMEOUT }).toBe(true);
 
+      const mark = seen().length;
       for (let n = 0; n < 6; n++) {
         await clickStage(page);
-        await page.waitForTimeout(80);
       }
-      // The ping readout holds for 1.3 s after the last click before the
-      // camera readout takes over again, so poll tightly inside that window.
-      await expect
-        .poll(async () => (await telemetry(page).textContent()) ?? "", { timeout: 1_250, intervals: [50] })
-        .toMatch(/units ok[^a-z]*$/i);
+      // Only readouts recorded after the rapid clicks start count, so the first click's reading cannot satisfy this.
+      await expect.poll(() => seen().slice(mark).some((text) => /units ok[^a-z]*$/i.test(text)), { timeout: ENGINE_TIMEOUT }).toBe(true);
     });
   }
 });
@@ -108,8 +94,10 @@ test.describe("reduced motion", () => {
     test(`${url} renders a still frame without the live layer`, async ({ page }) => {
       await openEngine(page, url);
       await expect(stage(page)).not.toHaveClass(/\bis-live\b/);
+      const seen = await recordReadouts(page);
       await clickStage(page);
-      await page.waitForTimeout(1_000);
+      await frames(page);
+      expect(seen().filter((text) => /ping/i.test(text)), "no ping readout under reduced motion").toEqual([]);
       await expect(telemetry(page)).not.toContainText(/ping/i);
     });
   }
@@ -280,19 +268,19 @@ async function settle(page: Page): Promise<StageLayout> {
 async function scrollToTop(page: Page, target: Locator) {
   const size = page.viewportSize();
   if (!size) throw new Error("viewport size unavailable");
-  const point = [size.width * 0.85, size.height * 0.55];
+  const point = { x: size.width * 0.85, y: size.height * 0.55 };
   let intentSent = false;
   let retained = 0;
   await expect
     .poll(
       async () => {
         if (!intentSent) {
-          const clear = await page.evaluate(([x, y]) => {
+          const clear = await page.evaluate(({ x, y }) => {
             const hit = document.elementFromPoint(x, y);
             return Boolean(hit?.closest(".stage, [data-chapter]")) && !hit?.closest("[data-veil], a, button, input, select, textarea, [contenteditable]");
           }, point);
           if (!clear) return false;
-          await page.mouse.move(point[0], point[1]);
+          await page.mouse.move(point.x, point.y);
           await page.mouse.wheel(0, 1);
           intentSent = true;
         }

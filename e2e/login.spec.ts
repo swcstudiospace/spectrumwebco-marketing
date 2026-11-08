@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { authMessages } from "@/lib/auth/core/errors";
 import { auth } from "@/lib/content";
+import { must } from "@/lib/must";
 import { PROFILES, WAIT_TIMEOUT, fake, guardHermetic, key, openLogin, press, stubAccount, waitForRequest } from "./support/login";
 
 // Baseline for the /login sign-in screen at a desktop and a phone viewport. The app is built against the fake
@@ -61,7 +61,7 @@ for (const profile of PROFILES) {
         expect(authorize.query.provider).toBe(provider);
         expect(authorize.query.code_challenge, "PKCE challenge").toBeTruthy();
         expect(authorize.query.code_challenge_method).toMatch(/^s256$/i);
-        const redirect = new URL(authorize.query.redirect_to);
+        const redirect = new URL(must(authorize.query.redirect_to, "redirect_to"));
         expect(redirect.pathname).toBe("/auth/callback");
         expect(redirect.searchParams.get("next")).toBe("/account");
         await expect.poll(async () => (await context.cookies()).some((c) => c.name.endsWith("-code-verifier")), { timeout: WAIT_TIMEOUT, message: "PKCE verifier cookie" }).toBe(true);
@@ -79,7 +79,7 @@ for (const profile of PROFILES) {
       await press(page.locator(SUBMIT), page);
       const otp = await waitForRequest("POST", "/auth/v1/otp");
       expect(otp.body?.email).toBe("person@example.com");
-      expect(new URL(otp.query.redirect_to).pathname).toBe("/auth/callback");
+      expect(new URL(must(otp.query.redirect_to, "redirect_to")).pathname).toBe("/auth/callback");
       await expect(page.locator(STATUS)).toHaveClass(/auth__status--ok/);
       await expect(page.locator(STATUS)).toHaveText(auth.states.emailSent);
 
@@ -118,7 +118,7 @@ for (const profile of PROFILES) {
       await page.locator("#auth-code").fill("123456");
       await press(page.locator(SUBMIT), page);
       await expect(page.locator(STATUS)).toHaveClass(/auth__status--error/);
-      await expect(page.locator(STATUS)).toHaveText(authMessages.otp_invalid.text);
+      await expect(page.locator(STATUS)).toHaveText("That code didn’t match, or it has expired. Check the digits, or ask for a new code.");
 
       await fake.config({ otpCode: "123456" });
       await press(page.locator(SUBMIT), page);
@@ -129,11 +129,11 @@ for (const profile of PROFILES) {
     });
 
     test("the legacy error parameters show their mapped failure message on load", async ({ page }) => {
-      const legacy = { callback: authMessages.unexpected, confirm: authMessages.callback_invalid } as const;
+      const legacy = { callback: "That didn’t work. Try again or pick another method.", confirm: "That sign-in link didn’t check out. Start again from this page." } as const;
       for (const [error, message] of Object.entries(legacy)) {
         await openLogin(page, `?error=${error}`);
         await expect(page.locator(STATUS)).toHaveClass(/auth__status--error/);
-        await expect(page.locator(STATUS)).toHaveText(message.text);
+        await expect(page.locator(STATUS)).toHaveText(message);
       }
     });
 

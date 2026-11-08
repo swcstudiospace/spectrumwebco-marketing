@@ -1,6 +1,6 @@
 # Open confirmations: Purple Team and Autonogrammer case studies
 
-Pages: `content/case-studies/purple-team.md`, `content/case-studies/autonogrammer.md` (both `published: false`).
+Pages: `content/case-studies/purple-team.md` (`published: true`, line 50), `content/case-studies/autonogrammer.md` (`published: true`, line 43). Publication status is an OD-11 owner decision and is not changed here.
 Ledgers: `docs/case-studies/ledger-purple-team.md`, `docs/case-studies/ledger-autonogrammer.md`.
 SEO artifacts: `docs/case-studies/seo/`.
 
@@ -36,8 +36,8 @@ SEO artifacts: `docs/case-studies/seo/`.
 
 ### Autonogrammer product owner
 
-4. **Work after milestone v1.4.0.** The roadmap lists no work after phase 7, so the Planned list has no owner-approved item.
-   - Locations: `content/case-studies/autonogrammer.md:160` (Planned); `docs/case-studies/ledger-autonogrammer.md:133` (C17).
+4. **Work after milestone v1.4.0.** The roadmap lists no work after phase 7, and `autonogrammer.md` has no Planned section, so no owner-approved item exists.
+   - Locations: `docs/case-studies/ledger-autonogrammer.md:133` (C17). The earlier Planned citation in `content/case-studies/autonogrammer.md` is void: that file has no Planned section.
    - Blocks: drafting (the Planned section cannot be completed) and publication.
 
 5. **Product name.** The repository README (`README.md:1,3`), the flow package README (`packages/flow/README.md:1`), and `.planning/PROJECT.md:1` say OpenFlow. The owner has chosen Autonogrammer for this case study. The owner must decide whether the README and package name change. The page mentions OpenFlow once (`autonogrammer.md:61`).
@@ -89,7 +89,7 @@ These come from ledger discrepancy rows that are not tagged NEEDS CONFIRMATION. 
 
 ## Open confirmations: Business Automation Suites and OmpOS case studies
 
-Pages: `content/case-studies/business-automation-suites.md`, `content/case-studies/ompos.md` (both `published: false`).
+Pages: `content/case-studies/business-automation-suites.md` (`published: false` as previously recorded; the file is not in this tree, OD-11), `content/case-studies/ompos.md` (`published: true` at line 61; the publication decision is OD-11 and is not changed here).
 Ledgers: `docs/case-studies/ledger-business-automation-suites.md`, `docs/case-studies/ledger-ompos.md`.
 SEO artifacts: `docs/case-studies/seo/`.
 

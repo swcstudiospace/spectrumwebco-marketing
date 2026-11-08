@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { authMessages, describe as describeFailure } from "../core/errors";
+import { authMessages } from "../core/catalog";
+import { describe as describeFailure } from "../core/errors";
 import { smsCodes, type SmsCode } from "./codes";
 import { smsFailure, type SmsStep } from "./errors";
 import { SMS_RESEND_SECONDS } from "./otp";
@@ -28,30 +29,31 @@ describe("smsFailure", () => {
     ["timeout", { name: "TimeoutError" }, "verify", "timeout", undefined],
   ];
 
-  it.each(rows)("%s", (_name, error, step, code, retryAfterSeconds) => {
-    const result = smsFailure(error, step);
+  it.each(rows)("%s", async (_name, error, step, code, retryAfterSeconds) => {
+    const result = await smsFailure(error, step);
     expect(result.code).toBe(code);
     expect(result.method).toBe("phone");
     expect(result.retryAfterSeconds).toBe(retryAfterSeconds);
   });
 
-  it("tells a wrong code from an expired one with the client clock", () => {
+  it("tells a wrong code from an expired one with the client clock", async () => {
     const error = { code: "otp_expired", status: 403, message: "Token has expired or is invalid" };
-    expect(smsFailure(error, "verify").code).toBe("otp_invalid");
-    expect(smsFailure(error, "verify", { clientExpired: false }).code).toBe("otp_invalid");
-    expect(smsFailure(error, "verify", { clientExpired: true }).code).toBe("otp_expired");
+    expect((await smsFailure(error, "verify")).code).toBe("otp_invalid");
+    expect((await smsFailure(error, "verify", { clientExpired: false })).code).toBe("otp_invalid");
+    expect((await smsFailure(error, "verify", { clientExpired: true })).code).toBe("otp_expired");
   });
 
-  it("reports offline whatever the error", () => {
-    expect(smsFailure({ code: "sms_send_failed" }, "send", { online: false }).code).toBe("offline");
+  it("reports offline whatever the error", async () => {
+    expect((await smsFailure({ code: "sms_send_failed" }, "send", { online: false })).code).toBe("offline");
   });
 
-  it("copes with values that are not error objects", () => {
-    for (const value of [undefined, null, "boom", 7]) expect(smsFailure(value, "send").code).toBe("unexpected");
+  it("copes with values that are not error objects", async () => {
+    for (const value of [undefined, null, "boom", 7]) expect((await smsFailure(value, "send")).code).toBe("unexpected");
   });
 
-  it("carries a fresh reference every time", () => {
-    const refs = new Set(Array.from({ length: 5 }, () => smsFailure({ status: 500 }, "send").ref));
+  it("carries a fresh reference every time", async () => {
+    const refs = new Set<string>();
+    for (let i = 0; i < 5; i += 1) refs.add((await smsFailure({ status: 500 }, "send")).ref);
     expect(refs.size).toBe(5);
     for (const ref of refs) expect(ref).not.toBe("");
   });
@@ -71,9 +73,9 @@ describe("text sign-in messages", () => {
     expect(message.action?.kind).toBe("other_method");
   });
 
-  it("shows the wait on a rate limit instead of the generic action", () => {
-    const message = describeFailure(smsFailure({ status: 429, message: RATE_LIMIT }, "send"));
-    expect(message.action?.kind).toBe("wait");
-    expect(message.action?.label).toContain("42");
+  it("shows the wait on a rate limit instead of the generic action", async () => {
+    const message = describeFailure(await smsFailure({ status: 429, message: RATE_LIMIT }, "send"));
+    expect(message?.action?.kind).toBe("wait");
+    expect(message?.action?.label).toContain("42");
   });
 });

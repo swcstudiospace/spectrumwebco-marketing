@@ -6,6 +6,7 @@ import { absUrl } from "@/lib/feed";
 import { markdownTwin, TWIN_COLLECTIONS, twinSlugs } from "@/lib/markdown-twin";
 import { getNews } from "@/lib/news";
 import { getProductCaseStudies, loadProductCaseStudies } from "@/lib/product-case-studies";
+import { must } from "@/lib/must";
 
 const roots: string[] = [];
 
@@ -33,8 +34,10 @@ describe("markdownTwin", () => {
     const story = getNews().find((item) => item.faq.length && item.sources.length);
     expect(story).toBeDefined();
     const twin = markdownTwin("news", story?.slug ?? "") ?? "";
-    expect(twin).toContain(`### ${story?.faq[0].q}\n\n${story?.faq[0].a}\n`);
-    expect(twin).toContain(`1. [${story?.sources[0].title}](${story?.sources[0].url})`);
+    const faq = must(story?.faq[0], "news faq");
+    const source = must(story?.sources[0], "news source");
+    expect(twin).toContain(`### ${faq.q}\n\n${faq.a}\n`);
+    expect(twin).toContain(`1. [${source.title}](${source.url})`);
   });
 
   it("links every case study source that has a public url, and keeps title and path for one that has none", () => {
@@ -55,7 +58,7 @@ describe("markdownTwin", () => {
       // An authored body may discuss a question under its own heading, so the count is over the appended FAQ section only.
       const [, ...faqSections] = (markdownTwin("case-studies", study.slug) ?? "").split(/\n## (?:Frequently asked questions|FAQ)\n/i);
       expect(faqSections, study.slug).toHaveLength(study.faq.length ? 1 : 0);
-      for (const { q } of study.faq) expect(faqSections[0].split(`\n### ${q}\n`), `${study.slug}: ${q}`).toHaveLength(2);
+      for (const { q } of study.faq) expect(must(faqSections[0], "faq section").split(`\n### ${q}\n`), `${study.slug}: ${q}`).toHaveLength(2);
     }
   });
 

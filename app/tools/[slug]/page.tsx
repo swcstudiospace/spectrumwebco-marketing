@@ -7,6 +7,7 @@ import { FaqList } from "@/components/FaqList";
 import { JsonLd } from "@/components/JsonLd";
 import { Chapter, IntroChapter, SpinePage } from "@/components/Spine";
 import { tools } from "@/lib/content";
+import { must } from "@/lib/must";
 import { repoAccess, repoById, repoCount, repoCta, repoPath, repoTag, repoUrl } from "@/lib/repos";
 import { isDark } from "@/lib/rigs/states";
 import type { RigName } from "@/lib/rigs/types";
@@ -97,9 +98,9 @@ export default async function ToolPage(props: PageProps<"/tools/[slug]">) {
   if (!tool) notFound();
 
   const index = tools.items.indexOf(tool);
-  const next = tools.items[(index + 1) % tools.items.length];
+  const next = must(tools.items[(index + 1) % tools.items.length], "next tool");
   const nextIndex = (index + 1) % tools.items.length;
-  const { rig, mode, labels } = rigs[tool.slug];
+  const { rig, mode, labels } = must(rigs[tool.slug], "tool rig");
   const repo = repoById(tool.repoId);
   const url = repoUrl(repo);
   const path = repoPath(repo);

@@ -40,7 +40,7 @@ export async function mailContact(props: ContactNotificationProps) {
       react: <ContactReceived name={props.name} preferred={props.preferred} phone={props.phone} need={props.need} />,
     }),
   ]);
-  return owner || sender;
+  return { owner, sender };
 }
 
 function listHeaders(unsubscribeUrl: string) {

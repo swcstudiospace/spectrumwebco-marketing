@@ -67,20 +67,20 @@ export async function POST(request: Request) {
     await finish("failed");
     return ack();
   }
-  // runtime config flag at init/before calls (q1), re-eval per call (q4)
+  // Runtime flag read per call; the machine re-evaluates on every call.
   const runtimeConfig = {
     useHeavyProvider: !!(process.env.XAI_SUPER_HEAVY || process.env.XAI_HEAVY_PROVIDER),
     reEvaluatePerCall: true,
   };
   const fallbackKey = process.env.XAI_API_KEY?.trim() ?? "";
-  // wave3 security-degradation: runtime isolate check
+  // Runtime credential isolation check.
   const iso = isolateRuntimeCredentials(process.env);
   if (!iso) {
     surfaceError(new Error("no_runtime_isolated_creds"), "route_iso");
     await finish("failed");
     return ack();
   }
-  // use workflow-steps-orchestrator (wave2) to sequence 5 steps: ... + wave3 degrade/surface
+  // The orchestrator sequences provider confirmation, TTS routing, the call and cleanup.
   const start = async () => {
     let status: "ended" | "failed" = "ended";
     try {
@@ -92,7 +92,7 @@ export async function POST(request: Request) {
         boundTopic,
         providerEnv: process.env,
         onExecute: async (sm, extra: unknown) => {
-          // step 3/4 inside: route to inference TTS + execute , wave3
+          // Runs inside the orchestrator's execute step: routes TTS to the inference model and runs the call.
           let safeName = "";
           let safeTopic = "";
           let useModel = process.env.XAI_INFERENCE_MODEL || "inference";
@@ -115,7 +115,7 @@ export async function POST(request: Request) {
           safeName = sanitizeTTSInput(safeName) as string;
           safeTopic = sanitizeTTSInput(safeTopic) as string;
           const model = useModel;
-          // ensure inference model for TTS per spec (heavy via runtime)
+          // TTS uses the inference model unless the heavy provider is enabled at runtime.
           const sess = phoneSession(
             safeName,
             safeTopic,
@@ -154,7 +154,7 @@ export async function POST(request: Request) {
               throw err;
             });
           } catch (e) {
-            sm.transition("ERROR", { hop: "run", reason: e instanceof Error ? e.name : "run" });
+            sm.fail({ hop: "run", reason: e instanceof Error ? e.name : "run" });
             surfaceError(e, "route_onexec");
             throw e;
           }

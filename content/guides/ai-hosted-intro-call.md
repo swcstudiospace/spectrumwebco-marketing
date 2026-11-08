@@ -18,7 +18,7 @@ You book a 30-minute slot, or start a call straight away from the booking page. 
 
 Ming is powered by Tavus, a third-party AI video provider. She's an SI (Super Intelligence) host, not a person, and she'll say so whenever you ask.
 Ming can see your shared screen when you share it.
-She keeps notes between calls booked with the same email address.
+She keeps notes between calls you join from the link in your email.
 She may look up your business on the web to prepare.
 She can email you a chapter deck during the call.
 Video is not recorded; the transcript goes to Ove at Spectrum Web Co, so nothing gets lost, and you're welcome to keep your camera off.

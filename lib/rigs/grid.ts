@@ -4,6 +4,7 @@ import { ink } from "@/lib/engine/palette";
 import { createKit, deg, frac, helix, noise, rad, ring, scatter, unit, yaw, type Rig, type Vec } from "@/lib/rigs/kit";
 import { GRID } from "@/lib/rigs/states/grid";
 import type { RigState } from "@/lib/rigs/types";
+import { must } from "@/lib/must";
 
 const DECK = GRID.deck;
 const TOP = GRID.towerTop;
@@ -24,7 +25,7 @@ function bend(a: Vec, b: Vec, c: Vec, t: number): Vec {
 }
 
 function bayAt(i: number, s?: RigState): Vec {
-  const a = rad(GRID.bayA[i]);
+  const a = rad(must(GRID.bayA[i], "grid bay angle"));
   const pose = s?.parts?.[`bay${i}`];
   return [Math.sin(a) * GRID.bayR, DECK + (pose?.y ?? GRID.bayY), Math.cos(a) * GRID.bayR];
 }
@@ -36,7 +37,7 @@ export function buildGridRig(): Rig {
   const plinth = k.part("plinth");
   k.plinth(plinth, 2.2, 6, 0.34);
   for (let i = 0; i < BAYS; i++) {
-    const a = rad(GRID.bayA[i]);
+    const a = rad(must(GRID.bayA[i], "grid bay angle"));
     const inner: Vec = [Math.sin(a) * 1.75, DECK + 0.01, Math.cos(a) * 1.75];
     const outer: Vec = [Math.sin(a) * (GRID.bayR - 0.6), DECK + 0.01, Math.cos(a) * (GRID.bayR - 0.6)];
     k.rod(plinth, inner, outer, 0.05, i % 2 ? m.metal : m.violet);
@@ -86,7 +87,7 @@ export function buildGridRig(): Rig {
   k.ripple(tower, [0, DECK + 0.03, 0], 0.5, 3, 3000);
 
   for (let i = 0; i < BAYS; i++) {
-    const a = rad(GRID.bayA[i]);
+    const a = rad(must(GRID.bayA[i], "grid bay angle"));
     const bay = k.part(`bay${i}`, { x: Math.sin(a) * GRID.bayR, y: GRID.bayY, z: Math.cos(a) * GRID.bayR, rotateY: GRID.bayA[i] });
     bay.add(k.cyl(0.62, 0.7, 0.12, 6, m.body, [0, DECK + 0.06, 0]));
     bay.add(k.cyl(0.64, 0.64, 0.03, 6, i % 2 ? m.violet : m.deep, [0, DECK + 0.13, 0]));
@@ -131,11 +132,12 @@ export function buildGridRig(): Rig {
 
   k.formations["grid:lanes"] = (n, step) => {
     const lane = n % 4;
-    const bay = [0, 2, 3, 5][lane];
+    const bay = must([0, 2, 3, 5][lane], "grid lane bay");
     const t = frac(Math.floor(n / 4) / 7 + step * (lane % 2 ? 1 : -1));
-    const a = rad(GRID.bayA[bay]);
+    const angle = must(GRID.bayA[bay], "grid bay angle");
+    const a = rad(angle);
     const r = 0.9 + t * (GRID.bayR - 1.4);
-    return unit([Math.sin(a) * r, DECK + 0.3 + Math.sin(t * Math.PI) * 0.4, Math.cos(a) * r], 0, GRID.bayA[bay] + t * 360, 0, 0.9);
+    return unit([Math.sin(a) * r, DECK + 0.3 + Math.sin(t * Math.PI) * 0.4, Math.cos(a) * r], 0, angle + t * 360, 0, 0.9);
   };
   k.moving["grid:lanes"] = { frames: 32, reach: 1 };
 
@@ -166,12 +168,12 @@ export function buildGridRig(): Rig {
   k.formations["grid:ramp"] = (n, step) => {
     let col = 0;
     let idx = n;
-    while (col < RAMP_H.length - 1 && idx >= RAMP_H[col]) {
-      idx -= RAMP_H[col];
+    while (col < RAMP_H.length - 1 && idx >= must(RAMP_H[col], "ramp height")) {
+      idx -= must(RAMP_H[col], "ramp height");
       col++;
     }
     const built = ease(1.15 + step * 1.3 - col * 0.25 - idx * 0.03);
-    const p = yaw([RAMP_X[col], 0.2 + idx * 0.22 + (1 - built) * 2.2, 0], RAMP_YAW);
+    const p = yaw([must(RAMP_X[col], "ramp x"), 0.2 + idx * 0.22 + (1 - built) * 2.2, 0], RAMP_YAW);
     return unit([RAMP_AT[0] + p[0], RAMP_AT[1] + p[1], RAMP_AT[2] + p[2]], 0, RAMP_YAW + col * 30 + (1 - built) * 180, 0, 0.78);
   };
   k.moving["grid:ramp"] = { frames: 40, reach: 1 };

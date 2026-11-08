@@ -1,4 +1,5 @@
 import { expect, test as base, type ElementHandle, type Page } from "@playwright/test";
+import { FAKE_PORT } from "./support/env.mjs";
 
 // EH-1: exercise the production Next app, its real hashed lazy chunk and real
 // chrome/page initializers. No replacement motion module or production test hook.
@@ -19,8 +20,7 @@ const test = base.extend<{ motion: MotionNetwork }>({
     async ({ page, baseURL }, runFixture) => {
       if (!baseURL) throw new Error("motion recovery requires the local Playwright baseURL");
       const app = new URL(baseURL).origin;
-      const fakePort = process.env.E2E_FAKE_SUPABASE_PORT ?? process.env.FAKE_SUPABASE_PORT ?? "3481";
-      const allowed = new Set([app, `http://127.0.0.1:${fakePort}`]);
+      const allowed = new Set([app, `http://127.0.0.1:${FAKE_PORT}`]);
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
       await page.addInitScript(() => {
@@ -119,7 +119,7 @@ async function pageWorks(page: Page) {
   if (!size) throw new Error("viewport missing");
   const x = size.width * 0.85;
   const y = size.height * 0.55;
-  await expect.poll(() => page.evaluate(([px, py]) => Boolean(document.elementFromPoint(px, py)?.closest(".stage")), [x, y]), { timeout: TIMEOUT }).toBe(true);
+  await expect.poll(() => page.evaluate(({ px, py }) => Boolean(document.elementFromPoint(px, py)?.closest(".stage")), { px: x, py: y }), { timeout: TIMEOUT }).toBe(true);
   await page.mouse.click(x, y);
   await expect(stage.locator("[data-telemetry]")).toContainText(/ping/i);
 
@@ -146,16 +146,33 @@ async function chromeWorks(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
 }
 
+// Resolves with the module request count once it has stopped moving for about two seconds, the window the framework's
+// bounded retry needs. A retry that starts later moves the count and extends the wait; an application retry loop never
+// settles and fails at the timeout.
+async function attemptsSettle(motion: MotionNetwork): Promise<number> {
+  let last = -1;
+  let unchanged = 0;
+  await expect
+    .poll(
+      () => {
+        unchanged = motion.attempts === last ? unchanged + 1 : 0;
+        last = motion.attempts;
+        return unchanged;
+      },
+      { timeout: TIMEOUT, intervals: [500], message: "the module request count settles (no application retry loop)" },
+    )
+    .toBeGreaterThanOrEqual(4);
+  return last;
+}
+
 test("failed chunk recovers both live owners on navigation, then reuses the loaded module and cleans old pages", async ({ page, motion }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const document = await page.evaluateHandle(() => window.document);
   const home = await rememberPage(page);
   await expect.poll(() => motion.failures, { timeout: TIMEOUT }).toBeGreaterThan(0);
-  // The framework itself may retry a script once. Let that bounded attempt
-  // finish; the app must not start an uncontrolled automatic retry loop.
-  await page.waitForTimeout(1_500);
-  const failedAttempts = motion.attempts;
-  await page.waitForTimeout(1_000);
+  // The framework itself may retry a script once. Wait until the attempt count stops moving; an application retry
+  // loop would keep it moving and never settle.
+  const failedAttempts = await attemptsSettle(motion);
   expect(motion.attempts, "no automatic application retry").toBe(failedAttempts);
   expect(motion.served).toBe(0);
   await expect(page.locator("canvas.engine-canvas")).toHaveCount(0);

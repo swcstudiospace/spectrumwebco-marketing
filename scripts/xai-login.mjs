@@ -43,12 +43,14 @@ const server = createServer((req, res) => {
     });
 });
 
-server.listen(56121, "127.0.0.1", () => {
+// The callback listens on the host and port of the redirect URI, the one source for both.
+const redirect = new URL(XAI_REDIRECT);
+server.listen(Number(redirect.port), redirect.hostname, () => {
   console.error(url);
   console.error("Open that URL, sign in with the Grok Ultra account, and approve the request.");
 });
 server.on("error", () => {
-  console.error("127.0.0.1:56121 is already in use. Stop the other listener and run this again.");
+  console.error(`${redirect.host} is already in use. Stop the other listener and run this again.`);
   process.exit(1);
 });
 setTimeout(() => {

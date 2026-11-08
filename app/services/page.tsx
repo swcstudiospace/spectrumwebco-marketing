@@ -5,6 +5,7 @@ import { services } from "@/lib/content";
 import { isDark } from "@/lib/rigs/states";
 import { servicesSchema } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
+import { must } from "@/lib/must";
 
 export const metadata = pageMetadata({ ...services.seo, path: "/services" });
 
@@ -21,7 +22,7 @@ export default function ServicesPage() {
         </p>
       </IntroChapter>
       {services.items.map((item, n) => (
-        <Chapter key={item.id} id={item.id} scene={scenes[n]} chapter={item.name} dark={isDark("hub", scenes[n])}>
+        <Chapter key={item.id} id={item.id} scene={must(scenes[n], "service scene")} chapter={item.name} dark={isDark("hub", must(scenes[n], "service scene"))}>
           <div className="offer">
             <div className="offer__head" data-reveal>
               <span className="offer__index">{String(n + 1).padStart(2, "0")}</span>

@@ -1,5 +1,6 @@
 import { site } from "@/lib/content";
 import { absUrl, escapeXml, xmlUrl } from "@/lib/feed";
+import { must } from "@/lib/must";
 import { getNewsWithMedia } from "@/lib/news";
 import { xImage } from "@/lib/x-post";
 
@@ -15,8 +16,9 @@ export async function GET() {
   const stories = (await getNewsWithMedia()).filter(({ item }) => new Date(item.published).getTime() >= cutoff);
   const urls = stories
     .map(({ item, media }) => {
-      const image = media.hero
-        ? `<image:image><image:loc>${escapeXml(media.hero.src.startsWith("/") ? absUrl(media.hero.src) : xImage(media.hero.src, "large", "jpg"))}</image:loc></image:image>`
+      const { hero } = must(media, "news media");
+      const image = hero
+        ? `<image:image><image:loc>${escapeXml(hero.src.startsWith("/") ? absUrl(hero.src) : xImage(hero.src, "large", "jpg"))}</image:loc></image:image>`
         : "";
       return `<url><loc>${xmlUrl(`/news/${item.slug}`)}</loc><news:news><news:publication><news:name>${escapeXml(site.brand)}</news:name><news:language>en</news:language></news:publication><news:publication_date>${escapeXml(item.published)}</news:publication_date><news:title>${escapeXml(item.title)}</news:title></news:news>${image}</url>`;
     })

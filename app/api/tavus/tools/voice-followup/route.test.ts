@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
-import { runInNewContext } from "node:vm";
-import ts from "typescript";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { execFileSync } from "node:child_process";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SAY } from "@/convex/lib/draft";
+import { must } from "@/lib/must";
+import { dryRunArgs, offlineEnv } from "@/lib/preflight";
 import { siteKey } from "@/lib/tavus";
 
 vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
@@ -206,7 +206,7 @@ describe("POST /api/tavus/tools/voice-followup", () => {
   });
 });
 
-describe("source voice tool configuration (no PAL execution)", () => {
+describe("authored voice tool configuration (no PAL execution)", () => {
   // Renders a delivery body_template the way the Tavus tool-delivery page documents it
   // ("Request body"): a string that is exactly one placeholder keeps the argument's native
   // type, a placeholder inside a longer string becomes String(value), and non-string
@@ -216,7 +216,10 @@ describe("source voice tool configuration (no PAL execution)", () => {
   function renderTemplate(template: unknown, values: Record<string, unknown>, dropMissing = false): unknown {
     if (typeof template === "string") {
       const exact = EXACT_PLACEHOLDER.exec(template);
-      if (exact) return exact[1] in values ? values[exact[1]] : dropMissing ? undefined : template;
+      if (exact) {
+        const key = must(exact[1], "placeholder name");
+        return key in values ? values[key] : dropMissing ? undefined : template;
+      }
       return template.replace(
         /\{([A-Za-z_][A-Za-z0-9_]*)\}/g,
         (all: string, key: string) => (key in values ? String(values[key]) : all),
@@ -231,39 +234,41 @@ describe("source voice tool configuration (no PAL execution)", () => {
     }
     return template;
   }
-  // Evaluate only the factory and this tool expression, never the script's live sync entry point.
+  // The authored tool is the one the dry run prints under "--- meeting tools": the script's own contract. The
+  // script is not imported, because its module body runs the live sync entry point. One child serves every test.
+  let authored: unknown;
   function authoredVoiceTool(): unknown {
-    const path = `${process.cwd()}/scripts/tavus-pal.mjs`;
-    const source = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
-    const factory = source.statements.find(
-      (node): node is ts.FunctionDeclaration => ts.isFunctionDeclaration(node) && node.name?.text === "midCallTool",
-    );
-    let voiceTool: ts.CallExpression | undefined;
-    for (const statement of source.statements) {
-      if (!ts.isVariableStatement(statement)) continue;
-      for (const declaration of statement.declarationList.declarations) {
-        if (!ts.isIdentifier(declaration.name) || declaration.name.text !== "meetingTools") continue;
-        if (!declaration.initializer || !ts.isArrayLiteralExpression(declaration.initializer)) continue;
-        for (const element of declaration.initializer.elements) {
-          if (!ts.isCallExpression(element) || !ts.isIdentifier(element.expression) || element.expression.text !== "midCallTool") continue;
-          const spec = element.arguments[0];
-          if (!spec || !ts.isObjectLiteralExpression(spec)) continue;
-          if (spec.properties.some((property) =>
-            ts.isPropertyAssignment(property) && property.name.getText(source) === "name" &&
-            ts.isStringLiteral(property.initializer) && property.initializer.text === "swc_prepare_voice_followup",
-          )) voiceTool = element;
-        }
+    if (authored !== undefined) return authored;
+    const output = execFileSync(process.execPath, dryRunArgs(false), {
+      cwd: process.cwd(),
+      env: offlineEnv(process.env),
+      encoding: "utf8",
+      timeout: 120_000,
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    const header = "--- meeting tools\n";
+    const start = output.indexOf(header);
+    if (start < 0) throw new Error("meeting tools section missing");
+    const section = output.slice(start + header.length, output.indexOf("\n--- capabilities", start));
+    // A top-level tool object closes on a line that holds only "}".
+    let chunk = "";
+    for (const line of section.split("\n")) {
+      chunk += `${line}\n`;
+      if (line !== "}") continue;
+      const tool = JSON.parse(chunk) as { name?: unknown };
+      chunk = "";
+      if (tool.name === "swc_prepare_voice_followup") {
+        authored = tool;
+        return tool;
       }
     }
-    if (!factory || !voiceTool) throw new Error("Voice tool definition missing");
-    const generated: unknown = runInNewContext(
-      `${factory.getText(source)}\nJSON.stringify(${voiceTool.getText(source)})`,
-      { siteUrl: "https://example.test", hookKey: "fixture-key" },
-      { timeout: 1000 },
-    );
-    if (typeof generated !== "string") throw new Error("Tool configuration was not serialized");
-    return JSON.parse(generated);
+    throw new Error("Voice tool definition missing");
   }
+  // The dry run is one slow child process shared by every test. Warm it here, under an explicit budget, so the first
+  // test that needs the tool is not charged for the spawn.
+  beforeAll(() => {
+    authoredVoiceTool();
+  }, 120_000);
   function renderedVoiceBody(options: { consent?: unknown; includeConsent?: boolean; dropMissing?: boolean }): unknown {
     const { consent, includeConsent = true, dropMissing = false } = options;
     const tool = authoredVoiceTool() as { delivery: { api: { body_template: unknown } } };
@@ -282,7 +287,7 @@ describe("source voice tool configuration (no PAL execution)", () => {
       },
       delivery: {
         api: {
-          url: "https://example.test/api/tavus/tools/voice-followup",
+          url: expect.stringMatching(/\/api\/tavus\/tools\/voice-followup$/),
           body_template: { conversation_id: "{tavus_conversation_id}", consent: "{consent}" },
         },
       },
@@ -291,7 +296,9 @@ describe("source voice tool configuration (no PAL execution)", () => {
   });
   it("forwards native true rendered from the authored template to voice:startVoice", async () => {
     callTool.mockImplementation(async (kind) => (kind === "query" ? { id: "meet1" } : { ok: true }));
-    const res = await POST(call(renderedVoiceBody({ consent: true })));
+    const rendered = renderedVoiceBody({ consent: true });
+    expect(rendered, "the authored template renders consent as a native boolean").toMatchObject({ consent: true });
+    const res = await POST(call(rendered));
     expect(await res.json()).toEqual({ ok: true, say: SAY.voiceReady });
     expect(callTool.mock.calls).toEqual([
       ["query", "draft:meetingForVoice", { secret: "route-test-secret", conversationId: "conv1" }],

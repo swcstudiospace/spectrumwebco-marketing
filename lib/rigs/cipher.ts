@@ -1,6 +1,7 @@
 import { animate } from "animejs";
 import { Group, LineBasicMaterial, SphereGeometry, TorusGeometry, type Material, type Object3D } from "three";
 import { ink } from "@/lib/engine/palette";
+import { must } from "@/lib/must";
 import { createKit, deg, noise, tilt, unit, yaw, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
 import { CIPHER } from "@/lib/rigs/states/cipher";
 
@@ -47,7 +48,7 @@ function dialRing(k: Kit, parent: Object3D, index: number) {
     parent.add(slot);
     const code = g === 0;
     slot.add(k.box(0.3, 0.3, 0.07, code ? m.violet : m.panel, [0, 0, RING_R + 0.02]));
-    const pattern = GLYPHS[Math.floor(noise(index * 12 + g, 21) * GLYPHS.length)];
+    const pattern = must(GLYPHS[Math.floor(noise(index * 12 + g, 21) * GLYPHS.length)], "glyph");
     const markMat: Material = code ? m.crystal : m.deep;
     pattern.forEach(([x, y, w, h]) => slot.add(k.box(w, h, 0.02, markMat, [x, y, RING_R + 0.065])));
     const rib = new Group();
@@ -171,11 +172,13 @@ export function buildCipherRig(): Rig {
   k.formations["cipher:shield"] = (n, step) => {
     let row = 0;
     let i = n;
-    while (row < rows.length - 1 && i >= rows[row][1]) {
-      i -= rows[row][1];
+    let band = must(rows[row], "shield row");
+    while (row < rows.length - 1 && i >= band[1]) {
+      i -= band[1];
       row++;
+      band = must(rows[row], "shield row");
     }
-    const [el, count] = rows[row];
+    const [el, count] = band;
     const az = (i / count) * Math.PI * 2 + row * 0.3 + step * Math.PI * (row % 2 ? -0.5 : 0.5);
     const e = (el * Math.PI) / 180;
     const r = DOME_R * 1.05 * Math.cos(e);

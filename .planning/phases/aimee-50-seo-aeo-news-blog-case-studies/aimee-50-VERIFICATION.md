@@ -1,8 +1,8 @@
 ---
 phase: aimee-50-seo-aeo-news-blog-case-studies
-verified: 2026-11-01T08:38:25Z
+verified: 2026-11-03
 status: passed
-score: 5/5 must-haves verified
+score: 5/5 ROADMAP success criteria verified at HEAD 1a87bc3; SC5 closed (G1 root cause removed in efec1ea, gated run at 1a87bc3 passed 4148 of 4148)
 covered_files:
   - .planning/phases/aimee-50-seo-aeo-news-blog-case-studies/aimee-50-01-PLAN.md
   - .planning/phases/aimee-50-seo-aeo-news-blog-case-studies/aimee-50-01-SUMMARY.md
@@ -20,6 +20,7 @@ covered_files:
   - app/llms.txt/route.ts
   - app/md/[collection]/[slug]/route.test.ts
   - app/md/[collection]/[slug]/route.ts
+  - app/news-sitemap.xml/route.escaping.test.ts
   - app/news-sitemap.xml/route.test.ts
   - app/news-sitemap.xml/route.ts
   - app/news/[slug]/page.tsx
@@ -33,12 +34,69 @@ covered_files:
   - components/seo/RelatedLinks.tsx
   - components/seo/seo.css
   - content/news/_template.md
+  - content/news/anthropic-claude-nist-ecdsa-curve-seeds.md
+  - content/news/anthropic-draft-frontier-ai-safety-bill.md
+  - content/news/anthropic-public-benefit-fund.md
+  - content/news/apple-intelligence-china-qwen.md
+  - content/news/asymptote-labs-beacon-5-5m-seed.md
+  - content/news/canada-cohere-equity-investment.md
+  - content/news/cloudflare-clairic-extraction-model.md
+  - content/news/deep-robotics-five-outdoor-studies.md
+  - content/news/deepseek-dsh-superagent-open-source-coding-agent.md
+  - content/news/deepseek-v4-1-flash-1017-open-weights.md
+  - content/news/devin-oncall-generally-available.md
+  - content/news/dream-labs-dream-1-robot-api-90m-seed.md
+  - content/news/eba-usdc-significant-e-money-token.md
+  - content/news/eka-robotics-150m-series-a-vision-force-action.md
+  - content/news/elorian-glimpse-visual-reasoning-model.md
+  - content/news/gemini-4-argon-generally-available.md
+  - content/news/gemini-4-carbon-frontier-model.md
+  - content/news/google-deepmind-genie-4-world-model.md
+  - content/news/google-harness2-recursive-agent-harnessing.md
+  - content/news/grok-voice-3-speech-to-speech.md
+  - content/news/hsbc-redcoin-payme.md
+  - content/news/hyperliquid-policy-center-cftc-compute-perpetuals.md
+  - content/news/inception-mercury-3-diffusion-llm.md
+  - content/news/jpm-coin-ethereum-deposit-token.md
+  - content/news/kimi-k3-1-pro.md
+  - content/news/ledger-atom-secure-device-agents.md
+  - content/news/liquid-lfm2-5-24b-a2b-on-device-agents.md
+  - content/news/meta-muse-spark-open-weights.md
+  - content/news/microsoft-agensh-1024-agents.md
+  - content/news/minicpm-v-4-7-on-device-moe.md
+  - content/news/minimax-m3-1-flash-agent-model.md
+  - content/news/mistral-large-4-open-weights.md
+  - content/news/modal-series-d-1b-run-rate.md
+  - content/news/neodradynamics-neo1-hydraulic-humanoid.md
+  - content/news/nvidia-nemotron-3-5-super-vl-bolt.md
+  - content/news/openai-frontier-training-no-internet.md
+  - content/news/openai-gpt-6-1-terra.md
+  - content/news/openai-models-google-cloud-model-garden.md
+  - content/news/opencode-console-breach-provider-keys.md
+  - content/news/ornith-1-5-122b-open-weights-mit.md
+  - content/news/perplexity-space-open-source-agent-sandbox.md
+  - content/news/pika-h3-flex-open-weights-video-model.md
+  - content/news/radical-numerics-omnii-1-ai-designed-phage-patient.md
+  - content/news/reflection-beam-open-weights.md
+  - content/news/replit-openai-default-anthropic.md
+  - content/news/roboparty-rp1-open-source-humanoid.md
+  - content/news/shared-ai-training-opt-out-robots-txt.md
+  - content/news/stepfun-step-5-preview-open-weights.md
+  - content/news/tesla-q3-2026-optimus-ai-compute.md
+  - content/news/tess-4-5-27b-open-weights-apache.md
+  - content/news/tether-invests-in-aisa-agent-payments.md
+  - content/news/tolan-30m-usv-ai-companion.md
+  - content/news/ultramarine-1-flash-knowledge-work-model.md
+  - content/news/vercel-labs-agent-desktop-computer-use.md
+  - content/news/visa-direct-usdc-prefunding-production.md
+  - content/news/vllm-kimi-k3-agent-built-decode-kernels.md
   - docs/case-studies/seo/metadata-sheet.csv
   - lib/article-seo.ts
   - lib/blog.test.ts
   - lib/blog.ts
   - lib/case-study-seo-artifacts.test.ts
   - lib/case-study-seo-artifacts.ts
+  - lib/content-lookup.test.ts
   - lib/entities.test.ts
   - lib/entities.ts
   - lib/feed.test.ts
@@ -48,6 +106,8 @@ covered_files:
   - lib/markdown-twin.ts
   - lib/news.test.ts
   - lib/news.ts
+  - lib/own-url.test.ts
+  - lib/own-url.ts
   - lib/product-case-studies.ts
   - lib/related.test.ts
   - lib/related.ts
@@ -60,137 +120,136 @@ covered_files:
   - lib/xml-check.ts
   - next.config.ts
   - scripts/sync-case-study-seo.ts
-covered_digest: "v3:sha256:de147ea5f11d0dc02899c60754e87d74297e3e29415a76a607b556cf5a275743"
-behavior_unverified: 0
+covered_digest: "v3:sha256:7ab5848ff8a2f9e7f078e80eccc1cf6c384b231b38d19d6f53f9673c2fd8c4e4"
+behavior_unverified: 1
 overrides_applied: 0
 re_verification:
-  previous_status: passed
-  previous_score: 5/5
-  previous_covered_digest: "v3:sha256:9ef6e87d254e0dedc0d39aac2db41fc2bb673d0d6706e336612de045b2c67038"
+  previous_status: gaps_found
+  previous_score: 4/5 (SC5 reopened at 0c41656)
+  previous_head: 0c41656
+  verified_head: 1a87bc3
   gaps_closed:
-    - "N2: the four news stories added after the 2026-10-26 preflight are now covered by a run at HEAD (preflight a147187: lib/seo-aeo.test.ts 22 passed, lib/news.test.ts 12 passed)"
+    - "SC5: the G1 root cause is removed in efec1ea (each per-slug lookup reads one file); the gated run at 1a87bc3 passed 4148 of 4148 (/tmp/gate-final.log lines 27-28)"
+    - "SEO-05: PARTIAL was a citation error. The record cited the twin walk, which is SEO-07 and SC5 scope; REQUIREMENTS.md SEO-05 is satisfied by SC4 evidence"
   gaps_remaining: []
-  regressions: []
+  risks_carried:
+    - "G1 residual timing: the gate log has totals only (no per-file duration), and the timing figures are single orchestrator probe samples; margin about 11 times by inference (see SC5)"
+    - "Per-slug lookups validate only their own file: a malformed sibling no longer throws for an unrelated slug; index, sitemap and llms pages still validate every story and fail the build (code-reasoned; no test covers the malformed-sibling case)"
+    - "N11: case study OG image has no test (behavior_unverified 1)"
+  regressions:
+    - "e958d1c: walk timed out at 39521 ms in the gated full run; resolved at 1a87bc3 by the efec1ea code change and a gated pass"
+  regression_note: "Between 0c41656 and 1a87bc3 the covered paths changed are lib/blog.ts, lib/news.ts and lib/product-case-studies.ts (efec1ea) plus the new lib/content-lookup.test.ts. No content/, app/, components/, scripts/, docs/case-studies/ or next.config.ts path changed. The covered-path intersection with 488a767..1a87bc3 is the same three files. vitest.config.mts (changed at e958d1c) is not a covered path; the walk budget is its explicit 30000 ms argument, so neither default applies to it. Decision rule: the prior record held that a later pass does not close SC5 while the cause is open. The cause is now removed in code and the gated pass is at the fixed HEAD, so SC5 closes on both."
 ---
 
 # Phase 50: SEO/AEO for News, Blog and Case Studies Verification Report
 
 **Phase Goal:** Every News story, Blog article and Case Study is optimised for search and for answer engines through shared template and helper code, so new content inherits it (ROADMAP.md Phase 50, `Type: Code`; SEO-01..07).
-**Verified:** 2026-11-01T08:38:25Z
+**Verified:** 2026-11-03 at HEAD `1a87bc3` (clean worktree `/tmp/swc-verify8`)
 **Status:** passed
-**Re-verification:** Yes — refresh of the 2026-10-31 passed report against HEAD `a147187` plus the uncommitted closeout change in `components/seo/seo.css`. That change adds `max-width: 100%` to `.chapter--hero .breadcrumbs` at min-width 900px (`seo.css:45`), which moved the covered digest. Every requirement and criterion was re-checked against the test files and the preflight log at `a147187`.
+**Re-verification:** Yes. Supersedes the prior record (HEAD `0c41656`, status `gaps_found`, 4 of 5). SC5 closes: the G1 root cause is removed in `efec1ea` and the gated run at `1a87bc3` passed. SEO-05 is re-decided as satisfied; its earlier PARTIAL cited the walk test, which belongs to SEO-07. Covered code changed only in `efec1ea`; the covered list gains `lib/content-lookup.test.ts`.
 
-Evidence basis: current source at HEAD `a147187` plus the working-tree `components/seo/seo.css`. `git diff dea6f92 a147187` over the covered paths shows no change to any covered code file, and the three test files cited for SC1 and SC5 are byte-identical to `dea6f92`, so the code line citations below still hold. The preflight log `/tmp/swc-orch/preflight-a147187-phase52.log` was last written at 07:57 UTC, after the seo.css edit (07:34 UTC): dry runs ok, lint 0 errors and 1 pre-existing warning (`lib/meetings-plan-sms.test.ts:1`), `typecheck:convex` ok, Test Files 196 passed (196), build ok. Responsive audit summaries `/tmp/swc-audit/results-final{,2,3,4}-a147187/summary.md` are cited for rendered layout only. No tests, builds, or preflight were run by this verifier. "log `:N`" means a line of that preflight log. Owner-live items belong to phases 39, 40 and 41 and are not acceptance criteria here.
+## Verification scope
+
+- Worktree `/tmp/swc-verify8` at HEAD `1a87bc3`; `git status --short` is empty. The verifier wrote only this record.
+- Commands run by this verifier, all read-only: `git rev-parse HEAD`, `git status --short`, `git log --oneline`, `git show --stat efec1ea`, `git show efec1ea -- lib/blog.ts lib/news.ts lib/product-case-studies.ts`, `git diff --name-only` for `0c41656..1a87bc3` and `488a767..1a87bc3`, `sed`, `grep`, `ls`, `comm`, `cat -n` and file reads, and the GSD fingerprint tool (`node /root/.agents/gsd-core/bin/gsd-tools.cjs query verification.fingerprint .planning/phases/aimee-50-seo-aeo-news-blog-case-studies` with the implementation files, run twice). No npm, npx, node test or build, vitest, Playwright, install, server or orchestrator probe was run.
+- Orchestrator evidence, not verifier measurements: `/tmp/gate-final-summary.txt`, `/tmp/walk-probe-final.json` (load1 53.62; the JSON has no head field, so its run location rests on the orchestrator's statement) and the pre-fix `/tmp/walk-probe.json` (load1 37.86). The gated preflight at 1a87bc3 is read from `/tmp/gate-final.log`. The gate log has totals only, so the walk file's pass is read from zero failures in 4148 tests, not from a per-file line.
+- Stated as an inference: the walk margin, which scales the failing run's test time by its ratio to the pre-fix probe sum. The probes are single samples.
+- Code anchors read at HEAD `1a87bc3`: `lib/news.ts:138-141`, `lib/blog.ts:146-154`, `lib/product-case-studies.ts:171-180`, `lib/markdown-twin.ts:41, 58, 67`, `lib/markdown-twin.test.ts:20-30`, `lib/content-lookup.test.ts:21-124`, `next.config.ts:26`, `app/md/[collection]/[slug]/route.ts:27`, and the SC4 anchors `lib/llms.ts:42, 86` and `app/sitemap.ts:63`. SC1 to SC4 code is unchanged since `488a767` apart from the three G1 files (covered-path intersection), and the 4148 of 4148 gate covers its tests. `lib/seo-text.ts:5, 7` was spot-checked.
+- Per-file counts quoted in earlier records came from runs at `7efb5b4` and are not used as current evidence.
+- Rows that say "inside the 4139/4139 run" cite the `488a767` gate. At `1a87bc3` the gate is 4148 of 4148 and includes those tests; SC1 to SC4 rest on that gate together with the unchanged code.
+
+## Evidence logs
+
+| Log | What it shows | Used for |
+| --- | --- | --- |
+| `/tmp/gate-final-summary.txt` | `PREFLIGHT_EXIT=0 head=1a87bc3...`; points to `gate-final.log` lines 13, 18, 27, 28, 38, 289, 290 | Gate exit at HEAD |
+| `/tmp/gate-final.log` | line 13 "ok lint"; 18 "ok typecheck:convex"; 27 "Test Files 205 passed (205)"; 28 "Tests 4148 passed (4148)"; 30 "Duration 158.89s" (suite total only); 38 "CONVEX_DEPLOY_KEY not set: building Next.js only"; 289 "ok build"; 290 "gated commit 1a87bc3" | SC5 gated pass (totals); build |
+| `/tmp/walk-probe-final.json` | Orchestrator probe, load1 53.62: `oneGetNewsMs` 492; `newsWalkMs` 796 over 56 slugs; `blogWalkMs` 387 over 5; `caseStudyWalkMs` 17 over 8. The JSON has an empty `head` field | SC5 timing after the fix (orchestrator evidence) |
+| `/tmp/walk-probe.json` | Orchestrator probe, load1 37.86, before the fix: `oneGetNewsMs` 509; `newsWalkMs` 16813 over 56; `blogWalkMs` 206 over 5; `caseStudyWalkMs` 303 over 8 | Pre-fix baseline (orchestrator evidence) |
+| `/tmp/final-preflight.log` | Gated run at e958d1c (read by the prior verifier): lines 26-28 walk file 43692 ms, test 39521 ms; lines 32-33 "Error: Test timed out in 30000ms."; lines 46-47 "1 failed" | Reopen basis, now resolved |
+| `/tmp/chain-preflight.log`, `/tmp/chain.log`, `/tmp/chain-e2e-*.log` | Gate at 488a767 (totals); phase 48 e2e context only | History; not used for SC5 at 1a87bc3 |
 
 ## Goal Achievement
 
 ### ROADMAP Success Criteria
 
 | # | Success criterion (ROADMAP.md Phase 50) | Status | Evidence |
-|---|------------------------------------------|--------|----------|
-| 1 | All news stories have a title of at most 60 characters and a description of 120 to 160 characters, derived or validated, and the visible headline is unchanged | ✓ VERIFIED | Bounds `lib/seo-text.ts:5-7`; derivation with postconditions `deriveSeoTitle` `:40`, `deriveSeoDescription` `:86`, `deriveValidSeoTitle/Description` `:115-122`. Override validation and throw on failure `lib/news.ts:93-108` (`seoFields`); blog derivation `lib/blog.ts:112-113`. Visible H1 and summary use `item.title`/`item.summary`, not seo fields: `app/news/[slug]/page.tsx:69-71`. seo fields reach only metadata: `lib/article-seo.ts:10-20`. Tests: `lib/seo-aeo.test.ts` 22 passed (log `:1236`), iterating real loaders `:86-93`, title 20–60 and description 120–160 for every article `:94-103`, visible headline keeps the seo title as its prefix `:117,:122`; `lib/seo-text.test.ts` 30 passed (log `:191`); `lib/news.test.ts` 12 passed (log `:1379`); `app/news/news-pages.test.ts` 5 passed (log `:1233`). See notes N1 and N2. |
-| 2 | News, blog and case study pages show a visible breadcrumb that equals their BreadcrumbList data | ✓ VERIFIED | One trail source `lib/seo.ts:22-31` (`sectionTrail`, `articleTrail`, `trailItems`). Visible nav component `components/seo/Breadcrumbs.tsx:6-30` (`nav[aria-label=Breadcrumb]`, `aria-current` on last item; unchanged by the closeout). Six call sites: `app/news/[slug]/page.tsx:107`, `app/blog/[slug]/page.tsx:84`, `app/case-studies/[slug]/page.tsx:130`, `app/news/page.tsx:41`, `app/blog/page.tsx:30`, `app/case-studies/page.tsx:41`. BreadcrumbList from the same `Crumb[]`: `lib/schema.ts:100-112` (`crumbs`), linked from the article node `lib/schema.ts:358`. Data equality over every article: `lib/seo-aeo.test.ts:307-322` (`is contiguous, absolute, ends on the article and equals the visible trail`), passed in log `:1236`. Rendered-markup equality: `app/news/news-pages.test.ts:67-79` (`shows the breadcrumb trail its BreadcrumbList structured data declares`) parses the rendered `nav[aria-label="Breadcrumb"]` list items and the JSON-LD `BreadcrumbList` names from the served HTML and requires them to match, with `aria-current="page"` on the last item; 5 passed (log `:1233`). Hero trail truncation at desktop: `components/seo/seo.css:35-63`, where `max-width: 100%` (`:45`) sits on the absolute-positioned `.chapter--hero .breadcrumbs` and `li:last-child` keeps `overflow: hidden; text-overflow: ellipsis` (`:58-61`). The closeout touched only `max-width`; the nav markup and BreadcrumbList data have no diff. |
-| 3 | News, blog and case study JSON-LD come from one article node builder with wordCount, timeRequired, articleSection, speakable, citation where sources exist, and derived mentions of the site's tools | ✓ VERIFIED | Single builder `lib/schema.ts:349-375` (`articleNode`): `mentions` source `findToolMentions` `:351`, `articleSection` `:365`, `wordCount` `:367`, `timeRequired` `:368`, `speakable` `:372`, conditional `mentions` `:374`, `citation` `:375`. Three callers: blog `lib/schema.ts:401` (BlogPosting), news `:481` (NewsArticle), case study `:534` (Article). Citations only from sources with a URL: news `lib/schema.ts:499` (every news source carries a URL), case studies `lib/schema.ts:551` (`flatMap` keeps `url` only); type rule `lib/product-case-studies.ts:9-10,73`. Speakable selectors exist in the markup: lists `lib/schema.ts:322-323`; `.hero__title` `components/Spine.tsx:46` inside `IntroChapter` (`.chapter--intro` `components/Spine.tsx:41`); `.lede` `app/news/[slug]/page.tsx:71`, `app/blog/[slug]/page.tsx:58`; `.lede--wide` `app/case-studies/[slug]/page.tsx:122`. Tests: `lib/seo-aeo.test.ts:185` (one node per type), `:203-206` (ISO dates), `:239-244` (speakable scoping; static list check, DOM presence checked by grep here), all passed in log `:1236`. |
-| 4 | `/llms.txt` is a concise index and `/llms-full.txt` carries every FAQ answer including each news story's; the case study feed and its image exist; sitemap and feed hygiene gaps are closed | ✓ VERIFIED | Index `lib/llms.ts:42`: news one line per story `:73-74`, sitemaps line `:80`. Full text `lib/llms.ts:86`, news summaries and numbered sources `:148-150`. Case study feed `app/case-studies/rss.xml/route.ts`, advertised via `lib/seo.ts:61-66,83` (`feedFor`, `application/rss+xml`) from `caseStudyMetadata` (`lib/article-seo.ts:39`, used at `app/case-studies/[slug]/page.tsx:36`). Case study OG image `app/case-studies/opengraph-image.tsx` (`ogImage` with title "Product case studies"; no unit test in the log). Sitemap `app/sitemap.ts:63` `lastModified` from article `modified`; `app/sitemap.test.ts:15` (every published article once, lastmod equals modified) passed (4 tests, log `:583`). Feed hygiene: `app/news-sitemap.xml/route.ts:19,21` (`xmlUrl`, `escapeXml`); `lib/feed.ts:7-11` (escaping and `xmlUrl`); `lib/feed.ts:42-43` (CDATA split at `]]>`); `lib/feed.ts:14-17` (throws on an invalid date). Tests passed in log: `app/llms.txt/route.test.ts` 3 (`:214`); `app/llms-full.txt/route.test.ts` 5 (`:208`; `app/llms-full.txt/route.test.ts:445-447` "carries every FAQ answer on the site, news included"); `app/case-studies/rss.xml/route.test.ts` 3 (`:1225`); `app/news/rss.xml/route.test.ts` 3 (`:211`); `app/blog/rss.xml/route.test.ts` 3 (`:1202`); `app/news-sitemap.xml/route.test.ts` 3 (`:1208`); `app/news-sitemap.xml/route.escaping.test.ts` 1 (`:1403`); `lib/feed.test.ts` 7 (`:1330`); `lib/xml-check.test.ts` 10 (`:1475`). Concise-index size (about 24 kB, down from about 101 kB) is recorded in `aimee-50-01-SUMMARY.md:159`, not reproduced here. |
-| 5 | Acceptance tests iterate every published page, and a before and after crawl plus Lighthouse run is recorded in the phase summary | ✓ VERIFIED | Acceptance suite over real loaders: `lib/seo-aeo.test.ts:86-93` (news, blog and case studies loaded from content), then per-article assertions `:94-345`; 22 passed (log `:1236`). Route-level acceptance: `app/news/news-pages.test.ts` 5 passed (log `:1233`). Crawl and Lighthouse recorded: `aimee-50-01-SUMMARY.md:158` (baseline, 55 URLs), `:159` (after-crawl snapshot), `:160` (Lighthouse before/after on six runs). These records are not reproduced by this verifier. Note N3 on the after-crawl timing. |
+|---|---|---|---|
+| 1 | All news stories have a title of at most 60 characters and a description of 120 to 160 characters, derived or validated; visible headline unchanged | VERIFIED | Bounds `lib/seo-text.ts:5` (`SEO_TITLE_MAX = 60`), `:7` (`SEO_DESCRIPTION_MAX = 160`). Title derivation `deriveSeoTitle` `:40`, which returns text unchanged when it fits (`:42`) and otherwise cuts at a clause or word boundary. Override validation and a throw naming slug and field: `lib/news.ts:83-94` (`seoFields`). Visible headline and lede use `item.title` and `item.summary` (`app/news/[slug]/page.tsx:69-72`, per prior record). The 120 to 160 floor for every loaded article is asserted in `lib/seo-aeo.test.ts`, inside the 4139/4139 run. Latent edge N-a and the stale count N1 are noted below; neither makes the criterion false for current content |
+| 2 | News, blog and case study pages show a visible breadcrumb equal to their BreadcrumbList data | VERIFIED | One trail source `lib/seo.ts:22` (`sectionTrail`), `:25` (`articleTrail`), `:31` (`trailItems`). Visible nav `components/seo/Breadcrumbs.tsx` (`nav[aria-label="Breadcrumb"]`, `aria-current` on the last item). BreadcrumbList built from the same trail at `lib/schema.ts` (`crumbs`). Page call sites: `app/news/page.tsx`, `app/news/[slug]/page.tsx`, `app/blog/page.tsx`, `app/blog/[slug]/page.tsx`, `app/case-studies/page.tsx`, `app/case-studies/[slug]/page.tsx`. Equality is asserted by `app/news/news-pages.test.ts` inside the 4139/4139 run |
+| 3 | News, blog and case study JSON-LD come from one article node builder with wordCount, timeRequired, articleSection, speakable, citation where sources exist, and derived mentions | VERIFIED | Single builder in `lib/schema.ts`: `wordCount` `:367`, `timeRequired` `:368` (`PT<n>M`), `speakable` `:372`, `citation` `:375` (only when citations exist), `articleSection`, `mentions` from `findToolMentions`. Three callers (BlogPosting, NewsArticle, Article for case studies). Citations come only from https sources (`lib/news.ts` `toSources`, and `lib/product-case-studies.ts` https-only `url`). Asserted inside the 4139/4139 run |
+| 4 | `/llms.txt` is a concise index and `/llms-full.txt` carries every FAQ answer including each news story's; the case study feed and its image exist; sitemap and feed hygiene gaps are closed | VERIFIED | Index `lib/llms.ts:42` (`llmsIndex`, one line per page, points to `/llms-full.txt`). Full text `lib/llms.ts:86` (`llmsFull`, every FAQ answer and news summary and sources). Routes present: `app/llms.txt/route.ts`, `app/llms-full.txt/route.ts`, `app/case-studies/rss.xml/route.ts`. Feed advertised by `lib/seo.ts:64` (`feedFor`) and alternates at `:83`. Case study image file present: `app/case-studies/opengraph-image.tsx` (N11: no test renders it). Route and hygiene tests inside the 4139/4139 run |
+| 5 | Acceptance tests iterate every published page; a before and after crawl plus Lighthouse run is recorded in the phase summary | VERIFIED (reopened SC5 closed at 1a87bc3) | Iteration: `lib/markdown-twin.test.ts:20-30` walks every `TWIN_COLLECTIONS` slug; the budget stays 30 000 ms (`:30`, unchanged). Root cause of the e958d1c timeout removed in `efec1ea`: per-slug lookups read one file (`lib/news.ts:138-141` `getNewsItem`; `lib/blog.ts:146-154` `readEntry`/`getPost`; `lib/product-case-studies.ts:171-180` `readCaseStudy`/`getProductCaseStudy`), and `markdownTwin` calls `meta(slug)` once per slug (`lib/markdown-twin.ts:41, 58, 67`). Equivalence to the full list for every slug, and nothing for unresolvable slugs, is asserted in `lib/content-lookup.test.ts:21-40`, with a fixture tree of drafts, unpublished studies and underscore files at `:43-124`. Gated pass at 1a87bc3: `/tmp/gate-final.log` lines 27-28 (4148 of 4148, zero failures, so the walk file passed in that run). Timing: `/tmp/walk-probe-final.json` (orchestrator, load1 53.62) totals 796 + 387 + 17 = 1200 ms against the 30 000 ms budget. Margin, an inference from single samples: the failing run's test time was 2.28 times the pre-fix probe sum (39521 / 17322 ms); scaled to 1200 ms that is about 2.7 s, roughly 9% of budget, about 11 times margin. Recording: before and after crawl and Lighthouse are recorded in `aimee-50-01-SUMMARY.md` Verification (lines 158-160); the after crawl predates the hardening wave (N3). |
 
-**Score:** 5/5 ROADMAP success criteria verified (0 present-but-behavior-unverified)
+Score: 5 of 5 verified at HEAD 1a87bc3. SC5 is closed: the G1 root cause is removed in `efec1ea` and the gated run at `1a87bc3` passed. The owner items N-a to N12 remain as before and are not gaps.
 
 ### Requirements Coverage (REQUIREMENTS.md SEO-01..07, all mapped to Phase 50)
 
 | Requirement | Status | Evidence |
 |-------------|--------|----------|
-| SEO-01 | ✓ SATISFIED | SC1 evidence; `lib/seo-text.ts:5-7`, `lib/news.ts:93-108`; `lib/seo-aeo.test.ts` (log `:1236`), `lib/news.test.ts` (log `:1379`) |
-| SEO-02 | ✓ SATISFIED | SC2 evidence; `lib/seo.ts:22-31`, `components/seo/Breadcrumbs.tsx`; rendered trail equals JSON-LD `app/news/news-pages.test.ts:67-79` (log `:1233`); hero trail `components/seo/seo.css:35-63` |
-| SEO-03 | ✓ SATISFIED | SC3 evidence; `lib/schema.ts:349-375`, OG section `lib/seo.ts:77-96`, `lib/article-seo.ts:10-52` |
-| SEO-04 | ✓ SATISFIED | `lib/related.ts:9-37` (shared-tag rank, deterministic tie-breaks); `lib/entities.ts:20-48` (own tools only); `lib/related.test.ts` 7 passed (log `:1446`); `lib/entities.test.ts` 12 passed (log `:1467`) |
-| SEO-05 | ✓ SATISFIED | SC4 evidence; markdown twin rewrite `next.config.ts:26`; `lib/markdown-twin.ts:89-96`; `lib/markdown-twin.test.ts` 6 passed (log `:159`); `app/md/[collection]/[slug]/route.test.ts` 4 passed (log `:589`) |
-| SEO-06 | ✓ SATISFIED | Public-only source links `lib/product-case-studies.ts:9-10,73`; artifact builder `lib/case-study-seo-artifacts.ts:58-82`; `lib/case-study-seo-artifacts.test.ts` 3 passed (log `:1482`); private-repo guard `app/llms.txt/route.test.ts:46-51`; artifact `docs/case-studies/seo/metadata-sheet.csv` |
-| SEO-07 | ✓ SATISFIED | Acceptance suite and crawl record (SC5). No editorial rewrite on phase 50 surfaces: `git diff --numstat 1338ff1 914669a -- content/news` shows deletions only in `content/news/_template.md` (6/2, docs-only); `content/case-studies` is 34 added, 0 deleted (`url:` frontmatter). See N4 for two blog body edits in the same landing commit. |
+| SEO-01 | SATISFIED | SC1. Latent edge N-a and the rendered-title wording N2 are owner decisions, not failures at current content |
+| SEO-02 | SATISFIED | SC2 |
+| SEO-03 | SATISFIED | SC3. OG `section` and `publishedTime` (`lib/seo.ts`, prior record `:77-96`) |
+| SEO-04 | SATISFIED | `lib/related.ts`, `lib/entities.ts`, `components/seo/RelatedLinks.tsx`, inside the 4139/4139 run |
+| SEO-05 | SATISFIED | Requirement wording (`.planning/REQUIREMENTS.md:119`) is ROADMAP SC4's scope: `/llms.txt` index `lib/llms.ts:42` (`llmsIndex`); `/llms-full.txt` `lib/llms.ts:86` (`llmsFull`), routes `app/llms.txt/route.ts` and `app/llms-full.txt/route.ts`; case study feed `app/case-studies/rss.xml/route.ts` and image `app/case-studies/opengraph-image.tsx`; sitemap `lastModified` at `app/sitemap.ts:63`; feed and sitemap hygiene tests, inside the 4148 of 4148 gate at 1a87bc3. Correction: the earlier PARTIAL cited the markdown twin rewrite (`next.config.ts:26`, `X-Robots-Tag` at `app/md/[collection]/[slug]/route.ts:27`) and the walk test. Twins are not in the SEO-05 wording; they are SEO-07 and SC5 scope and are supporting evidence only |
+| SEO-06 | SATISFIED | Public-only source links: `lib/product-case-studies.ts` (https-only `url`); `lib/case-study-seo-artifacts.test.ts` drift check and `app/llms.txt/route.test.ts` private-repository guard, inside the 4139/4139 run |
+| SEO-07 | SATISFIED | Acceptance suites iterate real content: `lib/markdown-twin.test.ts:20-30`, `lib/seo-aeo.test.ts`, `lib/content-lookup.test.ts`. SC5 closed at 1a87bc3 (see SC5). Before and after crawl and Lighthouse recorded (`aimee-50-01-SUMMARY.md` lines 158-160); the after crawl predates the hardening wave (N3). No `content/` path changed between `488a767` and `1a87bc3` |
 
-All seven IDs match the Phase 50 rows of REQUIREMENTS.md (`:413-419`). No orphaned requirements.
+All seven IDs match the Phase 50 rows of REQUIREMENTS.md. No orphaned requirements.
 
-### Notes (not gaps)
+### Risks Carried (not criterion failures)
 
-- **N1 — News count in SC1 is stale.** The ROADMAP wording "All 39 news stories" is a baseline count. `content/news/` holds 46 stories at landing commit `914669a` and 50 at HEAD `a147187` (51 `.md` files including `_template.md`), with no `draft: true`. The criterion is about every story, and the loader enforces it for every loaded story (`lib/news.ts:93-108`), so it passes as worded in substance. The owner should update the ROADMAP count; not edited here.
-- **N2 — Post-preflight stories: closed for the 60/120–160 bounds.** Four stories were added 2026-10-30, after the 2026-10-26 preflight: `content/news/canada-cohere-equity-investment.md` (has `seo_title`), `gemini-4-carbon-frontier-model.md`, `google-deepmind-genie-4-world-model.md`, `mistral-large-4-open-weights.md`. All four are present at HEAD. The `a147187` preflight (written 07:57 UTC, after they were added) ran `lib/seo-aeo.test.ts` (22 passed, log `:1236`) and `lib/news.test.ts` (12 passed, log `:1379`) over the loaders, so the bounds now have a recorded run. The 60-character bound is checked on `seo_title`, as SEO-01 says ("validated from `seo_title`") and REQUIREMENTS.md `:317` confirms. Remaining owner decision: the rendered `<title>` appends ` — Spectrum Web Co` when the total fits in 62 characters (`lib/seo.ts:4-5,55-57`), so a rendered title can reach 61–62 characters; the SUMMARY records one at 61 (`aimee-50-01-SUMMARY.md:159`). If the owner reads SC1 as the rendered element, that is a wording decision for the owner.
-- **N3 — After-crawl timing.** The recorded "after" crawl is the snapshot taken after waves 2 and 3, before the hardening wave (`aimee-50-01-SUMMARY.md:159`). SC5 needs a before and after record, which is present. No post-hardening crawl is recorded.
-- **N4 — Blog body edits in the landing commit.** `content/blog/introducing-spectrum-web-co.md` (+6/−5) and `content/blog/cowork-applications.md` (+1/−1) changed sentences to add Realm to the tool list in commit `914669a`. This is phase 51 content (USSR stack), not SEO rewriting. Owner or phase 51 verifier to confirm.
-- **N5 — Test fixtures.** `TBD` matches in `lib/news.test.ts:84,101`, `lib/feed.test.ts:57`, `lib/blog.test.ts:50` are invalid-date fixtures, not debt markers. `lib/product-case-studies.ts:41` `BANNED` is a content guard.
-- **N6 — Config change since the security audit.** `next.config.ts` changed after the SECURED audit. Commit `4e1f2e0` (phases 53–57) added `env: { NEXT_PUBLIC_REOWN_PROJECT_ID }` at `next.config.ts:8`, and `26e8f1b` removed the `/meeting/:token` rewrite. The SEO twin rewrite is intact at `next.config.ts:26`. The phase-50 SECURED audit did not review these lines; carry to the phase 53–57 security verification.
-- **N7 — Uncommitted closeout change in `components/seo/seo.css`.** `.chapter--hero .breadcrumbs` gained `max-width: 100%` at `seo.css:45`, inside the min-width 900px block. The declaration only constrains the absolute-positioned trail to its containing block; it adds no input handling and no markup. Evidence that the trail still renders and truncates: the `news-pages` rendered-HTML test (log `:1233`) and the targeted audit `results-final3-a147187/summary.md`, whose "Clipped / ellipsised text" table lists `ol > li` ellipsis-x at 24 hits across 6 pages at 1024x768 and 1280x800. The row was absent from `results-final2-a147187/summary.md` (before the width fix) and is present in `results-final3` and in `results-final4` (`ol > li`, 30 hits, 6 pages, 1024–1920 px). The `ellipsis-x` text is the article title, so the row is the hero trail's last item.
-- **N8 — Responsive audit items outside Phase 50 criteria.** The `results-final3` run lists one card escape (3.9 px, `div.chapter__inner > h1.hero__title`, `/guides` at 1280x800) and a raw overshoot of `div.final__floor > span` that is clipped by ancestors (visible overshoot 0). Neither element is part of the SEO trail or SEO-01..07. They belong to phase 52 and are not counted here.
+- **G1 (resolved at 1a87bc3): markdown-twin walk timing.** The cost was quadratic in stories: each per-slug lookup (`getNewsItem`, called from `markdownTwin` at `lib/markdown-twin.ts:41`) ran `getNews().find`, which reads, parses and renders every story. `efec1ea` reads only the file the slug names. The walk keeps its explicit 30 000 ms budget (`lib/markdown-twin.test.ts:30`).
+  Residual: the gate log has totals only, not a per-file duration, and the timing evidence is single orchestrator samples (load1 53.62 after the fix, 37.86 before). The blog walk measured 387 ms after the fix against 206 ms before, although each blog lookup now reads one file; the probe has no per-step breakdown, so the rise is unexplained by the change and immaterial to the budget. A malformed story throws only for its own slug lookup; index, sitemap and llms pages still validate every story. No test covers the malformed-sibling case; this is code-reasoned.
 
 ### Required Artifacts
 
-| Artifact | Expected | Status | Details |
-|----------|----------|--------|---------|
-| `lib/seo-text.ts` | SEO bounds; derive and validate exports | ✓ VERIFIED | `:5-7`, `:40`, `:86`, `:99-104`, `:115-122` |
-| `lib/news.ts`, `lib/blog.ts` | Validate overrides, derive on load | ✓ VERIFIED | `lib/news.ts:93-108`; `lib/blog.ts:112-113` |
-| `lib/seo.ts` | Trails, section helpers, metadata | ✓ VERIFIED | `:22-31`, `:55-57`, `:61-66`, `:77-96` |
-| `lib/article-seo.ts` | newsMetadata, postMetadata, caseStudyMetadata | ✓ VERIFIED | `:10`, `:24`, `:39` |
-| `lib/schema.ts` | Single articleNode builder; BreadcrumbList | ✓ VERIFIED | `:100-112`, `:322-323`, `:349-375` |
-| `lib/entities.ts`, `lib/related.ts` | Tool mentions; related ranking | ✓ VERIFIED | `lib/entities.ts:20,46-48`; `lib/related.ts:9-37` |
-| `lib/llms.ts`, `lib/markdown-twin.ts` | Index, full text, twins | ✓ VERIFIED | `lib/llms.ts:42,86`; `lib/markdown-twin.ts:89,93-96` |
-| `lib/case-study-seo-artifacts.ts` | Generated artifacts and drift check | ✓ VERIFIED | `:58,72,82`; test passes (log `:1482`) |
-| `app/case-studies/opengraph-image.tsx`, `app/case-studies/rss.xml/route.ts` | Case study image and feed | ✓ VERIFIED | Both present; feed test passes (log `:1225`) |
-| `components/seo/Breadcrumbs.tsx`, `components/seo/RelatedLinks.tsx` | Visible nav and related block | ✓ VERIFIED | `Breadcrumbs.tsx:6-30`; `RelatedLinks.tsx:8` returns null on empty; used by the news, blog and case study pages |
-| `components/seo/seo.css` | Breadcrumb layout, hero trail truncation | ✓ VERIFIED | `.breadcrumbs` base `:1-27`; hero trail `:35-63`, `max-width: 100%` at `:45`, ellipsis at `:58-61`; rendered in the audit runs (N7) |
+| Artifact | Status | Details |
+|----------|--------|---------|
+| `lib/seo-text.ts` | VERIFIED | `:5-7` bounds; `:40` title derivation; description derivation and validated wrappers (prior record `:86`, `:99-127`) |
+| `lib/news.ts`, `lib/blog.ts` | VERIFIED | Validate overrides and derive on load (`lib/news.ts:83-94`); blog derivation unchanged since `7efb5b4` |
+| `lib/schema.ts` | VERIFIED | Article node fields at `:367-375`; BreadcrumbList from `crumbs` |
+| `lib/seo.ts` | VERIFIED | Trail sources `:22-31`; `feedFor` `:64`; alternates `:83` |
+| `components/seo/Breadcrumbs.tsx`, `components/seo/RelatedLinks.tsx`, `components/seo/seo.css` | VERIFIED | Breadcrumb nav; related links; `seo.css` clean (N7) |
+| `lib/llms.ts` | VERIFIED | `llmsIndex` `:42`; `llmsFull` `:86` |
+| `app/llms.txt/route.ts`, `app/llms-full.txt/route.ts` | VERIFIED | Present; route tests inside the 4139/4139 run |
+| `app/case-studies/rss.xml/route.ts`, `app/case-studies/opengraph-image.tsx` | PRESENT | Feed route tested; OG image exists, no test renders it (N11) |
+| `lib/markdown-twin.ts`, `app/md/[collection]/[slug]/route.ts`, `next.config.ts` | VERIFIED | Rewrite `next.config.ts:26`; `X-Robots-Tag` `route.ts:27` |
+| `lib/markdown-twin.test.ts` | PASSED at 1a87bc3 (gated totals, zero failures: `/tmp/gate-final.log` lines 27-28); FAILED at e958d1c (walk timeout, `/tmp/final-preflight.log` lines 26-33) | Walk file passed at HEAD by totals; per-file duration not logged |
+| `lib/product-case-studies.ts`, `content/case-studies/*.md`, `lib/case-study-seo-artifacts.ts`, `scripts/sync-case-study-seo.ts` | VERIFIED | Drift test inside the 4139/4139 run; artifacts tree at `docs/case-studies/seo/` unchanged since `7efb5b4` |
+| `docs/case-studies/seo/*` | VERIFIED | Generated artifacts; no covered change since `7efb5b4` |
 
 ### Key Link Verification
 
-| From | To | Via | Status | Details |
-|------|----|-----|--------|---------|
-| `lib/news.ts`, `lib/blog.ts` | `lib/seo-text.ts` | derive/validate on load | ✓ WIRED | `news.ts:93-108`; `blog.ts:112-113` |
-| Breadcrumbs and BreadcrumbList | `lib/seo.ts` trails | `sectionTrail`/`articleTrail`/`trailItems` | ✓ WIRED | Six call sites; `schema.ts:100-112`; equality test `seo-aeo.test.ts:307-322`; rendered equality `news-pages.test.ts:67-79` |
-| `articleNode` | `lib/entities.ts`, `CaseStudySource.url` | `findToolMentions`, `words`, citation | ✓ WIRED | `schema.ts:351,367,374-375,551` |
-| `next.config.ts` rewrite | `app/md/[collection]/[slug]/route.ts` | `/:collection/:slug.md` → `/md/...` | ✓ WIRED | `next.config.ts:26`; `app/md/[collection]/[slug]/route.test.ts` 4 passed (log `:589`) |
-| `app/sitemap.ts`, feed routes | `lib/feed.ts` | `absUrl`, `xmlUrl`, `escapeXml` | ✓ WIRED | `app/news-sitemap.xml/route.ts:19,21`; `lib/feed.ts:7-17` |
-| Article pages | `lib/article-seo.ts` | `newsMetadata`/`postMetadata`/`caseStudyMetadata` | ✓ WIRED | `app/news/[slug]/page.tsx:38`; `app/blog/[slug]/page.tsx:31`; `app/case-studies/[slug]/page.tsx:36` |
+| From | To | Via | Status |
+|------|----|-----|--------|
+| `app/news/[slug]/page.tsx` and other page call sites | `lib/seo.ts` trail sources | `sectionTrail`, `articleTrail` | WIRED (prior record; file unchanged since `7efb5b4`) |
+| `lib/schema.ts` article node | BreadcrumbList and JSON-LD | `crumbs`, `articleNode` | WIRED (`:367-375`) |
+| `lib/llms.ts` | `app/llms.txt/route.ts`, `app/llms-full.txt/route.ts` | `llmsIndex`, `llmsFull` | WIRED |
+| `next.config.ts` rewrite | `app/md/[collection]/[slug]/route.ts` | `/:collection(news\|blog\|case-studies)/:slug.md` | WIRED (`:26`, `:27`) |
+| `scripts/sync-case-study-seo.ts` | `docs/case-studies/seo/*` | `lib/case-study-seo-artifacts.ts` | WIRED (drift test inside the 4139/4139 run) |
 
-### Data-Flow Trace (Level 4)
+## Notes and Owner Items (not gaps)
 
-| Artifact | Data Variable | Source | Produces Real Data | Status |
-|----------|---------------|--------|--------------------|--------|
-| News H1 and summary | `item.title`, `item.summary` | `getNews()` frontmatter (`lib/news.ts:144-151`) | ✓ Real | ✓ FLOWING |
-| Metadata title and description | `seoTitle`, `seoDescription` | Validated override or derived from headline/summary | ✓ Real, bounded | ✓ FLOWING |
-| BreadcrumbList | `articleTrail(...)` | Same trail as visible nav | ✓ Real, equality-tested | ✓ FLOWING |
-| `mentions`, `citation` | `findToolMentions(content)`, `sources[].url` | Article body and frontmatter | ✓ Real, empty omitted | ✓ FLOWING |
-| `/llms.txt`, `/llms-full.txt`, twins | `getNews()`, `getPosts()`, `getProductCaseStudies()` | Real loaders | ✓ Real; unpublished slug returns null (`lib/markdown-twin.ts:42,59,68`) | ✓ FLOWING |
+1. **N-a: latent description-bound edge.** `deriveSeoDescription` returns a summary shorter than 120 characters whole (`lib/seo-text.ts:84-85`), and `derivedDescriptionIssue` (`:110-113`) relaxes the floor for such summaries. No current story hits it: the test requires at least 120 for every article. Owner decision: pad the rule, or accept the exception and document it in D-01.
+2. **N1: stale count in ROADMAP SC1.** "All 39 news stories" is the baseline count. `content/news` now holds 56 stories (57 entries with `_template.md`). The loader checks every story, so the criterion holds as its substance. The owner should update the ROADMAP count. Not edited here.
+3. **N2: rendered `<title>` wording.** `fullTitle` (`lib/seo.ts`) appends ` — Spectrum Web Co` only when the result fits 62 characters, otherwise the bare title is rendered. The 60-character bound applies to `seo_title`, so the rendered `<title>` can reach 61 to 62 characters. The snapshot recorded one story at 61. Owner decides the wording.
+4. **N3: after-crawl timing.** The "after" crawl is the snapshot taken after waves 2 and 3, before the hardening wave (`aimee-50-01-SUMMARY.md` Verification). No post-hardening crawl is recorded. SC5 requires a before and after crawl to be recorded, which it is.
+5. **N4: blog body edits.** `content/blog/introducing-spectrum-web-co.md` and `content/blog/cowork-applications.md` were changed in `914669a` to add Realm. This is phase 51 content. Carried from the prior record; not re-checked here.
+6. **N5: test fixtures.** `TBD` matches in `lib/news.test.ts`, `lib/feed.test.ts` and `lib/blog.test.ts` are invalid-date fixtures, not debt markers. `lib/product-case-studies.ts` `BANNED` is a content guard.
+7. **N6: `next.config.ts` headers.** `Strict-Transport-Security` and `Permissions-Policy` were added to the global headers block after the phase 50 security audit (`aimee-50-SECURITY.md`). The twin rewrite at `:26` is intact. Not a phase 50 criterion. Carry to the phase 53 to 57 security verification.
+8. **N8: `lib/http.ts` `origin()` change.** No phase 50 file imports `lib/http`. Phase 50 absolute URLs come from `site.url` through `absUrl` and `pageMetadata`.
+9. **N9: `isOwnUrl` moved.** Now in `lib/own-url.ts`; `lib/own-url.test.ts` inside the 4139/4139 run.
+10. **N10: artifact directory from `import.meta.url`.** The drift check passes. Writing from another working directory, which the code comment claims, is not verified.
+11. **N11: case study OG image has no test.** `app/case-studies/opengraph-image.tsx` exists and delegates to `ogImage`. No test renders it. This is the one behavior item left unverified.
+12. **N12: security verdict carried, not re-audited.** `aimee-50-SECURITY.md` is SECURED for the `1338ff1` tree. Changes since are listed in N6, N8 and N10.
+13. **Dangling reference in the prior record.** The prior SC4 row cites "see N-b", which has no matching note in that record. SC4 here rests on the route tests and the code anchors above.
 
-### Behavioral Spot-Checks
+## Gaps Summary
 
-Step 7b was not run as commands: this verifier may not run tests, builds or servers. Behavior evidence is the recorded preflight log at `a147187` and the responsive audit summaries (layout only). Step 7c: no probe scripts are declared for this phase.
-
-| Behavior | Command | Result | Status |
-|----------|---------|--------|--------|
-| Acceptance suite over real content passes | Log, `lib/seo-aeo.test.ts` | 22 passed (log `:1236`) | ✓ PASS (log) |
-| Breadcrumb renders its BreadcrumbList | Log, `app/news/news-pages.test.ts` | 5 passed; rendered nav equals JSON-LD names (log `:1233`) | ✓ PASS (log) |
-| Hero breadcrumb truncates instead of wrapping | `results-final3-a147187/summary.md`, "Clipped / ellipsised text" | `ol > li` ellipsis-x, 24 hits, 6 pages, 1024x768 and 1280x800 (absent in `results-final2`) | ✓ PASS (audit) |
-| Feeds, sitemaps, llms, twins pass | Log, route tests | All listed in SC4 passed | ✓ PASS (log) |
-| Live routes render markup | `results-final3-a147187/summary.md` header | 92/92 runs ok on a loopback production build; DOM measured per page | ✓ PASS (audit) |
-
-### Anti-Patterns Found
-
-| File | Line | Pattern | Severity | Impact |
-|------|------|---------|----------|--------|
-| Covered product files | — | `TODO`/`FIXME`/`XXX`/`TBD`/`HACK`/`PLACEHOLDER` | None | No matches in product code; test fixtures only (N5) |
-| `lib/entities.ts:35-38`, `lib/markdown-twin.ts:42,59,68,96`, `components/seo/RelatedLinks.tsx:8` | `return null` | ℹ️ Info | None | Legitimate guards (non-own host, unpublished slug, empty list), covered by tests |
-| `lib/news.test.ts:84,101`, `lib/feed.test.ts:57`, `lib/blog.test.ts:50` | `date: TBD` | ℹ️ Info | None | Invalid-date fixtures, not debt markers |
-
-### Security
-
-`aimee-50-SECURITY.md`: **SECURED**, `threats_open: 0`, ASVS 1, `block_on: high`, 11/11 threats closed (T-50-01..11; 9 mitigated, 2 accepted: T-50-07 and T-50-10). Scope note: the audit covered the uncommitted tree against base `1338ff1`; that tree landed as `914669a`. Since then, phase-50 files changed only in `next.config.ts` (N6), and the uncommitted `components/seo/seo.css` change adds one presentational declaration (N7). The SECURED verdict is carried, not re-audited.
-
-### Human Verification Required
-
-None for Phase 50 code criteria. Owner-live items (Tavus, live provider sends, device checks) belong to phases 39, 40 and 41.
-
-### Gaps Summary
-
-No gaps. All five ROADMAP success criteria pass with evidence, and SEO-01..07 are satisfied. The closeout breadcrumb change keeps the BreadcrumbList render (SEO-02) and the hero trail truncation. Open follow-ups are notes only: the owner should correct the "39" count in ROADMAP SC1 (N1), the owner should decide the rendered-title wording (N2), phases 51 and 53–57 own N4 and N6, and phase 52 owns the responsive items in N8.
+No open gaps. SC5 closed: the G1 root cause (a per-slug lookup that reloaded the whole news collection) is removed in `efec1ea`, and the gated run at `1a87bc3` passed 4148 of 4148 (`/tmp/gate-final.log` lines 27-28). SEO-05 is satisfied on its own wording (SC4 scope). The 30 000 ms budget is unchanged. Owner items N-a and N1 to N12 are not gaps. Carried residuals are listed under Risks Carried.
 
 ---
 
-_Verified: 2026-11-01T08:38:25Z_
-_Verifier: Claude (gsd-verifier)_
+_Verified: 2026-11-03_
+_Verifier: gsd-verifier (read-only re-verification at HEAD 1a87bc3)_

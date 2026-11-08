@@ -33,12 +33,13 @@ function installFetch(respond: (url: string, init?: RequestInit) => Response | P
 }
 
 beforeEach(() => {
-  process.env.HINDSIGHT_API_URL = "https://hindsight.example.test";
-  process.env.HINDSIGHT_API_KEY = "hindsight-key";
+  vi.stubEnv("HINDSIGHT_API_URL", "https://hindsight.example.test");
+  vi.stubEnv("HINDSIGHT_API_KEY", "hindsight-key");
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe("callNotes", () => {
@@ -128,17 +129,17 @@ describe("failureReason", () => {
 
 describe("hindsightConfig", () => {
   it("reads the blank-safe env and strips a trailing slash", () => {
-    process.env.HINDSIGHT_API_URL = "https://hindsight.example.test/";
+    vi.stubEnv("HINDSIGHT_API_URL", "https://hindsight.example.test/");
     expect(hindsightConfig()).toEqual({ base: "https://hindsight.example.test", key: "hindsight-key" });
   });
 
   it("returns null when either value is missing or blank", () => {
-    delete process.env.HINDSIGHT_API_URL;
+    vi.stubEnv("HINDSIGHT_API_URL", "");
     expect(hindsightConfig()).toBeNull();
-    process.env.HINDSIGHT_API_URL = "   ";
+    vi.stubEnv("HINDSIGHT_API_URL", "   ");
     expect(hindsightConfig()).toBeNull();
-    process.env.HINDSIGHT_API_URL = "https://hindsight.example.test";
-    process.env.HINDSIGHT_API_KEY = "  ";
+    vi.stubEnv("HINDSIGHT_API_URL", "https://hindsight.example.test");
+    vi.stubEnv("HINDSIGHT_API_KEY", "  ");
     expect(hindsightConfig()).toBeNull();
   });
 });

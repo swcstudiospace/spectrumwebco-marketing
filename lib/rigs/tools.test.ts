@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Vector3 } from "three";
 import { UNIT_COUNT } from "@/lib/engine/parts";
+import { must } from "@/lib/must";
 import type { Rig } from "@/lib/rigs/kit";
 import { rigMeta } from "@/lib/rigs/meta";
 import { loadRig } from "@/lib/rigs/registry";
@@ -43,7 +44,7 @@ describe("toolbench stations", () => {
   it("lays the stations out left to right in chapter order", () => {
     const xs = CHAPTERS.map((c) => STATIONS[c.station][0]);
     expect(xs).toEqual([...xs].sort((a, b) => a - b));
-    expect(Math.abs(xs[0])).toBeLessThan(BENCH_W / 2);
+    expect(Math.abs(must(xs[0], "first station"))).toBeLessThan(BENCH_W / 2);
   });
 
   it("has a scene per tool plus the hero and outro", () => {
@@ -64,7 +65,7 @@ describe("toolbench stations", () => {
 
   it("anchors each station's label above that station", () => {
     for (const { station, anchor } of CHAPTERS) {
-      const at = rig.anchors[anchor].getWorldPosition(new Vector3());
+      const at = must(rig.anchors[anchor], `${anchor} anchor`).getWorldPosition(new Vector3());
       expect(at.x, `${anchor} anchor x`).toBeCloseTo(STATIONS[station][0], 0);
     }
   });
@@ -72,7 +73,7 @@ describe("toolbench stations", () => {
   it("focuses each scene's cubes on its own station", () => {
     for (const { station, scene } of CHAPTERS) {
       const state = stateFor("tools", scene);
-      const f = rig.formations[state.formation ?? ""];
+      const f = must(rig.formations[state.formation ?? ""], `${scene} formation`);
       let x = 0;
       for (let n = 0; n < UNIT_COUNT; n++) {
         const u = f(n, 0, state);
@@ -86,10 +87,12 @@ describe("toolbench stations", () => {
 
 describe("toolbench camera orbit", () => {
   it("turns steadily from the first station to the last, in small steps", () => {
-    const rots = CHAPTERS.map((c) => stateFor("tools", c.scene).cam.rot);
-    for (let i = 1; i < rots.length; i++) {
-      expect(rots[i], `${CHAPTERS[i].scene} after ${CHAPTERS[i - 1].scene}`).toBeLessThan(rots[i - 1]);
-      expect(rots[i - 1] - rots[i], `${CHAPTERS[i].scene} orbit step`).toBeLessThanOrEqual(MAX_ORBIT_STEP);
+    const chapters = CHAPTERS.map((c) => ({ scene: c.scene, rot: stateFor("tools", c.scene).cam.rot }));
+    for (let i = 1; i < chapters.length; i++) {
+      const prev = must(chapters[i - 1], "previous chapter");
+      const next = must(chapters[i], "chapter");
+      expect(next.rot, `${next.scene} after ${prev.scene}`).toBeLessThan(prev.rot);
+      expect(prev.rot - next.rot, `${next.scene} orbit step`).toBeLessThanOrEqual(MAX_ORBIT_STEP);
     }
   });
 });

@@ -24,7 +24,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   try {
     const bytes = await readFile(file);
     return new Response(bytes, { headers: { "Content-Type": "application/pdf", ...KB_HEADERS } });
-  } catch {
-    return notFound();
+  } catch (error) {
+    // An allow-listed slug with no file is a 404. Any other read failure is a server fault: logged, never cached.
+    const code = error instanceof Error && "code" in error ? String(error.code) : "unknown";
+    if (code === "ENOENT") return notFound();
+    console.error("ming presentation read failed", { hop: "presentation-read", reason: code });
+    return new Response("Presentation unavailable", {
+      status: 500,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+    });
   }
 }

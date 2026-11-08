@@ -1,3 +1,4 @@
+import { must } from "@/lib/must";
 import { deg, noise } from "@/lib/rigs/kit";
 import type { Unit } from "@/lib/rigs/types";
 
@@ -63,9 +64,9 @@ export const PRESETS = {
     const a = (Math.floor(n / 3) / 9) * TAU + p * (q === 1 ? -1.25 : 1.25);
     const x = Math.sin(a) * 2.85;
     const z = Math.cos(a) * 2.85;
-    if (q === 1) return cube(n, p, x, 2.8 - z * Math.sin(SHELL_TILT), z * Math.cos(SHELL_TILT), 25, 0.9);
-    if (q === 2) return cube(n, p, x * Math.cos(SHELL_TILT), 2.8 + x * Math.sin(SHELL_TILT), z, 25, 0.9);
-    return cube(n, p, x, 2.8, z, 25, 0.9);
+    if (q === 1) return cube(n, p, x, 2.8 - z * Math.sin(SHELL_TILT), z * Math.cos(SHELL_TILT), 25);
+    if (q === 2) return cube(n, p, x * Math.cos(SHELL_TILT), 2.8 + x * Math.sin(SHELL_TILT), z, 25);
+    return cube(n, p, x, 2.8, z, 25);
   },
   // A 3x3x3 cage that turns as one body.
   lattice: (n, p) => {
@@ -79,7 +80,7 @@ export const PRESETS = {
   curtain: (n, p) => {
     const q = Math.floor(n / 9);
     const a = ((n % 9) / 9) * TAU + p * (q % 2 ? -1.1 : 1.1) + q * 0.5;
-    return polar(n, p, 2.8, a, 1.55 + q * 1.2 + Math.sin(a * 2) * 0.5, 12, 0.9);
+    return polar(n, p, 2.8, a, 1.55 + q * 1.2 + Math.sin(a * 2) * 0.5, 12);
   },
   // Three jets leaving the crown and falling to the deck, breathing in and out.
   fountain: (n, p) => {
@@ -149,7 +150,7 @@ function hash(text: string): number {
 
 /** The choreography for a variant; an unknown motif falls back to the orbit sequence. */
 export function choreographyFor(motif: string, key: string): Choreography {
-  const { sequence, tempo } = Object.prototype.hasOwnProperty.call(MOTIFS, motif) ? MOTIFS[motif] : MOTIFS[DEFAULT_MOTIF];
+  const { sequence, tempo } = must(Object.prototype.hasOwnProperty.call(MOTIFS, motif) ? MOTIFS[motif] : MOTIFS[DEFAULT_MOTIF], "motif");
   const h = hash(key);
   return { sequence, tempo, offset: h % sequence.length, stride: 1 + ((h >>> 20) % MAX_STRIDE), direction: (h >>> 16) & 1 ? 1 : -1 };
 }
@@ -157,7 +158,8 @@ export function choreographyFor(motif: string, key: string): Choreography {
 /** The preset of a numbered beat; `null` is the hero, which continues the sequence backwards by one. */
 export function beatPreset(c: Choreography, beat: number | null): PresetName {
   const { sequence, offset, stride } = c;
-  return sequence[(((offset + stride * (beat ?? -1)) % sequence.length) + sequence.length) % sequence.length];
+  const index = (((offset + stride * (beat ?? -1)) % sequence.length) + sequence.length) % sequence.length;
+  return must(sequence[index], "beat preset");
 }
 
 /**
@@ -200,5 +202,5 @@ export function beatMove(c: Choreography, beat: number | null): Move {
 
 export function fixedMove(c: Choreography, scene: FixedScene): Move {
   const at = FIXED_SCENES.findIndex(([name]) => name === scene);
-  return transit(FIXED_SCENES[at][1], FIXED_SCENES[Math.min(at + 1, FIXED_SCENES.length - 1)][1], c);
+  return transit(must(FIXED_SCENES[at], "fixed scene")[1], must(FIXED_SCENES[Math.min(at + 1, FIXED_SCENES.length - 1)], "next fixed scene")[1], c);
 }

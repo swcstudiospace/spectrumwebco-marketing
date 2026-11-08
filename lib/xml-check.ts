@@ -2,6 +2,8 @@
 // It is used by tests only: it verifies the one thing templating can get wrong, namely balanced tags,
 // quoted attributes and escaped text, without pulling in an XML parser dependency.
 
+import { must } from "@/lib/must";
+
 const TAG = /<(\/?)([A-Za-z][\w.:-]*)((?:\s+[\w.:-]+="[^"<]*")*)\s*(\/?)>/g;
 const BARE_AMPERSAND = /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)/;
 const PROLOG = '<?xml version="1.0" encoding="UTF-8"?>';
@@ -19,15 +21,16 @@ export function assertWellFormedXml(xml: string): void {
   };
   for (const match of body.matchAll(TAG)) {
     const [raw, closing, name, attributes, selfClosing] = match;
+    const tag = must(name, "tag name");
     text(body.slice(cursor, match.index));
-    text(attributes);
+    text(must(attributes, "tag attributes"));
     cursor = match.index + raw.length;
     if (closing) {
-      if (stack.pop() !== name) throw new Error(`mismatched closing tag </${name}>`);
+      if (stack.pop() !== tag) throw new Error(`mismatched closing tag </${tag}>`);
       continue;
     }
     if (stack.length === 0) roots += 1;
-    if (!selfClosing) stack.push(name);
+    if (!selfClosing) stack.push(tag);
   }
   text(body.slice(cursor));
   if (stack.length) throw new Error(`unclosed element <${stack.at(-1)}>`);
@@ -39,5 +42,7 @@ const ENTITIES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">
 // The decoded text of every <tag>text</tag> element that has no child elements.
 export function xmlValues(xml: string, tag: string): string[] {
   const pattern = new RegExp(`<${tag}>([^<]*)</${tag}>`, "g");
-  return [...xml.matchAll(pattern)].map(([, value]) => value.replace(/&(?:amp|lt|gt|quot|apos);/g, (entity) => ENTITIES[entity]));
+  return [...xml.matchAll(pattern)].map(([, value]) =>
+    must(value, "xml text").replace(/&(?:amp|lt|gt|quot|apos);/g, (entity) => must(ENTITIES[entity], "xml entity")),
+  );
 }

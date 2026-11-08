@@ -12,6 +12,7 @@ vi.mock("@/lib/convex/server", () => ({
 vi.mock("@/lib/mailers", () => ({ mailMeetingRecap: vi.fn() }));
 
 import { booking } from "@/lib/content";
+import { must } from "@/lib/must";
 import * as slots from "@/lib/slots";
 import { GET } from "./route";
 
@@ -67,7 +68,7 @@ describe("GET /api/meetings/slots with the real inventory helper", () => {
 
   it("returns real filtered inventory, not occupied candidates", async () => {
     const candidates = slots.candidateSlots();
-    const first = candidates[0];
+    const first = must(candidates[0], "first candidate slot");
     boundary.busy.mockResolvedValueOnce({ busy: [{ start: first.getTime(), end: first.getTime() + slots.SLOT_MINUTES * 60_000 }] });
     const res = await GET();
     expect(res.status).toBe(200);

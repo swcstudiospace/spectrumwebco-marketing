@@ -22,18 +22,18 @@ describe("isLeftoverOAuthRecord", () => {
 });
 
 describe("stuckHandoffFailure", () => {
-  it("ends a wallet hand-off whose record is gone with the wallet timeout, and a provider hand-off with the interrupted flow", () => {
-    expect(stuckHandoffFailure({ phase: "handoff", method: "wallet" }, null)).toMatchObject({ code: "connection_timeout", method: "wallet" });
-    expect(stuckHandoffFailure({ phase: "handoff", method: "google" }, null)).toMatchObject({ code: "interrupted_flow", method: "google" });
+  it("ends a wallet hand-off whose record is gone with the wallet timeout, and a provider hand-off with the interrupted flow", async () => {
+    await expect(stuckHandoffFailure({ phase: "handoff", method: "wallet" }, null)).resolves.toMatchObject({ code: "connection_timeout", method: "wallet" });
+    await expect(stuckHandoffFailure({ phase: "handoff", method: "google" }, null)).resolves.toMatchObject({ code: "interrupted_flow", method: "google" });
   });
 
-  it("leaves a hand-off alone while its record can still resume it", () => {
-    expect(stuckHandoffFailure({ phase: "handoff", method: "wallet" }, record("wallet"))).toBeNull();
+  it("leaves a hand-off alone while its record can still resume it", async () => {
+    await expect(stuckHandoffFailure({ phase: "handoff", method: "wallet" }, record("wallet"))).resolves.toBeNull();
   });
 
-  it("leaves every other phase alone, including a request still in flight", () => {
+  it("leaves every other phase alone, including a request still in flight", async () => {
     const others: AuthFlowPhase[] = ["idle", "initiating", "returning", "success", "cancelled", "timeout", "offline", "rate_limited", "not_configured", "unsupported_env", "unexpected"];
-    for (const phase of others) expect(stuckHandoffFailure({ phase, method: "wallet" }, null)).toBeNull();
+    for (const phase of others) await expect(stuckHandoffFailure({ phase, method: "wallet" }, null)).resolves.toBeNull();
   });
 });
 

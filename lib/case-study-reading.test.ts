@@ -11,6 +11,7 @@ import {
   type ReadingOptions,
 } from "./case-study-reading";
 import { getProductCaseStudies } from "./product-case-studies";
+import { must } from "@/lib/must";
 
 const VOIDS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
 const TAG = /<(\/?)([a-z][a-z0-9-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/gi;
@@ -19,8 +20,8 @@ const TAG = /<(\/?)([a-z][a-z0-9-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/gi;
 function isBalanced(html: string): boolean {
   const stack: string[] = [];
   for (const [, closing, rawName, rest] of html.replace(/<!--[\s\S]*?-->/g, "").matchAll(TAG)) {
-    const name = rawName.toLowerCase();
-    if (VOIDS.has(name) || rest.trimEnd().endsWith("/")) continue;
+    const name = must(rawName, "tag name").toLowerCase();
+    if (VOIDS.has(name) || must(rest, "tag attributes").trimEnd().endsWith("/")) continue;
     if (!closing) stack.push(name);
     else if (stack.pop() !== name) return false;
   }
@@ -231,7 +232,7 @@ describe("chunkSection", () => {
     expect(chunkSection(filler)).toHaveLength(1);
     expect(chunkSection(commented)).toHaveLength(1);
     const plan = planReading([{ id: "s", title: "S", html: "<p>fish&nbsp;&amp;&nbsp;chips</p><ul><li>a</li><li>b</li></ul>" }]);
-    expect(cardsOf(plan)[0].words).toBe(5);
+    expect(must(cardsOf(plan)[0], "first card").words).toBe(5);
   });
 
   it("weighs media so an image-only block does not make a card look empty", () => {
@@ -268,7 +269,7 @@ describe("planReading", () => {
       { id: "beta", lead: true, chunkIndex: 0, chunkCount: 1, sectionIndex: 1 },
     ]);
     expect(cards.every((card, i) => card.title === (i < 4 ? "ALPHA" : "Beta"))).toBe(true);
-    expect(cards[0].words).toBe(120);
+    expect(must(cards[0], "first card").words).toBe(120);
   });
 
   it("never lets a derived id collide with another section's id", () => {
@@ -294,7 +295,7 @@ describe("planReading", () => {
     const breathers = items.flatMap((item, index) => (item.kind === "breather" ? [{ index, afterCard: item.afterCard }] : []));
     expect(breathers.map((b) => b.afterCard)).toEqual(cards.map((_, i) => i).filter((i) => (i + 1) % every === 0 && i < cards.length - 1));
     expect(items.at(-1)?.kind).toBe("card");
-    expect(items[0].kind).toBe("card");
+    expect(must(items[0], "first item").kind).toBe("card");
     // A breather sits directly after the card it names.
     for (const { index, afterCard } of breathers) expect(items[index - 1]).toBe(cards[afterCard]);
   });

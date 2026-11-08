@@ -1,4 +1,5 @@
 import { BANNED } from "@/convex/lib/draft";
+import { must } from "@/lib/must";
 
 // Turns the Tavus messages that arrive on a video room's data channel into a live transcript for the notes page.
 // Pure (imports only the draft card's BANNED guard for the speech guard below) so it is unit-tested against
@@ -89,7 +90,8 @@ function splitSpeech(line: TranscriptLine): SpeechPart[] {
   for (const sentence of sentences) {
     if (BANNED.test(sentence)) {
       // Adjacent held sentences merge into one placeholder per held run.
-      if (parts.length === 0 || !parts[parts.length - 1].held) parts.push({ text: HELD_SPEECH, held: true });
+      const last = parts[parts.length - 1];
+      if (last === undefined || !last.held) parts.push({ text: HELD_SPEECH, held: true });
     } else {
       parts.push({ text: sentence, held: false });
     }
@@ -201,7 +203,7 @@ export function applyRoomMessage(lines: TranscriptLine[], message: RoomMessage):
     if (at === -1) {
       return cap([...lines, { id: message.id, who: message.who, text: message.text, final: message.final, interrupted: message.interrupted, index: message.index }]);
     }
-    const current = lines[at];
+    const current = must(lines[at], "streamed line");
     // The same event delivered twice (replica and pal copies) or an older one arriving late changes nothing.
     if (message.index < current.index || (message.index === current.index && current.final)) return lines;
     const next = [...lines];
@@ -212,9 +214,10 @@ export function applyRoomMessage(lines: TranscriptLine[], message: RoomMessage):
   // A finished utterance: create the line if nothing streamed, otherwise keep the streamed words (they are what was
   // actually spoken) and just close the line.
   if (at === -1) return cap([...lines, { id: message.id, who: message.who, text: message.text, final: true, interrupted: false, index: -1 }]);
-  if (lines[at].final) return lines;
+  const existing = must(lines[at], "utterance line");
+  if (existing.final) return lines;
   const next = [...lines];
-  next[at] = { ...lines[at], final: true };
+  next[at] = { ...existing, final: true };
   return next;
 }
 

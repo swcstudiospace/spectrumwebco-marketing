@@ -21,6 +21,10 @@ Out of scope:
 <decisions>
 ## Implementation Decisions
 
+> Amendment (2026-11-04, owner decision: option A). The Twilio path replaces the MessageMedia controls. D-06: the confirmation carries a four-digit code, `reply YES NNNN`, created with each new request and stored on the consent row as `optinCode` (`convex/sms.ts` `requestOptin`). D-08: a YES confirms only when it echoes that code (`yesCode` in `lib/sms.ts`); a bare YES is ignored; the route passes the Twilio `MessageSid`, and `confirmOptin` applies each sid at most once (`inboundSids`, the last 20 per number). The `original_custom_ref` binding and the ±300 s freshness check have no Twilio equivalent: the Twilio signature covers the URL and the POST parameters only, with no timestamp. `shorten_urls` has nothing to restore, because Twilio shortens links only for Messaging Services with link shortening, which the send does not use. The 24 h window in D-09 still bounds a replay. Implemented at eaa11d4; re-verification is recorded by the verifier.
+
+> Twilio form of the locked decisions (2026-11-04). (1) YES binding: the four-digit code stored per request (D-06) must be echoed by the YES, and `confirmOptin` matches it (D-08); a bare YES does nothing. (2) Link shortening: already off on the Twilio path; the send body is pinned to `To`, `From` and `Body`. (3) Replay: each `MessageSid` applies once, with a memory of the last 20 per number, plus the 24 h window (D-09). This replaces the ±300 s check, which has no Twilio equivalent because the Twilio signature carries no timestamp.
+
 ### Booking link privacy (U-2b)
 
 - **D-01 [owner] (FIX-07):** A repeat booking replies without the card.

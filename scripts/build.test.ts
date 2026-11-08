@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { type ChildProcess, spawn } from "node:child_process";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -7,8 +7,18 @@ import { afterEach, describe, expect, it } from "vitest";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dirs: string[] = [];
+// Each gate loop is a subshell of the wrapper bash. Killing only the wrapper orphans those loops, so the whole group is killed.
+const children: ChildProcess[] = [];
 
 afterEach(() => {
+  for (const child of children.splice(0)) {
+    if (child.pid === undefined) continue;
+    try {
+      process.kill(-child.pid, "SIGKILL");
+    } catch {
+      // The group already exited, which is the normal path.
+    }
+  }
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
@@ -94,15 +104,19 @@ async function runBuild(extra: Record<string, string | undefined>, pause: boolea
   // chunks). Pausing a Node stream in this process is not enough: a child
   // that writes in chunks can still drain into it. The script's own exit
   // status goes to a probe file, since bash exits before the readers finish.
-  const gate = `while [ ! -e "$BUILD_PROBE/release" ]; do sleep 0.02; done`;
+  // Bounded at 60 s so a run that never releases cannot leave the loops spinning.
+  const gate = `i=0; while [ ! -e "$BUILD_PROBE/release" ] && [ "$i" -lt 3000 ]; do sleep 0.02; i=$((i+1)); done`;
   const script = pause
     ? `node scripts/build.mjs > >(${gate}; cat) 2> >(${gate}; cat >&2); echo $? > "$BUILD_PROBE/exit"`
     : `node scripts/build.mjs; echo $? > "$BUILD_PROBE/exit"`;
+  // detached gives the wrapper its own process group, so afterEach can stop its gate loops along with it.
   const child = spawn("bash", ["-c", script], {
     cwd: root,
     env,
+    detached: true,
     stdio: ["ignore", "pipe", "pipe"],
   });
+  children.push(child);
   const out: Buffer[] = [];
   const err: Buffer[] = [];
   child.stdout?.on("data", (chunk: Buffer) => out.push(chunk));

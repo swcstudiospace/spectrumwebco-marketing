@@ -30,7 +30,8 @@ export function createScanner(rig: Rig): Scanner {
     group.add(mesh);
   }
   group.position.y = FLOOR;
-  rig.root.add(group);
+  // The ring rides with the shadow, so it follows any pose the rig gives its floor.
+  (rig.shadow.parent ?? rig.root).add(group);
 
   const sweep = { t: 0 };
   let run: JSAnimation | null = null;
@@ -53,7 +54,7 @@ export function createScanner(rig: Rig): Scanner {
     },
     dispose: () => {
       run?.pause();
-      rig.root.remove(group);
+      group.removeFromParent();
       for (const mesh of [disc, inner, ring]) mesh.geometry.dispose();
       edge.dispose();
       haze.dispose();

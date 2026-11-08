@@ -8,6 +8,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { ToolLinks } from "@/components/ToolLinks";
 import { Chapter, IntroChapter, SpinePage } from "@/components/Spine";
 import { products } from "@/lib/content";
+import { must } from "@/lib/must";
 import { repoById, repoCount } from "@/lib/repos";
 import { isDark } from "@/lib/rigs/states";
 import type { RigName } from "@/lib/rigs/types";
@@ -96,10 +97,10 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
 
   const index = products.items.indexOf(product);
   const nextIndex = (index + 1) % products.items.length;
-  const next = products.items[nextIndex];
+  const next = must(products.items[nextIndex], "next product");
   const host = new URL(product.url).host;
   const bay = String(index + 1).padStart(2, "0");
-  const { rig, mode, labels } = rigs[product.slug];
+  const { rig, mode, labels } = must(rigs[product.slug], "rig for product");
 
   return (
     <SpinePage rig={rig} mode={mode} labels={labels} label={`${product.name} by Spectrum Web Co`}>

@@ -4,6 +4,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { planReading } from "./case-study-reading";
 import { findPublishedBySlug, loadProductCaseStudies, parseProductCaseStudy, renderedSections, selectPublished } from "./product-case-studies";
+import { must } from "@/lib/must";
 
 const frontmatter = (product: string, published: boolean) => `---
 title: ${product} use case
@@ -65,15 +66,18 @@ describe("product case studies", () => {
       minutes: 1,
     });
     expect(study.sections.map((section) => section.title)).toEqual(["Where it stops", "How a card runs"]);
-    expect(study.sections[1].id).toBe("how-a-card-runs");
-    expect(study.sections[1].html).toContain("<strong>one agent process</strong>");
-    expect(study.sections[0].html).not.toContain("##");
+    expect(must(study.sections[1], "second section").id).toBe("how-a-card-runs");
+    expect(must(study.sections[1], "second section").html).toContain("<strong>one agent process</strong>");
+    expect(must(study.sections[0], "first section").html).not.toContain("##");
   });
 
   it("renders every section except an FAQ-headed one, an untitled one and one without text", () => {
     const section = (title: string, html: string) => ({ id: title, title, html });
-    const kept = [section("Where it stops", "<p>A.</p>"), section("FAQ and pricing", "<p>B.</p>"), section("How a card runs", "<p>C.</p>")];
-    const sections = [kept[0], section("  Frequently Asked Questions  ", "<p>dup</p>"), kept[1], section(" fAq ", "<p>dup</p>"), section("  ", "<p>x</p>"), section("Empty", " "), kept[2]];
+    const stops = section("Where it stops", "<p>A.</p>");
+    const pricing = section("FAQ and pricing", "<p>B.</p>");
+    const card = section("How a card runs", "<p>C.</p>");
+    const kept = [stops, pricing, card];
+    const sections = [stops, section("  Frequently Asked Questions  ", "<p>dup</p>"), pricing, section(" fAq ", "<p>dup</p>"), section("  ", "<p>x</p>"), section("Empty", " "), card];
     expect(renderedSections({ sections })).toEqual(kept);
   });
 

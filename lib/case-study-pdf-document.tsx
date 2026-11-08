@@ -4,6 +4,7 @@ import { formatDate } from "./blog";
 import { BRAND, BRAND_DOMAIN, PDF_FAMILY, PDF_WEIGHT } from "./case-study-pdf-brand";
 import type { Faq } from "./content";
 import { renderedSections, type CaseStudySource, type ProductCaseStudy } from "./product-case-studies";
+import { must } from "./must";
 
 export type CaseStudyBlock = { kind: "p" | "li"; text: string };
 
@@ -39,7 +40,7 @@ export function sectionBlocks(html: string): CaseStudyBlock[] {
   for (const match of html.matchAll(BLOCK_TAG)) {
     const start = match.index ?? 0;
     pushBlock(blocks, "p", html.slice(cursor, start));
-    pushBlock(blocks, match[1].toLowerCase() === "li" ? "li" : "p", match[2]);
+    pushBlock(blocks, must(match[1], "block tag").toLowerCase() === "li" ? "li" : "p", must(match[2], "block body"));
     cursor = start + match[0].length;
   }
   pushBlock(blocks, "p", html.slice(cursor));

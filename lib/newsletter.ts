@@ -15,7 +15,9 @@ export async function subscribe(email: string, source: string, base: string) {
 export async function confirm(token: string, base: string) {
   const row = await rpc<Subscription>("site_newsletter_confirm", { p_token: token });
   if (row.status !== "confirmed" || !row.email) return false;
-  await mailNewsletterWelcome(row.email, `${base}/newsletter/unsubscribe?token=${row.token}`);
+  // The subscription is confirmed by now. A failed welcome mail is logged, never reported as a failed confirmation.
+  const welcomed = await mailNewsletterWelcome(row.email, `${base}/newsletter/unsubscribe?token=${row.token}`).catch(() => false);
+  if (!welcomed) console.error("newsletter welcome failed", { hop: "newsletter-welcome" });
   return true;
 }
 
@@ -28,4 +30,4 @@ export async function lookup(email: string) {
   return rpc<Subscription>("site_newsletter_lookup", { p_email: email });
 }
 
-export const isToken = (value: string | null) => Boolean(value && /^[0-9a-f-]{36}$/i.test(value));
+export const isToken = (value: string | null): value is string => Boolean(value && /^[0-9a-f-]{36}$/i.test(value));

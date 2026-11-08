@@ -1,4 +1,5 @@
 import { sceneFor, type Scene } from "@/lib/engine/scenes";
+import { must } from "@/lib/must";
 import type { PartPose, RigState } from "@/lib/rigs/types";
 
 export function stateFromScene(scene: Scene): RigState {
@@ -9,7 +10,7 @@ export function stateFromScene(scene: Scene): RigState {
     units: { scale: scene.units },
   };
   scene.rotorY.forEach((y, n) => {
-    parts[`rotor${n}`] = { y, scale: scene.rotorShow[n] * scene.rotorScale[n] };
+    parts[`rotor${n}`] = { y, scale: must(scene.rotorShow[n], "rotor show") * must(scene.rotorScale[n], "rotor scale") };
   });
   for (let n = 0; n < 6; n++) parts[`slide${n}`] = { z: scene.pistonR, scale: scene.pistons };
   scene.bays.forEach((b, n) => {

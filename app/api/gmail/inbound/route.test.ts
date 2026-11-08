@@ -6,6 +6,7 @@ vi.mock("@/lib/gmail", () => ({ gmailReady: vi.fn(), listUnread: vi.fn(), getMes
 
 import { convexClient } from "@/lib/convex/server";
 import { getMessage, gmailReady, listUnread, type GmailMessage } from "@/lib/gmail";
+import { must } from "@/lib/must";
 import { GET } from "./route";
 
 const SITE_SECRET = "route-site-secret";
@@ -88,7 +89,7 @@ describe("GET /api/gmail/inbound recordInbound call", () => {
   it("sends the server secret and a numeric receivedAt", async () => {
     await GET(request(`Bearer ${CRON}`));
     expect(mutation).toHaveBeenCalledTimes(1);
-    const [, args] = mutation.mock.calls[0];
+    const [, args] = must(mutation.mock.calls[0], "mutation call");
     expect(args).toMatchObject({
       secret: SITE_SECRET,
       messageId: "m-1",
@@ -110,7 +111,7 @@ describe("GET /api/gmail/inbound recordInbound call", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, stored: 1 });
     expect(mutation).toHaveBeenCalledTimes(1);
-    expect(mutation.mock.calls[0][1]).toMatchObject({ messageId: "m-ok" });
+    expect(must(mutation.mock.calls[0], "mutation call")[1]).toMatchObject({ messageId: "m-ok" });
     expect(warn).toHaveBeenCalledTimes(1);
     const logged = JSON.stringify(warn.mock.calls[0]);
     expect(logged).not.toContain("private@example.com");

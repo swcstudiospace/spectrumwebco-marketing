@@ -33,8 +33,7 @@ OAuth consent clicks, API enablement, and secret entry.
 2. Mint with the PRODUCTION OAuth client — if no Google OAuth client exists yet,
    create one in the same Cloud project first (Credentials → Create Credentials
    → OAuth client ID) and keep its id + secret; they land in Vercel via the §3
-   table. The runtime never does an OAuth redirect (`lib/google.ts` and
-   `lib/gmail.ts` use the `refresh_token` grant server-side), and a refresh token
+   table. The runtime never does an OAuth redirect (`lib/gmail.ts` uses the `refresh_token` grant server-side), and a refresh token
    is bound to client + user + scopes, not to a redirect URI or environment, so a
    token minted this way is production-valid. Do NOT use the app's
    `/auth/callback` (Supabase Auth) as the Google redirect — nothing captures
@@ -178,8 +177,8 @@ registration — not a Supabase flag, not code.
    confirm a Web3 provider toggle is actually on in the dashboard rather than trusting
    a lit key. Verify each with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"` and inspect the `external` flags (`x`/`twitter`, `phone`, `web3*`).
 5. **`GOOGLE_REFRESH_TOKEN` (§2) is unrelated to user sign-in.** It is the
-   service OAuth grant for server-side Calendar/Gmail access (`lib/google.ts`,
-   `lib/gmail.ts` use the `refresh_token` grant; GMAIL-SETUP §2 mints it via
+   service OAuth grant for server-side Calendar/Gmail access (`lib/gmail.ts` uses the
+   `refresh_token` grant; GMAIL-SETUP §2 mints it via
    `scripts/google-token.mjs`). It does not enable, disable, or fix the Google
    sign-in button.
 6. **Verify.** `curl -s -H "apikey: <publishable-key>" "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/settings"` (find the publishable key in Supabase Dashboard → Project Settings → API or Vercel env; same call `authMethods()` makes); `external.google: true` means the

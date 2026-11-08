@@ -15,8 +15,9 @@ const RATE_LIMIT_CODES = ["over_sms_send_rate_limit", "over_request_rate_limit"]
 
 type ErrorShape = { message?: unknown; status?: unknown; code?: unknown };
 
-// Text sign-in failures. Message text is read only to take the retry wait out of a rate-limit answer.
-export function smsFailure(error: unknown, step: SmsStep, options: SmsFailureOptions = {}): AuthFailure {
+// Text sign-in failures. Message text is read only to take the retry wait out of a rate-limit answer. Async because
+// the last fallback can be a wallet code, whose table is loaded on demand.
+export async function smsFailure(error: unknown, step: SmsStep, options: SmsFailureOptions = {}): Promise<AuthFailure> {
   const shaped = (error && typeof error === "object" ? error : {}) as ErrorShape;
   const code = typeof shaped.code === "string" ? shaped.code : undefined;
   const status = typeof shaped.status === "number" ? shaped.status : undefined;

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { authorizeUrl, clearVoiceBearerCache, pkcePair, resolveVoiceBearer, XAI_CLIENT_ID } from "./xai-auth";
+import { authorizeUrl, clearVoiceBearerCache, pkcePair, resolveVoiceBearer, surfaceError, XAI_CLIENT_ID } from "./xai-auth";
 
 describe("Grok PKCE", () => {
   afterEach(() => {
@@ -38,5 +38,19 @@ describe("Grok PKCE", () => {
     expect(failedRefresh).toBeNull();
     expect(await resolveVoiceBearer({ XAI_API_KEY: "api-key" })).toEqual({ token: "api-key", source: "api-key", provider: "grok-super-heavy" });
     expect(await resolveVoiceBearer({})).toBeNull();
+  });
+});
+
+describe("surfaceError", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("redacts bearer tokens and long secret-shaped strings completely, with no fragments logged", () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const secret = "xai-token-ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    const result = surfaceError(new Error(`refresh failed for ${secret}; Bearer ${secret}`), "oauth_refresh");
+    expect(result.surfaced).toBe("refresh failed for [redacted]; Bearer [redacted]");
+    expect(logged).toHaveBeenCalledWith("[security-degradation-logic] surfaceError", { hop: "oauth_refresh", msg: result.surfaced });
   });
 });

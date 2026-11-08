@@ -1,24 +1,26 @@
-import { callbackCodes, oauthCodes, supabaseCodes as oauthTable, type OAuthCode } from "../oauth/codes";
+import { callbackCodes, supabaseCodes as oauthTable, type OAuthCode } from "../oauth/codes";
 import { oauthMessages } from "../oauth/messages";
-import { smsCodes, supabaseCodes as smsTable, type SmsCode } from "../sms/codes";
+import { supabaseCodes as smsTable, type SmsCode } from "../sms/codes";
 import { smsMessages } from "../sms/messages";
-import { supabaseCodes as walletTable, walletCodes, type WalletCode } from "../wallet/codes";
-import { walletMessages } from "../wallet/messages";
-import { REF_PATTERN, refId } from "./log";
+import type { WalletCode } from "../wallet/codes";
+import { refId } from "./log";
 import { commonMessages, emailQuotaMessage } from "./messages";
 import type { AuthFailure, AuthMessage, AuthMethod } from "./types";
 
+// This module is part of the /login client graph. Wallet codes, their table and their copy live in ./catalog, which
+// is reached only through the dynamic imports below. Those are dynamic on purpose: a static import would put the
+// wallet catalog into the /login chunk, which is the thing AWL-07 forbids.
 export const commonCodes = ["not_configured", "rate_limited", "network", "offline", "timeout", "unsupported_env", "cancelled", "unexpected"] as const;
 export type CommonCode = (typeof commonCodes)[number];
 export type AuthErrorCode = CommonCode | OAuthCode | WalletCode | SmsCode;
 
-export const authErrorCodes = [...commonCodes, ...oauthCodes, ...walletCodes, ...smsCodes] as const;
+export type Settled<T> = T | Promise<T>;
 
-// Spread order is irrelevant for typing: a code missing from any lane fails to compile here.
-export const authMessages: Record<AuthErrorCode, AuthMessage> = { ...commonMessages, ...oauthMessages, ...walletMessages, ...smsMessages };
+// Copy for the non-wallet lanes. A wallet code is absent here by design.
+const syncMessages: Partial<Record<string, AuthMessage>> = { ...commonMessages, ...oauthMessages, ...smsMessages };
 
-export function isAuthErrorCode(value: string): value is AuthErrorCode {
-  return (authErrorCodes as readonly string[]).includes(value);
+export function hasSyncCopy(code: string): boolean {
+  return Object.prototype.hasOwnProperty.call(syncMessages, code);
 }
 
 export function failure(code: AuthErrorCode, method?: AuthMethod, retryAfterSeconds?: number): AuthFailure {
@@ -30,11 +32,25 @@ export function failure(code: AuthErrorCode, method?: AuthMethod, retryAfterSeco
   };
 }
 
-export function describe(f: AuthFailure): AuthMessage {
-  if (f.code === "rate_limited" && f.retryAfterSeconds === undefined && (f.method === "email" || f.method === "recovery")) return emailQuotaMessage;
-  const message = authMessages[f.code];
+function withWait(f: AuthFailure, message: AuthMessage): AuthMessage {
   if (f.retryAfterSeconds === undefined) return message;
   return { ...message, action: { kind: "wait", label: `Try again in ${f.retryAfterSeconds} seconds` } };
+}
+
+// Copy that is already here: a non-wallet code, or a failure that carries its copy (a wallet failure the server
+// resolved). Undefined means a wallet code whose copy is still in the catalog chunk; see describeLazy.
+export function describe(f: AuthFailure): AuthMessage | undefined {
+  if (f.code === "rate_limited" && f.retryAfterSeconds === undefined && (f.method === "email" || f.method === "recovery")) return emailQuotaMessage;
+  const message = f.message ?? syncMessages[f.code];
+  return message && withWait(f, message);
+}
+
+// Dynamic on purpose (see the header): only a wallet failure with no carried copy reaches it.
+export async function describeLazy(f: AuthFailure): Promise<AuthMessage> {
+  const known = describe(f);
+  if (known) return known;
+  const { authMessages } = await import("./catalog");
+  return withWait(f, authMessages[f.code]);
 }
 
 const commonTable: Partial<Record<string, CommonCode>> = {
@@ -50,24 +66,44 @@ const commonTable: Partial<Record<string, CommonCode>> = {
   unexpected_failure: "unexpected",
 };
 
-type LaneTable = Partial<Record<string, AuthErrorCode>>;
+export type LaneTable = Partial<Record<string, AuthErrorCode>>;
 
-const LANES: Record<"oauth" | "wallet" | "sms", LaneTable> = { oauth: oauthTable, wallet: walletTable, sms: smsTable };
-const LANE_OF_METHOD: Record<AuthMethod, keyof typeof LANES> = { google: "oauth", x: "oauth", email: "oauth", recovery: "oauth", wallet: "wallet", phone: "sms" };
+const LANE_OF_METHOD: Record<AuthMethod, "oauth" | "wallet" | "sms"> = { google: "oauth", x: "oauth", email: "oauth", recovery: "oauth", wallet: "wallet", phone: "sms" };
+const SYNC_LANES: Record<"oauth" | "sms", LaneTable> = { oauth: oauthTable, sms: smsTable };
 
-// The lane for the method first, then the common table, then the other lanes, but only when exactly one
-// of them knows the code: validation_failed lives in two lanes and means nothing without a method.
-function lookup(code: string, method?: AuthMethod): AuthErrorCode | undefined {
-  const own = method ? LANES[LANE_OF_METHOD[method]][code] : undefined;
+const NEEDS_WALLET = Symbol("needs-wallet-table");
+
+// The lane for the method first, then the common table, then the other lanes, but only when exactly one of them
+// knows the code: validation_failed lives in two lanes and means nothing without a method. The wallet table is
+// consulted only when no earlier step answers, so a code the sync lanes or the common table answer never waits.
+function lookup(code: string, method: AuthMethod | undefined, wallet: LaneTable | undefined): AuthErrorCode | undefined | typeof NEEDS_WALLET {
+  const lane = method ? LANE_OF_METHOD[method] : undefined;
+  if (lane && lane !== "wallet") {
+    const own = SYNC_LANES[lane][code];
+    if (own) return own;
+  }
+  if (lane !== "wallet") {
+    const common = commonTable[code];
+    if (common) return common;
+  }
+  if (!wallet) return NEEDS_WALLET;
+  const tables: Record<"oauth" | "wallet" | "sms", LaneTable> = { oauth: oauthTable, wallet, sms: smsTable };
+  const own = lane ? tables[lane][code] : undefined;
   if (own) return own;
   const common = commonTable[code];
   if (common) return common;
   const others = new Set<AuthErrorCode>();
-  for (const [name, table] of Object.entries(LANES)) {
+  for (const [name, table] of Object.entries(tables)) {
     const hit = table[code];
-    if (hit && (!method || name !== LANE_OF_METHOD[method])) others.add(hit);
+    if (hit && (!lane || name !== lane)) others.add(hit);
   }
   return others.size === 1 ? [...others][0] : undefined;
+}
+
+// Dynamic on purpose (see the header): only a code that the sync lanes cannot decide reaches it.
+async function loadWalletTable(): Promise<LaneTable> {
+  const { walletSupabaseCodes } = await import("./catalog");
+  return walletSupabaseCodes;
 }
 
 export type SupabaseErrorContext = { method?: AuthMethod; online?: boolean };
@@ -85,9 +121,11 @@ function retryAfter(error: ErrorLike): number | undefined {
   return Math.min(Math.ceil(seconds), MAX_RETRY_SECONDS);
 }
 
-// Structural (no instanceof) so it works across bundles. The error message is read only for the legacy
-// "provider is off" regex and is never copied into the result.
-export function fromSupabaseError(error: unknown, ctx: SupabaseErrorContext = {}): AuthFailure {
+// With the wallet table the mapping always answers. Without it, it answers undefined when only the wallet table
+// could decide the code.
+function mapSupabaseError(error: unknown, ctx: SupabaseErrorContext, wallet: LaneTable): AuthFailure;
+function mapSupabaseError(error: unknown, ctx: SupabaseErrorContext, wallet: undefined): AuthFailure | undefined;
+function mapSupabaseError(error: unknown, ctx: SupabaseErrorContext, wallet: LaneTable | undefined): AuthFailure | undefined {
   if (ctx.online === false) return failure("offline", ctx.method);
   if (!error || typeof error !== "object") return failure("unexpected", ctx.method);
   const e = error as ErrorLike;
@@ -100,40 +138,47 @@ export function fromSupabaseError(error: unknown, ctx: SupabaseErrorContext = {}
   if (name === "AuthRetryableFetchError" || name === "TypeError" || status === 0 || status === 502 || status === 503) return failure("network", ctx.method);
   if (status === 429 || (code && commonTable[code] === "rate_limited")) return failure("rate_limited", ctx.method, retryAfter(e));
 
-  const mapped = code ? lookup(code, ctx.method) : undefined;
-  if (mapped) return failure(mapped, ctx.method);
-  if (!code && UNAVAILABLE_TEXT.test(message)) return failure("not_configured", ctx.method);
-  return failure("unexpected", ctx.method);
+  if (!code) return failure(UNAVAILABLE_TEXT.test(message) ? "not_configured" : "unexpected", ctx.method);
+  const mapped = lookup(code, ctx.method, wallet);
+  if (mapped === NEEDS_WALLET) return undefined;
+  return failure(mapped ?? "unexpected", ctx.method);
+}
+
+// For callers that hold the wallet table statically (the wallet lane): always synchronous.
+export function supabaseFailure(error: unknown, ctx: SupabaseErrorContext, wallet: LaneTable): AuthFailure {
+  return mapSupabaseError(error, ctx, wallet);
+}
+
+// Synchronous for every code the sync lanes or the common table answer. Otherwise the wallet table is loaded first.
+// Structural (no instanceof) so it works across bundles. The error message is read only for the legacy
+// "provider is off" regex and is never copied into the result.
+export function fromSupabaseError(error: unknown, ctx: SupabaseErrorContext = {}): Settled<AuthFailure> {
+  const now = mapSupabaseError(error, ctx, undefined);
+  if (now) return now;
+  return loadWalletTable().then((wallet) => mapSupabaseError(error, ctx, wallet));
 }
 
 export type CallbackParams = { error?: string | null; error_code?: string | null; error_description?: string | null };
 
-// GoTrue redirects a provider failure back to the site with these query parameters.
-export function fromCallbackParams(params: CallbackParams): AuthFailure {
+function mapCallbackParams(params: CallbackParams, wallet: LaneTable): AuthFailure;
+function mapCallbackParams(params: CallbackParams, wallet: undefined): AuthFailure | undefined;
+function mapCallbackParams(params: CallbackParams, wallet: LaneTable | undefined): AuthFailure | undefined {
   const { error, error_code: errorCode, error_description: description } = params;
-  const fromTables = (value: string) => callbackCodes[value] ?? lookup(value);
-  const code = (errorCode ? fromTables(errorCode) : undefined) ?? (error ? fromTables(error) : undefined);
+  const lookupCode = (value: string | null | undefined): AuthErrorCode | undefined | typeof NEEDS_WALLET => {
+    if (!value) return undefined;
+    return callbackCodes[value] ?? lookup(value, undefined, wallet);
+  };
+  const first = lookupCode(errorCode);
+  const code = first === undefined ? lookupCode(error) : first;
+  if (code === NEEDS_WALLET) return undefined;
   if (code) return failure(code);
   if (description && /code verifier|flow state/i.test(description)) return failure("interrupted_flow");
   return failure(error || errorCode || description ? "provider_error" : "unexpected");
 }
 
-type LoginParams = URLSearchParams | Record<string, string | string[] | undefined>;
-
-function firstValue(params: LoginParams, key: string): string | undefined {
-  if (params instanceof URLSearchParams) return params.get(key) ?? undefined;
-  const value = params[key];
-  return Array.isArray(value) ? value[0] : value;
-}
-
-// /login?error=<code>&ref=<id>. Only a known code or a well-formed reference is accepted, so a hand-edited
-// URL can never put its own text on the page. The only legacy value mapped is `confirm`, which /auth/confirm
-// still writes; any other unknown value, including the old `callback`, falls through to unexpected.
-export function parseLoginFailure(params: LoginParams): AuthFailure | null {
-  const raw = firstValue(params, "error");
-  if (!raw) return null;
-  const code: AuthErrorCode = isAuthErrorCode(raw) ? raw : raw === "confirm" ? "callback_invalid" : "unexpected";
-  const made = failure(code);
-  const ref = firstValue(params, "ref");
-  return ref && REF_PATTERN.test(ref) ? { ...made, ref } : made;
+// GoTrue redirects a provider failure back to the site with these query parameters.
+export function fromCallbackParams(params: CallbackParams): Settled<AuthFailure> {
+  const now = mapCallbackParams(params, undefined);
+  if (now) return now;
+  return loadWalletTable().then((wallet) => mapCallbackParams(params, wallet));
 }

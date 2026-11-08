@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { cardPath, isPlanId, SAY, type DraftCard } from "@/convex/lib/draft";
 import { site } from "@/lib/content";
+import { must } from "@/lib/must";
 import { mailBuildPlanPdf, mailCardLink, mailResource, mailResourceOverview } from "@/lib/mailers";
 import { auMobile } from "@/lib/phone";
 import {
@@ -175,7 +176,7 @@ async function sendSmsKind(kind: string, conversationId: string) {
   const consent = await loadTool<Consent>("query", "sms:consentFor", { secret: toolSecret(), phone: to });
   if (!consent.ok) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
   if (consent.value?.stopped) return speak({ ok: false, reason: "stopped", say: SAY.smsStopped });
-  if (!smsAllowed(consent.value, SMS_KINDS[kind].smsKind)) {
+  if (!smsAllowed(consent.value, must(SMS_KINDS[kind], "sms kind").smsKind)) {
     return speak({ ok: false, reason: "consent", say: SAY.smsConsent });
   }
   // Per-booking opt-in (D-03, T6): this booking's checkbox, read through the
@@ -193,7 +194,7 @@ async function sendSmsKind(kind: string, conversationId: string) {
   }
   if (smsQuietHours()) return speak({ ok: false, reason: "quiet", say: SAY.smsQuiet });
 
-  const key = SMS_KINDS[kind].key;
+  const key = must(SMS_KINDS[kind], "sms kind").key;
   if (meeting.resourcesSent.includes(key)) return speak({ ok: true, duplicate: true, say: SAY.smsDuplicate });
   if (meeting.resourcesSent.filter((entry) => entry.startsWith("sms:")).length >= SMS_MAX_PER_CALL) {
     return speak({ ok: false, reason: "limited", say: SAY.smsLimit });

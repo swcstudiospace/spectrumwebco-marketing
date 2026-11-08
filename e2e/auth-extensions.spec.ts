@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { WAIT_TIMEOUT, NAVIGATION_TIMEOUT, fake, guardHermetic, key, openLogin, press, stubAccount } from "./support/login";
+import { WAIT_TIMEOUT, NAVIGATION_TIMEOUT, WEB_PORT, fake, guardHermetic, key, openLogin, press, stubAccount } from "./support/login";
 
 // Desktop wallet extensions: what a browser with real extensions installed does to the picker. Mock providers are
 // injected before the page loads (EIP-6963 announcements, the legacy window.ethereum and its providers array,
@@ -287,7 +287,7 @@ async function signedIn(page: Page): Promise<Posted> {
   return (grants[0]?.body ?? {}) as Posted;
 }
 
-// The host the build saw (site.url) as the app itself prints it into its open-in-wallet links.
+// The canonical host the app prints into its open-in-wallet links (NEXT_PUBLIC_SITE_URL in e2e/support/env.mjs).
 async function canonicalHost(page: Page, chain: "ethereum" | "solana"): Promise<string> {
   const link = sheet(page).locator(chain === "ethereum" ? 'a[data-wallet="coinbase"]' : 'a[data-wallet="phantom"]');
   const href = (await link.getAttribute("href")) ?? "";
@@ -310,13 +310,13 @@ function parseMessage(message: string) {
   };
 }
 
-function expectCanonicalMessage(message: string, host: string, localHost: string, kind: "Ethereum" | "Solana") {
+function expectCanonicalMessage(message: string, host: string, kind: "Ethereum" | "Solana") {
   const parsed = parseMessage(message);
   expect(parsed.kind).toBe(kind);
   expect(parsed.domain, "message domain").toBe(host);
   expect(new URL(parsed.uri ?? "").host, "message URI host").toBe(host);
-  expect(host, "the canonical host is not the host the tests are served from").not.toBe(localHost);
-  expect(host).not.toMatch(/^(localhost|127\.0\.0\.1)(:|$)/);
+  // The e2e servers pin the canonical origin (NEXT_PUBLIC_SITE_URL, see e2e/support/env.mjs), so the message names it.
+  expect(host, "the configured canonical host").toBe(`127.0.0.1:${WEB_PORT}`);
   // EIP-4361 and SIWS put one statement line between two blank lines: a newline inside it would break the layout.
   expect([parsed.blankBefore, parsed.blankAfter]).toEqual(["", ""]);
   expect(parsed.statement?.length ?? 0).toBeGreaterThan(0);
@@ -482,15 +482,14 @@ test.describe("desktop wallet extensions", () => {
     expect(calls.filter((c) => FORBIDDEN.test(c.method))).toEqual([]);
   });
 
-  test("the signed Ethereum message names the canonical host and one statement line, never the local host", async ({ page }) => {
+  test("the signed Ethereum message names the configured canonical host and one statement line", async ({ page }) => {
     calls = await installEvm(page, { wallets: [{ id: "legacy", name: "Legacy Wallet", legacy: "window" }] });
     await stubAccount(page);
     await openWallets(page);
     const host = await canonicalHost(page, "ethereum");
-    const served = new URL(page.url()).host;
     await press(wallets(page).first(), page);
     const posted = await signedIn(page);
-    expectCanonicalMessage(posted.message ?? "", host, served, "Ethereum");
+    expectCanonicalMessage(posted.message ?? "", host, "Ethereum");
     expect(parseMessage(posted.message ?? "").address).toBe(ADDRESS.toLowerCase());
   });
 
@@ -505,12 +504,11 @@ test.describe("desktop wallet extensions", () => {
       // Wallets that only exist for Solana switch the list to Solana by themselves.
       await expect(button).toBeVisible({ timeout: WAIT_TIMEOUT });
       const host = await canonicalHost(page, "solana");
-      const served = new URL(page.url()).host;
       await press(button, page);
 
       const posted = await signedIn(page);
       expect(posted.chain).toBe("solana");
-      expectCanonicalMessage(posted.message ?? "", host, served, "Solana");
+      expectCanonicalMessage(posted.message ?? "", host, "Solana");
       expect(parseMessage(posted.message ?? "").address).toBe(SOLANA_ADDRESS);
 
       const source = kind.startsWith("standard") ? "standard" : kind;

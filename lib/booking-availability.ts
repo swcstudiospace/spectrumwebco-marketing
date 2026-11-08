@@ -1,3 +1,5 @@
+import { must } from "@/lib/must";
+
 export type BookingAvailability = { slots: string[]; now: boolean; live: boolean };
 export type BookingInventory = {
   data: BookingAvailability | null;
@@ -26,13 +28,14 @@ function slotInstant(value: unknown): number | null {
   const parts = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.exec(value);
   if (!parts) return null;
   const [, year, month, day, hour, minute, second, offset] = parts;
+  const zone = must(offset, "zone offset");
   const y = Number(year);
   const m = Number(month);
   const leap = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
   const monthDays = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  if (m < 1 || m > 12 || Number(day) < 1 || Number(day) > monthDays[m - 1]
+  if (m < 1 || m > 12 || Number(day) < 1 || Number(day) > must(monthDays[m - 1], "month length")
     || Number(hour) > 23 || Number(minute) > 59 || Number(second ?? 0) > 59
-    || (offset !== "Z" && (Number(offset.slice(1, 3)) > 23 || Number(offset.slice(4)) > 59))) return null;
+    || (zone !== "Z" && (Number(zone.slice(1, 3)) > 23 || Number(zone.slice(4)) > 59))) return null;
   const instant = Date.parse(value);
   return Number.isFinite(instant) ? instant : null;
 }

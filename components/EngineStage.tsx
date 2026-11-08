@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { Cube } from "@/components/Cube";
 import { coreFormation, coreTones, place } from "@/lib/iso";
+import { must } from "@/lib/must";
 import { rigMeta } from "@/lib/rigs/meta";
 import type { RigName, RigVariant } from "@/lib/rigs/types";
 
@@ -24,7 +25,7 @@ export function EngineStage({ rig = "engine", labels = [], steps, mode, spec, va
       <div className="stage__anchor">
         <div className="core" data-core>
           {coreFormation.map((_, n) => {
-            const p = placements[n];
+            const p = must(placements[n], "core placement");
             const style = { "--cx": p.x, "--cy": p.y, zIndex: p.z } as CSSProperties;
             return <Cube key={n} index={n} tone={coreTones[n]} style={style} />;
           })}

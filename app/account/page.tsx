@@ -37,17 +37,20 @@ export default async function AccountPage() {
   if (!user) redirect("/login?next=/account");
   await ensureMember(supabase, user);
 
-  const [{ data: profile }, { data: requests }] = await Promise.all([
+  const [{ data: profile, error: profileError }, { data: requests, error: requestsError }] = await Promise.all([
     supabase.from("site_profiles").select("github_username").eq("id", user.id).maybeSingle(),
     supabase.from("site_repo_requests").select("id, github_username, status, created_at").order("created_at", { ascending: false }).limit(8),
   ]);
+  if (profileError) console.error("account profile lookup failed", { hop: "supabase", reason: profileError.code });
+  if (requestsError) console.error("account request history lookup failed", { hop: "supabase", reason: requestsError.code });
 
   let newsletter: string = "none";
   if (user.email && dbReady()) {
     try {
       newsletter = (await lookup(user.email)).status;
-    } catch {
-      newsletter = "none";
+    } catch (error) {
+      console.error("account newsletter lookup failed", { hop: "newsletter-lookup", reason: error instanceof Error ? error.name : "unknown" });
+      newsletter = "unavailable";
     }
   }
   const subscribed = newsletter === "confirmed" || newsletter === "pending";
@@ -104,6 +107,11 @@ export default async function AccountPage() {
         <p className="body-copy" data-reveal>
           {account.repos.body}
         </p>
+        {profileError ? (
+          <p className="body-copy" role="status" data-reveal>
+            {account.repos.profileFailed}
+          </p>
+        ) : null}
         <form className="form form--card" action="/api/account/repo-access" method="post" data-ajax-form data-sending-text="Sending…" data-failed-text={account.repos.failed} data-reveal>
           <label className="field" htmlFor="repo-github">
             <span className="field__label">{account.repos.username}</span>
@@ -120,7 +128,11 @@ export default async function AccountPage() {
             <p className="form__status" data-form-status role="status" aria-live="polite" />
           </div>
         </form>
-        {history.length ? (
+        {requestsError ? (
+          <p className="body-copy" role="status" data-reveal>
+            {account.repos.historyFailed}
+          </p>
+        ) : history.length ? (
           <div className="repo-history" data-reveal>
             <p className="field__label">{account.repos.history}</p>
             <ul>
@@ -143,9 +155,9 @@ export default async function AccountPage() {
           {account.newsletter.title}
         </h2>
         <p className="body-copy" data-reveal>
-          {!user.email ? account.newsletter.needsEmail : newsletter === "confirmed" ? account.newsletter.subscribed : newsletter === "pending" ? account.newsletter.pending : account.newsletter.none}
+          {!user.email ? account.newsletter.needsEmail : newsletter === "unavailable" ? account.newsletter.unavailable : newsletter === "confirmed" ? account.newsletter.subscribed : newsletter === "pending" ? account.newsletter.pending : account.newsletter.none}
         </p>
-        {user.email ? (
+        {user.email && newsletter !== "unavailable" ? (
           <form className="actions" action="/api/account/newsletter" method="post" data-ajax-form data-sending-text="…" data-reveal>
             <input type="hidden" name="action" value={subscribed ? "unsubscribe" : "subscribe"} />
             <button type="submit" className={subscribed ? "btn btn--secondary" : "btn btn--primary"}>

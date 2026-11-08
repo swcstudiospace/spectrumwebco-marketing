@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
 import { makeFunctionReference } from "convex/server";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import schema from "./schema";
 import { participantTag } from "./lib/tavus";
 const modules = {
@@ -40,8 +40,12 @@ const visitorTag = makeFunctionReference<"query", Record<string, unknown>, { tag
 const TOKEN = "ab".repeat(16);
 
 beforeEach(() => {
-  process.env.SITE_SERVER_SECRET = SECRET;
-  delete process.env.TAVUS_MEMORY;
+  vi.stubEnv("SITE_SERVER_SECRET", SECRET);
+  vi.stubEnv("TAVUS_MEMORY", "");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 async function seed() {
@@ -415,7 +419,7 @@ describe("draft card", () => {
 
   it("returns null when memory is off", async () => {
     const t = await seed();
-    process.env.TAVUS_MEMORY = "off";
+    vi.stubEnv("TAVUS_MEMORY", "off");
     expect(await t.query(visitorTag, { secret: SECRET, conversationId: "conv1" })).toBeNull();
   });
 

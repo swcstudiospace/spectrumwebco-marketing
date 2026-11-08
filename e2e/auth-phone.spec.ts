@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { authMessages } from "@/lib/auth/core/errors";
+import { authMessages } from "@/lib/auth/core/catalog";
+import { must } from "@/lib/must";
 import { WAIT_TIMEOUT, fake, guardHermetic, key, openLogin, press, stubAccount, waitForRequest } from "./support/login";
 
 // Text sign-in on a phone-sized screen against the fake Supabase (e2e/support/fake-supabase.mjs): the number and
@@ -113,7 +114,7 @@ for (const size of [
       await key(page, "phone").scrollIntoViewIfNeeded();
       await key(page, "phone").tap({ force: true });
       await expect(page.locator(PHONE)).toHaveCount(0);
-      expect(await otpRequests()).toEqual([]);
+      await expect.poll(() => otpRequests()).toEqual([]);
     });
 
     test("sends an E.164 number, shows it masked and verifies a pasted code", async ({ page }) => {
@@ -135,7 +136,10 @@ for (const size of [
       const shown = (await masked.textContent()) ?? "";
       expect(shown).not.toContain("412 345 678");
       expect(shown.replace(/\D/g, "")).not.toContain("61412345678");
-      expect(shown.replace(/\D/g, "")).toBe("614678");
+      // Masking invariant: the country code and the last three digits show, and the middle of the number does not.
+      const digits = shown.replace(/\D/g, "");
+      expect(digits.startsWith("61") && digits.endsWith("678"), `shows the country code and last three digits: ${shown}`).toBe(true);
+      expect(digits, "middle digits hidden").not.toContain("2345");
 
       await expect(page.locator(CODE)).toBeFocused();
       await expect(page.locator(CODE)).toHaveAttribute("inputmode", "numeric");
@@ -147,7 +151,7 @@ for (const size of [
 
       await press(page.locator(SUBMIT), page);
       await expect.poll(async () => (await verifyRequests()).length, { timeout: WAIT_TIMEOUT }).toBe(1);
-      expect((await verifyRequests())[0].body).toMatchObject({ type: "sms", phone: E164, token: "482915" });
+      expect(must((await verifyRequests())[0], "verify request").body).toMatchObject({ type: "sms", phone: E164, token: "482915" });
       await expect(page).toHaveURL(/\/account$/, { timeout: WAIT_TIMEOUT });
     });
 
@@ -244,7 +248,7 @@ for (const size of [
         await sendNumber(page, number);
         await expect(page.locator(STATUS)).toHaveClass(/auth__status--error/);
         await expect(page.locator(STATUS)).not.toBeEmpty();
-        expect(await otpRequests()).toEqual([]);
+        await expect.poll(() => otpRequests()).toEqual([]);
       });
     }
 

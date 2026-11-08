@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BANNED } from "@/convex/lib/draft";
 import { DISCOVERY_CHECKLIST } from "./discovery-checklist";
 import { CHECKLIST_PROMPT_INDEX, deckLivePrompt, DISCOVERY_PROMPTS, PROMPT_CHECKLIST_INDEX } from "./discovery-prompts";
+import { must } from "@/lib/must";
 
 describe("discovery prompts", () => {
   it("shows only lines the banned-content guard accepts", () => {
@@ -26,7 +27,7 @@ describe("discovery prompts", () => {
   });
 
   it("holds the last line once every topic is noted", () => {
-    expect(deckLivePrompt(null)).toBe(DISCOVERY_PROMPTS[CHECKLIST_PROMPT_INDEX[7]]);
+    expect(deckLivePrompt(null)).toBe(DISCOVERY_PROMPTS[must(CHECKLIST_PROMPT_INDEX[7], "last checklist prompt")]);
     expect(deckLivePrompt(0)).toBe(DISCOVERY_PROMPTS[0]);
     expect(deckLivePrompt(1)).toBe(DISCOVERY_PROMPTS[6]);
   });

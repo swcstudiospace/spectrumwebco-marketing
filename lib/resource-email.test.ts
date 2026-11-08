@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SAY } from "@/convex/lib/draft";
 import { siteKey } from "@/lib/tavus";
+import { must } from "@/lib/must";
 
 vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
 
@@ -23,6 +24,9 @@ let accepted: number;
 let requests: { key: string; body: string }[];
 let retained: Map<string, { body: string; at: number; id: string }>;
 const RETENTION_MS = 24 * 60 * 60_000;
+function sent(index: number) {
+  return must(requests[index], `request ${index}`);
+}
 
 function toolRequest(body: Record<string, unknown>) {
   return new Request("https://example.test/api/tavus/tools/send-resource", {
@@ -115,14 +119,14 @@ describe("real resource route → mailer → render → isolated HTTP transport"
     expect(accepted).toBe(1);
     expect(ledger).toEqual([`pdf:${plan.id}`]);
     expect(marks()).toHaveLength(1);
-    expect(requests[0].key).toMatch(/^swc-resource-[a-f0-9]{64}$/);
-    const payload: unknown = JSON.parse(requests[0].body);
+    expect(sent(0).key).toMatch(/^swc-resource-[a-f0-9]{64}$/);
+    const payload: unknown = JSON.parse(sent(0).body);
     expect(payload).toMatchObject({
       to: [contact.email], subject: `Your ${plan.title} chapter deck`,
       text: expect.stringContaining(plan.title),
       bcc: ["owner@example.test"],
     });
-    const pdf = pdfAttachment(requests[0].body, plan.id);
+    const pdf = pdfAttachment(sent(0).body, plan.id);
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
     expect(pdf.toString("latin1")).toMatch(/%%EOF\s*$/);
   });
@@ -142,26 +146,26 @@ describe("real resource route → mailer → render → isolated HTTP transport"
     expect(accepted).toBe(1);
     expect(ledger).toEqual([resource]);
     expect(marks()).toHaveLength(2);
-    expect(requests[0].key).toMatch(/^swc-resource-[a-f0-9]{64}$/);
-    expect(requests[0].key.length).toBeLessThanOrEqual(256);
+    expect(sent(0).key).toMatch(/^swc-resource-[a-f0-9]{64}$/);
+    expect(sent(0).key.length).toBeLessThanOrEqual(256);
     for (const privateValue of [contact.email, contact.name, contact.phone, TOKEN, contact.id, "isolated-route-secret"]) {
-      expect(requests[0].key).not.toContain(privateValue);
+      expect(sent(0).key).not.toContain(privateValue);
       expect(JSON.stringify(replay)).not.toContain(privateValue);
     }
-    const payload: unknown = JSON.parse(requests[0].body);
+    const payload: unknown = JSON.parse(sent(0).body);
     expect(payload).toMatchObject({
       from: "Spectrum <sender@example.test>", to: [contact.email], reply_to: "owner@example.test",
       subject: expect.any(String), html: expect.stringContaining(`/meeting/${TOKEN}`),
       text: expect.stringContaining("draft"),
     });
-    expect(requests[0].body).not.toContain(requests[0].key);
-    expect(requests[0].body).not.toContain("idempotencyKey");
+    expect(sent(0).body).not.toContain(sent(0).key);
+    expect(sent(0).body).not.toContain("idempotencyKey");
     if (kind === "plan-pdf") {
       expect(payload).toMatchObject({ bcc: ["owner@example.test"] });
-      const pdf = pdfAttachment(requests[0].body);
+      const pdf = pdfAttachment(sent(0).body);
       expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
       expect(pdf.toString("latin1")).toMatch(/%%EOF\s*$/);
-      expect(pdfAttachment(requests[1].body)).toEqual(pdf);
+      expect(pdfAttachment(sent(1).body)).toEqual(pdf);
     } else {
       expect(payload).not.toHaveProperty("bcc");
     }
@@ -191,18 +195,18 @@ describe("real resource route → mailer → render → isolated HTTP transport"
       await send(kind, "voice1");
     }
     expect(requests[3]).toEqual(requests[4]);
-    expect(requests[0].key).not.toBe(requests[3].key);
+    expect(sent(0).key).not.toBe(sent(3).key);
     for (const kind of ["overview", "card"]) { ledger = []; await send(kind); }
-    expect(new Set([requests[0].key, requests[3].key, requests[5].key, requests[6].key]).size).toBe(4);
+    expect(new Set([sent(0).key, sent(3).key, sent(5).key, sent(6).key]).size).toBe(4);
     ledger = [];
     contact = { ...contact, id: "canonical-meeting-2" };
     await send("plan-deck", "conv2", { idempotencyKey: "caller-selected-key" });
-    expect(requests[7].key).not.toBe(requests[0].key);
-    expect(requests[7].key).not.toBe("caller-selected-key");
-    expect(requests[7].body).toBe(requests[0].body);
+    expect(sent(7).key).not.toBe(sent(0).key);
+    expect(sent(7).key).not.toBe("caller-selected-key");
+    expect(sent(7).body).toBe(sent(0).body);
     ledger = [];
     await send("plan-deck", "conv2", { plan: "convex-and-supabase" });
-    expect(requests[8].key).not.toBe(requests[7].key);
+    expect(sent(8).key).not.toBe(sent(7).key);
   });
 
   it("keeps a returned false ledger mark incomplete and safely repairs it on explicit replay", async () => {
@@ -218,12 +222,12 @@ describe("real resource route → mailer → render → isolated HTTP transport"
   it("does not change identity or mark success when an edited real PDF conflicts with an accepted payload", async () => {
     failedMark = "false";
     await send("plan-pdf");
-    const original = pdfAttachment(requests[0].body);
+    const original = pdfAttachment(sent(0).body);
     contact = { ...contact, draft: { goal: "Replace the intake form" } };
     expect(await (await send("pdf", "voice1")).json()).toEqual({ ok: false, reason: "mail", say: SAY.pdfFailed });
-    expect(requests[1].key).toBe(requests[0].key);
-    expect(requests[1].body).not.toBe(requests[0].body);
-    expect(pdfAttachment(requests[1].body)).not.toEqual(original);
+    expect(sent(1).key).toBe(sent(0).key);
+    expect(sent(1).body).not.toBe(sent(0).body);
+    expect(pdfAttachment(sent(1).body)).not.toEqual(original);
     expect(accepted).toBe(1);
     expect(marks()).toHaveLength(1);
     expect(ledger).toEqual([]);
@@ -245,13 +249,13 @@ describe("real resource route → mailer → render → isolated HTTP transport"
       ...contact, name: "Grace Hopper", email: "grace@example.test", phone: "0499999999", cardToken: "cd".repeat(16),
     };
     expect(await (await send("card", "voice1")).json()).toEqual({ ok: false, reason: "mail", say: SAY.cardFailed });
-    expect(requests[1].key).toBe(requests[0].key);
-    expect(requests[1].body).not.toBe(requests[0].body);
+    expect(sent(1).key).toBe(sent(0).key);
+    expect(sent(1).body).not.toBe(sent(0).body);
     expect(accepted).toBe(1);
     expect(ledger).toEqual([]);
     expect(marks()).toHaveLength(1);
     for (const privateValue of [contact.email, contact.name, contact.phone, contact.cardToken]) {
-      expect(requests[1].key).not.toContain(privateValue);
+      expect(sent(1).key).not.toContain(privateValue);
     }
   });
 
@@ -328,7 +332,7 @@ describe("real resource route → mailer → render → isolated HTTP transport"
     expect(await mailWelcome(contact.email, contact.name)).toBe(true);
     expect(await mailNewsletterWelcome(contact.email, "https://example.test/unsubscribe")).toBe(true);
     for (const request of ordinary) expect(request.headers.has("Idempotency-Key")).toBe(false);
-    expect(await ordinary[1].json()).toMatchObject({ headers: {
+    expect(await must(ordinary[1], "ordinary 1").json()).toMatchObject({ headers: {
       "List-Unsubscribe": "<https://example.test/unsubscribe>", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
     } });
     expect(marks()).toHaveLength(0);

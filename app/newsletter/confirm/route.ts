@@ -7,7 +7,7 @@ export async function GET(request: Request) {
   const token = new URL(request.url).searchParams.get("token");
   if (!isToken(token)) return NextResponse.redirect(`${base}/newsletter?status=invalid`);
   try {
-    const ok = await confirm(token as string, canonicalOrigin());
+    const ok = await confirm(token, canonicalOrigin());
     return NextResponse.redirect(`${base}/newsletter?status=${ok ? "confirmed" : "invalid"}`);
   } catch {
     return NextResponse.redirect(`${base}/newsletter?status=failed`);

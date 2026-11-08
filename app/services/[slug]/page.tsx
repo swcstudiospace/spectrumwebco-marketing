@@ -7,6 +7,7 @@ import { FaqList } from "@/components/FaqList";
 import { JsonLd } from "@/components/JsonLd";
 import { Chapter, IntroChapter, SpinePage } from "@/components/Spine";
 import { products, services } from "@/lib/content";
+import { must } from "@/lib/must";
 import { isDark } from "@/lib/rigs/states";
 import type { RigName } from "@/lib/rigs/types";
 import { serviceSchema } from "@/lib/schema";
@@ -74,9 +75,9 @@ export default async function ServicePage(props: PageProps<"/services/[slug]">) 
 
   const rotor = services.items.indexOf(service);
   const nextIndex = (rotor + 1) % services.items.length;
-  const next = services.items[nextIndex];
+  const next = must(services.items[nextIndex], "next service");
   const number = String(rotor + 1).padStart(2, "0");
-  const { rig, labels } = rigs[service.id];
+  const { rig, labels } = must(rigs[service.id], "service rig");
 
   return (
     <SpinePage rig={rig} mode={service.name} labels={labels} label={`${service.name} — a Spectrum Web Co service`}>

@@ -1,5 +1,6 @@
 import { animate } from "animejs";
 import { BoxGeometry, Group } from "three";
+import { must } from "@/lib/must";
 import { SEAT_IDLE, createKit, noise, rad, ring, unit, type Rig, type Vec } from "@/lib/rigs/kit";
 import { STADIUM } from "@/lib/rigs/states/stadium";
 
@@ -8,8 +9,9 @@ const LANES = 12;
 function laneOf(n: number, counts: number[]) {
   let i = n;
   for (let lane = 0; lane < LANES; lane++) {
-    if (i < counts[lane]) return { lane, i };
-    i -= counts[lane];
+    const count = must(counts[lane], "lane count");
+    if (i < count) return { lane, i };
+    i -= count;
   }
   return { lane: n % LANES, i: 0 };
 }
@@ -36,7 +38,8 @@ export function buildStadiumRig(): Rig {
     lanes.add(g);
     const lead = n === 2 || n === 9 || n === 5;
     g.add(k.box(0.5, 0.12, 0.5, m.panel, [0, STADIUM.top + 0.06, 0]));
-    for (const [x, z] of [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]]) g.add(k.box(0.035, 2.3, 0.035, m.metal, [x, STADIUM.top + 1.2, z]));
+    const posts: [number, number][] = [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]];
+    for (const [x, z] of posts) g.add(k.box(0.035, 2.3, 0.035, m.metal, [x, STADIUM.top + 1.2, z]));
     g.add(k.box(0.5, 2.3, 0.02, m.glass, [0, STADIUM.top + 1.2, -0.23]));
     g.add(k.box(0.54, 0.1, 0.54, lead ? m.violet : m.body, [0, STADIUM.top + 2.38, 0]));
     g.add(k.box(0.34, 0.14, 0.03, n % 2 ? m.deep : m.violet, [0, STADIUM.top + 0.1, 0.26]));

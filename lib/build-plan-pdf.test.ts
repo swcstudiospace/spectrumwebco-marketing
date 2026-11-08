@@ -8,6 +8,7 @@ import {
   type BuildPlanPdfInput,
 } from "./build-plan-pdf";
 import { buildPlanScene, type BuildPlanScene } from "./ming-build-plan-scene";
+import { must } from "@/lib/must";
 
 const input: BuildPlanPdfInput = {
   name: "Ada Lovelace", planTitle: "Intake", spoken: "Route intake into a shared calendar.",
@@ -23,8 +24,8 @@ function pdfText(bytes: Buffer) {
   const raw = bytes.toString("latin1");
   return [...raw.matchAll(/<<(?:[^>]|>(?!>))*\/Filter\s*\/FlateDecode(?:[^>]|>(?!>))*>>\s*stream\r?\n([\s\S]*?)\r?\nendstream/g)]
     .flatMap((match) => {
-      const stream = inflateSync(Buffer.from(match[1], "latin1")).toString("latin1");
-      return [...stream.matchAll(/<([a-f0-9]+)>/gi)].map((text) => Buffer.from(text[1], "hex").toString("latin1"));
+      const stream = inflateSync(Buffer.from(must(match[1], "deck stream"), "latin1")).toString("latin1");
+      return [...stream.matchAll(/<([a-f0-9]+)>/gi)].map((text) => Buffer.from(must(text[1], "hex text"), "hex").toString("latin1"));
     }).join("");
 }
 // Page objects in the raw bytes: `/Type /Page` per page, `/Type /Pages` once
@@ -98,7 +99,7 @@ describe("scene-driven build-plan PDF", () => {
     if (!pdf.ok) throw new Error("valid scene was blocked");
     expect(pdf.bytes.subarray(0, 5).toString()).toBe("%PDF-");
     const text = pdfText(pdf.bytes);
-    expect(text).toContain(scene.nodes[0].label);
+    expect(text).toContain(must(scene.nodes[0], "scene node").label);
     expect(text).toContain("Your pick:");
     expect(text).toContain(scene.patterns[0]);
     expect(text).toContain("Your draft card has notes on 6 of 8 discovery topics. Still to cover with Ove:");
@@ -114,14 +115,14 @@ describe("scene-driven build-plan PDF", () => {
     const pdf = await renderSceneBuildPlanPdf({ name: "Ada Lovelace", scene: { ...scene, edges: [] } });
     if (!pdf.ok) throw new Error("edgeless scene was blocked");
     const text = pdfText(pdf.bytes);
-    expect(text).toContain(scene.nodes[0].label);
+    expect(text).toContain(must(scene.nodes[0], "scene node").label);
     expect(text).not.toContain("Confirmed");
     expect(text).not.toContain("What you confirmed");
     expect(text).toContain(BUILD_PLAN_PDF_DRAFT_LINE);
   });
 
   it.each([
-    { patch: (scene: BuildPlanScene) => ({ nodes: [{ ...scene.nodes[0], label: "The price is $40" }] }) },
+    { patch: (scene: BuildPlanScene) => ({ nodes: [{ ...must(scene.nodes[0], "scene node"), label: "The price is $40" }] }) },
     { patch: () => ({ confirmations: ["Ship it in two sprints"] }) },
   ])("refuses blocked scene strings without returning bytes", async ({ patch }) => {
     const scene = buildPlanScene("video-intake", draft);

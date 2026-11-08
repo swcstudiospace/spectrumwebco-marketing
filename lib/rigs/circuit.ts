@@ -1,5 +1,6 @@
 import { animate } from "animejs";
 import { ExtrudeGeometry, Path, Shape, type Material, type Object3D } from "three";
+import { must } from "@/lib/must";
 import { CAR_IDLE, createKit, deg, noise, unit, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
 
 const A = 3.3;
@@ -60,7 +61,8 @@ function carGeometry() {
     [-0.26, 0.17],
     [-0.26, 0.02],
   ];
-  s.moveTo(pts[0][0], pts[0][1]);
+  const [x0, y0] = must(pts[0], "car outline start");
+  s.moveTo(x0, y0);
   pts.slice(1).forEach(([x, y]) => s.lineTo(x, y));
   const geo = new ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: false });
   geo.translate(0, -0.07, -0.1);
@@ -86,10 +88,11 @@ export function buildCircuitRig(): Rig {
   const track = k.part("track");
   track.add(slab(k, ellipse(A + HALF, B + HALF, [A - HALF, B - HALF]), 0.07, m.panel, DECK - 0.02));
   for (const edge of [HALF + 0.05, -HALF - 0.05]) {
-    for (const [from, to] of [
+    const runs: [number, number][] = [
       [0.9, 2.25],
       [4.05, 5.4],
-    ]) {
+    ];
+    for (const [from, to] of runs) {
       for (let i = 0; i < 12; i++) {
         const t = from + ((to - from) * i) / 11;
         const p = onTrack(t, edge);
@@ -184,7 +187,7 @@ export function buildCircuitRig(): Rig {
   };
   k.moving["circuit:racing"] = { frames: 16, reach: 1 };
   k.formations["circuit:pit"] = (n) => {
-    if (n < 3) return unit([PUMPS[n], DECK + 0.07, PIT[2] + 0.55], 0, 0, 0, CAR);
+    if (n < 3) return unit([must(PUMPS[n], "pump lane"), DECK + 0.07, PIT[2] + 0.55], 0, 0, 0, CAR);
     if (n < 8) return unit([-0.95 + (n - 3) * 0.55, DECK + 0.07, 1.42], 0, 0, 0, CAR);
     const s = gridSlot(n - 8);
     return unit(s.at, 0, s.heading, 0, CAR);
@@ -196,7 +199,10 @@ export function buildCircuitRig(): Rig {
   };
   k.moving["circuit:garage"] = { frames: 6, reach: 1 };
   k.formations["circuit:podium"] = (n) => {
-    if (n < 3) return unit([PODIUM[0] + steps[n][0], DECK + steps[n][1] + 0.08, PODIUM[2]], 0, 90, 0, 1.2);
+    if (n < 3) {
+      const [x, h] = must(steps[n], "podium step");
+      return unit([PODIUM[0] + x, DECK + h + 0.08, PODIUM[2]], 0, 90, 0, 1.2);
+    }
     const s = gridSlot(n - 3);
     return unit(s.at, 0, s.heading, 0, CAR);
   };

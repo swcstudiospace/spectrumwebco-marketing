@@ -3,11 +3,13 @@ import { BoxGeometry, CylinderGeometry, Group, LatheGeometry, Mesh, Vector2, typ
 import { createKit, deg, frac, noise, path, rad, roll, tilt, unit, yaw, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
 import { REACTOR } from "@/lib/rigs/states/reactor";
 import type { RigState } from "@/lib/rigs/types";
+import { must } from "@/lib/must";
 
 const R = REACTOR;
 const CELLS = R.cellA.length;
 const FULL = 0;
 const TOP = 4.95;
+const cellAngle = (i: number) => must(R.cellA[i], "reactor cell angle");
 
 function annulus(k: Kit, inner: number, outer: number, h: number, seg: number, material: Material, y = 0) {
   const profile = [new Vector2(inner, -h / 2), new Vector2(outer, -h / 2), new Vector2(outer, h / 2), new Vector2(inner, h / 2), new Vector2(inner, -h / 2)];
@@ -15,12 +17,12 @@ function annulus(k: Kit, inner: number, outer: number, h: number, seg: number, m
 }
 
 function layerY(s: RigState, i: number) {
-  return s.parts?.[R.layers[i]]?.y ?? R.compact[i];
+  return s.parts?.[must(R.layers[i], "reactor layer")]?.y ?? must(R.compact[i], "reactor compact height");
 }
 
 function inCell(i: number, local: Vec, s: RigState): Vec {
   const pose = s.parts?.[`cell${i}`];
-  return yaw([local[0], local[1] + (pose?.y ?? 0), local[2] + (pose?.z ?? R.cellR)], R.cellA[i]);
+  return yaw([local[0], local[1] + (pose?.y ?? 0), local[2] + (pose?.z ?? R.cellR)], cellAngle(i));
 }
 
 function slot(i: number): Vec {
@@ -29,7 +31,7 @@ function slot(i: number): Vec {
 }
 
 function loop(points: Vec[]) {
-  const p = path([...points, points[0]]);
+  const p = path([...points, must(points[0], "loop start")]);
   return (t: number) => p(frac(t));
 }
 
@@ -162,7 +164,7 @@ export function buildReactorRig(): Rig {
   const fans: Object3D[] = [];
   R.arms.forEach((name, i) => {
     const pivot = new Group();
-    pivot.rotation.y = rad(R.armA[i]);
+    pivot.rotation.y = rad(must(R.armA[i], "reactor arm angle"));
     k.root.add(pivot);
     const arm = k.part(name, {}, pivot);
     const z = R.armR;
@@ -187,7 +189,7 @@ export function buildReactorRig(): Rig {
 
   for (let i = 0; i < CELLS; i++) {
     const pivot = new Group();
-    pivot.rotation.y = rad(R.cellA[i]);
+    pivot.rotation.y = rad(cellAngle(i));
     k.root.add(pivot);
     const cell = k.part(`cell${i}`, { z: R.cellR }, pivot);
     cell.add(k.box(0.92, 0.1, 0.92, m.deep, [0, 0.05, 0]));
@@ -212,11 +214,12 @@ export function buildReactorRig(): Rig {
 
   const feeds = R.cellA.map((a) => loop([yaw([0.17, 1.02, 1.62], a), yaw([0.17, 1.02, 2.45], a), yaw([-0.17, 1.02, 2.45], a), yaw([-0.17, 1.02, 1.62], a)]));
   k.formations["reactor:feed"] = (n, step, s) => {
-    if (n < CELLS) return unit(inCell(n, [0, 0.6 + Math.sin(step * Math.PI * 2 + n) * 0.06, 0], s), 0, R.cellA[n] + step * 360, 0, 1.5);
+    if (n < CELLS) return unit(inCell(n, [0, 0.6 + Math.sin(step * Math.PI * 2 + n) * 0.06, 0], s), 0, cellAngle(n) + step * 360, 0, 1.5);
     const j = n - CELLS;
     const lane = j % CELLS;
     const count = Math.ceil((27 - CELLS - lane) / CELLS);
-    return unit(feeds[lane](Math.floor(j / CELLS) / count + step * 2), 0, R.cellA[lane], 0, 0.85);
+    const feed = must(feeds[lane], "reactor feed path");
+    return unit(feed(Math.floor(j / CELLS) / count + step * 2), 0, R.cellA[lane], 0, 0.85);
   };
   k.moving["reactor:feed"] = { frames: 28, reach: 1 };
 
@@ -236,11 +239,11 @@ export function buildReactorRig(): Rig {
       const c = n % CELLS;
       const j = Math.floor(n / CELLS);
       const a = step * Math.PI * 3 + j * Math.PI + c;
-      return unit(inCell(c, [Math.sin(a) * 0.17, 0.45 + j * 0.3, Math.cos(a) * 0.17], s), 0, R.cellA[c] + deg(a), 0, 0.85);
+      return unit(inCell(c, [Math.sin(a) * 0.17, 0.45 + j * 0.3, Math.cos(a) * 0.17], s), 0, cellAngle(c) + deg(a), 0, 0.85);
     }
     if (n < 15) {
       const c = n - 10;
-      const p = bend(inCell(c, [0, 1.5, 0], s), yaw([0, top + 0.3, 3.0], R.cellA[c]), yaw([0, top + 0.3, 1.86], R.cellA[c]), wave(step + c / CELLS));
+      const p = bend(inCell(c, [0, 1.5, 0], s), yaw([0, top + 0.3, 3.0], cellAngle(c)), yaw([0, top + 0.3, 1.86], cellAngle(c)), wave(step + c / CELLS));
       return unit(p, 0, R.cellA[c], 0, 0.85);
     }
     const a = rad((n - 15) * 30 + step * (s.spin?.ledger ?? 0));
@@ -264,7 +267,8 @@ export function buildReactorRig(): Rig {
   );
   k.formations["reactor:protocols"] = (n, step) => {
     const arm = n % 2;
-    return unit(ports[arm](Math.floor(n / 2) / (arm ? 13 : 14) + step * 0.6), 0, R.armA[arm], 0, 0.85);
+    const port = must(ports[arm], "reactor port path");
+    return unit(port(Math.floor(n / 2) / (arm ? 13 : 14) + step * 0.6), 0, R.armA[arm], 0, 0.85);
   };
   k.moving["reactor:protocols"] = { frames: 32, reach: 1 };
 
@@ -275,7 +279,7 @@ export function buildReactorRig(): Rig {
     }
     const c = n % CELLS;
     const l = Math.floor(n / CELLS);
-    const a = rad(R.cellA[c] + step * (l % 2 ? -144 : 144));
+    const a = rad(cellAngle(c) + step * (l % 2 ? -144 : 144));
     return unit(onRing(a, 2.2, layerY(s, l) + 0.32), 0, deg(a), 0, 0.9);
   };
   k.moving["reactor:scaffold"] = { frames: 24, reach: 1 };
@@ -286,14 +290,14 @@ export function buildReactorRig(): Rig {
     const to = slot(Math.floor(n / CELLS));
     const t = Math.min(1, Math.max(0, target === FULL ? (step - 0.55) / 0.4 : (step - noise(n, 5) * 0.5) / 0.42));
     const e = t * t * (3 - 2 * t);
-    let d = R.cellA[target] - R.cellA[FULL];
+    let d = cellAngle(target) - cellAngle(FULL);
     if (d > 180) d -= 360;
     if (d < -180) d += 360;
     const pose = s.parts?.[`cell${FULL}`];
     const hop = target === FULL ? 0.25 : 1.7;
     const arc = Math.sin(e * Math.PI);
     const local: Vec = [from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e + arc * hop + (pose?.y ?? 0), from[2] + (to[2] - from[2]) * e + (pose?.z ?? R.cellR) - arc * (hop > 1 ? 0.35 : 0)];
-    return unit(yaw(local, R.cellA[FULL] + d * e), 0, R.cellA[FULL] + d * e, 0, 0.85);
+    return unit(yaw(local, cellAngle(FULL) + d * e), 0, cellAngle(FULL) + d * e, 0, 0.85);
   };
   k.moving["reactor:spread"] = { frames: 40, reach: 1 };
 
@@ -311,7 +315,7 @@ export function buildReactorRig(): Rig {
       const j = Math.floor(n / CELLS);
       const level = j >> 1;
       const a = step * Math.PI * 4 * (level ? -1 : 1) + (j & 1) * Math.PI + c;
-      return unit(inCell(c, [Math.sin(a) * 0.17, 0.42 + level * 0.3, Math.cos(a) * 0.17], s), 0, R.cellA[c] + deg(a), 0, 0.85);
+      return unit(inCell(c, [Math.sin(a) * 0.17, 0.42 + level * 0.3, Math.cos(a) * 0.17], s), 0, cellAngle(c) + deg(a), 0, 0.85);
     }
     const a = rad(((n - 20) / 7) * 360 + 12 + step * (s.spin?.ledger ?? 0));
     return unit(onRing(a, 1.78, layerY(s, 4) + 0.38), 0, deg(a), 0, 0.8);

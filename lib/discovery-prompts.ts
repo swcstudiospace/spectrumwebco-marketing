@@ -1,3 +1,5 @@
+import { must } from "@/lib/must";
+
 // Questions the room can show while Ming is still in discovery. Wording follows
 // docs/ming/04-discovery-questions.md (Ship a Product) and drops any line that
 // would steer the screen toward a date, a count, or a price. Ming still asks
@@ -43,7 +45,7 @@ export const PROMPT_CHECKLIST_INDEX: readonly (number | null)[] = [0, null, 2, n
 // Index the tables directly: DISCOVERY_PROMPTS[CHECKLIST_PROMPT_INDEX[i]]
 // forward, PROMPT_CHECKLIST_INDEX[promptIndex] back.
 export function deckLivePrompt(nextIndex: number | null): string {
-  return DISCOVERY_PROMPTS[CHECKLIST_PROMPT_INDEX[nextIndex ?? DISCOVERY_CHECKLIST_LAST_INDEX] ?? 0];
+  return must(DISCOVERY_PROMPTS[CHECKLIST_PROMPT_INDEX[nextIndex ?? DISCOVERY_CHECKLIST_LAST_INDEX] ?? 0], "discovery prompt");
 }
 
 const DISCOVERY_CHECKLIST_LAST_INDEX = 7;

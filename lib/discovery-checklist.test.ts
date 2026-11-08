@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { BANNED } from "@/convex/lib/draft";
 import { DISCOVERY_CHECKLIST, DISCOVERY_MINUTES, checklistNextIndex, checklistProgress } from "./discovery-checklist";
 import { DISCOVERY_PROMPTS } from "./discovery-prompts";
+import { must } from "@/lib/must";
+
+const FIRST = must(DISCOVERY_CHECKLIST[0], "first checklist item");
 
 describe("DISCOVERY_CHECKLIST", () => {
   it("holds the eight product-build questions in docs/ming/28 order", () => {
@@ -38,10 +41,10 @@ describe("DISCOVERY_CHECKLIST", () => {
     expect(checklistProgress()).toEqual({
       answered: 0,
       total: 8,
-      next: DISCOVERY_CHECKLIST[0].question,
+      next: FIRST.question,
       done: false,
     });
-    expect(checklistProgress({}).next).toBe(DISCOVERY_CHECKLIST[0].question);
+    expect(checklistProgress({}).next).toBe(FIRST.question);
   });
 
   it("marks all eight answered on a full draft and clears next", () => {
@@ -61,7 +64,7 @@ describe("DISCOVERY_CHECKLIST", () => {
   it("counts whitespace-only beats as unanswered", () => {
     const progress = checklistProgress({ goal: "   ", constraints: "" });
     expect(progress.answered).toBe(0);
-    expect(progress.next).toBe(DISCOVERY_CHECKLIST[0].question);
+    expect(progress.next).toBe(FIRST.question);
     expect(progress.done).toBe(false);
   });
 
@@ -69,7 +72,7 @@ describe("DISCOVERY_CHECKLIST", () => {
     const progress = checklistProgress({ preferredContact: "Email" });
     expect(progress.answered).toBe(1);
     expect(progress.done).toBe(false);
-    expect(progress.next).toBe(DISCOVERY_CHECKLIST[0].question);
+    expect(progress.next).toBe(FIRST.question);
   });
 
   it("pins each checklist question to the deck prompts without drifting", () => {
@@ -95,7 +98,7 @@ describe("DISCOVERY_CHECKLIST", () => {
     // q7 timing is captured in the visitor's words and has no deck line by
     // design: the checklist keeps the timing question, the deck keeps no
     // timing or commitment line. Either side drifting fails here.
-    expect(DISCOVERY_CHECKLIST[6].question.toLowerCase()).toContain("timing");
+    expect(must(DISCOVERY_CHECKLIST[6], "checklist q7").question.toLowerCase()).toContain("timing");
     expect(promptsText).not.toContain("timing");
     expect(promptsText).not.toContain("commitment");
   });

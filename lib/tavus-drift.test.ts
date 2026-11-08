@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { must } from "@/lib/must";
 import { diffPal, fingerprint, hasDrift, type PalExpectation, type PalLive } from "./tavus-drift";
 
 // Authored tool shapes mirror scripts/tavus-pal.mjs (delivery.api with url,
@@ -246,8 +247,8 @@ describe("diffPal", () => {
     // Test-only: the fixture layers are known plain objects.
     const layers = current.pal.layers as Record<string, Record<string, unknown>>;
     expect(diffPal(expected, current).filter((row) => row.field.startsWith("layers.")).every((row) => row.status === "ok")).toBe(true);
-    layers.llm.model = "tavus-llama-3";
-    layers.knowledge_base.rag_score_threshold = 0.3;
+    must(layers.llm, "llm layer").model = "tavus-llama-3";
+    must(layers.knowledge_base, "knowledge_base layer").rag_score_threshold = 0.3;
     const drift = diffPal(expected, current).filter((row) => row.status === "drift");
     expect(drift).toEqual([
       {
@@ -271,7 +272,7 @@ describe("diffPal", () => {
     // Test-only: the fixture layers are known plain objects.
     const layers = current.pal.layers as Record<string, Record<string, unknown>>;
     delete layers.knowledge_base;
-    delete layers.llm.speculative_inference;
+    delete must(layers.llm, "llm layer").speculative_inference;
     const rows = diffPal(expected, current);
     expect(rows.find((row) => row.field === "layers.knowledge_base")).toMatchObject({ status: "unknown", live: "not reported by the API" });
     expect(rows.find((row) => row.field === "layers.llm")).toMatchObject({
@@ -371,14 +372,14 @@ describe("diffPal", () => {
     const current = live();
     const parameters = recapParameters(current);
     if (!parameters.properties) throw new Error("recap properties missing");
-    (parameters.properties as Record<string, { type?: string }>).summary.type = "number";
+    must((parameters.properties as Record<string, { type?: string }>).summary, "summary property").type = "number";
     expect(diffPal(expected, current).find((row) => row.field === `tools.${RECAP}.types`)).toMatchObject({
       status: "drift",
       expected: "constraints:string, summary:string",
       live: "constraints:string, summary:number",
     });
     expect(hasDrift(diffPal(expected, current))).toBe(true);
-    (parameters.properties as Record<string, { type?: string }>).summary.type = "string";
+    must((parameters.properties as Record<string, { type?: string }>).summary, "summary property").type = "string";
     const api = recapApi(current);
     api.body_template = { conversation_id: "other-template", summary: "{other}" };
     const rows = diffPal(expected, current);
@@ -390,7 +391,7 @@ describe("diffPal", () => {
     const current = live();
     const parameters = recapParameters(current);
     if (!parameters.properties) throw new Error("recap properties missing");
-    delete (parameters.properties as Record<string, { type?: string }>).summary.type;
+    delete must((parameters.properties as Record<string, { type?: string }>).summary, "summary property").type;
     const rows = diffPal(expected, current);
     expect(rows.find((row) => row.field === `tools.${RECAP}.types`)).toMatchObject({
       status: "unknown",

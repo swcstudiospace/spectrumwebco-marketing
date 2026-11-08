@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BANNED } from "@/convex/lib/draft";
+import { must } from "@/lib/must";
 import {
   buildPlanScene,
   isBuildPlanSceneBlocked,
@@ -17,16 +18,16 @@ describe("buildPlanScene", () => {
       expect(scene, id).not.toBeNull();
       expect(scene!.planId).toBe(id);
       expect(scene!.nodes).toHaveLength(4);
-      expect(scene!.nodes[0].id).toBe(`${id}-n0`);
+      expect(must(scene!.nodes[0], "scene node").id).toBe(`${id}-n0`);
       expect(scene!.edges).toHaveLength(3);
       expect(scene!.edges.map((edge) => [edge.from, edge.to])).toEqual([
         [`${id}-n0`, `${id}-n1`],
         [`${id}-n1`, `${id}-n2`],
         [`${id}-n2`, `${id}-n3`],
       ]);
-      expect(scene!.edges[0].label).toBe("then");
-      expect(scene!.edges[1].label).toBe("then");
-      expect(scene!.edges[2].label).toBe("then");
+      expect(must(scene!.edges[0], "scene edge").label).toBe("then");
+      expect(must(scene!.edges[1], "scene edge").label).toBe("then");
+      expect(must(scene!.edges[2], "scene edge").label).toBe("then");
       expect(scene!.alternatives).toHaveLength(2);
       expect(scene!.alternatives.map((alt) => alt.id)).toEqual(["a", "b"]);
       expect(scene!.patterns.length).toBeGreaterThanOrEqual(2);

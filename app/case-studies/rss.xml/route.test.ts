@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { absUrl, escapeXml, latest } from "@/lib/feed";
+import { must } from "@/lib/must";
 import { getProductCaseStudies } from "@/lib/product-case-studies";
 import { assertWellFormedXml, xmlValues } from "@/lib/xml-check";
 import { GET } from "./route";
@@ -31,7 +32,7 @@ describe("/case-studies/rss.xml", () => {
     expect(study).toBeDefined();
     const item = xml.split("<item>").find((chunk) => chunk.includes(`/case-studies/${study?.slug}</guid>`)) ?? "";
     expect(item).toContain(escapeXml(study?.problem ?? ""));
-    expect(item).toContain(escapeXml(study?.faq[0].a ?? ""));
+    expect(item).toContain(escapeXml(must(study?.faq[0], "study FAQ entry").a));
     expect(item).toContain(`href="${escapeXml(study?.sources.find((source) => source.url)?.url ?? "")}"`);
   });
 });

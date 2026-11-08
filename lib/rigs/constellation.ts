@@ -1,6 +1,7 @@
 import { animate } from "animejs";
 import { CylinderGeometry, Group, Mesh, OctahedronGeometry } from "three";
 import { createKit, frac, ring, unit, type Rig, type Vec } from "@/lib/rigs/kit";
+import { must } from "@/lib/must";
 
 const PLATE = 0.62;
 const CITIES: [string, number, number][] = [
@@ -82,7 +83,7 @@ export function buildConstellationRig(): Rig {
   const nodes: Vec[][] = layers.map((count, l) => Array.from({ length: count }, (_, i) => [(l - 1) * 0.7, (i - (count - 1) / 2) * 0.4, 0] as Vec));
   const nodeGeo = new OctahedronGeometry(0.1, 0);
   nodes.flat().forEach((p) => brain.add(k.solid(nodeGeo, m.violet, p, 1)));
-  for (let l = 0; l < 2; l++) nodes[l].forEach((a) => nodes[l + 1].forEach((b) => k.rod(brain, a, b, 0.014, m.metal)));
+  for (let l = 0; l < 2; l++) must(nodes[l], "neural layer").forEach((a) => must(nodes[l + 1], "next neural layer").forEach((b) => k.rod(brain, a, b, 0.014, m.metal)));
   k.anchor("neural", brain, [0, 0.95, 0]);
 
   const team = k.part("team", { scale: 0.0001 });
@@ -112,7 +113,7 @@ export function buildConstellationRig(): Rig {
   k.formations["constellation:orbit"] = ring(3.9, 2.4);
   k.moving["constellation:orbit"] = { frames: 4, reach: 0.35 };
   k.formations["constellation:national"] = (n, step) => {
-    const city = CITIES[n % 7];
+    const city = must(CITIES[n % 7], "city");
     const c = place(city[1], city[2]);
     const t = frac(Math.floor(n / 7) / 4 + step);
     const tri = 1 - Math.abs(2 * t - 1);

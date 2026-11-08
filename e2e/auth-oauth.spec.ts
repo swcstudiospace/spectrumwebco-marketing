@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { auth } from "@/lib/content";
+import { must } from "@/lib/must";
 import { FAKE_PORT, NAVIGATION_TIMEOUT, PROFILES, WAIT_TIMEOUT, WEB_PORT, fake, key, openLogin, press, stubAccount, waitForRequest } from "./support/login";
 
 // Google and X sign-in from /login at a desktop and a phone viewport. The keys are same-tab links to the server
@@ -17,19 +18,18 @@ const INSTAGRAM_IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) Ap
 const FACEBOOK_ANDROID = "Mozilla/5.0 (Linux; Android 12; SM-G991B Build/SP1A.210812.016; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.6099.144 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/443.0.0.30.109;]";
 const UNKNOWN_AGENT = "SomeNewBrowser/9.9 (Unknown OS 1.0)";
 
-// Next builds the absolute URLs a Route Handler sees (request.url, and so the callback and login redirects) on
-// "localhost", whatever host the request used. The PKCE verifier cookie belongs to one host, so the page is
-// opened on that same host. The shared config's 127.0.0.1 would send the callback to a host without the cookie.
-const APP = `http://localhost:${WEB_PORT}`;
+// The e2e servers pin NEXT_PUBLIC_SITE_URL to this origin (e2e/support/env.mjs), so the redirects and the callback come
+// back to it. The PKCE verifier cookie belongs to one host, so the page is opened on that same origin.
+const APP = `http://127.0.0.1:${WEB_PORT}`;
 
 test.describe.configure({ timeout: 120_000 });
 test.use({ baseURL: APP });
 // Sign-in does not depend on the 3D stage: without WebGL the page takes its CSS fallback instead of starving the page (see e2e/login.spec.ts).
 test.use({ launchOptions: { args: ["--disable-3d-apis"] } });
 
-// guardHermetic from support/login.ts only admits 127.0.0.1; the same rule with the app's own localhost origin added.
+// Same rule as guardHermetic in support/login.ts: only the app origin and the fake Supabase are admitted.
 function guardHermetic(page: Page) {
-  const allowed = new Set([`localhost:${WEB_PORT}`, `127.0.0.1:${WEB_PORT}`, `127.0.0.1:${FAKE_PORT}`]);
+  const allowed = new Set([`127.0.0.1:${WEB_PORT}`, `127.0.0.1:${FAKE_PORT}`]);
   const leaked: string[] = [];
   void page.route(
     (url) => /^https?:$/.test(url.protocol) && !allowed.has(url.host),
@@ -60,7 +60,7 @@ async function openLoginInApp(page: Page) {
 // Main-frame hops with query values redacted, to record the chain the browser really followed.
 function trackChain(page: Page) {
   const hosts = new Map([
-    [`localhost:${WEB_PORT}`, "app"],
+    [`127.0.0.1:${WEB_PORT}`, "app"],
     [`127.0.0.1:${FAKE_PORT}`, "fake-supabase"],
   ]);
   const chain: string[] = [];
@@ -113,13 +113,13 @@ for (const profile of PROFILES) {
 
         const slice = (await fake.requests()).slice(before);
         expect(`${slice[0]?.method} ${slice[0]?.path}`).toBe("GET /auth/v1/authorize");
-        const { query } = slice[0];
+        const { query } = must(slice[0], "authorize request");
         expect(query.provider).toBe(provider.id);
         expect(query.code_challenge, "PKCE challenge").toBeTruthy();
         expect(query.code_challenge_method).toMatch(/^s256$/i);
         if (provider.id === "google") expect(query.prompt).toBe("select_account");
         else expect(query).not.toHaveProperty("prompt");
-        const redirect = new URL(query.redirect_to);
+        const redirect = new URL(must(query.redirect_to, "redirect_to"));
         expect(redirect.pathname).toBe("/auth/callback");
         expect(redirect.searchParams.get("provider")).toBe(provider.id);
         expect(redirect.searchParams.get("next")).toBe("/account");
@@ -322,7 +322,7 @@ for (const profile of PROFILES) {
                 await expect(page.locator(".oauth-notice")).toBeVisible({ timeout: NAVIGATION_TIMEOUT });
                 const href = (await page.locator('a[href^="intent://"]').getAttribute("href", { timeout: WAIT_TIMEOUT })) ?? "";
                 expect(href).toMatch(/^intent:\/\/swc\.test\/login\?next=%2Faccount#Intent;scheme=https;package=com\.android\.chrome;S\.browser_fallback_url=/);
-                expect(decodeURIComponent(href.split("S.browser_fallback_url=")[1].replace(/;end$/, ""))).toBe("https://swc.test/login?next=%2Faccount");
+                expect(decodeURIComponent(must(href.split("S.browser_fallback_url=")[1], "fallback URL").replace(/;end$/, ""))).toBe("https://swc.test/login?next=%2Faccount");
               } finally {
                 // Next's prefetches (e.g. /blog?_rsc) can still be inside the handler after the last assertion; let them finish before the test ends.
                 await page.unrouteAll({ behavior: "ignoreErrors" });
@@ -348,6 +348,10 @@ for (const profile of PROFILES) {
             await openLoginInApp(page);
             await page.locator(".oauth-notice .btn--secondary").click({ timeout: NAVIGATION_TIMEOUT });
             await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()), { timeout: WAIT_TIMEOUT }).toBe(`${APP}/login?next=%2Faccount`);
+            // The confirmation goes through the auth status, the one live region on the surface; no toast is raised beside it.
+            await expect(page.locator(".auth__status")).toHaveText("Link copied. Paste it into your browser.");
+            await expect(page.locator(".auth [role=status]")).toHaveCount(1);
+            await expect(page.locator(".swc-toast")).toHaveCount(0);
             await expect(page.locator(".oauth-notice__link")).toHaveCount(0);
           });
 
@@ -369,6 +373,9 @@ for (const profile of PROFILES) {
             const selected = await field.evaluate((input: HTMLInputElement) => input.selectionStart === 0 && input.selectionEnd === input.value.length);
             expect(selected).toBe(true);
             expect(await page.evaluate(() => Reflect.get(window, "__commands"))).toEqual(["copy"]);
+            await expect(page.locator(".auth__status")).toHaveText("Link copied. Paste it into your browser.");
+            await expect(page.locator(".auth [role=status]")).toHaveCount(1);
+            await expect(page.locator(".swc-toast")).toHaveCount(0);
           });
         });
       }

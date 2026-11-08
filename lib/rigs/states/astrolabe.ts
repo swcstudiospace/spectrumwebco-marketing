@@ -1,5 +1,6 @@
 import { st, type CamTuple, type StateTable } from "@/lib/rigs/states/util";
 import type { PartPose } from "@/lib/rigs/types";
+import { must } from "@/lib/must";
 
 export const ASTROLABE = {
   base: 0.56,
@@ -55,11 +56,11 @@ export const astrolabeStates: StateTable = {
 
 for (let k = 0; k < ASTROLABE.sections; k++) {
   const i = k % poses.length;
-  astrolabeStates[`s${k}`] = st(`Step ${String(k + 1).padStart(2, "0")}`, cams[i], {
+  astrolabeStates[`s${k}`] = st(`Step ${String(k + 1).padStart(2, "0")}`, must(cams[i], "astrolabe cam"), {
     formation: flows[i],
     glow: 1.2 + (k % 3) * 0.3,
     light: 8 + (k % 3) * 2,
-    parts: gimbal(poses[i]),
+    parts: gimbal(must(poses[i], "astrolabe pose")),
     labels: [`sec-${k}`],
   });
 }

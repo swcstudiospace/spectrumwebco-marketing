@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { must } from "@/lib/must";
 
 // A study with a contents list, long sections that split into continuation cards and a FAQ.
 const STUDY = "/case-studies/ompos";
@@ -49,7 +50,9 @@ async function open(page: Page) {
 async function centre(page: Page, selector: string, index: number) {
   await page.evaluate(
     ([sel, n]) => {
-      const rect = document.querySelectorAll(sel)[n].getBoundingClientRect();
+      const node = document.querySelectorAll(sel)[n];
+      if (!node) throw new Error(`no ${sel} at index ${n}`);
+      const rect = node.getBoundingClientRect();
       window.scrollTo({ top: rect.top + window.scrollY + rect.height / 2 - window.innerHeight / 2, behavior: "instant" });
     },
     [selector, index] as const,
@@ -130,7 +133,7 @@ test("gives every chapter and breather its own beat, in reading order", async ({
   const beats = scenes.filter((scene) => /^s\d+$/.test(scene));
   expect(beats, "numbered beats").toEqual(beats.map((_, n) => `s${n}`));
   expect(scenes.filter((scene) => scene !== "hero" && !/^s\d+$/.test(scene))).toEqual(FIXED_SCENES);
-  expect(scenes.indexOf(beats[0])).toBe(1);
+  expect(scenes.indexOf(must(beats[0], "first numbered beat"))).toBe(1);
 });
 
 for (const viewport of [VIEWPORTS[0], VIEWPORTS[3]]) {

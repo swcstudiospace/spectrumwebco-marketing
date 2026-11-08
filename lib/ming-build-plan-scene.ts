@@ -1,7 +1,8 @@
 import { BANNED, isShapeChoice } from "@/convex/lib/draft";
 import type { DraftCard } from "@/convex/lib/draft";
-import { PLAN_FLOWS } from "@/lib/ming-plan-flows";
+import { flowFor } from "@/lib/ming-plan-flows";
 import { lookupPlan, type PlanId } from "@/lib/ming-plans";
+import { must } from "@/lib/must";
 
 // Typed Build Plan scene: the single source the room (Phase 23) and the PDF
 // (Phase 24) read. Every string originates in BUILD_PLANS, PLAN_FLOWS or a
@@ -80,8 +81,8 @@ export function buildPlanScene(planId: string, draft?: DraftCard): BuildPlanScen
   try {
     const plan = lookupPlan(planId);
     if (!plan) return null;
-    // Keyed by PlanId so a plan without a flow fails the type check.
-    const flow = PLAN_FLOWS[plan.id as PlanId];
+    // A plan with no flow has no scene; lib/ming-plan-flows.test.ts pins every build plan to one.
+    const flow = flowFor(plan.id);
     if (!flow) return null;
 
     const nodes: SceneNode[] = flow.map((step, index) => ({
@@ -91,7 +92,7 @@ export function buildPlanScene(planId: string, draft?: DraftCard): BuildPlanScen
       detail: step.desc,
     }));
     const edges: SceneEdge[] = nodes.slice(1).map((node, index) => ({
-      from: nodes[index].id,
+      from: must(nodes[index], "scene node").id,
       to: node.id,
       label: "then",
     }));

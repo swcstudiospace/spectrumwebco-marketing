@@ -1,3 +1,4 @@
+import { must } from "@/lib/must";
 import { st, type CamTuple, type StateTable } from "@/lib/rigs/states/util";
 import type { PartPose } from "@/lib/rigs/types";
 
@@ -44,7 +45,7 @@ export const bookStates: StateTable = {
 };
 
 for (let k = 0; k < BOOK.sections; k++) {
-  bookStates[`s${k}`] = st(`Chapter ${String(k + 1).padStart(2, "0")}`, cams[k % cams.length], {
+  bookStates[`s${k}`] = st(`Chapter ${String(k + 1).padStart(2, "0")}`, must(cams[k % cams.length], "chapter camera"), {
     formation: k % 3 === 2 ? "book:spiral" : "book:rise",
     parts: turned(Math.min(k + 1, BOOK.pages)),
     spin: drive,

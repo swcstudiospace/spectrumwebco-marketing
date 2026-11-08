@@ -5,8 +5,10 @@
 
 /** Prompt budget both profiles must stay strictly under (Tavus guideline). */
 export const PROMPT_TOKEN_LIMIT = 5000;
+/** Phone agent prompt budget. The gate and the voice agent runtime both enforce it, so it lives here once. */
+export const VOICE_PROMPT_TOKEN_LIMIT = 3500;
 
-// Provider and deploy credentials the gate strips from every child process
+// Provider, deploy and server credentials the gate strips from every child process
 // env. Kept as string names and prefixes, never member reads, so the
 // env-name scanner stays quiet.
 const PROVIDER_ENV_PREFIXES = ["TAVUS_", "TWILIO_", "HINDSIGHT_", "XAI_"];
@@ -18,6 +20,11 @@ const CREDENTIAL_ENV_NAMES = [
   "GOOGLE_CLIENT_SECRET",
   "GOOGLE_REFRESH_TOKEN",
   "CONTACT_WEBHOOK_URL",
+  "SITE_SERVER_SECRET",
+  "SUPABASE_ACCESS_TOKEN",
+  "SEND_EMAIL_HOOK_SECRET",
+  "SEND_SMS_HOOK_SECRET",
+  "CRON_SECRET",
 ];
 
 /** Copy of base without provider or deploy credentials; the input is untouched. */

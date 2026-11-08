@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as Rpc from "@/lib/supabase/rpc";
 import { RpcError } from "@/lib/supabase/rpc";
 import { POST } from "./route";
+import { must } from "@/lib/must";
 
 const mocks = vi.hoisted(() => ({
-  currentUser: vi.fn<() => Promise<{ email: string } | null>>(),
+  currentUser: vi.fn<() => Promise<{ email: string; email_confirmed_at?: string } | null>>(),
   dbReady: vi.fn<() => boolean>(),
   rpc: vi.fn<(fn: string) => Promise<unknown>>(),
   mailNewsletterIssue: vi.fn<(to: string, props: Record<string, unknown>) => Promise<boolean>>(),
@@ -19,6 +20,7 @@ vi.mock("@/lib/supabase/rpc", async (importOriginal) => ({
 }));
 
 const OWNER = "owner@spectrumweb.co";
+const VERIFIED = "2026-01-01T00:00:00Z";
 const SITE = "https://www.spectrumweb.co";
 const ISSUE = {
   title: "Week 42",
@@ -79,12 +81,22 @@ function post(body: unknown) {
   );
 }
 
+function postWith(headers: Record<string, string>) {
+  return POST(
+    new Request(`${SITE}/api/newsletter/send`, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...headers },
+      body: JSON.stringify(ISSUE),
+    }),
+  );
+}
+
 describe("POST /api/newsletter/send", () => {
   beforeEach(() => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", SITE);
     vi.stubEnv("CONTACT_TO_EMAIL", OWNER);
     vi.stubEnv("RESEND_API_KEY", "re_test");
-    mocks.currentUser.mockResolvedValue({ email: OWNER });
+    mocks.currentUser.mockResolvedValue({ email: OWNER, email_confirmed_at: VERIFIED });
     mocks.dbReady.mockReturnValue(true);
     mocks.rpc.mockResolvedValue(recipients);
     mocks.mailNewsletterIssue.mockResolvedValue(true);
@@ -115,8 +127,38 @@ describe("POST /api/newsletter/send", () => {
     expect(mocks.mailNewsletterIssue).not.toHaveBeenCalled();
   });
 
+  it("refuses the owner address until its email is verified, before any RPC or mail", async () => {
+    mocks.currentUser.mockResolvedValue({ email: OWNER });
+
+    const res = await post(ISSUE);
+
+    expect(res.status).toBe(403);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.mailNewsletterIssue).not.toHaveBeenCalled();
+  });
+
+  it("refuses a cross-site browser submission before reading the session or the body", async () => {
+    const res = await postWith({ "sec-fetch-site": "cross-site" });
+
+    expect(res.status).toBe(403);
+    expect(mocks.currentUser).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("refuses a browser submission whose Origin is not this site", async () => {
+    const res = await postWith({ origin: "https://evil.example" });
+
+    expect(res.status).toBe(403);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("accepts a same-origin browser submission and a server call that sends no origin headers", async () => {
+    expect((await postWith({ origin: SITE, "sec-fetch-site": "same-origin" })).status).toBe(200);
+    expect((await post(ISSUE)).status).toBe(200);
+  });
+
   it("matches the owner address regardless of letter case", async () => {
-    mocks.currentUser.mockResolvedValue({ email: "Owner@SpectrumWeb.co" });
+    mocks.currentUser.mockResolvedValue({ email: "Owner@SpectrumWeb.co", email_confirmed_at: VERIFIED });
 
     const res = await post(ISSUE);
 
@@ -220,7 +262,7 @@ describe("POST /api/newsletter/send", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ ok: true, sent: recipients.length });
     expect(mocks.mailNewsletterIssue).toHaveBeenCalledTimes(recipients.length);
-    expect(mocks.mailNewsletterIssue.mock.calls[0][1]).toMatchObject(ISSUE);
+    expect(must(mocks.mailNewsletterIssue.mock.calls[0], "newsletter call")[1]).toMatchObject(ISSUE);
     expect(cancel).not.toHaveBeenCalled();
     expect(body.locked).toBe(false);
   });
@@ -351,7 +393,6 @@ describe("POST /api/newsletter/send", () => {
       headers: {
         "content-type": "application/json",
         host: "host-attacker.test",
-        origin: "https://origin-attacker.test",
         "x-forwarded-host": "forwarded-attacker.test",
         "x-forwarded-proto": "http",
       },

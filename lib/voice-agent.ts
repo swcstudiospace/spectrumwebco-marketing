@@ -2,9 +2,9 @@ import { PLAN_IDS } from "../convex/lib/draft";
 import { AGENT, AGENT_SURNAME, BRAND, FOUNDER, FOUNDER_ROLE } from "../convex/lib/site";
 import { booking, contact, home, products, services, site, tools } from "./content";
 import { sanitizeTTSInput } from "./xai-auth";
+import { VOICE_PROMPT_TOKEN_LIMIT } from "./preflight";
 
 export const VOICE_AGENT_NAME = `${AGENT} ${AGENT_SURNAME} - ${BRAND} Phone`;
-export const VOICE_PROMPT_TOKEN_LIMIT = 3500;
 
 const founderFirst = FOUNDER.split(" ")[0];
 

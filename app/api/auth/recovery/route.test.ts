@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import type * as NextServer from "next/server";
 import { site } from "@/lib/content";
-import { POST } from "./route";
+import { must } from "@/lib/must";
+import type * as Recovery from "./route";
+
+let POST: typeof Recovery.POST;
 
 const mocks = vi.hoisted(() => ({
   after: [] as (() => unknown)[],
@@ -43,7 +46,10 @@ const flush = async () => {
 describe("POST /api/auth/recovery", () => {
   let log: MockInstance;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    // A fresh module per test gives each test its own limiter state, so no reset export is needed.
+    vi.resetModules();
+    ({ POST } = await import("./route"));
     mocks.after.length = 0;
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://www.spectrumweb.co");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-test-value");
@@ -105,7 +111,7 @@ describe("POST /api/auth/recovery", () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
     await post({ email: EMAIL }, { origin: "https://evil.example" });
     await flush();
-    const redirectTo = mocks.generateLink.mock.calls[0][0].options.redirectTo as string;
+    const redirectTo = must(mocks.generateLink.mock.calls[0], "generateLink call")[0].options.redirectTo as string;
     expect(redirectTo).toBe(`${site.url.replace(/\/+$/, "")}/auth/confirm`);
     expect(redirectTo).not.toContain("preview-abc.vercel.app");
     expect(redirectTo).not.toContain("evil.example");

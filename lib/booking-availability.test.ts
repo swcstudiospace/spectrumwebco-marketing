@@ -3,6 +3,7 @@ import {
   bookingDayKey, bookingDays, canSubmitBooking, initialBookingInventory, loadBookingAvailability,
   parseBookingAvailability, reduceBookingInventory, type BookingAvailability, type BookingInventory,
 } from "@/lib/booking-availability";
+import { must } from "@/lib/must";
 
 const a = "2026-10-12T09:00:00+11:00";
 const aLater = "2026-10-12T09:30:00+11:00";
@@ -158,11 +159,11 @@ describe("consumer selection and submit transitions", () => {
     const data = parseBookingAvailability({ ...valid, slots });
     const state = loaded(data);
     expect(bookingDays(data)).toHaveLength(10);
-    const hidden = slots[10];
+    const hidden = must(slots[10], "hidden slot");
     expect(reduceBookingInventory(state, { type: "day", day: bookingDayKey(hidden) })).toBe(state);
     expect(canSubmitBooking({ ...state, day: bookingDayKey(hidden), slot: hidden })).toBe(false);
     const previouslyVisible = { ...state, day: bookingDayKey(hidden), slot: hidden };
-    expect(refresh(previouslyVisible, data)).toMatchObject({ day: bookingDayKey(slots[0]), slot: "" });
+    expect(refresh(previouslyVisible, data)).toMatchObject({ day: bookingDayKey(must(slots[0], "first slot")), slot: "" });
   });
 
   it("ignores obsolete success and failure after a newer refresh, without losing the newer selection", () => {

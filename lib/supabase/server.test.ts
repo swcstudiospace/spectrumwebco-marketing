@@ -65,4 +65,18 @@ describe("serverSupabase", () => {
     await setAll(LIST, NO_STORE);
     expect(written).toHaveLength(1);
   });
+
+  it("logs a refused cookie write by error name only, never the cookie value", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const setAll = await setAllFor({
+      getAll: () => [],
+      set: () => {
+        throw new TypeError("refused sb-token=secret-value");
+      },
+    });
+    await expect(Promise.resolve(setAll(LIST, NO_STORE))).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalledWith("supabase cookie write refused", { hop: "supabase-cookie", error: "TypeError" });
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("secret-value");
+    warn.mockRestore();
+  });
 });

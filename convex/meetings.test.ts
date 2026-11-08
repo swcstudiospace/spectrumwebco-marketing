@@ -166,21 +166,22 @@ beforeEach(() => {
   tavusHangs = 0;
   roomList = [];
   roomListFails = false;
-  process.env.SITE_SERVER_SECRET = SECRET;
-  process.env.TAVUS_API_KEY = "tavus-key";
-  process.env.TAVUS_PAL_ID = "pal_1";
-  delete process.env.SITE_URL;
-  delete process.env.TAVUS_OUTBOUND_PAL_ID;
-  delete process.env.TAVUS_CHAPTER_DOCUMENTS;
-  delete process.env.TAVUS_MEMORY;
-  delete process.env.HINDSIGHT_API_URL;
-  delete process.env.HINDSIGHT_API_KEY;
+  vi.stubEnv("SITE_SERVER_SECRET", SECRET);
+  vi.stubEnv("TAVUS_API_KEY", "tavus-key");
+  vi.stubEnv("TAVUS_PAL_ID", "pal_1");
+  vi.stubEnv("SITE_URL", "");
+  vi.stubEnv("TAVUS_OUTBOUND_PAL_ID", "");
+  vi.stubEnv("TAVUS_CHAPTER_DOCUMENTS", "");
+  vi.stubEnv("TAVUS_MEMORY", "");
+  vi.stubEnv("HINDSIGHT_API_URL", "");
+  vi.stubEnv("HINDSIGHT_API_KEY", "");
   installFetch();
 });
 
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe("meetings", () => {
@@ -347,7 +348,7 @@ describe("meetings", () => {
   });
 
   it("fails the call and alerts Ove when Tavus is not configured", async () => {
-    delete process.env.TAVUS_API_KEY;
+    vi.stubEnv("TAVUS_API_KEY", "");
     const t = convexTest(schema, modules);
     const res = await t.action(book, at(30_000));
     expect(res).toMatchObject({ status: "scheduled", error: "tavus_not_configured" });
@@ -407,6 +408,13 @@ describe("meetings", () => {
       firstSlice: "A booking flow that writes to Convex",
       questions: ["Who signs off?"],
     };
+    // The budget carries a price, and nothing stored may hold one (BANNED), so the stored recap leaves it out.
+    const stored = {
+      summary: recap.summary,
+      candidateArchitecture: recap.candidateArchitecture,
+      firstSlice: recap.firstSlice,
+      questions: recap.questions,
+    };
 
     const first = await t.mutation(tavusEvent, { ...ready, transcript });
     expect(first).toMatchObject({ duplicate: false, recap: false });
@@ -416,12 +424,12 @@ describe("meetings", () => {
     expect((await t.query(get, { secret: SECRET, id: res.id })).recapDueAt).toBeGreaterThan(Date.now());
 
     const arrived = await t.mutation(tavusEvent, { ...analysed, recap });
-    expect(arrived).toMatchObject({ duplicate: false, recap: true, meeting: { recap, transcript } });
-    expect(await t.mutation(tavusEvent, { ...analysed, recap: { summary: "Echo" } })).toMatchObject({ recap: false, meeting: { recap } });
+    expect(arrived).toMatchObject({ duplicate: false, recap: true, meeting: { recap: stored, transcript } });
+    expect(await t.mutation(tavusEvent, { ...analysed, recap: { summary: "Echo" } })).toMatchObject({ recap: false, meeting: { recap: stored } });
 
     await t.mutation(markRecapSent, { secret: SECRET, id: res.id });
     expect(await t.mutation(tavusEvent, { ...ready, transcript })).toMatchObject({ duplicate: true, recap: false });
-    expect(await t.query(get, { secret: SECRET, id: res.id })).toMatchObject({ transcript, recap });
+    expect(await t.query(get, { secret: SECRET, id: res.id })).toMatchObject({ transcript, recap: stored });
     expect(await t.mutation(tavusEvent, { secret: SECRET, conversationId: "missing", event: "system.shutdown" })).toBeNull();
   });
 
@@ -515,6 +523,38 @@ describe("meetings", () => {
     await t.mutation(markRecapSent, { secret: SECRET, id: res.id });
     vi.setSystemTime(Date.now() + 60 * 60_000);
     expect((await t.mutation(sweep, {})).recapped).toBe(0);
+  });
+
+  it("sweep recaps the newest completed meetings first when more than 100 sit in the window", async () => {
+    const t = convexTest(schema, modules);
+    const base = Date.now();
+    const ids = await t.run(async (ctx) => {
+      const out: string[] = [];
+      for (let i = 0; i < 101; i++) {
+        const id = await ctx.db.insert("meetings", {
+          name: "Ada",
+          email: `ada${i}@example.com`,
+          topic: "Ship a Product",
+          mode: "now",
+          startsAt: base - 60 * 60_000 + i * 1000,
+          endsAt: base - 30 * 60_000,
+          timezone: "Australia/Sydney",
+          siteUrl: "https://example.test",
+          status: "completed",
+          attempts: 0,
+          lastError: "",
+          createdAt: base,
+          transcript: [{ role: "user", content: "Hello" }],
+          recapDueAt: base - 1,
+          recapAttempts: 0,
+        });
+        out.push(String(id));
+      }
+      return out;
+    });
+    expect((await t.mutation(sweep, {})).recapped).toBe(100);
+    expect((await t.query(get, { secret: SECRET, id: ids[100] })).recapClaimedAt).toBeGreaterThan(0);
+    expect((await t.query(get, { secret: SECRET, id: ids[0] })).recapClaimedAt).toBeUndefined();
   });
 
   it("claims the attendee build-plan PDF once, then confirms it sticky", async () => {
@@ -928,6 +968,81 @@ describe("meetings", () => {
     expect(notifyBodies()).toContainEqual({ id: res.id, kind: "plan-sms" });
   });
 
+  it("sweep reaches an older caller's plan-text retry only after the newer handled calls before it, one page per run", async () => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const t = convexTest(schema, modules);
+    const base = Date.now();
+    const target = await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: base,
+        confirmedAt: base,
+        kinds: ["invite", "plan"],
+        stopped: false,
+        updatedAt: base,
+      });
+      const meetingId = await ctx.db.insert("meetings", {
+        name: "Older Caller",
+        email: "older@example.com",
+        topic: "Ship a Product",
+        mode: "scheduled",
+        startsAt: base - 4 * HOUR,
+        endsAt: base - 3 * HOUR,
+        timezone: "Australia/Sydney",
+        siteUrl: "https://example.test",
+        status: "failed",
+        attempts: 0,
+        lastError: "video_failed",
+        phone: "0412345678",
+        smsOptIn: true,
+        draft: { planId: "video-intake", goal: "Shape the intake flow" },
+        createdAt: base - 24 * HOUR,
+      });
+      await ctx.db.insert("outboundCalls", {
+        meetingId,
+        phone: "0412345678",
+        status: "ended",
+        createdAt: base - 3 * HOUR,
+        updatedAt: base - 3 * HOUR,
+      });
+      // 201 handled ended calls sort ahead of the older caller, so they span more than one sweep page.
+      for (let i = 0; i < 201; i++) {
+        const handled = await ctx.db.insert("meetings", {
+          name: `Handled ${i}`,
+          email: `handled${i}@example.com`,
+          topic: "Ship a Product",
+          mode: "scheduled",
+          startsAt: base - 2 * HOUR,
+          endsAt: base - 90 * 60_000,
+          timezone: "Australia/Sydney",
+          siteUrl: "https://example.test",
+          status: "failed",
+          attempts: 0,
+          lastError: "video_failed",
+          phone: "0412345678",
+          ...(i % 2 === 0 ? { planSmsSentAt: base - HOUR } : { smsOptIn: false }),
+          createdAt: base - 24 * HOUR,
+        });
+        await ctx.db.insert("outboundCalls", {
+          meetingId: handled,
+          phone: "0412345678",
+          status: "ended",
+          createdAt: base - HOUR,
+          updatedAt: base - HOUR + i,
+        });
+      }
+      return meetingId;
+    });
+    // The first run reads only the newest page, which holds 200 handled calls and not the older caller.
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).not.toContainEqual({ id: target, kind: "plan-sms" });
+    // The next run reads the page that holds the older caller's call.
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id: target, kind: "plan-sms" });
+  });
+
   it("sweep never schedules a plan text without this booking's opt-in", async () => {
     vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
     const t = convexTest(schema, modules);
@@ -1249,7 +1364,7 @@ describe("meetings", () => {
   });
 
   it("starts a consented audio-only room on its own clock and does not place a phone call", async () => {
-    process.env.TAVUS_OUTBOUND_PAL_ID = "pal_voice";
+    vi.stubEnv("TAVUS_OUTBOUND_PAL_ID", "pal_voice");
     const t = convexTest(schema, modules);
     const res = await t.action(book, input());
     const opened = Date.now();
@@ -1271,7 +1386,7 @@ describe("meetings", () => {
   });
 
   it("opens one room when voice requests overlap and frees the claim when Tavus fails", async () => {
-    process.env.TAVUS_OUTBOUND_PAL_ID = "pal_voice";
+    vi.stubEnv("TAVUS_OUTBOUND_PAL_ID", "pal_voice");
     const t = convexTest(schema, modules);
     const res = await t.action(book, input());
     await t.run(async (ctx) => {
@@ -1293,7 +1408,7 @@ describe("meetings", () => {
   it.each(["untouched", "claimed", "abandoned claim", "existing room", "phone and SMS consent"])(
     "refuses false consent without changing the %s meeting or doing provider work",
     async (state) => {
-      process.env.TAVUS_OUTBOUND_PAL_ID = "pal_voice";
+      vi.stubEnv("TAVUS_OUTBOUND_PAL_ID", "pal_voice");
       const t = convexTest(schema, modules);
       const res = await t.action(book, input());
       const id = await t.run(async (ctx) => {
@@ -1353,7 +1468,7 @@ describe("meetings", () => {
     const expectedValidation = Object.hasOwn(invalid, "consent")
       ? /Validator error:.*boolean/
       : /Validator error:.*Missing required field/;
-    process.env.TAVUS_OUTBOUND_PAL_ID = "pal_voice";
+    vi.stubEnv("TAVUS_OUTBOUND_PAL_ID", "pal_voice");
     const t = convexTest(schema, modules);
     const res = await t.action(book, input());
     const id = await t.run(async (ctx) => {
@@ -1385,7 +1500,7 @@ describe("meetings", () => {
   it("reports voice readiness from the outbound PAL env", async () => {
     const t = convexTest(schema, modules);
     expect(await t.action(status, { secret: SECRET })).toMatchObject({ tavus: true, voice: false });
-    process.env.TAVUS_OUTBOUND_PAL_ID = "pal_voice";
+    vi.stubEnv("TAVUS_OUTBOUND_PAL_ID", "pal_voice");
     expect(await t.action(status, { secret: SECRET })).toMatchObject({ tavus: true, voice: true });
   });
 
@@ -1729,8 +1844,14 @@ describe("browser room", () => {
     expect(again).toMatchObject({ ok: true, id: res.id, existing: true });
     expect(again.emailKey).toBe(res.emailKey);
     const stored = await t.query(get, { secret: SECRET, id: res.id });
-    expect(stored.emailKey).toBe(res.emailKey);
+    // The secret-holder read withholds the emailed-link key; the row keeps it for the visitor's join proof.
+    expect(stored.emailKey).toBeUndefined();
     expect(stored.emailVerifiedAt).toBeUndefined();
+    const row = await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      return id ? ctx.db.get(id) : null;
+    });
+    expect(row?.emailKey).toBe(res.emailKey);
   });
 
   it("verifies the meeting on a keyed new-path join with tags on the single create", async () => {
@@ -1967,7 +2088,7 @@ describe("browser room", () => {
   });
 
   it("sends voice tags only for a verified meeting", async () => {
-    process.env.TAVUS_OUTBOUND_PAL_ID = "pal_voice";
+    vi.stubEnv("TAVUS_OUTBOUND_PAL_ID", "pal_voice");
     const t = convexTest(schema, modules);
     const res = await t.action(book, input());
     expect(await t.action(startVoice, { secret: SECRET, id: res.id, consent: true })).toMatchObject({ ok: true });
@@ -2200,7 +2321,7 @@ describe("browser room", () => {
   });
 
   it("returns chapterDocuments on the new, rejoin and adopted paths when the env map is set", async () => {
-    process.env.TAVUS_CHAPTER_DOCUMENTS = "how-we-build=d123,video-intake=d456";
+    vi.stubEnv("TAVUS_CHAPTER_DOCUMENTS", "how-we-build=d123,video-intake=d456");
     const map = { d123: "how-we-build", d456: "video-intake" };
     const t = convexTest(schema, modules);
     // Short first slot: the second meeting needs an overlapping-free,
@@ -2277,7 +2398,7 @@ describe("browser room", () => {
   });
 
   it("reports not_configured and frees the claim when no PAL is set", async () => {
-    delete process.env.TAVUS_PAL_ID;
+    vi.stubEnv("TAVUS_PAL_ID", "");
     const t = convexTest(schema, modules);
     const res = await t.action(book, at(FIVE_MIN));
     const token = String(res.cardToken);

@@ -1,3 +1,4 @@
+import { must } from "@/lib/must";
 import { st, type StateTable } from "@/lib/rigs/states/util";
 import type { PartPose } from "@/lib/rigs/types";
 
@@ -20,7 +21,7 @@ const C = [3, 1, 3, 2, 1, 4, 1, 3, 1, 4, 2, 2];
 
 function crown(lane: number, counts: number[]): Record<string, PartPose> {
   const p = STADIUM.at(lane);
-  return { crown: { x: p[0], y: STADIUM.slotY(counts[lane]) + 0.3, z: p[2] } };
+  return { crown: { x: p[0], y: STADIUM.slotY(must(counts[lane], "stadium lane count")) + 0.3, z: p[2] } };
 }
 
 function scanner(lane: number): Record<string, PartPose> {

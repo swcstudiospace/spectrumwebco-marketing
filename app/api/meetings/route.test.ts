@@ -18,6 +18,7 @@ import { bookingStatus, openSlots } from "@/lib/meetings";
 import { mailMeeting } from "@/lib/mailers";
 import { TAVUS_REQUEST_MS } from "@/convex/lib/tavus";
 import { maxDuration, POST } from "./route";
+import { must } from "@/lib/must";
 
 const call = vi.mocked(convexCall);
 const mail = vi.mocked(mailMeeting);
@@ -179,7 +180,7 @@ describe("POST /api/meetings booking contract", () => {
     expect(body).toEqual(await honeypot.json());
     expect(body).toEqual({ ok: true, message: booking.states.pending });
     expect(mail).toHaveBeenCalledTimes(1);
-    expect(mail.mock.calls[0][0]).toMatchObject({
+    expect(must(mail.mock.calls[0], "mail call")[0]).toMatchObject({
       email: "priya@example.com",
       cardUrl: `https://www.spectrumweb.co/meeting/${CARD_TOKEN}#k=${EMAIL_KEY}`,
     });
@@ -194,11 +195,11 @@ describe("POST /api/meetings booking contract", () => {
     expect(body).toMatchObject({ ok: true, cardUrl: `https://www.spectrumweb.co/meeting/${CARD_TOKEN}` });
     expect(JSON.stringify(body)).not.toContain(EMAIL_KEY);
     expect(JSON.stringify(body)).not.toContain("#k=");
-    expect(mail.mock.calls[0][0]).toMatchObject({
+    expect(must(mail.mock.calls[0], "mail call")[0]).toMatchObject({
       email: "priya@example.com",
       cardUrl: `https://www.spectrumweb.co/meeting/${CARD_TOKEN}#k=${EMAIL_KEY}`,
     });
-    expect(JSON.stringify(mail.mock.calls[0][1])).not.toContain(EMAIL_KEY);
+    expect(JSON.stringify(must(mail.mock.calls[0], "mail call")[1])).not.toContain(EMAIL_KEY);
   });
 
   it("keeps the ICS description and url plain on a scheduled booking", async () => {
@@ -206,7 +207,7 @@ describe("POST /api/meetings booking contract", () => {
     slots.mockResolvedValueOnce([start]);
     const res = await POST(request({ ...base, mode: "scheduled", starts_at: start.toISOString() }));
     expect(res.status).toBe(200);
-    const visitor = mail.mock.calls[0][0] as { cardUrl: string; ics: { content: string } };
+    const visitor = must(mail.mock.calls[0], "mail call")[0] as { cardUrl: string; ics: { content: string } };
     expect(visitor.cardUrl).toBe(`https://www.spectrumweb.co/meeting/${CARD_TOKEN}#k=${EMAIL_KEY}`);
     expect(visitor.ics.content).not.toContain(EMAIL_KEY);
     expect(visitor.ics.content).not.toContain("#k=");
@@ -215,13 +216,13 @@ describe("POST /api/meetings booking contract", () => {
   it("mails the plain link for a legacy result without a key and for a malformed key", async () => {
     installCalls({ emailKey: null });
     await POST(request(base));
-    expect(mail.mock.calls[0][0]).toMatchObject({ cardUrl: `https://www.spectrumweb.co/meeting/${CARD_TOKEN}` });
-    expect(String(mail.mock.calls[0][0].cardUrl)).not.toContain("#");
+    expect(must(mail.mock.calls[0], "mail call")[0]).toMatchObject({ cardUrl: `https://www.spectrumweb.co/meeting/${CARD_TOKEN}` });
+    expect(String(must(mail.mock.calls[0], "mail call")[0].cardUrl)).not.toContain("#");
     mail.mockClear();
     installCalls({ emailKey: "XYZ" });
     await POST(request(base));
-    expect(mail.mock.calls[0][0]).toMatchObject({ cardUrl: `https://www.spectrumweb.co/meeting/${CARD_TOKEN}` });
-    expect(String(mail.mock.calls[0][0].cardUrl)).not.toContain("#");
+    expect(must(mail.mock.calls[0], "mail call")[0]).toMatchObject({ cardUrl: `https://www.spectrumweb.co/meeting/${CARD_TOKEN}` });
+    expect(String(must(mail.mock.calls[0], "mail call")[0].cardUrl)).not.toContain("#");
   });
 
   it("logs no key on the error path", async () => {
@@ -247,16 +248,16 @@ describe("POST /api/meetings booking contract", () => {
     });
     const res = await POST(request(base));
     expect(res.status).toBe(200);
-    expect(mail.mock.calls[0][1]).toMatchObject({ issue: "tavus_not_configured" });
+    expect(must(mail.mock.calls[0], "mail call")[1]).toMatchObject({ issue: "tavus_not_configured" });
   });
 
   it("carries no owner issue when the booking result has no error", async () => {
     const res = await POST(request(base));
     expect(res.status).toBe(200);
     expect(mail).toHaveBeenCalledTimes(1);
-    expect(mail.mock.calls[0][1]).not.toHaveProperty("roomUrl");
-    expect(mail.mock.calls[0][1].issue).toBeUndefined();
-    expect(mail.mock.calls[0][0]).not.toHaveProperty("roomUrl");
+    expect(must(mail.mock.calls[0], "mail call")[1]).not.toHaveProperty("roomUrl");
+    expect(must(mail.mock.calls[0], "mail call")[1].issue).toBeUndefined();
+    expect(must(mail.mock.calls[0], "mail call")[0]).not.toHaveProperty("roomUrl");
   });
 
   it("attaches the ICS invite to every scheduled booking", async () => {
@@ -264,7 +265,7 @@ describe("POST /api/meetings booking contract", () => {
     slots.mockResolvedValueOnce([start]);
     const res = await POST(request({ ...base, mode: "scheduled", starts_at: start.toISOString() }));
     expect(res.status).toBe(200);
-    const visitor = mail.mock.calls[0][0] as { ics?: { filename: string; content: string } };
+    const visitor = must(mail.mock.calls[0], "mail call")[0] as { ics?: { filename: string; content: string } };
     expect(visitor.ics?.filename).toBe("intro-call.ics");
     expect(typeof visitor.ics?.content).toBe("string");
   });
@@ -435,7 +436,7 @@ describe("POST /api/meetings bounded input (AC-1/AC-3)", () => {
     });
     expect(names()).toEqual(["meetings:book", "sms:requestOptin"]);
     expect(mail).toHaveBeenCalledTimes(1);
-    expect(mail.mock.calls[0][0].cardUrl).toBe(`https://www.spectrumweb.co/meeting/${CARD_TOKEN}#k=${EMAIL_KEY}`);
+    expect(must(mail.mock.calls[0], "mail call")[0].cardUrl).toBe(`https://www.spectrumweb.co/meeting/${CARD_TOKEN}#k=${EMAIL_KEY}`);
   });
 
   it.each(["urlencoded", "multipart"])("keeps native %s fields, duplicate last-wins and checked SMS consent", async (encoding) => {
@@ -552,7 +553,7 @@ describe("POST /api/meetings canonical invitations (AC-2/AC-3)", () => {
     expect(JSON.stringify(body)).not.toContain(EMAIL_KEY);
     expect(call.mock.calls.find(([, name]) => name === "meetings:book")?.[2]).toMatchObject({ siteUrl: expected });
     expect(mail).toHaveBeenCalledTimes(1);
-    const [visitor, owner] = mail.mock.calls[0];
+    const [visitor, owner] = must(mail.mock.calls[0], "mail call");
     expect(visitor.cardUrl).toBe(`${cardUrl}#k=${EMAIL_KEY}`);
     const ics = visitor.ics?.content.replace(/\r\n /g, "");
     expect(ics).toContain(`URL:${cardUrl}\r\n`);

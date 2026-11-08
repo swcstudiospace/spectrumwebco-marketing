@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/lib/must";
 import { authMethods, type MethodsEnv } from "./methods";
 
 const ENV: MethodsEnv = { url: "https://project.example.test", key: "pk_test" };
@@ -42,7 +43,7 @@ describe("authMethods", () => {
     const fetch = fakeFetch({ "/auth/v1/settings": settings({ google: true, email: true, phone: true, twitter: true, web3_ethereum: true, web3_solana: false }) });
     expect(await authMethods({ fetch, env: ENV })).toEqual({ ...OFF, google: true, x: true, email: true, phone: true, wallet: true });
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch.mock.calls[0][1]?.headers).toEqual({ apikey: "pk_test" });
+    expect(must(fetch.mock.calls[0], "fetch call")[1]?.headers).toEqual({ apikey: "pk_test" });
   });
 
   it("honours explicit off flags, including email off", async () => {
@@ -179,7 +180,7 @@ describe("authMethods", () => {
     const run = async (deps: { revalidate?: number } = {}) => {
       const fetch = fakeFetch({ "/auth/v1/settings": settings({ google: true, x: true, web3_solana: true }) });
       await authMethods({ fetch, env: ENV, ...deps });
-      return fetch.mock.calls[0][1] as { next?: { revalidate?: number } };
+      return must(fetch.mock.calls[0], "fetch call")[1] as { next?: { revalidate?: number } };
     };
 
     it("is 300 seconds by default", async () => {

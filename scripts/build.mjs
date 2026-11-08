@@ -1,9 +1,13 @@
 import { spawn, spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 
 const shell = process.platform === "win32";
 
 // Check the running executable, not userland Undici or advisory engines metadata.
-// Node 24.22.1 is the official security baseline available in the Omega cache.
+// The Node floor is read from package.json engines, the single place it is declared.
+const NODE_RANGE = /^\^(\d+)\.(\d+)\.(\d+)$/.exec(JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).engines?.node ?? "");
+if (!NODE_RANGE) throw new Error('package.json engines.node must be a caret range such as "^24.22.1".');
+const NODE_FLOOR = NODE_RANGE.slice(1).map(Number);
 const parseVersion = (version) => {
   if (typeof version !== "string" || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) return null;
   const parts = version.split(".").map(Number);
@@ -22,8 +26,8 @@ const checkRuntime = () => {
   const node = parseVersion(process.versions.node);
   const undici = parseVersion(process.versions.undici);
   const observed = `Node ${process.versions.node ?? "unknown"}, bundled Undici ${process.versions.undici ?? "unknown"}`;
-  if (node?.[0] !== 24 || !atLeast(node, [24, 22, 1]) || !atLeast(undici, [7, 30, 1])) {
-    console.error(`Runtime rejected: ${observed}; require Node ^24.22.1 and bundled Undici >=7.30.1 (stable versions).`);
+  if (node?.[0] !== NODE_FLOOR[0] || !atLeast(node, NODE_FLOOR) || !atLeast(undici, [7, 30, 1])) {
+    console.error(`Runtime rejected: ${observed}; require Node ^${NODE_FLOOR.join(".")} and bundled Undici >=7.30.1 (stable versions).`);
     return false;
   }
   console.log(`Runtime accepted: ${observed}`);

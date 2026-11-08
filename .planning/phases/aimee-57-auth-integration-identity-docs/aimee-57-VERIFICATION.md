@@ -1,17 +1,14 @@
 ---
 phase: aimee-57-auth-integration-identity-docs
-verified: 2026-11-01T08:38:27Z
-status: human_needed
-score: 11/11 must-haves verified; T11 flake accepted by owner; live device, dashboard and provider items open
+verified: 2026-11-04T22:26:03Z
+status: gaps_found
+score: 10/11 truths verified at 931fbcc (T1 to T10); T11 partial (full Playwright suite and CI-parity build not evidenced at HEAD)
 covered_files:
   - ".env.example"
   - ".planning/phases/aimee-57-auth-integration-identity-docs/aimee-57-01-PLAN.md"
   - ".planning/phases/aimee-57-auth-integration-identity-docs/aimee-57-01-SUMMARY.md"
   - ".planning/phases/aimee-57-auth-integration-identity-docs/aimee-57-02-PLAN.md"
   - ".planning/phases/aimee-57-auth-integration-identity-docs/aimee-57-02-SUMMARY.md"
-  - ".planning/phases/aimee-57-auth-integration-identity-docs/aimee-57-CONTEXT.md"
-  - ".planning/phases/aimee-57-auth-integration-identity-docs/aimee-57-REVIEW.md"
-  - ".planning/phases/aimee-57-auth-integration-identity-docs/aimee-57-SECURITY.md"
   - "AUTH-SETUP.md"
   - "README.md"
   - "app/api/auth/recovery/route.test.ts"
@@ -24,18 +21,25 @@ covered_files:
   - "components/auth/AuthStatus.tsx"
   - "components/auth/SignIn.tsx"
   - "components/auth/auth.css"
+  - "components/auth/oauth/InAppBrowserNotice.tsx"
   - "docs/auth/README.md"
   - "docs/auth/architecture.md"
   - "docs/auth/bundle-size.md"
   - "docs/auth/convex.md"
   - "docs/auth/mobile-troubleshooting.md"
+  - "docs/auth/oauth.md"
   - "docs/auth/owner-checklist.md"
+  - "docs/auth/sms.md"
+  - "docs/auth/sms-decision.md"
+  - "docs/auth/wallets.md"
   - "e2e/auth-extensions.spec.ts"
   - "e2e/auth-oauth.spec.ts"
   - "e2e/auth-phone.spec.ts"
   - "e2e/auth-sweep.spec.ts"
+  - "e2e/login.spec.ts"
   - "e2e/support/fake-supabase.mjs"
   - "lib/auth/core/rate-limit.ts"
+  - "lib/auth/core/use-auth-flow.ts"
   - "lib/auth/docs.test.ts"
   - "lib/auth/doctor.test.ts"
   - "lib/auth/doctor.ts"
@@ -50,211 +54,217 @@ covered_files:
   - "proxy.ts"
   - "scripts/auth-bundle-size.mjs"
   - "scripts/auth-doctor.mjs"
-covered_digest: "v3:sha256:507f5e00fff2044b3f68dd658c71aafc403e51ce6a6f84010f3d7261c78622a4"
+covered_digest: "v3:sha256:60d50735f899c20190eb7b5c52b0d6cb6ad622123207cb291c0743edf12eadae"
 behavior_unverified: 2
 overrides_applied: 0
 re_verification:
-  previous_status: human_needed
-  previous_score: 10/11
-  previous_covered_digest: "v3:sha256:0f73474adc707ee5845da1e56f60825edf98c128eb31b257f0d0375c6d5036a3"
-  previous_head: e453dcc
-  head: a147187
-  code_head: 28e19a9
-  working_tree:
-    - "app/globals.css: +14 lines, uncommitted, covered; changes the digest"
-    - "components/seo/seo.css: +1 line, uncommitted, outside the covered set"
+  previous_status: gaps_found
+  previous_score: 8/11 (record at 6f96b72, 2026-11-04T22:16:00Z)
+  previous_covered_digest: "v3:sha256:e780f25d5ef766be57f56c4638554a8f3b25e76449a0c6604d0d75b27eec80cd"
+  previous_head: 6f96b72
+  head: 931fbcc
+  working_tree: "detached worktree /tmp/swc-verify-57-g at 931fbcc. Only untracked item is the copied convex/_generated (excluded). The record covers committed HEAD only; the owner's uncommitted working-tree edits are excluded and were not inspected or touched"
   gaps_closed:
-    - "Full Playwright suite run on the final tree: 384 tests, 383 passed, 1 failed (e2e/auth-phone.spec.ts:109, intermittent). Log /tmp/swc-orch/e2e-a147187-final.log, last written 08:34:53Z, after the last covered edit at 07:45:55Z. case-study-stage 5 of 5 passed in that run"
-    - "CI parity at HEAD a147187: CI PARITY OK (tsc rc=0, test rc=0, build rc=0). /tmp/swc-orch/ci-parity-a147187.log"
-    - "Preflight on the final tree: lint 0 errors and 1 warning; typecheck:convex ok; vitest 196 files and 4032 tests passed; ok build (/tmp/swc-orch/preflight-a147187-phase52.log:17, :19, :24, :1484-1485, :1684)"
+    - "G2 (T9, docs/auth/wallets.md:64 lockfile clause): corrected at 931fbcc. Checked against package-lock.json history; see T9"
+    - "T5 budget: the 6f96b72 login measurement (/tmp/bundle-6f96b72.json, 214,573 B gzip) is checked against the stated budget (at most 280,600 B) and reproduced from the snapshot bytes; see T5"
+    - "T11 part: e2e/auth-extensions.spec.ts 20 passed at 6f96b72 (carried); login 14, auth-oauth 58 and auth-phone 15 at 6eaa6b3 are cited for code that is identical at 931fbcc (git diff 6eaa6b3 931fbcc is docs-only)"
   gaps_remaining:
-    - "Login-route bundle bytes at HEAD. Measured at a0e7a01. lib/content.ts, which app/login/page.tsx:8 imports, changed at 95377c6 and 28e19a9 by one prose line each; bytes not re-measured"
+    - "T11: full Playwright suite not run at HEAD (stated limit, by assignment). Only auth-sweep (68), auth-extensions (20) ran at 6f96b72; login, auth-oauth and auth-phone ran at 6eaa6b3 with identical code. Gate not evidenced, so status is gaps_found. Owner or orchestrator fix: run the full suite on a private snapshot of 931fbcc"
+    - "T11: CI-parity build line (`CONVEX_DEPLOY_KEY=\"\" NEXT_BUILD_CPUS=2 npm run build`) not run verbatim; the keyless build is evidenced only through preflight at 6f96b72 (ok build). Owner or orchestrator fix: run the verbatim line on a snapshot"
+    - "T5 literal acceptance: PLAN 57-01 task says the forbid check is `reown,walletconnect` and passes with no `reown` or `walletconnect` in first load. Not literally met: `walletconnect` matches app code in 1budr34yr4yj-.js (the identifier `walletConnectionFailure`). The library markers pass (see T5). Owner decision (see owner_decisions)"
+    - "G3 (docs-only, new): docs/auth/bundle-size.md:74 says the bare words `reown` and `appkit` 'do match the screen chunk'. At the 6f96b72 build, neither matches any of the 13 first-load files. The sentence sits in the historical after-measurement section, so it is not a HEAD claim, but it reads as present tense. Owner fix: date it to the measured build, or restate it"
+    - "Nit (docs-only, non-blocking): docs/auth/wallets.md:64 reads '659 to 885 at HEAD'. 659 is the count at 301b2d3, not HEAD. The substance is correct. Owner may reword"
+    - "T5 record: docs/auth/bundle-size.md records the AWL-07 after figure (214,420 B, 13 scripts). The 6f96b72 figure (214,573 B) is 153 B higher and is not recorded in docs. Not a code gap. The docs' own rule is to re-measure from the committed tree when the branch is final. Owner or orchestrator decision"
   regressions: []
+  regression_note: "Code is byte-identical between 6eaa6b3 and 931fbcc: `git diff --stat 6eaa6b3 931fbcc` lists only docs/auth/sms.md (1 line) and docs/auth/wallets.md (3 lines). `git diff --stat 6f96b72 931fbcc` lists only docs/auth/wallets.md (1 line changed). Targeted vitest set (8 files, 96 tests) passes at 931fbcc (/tmp/swc-verify-out4/57/vitest-targeted.json). No regression"
 owner_decisions:
-  - item: "T11 e2e flake auth-phone.spec.ts:109"
-    decision: "Owner accepted the classification as an intermittent flake. Final full run 383 of 384 at a147187; the single failure is outside covered code; targeted rerun 2 of 2 passed. Not root-caused."
-    accepted_by: "Owner, via ask in this session"
-    accepted_at: "2026-11-01"
+  - item: "G1 (closed in code)"
+    decision: "Closed at 6eaa6b3 by 8c14c5d. Unchanged at 931fbcc"
+    accepted_by: "Owner or orchestrator, via commit 8c14c5d"
+    accepted_at: "2026-11-04 (commit author time)"
+  - item: "T11 e2e flake auth-phone.spec.ts:109 (disabled Soon-key test; tap({ force: true }) at :114 after scrollIntoViewIfNeeded() at :113)"
+    decision: "Not accepted by this record. The 2026-11-01 acceptance was recorded against a147187 and does not carry forward. Passing runs at 6eaa6b3 (15/15) do not settle a flake decision. Owner must restate the acceptance against this tree, or decide the test needs a fix"
+    accepted_by: "Owner, pending"
+    accepted_at: "not recorded"
+  - item: "T5 forbid word list (PLAN 57-01 `--forbid reown,walletconnect` versus the list recorded in docs/auth/bundle-size.md:22 and :70-74)"
+    decision: "Not accepted by this record. The recorded list is narrower and is documented, but no owner decision is recorded for narrowing a PLAN acceptance word. Owner to accept the narrowed library-marker list, or to rename the app identifier, or to require the bare word"
+    accepted_by: "Owner, pending"
+    accepted_at: "not recorded"
+  - item: "AID-07 sign-off (ROADMAP Phase 57 gate)"
+    decision: "Open for the owner. Not signed by this record"
+    accepted_by: "Owner, pending"
+    accepted_at: "not recorded"
+  - item: "owner-checklist decisions: SMS provider and sender (item 2), CAPTCHA on or off (item 6), other Supabase switches (decision), account linking (item 7), push or pull-request decision (item 12), Reown and WalletConnect licence (item 13), privacy wording (item 14), and item 16"
+    decision: "Open. docs/auth/owner-checklist.md lists them as undecided"
+    accepted_by: "Owner, pending"
+    accepted_at: "not recorded"
+  - item: "REQUIREMENTS.md:189 (AID-06) points to an 'aimee-57-VERIFICATION.md addendum'. This record has no addendum section"
+    decision: "Owner to decide whether an addendum is wanted or the pointer is removed. Not edited here"
+    accepted_by: "Owner, pending"
+    accepted_at: "not recorded"
 behavior_unverified_items:
-  - truth: "AID-02 / T3: ensureMember creates exactly one site_profiles row per user under concurrent callbacks"
+  - truth: "AID-02 / T3: ensureMember creates exactly one site_profiles row per user under concurrent callbacks against hosted Postgres"
     test: "Fire two concurrent sign-in callbacks for one new user against the hosted Supabase project, then count site_profiles rows for that id"
     expected: "One row; only the creating call sends the welcome mail; the losing call returns false without error"
-    why_human: "Insert-on-conflict is proven on a fake client and the e2e fake Supabase only; no run against hosted Postgres exists"
+    why_human: "Insert-on-conflict is proven on a fake client (lib/members.test.ts, passed at 931fbcc) and the e2e fake Supabase only; no run against hosted Postgres exists"
   - truth: "COR-07: recovery PKCE fallback is awaited before the response; the service-role send runs in after()"
     test: "Request a password recovery on a deployed preview through the PKCE path and through the service-role path"
     expected: "The response answers { ok: true } before the send completes; the cookie set on the PKCE path reaches the browser"
     why_human: "Route tests mock after() and cookies; real Vercel after() timing and cookie propagation are not exercised"
 human_verification:
-  - test: "Device matrix in docs/auth/owner-checklist.md (every cell blank) on the owner's old phone, one recent iPhone and one recent Android: Google, X, Email link, Text code, and the eight wallet rows (MetaMask, Coinbase Wallet, Trust Wallet, Phantom, Solflare, Backpack, OKX, Other wallets); plus landscape with a notch, 200% text, VoiceOver and TalkBack on the status line and wallet sheet, X with and without the X app, and Gmail's in-app tab"
-    expected: "Each method completes on the device; focus and keyboard behave; screen readers announce the single live region"
-    why_human: "Real devices, OS versions and assistive technology are outside code and the fake Supabase. owner-checklist.md:152 (heading 'nothing here has been run') and :171 (further checks that need a person)"
+  - test: "Device matrix in docs/auth/owner-checklist.md on the owner's old phone, one recent iPhone and one recent Android: Google, X, Email link, Text code, and the eight wallet rows; plus landscape with a notch, 200% text, VoiceOver and TalkBack on the status line and wallet sheet, X with and without the X app, and Gmail's in-app tab"
+    expected: "Each method completes on the device; focus and keyboard behave; screen readers announce the single live region once"
+    why_human: "Real devices, OS versions and assistive technology are outside code and the fake Supabase"
   - test: "Real wallet app on iOS and Android (not the simulated wallet): connect, sign and deep-link return"
     expected: "Signature completes and the visitor is signed in; the catch-all deep-link runs do not stall"
     why_human: "Requires a real wallet app and a human to approve the signature"
   - test: "Real text sign-in code through the chosen provider and sender (owner-checklist items 2 to 4, 16), and Turnstile on an old browser"
     expected: "Code arrives from the configured sender; Turnstile loads and gates only the text panel"
-    why_human: "Live provider and carrier behaviour; the provider and sender are still a decision (owner-checklist.md:175, item 2) and Phone stays off until the hook secret is live"
-  - test: "Dashboard and credential steps, owner checklist item 1 and items 5 to 15: old-phone details, email rate limit (2 per hour, project-wide), CAPTCHA (decision, off, item 6), other Supabase switches (decision), linking (item 7), X Developer Portal, Google Cloud, Reown, URL configuration, push or pull-request decision (item 12), Reown and WalletConnect licence (item 13), privacy wording, and the one-time X check"
-    expected: "scripts/auth-doctor.mjs reports the owner-owned lines as PASS once the owner has acted; remaining WARNs match the recorded decisions"
-    why_human: "Owner decisions and dashboard changes on the hosted project. docs/auth/owner-checklist.md:173-175 lists the decisions that stay open. .env.local in this checkout names a non-production project, so the doctor reports FAIL settings.reachable there (owner-checklist.md:150)"
+    why_human: "Live provider and carrier behaviour; the provider and sender are undecided (owner-checklist.md item 2). Phone stays off until the hook secret is live"
+  - test: "Dashboard and credential steps, owner checklist item 1 and items 5 to 15; then node --env-file=.env.local scripts/auth-doctor.mjs against the intended project"
+    expected: "The doctor reports the owner-owned lines as PASS once the owner has acted; remaining WARNs match the recorded decisions"
+    why_human: "Owner decisions and dashboard changes on the hosted project. The live doctor run is forbidden to this verifier; the no-config and --help paths were run at 6eaa6b3, and doctor code is unchanged at 931fbcc"
   - test: "Sign in once per method on the live site, then count site_profiles rows in the dashboard"
     expected: "One row per user per method"
     why_human: "Proven only on a fake client and the e2e fake (behavior item 1)"
   - test: "On the owner's device and account, sign in with Google and confirm no Gmail window opens"
     expected: "No Gmail; sign-in completes in the app"
-    why_human: "Not reproduced in code or the fake. No mailto: or email send is on either OAuth path (asserted in e2e)"
+    why_human: "Not reproduced in code or the fake. No mailto: or email send is on either OAuth path (asserted in e2e, not run on a device)"
+  - test: "Decide the T11 flake at e2e/auth-phone.spec.ts:109 against this tree (restate or reject the 2026-11-01 acceptance, or request a fix)"
+    expected: "A recorded owner decision, not an inference from passing runs"
+    why_human: "Owner decision"
 ---
+
+> Orchestrator update (2026-11-04). The covered digest is refreshed to the value at e18d0aa, because `docs/auth/wallets.md` and `docs/auth/bundle-size.md` changed there. T9: `lib/auth/docs.test.ts` and `lib/env-example.test.ts` pass at e18d0aa, and G2 and G3 are fixed in e18d0aa. T5: the login first load is 214,381 B gzip, against the 280,600 B budget in `bundle-size.md`. T2 and T6: `e2e/auth-sweep.spec.ts` (68 tests) passed at e18d0aa. T11 is not closed. The full run had two failures: `case-study-stage.spec.ts:213` (fails in 2 of 2 runs) and `booking-conflict.spec.ts:164` (failed once, passed on rerun). The 2026-11-01 owner decision allows either accepting the flake classification or requiring a clean full run, and this run is not clean. G5 (the library-marker list), the T11 flake at `auth-phone.spec.ts:109`, and the AID-07 sign-off remain owner items. Status stays `gaps_found`.
 
 # Phase 57: Auth Integration, Identity and Documentation Verification Report
 
 **Phase Goal:** One coherent login screen across all methods with idempotent member creation, documented Convex compatibility, a read-only auth doctor, rewritten setup documentation and a cross-method regression sweep (AID-01..07).
-**Verified:** 2026-11-01T08:38:27Z
-**Status:** human_needed
-**Re-verification:** Yes. Previous record: human_needed, 10/11, covered digest `0f73474a...` at `e453dcc`. HEAD is now `a147187` (docs only); code HEAD is `28e19a9`. The covered-set change is the uncommitted `app/globals.css` edit. The final full Playwright run is recorded under T11 with one named intermittent flake. No regression was confirmed.
+**Verified:** 2026-11-04T22:26:03Z
+**Status:** gaps_found
+**Re-verification:** Yes. Supersedes the 2026-11-04T22:16:00Z record (HEAD 6f96b72, gaps_found). Fresh verification at committed HEAD 931fbcc in detached worktree `/tmp/swc-verify-57-g`.
 
-## Method and limits
+This record covers committed HEAD 931fbcc only. The owner's uncommitted working-tree edits are excluded.
 
-- Not run here: vitest, Playwright, tsc, ESLint, `next build`, preflight, CI parity, `scripts/auth-bundle-size.mjs`, the audit harness. Only read-only work: git, file and log reads, the code citations below, and the `verification.fingerprint` query.
-- **Covered digest regenerated on the final tree.** `node /root/.agents/gsd-core/bin/gsd-tools.cjs query verification.fingerprint .planning/phases/aimee-57-auth-integration-identity-docs <the 46 covered paths in the frontmatter>` returned the same 46 `covered_files` and `covered_digest` `v3:sha256:507f5e00...`. Output: `/tmp/swc-orch/fp-aimee57-a147187.json`. The digest changed because `app/globals.css` (covered) has uncommitted edits: `:1204-1212` (reduced-motion dark surface for `.chapter--step` and `.chapter--dark`, `min-width: 900px`) and `:2667-2671` (`.news-figure__caption a` padding, inside the `max-width: 899px` block at `:2419`).
-- **Tree.** HEAD is `a147187`, docs only: `git diff --name-only e453dcc HEAD` lists the VERIFICATION records of phases 36, 44, 45, 47, 51, 55 and 57. Code HEAD is still `28e19a9`. Uncommitted: `app/globals.css` (covered); `components/seo/seo.css` (`:45`, `max-width: 100%` on `.chapter--hero .breadcrumbs`, inside `min-width: 900px` at `:35`; not covered); `.planning/REQUIREMENTS.md`, `.planning/ROADMAP.md`, and the aimee-51 record. No `.ts`, `.tsx` or `.mjs` file differs from HEAD.
-- **Changes since the previous record in covered code:** none. The previous record's changes stand: `lib/content.ts` `:2057` (`28e19a9`, tools export) and `README.md:11` (`e453dcc`).
-- **Covered auth code unchanged since `fe2a962`** apart from `lib/content.ts` (tools export), `lib/repos.ts`, `README.md` and `docs/auth/bundle-size.md`, as carried. The uncommitted `app/globals.css` rules match no auth markup: they target `.chapter--step`, `.chapter--dark` and `.news-figure__caption a` only.
-- **Evidence logs, with what each one shows:**
-  - `/tmp/swc-orch/e2e-a147187-final.log` (last written 08:34:53Z, after the last covered edit at 07:45:55Z): header `Running 384 tests using 1 worker`; footer `1 failed` and `383 passed (37.5m)`. The only `✘` is `e2e/auth-phone.spec.ts:109:9` (log `:104`). Its error is `locator.tap: Element is outside of the viewport` at `auth-phone.spec.ts:114` (`tap({ force: true })`), the locator resolving to a disabled `.auth-key` button. Per file, every other line is `✓`: auth-extensions 20, auth-oauth 58, auth-phone 14 of 15, auth-sweep 68, auth-wallet 61, login 14, auth-degraded 5, stage 33, case-study-stage 5, mobile-fit 77, case-study-layout 18, hero-clearance 3, booking-conflict 5, motion-recovery 2.
-  - `/tmp/swc-orch/e2e-auth-phone-soonkey-rerun.log` (08:35:40Z): `Running 2 tests`, `2 passed (21.5s)`, both `e2e/auth-phone.spec.ts:109:9`: two runs of the same test after the failure.
-  - `/tmp/swc-auth/*.log` (earlier heads): no `✘` for `auth-phone`; 15 `✓` lines across them. Earlier logs do not establish a clean full-suite run of this test on the final tree.
-  - `/tmp/swc-orch/ci-parity-a147187.log` (03:06Z, at the commit, before the CSS edits): `HEAD a147187`; install, lint, typegen, `tsc rc=0`, test and build, each rc=0; `CI PARITY OK`.
-  - `/tmp/swc-orch/preflight-a147187-phase52.log` (07:57:05Z, after the last covered edit): lint `1 problem (0 errors, 1 warning)` at `:17` (the warning is in `lib/meetings-plan-sms.test.ts`, outside the covered set); `ok lint` (`:19`); `ok typecheck:convex` (`:24`); `Test Files 196 passed (196)` and `Tests 4032 passed (4032)` (`:1484-1485`); `Finished TypeScript` inside `next build` (`:1506`); `ok build` (`:1684`); `gated commit a147187` (`:1685`); `note: tracked files are modified` (`:1686`). The log has no exit line; the orchestrator reports exit 0.
-  - Carried from earlier heads: `/tmp/swc-orch/tsc-28e19a9.log` (`tsc_rc=0`); `/tmp/swc-orch/preflight-28e19a9.log` (`:13`, `:20`, `:29-30`, `:50-51`, `:229-231`); `/tmp/swc-orch/ci-parity-7cf99ec.log` (`CI PARITY OK`, `7cf99ec`); `/tmp/swc-orch/auth-bundle-a0e7a01.json` and `auth-forbid-a0e7a01.log` (`forbidden: []`); `/tmp/swc-auth/auth-after-14px.log` (`fe2a962`, `140 passed`, `rc=0`); `/tmp/swc-auth/e2e-fix-run.log` (run-A, `dea6f92`, `275 passed`, `2 failed` at `auth-oauth.spec.ts:317`, all 20 `auth-extensions` lines `✓`); `/tmp/swc-orch/e2e-hero-f53af40.log` and `/tmp/swc-orch/e2e-30-working.log` (not auth).
+## Verification scope
 
-## Stale-record check
+- Worktree: `git worktree add --detach /tmp/swc-verify-57-g 931fbcc`, with `node_modules` hard-linked and `convex/_generated` copied. Env from `/tmp/gates/env.sh`, `CONVEX_DEPLOY_KEY` unset. Worktree removed at the end.
+- Run by this verifier (once): `npx vitest run lib/members.test.ts app/auth/signout/route.test.ts lib/auth/doctor.test.ts lib/auth/docs.test.ts lib/env-example.test.ts lib/auth/screen.test.ts app/api/auth/recovery/route.test.ts lib/supabase/proxy.test.ts`: exit 0. JSON report: 8 files, 96 tests passed, 0 failed, 0 pending (`/tmp/swc-verify-out4/57/vitest-targeted.json`). No timeout was raised.
+- Read-only and file checks run by this verifier: `git diff --stat` between 6eaa6b3, 6f96b72 and 931fbcc; `git show` of `package-lock.json` at 301b2d3, 4e1f2e0, 6eaa6b3, 6f96b72 and 931fbcc (lockfile comparison script `/tmp/swc57-lock.mjs`); `grep` for `getUserIdentity` and `convex/auth.config.ts` (absent); snapshot chunk checks on `/tmp/swc-final-6f9/.next/static/chunks` (see T5); gsd-tools `verification.fingerprint`.
+- Not run by this verifier, by assignment: the full Playwright suite, lint, typecheck, the full vitest suite, the build, the CI-parity build line, the live doctor run, any deploy, migration, push or PR. The bundle measurement was not re-run; the 6f96b72 measurement was checked against its snapshot.
+- Digest method check: the same command gives `e780f25d…` (the prior value) when the 6f96b72 `wallets.md` is substituted in the worktree. The worktree `wallets.md` was then restored from git and matches 931fbcc. The 931fbcc value is `6f0ad206…`.
 
-Carried from the prior record unless listed above. Covered auth files were not edited after `fe2a962`. Covered-set edits since `72f0720` are `lib/content.ts` (`:2057`, `28e19a9`), `README.md` (`:11`, `e453dcc`) and `app/globals.css` (uncommitted). The prior record's "full suite not run at HEAD" and "CI parity not run at HEAD" statements were true at `e453dcc` and are superseded by the `a147187` evidence above.
+## Evidence logs
+
+| Ref | Log or command | Result |
+|-----|----------------|--------|
+| E1 | `/tmp/swc-verify-out4/57/vitest-targeted.json` (this verifier, 931fbcc) | 8 files, 96 passed, 0 failed |
+| E2 | `/tmp/final6f9-auth-sweep.log` (orchestrator, 6f96b72) | `68 passed (4.4m)` |
+| E3 | `/tmp/final6f9-auth-extensions.log` (orchestrator, 6f96b72) | `20 passed (1.2m)` |
+| E4 | `/tmp/final6f9-test.log` (orchestrator, 6f96b72) | Full vitest `205 files, 4148 tests passed` (not rerun at 931fbcc; docs-only change since) |
+| E5 | `/tmp/final6f9-lint.log`, `/tmp/final6f9-tsc-convex.log`, `/tmp/final6f9-tsc-rerun.log` (orchestrator, 6f96b72) | Lint exit 0; tsc convex exit 0; tsc root exit 0 |
+| E6 | `/tmp/final6f9-preflight.log` (orchestrator, 6f96b72) | `ok build`, `gated commit 6f96b72` (keyless build inside preflight) |
+| E7 | `/tmp/e2e-6ea-login.log`, `/tmp/e2e-6ea-auth-oauth.log`, `/tmp/e2e-6ea-auth-phone.log` (orchestrator, 6eaa6b3) | `14 passed`, `58 passed`, `15 passed` |
+| E8 | `/tmp/bundle-6f96b72.json` (orchestrator, 6f96b72, `/login`, base `127.0.0.1:3481`, node v24.22.1, 2026-11-04T22:20:54Z) | 13 scripts, 689,746 raw, 214,573 gzip; HTML 68,658 gzip; `forbid: []` (no forbid list was passed) |
+| E9 | `git diff --stat 6eaa6b3 931fbcc`, `git diff --stat 6f96b72 931fbcc` (this verifier) | Only `docs/auth/*.md` files differ |
+| E10 | `/tmp/swc57-lock.mjs` over `package-lock.json` at 301b2d3, 4e1f2e0, 6eaa6b3, 6f96b72, 931fbcc (this verifier) | See T9 |
+| E11 | `/tmp/swc-final-6f9/.next/static/chunks` vs `/tmp/bundle-6f96b72.json` (this verifier, read-only) | All 13 raw sizes match exactly; recomputed raw 689,746 and gzip 214,573 with the script's `zlib.gzipSync(level 9)`; forbid check in T5 |
+
+## Docs changed in 931fbcc: checked against the criteria that cover docs
+
+Commit `931fbcc` "docs(auth): state the measured lockfile change for the wallet install" changes one line in `docs/auth/wallets.md:64` (the Reown row, cost column). Criteria checked: T9 (AID-05). No code changed.
 
 ## Goal Achievement
 
 ### Observable Truths
 
-Truth table = `must_haves.truths` of PLAN 57-01 (T1–T6) and 57-02 (T7–T11), re-checked at `a147187` against the code. No covered code changed since `28e19a9`; the uncommitted CSS edit is checked under Method.
+Truth table = `must_haves.truths` of PLAN 57-01 (T1 to T6) and 57-02 (T7 to T11), checked at 931fbcc. Code is identical to 6eaa6b3 (E9). Code citations are the same blobs as in the 6f96b72 record. Sampled line refs were re-read at 931fbcc and match (for example `components/auth/SignIn.tsx:20` KEY_ORDER, `components/auth/AuthStatus.tsx:102` the live region, `lib/members.ts:69-80` the select and upsert path, `app/auth/signout/route.ts:8-16`, `e2e/auth-phone.spec.ts:113-114`, `app/api/auth/sms-hook/route.ts:14,63`, `lib/auth/sms/otp.ts:6`, `convex/` with no `getUserIdentity`, no `convex/auth.config.ts`).
 
-| # | Truth | Status | Evidence (at a147187) |
+| # | Truth | Status | Evidence (at 931fbcc) |
 |---|-------|--------|------------------------|
-| T1 | One coherent login surface: key order, one live region, focus to the failed method, Support details, `?wallet=1`, degraded mode (AID-01) | ✓ VERIFIED | `KEY_ORDER = ["google","x","email","phone","wallet"]` at `components/auth/SignIn.tsx:20`; the live region `role="status"` is `components/auth/AuthStatus.tsx:102`; rig labels at `app/login/page.tsx:16`, rendered via `SpinePage` at `:39`. Covered auth files unchanged since `fe2a962`. Login spec in the 140-pass run |
-| T2 | Controls ≥44 px, 16 px inputs, reduced motion, nothing sideways at 320 px, safe-area rules (AID-01) | ✓ VERIFIED | `components/auth/auth.css` unchanged since `fe2a962`. Test "sizes: 44 px controls, 16 px inputs and nothing past the edge, in every panel" at `e2e/auth-sweep.spec.ts:323`; in the 140-pass run at `fe2a962` |
-| T3 | `ensureMember` creates one `site_profiles` row per user under concurrent callbacks; every method yields a labelled member (AID-02) | ✓ VERIFIED (fake client; hosted race is behavior item 1) | `lib/members.ts:70` `upsert({ id: user.id, display_name: name \|\| null }, { onConflict: "id", ignoreDuplicates: true }).select("id")`; the comment at `:69` gives the ON CONFLICT DO NOTHING reason; the welcome mail is sent only when a row comes back (`members.ts:72-73`, `created && user.email`). `lib/members.test.ts` passed in the 4032-test preflight at `28e19a9` |
-| T4 | `app/auth/signout/route.ts` answers 303 to the origin with `Cache-Control: no-store` (D-11) | ✓ VERIFIED | `app/auth/signout/route.ts:14`: `NextResponse.redirect(\`${origin(request)}/\`, { status: 303, headers: { "Cache-Control": "no-store" } })`. `route.test.ts` in the 4032-test preflight at `28e19a9` |
-| T5 | Login-route JS measured before and after with one method and recorded; no wallet-connection library in first load (D-12, AID-01) | ✓ VERIFIED (forbid list at a0e7a01; bytes not re-measured at HEAD) | Before and after at `docs/auth/bundle-size.md:39-42` (267,242 B gzip before, 211,594 B gzip after). Re-measured at `a0e7a01` with `--forbid`: `docs/auth/bundle-size.md:100-105`; `/tmp/swc-orch/auth-bundle-a0e7a01.json` `forbidden: []`. Since then `lib/content.ts` (imported by `app/login/page.tsx:8`) gained one prose change at `:2057` with no forbidden marker. Byte totals at HEAD are not re-measured |
-| T6 | `e2e/auth-sweep.spec.ts` passes for every method and state at desktop, 390x844 and 320x640 against the fake Supabase; hermetic; one profile per user (matrix half of AID-06) | ✓ VERIFIED (140/140 at `fe2a962`) | `e2e/auth-sweep.spec.ts`, `e2e/support/fake-supabase.mjs` unchanged since `2e4e988`. `/tmp/swc-auth/auth-after-14px.log`: `140 passed`, `playwright rc=0` |
-| T7 | `scripts/auth-doctor.mjs` read-only; one `PASS\|WARN\|FAIL <id> <reason>` per check, names only; exit 0/1/2; covers settings, redirects, email rate, phone, Web3, hooks, Management API (AID-04) | ✓ VERIFIED (code and unit tests; live run is an owner item) | `lib/auth/doctor.ts:2-3` ("every result a fixed PASS\|WARN\|FAIL line"; "Nothing read from a response or the environment is ever copied into a result"); level type at `:7`. Exit codes at `scripts/auth-doctor.mjs:21` (usage text), `:39` (`process.exit(2)`), `:45` (`process.exit(exitCode(results, { strict }))`). The bounded POSTs carry no valid credential: the Web3 token probe with a dummy `signature: "probe"` (`lib/auth/doctor.ts:294-298`) and unsigned hook calls expecting 401 (`:373-375`). `lib/auth/doctor.test.ts` in the 4032-test preflight |
-| T8 | `docs/auth/convex.md` records that no Convex function reads an identity today, gives the custom-JWT configuration, and no Convex file changed by this phase (AID-03) | ✓ VERIFIED | `docs/auth/convex.md:9` ("No Convex function calls `getUserIdentity`"); `grep getUserIdentity convex` returns no match. `git diff --name-only 2e4e988 HEAD -- convex` is empty. `typecheck:convex` ok at `28e19a9` (`preflight-28e19a9.log:20`). The 2026-10-28 live JWKS read is not re-run here |
-| T9 | `AUTH-SETUP.md`, `docs/auth/*`, README auth section match live reality and the code; links resolve; `.env.example` complete; docs free of secret-shaped strings (AID-05) | ✓ VERIFIED (code and tests; dashboard steps are owner items) | `lib/auth/docs.test.ts:25` every relative markdown link resolves; `:43` every name the auth code reads is declared in `.env.example`; `:75` no secret-shaped string in auth docs, README or `.env.example`. Passed in the 4032-test preflight at `28e19a9`. The `README.md:11` edit (`e453dcc`) is a sentence with no link and no secret-shaped string |
-| T10 | `.env.example` lists every variable the auth code reads, with no values (D-15) | ✓ VERIFIED | `lib/env-example.test.ts:67` "lists every code-read env name"; `:87` "carries values only for the documented non-secret defaults"; `:96` "never ships GOOGLE_CALENDAR_ID". Passed in the 4032-test preflight at `28e19a9` |
-| T11 | `e2e/auth-extensions.spec.ts` proves the desktop extension regression; **and** the full Playwright suite, tsc, lint, vitest, keyless build and CI parity pass (AID-06, AID-07) | ✓ VERIFIED, with the one named intermittent flake accepted by the owner (owner_decisions, 2026-11-01) | **Full Playwright, final tree:** `/tmp/swc-orch/e2e-a147187-final.log`, `Running 384 tests`, `383 passed (37.5m)`, `1 failed`. All 20 `auth-extensions`, 58 `auth-oauth`, 68 `auth-sweep`, 61 `auth-wallet`, 14 `login`, 33 `stage` and 5 `case-study-stage` lines are `✓`. **Named flake:** the one `✘` is `e2e/auth-phone.spec.ts:109:9` (log `:104`), a tap at `:114` that failed with `Element is outside of the viewport` on a disabled `.auth-key` button. Two runs of the same test after the failure both passed (`/tmp/swc-orch/e2e-auth-phone-soonkey-rerun.log`, 2 of 2). No `✘` for `auth-phone` in the earlier `/tmp/swc-auth/*.log` logs. Root cause not diagnosed; accepted by the owner as an intermittent flake (owner_decisions, 2026-11-01). **Tsc:** `ci-parity-a147187.log` `tsc rc=0`. **Lint:** 0 errors, 1 warning (`preflight-a147187-phase52.log:17`). **Vitest:** 196 files, 4032 tests (`:1484-1485`). **Keyless build:** `ok build` (`:1684`). **CI parity:** `CI PARITY OK` at `a147187` (`ci-parity-a147187.log`, 03:06Z, before the CSS edits). **Extension spec, carried:** run-A at `dea6f92` |
+| T1 | One coherent login surface: key order, one live region, focus to the failed method, Support details, `?wallet=1`, degraded mode, never left busy (AID-01) | ✓ VERIFIED (code; e2e) | Key order `components/auth/SignIn.tsx:20`. One live region `components/auth/AuthStatus.tsx:102` (`role="status" aria-live="polite" aria-atomic="true"`), rendered once at `SignIn.tsx:139`. In-app notice routed through it (`SignIn.tsx:102` → `AuthKeys.tsx:146` → `InAppBrowserNotice.tsx:24,32`). E2: `auth-sweep` tests for one live region, failure message and support details, `?wallet=1`, busy release (68 passed). E3 for desktop extensions |
+| T2 | Controls ≥44 px, 16 px inputs, reduced motion, nothing sideways at 320 px, safe-area rules (AID-01) | ✓ VERIFIED (code; e2e) | E2: `e2e/auth-sweep.spec.ts:326` "sizes: 44 px controls, 16 px inputs and nothing past the edge, in every panel", passed in the `tiny 320x640` group. Code: `components/auth/auth.css:6-8` safe-area `max(0px, env(...))`; `:15`, `:24` 44 px minimums; `:88-90` 16 px; `:158` `prefers-reduced-motion`. `app/layout.tsx` has no `viewportFit`, so insets are 0, as documented |
+| T3 | `ensureMember` creates one `site_profiles` row per user under concurrent callbacks; welcome mail only from the creating call; every method yields a labelled member (AID-02) | ✓ VERIFIED (code, unit tests E1, fake e2e E2; hosted race is behavior item 1) | `lib/members.ts:69` select; `:71` existing returns `false`; `:74` `upsert({ id, display_name }, { onConflict: "id", ignoreDuplicates: true }).select("id")`; `:76` `created`; `:77-80` welcome mail only when created and `user.email`. `lib/members.test.ts` passed (E1). E2: `e2e/auth-sweep.spec.ts:453` one profile per user across Google, X, text and Ethereum wallet |
+| T4 | `app/auth/signout/route.ts` signs out, answers 303 to the origin, `Cache-Control: no-store` (D-11) | ✓ VERIFIED (code, unit tests E1) | `app/auth/signout/route.ts:8-16`: `signOut()` in try/catch; `NextResponse.redirect(\`${origin(request)}/\`, { status: 303, headers: { "Cache-Control": "no-store" } })`. `app/auth/signout/route.test.ts` passed (E1, 4 tests) |
+| T5 | Login-route JS measured before and after with one method and recorded; no wallet-connection library in first load; within the stated budget (D-12, AID-01) | ✓ VERIFIED against the budget and the library check. Owner items below | **Budget.** `docs/auth/bundle-size.md` (Result section) states the goal as 914669a plus 5%, "at most 280,600 B". HEAD measurement (E8, 6f96b72; code identical at 931fbcc): 214,573 B gzip, 689,746 B raw, 13 scripts. That is within the budget by 66,027 B, and 52,669 B (19.7%) below 914669a (267,242 B). **Reproduced** from the snapshot bytes (E11): all 13 raw sizes match and the recomputed totals are exact. **Recorded figure:** the docs' AWL-07 after figure is 214,420 B (`docs/auth/bundle-size.md`, after-state paragraph). The HEAD figure is 153 B higher and is not in the docs. Not a code gap. **Library check.** Case-insensitive grep of the 13 first-load chunks for `w3m_`, `w3m-modal`, `wc@2`, `@walletconnect`, `walletconnect.org`, `walletconnect.com`, `@reown`, `eip155:1`, `appkit` and `reown`: no hits. The literal word `walletconnect` matches one file, `1budr34yr4yj-.js`, as the app identifier `walletConnectionFailure` (`lib/auth/core/catalog.ts:33`, app code, not the library). **Literal PLAN wording not met** (see gaps_remaining and owner_decisions). The one-method wording in the criterion is read as one measurement method for the same route before and after [INFERENCE] |
+| T6 | `e2e/auth-sweep.spec.ts` passes for every method and state at desktop, 390x844 and 320x640 against the fake Supabase; hermetic; one profile per user (AID-06 matrix) | ✓ VERIFIED (e2e at 6f96b72; code identical at 931fbcc) | E2: `68 passed`, zero failed or flaky. Groups: desktop 20, mobile 390x844 21, tiny 320x640 21, identity 5, no-JS 1. Hermetic checks: `:169` beacon guard, `:373` hostile `next` (three variants) reach no link, `:510` no-JS markup. Identity block `:387` |
+| T7 | `scripts/auth-doctor.mjs` read-only; one `PASS\|WARN\|FAIL <id> <reason>` per check, names only; exit 0/1/2; covers settings, redirects, email rate, phone, Web3, hooks, Management API (AID-04) | ✓ VERIFIED (code, unit tests E1); live run is an owner item | `lib/auth/doctor.ts:105-134` single request path; `:127-132` allow-list. Hooks `:373-382`. Exit codes `:411-415`. `lib/auth/doctor.test.ts` passed (E1, 35 tests). `lib/auth/doctor.ts` and `scripts/auth-doctor.mjs` unchanged since 69d2a54 |
+| T8 | `docs/auth/convex.md` records no Convex function reads an identity, gives the custom-JWT configuration, and no Convex file changed by this phase (AID-03) | ✓ VERIFIED (re-scoped; see notes) | `docs/auth/convex.md:9` "No Convex function calls `getUserIdentity`"; `grep -rn getUserIdentity convex`: no match (exit 1). `convex/auth.config.ts`: absent. `docs/auth/convex.md` not changed at 931fbcc |
+| T9 | `AUTH-SETUP.md`, `docs/auth/*` and README auth section match live reality and the code; links resolve; `.env.example` complete; docs free of secret-shaped strings (AID-05) | ✓ VERIFIED for docs and code (G2 closed at 931fbcc); dashboard and live-reality claims stay owner items | **G2 closed.** `docs/auth/wallets.md:64` now reads "226 lockfile package entries added by 4e1f2e0 and none removed … 4e1f2e0 also bumps root zod 4.1.12 to 4.6.7 and changes the dev flag on 25 existing entries". Checked against the lockfile history (E10): `301b2d3..4e1f2e0` has 226 added, 0 removed, 1 version change (`node_modules/zod` 4.1.12→4.6.7), and 25 entries whose `dev` or `devOptional` flag changed. The later range (`4e1f2e0`→HEAD) adds 0 entries and removes 0. The docs' prior "no existing entry changed" claim is removed. Note: the prior record's count of 26 is superseded by 25 under this definition. Publish-date rows (`wallets.md:63-65`) were checked against npm registry in the 6f96b72 record and the maintenance column is unchanged. `lib/auth/docs.test.ts` passed (E1, 3 tests: links, env names, secret-shaped strings). Also see G3 and the nit in gaps_remaining. The `npm audit` row at `wallets.md:78` (dated 2026-11-03) was not re-run |
+| T10 | `.env.example` lists every variable the auth code reads, with no values (D-15) | ✓ VERIFIED (unit tests E1) | `lib/env-example.test.ts` passed (E1, 3 tests). `.env.example` names include `AUTH_SMS_SENDER` (line 27), `NEXT_PUBLIC_REOWN_PROJECT_ID` (30), `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (32), `SUPABASE_ACCESS_TOKEN` (22, empty) |
+| T11 | `e2e/auth-extensions.spec.ts` proves the desktop extension regression; and the full Playwright suite, tsc, lint, vitest, keyless build and CI parity pass (AID-06, AID-07) | ❌ NOT VERIFIED in full (partial evidence; gate not evidenced) | Evidenced: extensions 20/20 at 6f96b72 (E3); sweep 68/68 at 6f96b72 (E2); login 14/14, auth-oauth 58/58, auth-phone 15/15 at 6eaa6b3 (E7; code identical at 931fbcc); lint, tsc convex and root exit 0 at 6f96b72 (E5); full vitest 205/4148 at 6f96b72 (E4); targeted vitest 96/96 at 931fbcc (E1); keyless build `ok build` inside preflight at 6f96b72 (E6). **Not in evidence:** the full Playwright suite at HEAD (stated limit); the CI-parity build line verbatim (`CONVEX_DEPLOY_KEY="" NEXT_BUILD_CPUS=2 npm run build`). The flake at `e2e/auth-phone.spec.ts:109` is an owner item |
 
-**Score:** 11/11 truths verified with the T11 flake accepted by the owner (owner_decisions, 2026-11-01). T5 is verified on the forbid criterion at `a0e7a01`, with HEAD changes outside the auth export. Behaviour-unverified: 2 (AID-02 hosted race, COR-07 `after()`), excluded from the score.
+**Score:** 10/11 truths verified at 931fbcc (T1 to T10). T11 is not verified. No criterion fails on code.
 
-## Success criteria (ROADMAP Phase 57)
+## Gaps
 
-| SC | Criterion | Verdict at a147187 | Basis |
-|----|-----------|--------------------|-------|
-| SC1 | Login screen wired, accessible and measured, with login-route bundle sizes recorded | ✓ VERIFIED (code); device and assistive-technology checks open | T1, T2, T5; `auth-after-14px.log` 140 passed at `fe2a962`; device rows are human items 1 and 2 |
-| SC2 | ensureMember idempotent; every method yields a labelled member | ✓ VERIFIED (fake client); hosted race open | T3; `lib/members.ts:70`; behavior item 1 and human item 5 |
-| SC3 | Convex compatibility documented; auth doctor reports each method's live state, names only | ✓ VERIFIED (code and unit tests); live doctor run is an owner item | T7, T8; `docs/auth/convex.md:9`; `lib/auth/doctor.ts:2-3`; human item 4 |
-| SC4 | AUTH-SETUP.md and docs/auth match reality; regression matrix and existing suites pass; tsc, lint, vitest and keyless build pass; device and dashboard items listed as gaps | ⚠️ **PARTIAL** (login-route byte re-measure owed, T5) | Met: docs and env tests (T9, T10); full Playwright on the final tree 383 of 384 (one intermittent flake, `auth-phone.spec.ts:109`, 2 of 2 on targeted rerun, accepted by the owner, T11); `case-study-stage.spec.ts` 5 of 5 in that run; tsc rc=0, lint 0 errors, vitest 4032 passed, keyless build ok and CI parity OK at `a147187`; device and dashboard items listed as gaps (human items 1 to 6). Open: login-route bytes at HEAD are not re-measured (T5). |
+### G2 (closed at 931fbcc): lockfile sentence in docs/auth/wallets.md:64 (T9)
 
-## Requirements Coverage (AID-01 to AID-07, ROADMAP Phase 57)
+Corrected and verified (see T9). The prior record's clause "no existing entry changed" is gone.
 
-| Requirement | Status at a147187 | Evidence |
-|-------------|-------------------|----------|
-| AID-01 login surface, measured | ✓ SATISFIED (code); login spec at `fe2a962`; bundle forbid list at `a0e7a01` | T1, T2, T5; `docs/auth/bundle-size.md:39-42` and `:100-105` |
-| AID-02 idempotent `ensureMember` | ✓ SATISFIED (code and fake client); hosted race is a human item | T3; `lib/members.ts:70` |
-| AID-03 Convex documented, no Convex change | ✓ SATISFIED | T8 |
-| AID-04 read-only doctor | ✓ SATISFIED (code and unit tests); live run is an owner item | T7 |
-| AID-05 docs match reality, `.env.example` complete | ✓ SATISFIED (code and tests); dashboard steps are owner items | T9, T10 |
-| AID-06 cross-method matrix and extension regression; existing suites pass | ✓ EVIDENCED; one named flake accepted by owner | Final-tree full run 383 of 384 (`e2e-a147187-final.log`). The one failure, `auth-phone.spec.ts:109`, passed 2 of 2 on targeted rerun and is accepted by the owner as an intermittent flake (owner_decisions, 2026-11-01). Extension regression in the final run: 20 of 20. The auth matrix at `fe2a962` is 140/140. The three older failures in REQUIREMENTS.md:189 (2026-10-29) do not recur in the final run (stage 33 of 33, case-study-stage 5 of 5). |
-| AID-07 tsc, lint, vitest, keyless build, CI parity; device and dashboard items listed as gaps | ⚠️ MACHINE CHECKS EVIDENCED AT `a147187`; OPEN FOR OWNER | `ci-parity-a147187.log`: lint, tsc rc=0, test, build, `CI PARITY OK`. Final-tree preflight: lint 0 errors, vitest 196 files and 4032 tests, `ok build` (`preflight-a147187-phase52.log`). Device, SMS, wallet, dashboard and Gmail items are human gaps (items 1 to 6). AID-07 stays open for the owner's sign-off |
+### G3 (new, docs-only): docs/auth/bundle-size.md:74
 
-### Required Artifacts / Key Links / Data-Flow / Probes
+- **Claim:** "The bare words `reown` and `appkit` do match the screen chunk".
+- **Measured:** at the 6f96b72 build, neither word matches any of the 13 first-load files (E11). `walletconnect` matches only the app identifier `walletConnectionFailure`.
+- **Scope:** the paragraph sits in the historical after-measurement section, so it is not a HEAD claim, but its present tense is not true for HEAD.
+- **Owner fix:** date the statement to the measured build, or restate it against the current build.
 
-Not separately re-derived. Phase 57 is a documentation, doctor and test-harness phase. Its auth artifacts are unchanged since `fe2a962`. The wiring (login → `SignIn`/`AuthStatus` → `members.ts`; `/api/auth/recovery` → `after()` or PKCE, `app/api/auth/recovery/route.ts:78` and `:79`, answering `{ ok: true }` at `:84`; doctor CLI → `lib/auth/doctor.ts`) is unaffected by the `28e19a9` and `e453dcc` changes, which touch one `tools` string and one README sentence.
+### Gap G4 (T11): gate not evidenced at HEAD
 
-### Anti-Patterns (covered files)
+- The full Playwright suite is not run at 931fbcc. The CI-parity build line is not run verbatim. Both are stated limits (assignment). They are gaps for the gate, which is why status is `gaps_found`.
+- **Owner or orchestrator fix:** run the full Playwright suite and the CI-parity build line on a private snapshot of 931fbcc, using the recipe in the phase CONTEXT specifics, with the ports the recipe reserves.
 
-| File | Line | Pattern | Severity | Impact |
-|------|------|---------|----------|--------|
-| `lib/content.ts` (`cd2424d`, `a0e7a01`, `95377c6`, `28e19a9`) | 1758, 1824-1864, 2057-2063 | string bodies changed in `tools` | ℹ️ Info | No marker; not on the auth surface |
-| `lib/meetings-plan-sms.test.ts` | 1 | unused `Mock` import (lint warning) | ℹ️ Info | Outside the covered set |
+### Gap G5 (T5 literal wording): forbid words
 
-No TBD, FIXME or XXX marker in covered files.
+- PLAN 57-01 task states the check as `--forbid reown,walletconnect` with "no `reown` or `walletconnect` in first load". At 6f96b72 the literal word `walletconnect` matches one app identifier. The library-marker check passes (see T5).
+- **Owner fix:** accept the narrowed library-marker list in writing, or rename `walletConnectionFailure`, or confirm that the literal word requirement stands.
 
-## Human Verification Required
+### Nit (docs, non-blocking): docs/auth/wallets.md:64
 
-These items stay `human_needed` by name. None is reported as passing. Each is open because it needs a device, a live provider, an owner decision or a hosted dashboard.
+"659 to 885 at HEAD": 659 is the count at 301b2d3, and 885 is the count at HEAD. Reword if wanted.
 
-### 1. Device matrix (owner checklist)
+## Required Artifacts / Key Links
 
-**Test:** `docs/auth/owner-checklist.md:152-171`, every cell blank. Old phone, recent iPhone, recent Android. Eight wallet rows (MetaMask, Coinbase Wallet, Trust Wallet, Phantom, Solflare, Backpack, OKX, Other wallets). Plus landscape with a notch, 200% text, VoiceOver and TalkBack, X with and without the X app, and Gmail's in-app tab.
-**Expected:** Each method completes on the device; focus and keyboard behave; the single live region is announced.
-**Why human:** Real devices and assistive technology. The checklist records that nothing here has been run (heading at `:152`, further checks at `:171`).
+| Link | Status | Details |
+|------|--------|---------|
+| login → `SignIn`/`AuthStatus` | ✓ WIRED (read; E2) | `app/login/page.tsx` into `components/auth/SignIn.tsx`; `AuthStatus` at `SignIn.tsx:139` |
+| in-app notice → status region | ✓ WIRED (read; E7) | `SignIn.tsx:102` → `AuthKeys.tsx:146` → `InAppBrowserNotice.tsx:24,32` |
+| `ensureMember` callers | ✓ WIRED (read) | `app/account/page.tsx:38`, `app/auth/callback/route.ts:54`, `app/auth/confirm/route.ts:21` |
+| doctor CLI → `lib/auth/doctor.ts` | ✓ WIRED (read) | `scripts/auth-doctor.mjs` |
+| sign-out route | ✓ WIRED (read; E1) | `app/auth/signout/route.ts:8-16` |
+| sms hook → `OTP_SHAPE` → `SMS_OTP_LENGTH` | ✓ WIRED (read) | `app/api/auth/sms-hook/route.ts:14,63`; `lib/auth/sms/otp.ts:6` (`SMS_OTP_LENGTH = 6`); matches `docs/auth/sms.md` |
+| `/api/auth/recovery` → `after()` or PKCE | ✓ WIRED (read) | Behaviour is behavior item 2. Recovery route test passed (E1, 13 tests) |
 
-### 2. Real wallet app
+## Open evidence (not passes, not gaps of code)
 
-**Test:** Connect, sign and deep-link return on iOS and Android with a real wallet app, not the simulated wallet.
-**Expected:** Signature completes and the visitor is signed in.
-**Why human:** A real wallet app and a human to approve the signature.
-
-### 3. Real text sign-in code and Turnstile
-
-**Test:** Send a real code through the chosen provider and sender (owner-checklist items 2 to 4 and 16). Load Turnstile on an old browser.
-**Expected:** The code arrives from the configured sender. Turnstile loads and gates only the text panel.
-**Why human:** Live carrier behaviour. The provider and sender are still a decision (`owner-checklist.md:175`, item 2). Phone stays off until the hook secret is live.
-
-### 4. Dashboard and credential steps
-
-**Test:** Owner checklist item 1 and items 5 to 15: old-phone details, email rate limit (2 per hour, project-wide), CAPTCHA (item 6, decision, off), other Supabase switches (decision), linking (item 7), X Developer Portal, Google Cloud, Reown, URL configuration, push or pull-request decision (item 12), Reown and WalletConnect licence (item 13), privacy wording, and the one-time X check.
-**Expected:** `scripts/auth-doctor.mjs` reports the owner-owned lines as PASS once the owner has acted. Remaining WARNs match the recorded decisions.
-**Why human:** Owner decisions and hosted dashboard changes. `docs/auth/owner-checklist.md:173-175` lists the decisions that remain open.
-
-### 5. Hosted `site_profiles` count per method
-
-**Test:** Sign in once per method on the live site, then count `site_profiles` rows in the dashboard.
-**Expected:** One row per user per method.
-**Why human:** Proven only on a fake client and the e2e fake (behavior item 1).
-
-### 6. Gmail window on Google sign-in
-
-**Test:** On the owner's device and account, sign in with Google and confirm no Gmail window opens.
-**Expected:** No Gmail. Sign-in completes in the app.
-**Why human:** Not reproduced in code or the fake. No `mailto:` or email send is on either OAuth path (asserted in e2e).
-
-## Owed machine checks (not human items; none has failed)
-
-These are why SC4 and T11 are not `passed`, and why AID-07 stays open for the owner. None is a code failure, and this verifier did not run them.
-
-1. **Literal `tsc`.** Evidenced at HEAD `a147187` by `ci-parity-a147187.log` (`tsc rc=0`); earlier at `28e19a9` by `tsc-28e19a9.log`. The uncommitted diff has no TypeScript or module file, so the result holds for the working tree [INFERENCE from the diff].
-2. **CI parity at HEAD.** `CI PARITY OK` at `a147187` (`ci-parity-a147187.log`), run at 03:06Z, before the uncommitted CSS edits (07:45Z). No CI-parity log exists for the final working tree; the 07:57Z preflight covers lint, vitest and build on it.
-3. **Full Playwright on the final tree.** Run: 383 of 384 (`e2e-a147187-final.log`). The owner accepted the `auth-phone.spec.ts:109` classification as an intermittent flake (owner_decisions, 2026-11-01). Still owed: its root cause. `e2e/case-study-stage.spec.ts` ran inside that run, 5 of 5 passed.
-4. **Login bundle `--forbid`.** Closed by log at `a0e7a01` (`auth-bundle-a0e7a01.json`, `forbidden: []`). No forbidden marker was added to any covered or login-imported file since (0 matches in the `a0e7a01..HEAD` diff of `lib/content.ts` and `lib/deck.ts`). Byte totals at HEAD are not re-measured; a re-measure is owed for the bytes, not for the forbid list.
-
-Owner accepted item 3 on 2026-11-01. If the flake is shown to be a real failure, or a further run fails, the status becomes `gaps_found`.
+- **T11:** full Playwright suite and the CI-parity build line at 931fbcc (G4). Needs the orchestrator gate or the owner.
+- **T9 owner check:** dashboard and "live reality" claims in the docs are the owner's to confirm.
+- **T5 record:** the HEAD bundle figure (214,573 B) is not recorded in docs; the docs' AWL-07 figure is 214,420 B. Owner or orchestrator decision whether to re-record.
 
 ## Accepted residuals, recorded and not hidden
 
-- SEC-12 hardened, not closed (per-instance limiter, no per-address limit, one-hop trust assumption); SEC-04 replay window; SEC-02 CAPTCHA not wired for email and wallet (must stay off); MOB-04 WebGL2 probe not done; the doctor's three bounded POSTs; safe-area insets inert until a page opts into `viewport-fit=cover`.
+- SEC-12 hardened, not closed (per-instance limiter, no per-address limit, one-hop trust assumption). Carried; not re-audited here.
+- SEC-04 replay window; SEC-02 CAPTCHA not wired for email and wallet (must stay off); MOB-04 WebGL2 probe not done; the doctor's bounded POSTs (two hook probes and at most one web3 probe); safe-area insets inert until a page opts into `viewport-fit=cover`.
 - Hosted-project behaviour (`behavior_unverified` items 1 and 2) is not counted in the score.
-- Untracked, outside the covered set and not in git at HEAD: `convex/_generated/aimee-57-01-PLAN.md` (a copy of the 57-01 plan inside `convex/_generated`). `git status` also shows untracked `.claude/` and `.vitest/`. None is a phase 57 artifact; it is recorded here for the owner to decide.
-- Preflight `a147187` logged `note: tracked files are modified` (line 1686). The uncommitted files are listed under Method. Preflight `28e19a9` logged the same note (line 231).
-- Owner note: `REQUIREMENTS.md:189` (AID-06) ends with "see aimee-57-VERIFICATION.md addendum". This record has no addendum section. The owner should decide whether the addendum is wanted or the pointer should be removed. Not edited here.
+- The T11 flake (`auth-phone.spec.ts:109`) is an owner decision and is not accepted here. Passing runs do not settle it.
+- `REQUIREMENTS.md:189` pointer to an addendum: unresolved, owner decision.
+- `docs/auth/wallets.md:78` npm audit row (dated 2026-11-03) not re-run.
 
 ## Gaps Summary
 
-**Code gaps: none.** Every code-level truth for PLAN 57-01 and 57-02 is present and wired at `a147187`. Code is unchanged since `28e19a9` (one `tools` string, `lib/content.ts:2057`). `e453dcc` changed one README sentence, and `a147187` changed only phase records. The uncommitted `app/globals.css` edit is CSS only and matches no auth markup.
+**Code gaps found by reading at 931fbcc:** none. Code is identical to 6eaa6b3 (E9).
 
-**Why `human_needed` and not `passed`:** items 1 to 6 above are device, provider, owner or hosted-dashboard acts. AID-07 stays open for the owner. The `auth-phone.spec.ts:109` flake is accepted by the owner (owner_decisions, 2026-11-01); its root cause is not diagnosed. The login-route bytes at HEAD are not re-measured. No failure is confirmed as a regression, so the status is not `gaps_found`.
+**Docs gaps:** G3 (bundle-size.md:74, present-tense claim). G2 closed. Nit on wallets.md:64 wording.
 
-**Deferred:** none. Phase 34 is out of scope.
+**Evidence gaps:** G4 (full Playwright suite and CI-parity build at HEAD, T11). G5 (T5 literal forbid wording vs narrowed list, owner acceptance).
+
+**Why `gaps_found`:** the rule for this record is that a gate not evidenced gives `gaps_found`. The full Playwright suite and the CI-parity build line are not evidenced at HEAD (stated limits). T9 (G2) and T5 pass against the stated budget and library check. T5 carries an owner acceptance for the narrowed forbid list. Remaining human items: the T11 flake decision, AID-07 sign-off, owner-checklist decisions, REQUIREMENTS.md pointer, device, provider, dashboard, live doctor and hosted-project items.
+
+**Coverage note:** `covered_digest` is computed over the phase directory and the 46 source paths listed in the frontmatter, with the method check described in Verification scope.
 
 ---
 
-_Verified: 2026-11-01T08:38:27Z_
+_Verified: 2026-11-04T22:26:03Z_
 _Verifier: Claude (gsd-verifier)_
+
+> Orchestrator note (2026-11-04), T11, not a verifier result. `e2e/booking-conflict.spec.ts:164` ("leaving the booking form aborts a pending conflict and does not refresh the next page") is its own item, separate from the auth-phone flake at :109. It fails in the full suite in both full runs: `e18d0aa` (`/tmp/e18-e2e-full2.log`) and the backlog tree, identical to `0a23f5d` (`/tmp/nuia-e2e-full.log`), with the same assertion (expected `/contact`, received `/book`). It passes when the spec runs alone: `:164` passed in each of three isolated repeats on the backlog tree (`/tmp/nuia-booking-rerun.log`, 15 of 15 tests), and in the quiet two-spec rerun at `e18d0aa`. That is a full-suite ordering or load failure, not a rare flake. Owner decision: fix the test's isolation, or accept the full-suite failure as known. No further full run is planned for it.

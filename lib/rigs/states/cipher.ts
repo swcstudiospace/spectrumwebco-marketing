@@ -1,5 +1,6 @@
 import { st, type CamTuple, type StateTable } from "@/lib/rigs/states/util";
 import type { PartPose } from "@/lib/rigs/types";
+import { must } from "@/lib/must";
 
 export const CIPHER = {
   rings: 4,
@@ -52,7 +53,7 @@ export const cipherStates: StateTable = {
 };
 
 for (let k = 0; k < CIPHER.sections; k++) {
-  const p = poses[k % poses.length];
+  const p = must(poses[k % poses.length], "cipher pose");
   const lap = Math.floor(k / poses.length);
   cipherStates[`s${k}`] = st(`Section ${String(k + 1).padStart(2, "0")}`, [p.cam[0] - lap * 7, p.cam[1], p.cam[2], p.cam[3]], {
     formation: p.formation,

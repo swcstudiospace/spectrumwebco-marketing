@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { must } from "@/lib/must";
 import { AUTH_EVENT_PATH, reportAuthEvent, type ReportableEvent } from "./report";
 
 const event: ReportableEvent = { event: "sign_in", method: "wallet", outcome: "failure", code: "request_rejected", ref: "abcd2345" };
@@ -9,8 +10,8 @@ describe("reportAuthEvent", () => {
     const fetch = vi.fn();
     reportAuthEvent(event, { beacon, fetch });
     expect(beacon).toHaveBeenCalledTimes(1);
-    expect(beacon.mock.calls[0][0]).toBe(AUTH_EVENT_PATH);
-    expect(JSON.parse(await (beacon.mock.calls[0][1] as Blob).text())).toEqual(event);
+    expect(must(beacon.mock.calls[0], "beacon call")[0]).toBe(AUTH_EVENT_PATH);
+    expect(JSON.parse(await (must(beacon.mock.calls[0], "beacon call")[1] as Blob).text())).toEqual(event);
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -25,7 +26,7 @@ describe("reportAuthEvent", () => {
   it("honours a custom url", () => {
     const beacon = vi.fn().mockReturnValue(true);
     reportAuthEvent(event, { beacon, url: "/elsewhere" });
-    expect(beacon.mock.calls[0][0]).toBe("/elsewhere");
+    expect(must(beacon.mock.calls[0], "beacon call")[0]).toBe("/elsewhere");
   });
 
   it("never throws or returns a promise, whatever fails", async () => {
