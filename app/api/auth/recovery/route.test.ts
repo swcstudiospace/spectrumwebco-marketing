@@ -117,6 +117,24 @@ describe("POST /api/auth/recovery", () => {
     expect(redirectTo).not.toContain("evil.example");
   });
 
+  it("builds the redirect from the configured canonical origin, dropping any path on the site url", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://www.spectrumweb.co/some/path/");
+    await post({ email: EMAIL });
+    await flush();
+    const redirectTo = mocks.generateLink.mock.calls[0][0].options.redirectTo as string;
+    expect(redirectTo).toBe("https://www.spectrumweb.co/auth/confirm");
+  });
+
+  it("sends no link when the configured site url is not an absolute http(s) url", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "not a url");
+    expect(await (await post({ email: EMAIL })).json()).toEqual({ ok: true });
+    await flush();
+    expect(mocks.generateLink).not.toHaveBeenCalled();
+    expect(mocks.resetPasswordForEmail).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls.map(String).join("\n")).not.toContain(EMAIL);
+  });
+
   it("answers before any mail work happens, so the response does not depend on the account", async () => {
     mocks.generateLink.mockImplementation(() => new Promise(() => undefined));
     const res = await post({ email: EMAIL });

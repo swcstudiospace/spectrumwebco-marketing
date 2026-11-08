@@ -3,7 +3,7 @@ import { after, NextResponse } from "next/server";
 import { readBoundedText } from "@/lib/auth/core/body";
 import { authLog, refId } from "@/lib/auth/core/log";
 import { createLimiter } from "@/lib/auth/core/rate-limit";
-import { site } from "@/lib/content";
+import { canonicalOrigin } from "@/lib/http";
 import { mailPasswordRecovery } from "@/lib/mailers";
 import { supabaseUrl } from "@/lib/supabase/config";
 import { serverSupabase } from "@/lib/supabase/server";
@@ -21,6 +21,16 @@ const limited = createLimiter({ windowMs: WINDOW_MS, max: MAX_PER_WINDOW, maxTra
 // The note is fixed text: never the address, the link or the provider's error message.
 function logFailure(note: string) {
   authLog({ event: "sign_in", method: "recovery", outcome: "failure", code: "unexpected", ref: refId(), note });
+}
+
+// A misconfigured site URL cannot produce a safe link. The fixed note is the only trace; nothing is sent.
+function redirectBase(): string | null {
+  try {
+    return canonicalOrigin();
+  } catch {
+    logFailure("recovery config");
+    return null;
+  }
 }
 
 // Runs after the response has gone, so how long it takes cannot tell a caller whether the account exists.
@@ -59,7 +69,8 @@ export async function POST(req: Request) {
   try {
     // The redirect target comes from the configured site origin, never the request: the Origin header is
     // forgeable by any client, and the mail is sent from our domain with a real recovery link.
-    const base = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "") || site.url.replace(/\/+$/, "");
+    const base = redirectBase();
+    if (!base) return NextResponse.json({ ok: true });
 
     // An address is at most 254 characters, so 1 KiB leaves room for the JSON around it and nothing more.
     const read = await readBoundedText(req, MAX_BODY_BYTES);
