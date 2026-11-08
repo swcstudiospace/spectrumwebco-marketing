@@ -27,6 +27,7 @@ export const MAX_RECAP_ATTEMPTS = 6;
 export const PLAN_SMS_MAX_AGE_MS = 2 * 24 * 3_600_000;
 const DAY_MS = 24 * 3_600_000;
 const SWEEP_CALL_BATCH = 200;
+const ENDED_CALLS_CURSOR = "ended-calls";
 const ACTIVE = ["requested", "scheduled", "joining", "live"] as const;
 const isActive = (status: string) => (ACTIVE as readonly string[]).includes(status);
 
@@ -899,15 +900,21 @@ export const sweep = internalMutation({
       if (!emailLanded) continue;
       await schedulePlanSmsRetry(m, m.endsAt);
     }
-    // Newest ended calls first, at most SWEEP_CALL_BATCH per run. A call older than that batch is reached in a run where it
-    // is among the newest, so the bound trades a fixed read cost per sweep for that wait.
+    // Ended calls, newest first, one page of SWEEP_CALL_BATCH per run. Convex allows one .paginate() per function
+    // execution, so the saved cursor carries the walk from run to run. A cycle fixes its window start when it begins,
+    // so the query and the cursor stay valid together. When a cycle finishes, the next one starts at the newest calls.
     const phoneSeen = new Set<string>();
-    const endedCalls = await ctx.db
+    const cycle = await ctx.db
+      .query("sweepCursors")
+      .withIndex("by_name", (q) => q.eq("name", ENDED_CALLS_CURSOR))
+      .unique();
+    const windowStart = cycle?.windowStart ?? now - 2 * DAY_MS;
+    const page = await ctx.db
       .query("outboundCalls")
-      .withIndex("by_status_updated", (q) => q.eq("status", "ended").gte("updatedAt", now - 2 * DAY_MS))
+      .withIndex("by_status_updated", (q) => q.eq("status", "ended").gte("updatedAt", windowStart))
       .order("desc")
-      .take(SWEEP_CALL_BATCH);
-    for (const call of endedCalls) {
+      .paginate({ cursor: cycle?.cursor ?? null, numItems: SWEEP_CALL_BATCH });
+    for (const call of page.page) {
       if (phoneSeen.has(call.meetingId)) continue;
       phoneSeen.add(call.meetingId);
       const id = ctx.db.normalizeId("meetings", call.meetingId);
@@ -915,6 +922,11 @@ export const sweep = internalMutation({
       if (!m) continue;
       await schedulePlanSmsRetry(m, call.updatedAt);
     }
+    const next = page.isDone
+      ? { cursor: undefined, windowStart: now - 2 * DAY_MS }
+      : { cursor: page.continueCursor, windowStart };
+    if (cycle) await ctx.db.patch(cycle._id, { ...next, updatedAt: now });
+    else await ctx.db.insert("sweepCursors", { name: ENDED_CALLS_CURSOR, ...next, updatedAt: now });
     // Legacy "requested" rows predate room-only booking (no Calendar step creates them
     // anymore): fail them closed once the window passes instead of provisioning.
     const requested = await ctx.db.query("meetings").withIndex("by_status_start", (q) => q.eq("status", "requested")).take(50);

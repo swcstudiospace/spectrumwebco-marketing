@@ -71,6 +71,13 @@ export default defineSchema({
     .index("by_status_updated", ["status", "updatedAt"])
     .index("by_call_sid", ["callSid"]),
 
+  sweepCursors: defineTable({
+    name: v.string(),
+    cursor: v.optional(v.string()),
+    windowStart: v.number(),
+    updatedAt: v.number(),
+  }).index("by_name", ["name"]),
+
   meetings: defineTable({
     name: v.string(),
     email: v.string(),

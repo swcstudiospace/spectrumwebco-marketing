@@ -968,6 +968,81 @@ describe("meetings", () => {
     expect(notifyBodies()).toContainEqual({ id: res.id, kind: "plan-sms" });
   });
 
+  it("sweep reaches an older caller's plan-text retry only after the newer handled calls before it, one page per run", async () => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const t = convexTest(schema, modules);
+    const base = Date.now();
+    const target = await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: base,
+        confirmedAt: base,
+        kinds: ["invite", "plan"],
+        stopped: false,
+        updatedAt: base,
+      });
+      const meetingId = await ctx.db.insert("meetings", {
+        name: "Older Caller",
+        email: "older@example.com",
+        topic: "Ship a Product",
+        mode: "scheduled",
+        startsAt: base - 4 * HOUR,
+        endsAt: base - 3 * HOUR,
+        timezone: "Australia/Sydney",
+        siteUrl: "https://example.test",
+        status: "failed",
+        attempts: 0,
+        lastError: "video_failed",
+        phone: "0412345678",
+        smsOptIn: true,
+        draft: { planId: "video-intake", goal: "Shape the intake flow" },
+        createdAt: base - 24 * HOUR,
+      });
+      await ctx.db.insert("outboundCalls", {
+        meetingId,
+        phone: "0412345678",
+        status: "ended",
+        createdAt: base - 3 * HOUR,
+        updatedAt: base - 3 * HOUR,
+      });
+      // 201 handled ended calls sort ahead of the older caller, so they span more than one sweep page.
+      for (let i = 0; i < 201; i++) {
+        const handled = await ctx.db.insert("meetings", {
+          name: `Handled ${i}`,
+          email: `handled${i}@example.com`,
+          topic: "Ship a Product",
+          mode: "scheduled",
+          startsAt: base - 2 * HOUR,
+          endsAt: base - 90 * 60_000,
+          timezone: "Australia/Sydney",
+          siteUrl: "https://example.test",
+          status: "failed",
+          attempts: 0,
+          lastError: "video_failed",
+          phone: "0412345678",
+          ...(i % 2 === 0 ? { planSmsSentAt: base - HOUR } : { smsOptIn: false }),
+          createdAt: base - 24 * HOUR,
+        });
+        await ctx.db.insert("outboundCalls", {
+          meetingId: handled,
+          phone: "0412345678",
+          status: "ended",
+          createdAt: base - HOUR,
+          updatedAt: base - HOUR + i,
+        });
+      }
+      return meetingId;
+    });
+    // The first run reads only the newest page, which holds 200 handled calls and not the older caller.
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).not.toContainEqual({ id: target, kind: "plan-sms" });
+    // The next run reads the page that holds the older caller's call.
+    await t.mutation(sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id: target, kind: "plan-sms" });
+  });
+
   it("sweep never schedules a plan text without this booking's opt-in", async () => {
     vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
     const t = convexTest(schema, modules);
