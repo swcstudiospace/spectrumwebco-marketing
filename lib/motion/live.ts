@@ -142,6 +142,9 @@ export function setupLive(
   const pickMatrix = new Matrix4();
   const pickProbe = new Object3D();
   const near = new Vector3();
+  const rootPoint = new Vector3();
+  const swarmPoint = new Vector3();
+  const centre = new Vector3();
 
   let px = 0;
   let py = 0;
@@ -195,11 +198,15 @@ export function setupLive(
     const now = performance.now();
     busyUntil = now + 1300;
     const reach = floorRadius * 1.25;
+    // The centre is world space. Rings sit under rig.root; unit distances use the swarm's local frame.
+    const rootAt = rig.root.worldToLocal(rootPoint.set(cx, 0, cz));
+    const local = swarmPoint.set(cx, 0, cz);
+    if (swarm) swarm.worldToLocal(local);
 
     for (let k = 0; k < 2; k++) {
       const { mesh, material } = must(rings[ringTurn++ % RINGS], "ring");
       mesh.visible = true;
-      mesh.position.set(cx, rig.surface + 0.03 + k * 0.01, cz);
+      mesh.position.set(rootAt.x, rig.surface + 0.03 + k * 0.01, rootAt.z);
       animate(mesh.scale, { x: [0.15, reach], y: [0.15, reach], duration: 1300 + k * 300, delay: k * 170, ease: "out(3)" });
       animate(material, {
         opacity: [0.95, 0],
@@ -214,7 +221,7 @@ export function setupLive(
 
     const disc = must(discs[fxTurn++ % 2], "disc");
     disc.mesh.visible = true;
-    disc.mesh.position.set(cx, rig.surface + 0.02, cz);
+    disc.mesh.position.set(rootAt.x, rig.surface + 0.02, rootAt.z);
     animate(disc.mesh.scale, { x: [0.2, 1.1], y: [0.2, 1.1], duration: 700, ease: "out(3)" });
     animate(disc.material, { opacity: [0.5, 0], duration: 700, ease: "out(2)", onComplete: () => (disc.mesh.visible = false) });
 
@@ -222,7 +229,7 @@ export function setupLive(
     // back with a soft elastic settle, while every unit wobbles on x/z and
     // spins a quarter turn. Strength falls off with distance and glow and
     // swell share one outward wave, so the click feels local.
-    const dist = instances.map((u) => Math.hypot(u.x - cx, u.z - cz));
+    const dist = instances.map((u) => Math.hypot(u.x - local.x, u.z - local.z));
     const prox = dist.map((d) => Math.max(0, 1 - d / reach));
     const shake = prox.map((p) => 0.3 + 0.7 * p);
     animate(kick, {
@@ -272,8 +279,9 @@ export function setupLive(
     const r = vp.canvas.getBoundingClientRect();
     const x = e.clientX - r.left;
     const y = e.clientY - r.top;
-    let cx = 0;
-    let cz = 0;
+    const floorAt = rig.shadow.getWorldPosition(centre);
+    let cx = floorAt.x;
+    let cz = floorAt.z;
     let pick = -1;
     if (x >= 0 && y >= 0 && x <= r.width && y <= r.height) {
       const ray = aimRay(x, y);
@@ -282,10 +290,13 @@ export function setupLive(
         if (hits.length > 0) pick = must(hits[0], "pick hit").instanceId ?? -1;
       }
       if (ray.intersectPlane(floor, hit)) {
-        const len = Math.hypot(hit.x, hit.z);
+        // Clamp around the floor's world centre, which moves with the machine.
+        const dx = hit.x - floorAt.x;
+        const dz = hit.z - floorAt.z;
+        const len = Math.hypot(dx, dz);
         const k = len > floorRadius ? floorRadius / len : 1;
-        cx = hit.x * k;
-        cz = hit.z * k;
+        cx = floorAt.x + dx * k;
+        cz = floorAt.z + dz * k;
       }
       if (pick < 0 && swarm) {
         // Comfortable touch slop, camera-distance independent.
@@ -312,12 +323,13 @@ export function setupLive(
         if (best >= 0 && bestD <= TAP_SLOP_PX) pick = best;
       }
     }
-    if (pick >= 0 && pick < instances.length) {
-      // Center the wave on the picked cube itself, not on the floor point
-      // behind it, so the tapped cube reacts first.
-      const picked = must(instances[pick], "picked unit");
-      cx = picked.x;
-      cz = picked.z;
+    if (swarm && pick >= 0 && pick < instances.length) {
+      // Centre the wave on the picked cube's drawn world position, not on the floor point behind it, so the
+      // tapped cube reacts first.
+      swarm.getMatrixAt(pick, pickMatrix);
+      pickProbe.position.setFromMatrixPosition(pickMatrix).applyMatrix4(swarm.matrixWorld);
+      cx = pickProbe.position.x;
+      cz = pickProbe.position.z;
     }
     ping(cx, cz);
   };
@@ -495,7 +507,12 @@ export function setupLive(
 
   // Touch devices never see the hover reticle hint, so announce the tap
   // interaction with one welcome ping once the engine is live.
-  const welcome = !hover && !reduceMotion ? window.setTimeout(() => ping(0, 0), 1400) : 0;
+  const welcome = !hover && !reduceMotion
+    ? window.setTimeout(() => {
+        const at = rig.shadow.getWorldPosition(centre);
+        ping(at.x, at.z);
+      }, 1400)
+    : 0;
 
   window.addEventListener("pointermove", onMove, { passive: true });
   window.addEventListener("resize", forget);
