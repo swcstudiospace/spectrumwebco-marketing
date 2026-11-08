@@ -3,14 +3,16 @@ import { st, type StateTable } from "@/lib/rigs/states/util";
 // Keys match the study-<n> anchors built in lib/rigs/catalogue.ts (CATALOGUE_MODULES = 8).
 const studyLabels = Array.from({ length: 8 }, (_, n) => `study-${n}`);
 
-// Each scene poses the machine (the plinth and modules, one part named engine) so it clears the chapter text. A
-// camera at rotation rot has its right vector at (cos rot, 0, -sin rot), so an offset of d along that vector moves
-// the machine d units right on screen. The offsets differ by scene because the cameras face different ways.
+// Each scene poses the machine so it clears the chapter text. The engine part (plinth and modules) and the units part
+// (cubes) take the same offset, so the cubes stay on their modules. A camera at rotation rot has its right vector at
+// (cos rot, 0, -sin rot), so an offset of d along that vector moves the machine d units right on screen. The offsets
+// differ by scene because the cameras face different ways.
 const SHIFT = { hero: 1.2, catalogue: 1, contact: 0.9 };
 
 function posed(rot: number, d: number) {
   const a = (rot * Math.PI) / 180;
-  return { engine: { x: d * Math.cos(a), z: -d * Math.sin(a) } };
+  const pose = { x: d * Math.cos(a), z: -d * Math.sin(a) };
+  return { engine: { ...pose }, units: { ...pose } };
 }
 
 export const catalogueStates: StateTable = {

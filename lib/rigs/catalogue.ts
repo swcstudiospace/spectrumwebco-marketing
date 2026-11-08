@@ -9,7 +9,8 @@ const RING_RADIUS = 2.7;
 export function buildCatalogueRig(): Rig {
   const k = createKit({ floor: 4.6 });
   const { m } = k;
-  // The plinth and modules move as one machine, which each scene poses so it clears the chapter text.
+  // The engine part carries the plinth and modules, and the units part carries the cubes. Each scene poses both, so
+  // the machine clears the chapter text together with its cubes.
   const engine = k.part("engine", {}, undefined, false);
   const top = k.plinth(k.part("plinth", {}, engine), 3.4, 8);
 
@@ -55,5 +56,10 @@ export function buildCatalogueRig(): Rig {
   k.formations["catalogue:lattice"] = (n, step, s) => ({ ...grid(n, step, s), scale: 1 });
   k.moving["catalogue:lattice"] = { ...LANDING_BODY };
 
-  return k.finish();
+  const rig = k.finish();
+  // The shadow and grid ride with the machine, so the plinth stays centred on its own floor.
+  const machine = rig.parts.engine;
+  if (!machine) throw new Error("catalogue rig has no engine part");
+  machine.add(rig.shadow, rig.grid);
+  return rig;
 }

@@ -147,6 +147,8 @@ function intrusions(page: PageName, W: number, H: number): Map<string, number> {
   const out = new Map<string, number>();
   for (const [scene, kind] of scenes) {
     const s = stateFor(name, scene);
+    for (const part of Object.keys(rig.parts)) applyPose(must(rig.parts[part], "rig part"), { ...rig.base[part], ...(s.parts?.[part] ?? {}) });
+    rig.root.updateMatrixWorld(true);
     const f = s.formation ? rig.formations[s.formation] : undefined;
     if (!s.formation || !f) {
       out.set(scene, 0);
