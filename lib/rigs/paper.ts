@@ -6,7 +6,8 @@ import { MAST, PAPER, sheetY } from "@/lib/rigs/states/paper";
 const ENGINE = 1.12;
 
 export function buildPaperRig(): Rig {
-  const k = createKit({ floor: 3.4, surface: PAPER.base });
+  // The engine scales the deck; the ping and click plane rest on its top in world space.
+  const k = createKit({ floor: 3.4, surface: PAPER.base * ENGINE });
   const { m } = k;
   const engine = k.part("engine", { scale: ENGINE, x: 0.7 }, undefined, false);
 

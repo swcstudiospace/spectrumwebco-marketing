@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { Group, Mesh, PerspectiveCamera, Vector3 } from "three";
+import { Box3, Group, Mesh, PerspectiveCamera, Vector3 } from "three";
 import { UNIT_COUNT } from "@/lib/engine/parts";
 import { buildBookRig } from "@/lib/rigs/book";
 import { buildCatalogueRig } from "@/lib/rigs/catalogue";
@@ -8,8 +8,6 @@ import { buildLibraryRig } from "@/lib/rigs/library";
 import { rigMeta } from "@/lib/rigs/meta";
 import { buildPaperRig } from "@/lib/rigs/paper";
 import { stateFor } from "@/lib/rigs/states/index";
-import { PAPER } from "@/lib/rigs/states/paper";
-import { WIRE } from "@/lib/rigs/states/wire";
 import type { Cam, RigName, RigState, Unit } from "@/lib/rigs/types";
 import { buildWireRig } from "@/lib/rigs/wire";
 import { must } from "@/lib/must";
@@ -385,9 +383,15 @@ describe("blog motion parity", () => {
 });
 
 describe("rig surfaces", () => {
+  // The ping rests on the deck's top face in world space. The engine part is scaled,
+  // so the deck top is measured from the built geometry rather than read from a constant.
+  const deckTop = (rig: Rig) => {
+    rig.root.updateMatrixWorld(true);
+    return new Box3().setFromObject(must(rig.parts.base, "base part")).max.y;
+  };
   it("rests news units on their decks and blog and catalogue units on the floor", () => {
-    expect(rigs.wire.surface).toBe(WIRE.deck);
-    expect(rigs.paper.surface).toBe(PAPER.base);
+    expect(rigs.wire.surface).toBeCloseTo(deckTop(rigs.wire), 6);
+    expect(rigs.paper.surface).toBeCloseTo(deckTop(rigs.paper), 6);
     expect(rigs.book.surface).toBe(0);
     expect(rigs.library.surface).toBe(0);
     expect(rigs.catalogue.surface).toBe(0);

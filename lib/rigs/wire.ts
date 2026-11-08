@@ -36,7 +36,8 @@ function drum(k: Kit, parent: Object3D, row: number) {
 }
 
 export function buildWireRig(): Rig {
-  const k = createKit({ floor: 3.6, surface: WIRE.deck });
+  // The engine scales the deck; the ping and click plane rest on its top in world space.
+  const k = createKit({ floor: 3.6, surface: WIRE.deck * ENGINE });
   const { m } = k;
 
   const engine = k.part("engine", { scale: ENGINE, x: 0.7 }, undefined, false);
