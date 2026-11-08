@@ -402,3 +402,15 @@ Current source binding is explicitly **unbound/pending authorized final verifier
 Integration ownership: the exclusive primary ledger's initial eight dirty planning preimages match **exactly** A15 `Tpolicy31-provenance.1` sealed output digests; SECURITY baseline matches the f56 committed blob. Final per-file pre/post hashes, new incremental hunks and conservative ancestry/whole-file safety are returned separately for Main. Prior authorized provenance/user bytes are preserved, not overwritten from an old worktree.
 
 Autonomous run 2026-11-04 (review follow-up): `0a23f5d`, the backlog narrowing, changed covered files of 24 verification records. Each needs a digest refresh or re-verification before its status is cited at HEAD: 01, 02, 04, 06, 07, 08, 14, 22, 23, 24, 25, 26, 28, and aimee-30, aimee-36, aimee-44, aimee-45, aimee-46, aimee-47, aimee-48, aimee-49, aimee-50, aimee-52, aimee-56. The phase 36 route is `/gsd-verify-work 36`; its register is `/gsd-secure-phase 36`.
+
+## Needs Human
+
+| Phase | State | Resume |
+|-------|-------|--------|
+| 34 | needs_human | resolve blocker, then /gsd:autonomous --from 34 |
+
+Orchestrator note, 2026-11-08 (not a verifier result). Phase 34 (In-Room Presentation Cues and Speech Guard) failed three "Fix and retry" attempts. Each returned gsd-verifier HTTP 400, "JSON schema exceeds the maximum nesting depth of 10 levels (param=parameters)". Attempt 3 is job Phase34Retry3; raw request /root/.omp/logs/http-400-requests/1794126062440-74s1yf7na3yd.json. The shallow output contract did not clear it, so the depth sits in the verifier's tool definitions, outside this repo. Unmet items: formal review, security, Nyquist and UI gates; T-34-SC (11 high, 4 low npm records, no in-range fix) needs the owner's supply-chain decision; native QA approval needs the owner. No checkbox, verifier record or phase status changed.
+
+Landing decision (user, 2026-11-08; ultrathink q1 answer persisted in sessions/01a19b32-1fcc-74c6-8578-ace31ba20649.xml): merge via gated PRs. Each merge waits for CI green, Greptile 5/5 on the same head, resolved review threads and required human approvals. PR #157 is 1/5 on a238ba2 (review 39020497); the re-review of 4ed4c7a was still running at read time. Findings 1 and 2 stay gated on the EH-2 owner. The owner's four modified files and three untracked paths stay uncommitted and must be committed or moved by the owner before a merge. The roadmap gate needs --ignore-gsd, approved once and not yet used.
+
+Closeout (audit, complete, cleanup) does not run before the owner's live session (2026-10-14 decision).
