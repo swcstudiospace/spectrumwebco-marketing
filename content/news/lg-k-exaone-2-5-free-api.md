@@ -21,7 +21,7 @@ faq:
     a: "The EXAONE API Platform, which gives API access to its K-EXAONE 2.5 language model and its EXAONE Tabular structured data model. LG says the service is currently free."
   - q: "How big is K-EXAONE 2.5?"
     a: "LG lists it at 750 billion parameters with 31 billion active, a text-only model for Korean and English with a 512K token context window and a January 2026 knowledge cutoff."
-  - q: "How does it compare with other open-weight models?"
+  - q: "How does it compare with DeepSeek and GLM?"
     a: "On LG's own figures it scores 59.21 on SWE-Bench Pro, 78 on BrowseComp, 74.6 on AutomationBench and 77.29 on Claw-Eval, roughly level with DeepSeek V4.1 Flash and GLM 5.3. These are self-reported results."
   - q: "How do developers use it?"
     a: "Sign up for an API key at docs.exaone.ai and call an OpenAI-compatible chat completions endpoint with the model name k-exaone_v2.5. A reasoning_effort setting of low, high or max controls how long it thinks."
