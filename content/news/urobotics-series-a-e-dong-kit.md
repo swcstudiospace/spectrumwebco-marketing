@@ -46,4 +46,4 @@ Since its seed round, URobotics says it has signed customers and booked revenue 
 
 ## Why it matters
 
-Most robotics money still goes to companies building full humanoids. URobotics is betting that operators will pay separately for the mobility layer that lets any body cope with uneven ground and scaffolding. Hyundai's involvement gives that bet a strategic backer, though the company has not yet named its customers or disclosed contract values[[2]](https://www1.edaily.co.kr/News/Read?mediaCodeNo=257&newsId=03870406645642440).
+URobotics is betting that operators will pay separately for the mobility layer that lets any body cope with uneven ground and scaffolding. Hyundai's involvement gives that bet a strategic backer, though the company has not yet named its customers or disclosed contract values[[2]](https://www1.edaily.co.kr/News/Read?mediaCodeNo=257&newsId=03870406645642440).
