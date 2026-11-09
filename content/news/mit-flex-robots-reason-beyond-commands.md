@@ -1,5 +1,5 @@
 ---
-title: "MIT's FLEX lets robots read the intent behind a spoken correction"
+title: "MIT's FLEX lets robots read the intent behind a plain-language correction"
 seo_title: "MIT FLEX: robots that read intent behind your words"
 summary: "Researchers from MIT and New York University have built FLEX, a motion-planning pipeline that uses a large language model to generalise from short natural language corrections, so a robot told not to spill on a laptop also steers clear of a nearby phone. The work will be presented at the Conference on Robot Learning this month."
 date: 2026-11-09T17:20:00+11:00
@@ -48,4 +48,4 @@ The work comes from the Collaborative Learning and Autonomy Research (CLEAR) Lab
 
 ## Why it matters
 
-Household and assistive robots will not ship with every owner's preferences built in. "Everyone's homes are different, and everyone cares about different things, so no robot comes out of the box knowing what matters to you," Bobu said[[1]](https://news.mit.edu/2026/ai-assisted-learning-platform-helps-robots-reason-beyond-literal-commands-1109). Using a language model's common sense to fill the gaps between a few spoken corrections is a practical way to make home robots less tedious to teach, provided the generalisations stay right outside the lab.
+Household and assistive robots will not ship with every owner's preferences built in. "Everyone's homes are different, and everyone cares about different things, so no robot comes out of the box knowing what matters to you," Bobu said[[1]](https://news.mit.edu/2026/ai-assisted-learning-platform-helps-robots-reason-beyond-literal-commands-1109). Using a language model's common sense to fill the gaps between a few typed corrections is a practical way to make home robots less tedious to teach, provided the generalisations stay right outside the lab.
