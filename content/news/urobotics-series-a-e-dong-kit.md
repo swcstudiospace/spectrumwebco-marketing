@@ -20,7 +20,7 @@ faq:
   - q: "What is E-DONG-KIT?"
     a: "A modular autonomous mobility kit that fits humanoids, quadrupeds and other robots, letting them perceive their surroundings and move across uneven ground. It is not tied to one manufacturer's hardware."
   - q: "Where is URobotics from?"
-    a: "It started in 2024 in the Urban Robotics Lab of KAIST's School of Electrical Engineering in Daejeon, South Korea."
+    a: "It started in 2024 in the Urban Robotics Lab of KAIST's School of Electrical Engineering, South Korea."
   - q: "Does it have customers?"
     a: "The company says it has signed customer contracts and booked revenue in autonomous inspection at construction and energy sites since its seed round, though it has not named customers or contract values."
   - q: "What will the money fund?"
@@ -46,4 +46,4 @@ Since its seed round, URobotics says it has signed customers and booked revenue 
 
 ## Why it matters
 
-Most robotics money still goes to companies building full humanoids. URobotics is betting that operators will pay separately for the mobility layer that lets any body cope with stairs, scaffolding and rubble. Hyundai's involvement gives that bet a strategic backer, though the company has not yet named its customers or disclosed contract values[[2]](https://www1.edaily.co.kr/News/Read?mediaCodeNo=257&newsId=03870406645642440).
+Most robotics money still goes to companies building full humanoids. URobotics is betting that operators will pay separately for the mobility layer that lets any body cope with uneven ground and scaffolding. Hyundai's involvement gives that bet a strategic backer, though the company has not yet named its customers or disclosed contract values[[2]](https://www1.edaily.co.kr/News/Read?mediaCodeNo=257&newsId=03870406645642440).
