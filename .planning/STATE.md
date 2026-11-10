@@ -314,6 +314,7 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 | 47 | verification_deferred_human | /gsd-verify-work 47 (owner: NST-04 "centred"; NST-05 floor surface; SC6 flake classification) |
 | 48 | verification_deferred_gaps | /gsd-verify-work 48 (case-study-stage.spec.ts:213 was a test-helper defect; fix committed 9a30960; re-verify at HEAD; then device and visual checks; ping-surface decision) |
 | 49 | verification_deferred_human | /gsd-verify-work 49 (owner: CSL-01 two readings; visual check at 1440x900 and 390x844; Lighthouse CLS) |
+| 50 | verification_deferred_human | /gsd-verify-work 50 (human: settled visual breadcrumb review and decisions on rendered title-length and short-summary interpretation; full E2E not run) |
 | 51 | verification_deferred_gaps | /gsd-plan-phase 51 --gaps (owner: PRD-01 registry scope, the /docs private names, recruitment-swarm 404, the install-route conflict; operator: Tavus re-provision) |
 | 52 | verification_deferred_human | /gsd-verify-work 52 (owner: decisions P5, 2, 3, 4 and P6; MOB-04 harness at HEAD; cyber.css D-03 claim) |
 | 53 | verification_deferred_human | /gsd-verify-work 53 (owner: real-device and hosted checks; the G1 wallet clause is superseded by phase 55 D-19) |
