@@ -190,7 +190,7 @@ test("leaving the booking form aborts a pending conflict and does not refresh th
     await expect.poll(() => submissions).toBe(1);
     // This is the page's real Next Link: React unmounts the form without a full reload.
     await page.getByRole("link", { name: "Send a message instead", exact: true }).click();
-    await expect(page).toHaveURL(/\/contact$/);
+    await expect(page).toHaveURL(/\/contact$/, { timeout: NAVIGATION_TIMEOUT });
     await expect(page.locator("form.booking")).toHaveCount(0);
     lateConflict.release();
     await conflictHandled.promise;
