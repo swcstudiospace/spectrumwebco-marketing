@@ -264,11 +264,51 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   // scroll event, never per frame), on host resize, and after is-engine.
   let hostLeft = 0;
   let hostTop = 0;
+  // Cache copy in document coordinates at layout boundaries, not on scroll.
+  // The line order supports a linear sweep for each projected label.
+  const copyBoxes: { left: number; right: number; top: number; bottom: number }[] = [];
+  const copyRange = document.createRange();
+  const copyInners = qsa(spine, ".chapter__inner");
+  let scrollX = window.scrollX;
+  let scrollY = window.scrollY;
+  let visibleHeight = Infinity;
   const measureHostScreen = () => {
     if (disposed || !host) return;
     const r = host.getBoundingClientRect();
     hostLeft = r.left;
     hostTop = r.top;
+    scrollX = window.scrollX;
+    scrollY = window.scrollY;
+  };
+  const measureCopy = () => {
+    if (disposed) return;
+    copyBoxes.length = 0;
+    const x = window.scrollX;
+    const y = window.scrollY;
+    // The phone reading window masks the stage at 66%, independently of
+    // host rounding. Keep labels inside that visible band.
+    const masked = window.matchMedia("(max-width: 899px)").matches &&
+      (rigName === "wire" || rigName === "paper" || rigName === "catalogue" || rigName === "casestudy");
+    visibleHeight = masked && host ? Math.max(0, stage.clientHeight * 0.66 - host.offsetTop) : Infinity;
+    for (const inner of copyInners) {
+      const walker = document.createTreeWalker(inner, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent?.trim()) continue;
+        const parent = node.parentElement;
+        // Reveal transforms run from +42px to -30px; split words additionally
+        // travel 110% of their own height. Cache their full movement envelope
+        // since transforms do not cause ResizeObserver notifications.
+        const revealTravel = parent?.closest("[data-reveal], [data-prose], [data-fx='out']") ? 72 : 0;
+        const split = Boolean(parent?.closest("[data-split]"));
+        copyRange.selectNodeContents(node);
+        for (const line of copyRange.getClientRects()) {
+          if (!line.width || !line.height) continue;
+          const travel = revealTravel + (split ? line.height * 1.1 : 0) + 2;
+          copyBoxes.push({ left: line.left + x, right: line.right + x, top: line.top + y - travel, bottom: line.bottom + y + travel });
+        }
+      }
+    }
+    copyBoxes.sort((a, b) => a.top - b.top);
   };
   const labelsFor = (s: RigState) => labels.filter((l) => (s.labels ?? []).includes(l.dataset.stageLabel ?? ""));
 
@@ -313,11 +353,55 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   document.fonts?.ready.then(() => {
     if (disposed) return;
     measureLabels();
+    measureHostScreen();
+    measureCopy();
     // Reduced motion has no per-frame draw to pick up the new sizes, so
     // redraw the still frame here; the animated path re-renders next frame.
     if (reduce) draw();
   });
   let live: Live | null = null;
+  const placeLabels = () => {
+    if (!vp || !ready) return;
+    const dpr = window.devicePixelRatio || 1;
+    for (let n = 0; n < labels.length; n++) {
+      const label = labels[n];
+      const anchor = anchors[n];
+      if (!anchor) continue;
+      if (labelWidths[n] === 0 || labelHeights[n] === 0) queueMeasure();
+      const p = vp.project(anchor);
+      const width = labelWidths[n];
+      const height = labelHeights[n];
+      const left = Math.min(Math.max(p.x - width / 2, LABEL_EDGE), Math.max(LABEL_EDGE, vp.width() - width - LABEL_EDGE));
+      const maxTop = Math.max(LABEL_EDGE, Math.min(vp.height(), visibleHeight) - height - LABEL_EDGE);
+      const desired = Math.min(Math.max(p.y - height - 10, LABEL_EDGE), maxTop);
+      let top = desired;
+      let bestDistance = Infinity;
+      let gapStart = LABEL_EDGE;
+      const docLeft = hostLeft + scrollX + left;
+      const docTop = hostTop + scrollY;
+      // Merge forbidden vertical intervals as we sweep the sorted text lines.
+      // Each gap is a valid placement; choose the one nearest the anchor.
+      for (const line of copyBoxes) {
+        if (line.right <= docLeft || line.left >= docLeft + width) continue;
+        const gapEnd = Math.min(maxTop, line.top - docTop - height - 1);
+        if (gapEnd >= gapStart) {
+          const y = Math.min(Math.max(desired, gapStart), gapEnd);
+          const distance = Math.abs(y - desired);
+          if (distance < bestDistance) { top = y; bestDistance = distance; }
+          if (bestDistance === 0) break;
+        }
+        gapStart = Math.max(gapStart, line.bottom - docTop + 1);
+        if (gapStart > maxTop) break;
+      }
+      if (gapStart <= maxTop) {
+        const y = Math.max(desired, gapStart);
+        if (Math.abs(y - desired) < bestDistance) top = y;
+      }
+      const sx = snapToDevicePixel(hostLeft + left, dpr) - hostLeft;
+      const sy = snapToDevicePixel(hostTop + top, dpr) - hostTop;
+      label.style.transform = `translate3d(${sx}px, ${sy}px, 0)`;
+    }
+  };
   const draw = () => {
     if (!vp || !ready) return;
     live?.frame();
@@ -334,23 +418,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
     }
     if (writeUnits) writeUnits(instances, reduce || !loop ? 0 : loop.currentTime / 1000, reduce ? 0 : 1, live?.offsets);
     vp.render();
-    const dpr = window.devicePixelRatio || 1;
-    for (let n = 0; n < labels.length; n++) {
-      const label = labels[n];
-      const anchor = anchors[n];
-      if (!anchor) continue;
-      if (labelWidths[n] === 0 || labelHeights[n] === 0) queueMeasure();
-      const p = vp.project(anchor);
-      // Clamp inside the host so content-bound titles are never cut by the
-      // labels layer; a no-op whenever the centred label already fits.
-      const left = Math.min(Math.max(p.x - labelWidths[n] / 2, LABEL_EDGE), Math.max(LABEL_EDGE, vp.width() - labelWidths[n] - LABEL_EDGE));
-      // Snap the label's final screen box, not its host-relative offset:
-      // hostLeft/hostTop carry the host's fractional screen origin, so
-      // hostLeft + sx lands on a whole device pixel by construction.
-      const sx = snapToDevicePixel(hostLeft + left, dpr) - hostLeft;
-      const sy = snapToDevicePixel(hostTop + p.y - labelHeights[n] - 10, dpr) - hostTop;
-      label.style.transform = `translate3d(${sx}px, ${sy}px, 0)`;
-    }
+    placeLabels();
     frame++;
     if (telemetry && frame % 6 === 0 && !live?.busy()) {
       const rot = ((((vp.orbit.rotation.y * 180) / Math.PI) % 360) + 360) % 360;
@@ -363,16 +431,24 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   // viewport or layout shifts). The initial fire happens while labels are
   // still display:none, which measureLabels ignores by never caching zeros.
   // Declared before cleanup so the order is not TDZ-fragile.
-  const measureObserver = host ? new ResizeObserver(() => { measureLabels(); measureHostScreen(); }) : null;
-  if (host && measureObserver) measureObserver.observe(host);
+  const measureObserver = host ? new ResizeObserver(() => { measureLabels(); measureHostScreen(); measureCopy(); }) : null;
+  if (host && measureObserver) {
+    measureObserver.observe(host);
+    copyInners.forEach((inner) => measureObserver.observe(inner));
+  }
   // The stage sticks while the spine scrolls but moves with the page
   // outside the stuck range; keep the cached screen origin fresh without
   // per-frame layout reads.
-  if (host) window.addEventListener("scroll", measureHostScreen, { passive: true });
+  const onHostScroll = () => {
+    measureHostScreen();
+    if (reduce) placeLabels();
+  };
+  if (host) window.addEventListener("scroll", onHostScroll, { passive: true });
 
   const cleanup = () => {
     disposed = true;
-    window.removeEventListener("scroll", measureHostScreen);
+    window.removeEventListener("scroll", onHostScroll);
+    copyRange.detach();
     measureObserver?.disconnect();
     header?.removeAttribute("data-dark");
     spine.removeAttribute("data-dark");
@@ -397,6 +473,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
         if (vp && rig) stage.classList.add("is-engine");
         measureLabels();
         measureHostScreen();
+        measureCopy();
         draw();
         engineReady();
       })
@@ -407,6 +484,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
     const observer = new ResizeObserver(() => {
       measureLabels();
       measureHostScreen();
+      measureCopy();
       draw();
     });
     if (host) observer.observe(host);
@@ -606,6 +684,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
         stage.classList.add("is-engine");
         measureLabels();
         measureHostScreen();
+        measureCopy();
         const intro = createTimeline({ defaults: { ease: "out(4)" } }).add(viewport.dolly, { z: 0, duration: 2200, ease: "out(3)" }, 0);
         if (built.intro.length) {
           intro.add(built.intro, { y: 0, duration: 1200, ease: "outBack(1.25)", delay: stagger(90) }, 250);

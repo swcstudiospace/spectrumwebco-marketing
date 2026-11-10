@@ -17,7 +17,8 @@ import { useFloatingBoard } from "@/components/draft/BuildPlanBoard";
 import { boardChecklistLine, boardDraftBeats, boardNoticeKey } from "@/lib/build-plan-board";
 import { BrandPanel, PanelShell, PlanPanel } from "@/components/draft/OrbitPanels";
 import { acceptGenuiScene, buildCallScene, callSceneCardSignature, type CallScene } from "@/lib/call-scene";
-import { buildPlanScene } from "@/lib/ming-build-plan-scene";
+import { buildPlanScene, type BuildPlanScene } from "@/lib/ming-build-plan-scene";
+import { lookupPlan } from "@/lib/ming-plans";
 import { CAMERA_CHAPTERS, chapterFrameTitle, chapterTitle, cueStage, deckCue, EMPTY_STAGE, hideStage, openChapter, pickChapter, reportChapterPick, shareEnded, sharedSlideLabel, shownChapter, slideView, type CameraDeck, type SlideScreen, type StageDeck } from "@/lib/camera-deck";
 import { applyAppMessage, parseRoomMessage, speechParts, type TranscriptLine } from "@/lib/room-events";
 import { initialRoomState, RoomSession, type RoomState } from "@/lib/room-session";
@@ -32,6 +33,21 @@ export type AskMing = (text: string) => boolean;
 
 // Puts one allowlisted chapter in the chapter frame. Registered only while a browser room is open.
 export type ShowChapter = (slug: string) => void;
+
+// Focus can name any catalogue plan, independently of the scene's plan.
+// Pattern and node selections remain bound to the locally built scene model.
+export function validSceneFocus(focus: CallScene["focus"], model: BuildPlanScene | null): boolean {
+  return focus === undefined || (
+    focus !== null && typeof focus === "object" && !Array.isArray(focus) &&
+    Object.keys(focus).every((key) => ["plan", "pattern", "alternative", "nodes", "checklist", "chapter"].includes(key)) &&
+    (focus.plan === undefined || (typeof focus.plan === "string" && lookupPlan(focus.plan) !== null)) &&
+    (focus.pattern === undefined || !!model?.patterns.includes(focus.pattern)) &&
+    (focus.alternative === undefined || focus.alternative === null || focus.alternative === "a" || focus.alternative === "b") &&
+    (focus.nodes === undefined || (Array.isArray(focus.nodes) && focus.nodes.every((id) => model?.nodes.some((node) => node.id === id)))) &&
+    (focus.checklist === undefined || (Number.isInteger(focus.checklist) && focus.checklist >= -1 && focus.checklist <= 7)) &&
+    (focus.chapter === undefined || CAMERA_CHAPTERS.some((item) => item.slug === focus.chapter))
+  );
+}
 
 type RoomSnapshot = { state: RoomState; ask: AskMing | null };
 // The host owns one controller for this mounted room. Keyed UI owners may
@@ -1186,17 +1202,7 @@ function MingRoomOwner({
           const local = buildCallScene({ planId: activePlanId, shapeChoice, chapterSlug: chapter?.slug ?? null, beats: card });
           const model = activePlanId ? buildPlanScene(activePlanId, card ?? undefined) : null;
           const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-          const focus = next?.focus;
-          const focusValid = focus === undefined || (
-            focus !== null && typeof focus === "object" && !Array.isArray(focus) &&
-            Object.keys(focus).every((key) => ["plan", "pattern", "alternative", "nodes", "checklist", "chapter"].includes(key)) &&
-            (focus.plan === undefined || focus.plan === activePlanId) &&
-            (focus.pattern === undefined || !!model?.patterns.includes(focus.pattern)) &&
-            (focus.alternative === undefined || focus.alternative === null || focus.alternative === "a" || focus.alternative === "b") &&
-            (focus.nodes === undefined || (Array.isArray(focus.nodes) && focus.nodes.every((id) => model?.nodes.some((node) => node.id === id)))) &&
-            (focus.checklist === undefined || (Number.isInteger(focus.checklist) && focus.checklist >= -1 && focus.checklist <= 7)) &&
-            (focus.chapter === undefined || CAMERA_CHAPTERS.some((item) => item.slug === focus.chapter))
-          );
+          const focusValid = validSceneFocus(next?.focus, model);
           const slidesValid = Array.isArray(next?.slides) && next.slides.length === local.slides.length &&
             new Set(next.slides.map((slide) => slide?.kind)).size === local.slides.length &&
             next.slides.every((slide) => local.slides.some((item) => same(item, slide)));

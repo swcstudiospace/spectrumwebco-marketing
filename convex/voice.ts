@@ -5,7 +5,7 @@ import { v, type GenericId } from "convex/values";
 import { action, internalMutation, mutation, type ActionCtx, type MutationCtx } from "./lib/fn";
 import { siteKey } from "./lib/keys";
 import { guard } from "./lib/guard";
-import { findRoom, roomMarker, startConsentedVoice } from "./lib/tavus";
+import { findRoom, roomMarker, startConsentedVoice, voiceMarker } from "./lib/tavus";
 
 type Id = GenericId<"meetings">;
 
@@ -133,7 +133,9 @@ export const startVoice = action({
     let phase: "lookup" | "create" = "lookup";
     try {
       // An earlier create may have reached Tavus without a reply: adopt the room it left behind rather than create twice.
-      const found = meeting.voiceUncertainAt !== undefined ? await findRoom(roomMarker(String(meeting._id))) : null;
+      const found = meeting.voiceUncertainAt !== undefined
+        ? await findRoom(voiceMarker(String(meeting._id)), { legacyMarker: roomMarker(String(meeting._id)) })
+        : null;
       phase = "create";
       conversation =
         found ??

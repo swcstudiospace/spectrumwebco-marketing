@@ -151,7 +151,7 @@ Operator note: a visitor who replies to the invite quotes the keyed link into th
 TAVUS_API_KEY=... node scripts/tavus-pal.mjs --connector-add Linear https://mcp.linear.app/mcp --auth oauth2 --apply
 ```
 
-The command POSTs `/v2/connectors`, prints the connector id and an `authorize_url`, and exits before the PAL flow. Open the `authorize_url` in a browser to link OAuth for the Spectrum Web Co team, then set `TAVUS_CONNECTORS` to the id plus the scoped tools (`save_issue` only: Ming files issues, never deletes, never touches anything else) and re-run `node scripts/tavus-pal.mjs` so `layers.mcp` lands on the PAL, then `--check`. Ming says exactly what a connector is about to write and waits for yes before every action.
+The command POSTs `/v2/connectors`, prints the connector id and an `authorize_url`, and exits before the PAL flow. Open the `authorize_url` in a browser to link OAuth for the Spectrum Web Co team, then set `TAVUS_CONNECTORS` to the id plus the scoped tools (`save_issue` only: Ming files issues, never deletes, never touches anything else) and re-run `node scripts/tavus-pal.mjs --apply` so `layers.mcp` lands on the PAL, then `--check`. Ming says exactly what a connector is about to write and waits for yes before every action.
 
 ### Pronunciation dictionary
 The script upserts a dictionary named "Spectrum Web Co terms" (ten alias rules: Supabase, Vercel, Tavus, Next.js, Solana, Web3, RAG, MVP, Xero, Twilio), matching by name: PATCH replaces the full rule list when it exists, POST creates it otherwise. Its id becomes `layers.tts.pronunciation_dictionary_id` on create and patch, and `--check` compares the live dictionary name. `--dry-run` prints every rule.

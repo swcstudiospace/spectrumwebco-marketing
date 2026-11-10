@@ -126,6 +126,36 @@ describe("voice:startVoice", () => {
     expect(saved?.voiceClaimedAt).toBeUndefined();
   });
 
+  it("recovers a kind-marked voice room even when the video room appears first", async () => {
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t);
+    createMode = "timeout";
+    await expect(t.action(startVoice, { secret: SECRET, id, consent: true })).rejects.toThrow("tavus_timeout");
+    await expireLease(t, id);
+    listRows = [
+      { conversation_id: "video", conversation_name: `Browser call — Ada · m:${id}`, conversation_url: "https://tavus.daily.co/video" },
+      { conversation_id: "voice", conversation_name: `Voice follow-up — Ada · voice:${id}`, conversation_url: "https://tavus.daily.co/voice" },
+    ];
+    expect(await t.action(startVoice, { secret: SECRET, id, consent: true })).toEqual({ ok: true, url: "https://tavus.daily.co/voice" });
+    expect(posts).toBe(1);
+    expect(await meetingRow(t, id)).toMatchObject({ voiceConversationId: "voice", voiceUrl: "https://tavus.daily.co/voice" });
+  });
+
+  it("creates a voice room instead of adopting the same meeting's video room", async () => {
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t);
+    createMode = "timeout";
+    await expect(t.action(startVoice, { secret: SECRET, id, consent: true })).rejects.toThrow("tavus_timeout");
+    await expireLease(t, id);
+    listRows = [
+      { conversation_id: "video", conversation_name: `Browser call — Ada · m:${id}`, conversation_url: "https://tavus.daily.co/video" },
+    ];
+    createMode = "ok";
+    expect(await t.action(startVoice, { secret: SECRET, id, consent: true })).toEqual({ ok: true, url: "https://tavus.daily.co/v-new" });
+    expect(posts).toBe(2);
+    expect(await meetingRow(t, id)).toMatchObject({ voiceConversationId: "v-new", voiceUrl: "https://tavus.daily.co/v-new" });
+  });
+
   it("keeps the claim and creates nothing when the reconcile lookup fails", async () => {
     const t = convexTest(schema, modules);
     const id = await seedMeeting(t);

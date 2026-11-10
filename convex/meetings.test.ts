@@ -23,6 +23,7 @@ type Doc = {
   recapError?: string;
   recapDueAt?: number;
   recapAttempts?: number;
+  recapClaimedAt?: number;
   voiceTranscript?: { role: string; content: string }[];
   voiceRecap?: Record<string, unknown>;
   voiceRecapError?: string;
@@ -555,7 +556,88 @@ describe("meetings", () => {
     expect((await t.mutation(sweep, {})).recapped).toBe(100);
     expect((await t.query(get, { secret: SECRET, id: ids[100] })).recapClaimedAt).toBeGreaterThan(0);
     expect((await t.query(get, { secret: SECRET, id: ids[0] })).recapClaimedAt).toBeUndefined();
+    expect((await t.mutation(sweep, {})).recapped).toBe(1);
+    expect((await t.query(get, { secret: SECRET, id: ids[0] })).recapClaimedAt).toBeGreaterThan(0);
+    // A completed cycle starts again at the newest page, where a retry can
+    // become due even though the older page was just processed.
+    vi.setSystemTime(base + 10 * 60_000 + 1_000);
+    expect((await t.mutation(sweep, {})).recapped).toBe(100);
   });
+
+  it("reaches every completed-meeting retry behind a page of already handled rows", async () => {
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const t = convexTest(schema, modules);
+    const base = Date.now();
+    const ids = await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678", consentedAt: base, confirmedAt: base,
+        kinds: ["plan"], stopped: false, updatedAt: base,
+      });
+      const common = {
+        name: "Ada", email: "ada@example.com", topic: "Ship a Product",
+        mode: "now" as const, startsAt: base - 60 * 60_000,
+        endsAt: base - 30 * 60_000, timezone: "Australia/Sydney",
+        siteUrl: "https://example.test", status: "completed" as const,
+        attempts: 0, lastError: "", createdAt: base,
+      };
+      const transcript = [{ role: "user" as const, content: "Hello" }];
+      const recap = await ctx.db.insert("meetings", { ...common, transcript, recapDueAt: base - 1 });
+      const voice = await ctx.db.insert("meetings", { ...common, voiceTranscript: transcript, voiceRecapDueAt: base - 1 });
+      const pdf = await ctx.db.insert("meetings", {
+        ...common, transcript, recapSentAt: base, draft: { planId: "video-intake", goal: "Shape the intake flow" },
+      });
+      const sms = await ctx.db.insert("meetings", {
+        ...common, phone: "0412 345 678", smsOptIn: true,
+        draft: { planId: "video-intake" }, buildPlanPdfSentAt: base,
+      });
+      for (let i = 0; i < 101; i++) {
+        await ctx.db.insert("meetings", {
+          ...common, startsAt: base - 30 * 60_000 + i, recapSentAt: base,
+          voiceRecapSentAt: base, buildPlanPdfSentAt: base, planSmsSentAt: base,
+        });
+      }
+      return { recap: String(recap), voice: String(voice), pdf: String(pdf), sms: String(sms) };
+    });
+    await t.mutation(sweep, {});
+    expect((await t.query(get, { secret: SECRET, id: ids.recap })).recapAttempts).toBeUndefined();
+    await t.mutation(sweep, {});
+    expect((await t.query(get, { secret: SECRET, id: ids.recap })).recapAttempts).toBe(1);
+    expect((await t.query(get, { secret: SECRET, id: ids.voice })).voiceRecapAttempts).toBe(1);
+    expect((await t.query(get, { secret: SECRET, id: ids.pdf })).buildPlanPdfAttempts).toBe(1);
+    expect((await t.query(get, { secret: SECRET, id: ids.sms })).planSmsAttempts).toBe(1);
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toEqual(expect.arrayContaining([
+      { id: ids.recap, kind: "recap" }, { id: ids.voice, kind: "voice-recap" },
+      { id: ids.pdf, kind: "attendee-pdf" }, { id: ids.sms, kind: "plan-sms" },
+    ]));
+  });
+  it("revisits a row that becomes due after its page was scanned", async () => {
+    const t = convexTest(schema, modules);
+    const base = Date.now();
+    const newest = await t.run(async (ctx) => {
+      let target = "";
+      for (let i = 0; i < 101; i++) {
+        const id = await ctx.db.insert("meetings", {
+          name: "Ada", email: "ada@example.com", topic: "Ship a Product",
+          mode: "now", startsAt: base - 60 * 60_000 + i,
+          endsAt: base - 30 * 60_000, timezone: "Australia/Sydney",
+          siteUrl: "https://example.test", status: "completed",
+          attempts: 0, lastError: "", createdAt: base,
+          transcript: [{ role: "user", content: "Hello" }],
+          recapDueAt: i === 100 ? base + 1_000 : base - 1,
+        });
+        if (i === 100) target = String(id);
+      }
+      return target;
+    });
+    expect((await t.mutation(sweep, {})).recapped).toBe(99);
+    vi.setSystemTime(base + 1_001);
+    expect((await t.mutation(sweep, {})).recapped).toBe(1);
+    expect((await t.query(get, { secret: SECRET, id: newest })).recapClaimedAt).toBeUndefined();
+    expect((await t.mutation(sweep, {})).recapped).toBe(1);
+    expect((await t.query(get, { secret: SECRET, id: newest })).recapClaimedAt).toBeGreaterThan(0);
+  });
+
 
   it("claims the attendee build-plan PDF once, then confirms it sticky", async () => {
     const t = convexTest(schema, modules);
