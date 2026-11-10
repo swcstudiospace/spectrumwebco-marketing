@@ -1,5 +1,5 @@
 ---
-title: "IBM and Microsoft launch Imagine Enterprise with 6,000+ prebuilt AI agents"
+title: "IBM and Microsoft launch Imagine Enterprise with 6,000+ prebuilt agents and assets"
 seo_title: "IBM and Microsoft launch Imagine Enterprise agent platform"
 summary: "IBM and Microsoft have announced Imagine Enterprise, a platform for building, running and governing industry-specific AI agents. IBM Consulting brings more than 6,000 prebuilt agents and assets, Microsoft supplies the cloud, data, identity and security stack, and both offer forward-deployed engineers."
 date: 2026-11-11T10:35:00+11:00
@@ -20,7 +20,7 @@ faq:
   - q: "How do customers get it?"
     a: "By engaging IBM Consulting to deploy and operate it, co-innovating with IBM Consulting on large implementations, or through self-management options."
   - q: "Who is an early customer?"
-    a: "SEI, a financial technology and asset management firm that administers about US$2 trillion in assets, is exploring agentic technology with IBM Consulting with Microsoft's support."
+    a: "SEI, a financial technology and asset management firm that manages, advises or administers about US$2 trillion in assets, is exploring agentic technology with IBM Consulting with Microsoft's support."
 ---
 IBM and Microsoft have announced Imagine Enterprise, a platform for building, running and governing AI agents that carry out industry-specific processes[[1]](https://news.microsoft.com/source/2026/11/10/ibm-and-microsoft-announce-a-new-ai-agent-platform-designed-for-industry-specific-transformation/). It is aimed especially at regulated industries and comes with forward-deployed engineering support from both companies for qualifying engagements[[1]](https://news.microsoft.com/source/2026/11/10/ibm-and-microsoft-announce-a-new-ai-agent-platform-designed-for-industry-specific-transformation/).
 
