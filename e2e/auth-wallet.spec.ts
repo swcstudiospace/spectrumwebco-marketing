@@ -300,6 +300,9 @@ for (const profile of PROFILES) {
       await openWallets(page);
       await expectSheet(page);
       const inside = () => sheet(page).evaluate((el) => el.contains(document.activeElement));
+      // The sheet takes focus in a mount effect, which can land after the sheet is already visible. Wait for it so
+      // the first Tab tests the trap rather than racing the focus move.
+      await expect.poll(inside).toBe(true);
       for (let i = 0; i < 24; i++) {
         await page.keyboard.press("Tab");
         expect(await inside(), `Tab ${i}`).toBe(true);
