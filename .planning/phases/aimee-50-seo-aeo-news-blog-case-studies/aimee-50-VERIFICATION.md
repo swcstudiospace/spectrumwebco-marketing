@@ -144,7 +144,7 @@ covered_files:
   - lib/xml-check.ts
   - next.config.ts
   - scripts/sync-case-study-seo.ts
-covered_digest: "v4:sha256:5055c5dd647bf232f77784dcf803d807143137ac2af28d005dd9aed866604212"
+covered_digest: "v3:sha256:6ee63fbce7ae82700f0183188d7ddd37e4f67dac21edef661e2581852ce4d584"
 behavior_unverified: 0
 overrides_applied: 0
 human_verification:
@@ -161,6 +161,10 @@ human_verification:
 **Goal:** Every News story, Blog article and Case Study is optimised for search and answer engines through shared template and helper code, so new content inherits it.
 
 **Status:** human_needed. **Re-verification:** prior report passed at `1a87bc3`; current source at `4e37fde` with environment-example audit controls committed at `f78be16`. The previous report recorded that an earlier SC5 gap was closed by the per-slug lookup fix and a 4,148-test gated pass. This report does not treat that historical pass as current evidence.
+
+## Fingerprint bookkeeping
+
+The current covered-input fingerprint was computed using `query verification.fingerprint` with `/root/.agents/gsd-core/bin/gsd-tools.cjs` (GSD 1.18.0), the phase directory and all 140 declared paths. Its v3 result is recorded in frontmatter. The previously recorded `v4:sha256:5055c5dd647bf232f77784dcf803d807143137ac2af28d005dd9aed866604212` was reproduced over the same paths using `/root/.claude/gsd-core/bin/gsd-tools.cjs` (GSD 1.20.1); the original generating command is not established. This bookkeeping correction does not change the evidence or resolve the human verification items.
 
 ## Observable truths
 
