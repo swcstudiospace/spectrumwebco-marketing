@@ -1,6 +1,6 @@
 ---
-title: "DeepX tapes out DX-M2, a 2nm chip for running 100B-parameter models in about 5 watts"
-seo_title: "DeepX DX-M2: 2nm edge chip runs 100B models at 5W"
+title: "DeepX tapes out DX-M2, a 2nm chip designed to run 100B-parameter models in about 5 watts"
+seo_title: "DeepX DX-M2: 2nm edge chip targets 100B models at 5W"
 summary: "South Korean startup DeepX has taped out its second-generation DX-M2 accelerator on Samsung's 2nm process. It is designed to run 20B to 100B parameter language models on robots, drones and PCs at 10 to 30 tokens per second within a 5 watt chip budget, with first silicon due in March 2027."
 date: 2026-11-10T14:20:00+11:00
 category: Tech
