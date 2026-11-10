@@ -26,7 +26,7 @@ faq:
   - q: "Who should care?"
     a: "Anyone still running 1024-bit RSA, for example in older hardware security modules or signing systems. The signature attack needs about 4 billion signing queries made in advance and does not work on devices that hash messages internally."
 ---
-Google DeepMind says AI agents working under human supervision have found two ways to make attacks on legacy 1024-bit RSA cheaper than previously assumed[[3]](https://www.securityweek.com/google-deepminds-ai-agents-make-1024-bit-rsa-keys-cheaper-to-attack/). The work, announced by DeepMind VP Pushmeet Kohli[[2]](https://twitter.com/pushmeet/status/2118752095859794390), was done with cryptographers from UC San Diego and Inria and is set out in two working papers that have not yet been peer reviewed.
+Google DeepMind says AI agents working under human supervision have found two ways to make attacks on legacy 1024-bit RSA cheaper than previously assumed[[3]](https://www.securityweek.com/google-deepminds-ai-agents-make-1024-bit-rsa-keys-cheaper-to-attack/). The work, announced by DeepMind VP Pushmeet Kohli[[2]](https://twitter.com/pushmeet/status/2118752095859794390), was done with cryptographers from UC San Diego and Inria and is set out in two working papers.
 
 "In practice, these results only affect obsolete 1024-bit RSA systems, and modern encryption protocols, which almost universally use 2048-bit or larger keys, remain secure," Kohli said[[3]](https://www.securityweek.com/google-deepminds-ai-agents-make-1024-bit-rsa-keys-cheaper-to-attack/).
 
