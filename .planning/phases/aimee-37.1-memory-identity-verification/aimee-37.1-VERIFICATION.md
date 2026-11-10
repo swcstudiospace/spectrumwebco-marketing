@@ -204,3 +204,7 @@ SC4 is not fully established: the phase-28 harness has no run at a0104f6 (G1). T
 
 _Verified: 2026-11-10 at a0104f6_
 _Verifier: Claude (gsd-verifier, worker Verify37_1)_
+
+## Subsequent harness evidence
+
+At commit `59c68ea`, the keyless production build passed on Node 24.22.2, with two existing `lib/blog.ts:149` tracing warnings. A disposable copy of the phase-28 harness was then built against that production shell and the current repository, and `node run.mjs` completed with `fatalErrors=0`: 72 sweep cells, three alert cells, and the control-state probe reported success. Results and screenshots are in `/tmp/swc-gsd-harness-rG3Tg4/results/`. This is offline, stub-driven evidence; it does not establish live recall, Resend configuration, analytics stripping, or the keyed-join wiring. The original verification above remains a historical assessment at `a0104f6`; a fresh verifier must reconcile this later evidence and the remaining human gates.
