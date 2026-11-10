@@ -40,4 +40,4 @@ Customers can have IBM Consulting deploy and operate the platform for them, co-b
 
 ## Why it matters
 
-Enterprise agent deals are shifting from software licences to bundles of models, prebuilt agents and engineers embedded with the customer, the same forward-deployed model that OpenAI and Anthropic have pushed this year. Pairing IBM's consulting bench with Microsoft's stack is a direct play for banks and insurers that want agents but need governance and audit trails first.
+Enterprise agent deals are shifting from software licences to bundles of models, prebuilt agents and engineers embedded with the customer. Imagine Enterprise packages all three. Pairing IBM's consulting bench with Microsoft's stack is a direct play for banks and insurers that want agents but need governance and audit trails first.
