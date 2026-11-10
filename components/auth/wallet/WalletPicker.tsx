@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useReducer, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useReducer, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { detectEnvironment } from "@/lib/auth/core/environment";
 import { authMessages } from "@/lib/auth/core/catalog";
@@ -56,8 +56,9 @@ function useSheet(onClose: () => void, settled: unknown) {
     closeRef.current = onClose;
   });
 
-  // Mounted only while the sheet is open, so mount is open and unmount is close.
-  useEffect(() => {
+  // Mounted only while the sheet is open, so mount is open and unmount is close. A layout effect, not a passive one:
+  // the dialog takes focus before the browser paints or handles input, so a Tab can never reach the page behind it.
+  useLayoutEffect(() => {
     const root = ref.current;
     if (!root) return;
     const returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
