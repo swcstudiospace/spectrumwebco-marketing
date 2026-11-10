@@ -226,6 +226,8 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   if (nameEl) nameEl.textContent = first.name;
 
   const anchors = labels.map((l) => (rig ? rig.anchors[l.dataset.stageLabel ?? ""] ?? null : null));
+  // Shared with hover tracking; updated from the actual snapped label box.
+  const labelCenters = labels.map(() => ({ x: NaN, y: NaN }));
   // Label sizes are cached outside the frame loop: .stage__labels is
   // display:none until the stage gains is-engine, so measuring earlier
   // would cache 0 and mis-center every label by half its width. Zeros are
@@ -399,6 +401,8 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
       }
       const sx = snapToDevicePixel(hostLeft + left, dpr) - hostLeft;
       const sy = snapToDevicePixel(hostTop + top, dpr) - hostTop;
+      labelCenters[n].x = sx + width / 2;
+      labelCenters[n].y = sy + height / 2;
       label.style.transform = `translate3d(${sx}px, ${sy}px, 0)`;
     }
   };
@@ -664,7 +668,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
       onLeave: () => renderLoop.pause(),
     });
 
-    live = setupLive(stage, vp, rig, instances, labels, anchors, telemetry);
+    live = setupLive(stage, vp, rig, instances, labels, anchors, labelCenters, telemetry);
 
     utils.set(vp.dolly, { z: 12 });
     if (rig.intro.length) utils.set(rig.intro, { y: 5 });
