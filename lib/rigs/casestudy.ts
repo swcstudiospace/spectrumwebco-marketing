@@ -4,7 +4,7 @@ import { CASESTUDY_BAYS, CASESTUDY_MAX_BEATS, CASESTUDY_MODULES, CASESTUDY_SCENE
 import { ink } from "@/lib/engine/palette";
 import { buildCartridge, buildChassis, buildCore, buildCrown, buildPiston, buildRotor } from "@/lib/engine/parts";
 import { must } from "@/lib/must";
-import { DEFAULT_MOTIF, FIXED_SCENES, beatMove, choreographyFor, fixedMove, type Move } from "@/lib/rigs/choreography";
+import { DEFAULT_MOTIF, FIXED_SCENES, beatMove, choreographyFor, fixedMove, turnBefore, type Move } from "@/lib/rigs/choreography";
 import { createKit, type Rig, type UnitIdle } from "@/lib/rigs/kit";
 import { CASESTUDY, casestudyFormation } from "@/lib/rigs/states/casestudy";
 import type { RigVariant } from "@/lib/rigs/types";
@@ -82,7 +82,9 @@ export function buildCasestudyRig(variant?: RigVariant): Rig {
   };
   register(CASESTUDY_SCENES.hero, beatMove(choreography, null));
   for (let n = 0; n < CASESTUDY_MAX_BEATS; n++) register(`s${n}`, beatMove(choreography, n));
-  for (const [scene] of FIXED_SCENES) register(scene, fixedMove(choreography, scene));
+  // The page renders `beats` numbered beats before its fixed scenes; they take the turn the last of those beats leaves.
+  const beats = Math.min(variant?.beats ?? CASESTUDY_MAX_BEATS, CASESTUDY_MAX_BEATS);
+  for (const [scene] of FIXED_SCENES) register(scene, fixedMove(choreography, scene, turnBefore(choreography, beats)));
 
   k.idle.push(
     () => k.loop(animate(crystal, { rotateY: 360, duration: 10000, ease: "linear", loop: true })),

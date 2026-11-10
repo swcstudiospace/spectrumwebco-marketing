@@ -19,6 +19,11 @@ export const FIELD_CEIL = 5.7;
 // A cube's yaw follows the sweep at half rate: the cubes read as turning, but a yaw blend between two
 // beats stays well under the 45 degrees per keyframe the news stages already respect.
 const YAW_FOLLOW = 0.5;
+// Beats turn one way through their hold and carry that turn into the next beat, so the cubes keep turning as the
+// reader scrolls. At this rate a beat turns about as far as a landing chapter does; the hero turns as far as the
+// landing hero does.
+const BEAT_YAW_FOLLOW = 0.9;
+const HERO_YAW_FOLLOW = 0.16;
 const BLEND_START = 0.35;
 const SWIRL = 0.7;
 const ARC_LIFT = 0.55;
@@ -195,12 +200,33 @@ export function transit(from: PresetName, to: PresetName, c: Choreography): Move
   };
 }
 
-/** The move of a numbered beat (`null` is the hero): its preset, arcing into the next beat's. */
-export function beatMove(c: Choreography, beat: number | null): Move {
-  return transit(beatPreset(c, beat), beatPreset(c, (beat ?? -1) + 1), c);
+/**
+ * The yaw a cube has carried into a beat's rest. The hero (`null`) starts at zero, and each beat adds its hold to
+ * the turn before it, so every beat starts where the last one ended.
+ */
+export function turnBefore(c: Choreography, beat: number | null): number {
+  if (beat === null) return 0;
+  return deg(c.direction * c.tempo.turns * TAU) * (HERO_YAW_FOLLOW + beat * BEAT_YAW_FOLLOW);
 }
 
-export function fixedMove(c: Choreography, scene: FixedScene): Move {
+/**
+ * The move of a numbered beat (`null` is the hero). It turns through its hold on top of the turn it carried in, and
+ * over the last part arcs into the next beat's rest pose.
+ */
+export function beatMove(c: Choreography, beat: number | null): Move {
+  const move = transit(beatPreset(c, beat), beatPreset(c, (beat ?? -1) + 1), c);
+  const sweep = c.direction * c.tempo.turns * TAU;
+  const carried = turnBefore(c, beat);
+  const factor = beat === null ? HERO_YAW_FOLLOW : BEAT_YAW_FOLLOW;
+  return (n, t) => ({ ...move(n, t), rotateY: rest(n) + carried + factor * deg(sweep * t) });
+}
+
+/** A fixed scene after the beats; `carried` is the turn the last beat leaves the cubes at. */
+export function fixedMove(c: Choreography, scene: FixedScene, carried = 0): Move {
   const at = FIXED_SCENES.findIndex(([name]) => name === scene);
-  return transit(must(FIXED_SCENES[at], "fixed scene")[1], must(FIXED_SCENES[Math.min(at + 1, FIXED_SCENES.length - 1)], "next fixed scene")[1], c);
+  const move = transit(must(FIXED_SCENES[at], "fixed scene")[1], must(FIXED_SCENES[Math.min(at + 1, FIXED_SCENES.length - 1)], "next fixed scene")[1], c);
+  return (n, t) => {
+    const u = move(n, t);
+    return { ...u, rotateY: u.rotateY + carried };
+  };
 }

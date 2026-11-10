@@ -1,14 +1,18 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ButtonLink";
 import { CaseStudyCard } from "@/components/CaseStudyCard";
 import { JsonLd } from "@/components/JsonLd";
 import { PdfDownloadLink } from "@/components/PdfDownloadLink";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
-import { Chapter, IntroChapter, SpinePage } from "@/components/Spine";
+import { Breather, Chapter, IntroChapter, SpinePage } from "@/components/Spine";
 import { getProductCaseStudies } from "@/lib/product-case-studies";
+import { breatherGroups } from "@/lib/listing-breathers";
 import { isDark } from "@/lib/rigs/states";
+import { catalogueWindowScene } from "@/lib/rigs/states/catalogue";
 import { caseStudiesIndexSchema } from "@/lib/schema";
 import { pageMetadata, sectionTrail, trailItems } from "@/lib/seo";
+import "./catalogue.css";
 
 const title = "Product case studies";
 const description =
@@ -24,6 +28,9 @@ export default function CaseStudiesPage() {
   const studies = getProductCaseStudies();
   const count = studies.length;
   const labels = studies.map((study, n) => ({ key: `study-${n}`, text: study.product }));
+
+  // A breather follows every third study, never the last, so the stage shows alone between the groups of cards.
+  const groups = breatherGroups(studies);
 
   return (
     <SpinePage rig="catalogue" mode="Case Study Catalogue" labels={labels} label="Spectrum Web Co case studies">
@@ -41,27 +48,39 @@ export default function CaseStudiesPage() {
         <Breadcrumbs items={trailItems(sectionTrail("caseStudies"))} />
       </IntroChapter>
 
-      <Chapter scene="catalogue" chapter="Catalogue" wide>
-        {count ? (
-          <div className="post-list">
-            {studies.map((study) => (
-              <div key={study.slug} className="case-study-entry">
-                <CaseStudyCard study={study} />
-                <PdfDownloadLink slug={study.slug} className="text-link case-study-entry__pdf">
-                  Download the {study.product} PDF
-                </PdfDownloadLink>
+      {count ? (
+        groups.map((group, g) => (
+          <Fragment key={group.map((study) => study.slug).join("|")}>
+            <Chapter scene={catalogueWindowScene(2 * g)} chapter="Catalogue" wide>
+              <div className="post-list">
+                {group.map((study) => (
+                  <div key={study.slug} className="case-study-entry">
+                    <CaseStudyCard study={study} />
+                    <PdfDownloadLink slug={study.slug} className="text-link case-study-entry__pdf">
+                      Download the {study.product} PDF
+                    </PdfDownloadLink>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        ) : (
+              {g === groups.length - 1 ? (
+                <p className="body-copy" data-reveal>
+                  {disclaimer}
+                </p>
+              ) : null}
+            </Chapter>
+            {g < groups.length - 1 ? <Breather scene={catalogueWindowScene(2 * g + 1)} /> : null}
+          </Fragment>
+        ))
+      ) : (
+        <Chapter scene="catalogue" chapter="Catalogue" wide>
           <p className="body-copy">
             No product case studies are published yet. <Link href="/contact" className="text-link">Contact us</Link>.
           </p>
-        )}
-        <p className="body-copy" data-reveal>
-          {disclaimer}
-        </p>
-      </Chapter>
+          <p className="body-copy" data-reveal>
+            {disclaimer}
+          </p>
+        </Chapter>
+      )}
 
       <Chapter scene="contact" chapter="Talk to Spectrum Web Co" wide dark={isDark("catalogue", "contact")}>
         <p className="body-copy" data-reveal>

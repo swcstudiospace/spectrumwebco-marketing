@@ -131,11 +131,11 @@
   font-family: var(--font-mono);
   font-size: 12px;
   letter-spacing: 0.04em;
-  color: var(--muted);
+  color: var(--ink-soft);
 }
 
 .news-figure__caption a {
-  color: var(--violet-600);
+  color: var(--violet-700);
   text-decoration: underline;
   text-underline-offset: 3px;
 }

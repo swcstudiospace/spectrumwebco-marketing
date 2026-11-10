@@ -761,7 +761,7 @@ textarea {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: baseline;
   gap: 8px 12px;
-  opacity: 0.72;
+  opacity: 0.9;
 }
 
 .scrub__num {
@@ -1215,8 +1215,16 @@ textarea {
   color: var(--violet-300);
 }
 
-/* Reduced motion never darkens the stage behind a dark chapter, so on desktop the chapter card carries its own dark surface, as it already does on mobile. */
-@media (min-width: 900px) and (prefers-reduced-motion: reduce) {
+/* Desktop light chapter cards get the same light surface as mobile, so card text never inherits the tweened stage colour. */
+@media (min-width: 900px) {
+  .chapter__inner {
+    background: rgb(255 255 255 / 0.92);
+    color: var(--ink);
+  }
+}
+
+/* On desktop the chapter card carries its own dark surface in every motion mode, as it already does on mobile (owner decision 2026-11-01). */
+@media (min-width: 900px) {
   .chapter--step .chapter__inner,
   .chapter--dark .chapter__inner {
     background: rgb(18 8 43 / 0.9);
@@ -2120,8 +2128,18 @@ textarea {
 
 .spine:has(.stage[data-rig="book"]) .prose,
 .spine:has(.stage[data-rig="paper"]) .prose,
-.spine:has(.stage[data-rig="casestudy"]) .prose {
+.spine:has(.stage[data-rig="casestudy"]) .prose,
+.spine:has(.stage[data-rig="astrolabe"]) .prose {
   gap: clamp(72px, 12vh, 140px);
+}
+
+/* Breathers on the listings are viewport-sized windows, as on the case-study catalogue. */
+.spine:has(.stage[data-rig="library"]) .chapter--breather,
+.spine:has(.stage[data-rig="lighthouse"]) .chapter--breather,
+.spine:has(.stage[data-rig="wire"]) .chapter--breather {
+  min-height: 0;
+  height: 70vh;
+  padding: 0;
 }
 
 .prose--lead {
@@ -2527,6 +2545,32 @@ textarea {
     color: var(--moon);
     box-shadow: none;
   }
+
+/* Reading window (phones, the four engine pages). The stage paints only its top 66% above the card layer, so its own tone
+   background is masked away in the lower third and the cards scroll there and read through it. The canvas band takes the
+   pointer so the object still clicks while cards behind it stay out of reach. The hero copy stays above the band, and the
+   flow ends with room to scroll the last card through the window. */
+@media (max-width: 899px) {
+  .spine:has(.stage[data-rig="wire"], .stage[data-rig="paper"], .stage[data-rig="catalogue"], .stage[data-rig="casestudy"]) .spine__chapters {
+    z-index: auto;
+  }
+  .spine:has(.stage[data-rig="wire"], .stage[data-rig="paper"], .stage[data-rig="catalogue"], .stage[data-rig="casestudy"]) .stage {
+    z-index: 3;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000 66%, transparent 66%);
+    mask-image: linear-gradient(to bottom, #000 66%, transparent 66%);
+  }
+  .spine:has(.stage[data-rig="wire"], .stage[data-rig="paper"], .stage[data-rig="catalogue"], .stage[data-rig="casestudy"]) .stage__engine {
+    pointer-events: auto;
+  }
+  .spine:has(.stage[data-rig="wire"], .stage[data-rig="paper"], .stage[data-rig="catalogue"], .stage[data-rig="casestudy"]) .chapter--hero {
+    position: relative;
+    z-index: 4;
+  }
+  .spine:has(.stage[data-rig="wire"], .stage[data-rig="paper"], .stage[data-rig="catalogue"], .stage[data-rig="casestudy"]) .spine__chapters > :last-child {
+    margin-bottom: 66svh;
+  }
+}
 
   .form--card {
     padding: 0;

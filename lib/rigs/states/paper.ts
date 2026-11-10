@@ -27,14 +27,44 @@ function fanned(count: number, lift = 0): Record<string, PartPose> {
 
 const hero: CamTuple = [22, -18, 19.5, 3.2];
 
+// Desktop chapter cameras sit closer so the paper reads at the landing engine's size on a laptop. Phone fits
+// counter that closeness and adjust the camera distance and look height to keep each chapter inside the stage band.
+const DESK = 0.77;
+const DESK_CAMS = [0, 1, 3, 4];
 const cams: CamTuple[] = [
-  [30, -26, 17.5, 2.7],
-  [-26, -30, 17, 2.6],
+  [30, -26, 17.5 * DESK, 2.7],
+  [-26, -30, 17 * DESK, 2.6],
   [40, -22, 18.4, 2.8],
-  [-38, -28, 17.5, 2.7],
-  [16, -34, 16.5, 2.5],
+  [-38, -28, 17.5 * DESK, 2.7],
+  [16, -34, 16.5 * DESK, 2.5],
   [-14, -24, 18.4, 2.7],
 ];
+
+type Fit = { scale: number; lift: number };
+// Chapters whose object fits the phone band at a larger scale (checked by the geometry tests). The rest keep HEAD's size.
+const FIT: Record<string, Fit> = {
+  photo: { scale: 1.31, lift: -0.55 },
+  sources: { scale: 1.35, lift: -0.55 },
+  s1: { scale: 1.31, lift: -0.55 },
+  s7: { scale: 1.31, lift: -0.55 },
+  s13: { scale: 1.31, lift: -0.55 },
+  story: { scale: 1.3, lift: -1.6 },
+  s0: { scale: 1.3, lift: -1.6 },
+  s3: { scale: 1.295, lift: -1.61 },
+  s4: { scale: 1.283, lift: -0.49 },
+  s6: { scale: 1.3, lift: -1.6 },
+  s9: { scale: 1.295, lift: -1.61 },
+  s10: { scale: 1.283, lift: -0.49 },
+  s12: { scale: 1.3, lift: -1.6 },
+  s15: { scale: 1.295, lift: -1.61 },
+};
+
+// The phone camera of a chapter on camera `index`: undoes the desktop closeness on any narrow canvas (narrowScale), and the
+// phone layout alone applies the chapter's fit (phoneScale and phoneLift).
+const phone = (index: number, fit?: Fit) => {
+  const desk = DESK_CAMS.includes(index) ? DESK : 1;
+  return { narrowScale: 1 / desk, phoneScale: 1 / (fit?.scale ?? 1), phoneLift: fit?.lift ?? 0 };
+};
 
 const heroState = (name: string, parts: Record<string, PartPose> = {}): RigState =>
   st(name, hero, { formation: "paper:orbit", parts: { ...fanned(0), ...parts }, labels: ["masthead"], glow: 1.2, light: 8 });
@@ -47,6 +77,7 @@ export const paperStates: StateTable = {
     glow: 1.6,
     light: 11,
     labels: ["photo"],
+    ...phone(1, FIT.photo),
   }),
   story: st("The story", must(cams[0], "story camera"), {
     formation: "paper:fan",
@@ -55,6 +86,7 @@ export const paperStates: StateTable = {
     glow: 1.4,
     light: 9,
     labels: ["masthead"],
+    ...phone(0, FIT.story),
   }),
   post: st("On X", must(cams[2], "post camera"), {
     dark: true,
@@ -67,10 +99,11 @@ export const paperStates: StateTable = {
   sources: st("Sources", must(cams[3], "sources camera"), {
     blueprint: true,
     formation: "paper:rise",
-    parts: { ...fanned(PAPER.sheets), clips: { x: 0.35, y: 1 } },
+    parts: { ...fanned(PAPER.sheets), clips: { x: -0.35, y: 1 } },
     glow: 1,
     light: 6,
     labels: ["sources"],
+    ...phone(3, FIT.sources),
   }),
   faq: st("Answered", must(cams[5], "faq camera"), {
     formation: "paper:fan",
@@ -105,5 +138,6 @@ for (let k = 0; k < PAPER.sections; k++) {
     glow: 1.2 + (k % 3) * 0.3,
     light: 8 + (k % 3) * 2,
     labels: [`sec-${k}`],
+    ...phone(k % cams.length, FIT[`s${k}`]),
   });
 }

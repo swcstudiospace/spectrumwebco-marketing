@@ -1,10 +1,13 @@
+import { Fragment } from "react";
 import { ButtonLink } from "@/components/ButtonLink";
 import { GuideCard } from "@/components/GuideCard";
 import { JsonLd } from "@/components/JsonLd";
-import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
+import { Breather, Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
 import { guidesCopy, site } from "@/lib/content";
 import { getGuides } from "@/lib/guides";
+import { breatherGroups } from "@/lib/listing-breathers";
 import { isDark } from "@/lib/rigs/states";
+import { listingWindowScene } from "@/lib/rigs/states/listing-windows";
 import { pageSchema } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
 import { currentUser } from "@/lib/supabase/server";
@@ -67,16 +70,26 @@ export default async function GuidesPage() {
       ) : null}
 
       {rest.length ? (
-        <Chapter scene="all" chapter={guidesCopy.all} dark={isDark("lighthouse", "all")}>
-          <p className="eyebrow" data-reveal>
-            {guidesCopy.all}
-          </p>
-          <div className="post-list">
-            {rest.map((g) => (
-              <GuideCard key={g.slug} guide={g} unlocked={unlocked} compact />
-            ))}
-          </div>
-        </Chapter>
+        breatherGroups(rest).map((group, g, groups) => {
+          const scene = listingWindowScene("all", 2 * g);
+          return (
+            <Fragment key={group.map((guide) => guide.slug).join("|")}>
+              <Chapter scene={scene} chapter={guidesCopy.all} dark={isDark("lighthouse", scene)}>
+                {g === 0 ? (
+                  <p className="eyebrow" data-reveal>
+                    {guidesCopy.all}
+                  </p>
+                ) : null}
+                <div className="post-list">
+                  {group.map((guide) => (
+                    <GuideCard key={guide.slug} guide={guide} unlocked={unlocked} compact />
+                  ))}
+                </div>
+              </Chapter>
+              {g < groups.length - 1 ? <Breather scene={listingWindowScene("all", 2 * g + 1)} /> : null}
+            </Fragment>
+          );
+        })
       ) : null}
 
       <Chapter scene="access" chapter={guidesCopy.access.eyebrow} dark={isDark("lighthouse", "access")}>

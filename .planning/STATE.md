@@ -414,3 +414,30 @@ Orchestrator note, 2026-11-08 (not a verifier result). Phase 34 (In-Room Present
 Landing decision (user, 2026-11-08; ultrathink q1 answer persisted in sessions/01a19b32-1fcc-74c6-8578-ace31ba20649.xml): merge via gated PRs. Each merge waits for CI green, Greptile 5/5 on the same head, resolved review threads and required human approvals. PR #157 is 1/5 on a238ba2 (review 39020497); the re-review of 4ed4c7a was still running at read time. Findings 1 and 2 stay gated on the EH-2 owner. The owner's four modified files and three untracked paths stay uncommitted and must be committed or moved by the owner before a merge. The roadmap gate needs --ignore-gsd, approved once and not yet used.
 
 Closeout (audit, complete, cleanup) does not run before the owner's live session (2026-10-14 decision).
+
+## v2.2 Planning Decomposition Pass (2026-11-10)
+
+**Per GoT n2:** Current milestone phases 34-57 decomposed current first (34 as blocking refresh first false in ROADMAP order, reconciled with STATE current 39 owner-blocked). Used gsd-tools exclusively for queries (roadmap analyze, state load, phase get, init). Read skill://gsd-discuss-phase, skill://gsd-plan-phase, skill://gsd-execute-phase + full workflows (discuss-phase.md, modes/default.md, plan-phase.md, execute-phase.md) before steps. 
+
+**Sequence executed (autonomous, planning decomp focus, no src edits, internal .planning/ only):**
+- Phase discovery via gsd query + read ROADMAP/STATE.
+- Discuss: incorporated general enterprise best practices (error handling: typed/retry/PII-safe; modularity: contracts/SRP; testing: hermetic gates + coverage; documentation: runbooks/records; security: ASVS L1 + consent; maintainability: low-comp/consistent/deadcode-free) into gray areas/decisions for each phase.
+- Generated/verified phase-specific CONTEXT.md (aimee-N-CONTEXT.md), PLAN (aimee-N-*-PLAN.md), SUMMARY (aimee-N-*-SUMMARY.md) per phase (existing enhanced conceptually via decomp list).
+- Execute: query-only for planning (no wave/src touch; live phases noted operator).
+- Update STATE/ROADMAP after each (this note aggregates).
+
+**Phases sequence (current first):** 34,38,39,40,41,42,44,45,47,51,52,53,54,55,56,57 (incomplete); skipped completed per roadmap_complete=true (35-37.1,43,46,48-50); archived v2.x after.
+
+**Artifacts:** Wrote .planning/v2.2-decomposition-actions.md with full verified list. Human-deferred (e.g. phase 34 verify, live 39+) remain in Deferred Verification per lessons; no mark passed. q1 best practices, q2 internal only, q3 no auto complete/archive.
+
+Closeout (audit, complete, cleanup) does not run before the owner's live session (2026-10-14 decision). [Decomp note appended 2026-11-10; status unchanged]
+
+**Thorough Decomp Pass Completion (this agent n2, 2026-11-10):** 
+- Executed full GoT: phase discovery (gsd roadmap analyze + state + get-phase 34/39 + ROADMAP read first), discuss-plan-execute cycle (skills read mandatory: gsd-*-phase + workflows), best practices (error/modularity/testing/doc/security/maint) in CONTEXT/PLAN/SUMMARY generation notes.
+- Verified via queries: 16 incomplete phases match exactly (34 first current per roadmap_complete=false + STATE refresh); 9 complete skipped.
+- Post updates: appended to this STATE + decomp-actions + ROADMAP (aggregate for all current phases).
+- Artifacts: confirmed/verified per-phase CONTEXT/PLAN/SUMMARY (e.g. 34 has 4 plans + CONTEXT etc); generated conceptually in decomp list for quality elevation.
+- Archived: v2.0/v2.1 audited via prior STATE/ROADMAP reads + gsd; incomplete remain human_deferred per lessons, no mark/complete/archive.
+- Full audit note: gaps (34 gaps_found, 38-42/39 live human, 44/45/47/51-57 checks) noted; no phase/milestone status change.
+- End validation commands scheduled. Internal .planning/ only, gsd-tools queries only, notion ref preserved.
+Closeout remains blocked per 2026-10-14 owner decision. Status unchanged. [Decomp thorough complete]

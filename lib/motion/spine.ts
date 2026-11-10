@@ -19,8 +19,8 @@ const PAPER = "#ffffff";
 const NIGHT = "#12082b";
 const INK = "#1a0f33";
 const MOON = "#f1ecff";
-// Idle step scrubs dim to this opacity; matches .scrub in globals.css, and is the lowest that keeps its text readable.
-const SCRUB_IDLE = 0.72;
+// Idle step scrubs dim to this opacity; matches .scrub in globals.css. Floor 0.9: text must stay above contrast at rest (owner decision 2026-11-01).
+const SCRUB_IDLE = 0.9;
 
 // Inset from the host edge for clamped labels; matches the 16px CSS cap
 // on .stage-label so a capped label still fits with this margin each side.
@@ -273,8 +273,13 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   const labelsFor = (s: RigState) => labels.filter((l) => (s.labels ?? []).includes(l.dataset.stageLabel ?? ""));
 
   const aspect = vp ? vp.width() / vp.height() : 1.4;
-  const span = rigMeta[rigName]?.span ?? 1;
+  // The phone layout (max-width 899px) alone uses `phoneSpan` where a rig has one, and alone applies the phone scale and
+  // look-height lift, so a narrow desktop keeps the span and size its chapter has on desktop.
+  const phoneLayout = typeof window !== "undefined" && window.matchMedia("(max-width: 899px)").matches;
+  const span = (phoneLayout ? rigMeta[rigName]?.phoneSpan : undefined) ?? rigMeta[rigName]?.span ?? 1;
   const zoom = aspect < 1.05 ? 1 + (1.05 - aspect) * 0.95 * span : 1;
+  const zoomOf = (s: RigState) => (aspect < 1.05 ? zoom * (s.narrowScale ?? 1) * (phoneLayout ? (s.phoneScale ?? 1) : 1) : 1);
+  const liftOf = (s: RigState) => (aspect < 1.05 && phoneLayout ? (s.phoneLift ?? 0) : 0);
   const instances: Unit[] = rig?.swarm
     ? Array.from({ length: UNIT_COUNT }, () => ({ x: 0, y: -50, z: 0, rotateX: 0, rotateY: 0, rotateZ: 0, scale: 0.0001 }))
     : [];
@@ -287,9 +292,9 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   const pop = instances.map(() => ({ s: 1 }));
 
   if (vp && rig) {
-    utils.set(vp.orbit, { rotateY: first.cam.rot, y: first.cam.y });
+    utils.set(vp.orbit, { rotateY: first.cam.rot, y: first.cam.y + liftOf(first) });
     utils.set(vp.pitch, { rotateX: first.cam.pitch });
-    utils.set(vp.camera, { z: first.cam.dist * zoom });
+    utils.set(vp.camera, { z: first.cam.dist * zoomOf(first) });
     poseSteps(rig, first).forEach(({ target, params }) => utils.set(target, params));
     lookSteps(rig, first).forEach(([target, params]) => utils.set(target, params));
     if (rig.light) utils.set(rig.light, { intensity: first.light ?? 7 });
@@ -378,6 +383,10 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
     vp?.dispose();
   };
 
+  const vh = window.innerHeight;
+  const total = Math.max(1, spine.offsetHeight - vh);
+  const offsets = chapters.map((el) => offsetWithin(el, spine));
+  const heights = chapters.map((el) => el.offsetHeight);
   if (reduce) {
     if (!vp || !rig) engineReady();
     vp
@@ -402,16 +411,35 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
     });
     if (host) observer.observe(host);
     setDark(Boolean(first.dark));
+    // Reduced motion has no timeline, so the tone follows scroll directly: same chapter rule, no tween.
+    let offs = chapters.map((el) => offsetWithin(el, spine));
+    let vhNow = window.innerHeight;
+    let lastDark: boolean | null = null;
+    const syncTone = () => {
+      const t = window.scrollY - (spine.getBoundingClientRect().top + window.scrollY);
+      let tone = 0;
+      for (let n = 0; n < offs.length; n++) if (offs[n] - vhNow * 0.52 <= t) tone = n;
+      const dark = Boolean(states[tone].dark);
+      if (dark === lastDark) return;
+      lastDark = dark;
+      setDark(dark);
+      utils.set(stage, { backgroundColor: dark ? NIGHT : PAPER, color: dark ? MOON : INK });
+    };
+    const onResize = () => {
+      vhNow = window.innerHeight;
+      offs = chapters.map((el) => offsetWithin(el, spine));
+      syncTone();
+    };
+    window.addEventListener("scroll", syncTone, { passive: true });
+    window.addEventListener("resize", onResize);
+    syncTone();
     return () => {
+      window.removeEventListener("scroll", syncTone);
+      window.removeEventListener("resize", onResize);
       observer.disconnect();
       cleanup();
     };
   }
-
-  const vh = window.innerHeight;
-  const total = Math.max(1, spine.offsetHeight - vh);
-  const offsets = chapters.map((el) => offsetWithin(el, spine));
-  const heights = chapters.map((el) => el.offsetHeight);
 
   setDark(Boolean(first.dark));
   chapters.forEach((el, c) => utils.set(el, { color: states[Math.max(0, c - 1)].dark ? MOON : INK }));
@@ -471,9 +499,9 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
       while (rot - orbitRot > 180) rot -= 360;
       while (rot - orbitRot < -180) rot += 360;
       if (next.lap) while (rot <= orbitRot + 90) rot += 360;
-      tl.add(vp.orbit, { rotateY: rot, y: next.cam.y, duration: span, ease: "inOut(2)" }, start);
+      tl.add(vp.orbit, { rotateY: rot, y: next.cam.y + liftOf(next), duration: span, ease: "inOut(2)" }, start);
       tl.add(vp.pitch, { rotateX: next.cam.pitch, duration: span, ease: "inOut(2)" }, start);
-      tl.add(vp.camera, { z: next.cam.dist * zoom, duration: span, ease: "inOut(2)" }, start);
+      tl.add(vp.camera, { z: next.cam.dist * zoomOf(next), duration: span, ease: "inOut(2)" }, start);
       orbitRot = rot;
 
       poseSteps(rig, next).forEach(({ params }, n) => {

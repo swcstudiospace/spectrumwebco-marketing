@@ -1,11 +1,14 @@
+import { Fragment } from "react";
 import { ButtonLink } from "@/components/ButtonLink";
 import { JsonLd } from "@/components/JsonLd";
 import { PostCard } from "@/components/PostCard";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
-import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
+import { Breather, Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
 import { getPosts } from "@/lib/blog";
 import { blog } from "@/lib/content";
+import { breatherGroups } from "@/lib/listing-breathers";
 import { isDark } from "@/lib/rigs/states";
+import { listingWindowScene } from "@/lib/rigs/states/listing-windows";
 import { blogSchema } from "@/lib/schema";
 import { pageMetadata, sectionTrail, trailItems } from "@/lib/seo";
 import { must } from "@/lib/must";
@@ -45,16 +48,26 @@ export default function BlogPage() {
       </Chapter>
 
       {older.length ? (
-        <Chapter scene="archive" chapter={blog.archive} dark={isDark("library", "archive")}>
-          <p className="eyebrow" data-reveal>
-            {blog.archive}
-          </p>
-          <div className="post-list">
-            {older.map((post) => (
-              <PostCard key={post.slug} post={post} compact />
-            ))}
-          </div>
-        </Chapter>
+        breatherGroups(older).map((group, g, groups) => {
+          const scene = listingWindowScene("archive", 2 * g);
+          return (
+            <Fragment key={group.map((post) => post.slug).join("|")}>
+              <Chapter scene={scene} chapter={blog.archive} dark={isDark("library", scene)}>
+                {g === 0 ? (
+                  <p className="eyebrow" data-reveal>
+                    {blog.archive}
+                  </p>
+                ) : null}
+                <div className="post-list">
+                  {group.map((post) => (
+                    <PostCard key={post.slug} post={post} compact />
+                  ))}
+                </div>
+              </Chapter>
+              {g < groups.length - 1 ? <Breather scene={listingWindowScene("archive", 2 * g + 1)} /> : null}
+            </Fragment>
+          );
+        })
       ) : null}
 
       <Chapter scene="topics" chapter={blog.topics.eyebrow} dark={isDark("library", "topics")}>
