@@ -287,11 +287,12 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
     copyBoxes.length = 0;
     const x = window.scrollX;
     const y = window.scrollY;
-    // The phone reading window masks the stage at 66%, independently of
-    // host rounding. Keep labels inside that visible band.
+    // Match the phone reading-window mask, including the shorter case-study
+    // band on landscape screens.
     const masked = window.matchMedia("(max-width: 899px)").matches &&
       (rigName === "wire" || rigName === "paper" || rigName === "catalogue" || rigName === "casestudy");
-    visibleHeight = masked && host ? Math.max(0, stage.clientHeight * 0.66 - host.offsetTop) : Infinity;
+    const shortCase = rigName === "casestudy" && window.matchMedia("(max-height: 500px)").matches;
+    visibleHeight = masked && host ? Math.max(0, (shortCase ? 110 : stage.clientHeight * 0.66) - host.offsetTop) : Infinity;
     for (const inner of copyInners) {
       const walker = document.createTreeWalker(inner, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {

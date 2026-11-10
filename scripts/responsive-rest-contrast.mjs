@@ -22,6 +22,7 @@
 // Screenshots retry on timeout. A position that still fails is recorded in positionErrors and the page goes on.
 // Excluded and counted separately, never as contrast failures: visually hidden text, text under an opaque element,
 // pixels under fixed or sticky chrome (header, HUD), and decorative pseudo-element copies of the element's own text.
+// Masked chrome is sampled from its rendered mask, not excluded as a bounding rectangle.
 // The scroll sweep covers the whole document, so every card text is measured at each resting position.
 
 import fs from "node:fs";
@@ -34,18 +35,14 @@ const { chromium } = require("@playwright/test");
 
 const BASE = (process.env.AUDIT_BASE || "http://127.0.0.1:3470").replace(/\/$/, "");
 const [wArg, hArg, motionArg, zoomArg, outDir, pagesFile] = process.argv.slice(2);
-if (!pagesFile) {
-  console.error("usage: node scripts/responsive-rest-contrast.mjs <width> <height> <normal|reduce> <zoom 0|1> <outDir> <pages.json>");
-  process.exit(2);
-}
+// Argument validation and filesystem writes happen only when invoked as a CLI.
 const W = Number(wArg), H = Number(hArg);
 const REDUCED = motionArg === "reduce";
 const ZOOM = zoomArg === "1";
 // Positive control (opt-in): CSS injected after navigation, recorded in the output. A controlled run measures a known defect
 // and must not be read as an audit of the site. Example: AUDIT_CONTROL_CSS='.news-figure__caption{color:#c4b5fd!important}'
 const CONTROL_CSS = process.env.AUDIT_CONTROL_CSS || "";
-const PAGES = JSON.parse(fs.readFileSync(pagesFile, "utf8"));
-fs.mkdirSync(outDir, { recursive: true });
+
 
 const LAUNCH = { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] };
 // CSS transitions outrank !important, so a colour fading over 0.2 s (.text-link, .btn) would leave glyphs in the backdrop capture.
@@ -73,7 +70,15 @@ function collect() {
     return null;
   };
   const isChromeBox = (c) => { const bg = rgba(getComputedStyle(c).backgroundColor); return (bg && bg[3] >= 0.5) || c.tagName === "HEADER" || c.tagName === "NAV" || /hud|site-header/.test(String(c.className)); };
-  const chromeGeo = [...document.querySelectorAll("body *")].filter((e) => { const p = getComputedStyle(e).position; return (p === "fixed" || p === "sticky") && isChromeBox(e); }).map((e) => { const r = e.getBoundingClientRect(); return { e, r: [r.left, r.top, r.right, r.bottom] }; }).filter((c) => c.r[2] > c.r[0] && c.r[3] > c.r[1]);
+  document.querySelectorAll("[data-audit-mask]").forEach((e) => delete e.dataset.auditMask);
+  let nextMaskId = 0;
+  const chromeGeo = [...document.querySelectorAll("body *")].filter((e) => { const p = getComputedStyle(e).position; return (p === "fixed" || p === "sticky") && isChromeBox(e); }).map((e) => {
+    const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+    const masked = s.maskImage !== "none";
+    const maskId = masked ? String(nextMaskId++) : null;
+    if (maskId !== null) e.dataset.auditMask = maskId;
+    return { e, maskId, r: [r.left, r.top, r.right, r.bottom] };
+  }).filter((c) => c.r[2] > c.r[0] && c.r[3] > c.r[1]);
   const probeOcclusion = (el, rr) => {
     let full = false; const chromeSet = new Set(); const cache = new Map();
     for (const q of rr) for (let y = q.y0 + 1; y < q.y1; y += 4) for (let x = q.x0 + 1; x < q.x1; x += 4) {
@@ -107,7 +112,7 @@ function collect() {
         break;
       }
     }
-    return { full, chrome: [...chromeSet].map((c) => { const r = c.getBoundingClientRect(); return [Math.max(0, Math.floor(r.left)), Math.max(0, Math.floor(r.top)), Math.min(vw, Math.ceil(r.right)), Math.min(vh, Math.ceil(r.bottom))]; }) };
+    return { full, chrome: [...chromeSet].map((e) => { const r = e.getBoundingClientRect(); return { rect: [Math.max(0, Math.floor(r.left)), Math.max(0, Math.floor(r.top)), Math.min(vw, Math.ceil(r.right)), Math.min(vh, Math.ceil(r.bottom))], maskId: e.dataset.auditMask ?? null }; }) };
   };
   const eff = (el) => { let v = 1; for (let e = el; e && e !== document.documentElement; e = e.parentElement) v *= parseFloat(getComputedStyle(e).opacity); return v; };
   const clamp = (q) => ({ x0: Math.max(0, Math.floor(q.left)), y0: Math.max(0, Math.floor(q.top)), x1: Math.min(vw, Math.ceil(q.right)), y1: Math.min(vh, Math.ceil(q.bottom)) });
@@ -217,7 +222,7 @@ function restoreProbe() {
 const rafTwice = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
 // Runs in the page. Decodes the two captures and measures each candidate against its backdrop.
-async function measureInPage({ cands, b64, b64Full }) {
+async function measureInPage({ cands, b64, b64Full, masks = {} }) {
   const decode = async (s) => {
     const bin = atob(s);
     const bytes = new Uint8Array(bin.length);
@@ -230,6 +235,8 @@ async function measureInPage({ cands, b64, b64Full }) {
   };
   const { px, stride } = await decode(b64);
   const full = (await decode(b64Full)).px;
+  const maskPixels = {};
+  for (const [id, png] of Object.entries(masks)) maskPixels[id] = (await decode(png)).px;
   const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
   const lum = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
   const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
@@ -240,7 +247,7 @@ async function measureInPage({ cands, b64, b64Full }) {
     const dimmed = c.eff < 0.9999;
     const fa = fa0 * c.eff;
     const need = c.large ? 3 : 4.5;
-    const inChrome = (x, y) => c.chrome.some(([x0, y0, x1, y1]) => x >= x0 && x < x1 && y >= y0 && y < y1);
+    const inChrome = (x, y) => c.chrome.some(({ rect: [x0, y0, x1, y1], maskId }) => x >= x0 && x < x1 && y >= y0 && y < y1 && (maskId === null || maskPixels[maskId][(y * stride + x) * 4 + 3] >= 128));
     const vals = [];
     for (const q of c.rects) for (let y = q.y0; y < q.y1; y++) for (let x = q.x0; x < q.x1; x++) {
       if (inChrome(x, y)) continue;
@@ -265,10 +272,11 @@ async function waitAnimations(page) {
   return page.waitForFunction(() => document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity).length === 0, null, { timeout: 8000, polling: 100 }).then(() => true, () => false);
 }
 
-async function settle(page, zoom) {
+async function settle(page) {
   await page.evaluate(() => document.fonts && document.fonts.ready);
   await page.waitForFunction(() => document.documentElement.classList.contains("motion-ready") || !document.documentElement.classList.contains("motion"), null, { timeout: 8000 }).catch(() => {});
-  if (zoom) await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  // The context's halved CSS viewport and doubled device scale emulate 200% browser zoom,
+  // including pixel-sized text and responsive breakpoints.
   await page.waitForTimeout(500);
   await page.evaluate(async () => {
     const step = Math.max(200, Math.round(window.innerHeight * 0.7));
@@ -321,10 +329,52 @@ async function waitSettled(page) {
   return false;
 }
 
+// Render masked chrome in isolation; browser painting resolves the actual CSS mask geometry.
+async function captureChromeMasks(page, cands) {
+  const ids = [...new Set(cands.flatMap((c) => c.chrome.map((entry) => entry.maskId).filter((id) => id !== null)))];
+  const masks = {};
+  for (const id of ids) {
+    await page.evaluate((maskId) => {
+      const source = document.querySelector(`[data-audit-mask="${maskId}"]`);
+      if (!source) throw new Error(`Missing chrome mask ${maskId}`);
+      const rect = source.getBoundingClientRect(), style = getComputedStyle(source);
+      const sheet = document.createElement("style");
+      sheet.id = "audit-mask-sheet";
+      sheet.textContent = "html, body { background: transparent !important; } body *, html::before, html::after, body::before, body::after { visibility: hidden !important; } #audit-mask-probe { visibility: visible !important; }";
+      document.head.appendChild(sheet);
+      const probe = document.createElement("div");
+      probe.id = "audit-mask-probe";
+      Object.assign(probe.style, {
+        position: "fixed", left: `${rect.left}px`, top: `${rect.top}px`,
+        width: `${rect.width}px`, height: `${rect.height}px`, margin: "0", padding: "0",
+        border: "0", background: "white", zIndex: "2147483647", pointerEvents: "none",
+        maskImage: style.maskImage, maskPosition: style.maskPosition, maskSize: style.maskSize,
+        maskRepeat: style.maskRepeat, maskOrigin: style.maskOrigin, maskClip: style.maskClip,
+        maskComposite: style.maskComposite, maskMode: style.maskMode,
+      });
+      document.body.appendChild(probe);
+    }, id);
+    try {
+      masks[id] = (await shot(page, { omitBackground: true })).toString("base64");
+    } finally {
+      await page.evaluate(() => {
+        document.getElementById("audit-mask-probe")?.remove();
+        document.getElementById("audit-mask-sheet")?.remove();
+      });
+    }
+  }
+  return masks;
+}
+
+function contextOptions(width, height, reduced, zoom) {
+  const scale = zoom ? 2 : 1;
+  return { viewport: { width: Math.round(width / scale), height: Math.round(height / scale) }, isMobile: width <= 768, hasTouch: width <= 768, deviceScaleFactor: (width <= 768 ? 2 : 1) * scale, reducedMotion: reduced ? "reduce" : "no-preference" };
+}
+
 // A capture that times out is retried; the third failure is thrown to the position handler.
-async function shot(page) {
+async function shot(page, options = {}) {
   for (let attempt = 1; ; attempt++) {
-    try { return await page.screenshot({ scale: "css", type: "png", timeout: 120000 }); }
+    try { return await page.screenshot({ scale: "css", type: "png", timeout: 120000, ...options }); }
     catch (e) { if (attempt >= 3) throw e; await page.waitForTimeout(1000); }
   }
 }
@@ -340,7 +390,7 @@ async function settleForced(page) {
 }
 
 async function runPage(browser, pagePath) {
-  const ctx = await browser.newContext({ viewport: { width: W, height: H }, isMobile: W <= 768, hasTouch: W <= 768, deviceScaleFactor: W <= 768 ? 2 : 1, reducedMotion: REDUCED ? "reduce" : "no-preference" });
+  const ctx = await browser.newContext(contextOptions(W, H, REDUCED, ZOOM));
   const page = await ctx.newPage();
   const res = { page: pagePath, vp: `${W}x${H}`, reduced: REDUCED, zoom: ZOOM, control: CONTROL_CSS || null, states: 0, positionErrors: [], totals: { cardTested: 0, nonCardSkipped: 0, hiddenExcluded: 0, occludedExcluded: 0, chromePartial: 0, invisibleExcluded: 0, decorativeExcluded: 0, cardFailP05: 0, cardFailMin: 0, unsettledSteps: 0, b1UnforcedPositions: 0, b1SuspectCandidates: 0 }, failing: [] };
   const seenFail = new Map();
@@ -348,11 +398,12 @@ async function runPage(browser, pagePath) {
     const resp = await page.goto(BASE + pagePath, { waitUntil: "networkidle", timeout: 90000 });
     if (!resp || resp.status() !== 200) throw new Error(`status ${resp ? resp.status() : "none"} for ${pagePath}`);
     if (CONTROL_CSS) await page.addStyleTag({ content: CONTROL_CSS });
-    await settle(page, ZOOM);
+    await settle(page);
     const docH = await page.evaluate(() => document.scrollingElement.scrollHeight);
-    const step = Math.max(200, Math.round(H * 0.9));
+    const viewportH = await page.evaluate(() => window.innerHeight);
+    const step = Math.max(1, Math.round(viewportH * 0.9));
     const ys = []; for (let y = 0; y < docH; y += step) ys.push(y);
-    if (!ys.length || ys[ys.length - 1] < docH - H) ys.push(Math.max(0, docH - H));
+    if (!ys.length || ys[ys.length - 1] < docH - viewportH) ys.push(Math.max(0, docH - viewportH));
     for (const y of ys) {
       try {
         await page.evaluate((yy) => window.scrollTo(0, yy), y);
@@ -361,6 +412,7 @@ async function runPage(browser, pagePath) {
         await page.evaluate(pauseInfinite);
         if (!(await waitSettled(page))) res.totals.unsettledSteps++;
         const cands = await page.evaluate(collect);
+        const masks = await captureChromeMasks(page, cands);
         const scrollY = await page.evaluate(() => Math.round(scrollY));
         await page.evaluate(hideAndMask, HIDE);
         await page.evaluate(rafTwice);
@@ -371,7 +423,7 @@ async function runPage(browser, pagePath) {
         await page.evaluate(rafTwice);
         const pngFull = await shot(page);
         await page.evaluate(restoreProbe);
-        const measured = await page.evaluate(measureInPage, { cands, b64: png.toString("base64"), b64Full: pngFull.toString("base64") });
+        const measured = await page.evaluate(measureInPage, { cands, b64: png.toString("base64"), b64Full: pngFull.toString("base64"), masks });
         res.states++;
         cands.forEach((c, i) => {
           if (!c.card) { res.totals.nonCardSkipped++; return; }
@@ -405,13 +457,23 @@ async function runPage(browser, pagePath) {
   return res;
 }
 
-const browser = await chromium.launch(LAUNCH);
-for (const pagePath of PAGES) {
-  const t0 = Date.now();
-  const r = await runPage(browser, pagePath);
-  fs.writeFileSync(path.join(outDir, slug(pagePath) + ".json"), JSON.stringify(r));
-  const t = r.totals;
-  const p05 = r.failing.filter((f) => f.failP05).length;
-  console.log(`${pagePath} ${W}x${H} ${REDUCED ? "reduce" : "normal"}${ZOOM ? " z200" : ""} states ${r.states}: card tested ${t.cardTested}, unique fail p05 ${p05} | excluded hidden ${t.hiddenExcluded}, occluded ${t.occludedExcluded}, decorative ${t.decorativeExcluded}, invisible ${t.invisibleExcluded}, non-card ${t.nonCardSkipped}, chrome-partial ${t.chromePartial} | unsettled ${t.unsettledSteps}, b1-unforced positions ${t.b1UnforcedPositions}, position errors ${r.positionErrors.length} | ${((Date.now() - t0) / 1000).toFixed(0)}s${r.error ? " ERROR " + r.error : ""}`);
+if (process.argv[1] && path.resolve(process.argv[1]) === new URL(import.meta.url).pathname) {
+  if (!pagesFile) {
+    console.error("usage: node scripts/responsive-rest-contrast.mjs <width> <height> <normal|reduce> <zoom 0|1> <outDir> <pages.json>");
+    process.exit(2);
+  }
+  const pages = JSON.parse(fs.readFileSync(pagesFile, "utf8"));
+  fs.mkdirSync(outDir, { recursive: true });
+  const browser = await chromium.launch(LAUNCH);
+  for (const pagePath of pages) {
+    const t0 = Date.now();
+    const r = await runPage(browser, pagePath);
+    fs.writeFileSync(path.join(outDir, slug(pagePath) + ".json"), JSON.stringify(r));
+    const t = r.totals;
+    const p05 = r.failing.filter((f) => f.failP05).length;
+    console.log(`${pagePath} ${W}x${H} ${REDUCED ? "reduce" : "normal"}${ZOOM ? " z200" : ""} states ${r.states}: card tested ${t.cardTested}, unique fail p05 ${p05} | excluded hidden ${t.hiddenExcluded}, occluded ${t.occludedExcluded}, decorative ${t.decorativeExcluded}, invisible ${t.invisibleExcluded}, non-card ${t.nonCardSkipped}, chrome-partial ${t.chromePartial} | unsettled ${t.unsettledSteps}, b1-unforced positions ${t.b1UnforcedPositions}, position errors ${r.positionErrors.length} | ${((Date.now() - t0) / 1000).toFixed(0)}s${r.error ? " ERROR " + r.error : ""}`);
+  }
+  await browser.close();
 }
-await browser.close();
+
+export { collect, measureInPage, captureChromeMasks, contextOptions };

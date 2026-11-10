@@ -2562,6 +2562,28 @@ textarea {
   .spine:has(.stage[data-rig="wire"], .stage[data-rig="paper"], .stage[data-rig="catalogue"], .stage[data-rig="casestudy"]) .stage__engine {
     pointer-events: auto;
   }
+
+  .spine:has(.stage[data-rig="casestudy"]) {
+    --case-stage-band: 66svh;
+  }
+
+  .spine:has(.stage[data-rig="casestudy"]) .stage {
+    -webkit-mask-image: linear-gradient(to bottom, #000 var(--case-stage-band), transparent var(--case-stage-band));
+    mask-image: linear-gradient(to bottom, #000 var(--case-stage-band), transparent var(--case-stage-band));
+  }
+
+  /* Keep a usable reading window in short landscape viewports. */
+  @media (max-height: 500px) {
+    .spine:has(.stage[data-rig="casestudy"]) {
+      --case-stage-band: 110px;
+    }
+  }
+
+  /* Contents links target chapters, not their headings. Place the chapter below the opaque stage band,
+     accounting for the document's existing scroll padding rather than adding it twice. */
+  .spine:has(.stage[data-rig="casestudy"]) .chapter[id] {
+    scroll-margin-top: calc(var(--case-stage-band) + 16px - (var(--header-h) + 24px));
+  }
   .spine:has(.stage[data-rig="wire"], .stage[data-rig="paper"], .stage[data-rig="catalogue"], .stage[data-rig="casestudy"]) .chapter--hero {
     position: relative;
     z-index: 4;
