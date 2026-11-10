@@ -192,6 +192,39 @@ describe("outbound dial route", () => {
     expect(call).toHaveBeenLastCalledWith("mutation", "voice:settleOutboundClaim", { secret: "test-secret", meetingId: "k1", claimId: "claim-1", outcome: { status: "definitely_failed" } });
   });
 
+  it.each([401, 403, 404, 422, 429])("releases the claim for Twilio's documented refusal %i", async (status) => {
+    call.mockResolvedValueOnce(CLAIM);
+    call.mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ message: "refused" }, { status })));
+    const res = await POST(request({ meetingId: "k1", consent: true }));
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ ok: false, reason: "dial" });
+    expect(call).toHaveBeenLastCalledWith("mutation", "voice:settleOutboundClaim", { secret: "test-secret", meetingId: "k1", claimId: "claim-1", outcome: { status: "definitely_failed" } });
+  });
+
+  it.each([405, 408, 425, 500, 503])("keeps undocumented status %i pending, with no release and no second dial", async (status) => {
+    call.mockResolvedValueOnce(CLAIM);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ message: "unclear" }, { status })));
+    const res = await POST(request({ meetingId: "k1", consent: true }));
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ ok: false, reason: "dial_unknown" });
+    expect(call).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["throws", () => call.mockRejectedValueOnce(new Error("claim acknowledgement lost"))],
+    ["is not an object", () => call.mockResolvedValueOnce(null)],
+    ["claims ok without a claimId", () => call.mockResolvedValueOnce({ ...CLAIM, claimId: " " })],
+  ] as const)("reports a claim whose outcome is unknown as claim_unknown when the claim %s", async (_, arrange) => {
+    arrange();
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    const res = await POST(request({ meetingId: "k1", consent: true }));
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ ok: false, reason: "claim_unknown" });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it("C11 authenticates before reading even an oversized failing stream", async () => {
     const pull = vi.fn(() => { throw new Error("body must remain unread"); });
     const stream = new ReadableStream<Uint8Array>({ pull }, { highWaterMark: 0 });
@@ -390,6 +423,24 @@ describe("outbound dial route", () => {
     vi.setSystemTime(Date.now() + 16 * 60_000);
     expect((await POST(request({ meetingId: fixture.meetingId, consent: true }))).status).toBe(409);
     expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("C11 real operator finish of an unbridged dialing row frees the meeting for the next dial", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
+    const fixture = await realMeeting();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({ sid: "CA1" }, { status: 201 })));
+    expect((await POST(request({ meetingId: fixture.meetingId, consent: true }))).status).toBe(200);
+    const [unbridged] = (await fixture.snapshot()).rows;
+    if (!unbridged) throw new Error("missing accepted attempt");
+    expect(unbridged).toMatchObject({ status: "dialing", callSid: "CA1" });
+    expect(await fixture.mutate("voice:finishOutbound", { claimId: unbridged._id, callSid: "CA1", status: "failed" })).toEqual({ ok: true, claimId: unbridged._id, duplicate: false });
+    expect((await fixture.snapshot()).rows).toMatchObject([{ status: "failed", callSid: "CA1" }]);
+    const nextDial = vi.fn().mockResolvedValueOnce(Response.json({ sid: "CA2" }, { status: 201 }));
+    vi.stubGlobal("fetch", nextDial);
+    expect((await POST(request({ meetingId: fixture.meetingId, consent: true }))).status).toBe(200);
+    expect(nextDial).toHaveBeenCalledOnce();
+    expect((await fixture.snapshot()).rows).toMatchObject([{ status: "failed" }, { status: "dialing", callSid: "CA2" }]);
   });
 
   it.each(["phone", "consent", "stopped", "unconfirmed", "quiet"] as const)("C11 real %s gate refuses before a durable claim or provider call", async (reason) => {
