@@ -310,6 +310,7 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 | 37.1 | verification_deferred_human | /gsd-verify-work 37.1 (owner: CALL-07 live recall on a phase 40 call; operator: Resend click tracking off; the phase-28 harness passed at e18d0aa, 72 of 72 cells) |
 | 44 | verification_deferred_human | /gsd-verify-work 44 (owner: greeting grade on the phase 40 call; D-14 keep decision; operator WORD-03 re-provision and recrawl with --apply, fresh authorization needed) |
 | 45 | verification_deferred_human | /gsd-verify-work 45 (owner: live QA of the five plans; greeting grade; confirm answer 1; operator EX-03 re-provision with --apply, fresh authorization needed) |
+| 46 | verification_deferred_human | /gsd-verify-work 46 (human: assess joined-room board at desktop and narrow widths, including controls, fallback states, keyboard focus and reduced motion; offline verification remains working-tree evidence) |
 | 47 | verification_deferred_human | /gsd-verify-work 47 (owner: NST-04 "centred"; NST-05 floor surface; SC6 flake classification) |
 | 48 | verification_deferred_gaps | /gsd-verify-work 48 (case-study-stage.spec.ts:213 was a test-helper defect; fix committed 9a30960; re-verify at HEAD; then device and visual checks; ping-surface decision) |
 | 49 | verification_deferred_human | /gsd-verify-work 49 (owner: CSL-01 two readings; visual check at 1440x900 and 390x844; Lighthouse CLS) |

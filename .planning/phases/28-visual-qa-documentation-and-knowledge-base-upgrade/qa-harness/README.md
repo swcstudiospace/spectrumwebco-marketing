@@ -130,6 +130,10 @@ single-cell runs stay single-cell) it then captures two follow-ups:
 node run.mjs                                # full sweep: 68 cells + 3 alert cells + control probe
 QA_STATE=live-plan QA_VIEWPORT=390x844 node run.mjs   # one cell
 QA_OUT=/tmp/qa.json node run.mjs            # custom results path
+QA_BOARD_ENDED=1 node run.mjs              # offline joined/closed board lifecycle regression
+                                            # (writes board-ended.json)
+QA_BOARD_INTERACTIONS=1 node run.mjs      # offline response-rejection and edit-retention probes
+QA_BOARD_LAYOUT=1 node run.mjs            # reduced-motion board layout captures, desktop and narrow
 QA_RESIZE=1 node run.mjs                    # resize proof: join wide, cross
                                             # the 640 breakpoint both ways
                                             # and the 1100 breakout line,
@@ -229,6 +233,28 @@ QA_SPEECH=1 node run.mjs                     # only the speech-guard cells:
                                             # including the held-caption and
                                             # held-sheet captures)
 ```
+
+`QA_BOARD_ENDED=1` uses the real room with the fake Daily and Convex
+boundaries and an offline, controllable genui response queue. It exercises
+pre-join and cancelled joining, an accepted catalogue-derived scene, viewer pin
+and dismissal, a held response resolved after close, changed card inputs,
+fresh-session isolation, and the catalogue fallback. The known production logo
+image URL is intercepted and fulfilled from `public/email/logo.png`; other
+unexpected non-local browser requests fail the run. The interaction and layout
+probes use the same fake boundaries. Layout screenshots are written to
+`results/board-layout-*.png` for separate human inspection; headless geometry
+does not establish legibility or real-device behavior. These probes do not
+close the phase 34 security hold or live Tavus and device acceptance gates.
+Regenerate the shell from the current integrated production build before
+running any geometry probe.
+
+The interaction probe also intercepts the room's 900 ms debounce timer in a
+separate fake-room page. It advances that timer to 899 ms and then 900 ms,
+checks final-only transcript payloads, and checks request aborts on a newer
+utterance and on leaving. The layout probe exercises share, missing-Ming and
+chapter fallbacks at both viewports with reduced motion, checks control hit
+targets and keyboard activation, and captures each state. These are offline
+probes; their presence is not a claim that they have passed.
 ## Viewports
 
 - `390x844`: mobile emulation, touch, deviceScaleFactor 3. Header 60px.

@@ -1633,6 +1633,481 @@ async function controlProbe() {
   }
 }
 
+// Exercise the real room with an offline, controllable genui boundary.
+async function boardEndedFlow() {
+  const pages = [];
+  const unexpected = [];
+  const logo = await readFile(join(repo, "public/email/logo.png"));
+  async function pageFor(state) {
+    const page = await browser.newPage();
+    pages.push(page);
+    await page.setRequestInterception(true);
+    page.on("request", (request) => {
+      if (request.url() === "https://www.spectrumweb.co/email/logo.png" && request.method() === "GET" && request.resourceType() === "image") {
+        void request.respond({ status: 200, contentType: "image/png", body: logo });
+      } else if (request.url().startsWith(`${base}/`)) {
+        void request.continue();
+      } else {
+        unexpected.push(request.url());
+        void request.abort();
+      }
+    });
+    page.on("pageerror", (error) => unexpected.push(`page error: ${error.message}`));
+    await emulate(page, vpFor(1440, 900));
+    await page.goto(`${base}/?state=${state}&board-ended=1`, { waitUntil: "networkidle0" });
+    await text(page, "h1");
+    return page;
+  }
+  async function joinRoom(page) {
+    await clickButton(page, "join in your browser|rejoin");
+    await page.waitForFunction(() => /connected to the browser call/i.test(document.body.innerText));
+  }
+  async function openBoard(page) {
+    if (await page.$("[data-build-plan-board] [data-board-block]")) return;
+    await clickButton(page, "^plan$|show build plan");
+    await page.waitForSelector("[data-build-plan-board] [data-board-block]");
+  }
+  async function close(page) {
+    await clickButton(page, "close room|leave");
+    await page.waitForFunction(() => /browser room closed/i.test(document.body.textContent || ""));
+    await page.waitForSelector('section[aria-label="Frozen build plan"]');
+    await page.waitForFunction(() => window.__DESTROY_COUNT__ > 0);
+  }
+  try {
+    const cancelled = await pageFor("joining");
+    if (await cancelled.$('section[aria-label="Frozen build plan"]')) throw new Error("board appeared before joining");
+    await clickButton(cancelled, "join in your browser|rejoin");
+    await clickButton(cancelled, "cancel joining");
+    await cancelled.waitForFunction(() => ![...document.querySelectorAll("button")].some((button) => /cancel joining/i.test(button.textContent || "")));
+    await cancelled.waitForFunction(() => /browser room closed/i.test(document.body.textContent || ""));
+    if (await cancelled.$('section[aria-label="Frozen build plan"]')) throw new Error("cancelled join exposed an ended board");
+
+    const page = await pageFor("live-plan");
+    if (await page.$('section[aria-label="Frozen build plan"]')) throw new Error("board appeared before joining");
+    await joinRoom(page);
+    await page.waitForFunction(() => window.__QA_BOARD__.requests > 0);
+    await openBoard(page);
+    await page.waitForSelector("[data-board-block]");
+    await page.waitForFunction(() => {
+      const id = window.__QA_BOARD__.history[0]?.scene.focus?.nodes?.[0];
+      return [...document.querySelectorAll("[data-board-block]")].some((row) => row.getAttribute("data-board-block") === id && row.textContent.includes("Now"));
+    });
+    await page.evaluate(() => {
+      const block = document.querySelector("[data-board-block]");
+      block.querySelector('[data-board-control="pin"]').click();
+    });
+    await page.waitForFunction(() => document.querySelector('[data-board-control="pin"][aria-pressed="true"]'));
+    await page.evaluate(() => {
+      const block = [...document.querySelectorAll("[data-board-block]")].find((el) => !el.querySelector('[data-board-control="pin"][aria-pressed="true"]'));
+      block.querySelector('button[aria-label^="Dismiss "]').click();
+      window.__QA_BOARD__.hold = true;
+      window.__qaSpeak("A later visitor observation", "visitor");
+    });
+    await page.waitForFunction(() => window.__QA_BOARD__.held.length > 0);
+    await page.evaluate(() => window.__qaSpeak("Another later observation", "visitor"));
+    await page.waitForFunction(() => window.__QA_BOARD__.held.length > 1);
+    const before = await page.evaluate(() => [...document.querySelectorAll("[data-build-plan-board] [data-board-block]")].map((el) => el.querySelector("p")?.textContent));
+    await close(page);
+    const frozen = await page.evaluate(() => {
+      const board = document.querySelector('section[aria-label="Frozen build plan"]');
+      return { blocks: [...board.querySelectorAll("[data-board-block]")].map((el) => el.querySelector("p")?.textContent), text: board.textContent };
+    });
+    if (JSON.stringify(before) !== JSON.stringify(frozen.blocks) || !frozen.text.includes("Plan frozen.") || !frozen.text.includes("Pinned") || !frozen.text.includes("Dismissed:")) throw new Error("ended board did not retain the displayed projection and choices");
+    const requests = await page.evaluate(() => window.__QA_BOARD__.requests);
+    await page.evaluate(() => {
+      window.__QA_BOARD__.setCard({ ...window.__QA__.card, goal: "Changed after close", planId: "rag-assistant" });
+      window.__QA_BOARD__.resolve();
+      window.__qaSpeak("late event", "visitor");
+    });
+    await new Promise((resolve) => setTimeout(resolve, 1300));
+    const after = await page.evaluate(() => ({ text: document.querySelector('section[aria-label="Frozen build plan"]').textContent, requests: window.__QA_BOARD__.requests }));
+    if (after.text !== frozen.text || after.requests !== requests) throw new Error("ended board or request count changed after close");
+    await joinRoom(page);
+    if (await page.$('section[aria-label="Frozen build plan"]')) throw new Error("fresh session exposed the previous snapshot");
+    await openBoard(page);
+    await page.evaluate(() => window.__QA_BOARD__.resolve());
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const fresh = await page.evaluate(() => ({ text: [...document.querySelectorAll("[data-build-plan-board]")].map((el) => el.textContent).join(" "), pins: document.querySelectorAll('[data-board-control="pin"][aria-pressed="true"]').length }));
+    if (fresh.text.includes("Restore ") || fresh.pins) throw new Error("fresh session inherited prior board state");
+
+    const fallback = await pageFor("live-plan");
+    await fallback.evaluate(() => { window.__QA_BOARD__.hold = true; });
+    await joinRoom(fallback);
+    await openBoard(fallback);
+    await fallback.waitForFunction(() => window.__QA_BOARD__.held.length > 0);
+    const catalogue = await fallback.evaluate(() => [...document.querySelectorAll("[data-build-plan-board] [data-board-block]")].map((el) => el.querySelector("p")?.textContent));
+    await close(fallback);
+    const endedCatalogue = await fallback.evaluate(() => [...document.querySelectorAll('section[aria-label="Frozen build plan"] [data-board-block]')].map((el) => el.querySelector("p")?.textContent));
+    if (JSON.stringify(catalogue) !== JSON.stringify(endedCatalogue)) throw new Error("catalogue fallback was not retained");
+    for (const tested of pages) {
+      const blocked = await tested.evaluate(() => window.__QA_BOARD__.blocked);
+      if (blocked.length) throw new Error(`unexpected fetch: ${blocked.join(", ")}`);
+    }
+    if (unexpected.length) throw new Error(`unexpected network or browser errors: ${unexpected.join(", ")}`);
+    results["board-ended"] = { pass: true };
+  } catch (error) {
+    errors += 1;
+    results["board-ended"] = { pass: false, error: String(error), unexpected };
+  } finally {
+    await Promise.all(pages.map((page) => page.close()));
+  }
+}
+
+// Focused room probes use the same intercepted genui boundary as the
+// lifecycle proof. No provider traffic is permitted.
+async function boardSafetyFlow(layoutOnly) {
+  const logo = await readFile(join(repo, "public/email/logo.png"));
+  const unexpected = [];
+  const pages = [];
+  let currentScenario = "setup";
+  try {
+    for (const dimensions of layoutOnly ? [[1440, 900], [390, 844]] : [[1440, 900]]) {
+      const page = await browser.newPage();
+      pages.push(page);
+      await page.setRequestInterception(true);
+      page.on("request", (request) => {
+        if (request.url() === "https://www.spectrumweb.co/email/logo.png" && request.resourceType() === "image") {
+          void request.respond({ status: 200, contentType: "image/png", body: logo });
+        } else if (request.url().startsWith(`${base}/`)) void request.continue();
+        // Chromium's built-in PDF viewer loads its own extension and
+        // chrome://resources assets for the locally served chapter PDF.
+        // These browser-internal schemes are not provider network requests.
+        else if (request.url().startsWith("chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/") || request.url().startsWith("chrome://resources/")) void request.continue();
+        else { unexpected.push(request.url()); void request.abort(); }
+      });
+      page.on("pageerror", (error) => unexpected.push(error.message));
+      await emulate(page, vpFor(...dimensions));
+      if (layoutOnly) await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
+      await page.goto(`${base}/?state=live-plan&board-ended=1`, { waitUntil: "networkidle0" });
+      await clickButton(page, "join in your browser|rejoin");
+      await page.waitForFunction(() => /connected to the browser call/i.test(document.body.innerText));
+      await page.waitForFunction(() => window.__QA_BOARD__.history.length > 0);
+      if (layoutOnly) await page.evaluate(() => window.__qaSpeak("A caption for the layout check", "visitor"));
+      if (layoutOnly) {
+        async function openFloatingBoard() {
+          for (let attempt = 0; attempt < 2; attempt++) {
+            if (await page.$("[data-build-plan-board]")) return;
+            const label = await page.evaluate(() => document.querySelector("[data-build-plan-show]")?.getAttribute("aria-label") ?? null);
+            if (!label) throw new Error("floating board has neither an open body nor its show control");
+            await page.evaluate(() => document.querySelector("[data-build-plan-show]").click());
+            await page.waitForFunction((previous) => document.querySelector("[data-build-plan-board]") || (document.querySelector("[data-build-plan-show]") && document.querySelector("[data-build-plan-show]").getAttribute("aria-label") !== previous), {}, label);
+          }
+          await page.waitForSelector("[data-build-plan-board]");
+        }
+        for (const mode of ["initial", "share", "missing", "chapter"]) {
+          currentScenario = `${mode} ${dimensions.join("x")}`;
+          if (mode === "share") await page.evaluate(() => window.__qaStartSharing());
+          if (mode === "missing") await page.evaluate(() => { window.__qaStopSharing(); window.__qaSetMingPresent(false); });
+          if (mode === "chapter") await page.evaluate(() => { window.__qaSetMingPresent(true); window.__qaCue("present_document", { document_id: "qa-doc-member-dashboard" }); });
+          const expected = mode === "share" || mode === "chapter" ? "docked while something else" : mode === "missing" ? "stage-docked" : dimensions[0] < 640 ? "stage is narrow" : null;
+          if (expected) await page.waitForFunction((text) => [...document.querySelectorAll("[data-build-plan-show], [data-build-plan-board]")].some((el) => (el.getAttribute("aria-label") || el.textContent || "").toLowerCase().includes(text)), {}, expected);
+          await page.waitForFunction(() => document.querySelector("[data-build-plan-show], [data-build-plan-board]"));
+          await openFloatingBoard();
+          await page.waitForSelector("[data-build-plan-board]");
+          const geometry = await page.evaluate(() => {
+            const boardElement = document.querySelector("[data-build-plan-board]");
+            const rawBoard = boardElement.getBoundingClientRect();
+            const board = { left: rawBoard.left, top: rawBoard.top, right: rawBoard.right, bottom: rawBoard.bottom };
+            const clips = [];
+            for (let parent = boardElement.parentElement; parent; parent = parent.parentElement) {
+              const style = getComputedStyle(parent);
+              const rect = parent.getBoundingClientRect();
+              const clipX = /^(auto|scroll|hidden|clip)$/.test(style.overflowX);
+              const clipY = /^(auto|scroll|hidden|clip)$/.test(style.overflowY);
+              if (clipX) { board.left = Math.max(board.left, rect.left); board.right = Math.min(board.right, rect.right); }
+              if (clipY) { board.top = Math.max(board.top, rect.top); board.bottom = Math.min(board.bottom, rect.bottom); }
+              if (clipX || clipY) clips.push({ zone: parent.getAttribute("data-zone"), overflowX: style.overflowX, overflowY: style.overflowY, left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom });
+            }
+            const overlaps = (a, b) => a.left < a.right && a.top < a.bottom && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+            const controls = [...document.querySelectorAll('[data-zone="callbar"], [data-zone="caption"]')].filter((el) => el.getBoundingClientRect().width > 0);
+            const callButtons = [...document.querySelectorAll('[data-zone="callbar"] button')].filter((button) => {
+              const rect = button.getBoundingClientRect();
+              return rect.width > 0 && rect.height > 0 && rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight;
+            });
+            const blockedButtons = callButtons.filter((button) => {
+              const rect = button.getBoundingClientRect();
+              const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+              return hit !== button && !button.contains(hit);
+            }).map((button) => button.getAttribute("aria-label") || button.textContent.trim());
+            const stage = document.querySelector("[data-room-stage]");
+            const bounds = stage.getBoundingClientRect();
+            const faceBand = { left: bounds.left + bounds.width * 0.3, right: bounds.left + bounds.width * 0.7, top: bounds.top, bottom: bounds.top + bounds.height * 0.78 };
+            // Columns alone do not imply a face: missing-Ming fallback can
+            // dock centrally while the room has no Ming video element.
+            const faceVideoPresent = !!stage.querySelector('video[aria-label^="Video of "]');
+            const faceOverlap = faceVideoPresent && stage.dataset.mode === "columns" && stage.dataset.presenting !== "true" && overlaps(board, faceBand);
+            return {
+              overflow: document.documentElement.scrollWidth > innerWidth,
+              overlaps: controls.filter((el) => overlaps(board, el.getBoundingClientRect())).map((el) => el.getAttribute("data-zone")),
+              callHit: callButtons.length > 0 && blockedButtons.length === 0,
+              blockedButtons,
+              rawBoard: { left: rawBoard.left, top: rawBoard.top, right: rawBoard.right, bottom: rawBoard.bottom },
+              visibleBoard: board,
+              clips,
+              faceVideoPresent,
+              faceOverlap,
+              transition: getComputedStyle(document.querySelector("[data-build-plan-board]")).transitionDuration,
+            };
+          });
+          if (geometry.overflow || geometry.overlaps.length || !geometry.callHit || geometry.faceOverlap || (mode === "missing" && geometry.faceVideoPresent) || (mode === "initial" && !geometry.faceVideoPresent) || geometry.visibleBoard.right <= geometry.visibleBoard.left || geometry.visibleBoard.bottom <= geometry.visibleBoard.top || geometry.transition.split(",").some((v) => parseFloat(v) > 0)) throw new Error(`${mode} ${dimensions.join("x")}: ${JSON.stringify(geometry)}`);
+          await page.screenshot({ path: join(resultsDir, `board-layout-${mode}-${dimensions.join("x")}.png`) });
+          results[`layout-${mode}-${dimensions.join("x")}`] = { pass: true, geometry };
+          await page.evaluate(() => [...document.querySelectorAll("[data-build-plan-board] button")].find((button) => button.textContent.trim() === "Hide build plan").focus());
+          await page.keyboard.press("Enter");
+          await page.waitForFunction(() => document.activeElement?.hasAttribute("data-build-plan-show"));
+          const callFocus = await page.evaluate(() => {
+            const control = document.querySelector('[data-zone="callbar"] button[aria-label*="microphone"]');
+            control?.focus();
+            return document.activeElement === control;
+          });
+          if (!callFocus) throw new Error(`${mode}: call control cannot receive keyboard focus`);
+          const muteBefore = await page.evaluate(() => document.activeElement.getAttribute("aria-pressed"));
+          await page.keyboard.press("Enter");
+          await page.waitForFunction((before) => document.querySelector('[data-zone="callbar"] button[aria-label*="microphone"]')?.getAttribute("aria-pressed") !== before, {}, muteBefore);
+          await page.keyboard.press("Enter");
+          await page.waitForFunction((before) => document.querySelector('[data-zone="callbar"] button[aria-label*="microphone"]')?.getAttribute("aria-pressed") === before, {}, muteBefore);
+          if (dimensions[0] < 640) {
+            if (mode === "initial" || mode === "missing") {
+              await page.waitForFunction((missing) => {
+                const caption = document.querySelector('[data-zone="caption"]');
+                return caption && (caption.textContent || "").includes(missing ? "Waiting for" : "A caption for the layout check");
+              }, {}, mode === "missing");
+            } else {
+              const caption = await page.$('[data-zone="caption"]');
+              if (caption) {
+                const text = await caption.evaluate((element) => element.textContent || "");
+                if (!text.includes("A caption for the layout check")) throw new Error(`${mode}: visible caption lost its transcript`);
+              } else {
+                // The existing compact/regular presenting solver may omit
+                // the caption to preserve the frame and PiP. The transcript
+                // must still be available through the room's real tab.
+                const presenting = await page.evaluate(() => document.querySelector("[data-room-stage]")?.getAttribute("data-presenting"));
+                if (presenting !== "true") throw new Error(`${mode}: caption absent outside presenting`);
+                await clickButton(page, "^transcript$");
+                await page.waitForFunction(() => document.querySelector('#room-panel-transcript [role="log"]')?.textContent?.includes("A caption for the layout check"));
+                await clickButton(page, "^transcript$");
+                await page.waitForFunction(() => ![...document.querySelectorAll('[data-zone="tabs"] button')].some((button) => /^transcript$/i.test(button.textContent?.trim() || "") && button.getAttribute("aria-expanded") === "true"));
+              }
+            }
+          }
+          const show = await page.$("[data-build-plan-show]");
+          const showRect = await show.boundingBox();
+          if (!showRect) throw new Error(`${mode}: board reopen control is not visible`);
+          const hiddenLabel = await show.evaluate((button) => button.getAttribute("aria-label"));
+          await page.mouse.click(showRect.x + showRect.width / 2, showRect.y + showRect.height / 2);
+          await page.waitForFunction((previous) => document.querySelector("[data-build-plan-board]") || (document.querySelector("[data-build-plan-show]") && document.querySelector("[data-build-plan-show]").getAttribute("aria-label") !== previous), {}, hiddenLabel);
+          await openFloatingBoard();
+        }
+      } else {
+        if (!await page.$("[data-build-plan-board]")) await clickButton(page, "^plan$|show build plan");
+        await page.waitForSelector("[data-board-block]");
+        await page.waitForFunction(() => [...document.querySelectorAll("[data-build-plan-board] button")].some((button) => button.textContent.trim() === "Right" && button.getAttribute("aria-pressed") === "true"));
+        const callBefore = await page.evaluate(() => ({
+          mode: document.querySelector("[data-room-stage]").getAttribute("data-mode"),
+          presenting: document.querySelector("[data-room-stage]").getAttribute("data-presenting"),
+          controls: [...document.querySelectorAll('[data-zone="callbar"] button')].map((button) => [button.textContent.trim(), button.getAttribute("aria-pressed"), button.disabled]),
+        }));
+        await clickButton(page, "^hide build plan$");
+        await page.waitForFunction(() => document.activeElement?.hasAttribute("data-build-plan-show"));
+        await clickButton(page, "show build plan");
+        await page.waitForSelector("[data-board-block]");
+        const callAfter = await page.evaluate(() => ({
+          mode: document.querySelector("[data-room-stage]").getAttribute("data-mode"),
+          presenting: document.querySelector("[data-room-stage]").getAttribute("data-presenting"),
+          controls: [...document.querySelectorAll('[data-zone="callbar"] button')].map((button) => [button.textContent.trim(), button.getAttribute("aria-pressed"), button.disabled]),
+        }));
+        if (JSON.stringify(callBefore) !== JSON.stringify(callAfter)) throw new Error("board hide/reopen changed call controls or layout");
+        await clickButton(page, "^left$");
+        await page.waitForFunction(() => [...document.querySelectorAll("[data-build-plan-board] button")].some((button) => button.textContent.trim() === "Left" && button.getAttribute("aria-pressed") === "true"));
+        await page.evaluate(() => [...document.querySelectorAll("[data-build-plan-board] button")].find((button) => button.textContent.trim() === "Both").focus());
+        await page.keyboard.press("Enter");
+        await page.waitForFunction(() => document.querySelector('[aria-label="Build plan structure"]') && document.querySelector('[aria-label="Build plan live"]'));
+        await clickButton(page, "^right$");
+        await page.waitForFunction(() => {
+          const id = window.__QA_BOARD__.history[0]?.scene.focus?.nodes?.[0];
+          return [...document.querySelectorAll("[data-board-block]")].some((row) => row.getAttribute("data-board-block") === id && row.textContent.includes("Now"));
+        });
+        const baseline = await page.evaluate(() => {
+          const focusId = window.__QA_BOARD__.history[0].scene.focus.nodes[0];
+          const rows = [...document.querySelectorAll("[data-board-block]")].filter((row) => row.getAttribute("data-board-block") !== "change:notice");
+          const focused = rows.find((row) => row.getAttribute("data-board-block") === focusId);
+          const dismissed = rows.find((row) => row !== focused && row.getAttribute("data-board-block") !== window.__QA_BOARD__.history[0].scene.sceneModel.nodes.at(-1).id);
+          if (!focused || !dismissed) throw new Error("need distinct persistent rows to pin and dismiss");
+          const snapshot = {
+            focusId,
+            focusText: focused.querySelector("p").textContent,
+            dismissedText: dismissed.querySelector("p").textContent,
+            visible: Object.fromEntries(rows.map((row) => [row.getAttribute("data-board-block"), row.querySelector("p").textContent])),
+          };
+          focused.querySelector('[data-board-control="pin"]').click();
+          dismissed.querySelector('button[aria-label^="Dismiss "]').click();
+          window.__QA_BOARD__.hold = true;
+          return snapshot;
+        });
+        await page.waitForFunction((expected) => [...document.querySelectorAll("[data-board-block]")].some((row) => row.getAttribute("data-board-block") === expected.focusId && row.querySelector('[data-board-control="pin"][aria-pressed="true"]')) && [...document.querySelectorAll('button[aria-label^="Restore "]')].some((button) => button.getAttribute("aria-label") === `Restore ${expected.dismissedText}`), {}, baseline);
+        await page.evaluate(() => window.__qaSpeak("A new final observation", "visitor"));
+        await page.waitForFunction(() => window.__QA_BOARD__.held.length > 0);
+        const bad = ["failure", "cross-plan", "banned", "unknown", "fabricated"];
+        for (let i = 0; i < bad.length; i++) {
+          if (i) {
+            await page.evaluate((n) => window.__qaSpeak(`Another final observation ${n}`, "visitor"), i);
+            await page.waitForFunction((n) => window.__QA_BOARD__.held.length > n, {}, i);
+          }
+          await page.waitForFunction(() => [...document.querySelectorAll('[role="status"]')].some((el) => el.textContent.includes("Updating")));
+          await page.evaluate((kind, index) => {
+            const control = window.__QA_BOARD__;
+            const scene = structuredClone(control.history.at(-1).scene);
+            if (kind === "cross-plan") scene.planId = "rag-assistant";
+            if (kind === "banned") scene.sceneModel.nodes[0].label = "$5000";
+            if (kind === "unknown") scene.focus.nodes = ["not-a-node"];
+            if (kind === "fabricated") scene.sceneModel.nodes[0].label = "Invented board text";
+            control.resolveNext(index, kind === "failure" ? { status: 500 } : { scene });
+          }, bad[i], i);
+          await page.waitForFunction(() => document.body.innerText.includes("Showing the last plan."));
+          const retained = await page.evaluate((expected) => {
+            const rows = [...document.querySelectorAll("[data-board-block]")];
+            const focused = rows.find((row) => row.getAttribute("data-board-block") === expected.focusId);
+            return {
+              focus: !!focused && focused.querySelector("p")?.textContent === expected.focusText && focused.textContent.includes("Now"),
+              pinned: !!focused?.querySelector('[data-board-control="pin"][aria-pressed="true"]'),
+              restore: [...document.querySelectorAll('button[aria-label^="Restore "]')].some((button) => button.getAttribute("aria-label") === `Restore ${expected.dismissedText}`),
+              changedText: rows.some((row) => {
+                const id = row.getAttribute("data-board-block");
+                return id in expected.visible && row.querySelector("p")?.textContent !== expected.visible[id];
+              }),
+              unsafe: document.body.innerText.includes("Invented board text") || document.body.innerText.includes("$5000"),
+            };
+          }, baseline);
+          // Dismissal or a transient change notice can promote an existing
+          // grouped row into the eight-row projection. Compare content for
+          // previously visible ids, rather than treating that promotion as
+          // evidence that the accepted scene was replaced.
+          if (!retained.focus || !retained.pinned || !retained.restore || retained.changedText || retained.unsafe) throw new Error(`${bad[i]} replaced scene or edits: ${JSON.stringify(retained)}`);
+        }
+        await page.evaluate(() => window.__qaSpeak("Valid focus update", "visitor"));
+        await page.waitForFunction((n) => window.__QA_BOARD__.held.length > n, {}, bad.length);
+        await page.evaluate((index) => {
+          const control = window.__QA_BOARD__;
+          const scene = structuredClone(control.history.at(-1).scene);
+          scene.focus = { nodes: [scene.sceneModel.nodes.at(-1).id] };
+          control.resolveNext(index, { scene });
+        }, bad.length);
+        await page.waitForFunction(() => !document.body.innerText.includes("Showing the last plan.") && !document.body.innerText.includes("Updating"));
+        await page.waitForFunction(() => {
+          const id = window.__QA_BOARD__.history.at(-1).scene.sceneModel.nodes.at(-1).id;
+          return [...document.querySelectorAll("[data-board-block]")].some((row) => row.getAttribute("data-board-block") === id && row.textContent.includes("Now"));
+        });
+        await page.evaluate(() => window.__qaSpeak("First pending request", "visitor"));
+        await page.waitForFunction((n) => window.__QA_BOARD__.held.length > n, {}, bad.length + 1);
+        await page.evaluate(() => window.__qaSpeak("Superseding request", "visitor"));
+        await page.waitForFunction((n) => window.__QA_BOARD__.held.length > n, {}, bad.length + 2);
+        const aborted = await page.evaluate(() => window.__QA_BOARD__.history.at(-2).aborted);
+        if (!aborted) throw new Error("superseded request was not aborted");
+        await page.evaluate((n) => {
+          const control = window.__QA_BOARD__;
+          control.resolveNext(n + 1);
+          const stale = structuredClone(control.history.at(-2).scene);
+          stale.sceneModel.nodes[0].label = "Stale fabricated content";
+          control.resolveNext(n, { scene: stale });
+        }, bad.length + 1);
+        await page.waitForFunction(() => !document.body.innerText.includes("Updating"));
+        if (await page.evaluate(() => document.body.innerText.includes("Stale fabricated content"))) throw new Error("stale reply rendered");
+        await page.evaluate(() => document.querySelector('button[aria-label^="Restore "]').click());
+        await page.waitForFunction(() => !document.querySelector('button[aria-label^="Restore "]'));
+        results.interactions = { pass: true, rejected: bad };
+      }
+      if ((await page.evaluate(() => window.__QA_BOARD__.blocked)).length) throw new Error("unexpected fetch");
+    }
+    if (!layoutOnly) {
+      const page = await browser.newPage();
+      pages.push(page);
+      await page.setRequestInterception(true);
+      page.on("request", (request) => {
+        if (request.url() === "https://www.spectrumweb.co/email/logo.png" && request.resourceType() === "image") void request.respond({ status: 200, contentType: "image/png", body: logo });
+        else if (request.url().startsWith(`${base}/`)) void request.continue();
+        else { unexpected.push(request.url()); void request.abort(); }
+      });
+      page.on("pageerror", (error) => unexpected.push(error.message));
+      await page.evaluateOnNewDocument(() => {
+        const nativeSet = window.setTimeout.bind(window);
+        const nativeClear = window.clearTimeout.bind(window);
+        let now = 0;
+        let next = -1;
+        const timers = new Map();
+        window.__qaClock = {
+          scheduled: 0,
+          advance(ms) {
+            now += ms;
+            for (const [id, timer] of timers) {
+              if (timer.at <= now) { timers.delete(id); timer.callback(); }
+            }
+          },
+        };
+        window.setTimeout = (callback, delay, ...args) => {
+          if (delay !== 900 || typeof callback !== "function") return nativeSet(callback, delay, ...args);
+          const id = next--;
+          timers.set(id, { at: now + delay, callback: () => callback(...args) });
+          window.__qaClock.scheduled += 1;
+          return id;
+        };
+        window.clearTimeout = (id) => {
+          if (id < 0) timers.delete(id);
+          else nativeClear(id);
+        };
+      });
+      await emulate(page, vpFor(1440, 900));
+      await page.goto(`${base}/?state=live-plan&board-ended=1`, { waitUntil: "networkidle0" });
+      await clickButton(page, "join in your browser|rejoin");
+      await page.waitForFunction(() => /connected to the browser call/i.test(document.body.innerText) && window.__qaClock.scheduled > 0);
+      await page.evaluate(() => { window.__QA_BOARD__.hold = true; window.__qaSpeak("A final line", "visitor"); });
+      await page.waitForFunction(() => window.__qaClock.scheduled >= 2);
+      const scheduled = await page.evaluate(() => window.__qaClock.scheduled);
+      await page.evaluate(() => window.__qaPartial("Unfinished private fragment"));
+      await page.waitForFunction((previous) => window.__qaClock.scheduled > previous, {}, scheduled);
+      await page.evaluate(() => window.__qaClock.advance(899));
+      if (await page.evaluate(() => window.__QA_BOARD__.requests) !== 0) throw new Error("request fired before 900 ms");
+      await page.evaluate(() => window.__qaClock.advance(1));
+      await page.waitForFunction(() => window.__QA_BOARD__.requests === 1);
+      const payload = await page.evaluate(() => window.__QA_BOARD__.history[0].body);
+      if (!payload.lines.some((line) => line.text === "A final line") || payload.lines.some((line) => line.text.includes("Unfinished private fragment"))) throw new Error("genui request did not contain final lines only");
+      const before = await page.evaluate(() => window.__qaClock.scheduled);
+      await page.evaluate(() => window.__qaSpeak("New final line", "visitor"));
+      await page.waitForFunction((previous) => window.__qaClock.scheduled > previous, {}, before);
+      if (!await page.evaluate(() => window.__QA_BOARD__.history[0].aborted)) throw new Error("new transcript did not abort request");
+      await page.evaluate(() => window.__qaClock.advance(900));
+      await page.waitForFunction(() => window.__QA_BOARD__.requests === 2);
+      await clickButton(page, "close room|leave");
+      await page.waitForFunction(() => window.__QA_BOARD__.history[1].aborted);
+      await page.evaluate(() => window.__qaClock.advance(1800));
+      if (await page.evaluate(() => window.__QA_BOARD__.requests) !== 2) throw new Error("request fired after leaving");
+      results["controlled-debounce"] = { pass: true, boundaryMs: 900, finalOnly: true, supersededAborted: true, leaveAborted: true };
+    }
+    if (unexpected.length) throw new Error(`unexpected network or browser errors: ${unexpected.join(", ")}`);
+  } catch (error) {
+    errors += 1;
+    results.failure = { pass: false, scenario: currentScenario, error: String(error), unexpected };
+  } finally {
+    await Promise.all(pages.map((page) => page.close()));
+  }
+}
+
+if (process.env.QA_BOARD_INTERACTIONS || process.env.QA_BOARD_LAYOUT) {
+  const layout = Boolean(process.env.QA_BOARD_LAYOUT);
+  await boardSafetyFlow(layout);
+  writeFileSync(process.env.QA_OUT || join(resultsDir, layout ? "board-layout.json" : "board-interactions.json"), JSON.stringify({ errors, results }, null, 2));
+  await browser.close();
+  server.close();
+  process.exit(errors === 0 ? 0 : 1);
+}
+
+if (process.env.QA_BOARD_ENDED) {
+  await boardEndedFlow();
+  writeFileSync(process.env.QA_OUT || join(resultsDir, "board-ended.json"), JSON.stringify({ errors, results }, null, 2));
+  await browser.close();
+  server.close();
+  process.exit(errors === 0 ? 0 : 1);
+}
+
 if (process.env.QA_RESIZE) {
   await resizeFlow();
   await browser.close();

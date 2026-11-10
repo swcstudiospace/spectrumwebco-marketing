@@ -140,6 +140,20 @@ describe("POST /api/meetings/genui", () => {
     expect(refine).toHaveBeenCalledTimes(1);
   });
 
+  it("throttles at 4999 ms and refines at exactly 5000 ms", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
+    await POST(request({ token: TOKEN, planId: "video-intake" }));
+    expect(refine).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(GENUI_MIN_INTERVAL_MS - 1);
+    await POST(request({ token: TOKEN, planId: "video-intake" }));
+    expect(refine).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1);
+    await POST(request({ token: TOKEN, planId: "video-intake" }));
+    expect(refine).toHaveBeenCalledTimes(2);
+  });
+
   it("replays the cached model scene while throttled instead of calling again", async () => {
     call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
     const modelScene = modelSceneFor("video-intake");

@@ -658,6 +658,7 @@ function MingRoomOwner({
   const busy = phase === "opening" || phase === "joining" || phase === "closing";
   const joined = phase === "joined";
   const [lines, setLines] = useState<TranscriptLine[]>([]);
+  const [boardSessionKey, setBoardSessionKey] = useState(0);
   const [genuiNotice, setGenuiNotice] = useState<"idle" | "updating" | "error">("idle");
   // Measured stage size: every overlay zone is placed by stageLayout from
   // this rect (lib/stage-float). Before measurement the room renders the
@@ -1034,6 +1035,11 @@ function MingRoomOwner({
       },
       changed: (next) => {
         if (!mounted || controllerRef.current !== controller) return;
+        if (next.phase === "opening") {
+          setBoardSessionKey((key) => key + 1);
+          setLines([]);
+          setRemote(null);
+        }
         if (next.phase === "joined") {
           const call = controller.currentCall();
           if (call && next.session && !liveAsk) {
@@ -1175,11 +1181,33 @@ function MingRoomOwner({
         .then((next: CallScene | null) => {
           if (abort.signal.aborted) return;
           if (!controller.joined(call) || mine !== sceneReq.current) return;
-          if (!next || !Array.isArray(next.slides) || next.slides.length === 0 || !acceptGenuiScene(activePlanId, next.planId)) {
+          // The server may select a focus and reorder slides, but it cannot
+          // author the content displayed by either the deck or the board.
+          const local = buildCallScene({ planId: activePlanId, shapeChoice, chapterSlug: chapter?.slug ?? null, beats: card });
+          const model = activePlanId ? buildPlanScene(activePlanId, card ?? undefined) : null;
+          const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+          const focus = next?.focus;
+          const focusValid = focus === undefined || (
+            focus !== null && typeof focus === "object" && !Array.isArray(focus) &&
+            Object.keys(focus).every((key) => ["plan", "pattern", "alternative", "nodes", "checklist", "chapter"].includes(key)) &&
+            (focus.plan === undefined || focus.plan === activePlanId) &&
+            (focus.pattern === undefined || !!model?.patterns.includes(focus.pattern)) &&
+            (focus.alternative === undefined || focus.alternative === null || focus.alternative === "a" || focus.alternative === "b") &&
+            (focus.nodes === undefined || (Array.isArray(focus.nodes) && focus.nodes.every((id) => model?.nodes.some((node) => node.id === id)))) &&
+            (focus.checklist === undefined || (Number.isInteger(focus.checklist) && focus.checklist >= -1 && focus.checklist <= 7)) &&
+            (focus.chapter === undefined || CAMERA_CHAPTERS.some((item) => item.slug === focus.chapter))
+          );
+          const slidesValid = Array.isArray(next?.slides) && next.slides.length === local.slides.length &&
+            new Set(next.slides.map((slide) => slide?.kind)).size === local.slides.length &&
+            next.slides.every((slide) => local.slides.some((item) => same(item, slide)));
+          if (!next || (next.source !== "catalogue" && next.source !== "model") ||
+              !acceptGenuiScene(activePlanId, next.planId) || !slidesValid ||
+              !same(next.whiteboard, local.whiteboard) ||
+              (next.sceneModel !== undefined && !same(next.sceneModel, model)) || !focusValid) {
             setGenuiNotice("error");
             return;
           }
-          setRemote((previous) => controller.joined(call) ? { session, stamp, scene: next } : previous);
+          setRemote((previous) => controller.joined(call) ? { session, stamp, scene: { ...next, sceneModel: model ?? undefined } } : previous);
           setGenuiNotice("idle");
         })
         .catch(() => {
@@ -1187,7 +1215,7 @@ function MingRoomOwner({
         });
     }, 900);
     return () => { clearTimeout(handle); abort.abort(); sceneReq.current += 1; };
-  }, [session, joined, lines, activePlanId, shapeChoice, chapter, token, sceneStamp]);
+  }, [session, joined, lines, activePlanId, shapeChoice, chapter, token, sceneStamp, card]);
 
   // Points the stage elements at Ming's current tracks. Runs whenever her seat,
   // her presenting state, her track generations, or the elements themselves
@@ -1302,6 +1330,7 @@ function MingRoomOwner({
   }, [focusKey, emphasisChanged]);
   const floatingBoard = useFloatingBoard({
     joined,
+    sessionKey: boardSessionKey,
     scene: boardScene,
     lines,
     focus: scene?.focus,
@@ -1880,6 +1909,7 @@ function MingRoomOwner({
       {!session && audio.error ? <p role="alert" style={fine}>{audio.error}</p> : null}
       {!session && video.error ? <p role="alert" style={fine}>{video.error}</p> : null}
       {renderRoom()}
+      {floatingBoard.ended}
     </div>
   );
 }
