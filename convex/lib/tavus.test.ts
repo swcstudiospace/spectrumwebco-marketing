@@ -220,7 +220,6 @@ describe("findRoom", () => {
     serve([row(1, "Browser call — Ada · m:meet-12")]);
     expect(await findRoom(" · m:meet-1")).toBeNull();
   });
-
   it("returns null once every row the count reports has been read without a match", async () => {
     const pages = serve(Array.from({ length: 60 }, (_, i) => row(i, `Other ${i}`)));
     expect(await findRoom(" · m:missing")).toBeNull();

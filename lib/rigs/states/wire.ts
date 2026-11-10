@@ -70,7 +70,6 @@ export const wireStates: StateTable = {
 };
 
 addListingWindows(wireStates, "archive", { part: "engine", x: WIRE.engineX });
-
 const latest = must(wireStates.latest, "latest state");
 wireStates.empty = { ...latest, name: "On the wire", formation: "wire:uplink", labels: ["uplink"] };
 

@@ -155,7 +155,6 @@ describe("voice:startVoice", () => {
     expect(posts).toBe(2);
     expect(await meetingRow(t, id)).toMatchObject({ voiceConversationId: "v-new", voiceUrl: "https://tavus.daily.co/v-new" });
   });
-
   it("keeps the claim and creates nothing when the reconcile lookup fails", async () => {
     const t = convexTest(schema, modules);
     const id = await seedMeeting(t);

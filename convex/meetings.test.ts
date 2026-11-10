@@ -638,7 +638,6 @@ describe("meetings", () => {
     expect((await t.query(get, { secret: SECRET, id: newest })).recapClaimedAt).toBeGreaterThan(0);
   });
 
-
   it("claims the attendee build-plan PDF once, then confirms it sticky", async () => {
     const t = convexTest(schema, modules);
     const res = await t.action(book, now());

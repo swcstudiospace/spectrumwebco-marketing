@@ -2141,7 +2141,6 @@ textarea {
   height: 70vh;
   padding: 0;
 }
-
 .prose--lead {
   font-size: clamp(16px, 1.3vw, 19px);
   line-height: 1.65;

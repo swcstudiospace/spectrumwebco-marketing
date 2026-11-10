@@ -6,6 +6,7 @@ import { CASESTUDY_MAX_BEATS, CASESTUDY_SCENES, beatScene } from "@/lib/case-stu
 import { CASE_STUDY_VARIANTS } from "@/lib/case-study-engine";
 import { UNIT_COUNT } from "@/lib/engine/parts";
 import { must } from "@/lib/must";
+
 import { buildCasestudyRig } from "@/lib/rigs/casestudy";
 import { buildEngineRig } from "@/lib/rigs/engine";
 import { applyPose, rad, type Rig } from "@/lib/rigs/kit";
