@@ -24,7 +24,7 @@ faq:
   - q: "What products does it sell?"
     a: "Graphon Enterprise, Graphon Developer and Graphon On-Device Memory for phones, laptops, cameras and wearables."
 ---
-Graphon Labs has raised a US$35 million Series A led by RRE Ventures, with HP, Energy Impact Partners, Hitachi Ventures and Gaia VC also investing[[1]](https://www.businesswire.com/news/home/20261110959095/en/Graphon-Labs-Raises-%2435M-Series-A-to-Accelerate-AGI-with-Persistent-Intelligence). The round comes less than six months after the San Francisco company left stealth with an US$8.3 million seed and brings total funding to US$43.3 million[[1]](https://www.businesswire.com/news/home/20261110959095/en/Graphon-Labs-Raises-%2435M-Series-A-to-Accelerate-AGI-with-Persistent-Intelligence).
+Graphon Labs has raised a US$35 million Series A led by RRE Ventures, with HP, Energy Impact Partners, Hitachi Ventures and Gaia VC also investing[[1]](https://www.businesswire.com/news/home/20261110959095/en/Graphon-Labs-Raises-%2435M-Series-A-to-Accelerate-AGI-with-Persistent-Intelligence). The round comes less than six months after the San Francisco company left stealth with a US$8.3 million seed and brings total funding to US$43.3 million[[1]](https://www.businesswire.com/news/home/20261110959095/en/Graphon-Labs-Raises-%2435M-Series-A-to-Accelerate-AGI-with-Persistent-Intelligence).
 
 ## A map instead of a torn-up book
 
