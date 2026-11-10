@@ -225,9 +225,11 @@ for (const { width, height } of [{ width: 390, height: 844 }, { width: 899, heig
       for (let index = 0; index < count; index++) {
         const link = links.nth(index);
         const href = must((await link.getAttribute("href")) ?? undefined, "contents link href");
-        // Bring the link into the reading window without asking Playwright to centre it behind the stage.
+        // In short landscape, exercise the visible band that the masked engine
+        // used to intercept even though its pixels were transparent.
         await link.evaluate((el) => {
-          window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * 0.75);
+          const position = window.innerHeight <= 500 ? 0.5 : 0.75;
+          window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * position);
         });
         await link.click();
         await expect.poll(() => page.evaluate(() => window.location.hash)).toBe(href);
