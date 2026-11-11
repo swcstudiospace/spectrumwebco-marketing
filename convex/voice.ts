@@ -198,6 +198,16 @@ async function callSidFree(ctx: MutationCtx, callSid: string, rowId: string) {
   return holders.every((holder) => holder._id === rowId);
 }
 
+// Keep provider IDs unique across attempts and older meeting records. Convex
+// checks these indexed reads against concurrent writes when committing.
+async function xaiCallIdFree(ctx: MutationCtx, xaiCallId: string, rowId: string, meetingId: string) {
+  const attempts = await ctx.db.query("outboundCalls").withIndex("by_xai_call_id", (q) => q.eq("xaiCallId", xaiCallId)).take(2);
+  if (attempts.some((attempt) => attempt._id !== rowId)) return false;
+  const meetings = await ctx.db.query("meetings").withIndex("by_phone_call", (q) => q.eq("phoneCallId", xaiCallId)).take(2);
+  // A meeting-only legacy ID cannot prove ownership by a later attempt.
+  return meetings.every((meeting) => meeting._id === meetingId && attempts.some((attempt) => attempt._id === rowId));
+}
+
 // An authenticated event is not necessarily about the latest call. Resolve
 // against complete history before permitting any row, meeting or SMS effect.
 async function resolveOutboundCallback(ctx: MutationCtx, args: CallbackIdentity) {
@@ -241,6 +251,9 @@ async function resolveOutboundCallback(ctx: MutationCtx, args: CallbackIdentity)
     return callbackFailure("identity");
   }
   if (row._id !== first._id) return callbackFailure("stale");
+  if (args.xaiCallId !== undefined && !(await xaiCallIdFree(ctx, args.xaiCallId, row._id, args.meetingId))) {
+    return callbackFailure("identity");
+  }
   return { ok: true as const, meeting, row };
 }
 

@@ -279,6 +279,8 @@ The outbound endpoint authenticates before reading its body. It accepts native J
 
 Before dialing, Convex commits an `outboundCalls` row and returns its `claimId`. Every new dial carries that exact claim in its canonical TwiML URL. A verified Twilio callback records its signed `CallSid` on the same attempt; its SIP URI includes `X-Outbound-Claim-Id` alongside `X-Meeting-Id`. xAI's `call_id` is stored separately as `xaiCallId`: **Twilio CallSid and xAI call_id are different identities, not interchangeable values.** Session cleanup carries the resolved claim and xAI identity. A duplicate bind starts no second session, and delayed callbacks cannot select whichever attempt is newest.
 
+An xAI `call_id` already stored on another outbound attempt or legacy meeting is refused as an identity conflict; it is not rebound and cannot complete the other meeting. The `outboundCalls.by_xai_call_id` index must be deployed before enabling code that uses this check. This does not replace provider-side callback verification or the pending A10 review.
+
 Provider acceptance and bookkeeping confirmation are different:
 
 - Confirmed acceptance persistence returns **200** `{ok:true,id}`.

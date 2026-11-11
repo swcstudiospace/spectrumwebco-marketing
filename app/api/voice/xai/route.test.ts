@@ -78,6 +78,19 @@ async function realAttempt() {
     if (!result || typeof result !== "object" || !("claimId" in result) || typeof result.claimId !== "string") throw new Error("missing real claim");
     return result.claimId;
   };
+  const anotherAttempt = async () => {
+    const otherId = await t.run((ctx) => ctx.db.insert("meetings", {
+      name: "Grace", email: "grace@example.test", topic: "intake", phone: "0412345678", smsOptIn: true,
+      mode: "scheduled", startsAt: Date.now(), endsAt: Date.now() + 1_800_000,
+      timezone: "Australia/Sydney", siteUrl: "https://www.spectrumweb.co", status: "scheduled",
+      attempts: 0, lastError: "", createdAt: Date.now(),
+    }));
+    const result = await t.mutation(makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; claimId?: string }>("voice:claimOutbound"), {
+      secret: "test-secret", meetingId: otherId,
+    });
+    if (!result.ok || !result.claimId) throw new Error("missing second claim");
+    return { meetingId: otherId, claimId: result.claimId };
+  };
   const claimId = await claim();
   const payload = (callId: string, claim?: string) => ({
     type: "realtime.call.incoming",
@@ -91,7 +104,7 @@ async function realAttempt() {
     meeting: await ctx.db.get(meetingId),
     scheduler: await ctx.db.system.query("_scheduled_functions").collect(),
   }));
-  return { meetingId, claimId, claim, mutate, payload, snapshot, finishes };
+  return { meetingId, claimId, claim, mutate, payload, snapshot, finishes, anotherAttempt };
 }
 
 function chunked(raw: string, boundaries: number[]) {
@@ -313,6 +326,26 @@ describe("xAI SIP webhook", () => {
     expect((await POST(request(payload))).status).toBe(200);
     expect(starts).toHaveLength(1);
     expect(await fixture.snapshot()).toEqual(ended);
+  });
+
+  it("ACKs a signed callback with a different meeting's xAI ID without starting a second session", async () => {
+    vi.stubEnv("XAI_API_KEY", "isolated-test-key");
+    bearer.mockResolvedValue({ token: "isolated-test-key", source: "api-key", provider: "grok-super-heavy" });
+    const starts: (() => unknown)[] = [];
+    afterMock.mockImplementation((fn: () => unknown) => { starts.push(fn); });
+    const fixture = await realAttempt();
+    const other = await fixture.anotherAttempt();
+    expect((await POST(request(fixture.payload("shared-xai", fixture.claimId)))).status).toBe(200);
+    const payload = {
+      type: "realtime.call.incoming",
+      data: { call_id: "shared-xai", sip_headers: [
+        { name: "X-Meeting-Id", value: other.meetingId },
+        { name: "X-Outbound-Claim-Id", value: other.claimId },
+      ] },
+    };
+    expect((await POST(request(payload))).status).toBe(200);
+    expect(starts).toHaveLength(1);
+    expect(bearer).toHaveBeenCalledTimes(1);
   });
 
   it.each([

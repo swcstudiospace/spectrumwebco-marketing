@@ -26,6 +26,9 @@ const settleOutboundClaim = makeFunctionReference<
 const finishOutbound = makeFunctionReference<"mutation", Record<string, unknown>, Record<string, unknown>>(
   "voice:finishOutbound",
 );
+const bindPhoneCall = makeFunctionReference<"mutation", Record<string, unknown>, Record<string, unknown>>(
+  "voice:bindPhoneCall",
+);
 
 type ActiveRow = { conversation_id: string; conversation_name: string; conversation_url: string };
 type CreateMode = "ok" | "timeout" | "http";
@@ -227,5 +230,55 @@ describe("voice call id uniqueness", () => {
       }),
     ).toEqual({ ok: false, reason: "identity" });
     expect((await t.run((ctx) => ctx.db.get(claimA)))?.callSid).toBeUndefined();
+  });
+
+  it("rejects a second meeting binding or finishing with an already-owned xAI call ID", async () => {
+    const t = convexTest(schema, modules);
+    const meetingA = String(await seedMeeting(t, "Ada"));
+    const meetingB = String(await seedMeeting(t, "Grace"));
+    const now = Date.now();
+    const claimA = await t.run((ctx) => ctx.db.insert("outboundCalls", {
+      meetingId: meetingA, phone: "+61412345678", status: "bridging", createdAt: now, updatedAt: now,
+    }));
+    const claimB = await t.run((ctx) => ctx.db.insert("outboundCalls", {
+      meetingId: meetingB, phone: "+61412345679", status: "bridging", createdAt: now, updatedAt: now,
+    }));
+    const argsA = { secret: SECRET, meetingId: meetingA, claimId: String(claimA), xaiCallId: "xai-shared" };
+    const argsB = { secret: SECRET, meetingId: meetingB, claimId: String(claimB), xaiCallId: "xai-shared" };
+    expect(await t.mutation(bindPhoneCall, argsA)).toMatchObject({ ok: true, duplicate: false });
+    expect(await t.mutation(bindPhoneCall, argsA)).toMatchObject({ ok: true, duplicate: true });
+    expect(await t.mutation(bindPhoneCall, argsB)).toEqual({ ok: false, reason: "identity" });
+    expect(await t.mutation(finishOutbound, { ...argsB, status: "ended" })).toEqual({ ok: false, reason: "identity" });
+    expect(await t.run((ctx) => ctx.db.get(claimB))).toMatchObject({ status: "bridging" });
+    expect((await meetingRow(t, meetingB as GenericId<"meetings">))?.phoneCallId).toBeUndefined();
+  });
+
+  it("rejects an xAI call ID held by a legacy meeting even without an attempt ID", async () => {
+    const t = convexTest(schema, modules);
+    const owner = await seedMeeting(t, "Ada");
+    const other = await seedMeeting(t, "Grace");
+    await t.run((ctx) => ctx.db.patch(owner, { phoneCallId: "legacy-xai" }));
+    const now = Date.now();
+    const claim = await t.run((ctx) => ctx.db.insert("outboundCalls", {
+      meetingId: String(other), phone: "+61412345679", status: "bridging", createdAt: now, updatedAt: now,
+    }));
+    expect(await t.mutation(bindPhoneCall, {
+      secret: SECRET, meetingId: String(other), claimId: String(claim), xaiCallId: "legacy-xai",
+    })).toEqual({ ok: false, reason: "identity" });
+    expect((await t.run((ctx) => ctx.db.get(claim)))?.xaiCallId).toBeUndefined();
+  });
+
+  it("does not bind a meeting-only legacy ID to a later attempt on the same meeting", async () => {
+    const t = convexTest(schema, modules);
+    const meeting = await seedMeeting(t);
+    await t.run((ctx) => ctx.db.patch(meeting, { phoneCallId: "old-xai" }));
+    const now = Date.now();
+    const claim = await t.run((ctx) => ctx.db.insert("outboundCalls", {
+      meetingId: String(meeting), phone: "+61412345678", status: "bridging", createdAt: now, updatedAt: now,
+    }));
+    const args = { secret: SECRET, meetingId: String(meeting), claimId: String(claim), xaiCallId: "old-xai" };
+    expect(await t.mutation(bindPhoneCall, args)).toEqual({ ok: false, reason: "identity" });
+    expect(await t.mutation(finishOutbound, { ...args, status: "ended" })).toEqual({ ok: false, reason: "identity" });
+    expect(await t.run((ctx) => ctx.db.get(claim))).toMatchObject({ status: "bridging" });
   });
 });

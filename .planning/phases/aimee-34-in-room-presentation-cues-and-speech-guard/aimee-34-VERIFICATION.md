@@ -318,3 +318,7 @@ Stage diagnosis supports test helper/readiness repair only: real hit/native inte
 
 Fresh parent login SSR keys and phone Soon are surface-only; CAPTCHA off, phase54/56 human/device/auth/SMS and all provider/owner barriers stay open. Google title guidance is advisory, not a new hard60/bulk rewrite policy. Existing pre-FE72/post-FE7 proof scopes, original43/46/48 final manager/digest reevaluation, open callback MAJORs and nine audit findings, final joined guard/stage/union/security/lifecycle/fingerprint and phase35 holds are unchanged.
 
+## Follow-up: xAI call ID ownership (2026-11-11)
+
+An isolated follow-up adds indexed xAI call-ID ownership checks across outbound attempts and legacy meeting records. Conflicting binds and terminal callbacks fail closed; a same-attempt replay remains idempotent. The signed webhook regression also checks that the same xAI ID cannot start a second meeting's session. `vitest run convex/voice.test.ts convex/outbound.test.ts app/api/voice/xai/route.test.ts app/api/voice/xai/fallback.test.ts` passed 94 tests; Convex typecheck and targeted ESLint passed. No provider call or deployment was made. This is local code evidence, not the owner-scheduled A10 co-review, live claim-header verification, supply-chain disposition, or phase approval; all those gates remain open.
+
