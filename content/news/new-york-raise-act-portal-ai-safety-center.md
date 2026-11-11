@@ -18,7 +18,7 @@ faq:
   - q: "Who has to register?"
     a: "Large frontier developers. TechCrunch reports the threshold is more than US$500 million in annual revenue, which covers labs such as OpenAI and Anthropic."
   - q: "What does the RAISE Act require?"
-    a: "All frontier developers must publish model transparency reports and report critical safety incidents within 72 hours, or within 24 hours to an appropriate authority if there is an imminent risk of death or serious injury. Large frontier developers must also publish an AI safety framework and send DIGIT quarterly summaries of catastrophic risk assessments."
+    a: "All frontier developers must publish model transparency reports and report critical safety incidents to DIGIT within 72 hours, and if an incident poses an imminent risk of death or serious injury, also disclose it within 24 hours to an appropriate authority such as law enforcement. Large frontier developers must also publish an AI safety framework and send DIGIT quarterly summaries of catastrophic risk assessments."
   - q: "What are the penalties?"
     a: "TechCrunch reports penalties of up to US$1 million for a first violation and US$3 million for later violations."
   - q: "What will the new research centre do?"
@@ -36,7 +36,7 @@ The portal is run by the Office of Digital Innovation, Governance, Integrity, an
 
 Under DIGIT's published guidance, every frontier developer operating in New York must[[2]](https://www.dfs.ny.gov/digit/Frontier-Developers):
 
-- report qualifying critical safety incidents through the portal within 72 hours, or within 24 hours to an appropriate authority if there is an imminent risk of death or serious injury
+- report qualifying critical safety incidents through the portal within 72 hours, and also disclose them within 24 hours to an appropriate authority, such as law enforcement, if they pose an imminent risk of death or serious injury
 - publish a model transparency report before or alongside deploying a new or substantially modified frontier model
 
 Large frontier developers carry extra duties: a public AI safety framework covering catastrophic risk, incident response and security of unreleased model weights, reviewed at least yearly, plus quarterly summaries to DIGIT of catastrophic risk from internal use of their models[[2]](https://www.dfs.ny.gov/digit/Frontier-Developers). Their transparency reports must also summarise catastrophic risk assessments and say how far third-party evaluators were involved[[2]](https://www.dfs.ny.gov/digit/Frontier-Developers).
