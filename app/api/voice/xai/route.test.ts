@@ -329,6 +329,8 @@ describe("xAI SIP webhook", () => {
   });
 
   it("ACKs a signed callback with a different meeting's xAI ID without starting a second session", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
     vi.stubEnv("XAI_API_KEY", "isolated-test-key");
     bearer.mockResolvedValue({ token: "isolated-test-key", source: "api-key", provider: "grok-super-heavy" });
     const starts: (() => unknown)[] = [];
