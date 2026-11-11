@@ -1,10 +1,10 @@
 ---
-title: "MiniMax open-sources H3-Image, a 4K image model that renders in under 10 seconds"
+title: "MiniMax releases open weights for H3-Image, a 4K image model that renders in under 10 seconds"
 seo_title: "MiniMax H3-Image: open 4K image model in under 10s"
 summary: "MiniMax has released H3-Image, an open-weight 33.1 billion parameter model for text-to-image generation and image editing that it says produces 4096 x 4096 images in under 10 seconds. The weights are on Hugging Face under a community licence that excludes the US, EU, UK and South Korea."
 date: 2026-11-11T16:20:00+11:00
 category: SI
-tags: ["MiniMax", "H3-Image", "Open Weights", "Image Generation", "Diffusion", "Open Source", "China"]
+tags: ["MiniMax", "H3-Image", "Open Weights", "Image Generation", "Diffusion", "China"]
 sources:
   - title: "MiniMax H3-Image: Bringing 4K Image Generation into the 10-Second Era (MiniMax)"
     url: https://www.minimax.io/blog/minimax-h3-image
