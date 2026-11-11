@@ -32,3 +32,23 @@ export const catalogueStates: StateTable = {
     parts: posed(110, SHIFT.contact),
   }),
 };
+
+// Each group of studies and each breather between groups is a window of its own, with its own camera, so the orbit advances
+// down the page. A shared key would return the camera to the catalogue's 70 degrees at every group and rewind the cubes.
+// Windows past the cap reuse the last one.
+export const CATALOGUE_MAX_WINDOWS = 12;
+
+export function catalogueWindowScene(n: number): string {
+  return `catalogue-${Math.min(n, CATALOGUE_MAX_WINDOWS - 1)}`;
+}
+
+for (let n = 0; n < CATALOGUE_MAX_WINDOWS; n++) {
+  const rot = 70 + n * 18;
+  catalogueStates[catalogueWindowScene(n)] = st("Eight studies", [rot, -18, 24, 3.4], {
+    formation: "catalogue:modules",
+    glow: 1.4,
+    light: 9,
+    labels: studyLabels,
+    parts: posed(rot, SHIFT.catalogue),
+  });
+}

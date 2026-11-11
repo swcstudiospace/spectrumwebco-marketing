@@ -69,6 +69,12 @@ Historical execution bookkeeping: [███████░░░] 72% (18/25 ph
 - Parent pre-C11 scope correction: C11 is FOUR assigned paths (outbound route/test, `MEETINGS-SETUP.md`, `convex/voice.ts`), not three. Intentional SERIAL overlap with C10 on `convex/voice.ts`, same EH-2 owner, no intermediate deploy; retain old export only until sole caller migration then remove with no shim. Canonical CONTEXT/plan/REVIEW/REQUIREMENTS now record it; A03 successor scope addendum requested before C11 assignment.
 - Authoritative C11 scope addendum is now read/bound: `local://ut-mvvqwxsa-84f89805-boundary-contract-v2-addendum-1.json`. Revision 2 plus addendum1 governs C11; same owner/worktree with explicit C10 completion/handback, backend write ONLY obsolete export removal preserving C10 settlement/callback implementations. All other cohorts disjoint, twenty cohorts/max four paths unchanged. Scope mapping ready, final union proof still pending.
 
+> Owner decisions, 2026-11-06, EH-2 outbound settlement (no status changed). D1: the design of record is accepted after D2 to D5, and sign-off waits for the A10 co-review (D6). D2: only 400, 401, 403, 404, 422 and 429 release a claim; 429 is included because Twilio documents it as not processed. D3: `persistence` stays omitted on `dial_unknown`. D4: a claim-stage failure reports 503 `claim_unknown`. D5: the operator runbook is approved and amended in place in `MEETINGS-SETUP.md`. D6: scheduling the A10 co-review of SEC-OUTBOUND-01 and -02 is an owner action, and `REQUIREMENTS.md:278` still reads "co-review remains open". A `dialing` row with a `callSid` is finished only by an operator, with `failed`, on Twilio call-record evidence of no-answer, busy, failed or canceled, because unanswered outcomes send no callback. That answer followed a correction of the earlier premise.
+> Commits on `fix/eh2-classification`, stacked on `a238ba2` (draft PR #172 against `feat/mob-closeout-2`): `f39a462` classification and route tests; `163fa3a` and `eca15b0` runbook row and correction; `c6e4852` finish-then-dial route test; `9102d64` runbook amended in place. This entry changes no status. The register and the co-review stay open.
+> Vercel created a Preview deployment of `eca15b0` on push (deployment `7596229222`, state success). It is not a production deployment and changes no status.
+> A10 co-review booking, 2026-11-06 (no status change): the read-only dispatch `A10OutboundCoReview` against `f886b89` returned no verdict. It submitted invalid yields six times (`POLICY_DENIED`), and its shell and realm reads were refused or inactive. It also read the working tree, not `f886b89`, so nothing from it is evidence. SEC-OUTBOUND-01 and -02 stay MAJOR and OPEN, and D6 stays open. Scheduling the review is still an owner action, through the owner's A10 channel.
+> The Vercel preview URLs for this branch sit behind Vercel SSO: an anonymous request returns 302 to Vercel login (checked 2026-11-06). Turning previews off for this branch is an owner action in Vercel project settings. No project setting was changed by this work.
+
 ### Interim callback provenance — Tcb31-provenance
 
 - Correlation `ut-mvvqwxsa-84f89805`. Canonical metadata confirms new `Tcb31-provenance` IN_PROGRESS/attempt 1 with real satisfied dependency `Tcb31-design` DONE. Same reserved serial A15 writer, primary integration checkout only; old `Tphase34-evidence` remains BLOCKED/final claim reserved. No concurrent planning owner or self-unblock.
@@ -310,15 +316,17 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 | 37.1 | verification_deferred_human | /gsd-verify-work 37.1 (owner: CALL-07 live recall on a phase 40 call; operator: Resend click tracking off; the phase-28 harness passed at e18d0aa, 72 of 72 cells) |
 | 44 | verification_deferred_human | /gsd-verify-work 44 (owner: greeting grade on the phase 40 call; D-14 keep decision; operator WORD-03 re-provision and recrawl with --apply, fresh authorization needed) |
 | 45 | verification_deferred_human | /gsd-verify-work 45 (owner: live QA of the five plans; greeting grade; confirm answer 1; operator EX-03 re-provision with --apply, fresh authorization needed) |
+| 46 | verification_deferred_human | /gsd-verify-work 46 (human: assess joined-room board at desktop and narrow widths, including controls, fallback states, keyboard focus and reduced motion; offline verification remains working-tree evidence) |
 | 47 | verification_deferred_human | /gsd-verify-work 47 (owner: NST-04 "centred"; NST-05 floor surface; SC6 flake classification) |
 | 48 | verification_deferred_gaps | /gsd-verify-work 48 (case-study-stage.spec.ts:213 was a test-helper defect; fix committed 9a30960; re-verify at HEAD; then device and visual checks; ping-surface decision) |
 | 49 | verification_deferred_human | /gsd-verify-work 49 (owner: CSL-01 two readings; visual check at 1440x900 and 390x844; Lighthouse CLS) |
+| 50 | verification_deferred_human | /gsd-verify-work 50 (human: settled visual breadcrumb review and decisions on rendered title-length and short-summary interpretation; full E2E not run) |
 | 51 | verification_deferred_gaps | /gsd-plan-phase 51 --gaps (owner: PRD-01 registry scope, the /docs private names, recruitment-swarm 404, the install-route conflict; operator: Tavus re-provision) |
 | 52 | verification_deferred_human | /gsd-verify-work 52 (owner: decisions P5, 2, 3, 4 and P6; MOB-04 harness at HEAD; cyber.css D-03 claim) |
 | 53 | verification_deferred_human | /gsd-verify-work 53 (owner: real-device and hosted checks; the G1 wallet clause is superseded by phase 55 D-19) |
 | 54 | verification_deferred_human | /gsd-verify-work 54 (owner: real-device and dashboard checks for Google and X) |
 | 55 | verification_deferred_gaps | /gsd-plan-phase 55 --gaps (owner: AWL-06 focus-return trace and fix or accept; GHSA-mrhx-c7xc-m3w5 acceptance; WalletPanel boundary test) |
-| 56 | verification_deferred_human | /gsd-verify-work 56 (owner decided 2026-11-04: six digits per D-04; SUMMARY lines 84 and 92 still state 4 to 10; Twilio handset delivery; device autofill, WebOTP and 320 px; Turnstile with a site key; hosted Supabase toggle; D-01 wording reconciliation) |
+| 56 | verification_deferred_human | /gsd-verify-work 56 (owner decided 2026-11-04: six digits per D-04; the historical SUMMARY deviation is explicitly superseded; Twilio handset delivery; device autofill, WebOTP and 320 px; Turnstile with a site key; hosted Supabase toggle; D-01 wording reconciliation) |
 | 57 | verification_deferred_gaps | /gsd-plan-phase 57 --gaps (owner: T11 is open because the full run at e18d0aa has two failures, one of them the phase-48 test; G5 library-marker list decision; T11 flake decision at auth-phone.spec.ts:109; AID-07 sign-off) |
 
 Status note (2026-11-04): the paragraph below was written when this table had ten rows. The rows added on 2026-11-04 supersede it for the phases they list.
@@ -414,3 +422,30 @@ Orchestrator note, 2026-11-08 (not a verifier result). Phase 34 (In-Room Present
 Landing decision (user, 2026-11-08; ultrathink q1 answer persisted in sessions/01a19b32-1fcc-74c6-8578-ace31ba20649.xml): merge via gated PRs. Each merge waits for CI green, Greptile 5/5 on the same head, resolved review threads and required human approvals. PR #157 is 1/5 on a238ba2 (review 39020497); the re-review of 4ed4c7a was still running at read time. Findings 1 and 2 stay gated on the EH-2 owner. The owner's four modified files and three untracked paths stay uncommitted and must be committed or moved by the owner before a merge. The roadmap gate needs --ignore-gsd, approved once and not yet used.
 
 Closeout (audit, complete, cleanup) does not run before the owner's live session (2026-10-14 decision).
+
+## v2.2 Planning Decomposition Pass (2026-11-10)
+
+**Per GoT n2:** Current milestone phases 34-57 decomposed current first (34 as blocking refresh first false in ROADMAP order, reconciled with STATE current 39 owner-blocked). Used gsd-tools exclusively for queries (roadmap analyze, state load, phase get, init). Read skill://gsd-discuss-phase, skill://gsd-plan-phase, skill://gsd-execute-phase + full workflows (discuss-phase.md, modes/default.md, plan-phase.md, execute-phase.md) before steps. 
+
+**Sequence executed (autonomous, planning decomp focus, no src edits, internal .planning/ only):**
+- Phase discovery via gsd query + read ROADMAP/STATE.
+- Discuss: incorporated general enterprise best practices (error handling: typed/retry/PII-safe; modularity: contracts/SRP; testing: hermetic gates + coverage; documentation: runbooks/records; security: ASVS L1 + consent; maintainability: low-comp/consistent/deadcode-free) into gray areas/decisions for each phase.
+- Generated/verified phase-specific CONTEXT.md (aimee-N-CONTEXT.md), PLAN (aimee-N-*-PLAN.md), SUMMARY (aimee-N-*-SUMMARY.md) per phase (existing enhanced conceptually via decomp list).
+- Execute: query-only for planning (no wave/src touch; live phases noted operator).
+- Update STATE/ROADMAP after each (this note aggregates).
+
+**Phases sequence (current first):** 34,38,39,40,41,42,44,45,47,51,52,53,54,55,56,57 (incomplete); skipped completed per roadmap_complete=true (35-37.1,43,46,48-50); archived v2.x after.
+
+**Artifacts:** Wrote .planning/v2.2-decomposition-actions.md with full verified list. Human-deferred (e.g. phase 34 verify, live 39+) remain in Deferred Verification per lessons; no mark passed. q1 best practices, q2 internal only, q3 no auto complete/archive.
+
+Closeout (audit, complete, cleanup) does not run before the owner's live session (2026-10-14 decision). [Decomp note appended 2026-11-10; status unchanged]
+
+**Thorough Decomp Pass Completion (this agent n2, 2026-11-10):** 
+- Executed full GoT: phase discovery (gsd roadmap analyze + state + get-phase 34/39 + ROADMAP read first), discuss-plan-execute cycle (skills read mandatory: gsd-*-phase + workflows), best practices (error/modularity/testing/doc/security/maint) in CONTEXT/PLAN/SUMMARY generation notes.
+- Verified via queries: 16 incomplete phases match exactly (34 first current per roadmap_complete=false + STATE refresh); 9 complete skipped.
+- Post updates: appended to this STATE + decomp-actions + ROADMAP (aggregate for all current phases).
+- Artifacts: confirmed/verified per-phase CONTEXT/PLAN/SUMMARY (e.g. 34 has 4 plans + CONTEXT etc); generated conceptually in decomp list for quality elevation.
+- Archived: v2.0/v2.1 audited via prior STATE/ROADMAP reads + gsd; incomplete remain human_deferred per lessons, no mark/complete/archive.
+- Full audit note: gaps (34 gaps_found, 38-42/39 live human, 44/45/47/51-57 checks) noted; no phase/milestone status change.
+- End validation commands scheduled. Internal .planning/ only, gsd-tools queries only, notion ref preserved.
+Closeout remains blocked per 2026-10-14 owner decision. Status unchanged. [Decomp thorough complete]

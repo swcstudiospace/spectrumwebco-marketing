@@ -1,13 +1,16 @@
+import { Fragment } from "react";
 import { ButtonLink } from "@/components/ButtonLink";
 import { FaqList } from "@/components/FaqList";
 import { JsonLd } from "@/components/JsonLd";
 import { NewsCard } from "@/components/news/NewsCard";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
-import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
+import { Breather, Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
 import { news, site } from "@/lib/content";
 import { getNewsWithMedia } from "@/lib/news";
 import { deskScene, newsIndexLabels } from "@/lib/news-stage";
+import { breatherGroups } from "@/lib/listing-breathers";
 import { isDark } from "@/lib/rigs/states";
+import { listingWindowScene } from "@/lib/rigs/states/listing-windows";
 import { newsIndexSchema } from "@/lib/schema";
 import { pageMetadata, sectionTrail, trailItems } from "@/lib/seo";
 import { must } from "@/lib/must";
@@ -72,16 +75,26 @@ export default async function NewsPage() {
       )}
 
       {more.length ? (
-        <Chapter scene="archive" chapter={news.archive} dark={isDark("wire", "archive")}>
-          <p className="eyebrow" data-reveal>
-            {news.archive}
-          </p>
-          <div className="post-list">
-            {more.map(({ item, media }) => (
-              <NewsCard key={item.slug} item={item} image={must(media, "news media").hero} compact />
-            ))}
-          </div>
-        </Chapter>
+        breatherGroups(more).map((group, g, groups) => {
+          const scene = listingWindowScene("archive", 2 * g);
+          return (
+            <Fragment key={group.map(({ item }) => item.slug).join("|")}>
+              <Chapter scene={scene} chapter={news.archive} dark={isDark("wire", scene)}>
+                {g === 0 ? (
+                  <p className="eyebrow" data-reveal>
+                    {news.archive}
+                  </p>
+                ) : null}
+                <div className="post-list">
+                  {group.map(({ item, media }) => (
+                    <NewsCard key={item.slug} item={item} image={must(media, "news media").hero} compact />
+                  ))}
+                </div>
+              </Chapter>
+              {g < groups.length - 1 ? <Breather scene={listingWindowScene("archive", 2 * g + 1)} /> : null}
+            </Fragment>
+          );
+        })
       ) : null}
 
       <Chapter scene="desks" chapter={news.desks.eyebrow} dark={isDark("wire", "desks")}>

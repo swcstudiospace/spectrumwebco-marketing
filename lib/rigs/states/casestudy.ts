@@ -20,14 +20,14 @@ export const casestudyFormation = (scene: string) => `casestudy:${scene}`;
 
 const BEAT_TURN = 34;
 // Pitch, distance and look height the beats cycle through. Every entry keeps the machine and the cube
-// field clear of the chapter text column from 1280px up (lib/rigs/casestudy-stage-geometry.test.ts).
+// field no further into the chapter text column than the landing engine does (lib/rigs/casestudy-stage-geometry.test.ts).
 const BEAT_VIEWS: readonly [pitch: number, dist: number, y: number][] = [
-  [-16, 23.6, 2.8],
-  [-23, 23.4, 2.6],
-  [-12, 24, 2.9],
-  [-27, 23.6, 2.5],
-  [-19, 23.4, 2.8],
-  [-9, 24.5, 3],
+  [-16, 22.4, 2.8],
+  [-23, 22.2, 2.6],
+  [-12, 22.5, 2.9],
+  [-27, 22.3, 2.5],
+  [-19, 22.2, 2.8],
+  [-9, 22.5, 3],
 ];
 
 const LIT_FULL = CASESTUDY_MODULES;
@@ -92,7 +92,8 @@ const finale = (crown: PartPose) => ({ ...modules(LIT_FULL), ...rotors(1, 20), c
 // numbered beats s0…s47 are the page's cards and breathers.
 export const casestudyStates: StateTable = {
   // The hero turns the bays 45 degrees off the screen edge, where the machine is narrowest.
-  hero: st("Case study", [45, -14, 26, 2.7], {
+  hero: st("Case study", [45, -14, 32, 2.7], {
+    phoneScale: 27 / 32,
     formation: casestudyFormation(CASESTUDY_SCENES.hero),
     glow: 1.3,
     light: 8,

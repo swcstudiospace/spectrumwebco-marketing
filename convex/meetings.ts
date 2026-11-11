@@ -1,6 +1,6 @@
 import { makeFunctionReference } from "convex/server";
 import { v, type GenericId } from "convex/values";
-import { action, internalAction, internalMutation, internalQuery, mutation, query, type ActionCtx } from "./lib/fn";
+import { action, internalAction, internalMutation, internalQuery, mutation, query, type ActionCtx, type MutationCtx } from "./lib/fn";
 import { siteKey } from "./lib/keys";
 import { guard } from "./lib/guard";
 import { findMeetingByConversation } from "./lib/conversation";
@@ -28,6 +28,7 @@ export const PLAN_SMS_MAX_AGE_MS = 2 * 24 * 3_600_000;
 const DAY_MS = 24 * 3_600_000;
 const SWEEP_CALL_BATCH = 200;
 const ENDED_CALLS_CURSOR = "ended-calls";
+const COMPLETED_MEETINGS_CURSOR = "completed-meetings";
 const ACTIVE = ["requested", "scheduled", "joining", "live"] as const;
 const isActive = (status: string) => (ACTIVE as readonly string[]).includes(status);
 
@@ -47,6 +48,8 @@ const ref = {
   taken: makeFunctionReference<"query", { from: number; to: number }, { start: number; end: number }[]>("meetings:takenInternal"),
   summon: makeFunctionReference<"action", { id: Id }, string>("meetings:summon"),
   notify: makeFunctionReference<"action", { id: Id; kind: "failed" | "recap" | "voice-recap" | "attendee-pdf" | "plan-sms" | "optin-sms" | "invite-sms" }, null>("meetings:notify"),
+  sweep: makeFunctionReference<"mutation", { continuationCursor?: string }, { summoned: number; recapped: number }>("meetings:sweep"),
+  sweepEndedCalls: makeFunctionReference<"mutation", Record<string, never>, null>("meetings:sweepEndedCalls"),
   remember: makeFunctionReference<"action", { id: Id; attempt?: number }, null>("memory:remember"),
 };
 
@@ -755,10 +758,16 @@ export const releaseBuildPlanPdf = mutation({
 });
 
 export const sweep = internalMutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { continuationCursor: v.optional(v.string()) },
+  handler: async (ctx, args) => {
     const now = Date.now();
     let summoned = 0;
+    const completedCycle = await ctx.db
+      .query("sweepCursors")
+      .withIndex("by_name", (q) => q.eq("name", COMPLETED_MEETINGS_CURSOR))
+      .unique();
+    if (args.continuationCursor && completedCycle?.cursor !== args.continuationCursor) return { summoned, recapped: 0 };
+    if (!args.continuationCursor) {
     const due = await ctx.db
       .query("meetings")
       .withIndex("by_status_start", (q) => q.eq("status", "scheduled").lte("startsAt", now + LEAD_MS))
@@ -792,13 +801,26 @@ export const sweep = internalMutation({
     for (const m of live) {
       if (m.endsAt + 45 * 60_000 < now) await ctx.db.patch(m._id, { status: "completed" });
     }
+    }
     let recapped = 0;
-    // Newest completed meetings first: an ascending read would fill the batch with the oldest rows in the window.
-    const completed = await ctx.db
+    // Each transaction handles one page; continuations promptly finish the
+    // cycle rather than waiting one cron interval per page.
+    const completedWindow = completedCycle?.windowStart ?? now - 2 * DAY_MS;
+    const completedPage = await ctx.db
       .query("meetings")
-      .withIndex("by_status_start", (q) => q.eq("status", "completed").gte("startsAt", now - 2 * DAY_MS))
+      .withIndex("by_status_start", (q) => q.eq("status", "completed").gte("startsAt", completedWindow))
       .order("desc")
-      .take(100);
+      .paginate({ cursor: completedCycle?.cursor ?? null, numItems: 100 });
+    // A long-running cycle must not extend the existing two-day retry window.
+    const completed = completedPage.page.filter((m) => m.startsAt >= now - 2 * DAY_MS);
+    const completedNext = completedPage.isDone
+      ? { cursor: undefined, windowStart: now - 2 * DAY_MS }
+      : { cursor: completedPage.continueCursor, windowStart: completedWindow };
+    if (completedCycle) await ctx.db.patch(completedCycle._id, { ...completedNext, updatedAt: now });
+    else await ctx.db.insert("sweepCursors", { name: COMPLETED_MEETINGS_CURSOR, ...completedNext, updatedAt: now });
+    if (!completedPage.isDone) {
+      await ctx.scheduler.runAfter(0, ref.sweep, { continuationCursor: completedPage.continueCursor });
+    }
     for (const m of completed) {
       if (!m.transcript || m.recapSentAt || !m.recapDueAt || m.recapDueAt > now) continue;
       // IN-03: arrival gates the fallback, and content decides whether there
@@ -860,7 +882,27 @@ export const sweep = internalMutation({
     // Bounded by attempts and age; quiet hours and permanent ineligibility
     // (STOP, no `plan` consent, budget already used) hold without consuming an
     // attempt. Consent/budget pre-checks mirror the send path.
-    const schedulePlanSmsRetry = async (m: MeetingDoc, anchorAt: number) => {
+    for (const m of completed) {
+      const emailLanded = Boolean(m.buildPlanPdfSentAt) || m.buildPlanPdfError === "sent_unconfirmed";
+      if (!emailLanded) continue;
+      await schedulePlanSmsRetry(ctx, now, m, m.endsAt);
+    }
+    if (!args.continuationCursor) {
+    // A separate transaction owns the other pagination cursor: Convex permits
+    // only one paginated query per function execution.
+    await ctx.scheduler.runAfter(0, ref.sweepEndedCalls, {});
+    // Legacy "requested" rows predate room-only booking (no Calendar step creates them
+    // anymore): fail them closed once the window passes instead of provisioning.
+    const requested = await ctx.db.query("meetings").withIndex("by_status_start", (q) => q.eq("status", "requested")).take(50);
+    for (const m of requested) {
+      if (m.endsAt < now) await ctx.db.patch(m._id, { status: "failed", lastError: m.lastError || "never_provisioned" });
+    }
+    }
+    return { summoned, recapped };
+  },
+});
+
+async function schedulePlanSmsRetry(ctx: MutationCtx, now: number, m: MeetingDoc, anchorAt: number) {
       if (m.planSmsSentAt) return;
       if ((m.resourcesSent ?? []).includes("sms:plan")) return;
       if (!m.draft?.planId || !m.phone) return;
@@ -894,12 +936,12 @@ export const sweep = internalMutation({
         planSmsAttempts: (m.planSmsAttempts ?? 0) + 1,
       });
       await ctx.scheduler.runAfter(0, ref.notify, { id: m._id, kind: "plan-sms" });
-    };
-    for (const m of completed) {
-      const emailLanded = Boolean(m.buildPlanPdfSentAt) || m.buildPlanPdfError === "sent_unconfirmed";
-      if (!emailLanded) continue;
-      await schedulePlanSmsRetry(m, m.endsAt);
-    }
+}
+
+export const sweepEndedCalls = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const now = Date.now();
     // Ended calls, newest first, one page of SWEEP_CALL_BATCH per run. Convex allows one .paginate() per function
     // execution, so the saved cursor carries the walk from run to run. A cycle fixes its window start when it begins,
     // so the query and the cursor stay valid together. When a cycle finishes, the next one starts at the newest calls.
@@ -920,19 +962,13 @@ export const sweep = internalMutation({
       const id = ctx.db.normalizeId("meetings", call.meetingId);
       const m = id ? await ctx.db.get(id) : null;
       if (!m) continue;
-      await schedulePlanSmsRetry(m, call.updatedAt);
+      await schedulePlanSmsRetry(ctx, now, m, call.updatedAt);
     }
     const next = page.isDone
       ? { cursor: undefined, windowStart: now - 2 * DAY_MS }
       : { cursor: page.continueCursor, windowStart };
     if (cycle) await ctx.db.patch(cycle._id, { ...next, updatedAt: now });
     else await ctx.db.insert("sweepCursors", { name: ENDED_CALLS_CURSOR, ...next, updatedAt: now });
-    // Legacy "requested" rows predate room-only booking (no Calendar step creates them
-    // anymore): fail them closed once the window passes instead of provisioning.
-    const requested = await ctx.db.query("meetings").withIndex("by_status_start", (q) => q.eq("status", "requested")).take(50);
-    for (const m of requested) {
-      if (m.endsAt < now) await ctx.db.patch(m._id, { status: "failed", lastError: m.lastError || "never_provisioned" });
-    }
-    return { summoned, recapped };
+    return null;
   },
 });

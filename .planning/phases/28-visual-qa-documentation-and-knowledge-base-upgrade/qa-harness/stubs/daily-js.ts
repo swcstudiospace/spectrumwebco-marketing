@@ -21,6 +21,8 @@ declare global {
     __qaSpeak?: (text: string, who?: string) => void;
     __qaCue?: (name: string, args?: Record<string, unknown>) => void;
     __qaDailyError?: (kind: string) => void;
+    __qaSetMingPresent?: (present: boolean) => void;
+    __qaPartial?: (text: string) => void;
   }
 }
 
@@ -196,6 +198,7 @@ export class FakeCall {
   private videoOn = true;
   private shareOn = false;
   private shareOff = false;
+  private mingPresent = true;
 
   private emit(event: string, payload: object = {}): void {
     for (const handler of this.handlers.get(event) ?? []) {
@@ -249,12 +252,26 @@ export class FakeCall {
     this.emit("track-stopped", { participant: { session_id: "ming" } });
   }
 
+  setMingPresent(present: boolean): void {
+    this.mingPresent = present;
+    this.emit("participant-updated", { participant: { session_id: "ming" } });
+    this.emit(present ? "track-started" : "track-stopped", { participant: { session_id: "ming" } });
+  }
+
   // QA hook: append one transcript line through the production app-message
   // path. Each call gets a fresh inference id so it lands as its own line.
   speak(text: string, who: string): void {
     speakCount += 1;
     const role = who === "visitor" ? "user" : "pal";
     const data = utterancePayload(role, text, `qa-speak-${speakCount}`, 100 + speakCount);
+    this.emit("app-message", { data });
+  }
+
+  partial(text: string): void {
+    speakCount += 1;
+    const data = utterancePayload("user", text, `qa-partial-${speakCount}`, 100 + speakCount);
+    data.event_type = "conversation.utterance.streaming";
+    data.properties = { ...(data.properties as Record<string, unknown>), final: false, content_index: 0 };
     this.emit("app-message", { data });
   }
 
@@ -319,7 +336,7 @@ export class FakeCall {
     const screenVideo: TrackSlot = { state: screen, track: screen === "playable" ? capture(slide) : null };
     return {
       local: { local: true, tracks: {} },
-      ming: { local: false, tracks: { video, audio, screenVideo } },
+      ...(this.mingPresent ? { ming: { local: false, tracks: { video, audio, screenVideo } } } : {}),
     };
   }
 
@@ -356,10 +373,18 @@ window.__qaStopSharing = () => {
   for (const call of liveCalls) call.stopSharing();
 };
 
+window.__qaSetMingPresent = (present) => {
+  for (const call of liveCalls) call.setMingPresent(present);
+};
+
 // Transcript-follow hook: the runner appends lines mid-call through the
 // same app-message path, so the log's follow behaviour is exercised.
 window.__qaSpeak = (text: string, who?: string) => {
   for (const call of liveCalls) call.speak(text, who ?? "pal");
+};
+
+window.__qaPartial = (text) => {
+  for (const call of liveCalls) call.partial(text);
 };
 
 // Cue hook: the runner fires presentation tool calls mid-call through the

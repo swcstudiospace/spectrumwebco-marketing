@@ -114,7 +114,7 @@ export default async function CaseStudyPage(props: PageProps<"/case-studies/[slu
   if (plan.length) breather();
 
   return (
-    <SpinePage rig="casestudy" mode={study.product} label={study.title} variant={variant} labels={variant && bayLabels(variant.labels)} story>
+    <SpinePage rig="casestudy" mode={study.product} label={study.title} variant={variant && { ...variant, beats: flow.length }} labels={variant && bayLabels(variant.labels)} story>
       <JsonLd data={caseStudySchema(study)} />
 
       <IntroChapter scene={CASESTUDY_SCENES.hero} chapter={study.title} eyebrow={study.product} title={study.title}>

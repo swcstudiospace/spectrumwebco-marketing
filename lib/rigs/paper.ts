@@ -63,11 +63,10 @@ export function buildPaperRig(): Rig {
   k.formations["paper:orbit"] = ring(2.8, 1.7, 0.22);
   k.moving["paper:orbit"] = { ...LANDING_ORBIT };
   k.formations["paper:rise"] = (n, step) => {
-    const side = n % 2 ? 1 : -1;
-    const col = Math.floor(n / 2) % 3;
-    const row = Math.floor(n / 6);
+    const angle = (n % 9) * (Math.PI * 2 / 9);
+    const radius = 1.31 + Math.floor(n / 9) * 0.06;
     const t = noise(n, 13) + step * 0.5;
-    return unit([side * (0.45 + col * 0.42), PAPER.base + 1 + t * 2.2, -0.7 + (row % 4) * 0.45], 0, n * 40 + step * 360, 0, 1);
+    return unit([Math.cos(angle) * radius, PAPER.base + 1 + t * 2.2, Math.sin(angle) * radius], 0, n * 40 + step * 360, 0, 1);
   };
   k.moving["paper:rise"] = { ...LANDING_BODY };
   k.formations["paper:ring"] = (n, step) => {

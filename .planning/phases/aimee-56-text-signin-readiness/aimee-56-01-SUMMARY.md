@@ -89,6 +89,8 @@ None of the six is "satisfied" in the sense of a text reaching a phone: that is 
 
 ## Decisions and deviations
 
+**Later decision (2026-11-04):** The historical 4–10-digit deviation below was superseded by D-04. The current SMS hook uses `SMS_OTP_LENGTH` from `lib/auth/sms/otp.ts`, which is six, and rejects codes of other lengths. The Supabase dashboard setting and real-device delivery remain operator checks; this correction does not close those gates.
+
 - **Hook code-shape check stays `/^\d{4,10}$/`** (orchestrator override of plan task 6 (3), which had exactly 6). `SMS_OTP_LENGTH = 6` is client UX only; `docs/auth/sms.md` says the dashboard length must stay 6 or the constant changes, so a changed dashboard length never stops sending.
 - **GoTrue answers a wrong and an expired code with the same `otp_expired`.** The panel maps to `otp_expired` only when its own clock says the 300 s ran out; otherwise `otp_invalid`, whose text covers both ("That code didn’t match, or it has expired. Check the digits, or ask for a new code."). Either counts as an attempt and the code step stays open with editable digits. A network failure (`verify_failed` kind `other`) costs no attempt.
 - **Message changes:** `otp_attempts_exceeded` retryable with "Send a new code"; `sms_unavailable` no longer says "try again shortly" while non-retryable; `invalid_phone` text unchanged because `e2e/login.spec.ts` pins `auth.states.phoneFormat`.

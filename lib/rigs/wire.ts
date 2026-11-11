@@ -40,7 +40,7 @@ export function buildWireRig(): Rig {
   const k = createKit({ floor: 3.6, surface: WIRE.deck * ENGINE });
   const { m } = k;
 
-  const engine = k.part("engine", { scale: ENGINE, x: 0.7 }, undefined, false);
+  const engine = k.part("engine", { scale: ENGINE, x: WIRE.engineX }, undefined, false);
   const base = k.part("base", {}, engine);
   const deck = k.plinth(base, 2.3, 8);
 

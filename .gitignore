@@ -22,3 +22,10 @@ emails-preview
 
 # owner gate key (blocked-items #18): never commit
 gate.key
+
+# Local GSD runtime and interrupted migration state
+/.gsd/
+/.gsd.migrating/
+/.gsd-id
+/.bg-shell/
+

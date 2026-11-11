@@ -79,6 +79,13 @@ describe("projectBoard", () => {
 
   it("grounds a block from a final line only", () => {
     const scene = sceneWith(1, () => "Intake form");
+    for (const lines of [[], [line("partial", "Please open the Intake form", false)]]) {
+      const catalogue = projectBoard({ scene, lines }).blocks.find((block) => block.id === "n0");
+      expect(catalogue?.grounding).toBe("catalogue");
+      expect(catalogue?.speaker).toBeNull();
+      expect(catalogue?.lineId).toBeNull();
+    }
+
     const partial = projectBoard({
       scene,
       lines: [line("L1", "Please open the Intake form", false)],

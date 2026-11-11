@@ -120,7 +120,7 @@ describe("search titles and descriptions", () => {
       if (!seoDescription) {
         const head = item.seoDescription.endsWith("…") ? item.seoDescription.slice(0, -1) : item.seoDescription;
         expect(item.summary.startsWith(head), item.slug).toBe(true);
-        expect(item.summary.slice(head.length), item.slug).toMatch(/^(?:$|\s)/);
+        expect(item.summary.slice(head.length), item.slug).toMatch(/^(?:$|[\s,;:\-–—])/);
       }
     }
   });

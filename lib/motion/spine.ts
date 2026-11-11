@@ -19,8 +19,8 @@ const PAPER = "#ffffff";
 const NIGHT = "#12082b";
 const INK = "#1a0f33";
 const MOON = "#f1ecff";
-// Idle step scrubs dim to this opacity; matches .scrub in globals.css, and is the lowest that keeps its text readable.
-const SCRUB_IDLE = 0.72;
+// Idle step scrubs dim to this opacity; matches .scrub in globals.css. Floor 0.9: text must stay above contrast at rest (owner decision 2026-11-01).
+const SCRUB_IDLE = 0.9;
 
 // Inset from the host edge for clamped labels; matches the 16px CSS cap
 // on .stage-label so a capped label still fits with this margin each side.
@@ -226,6 +226,8 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   if (nameEl) nameEl.textContent = first.name;
 
   const anchors = labels.map((l) => (rig ? rig.anchors[l.dataset.stageLabel ?? ""] ?? null : null));
+  // Shared with hover tracking; updated from the actual snapped label box.
+  const labelCenters = labels.map(() => ({ x: NaN, y: NaN }));
   // Label sizes are cached outside the frame loop: .stage__labels is
   // display:none until the stage gains is-engine, so measuring earlier
   // would cache 0 and mis-center every label by half its width. Zeros are
@@ -264,17 +266,63 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   // scroll event, never per frame), on host resize, and after is-engine.
   let hostLeft = 0;
   let hostTop = 0;
+  // Cache copy in document coordinates at layout boundaries, not on scroll.
+  // The line order supports a linear sweep for each projected label.
+  const copyBoxes: { left: number; right: number; top: number; bottom: number }[] = [];
+  const copyRange = document.createRange();
+  const copyInners = qsa(spine, ".chapter__inner");
+  let scrollX = window.scrollX;
+  let scrollY = window.scrollY;
+  let visibleHeight = Infinity;
   const measureHostScreen = () => {
     if (disposed || !host) return;
     const r = host.getBoundingClientRect();
     hostLeft = r.left;
     hostTop = r.top;
+    scrollX = window.scrollX;
+    scrollY = window.scrollY;
+  };
+  const measureCopy = () => {
+    if (disposed) return;
+    copyBoxes.length = 0;
+    const x = window.scrollX;
+    const y = window.scrollY;
+    // Match the phone reading-window mask, including the shorter case-study
+    // band on landscape screens.
+    const masked = window.matchMedia("(max-width: 899px)").matches &&
+      (rigName === "wire" || rigName === "paper" || rigName === "catalogue" || rigName === "casestudy");
+    const shortCase = rigName === "casestudy" && window.matchMedia("(max-height: 500px)").matches;
+    visibleHeight = masked && host ? Math.max(0, (shortCase ? 110 : stage.clientHeight * 0.66) - host.offsetTop) : Infinity;
+    for (const inner of copyInners) {
+      const walker = document.createTreeWalker(inner, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent?.trim()) continue;
+        const parent = node.parentElement;
+        // Reveal transforms run from +42px to -30px; split words additionally
+        // travel 110% of their own height. Cache their full movement envelope
+        // since transforms do not cause ResizeObserver notifications.
+        const revealTravel = parent?.closest("[data-reveal], [data-prose], [data-fx='out']") ? 72 : 0;
+        const split = Boolean(parent?.closest("[data-split]"));
+        copyRange.selectNodeContents(node);
+        for (const line of copyRange.getClientRects()) {
+          if (!line.width || !line.height) continue;
+          const travel = revealTravel + (split ? line.height * 1.1 : 0) + 2;
+          copyBoxes.push({ left: line.left + x, right: line.right + x, top: line.top + y - travel, bottom: line.bottom + y + travel });
+        }
+      }
+    }
+    copyBoxes.sort((a, b) => a.top - b.top);
   };
   const labelsFor = (s: RigState) => labels.filter((l) => (s.labels ?? []).includes(l.dataset.stageLabel ?? ""));
 
   const aspect = vp ? vp.width() / vp.height() : 1.4;
-  const span = rigMeta[rigName]?.span ?? 1;
+  // The phone layout (max-width 899px) alone uses `phoneSpan` where a rig has one, and alone applies the phone scale and
+  // look-height lift, so a narrow desktop keeps the span and size its chapter has on desktop.
+  const phoneLayout = typeof window !== "undefined" && window.matchMedia("(max-width: 899px)").matches;
+  const span = (phoneLayout ? rigMeta[rigName]?.phoneSpan : undefined) ?? rigMeta[rigName]?.span ?? 1;
   const zoom = aspect < 1.05 ? 1 + (1.05 - aspect) * 0.95 * span : 1;
+  const zoomOf = (s: RigState) => (aspect < 1.05 ? zoom * (s.narrowScale ?? 1) * (phoneLayout ? (s.phoneScale ?? 1) : 1) : 1);
+  const liftOf = (s: RigState) => (aspect < 1.05 && phoneLayout ? (s.phoneLift ?? 0) : 0);
   const instances: Unit[] = rig?.swarm
     ? Array.from({ length: UNIT_COUNT }, () => ({ x: 0, y: -50, z: 0, rotateX: 0, rotateY: 0, rotateZ: 0, scale: 0.0001 }))
     : [];
@@ -287,9 +335,9 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   const pop = instances.map(() => ({ s: 1 }));
 
   if (vp && rig) {
-    utils.set(vp.orbit, { rotateY: first.cam.rot, y: first.cam.y });
+    utils.set(vp.orbit, { rotateY: first.cam.rot, y: first.cam.y + liftOf(first) });
     utils.set(vp.pitch, { rotateX: first.cam.pitch });
-    utils.set(vp.camera, { z: first.cam.dist * zoom });
+    utils.set(vp.camera, { z: first.cam.dist * zoomOf(first) });
     poseSteps(rig, first).forEach(({ target, params }) => utils.set(target, params));
     lookSteps(rig, first).forEach(([target, params]) => utils.set(target, params));
     if (rig.light) utils.set(rig.light, { intensity: first.light ?? 7 });
@@ -308,11 +356,57 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   document.fonts?.ready.then(() => {
     if (disposed) return;
     measureLabels();
+    measureHostScreen();
+    measureCopy();
     // Reduced motion has no per-frame draw to pick up the new sizes, so
     // redraw the still frame here; the animated path re-renders next frame.
     if (reduce) draw();
   });
   let live: Live | null = null;
+  const placeLabels = () => {
+    if (!vp || !ready) return;
+    const dpr = window.devicePixelRatio || 1;
+    for (let n = 0; n < labels.length; n++) {
+      const label = labels[n];
+      const anchor = anchors[n];
+      if (!anchor) continue;
+      if (labelWidths[n] === 0 || labelHeights[n] === 0) queueMeasure();
+      const p = vp.project(anchor);
+      const width = labelWidths[n];
+      const height = labelHeights[n];
+      const left = Math.min(Math.max(p.x - width / 2, LABEL_EDGE), Math.max(LABEL_EDGE, vp.width() - width - LABEL_EDGE));
+      const maxTop = Math.max(LABEL_EDGE, Math.min(vp.height(), visibleHeight) - height - LABEL_EDGE);
+      const desired = Math.min(Math.max(p.y - height - 10, LABEL_EDGE), maxTop);
+      let top = desired;
+      let bestDistance = Infinity;
+      let gapStart = LABEL_EDGE;
+      const docLeft = hostLeft + scrollX + left;
+      const docTop = hostTop + scrollY;
+      // Merge forbidden vertical intervals as we sweep the sorted text lines.
+      // Each gap is a valid placement; choose the one nearest the anchor.
+      for (const line of copyBoxes) {
+        if (line.right <= docLeft || line.left >= docLeft + width) continue;
+        const gapEnd = Math.min(maxTop, line.top - docTop - height - 1);
+        if (gapEnd >= gapStart) {
+          const y = Math.min(Math.max(desired, gapStart), gapEnd);
+          const distance = Math.abs(y - desired);
+          if (distance < bestDistance) { top = y; bestDistance = distance; }
+          if (bestDistance === 0) break;
+        }
+        gapStart = Math.max(gapStart, line.bottom - docTop + 1);
+        if (gapStart > maxTop) break;
+      }
+      if (gapStart <= maxTop) {
+        const y = Math.max(desired, gapStart);
+        if (Math.abs(y - desired) < bestDistance) top = y;
+      }
+      const sx = snapToDevicePixel(hostLeft + left, dpr) - hostLeft;
+      const sy = snapToDevicePixel(hostTop + top, dpr) - hostTop;
+      labelCenters[n].x = sx + width / 2;
+      labelCenters[n].y = sy + height / 2;
+      label.style.transform = `translate3d(${sx}px, ${sy}px, 0)`;
+    }
+  };
   const draw = () => {
     if (!vp || !ready) return;
     live?.frame();
@@ -329,23 +423,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
     }
     if (writeUnits) writeUnits(instances, reduce || !loop ? 0 : loop.currentTime / 1000, reduce ? 0 : 1, live?.offsets);
     vp.render();
-    const dpr = window.devicePixelRatio || 1;
-    for (let n = 0; n < labels.length; n++) {
-      const label = labels[n];
-      const anchor = anchors[n];
-      if (!anchor) continue;
-      if (labelWidths[n] === 0 || labelHeights[n] === 0) queueMeasure();
-      const p = vp.project(anchor);
-      // Clamp inside the host so content-bound titles are never cut by the
-      // labels layer; a no-op whenever the centred label already fits.
-      const left = Math.min(Math.max(p.x - labelWidths[n] / 2, LABEL_EDGE), Math.max(LABEL_EDGE, vp.width() - labelWidths[n] - LABEL_EDGE));
-      // Snap the label's final screen box, not its host-relative offset:
-      // hostLeft/hostTop carry the host's fractional screen origin, so
-      // hostLeft + sx lands on a whole device pixel by construction.
-      const sx = snapToDevicePixel(hostLeft + left, dpr) - hostLeft;
-      const sy = snapToDevicePixel(hostTop + p.y - labelHeights[n] - 10, dpr) - hostTop;
-      label.style.transform = `translate3d(${sx}px, ${sy}px, 0)`;
-    }
+    placeLabels();
     frame++;
     if (telemetry && frame % 6 === 0 && !live?.busy()) {
       const rot = ((((vp.orbit.rotation.y * 180) / Math.PI) % 360) + 360) % 360;
@@ -358,16 +436,24 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   // viewport or layout shifts). The initial fire happens while labels are
   // still display:none, which measureLabels ignores by never caching zeros.
   // Declared before cleanup so the order is not TDZ-fragile.
-  const measureObserver = host ? new ResizeObserver(() => { measureLabels(); measureHostScreen(); }) : null;
-  if (host && measureObserver) measureObserver.observe(host);
+  const measureObserver = host ? new ResizeObserver(() => { measureLabels(); measureHostScreen(); measureCopy(); }) : null;
+  if (host && measureObserver) {
+    measureObserver.observe(host);
+    copyInners.forEach((inner) => measureObserver.observe(inner));
+  }
   // The stage sticks while the spine scrolls but moves with the page
   // outside the stuck range; keep the cached screen origin fresh without
   // per-frame layout reads.
-  if (host) window.addEventListener("scroll", measureHostScreen, { passive: true });
+  const onHostScroll = () => {
+    measureHostScreen();
+    if (reduce) placeLabels();
+  };
+  if (host) window.addEventListener("scroll", onHostScroll, { passive: true });
 
   const cleanup = () => {
     disposed = true;
-    window.removeEventListener("scroll", measureHostScreen);
+    window.removeEventListener("scroll", onHostScroll);
+    copyRange.detach();
     measureObserver?.disconnect();
     header?.removeAttribute("data-dark");
     spine.removeAttribute("data-dark");
@@ -378,6 +464,10 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
     vp?.dispose();
   };
 
+  const vh = window.innerHeight;
+  const total = Math.max(1, spine.offsetHeight - vh);
+  const offsets = chapters.map((el) => offsetWithin(el, spine));
+  const heights = chapters.map((el) => el.offsetHeight);
   if (reduce) {
     if (!vp || !rig) engineReady();
     vp
@@ -388,6 +478,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
         if (vp && rig) stage.classList.add("is-engine");
         measureLabels();
         measureHostScreen();
+        measureCopy();
         draw();
         engineReady();
       })
@@ -398,20 +489,40 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
     const observer = new ResizeObserver(() => {
       measureLabels();
       measureHostScreen();
+      measureCopy();
       draw();
     });
     if (host) observer.observe(host);
     setDark(Boolean(first.dark));
+    // Reduced motion has no timeline, so the tone follows scroll directly: same chapter rule, no tween.
+    let offs = chapters.map((el) => offsetWithin(el, spine));
+    let vhNow = window.innerHeight;
+    let lastDark: boolean | null = null;
+    const syncTone = () => {
+      const t = window.scrollY - (spine.getBoundingClientRect().top + window.scrollY);
+      let tone = 0;
+      for (let n = 0; n < offs.length; n++) if (offs[n] - vhNow * 0.52 <= t) tone = n;
+      const dark = Boolean(states[tone].dark);
+      if (dark === lastDark) return;
+      lastDark = dark;
+      setDark(dark);
+      utils.set(stage, { backgroundColor: dark ? NIGHT : PAPER, color: dark ? MOON : INK });
+    };
+    const onResize = () => {
+      vhNow = window.innerHeight;
+      offs = chapters.map((el) => offsetWithin(el, spine));
+      syncTone();
+    };
+    window.addEventListener("scroll", syncTone, { passive: true });
+    window.addEventListener("resize", onResize);
+    syncTone();
     return () => {
+      window.removeEventListener("scroll", syncTone);
+      window.removeEventListener("resize", onResize);
       observer.disconnect();
       cleanup();
     };
   }
-
-  const vh = window.innerHeight;
-  const total = Math.max(1, spine.offsetHeight - vh);
-  const offsets = chapters.map((el) => offsetWithin(el, spine));
-  const heights = chapters.map((el) => el.offsetHeight);
 
   setDark(Boolean(first.dark));
   chapters.forEach((el, c) => utils.set(el, { color: states[Math.max(0, c - 1)].dark ? MOON : INK }));
@@ -471,9 +582,9 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
       while (rot - orbitRot > 180) rot -= 360;
       while (rot - orbitRot < -180) rot += 360;
       if (next.lap) while (rot <= orbitRot + 90) rot += 360;
-      tl.add(vp.orbit, { rotateY: rot, y: next.cam.y, duration: span, ease: "inOut(2)" }, start);
+      tl.add(vp.orbit, { rotateY: rot, y: next.cam.y + liftOf(next), duration: span, ease: "inOut(2)" }, start);
       tl.add(vp.pitch, { rotateX: next.cam.pitch, duration: span, ease: "inOut(2)" }, start);
-      tl.add(vp.camera, { z: next.cam.dist * zoom, duration: span, ease: "inOut(2)" }, start);
+      tl.add(vp.camera, { z: next.cam.dist * zoomOf(next), duration: span, ease: "inOut(2)" }, start);
       orbitRot = rot;
 
       poseSteps(rig, next).forEach(({ params }, n) => {
@@ -558,7 +669,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
       onLeave: () => renderLoop.pause(),
     });
 
-    live = setupLive(stage, vp, rig, instances, labels, anchors, telemetry);
+    live = setupLive(stage, vp, rig, instances, labels, anchors, labelCenters, telemetry);
 
     utils.set(vp.dolly, { z: 12 });
     if (rig.intro.length) utils.set(rig.intro, { y: 5 });
@@ -578,6 +689,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
         stage.classList.add("is-engine");
         measureLabels();
         measureHostScreen();
+        measureCopy();
         const intro = createTimeline({ defaults: { ease: "out(4)" } }).add(viewport.dolly, { z: 0, duration: 2200, ease: "out(3)" }, 0);
         if (built.intro.length) {
           intro.add(built.intro, { y: 0, duration: 1200, ease: "outBack(1.25)", delay: stagger(90) }, 250);

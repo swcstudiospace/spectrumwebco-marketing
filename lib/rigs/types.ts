@@ -35,7 +35,8 @@ export type RigName =
   | "catalogue"
   | "casestudy";
 
-export type RigVariant = { readonly key: string; readonly accent: string; readonly motif: string; readonly labels: readonly string[] };
+// `beats` is how many numbered beats the page renders before its fixed scenes; the fixed scenes take the turn the last of them leaves.
+export type RigVariant = { readonly key: string; readonly accent: string; readonly motif: string; readonly labels: readonly string[]; readonly beats?: number };
 
 export type Cam = { rot: number; pitch: number; dist: number; y: number };
 
@@ -57,4 +58,10 @@ export type RigState = {
   parts?: Record<string, PartPose>;
   spin?: Record<string, number>;
   extra?: unknown;
+  // Camera adjustments, applied only where the span zoom applies (a canvas narrower than 1.05). `narrowScale` multiplies
+  // the camera distance there, so a narrow desktop keeps its size. `phoneScale` and `phoneLift` (a look-height shift in
+  // world units) apply only on the phone layout (max-width 899px).
+  narrowScale?: number;
+  phoneScale?: number;
+  phoneLift?: number;
 };

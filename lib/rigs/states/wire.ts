@@ -1,5 +1,6 @@
 import { must } from "@/lib/must";
 import { st, type StateTable } from "@/lib/rigs/states/util";
+import { addListingWindows } from "@/lib/rigs/states/listing-windows";
 
 export const WIRE = {
   boardY: 3.05,
@@ -10,6 +11,7 @@ export const WIRE = {
   railY: 1.25,
   beacon: [0, 6.0, -0.9] as [number, number, number],
   deck: 0.56,
+  engineX: 0.7,
 };
 
 const flip = { drum0: 120, drum1: 180, drum2: 240 };
@@ -57,7 +59,7 @@ export const wireStates: StateTable = {
     light: 8,
     spin: { drum0: 60, drum1: 60, drum2: 60, uplink: 120 },
   }),
-  follow: st("Uplink", [16, -26, 23.5, 3.6], {
+  follow: st("Uplink", [16, -26, 22.6, 3.6], {
     dark: true,
     formation: "wire:burst",
     glow: 2.8,
@@ -67,6 +69,7 @@ export const wireStates: StateTable = {
   }),
 };
 
+addListingWindows(wireStates, "archive", { part: "engine", x: WIRE.engineX });
 const latest = must(wireStates.latest, "latest state");
 wireStates.empty = { ...latest, name: "On the wire", formation: "wire:uplink", labels: ["uplink"] };
 

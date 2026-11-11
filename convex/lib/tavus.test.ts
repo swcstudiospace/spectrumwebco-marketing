@@ -108,7 +108,7 @@ describe("startConsentedVoice", () => {
     const calls = installFetch();
     await startConsentedVoice({ ...voice, name: "A".repeat(300), meetingId: "m1" });
     const body = JSON.parse(String(calls[0]?.init?.body));
-    expect(body.conversation_name.endsWith(" · m:m1")).toBe(true);
+    expect(body.conversation_name.endsWith(" · voice:m1")).toBe(true);
     expect(body.conversation_name.length).toBeLessThanOrEqual(120);
     expect(calls[0]?.init?.signal).toBeInstanceOf(AbortSignal);
   });
@@ -202,12 +202,24 @@ describe("findRoom", () => {
   }
 
   it("pages past the first 50 active conversations to adopt the marked room", async () => {
-    const rows = Array.from({ length: 120 }, (_, i) => row(i, i === 75 ? "Browser call · m:meet-1" : `Other ${i}`));
+    const rows = Array.from({ length: 120 }, (_, i) => row(i, i === 75 ? "Browser call — Ada · m:meet-1" : `Other ${i}`));
     const pages = serve(rows);
     expect(await findRoom(" · m:meet-1")).toEqual({ id: "c75", url: "https://tavus.daily.co/c75" });
     expect(pages).toEqual(["1", "2"]);
   });
 
+  it("never recovers a legacy voice room as video, even when it appears first", async () => {
+    serve([
+      row(1, "Voice follow-up — Ada · m:meet-1"),
+      row(2, "Browser call — Ada · m:meet-1"),
+    ]);
+    expect(await findRoom(" · m:meet-1")).toEqual({ id: "c2", url: "https://tavus.daily.co/c2" });
+  });
+
+  it("matches the complete marker rather than a meeting id prefix", async () => {
+    serve([row(1, "Browser call — Ada · m:meet-12")]);
+    expect(await findRoom(" · m:meet-1")).toBeNull();
+  });
   it("returns null once every row the count reports has been read without a match", async () => {
     const pages = serve(Array.from({ length: 60 }, (_, i) => row(i, `Other ${i}`)));
     expect(await findRoom(" · m:missing")).toBeNull();

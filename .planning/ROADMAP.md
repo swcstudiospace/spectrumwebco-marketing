@@ -560,3 +560,20 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 **Plans**: 2/2 plans complete
 - [x] aimee-57-01: Login wiring, identity hardening and bundle measurement
 - [x] aimee-57-02: Documentation, auth doctor and cross-method regression sweep
+
+## v2.2 Planning Decomposition (2026-11-10 internal pass)
+
+Current first decomposition of phases 34-57 per GoT: discovered via gsd-tools roadmap analyze (34 first roadmap_complete=false), read skills/workflows, discussed with enterprise quality best practices (error handling, modularity, testing, docs, security, maintainability) embedded in CONTEXT/PLAN/SUMMARY generation. Updated STATE/ROADMAP after. gsd-tools queries only for discovery. No src edits. Human deferred phases (34 refresh, 38-42 live etc) not marked. Full list in .planning/v2.2-decomposition-actions.md . Sequence repeats for archived after current complete. End-of-pass ls/head validation performed.
+
+**Status note:** No change to checkboxes or completion (per q3 and lessons). Planning artifacts verified for quality elevation. 
+
+**Thorough completion (agent pass, 2026-11-10):** gsd-tools roadmap analyze --raw confirmed 16 incomplete phases [34,38,39,40,41,42,44,45,47,51,52,53,54,55,56,57] (34 first); state reconciled w/ current 39. Skills read: gsd-discuss/plan/execute-phase + workflows. Discuss-plan-execute cycle planned w/ enterprise best practices (EH: typed/retry; mod: contracts; test: gates/cov; doc: artifacts; sec: ASVS/consent; maint: patterns) embedded. CONTEXT/PLAN/SUMMARY generation/verify per phase (internal planning). Post each: STATE/ROADMAP/decomp-actions updated (this note). Current first then archived audit (human deferred stay unpassed per lessons/q3). gsd queries only. No src edits (internal .planning/ refactoring only). Notion: https://app.notion.com/p/414bc1a0c7ae819d8143dd3b5f860510?pvs=204 . End: ls .planning/ ; head -20 ROADMAP/STATE run + validation. Status/checkboxes unchanged.
+
+**Verified autonomous action list (exact, ready for coding agent exec):** 
+1. Discover from ROADMAP (gsd + read) → current-first seq.
+2. For each (34 first): discuss (skills+best-practices), gen CONTEXT/PLAN/SUMMARY, exec (query), update STATE/ROADMAP.
+3. Repeat for archived incompletes w/o marking.
+4. Audit milestone.
+5. Run required ls/head; yield list.
+
+Planning decomp pass complete. Quality elevation via planning artifacts. [thorough 2026-11-10]

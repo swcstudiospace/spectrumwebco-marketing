@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { Component, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { failure } from "@/lib/auth/core/errors";
 import type { AuthFlow } from "@/lib/auth/core/use-auth-flow";
 
@@ -71,18 +71,28 @@ class WalletBoundary extends Component<{ onCatch: () => void; onRetry: () => voi
 // detection and shows one "Continue with" action instead of the full list.
 export function WalletPanel({ flow, next, autoOpen = false }: PickerProps) {
   const [attempt, setAttempt] = useState(0);
+  const failureAttempt = useRef(0);
+  useLayoutEffect(() => () => {
+    failureAttempt.current += 1;
+  }, []);
   const { fail, reset } = flow;
   return (
     <WalletBoundary
       onCatch={() => {
+        const current = ++failureAttempt.current;
         // The code is a wallet code, so it is built in the catalog chunk and never sits in the /login chunk. If that
         // chunk cannot load either, the status falls back to the generic unexpected copy.
         void import("@/lib/auth/core/catalog").then(
-          ({ walletLibraryFailure }) => fail(walletLibraryFailure()),
-          () => fail(failure("unexpected", "wallet")),
+          ({ walletLibraryFailure }) => {
+            if (failureAttempt.current === current) fail(walletLibraryFailure());
+          },
+          () => {
+            if (failureAttempt.current === current) fail(failure("unexpected", "wallet"));
+          },
         );
       }}
       onRetry={() => {
+        failureAttempt.current += 1;
         // A crash after a tap leaves the flow busy; a fresh attempt must be able to begin.
         reset();
         setAttempt((n) => n + 1);

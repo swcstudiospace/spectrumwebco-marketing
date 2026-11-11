@@ -8,6 +8,7 @@ import { buildLibraryRig } from "@/lib/rigs/library";
 import { rigMeta } from "@/lib/rigs/meta";
 import { buildPaperRig } from "@/lib/rigs/paper";
 import { stateFor } from "@/lib/rigs/states/index";
+import { listingWindowScene } from "@/lib/rigs/states/listing-windows";
 import type { Cam, RigName, RigState, Unit } from "@/lib/rigs/types";
 import { buildWireRig } from "@/lib/rigs/wire";
 import { must } from "@/lib/must";
@@ -35,6 +36,7 @@ const PAGES: Record<PageName, { rig: RigName; scenes: Scene[] }> = {
       ["latest.web3", "normal"],
       ["empty", "normal"],
       ["archive", "normal"],
+      ...Array.from({ length: 19 }, (_, k): Scene => [listingWindowScene("archive", k + 1), "normal"]),
       ["desks", "normal"],
       ["standards", "normal"],
       ["faq", "faq"],
@@ -109,15 +111,18 @@ function textRight(kind: Kind, W: number): number {
 }
 
 // Mirrors lib/motion/spine.ts + lib/engine/viewport.ts: the canvas fills 66% of the width from 34%, H - 64 tall.
-function cameraFor(cam: Cam, W: number, H: number, span: number, drift: number) {
+function cameraFor(cam: Cam, W: number, H: number, span: number, drift: number, fit: { narrowScale?: number; phoneScale?: number; phoneLift?: number } = {}) {
   const cw = W * 0.66;
   const ch = H - 64;
   const aspect = cw / ch;
-  const zoom = aspect < 1.05 ? 1 + (1.05 - aspect) * 0.95 * span : 1;
+  const narrow = aspect < 1.05;
+  // Only the phone layout (max-width 899px) applies the phone scale and lift; a narrow desktop keeps the narrow scale.
+  const phone = W < 900;
+  const zoom = narrow ? (1 + (1.05 - aspect) * 0.95 * span) * (fit.narrowScale ?? 1) * (phone ? (fit.phoneScale ?? 1) : 1) : 1;
   const orbit = new Group();
   const pitch = new Group();
   const camera = new PerspectiveCamera(24, aspect, 0.1, 200);
-  orbit.position.y = cam.y;
+  orbit.position.y = cam.y + (narrow && phone ? (fit.phoneLift ?? 0) : 0);
   orbit.rotation.y = rad(cam.rot + drift);
   pitch.rotation.x = rad(cam.pitch);
   camera.position.z = cam.dist * zoom;
@@ -138,7 +143,7 @@ function intrusions(page: PageName, W: number, H: number): Map<string, number> {
   const rig = rigs[page];
   const parent = rig.swarm?.parent;
   if (!parent) throw new Error(`${page}: rig has no unit swarm`);
-  const span = rigMeta[name].span ?? 1;
+  const span = (W < 900 ? rigMeta[name].phoneSpan : undefined) ?? rigMeta[name].span ?? 1;
   const world = new Vector3();
   const view = new Vector3();
   const ndc = new Vector3();
@@ -156,7 +161,7 @@ function intrusions(page: PageName, W: number, H: number): Map<string, number> {
     const right = textRight(kind, W);
     let worst = 0;
     for (const drift of DRIFTS) {
-      const { camera, cw, ch } = cameraFor(s.cam, W, H, span, drift);
+      const { camera, cw, ch } = cameraFor(s.cam, W, H, span, drift, s);
       const pxPerUnit = (camera.projectionMatrix.elements[0] * cw) / 2;
       for (const step of steps) {
         for (const u of unitsAt(f, step, s)) {
@@ -188,7 +193,7 @@ function machineIntrusions(page: PageName, W: number, H: number): Map<string, nu
   if (cached) return cached;
   const { rig: name, scenes } = PAGES[page];
   const rig = rigs[page];
-  const span = rigMeta[name].span ?? 1;
+  const span = (W < 900 ? rigMeta[name].phoneSpan : undefined) ?? rigMeta[name].span ?? 1;
   const world = new Vector3();
   const view = new Vector3();
   const ndc = new Vector3();
@@ -200,7 +205,7 @@ function machineIntrusions(page: PageName, W: number, H: number): Map<string, nu
     const right = textRight(kind, W);
     let worst = 0;
     for (const drift of DRIFTS) {
-      const { camera, cw, ch } = cameraFor(s.cam, W, H, span, drift);
+      const { camera, cw, ch } = cameraFor(s.cam, W, H, span, drift, s);
       rig.root.traverse((o) => {
         if (!(o instanceof Mesh) || o === rig.swarm || o === rig.shadow) return;
         const position = o.geometry.getAttribute("position");

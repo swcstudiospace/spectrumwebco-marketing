@@ -123,6 +123,10 @@ export function roomMarker(meetingId: string): string {
   return ` · m:${meetingId}`;
 }
 
+export function voiceMarker(meetingId: string): string {
+  return ` · voice:${meetingId}`;
+}
+
 export async function startRoom(visit: Visit) {
   // WR-01: bound the creation call well inside the 90 s room lease, so a hung
   // Tavus request fails (and hands back exactly its own claim) instead of
@@ -185,7 +189,10 @@ export async function startRoom(visit: Visit) {
 const ROOM_LOOKUP_PAGE = 50;
 const ROOM_LOOKUP_MAX_PAGES = 20;
 
-export async function findRoom(marker: string): Promise<{ id: string; url: string } | null> {
+export async function findRoom(
+  marker: string,
+  voice?: { legacyMarker: string },
+): Promise<{ id: string; url: string } | null> {
   // The whole walk shares one TAVUS_REQUEST_MS budget, so a reconcile plus its create stays inside the lease that guards them.
   const deadline = Date.now() + TAVUS_REQUEST_MS;
   let seen = 0;
@@ -208,7 +215,12 @@ export async function findRoom(marker: string): Promise<{ id: string; url: strin
       total_count?: number;
     };
     const rows = data.data ?? [];
-    const match = rows.find((c) => (c.conversation_name ?? "").includes(marker));
+    const match = rows.find((c) => {
+      const name = c.conversation_name ?? "";
+      return voice
+        ? name.startsWith("Voice follow-up — ") && (name.endsWith(marker) || name.endsWith(voice.legacyMarker))
+        : name.startsWith("Browser call — ") && name.endsWith(marker);
+    });
     if (match) {
       if (!match.conversation_url) throw new Error("tavus_lookup_no_url");
       return { id: match.conversation_id, url: match.conversation_url };
@@ -223,14 +235,13 @@ function voiceGreeting(visit: Brief) {
   return `Hi ${firstName(visit.name)}, this is ${AGENT}. This is a voice-only follow-up you asked for, and I cannot see you.`;
 }
 
-// The audio-only follow-up. It carries the same per-meeting marker as the browser room, so an uncertain create can be
-// reconciled by findRoom, and it is bounded by TAVUS_REQUEST_MS. An aborted create is ambiguous, so it surfaces as
-// tavus_timeout for the caller to reconcile rather than as a plain failure.
+// The audio-only follow-up uses a distinct marker; lookup also recognizes the old marker only on voice-named rooms.
+// An aborted create is ambiguous, so it surfaces as tavus_timeout for the caller to reconcile.
 export async function startConsentedVoice(visit: Visit) {
   const palId = process.env.TAVUS_OUTBOUND_PAL_ID;
   if (!palId) throw new Error("outbound_pal_missing");
   const prefix = "Voice follow-up — ";
-  const marker = visit.meetingId ? roomMarker(visit.meetingId) : "";
+  const marker = visit.meetingId ? voiceMarker(visit.meetingId) : "";
   let res: Response;
   try {
     res = await fetch("https://tavusapi.com/v2/conversations", {

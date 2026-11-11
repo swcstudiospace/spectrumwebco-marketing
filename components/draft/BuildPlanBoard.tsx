@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { PanelShell } from "@/components/draft/OrbitPanels";
 import { GLASS_TEXT, GLASS_TEXT_SECONDARY, glassControl, glassNested } from "@/components/draft/glass";
 import { solveBoardLayout, type BoardLayout, type BoardPreference } from "@/lib/board-layout";
@@ -247,8 +247,32 @@ function BoardBody({
   );
 }
 
+type FrozenBoard = { projection: BoardProjection; pinnedIds: string[]; groupedOpen: boolean };
+
+function EndedBoard({ snapshot }: { snapshot: FrozenBoard }) {
+  const blocks = snapshot.groupedOpen ? [...snapshot.projection.blocks, ...snapshot.projection.grouped] : snapshot.projection.blocks;
+  return (
+    <section aria-label="Frozen build plan" data-build-plan-board="">
+      <h2>Build plan</h2>
+      <p role="status">{STATUS.ended}</p>
+      {snapshot.projection.listening ? <p>Listening for the build plan. Nothing has been discussed yet.</p> : null}
+      <ul>
+        {blocks.map((block) => (
+          <li key={block.id} data-board-block={block.id}>
+            <p>{block.text}</p>
+            <p>{groundingLabel(block)}{block.emphasis === "now" ? " · Now" : block.emphasis === "next" ? " · Next" : ""}{snapshot.pinnedIds.includes(block.id) ? " · Pinned" : ""}</p>
+          </li>
+        ))}
+      </ul>
+      {!snapshot.groupedOpen && snapshot.projection.grouped.length > 0 ? <p>{snapshot.projection.grouped.length} earlier steps grouped.</p> : null}
+      {snapshot.projection.dismissed.length > 0 ? <p>Dismissed: {snapshot.projection.dismissed.map((block) => block.text).join(", ")}</p> : null}
+    </section>
+  );
+}
+
 export function useFloatingBoard(input: {
   joined: boolean;
+  sessionKey?: number;
   scene: BuildPlanScene | null;
   lines: readonly TranscriptLine[];
   focus?: SceneFocus | null;
@@ -272,6 +296,7 @@ export function useFloatingBoard(input: {
   left: ReactNode;
   right: ReactNode;
   dock: ReactNode;
+  ended: ReactNode;
   placement: BoardLayout;
 } {
   const reduced = useReducedMotion();
@@ -281,6 +306,39 @@ export function useFloatingBoard(input: {
   const [dismissedIds, setDismissedIds] = useState<string[]>(() => [...(input.initialDismissedIds ?? [])]);
   const [groupedOpen, setGroupedOpen] = useState(input.initialGroupedOpen ?? false);
   const [railOpen, setRailOpen] = useState(false);
+  const [ownerKey, setOwnerKey] = useState(input.sessionKey);
+  const [snapshotStore] = useState(() => {
+    let last: { key: number | undefined; board: FrozenBoard } | null = null;
+    let frozen: { key: number | undefined; board: FrozenBoard } | null = null;
+    const listeners = new Set<() => void>();
+    return {
+      subscribe(listener: () => void) {
+        listeners.add(listener);
+        return () => { listeners.delete(listener); };
+      },
+      getSnapshot: () => frozen,
+      getServerSnapshot: () => null,
+      capture(key: number | undefined, board: FrozenBoard) {
+        last = { key, board };
+      },
+      finish(key: number | undefined) {
+        const next = last?.key === key ? last : null;
+        if (frozen === next) return;
+        frozen = next;
+        for (const listener of listeners) listener();
+      },
+    };
+  });
+  const frozen = useSyncExternalStore(snapshotStore.subscribe, snapshotStore.getSnapshot, snapshotStore.getServerSnapshot);
+  if (ownerKey !== input.sessionKey) {
+    setOwnerKey(input.sessionKey);
+    setShown(input.initialShown ?? true);
+    setPreference(input.initialPreference ?? "right");
+    setPinnedIds([...(input.initialPinnedIds ?? [])]);
+    setDismissedIds([...(input.initialDismissedIds ?? [])]);
+    setRailOpen(false);
+    setGroupedOpen(input.initialGroupedOpen ?? false);
+  }
   const showRef = useRef<HTMLButtonElement | null>(null);
   const prevShownRef = useRef(shown);
   const lastButton = useRef<HTMLButtonElement | null>(null);
@@ -365,7 +423,12 @@ export function useFloatingBoard(input: {
     beats: input.beats,
     changed: input.changed,
   });
-  if (!input.joined) return { left: null, right: null, dock: null, placement };
+  useLayoutEffect(() => {
+    if (input.joined) snapshotStore.capture(input.sessionKey, { projection, pinnedIds, groupedOpen });
+    else snapshotStore.finish(input.sessionKey);
+  });
+  const ended = !input.joined && frozen !== null && frozen.key === input.sessionKey ? <EndedBoard snapshot={frozen.board} /> : null;
+  if (!input.joined) return { left: null, right: null, dock: null, placement, ended };
 
   const finals = input.lines.some((row) => row.final);
   const notice = input.ended ? STATUS.ended : input.failed ? STATUS.error : input.updating ? STATUS.updating : !finals && input.scene ? STATUS.quiet : null;
@@ -422,12 +485,12 @@ export function useFloatingBoard(input: {
 
   if (!shown) {
     const hidden = { ...placement, status: "hidden" as const, structure: null, live: null };
-    if (placement.dock) return { left: null, right: null, dock: show, placement: hidden };
-    if (preference === "left") return { left: show, right: null, dock: null, placement: hidden };
-    return { left: null, right: show, dock: null, placement: hidden };
+    if (placement.dock) return { left: null, right: null, dock: show, placement: hidden, ended };
+    if (preference === "left") return { left: show, right: null, dock: null, placement: hidden, ended };
+    return { left: null, right: show, dock: null, placement: hidden, ended };
   }
   if (placement.status === "narrow" || placement.status === "shared-content" || placement.status === "stage-docked") {
-    if (!placement.dock) return { left: null, right: null, dock: null, placement };
+    if (!placement.dock) return { left: null, right: null, dock: null, placement, ended };
     if (!railOpen) {
       return {
         left: null,
@@ -445,12 +508,13 @@ export function useFloatingBoard(input: {
             Plan
           </button>
         ),
+        ended,
         placement,
       };
     }
-    return { left: null, right: null, dock: body("all"), placement };
+    return { left: null, right: null, dock: body("all"), placement, ended };
   }
-  if (placement.status === "both") return { left: body("structure"), right: body("live"), dock: null, placement };
-  if (placement.status === "left") return { left: body("all"), right: null, dock: null, placement };
-  return { left: null, right: body("all"), dock: null, placement };
+  if (placement.status === "both") return { left: body("structure"), right: body("live"), dock: null, placement, ended };
+  if (placement.status === "left") return { left: body("all"), right: null, dock: null, placement, ended };
+  return { left: null, right: body("all"), dock: null, placement, ended };
 }

@@ -2,10 +2,11 @@ import { animate, onScroll, splitText, stagger, utils, type TextSplitter } from 
 import { clamp, qsa } from "@/lib/motion/dom";
 
 const SYNC = 0.45;
+const OPACITY_FLOOR = 0.9; // owner decision 2026-11-01: reveal and scrub text never dims below this opacity
 
 function fadeOut(el: HTMLElement, soft: boolean) {
   animate(el, {
-    opacity: [1, 0],
+    opacity: [1, OPACITY_FLOOR],
     ...(soft ? { filter: ["blur(0px)", "blur(10px)"] } : {}),
     y: [0, -36],
     duration: 1000,
@@ -24,9 +25,9 @@ function passThrough(el: HTMLElement, vh: number, soft: boolean) {
   const c = 1000 - a - b;
   animate(el, {
     opacity: [
-      { from: 0, to: 1, duration: a, ease: "out(2)" },
+      { from: OPACITY_FLOOR, to: 1, duration: a, ease: "out(2)" },
       { to: 1, duration: b, ease: "linear" },
-      { to: 0, duration: c, ease: "in(2)" },
+      { to: OPACITY_FLOOR, duration: c, ease: "in(2)" },
     ],
     ...(soft
       ? {
@@ -66,7 +67,7 @@ export function setupReveals(root: HTMLElement, reduce: boolean) {
     utils.set(heading, { opacity: 1 });
     animate(split.words, {
       y: ["110%", "0%"],
-      opacity: [0, 1],
+      opacity: [OPACITY_FLOOR, 1],
       duration: 600,
       ease: "out(3)",
       delay: stagger(70),

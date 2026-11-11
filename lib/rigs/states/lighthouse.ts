@@ -1,4 +1,5 @@
 import { st, type StateTable } from "@/lib/rigs/states/util";
+import { addListingWindows } from "@/lib/rigs/states/listing-windows";
 
 export const LIGHTHOUSE = {
   base: 0.56,
@@ -26,3 +27,5 @@ export const lighthouseStates: StateTable = {
   access: st("Members only", [50, -7, 17.5, 2.5], { formation: "lighthouse:queue", glow: 1.3, light: 8, labels: ["door"] }),
   join: st("Join", [18, -8, 21.5, 3.1], { dark: true, formation: "lighthouse:rise", glow: 2.8, light: 16, parts: unlocked, labels: ["door"] }),
 };
+
+addListingWindows(lighthouseStates, "all");

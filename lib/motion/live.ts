@@ -48,6 +48,7 @@ export function setupLive(
   instances: Unit[],
   labels: HTMLElement[],
   anchors: (Object3D | null)[],
+  labelCenters: { x: number; y: number }[],
   telemetry: HTMLElement | null,
 ): Live {
   const hover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -416,12 +417,14 @@ export function setupLive(
       if (!anchor || Number(must(labels[n], "label").style.opacity || 0) < 0.5) continue;
       const p = vp.project(anchor);
       if (!p.front) continue;
-      const cy = p.y - 10 - heightOf(n) / 2;
-      const d = Math.min((p.x - px) ** 2 + (p.y - py) ** 2, (p.x - px) ** 2 + (cy - py) ** 2);
+      const center = labelCenters[n];
+      const cx = Number.isFinite(center?.x) ? center.x : p.x;
+      const cy = Number.isFinite(center?.y) ? center.y : p.y - 10 - heightOf(n) / 2;
+      const d = Math.min((p.x - px) ** 2 + (p.y - py) ** 2, (cx - px) ** 2 + (cy - py) ** 2);
       if (d < best) {
         best = d;
         lock = n;
-        lx = p.x;
+        lx = cx;
         ly = cy;
       }
     }

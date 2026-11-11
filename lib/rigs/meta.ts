@@ -2,7 +2,8 @@ import { AGENT } from "@/convex/lib/site";
 import type { RigName } from "@/lib/rigs/types";
 import { isPublicRepo, repoById, repoCount, repos } from "@/lib/repos";
 
-export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: number }> = {
+// `span` sets the camera zoom on every canvas narrower than 1.05; `phoneSpan` replaces it on the phone layout only.
+export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: number; phoneSpan?: number }> = {
   engine: { title: "SWC Engine", spec: ["27 units", "3 service rotors", "4 product bays", "1 collective"] },
   hub: { title: "Service Hub", spec: ["1 mast", "3 service nacelles", "2 live · 1 planned", "27 units"], span: 1.1 },
   launch: { title: "Launch Complex", spec: ["1 pad", "3 stages", "4 satellites", "monthly cadence"] },
@@ -32,7 +33,7 @@ export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: nu
   prism: { title: "Planning Prism", spec: ["1 prompt in", "XML spec", "graph of thought", "parallel waves"], span: 1.3 },
   realm: { title: "Realm Sandbox", spec: ["1 enclosure", `${repoCount(repoById("realm"), "tools")} tools`, "fail-closed mode", "Linux"], span: 1.15 },
   tools: { title: "Toolbench", spec: ["5 tools", "1 beacon", `${repos.filter(isPublicRepo).length} public repos`, "agent-ready"], span: 1.7 },
-  wire: { title: "Newswire Tower", spec: ["3 split-flap drums", "SI · Tech · Web3", "1 uplink", "posted to X"], span: 1.15 },
+  wire: { title: "Newswire Tower", spec: ["3 split-flap drums", "SI · Tech · Web3", "1 uplink", "posted to X"], span: 1.15, phoneSpan: 0.367 },
   lens: { title: "Photo Desk", spec: ["1 press lens", "6 iris blades", "3 prints drying", "photos from X"], span: 1.2 },
   paper: { title: "Edition Stack", spec: ["8 folded sheets", "3 desk tabs", "1 masthead", "cited stories"], span: 1.2 },
   grid: { title: "Sandbox Grid", spec: ["1 control tower", "6 sandbox bays", "4 product lanes", "sub-90ms spawn"], span: 1.15 },
