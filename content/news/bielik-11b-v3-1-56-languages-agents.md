@@ -1,6 +1,6 @@
 ---
-title: "Poland's Bielik 11B v3.1 adds 56 languages and agent tools"
-seo_title: "Bielik 11B v3.1 open model adds 56 languages and tools"
+title: "Poland's Bielik 11B v3.1 expands to 56 languages and adds agent tools"
+seo_title: "Bielik 11B v3.1 expands to 56 languages and adds tools"
 summary: "The SpeakLeash Foundation and ACK Cyfronet AGH have released Bielik 11B v3.1, an Apache 2.0 open-weight model that now covers 56 languages and adds function calling, structured output and a reasoning mode. A speculative decoding draft model and four Bielik-One decision models follow this week."
 date: 2026-11-11T15:20:00+11:00
 category: SI
