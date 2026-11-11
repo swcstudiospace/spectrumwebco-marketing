@@ -105,6 +105,15 @@ The branch named in the "After" note above is no longer the head. The current ba
 - Forbidden markers from the list above (`w3m-modal`, `w3m_`, `wc@2`, `walletconnect.org`, `walletconnect.com`, `eip155:1`) are absent from the first load.
 - Command: `node scripts/auth-bundle-size.mjs --base http://127.0.0.1:3562 --route /login --label "a0e7a01 login" --forbid "w3m-modal,w3m_,wc@2,walletconnect.org,walletconnect.com,eip155:1" --out <file>`, run against `next start` on that build.
 
+## Re-measured at 1b393b5 (2026-11-11)
+
+Keyless production build of the committed tree `1b393b5` (`git archive HEAD`, no `.env*`, `CONVEX_DEPLOY_KEY=""`), Node v24.22.1 with bundled Undici 7.30.1, Next 16.4.3 (Turbopack), served by `next start -p 3560`.
+
+- Route `/login`: 13 scripts, 214,410 B gzip (209.4 KiB), 689,666 B raw (673.5 KiB), HTML 69,852 B gzip.
+- Budget: 280,600 B gzip (the goal in "Method"). Within budget by 66,190 B.
+- Command: `node scripts/auth-bundle-size.mjs --base http://127.0.0.1:3560 --route /login --label head-1b393b5 --out <file>`.
+
+
 ## AWL-07 measurement at 20be3f9 (before)
 
 Keyless production build (`env -u CONVEX_DEPLOY_KEY node scripts/build.mjs`, which runs `next build` alone when the key is unset) of `20be3f9` in the lane worktree, served by `next start -p 3591`, Node v24.22.1, Next 16.4.3.
