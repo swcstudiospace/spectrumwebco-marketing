@@ -326,7 +326,7 @@ User request (verbatim, via `/gsd-autonomous`): "Please continue our Phases and 
 | 53 | verification_deferred_human | /gsd-verify-work 53 (owner: real-device and hosted checks; the G1 wallet clause is superseded by phase 55 D-19) |
 | 54 | verification_deferred_human | /gsd-verify-work 54 (owner: real-device and dashboard checks for Google and X) |
 | 55 | verification_deferred_gaps | /gsd-plan-phase 55 --gaps (owner: AWL-06 focus-return trace and fix or accept; GHSA-mrhx-c7xc-m3w5 acceptance; WalletPanel boundary test) |
-| 56 | verification_deferred_human | /gsd-verify-work 56 (owner decided 2026-11-04: six digits per D-04; SUMMARY lines 84 and 92 still state 4 to 10; Twilio handset delivery; device autofill, WebOTP and 320 px; Turnstile with a site key; hosted Supabase toggle; D-01 wording reconciliation) |
+| 56 | verification_deferred_human | /gsd-verify-work 56 (owner decided 2026-11-04: six digits per D-04; the historical SUMMARY deviation is explicitly superseded; Twilio handset delivery; device autofill, WebOTP and 320 px; Turnstile with a site key; hosted Supabase toggle; D-01 wording reconciliation) |
 | 57 | verification_deferred_gaps | /gsd-plan-phase 57 --gaps (owner: T11 is open because the full run at e18d0aa has two failures, one of them the phase-48 test; G5 library-marker list decision; T11 flake decision at auth-phone.spec.ts:109; AID-07 sign-off) |
 
 Status note (2026-11-04): the paragraph below was written when this table had ten rows. The rows added on 2026-11-04 supersede it for the phases they list.
