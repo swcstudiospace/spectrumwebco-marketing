@@ -293,3 +293,37 @@ describe("speechParts echo drop (UI review fix 1)", () => {
     expect(speechParts(ming("That would cost around $40k."))).toEqual([{ text: HELD_SPEECH, held: true }]);
   });
 });
+
+describe("transcript path guard (FIX-04)", () => {
+  const ming = (text: string) => feed([utterance("pal", text)]);
+
+  it("hides a banned Ming line that arrives over the data channel", () => {
+    const lines = ming("The first slice takes about two weeks.");
+    expect(speechParts(must(lines[0], "ming line"))).toEqual([{ text: HELD_SPEECH, held: true }]);
+  });
+
+  it("hides a banned Ming line while it streams, once the banned words arrive", () => {
+    const lines = feed([streaming("pal", 0, "We could ship by March."), streaming("pal", 1, "We could ship by March. That would cost around $40k.")]);
+    expect(speechParts(must(lines[0], "streamed line"))).toEqual([
+      { text: "We could ship by March.", held: false },
+      { text: HELD_SPEECH, held: true },
+    ]);
+  });
+
+  it("renders a clean Ming line verbatim", () => {
+    const lines = ming("We could ship by March.");
+    expect(speechParts(must(lines[0], "ming line"))).toEqual([{ text: "We could ship by March.", held: false }]);
+  });
+
+  it("leaves the stored line text untouched, so the guard only changes what is displayed", () => {
+    const raw = "The first slice takes about two weeks.";
+    const lines = ming(raw);
+    expect(must(lines[0], "ming line").text).toBe(raw);
+    expect(must(lines[0], "ming line").who).toBe("ming");
+  });
+
+  it("never holds the visitor's own words, even when they carry a banned phrase", () => {
+    const lines = feed([utterance("user", "Our budget is about $50k.")]);
+    expect(speechParts(must(lines[0], "visitor line"))).toEqual([{ text: "Our budget is about $50k.", held: false }]);
+  });
+});
