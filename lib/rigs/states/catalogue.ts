@@ -1,7 +1,7 @@
 import { st, type StateTable } from "@/lib/rigs/states/util";
 
-// Keys match the study-<n> anchors built in lib/rigs/catalogue.ts (CATALOGUE_MODULES = 8).
-const studyLabels = Array.from({ length: 8 }, (_, n) => `study-${n}`);
+// Keys match the study-<n> anchors built in lib/rigs/catalogue.ts (CATALOGUE_MODULES = 7).
+const studyLabels = Array.from({ length: 7 }, (_, n) => `study-${n}`);
 
 // Each scene poses the machine so it clears the chapter text. The engine part (plinth and modules) and the units part
 // (cubes) take the same offset, so the cubes stay on their modules. A camera at rotation rot has its right vector at
@@ -17,7 +17,7 @@ function posed(rot: number, d: number) {
 
 export const catalogueStates: StateTable = {
   hero: st("Case study catalogue", [28, -12, 24, 2.5], { formation: "catalogue:ring", parts: posed(28, SHIFT.hero) }),
-  catalogue: st("Eight studies", [70, -18, 24, 3.4], {
+  catalogue: st("Seven studies", [70, -18, 24, 3.4], {
     formation: "catalogue:modules",
     glow: 1.4,
     light: 9,
@@ -44,7 +44,7 @@ export function catalogueWindowScene(n: number): string {
 
 for (let n = 0; n < CATALOGUE_MAX_WINDOWS; n++) {
   const rot = 70 + n * 18;
-  catalogueStates[catalogueWindowScene(n)] = st("Eight studies", [rot, -18, 24, 3.4], {
+  catalogueStates[catalogueWindowScene(n)] = st("Seven studies", [rot, -18, 24, 3.4], {
     formation: "catalogue:modules",
     glow: 1.4,
     light: 9,

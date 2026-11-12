@@ -8,7 +8,7 @@ const BLOG_POST = "/blog/bots-vs-agents";
 const ENGINE_TIMEOUT = 20_000;
 const CATALOGUE = "/case-studies";
 const CASE_STUDY = "/case-studies/ompos";
-const CASE_STUDY_HREFS = ["autonogrammer", "ompos", "purple-team", "programming-desk", "recruitment-desk", "hypergrok-trading-desk", "pumpgrok", "faceless-desk"].map(
+const CASE_STUDY_HREFS = ["autonogrammer", "ompos", "purple-team", "programming-desk", "hypergrok-trading-desk", "pumpgrok", "faceless-desk"].map(
   (slug) => `/case-studies/${slug}`,
 );
 
