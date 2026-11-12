@@ -19,7 +19,7 @@ import { BrandPanel, PanelShell, PlanPanel } from "@/components/draft/OrbitPanel
 import { acceptGenuiScene, buildCallScene, callSceneCardSignature, type CallScene } from "@/lib/call-scene";
 import { buildPlanScene, type BuildPlanScene } from "@/lib/ming-build-plan-scene";
 import { lookupPlan } from "@/lib/ming-plans";
-import { CAMERA_CHAPTERS, chapterFrameTitle, chapterTitle, cueStage, deckCue, EMPTY_STAGE, hideStage, openChapter, pickChapter, reportChapterPick, shareEnded, sharedSlideLabel, shownChapter, slideView, type CameraDeck, type SlideScreen, type StageDeck } from "@/lib/camera-deck";
+import { CAMERA_CHAPTERS, chapterFrameTitle, chapterTitle, cueStage, deckCue, EMPTY_STAGE, hideStage, openChapter, pickChapter, reportChapterPick, shareEnded, shareStarted, sharedSlideLabel, shownChapter, slideView, type CameraDeck, type SlideScreen, type StageDeck } from "@/lib/camera-deck";
 import { applyAppMessage, parseRoomMessage, speechParts, type TranscriptLine } from "@/lib/room-events";
 import { initialRoomState, RoomSession, type RoomState } from "@/lib/room-session";
 import { canJoinInBrowser, JOIN_COPY } from "@/lib/room-support";
@@ -750,6 +750,8 @@ function MingRoomOwner({
       setDeck((previous) => shareEnded(previous));
       return;
     }
+    // The track started: the frame opens on the cued chapter, or on the pick.
+    setDeck((previous) => shareStarted(previous));
     // The share started and unmounted the chapter frame. When the visitor's
     // focus sat on a frame control, it fell to the body: move it to the
     // Chapters tab, one stop from that sheet's Hide chapter. Presenting is
