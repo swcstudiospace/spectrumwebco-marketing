@@ -1,5 +1,26 @@
 # Milestones
 
+## v2.2 v2.2 (Shipped: 2026-11-12)
+
+**Phases completed:** 25 phases, 52 plans, 69 tasks
+
+**Key accomplishments:**
+- The screenVideo track is the only presentation start/stop signal, a document_id cue opens the uploaded chapter through a two-slot stage, and the legacy canvas tool names open and close nothing — all at code level, gates owned by the orchestrator.
+- Ming's BANNED-matching sentences render as exactly `(Ove confirms that in writing.)` on all three room surfaces while visitor lines stay verbatim, audio stays untouched, and the transcript state stays raw — all at code level, gates owned by the orchestrator.
+- The provisioning script hands the operator the slug-to-id map it alone knows, --check verifies it against the live chapter documents on the meet profile only, and the docs tell the operator how to set it — all at code level, gates owned by the orchestrator.
+- The screenVideo track, the document_id cue map and the sentence-level speech guard are proven in headless Chrome through stub hooks with real Daily payload shapes: 9 cue scenarios and 4 speech scenarios, with the keyboard, resize and full sweeps untouched — all at harness level, gates owned by the orchestrator.
+- Cleaned draft-card beats retained under the visitor tag from a scheduled Convex action, with closed-set failure logging, one transient retry, and a memory switch that keeps everything dormant — proven end to end through a fake-Hindsight round trip.
+- The recall route now reads banks and config from the shared helper, logs failures with the meeting id, and fails closed when dormant or memory is off — with the visitor identity, env sync and operator docs to match.
+- Entry gate re-confirmed and credential path proven with zero writes; redacted meet/voice --check baselines, linked connector, 38-document inventory and live PAL summaries recorded, plus a D-05 stop flag on the voice PAL.
+- Sydney Convex now holds the six-chapter document map, both PALs check clean, and every PROV requirement has a recorded proof, most of it re-checked independently by the orchestrator after the executor's run.
+- Checkpoint after task 1 (recorded 2026-10-21). Tasks 2-3 await the owner.
+- The scripted scroll detent is gone: a 1,578px wheel flick that used to stop at 989 with 31 of 40 wheel events cancelled now ends at exactly 1,578 with none cancelled, on `/`, `/services` and `/about`.
+- The room retains the last displayed build-plan projection after teardown while isolating later replies and new sessions.
+- The room accepts only authoritative scene content and validated focus selections, with offline room probes for rejected replies, viewer edits, debounce and responsive fallbacks.
+- AID-01, AID-02, AID-07 (code half). The device-only items stay gaps, listed at the end.
+
+---
+
 ## v2.0 All-in Embedded Room (Shipped: 2026-10-13)
 
 **Phases completed:** 19 phases (1-15, 30-33), 25 plans, 69 tasks

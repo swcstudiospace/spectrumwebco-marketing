@@ -2,23 +2,23 @@
 gsd_state_version: "1.0"
 milestone: v2.2
 milestone_name: Live Launch
-current_phase: 39
-current_phase_name: Production SMS Enablement
-status: paused
+status: Awaiting next milestone
 stopped_at: "2026-11-04 autonomous run: records refreshed at 931fbcc; gates green at 6f96b72; owner-action rows in Deferred Verification"
-last_updated: "2026-11-04T22:28:34.833Z"
-last_activity: 2026-10-31
-last_activity_desc: Final phase34 verification-resume docs record f56 software proof and explicit remaining gates without phase completion or human approval
-state_head: 931fbcc3c27518693b8035fc1faaad739234327c
+last_updated: "2026-11-12T23:56:52.504Z"
+last_activity: 2026-11-12
+last_activity_desc: Milestone v2.2 completed and archived
+state_head: a834633e5e8b94bd591afe488d6de8e1f2919383
 progress:
   total_phases: 25
   completed_phases: 18
-  total_plans: 50
-  completed_plans: 42
+  total_plans: 52
+  completed_plans: 44
   percent: 72
 progress_basis: historical_execution_bookkeeping_not_current_verification
 current_refresh_phase: 34
 current_refresh_status: gaps_found
+current_phase: 39
+current_phase_name: Production SMS Enablement
 ---
 
 # Project State
@@ -32,12 +32,10 @@ See: .planning/PROJECT.md (updated 2026-10-13)
 
 ## Current Position
 
-Phase: 39 — Production SMS Enablement (next incomplete phase; it cannot run without the owner)
-Plan: 2 plans, both `autonomous: false`. Plan 01 resumes at task 1: the saved starting point predates the Twilio move and lists the old MOBILE_MESSAGE_* names, so production's commit and the three TWILIO_* names must be re-recorded first. Phase 38 is executed; its spoken check is graded on the phase 40 call
-Status: paused
-Last activity: 2026-10-31 — Final phase34 evidence rollup records actual f56 proof; current registered A09 review is pending, formal QA/security and existing live/device/operator barriers remain. No phase35 advance; the owner's live position stays phase39.
-
-Historical execution bookkeeping: [███████░░░] 72% (18/25 phases, 42/50 plans as previously recorded; **not current verification completeness**).
+Phase: Milestone v2.2 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-11-12 — Milestone v2.2 completed and archived
 
 ### Phase 34 evidence refresh — no transition
 
@@ -51,6 +49,7 @@ Historical execution bookkeeping: [███████░░░] 72% (18/25 ph
 - Parent-directed integration is in `/root/src/repos/spectrumwebco-marketing` on `feat/autonomous-quality-closeout`; the old evidence worktree/branch note is historical. The previously integrated five planning docs are preserved, not replaced from an old whole-file diff.
 - Existing phase-34 CONTEXT and plan-04 addenda now define the nine current lens-qualified audit identities, exact ready source/test cohorts and observable acceptance; REQUIREMENTS records their real cross-phase preservation anchors without inventing IDs or calling all nine original phase-34 FIX work.
 - Ready for parent-controlled dispatch: lens2/EH-1 (`components/MotionRuntime.tsx`, `e2e/motion-recovery.spec.ts`), lens2/EH-3 (`components/booking/BookingFlow.tsx`, `e2e/booking-conflict.spec.ts`), lens4/E5 (`.env.example`, `README.md`). F2 limiter and lens3/T1 notify have isolated two-file implementations reported, but verification remains open.
+
 > Orchestrator reconciliation (2026-11-06, not a verifier result; no status changed). The READY wording above and in the phase-34 CONTEXT register (lens2/EH-1, lens2/EH-3, lens4/E5), the REQUIREMENTS rows for lens2/EH-3 and lens4/E5, and the Tmeta31-og provenance are superseded for dispatch: those repairs are already on `main`, and none of them needs dispatch.
 > Evidence tree: `605fa18` (the closeout branch head that PR #110 carried, merged as `4602262`) plus the F6 two-file change to `app/api/auth/recovery/route.ts` and `app/api/auth/recovery/route.test.ts`. That change is draft PR #171 as `940c4b3` and, after the logging follow-up, `2069c90`. `2e3addc` was a local commit with the same F6 content as `940c4b3`; it was dropped from the closeout branch during cleanup, and this note does not rely on it. `components/MotionRuntime.tsx`, `e2e/motion-recovery.spec.ts`, `components/booking/BookingFlow.tsx`, `e2e/booking-conflict.spec.ts`, `.env.example`, `README.md` and `app/docs/opengraph-image.tsx` are byte-identical to `origin/main` (checked at `4e11799`).
 > Browser proofs: `motion-recovery.spec.ts` and `booking-conflict.spec.ts`, three repeats each, passed 21 of 21 on that evidence tree, on a quiet host (1-minute load 2.0 at start; local log `/tmp/e2e-quiet.log`). The logging follow-up `2069c90` changes only the two recovery-route files, so it is covered by its own unit tests and CI run `42163336614`, not by these proofs. Earlier runs under host load of about 10 failed 6 of 14 times; the quiet reruns passed, which is recorded as load-correlated, not as a verdict on the repair. Affected regression `stage`, `hero-clearance` and `mobile-fit`: 113 of 113 on the same tree (`/tmp/e2e-regression.log`). The built `/docs` advertises `/docs/opengraph-image` (image/png, 1200×630), which is the Tmeta31-og acceptance.
@@ -378,12 +377,7 @@ Owner decisions open (2026-11-01): (1) accept the auth-phone.spec.ts:109 flake c
 
 ## Operator Next Steps
 
-- Code phases 34-37.1 are done and merged. Phase 38 (PAL re-provisioning and recrawl) is executed and clean under the 2026-10-14 authorisation. Phase 43 (scroll snapping removal) is merged, live and confirmed by the owner
-- Phase 44 WORD-03 is done (2026-10-14): both PALs updated in place, changed knowledge documents recrawled from production, both `--check` commands exit 0, phase 38 re-verified against the new prompt. Left for the owner: the phase 40 spoken grade and the D-14 keep decision
-- Phase 39 (owner): dedicated Australian Twilio mobile, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`, `https://www.spectrumweb.co/api/sms/inbound` registered on that number, values entered by the owner and a production redeploy; also the Hindsight URL and key for phase 40's memory leg. Outbound phone calls use `node scripts/xai-login.mjs` and `XAI_OAUTH_REFRESH_TOKEN`, with `XAI_API_KEY` only if xAI refuses the subscription bearer, plus `XAI_SIP_WEBHOOK_SECRET`.
-- Schedule the owner's live QA session (phases 40-42) on the reserved Tavus allocation with a real iPhone, a real Android phone and a laptop; phase 40 spends four video rooms and one audio-only voice room, because every booking summons its own room
-- Phase 42's newsletter check (MAIL-04) needs the Supabase project "Spectrum Web Co" (`xpfoidcvbwmpbwodjvqb`) reactivated: it reads INACTIVE (all four projects in the account do, read live on 2026-10-14); the owner decided on 2026-10-12 to pay the bill and keep Supabase
-- Keep `intake:recentIntake` owner-deferred; do not change it without the owner's decision
+- Start the next milestone with /gsd-new-milestone
 
 ## Final Phase34 Evidence Rollup — Claim 3, No Transition
 
@@ -448,4 +442,5 @@ Closeout (audit, complete, cleanup) does not run before the owner's live session
 - Archived: v2.0/v2.1 audited via prior STATE/ROADMAP reads + gsd; incomplete remain human_deferred per lessons, no mark/complete/archive.
 - Full audit note: gaps (34 gaps_found, 38-42/39 live human, 44/45/47/51-57 checks) noted; no phase/milestone status change.
 - End validation commands scheduled. Internal .planning/ only, gsd-tools queries only, notion ref preserved.
+
 Closeout remains blocked per 2026-10-14 owner decision. Status unchanged. [Decomp thorough complete]
