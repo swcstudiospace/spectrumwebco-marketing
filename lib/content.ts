@@ -2053,7 +2053,7 @@ export const tools: {
         },
         {
           q: "Which coding agents does Ultrathink support?",
-          a: `Ultrathink supports ${list(ultrathinkRepo.hosts)}, each tested against a specific host version in its README. A Cursor adapter is in the source but has not been verified in a live session. Planning runs with the host’s own engine by default, such as the Claude CLI, Grok, Muse or the Omp session’s model, and the engine is configurable. The package version is ${repoVersion(ultrathinkRepo)}. Bun 1.2 or newer is required. Each host has its own install step, listed in the README.`,
+          a: `Ultrathink supports ${list(ultrathinkRepo.hosts)}, each tested against a specific host version in its README. A Cursor adapter is in the source but has not been verified in a live session. Planning runs with the host’s own engine by default, such as the Claude CLI, Grok, Muse or the Omp session’s model, and the engine is configurable. The package version is ${repoVersion(ultrathinkRepo)}. Bun 1.2 or newer is required. Each host has its own install step, listed in the README. Inside KanbanOS, Ultrathink is the planning layer.`,
         },
         {
           q: "How do I install and configure Ultrathink?",
@@ -2065,7 +2065,7 @@ export const tools: {
         },
         {
           q: "How does Ultrathink connect to Linear, Notion and PR review?",
-          a: "Ultrathink can optionally sync planned tasks to Linear and Notion, so the plan your agent works from is visible in the trackers your team already uses; tracking stays off until you configure it. Its Ship flow is optional and off by default: when enabled, it opens a pull request and runs a Greptile review loop until the review reaches 5/5. It merges only if you enable auto-merge, and deletes the branch only if you enable branch deletion. Each request gets one Graph ID, which reaches Linear and Notion once tracking is configured. Teams that do not need tracking or the Ship flow can leave both switched off and use Ultrathink purely for planning.",
+          a: "Ultrathink can optionally sync planned tasks to Linear and Notion, so the plan your agent works from is visible in the trackers your team already uses; tracking stays off until you configure it. Its Ship flow is optional and off by default: when enabled, it opens a pull request and runs a Greptile review loop until the review reaches 5/5. It merges only if you enable auto-merge, and deletes the branch only if you enable branch deletion. Inside KanbanOS, Ultrathink is the planning layer, where each request gets one Graph ID, which reaches Linear and Notion once tracking is configured. Teams that do not need tracking or the Ship flow can leave both switched off and use Ultrathink purely for planning.",
         },
       ],
       status: "open",
@@ -2075,7 +2075,7 @@ export const tools: {
         "An optional Ship flow takes the plan through to a Greptile-reviewed pull request, with tasks tracked in Linear and Notion.",
       highlights: ["Prompt to XML spec and dependency graph", "Graph-of-thought parallel execution waves", "Optional Ship flow: PR and Greptile review"],
       aboutTitle: "What is Ultrathink?",
-      about: `Ultrathink is released as an open-source plugin under ${repoSpdx(ultrathinkRepo)}. The package version is ${repoVersion(ultrathinkRepo)}. It sits in front of the coding agent you already use, including ${list(ultrathinkRepo.hosts)}, and makes sure the work is understood before it is started.`,
+      about: `Ultrathink is the planning layer in KanbanOS, released as an open-source plugin under ${repoSpdx(ultrathinkRepo)}. The package version is ${repoVersion(ultrathinkRepo)}. It sits in front of the coding agent you already use, including ${list(ultrathinkRepo.hosts)}, and makes sure the work is understood before it is started.`,
       sections: [
         {
           eyebrow: "Plan",
