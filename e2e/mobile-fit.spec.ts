@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { frames } from "./support/stage";
 
-// Phase 52 guard: nothing on a phone-width page may spill out of its card or past the viewport, and the
-// 1024px header must not overflow. html and body use overflow-x:clip, which hides spill from
-// scrollWidth, so every check compares element rects instead.
+// MOB-04 guard: at 320 to 1920px no audited page scrolls sideways, and no chip, tag or badge leaves its card. html and
+// body use overflow-x:clip, which hides spill from scrollWidth, so the card and viewport checks compare element rects.
 
 const ENGINE_TIMEOUT = 20_000;
 
@@ -24,26 +24,18 @@ const PAGES = [
   "/case-studies/ompos",
 ] as const;
 
-const PHONES = [
+// Widths the guard covers. Up to 768px the browser emulates a touch device; wider viewports are desktop.
+const VIEWPORTS = [
   { width: 320, height: 640 },
   { width: 360, height: 740 },
   { width: 390, height: 844 },
   { width: 414, height: 896 },
   { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
+  { width: 1920, height: 1080 },
 ] as const;
 
 const TOLERANCE_PX = 1;
-
-// Resolves after the browser has painted `count` frames, so scroll events and per-frame page work have run.
-function frames(page: Page, count: number) {
-  return page.evaluate(async (n) => {
-    for (let k = 0; k < n; k++) {
-      const { promise, resolve } = Promise.withResolvers<void>();
-      requestAnimationFrame(() => resolve());
-      await promise;
-    }
-  }, count);
-}
 
 // The stage boots after hydration and pins the page to the top for a moment (pinTop in lib/motion/index.ts),
 // undoing earlier scrolls; layout is final once a scroll sticks.
@@ -149,9 +141,10 @@ function findSpill(tolerance: number): string[] {
   return violations;
 }
 
-for (const phone of PHONES) {
-  test.describe(`${phone.width}x${phone.height}`, () => {
-    test.use({ viewport: phone, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+for (const viewport of VIEWPORTS) {
+  const touch = viewport.width <= 768;
+  test.describe(`${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport, isMobile: touch, hasTouch: touch, deviceScaleFactor: touch ? 2 : 1 });
 
     for (const url of PAGES) {
       test(`${url} fits`, async ({ page }) => {
@@ -161,9 +154,18 @@ for (const phone of PHONES) {
 
         await open(page, url);
         await scrollThrough(page);
+
+        // html and body clip horizontal overflow, so this reads the document's own width. Spill that clipping hides
+        // is caught by the element rect checks in findSpill.
+        const width = await page.evaluate(() => ({
+          scroll: document.documentElement.scrollWidth,
+          client: document.documentElement.clientWidth,
+        }));
+        expect(width.scroll, `${url} scrollWidth at ${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(width.client);
+
         const violations = await page.evaluate(findSpill, TOLERANCE_PX);
 
-        expect(violations, `${url} at ${phone.width}x${phone.height}`).toEqual([]);
+        expect(violations, `${url} at ${viewport.width}x${viewport.height}`).toEqual([]);
         expect(pageErrors, "page errors").toEqual([]);
       });
     }
