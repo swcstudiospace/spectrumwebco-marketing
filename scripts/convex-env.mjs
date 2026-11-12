@@ -15,6 +15,7 @@ const KEYS = [
   "TAVUS_CHAPTER_DOCUMENTS",
   "HINDSIGHT_API_URL",
   "HINDSIGHT_API_KEY",
+  "OUTBOUND_OP_KEY",
 ];
 
 // dotenv-style value: a quoted value is read up to its closing quote, so a ` #` inside it stays in the
