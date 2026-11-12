@@ -198,6 +198,13 @@ async function callSidFree(ctx: MutationCtx, callSid: string, rowId: string) {
   return holders.every((holder) => holder._id === rowId);
 }
 
+// The same rule for xaiCallId: one provider id names one attempt across every meeting. outboundCalls has no index
+// on xaiCallId, so this filters the table and checks every row that holds the id, not only the meeting being settled.
+async function xaiCallIdFree(ctx: MutationCtx, xaiCallId: string, rowId: string) {
+  const holders = await ctx.db.query("outboundCalls").filter((q) => q.eq(q.field("xaiCallId"), xaiCallId)).take(2);
+  return holders.every((holder) => holder._id === rowId);
+}
+
 // An authenticated event is not necessarily about the latest call. Resolve
 // against complete history before permitting any row, meeting or SMS effect.
 async function resolveOutboundCallback(ctx: MutationCtx, args: CallbackIdentity) {
@@ -363,6 +370,9 @@ export const finishOutbound = mutation({
     if (args.callSid !== undefined && args.callSid !== row.callSid && !(await callSidFree(ctx, args.callSid, row._id))) {
       return callbackFailure("identity");
     }
+    if (args.xaiCallId !== undefined && args.xaiCallId !== row.xaiCallId && !(await xaiCallIdFree(ctx, args.xaiCallId, row._id))) {
+      return callbackFailure("identity");
+    }
     // The admission clock does not authorize completion: a unique current live
     // call may legitimately finish after two hours, but can only schedule once.
     await ctx.db.patch(row._id, {
@@ -408,6 +418,9 @@ export const bindPhoneCall = mutation({
       return row.xaiCallId === args.xaiCallId
         ? { ok: true as const, claimId: row._id, duplicate: true as const }
         : callbackFailure("state");
+    }
+    if (!(await xaiCallIdFree(ctx, args.xaiCallId, row._id))) {
+      return callbackFailure("identity");
     }
     await ctx.db.patch(meeting._id, { phoneCallId: args.xaiCallId });
     await ctx.db.patch(row._id, { status: "live", xaiCallId: args.xaiCallId, updatedAt: Date.now() });

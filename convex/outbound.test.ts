@@ -117,6 +117,17 @@ describe("outbound claim", () => {
     expect(await t.mutation(claim, { secret: SECRET, meetingId: id })).toMatchObject({ ok: false, reason: "open" });
   });
 
+  it("refuses an xAI call id already held by another meeting's attempt", async () => {
+    const { t, id, attempt } = await confirmedMeeting();
+    const claimId = await attempt();
+    expect(await t.mutation(bind, { secret: SECRET, meetingId: id, claimId, xaiCallId: "xai-shared" })).toMatchObject({ ok: true, duplicate: false });
+    expect(await t.mutation(bind, { secret: SECRET, meetingId: id, claimId, xaiCallId: "xai-shared" })).toMatchObject({ ok: true, duplicate: true });
+    const otherId = await meeting(t, "0498765432");
+    const otherClaim = await t.run((ctx) => ctx.db.insert("outboundCalls", { meetingId: otherId, phone: "61498765432", status: "dialing", createdAt: Date.now(), updatedAt: Date.now() }));
+    expect(await t.mutation(bind, { secret: SECRET, meetingId: otherId, claimId: otherClaim, xaiCallId: "xai-shared" })).toEqual({ ok: false, reason: "identity" });
+    expect(await t.mutation(finish, { secret: SECRET, meetingId: otherId, status: "ended", claimId: otherClaim, xaiCallId: "xai-shared" })).toEqual({ ok: false, reason: "identity" });
+  });
+
   it("does not clear a STOP by ticking a later booking", async () => {
     const t = convexTest(schema, modules);
     const id = await meeting(t);
