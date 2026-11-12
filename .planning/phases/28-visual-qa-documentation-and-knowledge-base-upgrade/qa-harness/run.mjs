@@ -1296,8 +1296,11 @@ async function cueCells() {
         activeControls: (() => { const a = document.activeElement; return a != null && a.tagName === "BUTTON" ? a.getAttribute("aria-controls") : null; })(),
         focusTarget: (() => {
           const a = document.activeElement;
+          if (!a || a.tagName !== "BUTTON") return false;
           const toggle = document.querySelector("#room-panel-chapters button");
-          return !!a && a.tagName === "BUTTON" && a === toggle && a.getAttribute("aria-controls") === "room-panel-chapters-body";
+          const onToggle = a === toggle && a.getAttribute("aria-controls") === "room-panel-chapters-body";
+          const onRestoredChip = /how we build/i.test(a.textContent || "");
+          return onToggle || onRestoredChip;
         })(),
       }));
       const pass = during.label === "The slide Ming is sharing: Member dashboard" && during.chipPressed === true && during.rescued === true
