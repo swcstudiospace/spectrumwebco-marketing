@@ -473,7 +473,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === new URL(import.meta.url
     const p05 = r.failing.filter((f) => f.failP05).length;
     console.log(`${pagePath} ${W}x${H} ${REDUCED ? "reduce" : "normal"}${ZOOM ? " z200" : ""} states ${r.states}: card tested ${t.cardTested}, unique fail p05 ${p05} | excluded hidden ${t.hiddenExcluded}, occluded ${t.occludedExcluded}, decorative ${t.decorativeExcluded}, invisible ${t.invisibleExcluded}, non-card ${t.nonCardSkipped}, chrome-partial ${t.chromePartial} | unsettled ${t.unsettledSteps}, b1-unforced positions ${t.b1UnforcedPositions}, position errors ${r.positionErrors.length} | ${((Date.now() - t0) / 1000).toFixed(0)}s${r.error ? " ERROR " + r.error : ""}`);
     // A contrast failure or an incomplete measurement must fail the run; the JSON reports are written either way.
-    if (r.error || r.positionErrors.length || r.failing.some((f) => f.failP05)) process.exitCode = 1;
+    if (r.error || r.positionErrors.length || r.totals.cardFailP05 > 0) process.exitCode = 1;
   }
   await browser.close();
 }
