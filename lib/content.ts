@@ -1978,7 +1978,7 @@ export const tools: {
         },
         {
           q: "How does Omega Prime relate to Hermes and oh-my-pi?",
-          a: "Hermes and oh-my-pi are behaviour ports inside Omega Prime, not imported upstream runtimes. Omega Prime does not import the Hermes runtime. One conversation loop combines the Hermes and Omp behaviour ports with selected Prime capabilities, so there is no separate runtime to wire together. The code is on GitHub.",
+          a: "Hermes and oh-my-pi are behaviour ports inside Omega Prime, not imported upstream runtimes. Omega Prime does not import the Hermes runtime. One conversation loop combines the Hermes and Omp behaviour ports with selected Prime capabilities, so the default install has no separate runtime to wire together. The code is on GitHub.",
         },
         {
           q: "How do I configure Omega Prime?",
