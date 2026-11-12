@@ -1,19 +1,19 @@
 ---
 phase: aimee-35-hindsight-call-memory-writer
-verified: 2026-11-10T18:55:51Z
+verified: 2026-11-12T08:18:04Z
 status: human_needed
-score: 4/4 roadmap success criteria code-verified at HEAD a0104f6; 4 human items open (live CALL-07 recall, owner-named Hindsight instance and API contract, operator env set, owner privacy-policy decision)
+score: 4/4 roadmap success criteria code-verified at HEAD b8ab49f; plan truths 8/9 verified (1 present, behavior-unverified: 35-02.4 scripts/convex-env.mjs sync); 4 human items open (live CALL-07 recall, owner-named Hindsight instance and API contract, operator env set, owner privacy-policy decision)
 covered_files: [".env.example", ".planning/phases/aimee-35-hindsight-call-memory-writer/aimee-35-01-PLAN.md", ".planning/phases/aimee-35-hindsight-call-memory-writer/aimee-35-01-SUMMARY.md", ".planning/phases/aimee-35-hindsight-call-memory-writer/aimee-35-02-PLAN.md", ".planning/phases/aimee-35-hindsight-call-memory-writer/aimee-35-02-SUMMARY.md", "MEETINGS-SETUP.md", "app/api/tavus/tools/recall-hindsight/route.ts", "convex/draft.ts", "convex/lib/hindsight.ts", "convex/lib/tavus.ts", "convex/meetings.ts", "convex/memory.ts", "docs/ming/09-tools-slides-and-voice.md", "scripts/convex-env.mjs"]
-covered_digest: "v3:sha256:57164036515e58d97448b964f43e1225eca3f689384fb11dfce8437a96ec36db"
+covered_digest: "v3:sha256:75355311ce8e317eaebdb33da28fa37361f438eb3a4c55c87cde911079b55a9c"
 behavior_unverified: 1
 overrides_applied: 0
 re_verification:
   previous_status: human_needed
-  previous_score: 4/4 roadmap success criteria code-verified at HEAD 69d2a54 (digest v3:sha256:4ef8ece8...)
+  previous_score: 4/4 roadmap success criteria code-verified at HEAD a0104f6 (digest v3:sha256:57164036515e58d97448b964f43e1225eca3f689384fb11dfce8437a96ec36db)
   gaps_closed: []
   gaps_remaining: []
   regressions: []
-  note: "Re-derived at HEAD a0104f6 (merge of upstream 2de9701 onto 1d4517d). Between 69d2a54 and a0104f6 exactly five files changed in the covered or phase-adjacent set: .env.example (AUDIT_BASE and AUDIT_CONTROL_CSS blank names added), MEETINGS-SETUP.md (SMS confirmation text, phase 36 copy), convex/lib/tavus.ts (firstName now strips at the first space with a regex, equivalent output; participant_tags sites unchanged), convex/meetings.ts (plan-SMS sweep now pages ended calls with a saved cursor; the memory schedule moved from :639 to :640 by a one-line insert and is otherwise unchanged), lib/env-example.test.ts (matches the .env.example change). convex/memory.ts, convex/lib/hindsight.ts, convex/draft.ts, app/api/tavus/tools/recall-hindsight/route.ts and scripts/convex-env.mjs are byte-identical to 69d2a54. None of the changes alters a phase-35 truth. The status stays human_needed because the owner-gated live proofs and the privacy-policy decision remain open."
+  note: "Re-derived at HEAD b8ab49f; the prior verdict at a0104f6 was not copied. Covered-file changes since a0104f6: MEETINGS-SETUP.md (one line), convex/lib/tavus.ts (memoryOff and both participant_tags sites read at HEAD, unchanged in logic), convex/meetings.ts (the intro schedule and the voice early return read at HEAD). convex/memory.ts, convex/lib/hindsight.ts, convex/draft.ts, app/api/tavus/tools/recall-hindsight/route.ts, scripts/convex-env.mjs and docs/ming/09-tools-slides-and-voice.md were re-read at HEAD. The digest moved because covered contents changed. None of the changes alters a phase-35 truth. The status stays human_needed because the owner-gated live proofs and the privacy-policy decision remain open."
 human_verification:
   - test: "CALL-07 live recall: on the owner-named Hindsight instance, complete an intro call as a verified visitor, then join again through the emailed link and ask for the earlier note."
     expected: "The second call's swc_recall_hindsight returns substance of the first call's retained note; a join from the booking reply or a different address hears no note."
@@ -38,17 +38,18 @@ behavior_unverified_items:
 # Phase 35: Hindsight Call Memory Writer — Verification Report
 
 **Phase Goal:** A returning visitor's recall finds their own notes from earlier calls and never another visitor's, and a memory failure never holds up the recap or the emails (FIX-05, FIX-06; IN-05 is the parenthetical alias of FIX-06).
-**Verified:** 2026-11-10T18:55:51Z
-**Verified against:** HEAD `a0104f6` (merge of `2de9701` onto `1d4517d`)
-**Status:** human_needed. Every roadmap success criterion is code-verified at HEAD. Four human items stay open: the live CALL-07 recall, the Hindsight contract on the owner's instance, the production env set, and the owner privacy-policy decision.
-**Re-verification:** Yes. The prior verdict at `69d2a54` was re-derived here and not copied.
+**Verified:** 2026-11-12T08:18:04Z
+**Verified against:** HEAD `b8ab49f`
+**Status:** human_needed. Every roadmap success criterion is code-verified at HEAD, and the seven phase suites pass (210/210). Four human items stay open: the live CALL-07 recall, the Hindsight contract on the owner's instance, the production env set, and the owner privacy-policy decision.
+**Re-verification:** Yes. The prior verdict at `a0104f6` was re-derived from the code at HEAD, not copied.
 
 ## Evidence basis
 
-- **Whole-tree run at HEAD (supplied):** offline preflight `env -u CONVEX_DEPLOY_KEY node scripts/preflight.mjs` passed at `a0104f6`: lint, Convex typecheck, 4469 of 4469 Vitest tests (this includes the phase's seven suites: `convex/memory.test.ts`, `convex/lib/hindsight.test.ts`, `convex/lib/tavus.test.ts`, `convex/draft.test.ts`, `convex/meetings.test.ts`, `app/api/tavus/tools/recall-hindsight/route.test.ts`, `lib/env-example.test.ts`), and a keyless Next build (298 pages). The phase's own suites were not run separately for this report, per the assignment.
-- **Static reads at HEAD `a0104f6`:** every file:line below was re-read at this HEAD.
-- **Covered digest:** `node /root/.agents/gsd-core/bin/gsd-tools.cjs query verification.fingerprint .planning/phases/aimee-35-hindsight-call-memory-writer` with the ten non-`.planning` covered implementation files. Output `v3:sha256:57164036515e58d97448b964f43e1225eca3f689384fb11dfce8437a96ec36db`.
-- **Not run:** live Hindsight, Tavus, Resend, Mobile Message, Daily or Supabase calls; any deploy or env write; any build or test in this pass.
+- **Targeted suites at HEAD (this pass):** `npx vitest run` over the seven phase suites (`convex/memory.test.ts`, `convex/lib/hindsight.test.ts`, `convex/lib/tavus.test.ts`, `convex/draft.test.ts`, `convex/meetings.test.ts`, `app/api/tavus/tools/recall-hindsight/route.test.ts`, `lib/env-example.test.ts`). Exit 0; 7 files, 210 tests passed. The full workspace suite was not run in this pass.
+- **Static reads at HEAD `b8ab49f`:** every file:line below was read at this HEAD.
+- **Covered digest:** `gsd-tools.cjs query verification.fingerprint .planning/phases/aimee-35-hindsight-call-memory-writer` over the ten non-planning covered files. Output `v3:sha256:75355311ce8e317eaebdb33da28fa37361f438eb3a4c55c87cde911079b55a9c`.
+- **verify.artifacts / verify.key-links:** both plans return `total: 0` (the must_haves artifacts and key_links are prose, not structured entries), so Steps 4 and 5 were evaluated by hand.
+- **Not run:** live Hindsight, Tavus, Resend, Mobile Message, Daily or Supabase calls; any deploy or env write; `scripts/convex-env.mjs` against a real deployment; any build.
 
 ## Goal Achievement
 
@@ -56,94 +57,109 @@ behavior_unverified_items:
 
 | # | Success criterion | Status | Evidence |
 |---|-------------------|--------|----------|
-| 1 | After an intro call ends, that call's notes, through the banned-content guard and with no email address, are retained in the Hindsight bank that recall reads, tagged only with the visitor's participant tag | ✓ VERIFIED (code + stubbed-fetch test); live retention is human items 1 and 2 | Trigger: `convex/meetings.ts:640` `if (!meeting.transcript) await ctx.scheduler.runAfter(0, ref.remember, { id: meeting._id })`, in the intro branch after the voice early return at `:588`. Query: `convex/memory.ts` `notes` returns null on `memoryOff()` (`:26`), no email (`:28`), unverified email (`:29`), or no items (`:31`); otherwise `{ tag: participantTag(email), items }`. Cleaning: `convex/lib/hindsight.ts` `callNotes` reads the six draft beats and drops labelled lines carrying the email. Retain: `convex/lib/hindsight.ts:89-101` one retain per bank with `tags: [tag]`, `document_id`, `timestamp: "unset"`. |
-| 2 | A recall for the same participant tag returns those notes, and a recall for another visitor's tag returns none of them | ✓ VERIFIED (stubbed-fetch round trip); live recall is human item 1 | `convex/lib/hindsight.ts:116-156` `recallNotes`: body `tags: [tag]`, `tags_match: "any_strict"` (`:128`); keeps only results whose `tags` array includes the requested tag (`:146`); drops results without tags (fail closed); caps at two results. Route passes the visitor's tag: `app/api/tavus/tools/recall-hindsight/route.ts:20-26` via `draft:visitorTag`. Isolation test: `convex/memory.test.ts:342` "isolates visitors by tag on a fake-Hindsight round trip". |
-| 3 | With `TAVUS_MEMORY=off`, nothing is retained after a call | ✓ VERIFIED | Single switch: `convex/lib/tavus.ts:9` `memoryOff = () => process.env.TAVUS_MEMORY === "off"`. Used at both `participant_tags` sites: `convex/lib/tavus.ts:144` and `:243`. Writer: `convex/memory.ts:26` returns null before any DB read; `remember` returns before `ctx.runQuery` when `hindsightConfig()` is null. Recall: `convex/draft.ts:226` `visitorTag` returns null when `memoryOff()`, so the route speaks FAIL without a fetch. Tests: `convex/memory.test.ts` (off yields null from `notes`), `convex/draft.test.ts:420` "returns null when memory is off". |
-| 4 | A failed retain or recall is logged with the meeting id and the failure reason only (never the visitor's email, tag or note text), and never blocks the recap or the attendee emails | ✓ VERIFIED (code + tests); no live failure exercised | Writer: `convex/memory.ts` `remember` logs `console.error("hindsight retain failed", { id, reason })`, retries once at `RETAIN_RETRY_MS` only for transient reasons, never throws, never patches the meeting. Scheduling is `runAfter(0)` from the mutation at `convex/meetings.ts:640`, so the recap and emails never await Hindsight. Recall: `route.ts:28` logs `{ id, reason }` only. Non-blocking tests: `convex/memory.test.ts:322` "never blocks the recap path and the action always resolves null" (see anti-patterns). |
+| 1 | After an intro call ends, that call's notes, through the banned-content guard and with no email address, are retained in the Hindsight bank that recall reads, tagged only with the visitor's participant tag | ✓ VERIFIED (code + stubbed-fetch test); live retention is human items 1 and 2 | Trigger: `convex/meetings.ts:643` `if (!meeting.transcript) await ctx.scheduler.runAfter(0, ref.remember, { id: meeting._id })`, in the intro `transcription_ready` branch; the voice branch returns at `:591-612` before it. Query: `convex/memory.ts` `notes` returns null on `memoryOff()`, no email, unverified email, or no items; otherwise `{ tag: participantTag(email), items }`. Cleaning: `convex/lib/hindsight.ts` `callNotes` reads the six draft beats and drops any beat whose raw or cleaned text carries an email-shaped token. Retain: `convex/lib/hindsight.ts` `retainNotes` POSTs one item per bank with `tags: [tag]`, `document_id: call-<id>`, `timestamp: "unset"`. |
+| 2 | A recall for the same participant tag returns those notes, and a recall for another visitor's tag returns none of them | ✓ VERIFIED (stubbed-fetch round trip); live recall is human item 1 | `convex/lib/hindsight.ts` `recallNotes`: body `tags: [tag]`, `tags_match: "any_strict"`; keeps only results whose `tags` array includes the requested tag; drops untagged results (fail closed); caps at two. Route passes the visitor's tag from `draft:visitorTag` (`app/api/tavus/tools/recall-hindsight/route.ts`). Isolation test: `convex/memory.test.ts` "isolates visitors by tag on a fake-Hindsight round trip". |
+| 3 | With `TAVUS_MEMORY=off`, nothing is retained after a call | ✓ VERIFIED | `convex/lib/tavus.ts:9` `memoryOff`. Used at both `participant_tags` sites (`convex/lib/tavus.ts:148`, `:254`). Writer: `convex/memory.ts` `notes` returns null before any DB read. Recall: `convex/draft.ts:226` `visitorTag` returns null when off, so the route speaks FAIL with no fetch. Tests: `convex/memory.test.ts`, `convex/draft.test.ts`. |
+| 4 | A failed retain or recall is logged with the meeting id and the failure reason only (never the visitor's email, tag or note text), and the owner recap and attendee emails still go out without delay | ✓ VERIFIED (code + tests); no live failure exercised | Writer: `convex/memory.ts` `remember` logs `console.error("hindsight retain failed", { id, reason })`, retries once after `RETAIN_RETRY_MS` only for transient reasons, never throws, never patches the meeting. Scheduled with `runAfter(0)` from the mutation, so the recap and emails never await Hindsight. Recall: route logs `{ id, reason }` only. `failureReason` maps to a closed set and `res.text()` is never read. |
 
 ### Plan must-haves
 
 | Plan item | Status | Evidence |
 |-----------|--------|----------|
-| 35-01.1 Retain under the participant tag, one call per bank, with `document_id` upsert (D-05/D-06) | ✓ | `convex/lib/hindsight.ts:89-101`; `convex/memory.test.ts` retain-body assertions |
-| 35-01.2 Only verified meetings are read by the writer (MEM-02) | ✓ | `convex/memory.ts:29` |
-| 35-01.3 Writer scheduled once per intro call, after the voice early return (D-01/D-02) | ✓ | `convex/meetings.ts:640`, voice early return `:588`; `convex/memory.test.ts:296-320` |
-| 35-01.4 Failure log `{ id, reason }` from closed set, one transient retry, never throws or patches, recap not waiting (D-10/D-11/D-12) | ✓ | `convex/memory.ts` `remember`; `convex/memory.test.ts:182-253, 322` |
-| 35-01.5 Fake-Hindsight round trip isolates by tag, stranger null (D-06/D-13) | ✓ | `convex/memory.test.ts:342` |
-| 35-02.1 Recall route on shared helper, fails closed when dormant or memory off, keeps tag-matching results, FAIL line unchanged (D-08/D-09/D-13) | ✓ | `route.ts:20-31`, `convex/lib/hindsight.ts:146`; `app/api/tavus/tools/recall-hindsight/route.test.ts` |
-| 35-02.2 Failed recall logs `{ id, reason }` with meeting id from `visitorTag` (D-08/D-10) | ✓ | `route.ts:28`; `convex/draft.ts:229` |
-| 35-02.3 `draft:visitorTag` returns `{ tag, id }`, null when off (D-08) | ✓ | `convex/draft.ts:226,229`; `convex/draft.test.ts:420` |
-| 35-02.4 Env names synced and documented (D-14) | ✓ for `.env.example` (`HINDSIGHT_API_URL`, `HINDSIGHT_API_KEY` present and blank, `.env.example:99-100`; `lib/env-example.test.ts`); ✓ for docs text (`MEETINGS-SETUP.md`, `docs/ming/09-tools-slides-and-voice.md:9`). Behavioural check of the `scripts/convex-env.mjs` KEYS sync: none (see behavior_unverified_items). | `scripts/convex-env.mjs:16-17`; `lib/env-example.test.ts` |
+| 35-01.1 Retain under the participant tag, one call per bank, `document_id` upsert (D-03/D-04/D-05) | ✓ VERIFIED | `convex/lib/hindsight.ts` `callNotes`, `retainNotes`; `convex/memory.test.ts` retain-body assertions |
+| 35-01.2 Only verified meetings are read by the writer (MEM-02) | ✓ VERIFIED | `convex/memory.ts` `notes` (`emailVerifiedAt` check) |
+| 35-01.3 Writer scheduled once per intro call, after the voice early return (D-01/D-02) | ✓ VERIFIED | `convex/meetings.ts:643`; voice early return `:591-612`; `convex/memory.test.ts` scheduling tests |
+| 35-01.4 Failure log `{ id, reason }` from closed set, one transient retry, never throws/patches, recap not waiting (D-10/D-11/D-12) | ✓ VERIFIED | `convex/memory.ts` `remember`; `convex/lib/hindsight.ts` `isTransientHindsightFailure`; `convex/memory.test.ts` |
+| 35-01.5 Fake-Hindsight round trip isolates by tag, stranger null (D-06/D-13) | ✓ VERIFIED | `convex/memory.test.ts` "isolates visitors by tag on a fake-Hindsight round trip" |
+| 35-02.1 Recall route on shared helper, fails closed when dormant or memory off, keeps tag-matching results, FAIL line unchanged (D-08/D-09/D-13) | ✓ VERIFIED | `route.ts`, `convex/lib/hindsight.ts` `recallNotes`; `app/api/tavus/tools/recall-hindsight/route.test.ts` |
+| 35-02.2 Failed recall logs `{ id, reason }` with meeting id from `visitorTag` (D-08/D-10) | ✓ VERIFIED | `route.ts` `console.error("hindsight recall failed", …)`; `convex/draft.ts:229` returns `id` |
+| 35-02.3 `draft:visitorTag` returns `{ tag, id }`, null when off (D-08) | ✓ VERIFIED | `convex/draft.ts:226,229`; `convex/draft.test.ts` |
+| 35-02.4 Env names synced and documented (D-14) | ⚠️ PRESENT_BEHAVIOR_UNVERIFIED | Docs and `.env.example` verified statically (`.env.example:99-100`, `lib/env-example.test.ts`, `MEETINGS-SETUP.md:195-196`, `docs/ming/09-tools-slides-and-voice.md`). `scripts/convex-env.mjs:16-17` lists both names, but no test runs the sync. See behavior_unverified_items. |
 
-### Prior review findings at HEAD (`aimee-35-REVIEW.md`)
+Score: 4/4 roadmap success criteria verified; 8/9 plan truths verified, 1 present but behavior-unverified.
 
-- WR-01 (valid-JSON wrong-shape recall body mapped to `network`): resolved. `convex/lib/hindsight.ts:140-141` returns `bad_response`.
-- IN-01 (setup doc said "no timestamp" while the request carries `timestamp: "unset"`): resolved. `MEETINGS-SETUP.md` now reads `timestamp: "unset"`.
-- IN-02 (`recallNotes` bank typed `string`): resolved. `convex/lib/hindsight.ts` takes `bank: HindsightBank`; the route narrows with `isHindsightBank`.
+### Prior review findings
 
-### Requirements coverage
+- WR-01 (valid-JSON wrong-shape recall body mapped to `network`): resolved. `convex/lib/hindsight.ts` `recallNotes` returns `bad_response` for non-array or null-item results.
 
-| Requirement | Source plan | Status | Evidence |
-|-------------|-------------|--------|----------|
-| FIX-05 | 35-01, 35-02 | ✓ code-verified; live recall is human item 1 | SC1-SC3 |
-| FIX-06 (IN-05) | 35-01, 35-02 | ✓ code-verified | SC4 |
-| CALL-07 | later phase (40) | OUT OF SCOPE for phase 35; human item 1 | Owner check, live round trip, not counted as passed |
-### Anti-patterns
+## Required Artifacts
+
+| Artifact | Expected | Status | Details |
+|----------|----------|--------|---------|
+| `convex/lib/hindsight.ts` | HINDSIGHT_BANKS, hindsightConfig, callNotes, retainNotes, recallNotes, failureReason | ✓ VERIFIED | All exports present; wired from `memory.ts` and the route |
+| `convex/memory.ts` | internalQuery `notes`, internalAction `remember`, RETAIN_RETRY_MS | ✓ VERIFIED | Both exports present; `RETAIN_RETRY_MS = 5 * 60_000` |
+| `convex/meetings.ts` | `ref.remember` entry and first-arrival schedule | ✓ VERIFIED | `:53` ref, `:643` schedule |
+| `app/api/tavus/tools/recall-hindsight/route.ts` | imports HINDSIGHT_BANKS/hindsightConfig/recallNotes; meeting-id logging | ✓ VERIFIED | Imports `hindsightConfig, isHindsightBank, recallNotes`; logs `{ id, reason }` |
+| `convex/draft.ts` | visitorTag returns `{ tag, id }`, memory gate after secret guard | ✓ VERIFIED | `guard` at `:224`, `memoryOff` at `:226` |
+| `scripts/convex-env.mjs` | KEYS lists both Hindsight names | ✓ VERIFIED (static) | `:16-17`; sync not executed |
+| `.env.example` | blank HINDSIGHT_* names with D-14 comment | ✓ VERIFIED | `:99-100` |
+
+## Key Link Verification
+
+| From | To | Via | Status | Details |
+|------|----|-----|--------|---------|
+| `meetings.ts` intro transcription_ready | `memory:remember` | `ctx.scheduler.runAfter(0, ref.remember, { id })` | ✓ WIRED | `convex/meetings.ts:643` |
+| `memory:remember` | `memory:notes` | `ctx.runQuery(ref.notes, { id })` | ✓ WIRED | `convex/memory.ts` |
+| `memory:notes` | `participantTag` | tag computed inside the query | ✓ WIRED | `convex/memory.ts`; `convex/lib/tavus.ts:33` |
+| `retainNotes` | Hindsight `/memories` | fetch with `tags: [tag]`, `document_id` | ✓ WIRED | `convex/lib/hindsight.ts` |
+| `draft:visitorTag` | recall route | returns `{ tag, id }` consumed by `route.ts` | ✓ WIRED | `route.ts`; `convex/draft.ts:229` |
+| `memoryOff` | writer + recall | `tavus.ts:9` read in `notes`, `visitorTag`, `participant_tags` | ✓ WIRED | `convex/memory.ts`, `convex/draft.ts:226`, `convex/lib/tavus.ts:148,254` |
+
+## Data-Flow Trace (Level 4)
+
+| Artifact | Data Variable | Source | Produces Real Data | Status |
+|----------|---------------|--------|--------------------|--------|
+| `convex/memory.ts` `remember` | `found.items` | `ctx.runQuery(notes)` reads `meeting.draft` | Yes (DB query) | ✓ FLOWING |
+| `route.ts` | `out.text` | `recallNotes` fetch response `results[].text` | Yes (live fetch; stubbed in tests) | ✓ FLOWING |
+
+## Behavioral Spot-Checks
+
+| Behavior | Command | Result | Status |
+|----------|---------|--------|--------|
+| Phase suites pass at HEAD | `npx vitest run` on the seven phase test files | 7 files, 210 tests passed | ✓ PASS |
+| Operator env sync (`scripts/convex-env.mjs --prod`) | not run | — | ? SKIP (needs a production deployment; routed to human) |
+
+## Probe Execution
+
+No probe scripts declared or implied for this phase. Skipped.
+
+## Requirements Coverage
+
+| Requirement | Source Plan | Description | Status | Evidence |
+|-------------|-------------|-------------|--------|----------|
+| FIX-05 | 35-01, 35-02 | Intro-call notes retained under the visitor tag; recall returns own notes only; memory off retains nothing | ✓ SATISFIED (code + stubbed round trip); live proof is CALL-07 (owner) | Criteria 1–3 above; `REQUIREMENTS.md` marks FIX-05 complete |
+| FIX-06 | 35-01, 35-02 | Failures logged with meeting id and reason only; never blocks recap or emails | ✓ SATISFIED (code + tests) | Criterion 4 above; `REQUIREMENTS.md` marks FIX-06 complete |
+
+No orphaned requirements: REQUIREMENTS.md maps only FIX-05 and FIX-06 to Phase 35, and both appear in both plans. CALL-07 is a Phase 40 owner check and is not counted as passed here.
+
+## Anti-Patterns Found
 
 | File | Line | Pattern | Severity | Impact |
 |------|------|---------|----------|--------|
 | `convex/memory.ts` | `return null` lines | Dormancy and fail-closed gates | Info | Intentional, not stubs; each is covered by a test |
-| `convex/memory.test.ts` | 322 (test "never blocks the recap path...") | Test name is stronger than its assertions | Info | The test shows the mutation returns before any fetch and that the action resolves null. The non-blocking property holds structurally (`convex/meetings.ts:640` `runAfter(0)`; `memory.ts` never patches or awaits from the mutation). Not a gap; the owner may add a seeded-recap test. |
-| `convex/memory.test.ts` | retry tests | Retry asserted by call count, not by the `RETAIN_RETRY_MS` delay | Info | The single retry and its count are proven. Not a gap. |
+| `convex/memory.test.ts` | "never blocks the recap path..." | Test name is stronger than its assertions | Info | Shows the mutation returns before any fetch and the action resolves null. Non-blocking holds structurally (`runAfter(0)`). Not a gap. |
 
-No TODO, FIXME, placeholder or stub in the covered implementation files.
-
-### Changes since the prior verified commit (`69d2a54` to `a0104f6`)
-
-`git diff --stat 69d2a54 a0104f6` over the covered paths shows five changed files. None alters a phase-35 truth:
-
-- `convex/meetings.ts`: the plan-SMS sweep now pages ended calls with a saved cursor (`sweepCursors`). The memory schedule at `:640` is the only memory line, and it is unchanged apart from the one-line shift from `:639`.
-- `convex/lib/tavus.ts`: `firstName` now strips at the first space with a regex instead of `split(" ")[0]`; output is the same. `memoryOff` (`:9`) and both `participant_tags` sites (`:144`, `:243`) are unchanged.
-- `.env.example`: `AUDIT_BASE` and `AUDIT_CONTROL_CSS` blank names added. Not phase 35; the `HINDSIGHT_*` names are unchanged.
-- `MEETINGS-SETUP.md`: SMS confirmation copy (phase 36 scope). The Hindsight setup text is unchanged.
-- `lib/env-example.test.ts`: updated to match the `.env.example` change.
-
-`convex/memory.ts`, `convex/lib/hindsight.ts`, `convex/draft.ts`, `app/api/tavus/tools/recall-hindsight/route.ts` and `scripts/convex-env.mjs` are byte-identical to `69d2a54`.
-
-### Data-flow trace (Level 4)
-
-| Artifact | Data variable | Source | Status |
-|----------|---------------|--------|--------|
-| retain body | six draft beats | `meeting.draft` via `ctx.db.get` (`convex/memory.ts`) | ✓ FLOWING, verified meetings only |
-| retain body | cleaned labelled lines | `callNotes` (`convex/lib/hindsight.ts`) | ✓ FLOWING, no email in bodies |
-| recall spoken note | Hindsight results | `recallNotes` tag filter (`convex/lib/hindsight.ts:146`) then `cleanBeat` (`route.ts`) | ✓ FLOWING, tag-filtered and capped |
-
-### Behavioral spot-checks
-
-| Behavior | Command | Result | Status |
-|----------|---------|--------|--------|
-| Phase 35 suites at HEAD `a0104f6` | Covered by the whole-tree Vitest run (4469/4469) in the supplied preflight | Pass, no separate run in this pass | ✓ PASS (inherited from whole-tree run) |
-| Convex env set accepts a value from stdin | `convex env set --help` (offline, prior pass) | Consistent with `scripts/convex-env.mjs` stdin piping; production write not run | ? SKIP (human item 3) |
+No TODO, FIXME, XXX, TBD or placeholder markers in the covered implementation files.
 
 ## Human Verification Required
 
-1. **CALL-07 live recall (phase 40, owner).** Test: on the owner-named Hindsight instance, complete an intro call as a verified visitor, then join again through the emailed link and ask for the earlier note. Expected: the second call's `swc_recall_hindsight` speaks substance of the first call's note. A join from the booking reply or a different address hears no note. Why human: live Hindsight, live Tavus, real returning visitor. Not run here.
-2. **Hindsight API contract on the owner's instance (RESEARCH A1).** Test: one retain per bank with `items[].tags`, `document_id` and `timestamp: "unset"`, then a recall with `tags_match: "any_strict"`. Expected: retain returns 2xx; recall returns each tagged item with its `tags` array; a stranger tag returns no text. Why human: external live service; request shape cited from the 0.10.3 docs, not observed.
-3. **Operator env set.** Test: set `HINDSIGHT_API_URL` and `HINDSIGHT_API_KEY` in Vercel and in Convex deployment `loyal-scorpion-703` via `npm run convex:env -- --prod`. Expected: both names set in both places; blank values keep both paths dormant. Why human: production env write, owner-gated until the instance is named.
-4. **Privacy-policy line (owner decision).** Test: owner decides the wording for Hindsight as a service provider in `lib/legal.ts`. Expected: approved wording or an explicit deferral. Why human: owner-gated copy and legal decision. Not a phase-35 success criterion.
+1. **CALL-07 live recall (phase 40, owner).** Test: on the owner-named Hindsight instance, complete an intro call as a verified visitor, then join again through the emailed link and ask for the earlier note. Expected: the second call's `swc_recall_hindsight` speaks substance of the first call's note. A join from the booking reply or a different address hears no note. Not run here.
+2. **Hindsight API contract on the owner's instance (RESEARCH A1).** Test: one retain per bank with `items[].tags`, `document_id` and `timestamp: "unset"`, then a recall with `tags_match: "any_strict"`. Expected: retain returns 2xx; recall returns each tagged item with its tags; a stranger tag returns no text. Any 4xx is logged as `status_<code>` and must be fixed before CALL-07.
+3. **Operator env set.** Test: set `HINDSIGHT_API_URL` and `HINDSIGHT_API_KEY` in Vercel and in Convex deployment `loyal-scorpion-703` via `npm run convex:env -- --prod`. Expected: both names set in both places; blank values keep both paths dormant. Owner-gated.
+4. **Privacy-policy line (owner decision).** Test: owner decides the wording for Hindsight as a service provider in `lib/legal.ts`. Expected: approved wording or an explicit deferral. Not a phase-35 success criterion; RESEARCH open question 1 defers it to phase 38/40.
 
 ### Behavioral unverified count
 
-`behavior_unverified: 1`. The one truth with no behavioural test is 35-02.4's `scripts/convex-env.mjs` KEYS entry (names are listed, but no test runs the sync script). It is routed to human item 3 above.
+`behavior_unverified: 1`. The one truth with no behavioural test is 35-02.4's `scripts/convex-env.mjs` KEYS entry. Routed to human item 3.
 
 ### Gaps Summary
 
-No code gaps. Every code criterion passes at HEAD `a0104f6`. Nothing is owed for the code itself. The remaining work is owner-gated and listed as human items; CALL-07 and the privacy-policy line stay open.
+No code gaps. Every code criterion passes at HEAD `b8ab49f` and the targeted suites pass. The remaining work is owner-gated and listed as human items; CALL-07 and the privacy-policy line stay open.
 
 ---
 
-_Verified: 2026-11-10T18:55:51Z_
-_Verifier: Claude (gsd-verifier), against HEAD `a0104f6`_
+_Verified: 2026-11-12T08:18:04Z_
+_Verifier: Claude (gsd-verifier), against HEAD `b8ab49f`_
 
 ## Historical evidence from the incoming branch
 

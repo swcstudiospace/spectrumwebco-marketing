@@ -1,8 +1,8 @@
 ---
 phase: aimee-52-mobile-legibility-and-fit
-verified: 2026-11-10T18:55:55Z
+verified: 2026-11-12T08:21:07Z
 status: human_needed
-score: "0 of 4 roadmap success criteria verified by evidence at HEAD a0104f6; all 4 present in code and unverified at HEAD for the audited runtime behaviour. MOB-01 and MOB-04 open. MOB-02 and MOB-03 are ticked in REQUIREMENTS.md but their measured evidence predates two HEAD changes (see Scope)."
+score: "0 of 4 roadmap success criteria verified by evidence at HEAD b8ab49f; all 4 present in code and unverified at HEAD for the audited runtime behaviour. MOB-01 and MOB-04 open. MOB-02 and MOB-03 are ticked in REQUIREMENTS.md but their measured evidence predates later changes to covered paths (see Scope)."
 covered_files:
   - .planning/phases/aimee-52-mobile-legibility-and-fit/aimee-52-01-PLAN.md
   - .planning/phases/aimee-52-mobile-legibility-and-fit/aimee-52-01-SUMMARY.md
@@ -16,14 +16,14 @@ covered_files:
   - lib/contrast-tokens.test.ts
   - lib/motion/nav.ts
   - lib/motion/spine.ts
-covered_digest: "v3:sha256:e3796102d8050eecb8a08712f66c46677cd40fc5a890ba1f92b0eccccfd43d78"
+covered_digest: "v3:sha256:20466134f075511e3d5174157014e5d88ffcda9c3aeba4d2553ac22ddd81b69e"
 behavior_unverified: 4
 overrides_applied: 0
 re_verification:
   previous_status: human_needed (record at committed HEAD 69d2a54, verified 2026-11-04T21:28:20Z)
   gaps_closed: "None. No measured result from the 69d2a54 record is carried to HEAD a0104f6 without the re-derivation in Scope."
   gaps_remaining: "Owner decisions P5, 2, 3, 4 and P6 (open, not recorded here). Browser evidence at HEAD: 200% reduced motion; normal motion at 1536 and 1920 px; desktop contrast under the changed chapter surfaces; touch targets at 768 px and below; figure-caption cell; the full audit harness on the final build. No phase SECURITY.md."
-  regressions: "None found in covered paths by code reading. The covered paths are byte-identical between 1d4517d and a0104f6, and the 69d2a54 to a0104f6 changes are described in Scope; they change the rendered result of the audited surfaces and are unmeasured."
+  regressions: "None found in covered paths by code reading. Covered paths changed between a0104f6 and b8ab49f: app/globals.css (case-study stage mask and clip-path, chapter scroll-margin, max-height:500px band) and lib/motion/spine.ts (cached copy boxes and label placement sweep). Neither change has a measurement at HEAD."
 security_gate: "No SECURITY.md exists for this phase. Gap recorded; not created by this verification."
 human_verification:
   - "P5: whether normal (animated) motion counts as 'at rest' for MOB-01, MOB-02 and MOB-04. Why human: requirement interpretation. Owner decision open."
@@ -38,6 +38,8 @@ human_verification:
   - "Browser run (e), authorised: the full audit harness on the final build, with its output saved. The harness is not in the repository (`/tmp/swc-audit`). Why human: depends on decision 3 and browser authorisation."
   - "Visual review on a phone and a desktop at HEAD of the changed layouts: the hero stack and scroll cue (app/globals.css:834-886), the 899px-and-below reading window mask (app/globals.css:2553-2570), and the step and breather spacing (app/globals.css:2129-2146). Why human: real-device and visual judgement; these rules changed after the measured build."
 ---
+
+> Verifier note (2026-11-12). Re-run at HEAD `b8ab49f`. The `a0104f6` findings below are historical and no longer describe HEAD for two covered files: `app/globals.css` and `lib/motion/spine.ts` changed after `a0104f6` (`git diff a0104f6 HEAD`: +25/-1 and +128/-27). Both are unmeasured. `npx vitest run lib/contrast-tokens.test.ts` at HEAD: 18 passed. The e2e spec and audit harness were not run. Fingerprint `v3:sha256:2046…` is from `gsd_run query verification.fingerprint` over the covered set. Status unchanged: `human_needed`, 0 of 4 criteria verified at HEAD, no gap found by code reading.
 
 > Orchestrator note (2026-11-10). Verified at HEAD a0104f6, the merge of `origin/feat/mob-closeout-2` with upstream 2de9701. The owner's decisions are still open and are not recorded here. MOB-01 and MOB-04 stay open. This record does not change REQUIREMENTS.md, ROADMAP.md, STATE.md or any product file.
 
