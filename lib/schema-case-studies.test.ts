@@ -32,7 +32,7 @@ published: true
 ---
 `;
 
-const PUBLISHED_SLUGS = ["autonogrammer", "faceless-desk", "hypergrok-trading-desk", "ompos", "programming-desk", "pumpgrok", "purple-team", "recruitment-desk"];
+const PUBLISHED_SLUGS = ["autonogrammer", "faceless-desk", "hypergrok-trading-desk", "ompos", "programming-desk", "pumpgrok", "purple-team"];
 
 describe("case study JSON-LD", () => {
   it("includes Article, FAQ, speakable, and PDF encoding", () => {
