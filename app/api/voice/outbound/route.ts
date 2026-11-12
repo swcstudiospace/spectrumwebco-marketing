@@ -1,5 +1,6 @@
 import { readBoundedBytes } from "@/lib/auth/core/body";
 import { convexCall } from "@/lib/convex/server";
+import { signOutboundOp } from "@/convex/lib/outboundOpMac";
 import { placeOutboundCall } from "@/lib/outbound-call";
 import { smsConfig } from "@/lib/sms";
 import { authorised, toolSecret, unauthorised } from "@/lib/tavus-tool-body";
@@ -36,7 +37,8 @@ export async function POST(request: Request) {
 
   let claimed: Claim;
   try {
-    claimed = await convexCall<Claim>("mutation", "voice:claimOutbound", { secret: toolSecret(), meetingId });
+    const signed = await signOutboundOp({ op: "claim", meetingId });
+    claimed = await convexCall<Claim>("mutation", "voice:claimOutbound", { secret: toolSecret(), meetingId, opMac: signed.opMac, opTs: signed.opTs });
   } catch {
     console.error("outbound call failed", { hop: "claim" });
     return refused("claim_unknown");
@@ -48,8 +50,10 @@ export async function POST(request: Request) {
 
   const settle = async (outcome: { status: "accepted"; callSid: string } | { status: "definitely_failed" }) => {
     try {
+      const fields = { op: "settle", meetingId, claimId, status: outcome.status, callSid: outcome.status === "accepted" ? outcome.callSid : undefined };
+      const signed = await signOutboundOp(fields);
       const result = await convexCall<unknown>("mutation", "voice:settleOutboundClaim", {
-        secret: toolSecret(), meetingId, claimId, outcome,
+        secret: toolSecret(), meetingId, claimId, outcome, opMac: signed.opMac, opTs: signed.opTs,
       });
       return !!result && typeof result === "object" && "ok" in result && result.ok === true;
     } catch {

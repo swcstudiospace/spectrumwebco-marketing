@@ -5,6 +5,7 @@ import { v, type GenericId } from "convex/values";
 import { action, internalMutation, mutation, type ActionCtx, type MutationCtx } from "./lib/fn";
 import { siteKey } from "./lib/keys";
 import { guard } from "./lib/guard";
+import { verifyOutboundOp } from "./lib/outboundOpMac";
 import { findRoom, roomMarker, startConsentedVoice, voiceMarker } from "./lib/tavus";
 
 type Id = GenericId<"meetings">;
@@ -252,9 +253,10 @@ async function resolveOutboundCallback(ctx: MutationCtx, args: CallbackIdentity)
 }
 
 export const claimOutbound = mutation({
-  args: { secret: v.string(), meetingId: v.string() },
+  args: { secret: v.string(), meetingId: v.string(), opMac: v.string(), opTs: v.number() },
   handler: async (ctx, args) => {
     guard(args.secret);
+    if (!(await verifyOutboundOp({ op: "claim", meetingId: args.meetingId }, args.opMac, args.opTs))) throw new Error("unauthorized");
     const id = ctx.db.normalizeId("meetings", args.meetingId);
     const meeting = id ? await ctx.db.get(id) : null;
     const phone = meeting?.phone ? normalizeAuMobile(meeting.phone) : null;
@@ -294,9 +296,15 @@ export const settleOutboundClaim = mutation({
       v.object({ status: v.literal("accepted"), callSid: v.string() }),
       v.object({ status: v.literal("definitely_failed") }),
     ),
+    opMac: v.string(),
+    opTs: v.number(),
   },
   handler: async (ctx, args) => {
     guard(args.secret);
+    if (!(await verifyOutboundOp({
+      op: "settle", meetingId: args.meetingId, claimId: args.claimId, status: args.outcome.status,
+      callSid: args.outcome.status === "accepted" ? args.outcome.callSid : undefined,
+    }, args.opMac, args.opTs))) throw new Error("unauthorized");
     const id = ctx.db.normalizeId("outboundCalls", args.claimId);
     const row = id ? await ctx.db.get(id) : null;
     if (!row) return { ok: false as const, reason: "missing" as const };
@@ -356,9 +364,15 @@ export const finishOutbound = mutation({
     claimId: v.optional(v.string()),
     xaiCallId: v.optional(v.string()),
     callSid: v.optional(v.string()),
+    opMac: v.string(),
+    opTs: v.number(),
   },
   handler: async (ctx, args) => {
     guard(args.secret);
+    if (!(await verifyOutboundOp({
+      op: "finish", meetingId: args.meetingId, claimId: args.claimId ?? undefined, callSid: args.callSid ?? undefined,
+      xaiCallId: args.xaiCallId ?? undefined, status: args.status,
+    }, args.opMac, args.opTs))) throw new Error("unauthorized");
     const resolved = await resolveOutboundCallback(ctx, args);
     if (!resolved.ok) return resolved;
     const { row } = resolved;
@@ -387,9 +401,10 @@ export const finishOutbound = mutation({
 });
 
 export const markBridging = mutation({
-  args: { secret: v.string(), meetingId: v.string(), claimId: v.optional(v.string()), callSid: v.optional(v.string()) },
+  args: { secret: v.string(), meetingId: v.string(), claimId: v.optional(v.string()), callSid: v.optional(v.string()), opMac: v.string(), opTs: v.number() },
   handler: async (ctx, args) => {
     guard(args.secret);
+    if (!(await verifyOutboundOp({ op: "bridge", meetingId: args.meetingId, claimId: args.claimId ?? undefined, callSid: args.callSid ?? undefined }, args.opMac, args.opTs))) throw new Error("unauthorized");
     const resolved = await resolveOutboundCallback(ctx, args);
     if (!resolved.ok) return resolved;
     const { row } = resolved;
@@ -407,9 +422,10 @@ export const markBridging = mutation({
 });
 
 export const bindPhoneCall = mutation({
-  args: { secret: v.string(), meetingId: v.string(), xaiCallId: v.string(), claimId: v.optional(v.string()) },
+  args: { secret: v.string(), meetingId: v.string(), xaiCallId: v.string(), claimId: v.optional(v.string()), opMac: v.string(), opTs: v.number() },
   handler: async (ctx, args) => {
     guard(args.secret);
+    if (!(await verifyOutboundOp({ op: "bind", meetingId: args.meetingId, claimId: args.claimId ?? undefined, xaiCallId: args.xaiCallId }, args.opMac, args.opTs))) throw new Error("unauthorized");
     const resolved = await resolveOutboundCallback(ctx, args);
     if (!resolved.ok) return resolved;
     const { row, meeting } = resolved;

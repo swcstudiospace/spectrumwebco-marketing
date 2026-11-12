@@ -5,6 +5,7 @@ import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as OutboundCall from "@/lib/outbound-call";
 import { must } from "@/lib/must";
+import { signOutboundOp } from "@/convex/lib/outboundOpMac";
 
 const afterMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
@@ -29,6 +30,24 @@ const bearer = vi.mocked(resolveVoiceBearer);
 const LIMIT = 64 * 1024;
 const KEY = Buffer.from("spectrum-web-co-xai-sip-test-key");
 const SECRET = `whsec_${KEY.toString("base64")}`;
+const OP_KEY = "spectrum-web-co-xai-sip-op-test-key";
+const OUTBOUND_OP: Record<string, string> = {
+  "voice:claimOutbound": "claim",
+  "voice:bindPhoneCall": "bind",
+  "voice:finishOutbound": "finish",
+};
+
+// Signs an outbound mutation as the routes do: same op name, same identifiers the mutation receives.
+async function withOpMac(name: string, args: Record<string, unknown>) {
+  return { ...args, ...(await signOutboundOp({
+    op: OUTBOUND_OP[name],
+    meetingId: args.meetingId as string,
+    claimId: args.claimId as string | undefined,
+    callSid: args.callSid as string | undefined,
+    xaiCallId: args.xaiCallId as string | undefined,
+    status: args.status as string | undefined,
+  })) };
+}
 
 function request(body: unknown, secret = KEY) {
   return rawRequest(JSON.stringify(body), secret);
@@ -63,8 +82,8 @@ async function realAttempt() {
     await ctx.db.insert("smsConsents", { phone: "61412345678", consentedAt: Date.now(), confirmedAt: Date.now(), kinds: ["invite", "plan"], stopped: false, updatedAt: Date.now() });
     return id;
   });
-  const mutate = (name: string, args: Record<string, unknown>) =>
-    t.mutation(makeFunctionReference<"mutation", Record<string, unknown>, unknown>(name), { secret: "test-secret", meetingId, ...args });
+  const mutate = async (name: string, args: Record<string, unknown>) =>
+    t.mutation(makeFunctionReference<"mutation", Record<string, unknown>, unknown>(name), await withOpMac(name, { secret: "test-secret", meetingId, ...args }));
   const finishes: unknown[] = [];
   call.mockImplementation(async <T>(kind: "query" | "mutation" | "action", name: string, args: Record<string, unknown>) => {
     if (kind !== "mutation") throw new Error("unexpected RPC kind");
@@ -125,6 +144,7 @@ describe("xAI SIP webhook", () => {
     vi.stubEnv("XAI_SUPER_HEAVY", "");
     vi.stubEnv("XAI_HEAVY_PROVIDER", "");
     vi.stubEnv("XAI_VOICE_PROVIDER", "grok-super-heavy");
+    vi.stubEnv("OUTBOUND_OP_KEY", OP_KEY);
     afterMock.mockReset();
     afterMock.mockImplementation((fn: () => unknown) => fn());
     call.mockReset();
@@ -152,7 +172,7 @@ describe("xAI SIP webhook", () => {
     call.mockResolvedValueOnce({ ok: true, claimId: "bound-claim", duplicate: false, name: "Sam", topic: "intake" });
     call.mockResolvedValueOnce(undefined);
     expect((await POST(request(PAYLOAD))).status).toBe(200);
-    expect(call).toHaveBeenCalledWith("mutation", "voice:finishOutbound", { secret: "test-secret", meetingId: "k1", claimId: "bound-claim", xaiCallId: "call-1", status: "failed" });
+    expect(call).toHaveBeenCalledWith("mutation", "voice:finishOutbound", { secret: "test-secret", meetingId: "k1", claimId: "bound-claim", xaiCallId: "call-1", status: "failed", opMac: expect.any(String), opTs: expect.any(Number) });
   });
 
   it.each([undefined, "application/json", "text/plain", "application/x-www-form-urlencoded"])(
@@ -167,7 +187,7 @@ describe("xAI SIP webhook", () => {
       expect(await res.json()).toEqual({ ok: true });
       expect(call).toHaveBeenCalledTimes(1);
       expect(call).toHaveBeenCalledWith("mutation", "voice:bindPhoneCall", {
-        secret: "test-secret", meetingId: "k1", xaiCallId: "call-1",
+        secret: "test-secret", meetingId: "k1", xaiCallId: "call-1", opMac: expect.any(String), opTs: expect.any(Number),
       });
       expect(bearer).not.toHaveBeenCalled();
       expect(run).not.toHaveBeenCalled();
@@ -220,7 +240,7 @@ describe("xAI SIP webhook", () => {
     expect(await res.json()).toEqual({ ok: true });
     expect(call).toHaveBeenCalledTimes(1);
     expect(call).toHaveBeenCalledWith("mutation", "voice:bindPhoneCall", {
-      secret: "test-secret", meetingId: "k1", xaiCallId: "call-雪",
+      secret: "test-secret", meetingId: "k1", xaiCallId: "call-雪", opMac: expect.any(String), opTs: expect.any(Number),
     });
     expect(stream.cancel).not.toHaveBeenCalled();
     expect(run).not.toHaveBeenCalled();

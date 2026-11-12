@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { readBoundedText } from "@/lib/auth/core/body";
 import { convexCall } from "@/lib/convex/server";
+import { signOutboundOp } from "@/convex/lib/outboundOpMac";
 import { sendPlanLinkText, type Meeting } from "@/lib/meetings";
 import { applyPhoneTool, incomingCall, phoneSession, runPhoneSession, workflowStepsOrchestrator } from "@/lib/outbound-call";
 import { toolSecret, unauthorised } from "@/lib/tavus-tool-body";
@@ -45,11 +46,14 @@ export async function POST(request: Request) {
   if (!incoming?.meetingId) return ack();
   let bound: unknown;
   try {
+    const signed = await signOutboundOp({ op: "bind", meetingId: incoming.meetingId, xaiCallId: incoming.callId, claimId: incoming.claimId });
     bound = await convexCall("mutation", "voice:bindPhoneCall", {
       secret: toolSecret(),
       meetingId: incoming.meetingId,
       xaiCallId: incoming.callId,
       ...(incoming.claimId === undefined ? {} : { claimId: incoming.claimId }),
+      opMac: signed.opMac,
+      opTs: signed.opTs,
     });
   } catch {
     console.error("outbound voice failed", { hop: "bind" });
@@ -58,9 +62,12 @@ export async function POST(request: Request) {
   if (!isFirstBind(bound) || (incoming.claimId !== undefined && incoming.claimId !== bound.claimId)) return ack();
   const { claimId, name: boundName, topic: boundTopic } = bound;
   const finish = (status: "ended" | "failed") =>
-    convexCall("mutation", "voice:finishOutbound", {
-      secret: toolSecret(), meetingId: incoming.meetingId, claimId, xaiCallId: incoming.callId, status,
-    }).catch(() => undefined);
+    signOutboundOp({ op: "finish", meetingId: incoming.meetingId, claimId, xaiCallId: incoming.callId, status })
+      .then((signed) => convexCall("mutation", "voice:finishOutbound", {
+        secret: toolSecret(), meetingId: incoming.meetingId, claimId, xaiCallId: incoming.callId, status,
+        opMac: signed.opMac, opTs: signed.opTs,
+      }))
+      .catch(() => undefined);
   const bearer = await resolveVoiceBearer().catch(() => null);
   if (!bearer) {
     console.error("outbound voice failed", { hop: "config" });
