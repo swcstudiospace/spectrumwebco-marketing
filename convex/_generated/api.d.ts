@@ -20,6 +20,7 @@ import type * as lib_recap from "../lib/recap.js";
 import type * as lib_room from "../lib/room.js";
 import type * as lib_site from "../lib/site.js";
 import type * as lib_tavus from "../lib/tavus.js";
+import type * as memory from "../memory.js";
 import type * as meetings from "../meetings.js";
 import type * as room from "../room.js";
 import type * as sms from "../sms.js";
@@ -44,6 +45,7 @@ declare const fullApi: ApiFromModules<{
   "lib/room": typeof lib_room;
   "lib/site": typeof lib_site;
   "lib/tavus": typeof lib_tavus;
+  memory: typeof memory;
   meetings: typeof meetings;
   room: typeof room;
   sms: typeof sms;
