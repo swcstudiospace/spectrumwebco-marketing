@@ -1,20 +1,24 @@
 import { AGENT } from "@/convex/lib/site";
+import { CASESTUDY_BAYS, CASESTUDY_MODULES } from "@/lib/case-study-stage";
+import { products, tools } from "@/lib/content";
+import { UNIT_COUNT } from "@/lib/engine/parts";
+import { CATALOGUE_MODULES } from "@/lib/rigs/catalogue";
 import type { RigName } from "@/lib/rigs/types";
 import { isPublicRepo, repoById, repoCount, repos } from "@/lib/repos";
 
 // `span` sets the camera zoom on every canvas narrower than 1.05; `phoneSpan` replaces it on the phone layout only.
 export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: number; phoneSpan?: number }> = {
-  engine: { title: "SWC Engine", spec: ["27 units", "3 service rotors", "4 product bays", "1 collective"] },
-  hub: { title: "Service Hub", spec: ["1 mast", "3 service nacelles", "2 live · 1 planned", "27 units"], span: 1.1 },
+  engine: { title: "SWC Engine", spec: [`${UNIT_COUNT} units`, "3 service rotors", `${products.items.length} product bays`, "1 collective"] },
+  hub: { title: "Service Hub", spec: ["1 mast", "3 service nacelles", "2 live · 1 planned", `${UNIT_COUNT} units`], span: 1.1 },
   launch: { title: "Launch Complex", spec: ["1 pad", "3 stages", "4 satellites", "monthly cadence"] },
   sorter: { title: "Talent Sorter", spec: ["1 hopper", "1 scanner", "5 shortlisted", "1 seat filled"], span: 1.7 },
-  mast: { title: "Broadcast Mast", spec: ["4 formats", "2 proof feeds", "planned", "27 stories"] },
-  carousel: { title: "Product Turret", spec: ["4 products", "1 spindle", "live", "built in-house"], span: 1.2 },
+  mast: { title: "Broadcast Mast", spec: ["4 formats", "2 proof feeds", "planned", `${UNIT_COUNT} stories`] },
+  carousel: { title: "Product Turret", spec: [`${products.items.length} products`, "1 spindle", "live", "built in-house"], span: 1.2 },
   kanban: { title: "Delivery Board", spec: ["3 lanes", "1 merge gate", `${repoCount(repoById("swarm"), "agents")} agents`, "1 substrate"], span: 1.9 },
   reels: { title: "Clip Machine", spec: ["2 reels", "1 cutter", "4 networks", "1 vault"], span: 1.9 },
   stadium: { title: "Lane Stadium", spec: ["12 lanes", "1 #1 seat", "+$5 raises", "verified links"], span: 1.35 },
-  circuit: { title: "BI Circuit", spec: ["27 cars", "P1–P10", "Solana fuel", "race weekends"], span: 1.7 },
-  constellation: { title: "Sydney Node", spec: ["Sydney HQ", "national reach", "Web3 + SI", "4 products"], span: 1.35 },
+  circuit: { title: "BI Circuit", spec: [`${UNIT_COUNT} cars`, "P1–P10", "Solana fuel", "race weekends"], span: 1.7 },
+  constellation: { title: "Sydney Node", spec: ["Sydney HQ", "national reach", "Web3 + SI", `${products.items.length} products`], span: 1.35 },
   dish: { title: "Signal Dish", spec: ["1 dish", "1 inbox", "human reply", "@spectrumwebco"] },
   vault: { title: "Ledger Vault", spec: ["1 door", "6 plates", "plain terms", "on file"] },
   library: { title: "Library Engine", spec: ["1 revolving stack", "8 bays · 5 shelves", "1 card index", "SI updates"], span: 1.1 },
@@ -32,12 +36,12 @@ export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: nu
   omega: { title: "Omega Prime", spec: ["1 seat", "behaviour ports", "Prime off", "skills · tools · prompts"], span: 1.2 },
   prism: { title: "Planning Prism", spec: ["1 prompt in", "XML spec", "graph of thought", "parallel waves"], span: 1.3 },
   realm: { title: "Realm Sandbox", spec: ["1 enclosure", `${repoCount(repoById("realm"), "tools")} tools`, "fail-closed mode", "Linux"], span: 1.15 },
-  tools: { title: "Toolbench", spec: ["5 tools", "1 beacon", `${repos.filter(isPublicRepo).length} public repos`, "agent-ready"], span: 1.7 },
+  tools: { title: "Toolbench", spec: [`${tools.items.length} tools`, "1 beacon", `${repos.filter(isPublicRepo).length} public repos`, "agent-ready"], span: 1.7 },
   wire: { title: "Newswire Tower", spec: ["3 split-flap drums", "SI · Tech · Web3", "1 uplink", "posted to X"], span: 1.15, phoneSpan: 0.367 },
   lens: { title: "Photo Desk", spec: ["1 press lens", "6 iris blades", "3 prints drying", "photos from X"], span: 1.2 },
   paper: { title: "Edition Stack", spec: ["8 folded sheets", "3 desk tabs", "1 masthead", "cited stories"], span: 1.2 },
-  grid: { title: "Sandbox Grid", spec: ["1 control tower", "6 sandbox bays", "4 product lanes", "sub-90ms spawn"], span: 1.15 },
+  grid: { title: "Sandbox Grid", spec: ["1 control tower", "6 sandbox bays", `${products.items.length} product lanes`, "sub-90ms spawn"], span: 1.15 },
   press: { title: "Dispatch Press", spec: ["2 rollers", "1 press", "double opt-in", "monthly"], span: 1.4 },
-  catalogue: { title: "Case Study Catalogue", spec: ["27 units", "1 index", "8 studies", "one object per study"] },
-  casestudy: { title: "Case Study Engine", spec: ["27 units", "3 rotor rings", "10 rising pylons", "4 label bays"], span: 0.2 },
+  catalogue: { title: "Case Study Catalogue", spec: [`${UNIT_COUNT} units`, "1 index", `${CATALOGUE_MODULES} studies`, "one object per study"] },
+  casestudy: { title: "Case Study Engine", spec: [`${UNIT_COUNT} units`, "3 rotor rings", `${CASESTUDY_MODULES} rising pylons`, `${CASESTUDY_BAYS} label bays`], span: 0.2 },
 };

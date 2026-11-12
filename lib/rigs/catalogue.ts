@@ -3,7 +3,7 @@ import { LANDING_BODY, LANDING_ORBIT, createKit, lattice, ring, unit, type Rig }
 // Index rig for the case study catalogue: eight study modules on a plinth ring, one per study.
 // The fixed 27 units are dealt round the modules: unit n hovers over module n % 8 at level floor(n / 8).
 // Each module exposes the anchor study-<n>, which the page labels by product name.
-const CATALOGUE_MODULES = 8;
+export const CATALOGUE_MODULES = 8;
 const RING_RADIUS = 2.7;
 
 export function buildCatalogueRig(): Rig {
