@@ -198,10 +198,10 @@ async function callSidFree(ctx: MutationCtx, callSid: string, rowId: string) {
   return holders.every((holder) => holder._id === rowId);
 }
 
-// The same rule for xaiCallId: one provider id names one attempt across every meeting. outboundCalls has no index
-// on xaiCallId, so this filters the table and checks every row that holds the id, not only the meeting being settled.
+// The same rule for xaiCallId: one provider id names one attempt across every meeting. The by_xai_call_id index sees
+// every row that holds the id, so a write checks the whole table rather than only the meeting being settled.
 async function xaiCallIdFree(ctx: MutationCtx, xaiCallId: string, rowId: string) {
-  const holders = await ctx.db.query("outboundCalls").filter((q) => q.eq(q.field("xaiCallId"), xaiCallId)).take(2);
+  const holders = await ctx.db.query("outboundCalls").withIndex("by_xai_call_id", (q) => q.eq("xaiCallId", xaiCallId)).take(2);
   return holders.every((holder) => holder._id === rowId);
 }
 
