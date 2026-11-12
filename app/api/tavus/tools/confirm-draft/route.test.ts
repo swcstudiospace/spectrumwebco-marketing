@@ -11,14 +11,16 @@ const callTool = vi.mocked(convexCall);
 
 function call(body: unknown, key?: string) {
   const url = new URL("https://www.spectrumweb.co/api/tavus/tools/confirm-draft");
-  if (key !== undefined) url.searchParams.set("key", key);
-  return new Request(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  if (key !== undefined) headers["x-site-key"] = key;
+  return new Request(url, { method: "POST", headers, body: JSON.stringify(body) });
 }
 
 function rawRequest(bytes: Uint8Array<ArrayBuffer>, headers: HeadersInit = {}) {
   const url = new URL("https://www.spectrumweb.co/api/tavus/tools/confirm-draft");
-  url.searchParams.set("key", siteKey("tavus"));
-  return new Request(url, { method: "POST", headers, body: bytes });
+  const requestHeaders = new Headers(headers);
+  requestHeaders.set("x-site-key", siteKey("tavus"));
+  return new Request(url, { method: "POST", headers: requestHeaders, body: bytes });
 }
 
 beforeEach(() => {
@@ -97,9 +99,8 @@ describe("POST /api/tavus/tools/confirm-draft", () => {
       pull(controller) { controller.error(new Error("read failed")); },
     }, { highWaterMark: 0 });
     const url = new URL("https://www.spectrumweb.co/api/tavus/tools/confirm-draft");
-    url.searchParams.set("key", siteKey("tavus"));
     const response = await POST(new Request(url, {
-      method: "POST", body: stream, duplex: "half",
+      method: "POST", headers: { "x-site-key": siteKey("tavus") }, body: stream, duplex: "half",
     } as RequestInit & { duplex: "half" }));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: false, reason: "missing", say: SAY.missing });

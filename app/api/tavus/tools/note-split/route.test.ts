@@ -11,8 +11,7 @@ const callTool = vi.mocked(convexCall);
 
 function call(body: unknown) {
   const url = new URL("https://www.spectrumweb.co/api/tavus/tools/note-split");
-  url.searchParams.set("key", siteKey("tavus"));
-  return new Request(url, { method: "POST", body: JSON.stringify(body) });
+  return new Request(url, { method: "POST", headers: { "x-site-key": siteKey("tavus") }, body: JSON.stringify(body) });
 }
 
 beforeEach(() => {
@@ -25,8 +24,7 @@ afterEach(() => vi.unstubAllEnvs());
 describe("POST /api/tavus/tools/note-split", () => {
   it.each(["{", "positionA=Ship&positionB=Wait"])("acknowledges malformed input %s without recording a split", async (body) => {
     const url = new URL("https://www.spectrumweb.co/api/tavus/tools/note-split");
-    url.searchParams.set("key", siteKey("tavus"));
-    const res = await POST(new Request(url, { method: "POST", body }));
+    const res = await POST(new Request(url, { method: "POST", headers: { "x-site-key": siteKey("tavus") }, body }));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: false, reason: "missing", say: SAY.missing });
     expect(callTool).not.toHaveBeenCalled();
@@ -34,11 +32,10 @@ describe("POST /api/tavus/tools/note-split", () => {
 
   it("keeps the missing acknowledgement when the request stream fails", async () => {
     const url = new URL("https://www.spectrumweb.co/api/tavus/tools/note-split");
-    url.searchParams.set("key", siteKey("tavus"));
     const body = new ReadableStream<Uint8Array>({
       pull() { throw new Error("transport failed"); },
     }, { highWaterMark: 0 });
-    const res = await POST(new Request(url, { method: "POST", body, duplex: "half" } as RequestInit));
+    const res = await POST(new Request(url, { method: "POST", headers: { "x-site-key": siteKey("tavus") }, body, duplex: "half" } as RequestInit));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: false, reason: "missing", say: SAY.missing });
     expect(callTool).not.toHaveBeenCalled();

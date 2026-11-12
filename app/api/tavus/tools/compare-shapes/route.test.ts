@@ -12,14 +12,14 @@ const callTool = vi.mocked(convexCall);
 
 function call(body: unknown) {
   const url = new URL("https://www.spectrumweb.co/api/tavus/tools/compare-shapes");
-  url.searchParams.set("key", siteKey("tavus"));
-  return new Request(url, { method: "POST", body: JSON.stringify(body) });
+  return new Request(url, { method: "POST", headers: { "x-site-key": siteKey("tavus") }, body: JSON.stringify(body) });
 }
 
 function rawRequest(bytes: Uint8Array<ArrayBuffer>, headers: HeadersInit = {}) {
   const url = new URL("https://www.spectrumweb.co/api/tavus/tools/compare-shapes");
-  url.searchParams.set("key", siteKey("tavus"));
-  return new Request(url, { method: "POST", headers, body: bytes });
+  const requestHeaders = new Headers(headers);
+  requestHeaders.set("x-site-key", siteKey("tavus"));
+  return new Request(url, { method: "POST", headers: requestHeaders, body: bytes });
 }
 
 beforeEach(() => {
@@ -81,9 +81,8 @@ describe("POST /api/tavus/tools/compare-shapes", () => {
       pull(controller) { controller.error(new Error("read failed")); },
     }, { highWaterMark: 0 });
     const url = new URL("https://www.spectrumweb.co/api/tavus/tools/compare-shapes");
-    url.searchParams.set("key", siteKey("tavus"));
     const response = await POST(new Request(url, {
-      method: "POST", body: stream, duplex: "half",
+      method: "POST", headers: { "x-site-key": siteKey("tavus") }, body: stream, duplex: "half",
     } as RequestInit & { duplex: "half" }));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: false, reason: "plan", say: SAY.compareNone });

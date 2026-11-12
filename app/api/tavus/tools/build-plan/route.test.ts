@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BUILD_PLANS } from "@/lib/ming-plans";
-import { legacyTavusKey, siteKey } from "@/lib/tavus";
+import { siteKey } from "@/lib/tavus";
 
 vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
 
@@ -11,20 +11,20 @@ const callTool = vi.mocked(convexCall);
 
 function call(body: unknown, key?: string) {
   const url = new URL("https://www.spectrumweb.co/api/tavus/tools/build-plan");
-  if (key !== undefined) url.searchParams.set("key", key);
   return new Request(url, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...(key === undefined ? {} : { "x-site-key": key }) },
     body: JSON.stringify(body),
   });
 }
 
 function rawRequest(body: string | ReadableStream<Uint8Array>, headers: HeadersInit = {}) {
   const url = new URL("https://www.spectrumweb.co/api/tavus/tools/build-plan");
-  url.searchParams.set("key", siteKey("tavus"));
+  const requestHeaders = new Headers(headers);
+  requestHeaders.set("x-site-key", siteKey("tavus"));
   return new Request(url, {
     method: "POST",
-    headers,
+    headers: requestHeaders,
     body: typeof body === "string" ? new TextEncoder().encode(body) : body,
     duplex: "half",
   } as RequestInit & { duplex: "half" });
@@ -52,7 +52,7 @@ describe("POST /api/tavus/tools/build-plan", () => {
     const res = await POST(call({ plan: "not-a-plan" }, siteKey("tavus")));
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: "unknown_plan" });
-    const missing = await POST(call({}, legacyTavusKey()));
+    const missing = await POST(call({}, siteKey("tavus")));
     expect(missing.status).toBe(404);
     expect(await missing.json()).toEqual({ error: "unknown_plan" });
     expect(callTool).not.toHaveBeenCalled();
@@ -74,7 +74,7 @@ describe("POST /api/tavus/tools/build-plan", () => {
 
   it("reads plan from a Tavus arguments string", async () => {
     const res = await POST(
-      call({ arguments: JSON.stringify({ plan: "convex-and-supabase" }) }, legacyTavusKey()),
+      call({ arguments: JSON.stringify({ plan: "convex-and-supabase" }) }, siteKey("tavus")),
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(BUILD_PLANS["convex-and-supabase"]);

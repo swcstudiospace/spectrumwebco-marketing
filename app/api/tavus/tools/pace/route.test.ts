@@ -10,8 +10,7 @@ const callTool = vi.mocked(convexCall);
 
 function call(body: unknown) {
   const url = new URL("https://www.spectrumweb.co/api/tavus/tools/pace");
-  url.searchParams.set("key", siteKey("tavus"));
-  return new Request(url, { method: "POST", body: JSON.stringify(body) });
+  return new Request(url, { method: "POST", headers: { "x-site-key": siteKey("tavus") }, body: JSON.stringify(body) });
 }
 
 beforeEach(() => {
@@ -33,7 +32,7 @@ describe("POST /api/tavus/tools/pace", () => {
 
   it("returns the cue outcome without a lookup for malformed JSON", async () => {
     const request = call({});
-    const res = await POST(new Request(request.url, { method: "POST", body: "{" }));
+    const res = await POST(new Request(request.url, { method: "POST", headers: request.headers, body: "{" }));
     expect(res.status).toBe(200);
     expect((await res.json()).reason).toBe("cue");
     expect(callTool).not.toHaveBeenCalled();
@@ -43,7 +42,8 @@ describe("POST /api/tavus/tools/pace", () => {
     const body = new ReadableStream<Uint8Array>({
       pull() { throw new Error("transport failed"); },
     }, { highWaterMark: 0 });
-    const request = new Request(call({}).url, { method: "POST", body, duplex: "half" } as RequestInit);
+    const template = call({});
+    const request = new Request(template.url, { method: "POST", headers: template.headers, body, duplex: "half" } as RequestInit);
     const res = await POST(request);
     expect(res.status).toBe(200);
     expect((await res.json()).reason).toBe("cue");
