@@ -26,16 +26,11 @@ const toolKnowledge: Partial<Record<RepoId, readonly string[]>> = {
 
 /** Owner-curated bases, from the Greptile snapshot of 2026-10-09. */
 const otherKnowledge: KnowledgeBase[] = [
-  { label: `${GITHUB_OWNER}/agent-skills`, paths: ["index.md", "docs/agent-development-workflows.md", "docs/ai-platform-reference-skills.md"] },
   { label: `${GITHUB_OWNER}/aimeecodes`, paths: ["index.md", "docs/agents-skills-and-commands.md", "docs/anda-icp-pathways.md"] },
   { label: `${GITHUB_OWNER}/clippyos`, paths: ["index.md", "docs/access-and-integrations.md", "docs/agency-workspace.md"] },
-  { label: `${GITHUB_OWNER}/grok-cloud-sessions`, paths: ["index.md", "docs/agent-governance-policy.md", "docs/agent-prompting.md"] },
   { label: `${GITHUB_OWNER}/grokrouter`, paths: ["index.md", "docs/bot-skills-interface.md", "docs/compatibility-probing-and-release-checks.md"] },
   { label: `${GITHUB_OWNER}/programming-desk`, paths: ["index.md", "docs/android-tooling.md", "docs/assembled-role-prompts.md"] },
   { label: `${GITHUB_OWNER}/rust-ai`, paths: ["index.md", "docs/ai-developer-tools.md", "docs/anda-agent-platform.md"] },
-  { label: `${GITHUB_OWNER}/ship-desk`, paths: ["index.md", "docs/l1-l2-skills-and-python-tools.md", "docs/multi-desk-handoffs.md"] },
-  { label: `${GITHUB_OWNER}/spectrumwebco-marketing`, paths: ["index.md", "docs/account-self-service.md", "docs/backend-data-and-workflows.md"] },
-  { label: `${GITHUB_OWNER}/ultrathink-ship-smoke`, paths: ["index.md", "docs/clamp-behavioral-tests.md", "docs/clamp-operation.md"] },
 ];
 
 // Tool bases name each repository as Greptile indexes it, taken from the registry so a rename cannot leave a stale label.
