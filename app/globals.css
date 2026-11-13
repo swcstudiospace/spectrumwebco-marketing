@@ -950,7 +950,7 @@ textarea {
 .chapter__link-index {
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--violet-600);
+  color: var(--eyebrow, var(--violet-700));
 }
 
 .chapter__link .badge {
@@ -1017,6 +1017,14 @@ textarea {
 
 .final .lede {
   max-width: 44ch;
+}
+
+/* Phone fit (MOB-04): the decorative floor's grid span is wider than the viewport by design (left/right -30%), so its raw
+   box escapes the phone viewport. Hidden here from layout and the accessibility tree; the floor is aria-hidden already. */
+@media (max-width: 899px) {
+  .final__floor > span {
+    display: none;
+  }
 }
 
 .hud {
