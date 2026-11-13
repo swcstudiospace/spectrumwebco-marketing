@@ -2,7 +2,7 @@
 title: "Fixture filler story 04 for pagination"
 summary: "E2E fixture: a fictional story used only to give the news index a second page. It is not a real story and never ships to the site."
 date: 2026-08-04T09:00:00+11:00
-category: Tech
+category: Web3
 tags: ["Fixture"]
 sources:
   - title: "Fixture changelog 04"

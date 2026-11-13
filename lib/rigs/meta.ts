@@ -46,3 +46,9 @@ export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: nu
   catalogue: { title: "Case Study Catalogue", spec: [`${UNIT_COUNT} units`, "1 index", `${CATALOGUE_MODULES} studies`, "one object per study"] },
   casestudy: { title: "Case Study Engine", spec: [`${UNIT_COUNT} units`, "3 rotor rings", `${CASESTUDY_MODULES} rising pylons`, `${CASESTUDY_BAYS} label bays`], span: 0.2, phoneSpan: 1 },
 };
+
+// The camera span for a rig: its phoneSpan on the phone layout where it sets one, else its span, else 1.
+export function phoneSpanOf(rigName: RigName, phoneLayout: boolean): number {
+  const meta = rigMeta[rigName];
+  return (phoneLayout ? meta?.phoneSpan : undefined) ?? meta?.span ?? 1;
+}

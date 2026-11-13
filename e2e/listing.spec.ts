@@ -215,3 +215,38 @@ test.describe("infinite scroll", () => {
     }
   });
 });
+
+test.describe("paged routes", () => {
+  test("/blog/page/2 returns 404 because blog fits on one page", async ({ page }) => {
+    const response = await page.request.get("/blog/page/2");
+    expect(response.status()).toBe(404);
+  });
+
+  test("/guides/page/2 returns 404 because guides fits on one page", async ({ page }) => {
+    const response = await page.request.get("/guides/page/2");
+    expect(response.status()).toBe(404);
+  });
+
+  test("/case-studies/page/2 returns 404 because case studies fits on one page", async ({ page }) => {
+    const response = await page.request.get("/case-studies/page/2");
+    expect(response.status()).toBe(404);
+  });
+
+  test("/news/page/2 returns 200 and renders the second page of cards", async ({ page }) => {
+    const response = await page.goto("/news/page/2");
+    expect(response?.status()).toBe(200);
+    // Page 2 holds the stories after page 1's NEWS_FIRST_PAGE_CARDS (see infinite scroll notes above).
+    await expect(page.locator(CARD)).toHaveCount(NEWS_CARDS - NEWS_FIRST_PAGE_CARDS);
+  });
+
+  test("/news/page/99 returns 404 for an out-of-range page", async ({ page }) => {
+    const response = await page.request.get("/news/page/99");
+    expect(response.status()).toBe(404);
+  });
+
+  test("/news/page/1 permanently redirects to /news", async ({ page }) => {
+    const response = await page.request.get("/news/page/1", { maxRedirects: 0 });
+    expect(response.status()).toBe(308);
+    expect(response.headers()["location"]).toMatch(/\/news$/);
+  });
+});

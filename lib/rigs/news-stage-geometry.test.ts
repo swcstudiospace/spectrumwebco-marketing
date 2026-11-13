@@ -5,7 +5,7 @@ import { buildBookRig } from "@/lib/rigs/book";
 import { buildCatalogueRig } from "@/lib/rigs/catalogue";
 import { applyPose, BODY_MOVE, ORBIT_MOVE, rad, type Formation, type Rig } from "@/lib/rigs/kit";
 import { buildLibraryRig } from "@/lib/rigs/library";
-import { rigMeta } from "@/lib/rigs/meta";
+import { phoneSpanOf } from "@/lib/rigs/meta";
 import { buildPaperRig } from "@/lib/rigs/paper";
 import { stateFor } from "@/lib/rigs/states/index";
 import { listingWindowScene } from "@/lib/rigs/states/listing-windows";
@@ -143,7 +143,7 @@ function intrusions(page: PageName, W: number, H: number): Map<string, number> {
   const rig = rigs[page];
   const parent = rig.swarm?.parent;
   if (!parent) throw new Error(`${page}: rig has no unit swarm`);
-  const span = (W < 900 ? rigMeta[name].phoneSpan : undefined) ?? rigMeta[name].span ?? 1;
+  const span = phoneSpanOf(name, W < 900);
   const world = new Vector3();
   const view = new Vector3();
   const ndc = new Vector3();
@@ -193,7 +193,7 @@ function machineIntrusions(page: PageName, W: number, H: number): Map<string, nu
   if (cached) return cached;
   const { rig: name, scenes } = PAGES[page];
   const rig = rigs[page];
-  const span = (W < 900 ? rigMeta[name].phoneSpan : undefined) ?? rigMeta[name].span ?? 1;
+  const span = phoneSpanOf(name, W < 900);
   const world = new Vector3();
   const view = new Vector3();
   const ndc = new Vector3();
@@ -274,12 +274,22 @@ describe("news stage states", () => {
   });
 });
 
-// The phone camera uses phoneSpan where a rig has one, else span, else 1 (lib/motion/spine.ts:322). The landing engine has
-// neither, so its phone span is 1; a news or case-study rig must resolve to that same span on a phone.
-const phoneSpanOf = (name: RigName) => rigMeta[name].phoneSpan ?? rigMeta[name].span ?? 1;
+// The phone camera zooms with phoneSpan where a rig has one, else span, else 1 (lib/motion/spine.ts). The landing engine has
+// neither, so its phone span is 1; news and case-study rigs must resolve to that same span on a phone.
 describe("phone zoom matches the landing engine", () => {
   it.each(["wire", "paper", "lens", "casestudy"] as const)("%s uses the landing engine's phone span", (name) => {
-    expect(phoneSpanOf(name)).toBe(phoneSpanOf("engine"));
+    expect(phoneSpanOf(name, true)).toBe(1);
+  });
+  it("engine's phone span is 1", () => {
+    expect(phoneSpanOf("engine", true)).toBe(1);
+  });
+  it.each([
+    ["wire", 1.15],
+    ["paper", 1.2],
+    ["lens", 1.2],
+    ["casestudy", 0.2],
+  ] as const)("%s keeps its own span on desktop", (name, span) => {
+    expect(phoneSpanOf(name, false)).toBe(span);
   });
 });
 
