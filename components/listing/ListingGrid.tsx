@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import "@/app/listing.css";
 import { beginRequest, canRequest, createFeed, fail, receive, retry, type FeedState } from "@/lib/listing-feed";
 
@@ -37,6 +38,22 @@ async function fetchCards(url: string, signal: AbortSignal): Promise<HTMLLIEleme
   return Array.from(doc.querySelectorAll<HTMLLIElement>("ul.listing-grid > li"));
 }
 
+// Cards appended via DOMParser bypass React, so their links are plain anchors. The grid handles clicks for
+// every link in it, and returns the client href only when the browser should not handle the click itself.
+function clientHref(event: MouseEvent<HTMLElement>): string | null {
+  if (event.defaultPrevented || event.button !== 0) return null;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
+  if (!(event.target instanceof Element)) return null;
+  const anchor = event.target.closest("a[href]");
+  if (!anchor || !event.currentTarget.contains(anchor)) return null;
+  if (anchor.hasAttribute("download")) return null;
+  const target = anchor.getAttribute("target");
+  if (target && target !== "_self") return null;
+  const url = new URL(anchor.getAttribute("href") ?? "", window.location.href);
+  if (url.origin !== window.location.origin) return null;
+  return url.pathname + url.search + url.hash;
+}
+
 // Server output is identical either way. The inner feed remounts whenever the route changes, so appended
 // cards from one page can never outlive it.
 export function ListingGrid(props: ListingGridProps) {
@@ -44,6 +61,7 @@ export function ListingGrid(props: ListingGridProps) {
 }
 
 function ListingFeed({ cards, basePath, page, pages, heroIndex }: ListingGridProps) {
+  const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLUListElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -117,6 +135,13 @@ function ListingFeed({ cards, basePath, page, pages, heroIndex }: ListingGridPro
     rearmSentinel();
   };
 
+  const onGridClick = (event: MouseEvent<HTMLUListElement>) => {
+    const href = clientHref(event);
+    if (href === null) return;
+    event.preventDefault();
+    router.push(href);
+  };
+
   useEffect(() => {
     const root = rootRef.current;
     const grid = gridRef.current;
@@ -178,7 +203,7 @@ function ListingFeed({ cards, basePath, page, pages, heroIndex }: ListingGridPro
 
   return (
     <div ref={rootRef} className="listing">
-      <ul ref={gridRef} className="listing-grid">
+      <ul ref={gridRef} className="listing-grid" onClick={onGridClick}>
         {cards.map((card, index) => {
           const isHero = index === hero;
           const className = isHero ? "listing-grid__item listing-grid__item--hero" : "listing-grid__item listing-grid__card";
@@ -215,8 +240,8 @@ function ListingFeed({ cards, basePath, page, pages, heroIndex }: ListingGridPro
                   Previous
                 </Link>
               ) : (
-                <span className="listing-pager__link listing-pager__link--step" aria-disabled="true">
-                  Previous
+                <span className="listing-pager__link listing-pager__link--step">
+                  Previous <span className="visually-hidden">(no previous page)</span>
                 </span>
               )}
             </li>
@@ -238,8 +263,8 @@ function ListingFeed({ cards, basePath, page, pages, heroIndex }: ListingGridPro
                   Next
                 </Link>
               ) : (
-                <span className="listing-pager__link listing-pager__link--step" aria-disabled="true">
-                  Next
+                <span className="listing-pager__link listing-pager__link--step">
+                  Next <span className="visually-hidden">(no next page)</span>
                 </span>
               )}
             </li>

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import GuidesPage from "@/app/guides/page";
 
 const identity = vi.hoisted(() => ({ currentUser: vi.fn() }));
-
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 vi.mock("@/lib/supabase/server", () => ({ currentUser: identity.currentUser }));
 
 describe("/guides all", () => {

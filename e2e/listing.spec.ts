@@ -250,3 +250,40 @@ test.describe("paged routes", () => {
     expect(response.headers()["location"]).toMatch(/\/news$/);
   });
 });
+
+// A full page load clears window state, so the marker survives only a client-side navigation.
+test.describe("appended navigation", () => {
+  test.use({ viewport: PHONE });
+
+  test("an appended card navigates client-side: the URL moves to the story and window state survives", async ({ page }) => {
+    await page.goto("/news");
+    await expect(page.locator(".listing.is-armed")).toHaveCount(1, { timeout: ARMED_TIMEOUT });
+    await expect(page.locator(CARD)).toHaveCount(NEWS_FIRST_PAGE_CARDS);
+
+    await expect
+      .poll(
+        async () => {
+          await scrollSentinelIntoView(page);
+          return page.locator(CARD).count();
+        },
+        { timeout: ENGINE_TIMEOUT },
+      )
+      .toBeGreaterThan(NEWS_FIRST_PAGE_CARDS);
+
+    await page.evaluate(() => {
+      Object.assign(window, { __clientNavMarker: 42 });
+    });
+
+    await page.locator(CARD).nth(NEWS_FIRST_PAGE_CARDS).locator("a[href]").first().click();
+
+    await expect
+      .poll(() => new URL(page.url()).pathname, { timeout: ENGINE_TIMEOUT })
+      .toMatch(/^\/news\/(?!page(?:\/|$))[^/]+$/);
+    await expect
+      .poll(
+        () => page.evaluate(() => (window as Window & { __clientNavMarker?: number }).__clientNavMarker),
+        { timeout: ENGINE_TIMEOUT },
+      )
+      .toBe(42);
+  });
+});

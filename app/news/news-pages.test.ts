@@ -9,6 +9,7 @@ const draft = vi.hoisted(() => {
 });
 
 vi.mock("@/lib/x-draft", () => ({ getXDraft: () => draft.current }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 
 import NewsArticlePage from "@/app/news/[slug]/page";
 import NewsPage from "@/app/news/page";
