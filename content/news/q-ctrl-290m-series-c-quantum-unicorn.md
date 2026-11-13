@@ -19,7 +19,7 @@ sources:
     url: https://qz.com/q-ctrl-290-million-series-c-salesforce-ventures-111226
 faq:
   - q: "How much did Q-CTRL raise, and what is it worth?"
-    a: "Q-CTRL says it raised US$290 million (A$415 million) in a Series C announced on 12 November 2026, led by Salesforce Ventures. The company calls the round the newest quantum-sector unicorn and does not publish an exact valuation. Forbes Australia says Q-CTRL declined to give a figure and said only that the valuation was more than US$1 billion. Axios also reports a valuation above US$1 billion."
+    a: "Q-CTRL says it raised US$290 million (A$415 million) in a Series C announced on 12 November 2026, led by Salesforce Ventures. The company says the round makes it the newest quantum-sector unicorn and does not publish an exact valuation. Forbes Australia says Q-CTRL declined to give a figure and said only that the valuation was more than US$1 billion. Axios also reports a valuation above US$1 billion."
   - q: "Who invested in the Series C?"
     a: "Salesforce Ventures led, with significant participation from Bullhound Capital and Affinity Partners. Q-CTRL names AMD Ventures, EDGE Group, MPower Partners, Australia's National Reconstruction Fund Corporation and SPARX Asset Management among the new investors, and In-Q-Tel, Lockheed Martin Ventures, Square Peg and Main Sequence among those returning. Forbes Australia reports that the NRFC holding is A$70 million, and that this is the fund's fifth quantum investment."
   - q: "What is Ironstone Opal?"
