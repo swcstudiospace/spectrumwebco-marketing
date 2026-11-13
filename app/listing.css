@@ -100,3 +100,77 @@
   opacity: 0.5;
   pointer-events: none;
 }
+
+/* Infinite scroll states. Skeleton cards sit in the grid, so they take the same row and column as real cards. */
+.listing-grid__skeleton {
+  min-height: clamp(200px, 26vw, 300px);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: linear-gradient(90deg, var(--lilac-50) 0%, var(--lilac-100) 50%, var(--lilac-50) 100%);
+  background-size: 200% 100%;
+  animation: listing-skeleton-shimmer 1.6s linear infinite;
+}
+
+@keyframes listing-skeleton-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .listing-grid__skeleton {
+    animation: none;
+  }
+}
+
+.listing [data-listing-status]:not(:empty) {
+  margin-top: clamp(32px, 5vw, 48px);
+  text-align: center;
+}
+
+.listing [data-listing-end] {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.listing [role="alert"] {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--violet-300);
+  border-radius: 16px;
+  background: var(--lilac-50);
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+.listing [role="alert"] p {
+  margin: 0;
+}
+
+.listing [data-listing-retry] {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--violet-600);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--violet-700);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.listing [data-listing-retry]:hover {
+  background: var(--violet-600);
+  color: var(--white);
+}

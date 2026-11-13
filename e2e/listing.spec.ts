@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
@@ -102,5 +102,116 @@ test.describe("news desk lighting", () => {
     const chapter = page.locator("section[data-scene]").filter({ has: page.locator(".news-card--lead") });
     await expect(chapter).toHaveCount(1);
     await expect(chapter).toHaveAttribute("data-scene", LEAD_DESK_SCENE);
+  });
+});
+
+// Infinite scroll appends the next page when a listing has one. The e2e news fixture has 11 stories (NEWS_CONTENT_DIR),
+// and PAGE_SIZE is 9, so /news has two pages. Page 1 holds 9 stories; its lead (heroIndex 0) renders as a
+// listing-grid__item--hero li, so 8 items carry listing-grid__card. Page 2 appends the last 2 as cards, for 10 cards and
+// 11 items. /blog (5 posts), /guides (1 listed after the featured guide) and /case-studies (at most 9 files) each fit one
+// page, so they render no pager and no end marker. The sentinel is rendered on every listing, so it is never asserted absent.
+const SENTINEL = "[data-listing-sentinel]";
+const END = "[data-listing-end]";
+const NEWS_FIRST_PAGE_CARDS = 8;
+const NEWS_CARDS = 10;
+const NEWS_ITEMS = 11;
+
+// Scrolls the sentinel into the middle of the viewport so its observer reports it intersecting. Run on every poll:
+// pinTop (lib/motion/index.ts) can undo an early scroll.
+async function scrollSentinelIntoView(page: Page): Promise<void> {
+  await page.locator(SENTINEL).evaluate((el) => el.scrollIntoView({ block: "center" }));
+}
+
+// Every grid item, hero included. The first link's href is the identity the client dedupes appended cards by.
+async function listingItemHrefs(page: Page): Promise<string[]> {
+  return page
+    .locator(".listing-grid > li:not(.listing-grid__skeleton)")
+    .evaluateAll((items) => items.map((item) => item.querySelector("a[href]")?.getAttribute("href") ?? ""));
+}
+
+test.describe("infinite scroll", () => {
+  test.describe("news on phone", () => {
+    test.use({ viewport: PHONE });
+
+    test("news appends page 2 when the sentinel scrolls into view, with no duplicate items", async ({ page }) => {
+      await page.goto("/news");
+      await expect(page.locator(".listing.is-armed")).toHaveCount(1, { timeout: ARMED_TIMEOUT });
+      await expect(page.locator(SENTINEL)).toHaveCount(1);
+      await expect(page.locator(CARD)).toHaveCount(NEWS_FIRST_PAGE_CARDS);
+      await expect(page.locator(END)).toHaveCount(0);
+
+      await expect
+        .poll(
+          async () => {
+            await scrollSentinelIntoView(page);
+            return page.locator(CARD).count();
+          },
+          { timeout: ENGINE_TIMEOUT },
+        )
+        .toBe(NEWS_CARDS);
+
+      await expect(page.locator(END)).toHaveCount(1, { timeout: ARMED_TIMEOUT });
+      const hrefs = await listingItemHrefs(page);
+      expect(hrefs, "listing items").toHaveLength(NEWS_ITEMS);
+      expect(new Set(hrefs).size, "distinct item hrefs").toBe(NEWS_ITEMS);
+    });
+
+    test("a failed page 2 request shows the alert, and retry appends the page", async ({ page }) => {
+      await page.route("**/news/page/2", (route) => route.abort());
+      await page.goto("/news");
+      await expect(page.locator(".listing.is-armed")).toHaveCount(1, { timeout: ARMED_TIMEOUT });
+      await expect(page.locator(CARD)).toHaveCount(NEWS_FIRST_PAGE_CARDS);
+
+      const alert = page.locator('.listing [role="alert"]');
+      await expect
+        .poll(
+          async () => {
+            await scrollSentinelIntoView(page);
+            return alert.count();
+          },
+          { timeout: ENGINE_TIMEOUT },
+        )
+        .toBe(1);
+      const retryButton = alert.locator("button[data-listing-retry]");
+      await expect(retryButton).toHaveCount(1);
+      await expect(page.locator(CARD)).toHaveCount(NEWS_FIRST_PAGE_CARDS);
+
+      await page.unroute("**/news/page/2");
+      await retryButton.click();
+      await expect(page.locator(CARD)).toHaveCount(NEWS_CARDS, { timeout: ENGINE_TIMEOUT });
+      await expect(alert).toHaveCount(0);
+      await expect(page.locator(END)).toHaveCount(1, { timeout: ARMED_TIMEOUT });
+    });
+  });
+
+  test.describe("news without javascript", () => {
+    test.use({ viewport: DESKTOP, javaScriptEnabled: false });
+
+    test("news renders a pager with a page 2 link from server HTML", async ({ page }) => {
+      await page.goto("/news");
+      await expect(page.locator('nav[aria-label="Pagination"]')).toHaveCount(1);
+      await expect(page.locator('a[aria-label^="Page "]')).toHaveCount(2);
+      await expect(page.locator('a[aria-label="Page 2"]')).toHaveAttribute("href", /\/news\/page\/2$/);
+    });
+  });
+
+  test.describe("single-page listings on phone", () => {
+    test.use({ viewport: PHONE });
+
+    for (const path of ["/blog", "/guides", "/case-studies"]) {
+      test(`${path} has one page: no end marker, no pager, no next-page request`, async ({ page }) => {
+        const nextPageRequests: string[] = [];
+        page.on("request", (request) => {
+          if (/\/page\/\d+$/.test(new URL(request.url()).pathname)) nextPageRequests.push(request.url());
+        });
+        await page.goto(path);
+        await expect(page.locator(".listing.is-armed")).toHaveCount(1, { timeout: ARMED_TIMEOUT });
+        await scrollSentinelIntoView(page);
+        await page.waitForLoadState("networkidle");
+        await expect(page.locator(END)).toHaveCount(0);
+        await expect(page.locator('nav[aria-label="Pagination"]')).toHaveCount(0);
+        expect(nextPageRequests).toEqual([]);
+      });
+    }
   });
 });
