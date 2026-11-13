@@ -2474,6 +2474,14 @@ textarea {
 
   :root {
     --header-h: 60px;
+    --hud-h: 36px;
+    --hud-band: calc(var(--hud-h) + max(14px, env(safe-area-inset-bottom)) + 12px);
+  }
+
+  /* The fixed HUD sits in this band at the bottom of the phone viewport; the page's own bottom padding keeps the
+     footer clear of it at the end of the scroll. */
+  body {
+    padding-bottom: var(--hud-band);
   }
 
   .stage {
@@ -2530,7 +2538,7 @@ textarea {
   .chapter {
     align-items: flex-end;
     min-height: 110vh;
-    padding: 0 12px 84px;
+    padding: 0 12px calc(84px + var(--hud-band));
   }
 
   /* The card paints its own surface, so its text colour is bound to that surface. The inline colour
@@ -2631,13 +2639,16 @@ textarea {
 
   .home .chapter--hero {
     align-items: stretch;
-    justify-content: flex-end;
+    justify-content: flex-start;
+    /* Home hero copy starts below the engine band (66% of the stage), so the text panel never covers the object. */
+    padding-top: calc(66vh + 16px);
+    padding-top: calc(66svh + 16px);
     gap: 0;
   }
 
   .chapter--hero {
     align-items: flex-end;
-    padding-bottom: 100px;
+    padding-bottom: calc(100px + var(--hud-band));
   }
 
   .chapter--hero .chapter__inner {
@@ -2669,7 +2680,7 @@ textarea {
 
   .hud {
     gap: 10px;
-    height: 36px;
+    height: var(--hud-h);
     padding: 0 14px;
   }
 
