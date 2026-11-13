@@ -1,5 +1,5 @@
 // Phase 52 browser audit (contrast, 200% text, touch targets). Start a production server first, then:
-//   BASE=http://127.0.0.1:3120 node scripts/audit/run-audit.mjs
+//   node scripts/audit/run-audit.mjs http://127.0.0.1:3120
 // Writes audit-result.json in the working directory and prints a per-check summary.
 import { chromium } from "playwright";
 import { writeFileSync } from "node:fs";
@@ -7,7 +7,7 @@ import { writeFileSync } from "node:fs";
 const REPO = process.cwd();
 const AXE_PATH = `${REPO}/node_modules/axe-core/axe.min.js`;
 const OUT_PATH = "audit-result.json";
-const BASE = (process.env.BASE || "http://127.0.0.1:3120").replace(/\/+$/, "");
+const BASE = (process.argv[2] || "http://127.0.0.1:3120").replace(/\/+$/, "");
 const TOUCH_MIN_PX = 44;
 const CONTRAST_OPTIONS = { runOnly: { type: "rule", values: ["color-contrast"] } };
 
