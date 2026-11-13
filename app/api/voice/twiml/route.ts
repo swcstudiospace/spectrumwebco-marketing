@@ -48,6 +48,7 @@ export async function POST(request: Request) {
       ...(params.CallSid === undefined ? {} : { callSid: params.CallSid }),
       opMac: signed.opMac,
       opTs: signed.opTs,
+      opNonce: signed.opNonce,
     });
     if (!result || typeof result !== "object" || !("ok" in result) || result.ok !== true ||
         !("bridge" in result) || result.bridge !== true ||

@@ -87,7 +87,7 @@ describe("xAI voice authentication fallback", () => {
       await ctx.db.insert("smsConsents", { phone: "61412345678", consentedAt: Date.now(), confirmedAt: Date.now(), kinds: ["invite", "plan"], stopped: false, updatedAt: Date.now() });
       return id;
     });
-    const claimed = await t.mutation(makeFunctionReference<"mutation", { secret: string; meetingId: string; opMac: string; opTs: number }, { ok: boolean; claimId?: string }>("voice:claimOutbound"), { secret: "test-secret", meetingId, ...(await signOutboundOp({ op: "claim", meetingId })) });
+    const claimed = await t.mutation(makeFunctionReference<"mutation", { secret: string; meetingId: string; opMac: string; opTs: number; opNonce: string }, { ok: boolean; claimId?: string }>("voice:claimOutbound"), { secret: "test-secret", meetingId, ...(await signOutboundOp({ op: "claim", meetingId })) });
     expect(claimed).toMatchObject({ ok: true, claimId: expect.any(String) });
     const claimId = claimed.claimId;
     if (!claimId) throw new Error("missing actual claim");
@@ -107,7 +107,7 @@ describe("xAI voice authentication fallback", () => {
     expect(run.mock.calls.map(([input]) => [input.callId, input.apiKey])).toEqual([["call-9", "oauth-1"], ["call-9", "api-key-1"]]);
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
     expect(call.mock.calls.filter(([, name]) => name === "voice:bindPhoneCall")).toHaveLength(1);
-    expect(call.mock.calls.find(([, name]) => name === "voice:finishOutbound")?.[2]).toEqual({ secret: "test-secret", meetingId, claimId, xaiCallId: "call-9", status: "ended", opMac: expect.any(String), opTs: expect.any(Number) });
+    expect(call.mock.calls.find(([, name]) => name === "voice:finishOutbound")?.[2]).toEqual({ secret: "test-secret", meetingId, claimId, xaiCallId: "call-9", status: "ended", opMac: expect.any(String), opTs: expect.any(Number), opNonce: expect.any(String) });
     const snapshot = () => t.run(async (ctx) => ({
       rows: await ctx.db.query("outboundCalls").collect(),
       meeting: await ctx.db.get(meetingId),

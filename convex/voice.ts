@@ -5,7 +5,7 @@ import { v, type GenericId } from "convex/values";
 import { action, internalMutation, mutation, type ActionCtx, type MutationCtx } from "./lib/fn";
 import { siteKey } from "./lib/keys";
 import { guard } from "./lib/guard";
-import { verifyOutboundOp } from "./lib/outboundOpMac";
+import { OP_WINDOW_MS, verifyOutboundOp } from "./lib/outboundOpMac";
 import { findRoom, roomMarker, startConsentedVoice, voiceMarker } from "./lib/tavus";
 
 type Id = GenericId<"meetings">;
@@ -252,11 +252,24 @@ async function resolveOutboundCallback(ctx: MutationCtx, args: CallbackIdentity)
   return { ok: true as const, meeting, row };
 }
 
+// A verified MAC proves the operation, not that it is new. Each nonce is spent once, so a captured signed call
+// replayed inside the timestamp window is refused before any read or write.
+async function consumeOpNonce(ctx: MutationCtx, nonce: string) {
+  const now = Date.now();
+  const spent = await ctx.db.query("outboundOpNonces").withIndex("by_nonce", (q) => q.eq("nonce", nonce)).first();
+  if (spent) throw new Error("unauthorized");
+  await ctx.db.insert("outboundOpNonces", { nonce, createdAt: now });
+  // A MAC older than OP_WINDOW_MS is refused by verifyOutboundOp, so its nonce can no longer be replayed and is pruned.
+  const stale = await ctx.db.query("outboundOpNonces").withIndex("by_created", (q) => q.lt("createdAt", now - OP_WINDOW_MS)).take(50);
+  for (const row of stale) await ctx.db.delete(row._id);
+}
+
 export const claimOutbound = mutation({
-  args: { secret: v.string(), meetingId: v.string(), opMac: v.string(), opTs: v.number() },
+  args: { secret: v.string(), meetingId: v.string(), opMac: v.string(), opTs: v.number(), opNonce: v.string() },
   handler: async (ctx, args) => {
     guard(args.secret);
-    if (!(await verifyOutboundOp({ op: "claim", meetingId: args.meetingId }, args.opMac, args.opTs))) throw new Error("unauthorized");
+    if (!(await verifyOutboundOp({ op: "claim", meetingId: args.meetingId }, args.opMac, args.opTs, args.opNonce))) throw new Error("unauthorized");
+    await consumeOpNonce(ctx, args.opNonce);
     const id = ctx.db.normalizeId("meetings", args.meetingId);
     const meeting = id ? await ctx.db.get(id) : null;
     const phone = meeting?.phone ? normalizeAuMobile(meeting.phone) : null;
@@ -298,13 +311,15 @@ export const settleOutboundClaim = mutation({
     ),
     opMac: v.string(),
     opTs: v.number(),
+    opNonce: v.string(),
   },
   handler: async (ctx, args) => {
     guard(args.secret);
     if (!(await verifyOutboundOp({
       op: "settle", meetingId: args.meetingId, claimId: args.claimId, status: args.outcome.status,
       callSid: args.outcome.status === "accepted" ? args.outcome.callSid : undefined,
-    }, args.opMac, args.opTs))) throw new Error("unauthorized");
+    }, args.opMac, args.opTs, args.opNonce))) throw new Error("unauthorized");
+    await consumeOpNonce(ctx, args.opNonce);
     const id = ctx.db.normalizeId("outboundCalls", args.claimId);
     const row = id ? await ctx.db.get(id) : null;
     if (!row) return { ok: false as const, reason: "missing" as const };
@@ -366,13 +381,15 @@ export const finishOutbound = mutation({
     callSid: v.optional(v.string()),
     opMac: v.string(),
     opTs: v.number(),
+    opNonce: v.string(),
   },
   handler: async (ctx, args) => {
     guard(args.secret);
     if (!(await verifyOutboundOp({
       op: "finish", meetingId: args.meetingId, claimId: args.claimId ?? undefined, callSid: args.callSid ?? undefined,
       xaiCallId: args.xaiCallId ?? undefined, status: args.status,
-    }, args.opMac, args.opTs))) throw new Error("unauthorized");
+    }, args.opMac, args.opTs, args.opNonce))) throw new Error("unauthorized");
+    await consumeOpNonce(ctx, args.opNonce);
     const resolved = await resolveOutboundCallback(ctx, args);
     if (!resolved.ok) return resolved;
     const { row } = resolved;
@@ -401,10 +418,11 @@ export const finishOutbound = mutation({
 });
 
 export const markBridging = mutation({
-  args: { secret: v.string(), meetingId: v.string(), claimId: v.optional(v.string()), callSid: v.optional(v.string()), opMac: v.string(), opTs: v.number() },
+  args: { secret: v.string(), meetingId: v.string(), claimId: v.optional(v.string()), callSid: v.optional(v.string()), opMac: v.string(), opTs: v.number(), opNonce: v.string() },
   handler: async (ctx, args) => {
     guard(args.secret);
-    if (!(await verifyOutboundOp({ op: "bridge", meetingId: args.meetingId, claimId: args.claimId ?? undefined, callSid: args.callSid ?? undefined }, args.opMac, args.opTs))) throw new Error("unauthorized");
+    if (!(await verifyOutboundOp({ op: "bridge", meetingId: args.meetingId, claimId: args.claimId ?? undefined, callSid: args.callSid ?? undefined }, args.opMac, args.opTs, args.opNonce))) throw new Error("unauthorized");
+    await consumeOpNonce(ctx, args.opNonce);
     const resolved = await resolveOutboundCallback(ctx, args);
     if (!resolved.ok) return resolved;
     const { row } = resolved;
@@ -422,10 +440,11 @@ export const markBridging = mutation({
 });
 
 export const bindPhoneCall = mutation({
-  args: { secret: v.string(), meetingId: v.string(), xaiCallId: v.string(), claimId: v.optional(v.string()), opMac: v.string(), opTs: v.number() },
+  args: { secret: v.string(), meetingId: v.string(), xaiCallId: v.string(), claimId: v.optional(v.string()), opMac: v.string(), opTs: v.number(), opNonce: v.string() },
   handler: async (ctx, args) => {
     guard(args.secret);
-    if (!(await verifyOutboundOp({ op: "bind", meetingId: args.meetingId, claimId: args.claimId ?? undefined, xaiCallId: args.xaiCallId }, args.opMac, args.opTs))) throw new Error("unauthorized");
+    if (!(await verifyOutboundOp({ op: "bind", meetingId: args.meetingId, claimId: args.claimId ?? undefined, xaiCallId: args.xaiCallId }, args.opMac, args.opTs, args.opNonce))) throw new Error("unauthorized");
+    await consumeOpNonce(ctx, args.opNonce);
     const resolved = await resolveOutboundCallback(ctx, args);
     if (!resolved.ok) return resolved;
     const { row, meeting } = resolved;

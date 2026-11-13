@@ -15,10 +15,11 @@ const modules = {
 const SECRET = "test-secret";
 const OP_KEY = "test-op-key";
 const BAD_MAC = "0".repeat(64);
+const BAD_NONCE = "bad-mac-nonce";
 const MISSING_MAC = /opMac|unauthorized/;
 
 type SettleOutcome = { status: "accepted"; callSid: string } | { status: "definitely_failed" };
-type Signed = { opMac: string; opTs: number };
+type Signed = { opMac: string; opTs: number; opNonce: string };
 type OpInput = {
   meetingId: string;
   claimId?: string;
@@ -28,13 +29,13 @@ type OpInput = {
   outcome?: SettleOutcome;
 };
 
-const claim = makeFunctionReference<"mutation", { secret: string; meetingId: string; opMac: string; opTs: number }, { ok: boolean; reason?: string; phone?: string; claimId?: string }>("voice:claimOutbound");
-const bind = makeFunctionReference<"mutation", { secret: string; meetingId: string; xaiCallId: string; claimId?: string; opMac: string; opTs: number }, { ok: boolean; reason?: string; name?: string; claimId?: string; duplicate?: boolean }>("voice:bindPhoneCall");
-const bridge = makeFunctionReference<"mutation", { secret: string; meetingId: string; claimId?: string; callSid?: string; opMac: string; opTs: number }, { ok: boolean; reason?: string; claimId?: string; bridge?: boolean }>("voice:markBridging");
-const finish = makeFunctionReference<"mutation", { secret: string; meetingId: string; status: "ended" | "failed"; claimId?: string; callSid?: string; xaiCallId?: string; opMac: string; opTs: number }, { ok: boolean; reason?: string; claimId?: string; duplicate?: boolean }>("voice:finishOutbound");
+const claim = makeFunctionReference<"mutation", { secret: string; meetingId: string; opMac: string; opTs: number; opNonce: string }, { ok: boolean; reason?: string; phone?: string; claimId?: string }>("voice:claimOutbound");
+const bind = makeFunctionReference<"mutation", { secret: string; meetingId: string; xaiCallId: string; claimId?: string; opMac: string; opTs: number; opNonce: string }, { ok: boolean; reason?: string; name?: string; claimId?: string; duplicate?: boolean }>("voice:bindPhoneCall");
+const bridge = makeFunctionReference<"mutation", { secret: string; meetingId: string; claimId?: string; callSid?: string; opMac: string; opTs: number; opNonce: string }, { ok: boolean; reason?: string; claimId?: string; bridge?: boolean }>("voice:markBridging");
+const finish = makeFunctionReference<"mutation", { secret: string; meetingId: string; status: "ended" | "failed"; claimId?: string; callSid?: string; xaiCallId?: string; opMac: string; opTs: number; opNonce: string }, { ok: boolean; reason?: string; claimId?: string; duplicate?: boolean }>("voice:finishOutbound");
 const settle = makeFunctionReference<
   "mutation",
-  { secret: string; meetingId: string; claimId: string; outcome: SettleOutcome; opMac: string; opTs: number },
+  { secret: string; meetingId: string; claimId: string; outcome: SettleOutcome; opMac: string; opTs: number; opNonce: string },
   { ok: boolean; reason?: string }
 >("voice:settleOutboundClaim");
 
@@ -569,11 +570,21 @@ describe("outbound claim", () => {
     const { t, id } = await confirmedMeeting();
     const before = await snapshot(t, id);
     const args = { secret: SECRET, meetingId: id };
-    await expect(t.mutation(claim, { ...args, opMac: BAD_MAC, opTs: Date.now() })).rejects.toThrow("unauthorized");
+    await expect(t.mutation(claim, { ...args, opMac: BAD_MAC, opTs: Date.now(), opNonce: BAD_NONCE })).rejects.toThrow("unauthorized");
     await expect(t.mutation(claim, args as never)).rejects.toThrow(MISSING_MAC);
     const stale = await signed("claim", args);
     vi.setSystemTime(Date.now() + OP_WINDOW_MS + 1);
     await expect(t.mutation(claim, stale)).rejects.toThrow("unauthorized");
+    expect(await snapshot(t, id)).toEqual(before);
+  });
+
+  // A signed call is good once. Replaying the same MAC and opNonce inside the window is refused before any read or write.
+  it("refuses a replayed signed call carrying the same opNonce and writes nothing", async () => {
+    const { t, id } = await confirmedMeeting();
+    const signedClaim = await signed("claim", { secret: SECRET, meetingId: id });
+    expect(await t.mutation(claim, signedClaim)).toMatchObject({ ok: true, claimId: expect.any(String) });
+    const before = await snapshot(t, id);
+    await expect(t.mutation(claim, signedClaim)).rejects.toThrow("unauthorized");
     expect(await snapshot(t, id)).toEqual(before);
   });
 
@@ -582,7 +593,7 @@ describe("outbound claim", () => {
     const claimId = await attempt();
     const before = await snapshot(t, id);
     const args = { secret: SECRET, meetingId: id, claimId, callSid: "CA-mac" };
-    await expect(t.mutation(bridge, { ...args, opMac: BAD_MAC, opTs: Date.now() })).rejects.toThrow("unauthorized");
+    await expect(t.mutation(bridge, { ...args, opMac: BAD_MAC, opTs: Date.now(), opNonce: BAD_NONCE })).rejects.toThrow("unauthorized");
     await expect(t.mutation(bridge, args as never)).rejects.toThrow(MISSING_MAC);
     const stale = await signed("bridge", args);
     vi.setSystemTime(Date.now() + OP_WINDOW_MS + 1);
@@ -595,7 +606,7 @@ describe("outbound claim", () => {
     const claimId = await attempt();
     const before = await snapshot(t, id);
     const args = { secret: SECRET, meetingId: id, claimId, xaiCallId: "xai-mac" };
-    await expect(t.mutation(bind, { ...args, opMac: BAD_MAC, opTs: Date.now() })).rejects.toThrow("unauthorized");
+    await expect(t.mutation(bind, { ...args, opMac: BAD_MAC, opTs: Date.now(), opNonce: BAD_NONCE })).rejects.toThrow("unauthorized");
     await expect(t.mutation(bind, args as never)).rejects.toThrow(MISSING_MAC);
     const stale = await signed("bind", args);
     vi.setSystemTime(Date.now() + OP_WINDOW_MS + 1);
@@ -608,7 +619,7 @@ describe("outbound claim", () => {
     const claimId = await attempt();
     const before = await snapshot(t, id);
     const args = { secret: SECRET, meetingId: id, claimId, status: "failed" as const };
-    await expect(t.mutation(finish, { ...args, opMac: BAD_MAC, opTs: Date.now() })).rejects.toThrow("unauthorized");
+    await expect(t.mutation(finish, { ...args, opMac: BAD_MAC, opTs: Date.now(), opNonce: BAD_NONCE })).rejects.toThrow("unauthorized");
     await expect(t.mutation(finish, args as never)).rejects.toThrow(MISSING_MAC);
     const stale = await signed("finish", args);
     vi.setSystemTime(Date.now() + OP_WINDOW_MS + 1);
@@ -621,11 +632,24 @@ describe("outbound claim", () => {
     const claimId = await attempt();
     const before = await snapshot(t, id);
     const args = { secret: SECRET, meetingId: id, claimId, outcome: { status: "accepted" as const, callSid: "CA-mac" } };
-    await expect(t.mutation(settle, { ...args, opMac: BAD_MAC, opTs: Date.now() })).rejects.toThrow("unauthorized");
+    await expect(t.mutation(settle, { ...args, opMac: BAD_MAC, opTs: Date.now(), opNonce: BAD_NONCE })).rejects.toThrow("unauthorized");
     await expect(t.mutation(settle, args as never)).rejects.toThrow(MISSING_MAC);
     const stale = await signed("settle", args);
     vi.setSystemTime(Date.now() + OP_WINDOW_MS + 1);
     await expect(t.mutation(settle, stale)).rejects.toThrow("unauthorized");
     expect(await snapshot(t, id)).toEqual(before);
+  });
+
+  it("claimOutbound prunes nonces older than the MAC window and keeps fresh ones", async () => {
+    const { t, id } = await confirmedMeeting();
+    const now = Date.now();
+    await t.run(async (ctx) => {
+      await ctx.db.insert("outboundOpNonces", { nonce: "stale-nonce", createdAt: now - OP_WINDOW_MS - 60_000 });
+      await ctx.db.insert("outboundOpNonces", { nonce: "fresh-nonce", createdAt: now });
+    });
+    expect(await t.mutation(claim, await signed("claim", { secret: SECRET, meetingId: id }))).toMatchObject({ ok: true, claimId: expect.any(String) });
+    const nonces = await t.run(async (ctx) => (await ctx.db.query("outboundOpNonces").collect()).map((row) => row.nonce));
+    expect(nonces).not.toContain("stale-nonce");
+    expect(nonces).toContain("fresh-nonce");
   });
 });
