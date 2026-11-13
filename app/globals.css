@@ -2474,12 +2474,11 @@ textarea {
 
   :root {
     --header-h: 60px;
-    --hud-h: 36px;
-    --hud-band: calc(var(--hud-h) + max(14px, env(safe-area-inset-bottom)) + 12px);
+    --hud-h: 0px;
+    --hud-band: 0px;
   }
 
-  /* The fixed HUD sits in this band at the bottom of the phone viewport; the page's own bottom padding keeps the
-     footer clear of it at the end of the scroll. */
+  /* The fixed HUD is hidden on phones (owner decision): it covered the first line of the home lede and scrolling copy. */
   body {
     padding-bottom: var(--hud-band);
   }
@@ -2679,6 +2678,7 @@ textarea {
   }
 
   .hud {
+    display: none;
     gap: 10px;
     height: var(--hud-h);
     padding: 0 14px;
