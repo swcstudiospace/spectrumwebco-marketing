@@ -11,6 +11,7 @@ const draft = vi.hoisted(() => {
 vi.mock("@/lib/x-draft", () => ({ getXDraft: () => draft.current }));
 
 import NewsArticlePage from "@/app/news/[slug]/page";
+import NewsPage from "@/app/news/page";
 import { news } from "@/lib/content";
 import { must } from "@/lib/must";
 
@@ -31,6 +32,18 @@ async function article(slug: string): Promise<string> {
   const props: Parameters<typeof NewsArticlePage>[0] = { params: Promise.resolve({ slug }), searchParams: Promise.resolve({}) };
   return renderToStaticMarkup(await NewsArticlePage(props));
 }
+
+describe("/news", () => {
+  it("keeps the Newswire Tower and lights the lead story's desk", async () => {
+    const html = renderToStaticMarkup(await NewsPage());
+    expect(html).toContain('data-rig="wire"');
+    // The lead card sits in the archive chapter, so the last chapter opened before its link carries the lead's desk key.
+    const lead = html.indexOf('href="/news/e2e-lead-story"');
+    expect(lead).toBeGreaterThan(-1);
+    const scene = [...html.slice(0, lead).matchAll(/data-scene="([^"]*)"/g)].at(-1)?.[1];
+    expect(scene).toBe("latest.tech");
+  });
+});
 
 describe("/news/[slug]", () => {
   it("renders the Edition Stack with the desk hero and one scene per section", async () => {

@@ -7,7 +7,7 @@ import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
 import { news, site } from "@/lib/content";
 import { getNewsWithMedia } from "@/lib/news";
-import { newsIndexLabels } from "@/lib/news-stage";
+import { deskScene, newsIndexLabels } from "@/lib/news-stage";
 import { pageSlice } from "@/lib/listing-pages";
 import { isDark } from "@/lib/rigs/states";
 import { newsIndexSchema } from "@/lib/schema";
@@ -49,7 +49,7 @@ export default async function NewsPage() {
       </IntroChapter>
 
       {lead ? (
-        <Chapter scene="archive" chapter={news.archive} dark={isDark("wire", "archive")}>
+        <Chapter scene={deskScene("latest", lead.item.category)} chapter={news.archive} dark={isDark("wire", deskScene("latest", lead.item.category))}>
           <p className="eyebrow" data-reveal>
             {news.archive}
           </p>
