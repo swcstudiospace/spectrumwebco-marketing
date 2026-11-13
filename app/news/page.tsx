@@ -25,7 +25,7 @@ const followSecondary = must(news.follow.ctas[1], "news second follow cta");
 export default async function NewsPage() {
   const stories = await getNewsWithMedia();
   const [lead, ...more] = stories;
-  const { items, pages } = pageSlice(stories, 1);
+  const { items, pages } = pageSlice(more, 1);
   const labels = newsIndexLabels({
     lead: lead ? lead.item : null,
     moreCount: more.length,
@@ -49,19 +49,11 @@ export default async function NewsPage() {
       </IntroChapter>
 
       {lead ? (
-        <Chapter scene={deskScene("latest", lead.item.category)} chapter={news.archive} dark={isDark("wire", deskScene("latest", lead.item.category))}>
+        <Chapter scene={deskScene("latest", lead.item.category)} chapter={news.latest} dark={isDark("wire", deskScene("latest", lead.item.category))}>
           <p className="eyebrow" data-reveal>
-            {news.archive}
+            {news.latest}
           </p>
-          <ListingGrid
-            basePath="/news"
-            page={1}
-            pages={pages}
-            heroIndex={0}
-            cards={items.map(({ item, media }, index) => (
-              <NewsCard key={item.slug} item={item} image={must(media, "news media").hero} lead={index === 0} compact={index !== 0} />
-            ))}
-          />
+          <NewsCard item={lead.item} image={must(lead.media, "news media").hero} lead />
         </Chapter>
       ) : (
         <Chapter scene="empty" chapter={news.empty.title} dark={isDark("wire", "empty")}>
@@ -81,6 +73,22 @@ export default async function NewsPage() {
           </div>
         </Chapter>
       )}
+
+      {more.length ? (
+        <Chapter scene="archive" chapter={news.archive} dark={isDark("wire", "archive")}>
+          <p className="eyebrow" data-reveal>
+            {news.archive}
+          </p>
+          <ListingGrid
+            basePath="/news"
+            page={1}
+            pages={pages}
+            cards={items.map(({ item, media }) => (
+              <NewsCard key={item.slug} item={item} image={must(media, "news media").hero} compact />
+            ))}
+          />
+        </Chapter>
+      ) : null}
 
       <Chapter scene="desks" chapter={news.desks.eyebrow} dark={isDark("wire", "desks")}>
         <p className="eyebrow" data-reveal>

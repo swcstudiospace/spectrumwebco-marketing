@@ -16,13 +16,13 @@ import "../../news.css";
 export const revalidate = 900;
 
 export async function generateStaticParams() {
-  const { pages } = pageSlice(await getNewsWithMedia(), 1);
+  const { pages } = pageSlice((await getNewsWithMedia()).slice(1), 1);
   return Array.from({ length: pages - 1 }, (_, k) => ({ n: String(k + 2) }));
 }
 
 export async function generateMetadata(props: PageProps<"/news/page/[n]">): Promise<Metadata> {
   const { n } = await props.params;
-  const page = parsePage(n, pageSlice(await getNewsWithMedia(), 1).pages);
+  const page = parsePage(n, pageSlice((await getNewsWithMedia()).slice(1), 1).pages);
   if (page < 2 || String(page) !== n) return {};
   return pageMetadata({ ...news.seo, title: `${news.seo.title} — page ${page}`, path: `/news/page/${page}` });
 }
@@ -31,10 +31,10 @@ export default async function NewsListingPage(props: PageProps<"/news/page/[n]">
   const { n } = await props.params;
   const stories = await getNewsWithMedia();
   if (n === "1") permanentRedirect("/news");
-  const page = parsePage(n, pageSlice(stories, 1).pages);
+  const page = parsePage(n, pageSlice(stories.slice(1), 1).pages);
   if (page < 2 || String(page) !== n) notFound();
   const [lead, ...more] = stories;
-  const { items, pages } = pageSlice(stories, page);
+  const { items, pages } = pageSlice(more, page);
   const labels = newsIndexLabels({
     lead: lead ? lead.item : null,
     moreCount: more.length,

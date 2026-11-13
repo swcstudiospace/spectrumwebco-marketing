@@ -16,8 +16,8 @@ export const metadata = pageMetadata({ ...blog.seo, path: "/blog" });
 
 export default function BlogPage() {
   const posts = getPosts();
-  const [latest] = posts;
-  const { items, pages } = pageSlice(posts, 1);
+  const [latest, ...rest] = posts;
+  const { items, pages } = pageSlice(rest, 1);
   const labels = [
     { key: "stacks", text: "The stacks" },
     { key: "latest", text: latest ? latest.title : blog.latest },
@@ -34,20 +34,12 @@ export default function BlogPage() {
         <Breadcrumbs items={trailItems(sectionTrail("blog"))} />
       </IntroChapter>
 
-      {posts.length ? (
-        <Chapter scene="archive" chapter={blog.archive} dark={isDark("library", "archive")}>
+      {latest ? (
+        <Chapter scene="latest" chapter={blog.latest} dark={isDark("library", "latest")}>
           <p className="eyebrow" data-reveal>
-            {blog.archive}
+            {blog.latest}
           </p>
-          <ListingGrid
-            basePath="/blog"
-            page={1}
-            pages={pages}
-            heroIndex={0}
-            cards={items.map((post, index) => (
-              <PostCard key={post.slug} post={post} compact={index !== 0} />
-            ))}
-          />
+          <PostCard post={latest} compact={false} />
         </Chapter>
       ) : (
         <Chapter scene="latest" chapter={blog.latest} dark={isDark("library", "latest")}>
@@ -56,6 +48,22 @@ export default function BlogPage() {
           </p>
         </Chapter>
       )}
+
+      {rest.length ? (
+        <Chapter scene="archive" chapter={blog.archive} dark={isDark("library", "archive")}>
+          <p className="eyebrow" data-reveal>
+            {blog.archive}
+          </p>
+          <ListingGrid
+            basePath="/blog"
+            page={1}
+            pages={pages}
+            cards={items.map((post) => (
+              <PostCard key={post.slug} post={post} compact />
+            ))}
+          />
+        </Chapter>
+      ) : null}
 
       <Chapter scene="topics" chapter={blog.topics.eyebrow} dark={isDark("library", "topics")}>
         <p className="eyebrow" data-reveal>

@@ -106,15 +106,15 @@ test.describe("news desk lighting", () => {
 });
 
 // Infinite scroll appends the next page when a listing has one. The e2e news fixture has 11 stories (NEWS_CONTENT_DIR),
-// and PAGE_SIZE is 9, so /news has two pages. Page 1 holds 9 stories; its lead (heroIndex 0) renders as a
-// listing-grid__item--hero li, so 8 items carry listing-grid__card. Page 2 appends the last 2 as cards, for 10 cards and
-// 11 items. /blog (5 posts), /guides (1 listed after the featured guide) and /case-studies (at most 9 files) each fit one
-// page, so they render no pager and no end marker. The sentinel is rendered on every listing, so it is never asserted absent.
+// and PAGE_SIZE is 9, so /news has two pages. The lead renders under news.latest outside the grid; page 1's grid holds
+// the next 9 stories as cards, and page 2 appends the last one, for 10 cards. /blog (5 posts), /guides (1 listed after the
+// featured guide) and /case-studies (at most 9 files) each fit one page, so they render no pager and no end marker. The
+// sentinel is rendered on every listing, so it is never asserted absent.
 const SENTINEL = "[data-listing-sentinel]";
 const END = "[data-listing-end]";
-const NEWS_FIRST_PAGE_CARDS = 8;
+const NEWS_FIRST_PAGE_CARDS = 9;
 const NEWS_CARDS = 10;
-const NEWS_ITEMS = 11;
+const NEWS_ITEMS = 10;
 
 // Scrolls the sentinel into the middle of the viewport so its observer reports it intersecting. Run on every poll:
 // pinTop (lib/motion/index.ts) can undo an early scroll.
@@ -122,7 +122,7 @@ async function scrollSentinelIntoView(page: Page): Promise<void> {
   await page.locator(SENTINEL).evaluate((el) => el.scrollIntoView({ block: "center" }));
 }
 
-// Every grid item, hero included. The first link's href is the identity the client dedupes appended cards by.
+// Every grid item. The news lead sits above the grid, so it is not counted. The first link's href is the identity the client dedupes appended cards by.
 async function listingItemHrefs(page: Page): Promise<string[]> {
   return page
     .locator(".listing-grid > li:not(.listing-grid__skeleton)")

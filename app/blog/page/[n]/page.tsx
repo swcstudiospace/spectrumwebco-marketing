@@ -11,24 +11,24 @@ import { isDark } from "@/lib/rigs/states";
 import { pageMetadata, sectionTrail, trailItems } from "@/lib/seo";
 
 export function generateStaticParams() {
-  const { pages } = pageSlice(getPosts(), 1);
+  const { pages } = pageSlice(getPosts().slice(1), 1);
   return Array.from({ length: pages - 1 }, (_, k) => ({ n: String(k + 2) }));
 }
 
 export async function generateMetadata(props: PageProps<"/blog/page/[n]">): Promise<Metadata> {
   const { n } = await props.params;
-  const page = parsePage(n, pageSlice(getPosts(), 1).pages);
+  const page = parsePage(n, pageSlice(getPosts().slice(1), 1).pages);
   if (page < 2 || String(page) !== n) return {};
   return pageMetadata({ ...blog.seo, title: `${blog.seo.title} — page ${page}`, path: `/blog/page/${page}` });
 }
 
 export default async function BlogListingPage(props: PageProps<"/blog/page/[n]">) {
   const { n } = await props.params;
-  const posts = getPosts();
+  const archive = getPosts().slice(1);
   if (n === "1") permanentRedirect("/blog");
-  const page = parsePage(n, pageSlice(posts, 1).pages);
+  const page = parsePage(n, pageSlice(archive, 1).pages);
   if (page < 2 || String(page) !== n) notFound();
-  const { items, pages } = pageSlice(posts, page);
+  const { items, pages } = pageSlice(archive, page);
   const labels = [
     { key: "stacks", text: "The stacks" },
     { key: "latest", text: blog.archive },
