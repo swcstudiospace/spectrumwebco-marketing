@@ -4,6 +4,7 @@ import { convexCall } from "@/lib/convex/server";
 import { outboundTwiml, twimlUrl } from "@/lib/outbound-call";
 import { smsConfig, twilioSignature } from "@/lib/sms";
 import { toolSecret, unauthorised } from "@/lib/tavus-tool-body";
+import { signOutboundOp } from "@/convex/lib/outboundOpMac";
 import { must } from "@/lib/must";
 
 export const runtime = "nodejs";
@@ -39,11 +40,14 @@ export async function POST(request: Request) {
   const wanted = Buffer.from(expected);
   if (actual.length !== wanted.length || !timingSafeEqual(actual, wanted)) return unauthorised();
   try {
+    const signed = await signOutboundOp({ op: "bridge", meetingId, claimId, callSid: params.CallSid });
     const result = await convexCall<unknown>("mutation", "voice:markBridging", {
       secret: toolSecret(),
       meetingId,
       ...(claimId === undefined ? {} : { claimId }),
       ...(params.CallSid === undefined ? {} : { callSid: params.CallSid }),
+      opMac: signed.opMac,
+      opTs: signed.opTs,
     });
     if (!result || typeof result !== "object" || !("ok" in result) || result.ok !== true ||
         !("bridge" in result) || result.bridge !== true ||

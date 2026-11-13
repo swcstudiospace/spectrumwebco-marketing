@@ -11,9 +11,11 @@ import {
   pickChapter,
   reportChapterPick,
   shareEnded,
+  shareStarted,
   sharedSlideLabel,
   shownChapter,
   slideView,
+  type CameraDeck,
   type StageCue,
   type StageDeck,
 } from "@/lib/camera-deck";
@@ -111,19 +113,32 @@ describe("deckCue", () => {
     expect(deckCue({ url: "https://spectrumweb.co/ming/presentations/how-we-build.pdf#page=3", page: 4 }, {}, null, null)).toBeUndefined();
   });
 
-  it("ignores canvas_show_page with slug or URL arguments and canvas_stop, leaving the same stage object", () => {
-    // The legacy presentation tool names open and close nothing: without a
-    // document_id there is no cue, so the stage keeps its identity.
-    const deck: StageDeck = { pick: { slug: "video-intake", page: 1 }, cue: null };
-    const shownChapterNow = shownChapter(deck);
-    expect(cueStage(deck, deckCue({ slug: "member-dashboard", page: 2 }, {}, shownChapterNow, null))).toBe(deck);
-    expect(
-      cueStage(
-        deck,
-        deckCue({ url: "https://spectrumweb.co/ming/presentations/how-we-build.pdf#page=3" }, {}, shownChapterNow, null),
-      ),
-    ).toBe(deck);
-    expect(cueStage(deck, deckCue(null, {}, shownChapterNow, null))).toBe(deck);
+  it("opens only the chapter a known document_id maps to, never another chapter's PDF", () => {
+    const documents = { d1: "how-we-build", d2: "video-intake" };
+    expect(deckCue({ document_id: "d2", page: 1 }, documents, { slug: "how-we-build", page: 4 }, null)).toEqual({
+      slug: "video-intake",
+      page: 1,
+      mapped: true,
+    });
+    expect(deckCue({ document_id: "d1", page: 6 }, documents, { slug: "video-intake", page: 1 }, null)).toEqual({
+      slug: "how-we-build",
+      page: 6,
+      mapped: true,
+    });
+  });
+
+  it("keeps the chapter already open for an unknown document_id, clamped to that chapter's PDF", () => {
+    const documents = { d1: "how-we-build" };
+    expect(deckCue({ document_id: "d9", page: 4 }, documents, { slug: "how-we-build", page: 2 }, "member-dashboard")).toEqual({
+      slug: "how-we-build",
+      page: 4,
+      mapped: false,
+    });
+    expect(deckCue({ document_id: "d9", page: 400 }, documents, { slug: "video-intake", page: 1 }, null)).toEqual({
+      slug: "video-intake",
+      page: 1,
+      mapped: false,
+    });
   });
 
   it("reads the page from page then page_number and clamps it to the resolved chapter", () => {
@@ -163,61 +178,74 @@ describe("deckCue", () => {
 });
 
 describe("StageDeck transitions", () => {
-  it("shows cue over pick and starts empty", () => {
+  const pick: CameraDeck = { slug: "video-intake", page: 1 };
+  const cued: StageCue = { slug: "how-we-build", page: 2, mapped: true };
+
+  it("starts empty and holds a cue back until the track starts", () => {
     expect(shownChapter(EMPTY_STAGE)).toBeNull();
-    const deck: StageDeck = {
-      pick: { slug: "video-intake", page: 1 },
-      cue: { slug: "how-we-build", page: 2, mapped: true },
-    };
-    expect(shownChapter(deck)).toEqual({ slug: "how-we-build", page: 2, mapped: true });
-    expect(shownChapter({ pick: { slug: "video-intake", page: 1 }, cue: null })).toEqual({ slug: "video-intake", page: 1 });
+    expect(EMPTY_STAGE.sharing).toBe(false);
+    expect(shownChapter({ pick, cue: cued, sharing: false })).toEqual(pick);
+  });
+
+  it("opens the frame on the cued chapter when the track starts, keeping the pick underneath", () => {
+    const started = shareStarted({ pick, cue: cued, sharing: false });
+    expect(started).toEqual({ pick, cue: cued, sharing: true });
+    expect(shownChapter(started)).toEqual(cued);
+    expect(shareStarted(started)).toBe(started);
+    expect(shownChapter(shareStarted({ pick, cue: null, sharing: false }))).toEqual(pick);
+    expect(shownChapter(shareStarted(EMPTY_STAGE))).toBeNull();
+  });
+
+  it("closes the frame when the track stops: the cue clears and the pick comes back", () => {
+    const stopped = shareEnded({ pick, cue: cued, sharing: true });
+    expect(stopped).toEqual({ pick, cue: null, sharing: false });
+    expect(shownChapter(stopped)).toEqual(pick);
+    expect(shareEnded(stopped)).toBe(stopped);
+    expect(shareEnded(EMPTY_STAGE)).toBe(EMPTY_STAGE);
+  });
+
+  it("follows the track through a cue, a share and its end, with the pick returning afterwards", () => {
+    let deck = pickChapter(EMPTY_STAGE, "video-intake");
+    deck = cueStage(deck, deckCue({ document_id: "d1" }, { d1: "how-we-build" }, shownChapter(deck), null));
+    expect(shownChapter(deck)).toEqual({ slug: "video-intake", page: 1 });
+    deck = shareStarted(deck);
+    expect(shownChapter(deck)?.slug).toBe("how-we-build");
+    deck = shareEnded(deck);
+    expect(deck).toEqual({ pick: { slug: "video-intake", page: 1 }, cue: null, sharing: false });
+    expect(shownChapter(deck)).toEqual({ slug: "video-intake", page: 1 });
+  });
+
+  it("keeps the open chapter when a share cue names an unknown document_id", () => {
+    const sharing = shareStarted(cueStage(EMPTY_STAGE, deckCue({ document_id: "d1" }, { d1: "how-we-build" }, null, null)));
+    const after = cueStage(sharing, deckCue({ document_id: "d9" }, { d1: "how-we-build" }, shownChapter(sharing), null));
+    expect(after.cue).toEqual({ slug: "how-we-build", page: 1, mapped: false });
+    expect(shownChapter(after)?.slug).toBe("how-we-build");
   });
 
   it("sets pick and clears cue on a visitor pick, and changes nothing for an unknown slug", () => {
-    const deck: StageDeck = {
-      pick: { slug: "video-intake", page: 1 },
-      cue: { slug: "how-we-build", page: 2, mapped: true },
-    };
+    const deck: StageDeck = { pick, cue: cued, sharing: true };
     const next = pickChapter(deck, "member-dashboard");
-    expect(next).toEqual({ pick: { slug: "member-dashboard", page: 1 }, cue: null });
+    expect(next).toEqual({ pick: { slug: "member-dashboard", page: 1 }, cue: null, sharing: true });
     expect(shownChapter(next)).toEqual({ slug: "member-dashboard", page: 1 });
     expect(pickChapter(deck, "not-a-plan")).toBe(deck);
     expect(pickChapter(EMPTY_STAGE, "not-a-plan")).toBe(EMPTY_STAGE);
   });
 
-  it("clears both slots on hide, returning the same object when already empty", () => {
-    expect(hideStage({ pick: { slug: "video-intake", page: 1 }, cue: { slug: "how-we-build", page: 1, mapped: false } })).toEqual({
+  it("clears both slots on hide, keeping the track state, and returns the same object when already empty", () => {
+    expect(hideStage({ pick, cue: { slug: "how-we-build", page: 1, mapped: false }, sharing: true })).toEqual({
       pick: null,
       cue: null,
+      sharing: true,
     });
     expect(hideStage(EMPTY_STAGE)).toBe(EMPTY_STAGE);
   });
 
   it("sets cue without touching pick, and keeps identity when the cue resolves nothing", () => {
-    const deck: StageDeck = { pick: { slug: "video-intake", page: 1 }, cue: null };
-    const cue: StageCue = { slug: "how-we-build", page: 2, mapped: true };
-    const next = cueStage(deck, cue);
-    expect(next).toEqual({ pick: { slug: "video-intake", page: 1 }, cue });
+    const deck: StageDeck = { pick, cue: null, sharing: false };
+    const next = cueStage(deck, cued);
+    expect(next).toEqual({ pick, cue: cued, sharing: false });
     expect(next.pick).toBe(deck.pick);
     expect(cueStage(deck, undefined)).toBe(deck);
-  });
-
-  it("keeps the pick across a cue and a share ending", () => {
-    let deck = pickChapter(EMPTY_STAGE, "video-intake");
-    deck = cueStage(deck, deckCue({ document_id: "d1" }, { d1: "how-we-build" }, shownChapter(deck), null));
-    expect(shownChapter(deck)?.slug).toBe("how-we-build");
-    deck = shareEnded(deck);
-    // "Your chapter comes back when she stops": the visitor pick returns.
-    expect(deck).toEqual({ pick: { slug: "video-intake", page: 1 }, cue: null });
-    expect(shownChapter(deck)).toEqual({ slug: "video-intake", page: 1 });
-  });
-
-  it("clears only the cue when a share ends, keeping identity when no cue is set", () => {
-    const deck: StageDeck = { pick: { slug: "video-intake", page: 1 }, cue: { slug: "how-we-build", page: 1, mapped: true } };
-    expect(shareEnded(deck)).toEqual({ pick: { slug: "video-intake", page: 1 }, cue: null });
-    const pickOnly: StageDeck = { pick: { slug: "video-intake", page: 1 }, cue: null };
-    expect(shareEnded(pickOnly)).toBe(pickOnly);
-    expect(shareEnded(EMPTY_STAGE)).toBe(EMPTY_STAGE);
   });
 });
 

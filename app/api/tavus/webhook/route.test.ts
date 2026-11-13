@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Meeting } from "@/lib/meetings";
-import { legacyTavusKey, siteKey } from "@/lib/tavus";
+import { siteKey } from "@/lib/tavus";
 import { must } from "@/lib/must";
 
 vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
@@ -137,15 +137,6 @@ describe("POST /api/tavus/webhook", () => {
     expect(must(mail.mock.calls[0], "mail call")[0]).toMatchObject({ channel: "voice", analysis: { summary: "Voice recap" }, transcript: meeting.voiceTranscript });
     expect(markCalls()).toEqual(["meetings:tavusEvent", "meetings:markVoiceRecapSent"]);
     expect(call.mock.calls[1]?.[2]).toMatchObject({ id: "m1" });
-  });
-
-  it("sends the Meet recap and marks the meet channel with the legacy key", async () => {
-    call.mockResolvedValueOnce({ duplicate: false, recap: true, channel: "meet", meeting }).mockResolvedValueOnce(null);
-    const res = await POST(request(ready("conv1"), legacyTavusKey()));
-    expect(await res.json()).toEqual({ ok: true });
-    expect(must(mail.mock.calls[0], "mail call")[0]).toMatchObject({ analysis: { summary: "Meet recap" }, transcript: meeting.transcript });
-    expect(must(mail.mock.calls[0], "mail call")[0].channel).toBeUndefined();
-    expect(markCalls()).toEqual(["meetings:tavusEvent", "meetings:markRecapSent"]);
   });
 
   it("does not mail when the recap was already sent or is not due", async () => {

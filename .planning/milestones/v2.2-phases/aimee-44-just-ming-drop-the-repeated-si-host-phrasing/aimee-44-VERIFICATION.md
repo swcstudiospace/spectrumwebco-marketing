@@ -1,8 +1,8 @@
 ---
 phase: aimee-44-just-ming-drop-the-repeated-si-host-phrasing
-verified: "2026-11-10T18:56:51Z"
+verified: "2026-11-12T08:21:08Z"
 status: "human_needed"
-score: "8/8 code truths verified at HEAD a0104f6 (static reads and diffs against baseline 5bdc8fb^, git blob identity for unchanged covered files, existing .next build output scan, whole-tree offline preflight evidence supplied by the orchestrator); WORD-03 operator re-provision and recrawl OPEN (not run); live-call greeting grade OPEN for the owner; D-14 keep decision OPEN for the owner; guide line 21 wording confirmation kept OPEN for the owner"
+score: "7/8 code truths verified at HEAD b8ab49f (static reads at b8ab49f; truth 4 whole-tree gate not re-run at b8ab49f, last run at a0104f6); WORD-03 operator re-provision and recrawl OPEN (not run); live-call greeting grade OPEN for the owner; D-14 keep decision OPEN for the owner; guide line 21 wording confirmation kept OPEN for the owner"
 covered_files:
   - .planning/phases/aimee-44-just-ming-drop-the-repeated-si-host-phrasing/aimee-44-01-PLAN.md
   - .planning/phases/aimee-44-just-ming-drop-the-repeated-si-host-phrasing/aimee-44-01-SUMMARY.md
@@ -59,17 +59,17 @@ covered_files:
   - lib/voice-agent.ts
   - scripts/render-emails.tsx
   - scripts/tavus-pal.mjs
-covered_digest: "v3:sha256:02f7f7906228497e053a545c8d7960949db10dd9df3d1d5b334d04c4456ebd7b"
+covered_digest: "v3:sha256:e000cbf6734662c216a58448e4bc379eb0bac48f1c40a18d5427de04ee57a0a1"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
   previous_status: "human_needed"
-  previous_score: "8/8 code truths verified at HEAD 6eaa6b3"
-  previous_digest: "v3:sha256:49429d10fc739685cba33b8d6ea7573bcd0dd2708f7fa4f08a8fcba0ffa5ae62"
+  previous_score: "8/8 code truths verified at HEAD a0104f6"
+  previous_digest: "v3:sha256:02f7f7906228497e053a545c8d7960949db10dd9df3d1d5b334d04c4456ebd7b"
   gaps_closed: []
   gaps_remaining: []
   regressions: []
-  note: "HEAD moved from 6eaa6b3 to a0104f6 (the merge of origin/feat/mob-closeout-2 onto the branch; about 280 files changed in the range, most outside this phase). Six covered source files and one covered test file changed since 6eaa6b3: app/api/meetings/route.ts, components/booking/BookingFlow.tsx, components/draft/MingRoom.tsx, convex/lib/tavus.ts, convex/meetings.test.ts, lib/rigs/meta.ts, scripts/tavus-pal.mjs. None of those changes edits phase 44 copy, prompt text, disclaimers or the pinned assertions (see Changes since the prior verified HEAD). The other 48 covered files are byte-identical at a0104f6 and at 6eaa6b3 (git diff --quiet). The covered digest changed because of those seven files. Every verdict below was re-derived at a0104f6; none is copied from the prior record except where a file's blob is identical to the one verified at 6eaa6b3, which is stated in the row."
+  note: "Re-verified 2026-11-12 at HEAD b8ab49f (commits 9188502 and 4ca598c changed covered MingRoom.tsx, convex/lib/tavus.ts and convex/meetings.test.ts; none edits a phase 44 copy line, disclaimer or pinned assertion; the whole-tree gate was not re-run at b8ab49f, so truth 4 is not confirmed at HEAD). Prior: HEAD moved from 6eaa6b3 to a0104f6 (the merge of origin/feat/mob-closeout-2 onto the branch; about 280 files changed in the range, most outside this phase). Six covered source files and one covered test file changed since 6eaa6b3: app/api/meetings/route.ts, components/booking/BookingFlow.tsx, components/draft/MingRoom.tsx, convex/lib/tavus.ts, convex/meetings.test.ts, lib/rigs/meta.ts, scripts/tavus-pal.mjs. None of those changes edits phase 44 copy, prompt text, disclaimers or the pinned assertions (see Changes since the prior verified HEAD). The other 48 covered files are byte-identical at a0104f6 and at 6eaa6b3 (git diff --quiet). The covered digest changed because of those seven files. Every verdict below was re-derived at a0104f6; none is copied from the prior record except where a file's blob is identical to the one verified at 6eaa6b3, which is stated in the row."
 human_verification:
   - test: "On a live intro call (phase 40 session), listen to Ming's opening: the Tavus spoken disclosure plays first, then her greeting"
     expected: "The spoken disclosure says she is an SI host and not a person; the on-screen disclosure and the greeting say the call is transcribed; the greeting introduces her as \"I'm Ming\" with no title, and she says what she is again only if asked, without sounding evasive"
@@ -90,10 +90,20 @@ human_verification:
 # Phase 44: Just Ming — Drop the Repeated SI Host Phrasing Verification Report
 
 **Phase Goal:** Ming is just "Ming" everywhere except the disclaimers: the site, emails, calendar invite, per-call greeting, PAL prompt and knowledge base stop restating that she is an SI host, while every disclosure surface stays exactly as it is
-**Verified:** 2026-11-10T18:56:51Z
+**Verified:** 2026-11-12T08:21:08Z (re-verification at HEAD b8ab49f; the 2026-11-10 body below is the a0104f6 record)
 **Commit verified against:** a0104f6 (`Merge remote-tracking branch 'origin/feat/mob-closeout-2' into feat/mob-closeout-2`, on feat/mob-closeout-2). Working tree was clean (`git status --short` empty) at verification time.
 **Status:** human_needed
 **Re-verification:** Yes. The prior record was verified at 6eaa6b3 (digest 49429d10). This record covers committed HEAD a0104f6 only. The verifier wrote nothing except this file. No product code, copy, config, STATE.md or ROADMAP.md was edited. No build, test, lint, deploy, provider call, PAL write or knowledge-base write was run by this verifier.
+
+## Re-verification at HEAD b8ab49f (2026-11-12)
+
+- **Status:** human_needed (unchanged). Score 7/8: truths 1, 2, 3, 5, 6, 7, 8 re-checked by static reads and grep at b8ab49f; truth 4 not re-confirmed (gate not run at HEAD).
+- **Residual guard:** 28 hits at b8ab49f, the same count as at a0104f6, all on kept surfaces.
+- **Covered code changes since a0104f6:** `components/draft/MingRoom.tsx` (focus validation moved into `validSceneFocus`), `convex/lib/tavus.ts` (voice follow-up marker and room lookup), `convex/meetings.test.ts`. None edits a copy line, disclaimer or pinned assertion (checked at HEAD).
+- **Line numbers moved at b8ab49f:** MingRoom pre-join notice is `:1894` (was `:1888`); name tags are `:1594`, `:1599`, `:1733` (were `:1588`, `:1593`, `:1727`). The tables below keep the a0104f6 line numbers.
+- **Pinned or kept at HEAD:** greeting `convex/lib/tavus.ts:108-109`; role line `:90`; disclaimers `scripts/tavus-pal.mjs:358-360`; `convex/meetings.test.ts:211` transcription pin; `lib/content.ts:1296` consent; the old wording pin "SI Solutions Architect for this call" count 0.
+- **Hotwords line** `scripts/tavus-pal.mjs:312` still reads "SI host". It is a D-02 byte-identical kept line per CONTEXT and the 04 SUMMARY, so it is not a gap.
+- **Not run:** build, lint, tests, e2e, `scripts/preflight.mjs`, any provider or PAL call, any knowledge-base read or write.
 
 ## Owner and operator items (all open)
 
@@ -136,13 +146,13 @@ Package and lock files: `git diff --stat 6eaa6b3 a0104f6 -- package.json package
 | 1 | Visitor-facing copy says "Ming" (SC1) | ✓ VERIFIED (static at a0104f6) | Residual guard `git grep -n -i -E "SI host\|SI video host\|SI video agent\|SI Solutions Architect host\|Architect host\|an SI host\|Super Intelligence host\|SI-hosted\|SI \(Super Intelligence\) host" a0104f6 -- . ':!.planning'` returns 28 hits, the same count as at 6eaa6b3. Every hit is a kept surface: `components/draft/MingRoom.tsx:1888` (pre-join notice, D-02); `content/guides/ai-hosted-intro-call.md:2,3,7` (frontmatter, D-14 flagged) and `:19` (disclosure, D-02); `docs/ming/00-ming-brief.md:9,64`, `05:48`, `08:13`, `18:152` (if-asked and disclosure answers, D-02); `lib/content.ts:1259` (`/book` meta, D-14 flagged) and `:1296` (consent, D-02); `lib/legal.ts:70,72,90,109,232,233,235,266` (terms and privacy, D-02; blob identical to 6eaa6b3); `lib/llms.ts:34` (llms.txt line, D-02). The retired phrases are absent: "our SI host" in the booking hint, stage labels, plan flow, invitation and notification emails, calendar invite description and the introducing blog post. The sentence "Ming is an SI video host built on Tavus." is absent from `docs/ming` (count 0). Built-output scan of the existing `.next/` shows the same kept surfaces only (the `/book` meta, the guide, the consent line, the pre-join notice, the terms and privacy copy, llms.txt and the voice-agent answer). |
 | 2 | Every disclaimer is unchanged word for word (SC2) | ✓ VERIFIED (static at a0104f6) | `scripts/tavus-pal.mjs:358` (`disclosure_type: "always"`), `:359` (`verbal_disclosure`), `:360` (`visual_disclosure`), each once, verbatim against baseline. Consent `lib/content.ts:1296` contains "I understand the call is hosted by an SI video agent (powered by Tavus) and transcribed" count 1 at baseline and at HEAD. Pre-join notice `components/draft/MingRoom.tsx:1888` ("is an SI (Super Intelligence) host, not a person. The call is transcribed so Ove can follow up personally") count 1 at baseline and at HEAD. `lib/legal.ts` is byte-identical to 6eaa6b3, where every baseline "SI " line was confirmed verbatim. |
 | 3 | What Ming says (SC3) | ✓ VERIFIED (static at a0104f6; prompt budget carried from 6eaa6b3) | Per-call greeting `convex/lib/tavus.ts:108`: "Hi ${firstName(visit.name)}, great to meet you. I'm ${AGENT}. I started at ${BRAND} ...", no title; `:109` "Quick heads-up: this call is transcribed so ${FOUNDER...} can follow up with you personally". Per-call role line `convex/lib/tavus.ts:90`: "You are the Solutions Architect for this call. Introduce yourself as just ${AGENT}: the opening disclosure has already said what you are, so say it again only if asked." PAL identity paragraph `scripts/tavus-pal.mjs:189` ("You are ${AGENT} ${AGENT_SURNAME}, the Solutions Architect who hosts intro calls for ${BRAND}"). The "are you a person" instruction `scripts/tavus-pal.mjs:238` is untouched: "say clearly that you're ${AGENT}, the SI Solutions Architect, a Super Intelligence host built on Tavus, not a person". KB opener `docs/ming/00-ming-brief.md:5` ("Ming Chen (Ming on the site and on calls) is the Solutions Architect who hosts intro calls for Spectrum Web Co"). KB greeting examples `docs/ming/13` to `17` line 13 "Hi, I'm Ming." Prompt budget: the offline dry run at 6eaa6b3 gave 19,828 characters (about 4,957 tokens) for meet and 19,799 characters (about 4,950 tokens) for voice, both under 5,000 tokens. The prompt text is unchanged at a0104f6 (see Changes), so the figure carries; it was not re-run. Live greeting grade OPEN (owner item 1). |
-| 4 | Tests, lint, build and preflight pass; the two wording pins are deleted, not re-pinned; build scan clean (SC4) | ✓ VERIFIED (whole-tree gate at a0104f6, supplied by the orchestrator; pins and build scan checked here) | Offline preflight at a0104f6 passed (lint, typecheck, 4469 of 4469 Vitest, keyless build of 298 pages). Pins: baseline `convex/meetings.test.ts` contained "You are the SI Solutions Architect for this call."; at a0104f6 `git grep -c "SI Solutions Architect for this call"` is 0. The `custom_greeting` pin on "SI Solutions Architect" is gone (`toContain("SI` count 0). The transcription assertion `convex/meetings.test.ts:210` ("this call is transcribed") is kept. Build scan: the existing `.next/` output has host phrasing only on the D-14 flagged `/book` meta and the kept disclosure surfaces listed in truth 1. The source-level scan is clean outside those surfaces. |
+| 4 | Tests, lint, build and preflight pass; the two wording pins are deleted, not re-pinned; build scan clean (SC4) | ⚠️ NOT RE-CONFIRMED AT b8ab49f (whole-tree gate last run at a0104f6, supplied by the orchestrator; pins and build scan re-checked at b8ab49f) | Offline preflight at a0104f6 passed (lint, typecheck, 4469 of 4469 Vitest, keyless build of 298 pages). Pins: baseline `convex/meetings.test.ts` contained "You are the SI Solutions Architect for this call."; at a0104f6 `git grep -c "SI Solutions Architect for this call"` is 0. The `custom_greeting` pin on "SI Solutions Architect" is gone (`toContain("SI` count 0). The transcription assertion `convex/meetings.test.ts:210` ("this call is transcribed") is kept. Build scan: the existing `.next/` output has host phrasing only on the D-14 flagged `/book` meta and the kept disclosure surfaces listed in truth 1. The source-level scan is clean outside those surfaces. |
 | 5 | No new dependency, provider call or secret was added by the phase | ✓ VERIFIED (static) | `git diff --stat 6eaa6b3 a0104f6 -- package.json package-lock.json pnpm-lock.yaml yarn.lock bun.lock` is empty. The phase diff (`git diff 5bdc8fb^ 5bdc8fb -- . ':!.planning'`) edits copy and prompt text only. No env var, fetch or secret is added by the phase's code. |
 | 6 | Residual guard hits only kept files; no visitor surface reintroduces the host claim since the phase (SC1 and SC2) | ✓ VERIFIED (static at a0104f6) | Hit set under truth 1, all kept. The changed covered files since 6eaa6b3 (Changes section) contain no host phrase. |
 | 7 | Ming's name in the room and on the call keeps its title (SC2 D-11 of phase 44 = name tag) | ✓ VERIFIED (static) | `components/draft/MingRoom.tsx:1588,1593,1727` ("{AGENT} · SI Solutions Architect"); `components/draft/CallVisuals.tsx:93`; `lib/call-visuals.test.ts:28` asserts `${AGENT} · SI Solutions Architect` and is unchanged. The test file is byte-identical to 6eaa6b3. |
 | 8 | Knowledge base and live-config files are internally consistent at HEAD (SC3 source side) | ✓ VERIFIED (static at a0104f6) | `docs/ming/00-ming-brief.md:5` identity "the Solutions Architect who hosts intro calls for Spectrum Web Co"; the sentence "Ming is an SI video host built on Tavus." is absent (count 0). `docs/ming/06-faq-and-objections.md` and `docs/ming/26-meeting-invites.md` are byte-identical to 6eaa6b3 (carried). The live corpus in Tavus was not checked (WORD-03, owner item 4). |
 
-**Score:** 8/8 code truths verified at a0104f6. Truth 3's live greeting and truth 2's spoken disclosure are human items; the operator step (WORD-03) and the D-14 decision are open.
+**Score:** 7/8 code truths verified at b8ab49f (truth 4 not re-confirmed at HEAD); 8/8 at a0104f6. Truth 3's live greeting and truth 2's spoken disclosure are human items; the operator step (WORD-03) and the D-14 decision are open.
 
 ### Required Artifacts
 
@@ -206,9 +216,15 @@ Not applicable beyond the greeting and prompt strings above: the greeting is a l
 **Expected:** Both `--check` commands exit 0 with zero drift; every `swc-ming` document is ready. Secret handling per CONTEXT D-09.
 **Why human:** Provider writes and reads on live PALs and the Tavus knowledge base, owner-authorised 2026-10-14. Not run here; the 2026-10-14 result is not evidence about a0104f6.
 
+### 5. Whole-tree gate at HEAD b8ab49f
+
+**Test:** Run `env -u CONVEX_DEPLOY_KEY node scripts/preflight.mjs` (lint, Convex typecheck, Vitest, keyless build), then the Playwright suite.
+**Expected:** All pass at b8ab49f, and the build scan still shows only the kept surfaces.
+**Why human:** This verifier did not run build, test or e2e commands. The last recorded pass is at a0104f6, before commits 9188502 and 4ca598c.
+
 ## Gaps Summary
 
-No code gap. All eight code truths are verified at a0104f6. The phase is not `passed` because the live greeting grade (owner), the D-14 keep decision (owner), the guide line 21 confirmation (owner) and the WORD-03 operator step remain open. Success criterion 5 (WORD-03) is not met on live state.
+No code gap at b8ab49f. Seven of eight code truths are verified at b8ab49f; truth 4 needs a fresh whole-tree gate run at HEAD (human item 5). Earlier, all eight were verified at a0104f6. The phase is not `passed` because the live greeting grade (owner), the D-14 keep decision (owner), the guide line 21 confirmation (owner) and the WORD-03 operator step remain open. Success criterion 5 (WORD-03) is not met on live state.
 
 ---
 

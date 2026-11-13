@@ -28,6 +28,7 @@ Set on the project (Production + Preview as needed):
 | `CONVEX_DEPLOYMENT` | Server | Selects the Convex deployment for `npx convex` commands run by a developer or operator. CI does not set it: `.github/workflows/ci.yml:11-12` and `:78-81` build without `CONVEX_DEPLOY_KEY` and never run `convex deploy` |
 | `NEXT_PUBLIC_CONVEX_URL` | Public | Client provider (`components/ConvexProvider.tsx`) + server fallback |
 | `CONVEX_URL` (optional) | Server-only | Preferred by `lib/convex/server.ts`; falls back to `NEXT_PUBLIC_CONVEX_URL` |
+| `OUTBOUND_OP_KEY` | Server-only (Vercel), **and** Convex env | Per-operation MAC key for outbound-call state mutations (`claimOutbound`, `settleOutboundClaim`, `markBridging`, `bindPhoneCall`, `finishOutbound`). Distinct from `SITE_SERVER_SECRET`. Set the same nonempty value on Vercel and in Convex (`npx convex env set OUTBOUND_OP_KEY ...`). Outbound calls fail closed until it is set. `npm run convex:env` syncs it. |
 | `SITE_SERVER_SECRET` | Server-only, **and** Convex env | Shared secret the app passes to Convex. `intake:recordIntake`, `intake:recentIntake` and the inbound email mutations reject a call whose secret is missing or wrong. Set the same nonempty value in the app (Vercel) and in Convex (`npx convex env set SITE_SERVER_SECRET ...`). |
 
 Copy the `NEXT_PUBLIC_CONVEX_URL` value from the Convex dashboard

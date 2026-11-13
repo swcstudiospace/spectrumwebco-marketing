@@ -14,8 +14,7 @@ const callTool = vi.mocked(convexCall);
 
 function call(body: unknown) {
   const url = new URL("https://www.spectrumweb.co/api/tavus/tools/voice-followup");
-  url.searchParams.set("key", siteKey("tavus"));
-  return new Request(url, { method: "POST", body: JSON.stringify(body) });
+  return new Request(url, { method: "POST", headers: { "x-site-key": siteKey("tavus") }, body: JSON.stringify(body) });
 }
 
 beforeEach(() => {
@@ -118,7 +117,7 @@ describe("POST /api/tavus/tools/voice-followup", () => {
 
   it("refuses malformed request JSON without backend work", async () => {
     const request = call(null);
-    const res = await POST(new Request(request.url, { method: "POST", body: "{malformed" }));
+    const res = await POST(new Request(request, { method: "POST", body: "{malformed" }));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: false, reason: "consent", say: SAY.voiceConsent });
     expect(callTool).not.toHaveBeenCalled();
@@ -128,7 +127,7 @@ describe("POST /api/tavus/tools/voice-followup", () => {
     const body = new ReadableStream<Uint8Array>({
       pull() { throw new Error("transport failed"); },
     }, { highWaterMark: 0 });
-    const res = await POST(new Request(call(null).url, {
+    const res = await POST(new Request(call(null), {
       method: "POST", body, duplex: "half",
     } as RequestInit));
     expect(res.status).toBe(200);

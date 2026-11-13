@@ -21,14 +21,18 @@ export type CameraDeck = { slug: string; page: number };
 // flag: which slot a chapter sits in still carries the origin.
 export type StageCue = CameraDeck & { mapped: boolean };
 
-// The stage holds two chapter slots. The shown chapter is `cue ?? pick`: a
-// visitor pick (chip, Plan panel, notes "Show this chapter") fills `pick`,
-// a document_id cue fills `cue`, and the screen track keeps the stage while
-// sharing regardless of either slot.
-export type StageDeck = { pick: CameraDeck | null; cue: StageCue | null };
-export const EMPTY_STAGE: StageDeck = { pick: null, cue: null };
+// The stage holds two chapter slots and the screen track's sharing state. A
+// visitor pick (chip, Plan panel, notes "Show this chapter") fills `pick`; a
+// document_id cue fills `cue` with the chapter of the slide Ming names. Neither
+// opens the frame alone: the frame opens when her screenVideo track starts and
+// closes when it stops, and while she shares it holds `cue ?? pick`.
+export type StageDeck = { pick: CameraDeck | null; cue: StageCue | null; sharing: boolean };
+export const EMPTY_STAGE: StageDeck = { pick: null, cue: null, sharing: false };
 
-export const shownChapter = (deck: StageDeck): CameraDeck | null => deck.cue ?? deck.pick;
+// The chapter the frame holds: the cued or picked chapter while the track
+// plays, the visitor's pick otherwise. A cue held before the track starts
+// waits for it.
+export const shownChapter = (deck: StageDeck): CameraDeck | null => (deck.sharing ? (deck.cue ?? deck.pick) : deck.pick);
 
 // A visitor pick sets `pick` to the allowlisted chapter and clears `cue`.
 // An unknown slug leaves the deck unchanged (same object), so no effect
@@ -37,13 +41,13 @@ export function pickChapter(deck: StageDeck, slug: string): StageDeck {
   const next = openChapter(slug);
   if (!next) return deck;
   if (deck.cue === null && deck.pick?.slug === next.slug && deck.pick.page === next.page) return deck;
-  return { pick: next, cue: null };
+  return { ...deck, pick: next, cue: null };
 }
 
 // Hide chapter clears both slots. Returns the same object when already empty.
 export function hideStage(deck: StageDeck): StageDeck {
   if (deck.pick === null && deck.cue === null) return deck;
-  return { pick: null, cue: null };
+  return { ...deck, pick: null, cue: null };
 }
 
 // A cue sets `cue` and never touches `pick`, so a pick made before or
@@ -54,14 +58,21 @@ export function cueStage(deck: StageDeck, cue: StageCue | undefined): StageDeck 
   if (cue === undefined) return deck;
   const current = deck.cue;
   if (current !== null && current.slug === cue.slug && current.page === cue.page && current.mapped === cue.mapped) return deck;
-  return { pick: deck.pick, cue };
+  return { ...deck, cue };
 }
 
-// A share ending clears `cue` only and keeps `pick`. Returns the same object
-// when no cue is set.
+// The track stopping closes the frame: `cue` clears and `pick` comes back, so a
+// pick made before or during the share returns. Returns the same object when
+// the frame is already closed.
 export function shareEnded(deck: StageDeck): StageDeck {
-  if (deck.cue === null) return deck;
-  return { pick: deck.pick, cue: null };
+  if (!deck.sharing && deck.cue === null) return deck;
+  return { ...deck, cue: null, sharing: false };
+}
+
+// The track starting opens the frame on the cued chapter, or on the pick when
+// no cue is held. Returns the same object when already sharing.
+export function shareStarted(deck: StageDeck): StageDeck {
+  return deck.sharing ? deck : { ...deck, sharing: true };
 }
 
 export function chapterSlug(value: unknown): string | null {
@@ -142,8 +153,8 @@ export function reportChapterPick(origin: "manual" | "cue", slug: string | null)
 // helpers decide which participant is Ming and whether she is sharing, without
 // touching the call object, so the room can render the slide large with her
 // face in picture-in-picture and fall back to her face otherwise. The track is
-// the only start and stop signal for a presented slide; the two-slot stage
-// above decides which chapter the frame holds when no track is playing.
+// the only start and stop signal for a presented slide: its start opens the
+// frame and its stop closes it (`shareStarted` and `shareEnded` above).
 
 // The screen track is lazy: `off` until she shares, then `loading` while the
 // first frame arrives and `playable` after. Anything else (interrupted,

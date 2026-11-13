@@ -10,8 +10,7 @@ const callTool = vi.mocked(convexCall);
 
 function call(body: unknown, key = siteKey("tavus")) {
   const url = new URL("https://www.spectrumweb.co/api/tavus/tools/readback");
-  url.searchParams.set("key", key);
-  return new Request(url, { method: "POST", body: JSON.stringify(body) });
+  return new Request(url, { method: "POST", headers: { "x-site-key": key }, body: JSON.stringify(body) });
 }
 
 beforeEach(() => {
@@ -32,7 +31,7 @@ describe("POST /api/tavus/tools/readback", () => {
   });
 
   it("returns the missing-card outcome without a lookup for malformed JSON", async () => {
-    const res = await POST(new Request(call({}).url, { method: "POST", body: "{" }));
+    const res = await POST(new Request(call({}), { method: "POST", body: "{" }));
     expect(res.status).toBe(200);
     expect((await res.json()).reason).toBe("missing");
     expect(callTool).not.toHaveBeenCalled();
@@ -42,7 +41,7 @@ describe("POST /api/tavus/tools/readback", () => {
     const body = new ReadableStream<Uint8Array>({
       pull() { throw new Error("transport failed"); },
     }, { highWaterMark: 0 });
-    const request = new Request(call({}).url, { method: "POST", body, duplex: "half" } as RequestInit);
+    const request = new Request(call({}), { method: "POST", body, duplex: "half" } as RequestInit);
     const res = await POST(request);
     expect(res.status).toBe(200);
     expect((await res.json()).reason).toBe("missing");

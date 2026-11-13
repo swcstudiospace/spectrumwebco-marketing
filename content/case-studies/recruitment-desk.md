@@ -14,16 +14,8 @@ tags:
   - "screening calls"
   - "agent swarm"
 sources:
-  - title: "Recruitment Swarm README"
-    path: "recruitment-swarm, README.md"
-  - title: "Desk API"
-    path: "recruitment-swarm, src/recruitment_swarm/api.py"
-  - title: "Calling module"
-    path: "recruitment-swarm, src/recruitment_swarm/calling.py"
-  - title: "Resume bridge"
-    path: "recruitment-swarm, src/recruitment_swarm/resume_bridge.py"
-  - title: "Calls screen"
-    path: "recruitment-swarm, web/app/calls/page.tsx"
+  - title: "Recruitment Desk repository"
+    path: "recruitment-desk (private repository, access by request)"
 faq:
   - q: "Is the Recruitment Desk making live calls today?"
     a: "Not yet. Calling is built and tested with fakes, and live calling is still in development. The tests do not replay a live call. An operator starts each call from the desk interface."
@@ -33,7 +25,7 @@ faq:
     a: "Not live yet. A SEEK listing stays a draft unless the publishing settings are all set. Live posting sends to a generic JSON endpoint, not to SEEK's own API, and is in development."
   - q: "How are calls scored?"
     a: "The score is an initial keyword screen with a human decision. It checks whether the candidate spoke to each skill the resume claimed. It can count words the interviewer said, and the voice path can score before the last answer. A person decides what happens next."
-published: true
+published: false
 ---
 
 ## What is Recruitment Desk?
@@ -81,13 +73,3 @@ Built and tested with fakes. Live calling and live SEEK publishing are in develo
 - Live calling through Twilio and Grok voice.
 - Live SEEK publishing. A listing stays a draft until SEEK_POST_URL, SEEK_API_TOKEN and AUTO_POST are all set. Live posting uses a generic JSON endpoint, not SEEK's own API.
 - The call disclosure names transcription and does not yet name the recording fallback.
-
-## Source notes
-
-Paths are relative to the `recruitment-swarm` repository. The repository has no git history in this checkout, so no commit is cited.
-
-- `README.md`
-- `src/recruitment_swarm/api.py`
-- `src/recruitment_swarm/calling.py`
-- `src/recruitment_swarm/resume_bridge.py`
-- `web/app/calls/page.tsx`

@@ -5,10 +5,10 @@ import { readTavusEvent } from "@/lib/recap";
 import { authorised } from "@/lib/tavus-tool-body";
 
 export const dynamic = "force-dynamic";
-// Tavus authenticates with the x-site-key header or the key query; both are checked by the shared helper.
+// Tavus authenticates with the x-site-key header; the key query is accepted for this route only, because Tavus callbacks are registered with ?key=.
 
 export async function POST(request: Request) {
-  if (!authorised(request)) return new Response(null, { status: 401 });
+  if (!authorised(request, { allowQueryKey: true })) return new Response(null, { status: 401 });
   let body: unknown = {};
   try {
     // Full-call transcripts have a separate 1 MiB budget, not the 32 KiB tool cap.

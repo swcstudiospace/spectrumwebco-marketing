@@ -115,7 +115,7 @@ Owner request (2026-10-15): phase 46 adds a floating generative build-plan board
 
 **Goal**: A slide Ming presents shows in the room from the signals Tavus actually sends, and nothing she says reaches the page as a price, date, effort or team-size phrase
 **Type**: Code (executable now; no Tavus call)
-**Depends on**: Nothing (first v2.2 phase; independent of phases 35 and 36)
+**Depends on**: Nothing (first v2.2 phase)
 **Requirements**: FIX-02, FIX-03, FIX-04
 **Success Criteria** (what must be TRUE):
 
@@ -154,7 +154,7 @@ The immutable25-phase map's observed metadata count2complete is not a new scan o
 
 **Goal**: A returning visitor's recall finds their own notes from earlier calls and never another visitor's, and a memory failure never holds up the recap or the emails
 **Type**: Code (executable now; no Tavus call)
-**Depends on**: Nothing (independent of phases 34 and 36)
+**Depends on**: Nothing
 **Requirements**: FIX-05, FIX-06
 **Success Criteria** (what must be TRUE):
 
@@ -169,7 +169,7 @@ The immutable25-phase map's observed metadata count2complete is not a new scan o
 
 **Goal**: The meeting link reaches only the booker's email and a number that confirmed by reply, and no text goes to a number that has not replied YES or has said STOP
 **Type**: Code (executable now; no live text sent)
-**Depends on**: Nothing (independent of phases 34 and 35)
+**Depends on**: Nothing
 **Requirements**: FIX-07, OPTIN-01, OPTIN-02, OPTIN-03, OPTIN-04, OPTIN-05
 **Success Criteria** (what must be TRUE):
 
@@ -297,7 +297,7 @@ The immutable25-phase map's observed metadata count2complete is not a new scan o
 
 **Goal**: Scrolling a page with the mouse wheel or a trackpad on a desktop is fully native: no script cancels a wheel event or moves the page onto a text block, so the page stops exactly where the visitor's scroll ends
 **Type**: Code (executable now; no provider write). Added at the owner's request on 2026-10-14: "When scrolling down the page on the desktop there's a snapping kinda logic which doesn't work really well. It snaps onto the text as you scroll. I would like for that to be removed." Independent of phases 34-42; it lands and deploys before the live QA session so the owner grades the final site
-**Depends on**: Nothing (independent of phases 34-42)
+**Depends on**: Nothing
 **Requirements**: SCR-01, SCR-02, SCR-03
 **Success Criteria** (what must be TRUE):
 
@@ -311,7 +311,7 @@ The immutable25-phase map's observed metadata count2complete is not a new scan o
 
 **Goal**: Ming is just "Ming" everywhere except the disclaimers: the site, emails, calendar invite, per-call greeting, PAL prompt and knowledge base stop restating that she is an SI host, while every disclosure surface stays exactly as it is
 **Type**: Code, then one operator step. Added at the owner's request on 2026-10-14: "Can you remove some of the phrasing our saying Ming is an SI Host? It's already in the disclaimers, it doesn't really need to be stated further than that if i am being honest, it's just Ming". The code lands and deploys first; the PAL prompt and the knowledge base reach live calls only after both PALs are re-provisioned and the documents recrawled (WORD-03, authorised by the owner on 2026-10-14 under the phase 38 scope)
-**Depends on**: Nothing for the code (independent of phases 34-42); WORD-03 needs the code merged and deployed
+**Depends on**: Nothing for the code; WORD-03 needs the code merged and deployed
 **Requirements**: WORD-01, WORD-02, WORD-03
 **Success Criteria** (what must be TRUE):
 
@@ -342,7 +342,7 @@ The immutable25-phase map's observed metadata count2complete is not a new scan o
 
 **Goal**: While a visitor and Ming discuss a catalogue build plan, the joined video stage shows that plan as a floating board on Ming's right by default, or on her left, or on both sides, and the video, captions and call controls stay usable
 **Type**: Code. Added 2026-10-15 from the owner's request for a floating generative whiteboard on the meeting video. No live provider write
-**Depends on**: Shipped phases 22, 23 and 31 (scene model, whiteboard, in-video columns). Not on phase 45's operator step
+**Depends on**: Nothing in this milestone (builds on the shipped scene model, whiteboard and in-video columns)
 **Requirements**: BOARD-01, BOARD-02, BOARD-03, BOARD-04
 **Success Criteria** (what must be TRUE):
   1. On join the board is visible on the right of Ming in a quiet listening state until a catalogue plan or a stored beat exists, and a control can hide it without changing mute, camera or leave

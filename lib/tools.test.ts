@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tools, type Tool } from "@/lib/content";
+import { tools, type Tool, type ToolSection } from "@/lib/content";
 import { GITHUB_OWNER, repoAccess, repoById, repoCount, repoCta, repoSpdx, repoTag, repoVersion, repos } from "@/lib/repos";
 
 // Every tool page renders hero, about, one scene per section, who, faq, get and next; each rig defines exactly this many section scenes.
@@ -10,6 +10,12 @@ const toolFor = (id: Tool["repoId"]): Tool => {
   const tool = tools.items.find((candidate) => candidate.repoId === id);
   if (!tool) throw new Error(`No tool for ${id}`);
   return tool;
+};
+
+const sectionFor = (tool: Tool, eyebrow: string): ToolSection => {
+  const section = tool.sections.find((candidate) => candidate.eyebrow === eyebrow);
+  if (!section) throw new Error(`${tool.slug} has no "${eyebrow}" section`);
+  return section;
 };
 
 describe("tool pages and the repository registry", () => {
@@ -75,9 +81,15 @@ describe("tool copy", () => {
     expect(toolFor("omega-prime").definition).toContain(repoVersion(repoById("omega-prime")));
   });
 
-  it("states Realm's pre-release caveats on its own page", () => {
-    const copy = copyOf(toolFor("realm"));
-    expect(copy).toMatch(/Linux is the only verified platform/);
+  it("states Realm's default mode, advisory opt-in, deny codes and pre-release caveat on its own page", () => {
+    // Sentences are compared whole, so a reworded sentence fails instead of matching a fragment of the old one.
+    const realm = toolFor("realm");
+    const guarantee = sectionFor(realm, "The guarantee").body.split(/(?<=\.) /);
+    expect(guarantee).toContain("The default policy mode is fail-closed.");
+    expect(guarantee).toContain("While the realm is not active, the policy refuses host edit and Realm write calls, each with the code for its state: REALM_UNBOUND when no workspace is bound, REALM_STOPPING while stopping, and REALM_NOT_ACTIVE while connecting, degraded or in error.");
+    expect(guarantee).toContain("An explicit advisory mode in the policy file warns and lets host edit calls through, and lets Realm writes through with a warning while the daemon is reachable.");
+    expect(guarantee).toContain("With the daemon unreachable, a Realm write is refused with REALM_NOT_ACTIVE.");
+    expect(sectionFor(realm, "Status").body.split(/(?<=\.) /)).toContain("Linux is the only verified platform.");
   });
 });
 

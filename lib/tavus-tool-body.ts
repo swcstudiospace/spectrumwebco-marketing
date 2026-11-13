@@ -1,6 +1,6 @@
 import { readBoundedBytes } from "@/lib/auth/core/body";
 import { convexCall, type ConvexCallOptions } from "@/lib/convex/server";
-import { legacyTavusKey, sameKey, siteKey } from "@/lib/tavus";
+import { sameKey, siteKey } from "@/lib/tavus";
 
 export function readToolBody(body: unknown): { conversationId: string; args: Record<string, unknown> } {
   if (!body || typeof body !== "object" || Array.isArray(body)) return { conversationId: "", args: {} };
@@ -44,16 +44,12 @@ export function toolText(value: unknown) {
   return typeof value === "string" ? value : "";
 }
 
-export function authorised(request: Request) {
-  const url = new URL(request.url);
+export function authorised(request: Request, options: { allowQueryKey?: boolean } = {}) {
   const header = request.headers.get("x-site-key") ?? "";
-  const query = url.searchParams.get("key") ?? "";
-  return (
-    sameKey(header, siteKey("tavus")) ||
-    sameKey(header, legacyTavusKey()) ||
-    sameKey(query, siteKey("tavus")) ||
-    sameKey(query, legacyTavusKey())
-  );
+  if (sameKey(header, siteKey("tavus"))) return true;
+  if (!options.allowQueryKey) return false;
+  const query = new URL(request.url).searchParams.get("key") ?? "";
+  return sameKey(query, siteKey("tavus"));
 }
 
 export function unauthorised() {

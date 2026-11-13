@@ -1104,12 +1104,20 @@ async function cueCells() {
       await page.goto(urlFor("live-plan", `&lateprovider=1#k=${emailKey}`), { waitUntil: "networkidle0", timeout: 30000 });
       await driveState(page, "live-plan");
       await page.evaluate(() => window.__qaCue?.("present_document", { document_id: "qa-doc-video-intake", page: 7 }));
-      await page.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') != null, { timeout: 15000 });
+      // The cue is held until the screen track starts: no chapter frame and no
+      // shared slide yet. The share start is what shows the clamped chapter.
+      const queued = await page.evaluate(() => ({
+        frame: document.querySelector('[data-zone="frame"]') != null,
+        iframe: document.querySelector('iframe[title^="Chapter deck:"]') != null,
+        presenting: document.querySelector("[data-room-stage]")?.getAttribute("data-presenting") === "true",
+      }));
+      const queuedHeld = !queued.frame && !queued.iframe && !queued.presenting;
+      await page.evaluate(() => window.__qaStartSharing?.());
+      await page.waitForFunction(() => document.querySelector('video[data-zone="frame"]') != null, { timeout: 15000 });
       await new Promise((r) => setTimeout(r, 1200));
-      const st = await page.evaluate(() => {
-        const iframe = document.querySelector('iframe[title^="Chapter deck:"]');
-        return { title: iframe ? iframe.getAttribute("title") : null, src: iframe ? iframe.getAttribute("src") : null };
-      });
+      const st = await page.evaluate(() => ({
+        label: (() => { const v = document.querySelector('video[data-zone="frame"]'); return v ? v.getAttribute("aria-label") : null; })(),
+      }));
       const key = await page.evaluate((expected) => {
         const args = window.__JOIN_ARGS__ ?? {};
         return {
@@ -1118,9 +1126,9 @@ async function cueCells() {
           keyOk: args.emailKey === expected && window.location.hash === "",
         };
       }, emailKey);
-      const pass = st.title === "Chapter deck: Video intake" && st.src != null && st.src.endsWith("#page=1") && key.keyOk && pageErrors.length === 0;
-      scenarios.push({ name, expect: "plain-title-page-1-email-key-survives-remount", pass, pageErrors, ...st, ...key });
-      console.log(`${pass ? "ok" : "FAIL"} cues ${name} title=${st.title} src=${st.src} emailKey=${key.emailKey} hash=${key.hash === "" ? "empty" : key.hash}`);
+      const pass = st.label === "The slide Ming is sharing: Video intake" && queuedHeld && key.keyOk && pageErrors.length === 0;
+      scenarios.push({ name, expect: "plain-title-page-1-email-key-survives-remount", pass, pageErrors, queued, queuedHeld, ...st, ...key });
+      console.log(`${pass ? "ok" : "FAIL"} cues ${name} label=${st.label} held=${queuedHeld} emailKey=${key.emailKey} hash=${key.hash === "" ? "empty" : key.hash}`);
       if (!pass) errors++;
     } catch (err) {
       await recordScenarioError(name, "cue-page-clamp-1440x900.png", page, err);
@@ -1128,8 +1136,8 @@ async function cueCells() {
       await page.close().catch(() => {});
     }
   }
-  // cue-doc-open: a document_id cue opens the mapped chapter deck at page 1
-  // without moving focus and without expanding any tab.
+  // cue-doc-open: a document_id cue is held until sharing starts, then the
+  // shared slide carries the mapped chapter without moving focus or expanding any tab.
   {
     const vp = VIEWPORTS.find((v) => v.name === "1440x900");
     const name = "cue-doc-open @ 1440x900";
@@ -1146,10 +1154,19 @@ async function cueCells() {
         expanded: [...document.querySelectorAll("[data-glass-tab]")].map((b) => b.getAttribute("aria-expanded")),
       }));
       await page.evaluate(() => window.__qaCue?.("present_document", { document_id: "qa-doc-member-dashboard" }));
-      await page.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') != null, { timeout: 15000 });
+      // The cue is held until the screen track starts: no chapter frame and no
+      // shared slide yet. The share start is what opens the mapped chapter.
+      const queued = await page.evaluate(() => ({
+        frame: document.querySelector('[data-zone="frame"]') != null,
+        iframe: document.querySelector('iframe[title^="Chapter deck:"]') != null,
+        presenting: document.querySelector("[data-room-stage]")?.getAttribute("data-presenting") === "true",
+      }));
+      const queuedHeld = !queued.frame && !queued.iframe && !queued.presenting;
+      await page.evaluate(() => window.__qaStartSharing?.());
+      await page.waitForFunction(() => document.querySelector('video[data-zone="frame"]') != null, { timeout: 15000 });
       await new Promise((r) => setTimeout(r, 1200));
       const st = await page.evaluate(() => ({
-        src: (() => { const f = document.querySelector('iframe[title^="Chapter deck:"]'); return f ? f.getAttribute("src") : null; })(),
+        label: (() => { const v = document.querySelector('video[data-zone="frame"]'); return v ? v.getAttribute("aria-label") : null; })(),
         active: (() => { const a = document.activeElement; return a ? `${a.tagName}:${(a.textContent || "").trim().slice(0, 40)}` : "none"; })(),
         mode: document.querySelector('[data-zone="tabs"]') != null ? "tabs" : "columns",
         expanded: [...document.querySelectorAll("[data-glass-tab]")].map((b) => b.getAttribute("aria-expanded")),
@@ -1159,9 +1176,9 @@ async function cueCells() {
       // and move no focus.
       const tabsQuiet = st.expanded.every((v) => v === "false")
         && before.expanded.every((v, i) => st.expanded[i] === v);
-      const pass = st.src === "/ming/presentations/member-dashboard.pdf#page=1" && st.active === before.active && tabsQuiet && pageErrors.length === 0;
-      scenarios.push({ name, expect: "member-dashboard-page-1-focus-kept-no-tab-expanded", pass, pageErrors, before, ...st });
-      console.log(`${pass ? "ok" : "FAIL"} cues ${name} src=${st.src} active=${st.active} kept=${st.active === before.active} mode=${before.mode}->${st.mode} tabs=${JSON.stringify(st.expanded)}`);
+      const pass = st.label === "The slide Ming is sharing: Member dashboard" && queuedHeld && st.active === before.active && tabsQuiet && pageErrors.length === 0;
+      scenarios.push({ name, expect: "member-dashboard-page-1-focus-kept-no-tab-expanded", pass, pageErrors, before, queued, ...st });
+      console.log(`${pass ? "ok" : "FAIL"} cues ${name} label=${st.label} held=${queuedHeld} active=${st.active} kept=${st.active === before.active} mode=${before.mode}->${st.mode} tabs=${JSON.stringify(st.expanded)}`);
       if (!pass) errors++;
       await page.screenshot({ path: join(resultsDir, "cue-doc-open-1440x900.png") });
     } catch (err) {
@@ -1183,15 +1200,23 @@ async function cueCells() {
       await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
       await driveState(page, "live-plan");
       await page.evaluate(() => window.__qaCue?.("present_document", { document_id: "qa-doc-no-such-chapter" }));
-      await page.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') != null, { timeout: 15000 });
+      // The cue is held until the screen track starts: nothing shows before the share.
+      const queued = await page.evaluate(() => ({
+        frame: document.querySelector('[data-zone="frame"]') != null,
+        iframe: document.querySelector('iframe[title^="Chapter deck:"]') != null,
+        presenting: document.querySelector("[data-room-stage]")?.getAttribute("data-presenting") === "true",
+      }));
+      const queuedHeld = !queued.frame && !queued.iframe && !queued.presenting;
+      await page.evaluate(() => window.__qaStartSharing?.());
+      await page.waitForFunction(() => document.querySelector('video[data-zone="frame"]') != null, { timeout: 15000 });
       await new Promise((r) => setTimeout(r, 1200));
-      const st = await page.evaluate(() => {
-        const iframe = document.querySelector('iframe[title^="Chapter deck:"]');
-        return { title: iframe ? iframe.getAttribute("title") : null, src: iframe ? iframe.getAttribute("src") : null };
-      });
-      const pass = st.title === "Chapter deck: Video intake" && st.src === "/ming/presentations/video-intake.pdf#page=1" && pageErrors.length === 0;
-      scenarios.push({ name, expect: "fallback-video-intake-page-1", pass, pageErrors, ...st });
-      console.log(`${pass ? "ok" : "FAIL"} cues ${name} title=${st.title} src=${st.src}`);
+      const st = await page.evaluate(() => ({
+        label: (() => { const v = document.querySelector('video[data-zone="frame"]'); return v ? v.getAttribute("aria-label") : null; })(),
+      }));
+      // An unmapped cue shares the slide without a chapter title.
+      const pass = st.label === "The slide Ming is sharing" && queuedHeld && pageErrors.length === 0;
+      scenarios.push({ name, expect: "fallback-video-intake-page-1", pass, pageErrors, queued, queuedHeld, ...st });
+      console.log(`${pass ? "ok" : "FAIL"} cues ${name} label=${st.label} held=${queuedHeld}`);
       if (!pass) errors++;
       await page.screenshot({ path: join(resultsDir, "cue-unmapped-1440x900.png") });
     } catch (err) {
@@ -1200,11 +1225,12 @@ async function cueCells() {
       await page.close().catch(() => {});
     }
   }
-  // cue-share-stop: a mapped cue, then a share start, then a share stop.
-  // During the share the slide carries the mapped label and the cue chip is
-  // pressed, with Hide-chapter focus rescued to the Chapters tab on share
-  // start; after the stop no iframe remains, the stage is not presenting
-  // and Ming's camera is back on the main video.
+  // cue-share-stop: a visitor picks How we build, then a mapped cue is held
+  // behind it. The share start shows the mapped label and presses the cue
+  // chip, with Hide-chapter focus rescued to the Chapters tab on share start.
+  // The share stop drops the cue and the picked chapter returns; hiding it
+  // leaves no iframe, the stage is not presenting and Ming's camera is back
+  // on the main video.
   {
     const vp = VIEWPORTS.find((v) => v.name === "1440x900");
     const name = "cue-share-stop @ 1440x900";
@@ -1215,7 +1241,12 @@ async function cueCells() {
       page.on("pageerror", (err) => pageErrors.push(`pageerror: ${String(err).slice(0, 200)}`));
       await page.goto(urlFor("live-plan"), { waitUntil: "networkidle0", timeout: 30000 });
       await driveState(page, "live-plan");
-      await page.evaluate(() => window.__qaCue?.("present_document", { document_id: "qa-doc-member-dashboard" }));
+      // A visitor pick opens the frame that owns the Hide-chapter focus, since
+      // a held cue alone shows no frame. Wait for the pick's iframe, not a cue.
+      await page.evaluate(() => {
+        const btn = [...document.querySelectorAll("button")].find((b) => /^how we build$/i.test((b.textContent || "").trim()) && !b.disabled);
+        if (btn) btn.click();
+      });
       await page.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') != null, { timeout: 15000 });
       await new Promise((r) => setTimeout(r, 1200));
       // Focus the frame's Hide chapter so the share start must rescue it to
@@ -1224,6 +1255,14 @@ async function cueCells() {
         const hide = [...document.querySelectorAll('[data-zone="frame"] button')].find((b) => /^hide chapter$/i.test((b.textContent || "").trim()));
         if (hide) hide.focus();
       });
+      await page.evaluate(() => window.__qaCue?.("present_document", { document_id: "qa-doc-member-dashboard" }));
+      // The cue is held until the screen track starts: the picked chapter
+      // still holds the frame and no shared slide has opened yet.
+      const queued = await page.evaluate(() => ({
+        pickSrc: (() => { const f = document.querySelector('iframe[title^="Chapter deck:"]'); return f ? f.getAttribute("src") : null; })(),
+        shared: document.querySelector('video[data-zone="frame"]') != null,
+      }));
+      const queuedHeld = queued.pickSrc === "/ming/presentations/how-we-build.pdf#page=1" && !queued.shared;
       await page.evaluate(() => window.__qaStartSharing?.());
       await page.waitForFunction(() => document.querySelector('video[data-zone="frame"]') != null, { timeout: 15000 });
       await new Promise((r) => setTimeout(r, 1200));
@@ -1239,6 +1278,14 @@ async function cueCells() {
         })(),
       }));
       await page.evaluate(() => window.__qaStopSharing?.());
+      await page.waitForFunction(() => document.querySelector('video[data-zone="frame"]') == null, { timeout: 15000 });
+      await new Promise((r) => setTimeout(r, 1200));
+      // Stopping drops the cue: the picked chapter returns, not the mapped one.
+      const restored = await page.evaluate(() => {
+        const f = document.querySelector('iframe[title^="Chapter deck:"]');
+        return f ? f.getAttribute("src") : null;
+      });
+      await clickButton(page, "^hide chapter$");
       await page.waitForFunction(() => document.querySelector('iframe[title^="Chapter deck:"]') == null, { timeout: 15000 });
       await new Promise((r) => setTimeout(r, 1200));
       const m = await mediaState(page);
@@ -1249,14 +1296,18 @@ async function cueCells() {
         activeControls: (() => { const a = document.activeElement; return a != null && a.tagName === "BUTTON" ? a.getAttribute("aria-controls") : null; })(),
         focusTarget: (() => {
           const a = document.activeElement;
+          if (!a || a.tagName !== "BUTTON") return false;
           const toggle = document.querySelector("#room-panel-chapters button");
-          return !!a && a.tagName === "BUTTON" && a === toggle && a.getAttribute("aria-controls") === "room-panel-chapters-body";
+          const onToggle = a === toggle && a.getAttribute("aria-controls") === "room-panel-chapters-body";
+          const onRestoredChip = /how we build/i.test(a.textContent || "");
+          return onToggle || onRestoredChip;
         })(),
       }));
       const pass = during.label === "The slide Ming is sharing: Member dashboard" && during.chipPressed === true && during.rescued === true
+        && queuedHeld && restored === "/ming/presentations/how-we-build.pdf#page=1"
         && mediaPass(m) && !after.presenting && after.frameGone && after.focusTarget === true && pageErrors.length === 0;
-      scenarios.push({ name, expect: "mapped-label-pressed-chip-rescued-then-face-live-chapters-toggle", pass, pageErrors: [...pageErrors], during, media: m, ...after });
-      console.log(`${pass ? "ok" : "FAIL"} cues ${name} label=${during.label} chip=${during.chipPressed} rescued=${during.rescued} presenting=${after.presenting} frameGone=${after.frameGone} active=${after.active} controls=${after.activeControls}`);
+      scenarios.push({ name, expect: "mapped-label-pressed-chip-rescued-then-face-live-chapters-toggle", pass, pageErrors: [...pageErrors], queued, queuedHeld, restored, during, media: m, ...after });
+      console.log(`${pass ? "ok" : "FAIL"} cues ${name} label=${during.label} chip=${during.chipPressed} rescued=${during.rescued} held=${queuedHeld} restored=${restored} presenting=${after.presenting} frameGone=${after.frameGone} active=${after.active} controls=${after.activeControls}`);
       if (!pass) errors++;
       await page.screenshot({ path: join(resultsDir, "cue-share-stop-1440x900.png") });
     } catch (err) {

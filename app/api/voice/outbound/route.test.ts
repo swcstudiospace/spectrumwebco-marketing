@@ -1,4 +1,5 @@
 import * as ConvexSms from "@/convex/lib/sms";
+import { signOutboundOp } from "@/convex/lib/outboundOpMac";
 import { callsUrl } from "@/lib/outbound-call";
 import { once } from "node:events";
 import { createServer } from "node:http";
@@ -53,6 +54,33 @@ function chunked(raw: string, ends: number[]) {
   return { body, cancel };
 }
 
+const OUTBOUND_OP: Record<string, string> = {
+  "voice:claimOutbound": "claim",
+  "voice:settleOutboundClaim": "settle",
+  "voice:markBridging": "bridge",
+  "voice:bindPhoneCall": "bind",
+  "voice:finishOutbound": "finish",
+};
+
+// Signs an outbound mutation as the routes do: same op name, same identifiers the mutation receives.
+async function withOpMac(name: string, args: Record<string, unknown>) {
+  const op = OUTBOUND_OP[name];
+  if (!op) return args;
+  const unsigned: Record<string, unknown> = { ...args };
+  delete unsigned.opMac;
+  delete unsigned.opTs;
+  const outcome = unsigned.outcome as { status: string; callSid?: string } | undefined;
+  const fields = {
+    op,
+    meetingId: unsigned.meetingId as string,
+    claimId: unsigned.claimId as string | undefined,
+    callSid: outcome ? (outcome.status === "accepted" ? outcome.callSid : undefined) : (unsigned.callSid as string | undefined),
+    xaiCallId: unsigned.xaiCallId as string | undefined,
+    status: outcome ? outcome.status : (unsigned.status as string | undefined),
+  };
+  return { ...unsigned, ...(await signOutboundOp(fields)) };
+}
+
 async function realMeeting(fault: "none" | "throw" | "negative" | "lost-claim" = "none") {
   const t = convexTest(schema, {
     "./_generated/api.js": async () => ({}),
@@ -68,14 +96,14 @@ async function realMeeting(fault: "none" | "throw" | "negative" | "lost-claim" =
     await ctx.db.insert("smsConsents", { phone: "61412345678", consentedAt: Date.now(), confirmedAt: Date.now(), kinds: ["invite", "plan"], stopped: false, updatedAt: Date.now() });
     return id;
   });
-  const mutate = (name: string, args: Record<string, unknown> = {}) =>
-    t.mutation(makeFunctionReference<"mutation", Record<string, unknown>, unknown>(name), { secret: "test-secret", meetingId, ...args });
+  const mutate = async (name: string, args: Record<string, unknown> = {}) =>
+    t.mutation(makeFunctionReference<"mutation", Record<string, unknown>, unknown>(name), { secret: "test-secret", ...(await withOpMac(name, { meetingId, ...args })) });
   call.mockImplementation(async <T>(kind: "query" | "mutation" | "action", name: string, args: Record<string, unknown>) => {
     if (kind !== "mutation") throw new Error("unexpected RPC kind");
     if (name === "voice:settleOutboundClaim" && fault === "throw") throw new Error("settlement unavailable");
     // Inject a real rejected settlement, not a fabricated successful claim.
     const result = await t.mutation(makeFunctionReference<"mutation", Record<string, unknown>, unknown>(name),
-      name === "voice:settleOutboundClaim" && fault === "negative" ? { ...args, claimId: "missing-claim" } : args);
+      name === "voice:settleOutboundClaim" && fault === "negative" ? await withOpMac(name, { ...args, claimId: "missing-claim" }) : args);
     if (name === "voice:claimOutbound" && fault === "lost-claim" && result && typeof result === "object" && "ok" in result && result.ok === true) {
       throw new Error("claim acknowledgement lost after commit");
     }
@@ -134,6 +162,7 @@ async function localRedirectServer(status: 303 | 307 | 308) {
 describe("outbound dial route", () => {
   beforeEach(() => {
     vi.stubEnv("SITE_SERVER_SECRET", "test-secret");
+    vi.stubEnv("OUTBOUND_OP_KEY", "outbound-op-test-key");
     vi.stubEnv("TWILIO_ACCOUNT_SID", "ACtest");
     vi.stubEnv("TWILIO_AUTH_TOKEN", "api-pass");
     vi.stubEnv("TWILIO_FROM", "0412000000");
@@ -171,7 +200,7 @@ describe("outbound dial route", () => {
     expect(String(fetcher.mock.calls[0]?.[0])).toContain("/Calls.json");
     const form = new URLSearchParams(String(fetcher.mock.calls[0]?.[1]?.body));
     expect(form.get("Url")).toBe("https://www.spectrumweb.co/api/voice/twiml?meeting=k1&claim=claim-1");
-    expect(call).toHaveBeenLastCalledWith("mutation", "voice:settleOutboundClaim", { secret: "test-secret", meetingId: "k1", claimId: "claim-1", outcome: { status: "accepted", callSid: "CA1" } });
+    expect(call).toHaveBeenLastCalledWith("mutation", "voice:settleOutboundClaim", { secret: "test-secret", meetingId: "k1", claimId: "claim-1", outcome: { status: "accepted", callSid: "CA1" }, opMac: expect.any(String), opTs: expect.any(Number) });
   });
 
   it("keeps the claim open when Twilio's outcome is unknown, so a retry cannot ring twice", async () => {
@@ -189,7 +218,7 @@ describe("outbound dial route", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ code: 21211, message: "Invalid To" }, { status: 400 })));
     const res = await POST(request({ meetingId: "k1", consent: true }));
     expect(res.status).toBe(502);
-    expect(call).toHaveBeenLastCalledWith("mutation", "voice:settleOutboundClaim", { secret: "test-secret", meetingId: "k1", claimId: "claim-1", outcome: { status: "definitely_failed" } });
+    expect(call).toHaveBeenLastCalledWith("mutation", "voice:settleOutboundClaim", { secret: "test-secret", meetingId: "k1", claimId: "claim-1", outcome: { status: "definitely_failed" }, opMac: expect.any(String), opTs: expect.any(Number) });
   });
 
   it.each([401, 403, 404, 422, 429])("releases the claim for Twilio's documented refusal %i", async (status) => {
@@ -199,7 +228,7 @@ describe("outbound dial route", () => {
     const res = await POST(request({ meetingId: "k1", consent: true }));
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ ok: false, reason: "dial" });
-    expect(call).toHaveBeenLastCalledWith("mutation", "voice:settleOutboundClaim", { secret: "test-secret", meetingId: "k1", claimId: "claim-1", outcome: { status: "definitely_failed" } });
+    expect(call).toHaveBeenLastCalledWith("mutation", "voice:settleOutboundClaim", { secret: "test-secret", meetingId: "k1", claimId: "claim-1", outcome: { status: "definitely_failed" }, opMac: expect.any(String), opTs: expect.any(Number) });
   });
 
   it.each([405, 408, 425, 500, 503])("keeps undocumented status %i pending, with no release and no second dial", async (status) => {
@@ -248,7 +277,7 @@ describe("outbound dial route", () => {
     expect(res.status).toBe(422);
     expect(await res.json()).toEqual({ ok: false, reason: "unconfirmed" });
     expect(call).toHaveBeenCalledTimes(1);
-    expect(call).toHaveBeenCalledWith("mutation", "voice:claimOutbound", { secret: "test-secret", meetingId: "k1" });
+    expect(call).toHaveBeenCalledWith("mutation", "voice:claimOutbound", { secret: "test-secret", meetingId: "k1", opMac: expect.any(String), opTs: expect.any(Number) });
     expect(stream.cancel).not.toHaveBeenCalled();
     expect(fetcher).not.toHaveBeenCalled();
   });
@@ -280,7 +309,7 @@ describe("outbound dial route", () => {
     const stream = chunked(raw, [1, 2, at, at + 1]);
     call.mockResolvedValueOnce({ ok: false, reason: "unconfirmed" });
     expect((await POST(rawRequest(stream.body))).status).toBe(422);
-    expect(call).toHaveBeenCalledWith("mutation", "voice:claimOutbound", { secret: "test-secret", meetingId: "meeting-雪" });
+    expect(call).toHaveBeenCalledWith("mutation", "voice:claimOutbound", { secret: "test-secret", meetingId: "meeting-雪", opMac: expect.any(String), opTs: expect.any(Number) });
   });
 
   it.each([

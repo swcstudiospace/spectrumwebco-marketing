@@ -197,20 +197,29 @@ describe("authorised", () => {
     return new Request(u, { method: "POST" });
   };
   const withHeader = (key?: string) => new Request(url, { method: "POST", headers: key === undefined ? {} : { "x-site-key": key } });
+  const queryOnly = { allowQueryKey: true };
 
-  it("accepts the header carrier with either key", () => {
+  it("accepts the header carrier with the site key", () => {
     expect(authorised(withHeader(siteKey("tavus")))).toBe(true);
-    expect(authorised(withHeader(legacyTavusKey()))).toBe(true);
   });
 
-  it("accepts the query carrier with either key", () => {
-    expect(authorised(withQuery(siteKey("tavus")))).toBe(true);
-    expect(authorised(withQuery(legacyTavusKey()))).toBe(true);
+  it("refuses the legacy derived key in the header and query carriers", () => {
+    expect(authorised(withHeader(legacyTavusKey()))).toBe(false);
+    expect(authorised(withQuery(legacyTavusKey()), queryOnly)).toBe(false);
+  });
+
+  it("refuses the query key by default", () => {
+    expect(authorised(withQuery(siteKey("tavus")))).toBe(false);
+  });
+
+  it("accepts the query key only when allowQueryKey is set", () => {
+    expect(authorised(withQuery(siteKey("tavus")), queryOnly)).toBe(true);
+    expect(authorised(withQuery(siteKey("tavus")), { allowQueryKey: false })).toBe(false);
   });
 
   it("rejects a missing or wrong key in both carriers", () => {
-    expect(authorised(withQuery())).toBe(false);
-    expect(authorised(withQuery("nope"))).toBe(false);
+    expect(authorised(withQuery(), queryOnly)).toBe(false);
+    expect(authorised(withQuery("nope"), queryOnly)).toBe(false);
     expect(authorised(withHeader())).toBe(false);
     expect(authorised(withHeader("nope"))).toBe(false);
   });

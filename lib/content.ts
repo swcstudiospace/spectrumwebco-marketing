@@ -1978,11 +1978,11 @@ export const tools: {
         },
         {
           q: "How does Omega Prime relate to Hermes and oh-my-pi?",
-          a: "Hermes and oh-my-pi are behaviour ports inside Omega Prime, not imported upstream runtimes. Omega Prime does not import the Hermes runtime. One conversation loop combines the Hermes and Omp behaviour ports with selected Prime capabilities, so there is no separate runtime to wire together. The code is on GitHub.",
+          a: "Hermes and oh-my-pi are behaviour ports inside Omega Prime, not imported upstream runtimes. Omega Prime does not import the Hermes runtime. One conversation loop combines the Hermes and Omp behaviour ports with selected Prime capabilities, so the default install has no separate runtime to wire together. The code is on GitHub.",
         },
         {
           q: "How do I configure Omega Prime?",
-          a: "Omega Prime is one agent with one tool roster, shipped skills and routines, and prompts assembled from its omega_prime/prompts folder. The roster covers coding, browser, devices, X, Telegram and Discord connectors, domain packs (the seven former Programming Desk seats), Ultrathink and substrate tools; enabled registrations, seat policy and approval gates decide which tools can be called. Prime capability families, such as harness, goals, heartbeat, autonomous, kernel, rlm and messaging, default off and are enabled per family in omega-prime.json or with an OMEGA_PRIME_PRIME_<FAMILY>_ENABLED=1 environment variable. It ships an MCP tool host and a Grok Bot template; that template is not proof of a connected Grok account or a published listing. The optional Red Team pack stays off unless switched on.",
+          a: "Omega Prime is one agent with one tool roster, shipped skills and routines, and prompts assembled from its omega_prime/prompts folder. The roster covers coding, browser, devices, X, Telegram and Discord connectors, domain packs, Ultrathink and substrate tools; enabled registrations, seat policy and approval gates decide which tools can be called. Prime capability families, such as harness, goals, heartbeat, autonomous, kernel, rlm and messaging, default off and are enabled per family in omega-prime.json or with an OMEGA_PRIME_PRIME_<FAMILY>_ENABLED=1 environment variable. It ships an MCP tool host and a Grok Bot template; that template is not proof of a connected Grok account or a published listing. The optional Red Team pack stays off unless switched on.",
         },
         {
           q: "What is the Omega Prime package version and licence?",
@@ -2015,7 +2015,7 @@ export const tools: {
         {
           eyebrow: "Configure",
           title: "Roster, families, prompts.",
-          body: "One tool roster covers coding, browser, devices, connectors, domain packs (the seven former Programming Desk seats), Ultrathink and substrate tools; enabled registrations, seat policy and approval gates decide what can be called. Prime capability families are enabled one at a time in omega-prime.json or with an OMEGA_PRIME_PRIME_<FAMILY>_ENABLED=1 environment variable, and prompts are assembled from the omega_prime/prompts folder. It ships an MCP tool host and a Grok Bot template; that template is not proof of a connected Grok account or a published listing.",
+          body: "One tool roster covers coding, browser, devices, connectors, domain packs, Ultrathink and substrate tools; enabled registrations, seat policy and approval gates decide what can be called. Prime capability families are enabled one at a time in omega-prime.json or with an OMEGA_PRIME_PRIME_<FAMILY>_ENABLED=1 environment variable, and prompts are assembled from the omega_prime/prompts folder. It ships an MCP tool host and a Grok Bot template; that template is not proof of a connected Grok account or a published listing.",
           points: ["One tool roster with policy and approval gates", "Prime families opt-in, off by default", "MCP tool host"],
         },
         {

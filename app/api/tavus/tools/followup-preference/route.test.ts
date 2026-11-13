@@ -11,8 +11,9 @@ const callTool = vi.mocked(convexCall);
 
 function call(body: unknown, key?: string) {
   const url = new URL("https://www.spectrumweb.co/api/tavus/tools/followup-preference");
-  if (key !== undefined) url.searchParams.set("key", key);
-  return new Request(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  if (key !== undefined) headers["x-site-key"] = key;
+  return new Request(url, { method: "POST", headers, body: JSON.stringify(body) });
 }
 
 beforeEach(() => {
@@ -36,8 +37,7 @@ describe("POST /api/tavus/tools/followup-preference", () => {
 
   it.each(["{", "channel=email&windows=Tuesday"])("acknowledges malformed input %s without recording a preference", async (body) => {
     const url = new URL("https://www.spectrumweb.co/api/tavus/tools/followup-preference");
-    url.searchParams.set("key", siteKey("tavus"));
-    const res = await POST(new Request(url, { method: "POST", body }));
+    const res = await POST(new Request(url, { method: "POST", headers: { "x-site-key": siteKey("tavus") }, body }));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: false, reason: "missing", say: SAY.missing });
     expect(callTool).not.toHaveBeenCalled();
@@ -45,11 +45,10 @@ describe("POST /api/tavus/tools/followup-preference", () => {
 
   it("keeps the missing acknowledgement when the request stream fails", async () => {
     const url = new URL("https://www.spectrumweb.co/api/tavus/tools/followup-preference");
-    url.searchParams.set("key", siteKey("tavus"));
     const body = new ReadableStream<Uint8Array>({
       pull() { throw new Error("transport failed"); },
     }, { highWaterMark: 0 });
-    const res = await POST(new Request(url, { method: "POST", body, duplex: "half" } as RequestInit));
+    const res = await POST(new Request(url, { method: "POST", headers: { "x-site-key": siteKey("tavus") }, body, duplex: "half" } as RequestInit));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: false, reason: "missing", say: SAY.missing });
     expect(callTool).not.toHaveBeenCalled();

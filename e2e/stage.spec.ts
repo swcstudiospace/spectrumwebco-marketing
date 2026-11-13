@@ -8,7 +8,7 @@ const BLOG_POST = "/blog/bots-vs-agents";
 const ENGINE_TIMEOUT = 20_000;
 const CATALOGUE = "/case-studies";
 const CASE_STUDY = "/case-studies/ompos";
-const CASE_STUDY_HREFS = ["autonogrammer", "ompos", "purple-team", "programming-desk", "recruitment-desk", "hypergrok-trading-desk", "pumpgrok", "faceless-desk"].map(
+const CASE_STUDY_HREFS = ["autonogrammer", "ompos", "purple-team", "programming-desk", "hypergrok-trading-desk", "pumpgrok", "faceless-desk"].map(
   (slug) => `/case-studies/${slug}`,
 );
 
@@ -137,8 +137,11 @@ test("news cards link stories and share the pointer spotlight", async ({ page })
   await expect(lead).toHaveAttribute("href", LEAD);
   await expect(page.locator(`a.product-card.product-card--compact.news-card[href="${SECOND}"]`)).toHaveCount(1);
 
-  await lead.hover();
-  await expect.poll(() => lead.evaluate((el) => (el as HTMLElement).style.getPropertyValue("--sx"))).not.toBe("");
+  // The pointer spotlight is attached after hydration; a single hover can land before that and never fire, so hover again until the variable is set.
+  await expect.poll(async () => {
+    await lead.hover();
+    return lead.evaluate((el) => (el as HTMLElement).style.getPropertyValue("--sx"));
+  }).not.toBe("");
 });
 
 test.describe("case study rigs", () => {

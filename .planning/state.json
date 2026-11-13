@@ -6,7 +6,7 @@
     {
       "number": "34",
       "name": "In-Room Presentation Cues and Speech Guard",
-      "status": "complete"
+      "status": "pending"
     },
     {
       "number": "35",
@@ -76,13 +76,63 @@
     {
       "number": "47",
       "name": "News Stage Parity",
+      "status": "pending"
+    },
+    {
+      "number": "48",
+      "name": "Case Study Engine Stage",
       "status": "complete"
+    },
+    {
+      "number": "49",
+      "name": "Case Study Reading Layout",
+      "status": "complete"
+    },
+    {
+      "number": "50",
+      "name": "SEO/AEO for News, Blog and Case Studies",
+      "status": "complete"
+    },
+    {
+      "number": "51",
+      "name": "USSR Stack Product Pages",
+      "status": "pending"
+    },
+    {
+      "number": "52",
+      "name": "Mobile Legibility and Fit",
+      "status": "pending"
+    },
+    {
+      "number": "53",
+      "name": "Auth Foundations and Test Harness",
+      "status": "pending"
+    },
+    {
+      "number": "54",
+      "name": "Google and X Sign-in on Mobile",
+      "status": "pending"
+    },
+    {
+      "number": "55",
+      "name": "Wallet Sign-in on Mobile",
+      "status": "pending"
+    },
+    {
+      "number": "56",
+      "name": "Text Sign-in Readiness",
+      "status": "pending"
+    },
+    {
+      "number": "57",
+      "name": "Auth Integration, Identity and Documentation",
+      "status": "pending"
     }
   ],
   "next": {
-    "command": "/gsd:progress",
+    "command": "/gsd-progress",
     "label": "Show progress",
     "reason": "Unsure of state — showing progress"
   },
-  "updated_at": "2026-10-19T02:20:28.575Z"
+  "updated_at": "2026-11-12T23:56:52.600Z"
 }

@@ -3,6 +3,7 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeFunctionReference } from "convex/server";
 import { siteKey } from "./lib/keys";
+import { signOutboundOp, type OutboundOpFields } from "./lib/outboundOpMac";
 import schema from "./schema";
 import type { DraftCard } from "./lib/draft";
 
@@ -92,6 +93,13 @@ const schedulePlanSms = makeFunctionReference<
 const SECRET = "test-secret";
 const HOUR = 3_600_000;
 const WEEK = 7 * 24 * HOUR;
+const OP_KEY = "test-op-key";
+
+// Signs a finishOutbound call as the edge does: the same op and identifiers the mutation verifies.
+async function signedFinish<A extends { meetingId: string; status: "ended" | "failed"; claimId?: string; callSid?: string; xaiCallId?: string }>(args: A) {
+  const fields: OutboundOpFields = { op: "finish", meetingId: args.meetingId, claimId: args.claimId, callSid: args.callSid, xaiCallId: args.xaiCallId, status: args.status };
+  return { ...args, ...(await signOutboundOp(fields)) };
+}
 
 const input = (over: Record<string, unknown> = {}) => ({
   secret: SECRET,
@@ -168,6 +176,7 @@ beforeEach(() => {
   roomList = [];
   roomListFails = false;
   vi.stubEnv("SITE_SERVER_SECRET", SECRET);
+  vi.stubEnv("OUTBOUND_OP_KEY", OP_KEY);
   vi.stubEnv("TAVUS_API_KEY", "tavus-key");
   vi.stubEnv("TAVUS_PAL_ID", "pal_1");
   vi.stubEnv("SITE_URL", "");
@@ -2544,7 +2553,7 @@ describe("voice call end", () => {
     // 23:00 Sydney on 9 Oct: the next 08:00 Sydney is 21:00 UTC, nine hours on.
     vi.setSystemTime(new Date("2026-10-09T12:00:00Z"));
     const { t, id } = await liveCall();
-    await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "ended" });
+    await t.mutation(finishOutbound, await signedFinish({ secret: SECRET, meetingId: id, status: "ended" }));
     vi.advanceTimersByTime(9 * 3_600_000 - 1);
     await t.finishInProgressScheduledFunctions();
     expect(notifyBodies()).toEqual([]);
@@ -2557,7 +2566,7 @@ describe("voice call end", () => {
     // 14:00 Sydney on 9 Oct.
     vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
     const { t, id } = await liveCall();
-    await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "ended" });
+    await t.mutation(finishOutbound, await signedFinish({ secret: SECRET, meetingId: id, status: "ended" }));
     vi.advanceTimersByTime(1);
     await t.finishInProgressScheduledFunctions();
     expect(notifyBodies()).toEqual([{ id, kind: "plan-sms" }]);
@@ -2566,7 +2575,7 @@ describe("voice call end", () => {
   it("schedules nothing when the call failed", async () => {
     vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
     const { t, id } = await liveCall();
-    await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "failed" });
+    await t.mutation(finishOutbound, await signedFinish({ secret: SECRET, meetingId: id, status: "failed" }));
     vi.advanceTimersByTime(10 * 3_600_000);
     await t.finishInProgressScheduledFunctions();
     expect(notifyBodies()).toEqual([]);
@@ -2576,7 +2585,7 @@ describe("voice call end", () => {
     vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
     const { t, id } = await liveCall();
     await t.run((ctx) => ctx.db.delete(id));
-    await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "ended" });
+    await t.mutation(finishOutbound, await signedFinish({ secret: SECRET, meetingId: id, status: "ended" }));
     vi.advanceTimersByTime(10 * 3_600_000);
     await t.finishInProgressScheduledFunctions();
     expect(notifyBodies()).toEqual([]);
@@ -2586,7 +2595,7 @@ describe("voice call end", () => {
     vi.setSystemTime(new Date("2026-10-09T00:00:00Z"));
     const { t, id } = await liveCall();
     vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
-    const result = await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "ended" });
+    const result = await t.mutation(finishOutbound, await signedFinish({ secret: SECRET, meetingId: id, status: "ended" }));
     expect(result).toMatchObject({ ok: true, claimId: expect.any(String), duplicate: false });
     vi.advanceTimersByTime(1);
     await t.finishInProgressScheduledFunctions();
@@ -2597,7 +2606,7 @@ describe("voice call end", () => {
   it("CB10 schedules once for concurrent and later duplicate genuine meeting-only ends", async () => {
     vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
     const { t, id } = await liveCall();
-    const outcomes = await Promise.all(Array.from({ length: 3 }, () => t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "ended" })));
+    const outcomes = await Promise.all(Array.from({ length: 3 }, async () => t.mutation(finishOutbound, await signedFinish({ secret: SECRET, meetingId: id, status: "ended" }))));
     expect(outcomes.filter((result) => result.ok && result.duplicate === false)).toHaveLength(1);
     expect(outcomes.filter((result) => result.duplicate === true)).toHaveLength(2);
     const terminal = await t.run((ctx) => ctx.db.query("outboundCalls").withIndex("by_meeting", (q) => q.eq("meetingId", id)).first());
@@ -2607,8 +2616,8 @@ describe("voice call end", () => {
     await t.finishInProgressScheduledFunctions();
     expect(notifyBodies()).toEqual([{ id, kind: "plan-sms" }]);
     vi.setSystemTime(Date.now() + 60_000);
-    expect(await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "ended" })).toMatchObject({ ok: true, duplicate: true });
-    expect(await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "failed" })).toEqual({ ok: false, reason: "terminal" });
+    expect(await t.mutation(finishOutbound, await signedFinish({ secret: SECRET, meetingId: id, status: "ended" }))).toMatchObject({ ok: true, duplicate: true });
+    expect(await t.mutation(finishOutbound, await signedFinish({ secret: SECRET, meetingId: id, status: "failed" }))).toEqual({ ok: false, reason: "terminal" });
     vi.advanceTimersByTime(1);
     await t.finishInProgressScheduledFunctions();
     expect(notifyBodies()).toEqual([{ id, kind: "plan-sms" }]);
@@ -2627,10 +2636,10 @@ describe("voice call end", () => {
     });
     const before = await t.run(async (ctx) => ({ old: await ctx.db.get(oldId), next: await ctx.db.get(nextId), meeting: await ctx.db.get(id) }));
     for (const identity of [{ claimId: oldId, xaiCallId: "xai-A" }, { xaiCallId: "xai-A" }, { callSid: "CA-A" }]) {
-      expect(await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "ended", ...identity })).toEqual({ ok: false, reason: "stale" });
+      expect(await t.mutation(finishOutbound, await signedFinish({ secret: SECRET, meetingId: id, status: "ended", ...identity }))).toEqual({ ok: false, reason: "stale" });
     }
-    expect(await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "ended" })).toEqual({ ok: false, reason: "ambiguous" });
-    expect(await t.mutation(finishOutbound, { secret: SECRET, meetingId: id, status: "ended", xaiCallId: "xai-unknown" })).toEqual({ ok: false, reason: "ambiguous" });
+    expect(await t.mutation(finishOutbound, await signedFinish({ secret: SECRET, meetingId: id, status: "ended" }))).toEqual({ ok: false, reason: "ambiguous" });
+    expect(await t.mutation(finishOutbound, await signedFinish({ secret: SECRET, meetingId: id, status: "ended", xaiCallId: "xai-unknown" }))).toEqual({ ok: false, reason: "ambiguous" });
     expect(await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).toEqual([]);
     vi.advanceTimersByTime(1);
     await t.finishInProgressScheduledFunctions();

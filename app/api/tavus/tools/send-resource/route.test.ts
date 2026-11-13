@@ -33,8 +33,9 @@ const contact = {
 
 function call(body: unknown, key?: string) {
   const url = new URL("https://www.spectrumweb.co/api/tavus/tools/send-resource");
-  if (key !== undefined) url.searchParams.set("key", key);
-  return new Request(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  if (key !== undefined) headers["x-site-key"] = key;
+  return new Request(url, { method: "POST", headers, body: JSON.stringify(body) });
 }
 
 beforeEach(() => {
@@ -69,7 +70,7 @@ describe("POST /api/tavus/tools/send-resource", () => {
       const body = failure === "malformed JSON" ? "{malformed" : new ReadableStream<Uint8Array>({
         pull() { throw new Error("transport failed"); },
       }, { highWaterMark: 0 });
-      const res = await POST(new Request(call(null, siteKey("tavus")).url, {
+      const res = await POST(new Request(call(null, siteKey("tavus")), {
         method: "POST", body, duplex: "half",
       } as RequestInit));
       expect(res.status).toBe(200);

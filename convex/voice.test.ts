@@ -5,6 +5,7 @@ import type { GenericId } from "convex/values";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import schema from "./schema";
 import { VOICE_LEASE_MS } from "./voice";
+import { signOutboundOp, type OutboundOpFields } from "./lib/outboundOpMac";
 
 type T = TestConvex<typeof schema>;
 const modules = {
@@ -13,6 +14,7 @@ const modules = {
 };
 
 const SECRET = "voice-test-secret";
+const OP_KEY = "voice-test-op-key";
 const startVoice = makeFunctionReference<
   "action",
   { secret: string; id: string; consent: boolean },
@@ -26,6 +28,25 @@ const settleOutboundClaim = makeFunctionReference<
 const finishOutbound = makeFunctionReference<"mutation", Record<string, unknown>, Record<string, unknown>>(
   "voice:finishOutbound",
 );
+
+type SettleOutcome = { status: "accepted"; callSid: string } | { status: "definitely_failed" };
+type OpArgs = {
+  meetingId: string;
+  claimId?: string;
+  callSid?: string;
+  xaiCallId?: string;
+  status?: "ended" | "failed";
+  outcome?: SettleOutcome;
+};
+
+// Signs exactly the values each mutation verifies, as the edge does. settle carries its status and provider id inside outcome.
+async function signed<A extends OpArgs>(op: string, args: A): Promise<A & { opMac: string; opTs: number }> {
+  const outcome: SettleOutcome | undefined = args.outcome;
+  const fields: OutboundOpFields = outcome
+    ? { op, meetingId: args.meetingId, claimId: args.claimId, status: outcome.status, callSid: outcome.status === "accepted" ? outcome.callSid : undefined }
+    : { op, meetingId: args.meetingId, claimId: args.claimId, callSid: args.callSid, xaiCallId: args.xaiCallId, status: args.status };
+  return { ...args, ...(await signOutboundOp(fields)) };
+}
 
 type ActiveRow = { conversation_id: string; conversation_name: string; conversation_url: string };
 type CreateMode = "ok" | "timeout" | "http";
@@ -42,6 +63,7 @@ beforeEach(() => {
   vi.stubEnv("TAVUS_API_KEY", "key");
   vi.stubEnv("TAVUS_OUTBOUND_PAL_ID", "voice-pal");
   vi.stubEnv("TAVUS_MEMORY", "off");
+  vi.stubEnv("OUTBOUND_OP_KEY", OP_KEY);
   createMode = "ok";
   listRows = [];
   listStatus = 200;
@@ -210,21 +232,21 @@ describe("voice call id uniqueness", () => {
       }),
     );
     expect(
-      await t.mutation(settleOutboundClaim, {
+      await t.mutation(settleOutboundClaim, await signed("settle", {
         secret: SECRET,
         meetingId: meetingA,
         claimId: String(claimA),
         outcome: { status: "accepted", callSid: "CA-shared" },
-      }),
+      })),
     ).toEqual({ ok: false, reason: "callSid" });
     expect(
-      await t.mutation(finishOutbound, {
+      await t.mutation(finishOutbound, await signed("finish", {
         secret: SECRET,
         meetingId: meetingA,
         claimId: String(claimA),
         status: "failed",
         callSid: "CA-shared",
-      }),
+      })),
     ).toEqual({ ok: false, reason: "identity" });
     expect((await t.run((ctx) => ctx.db.get(claimA)))?.callSid).toBeUndefined();
   });

@@ -2,6 +2,7 @@ import { convexTest } from "convex-test";
 import { makeFunctionReference } from "convex/server";
 import schema from "@/convex/schema";
 import { must } from "@/lib/must";
+import { signOutboundOp } from "@/convex/lib/outboundOpMac";
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as OutboundCall from "@/lib/outbound-call";
@@ -23,6 +24,7 @@ const call = vi.mocked(convexCall);
 const run = vi.mocked(runPhoneSession);
 const KEY = Buffer.from("spectrum-web-co-xai-fallback-test-key");
 const SECRET = `whsec_${KEY.toString("base64")}`;
+const OP_KEY = "spectrum-web-co-xai-fallback-op-test-key";
 
 function request(meetingId = "k9", claimId?: string) {
   const raw = JSON.stringify({
@@ -52,6 +54,7 @@ describe("xAI voice authentication fallback", () => {
     vi.stubEnv("XAI_SUPER_HEAVY", "");
     vi.stubEnv("XAI_HEAVY_PROVIDER", "");
     vi.stubEnv("XAI_VOICE_PROVIDER", "grok-super-heavy");
+    vi.stubEnv("OUTBOUND_OP_KEY", OP_KEY);
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ access_token: "oauth-1", expires_in: 3600 })));
     call.mockReset();
     run.mockReset();
@@ -84,7 +87,7 @@ describe("xAI voice authentication fallback", () => {
       await ctx.db.insert("smsConsents", { phone: "61412345678", consentedAt: Date.now(), confirmedAt: Date.now(), kinds: ["invite", "plan"], stopped: false, updatedAt: Date.now() });
       return id;
     });
-    const claimed = await t.mutation(makeFunctionReference<"mutation", { secret: string; meetingId: string }, { ok: boolean; claimId?: string }>("voice:claimOutbound"), { secret: "test-secret", meetingId });
+    const claimed = await t.mutation(makeFunctionReference<"mutation", { secret: string; meetingId: string; opMac: string; opTs: number }, { ok: boolean; claimId?: string }>("voice:claimOutbound"), { secret: "test-secret", meetingId, ...(await signOutboundOp({ op: "claim", meetingId })) });
     expect(claimed).toMatchObject({ ok: true, claimId: expect.any(String) });
     const claimId = claimed.claimId;
     if (!claimId) throw new Error("missing actual claim");
@@ -104,7 +107,7 @@ describe("xAI voice authentication fallback", () => {
     expect(run.mock.calls.map(([input]) => [input.callId, input.apiKey])).toEqual([["call-9", "oauth-1"], ["call-9", "api-key-1"]]);
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
     expect(call.mock.calls.filter(([, name]) => name === "voice:bindPhoneCall")).toHaveLength(1);
-    expect(call.mock.calls.find(([, name]) => name === "voice:finishOutbound")?.[2]).toEqual({ secret: "test-secret", meetingId, claimId, xaiCallId: "call-9", status: "ended" });
+    expect(call.mock.calls.find(([, name]) => name === "voice:finishOutbound")?.[2]).toEqual({ secret: "test-secret", meetingId, claimId, xaiCallId: "call-9", status: "ended", opMac: expect.any(String), opTs: expect.any(Number) });
     const snapshot = () => t.run(async (ctx) => ({
       rows: await ctx.db.query("outboundCalls").collect(),
       meeting: await ctx.db.get(meetingId),

@@ -3,6 +3,7 @@ import { makeFunctionReference } from "convex/server";
 import schema from "@/convex/schema";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { twilioSignature } from "@/lib/sms";
+import { signOutboundOp } from "@/convex/lib/outboundOpMac";
 
 vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
 
@@ -43,6 +44,26 @@ function signed(raw: string, url = URL) {
   return twilioSignature(url, Object.fromEntries(new URLSearchParams(raw)), "api-pass");
 }
 
+const OUTBOUND_OP: Record<string, string> = {
+  "voice:claimOutbound": "claim",
+  "voice:bindPhoneCall": "bind",
+  "voice:finishOutbound": "finish",
+};
+
+// Signs an outbound mutation as the routes do: same op name, same identifiers the mutation receives.
+async function withOpMac(name: string, args: Record<string, unknown>) {
+  const op = OUTBOUND_OP[name];
+  if (!op) return args;
+  const fields = {
+    op,
+    meetingId: args.meetingId as string,
+    claimId: args.claimId as string | undefined,
+    xaiCallId: args.xaiCallId as string | undefined,
+    status: args.status as string | undefined,
+  };
+  return { ...args, ...(await signOutboundOp(fields)) };
+}
+
 async function realAttempt() {
   const t = convexTest(schema, {
     "./_generated/api.js": async () => ({}),
@@ -58,8 +79,8 @@ async function realAttempt() {
     await ctx.db.insert("smsConsents", { phone: "61412345678", consentedAt: Date.now(), confirmedAt: Date.now(), kinds: ["invite", "plan"], stopped: false, updatedAt: Date.now() });
     return id;
   });
-  const mutate = (name: string, args: Record<string, unknown>) =>
-    t.mutation(makeFunctionReference<"mutation", Record<string, unknown>, unknown>(name), { secret: "test-secret", meetingId, ...args });
+  const mutate = async (name: string, args: Record<string, unknown>) =>
+    t.mutation(makeFunctionReference<"mutation", Record<string, unknown>, unknown>(name), { secret: "test-secret", ...(await withOpMac(name, { meetingId, ...args })) });
   call.mockImplementation(async <T>(kind: "query" | "mutation" | "action", name: string, args: Record<string, unknown>) => {
     if (kind !== "mutation") throw new Error("unexpected RPC kind");
     return await t.mutation(makeFunctionReference<"mutation", Record<string, unknown>, unknown>(name), args) as T;
@@ -91,6 +112,7 @@ describe("outbound TwiML", () => {
     vi.stubEnv("TWILIO_FROM", "0412000000");
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://www.spectrumweb.co");
     vi.stubEnv("SITE_SERVER_SECRET", "test-secret");
+    vi.stubEnv("OUTBOUND_OP_KEY", "outbound-op-test-key");
     call.mockReset();
     call.mockResolvedValue({ ok: true, claimId: "resolved-claim", bridge: true });
   });
@@ -108,7 +130,7 @@ describe("outbound TwiML", () => {
     expect(res.status).toBe(200);
     const xml = await res.text();
     expect(res.headers.get("content-type")).toBe("text/xml");
-    expect(call).toHaveBeenCalledWith("mutation", "voice:markBridging", { secret: "test-secret", meetingId: "k1", callSid: "CA1" });
+    expect(call).toHaveBeenCalledWith("mutation", "voice:markBridging", { secret: "test-secret", meetingId: "k1", callSid: "CA1", opMac: expect.any(String), opTs: expect.any(Number) });
     expect(xml).toContain("sip:+61412000000@sip.voice.x.ai;transport=tls");
     expect(xml).toContain("?X-Meeting-Id=k1");
   });
@@ -122,7 +144,7 @@ describe("outbound TwiML", () => {
     expect(res.headers.get("content-type")).toBe("text/xml");
     expect(await res.text()).toContain("<Sip>sip:+61412000000@sip.voice.x.ai;transport=tls?X-Meeting-Id=k1&amp;X-Outbound-Claim-Id=resolved-claim</Sip>");
     expect(call).toHaveBeenCalledTimes(1);
-    expect(call).toHaveBeenCalledWith("mutation", "voice:markBridging", { secret: "test-secret", meetingId: "k1", callSid: "CA1" });
+    expect(call).toHaveBeenCalledWith("mutation", "voice:markBridging", { secret: "test-secret", meetingId: "k1", callSid: "CA1", opMac: expect.any(String), opTs: expect.any(Number) });
     expect(stream.cancel).not.toHaveBeenCalled();
   });
 
@@ -166,7 +188,7 @@ describe("outbound TwiML", () => {
     expect(res.headers.get("content-type")).toBe("text/xml");
     expect(await res.text()).toContain("?X-Meeting-Id=k1");
     expect(call).toHaveBeenCalledTimes(1);
-    expect(call).toHaveBeenCalledWith("mutation", "voice:markBridging", { secret: "test-secret", meetingId: "k1", callSid: "CA1" });
+    expect(call).toHaveBeenCalledWith("mutation", "voice:markBridging", { secret: "test-secret", meetingId: "k1", callSid: "CA1", opMac: expect.any(String), opTs: expect.any(Number) });
   });
 
   it("AC-1: retains split UTF-8 and a signed leading BOM in the parsed parameter names", async () => {
@@ -176,7 +198,7 @@ describe("outbound TwiML", () => {
     const res = await POST(request(signature, stream.body));
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("text/xml");
-    expect(call).toHaveBeenCalledWith("mutation", "voice:markBridging", { secret: "test-secret", meetingId: "k1" });
+    expect(call).toHaveBeenCalledWith("mutation", "voice:markBridging", { secret: "test-secret", meetingId: "k1", opMac: expect.any(String), opTs: expect.any(Number) });
   });
 
   it("AC-2: rejects a changed signed form value without marking a bridge", async () => {
@@ -220,7 +242,7 @@ describe("outbound TwiML", () => {
     call.mockResolvedValueOnce({ ok: true, claimId: "claim-1", bridge: true });
     const res = await POST(request(signed("CallSid=CA1", canonical), "CallSid=CA1", {}, "https://hostile.test/api/voice/twiml?meeting=k1&claim=claim-1"));
     expect(res.status).toBe(200);
-    expect(call).toHaveBeenCalledWith("mutation", "voice:markBridging", { secret: "test-secret", meetingId: "k1", claimId: "claim-1", callSid: "CA1" });
+    expect(call).toHaveBeenCalledWith("mutation", "voice:markBridging", { secret: "test-secret", meetingId: "k1", claimId: "claim-1", callSid: "CA1", opMac: expect.any(String), opTs: expect.any(Number) });
     expect(await res.text()).toContain("?X-Meeting-Id=k1&amp;X-Outbound-Claim-Id=claim-1");
   });
 

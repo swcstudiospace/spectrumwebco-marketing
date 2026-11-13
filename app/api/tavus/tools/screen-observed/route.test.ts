@@ -11,8 +11,9 @@ const callTool = vi.mocked(convexCall);
 
 function call(body: unknown, key?: string) {
   const url = new URL("https://www.spectrumweb.co/api/tavus/tools/screen-observed");
-  if (key !== undefined) url.searchParams.set("key", key);
-  return new Request(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  if (key !== undefined) headers["x-site-key"] = key;
+  return new Request(url, { method: "POST", headers, body: JSON.stringify(body) });
 }
 
 beforeEach(() => {

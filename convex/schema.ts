@@ -69,7 +69,8 @@ export default defineSchema({
   })
     .index("by_meeting", ["meetingId"])
     .index("by_status_updated", ["status", "updatedAt"])
-    .index("by_call_sid", ["callSid"]),
+    .index("by_call_sid", ["callSid"])
+    .index("by_xai_call_id", ["xaiCallId"]),
 
   sweepCursors: defineTable({
     name: v.string(),

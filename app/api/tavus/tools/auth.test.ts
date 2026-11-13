@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { legacyTavusKey, siteKey } from "@/lib/tavus";
+import { siteKey } from "@/lib/tavus";
 import type * as Sms from "@/lib/sms";
 import type * as Hindsight from "@/convex/lib/hindsight";
 
@@ -71,12 +71,6 @@ const body = {
   positionB: "c",
 };
 
-function call(name: string, key?: string) {
-  const url = new URL(`https://www.spectrumweb.co/api/tavus/tools/${name}`);
-  if (key !== undefined) url.searchParams.set("key", key);
-  return new Request(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-}
-
 function callHeader(name: string, key?: string) {
   const url = new URL(`https://www.spectrumweb.co/api/tavus/tools/${name}`);
   return new Request(url, {
@@ -120,32 +114,25 @@ afterEach(() => {
 
 describe("tavus tool route auth", () => {
   it.each(routes)("%s rejects a missing key with an empty 401", async (name, handler) => {
-    const res = await handler(call(name));
+    const res = await handler(callHeader(name));
     expect(res.status).toBe(401);
     expect(await res.text()).toBe("");
   });
 
   it.each(routes)("%s rejects a wrong key with an empty 401", async (name, handler) => {
-    const res = await handler(call(name, "nope"));
+    const res = await handler(callHeader(name, "nope"));
     expect(res.status).toBe(401);
     expect(await res.text()).toBe("");
   });
 
   it.each(routes)("%s accepts the site key", async (name, handler) => {
-    const res = await handler(call(name, siteKey("tavus")));
+    const res = await handler(callHeader(name, siteKey("tavus")));
     expect(res.status).not.toBe(401);
   });
 
-  it.each(routes)("%s accepts the legacy key", async (name, handler) => {
-    const res = await handler(call(name, legacyTavusKey()));
+  it.each(routes)("%s accepts the x-site-key header", async (name, handler) => {
+    const res = await handler(callHeader(name, siteKey("tavus")));
     expect(res.status).not.toBe(401);
-  });
-
-  it.each(routes)("%s accepts the x-site-key header with either key", async (name, handler) => {
-    for (const key of [siteKey("tavus"), legacyTavusKey()]) {
-      const res = await handler(callHeader(name, key));
-      expect(res.status).not.toBe(401);
-    }
   });
 
   it.each(routes)("%s rejects a missing or wrong header with an empty 401", async (name, handler) => {
@@ -157,19 +144,15 @@ describe("tavus tool route auth", () => {
   });
 });
 
-type Carrier = "query" | "header";
-
-function toolUrl(name: string, carrier: Carrier, key?: string) {
-  const url = new URL(`https://www.spectrumweb.co/api/tavus/tools/${name}`);
-  if (carrier === "query" && key !== undefined) url.searchParams.set("key", key);
-  return url;
+function toolUrl(name: string) {
+  return new URL(`https://www.spectrumweb.co/api/tavus/tools/${name}`);
 }
 
-function keyHeaders(carrier: Carrier, key?: string): Record<string, string> {
-  return carrier === "header" && key !== undefined ? { "x-site-key": key } : {};
+function keyHeaders(key?: string): Record<string, string> {
+  return key === undefined ? {} : { "x-site-key": key };
 }
 
-function streamCall(name: string, carrier: Carrier, key: string | undefined, chunks: Uint8Array[] | null, headers: Record<string, string> = {}) {
+function streamCall(name: string, key: string | undefined, chunks: Uint8Array[] | null, headers: Record<string, string> = {}) {
   let pulls = 0;
   const cancel = vi.fn();
   const body = new ReadableStream<Uint8Array>({
@@ -182,8 +165,8 @@ function streamCall(name: string, carrier: Carrier, key: string | undefined, chu
     },
     cancel,
   }, { highWaterMark: 0 });
-  const request = new Request(toolUrl(name, carrier, key), {
-    method: "POST", headers: { ...keyHeaders(carrier, key), ...headers }, body, duplex: "half",
+  const request = new Request(toolUrl(name), {
+    method: "POST", headers: { ...keyHeaders(key), ...headers }, body, duplex: "half",
   } as RequestInit);
   return { request, body, cancel, pulls: () => pulls };
 }
@@ -213,13 +196,11 @@ function sizedBody(name: string, bytes: number) {
 
 describe("twelve-tool bounded request boundary (AC-3)", () => {
   describe.each([
-    ["missing query", "query", undefined],
-    ["wrong query", "query", "nope"],
-    ["missing header", "header", undefined],
-    ["wrong header", "header", "nope"],
-  ] as const)("%s", (_label, carrier, key) => {
+    ["missing header", undefined],
+    ["wrong header", "nope"],
+  ] as const)("%s", (_label, key) => {
     it.each(routes)("%s leaves a poisonous stream unread before returning an empty 401", async (name, handler) => {
-      const { request, body, cancel, pulls } = streamCall(name, carrier, key, null);
+      const { request, body, cancel, pulls } = streamCall(name, key, null);
       const response = await handler(request);
       expect(response.status).toBe(401);
       expect(await response.text()).toBe("");
@@ -231,7 +212,7 @@ describe("twelve-tool bounded request boundary (AC-3)", () => {
     });
 
     it.each(routes)("%s still returns an unread empty 401 for a declared oversized poisonous stream", async (name, handler) => {
-      const { request, body, cancel, pulls } = streamCall(name, carrier, key, null, { "content-length": String(limit + 1) });
+      const { request, body, cancel, pulls } = streamCall(name, key, null, { "content-length": String(limit + 1) });
       const response = await handler(request);
       expect(response.status).toBe(401);
       expect(await response.text()).toBe("");
@@ -244,15 +225,12 @@ describe("twelve-tool bounded request boundary (AC-3)", () => {
   });
 
   describe.each([
-    ["current query", "query", () => siteKey("tavus")],
-    ["legacy query", "query", legacyTavusKey],
-    ["current header", "header", () => siteKey("tavus")],
-    ["legacy header", "header", legacyTavusKey],
-  ] as const)("%s", (_label, carrier, keyFor) => {
+    ["current header", () => siteKey("tavus")],
+  ] as const)("%s", (_label, keyFor) => {
     const key = () => keyFor();
 
     it.each(routes)("%s refuses a declared oversize body with 413 before any work", async (name, handler) => {
-      const { request, body, pulls } = streamCall(name, carrier, key(), [sizedBody(name, limit + 1)], {
+      const { request, body, pulls } = streamCall(name, key(), [sizedBody(name, limit + 1)], {
         "content-length": String(limit + 1),
       });
       const response = await handler(request);
@@ -266,7 +244,7 @@ describe("twelve-tool bounded request boundary (AC-3)", () => {
 
     it.each(routes)("%s refuses actual chunked bytes over 32KiB before any work", async (name, handler) => {
       const bytes = sizedBody(name, limit + 1);
-      const { request, body, cancel, pulls } = streamCall(name, carrier, key(), [
+      const { request, body, cancel, pulls } = streamCall(name, key(), [
         bytes.subarray(0, limit), bytes.subarray(limit), encoder.encode("unread"),
       ]);
       const response = await handler(request);
@@ -280,7 +258,7 @@ describe("twelve-tool bounded request boundary (AC-3)", () => {
 
     it.each(routes)("%s refuses understated content-length using actual bytes before any work", async (name, handler) => {
       const bytes = sizedBody(name, limit + 1);
-      const { request, body, cancel, pulls } = streamCall(name, carrier, key(), [
+      const { request, body, cancel, pulls } = streamCall(name, key(), [
         bytes.subarray(0, limit), bytes.subarray(limit), encoder.encode("unread"),
       ], { "content-length": "1" });
       const response = await handler(request);
@@ -298,7 +276,7 @@ describe("twelve-tool bounded request boundary (AC-3)", () => {
     (contentType) => {
       it.each(routes)("%s accepts exactly 32KiB and reaches its existing domain path", async (name, handler) => {
         const bytes = sizedBody(name, limit);
-        const { request } = streamCall(name, "header", siteKey("tavus"), [
+        const { request } = streamCall(name, siteKey("tavus"), [
           bytes.subarray(0, 17), bytes.subarray(17),
         ], contentType === undefined ? {} : { "content-type": contentType });
         const response = await handler(request);
