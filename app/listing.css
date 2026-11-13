@@ -175,3 +175,10 @@
   background: var(--violet-600);
   color: var(--white);
 }
+
+/* A wide chapter caps its card at 560px for side-by-side text. A listing needs room for three columns on desktop. */
+@media (min-width: 900px) {
+  .chapter__inner:has(> .listing) {
+    max-width: 1200px;
+  }
+}

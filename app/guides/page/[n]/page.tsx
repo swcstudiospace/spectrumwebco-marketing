@@ -72,7 +72,7 @@ export default async function GuidesListingPage(props: PageProps<"/guides/page/[
         </p>
       </IntroChapter>
 
-      <Chapter scene="all" chapter={guidesCopy.all} dark={isDark("lighthouse", "all")}>
+      <Chapter scene="all" chapter={guidesCopy.all} dark={isDark("lighthouse", "all")} wide>
         <p className="eyebrow" data-reveal>
           {guidesCopy.all}
         </p>

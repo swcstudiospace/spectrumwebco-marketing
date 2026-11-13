@@ -1506,8 +1506,8 @@ export const blog = {
   },
   intro:
     "What’s changing in SI — models, agents and developer tooling — and what it means for teams that ship. Written by the Spectrum Web Co collective in Sydney.",
-  latest: "Latest post",
-  archive: "All posts",
+  latest: "Latest",
+  archive: "Archive",
   empty: "The first post is on its way. Follow @spectrumwebco on X to hear when it lands.",
   read: "Read the post",
   topics: {
@@ -1555,8 +1555,8 @@ export const news = {
   },
   intro:
     "The launches, releases and shifts that matter in SI, tech and Web3 — reported briefly, sourced properly and read through the lens of a team that ships software every week.",
-  latest: "Top story",
-  archive: "More stories",
+  latest: "Latest",
+  archive: "Archive",
   read: "Read the story",
   stage: {
     board: "The wire",

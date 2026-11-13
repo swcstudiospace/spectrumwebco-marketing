@@ -2806,6 +2806,15 @@ textarea {
   }
 }
 
+@media (max-width: 899px) {
+  /* A table wider than the phone column scrolls sideways inside its own box rather than clipping its last column. */
+  .prose table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

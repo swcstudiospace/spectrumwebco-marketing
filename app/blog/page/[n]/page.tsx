@@ -48,7 +48,7 @@ export default async function BlogListingPage(props: PageProps<"/blog/page/[n]">
         <Breadcrumbs items={trailItems(sectionTrail("blog"))} />
       </IntroChapter>
 
-      <Chapter scene="archive" chapter={blog.archive} dark={isDark("library", "archive")}>
+      <Chapter scene="archive" chapter={blog.archive} dark={isDark("library", "archive")} wide>
         <p className="eyebrow" data-reveal>
           {blog.archive}
         </p>

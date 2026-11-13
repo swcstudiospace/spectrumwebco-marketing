@@ -75,7 +75,7 @@ export default async function NewsPage() {
       )}
 
       {more.length ? (
-        <Chapter scene="archive" chapter={news.archive} dark={isDark("wire", "archive")}>
+        <Chapter scene="archive" chapter={news.archive} dark={isDark("wire", "archive")} wide>
           <p className="eyebrow" data-reveal>
             {news.archive}
           </p>

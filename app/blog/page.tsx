@@ -50,7 +50,7 @@ export default function BlogPage() {
       )}
 
       {rest.length ? (
-        <Chapter scene="archive" chapter={blog.archive} dark={isDark("library", "archive")}>
+        <Chapter scene="archive" chapter={blog.archive} dark={isDark("library", "archive")} wide>
           <p className="eyebrow" data-reveal>
             {blog.archive}
           </p>
