@@ -399,11 +399,11 @@ describe("news stage footprint", () => {
         if (bounds.left < PHONE_MARGIN || bounds.right > canvas.cw - PHONE_MARGIN || bounds.top < PHONE_MARGIN || bounds.bottom > canvas.ch - PHONE_MARGIN) leaves.push(scene);
         if (kind !== "faq") {
           const share = phoneWidthShare(rig, name, scene, kind);
-          if (share < landingPhoneFill()) thin.push(`${scene} ${share.toFixed(3)}`);
+          if (share < phoneFillBar()) thin.push(`${scene} ${share.toFixed(3)}`);
         }
       }
       expect(leaves, "news scenes that leave the phone stage band").toEqual([]);
-      expect(thin, `news scenes thinner than the landing engine (${landingPhoneFill().toFixed(3)})`).toEqual([]);
+      expect(thin, `news scenes thinner than the phone fill bar (${phoneFillBar().toFixed(3)})`).toEqual([]);
     });
   });
 });
