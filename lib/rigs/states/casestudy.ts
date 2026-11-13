@@ -98,7 +98,7 @@ const finale = (crown: PartPose) => ({ ...modules(LIT_FULL), ...rotors(1, 20), c
 export const casestudyStates: StateTable = {
   // The hero turns the bays 45 degrees off the screen edge, where the machine is narrowest.
   hero: st("Case study", [45, -14, 32, 2.7], {
-    phoneScale: 0.7,
+    phoneScale: 27 / 32,
     formation: casestudyFormation(CASESTUDY_SCENES.hero),
     glow: 1.3,
     light: 8,

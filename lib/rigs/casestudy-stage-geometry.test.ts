@@ -365,7 +365,8 @@ describe("case study stage footprint", () => {
       expect(bounds.bottom, `${scene} bottom`).toBeLessThanOrEqual(canvas.ch - PHONE_MARGIN);
       if (kind !== "faq") {
         const share = phoneWidthShare(engine, "casestudy", scene, kind);
-        if (share < phoneFillBar()) thin.push(`${scene} ${share.toFixed(3)}`);
+        const bar = scene === "hero" ? landingPhoneFill() : phoneFillBar();
+        if (share < bar) thin.push(`${scene} ${share.toFixed(3)}`);
       }
     }
     expect(thin, `case-study scenes thinner than the phone fill bar (${phoneFillBar().toFixed(3)})`).toEqual([]);
