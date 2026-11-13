@@ -43,20 +43,20 @@ const cams: CamTuple[] = [
 type Fit = { scale: number; lift: number };
 // Chapters whose object fits the phone band at a larger scale (checked by the geometry tests). The rest keep HEAD's size.
 const FIT: Record<string, Fit> = {
-  photo: { scale: 1.31, lift: -0.55 },
-  sources: { scale: 1.35, lift: -0.55 },
-  s1: { scale: 1.31, lift: -0.55 },
-  s7: { scale: 1.31, lift: -0.55 },
-  s13: { scale: 1.31, lift: -0.55 },
-  story: { scale: 1.3, lift: -1.6 },
-  s0: { scale: 1.3, lift: -1.6 },
-  s3: { scale: 1.295, lift: -1.61 },
-  s4: { scale: 1.283, lift: -0.49 },
-  s6: { scale: 1.3, lift: -1.6 },
-  s9: { scale: 1.295, lift: -1.61 },
-  s10: { scale: 1.283, lift: -0.49 },
-  s12: { scale: 1.3, lift: -1.6 },
-  s15: { scale: 1.295, lift: -1.61 },
+  photo: { scale: 1.259, lift: -0.55 },
+  sources: { scale: 1.298, lift: -0.55 },
+  s1: { scale: 1.259, lift: -0.55 },
+  s7: { scale: 1.259, lift: -0.55 },
+  s13: { scale: 1.259, lift: -0.55 },
+  story: { scale: 1.25, lift: -1.6 },
+  s0: { scale: 1.25, lift: -1.6 },
+  s3: { scale: 1.245, lift: -1.61 },
+  s4: { scale: 1.233, lift: -0.49 },
+  s6: { scale: 1.25, lift: -1.6 },
+  s9: { scale: 1.245, lift: -1.61 },
+  s10: { scale: 1.233, lift: -0.49 },
+  s12: { scale: 1.25, lift: -1.6 },
+  s15: { scale: 1.245, lift: -1.61 },
 };
 
 // The phone camera of a chapter on camera `index`: undoes the desktop closeness on any narrow canvas (narrowScale), and the

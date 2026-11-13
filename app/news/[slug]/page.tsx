@@ -12,6 +12,7 @@ import { RelatedLinks } from "@/components/seo/RelatedLinks";
 import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
 import { newsMetadata } from "@/lib/article-seo";
 import { formatDate } from "@/lib/blog";
+import { chunkSection } from "@/lib/case-study-reading";
 import { news, site } from "@/lib/content";
 import { findToolMentions, toolPath } from "@/lib/entities";
 import { getNews, getNewsItem, getNewsMedia } from "@/lib/news";
@@ -150,17 +151,33 @@ export default async function NewsArticlePage(props: PageProps<"/news/[slug]">) 
         </Chapter>
       ) : null}
 
-      {item.sections.map((section, k) => (
-        <Chapter key={section.id} id={section.id} scene={scene(k)} chapter={section.title} wide dark={isDark("paper", scene(k))}>
-          <p className="eyebrow" data-reveal>
-            {pad(k + 1)} / {pad(item.sections.length)}
-          </p>
-          <h2 className="chapter__title" data-split>
-            {section.title}
-          </h2>
-          <div className="prose" data-prose dangerouslySetInnerHTML={{ __html: section.html }} />
-        </Chapter>
-      ))}
+      {item.sections.flatMap((section, k) => {
+        // One beat per unit: a heading or lead-in stays with the block it introduces, so it never sits alone.
+        const units = chunkSection(section.html, { targetWords: 1, maxWords: 1, minTailWords: 0 });
+        const beats = units.length ? units : [""];
+        return beats.map((block, b) => (
+          <Chapter
+            key={`${section.id}-${b}`}
+            id={b === 0 ? section.id : undefined}
+            scene={scene(k)}
+            chapter={section.title}
+            wide
+            dark={isDark("paper", scene(k))}
+          >
+            {b === 0 ? (
+              <>
+                <p className="eyebrow" data-reveal>
+                  {pad(k + 1)} / {pad(item.sections.length)}
+                </p>
+                <h2 className="chapter__title" data-split>
+                  {section.title}
+                </h2>
+              </>
+            ) : null}
+            {block ? <div className="prose" data-prose dangerouslySetInnerHTML={{ __html: block }} /> : null}
+          </Chapter>
+        ));
+      })}
 
       {post ? (
         <Chapter scene="post" chapter={news.article.post} wide dark={isDark("paper", "post")}>

@@ -274,6 +274,15 @@ describe("news stage states", () => {
   });
 });
 
+// The phone camera uses phoneSpan where a rig has one, else span, else 1 (lib/motion/spine.ts:322). The landing engine has
+// neither, so its phone span is 1; a news or case-study rig must resolve to that same span on a phone.
+const phoneSpanOf = (name: RigName) => rigMeta[name].phoneSpan ?? rigMeta[name].span ?? 1;
+describe("phone zoom matches the landing engine", () => {
+  it.each(["wire", "paper", "lens", "casestudy"] as const)("%s uses the landing engine's phone span", (name) => {
+    expect(phoneSpanOf(name)).toBe(phoneSpanOf("engine"));
+  });
+});
+
 describe("news stage motion family", () => {
   describe.each(["wire", "paper", "catalogue"] as const)("%s", (page) => {
     const rig = rigs[page];

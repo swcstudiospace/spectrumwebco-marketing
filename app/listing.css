@@ -1,0 +1,102 @@
+/* Listing grid: desktop 3x3 blocks, mobile single column with per-card fade. Breakpoint matches globals.css (900px). */
+
+.listing {
+  --listing-gap: clamp(16px, 2vw, 28px);
+}
+
+.listing-grid {
+  display: grid;
+  gap: var(--listing-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.listing-grid__item {
+  min-width: 0;
+}
+
+.listing-grid__item > * {
+  height: 100%;
+}
+
+@media (min-width: 900px) {
+  .listing-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 899px) {
+  .listing-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .listing-grid__item--hero {
+    order: -1;
+  }
+
+  .listing-grid__item > * {
+    height: auto;
+  }
+}
+
+/* Mobile fade-in: hidden only once JS has armed the grid, and only without reduced motion. */
+@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
+  .listing-grid__card {
+    transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
+  }
+
+  .listing.is-armed .listing-grid__card:not(.is-visible) {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+.listing-pager {
+  margin-top: clamp(40px, 6vw, 64px);
+}
+
+.listing-pager__list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.listing-pager__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--violet-700);
+  background: var(--white);
+  text-decoration: none;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+
+.listing-pager__link:hover {
+  border-color: var(--violet-300);
+  background: var(--lilac-50);
+}
+
+.listing-pager__link[aria-current="page"] {
+  border-color: transparent;
+  background: var(--violet-600);
+  color: var(--white);
+}
+
+.listing-pager__link[aria-disabled="true"] {
+  color: var(--muted);
+  opacity: 0.5;
+  pointer-events: none;
+}

@@ -11,7 +11,6 @@ const draft = vi.hoisted(() => {
 vi.mock("@/lib/x-draft", () => ({ getXDraft: () => draft.current }));
 
 import NewsArticlePage from "@/app/news/[slug]/page";
-import NewsPage from "@/app/news/page";
 import { news } from "@/lib/content";
 import { must } from "@/lib/must";
 
@@ -32,14 +31,6 @@ async function article(slug: string): Promise<string> {
   const props: Parameters<typeof NewsArticlePage>[0] = { params: Promise.resolve({ slug }), searchParams: Promise.resolve({}) };
   return renderToStaticMarkup(await NewsArticlePage(props));
 }
-
-describe("/news", () => {
-  it("keeps the Newswire Tower and lights the lead story's desk", async () => {
-    const html = renderToStaticMarkup(await NewsPage());
-    expect(html).toContain('data-rig="wire"');
-    expect(chapters(html).map((c) => c.scene)).toContain("latest.tech");
-  });
-});
 
 describe("/news/[slug]", () => {
   it("renders the Edition Stack with the desk hero and one scene per section", async () => {

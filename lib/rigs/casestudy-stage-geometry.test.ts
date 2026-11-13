@@ -45,9 +45,7 @@ const OLD_LAPTOP: [number, number] = [1024, 768];
 const TURNS = Array.from({ length: 12 }, (_, i) => i * 30);
 const QUARTERS = [0, 90, 180, 270];
 const PHONE_MARGIN = 4;
-// Share of the stage band's width the object always fills on a phone, and of the book engine's chapter
-// footprint it keeps on a laptop.
-const PHONE_FILL = 0.6;
+// Share of the book engine's chapter footprint the case-study object keeps on a laptop.
 const FOOTPRINT_SHARE = 0.85;
 // The hero's real yaw is the orbit's hold turn (0 to 12, spine.ts:536-537), the always-on sway (±5, live.ts:68), and on a
 // hover device the pointer aim (up to ±7 yaw and ±3 pitch, live.ts:473-475 and 504-505): rot−12 to rot+24. It is sampled
@@ -281,6 +279,19 @@ function landingWorst(W: number, H: number, kind: Kind, part: "units" | "machine
   return Math.max(0, ...LANDING_SCENES.filter(([scene, k]) => k === kind && !FULL_WIDTH_SCENES[scene]).map(([scene, k]) => profile(landing, "engine", scene, k, W, H)[part]));
 }
 
+// A phone object's width share of the stage band, from its smallest turn over the phone camera.
+function phoneWidthShare(rig: Rig, name: RigName, scene: string, kind: Kind): number {
+  const { extent } = profile(rig, name, scene, kind, PHONE.width, PHONE.height);
+  return (extent.right - extent.left) / PHONE.width;
+}
+// The thinnest landing object on a phone is the floor every news and case-study object keeps. The landing engine has the
+// default phone span (1), so this is the Landing size the rigs match (lib/rigs/meta.ts). home-outro is full width, as in landingWorst.
+let landingFill: number | undefined;
+function landingPhoneFill(): number {
+  if (landingFill === undefined) landingFill = Math.min(...LANDING_SCENES.filter(([scene, kind]) => kind !== "faq" && !FULL_WIDTH_SCENES[scene]).map(([scene, kind]) => phoneWidthShare(landing, "engine", scene, kind)));
+  return landingFill;
+}
+
 describe.each(DESKTOP)("case study stage at %ix%i", (W, H) => {
   it("keeps the machine and every study's cubes no further into the chapter text column than the landing engine, per kind", { timeout: SLOW }, () => {
     const offenders: string[] = [];
@@ -335,17 +346,22 @@ describe("case study stage footprint", () => {
     expect(chapterArea(engine, "casestudy", SCENES, W, H, isCaseChapter) / chapterArea(landing, "engine", LANDING_SCENES, W, H, isCaseChapter)).toBeGreaterThanOrEqual(FOOTPRINT_SHARE);
   });
 
-  it("fills the stage band on a phone and never leaves it", () => {
+  it("is no thinner than the landing engine on a phone and never leaves the stage band", { timeout: SLOW }, () => {
     const { width: W, height: H } = PHONE;
     const canvas = canvasFor(W, H, "wide");
+    const thin: string[] = [];
     for (const [scene, kind] of SCENES) {
-      const { extent, bounds } = profile(engine, "casestudy", scene, kind, W, H);
+      const { bounds } = profile(engine, "casestudy", scene, kind, W, H);
       expect(bounds.left, `${scene} left`).toBeGreaterThanOrEqual(PHONE_MARGIN);
       expect(bounds.right, `${scene} right`).toBeLessThanOrEqual(canvas.cw - PHONE_MARGIN);
       expect(bounds.top, `${scene} top`).toBeGreaterThanOrEqual(PHONE_MARGIN);
       expect(bounds.bottom, `${scene} bottom`).toBeLessThanOrEqual(canvas.ch - PHONE_MARGIN);
-      if (scene !== CASESTUDY_SCENES.faq) expect((extent.right - extent.left) / canvas.cw, `${scene} width share`).toBeGreaterThanOrEqual(PHONE_FILL);
+      if (kind !== "faq") {
+        const share = phoneWidthShare(engine, "casestudy", scene, kind);
+        if (share < landingPhoneFill()) thin.push(`${scene} ${share.toFixed(3)}`);
+      }
     }
+    expect(thin, `case-study scenes thinner than the thinnest landing object (${landingPhoneFill().toFixed(3)})`).toEqual([]);
   });
 });
 
@@ -366,18 +382,21 @@ describe("news stage footprint", () => {
       expect(chapterArea(rig, name, scenes, W, H, isNewsChapter) / chapterArea(landing, "engine", LANDING_SCENES, W, H, isCaseChapter)).toBeGreaterThanOrEqual(FOOTPRINT_SHARE);
     });
 
-    it("fills the stage band on a phone and never leaves it", () => {
+    it("is no thinner than the landing engine on a phone and never leaves the stage band", { timeout: SLOW }, () => {
       const { width: W, height: H } = PHONE;
       const canvas = canvasFor(W, H, "wide");
       const leaves: string[] = [];
       const thin: string[] = [];
       for (const [scene, kind] of scenes) {
-        const { extent, bounds } = profile(rig, name, scene, kind, W, H);
+        const { bounds } = profile(rig, name, scene, kind, W, H);
         if (bounds.left < PHONE_MARGIN || bounds.right > canvas.cw - PHONE_MARGIN || bounds.top < PHONE_MARGIN || bounds.bottom > canvas.ch - PHONE_MARGIN) leaves.push(scene);
-        if (scene !== "faq" && (extent.right - extent.left) / canvas.cw < PHONE_FILL) thin.push(scene);
+        if (kind !== "faq") {
+          const share = phoneWidthShare(rig, name, scene, kind);
+          if (share < landingPhoneFill()) thin.push(`${scene} ${share.toFixed(3)}`);
+        }
       }
       expect(leaves, "news scenes that leave the phone stage band").toEqual([]);
-      expect(thin, "news scenes narrower than the phone fill").toEqual([]);
+      expect(thin, `news scenes thinner than the thinnest landing object (${landingPhoneFill().toFixed(3)})`).toEqual([]);
     });
   });
 });

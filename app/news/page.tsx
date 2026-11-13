@@ -1,16 +1,15 @@
-import { Fragment } from "react";
 import { ButtonLink } from "@/components/ButtonLink";
 import { FaqList } from "@/components/FaqList";
 import { JsonLd } from "@/components/JsonLd";
+import { ListingGrid } from "@/components/listing/ListingGrid";
 import { NewsCard } from "@/components/news/NewsCard";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
-import { Breather, Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
+import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
 import { news, site } from "@/lib/content";
 import { getNewsWithMedia } from "@/lib/news";
-import { deskScene, newsIndexLabels } from "@/lib/news-stage";
-import { breatherGroups } from "@/lib/listing-breathers";
+import { newsIndexLabels } from "@/lib/news-stage";
+import { pageSlice } from "@/lib/listing-pages";
 import { isDark } from "@/lib/rigs/states";
-import { listingWindowScene } from "@/lib/rigs/states/listing-windows";
 import { newsIndexSchema } from "@/lib/schema";
 import { pageMetadata, sectionTrail, trailItems } from "@/lib/seo";
 import { must } from "@/lib/must";
@@ -26,6 +25,7 @@ const followSecondary = must(news.follow.ctas[1], "news second follow cta");
 export default async function NewsPage() {
   const stories = await getNewsWithMedia();
   const [lead, ...more] = stories;
+  const { items, pages } = pageSlice(stories, 1);
   const labels = newsIndexLabels({
     lead: lead ? lead.item : null,
     moreCount: more.length,
@@ -49,11 +49,19 @@ export default async function NewsPage() {
       </IntroChapter>
 
       {lead ? (
-        <Chapter scene={deskScene("latest", lead.item.category)} chapter={news.latest} dark={isDark("wire", deskScene("latest", lead.item.category))}>
+        <Chapter scene="archive" chapter={news.archive} dark={isDark("wire", "archive")}>
           <p className="eyebrow" data-reveal>
-            {news.latest}
+            {news.archive}
           </p>
-          <NewsCard item={lead.item} image={must(lead.media, "lead news media").hero} lead />
+          <ListingGrid
+            basePath="/news"
+            page={1}
+            pages={pages}
+            heroIndex={0}
+            cards={items.map(({ item, media }, index) => (
+              <NewsCard key={item.slug} item={item} image={must(media, "news media").hero} lead={index === 0} compact={index !== 0} />
+            ))}
+          />
         </Chapter>
       ) : (
         <Chapter scene="empty" chapter={news.empty.title} dark={isDark("wire", "empty")}>
@@ -73,29 +81,6 @@ export default async function NewsPage() {
           </div>
         </Chapter>
       )}
-
-      {more.length ? (
-        breatherGroups(more).map((group, g, groups) => {
-          const scene = listingWindowScene("archive", 2 * g);
-          return (
-            <Fragment key={group.map(({ item }) => item.slug).join("|")}>
-              <Chapter scene={scene} chapter={news.archive} dark={isDark("wire", scene)}>
-                {g === 0 ? (
-                  <p className="eyebrow" data-reveal>
-                    {news.archive}
-                  </p>
-                ) : null}
-                <div className="post-list">
-                  {group.map(({ item, media }) => (
-                    <NewsCard key={item.slug} item={item} image={must(media, "news media").hero} compact />
-                  ))}
-                </div>
-              </Chapter>
-              {g < groups.length - 1 ? <Breather scene={listingWindowScene("archive", 2 * g + 1)} /> : null}
-            </Fragment>
-          );
-        })
-      ) : null}
 
       <Chapter scene="desks" chapter={news.desks.eyebrow} dark={isDark("wire", "desks")}>
         <p className="eyebrow" data-reveal>
