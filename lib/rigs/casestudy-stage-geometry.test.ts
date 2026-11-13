@@ -45,6 +45,8 @@ const OLD_LAPTOP: [number, number] = [1024, 768];
 const TURNS = Array.from({ length: 12 }, (_, i) => i * 30);
 const QUARTERS = [0, 90, 180, 270];
 const PHONE_MARGIN = 4;
+// The least share of the phone stage band a news or case-study object may fill, whatever the landing's thinnest object measures.
+const PHONE_FILL_FLOOR = 0.6;
 // Share of the book engine's chapter footprint the case-study object keeps on a laptop.
 const FOOTPRINT_SHARE = 0.85;
 // The hero's real yaw is the orbit's hold turn (0 to 12, spine.ts:536-537), the always-on sway (±5, live.ts:68), and on a
@@ -292,6 +294,11 @@ function landingPhoneFill(): number {
   return landingFill;
 }
 
+// The phone fill every news and case-study object must reach: the absolute floor, or the landing's thinnest object if that is larger.
+function phoneFillBar(): number {
+  return Math.max(PHONE_FILL_FLOOR, landingPhoneFill());
+}
+
 describe.each(DESKTOP)("case study stage at %ix%i", (W, H) => {
   it("keeps the machine and every study's cubes no further into the chapter text column than the landing engine, per kind", { timeout: SLOW }, () => {
     const offenders: string[] = [];
@@ -358,10 +365,10 @@ describe("case study stage footprint", () => {
       expect(bounds.bottom, `${scene} bottom`).toBeLessThanOrEqual(canvas.ch - PHONE_MARGIN);
       if (kind !== "faq") {
         const share = phoneWidthShare(engine, "casestudy", scene, kind);
-        if (share < landingPhoneFill()) thin.push(`${scene} ${share.toFixed(3)}`);
+        if (share < phoneFillBar()) thin.push(`${scene} ${share.toFixed(3)}`);
       }
     }
-    expect(thin, `case-study scenes thinner than the thinnest landing object (${landingPhoneFill().toFixed(3)})`).toEqual([]);
+    expect(thin, `case-study scenes thinner than the phone fill bar (${phoneFillBar().toFixed(3)})`).toEqual([]);
   });
 });
 
@@ -396,7 +403,7 @@ describe("news stage footprint", () => {
         }
       }
       expect(leaves, "news scenes that leave the phone stage band").toEqual([]);
-      expect(thin, `news scenes thinner than the thinnest landing object (${landingPhoneFill().toFixed(3)})`).toEqual([]);
+      expect(thin, `news scenes thinner than the landing engine (${landingPhoneFill().toFixed(3)})`).toEqual([]);
     });
   });
 });
