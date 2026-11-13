@@ -38,7 +38,7 @@ export async function POST(request: Request) {
   let claimed: Claim;
   try {
     const signed = await signOutboundOp({ op: "claim", meetingId });
-    claimed = await convexCall<Claim>("mutation", "voice:claimOutbound", { secret: toolSecret(), meetingId, opMac: signed.opMac, opTs: signed.opTs });
+    claimed = await convexCall<Claim>("mutation", "voice:claimOutbound", { secret: toolSecret(), meetingId, opMac: signed.opMac, opTs: signed.opTs, opNonce: signed.opNonce });
   } catch {
     console.error("outbound call failed", { hop: "claim" });
     return refused("claim_unknown");
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
       const fields = { op: "settle", meetingId, claimId, status: outcome.status, callSid: outcome.status === "accepted" ? outcome.callSid : undefined };
       const signed = await signOutboundOp(fields);
       const result = await convexCall<unknown>("mutation", "voice:settleOutboundClaim", {
-        secret: toolSecret(), meetingId, claimId, outcome, opMac: signed.opMac, opTs: signed.opTs,
+        secret: toolSecret(), meetingId, claimId, outcome, opMac: signed.opMac, opTs: signed.opTs, opNonce: signed.opNonce,
       });
       return !!result && typeof result === "object" && "ok" in result && result.ok === true;
     } catch {

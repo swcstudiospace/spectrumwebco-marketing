@@ -54,6 +54,7 @@ export async function POST(request: Request) {
       ...(incoming.claimId === undefined ? {} : { claimId: incoming.claimId }),
       opMac: signed.opMac,
       opTs: signed.opTs,
+      opNonce: signed.opNonce,
     });
   } catch {
     console.error("outbound voice failed", { hop: "bind" });
@@ -65,7 +66,7 @@ export async function POST(request: Request) {
     signOutboundOp({ op: "finish", meetingId: incoming.meetingId, claimId, xaiCallId: incoming.callId, status })
       .then((signed) => convexCall("mutation", "voice:finishOutbound", {
         secret: toolSecret(), meetingId: incoming.meetingId, claimId, xaiCallId: incoming.callId, status,
-        opMac: signed.opMac, opTs: signed.opTs,
+        opMac: signed.opMac, opTs: signed.opTs, opNonce: signed.opNonce,
       }))
       .catch(() => undefined);
   const bearer = await resolveVoiceBearer().catch(() => null);

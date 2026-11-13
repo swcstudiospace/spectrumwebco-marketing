@@ -130,7 +130,7 @@ describe("outbound TwiML", () => {
     expect(res.status).toBe(200);
     const xml = await res.text();
     expect(res.headers.get("content-type")).toBe("text/xml");
-    expect(call).toHaveBeenCalledWith("mutation", "voice:markBridging", { secret: "test-secret", meetingId: "k1", callSid: "CA1", opMac: expect.any(String), opTs: expect.any(Number) });
+    expect(call).toHaveBeenCalledWith("mutation", "voice:markBridging", { secret: "test-secret", meetingId: "k1", callSid: "CA1", opMac: expect.any(String), opTs: expect.any(Number), opNonce: expect.any(String) });
     expect(xml).toContain("sip:+61412000000@sip.voice.x.ai;transport=tls");
     expect(xml).toContain("?X-Meeting-Id=k1");
   });
@@ -144,7 +144,7 @@ describe("outbound TwiML", () => {
     expect(res.headers.get("content-type")).toBe("text/xml");
     expect(await res.text()).toContain("<Sip>sip:+61412000000@sip.voice.x.ai;transport=tls?X-Meeting-Id=k1&amp;X-Outbound-Claim-Id=resolved-claim</Sip>");
     expect(call).toHaveBeenCalledTimes(1);
-    expect(call).toHaveBeenCalledWith("mutation", "voice:markBridging", { secret: "test-secret", meetingId: "k1", callSid: "CA1", opMac: expect.any(String), opTs: expect.any(Number) });
+    expect(call).toHaveBeenCalledWith("mutation", "voice:markBridging", { secret: "test-secret", meetingId: "k1", callSid: "CA1", opMac: expect.any(String), opTs: expect.any(Number), opNonce: expect.any(String) });
     expect(stream.cancel).not.toHaveBeenCalled();
   });
 
@@ -188,7 +188,7 @@ describe("outbound TwiML", () => {
     expect(res.headers.get("content-type")).toBe("text/xml");
     expect(await res.text()).toContain("?X-Meeting-Id=k1");
     expect(call).toHaveBeenCalledTimes(1);
-    expect(call).toHaveBeenCalledWith("mutation", "voice:markBridging", { secret: "test-secret", meetingId: "k1", callSid: "CA1", opMac: expect.any(String), opTs: expect.any(Number) });
+    expect(call).toHaveBeenCalledWith("mutation", "voice:markBridging", { secret: "test-secret", meetingId: "k1", callSid: "CA1", opMac: expect.any(String), opTs: expect.any(Number), opNonce: expect.any(String) });
   });
 
   it("AC-1: retains split UTF-8 and a signed leading BOM in the parsed parameter names", async () => {
@@ -198,7 +198,7 @@ describe("outbound TwiML", () => {
     const res = await POST(request(signature, stream.body));
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("text/xml");
-    expect(call).toHaveBeenCalledWith("mutation", "voice:markBridging", { secret: "test-secret", meetingId: "k1", opMac: expect.any(String), opTs: expect.any(Number) });
+    expect(call).toHaveBeenCalledWith("mutation", "voice:markBridging", { secret: "test-secret", meetingId: "k1", opMac: expect.any(String), opTs: expect.any(Number), opNonce: expect.any(String) });
   });
 
   it("AC-2: rejects a changed signed form value without marking a bridge", async () => {
@@ -242,7 +242,7 @@ describe("outbound TwiML", () => {
     call.mockResolvedValueOnce({ ok: true, claimId: "claim-1", bridge: true });
     const res = await POST(request(signed("CallSid=CA1", canonical), "CallSid=CA1", {}, "https://hostile.test/api/voice/twiml?meeting=k1&claim=claim-1"));
     expect(res.status).toBe(200);
-    expect(call).toHaveBeenCalledWith("mutation", "voice:markBridging", { secret: "test-secret", meetingId: "k1", claimId: "claim-1", callSid: "CA1", opMac: expect.any(String), opTs: expect.any(Number) });
+    expect(call).toHaveBeenCalledWith("mutation", "voice:markBridging", { secret: "test-secret", meetingId: "k1", claimId: "claim-1", callSid: "CA1", opMac: expect.any(String), opTs: expect.any(Number), opNonce: expect.any(String) });
     expect(await res.text()).toContain("?X-Meeting-Id=k1&amp;X-Outbound-Claim-Id=claim-1");
   });
 

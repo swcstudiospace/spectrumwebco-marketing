@@ -40,7 +40,7 @@ type OpArgs = {
 };
 
 // Signs exactly the values each mutation verifies, as the edge does. settle carries its status and provider id inside outcome.
-async function signed<A extends OpArgs>(op: string, args: A): Promise<A & { opMac: string; opTs: number }> {
+async function signed<A extends OpArgs>(op: string, args: A): Promise<A & { opMac: string; opTs: number; opNonce: string }> {
   const outcome: SettleOutcome | undefined = args.outcome;
   const fields: OutboundOpFields = outcome
     ? { op, meetingId: args.meetingId, claimId: args.claimId, status: outcome.status, callSid: outcome.status === "accepted" ? outcome.callSid : undefined }

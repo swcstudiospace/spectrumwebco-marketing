@@ -172,7 +172,7 @@ describe("xAI SIP webhook", () => {
     call.mockResolvedValueOnce({ ok: true, claimId: "bound-claim", duplicate: false, name: "Sam", topic: "intake" });
     call.mockResolvedValueOnce(undefined);
     expect((await POST(request(PAYLOAD))).status).toBe(200);
-    expect(call).toHaveBeenCalledWith("mutation", "voice:finishOutbound", { secret: "test-secret", meetingId: "k1", claimId: "bound-claim", xaiCallId: "call-1", status: "failed", opMac: expect.any(String), opTs: expect.any(Number) });
+    expect(call).toHaveBeenCalledWith("mutation", "voice:finishOutbound", { secret: "test-secret", meetingId: "k1", claimId: "bound-claim", xaiCallId: "call-1", status: "failed", opMac: expect.any(String), opTs: expect.any(Number), opNonce: expect.any(String) });
   });
 
   it.each([undefined, "application/json", "text/plain", "application/x-www-form-urlencoded"])(
@@ -187,7 +187,7 @@ describe("xAI SIP webhook", () => {
       expect(await res.json()).toEqual({ ok: true });
       expect(call).toHaveBeenCalledTimes(1);
       expect(call).toHaveBeenCalledWith("mutation", "voice:bindPhoneCall", {
-        secret: "test-secret", meetingId: "k1", xaiCallId: "call-1", opMac: expect.any(String), opTs: expect.any(Number),
+        secret: "test-secret", meetingId: "k1", xaiCallId: "call-1", opMac: expect.any(String), opTs: expect.any(Number), opNonce: expect.any(String),
       });
       expect(bearer).not.toHaveBeenCalled();
       expect(run).not.toHaveBeenCalled();
@@ -240,7 +240,7 @@ describe("xAI SIP webhook", () => {
     expect(await res.json()).toEqual({ ok: true });
     expect(call).toHaveBeenCalledTimes(1);
     expect(call).toHaveBeenCalledWith("mutation", "voice:bindPhoneCall", {
-      secret: "test-secret", meetingId: "k1", xaiCallId: "call-雪", opMac: expect.any(String), opTs: expect.any(Number),
+      secret: "test-secret", meetingId: "k1", xaiCallId: "call-雪", opMac: expect.any(String), opTs: expect.any(Number), opNonce: expect.any(String),
     });
     expect(stream.cancel).not.toHaveBeenCalled();
     expect(run).not.toHaveBeenCalled();

@@ -69,6 +69,7 @@ async function withOpMac(name: string, args: Record<string, unknown>) {
   const unsigned: Record<string, unknown> = { ...args };
   delete unsigned.opMac;
   delete unsigned.opTs;
+  delete unsigned.opNonce;
   const outcome = unsigned.outcome as { status: string; callSid?: string } | undefined;
   const fields = {
     op,
@@ -200,7 +201,7 @@ describe("outbound dial route", () => {
     expect(String(fetcher.mock.calls[0]?.[0])).toContain("/Calls.json");
     const form = new URLSearchParams(String(fetcher.mock.calls[0]?.[1]?.body));
     expect(form.get("Url")).toBe("https://www.spectrumweb.co/api/voice/twiml?meeting=k1&claim=claim-1");
-    expect(call).toHaveBeenLastCalledWith("mutation", "voice:settleOutboundClaim", { secret: "test-secret", meetingId: "k1", claimId: "claim-1", outcome: { status: "accepted", callSid: "CA1" }, opMac: expect.any(String), opTs: expect.any(Number) });
+    expect(call).toHaveBeenLastCalledWith("mutation", "voice:settleOutboundClaim", { secret: "test-secret", meetingId: "k1", claimId: "claim-1", outcome: { status: "accepted", callSid: "CA1" }, opMac: expect.any(String), opTs: expect.any(Number), opNonce: expect.any(String) });
   });
 
   it("keeps the claim open when Twilio's outcome is unknown, so a retry cannot ring twice", async () => {
@@ -218,7 +219,7 @@ describe("outbound dial route", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ code: 21211, message: "Invalid To" }, { status: 400 })));
     const res = await POST(request({ meetingId: "k1", consent: true }));
     expect(res.status).toBe(502);
-    expect(call).toHaveBeenLastCalledWith("mutation", "voice:settleOutboundClaim", { secret: "test-secret", meetingId: "k1", claimId: "claim-1", outcome: { status: "definitely_failed" }, opMac: expect.any(String), opTs: expect.any(Number) });
+    expect(call).toHaveBeenLastCalledWith("mutation", "voice:settleOutboundClaim", { secret: "test-secret", meetingId: "k1", claimId: "claim-1", outcome: { status: "definitely_failed" }, opMac: expect.any(String), opTs: expect.any(Number), opNonce: expect.any(String) });
   });
 
   it.each([401, 403, 404, 422, 429])("releases the claim for Twilio's documented refusal %i", async (status) => {
@@ -228,7 +229,7 @@ describe("outbound dial route", () => {
     const res = await POST(request({ meetingId: "k1", consent: true }));
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ ok: false, reason: "dial" });
-    expect(call).toHaveBeenLastCalledWith("mutation", "voice:settleOutboundClaim", { secret: "test-secret", meetingId: "k1", claimId: "claim-1", outcome: { status: "definitely_failed" }, opMac: expect.any(String), opTs: expect.any(Number) });
+    expect(call).toHaveBeenLastCalledWith("mutation", "voice:settleOutboundClaim", { secret: "test-secret", meetingId: "k1", claimId: "claim-1", outcome: { status: "definitely_failed" }, opMac: expect.any(String), opTs: expect.any(Number), opNonce: expect.any(String) });
   });
 
   it.each([405, 408, 425, 500, 503])("keeps undocumented status %i pending, with no release and no second dial", async (status) => {
@@ -277,7 +278,7 @@ describe("outbound dial route", () => {
     expect(res.status).toBe(422);
     expect(await res.json()).toEqual({ ok: false, reason: "unconfirmed" });
     expect(call).toHaveBeenCalledTimes(1);
-    expect(call).toHaveBeenCalledWith("mutation", "voice:claimOutbound", { secret: "test-secret", meetingId: "k1", opMac: expect.any(String), opTs: expect.any(Number) });
+    expect(call).toHaveBeenCalledWith("mutation", "voice:claimOutbound", { secret: "test-secret", meetingId: "k1", opMac: expect.any(String), opTs: expect.any(Number), opNonce: expect.any(String) });
     expect(stream.cancel).not.toHaveBeenCalled();
     expect(fetcher).not.toHaveBeenCalled();
   });
@@ -309,7 +310,7 @@ describe("outbound dial route", () => {
     const stream = chunked(raw, [1, 2, at, at + 1]);
     call.mockResolvedValueOnce({ ok: false, reason: "unconfirmed" });
     expect((await POST(rawRequest(stream.body))).status).toBe(422);
-    expect(call).toHaveBeenCalledWith("mutation", "voice:claimOutbound", { secret: "test-secret", meetingId: "meeting-雪", opMac: expect.any(String), opTs: expect.any(Number) });
+    expect(call).toHaveBeenCalledWith("mutation", "voice:claimOutbound", { secret: "test-secret", meetingId: "meeting-雪", opMac: expect.any(String), opTs: expect.any(Number), opNonce: expect.any(String) });
   });
 
   it.each([

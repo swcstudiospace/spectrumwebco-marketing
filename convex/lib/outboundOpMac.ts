@@ -15,7 +15,7 @@ export type OutboundOpFields = {
   status?: string;
 };
 
-function canonical(fields: OutboundOpFields, ts: number): string {
+function canonical(fields: OutboundOpFields, ts: number, nonce: string): string {
   return JSON.stringify([
     fields.op,
     fields.meetingId,
@@ -24,6 +24,7 @@ function canonical(fields: OutboundOpFields, ts: number): string {
     fields.xaiCallId ?? "",
     fields.status ?? "",
     ts,
+    nonce,
   ]);
 }
 
@@ -33,10 +34,16 @@ async function hmacKey(): Promise<CryptoKey> {
   return crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
 }
 
-export async function signOutboundOp(fields: OutboundOpFields, now = Date.now()): Promise<{ opMac: string; opTs: number }> {
-  const mac = await crypto.subtle.sign("HMAC", await hmacKey(), new TextEncoder().encode(canonical(fields, now)));
+// The nonce is random per operation. The Convex side rejects a nonce it has already accepted, so a captured MAC
+// cannot be replayed even inside the timestamp window.
+export async function signOutboundOp(
+  fields: OutboundOpFields,
+  now = Date.now(),
+  nonce = crypto.randomUUID(),
+): Promise<{ opMac: string; opTs: number; opNonce: string }> {
+  const mac = await crypto.subtle.sign("HMAC", await hmacKey(), new TextEncoder().encode(canonical(fields, now, nonce)));
   const opMac = Array.from(new Uint8Array(mac), (b) => b.toString(16).padStart(2, "0")).join("");
-  return { opMac, opTs: now };
+  return { opMac, opTs: now, opNonce: nonce };
 }
 
 function constantTimeEqual(a: string, b: string): boolean {
@@ -46,14 +53,17 @@ function constantTimeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-// Returns true only when the MAC matches the fields and the timestamp is inside the window. Missing key throws.
+// Returns true only when the MAC matches the fields, the nonce and the timestamp, and the timestamp is inside the window.
+// Missing key throws. Nonce single-use is enforced by the caller against stored nonces.
 export async function verifyOutboundOp(
   fields: OutboundOpFields,
   opMac: string,
   opTs: number,
+  opNonce: string,
   now = Date.now(),
 ): Promise<boolean> {
   if (!Number.isFinite(opTs) || Math.abs(now - opTs) > OP_WINDOW_MS) return false;
-  const expected = await signOutboundOp(fields, opTs);
+  if (!opNonce || opNonce.length > 128) return false;
+  const expected = await signOutboundOp(fields, opTs, opNonce);
   return constantTimeEqual(expected.opMac, opMac);
 }

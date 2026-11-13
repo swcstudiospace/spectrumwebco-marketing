@@ -72,6 +72,13 @@ export default defineSchema({
     .index("by_call_sid", ["callSid"])
     .index("by_xai_call_id", ["xaiCallId"]),
 
+  // One row per signed outbound operation nonce. A verified MAC is spent once, so a replayed signed call finds its
+  // nonce already recorded and is refused.
+  outboundOpNonces: defineTable({
+    nonce: v.string(),
+    createdAt: v.number(),
+  }).index("by_nonce", ["nonce"]).index("by_created", ["createdAt"]),
+
   sweepCursors: defineTable({
     name: v.string(),
     cursor: v.optional(v.string()),
