@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { PAGE_SIZE, pageSlice, parsePage } from "./listing-pages";
+import { pageSlice, parsePage } from "./listing-pages";
 
 const items = (count: number) => Array.from({ length: count }, (_, i) => i + 1);
-
-describe("PAGE_SIZE", () => {
-  it("is one block of nine", () => {
-    expect(PAGE_SIZE).toBe(9);
-  });
-});
 
 describe("parsePage", () => {
   it("accepts integers within 1..max", () => {

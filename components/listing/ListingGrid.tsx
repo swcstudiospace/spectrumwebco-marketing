@@ -86,7 +86,7 @@ function ListingFeed({ cards, basePath, page, pages, heroIndex }: ListingGridPro
   }, []);
 
   const load = useCallback(
-    (started: FeedState, requestId: number) => {
+    (started: FeedState, requestId: number, focusAppended: boolean) => {
       const controller = controllerRef.current;
       if (!controller) return;
       fetchCards(`${basePath}/page/${started.page + 1}`, controller.signal).then(
@@ -95,6 +95,7 @@ function ListingFeed({ cards, basePath, page, pages, heroIndex }: ListingGridPro
           if (controller.signal.aborted || !grid) return;
           const seen = new Set(feedRef.current.keys);
           const keys: string[] = [];
+          let firstAppended: HTMLLIElement | null = null;
           for (const item of items) {
             const key = cardKey(item);
             if (key !== null) {
@@ -104,9 +105,17 @@ function ListingFeed({ cards, basePath, page, pages, heroIndex }: ListingGridPro
             }
             const node = document.importNode(item, true);
             grid.appendChild(node);
+            firstAppended ??= node;
             if (fadeRef.current && node instanceof Element && node.classList.contains("listing-grid__card")) {
               fadeRef.current.observe(node);
             }
+          }
+          if (focusAppended && firstAppended !== null) {
+            // Retry unmounted the focused button with the error block; move focus to the first new card.
+            firstAppended.tabIndex = -1;
+            // Mobile cards stay visibility hidden until the fade observer marks them, so mark this one now.
+            firstAppended.classList.add("is-visible");
+            firstAppended.focus({ preventScroll: false });
           }
           commit(receive(feedRef.current, requestId, keys));
           rearmSentinel();
@@ -124,14 +133,14 @@ function ListingFeed({ cards, basePath, page, pages, heroIndex }: ListingGridPro
     if (!canRequest(current)) return;
     const { state: started, requestId } = beginRequest(current);
     commit(started);
-    load(started, requestId);
+    load(started, requestId, false);
   }, [commit, load]);
 
   const handleRetry = () => {
     const { state: next, requestId } = retry(feedRef.current);
     if (next === feedRef.current) return;
     commit(next);
-    load(next, requestId);
+    load(next, requestId, true);
     rearmSentinel();
   };
 

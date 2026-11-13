@@ -274,7 +274,10 @@ test.describe("appended navigation", () => {
       Object.assign(window, { __clientNavMarker: 42 });
     });
 
-    await page.locator(CARD).nth(NEWS_FIRST_PAGE_CARDS).locator("a[href]").first().click();
+    // On phones the stage engine owns pointer events over the top two thirds of the viewport, so a card there cannot be clicked.
+    const appended = page.locator(CARD).nth(NEWS_FIRST_PAGE_CARDS);
+    await appended.evaluate((el) => el.scrollIntoView({ block: "end" }));
+    await appended.locator("a[href]").first().click();
 
     await expect
       .poll(() => new URL(page.url()).pathname, { timeout: ENGINE_TIMEOUT })
