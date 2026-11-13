@@ -382,10 +382,14 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
       let gapStart = LABEL_EDGE;
       const docLeft = hostLeft + scrollX + left;
       const docTop = hostTop + scrollY;
+      // A hidden label (opacity "0") is not drawn, so it keeps its anchored position and skips the text sweep.
+      const hidden = label.style.opacity === "0";
       // Merge forbidden vertical intervals as we sweep the sorted text lines.
       // Each gap is a valid placement; choose the one nearest the anchor.
-      for (const line of copyBoxes) {
+      for (const line of hidden ? [] : copyBoxes) {
         if (line.right <= docLeft || line.left >= docLeft + width) continue;
+        // A line that ends above the label's top edge can neither hold a gap nor move the sweep, so it is skipped.
+        if (line.bottom - docTop + 1 <= LABEL_EDGE) continue;
         const gapEnd = Math.min(maxTop, line.top - docTop - height - 1);
         if (gapEnd >= gapStart) {
           const y = Math.min(Math.max(desired, gapStart), gapEnd);
