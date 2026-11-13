@@ -147,16 +147,4 @@ describe("ListingGrid", () => {
 
     expect(pagerLink(markup, "Page 3").attrs["aria-current"]).toBeUndefined();
   });
-
-  it("marks only the hero index item with the hero class", () => {
-    const markup = render({ cards, basePath: "/news", page: 1, pages: 3, heroIndex: 0 });
-
-    const items = gridItems(markup);
-    const first = items[0];
-    const second = items[1];
-    if (!first || !second) throw new Error("Expected at least two grid items");
-
-    expect(first.classes).toContain("listing-grid__item--hero");
-    expect(second.classes).not.toContain("listing-grid__item--hero");
-  });
 });

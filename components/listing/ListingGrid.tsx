@@ -11,7 +11,6 @@ export type ListingGridProps = {
   basePath: string;
   page: number;
   pages: number;
-  heroIndex?: number;
 };
 
 const SKELETON_COUNT = 3;
@@ -38,13 +37,14 @@ async function fetchCards(url: string, signal: AbortSignal): Promise<HTMLLIEleme
   return Array.from(doc.querySelectorAll<HTMLLIElement>("ul.listing-grid > li"));
 }
 
-// Cards appended via DOMParser bypass React, so their links are plain anchors. The grid handles clicks for
-// every link in it, and returns the client href only when the browser should not handle the click itself.
+// Cards appended via DOMParser bypass React, so their links are plain anchors. Only appended cards (marked
+// data-listing-appended) get grid click handling; server-rendered cards keep their own Next Link handling.
+// The handler returns the client href only when the browser should not handle the click itself.
 function clientHref(event: MouseEvent<HTMLElement>): string | null {
   if (event.defaultPrevented || event.button !== 0) return null;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
   if (!(event.target instanceof Element)) return null;
-  const anchor = event.target.closest("a[href]");
+  const anchor = event.target.closest("li[data-listing-appended] a[href]");
   if (!anchor || !event.currentTarget.contains(anchor)) return null;
   if (anchor.hasAttribute("download")) return null;
   const target = anchor.getAttribute("target");
@@ -60,7 +60,7 @@ export function ListingGrid(props: ListingGridProps) {
   return <ListingFeed key={`${props.basePath}|${props.page}`} {...props} />;
 }
 
-function ListingFeed({ cards, basePath, page, pages, heroIndex }: ListingGridProps) {
+function ListingFeed({ cards, basePath, page, pages }: ListingGridProps) {
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLUListElement>(null);
@@ -103,6 +103,7 @@ function ListingFeed({ cards, basePath, page, pages, heroIndex }: ListingGridPro
               seen.add(key);
               keys.push(key);
             }
+            item.setAttribute("data-listing-appended", "");
             const node = document.importNode(item, true);
             grid.appendChild(node);
             firstAppended ??= node;
@@ -113,7 +114,7 @@ function ListingFeed({ cards, basePath, page, pages, heroIndex }: ListingGridPro
           if (focusAppended && firstAppended !== null) {
             // Retry unmounted the focused button with the error block; move focus to the first new card.
             firstAppended.tabIndex = -1;
-            // Mobile cards stay visibility hidden until the fade observer marks them, so mark this one now.
+            // Mobile cards stay faded out until the fade observer marks them, so mark this one now.
             firstAppended.classList.add("is-visible");
             firstAppended.focus({ preventScroll: false });
           }
@@ -201,7 +202,6 @@ function ListingFeed({ cards, basePath, page, pages, heroIndex }: ListingGridPro
     };
   }, [basePath, page, pages, commit, loadNext]);
 
-  const hero = heroIndex !== undefined && heroIndex >= 0 && heroIndex < cards.length ? heroIndex : undefined;
   const pageHref = (n: number) => (n === 1 ? basePath : `${basePath}/page/${n}`);
   const skeletons =
     feed.status === "loading"
@@ -213,15 +213,11 @@ function ListingFeed({ cards, basePath, page, pages, heroIndex }: ListingGridPro
   return (
     <div ref={rootRef} className="listing">
       <ul ref={gridRef} className="listing-grid" onClick={onGridClick}>
-        {cards.map((card, index) => {
-          const isHero = index === hero;
-          const className = isHero ? "listing-grid__item listing-grid__item--hero" : "listing-grid__item listing-grid__card";
-          return (
-            <li key={`${page}-${index}`} className={className}>
-              {card}
-            </li>
-          );
-        })}
+        {cards.map((card, index) => (
+          <li key={`${page}-${index}`} className="listing-grid__item listing-grid__card">
+            {card}
+          </li>
+        ))}
         {skeletons}
       </ul>
 
