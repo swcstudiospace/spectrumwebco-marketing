@@ -121,10 +121,9 @@ function ListingFeed({ cards, basePath, page, pages }: ListingGridProps) {
           commit(receive(feedRef.current, requestId, keys));
           rearmSentinel();
         },
-        () => {
-          if (!controller.signal.aborted) commit(fail(feedRef.current, requestId));
-        },
-      );
+      ).catch(() => {
+        if (!controller.signal.aborted) commit(fail(feedRef.current, requestId));
+      });
     },
     [basePath, commit, rearmSentinel],
   );

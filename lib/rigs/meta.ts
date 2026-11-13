@@ -8,6 +8,7 @@ import { isPublicRepo, repoById, repoCount, repos } from "@/lib/repos";
 
 // `span` sets the camera zoom on every canvas narrower than 1.05; `phoneSpan` replaces it on the phone layout only.
 // News and case-study rigs take the landing engine's phone span (1), so their objects render Landing-sized on a phone.
+// Blog rigs (library, book) have no span: they match the landing engine's size on every viewport (owner decision).
 export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: number; phoneSpan?: number }> = {
   engine: { title: "SWC Engine", spec: [`${UNIT_COUNT} units`, "3 service rotors", `${products.items.length} product bays`, "1 collective"] },
   hub: { title: "Service Hub", spec: ["1 mast", "3 service nacelles", "2 live · 1 planned", `${UNIT_COUNT} units`], span: 1.1 },
