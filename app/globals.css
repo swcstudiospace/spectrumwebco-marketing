@@ -2797,6 +2797,15 @@ textarea {
 
 }
 
+@media (max-width: 899px), (pointer: coarse) {
+  /* Inline links in prose and body copy: inline padding grows the hit area to 44px (about 19px content + 2x14px)
+     without moving the line box. Specificity is (0,1,1), below the element-specific rules above, which keep precedence. */
+  :where(.prose, .body-copy, .lede) a:not(.btn) {
+    padding-block: 14px;
+    background-origin: content-box;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
