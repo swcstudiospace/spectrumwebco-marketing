@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { GuideCard } from "@/components/GuideCard";
+import { JsonLd } from "@/components/JsonLd";
 import { ListingGrid } from "@/components/listing/ListingGrid";
 import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
-import { guidesCopy } from "@/lib/content";
+import { guidesCopy, site } from "@/lib/content";
 import { getGuides } from "@/lib/guides";
 import { pageSlice, parsePage } from "@/lib/listing-pages";
 import { isDark } from "@/lib/rigs/states";
+import { pageSchema } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
 import { currentUser } from "@/lib/supabase/server";
 
@@ -43,6 +45,27 @@ export default async function GuidesListingPage(props: PageProps<"/guides/page/[
 
   return (
     <SpinePage rig="lighthouse" mode="Guide lighthouse" labels={labels} label={guidesCopy.title}>
+      <JsonLd
+        data={pageSchema({
+          type: "CollectionPage",
+          path: `/guides/page/${page}`,
+          name: guidesCopy.seo.title,
+          description: guidesCopy.seo.description,
+          trail: [{ name: "Guides", path: "/guides" }],
+          extra: {
+            breadcrumb: { "@id": `${new URL("/guides", site.url).toString()}#breadcrumb` },
+            mainEntity: {
+              "@type": "ItemList",
+              itemListElement: getGuides().map((guide, k) => ({
+                "@type": "ListItem",
+                position: k + 1,
+                name: guide.title,
+                url: new URL(`/guides/${guide.slug}`, site.url).toString(),
+              })),
+            },
+          },
+        })}
+      />
       <IntroChapter scene="hero" chapter={guidesCopy.eyebrow} eyebrow={guidesCopy.eyebrow} title={`${guidesCopy.title} — page ${page}`}>
         <p className="lede" data-hero-item>
           {guidesCopy.intro}

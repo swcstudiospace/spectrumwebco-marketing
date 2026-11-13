@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
+import { JsonLd } from "@/components/JsonLd";
 import { ListingGrid } from "@/components/listing/ListingGrid";
 import { NewsCard } from "@/components/news/NewsCard";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
@@ -9,6 +10,7 @@ import { getNewsWithMedia } from "@/lib/news";
 import { newsIndexLabels } from "@/lib/news-stage";
 import { pageSlice, parsePage } from "@/lib/listing-pages";
 import { isDark } from "@/lib/rigs/states";
+import { newsIndexSchema } from "@/lib/schema";
 import { pageMetadata, sectionTrail, trailItems } from "@/lib/seo";
 import { must } from "@/lib/must";
 import "../../news.css";
@@ -44,6 +46,7 @@ export default async function NewsListingPage(props: PageProps<"/news/page/[n]">
 
   return (
     <SpinePage rig="wire" mode="Newsroom" labels={labels} label="Spectrum Web Co news">
+      <JsonLd data={newsIndexSchema(stories.map(({ item, media }) => ({ item, hero: must(media, "news media").hero })), `/news/page/${page}`)} />
       <IntroChapter scene="hero" chapter={news.eyebrow} eyebrow={news.eyebrow} title={`${news.title} — page ${page}`}>
         <p className="lede" data-hero-item>
           {news.intro}

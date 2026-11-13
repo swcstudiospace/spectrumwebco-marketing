@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
+import { JsonLd } from "@/components/JsonLd";
 import { ListingGrid } from "@/components/listing/ListingGrid";
 import { PostCard } from "@/components/PostCard";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
@@ -9,6 +10,7 @@ import { blog } from "@/lib/content";
 import { pageSlice, parsePage } from "@/lib/listing-pages";
 import { isDark } from "@/lib/rigs/states";
 import { pageMetadata, sectionTrail, trailItems } from "@/lib/seo";
+import { blogSchema } from "@/lib/schema";
 
 export function generateStaticParams() {
   const { pages } = pageSlice(getPosts().slice(1), 1);
@@ -24,7 +26,8 @@ export async function generateMetadata(props: PageProps<"/blog/page/[n]">): Prom
 
 export default async function BlogListingPage(props: PageProps<"/blog/page/[n]">) {
   const { n } = await props.params;
-  const archive = getPosts().slice(1);
+  const posts = getPosts();
+  const archive = posts.slice(1);
   if (n === "1") permanentRedirect("/blog");
   const page = parsePage(n, pageSlice(archive, 1).pages);
   if (page < 2 || String(page) !== n) notFound();
@@ -37,6 +40,7 @@ export default async function BlogListingPage(props: PageProps<"/blog/page/[n]">
 
   return (
     <SpinePage rig="library" mode="Library" labels={labels} label="Spectrum Web Co blog">
+      <JsonLd data={blogSchema(posts, `/blog/page/${page}`)} />
       <IntroChapter scene="hero" chapter={blog.eyebrow} eyebrow={blog.eyebrow} title={`${blog.title} — page ${page}`}>
         <p className="lede" data-hero-item>
           {blog.intro}

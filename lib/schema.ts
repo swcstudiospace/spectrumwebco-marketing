@@ -378,8 +378,7 @@ function articleNode(a: ArticleInput) {
   };
 }
 
-export function blogSchema(posts: Post[]) {
-  const path = "/blog";
+export function blogSchema(posts: Post[], path = "/blog") {
   return graph(
     {
       "@type": "Blog",
@@ -458,9 +457,9 @@ const newsImage = (path: string, hero: NewsImage | null): ImageNode[] => [
   cardImage(path),
 ];
 
-export function newsIndexSchema(stories: { item: NewsItem; hero: NewsImage | null }[]) {
+export function newsIndexSchema(stories: { item: NewsItem; hero: NewsImage | null }[], path = NEWS_PATH) {
   return graph(
-    webPage("CollectionPage", NEWS_PATH, `${site.brand} — ${news.title}`, news.seo.description, {
+    webPage("CollectionPage", path, `${site.brand} — ${news.title}`, news.seo.description, {
       breadcrumb: { "@id": `${abs(NEWS_PATH)}#breadcrumb` },
       publisher: { "@id": ORG_ID },
       about: ["Artificial intelligence", "Technology", "Web3"].map((name) => ({ "@type": "Thing", name })),
@@ -471,7 +470,7 @@ export function newsIndexSchema(stories: { item: NewsItem; hero: NewsImage | nul
         itemListElement: stories.map(({ item }, n) => ({ "@type": "ListItem", position: n + 1, url: abs(`${NEWS_PATH}/${item.slug}`), name: item.title })),
       },
     }),
-    faqNode(NEWS_PATH, news.faq.items),
+    ...(path === NEWS_PATH ? [faqNode(NEWS_PATH, news.faq.items)] : []),
     crumbs(sectionTrail("news")),
   );
 }

@@ -70,6 +70,8 @@ function ListingFeed({ cards, basePath, page, pages }: ListingGridProps) {
   const controllerRef = useRef<AbortController | null>(null);
   const fadeRef = useRef<IntersectionObserver | null>(null);
   const sentinelObserverRef = useRef<IntersectionObserver | null>(null);
+  const retryFocusRef = useRef(false);
+  const retryButtonRef = useRef<HTMLButtonElement>(null);
 
   const commit = useCallback((next: FeedState) => {
     feedRef.current = next;
@@ -139,6 +141,7 @@ function ListingFeed({ cards, basePath, page, pages }: ListingGridProps) {
   const handleRetry = () => {
     const { state: next, requestId } = retry(feedRef.current);
     if (next === feedRef.current) return;
+    retryFocusRef.current = true;
     commit(next);
     load(next, requestId, true);
     rearmSentinel();
@@ -201,6 +204,19 @@ function ListingFeed({ cards, basePath, page, pages }: ListingGridProps) {
     };
   }, [basePath, page, pages, commit, loadNext]);
 
+  // A retry unmounts its own button while loading. When that retry fails, focus the replacement button.
+  // Sentinel-driven failures never set the flag, so they leave focus where it is.
+  useEffect(() => {
+    if (feed.status === "loading") return;
+    if (feed.status !== "error") {
+      retryFocusRef.current = false;
+      return;
+    }
+    if (!retryFocusRef.current) return;
+    retryFocusRef.current = false;
+    retryButtonRef.current?.focus();
+  }, [feed.status]);
+
   const pageHref = (n: number) => (n === 1 ? basePath : `${basePath}/page/${n}`);
   const skeletons =
     feed.status === "loading"
@@ -227,7 +243,7 @@ function ListingFeed({ cards, basePath, page, pages }: ListingGridProps) {
         {feed.status === "error" ? (
           <div role="alert">
             <p>Could not load more stories.</p>
-            <button type="button" data-listing-retry onClick={handleRetry}>
+            <button type="button" data-listing-retry ref={retryButtonRef} onClick={handleRetry}>
               Try again
             </button>
           </div>
