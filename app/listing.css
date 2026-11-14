@@ -72,8 +72,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 40px;
-  height: 40px;
+  min-width: 44px;
+  height: 44px;
   padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -159,7 +159,7 @@
 }
 
 .listing [data-listing-retry] {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 16px;
   border: 1px solid var(--violet-600);
   border-radius: 999px;

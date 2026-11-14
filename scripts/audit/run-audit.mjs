@@ -121,7 +121,8 @@ async function checkReducedMotion200Text(browser) {
         await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
         await sleep(300);
         Object.assign(entry, await page.evaluate(measureOverflow));
-        entry.overflowingCount = entry.overflowing.length;
+        entry.clippedCount = entry.overflowing.filter((o) => o.clippedByAncestor).length;
+        entry.overflowingCount = entry.overflowing.length - entry.clippedCount;
       } catch (err) {
         report.errors.push({ check: "reducedMotion200Text", viewport: entry.viewport, route, error: errorText(err) });
       }

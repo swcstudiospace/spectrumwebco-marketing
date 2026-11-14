@@ -24,7 +24,7 @@ reason: Needs a physical phone and in-app browsers (Gmail, Instagram, Facebook).
 
 ### 13. Hosted X availability on /login
 expected: X key enabled when the provider is on, "Soon" when off.
-result: pass
+result: partial
 evidence: /login on the production build shows the X key disabled with a SOON badge at 390, 1440 and 320 at 200%. Matches the provider-off expectation. The enabled state needs the live provider setting and is not tested.
 note: Owner marked this issue without specifics; the enabled state still needs the live provider check (blocked_by: third-party).
 
@@ -37,8 +37,9 @@ resolution: Restored in 898f505. AuthMethods reports relay (NEXT_PUBLIC_REOWN_PR
 ## Summary
 
 total: 3
-passed: 2
+passed: 1
 issues: 0
 pending: 0
 skipped: 0
+partial: 1
 blocked: 1
