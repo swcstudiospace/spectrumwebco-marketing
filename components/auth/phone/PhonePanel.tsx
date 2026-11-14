@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { failure } from "@/lib/auth/core/errors";
+import { recordMember } from "@/lib/auth/core/record-member";
 import type { AuthFlow } from "@/lib/auth/core/use-auth-flow";
 import { smsFailure } from "@/lib/auth/sms/errors";
 import {
@@ -199,6 +200,7 @@ export function PhonePanel({
         await failVerify(error);
         return;
       }
+      await recordMember();
       flow.succeed();
       window.location.assign(next);
     } catch (thrown) {

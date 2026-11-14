@@ -1,13 +1,14 @@
 # Convex and Supabase sign-in
 
-**Nothing in Convex was changed by the auth upgrade, and nothing needs to be.** This page records why, and gives the exact configuration for the day a Convex function must know who is signed in. It is a documented option only: nothing below is in the repository.
+**Phase 57 changed no file under `convex/`, and sign-in needs no Convex change.** This page records why, and gives the exact configuration for the day a Convex function must know who is signed in. It is a documented option only: nothing below is in the repository.
 
 ## What is true today
 
-Verified by search on 2026-10-28 (`/tmp/swc-auth/recon-rd.md`, section 4) and again for this page:
+Re-checked on 2026-11-14 against the working tree, with these searches from the repository root (each result is the one stated):
 
 - No Convex function calls `getUserIdentity` (`rg "getUserIdentity" convex` has no match).
 - There is no `convex/auth.config.ts`.
+- No Convex code reads the caller's session: `rg "ctx\.auth" convex` finds no use outside tests and `convex/_generated`, and `ConvexProviderWithAuth` appears in no component or library file.
 - Convex functions authorise by shared-secret arguments (for example `convex/draft.ts`, `convex/meetings.ts`, `convex/sms.ts`, `convex/voice.ts`), and the server reaches Convex from Next routes with `SITE_SERVER_SECRET`.
 - The browser reaches Convex with capability tokens (`useQuery(publicCardRef, { token })`, `useAction(joinRoomRef)` in `components/draft/*`).
 - `components/ConvexProvider.tsx` builds a plain `ConvexProvider`, with no auth.
@@ -36,7 +37,7 @@ export default {
 } satisfies AuthConfig;
 ```
 
-Verified live on 2026-10-28: the JWKS answers `200` with one ES256 (P-256) key, and the OpenID discovery document's `issuer` equals the `iss` claim of a Supabase access token. Re-check at any time with `node --env-file=.env.local scripts/auth-doctor.mjs` (`jwt.jwks`).
+Verified live on 2026-10-28, and not re-run for the 2026-11-14 check: the JWKS answers `200` with one ES256 (P-256) key, and the OpenID discovery document's `issuer` equals the `iss` claim of a Supabase access token. Re-check at any time with `node --env-file=.env.local scripts/auth-doctor.mjs` (`jwt.jwks`).
 
 Rules that matter:
 
@@ -62,4 +63,4 @@ The Supabase project is shared with other apps. Every signed-in user of any app 
 - Sign-out is `signOut()` with the default global scope, which revokes the user's refresh tokens on every device. An access token already issued stays valid until it expires, so Convex cannot rely on sign-out being immediate.
 - The browser client must clear its Convex token on the `SIGNED_OUT` event.
 
-Nothing in Convex was changed by the auth upgrade.
+Phase 57 changed no file under `convex/`. Later changes under `convex/` are reviewed on their own.

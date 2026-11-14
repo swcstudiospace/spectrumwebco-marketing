@@ -13,7 +13,7 @@ Each lane owns its directory so parallel work never edits the same file. Core is
 | Wallets | `lib/auth/wallet/*`, `components/auth/wallet/*` | Detection, the registry and deep links, the Ethereum and Solana flows, the lazy relay |
 | Text | `lib/auth/sms/*`, `components/auth/phone/*`, `lib/sms.ts`, `app/api/auth/sms-hook/route.ts` | Phone normalisation, the code state machine, CAPTCHA loader, the hook |
 | Screen | `components/auth/{SignIn,AuthKeys,AuthStatus,EmailPanel,RecoveryPanel}.tsx`, `app/login/page.tsx` | One screen that composes the lanes and owns the single status line |
-| Routes | `app/auth/{start/[provider],callback,confirm,signout}`, `app/api/auth/{email-hook,sms-hook,recovery,event}` | Redirect handling, the two Supabase hooks, account recovery, the client event beacon |
+| Routes | `app/auth/{start/[provider],callback,confirm,signout,member}`, `app/api/auth/{email-hook,sms-hook,recovery,event}` | Redirect handling, the two Supabase hooks, account recovery, the client event beacon, the member write for browser-finished sign-ins |
 | Session | `lib/supabase/{browser,server,config}.ts`, `proxy.ts` | Cookie sessions through `@supabase/ssr`; `proxy.ts` refreshes the session on `/account/*`, `/guides/*`, `/login`, `/auth/*` and `/api/account/*` |
 | Member | `lib/members.ts` | `ensureMember`, `identityLabel` |
 
@@ -31,8 +31,8 @@ Each lane owns its directory so parallel work never edits the same file. Core is
 | --- | --- | --- |
 | Google, X | Key (an anchor) → `GET /auth/start/<provider>` → server `signInWithOAuth` with PKCE → `302` to the provider → Supabase callback → `GET /auth/callback?code=` → `exchangeCodeForSession` → `ensureMember` → `307` to `next` | The PKCE verifier cookie, written on the start response, read on the callback; the session cookies, written on the callback |
 | Email link | `signInWithOtp({ email })` from the browser → Supabase calls the Send Email hook → Resend → link to `/auth/confirm?token_hash=&type=` (or, for a foreign origin, the Supabase verify URL then `/auth/callback`) → `verifyOtp` on the server → `ensureMember` → `next` | Session cookies |
-| Text code | `signInWithOtp({ phone })` from the browser (with a CAPTCHA token when Turnstile is on) → Supabase calls the Send SMS hook → provider → the visitor types the code → `verifyOtp({ type: "sms" })` in the browser → `window.location.assign(next)` → `/account` runs `ensureMember` | Session cookies; the code-entry state lives in the open panel |
-| Wallet | Open-in-wallet link (the wallet's own browser) or an injected provider → connect → one `personal_sign` (Ethereum) or the wallet's sign-in (Solana) → `signInWithWeb3` in the browser → `window.location.assign(next)` → `/account` runs `ensureMember` | The pending record while a wallet app is open; session cookies |
+| Text code | `signInWithOtp({ phone })` from the browser (with a CAPTCHA token when Turnstile is on) → Supabase calls the Send SMS hook → provider → the visitor types the code → `verifyOtp({ type: "sms" })` in the browser → `POST /auth/member` (`ensureMember`) → `window.location.assign(next)` | Session cookies; the code-entry state lives in the open panel |
+| Wallet | Open-in-wallet link (the wallet's own browser) or an injected provider → connect → one `personal_sign` (Ethereum) or the wallet's sign-in (Solana) → `signInWithWeb3` in the browser → `POST /auth/member` (`ensureMember`) → `window.location.assign(next)` | The pending record while a wallet app is open; session cookies |
 | Account recovery | `POST /api/auth/recovery` generates a link with the service role key when set, else asks Supabase; mailed through Resend | None |
 
 Wallet sign-in sends no transaction, approval or chain switch; it is a free signature. The signed message carries the canonical origin `https://www.spectrumweb.co` (`site.url`), never a preview host ([wallets.md](./wallets.md)).
@@ -52,7 +52,7 @@ A failure on `/login` carries a reference id. The same id is on the `/login?erro
 ## Identity model
 
 - `site_profiles.id` equals `auth.users.id` (primary key, `on delete cascade`); row-level security lets a user read, insert and update only their own row.
-- `ensureMember` (`lib/members.ts`) reads first (an existing member costs one read), then inserts with `ON CONFLICT DO NOTHING` through PostgREST's upsert with `ignoreDuplicates`, and treats only a returned row as "created". Two concurrent callbacks give one profile and one welcome mail; a welcome mail goes only to a user with an email. Errors are logged without the user id and never block a sign-in.
+- `ensureMember` (`lib/members.ts`) reads first (an existing member costs one read), then inserts with `ON CONFLICT DO NOTHING` through PostgREST's upsert with `ignoreDuplicates`, and treats only a returned row as "created". Two concurrent callbacks give one profile and one welcome mail; a welcome mail goes only to a user with an email. Errors are logged without the user id and never block a sign-in. Every sign-in method ends in a row: Google, X and the email link create it on the server; a text code and a wallet sign-in finish in the browser, so they call `POST /auth/member` (same function, same guarantees) before they leave the screen. A member who signed in before that call existed gets their row on the next visit to `/account`, which also runs `ensureMember`.
 - `identityLabel` is display only. Order: email, phone, X handle (`@handle`), wallet as a short address with the chain name (from `user_metadata.custom_claims`, else the `web3:<chain>:<address>` form of `sub` or of an identity's `provider_id`), then "Member". `user_metadata` is user-editable, so it never decides what a member may do.
 - A wallet, text or X-without-email member has no email: the account page and the newsletter route already answer that case. It is never merged with an email member, because it has no email identity to match.
 - Identity linking: Supabase links identities that share one verified email automatically, so Google and an email link for the same address are one member. `security_manual_linking_enabled` (false on 2026-10-28) controls only the manual `linkIdentity` API, which the app does not call (https://supabase.com/docs/guides/auth/auth-identity-linking, read 2026-10-28). For X, GoTrue treats only `confirmed_email` as the email and marks it verified (GoTrue `internal/api/provider/x.go`, per `/tmp/swc-auth/recon-rb.md` lines 158-162), so an unconfirmed address on an X account is not linked and the X login is a separate member; one owner check confirms this ([owner-checklist.md](./owner-checklist.md), item 15).
@@ -75,7 +75,7 @@ If one were ever needed, the safe bridge is a Next route that verifies the signa
 
 ## Supabase versus Convex
 
-Supabase owns identity and the member profile. Convex owns intake, SMS consent and meetings, is reached server-side behind Next routes with a shared secret (`SITE_SERVER_SECRET`), and the browser reaches it with capability tokens. No Convex function calls `getUserIdentity`. Nothing in Convex changed with the auth upgrade; the option for later is in [convex.md](./convex.md).
+Supabase owns identity and the member profile. Convex owns intake, SMS consent and meetings, is reached server-side behind Next routes with a shared secret (`SITE_SERVER_SECRET`), and the browser reaches it with capability tokens. No Convex function calls `getUserIdentity`. Phase 57 changed no file under `convex/`; the option for later is in [convex.md](./convex.md).
 
 ## Browser support floor
 
