@@ -1984,7 +1984,7 @@ export const tools: {
       faq: [
         {
           q: "What is Omega Prime?",
-          a: `Omega Prime is one Grok programming bot: one agent in one Python process, with one conversation loop, an MCP tool host and one tool roster. Hermes and oh-my-pi are behaviour ports inside it. Work starts from operator commands and messages, cron jobs and the lead intake queue. The heartbeat family is off by default, and cron jobs run only once created. When autonomous mode is enabled, it enforces turn, token and elapsed-time limits and runs its quality gates on completed responses. It is package omega-prime ${repoVersion(omegaRepo)}, licensed ${repoSpdx(omegaRepo)}, and pre-release.`,
+          a: `Omega Prime is one Grok programming bot: one agent in one Python process, with one conversation loop, an MCP tool host and one tool roster. Hermes and oh-my-pi are behaviour ports inside it. Work starts from operator commands and messages and from the lead intake queue. Heartbeat is off by default, and behind the Grok Bot its jobs are persisted but never fire. Autonomous mode is also off by default; behind the Grok Bot it records a run’s limits without counting turns or running quality gates. Embedded as a Python library with the family enabled, the conversation loop enforces turn, token and elapsed-time limits and runs quality gates on completed responses. It is package omega-prime ${repoVersion(omegaRepo)}, licensed ${repoSpdx(omegaRepo)}, and pre-release.`,
         },
         {
           q: "How does Omega Prime relate to Hermes and oh-my-pi?",
@@ -2030,9 +2030,9 @@ export const tools: {
         },
         {
           eyebrow: "Run a task",
-          title: "Work starts from a message or a job.",
-          body: "Work starts from an operator command or message, from a cron job, or from the lead intake queue. Heartbeat timers are off by default, and cron jobs run only once created. When autonomous mode is enabled, Omega Prime enforces turn, token and elapsed-time limits and runs its quality gates on completed responses. The optional Red Team pack stays off unless switched on.",
-          points: ["Commands, messages, cron and intake", "Heartbeat timers off by default", "Autonomous mode: turn, token and time limits"],
+          title: "Work starts from a message or intake.",
+          body: "Work starts from an operator command or message, or from the lead intake queue. Heartbeat is off by default, and behind the Grok Bot its jobs never fire. Autonomous mode is off by default; behind the Grok Bot it records limits without counting turns or running quality gates. The embedded conversation loop enforces turn, token and time limits and runs quality gates on completed responses. The optional Red Team pack stays off unless switched on.",
+          points: ["Commands, messages and intake", "Heartbeat off by default; jobs do not fire behind the bot", "Autonomous limits enforced in the embedded loop"],
         },
         {
           eyebrow: "Status",
