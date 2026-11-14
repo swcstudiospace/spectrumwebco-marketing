@@ -200,7 +200,7 @@ export function PhonePanel({
         await failVerify(error);
         return;
       }
-      await recordMember();
+      void recordMember();
       flow.succeed();
       window.location.assign(next);
     } catch (thrown) {

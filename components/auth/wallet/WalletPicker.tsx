@@ -196,10 +196,9 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
       case "verified":
         relayRun.current?.end();
         dispatch({ type: "verified" });
-        void recordMember().then(() => {
-          flow.succeed();
-          window.location.assign(next);
-        });
+        void recordMember();
+        flow.succeed();
+        window.location.assign(next);
         return;
       case "lost":
         relayRun.current?.end();
@@ -393,7 +392,7 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
       alive();
       dispatch({ type: "verified" });
       clearPending();
-      await recordMember();
+      void recordMember();
       flow.succeed();
       window.location.assign(next);
     } catch (thrown) {
