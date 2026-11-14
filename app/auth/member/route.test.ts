@@ -44,6 +44,33 @@ describe("POST /auth/member", () => {
     expect(ensureMember).not.toHaveBeenCalled();
   });
 
+  it("refuses a request whose Origin is another site, before it reads the session", async () => {
+    const res = await POST(request({ origin: "https://evil.test" }));
+    expect(res.status).toBe(403);
+    expect(serverSupabase).not.toHaveBeenCalled();
+    expect(ensureMember).not.toHaveBeenCalled();
+  });
+
+  it("accepts a request with no origin headers, because sameOriginRequest allows an absent Origin", async () => {
+    const res = await POST(new Request(`${SITE}/auth/member`, { method: "POST" }));
+    expect(res.status).toBe(204);
+    expect(ensureMember).toHaveBeenCalledTimes(1);
+  });
+
+  it("still answers 204 when ensureMember throws, and logs the failure without the user id", async () => {
+    vi.mocked(ensureMember).mockRejectedValueOnce(new Error("write failed"));
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      const res = await POST(request());
+      expect(res.status).toBe(204);
+      const lines = info.mock.calls.map((call) => String(call[0]));
+      expect(lines.some((line) => line.includes('"note":"member route"'))).toBe(true);
+      expect(lines.join("\n")).not.toContain(USER.id);
+    } finally {
+      info.mockRestore();
+    }
+  });
+
   it("is never cached", async () => {
     expect((await POST(request())).headers.get("cache-control")).toContain("no-store");
   });

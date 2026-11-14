@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { authLog } from "@/lib/auth/core/log";
 import { sameOriginRequest } from "@/lib/http";
 import { ensureMember } from "@/lib/members";
 import { serverSupabase } from "@/lib/supabase/server";
@@ -14,6 +15,11 @@ export async function POST(request: Request) {
   const supabase = await serverSupabase();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return new NextResponse(null, { status: 401, headers: NO_STORE });
-  await ensureMember(supabase, data.user);
+  try {
+    await ensureMember(supabase, data.user);
+  } catch {
+    // Only the early create is lost: the account page creates the row on arrival. The user id is never logged.
+    authLog({ event: "callback", outcome: "failure", note: "member route" });
+  }
   return new NextResponse(null, { status: 204, headers: NO_STORE });
 }

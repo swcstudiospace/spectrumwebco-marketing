@@ -75,7 +75,7 @@ If one were ever needed, the safe bridge is a Next route that verifies the signa
 
 ## Supabase versus Convex
 
-Supabase owns identity and the member profile. Convex owns intake, SMS consent and meetings, is reached server-side behind Next routes with a shared secret (`SITE_SERVER_SECRET`), and the browser reaches it with capability tokens. No Convex function calls `getUserIdentity`. Phase 57 changed no file under `convex/`; the option for later is in [convex.md](./convex.md).
+Supabase owns identity and the member profile. Convex owns intake, SMS consent and meetings, is reached server-side behind Next routes with a shared secret (`SITE_SERVER_SECRET`), and the browser reaches it with capability tokens. No Convex function calls `getUserIdentity`, and no file under `convex/` depends on the sign-in change; the option for later is in [convex.md](./convex.md).
 
 ## Browser support floor
 
