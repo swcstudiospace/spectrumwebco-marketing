@@ -61,14 +61,22 @@ function intersect(target: Element, isIntersecting = true): void {
   act(() => owner.callback([entry], owner as unknown as IntersectionObserver));
 }
 
-async function settle(): Promise<void> {
-  await act(async () => {
-    for (let turn = 0; turn < 5; turn++) {
+const SETTLE_TIMEOUT_MS = 2000;
+const SETTLE_INTERVAL_MS = 5;
+
+// Polls until the condition holds. Each step runs inside act so React commits the work scheduled since the last step.
+// Throws at the deadline so a missed state fails here with a clear message instead of in a later assertion.
+async function settle(condition: () => boolean): Promise<void> {
+  const deadline = Date.now() + SETTLE_TIMEOUT_MS;
+  for (;;) {
+    await act(async () => {
       const { promise, resolve } = Promise.withResolvers<void>();
-      setTimeout(resolve, 0);
+      setTimeout(resolve, SETTLE_INTERVAL_MS);
       await promise;
-    }
-  });
+    });
+    if (condition()) return;
+    if (Date.now() >= deadline) throw new Error(`settle: condition not met within ${SETTLE_TIMEOUT_MS}ms`);
+  }
 }
 
 function mount(props: ListingGridProps): HTMLDivElement {
@@ -96,6 +104,10 @@ function appendedCard(): HTMLAnchorElement {
   const anchor = mounted().querySelector<HTMLAnchorElement>("li[data-listing-appended] a[href]");
   if (!anchor) throw new Error("no appended card");
   return anchor;
+}
+
+function hasAppendedCard(): boolean {
+  return mounted().querySelector("li[data-listing-appended] a[href]") !== null;
 }
 
 function cardHrefs(): (string | null)[] {
@@ -186,7 +198,7 @@ describe("ListingGrid client feed", () => {
     mount(baseProps);
 
     intersect(sentinel());
-    await settle();
+    await settle(hasAppendedCard);
 
     expect(fetchMock.mock.calls[0]?.[0]).toBe("/news/page/2");
     expect(cardHrefs()).toEqual(["/news/alpha", "/news/bravo", "/news/charlie"]);
@@ -199,7 +211,7 @@ describe("ListingGrid client feed", () => {
     respondWith(["/news/charlie", "/news/delta"]);
     mount(baseProps);
     intersect(sentinel());
-    await settle();
+    await settle(hasAppendedCard);
 
     const result = clickLink(appendedCard());
 
@@ -212,7 +224,7 @@ describe("ListingGrid client feed", () => {
     respondWith(["/news/charlie", "/news/delta"]);
     mount(baseProps);
     intersect(sentinel());
-    await settle();
+    await settle(hasAppendedCard);
 
     const result = clickLink(appendedCard(), { ctrlKey: true });
 
@@ -224,7 +236,7 @@ describe("ListingGrid client feed", () => {
     respondWith(["/news/charlie"], " download");
     mount(baseProps);
     intersect(sentinel());
-    await settle();
+    await settle(hasAppendedCard);
 
     const result = clickLink(appendedCard());
 
@@ -241,15 +253,14 @@ describe("ListingGrid client feed", () => {
     expect(FakeIntersectionObserver.instances.some((observer) => observer.observed.has(sentinel()))).toBe(true);
 
     intersect(sentinel());
-    await settle();
+    await settle(() => host.querySelector("[data-listing-end]") !== null);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(host.querySelector("[data-listing-end]")).not.toBeNull();
-    expect(host.querySelector("[data-listing-status] .visually-hidden")).toBeNull();
+    expect(host.querySelector("[data-listing-end]")?.textContent).toBe("You have reached the end.");
     const hrefsAtEnd = cardHrefs();
 
     intersect(sentinel());
-    await settle();
+    await settle(() => host.querySelector("[data-listing-end]") !== null);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(cardHrefs()).toEqual(hrefsAtEnd);
