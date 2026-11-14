@@ -54,7 +54,13 @@ const markdown = new Marked({
   },
 });
 
-export const toHtml = (source: string) => markdown.parse(source, { async: false }).trim();
+// A table wider than a phone column scrolls inside a focusable region, so keyboard users can reach clipped columns.
+export const toHtml = (source: string) =>
+  markdown
+    .parse(source, { async: false })
+    .trim()
+    .replace(/<table>/g, '<div class="prose-table" role="region" aria-label="Scrollable table" tabindex="0"><table>')
+    .replace(/<\/table>/g, "</table></div>");
 
 export const slugify = (text: string) =>
   text

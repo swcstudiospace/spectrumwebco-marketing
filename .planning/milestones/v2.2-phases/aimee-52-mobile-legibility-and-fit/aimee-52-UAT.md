@@ -63,8 +63,8 @@ evidence: 0 of 46 in-viewport targets under 44px on 16 page and viewport combina
 
 ### 10. Full audit harness run on the final build, output saved
 expected: Harness output saved.
-result: pending
-evidence: scripts/audit/run-audit.mjs last ran clean on the production build of ea34dd9 (contrast 0 violations, 0 undersized touch targets). Pager and retry targets were raised to 44px and the audit counting changed after that run, so the final-head run is pending.
+result: pass
+evidence: scripts/audit/run-audit.mjs ran clean on the production build of the final head (after the table wrapper). Output saved in aimee-52-audit-result.json: 0 overflowing elements at 200% text, 0 contrast violations on 16 normal-motion pages, 0 of 44 touch targets under 44px.
 
 ### 11. Visual review, phone and desktop
 expected: No layout regression.
@@ -87,8 +87,8 @@ fixed_in_this_round:
 ## Summary
 
 total: 11
-passed: 9
+passed: 10
 issues: 1
-pending: 1
+pending: 0
 skipped: 0
 blocked: 0

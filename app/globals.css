@@ -2818,11 +2818,14 @@ textarea {
 }
 
 @media (max-width: 899px) {
-  /* A table wider than the phone column scrolls sideways inside its own box rather than clipping its last column. */
-  .prose table {
-    display: block;
+  /* A table wider than the phone column scrolls inside its focusable wrapper rather than clipping its last column. */
+  .prose .prose-table {
     max-width: 100%;
     overflow-x: auto;
+  }
+
+  .prose .prose-table table {
+    display: table;
   }
 }
 
