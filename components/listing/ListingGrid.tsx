@@ -29,6 +29,8 @@ function readKeys(grid: HTMLElement): string[] {
   return keys;
 }
 
+// Known trade-off: each page request downloads the whole next-page document (the 3D stage markup and JSON-LD) to read its
+// cards. A card-only route would cut the bytes; it is not built, so the cost stays on infinite scroll only.
 async function fetchCards(url: string, signal: AbortSignal): Promise<HTMLLIElement[]> {
   const response = await fetch(url, { signal, credentials: "same-origin" });
   if (!response.ok) throw new Error(`Listing request failed with ${response.status}`);

@@ -21,6 +21,24 @@ describe("toHtml links", () => {
   });
 });
 
+describe("toHtml table regions", () => {
+  it("names a table after the h2 heading before it", () => {
+    expect(toHtml("## Pricing\n\n| Plan | Cost |\n| --- | --- |\n| Basic | $1 |\n")).toContain(
+      '<div class="prose-table" role="region" aria-label="Table: Pricing" tabindex="0"><table>',
+    );
+  });
+
+  it("labels a table with no preceding heading as Table", () => {
+    expect(toHtml("| Plan | Cost |\n| --- | --- |\n| Basic | $1 |\n")).toContain(
+      '<div class="prose-table" role="region" aria-label="Table" tabindex="0"><table>',
+    );
+  });
+
+  it("uses the nearest preceding h3 and HTML-escapes its text", () => {
+    expect(toHtml("## Pricing\n\n### Q&A\n\n| Plan |\n| --- |\n| Basic |\n")).toContain('aria-label="Table: Q&amp;A"');
+  });
+});
+
 describe("readCollection search copy", () => {
   const dirs: string[] = [];
   const collection = (frontmatter: string) => {

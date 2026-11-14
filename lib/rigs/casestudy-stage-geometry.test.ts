@@ -365,6 +365,7 @@ describe("case study stage footprint", () => {
       expect(bounds.bottom, `${scene} bottom`).toBeLessThanOrEqual(canvas.ch - PHONE_MARGIN);
       if (kind !== "faq") {
         const share = phoneWidthShare(engine, "casestudy", scene, kind);
+        // The hero is exempt from the absolute floor by owner decision (smaller hero on phones, 52-11): it keeps the landing bar.
         const bar = scene === "hero" ? landingPhoneFill() : phoneFillBar();
         if (share < bar) thin.push(`${scene} ${share.toFixed(3)}`);
       }

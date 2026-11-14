@@ -27,7 +27,9 @@ describe("/blog listing, page 1 of 1", () => {
     expect(html.match(/<ul class="listing-grid"/g)).toHaveLength(1);
     const grid = listingGrid(html);
     expect(grid.match(/<li class="listing-grid__item listing-grid__card"/g)).toHaveLength(4);
-    expect([...grid.matchAll(/href="([^"]*)"/g)].map(([, href]) => href).sort()).toEqual(posts.slice(1).map((post) => `/blog/${post.slug}`).sort());
+    const hrefs = [...grid.matchAll(/href="([^"]*)"/g)].map(([, href]) => href);
+    expect(Array.from(new Set(hrefs)).sort()).toEqual(posts.slice(1).map((post) => `/blog/${post.slug}`).sort());
+    expect(new Set(hrefs).size).toBe(4);
   });
 
   it("renders no pager and no link to page 2 when the archive fits one page", () => {

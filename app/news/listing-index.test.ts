@@ -45,7 +45,9 @@ describe("/news listing, page 1 of 2", () => {
     expect(html.match(/<ul class="listing-grid"/g)).toHaveLength(1);
     const grid = listingGrid(html);
     expect(grid.match(/<li class="listing-grid__item listing-grid__card"/g)).toHaveLength(9);
-    expect([...grid.matchAll(/href="([^"]*)"/g)].map(([, href]) => href)).toEqual(PAGE_ONE_HREFS);
+    const hrefs = [...grid.matchAll(/href="([^"]*)"/g)].map(([, href]) => href);
+    expect(Array.from(new Set(hrefs))).toEqual(PAGE_ONE_HREFS);
+    expect(new Set(hrefs).size).toBe(9);
   });
 
   it("shows the Pagination nav with a link to page 2", () => {

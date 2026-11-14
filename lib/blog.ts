@@ -55,12 +55,24 @@ const markdown = new Marked({
 });
 
 // A table wider than a phone column scrolls inside a focusable region, so keyboard users can reach clipped columns.
-export const toHtml = (source: string) =>
-  markdown
+// The region is named after the nearest preceding h2/h3, so a screen reader announces which table it is.
+const TABLE_OR_HEADING = /<h([23])\b[^>]*>([\s\S]*?)<\/h\1>|<table>/g;
+
+export const toHtml = (source: string) => {
+  let heading = "";
+  return markdown
     .parse(source, { async: false })
     .trim()
-    .replace(/<table>/g, '<div class="prose-table" role="region" aria-label="Scrollable table" tabindex="0"><table>')
+    .replace(TABLE_OR_HEADING, (match, _level: string, inner: string | undefined) => {
+      if (inner !== undefined) {
+        heading = inner.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+        return match;
+      }
+      const label = heading ? `Table: ${heading}` : "Table";
+      return `<div class="prose-table" role="region" aria-label="${attr(label)}" tabindex="0"><table>`;
+    })
     .replace(/<\/table>/g, "</table></div>");
+};
 
 export const slugify = (text: string) =>
   text

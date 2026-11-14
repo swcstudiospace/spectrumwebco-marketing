@@ -332,11 +332,19 @@ type Block = {
   sticky: boolean;
 };
 
+// The first tag that is not a comment. Comments attach to the block after them, so `<!-- x --><h3>` is a heading.
+function leadingTag(source: string): string {
+  for (const token of tokenize(source)) {
+    if (token.kind === "comment") continue;
+    return token.kind === "open" || token.kind === "void" ? token.name : "";
+  }
+  return "";
+}
+
 function analyse(html: string): Block[] {
   return splitBlocks(html).map((source) => {
     const { text, words, media } = measure(source);
-    const first = tokenize(source).next().value as Token;
-    const tag = first.kind === "open" || first.kind === "void" ? first.name : "";
+    const tag = leadingTag(source);
     const introduces = (tag === "p" || tag === "") && /[:\uff1a]$/.test(text.trimEnd());
     const weight = words + media * MEDIA_WEIGHT;
     return { html: source, words, weight, sticky: HEADING.test(tag) || introduces || weight === 0 };

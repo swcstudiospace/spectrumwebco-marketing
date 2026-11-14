@@ -81,7 +81,9 @@ export default async function GuidePage(props: PageProps<"/guides/[slug]">) {
 
       {unlocked ? (
         guide.sections.flatMap((section, k) => {
-          // One beat per unit: a heading or lead-in stays with the block it introduces, so it never sits alone.
+          // One beat per unit. A sticky block (a heading, or a paragraph ending in ":") joins the block after it,
+          // so it sits alone only when it ends the section. Splits fall only between top-level blocks, so a list,
+          // table or pre stays whole.
           const units = chunkSection(section.html, { targetWords: 1, maxWords: 1, minTailWords: 0 });
           const beats = units.length ? units : [""];
           return beats.map((block, b) => (
