@@ -1984,7 +1984,7 @@ export const tools: {
       faq: [
         {
           q: "What is Omega Prime?",
-          a: `Omega Prime is one Grok programming bot: one agent in one Python process, with one conversation loop, an MCP tool host and one tool roster. Hermes and oh-my-pi are behaviour ports inside it. Work starts from operator commands and messages, cron jobs and the lead intake queue. The heartbeat family is off by default, and cron jobs run only once created. When autonomous mode is enabled, it enforces turn, token and elapsed-time limits and runs its quality gates on completed responses. Behind the Grok Bot template, that heartbeat and autonomous behaviour is not yet confirmed. It is package omega-prime ${repoVersion(omegaRepo)}, licensed ${repoSpdx(omegaRepo)}, and pre-release.`,
+          a: `Omega Prime is one Grok programming bot: one agent in one Python process, with one conversation loop, an MCP tool host and one tool roster. Hermes and oh-my-pi are behaviour ports inside it. Work starts from operator commands and messages, scheduled cron prompt jobs, and the desk lead intake queue. Heartbeat timers never fire behind the Grok Bot template. Autonomous mode records its limits there but does not count turns or run quality gates; those run in the embedded runtime. It is package omega-prime ${repoVersion(omegaRepo)}, licensed ${repoSpdx(omegaRepo)}, and pre-release.`,
         },
         {
           q: "How does Omega Prime relate to Hermes and oh-my-pi?",
@@ -2028,11 +2028,12 @@ export const tools: {
           body: "One tool roster covers coding, browser, devices, connectors, domain packs, Ultrathink and substrate tools; enabled registrations, seat policy and approval gates decide what can be called. Prime capability families are enabled one at a time in omega-prime.json or with an OMEGA_PRIME_PRIME_<FAMILY>_ENABLED=1 environment variable, and prompts are assembled from the omega_prime/prompts folder. It ships an MCP tool host and a Grok Bot template; that template is not proof of a connected Grok account or a published listing.",
           points: ["One tool roster with policy and approval gates", "Prime families opt-in, off by default", "MCP tool host"],
         },
+        // Source (omega-prime, verified at main c1e1cf5 snapshot): docs/driving-the-bot.md:37-38; omega_prime/cron/scheduler.py:101-109, 740-748, 632-633; omega_prime/tools/autonomous.py:103-106; omega_prime/agent/autonomous.py:104-114.
         {
           eyebrow: "Run a task",
           title: "Work starts from a message or a job.",
-          body: "Work starts from an operator command or message, from a cron job, or from the lead intake queue. Heartbeat timers are off by default, and cron jobs run only once created. When autonomous mode is enabled, Omega Prime enforces turn, token and elapsed-time limits and runs its quality gates on completed responses. Behind the Grok Bot template, that heartbeat and autonomous behaviour is not yet confirmed. The optional Red Team pack stays off unless switched on.",
-          points: ["Commands, messages, cron and intake", "Heartbeat timers off by default", "Autonomous mode: turn, token and time limits"],
+          body: "Work starts from an operator command or message, from a scheduled cron prompt job, or from the lead intake queue. Heartbeat timers never fire behind the Grok Bot template. Autonomous mode records its limits there but does not count turns or run quality gates; those run in the embedded runtime. The optional Red Team pack stays off unless switched on.",
+          points: ["Commands, messages, cron and intake", "Heartbeat never fires behind the Grok Bot", "Autonomous limits run in the embedded runtime"],
         },
         {
           eyebrow: "Status",
