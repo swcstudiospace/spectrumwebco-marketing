@@ -77,9 +77,11 @@ const measureOverflow = () => {
   // clip-path inset() operand, resolved against the box dimension a percentage refers to.
   const insetPx = (token, ref) => (token.endsWith("%") ? (parseFloat(token) / 100) * ref : parseFloat(token));
 
-  // Geometry that hides one element's content from sighted users (the sr-only pattern).
+  // Geometry that hides one element's own box from sighted users (the sr-only pattern). A box of 1px in either
+  // dimension counts only when the element clips its own content; a real 1px-tall link with visible text does not.
   const hiddenGeometry = (cs, r) => {
-    if (r.width <= 1 || r.height <= 1) return "box<=1px";
+    const clipsOwn = clipping.has(cs.overflowX) || clipping.has(cs.overflowY);
+    if ((r.width <= 1 || r.height <= 1) && clipsOwn) return "box<=1px";
     if (cs.position === "absolute" || cs.position === "fixed") {
       const left = num(cs.left);
       const top = num(cs.top);
@@ -99,14 +101,9 @@ const measureOverflow = () => {
     }
     return null;
   };
-  // An element is visually hidden if it or any ancestor has sr-only geometry.
-  const hiddenReason = (el) => {
-    for (let node = el; node instanceof Element; node = node.parentElement) {
-      const reason = hiddenGeometry(getComputedStyle(node), node.getBoundingClientRect());
-      if (reason) return reason;
-    }
-    return null;
-  };
+  // An element is visually hidden only if its own box has sr-only geometry. Ancestors are not consulted, so a
+  // zero-height wrapper does not exempt descendants that overflow the viewport.
+  const hiddenReason = (el) => hiddenGeometry(getComputedStyle(el), el.getBoundingClientRect());
 
   const overflowing = [];
   const srOnlyExempt = [];
@@ -150,8 +147,12 @@ const measureOverflow = () => {
       right: Math.round(r.right * 10) / 10,
       width: Math.round(r.width * 10) / 10,
     };
-    // The skip link is positioned off-canvas until it takes keyboard focus. That is intended; it is reported as exempt, not hidden.
-    const reason = el.closest(".skip-link") ? "skip link: off-canvas until keyboard focus" : hiddenReason(el);
+    // Off-canvas by design: the skip link (until keyboard focus) and the aria-hidden spam honeypot field. Both are reported as exempt, not hidden.
+    const reason = el.closest(".skip-link")
+      ? "skip link: off-canvas until keyboard focus"
+      : el.closest(".field--trap")
+        ? "honeypot field: off-screen, aria-hidden, tabIndex -1 by design"
+        : hiddenReason(el);
     if (reason) {
       srOnlyExempt.push({ ...base, reason });
       continue;
@@ -280,6 +281,34 @@ const touchProbe = (min) => {
   const round = (n) => Math.round(n * 10) / 10;
   const vw = window.innerWidth;
   const vh = window.innerHeight;
+  // Self-only sr-only test, mirroring measureOverflow's hiddenGeometry. page.evaluate needs a self-contained function.
+  const srOnlyGeometry = (cs, r) => {
+    const clipping = new Set(["hidden", "clip", "auto", "scroll"]);
+    const num = (v) => {
+      const n = parseFloat(v);
+      return Number.isFinite(n) ? n : null;
+    };
+    const insetPx = (token, ref) => (token.endsWith("%") ? (parseFloat(token) / 100) * ref : parseFloat(token));
+    if ((r.width <= 1 || r.height <= 1) && (clipping.has(cs.overflowX) || clipping.has(cs.overflowY))) return true;
+    if (cs.position === "absolute" || cs.position === "fixed") {
+      const left = num(cs.left);
+      const top = num(cs.top);
+      if ((left !== null && left <= -1000) || (top !== null && top <= -1000)) return true;
+      const clip = cs.clip.match(/^rect\((.*)\)$/);
+      if (clip) {
+        const [t, rt, b, l] = clip[1].split(/[\s,]+/).filter(Boolean).map((v) => parseFloat(v));
+        if (rt - l <= 1 || b - t <= 1) return true;
+      }
+    }
+    const inset = cs.clipPath.match(/^inset\(([^)]*?)(?:\s+round\s[^)]*)?\)$/);
+    if (inset) {
+      const [t, rt = t, b = t, l = rt] = inset[1].trim().split(/\s+/);
+      const remW = r.width - insetPx(l, r.width) - insetPx(rt, r.width);
+      const remH = r.height - insetPx(t, r.height) - insetPx(b, r.height);
+      if (remW <= 1 || remH <= 1) return true;
+    }
+    return false;
+  };
   let checked = 0;
   let skippedVisuallyHidden = 0;
   const undersized = [];
@@ -289,8 +318,8 @@ const touchProbe = (min) => {
     const r = el.getBoundingClientRect();
     if (r.width === 0 && r.height === 0) continue;
     if (r.right <= 0 || r.bottom <= 0 || r.left >= vw || r.top >= vh) continue; // outside initial viewport
-    if (r.width <= 1 || r.height <= 1) {
-      skippedVisuallyHidden++; // sr-only style clip elements
+    if (srOnlyGeometry(cs, r)) {
+      skippedVisuallyHidden++; // sr-only clip elements: own box only
       continue;
     }
     checked++;

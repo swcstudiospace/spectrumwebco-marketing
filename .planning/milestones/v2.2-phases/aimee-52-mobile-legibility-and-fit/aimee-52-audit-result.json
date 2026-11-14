@@ -1,8 +1,8 @@
 {
   "meta": {
     "base": "http://127.0.0.1:3000",
-    "startedAt": "2026-11-14T09:17:14.856Z",
-    "finishedAt": "2026-11-14T09:20:38.557Z",
+    "startedAt": "2026-11-14T09:39:54.759Z",
+    "finishedAt": "2026-11-14T09:42:39.706Z",
     "axeVersion": "4.13.0",
     "touchMinPx": 44
   },
@@ -32,7 +32,7 @@
           "left": -10000,
           "right": -9857,
           "width": 143,
-          "reason": "box<=1px"
+          "reason": "honeypot field: off-screen, aria-hidden, tabIndex -1 by design"
         }
       ],
       "clippedCount": 0
@@ -62,7 +62,7 @@
           "left": -10000,
           "right": -9857,
           "width": 143,
-          "reason": "box<=1px"
+          "reason": "honeypot field: off-screen, aria-hidden, tabIndex -1 by design"
         }
       ],
       "clippedCount": 0
@@ -92,7 +92,7 @@
           "left": -10000,
           "right": -9857,
           "width": 143,
-          "reason": "box<=1px"
+          "reason": "honeypot field: off-screen, aria-hidden, tabIndex -1 by design"
         }
       ],
       "clippedCount": 0
@@ -122,7 +122,7 @@
           "left": -10000,
           "right": -9857,
           "width": 143,
-          "reason": "box<=1px"
+          "reason": "honeypot field: off-screen, aria-hidden, tabIndex -1 by design"
         }
       ],
       "clippedCount": 0
@@ -152,7 +152,7 @@
           "left": -10000,
           "right": -9857,
           "width": 143,
-          "reason": "box<=1px"
+          "reason": "honeypot field: off-screen, aria-hidden, tabIndex -1 by design"
         }
       ],
       "clippedCount": 0
@@ -182,7 +182,7 @@
           "left": -10000,
           "right": -9857,
           "width": 143,
-          "reason": "box<=1px"
+          "reason": "honeypot field: off-screen, aria-hidden, tabIndex -1 by design"
         }
       ],
       "clippedCount": 0
@@ -197,7 +197,7 @@
       "violationCount": 0,
       "nodeCount": 0,
       "violations": [],
-      "incompleteCount": 81,
+      "incompleteCount": 82,
       "incomplete": [
         {
           "id": "color-contrast",
@@ -294,6 +294,13 @@
                 ".stage__readout-value"
               ],
               "html": "<span class=\"stage__readout-value\" data-formation-name=\"true\" data-ph=\"Assembled\">Assembled</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+            },
+            {
+              "target": [
+                ".stage__readout-meta"
+              ],
+              "html": "<span class=\"stage__readout-meta\" data-telemetry=\"true\" data-ph=\"orbit · pitch · dist\">orbit 032° · pitch −16° · dist 20.5</span>",
               "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
             },
             {
@@ -4683,7 +4690,7 @@
       "violationCount": 0,
       "nodeCount": 0,
       "violations": [],
-      "incompleteCount": 82,
+      "incompleteCount": 83,
       "incomplete": [
         {
           "id": "color-contrast",
@@ -4780,6 +4787,13 @@
                 ".stage__readout-value"
               ],
               "html": "<span class=\"stage__readout-value\" data-formation-name=\"true\" data-ph=\"Assembled\">Assembled</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+            },
+            {
+              "target": [
+                ".stage__readout-meta"
+              ],
+              "html": "<span class=\"stage__readout-meta\" data-telemetry=\"true\" data-ph=\"orbit · pitch · dist\">orbit 032° · pitch −16° · dist 20.5</span>",
               "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
             },
             {
@@ -7045,7 +7059,7 @@
       "violationCount": 0,
       "nodeCount": 0,
       "violations": [],
-      "incompleteCount": 71,
+      "incompleteCount": 72,
       "incomplete": [
         {
           "id": "color-contrast",
@@ -7142,6 +7156,13 @@
                 ".stage__readout-value"
               ],
               "html": "<span class=\"stage__readout-value\" data-formation-name=\"true\" data-ph=\"Library\">Library</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+            },
+            {
+              "target": [
+                ".stage__readout-meta"
+              ],
+              "html": "<span class=\"stage__readout-meta\" data-telemetry=\"true\" data-ph=\"orbit · pitch · dist\">orbit 026° · pitch −12° · dist 21.0</span>",
               "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
             },
             {
@@ -9220,7 +9241,7 @@
       "violationCount": 0,
       "nodeCount": 0,
       "violations": [],
-      "incompleteCount": 58,
+      "incompleteCount": 59,
       "incomplete": [
         {
           "id": "color-contrast",
@@ -9240,6 +9261,13 @@
                 ".stage__readout-value"
               ],
               "html": "<span class=\"stage__readout-value\" data-formation-name=\"true\" data-ph=\"Library\">Library</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+            },
+            {
+              "target": [
+                ".stage__readout-meta"
+              ],
+              "html": "<span class=\"stage__readout-meta\" data-telemetry=\"true\" data-ph=\"orbit · pitch · dist\">orbit 026° · pitch −12° · dist 25.8</span>",
               "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
             },
             {
@@ -10722,7 +10750,7 @@
       "violationCount": 0,
       "nodeCount": 0,
       "violations": [],
-      "incompleteCount": 70,
+      "incompleteCount": 71,
       "incomplete": [
         {
           "id": "color-contrast",
@@ -10823,9 +10851,16 @@
             },
             {
               "target": [
+                ".stage__readout-meta"
+              ],
+              "html": "<span class=\"stage__readout-meta\" data-telemetry=\"true\" data-ph=\"orbit · pitch · dist\">orbit 026° · pitch −12° · dist 21.0</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+            },
+            {
+              "target": [
                 ".eyebrow[data-hero-item=\"true\"]"
               ],
-              "html": "<p class=\"eyebrow\" data-hero-item=\"true\" style=\"opacity: 1; transform: translateY(0.0009px);\">Blog</p>",
+              "html": "<p class=\"eyebrow\" data-hero-item=\"true\" style=\"opacity: 0.9986; transform: translateY(0.0328px);\">Blog</p>",
               "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
             },
             {
@@ -12704,13 +12739,13 @@
       "pages": 16,
       "violationRules": 0,
       "violatingNodes": 0,
-      "incompleteNodes": 1243
+      "incompleteNodes": 1246
     },
     "contrastDesktop": {
       "pages": 6,
       "violationRules": 0,
       "violatingNodes": 0,
-      "incompleteNodes": 449
+      "incompleteNodes": 451
     },
     "touchTargets": {
       "pages": 18,

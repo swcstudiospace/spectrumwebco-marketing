@@ -3,7 +3,8 @@ import { Box3, Group, Mesh, PerspectiveCamera, Vector3 } from "three";
 import { UNIT_COUNT } from "@/lib/engine/parts";
 import { buildBookRig } from "@/lib/rigs/book";
 import { buildCatalogueRig } from "@/lib/rigs/catalogue";
-import { applyPose, BODY_MOVE, ORBIT_MOVE, rad, type Formation, type Rig } from "@/lib/rigs/kit";
+import { buildEngineRig } from "@/lib/rigs/engine";
+import { applyPose, BODY_MOVE, LANDING_BODY, LANDING_ORBIT, ORBIT_MOVE, rad, type Formation, type Rig } from "@/lib/rigs/kit";
 import { buildLibraryRig } from "@/lib/rigs/library";
 import { phoneSpanOf } from "@/lib/rigs/meta";
 import { buildPaperRig } from "@/lib/rigs/paper";
@@ -87,9 +88,11 @@ const rigs: Record<PageName, Rig> = {
   catalogue: buildCatalogueRig(),
 };
 for (const rig of Object.values(rigs)) rig.root.updateMatrixWorld(true);
+const landing = buildEngineRig();
 
 afterAll(() => {
   for (const rig of Object.values(rigs)) rig.dispose();
+  landing.dispose();
   vi.unstubAllGlobals();
 });
 
@@ -289,9 +292,10 @@ describe("news stage motion family", () => {
     const heroFormation = stateFor(name, "hero").formation;
     const used = scenes.map(([scene]) => ({ scene, state: stateFor(name, scene) }));
 
-    it("orbits on the hero at full scale on its own timing", () => {
+    it("orbits on the hero with the landing timing at full scale", () => {
       expect(heroFormation).toBeDefined();
       const formation = heroFormation ?? "";
+      expect(rig.moving[formation], `${formation} timing`).toEqual(LANDING_ORBIT);
       const f = must(rig.formations[formation], "formation");
       expect(f).toBeDefined();
       const hero = stateFor(name, "hero");
@@ -300,11 +304,12 @@ describe("news stage motion family", () => {
       }
     });
 
-    it("moves every body formation through its full cycle at full scale", () => {
+    it("moves every body formation through a full landing cycle at full scale", () => {
       for (const { scene, state } of used) {
         if (!state.formation || state.formation === heroFormation) continue;
         const f = must(rig.formations[state.formation], "body formation");
         expect(f, `${scene} → ${state.formation}`).toBeDefined();
+        expect(rig.moving[state.formation], `${scene} → ${state.formation}`).toEqual(LANDING_BODY);
         for (const step of stepsFor(must(rig.moving[state.formation], `${scene} timing`))) {
           unitsAt(f, step, state).forEach((u, n) => expect(u.scale, `${scene} → ${state.formation} unit ${n} step ${step}`).toBe(1));
         }
@@ -400,8 +405,9 @@ describe("rig surfaces", () => {
     rig.root.updateMatrixWorld(true);
     return new Box3().setFromObject(must(rig.parts.base, "base part")).max.y;
   };
-  it("rests news units on their decks", () => {
+  it("rests news units on their decks and blog and catalogue units on the landing deck", () => {
     expect(rigs.wire.surface).toBeCloseTo(deckTop(rigs.wire), 6);
     expect(rigs.paper.surface).toBeCloseTo(deckTop(rigs.paper), 6);
+    for (const page of ["book", "library", "catalogue"] as const) expect(rigs[page].surface, page).toBeCloseTo(landing.surface, 6);
   });
 });

@@ -49,22 +49,22 @@ evidence: Re-run on the final head with the corrected clip probe, which counts t
 ### 7. Normal motion, 1536 and 1920 wide: zero contrast failures
 expected: Zero contrast violations.
 result: pass
-evidence: 0 violations on 16 pages after 2a5261f (home chapter index now violet-700). Was 8 nodes before. Not verified: 1245 nodes axe reported as incomplete (background could not be determined, for example gradients and pseudo-elements). They are not passes.
+evidence: 0 violations on 16 pages after 2a5261f (home chapter index now violet-700). Was 8 nodes before. Not verified: 1246 nodes axe reported as incomplete in the final-run artifact (background could not be determined, for example gradients and pseudo-elements). They are not passes.
 
 ### 8. Desktop contrast, 900 and 1440 wide, blog, news and case studies
 expected: Zero contrast violations.
 result: pass
-evidence: 0 violations on 6 page and viewport combinations. Not verified: 451 nodes reported as incomplete.
+evidence: 0 violations on 6 page and viewport combinations. Not verified: 451 nodes reported as incomplete in the final-run artifact.
 
 ### 9. Touch targets at 768 and below, including the news figure caption links
 expected: At least 44px.
 result: pass
-evidence: 0 of 44 in-viewport targets under 44px on 16 page and viewport combinations (checked after the 44px pager fix; article figure caption links were not in the audit set).
+evidence: Superseded by test 10. This was the pre-pager-fix run (44 targets, 16 page and viewport combinations). The final run covers 54 targets on 18 combinations, 0 under 44px.
 
 ### 10. Full audit harness run on the final build, output saved
 expected: Harness output saved.
 result: pass
-evidence: scripts/audit/run-audit.mjs ran clean on the production build of the final head. Output saved in aimee-52-audit-result.json: 0 overflowing elements at 200% text (after the footer fix; 12 exempt, reported separately), 0 contrast violations on 16 normal-motion pages (1243 incomplete nodes unverified), 0 of 54 touch targets under 44px including /blog/bots-vs-agents.
+evidence: scripts/audit/run-audit.mjs ran clean on the production build of the final head. Output saved in aimee-52-audit-result.json: 0 overflowing elements at 200% text. Exempt and reported separately: 6 skip links (off-canvas until focus) and 6 aria-hidden spam honeypot fields (off-screen by design). Contrast: 0 violations on 16 normal-motion pages (1246 incomplete nodes unverified). Touch: 0 of 54 targets under 44px, including /blog/bots-vs-agents.
 
 ### 11. Visual review, phone and desktop
 expected: No layout regression.
