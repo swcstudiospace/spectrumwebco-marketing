@@ -2474,14 +2474,9 @@ textarea {
 
   :root {
     --header-h: 60px;
-    --hud-h: 0px;
-    --hud-band: 0px;
   }
 
-  /* The fixed HUD is hidden on phones (owner decision): it covered the first line of the home lede and scrolling copy. */
-  body {
-    padding-bottom: var(--hud-band);
-  }
+  /* The fixed HUD is hidden on phones (owner decision), so it reserves no bottom band. */
 
   .stage {
     --w: 38px;
@@ -2537,7 +2532,7 @@ textarea {
   .chapter {
     align-items: flex-end;
     min-height: 110vh;
-    padding: 0 12px calc(84px + var(--hud-band));
+    padding: 0 12px 84px;
   }
 
   /* The card paints its own surface, so its text colour is bound to that surface. The inline colour
@@ -2647,7 +2642,7 @@ textarea {
 
   .chapter--hero {
     align-items: flex-end;
-    padding-bottom: calc(100px + var(--hud-band));
+    padding-bottom: 100px;
   }
 
   .chapter--hero .chapter__inner {
@@ -2680,7 +2675,7 @@ textarea {
   .hud {
     display: none;
     gap: 10px;
-    height: var(--hud-h);
+    height: 36px;
     padding: 0 14px;
   }
 

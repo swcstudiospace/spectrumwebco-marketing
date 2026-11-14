@@ -1,8 +1,8 @@
 {
   "meta": {
-    "base": "http://127.0.0.1:3120",
-    "startedAt": "2026-11-13T18:10:18.936Z",
-    "finishedAt": "2026-11-13T18:15:08.696Z",
+    "base": "http://127.0.0.1:3000",
+    "startedAt": "2026-11-14T03:17:32.169Z",
+    "finishedAt": "2026-11-14T03:20:10.296Z",
     "axeVersion": "4.13.0",
     "touchMinPx": 44
   },
@@ -10,11 +10,11 @@
     {
       "viewport": "320x700",
       "route": "/tools",
-      "url": "http://127.0.0.1:3120/tools",
+      "url": "http://127.0.0.1:3000/tools",
       "httpStatus": 200,
       "viewportWidth": 320,
       "documentScrollWidth": 320,
-      "overflowingCount": 1,
+      "overflowingCount": 0,
       "overflowing": [
         {
           "selector": "span",
@@ -24,16 +24,17 @@
           "width": 143,
           "clippedByAncestor": true
         }
-      ]
+      ],
+      "clippedCount": 1
     },
     {
       "viewport": "320x700",
       "route": "/news",
-      "url": "http://127.0.0.1:3120/news",
+      "url": "http://127.0.0.1:3000/news",
       "httpStatus": 200,
       "viewportWidth": 320,
       "documentScrollWidth": 320,
-      "overflowingCount": 1,
+      "overflowingCount": 0,
       "overflowing": [
         {
           "selector": "span",
@@ -43,16 +44,17 @@
           "width": 143,
           "clippedByAncestor": true
         }
-      ]
+      ],
+      "clippedCount": 1
     },
     {
       "viewport": "320x700",
       "route": "/blog",
-      "url": "http://127.0.0.1:3120/blog",
+      "url": "http://127.0.0.1:3000/blog",
       "httpStatus": 200,
       "viewportWidth": 320,
       "documentScrollWidth": 320,
-      "overflowingCount": 1,
+      "overflowingCount": 0,
       "overflowing": [
         {
           "selector": "span",
@@ -62,16 +64,17 @@
           "width": 143,
           "clippedByAncestor": true
         }
-      ]
+      ],
+      "clippedCount": 1
     },
     {
       "viewport": "390x844",
       "route": "/tools",
-      "url": "http://127.0.0.1:3120/tools",
+      "url": "http://127.0.0.1:3000/tools",
       "httpStatus": 200,
       "viewportWidth": 390,
       "documentScrollWidth": 390,
-      "overflowingCount": 1,
+      "overflowingCount": 0,
       "overflowing": [
         {
           "selector": "span",
@@ -81,16 +84,17 @@
           "width": 143,
           "clippedByAncestor": true
         }
-      ]
+      ],
+      "clippedCount": 1
     },
     {
       "viewport": "390x844",
       "route": "/news",
-      "url": "http://127.0.0.1:3120/news",
+      "url": "http://127.0.0.1:3000/news",
       "httpStatus": 200,
       "viewportWidth": 390,
       "documentScrollWidth": 390,
-      "overflowingCount": 1,
+      "overflowingCount": 0,
       "overflowing": [
         {
           "selector": "span",
@@ -100,16 +104,17 @@
           "width": 143,
           "clippedByAncestor": true
         }
-      ]
+      ],
+      "clippedCount": 1
     },
     {
       "viewport": "390x844",
       "route": "/blog",
-      "url": "http://127.0.0.1:3120/blog",
+      "url": "http://127.0.0.1:3000/blog",
       "httpStatus": 200,
       "viewportWidth": 390,
       "documentScrollWidth": 390,
-      "overflowingCount": 1,
+      "overflowingCount": 0,
       "overflowing": [
         {
           "selector": "span",
@@ -119,19 +124,20 @@
           "width": 143,
           "clippedByAncestor": true
         }
-      ]
+      ],
+      "clippedCount": 1
     }
   ],
   "contrastNormalMotion": [
     {
       "viewport": "1536x864",
       "route": "/",
-      "url": "http://127.0.0.1:3120/",
+      "url": "http://127.0.0.1:3000/",
       "httpStatus": 200,
       "violationCount": 0,
       "nodeCount": 0,
       "violations": [],
-      "incompleteCount": 80,
+      "incompleteCount": 82,
       "incomplete": [
         {
           "id": "color-contrast",
@@ -225,9 +231,23 @@
             },
             {
               "target": [
+                ".stage__readout-value"
+              ],
+              "html": "<span class=\"stage__readout-value\" data-formation-name=\"true\" data-ph=\"Assembled\">Assembled</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+            },
+            {
+              "target": [
+                ".stage__readout-meta"
+              ],
+              "html": "<span class=\"stage__readout-meta\" data-telemetry=\"true\" data-ph=\"orbit · pitch · dist\">orbit 032° · pitch −16° · dist 20.5</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+            },
+            {
+              "target": [
                 ".eyebrow[data-hero-item=\"true\"]"
               ],
-              "html": "<p class=\"eyebrow\" data-hero-item=\"true\">Spectrum Web Co<!-- --> · <!-- -->Sydney, Australia</p>",
+              "html": "<p class=\"eyebrow\" data-hero-item=\"true\" style=\"opacity: 0.9999; transform: translateY(0.002px);\">Spectrum Web Co<!-- --> · <!-- -->Sydney, Australia</p>",
               "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
             },
             {
@@ -683,21 +703,21 @@
                 ".hud__index"
               ],
               "html": "<span class=\"hud__index\" data-hud-index=\"true\" data-ph=\"01/01\">01/15</span>",
-              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
             },
             {
               "target": [
                 ".hud__label"
               ],
               "html": "<span class=\"hud__label\" data-hud-label=\"true\">Collective</span>",
-              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
             },
             {
               "target": [
                 ".hud__pct"
               ],
               "html": "<span class=\"hud__pct\" data-hud-pct=\"true\" data-ph=\"000\">000</span>",
-              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
             }
           ]
         }
@@ -706,12 +726,12 @@
     {
       "viewport": "1536x864",
       "route": "/tools",
-      "url": "http://127.0.0.1:3120/tools",
+      "url": "http://127.0.0.1:3000/tools",
       "httpStatus": 200,
       "violationCount": 0,
       "nodeCount": 0,
       "violations": [],
-      "incompleteCount": 76,
+      "incompleteCount": 78,
       "incomplete": [
         {
           "id": "color-contrast",
@@ -809,6 +829,20 @@
               ],
               "html": "<span class=\"stage__readout-value\" data-formation-name=\"true\" data-ph=\"Toolbench\">Toolbench</span>",
               "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+            },
+            {
+              "target": [
+                ".stage__readout-meta"
+              ],
+              "html": "<span class=\"stage__readout-meta\" data-telemetry=\"true\" data-ph=\"orbit · pitch · dist\">orbit 014° · pitch −14° · dist 31.0</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+            },
+            {
+              "target": [
+                ".eyebrow[data-hero-item=\"true\"]"
+              ],
+              "html": "<p class=\"eyebrow\" data-hero-item=\"true\" style=\"opacity: 1; transform: translateY(0px);\">Tools</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
             },
             {
               "target": [
@@ -1235,21 +1269,21 @@
                 ".hud__index"
               ],
               "html": "<span class=\"hud__index\" data-hud-index=\"true\" data-ph=\"01/01\">01/07</span>",
-              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
             },
             {
               "target": [
                 ".hud__label"
               ],
               "html": "<span class=\"hud__label\" data-hud-label=\"true\">Tools</span>",
-              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
             },
             {
               "target": [
                 ".hud__pct"
               ],
               "html": "<span class=\"hud__pct\" data-hud-pct=\"true\" data-ph=\"000\">000</span>",
-              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
             }
           ]
         }
@@ -1258,7 +1292,7 @@
     {
       "viewport": "1536x864",
       "route": "/services",
-      "url": "http://127.0.0.1:3120/services",
+      "url": "http://127.0.0.1:3000/services",
       "httpStatus": 200,
       "violationCount": 0,
       "nodeCount": 0,
@@ -1649,7 +1683,7 @@
     {
       "viewport": "1536x864",
       "route": "/products",
-      "url": "http://127.0.0.1:3120/products",
+      "url": "http://127.0.0.1:3000/products",
       "httpStatus": 200,
       "violationCount": 0,
       "nodeCount": 0,
@@ -2439,12 +2473,12 @@
     {
       "viewport": "1536x864",
       "route": "/blog",
-      "url": "http://127.0.0.1:3120/blog",
+      "url": "http://127.0.0.1:3000/blog",
       "httpStatus": 200,
       "violationCount": 0,
       "nodeCount": 0,
       "violations": [],
-      "incompleteCount": 70,
+      "incompleteCount": 71,
       "incomplete": [
         {
           "id": "color-contrast",
@@ -2541,6 +2575,13 @@
                 ".stage__readout-value"
               ],
               "html": "<span class=\"stage__readout-value\" data-formation-name=\"true\" data-ph=\"Library\">Library</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+            },
+            {
+              "target": [
+                ".stage__readout-meta"
+              ],
+              "html": "<span class=\"stage__readout-meta\" data-telemetry=\"true\" data-ph=\"orbit · pitch · dist\">orbit 026° · pitch −12° · dist 21.0</span>",
               "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
             },
             {
@@ -2926,21 +2967,21 @@
                 ".hud__index"
               ],
               "html": "<span class=\"hud__index\" data-hud-index=\"true\" data-ph=\"01/01\">01/05</span>",
-              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
             },
             {
               "target": [
                 ".hud__label"
               ],
               "html": "<span class=\"hud__label\" data-hud-label=\"true\">Blog</span>",
-              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
             },
             {
               "target": [
                 ".hud__pct"
               ],
               "html": "<span class=\"hud__pct\" data-hud-pct=\"true\" data-ph=\"000\">000</span>",
-              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
             }
           ]
         }
@@ -2949,7 +2990,7 @@
     {
       "viewport": "1536x864",
       "route": "/news",
-      "url": "http://127.0.0.1:3120/news",
+      "url": "http://127.0.0.1:3000/news",
       "httpStatus": 200,
       "violationCount": 0,
       "nodeCount": 0,
@@ -3648,7 +3689,7 @@
     {
       "viewport": "1536x864",
       "route": "/guides",
-      "url": "http://127.0.0.1:3120/guides",
+      "url": "http://127.0.0.1:3000/guides",
       "httpStatus": 200,
       "violationCount": 0,
       "nodeCount": 0,
@@ -4032,7 +4073,7 @@
     {
       "viewport": "1536x864",
       "route": "/case-studies",
-      "url": "http://127.0.0.1:3120/case-studies",
+      "url": "http://127.0.0.1:3000/case-studies",
       "httpStatus": 200,
       "violationCount": 0,
       "nodeCount": 0,
@@ -4584,12 +4625,12 @@
     {
       "viewport": "1920x1080",
       "route": "/",
-      "url": "http://127.0.0.1:3120/",
+      "url": "http://127.0.0.1:3000/",
       "httpStatus": 200,
       "violationCount": 0,
       "nodeCount": 0,
       "violations": [],
-      "incompleteCount": 81,
+      "incompleteCount": 82,
       "incomplete": [
         {
           "id": "color-contrast",
@@ -4683,9 +4724,16 @@
             },
             {
               "target": [
+                ".stage__readout-value"
+              ],
+              "html": "<span class=\"stage__readout-value\" data-formation-name=\"true\" data-ph=\"Assembled\">Assembled</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+            },
+            {
+              "target": [
                 ".eyebrow[data-hero-item=\"true\"]"
               ],
-              "html": "<p class=\"eyebrow\" data-hero-item=\"true\">Spectrum Web Co<!-- --> · <!-- -->Sydney, Australia</p>",
+              "html": "<p class=\"eyebrow\" data-hero-item=\"true\" style=\"opacity: 0.9969; transform: translateY(0.0753px);\">Spectrum Web Co<!-- --> · <!-- -->Sydney, Australia</p>",
               "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
             },
             {
@@ -5148,21 +5196,21 @@
                 ".hud__index"
               ],
               "html": "<span class=\"hud__index\" data-hud-index=\"true\" data-ph=\"01/01\">01/15</span>",
-              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
             },
             {
               "target": [
                 ".hud__label"
               ],
               "html": "<span class=\"hud__label\" data-hud-label=\"true\">Collective</span>",
-              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
             },
             {
               "target": [
                 ".hud__pct"
               ],
               "html": "<span class=\"hud__pct\" data-hud-pct=\"true\" data-ph=\"000\">000</span>",
-              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
             }
           ]
         }
@@ -5171,12 +5219,12 @@
     {
       "viewport": "1920x1080",
       "route": "/tools",
-      "url": "http://127.0.0.1:3120/tools",
+      "url": "http://127.0.0.1:3000/tools",
       "httpStatus": 200,
       "violationCount": 0,
       "nodeCount": 0,
       "violations": [],
-      "incompleteCount": 78,
+      "incompleteCount": 79,
       "incomplete": [
         {
           "id": "color-contrast",
@@ -5273,6 +5321,13 @@
                 ".stage__readout-value"
               ],
               "html": "<span class=\"stage__readout-value\" data-formation-name=\"true\" data-ph=\"Toolbench\">Toolbench</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+            },
+            {
+              "target": [
+                ".stage__readout-meta"
+              ],
+              "html": "<span class=\"stage__readout-meta\" data-telemetry=\"true\" data-ph=\"orbit · pitch · dist\">orbit 014° · pitch −14° · dist 31.0</span>",
               "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
             },
             {
@@ -5714,21 +5769,21 @@
                 ".hud__index"
               ],
               "html": "<span class=\"hud__index\" data-hud-index=\"true\" data-ph=\"01/01\">01/07</span>",
-              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
             },
             {
               "target": [
                 ".hud__label"
               ],
               "html": "<span class=\"hud__label\" data-hud-label=\"true\">Tools</span>",
-              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
             },
             {
               "target": [
                 ".hud__pct"
               ],
               "html": "<span class=\"hud__pct\" data-hud-pct=\"true\" data-ph=\"000\">000</span>",
-              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
             }
           ]
         }
@@ -5737,7 +5792,7 @@
     {
       "viewport": "1920x1080",
       "route": "/services",
-      "url": "http://127.0.0.1:3120/services",
+      "url": "http://127.0.0.1:3000/services",
       "httpStatus": 200,
       "violationCount": 0,
       "nodeCount": 0,
@@ -6135,7 +6190,7 @@
     {
       "viewport": "1920x1080",
       "route": "/products",
-      "url": "http://127.0.0.1:3120/products",
+      "url": "http://127.0.0.1:3000/products",
       "httpStatus": 200,
       "violationCount": 0,
       "nodeCount": 0,
@@ -6932,7 +6987,7 @@
     {
       "viewport": "1920x1080",
       "route": "/blog",
-      "url": "http://127.0.0.1:3120/blog",
+      "url": "http://127.0.0.1:3000/blog",
       "httpStatus": 200,
       "violationCount": 0,
       "nodeCount": 0,
@@ -7456,7 +7511,7 @@
     {
       "viewport": "1920x1080",
       "route": "/news",
-      "url": "http://127.0.0.1:3120/news",
+      "url": "http://127.0.0.1:3000/news",
       "httpStatus": 200,
       "violationCount": 0,
       "nodeCount": 0,
@@ -8162,7 +8217,7 @@
     {
       "viewport": "1920x1080",
       "route": "/guides",
-      "url": "http://127.0.0.1:3120/guides",
+      "url": "http://127.0.0.1:3000/guides",
       "httpStatus": 200,
       "violationCount": 0,
       "nodeCount": 0,
@@ -8553,7 +8608,7 @@
     {
       "viewport": "1920x1080",
       "route": "/case-studies",
-      "url": "http://127.0.0.1:3120/case-studies",
+      "url": "http://127.0.0.1:3000/case-studies",
       "httpStatus": 200,
       "violationCount": 0,
       "nodeCount": 0,
@@ -9114,7 +9169,7 @@
     {
       "viewport": "900x800",
       "route": "/blog",
-      "url": "http://127.0.0.1:3120/blog",
+      "url": "http://127.0.0.1:3000/blog",
       "httpStatus": 200,
       "violationCount": 0,
       "nodeCount": 0,
@@ -9547,7 +9602,7 @@
     {
       "viewport": "900x800",
       "route": "/news",
-      "url": "http://127.0.0.1:3120/news",
+      "url": "http://127.0.0.1:3000/news",
       "httpStatus": 200,
       "violationCount": 0,
       "nodeCount": 0,
@@ -10155,7 +10210,7 @@
     {
       "viewport": "900x800",
       "route": "/case-studies",
-      "url": "http://127.0.0.1:3120/case-studies",
+      "url": "http://127.0.0.1:3000/case-studies",
       "httpStatus": 200,
       "violationCount": 0,
       "nodeCount": 0,
@@ -10623,12 +10678,12 @@
     {
       "viewport": "1440x900",
       "route": "/blog",
-      "url": "http://127.0.0.1:3120/blog",
+      "url": "http://127.0.0.1:3000/blog",
       "httpStatus": 200,
       "violationCount": 0,
       "nodeCount": 0,
       "violations": [],
-      "incompleteCount": 70,
+      "incompleteCount": 71,
       "incomplete": [
         {
           "id": "color-contrast",
@@ -10725,6 +10780,13 @@
                 ".stage__readout-value"
               ],
               "html": "<span class=\"stage__readout-value\" data-formation-name=\"true\" data-ph=\"Library\">Library</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+            },
+            {
+              "target": [
+                ".stage__readout-meta"
+              ],
+              "html": "<span class=\"stage__readout-meta\" data-telemetry=\"true\" data-ph=\"orbit · pitch · dist\">orbit 026° · pitch −12° · dist 21.0</span>",
               "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
             },
             {
@@ -11133,7 +11195,7 @@
     {
       "viewport": "1440x900",
       "route": "/news",
-      "url": "http://127.0.0.1:3120/news",
+      "url": "http://127.0.0.1:3000/news",
       "httpStatus": 200,
       "violationCount": 0,
       "nodeCount": 0,
@@ -11832,7 +11894,7 @@
     {
       "viewport": "1440x900",
       "route": "/case-studies",
-      "url": "http://127.0.0.1:3120/case-studies",
+      "url": "http://127.0.0.1:3000/case-studies",
       "httpStatus": 200,
       "violationCount": 0,
       "nodeCount": 0,
@@ -12386,7 +12448,7 @@
     {
       "viewport": "768x1024",
       "route": "/",
-      "url": "http://127.0.0.1:3120/",
+      "url": "http://127.0.0.1:3000/",
       "httpStatus": 200,
       "checked": 4,
       "skippedVisuallyHidden": 0,
@@ -12398,7 +12460,7 @@
     {
       "viewport": "768x1024",
       "route": "/tools",
-      "url": "http://127.0.0.1:3120/tools",
+      "url": "http://127.0.0.1:3000/tools",
       "httpStatus": 200,
       "checked": 2,
       "skippedVisuallyHidden": 0,
@@ -12410,7 +12472,7 @@
     {
       "viewport": "768x1024",
       "route": "/services",
-      "url": "http://127.0.0.1:3120/services",
+      "url": "http://127.0.0.1:3000/services",
       "httpStatus": 200,
       "checked": 2,
       "skippedVisuallyHidden": 0,
@@ -12422,7 +12484,7 @@
     {
       "viewport": "768x1024",
       "route": "/products",
-      "url": "http://127.0.0.1:3120/products",
+      "url": "http://127.0.0.1:3000/products",
       "httpStatus": 200,
       "checked": 2,
       "skippedVisuallyHidden": 0,
@@ -12434,7 +12496,7 @@
     {
       "viewport": "768x1024",
       "route": "/blog",
-      "url": "http://127.0.0.1:3120/blog",
+      "url": "http://127.0.0.1:3000/blog",
       "httpStatus": 200,
       "checked": 3,
       "skippedVisuallyHidden": 0,
@@ -12446,7 +12508,7 @@
     {
       "viewport": "768x1024",
       "route": "/news",
-      "url": "http://127.0.0.1:3120/news",
+      "url": "http://127.0.0.1:3000/news",
       "httpStatus": 200,
       "checked": 4,
       "skippedVisuallyHidden": 0,
@@ -12458,7 +12520,7 @@
     {
       "viewport": "768x1024",
       "route": "/guides",
-      "url": "http://127.0.0.1:3120/guides",
+      "url": "http://127.0.0.1:3000/guides",
       "httpStatus": 200,
       "checked": 3,
       "skippedVisuallyHidden": 0,
@@ -12470,7 +12532,7 @@
     {
       "viewport": "768x1024",
       "route": "/case-studies",
-      "url": "http://127.0.0.1:3120/case-studies",
+      "url": "http://127.0.0.1:3000/case-studies",
       "httpStatus": 200,
       "checked": 3,
       "skippedVisuallyHidden": 0,
@@ -12482,9 +12544,9 @@
     {
       "viewport": "390x844",
       "route": "/",
-      "url": "http://127.0.0.1:3120/",
+      "url": "http://127.0.0.1:3000/",
       "httpStatus": 200,
-      "checked": 4,
+      "checked": 2,
       "skippedVisuallyHidden": 0,
       "undersizedCount": 0,
       "undersized": [],
@@ -12494,7 +12556,7 @@
     {
       "viewport": "390x844",
       "route": "/tools",
-      "url": "http://127.0.0.1:3120/tools",
+      "url": "http://127.0.0.1:3000/tools",
       "httpStatus": 200,
       "checked": 2,
       "skippedVisuallyHidden": 0,
@@ -12506,7 +12568,7 @@
     {
       "viewport": "390x844",
       "route": "/services",
-      "url": "http://127.0.0.1:3120/services",
+      "url": "http://127.0.0.1:3000/services",
       "httpStatus": 200,
       "checked": 2,
       "skippedVisuallyHidden": 0,
@@ -12518,7 +12580,7 @@
     {
       "viewport": "390x844",
       "route": "/products",
-      "url": "http://127.0.0.1:3120/products",
+      "url": "http://127.0.0.1:3000/products",
       "httpStatus": 200,
       "checked": 2,
       "skippedVisuallyHidden": 0,
@@ -12530,7 +12592,7 @@
     {
       "viewport": "390x844",
       "route": "/blog",
-      "url": "http://127.0.0.1:3120/blog",
+      "url": "http://127.0.0.1:3000/blog",
       "httpStatus": 200,
       "checked": 3,
       "skippedVisuallyHidden": 0,
@@ -12542,7 +12604,7 @@
     {
       "viewport": "390x844",
       "route": "/news",
-      "url": "http://127.0.0.1:3120/news",
+      "url": "http://127.0.0.1:3000/news",
       "httpStatus": 200,
       "checked": 4,
       "skippedVisuallyHidden": 0,
@@ -12554,7 +12616,7 @@
     {
       "viewport": "390x844",
       "route": "/guides",
-      "url": "http://127.0.0.1:3120/guides",
+      "url": "http://127.0.0.1:3000/guides",
       "httpStatus": 200,
       "checked": 3,
       "skippedVisuallyHidden": 0,
@@ -12566,7 +12628,7 @@
     {
       "viewport": "390x844",
       "route": "/case-studies",
-      "url": "http://127.0.0.1:3120/case-studies",
+      "url": "http://127.0.0.1:3000/case-studies",
       "httpStatus": 200,
       "checked": 3,
       "skippedVisuallyHidden": 0,
@@ -12579,23 +12641,23 @@
   "summary": {
     "reducedMotion200Text": {
       "pages": 6,
-      "overflowingElements": 6
+      "overflowingElements": 0
     },
     "contrastNormalMotion": {
       "pages": 16,
       "violationRules": 0,
       "violatingNodes": 0,
-      "incompleteNodes": 1238
+      "incompleteNodes": 1245
     },
     "contrastDesktop": {
       "pages": 6,
       "violationRules": 0,
       "violatingNodes": 0,
-      "incompleteNodes": 450
+      "incompleteNodes": 451
     },
     "touchTargets": {
       "pages": 16,
-      "targetsChecked": 46,
+      "targetsChecked": 44,
       "undersized": 0
     },
     "errors": 0

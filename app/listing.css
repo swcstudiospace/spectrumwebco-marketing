@@ -96,12 +96,6 @@
   color: var(--white);
 }
 
-.listing-pager__link[aria-disabled="true"] {
-  color: var(--muted);
-  opacity: 0.5;
-  pointer-events: none;
-}
-
 /* Infinite scroll states. Skeleton cards sit in the grid, so they take the same row and column as real cards. */
 .listing-grid__skeleton {
   min-height: clamp(200px, 26vw, 300px);

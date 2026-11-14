@@ -49,22 +49,22 @@ evidence: audit run on f4d89af. One flagged element is off-screen visually-hidde
 ### 7. Normal motion, 1536 and 1920 wide: zero contrast failures
 expected: Zero contrast violations.
 result: pass
-evidence: 0 violations on 16 pages after 2a5261f (home chapter index now violet-700). Was 8 nodes before.
+evidence: 0 violations on 16 pages after 2a5261f (home chapter index now violet-700). Was 8 nodes before. Not verified: 1245 nodes axe reported as incomplete (background could not be determined, for example gradients and pseudo-elements). They are not passes.
 
 ### 8. Desktop contrast, 900 and 1440 wide, blog, news and case studies
 expected: Zero contrast violations.
 result: pass
-evidence: 0 violations on 6 page and viewport combinations.
+evidence: 0 violations on 6 page and viewport combinations. Not verified: 451 nodes reported as incomplete.
 
 ### 9. Touch targets at 768 and below, including the news figure caption links
 expected: At least 44px.
 result: pass
-evidence: 0 of 46 in-viewport targets under 44px on 16 page and viewport combinations. Article figure caption links were not in the audit set.
+evidence: 0 of 44 in-viewport targets under 44px on 16 page and viewport combinations (checked after the 44px pager fix; article figure caption links were not in the audit set).
 
 ### 10. Full audit harness run on the final build, output saved
 expected: Harness output saved.
 result: pass
-evidence: scripts/audit/run-audit.mjs ran clean on the production build of the final head (after the table wrapper). Output saved in aimee-52-audit-result.json: 0 overflowing elements at 200% text, 0 contrast violations on 16 normal-motion pages, 0 of 44 touch targets under 44px.
+evidence: scripts/audit/run-audit.mjs ran clean on the production build of the final head. Output saved in aimee-52-audit-result.json: 0 overflowing elements at 200% text, 0 contrast violations on 16 normal-motion pages (1245 incomplete nodes unverified), 0 of 44 touch targets under 44px.
 
 ### 11. Visual review, phone and desktop
 expected: No layout regression.
