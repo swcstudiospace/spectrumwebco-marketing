@@ -44,7 +44,7 @@ reported: "yes" (owner, 52-5). Fixed in b858ede. Measured on /blog/bots-vs-agent
 ### 6. Reduced motion, 200% text, 320 and 390 wide: card text stays in the viewport
 expected: No card escape or clipped text.
 result: pass
-evidence: audit run on f4d89af. One flagged element is off-screen visually-hidden text at left -9857px, not an overflow.
+evidence: Re-run on the final head with the corrected clip probe, which counts text clipped by an overflow-hidden ancestor (the earlier probe did not, so this row's earlier pass did not cover clipping). It found the footer copyright, email and coordinates clipped at 200% text on 320 and 390 wide. Fixed by letting footer text wrap (app/globals.css) and removing paint containment from .site-footer (app/cyber.css, content-visibility). Re-run: 0 overflowing elements. Exempt and reported separately: 6 skip links (off-canvas until focus) and 6 visually-hidden elements.
 
 ### 7. Normal motion, 1536 and 1920 wide: zero contrast failures
 expected: Zero contrast violations.
@@ -64,7 +64,7 @@ evidence: 0 of 44 in-viewport targets under 44px on 16 page and viewport combina
 ### 10. Full audit harness run on the final build, output saved
 expected: Harness output saved.
 result: pass
-evidence: scripts/audit/run-audit.mjs ran clean on the production build of the final head. Output saved in aimee-52-audit-result.json: 0 overflowing elements at 200% text, 0 contrast violations on 16 normal-motion pages (1245 incomplete nodes unverified), 0 of 44 touch targets under 44px.
+evidence: scripts/audit/run-audit.mjs ran clean on the production build of the final head. Output saved in aimee-52-audit-result.json: 0 overflowing elements at 200% text (after the footer fix; 12 exempt, reported separately), 0 contrast violations on 16 normal-motion pages (1243 incomplete nodes unverified), 0 of 54 touch targets under 44px including /blog/bots-vs-agents.
 
 ### 11. Visual review, phone and desktop
 expected: No layout regression.

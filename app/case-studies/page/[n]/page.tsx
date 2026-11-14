@@ -7,28 +7,16 @@ import { ListingGrid } from "@/components/listing/ListingGrid";
 import { PdfDownloadLink } from "@/components/PdfDownloadLink";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { Chapter, IntroChapter, SpinePage } from "@/components/Spine";
-import { site } from "@/lib/content";
+import { caseStudiesCopy } from "@/lib/content";
 import { getProductCaseStudies } from "@/lib/product-case-studies";
 import { pageSlice, parsePage } from "@/lib/listing-pages";
 import { isDark } from "@/lib/rigs/states";
 import { catalogueWindowScene } from "@/lib/rigs/states/catalogue";
-import { ORG_ID, pageSchema } from "@/lib/schema";
+import { caseStudiesIndexSchema } from "@/lib/schema";
 import { pageMetadata, sectionTrail, trailItems } from "@/lib/seo";
 import "../../catalogue.css";
 
-// Mirrors the index page's copy; Next page files cannot export shared constants.
-const title = "Product case studies";
-const description =
-  "Use cases for Spectrum Web Co products and desks, each with a downloadable PDF. Desk studies are commissioned by Omega Labs. No outcome figures are shown.";
-const intro =
-  "How Spectrum Web Co products and desks are built to work inside a team's operations. Each page has a downloadable PDF you can share with clients.";
-const disclaimer =
-  "The desk studies are commissioned by Omega Labs. The other studies name no customer. No outcome figures are shown in any study.";
-
-// Same JSON-LD as the index page (caseStudiesIndexSchema), with this page's path.
-const schemaName = "Product case studies";
-const schemaDescription =
-  "Product use cases for Spectrum Web Co products. Desk studies are commissioned by Omega Labs; the other studies name no customer. No outcome figures are shown.";
+const { title, description, intro, disclaimer } = caseStudiesCopy;
 
 export function generateStaticParams() {
   const { pages } = pageSlice(getProductCaseStudies(), 1);
@@ -53,30 +41,7 @@ export default async function CaseStudiesListingPage(props: PageProps<"/case-stu
 
   return (
     <SpinePage rig="catalogue" mode="Case Study Catalogue" labels={labels} label="Spectrum Web Co case studies">
-      <JsonLd
-        data={pageSchema({
-          type: "CollectionPage",
-          path: `/case-studies/page/${page}`,
-          name: schemaName,
-          description: schemaDescription,
-          trail: sectionTrail("caseStudies"),
-          extra: {
-            breadcrumb: { "@id": `${new URL("/case-studies", site.url).toString()}#breadcrumb` },
-            publisher: { "@id": ORG_ID },
-            mainEntity: {
-              "@type": "ItemList",
-              itemListOrder: "https://schema.org/ItemListOrderAscending",
-              numberOfItems: studies.length,
-              itemListElement: studies.map((study, k) => ({
-                "@type": "ListItem",
-                position: k + 1,
-                url: new URL(`/case-studies/${study.slug}`, site.url).toString(),
-                name: study.title,
-              })),
-            },
-          },
-        })}
-      />
+      <JsonLd data={caseStudiesIndexSchema(studies, `/case-studies/page/${page}`)} />
       <IntroChapter scene="hero" chapter={title} eyebrow="Product use cases" title={`${title} — page ${page}`}>
         <p className="lede lede--wide" data-hero-item>
           {intro}

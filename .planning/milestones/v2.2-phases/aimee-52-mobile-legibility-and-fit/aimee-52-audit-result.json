@@ -1,8 +1,8 @@
 {
   "meta": {
     "base": "http://127.0.0.1:3000",
-    "startedAt": "2026-11-14T03:17:32.169Z",
-    "finishedAt": "2026-11-14T03:20:10.296Z",
+    "startedAt": "2026-11-14T09:17:14.856Z",
+    "finishedAt": "2026-11-14T09:20:38.557Z",
     "axeVersion": "4.13.0",
     "touchMinPx": 44
   },
@@ -15,17 +15,27 @@
       "viewportWidth": 320,
       "documentScrollWidth": 320,
       "overflowingCount": 0,
-      "overflowing": [
+      "overflowing": [],
+      "srOnlyExemptCount": 2,
+      "srOnlyExempt": [
+        {
+          "selector": "a.skip-link",
+          "text": "Skip to content",
+          "left": 16,
+          "right": 182,
+          "width": 166,
+          "reason": "skip link: off-canvas until keyboard focus"
+        },
         {
           "selector": "span",
           "text": "Company website",
           "left": -10000,
           "right": -9857,
           "width": 143,
-          "clippedByAncestor": true
+          "reason": "box<=1px"
         }
       ],
-      "clippedCount": 1
+      "clippedCount": 0
     },
     {
       "viewport": "320x700",
@@ -35,17 +45,27 @@
       "viewportWidth": 320,
       "documentScrollWidth": 320,
       "overflowingCount": 0,
-      "overflowing": [
+      "overflowing": [],
+      "srOnlyExemptCount": 2,
+      "srOnlyExempt": [
+        {
+          "selector": "a.skip-link",
+          "text": "Skip to content",
+          "left": 16,
+          "right": 182,
+          "width": 166,
+          "reason": "skip link: off-canvas until keyboard focus"
+        },
         {
           "selector": "span",
           "text": "Company website",
           "left": -10000,
           "right": -9857,
           "width": 143,
-          "clippedByAncestor": true
+          "reason": "box<=1px"
         }
       ],
-      "clippedCount": 1
+      "clippedCount": 0
     },
     {
       "viewport": "320x700",
@@ -55,17 +75,27 @@
       "viewportWidth": 320,
       "documentScrollWidth": 320,
       "overflowingCount": 0,
-      "overflowing": [
+      "overflowing": [],
+      "srOnlyExemptCount": 2,
+      "srOnlyExempt": [
+        {
+          "selector": "a.skip-link",
+          "text": "Skip to content",
+          "left": 16,
+          "right": 182,
+          "width": 166,
+          "reason": "skip link: off-canvas until keyboard focus"
+        },
         {
           "selector": "span",
           "text": "Company website",
           "left": -10000,
           "right": -9857,
           "width": 143,
-          "clippedByAncestor": true
+          "reason": "box<=1px"
         }
       ],
-      "clippedCount": 1
+      "clippedCount": 0
     },
     {
       "viewport": "390x844",
@@ -75,17 +105,27 @@
       "viewportWidth": 390,
       "documentScrollWidth": 390,
       "overflowingCount": 0,
-      "overflowing": [
+      "overflowing": [],
+      "srOnlyExemptCount": 2,
+      "srOnlyExempt": [
+        {
+          "selector": "a.skip-link",
+          "text": "Skip to content",
+          "left": 16,
+          "right": 182,
+          "width": 166,
+          "reason": "skip link: off-canvas until keyboard focus"
+        },
         {
           "selector": "span",
           "text": "Company website",
           "left": -10000,
           "right": -9857,
           "width": 143,
-          "clippedByAncestor": true
+          "reason": "box<=1px"
         }
       ],
-      "clippedCount": 1
+      "clippedCount": 0
     },
     {
       "viewport": "390x844",
@@ -95,17 +135,27 @@
       "viewportWidth": 390,
       "documentScrollWidth": 390,
       "overflowingCount": 0,
-      "overflowing": [
+      "overflowing": [],
+      "srOnlyExemptCount": 2,
+      "srOnlyExempt": [
+        {
+          "selector": "a.skip-link",
+          "text": "Skip to content",
+          "left": 16,
+          "right": 182,
+          "width": 166,
+          "reason": "skip link: off-canvas until keyboard focus"
+        },
         {
           "selector": "span",
           "text": "Company website",
           "left": -10000,
           "right": -9857,
           "width": 143,
-          "clippedByAncestor": true
+          "reason": "box<=1px"
         }
       ],
-      "clippedCount": 1
+      "clippedCount": 0
     },
     {
       "viewport": "390x844",
@@ -115,17 +165,27 @@
       "viewportWidth": 390,
       "documentScrollWidth": 390,
       "overflowingCount": 0,
-      "overflowing": [
+      "overflowing": [],
+      "srOnlyExemptCount": 2,
+      "srOnlyExempt": [
+        {
+          "selector": "a.skip-link",
+          "text": "Skip to content",
+          "left": 16,
+          "right": 182,
+          "width": 166,
+          "reason": "skip link: off-canvas until keyboard focus"
+        },
         {
           "selector": "span",
           "text": "Company website",
           "left": -10000,
           "right": -9857,
           "width": 143,
-          "clippedByAncestor": true
+          "reason": "box<=1px"
         }
       ],
-      "clippedCount": 1
+      "clippedCount": 0
     }
   ],
   "contrastNormalMotion": [
@@ -137,7 +197,7 @@
       "violationCount": 0,
       "nodeCount": 0,
       "violations": [],
-      "incompleteCount": 82,
+      "incompleteCount": 81,
       "incomplete": [
         {
           "id": "color-contrast",
@@ -238,16 +298,9 @@
             },
             {
               "target": [
-                ".stage__readout-meta"
-              ],
-              "html": "<span class=\"stage__readout-meta\" data-telemetry=\"true\" data-ph=\"orbit · pitch · dist\">orbit 032° · pitch −16° · dist 20.5</span>",
-              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
-            },
-            {
-              "target": [
                 ".eyebrow[data-hero-item=\"true\"]"
               ],
-              "html": "<p class=\"eyebrow\" data-hero-item=\"true\" style=\"opacity: 0.9999; transform: translateY(0.002px);\">Spectrum Web Co<!-- --> · <!-- -->Sydney, Australia</p>",
+              "html": "<p class=\"eyebrow\" data-hero-item=\"true\" style=\"opacity: 1; transform: translateY(0px);\">Spectrum Web Co<!-- --> · <!-- -->Sydney, Australia</p>",
               "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
             },
             {
@@ -4733,7 +4786,7 @@
               "target": [
                 ".eyebrow[data-hero-item=\"true\"]"
               ],
-              "html": "<p class=\"eyebrow\" data-hero-item=\"true\" style=\"opacity: 0.9969; transform: translateY(0.0753px);\">Spectrum Web Co<!-- --> · <!-- -->Sydney, Australia</p>",
+              "html": "<p class=\"eyebrow\" data-hero-item=\"true\" style=\"opacity: 1; transform: translateY(0px);\">Spectrum Web Co<!-- --> · <!-- -->Sydney, Australia</p>",
               "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
             },
             {
@@ -6992,7 +7045,7 @@
       "violationCount": 0,
       "nodeCount": 0,
       "violations": [],
-      "incompleteCount": 72,
+      "incompleteCount": 71,
       "incomplete": [
         {
           "id": "color-contrast",
@@ -7089,13 +7142,6 @@
                 ".stage__readout-value"
               ],
               "html": "<span class=\"stage__readout-value\" data-formation-name=\"true\" data-ph=\"Library\">Library</span>",
-              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
-            },
-            {
-              "target": [
-                ".stage__readout-meta"
-              ],
-              "html": "<span class=\"stage__readout-meta\" data-telemetry=\"true\" data-ph=\"orbit · pitch · dist\">orbit 026° · pitch −12° · dist 21.0</span>",
               "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
             },
             {
@@ -9174,7 +9220,7 @@
       "violationCount": 0,
       "nodeCount": 0,
       "violations": [],
-      "incompleteCount": 59,
+      "incompleteCount": 58,
       "incomplete": [
         {
           "id": "color-contrast",
@@ -9194,13 +9240,6 @@
                 ".stage__readout-value"
               ],
               "html": "<span class=\"stage__readout-value\" data-formation-name=\"true\" data-ph=\"Library\">Library</span>",
-              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
-            },
-            {
-              "target": [
-                ".stage__readout-meta"
-              ],
-              "html": "<span class=\"stage__readout-meta\" data-telemetry=\"true\" data-ph=\"orbit · pitch · dist\">orbit 026° · pitch −12° · dist 25.8</span>",
               "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
             },
             {
@@ -10683,7 +10722,7 @@
       "violationCount": 0,
       "nodeCount": 0,
       "violations": [],
-      "incompleteCount": 71,
+      "incompleteCount": 70,
       "incomplete": [
         {
           "id": "color-contrast",
@@ -10784,16 +10823,9 @@
             },
             {
               "target": [
-                ".stage__readout-meta"
-              ],
-              "html": "<span class=\"stage__readout-meta\" data-telemetry=\"true\" data-ph=\"orbit · pitch · dist\">orbit 026° · pitch −12° · dist 21.0</span>",
-              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
-            },
-            {
-              "target": [
                 ".eyebrow[data-hero-item=\"true\"]"
               ],
-              "html": "<p class=\"eyebrow\" data-hero-item=\"true\" style=\"opacity: 1; transform: translateY(0px);\">Blog</p>",
+              "html": "<p class=\"eyebrow\" data-hero-item=\"true\" style=\"opacity: 1; transform: translateY(0.0009px);\">Blog</p>",
               "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
             },
             {
@@ -12542,6 +12574,18 @@
       "viewportHeight": 1024
     },
     {
+      "viewport": "768x1024",
+      "route": "/blog/bots-vs-agents",
+      "url": "http://127.0.0.1:3000/blog/bots-vs-agents",
+      "httpStatus": 200,
+      "checked": 5,
+      "skippedVisuallyHidden": 0,
+      "undersizedCount": 0,
+      "undersized": [],
+      "viewportWidth": 768,
+      "viewportHeight": 1024
+    },
+    {
       "viewport": "390x844",
       "route": "/",
       "url": "http://127.0.0.1:3000/",
@@ -12636,28 +12680,41 @@
       "undersized": [],
       "viewportWidth": 390,
       "viewportHeight": 844
+    },
+    {
+      "viewport": "390x844",
+      "route": "/blog/bots-vs-agents",
+      "url": "http://127.0.0.1:3000/blog/bots-vs-agents",
+      "httpStatus": 200,
+      "checked": 5,
+      "skippedVisuallyHidden": 0,
+      "undersizedCount": 0,
+      "undersized": [],
+      "viewportWidth": 390,
+      "viewportHeight": 844
     }
   ],
   "summary": {
     "reducedMotion200Text": {
       "pages": 6,
-      "overflowingElements": 0
+      "overflowingElements": 0,
+      "srOnlyExempt": 12
     },
     "contrastNormalMotion": {
       "pages": 16,
       "violationRules": 0,
       "violatingNodes": 0,
-      "incompleteNodes": 1245
+      "incompleteNodes": 1243
     },
     "contrastDesktop": {
       "pages": 6,
       "violationRules": 0,
       "violatingNodes": 0,
-      "incompleteNodes": 451
+      "incompleteNodes": 449
     },
     "touchTargets": {
-      "pages": 16,
-      "targetsChecked": 44,
+      "pages": 18,
+      "targetsChecked": 54,
       "undersized": 0
     },
     "errors": 0

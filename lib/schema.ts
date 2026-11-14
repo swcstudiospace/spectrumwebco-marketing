@@ -1,5 +1,5 @@
 import type { Post } from "@/lib/blog";
-import { blog, home, news, products, services, site, socials, tools, type Faq, type Product, type Service, type Tool } from "@/lib/content";
+import { blog, caseStudiesCopy, home, news, products, services, site, socials, tools, type Faq, type Product, type Service, type Tool } from "@/lib/content";
 import { findToolMentions, toolPath, type ArticleText } from "@/lib/entities";
 import { repoById, repoUrl } from "@/lib/repos";
 import type { NewsImage, NewsItem } from "@/lib/news";
@@ -506,11 +506,10 @@ export function newsArticleSchema(item: NewsItem, hero: NewsImage | null) {
 
 const CASE_STUDIES_PATH = "/case-studies";
 
-export function caseStudiesIndexSchema(studies: ProductCaseStudy[]) {
-  const path = CASE_STUDIES_PATH;
+export function caseStudiesIndexSchema(studies: ProductCaseStudy[], path = CASE_STUDIES_PATH) {
   return graph(
-    webPage("CollectionPage", path, "Product case studies", "Product use cases for Spectrum Web Co products. Desk studies are commissioned by Omega Labs; the other studies name no customer. No outcome figures are shown.", {
-      breadcrumb: { "@id": `${abs(path)}#breadcrumb` },
+    webPage("CollectionPage", path, caseStudiesCopy.title, "Product use cases for Spectrum Web Co products. Desk studies are commissioned by Omega Labs; the other studies name no customer. No outcome figures are shown.", {
+      breadcrumb: { "@id": `${abs(CASE_STUDIES_PATH)}#breadcrumb` },
       publisher: { "@id": ORG_ID },
       mainEntity: {
         "@type": "ItemList",
@@ -519,7 +518,7 @@ export function caseStudiesIndexSchema(studies: ProductCaseStudy[]) {
         itemListElement: studies.map((study, n) => ({
           "@type": "ListItem",
           position: n + 1,
-          url: abs(`${path}/${study.slug}`),
+          url: abs(`${CASE_STUDIES_PATH}/${study.slug}`),
           name: study.title,
         })),
       },

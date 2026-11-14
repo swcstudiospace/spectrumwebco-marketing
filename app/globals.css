@@ -2125,6 +2125,16 @@ textarea {
   color: var(--muted);
 }
 
+/* Copyright, email and coordinates wrap inside the viewport at large text sizes instead of overflowing the footer. */
+.site-footer__base > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.site-footer__base a {
+  overflow-wrap: anywhere;
+}
+
 .prose {
   display: grid;
   gap: 16px;

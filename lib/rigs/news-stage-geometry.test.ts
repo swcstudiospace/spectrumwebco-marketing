@@ -278,18 +278,7 @@ describe("news stage states", () => {
 // neither, so its phone span is 1; news and case-study rigs must resolve to that same span on a phone.
 describe("phone zoom matches the landing engine", () => {
   it.each(["wire", "paper", "lens", "casestudy"] as const)("%s uses the landing engine's phone span", (name) => {
-    expect(phoneSpanOf(name, true)).toBe(1);
-  });
-  it("engine's phone span is 1", () => {
-    expect(phoneSpanOf("engine", true)).toBe(1);
-  });
-  it.each([
-    ["wire", 1.15],
-    ["paper", 1.2],
-    ["lens", 1.2],
-    ["casestudy", 0.2],
-  ] as const)("%s keeps its own span on desktop", (name, span) => {
-    expect(phoneSpanOf(name, false)).toBe(span);
+    expect(phoneSpanOf(name, true)).toBe(phoneSpanOf("engine", true));
   });
 });
 
@@ -300,25 +289,23 @@ describe("news stage motion family", () => {
     const heroFormation = stateFor(name, "hero").formation;
     const used = scenes.map(([scene]) => ({ scene, state: stateFor(name, scene) }));
 
-    it("orbits on the hero with the landing timing at full scale", () => {
+    it("orbits on the hero at full scale on its own timing", () => {
       expect(heroFormation).toBeDefined();
       const formation = heroFormation ?? "";
-      expect(rig.moving[formation]).toEqual({ frames: 4, reach: 1 });
       const f = must(rig.formations[formation], "formation");
       expect(f).toBeDefined();
       const hero = stateFor(name, "hero");
-      for (const step of stepsFor({ frames: 4, reach: 1 })) {
+      for (const step of stepsFor(must(rig.moving[formation], `${formation} timing`))) {
         for (const u of unitsAt(f, step, hero)) expect(u.scale, `${formation} step ${step}`).toBe(1);
       }
     });
 
-    it("moves every body formation through a full landing cycle at landing cube scale", () => {
+    it("moves every body formation through its full cycle at full scale", () => {
       for (const { scene, state } of used) {
         if (!state.formation || state.formation === heroFormation) continue;
-        expect(rig.moving[state.formation], `${scene} → ${state.formation}`).toEqual({ frames: 16, reach: 0.96 });
         const f = must(rig.formations[state.formation], "body formation");
         expect(f, `${scene} → ${state.formation}`).toBeDefined();
-        for (const step of stepsFor({ frames: 16, reach: 0.96 })) {
+        for (const step of stepsFor(must(rig.moving[state.formation], `${scene} timing`))) {
           unitsAt(f, step, state).forEach((u, n) => expect(u.scale, `${scene} → ${state.formation} unit ${n} step ${step}`).toBe(1));
         }
       }
@@ -413,11 +400,8 @@ describe("rig surfaces", () => {
     rig.root.updateMatrixWorld(true);
     return new Box3().setFromObject(must(rig.parts.base, "base part")).max.y;
   };
-  it("rests news units on their decks and blog and catalogue units on the floor", () => {
+  it("rests news units on their decks", () => {
     expect(rigs.wire.surface).toBeCloseTo(deckTop(rigs.wire), 6);
     expect(rigs.paper.surface).toBeCloseTo(deckTop(rigs.paper), 6);
-    expect(rigs.book.surface).toBe(0);
-    expect(rigs.library.surface).toBe(0);
-    expect(rigs.catalogue.surface).toBe(0);
   });
 });

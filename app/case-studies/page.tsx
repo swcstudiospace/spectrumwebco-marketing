@@ -6,6 +6,7 @@ import { ListingGrid } from "@/components/listing/ListingGrid";
 import { PdfDownloadLink } from "@/components/PdfDownloadLink";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { Chapter, IntroChapter, SpinePage } from "@/components/Spine";
+import { caseStudiesCopy } from "@/lib/content";
 import { getProductCaseStudies } from "@/lib/product-case-studies";
 import { pageSlice } from "@/lib/listing-pages";
 import { isDark } from "@/lib/rigs/states";
@@ -14,13 +15,7 @@ import { caseStudiesIndexSchema } from "@/lib/schema";
 import { pageMetadata, sectionTrail, trailItems } from "@/lib/seo";
 import "./catalogue.css";
 
-const title = "Product case studies";
-const description =
-  "Use cases for Spectrum Web Co products and desks, each with a downloadable PDF. Desk studies are commissioned by Omega Labs. No outcome figures are shown.";
-const intro =
-  "How Spectrum Web Co products and desks are built to work inside a team's operations. Each page has a downloadable PDF you can share with clients.";
-const disclaimer =
-  "The desk studies are commissioned by Omega Labs. The other studies name no customer. No outcome figures are shown in any study.";
+const { title, description, intro, disclaimer } = caseStudiesCopy;
 
 export const metadata = pageMetadata({ title, description, path: "/case-studies" });
 

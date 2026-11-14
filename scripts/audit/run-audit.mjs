@@ -33,7 +33,7 @@ const VIEWPORTS_TOUCH = [
   { width: 768, height: 1024 },
   { width: 390, height: 844 },
 ];
-const ROUTES_TOUCH = ROUTES_NORMAL; // includes /news (.news-figure__caption a)
+const ROUTES_TOUCH = [...ROUTES_NORMAL, "/blog/bots-vs-agents"]; // includes /news (.news-figure__caption a) and a prose-heavy article
 
 const vpName = (v) => `${v.width}x${v.height}`;
 const pageUrl = (route) => `${BASE}${route}`;
@@ -57,16 +57,59 @@ async function gotoPage(page, url) {
   return resp;
 }
 
-// ---------- (a) reduced motion + 200% root font-size: elements past the viewport edge ----------
+// ---------- (a) reduced motion + 200% root font-size: text past the viewport edge or a clipping ancestor ----------
+// Counted: text boxes past the viewport (horizontal), or past the padding box of the nearest clipping ancestor
+// (overflow hidden/clip/auto/scroll on either axis). Exempt: visually-hidden (screen-reader-only) text, detected
+// by geometry only; exempt elements are listed in srOnlyExempt, never in overflowing.
 const measureOverflow = () => {
   const describeEl = (node) => {
     const cls = (typeof node.className === "string" ? node.className : "")
       .trim().split(/\s+/).filter(Boolean).slice(0, 3).map((c) => `.${c}`).join("");
     return `${node.tagName.toLowerCase()}${node.id ? `#${node.id}` : ""}${cls}`;
   };
+  const EPS = 0.5;
   const vw = window.innerWidth;
   const clipping = new Set(["hidden", "clip", "auto", "scroll"]);
+  const num = (v) => {
+    const n = parseFloat(v);
+    return Number.isFinite(n) ? n : null;
+  };
+  // clip-path inset() operand, resolved against the box dimension a percentage refers to.
+  const insetPx = (token, ref) => (token.endsWith("%") ? (parseFloat(token) / 100) * ref : parseFloat(token));
+
+  // Geometry that hides one element's content from sighted users (the sr-only pattern).
+  const hiddenGeometry = (cs, r) => {
+    if (r.width <= 1 || r.height <= 1) return "box<=1px";
+    if (cs.position === "absolute" || cs.position === "fixed") {
+      const left = num(cs.left);
+      const top = num(cs.top);
+      if ((left !== null && left <= -1000) || (top !== null && top <= -1000)) return "offscreen";
+      const clip = cs.clip.match(/^rect\((.*)\)$/);
+      if (clip) {
+        const [t, rt, b, l] = clip[1].split(/[\s,]+/).filter(Boolean).map((v) => parseFloat(v));
+        if (rt - l <= 1 || b - t <= 1) return "clip-rect";
+      }
+    }
+    const inset = cs.clipPath.match(/^inset\(([^)]*?)(?:\s+round\s[^)]*)?\)$/);
+    if (inset) {
+      const [t, rt = t, b = t, l = rt] = inset[1].trim().split(/\s+/);
+      const remW = r.width - insetPx(l, r.width) - insetPx(rt, r.width);
+      const remH = r.height - insetPx(t, r.height) - insetPx(b, r.height);
+      if (remW <= 1 || remH <= 1) return "clip-path";
+    }
+    return null;
+  };
+  // An element is visually hidden if it or any ancestor has sr-only geometry.
+  const hiddenReason = (el) => {
+    for (let node = el; node instanceof Element; node = node.parentElement) {
+      const reason = hiddenGeometry(getComputedStyle(node), node.getBoundingClientRect());
+      if (reason) return reason;
+    }
+    return null;
+  };
+
   const overflowing = [];
+  const srOnlyExempt = [];
   for (const el of document.body.querySelectorAll("*")) {
     const hasOwnText = Array.from(el.childNodes).some(
       (n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim().length > 0,
@@ -76,27 +119,50 @@ const measureOverflow = () => {
     if (cs.display === "none" || cs.visibility === "hidden") continue;
     const r = el.getBoundingClientRect();
     if (r.width === 0 && r.height === 0) continue;
-    if (r.right <= vw + 0.5 && r.left >= -0.5) continue;
-    let clippedByAncestor = false;
+
+    // Nearest ancestor whose overflow clips its content; overflow does not apply to inline boxes.
+    let clipper = null;
     for (let p = el.parentElement; p; p = p.parentElement) {
-      if (clipping.has(getComputedStyle(p).overflowX)) {
-        clippedByAncestor = true;
+      const pcs = getComputedStyle(p);
+      if (pcs.display !== "inline" && (clipping.has(pcs.overflowX) || clipping.has(pcs.overflowY))) {
+        clipper = p;
         break;
       }
     }
-    overflowing.push({
+    const pastViewport = r.right > vw + EPS || r.left < -EPS;
+    let pastClip = false;
+    if (clipper) {
+      const pr = clipper.getBoundingClientRect();
+      const padLeft = pr.left + clipper.clientLeft;
+      const padTop = pr.top + clipper.clientTop;
+      pastClip =
+        r.left < padLeft - EPS ||
+        r.right > padLeft + clipper.clientWidth + EPS ||
+        r.top < padTop - EPS ||
+        r.bottom > padTop + clipper.clientHeight + EPS;
+    }
+    if (!pastViewport && !pastClip) continue;
+
+    const base = {
       selector: describeEl(el),
       text: el.textContent.trim().replace(/\s+/g, " ").slice(0, 80),
       left: Math.round(r.left * 10) / 10,
       right: Math.round(r.right * 10) / 10,
       width: Math.round(r.width * 10) / 10,
-      clippedByAncestor,
-    });
+    };
+    // The skip link is positioned off-canvas until it takes keyboard focus. That is intended; it is reported as exempt, not hidden.
+    const reason = el.closest(".skip-link") ? "skip link: off-canvas until keyboard focus" : hiddenReason(el);
+    if (reason) {
+      srOnlyExempt.push({ ...base, reason });
+      continue;
+    }
+    overflowing.push({ ...base, clippedByAncestor: clipper !== null, pastViewport, pastClip });
   }
   return {
     viewportWidth: vw,
     documentScrollWidth: document.documentElement.scrollWidth,
     overflowing,
+    srOnlyExempt,
   };
 };
 
@@ -114,6 +180,8 @@ async function checkReducedMotion200Text(browser) {
         documentScrollWidth: null,
         overflowingCount: 0,
         overflowing: [],
+        srOnlyExemptCount: 0,
+        srOnlyExempt: [],
       };
       try {
         const resp = await gotoPage(page, entry.url);
@@ -121,14 +189,15 @@ async function checkReducedMotion200Text(browser) {
         await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
         await sleep(300);
         Object.assign(entry, await page.evaluate(measureOverflow));
-        entry.clippedCount = entry.overflowing.filter((o) => o.clippedByAncestor).length;
-        entry.overflowingCount = entry.overflowing.length - entry.clippedCount;
+        entry.clippedCount = entry.overflowing.filter((o) => o.pastClip).length;
+        entry.overflowingCount = entry.overflowing.length;
+        entry.srOnlyExemptCount = entry.srOnlyExempt.length;
       } catch (err) {
         report.errors.push({ check: "reducedMotion200Text", viewport: entry.viewport, route, error: errorText(err) });
       }
       report.reducedMotion200Text.push(entry);
       console.log(
-        `[a] ${entry.viewport} ${route} (status ${entry.httpStatus}): ${entry.overflowingCount} text element(s) past viewport edge`,
+        `[a] ${entry.viewport} ${route} (status ${entry.httpStatus}): ${entry.overflowingCount} text element(s) past viewport or clipping ancestor, ${entry.srOnlyExemptCount} sr-only exempt`,
       );
     }
     await context.close();
@@ -281,6 +350,7 @@ function buildSummary() {
     reducedMotion200Text: {
       pages: report.reducedMotion200Text.length,
       overflowingElements: sum(report.reducedMotion200Text, (e) => e.overflowingCount),
+      srOnlyExempt: sum(report.reducedMotion200Text, (e) => e.srOnlyExemptCount),
     },
     contrastNormalMotion: {
       pages: report.contrastNormalMotion.length,

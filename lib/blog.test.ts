@@ -34,8 +34,12 @@ describe("toHtml table regions", () => {
     );
   });
 
-  it("uses the nearest preceding h3 and HTML-escapes its text", () => {
-    expect(toHtml("## Pricing\n\n### Q&A\n\n| Plan |\n| --- |\n| Basic |\n")).toContain('aria-label="Table: Q&amp;A"');
+  it("uses the nearest preceding h3 and labels it with its decoded text", () => {
+    expect(toHtml("## Pricing\n\n### Q&A\n\n| Plan |\n| --- |\n| Basic |\n")).toContain('aria-label="Table: Q&A"');
+  });
+
+  it("keeps a double quote in a heading from ending the attribute", () => {
+    expect(toHtml('## Say "hi"\n\n| Plan |\n| --- |\n| Basic |\n')).toContain('aria-label="Table: Say &quot;hi&quot;"');
   });
 });
 
