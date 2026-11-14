@@ -987,8 +987,7 @@ body::after {
 
 .latest,
 .signup,
-.final,
-.site-footer {
+.final {
   content-visibility: auto;
   contain-intrinsic-size: auto 720px;
 }

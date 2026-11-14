@@ -72,7 +72,7 @@ export default async function CaseStudyPage(props: PageProps<"/case-studies/[slu
     beat((scene) => (
       <Chapter key="toc" scene={scene} chapter="On this page" wide>
         <nav aria-labelledby="case-study-toc-heading" className="case-study-toc">
-          <p id="case-study-toc-heading" className="eyebrow">
+          <p id="case-study-toc-heading" className="eyebrow" data-reveal>
             On this page
           </p>
           <ol>
@@ -190,7 +190,7 @@ export default async function CaseStudyPage(props: PageProps<"/case-studies/[slu
           <h2 id="case-study-pdf-heading" className="chapter__title" data-reveal>
             Download the PDF
           </h2>
-          <p className="body-copy">
+          <p className="body-copy" data-reveal>
             {OMEGA_COMMISSIONED_SLUGS[study.slug] === true
               ? "This is a product use case commissioned by Omega Labs. No outcome figures are shown."
               : "This is a product use case. No customer is named and no outcome figures are shown."}

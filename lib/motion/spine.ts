@@ -5,7 +5,7 @@ import { ink } from "@/lib/engine/palette";
 import { UNIT_COUNT } from "@/lib/engine/parts";
 import { createViewport, type Viewport } from "@/lib/engine/viewport";
 import { applyPose, unitWriter, type Rig } from "@/lib/rigs/kit";
-import { rigMeta } from "@/lib/rigs/meta";
+import { phoneSpanOf } from "@/lib/rigs/meta";
 import { setupLive, type Live } from "@/lib/motion/live";
 import { loadRig } from "@/lib/rigs/registry";
 import { createScanner, type Scanner } from "@/lib/rigs/scanner";
@@ -319,7 +319,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   // The phone layout (max-width 899px) alone uses `phoneSpan` where a rig has one, and alone applies the phone scale and
   // look-height lift, so a narrow desktop keeps the span and size its chapter has on desktop.
   const phoneLayout = typeof window !== "undefined" && window.matchMedia("(max-width: 899px)").matches;
-  const span = (phoneLayout ? rigMeta[rigName]?.phoneSpan : undefined) ?? rigMeta[rigName]?.span ?? 1;
+  const span = phoneSpanOf(rigName, phoneLayout);
   const zoom = aspect < 1.05 ? 1 + (1.05 - aspect) * 0.95 * span : 1;
   const zoomOf = (s: RigState) => (aspect < 1.05 ? zoom * (s.narrowScale ?? 1) * (phoneLayout ? (s.phoneScale ?? 1) : 1) : 1);
   const liftOf = (s: RigState) => (aspect < 1.05 && phoneLayout ? (s.phoneLift ?? 0) : 0);

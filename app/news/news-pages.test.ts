@@ -9,6 +9,7 @@ const draft = vi.hoisted(() => {
 });
 
 vi.mock("@/lib/x-draft", () => ({ getXDraft: () => draft.current }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 
 import NewsArticlePage from "@/app/news/[slug]/page";
 import NewsPage from "@/app/news/page";
@@ -37,7 +38,11 @@ describe("/news", () => {
   it("keeps the Newswire Tower and lights the lead story's desk", async () => {
     const html = renderToStaticMarkup(await NewsPage());
     expect(html).toContain('data-rig="wire"');
-    expect(chapters(html).map((c) => c.scene)).toContain("latest.tech");
+    // The lead card sits in the latest chapter, which opens with the lead's desk key before its link.
+    const lead = html.indexOf('href="/news/e2e-lead-story"');
+    expect(lead).toBeGreaterThan(-1);
+    const scene = [...html.slice(0, lead).matchAll(/data-scene="([^"]*)"/g)].at(-1)?.[1];
+    expect(scene).toBe("latest.tech");
   });
 });
 

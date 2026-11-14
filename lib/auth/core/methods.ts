@@ -6,9 +6,13 @@ export type AuthMethods = {
   email: boolean;
   phone: boolean;
   wallet: boolean;
+  // The WalletConnect-style catch-all for other wallets is configured.
+  relay: boolean;
+  // A CAPTCHA site key is configured.
+  captcha: boolean;
 };
 
-export type MethodsEnv = { url: string; key: string };
+export type MethodsEnv = { url: string; key: string; reownProjectId?: string; turnstileSiteKey?: string };
 
 export type MethodsDeps = {
   fetch?: (url: string, init?: RequestInit) => Promise<Response>;
@@ -30,8 +34,14 @@ function revalidateSeconds(explicit?: number) {
   return raw !== undefined && /^\d+$/.test(raw) ? Number(raw) : DEFAULT_REVALIDATE_SECONDS;
 }
 
+// Literal process.env reads so Next can inline the public variables.
 function defaultEnv(): MethodsEnv {
-  return { url: supabaseUrl, key: supabaseKey };
+  return {
+    url: supabaseUrl,
+    key: supabaseKey,
+    reownProjectId: process.env.NEXT_PUBLIC_REOWN_PROJECT_ID,
+    turnstileSiteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
+  };
 }
 
 type Ctx = { fetch: NonNullable<MethodsDeps["fetch"]>; url: string; key: string; cache: { next: { revalidate: number } } };
@@ -71,7 +81,8 @@ async function web3Live(ctx: Ctx) {
 
 export async function authMethods(deps: MethodsDeps = {}): Promise<AuthMethods> {
   const env = deps.env ?? defaultEnv();
-  const none = { google: false, x: false, email: false, phone: false, wallet: false };
+  const flags = { relay: Boolean(env.reownProjectId), captcha: Boolean(env.turnstileSiteKey) };
+  const none = { google: false, x: false, email: false, phone: false, wallet: false, ...flags };
   if (!env.url || !env.key) return none;
 
   const ctx: Ctx = {
@@ -92,7 +103,7 @@ export async function authMethods(deps: MethodsDeps = {}): Promise<AuthMethods> 
       "x" in ext || ext.twitter ? Boolean(ext.x || ext.twitter) : providerLive(ctx, "x"),
       web3Keys.length ? web3Keys.some((k) => ext[k]) : web3Live(ctx),
     ]);
-    return { google: Boolean(ext.google), x, email: ext.email !== false, phone: Boolean(ext.phone), wallet };
+    return { google: Boolean(ext.google), x, email: ext.email !== false, phone: Boolean(ext.phone), wallet, ...flags };
   } catch {
     // Settings unreachable or not JSON: email is the one method that works without provider config.
     return { ...none, email: true };

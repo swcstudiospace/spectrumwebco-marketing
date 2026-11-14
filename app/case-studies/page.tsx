@@ -1,26 +1,21 @@
-import { Fragment } from "react";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ButtonLink";
 import { CaseStudyCard } from "@/components/CaseStudyCard";
 import { JsonLd } from "@/components/JsonLd";
+import { ListingGrid } from "@/components/listing/ListingGrid";
 import { PdfDownloadLink } from "@/components/PdfDownloadLink";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
-import { Breather, Chapter, IntroChapter, SpinePage } from "@/components/Spine";
+import { Chapter, IntroChapter, SpinePage } from "@/components/Spine";
+import { caseStudiesCopy } from "@/lib/content";
 import { getProductCaseStudies } from "@/lib/product-case-studies";
-import { breatherGroups } from "@/lib/listing-breathers";
+import { pageSlice } from "@/lib/listing-pages";
 import { isDark } from "@/lib/rigs/states";
 import { catalogueWindowScene } from "@/lib/rigs/states/catalogue";
 import { caseStudiesIndexSchema } from "@/lib/schema";
 import { pageMetadata, sectionTrail, trailItems } from "@/lib/seo";
 import "./catalogue.css";
 
-const title = "Product case studies";
-const description =
-  "Use cases for Spectrum Web Co products and desks, each with a downloadable PDF. Desk studies are commissioned by Omega Labs. No outcome figures are shown.";
-const intro =
-  "How Spectrum Web Co products and desks are built to work inside a team's operations. Each page has a downloadable PDF you can share with clients.";
-const disclaimer =
-  "The desk studies are commissioned by Omega Labs. The other studies name no customer. No outcome figures are shown in any study.";
+const { title, description, intro, disclaimer } = caseStudiesCopy;
 
 export const metadata = pageMetadata({ title, description, path: "/case-studies" });
 
@@ -29,8 +24,7 @@ export default function CaseStudiesPage() {
   const count = studies.length;
   const labels = studies.map((study, n) => ({ key: `study-${n}`, text: study.product }));
 
-  // A breather follows every third study, never the last, so the stage shows alone between the groups of cards.
-  const groups = breatherGroups(studies);
+  const { items, pages } = pageSlice(studies, 1);
 
   return (
     <SpinePage rig="catalogue" mode="Case Study Catalogue" labels={labels} label="Spectrum Web Co case studies">
@@ -49,28 +43,24 @@ export default function CaseStudiesPage() {
       </IntroChapter>
 
       {count ? (
-        groups.map((group, g) => (
-          <Fragment key={group.map((study) => study.slug).join("|")}>
-            <Chapter scene={catalogueWindowScene(2 * g)} chapter="Catalogue" wide>
-              <div className="post-list">
-                {group.map((study) => (
-                  <div key={study.slug} className="case-study-entry">
-                    <CaseStudyCard study={study} />
-                    <PdfDownloadLink slug={study.slug} className="text-link case-study-entry__pdf">
-                      Download the {study.product} PDF
-                    </PdfDownloadLink>
-                  </div>
-                ))}
+        <Chapter scene={catalogueWindowScene(0)} chapter="Catalogue" wide>
+          <ListingGrid
+            basePath="/case-studies"
+            page={1}
+            pages={pages}
+            cards={items.map((study) => (
+              <div key={study.slug} className="case-study-entry">
+                <CaseStudyCard study={study} />
+                <PdfDownloadLink slug={study.slug} className="text-link case-study-entry__pdf">
+                  Download the {study.product} PDF
+                </PdfDownloadLink>
               </div>
-              {g === groups.length - 1 ? (
-                <p className="body-copy" data-reveal>
-                  {disclaimer}
-                </p>
-              ) : null}
-            </Chapter>
-            {g < groups.length - 1 ? <Breather scene={catalogueWindowScene(2 * g + 1)} /> : null}
-          </Fragment>
-        ))
+            ))}
+          />
+          <p className="body-copy" data-reveal>
+            {disclaimer}
+          </p>
+        </Chapter>
       ) : (
         <Chapter scene="catalogue" chapter="Catalogue" wide>
           <p className="body-copy">

@@ -7,6 +7,8 @@ import type { RigName } from "@/lib/rigs/types";
 import { isPublicRepo, repoById, repoCount, repos } from "@/lib/repos";
 
 // `span` sets the camera zoom on every canvas narrower than 1.05; `phoneSpan` replaces it on the phone layout only.
+// News and case-study rigs take the landing engine's phone span (1), so their objects render Landing-sized on a phone.
+// Blog rigs (library, book) have no span: they match the landing engine's size on every viewport (owner decision).
 export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: number; phoneSpan?: number }> = {
   engine: { title: "SWC Engine", spec: [`${UNIT_COUNT} units`, "3 service rotors", `${products.items.length} product bays`, "1 collective"] },
   hub: { title: "Service Hub", spec: ["1 mast", "3 service nacelles", "2 live · 1 planned", `${UNIT_COUNT} units`], span: 1.1 },
@@ -21,8 +23,8 @@ export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: nu
   constellation: { title: "Sydney Node", spec: ["Sydney HQ", "national reach", "Web3 + SI", `${products.items.length} products`], span: 1.35 },
   dish: { title: "Signal Dish", spec: ["1 dish", "1 inbox", "human reply", "@spectrumwebco"] },
   vault: { title: "Ledger Vault", spec: ["1 door", "6 plates", "plain terms", "on file"] },
-  library: { title: "Library Engine", spec: ["1 revolving stack", "8 bays · 5 shelves", "1 card index", "SI updates"], span: 1.1 },
-  book: { title: "Book Engine", spec: ["8 turning pages", "2 drive gears", "1 reading lamp", "markdown in"], span: 1.2 },
+  library: { title: "Library Engine", spec: ["1 revolving stack", "8 bays · 5 shelves", "1 card index", "SI updates"] },
+  book: { title: "Book Engine", spec: ["8 turning pages", "2 drive gears", "1 reading lamp", "markdown in"] },
   scales: { title: "Treaty Scales", spec: ["2 pans", "1 beam", "fair terms", "NSW law"], span: 1.1 },
   cipher: { title: "Cipher Lock", spec: ["4 rings", "1 key", "Sydney region", "no ad cookies"] },
   lighthouse: { title: "Guide Lighthouse", spec: ["1 lamp", "2 beams", "members only", "markdown in"] },
@@ -37,11 +39,17 @@ export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: nu
   prism: { title: "Planning Prism", spec: ["1 prompt in", "XML spec", "graph of thought", "parallel waves"], span: 1.3 },
   realm: { title: "Realm Sandbox", spec: ["1 enclosure", `${repoCount(repoById("realm"), "tools")} tools`, "fail-closed mode", "Linux"], span: 1.15 },
   tools: { title: "Toolbench", spec: [`${tools.items.length} tools`, "1 beacon", `${repos.filter(isPublicRepo).length} public repos`, "agent-ready"], span: 1.7 },
-  wire: { title: "Newswire Tower", spec: ["3 split-flap drums", "SI · Tech · Web3", "1 uplink", "posted to X"], span: 1.15, phoneSpan: 0.367 },
-  lens: { title: "Photo Desk", spec: ["1 press lens", "6 iris blades", "3 prints drying", "photos from X"], span: 1.2 },
-  paper: { title: "Edition Stack", spec: ["8 folded sheets", "3 desk tabs", "1 masthead", "cited stories"], span: 1.2 },
+  wire: { title: "Newswire Tower", spec: ["3 split-flap drums", "SI · Tech · Web3", "1 uplink", "posted to X"], span: 1.15, phoneSpan: 1 },
+  lens: { title: "Photo Desk", spec: ["1 press lens", "6 iris blades", "3 prints drying", "photos from X"], span: 1.2, phoneSpan: 1 },
+  paper: { title: "Edition Stack", spec: ["8 folded sheets", "3 desk tabs", "1 masthead", "cited stories"], span: 1.2, phoneSpan: 1 },
   grid: { title: "Sandbox Grid", spec: ["1 control tower", "6 sandbox bays", `${products.items.length} product lanes`, "sub-90ms spawn"], span: 1.15 },
   press: { title: "Dispatch Press", spec: ["2 rollers", "1 press", "double opt-in", "monthly"], span: 1.4 },
   catalogue: { title: "Case Study Catalogue", spec: [`${UNIT_COUNT} units`, "1 index", `${CATALOGUE_MODULES} studies`, "one object per study"] },
-  casestudy: { title: "Case Study Engine", spec: [`${UNIT_COUNT} units`, "3 rotor rings", `${CASESTUDY_MODULES} rising pylons`, `${CASESTUDY_BAYS} label bays`], span: 0.2 },
+  casestudy: { title: "Case Study Engine", spec: [`${UNIT_COUNT} units`, "3 rotor rings", `${CASESTUDY_MODULES} rising pylons`, `${CASESTUDY_BAYS} label bays`], span: 0.2, phoneSpan: 1 },
 };
+
+// The camera span for a rig: its phoneSpan on the phone layout where it sets one, else its span, else 1.
+export function phoneSpanOf(rigName: RigName, phoneLayout: boolean): number {
+  const meta = rigMeta[rigName];
+  return (phoneLayout ? meta?.phoneSpan : undefined) ?? meta?.span ?? 1;
+}

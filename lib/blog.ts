@@ -29,7 +29,9 @@ export type Post = {
   faq: Faq[];
 };
 
-const attr = (value: string) => value.replace(/"/g, "&quot;");
+const attr = (value: string) => value.replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const DECODED: Record<string, string | undefined> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
 
 function hostOf(href: string) {
   try {
@@ -54,7 +56,27 @@ const markdown = new Marked({
   },
 });
 
-export const toHtml = (source: string) => markdown.parse(source, { async: false }).trim();
+// A table wider than a phone column scrolls inside a focusable region, so keyboard users can reach clipped columns.
+// The region is named after the nearest preceding h2/h3, so a screen reader announces which table it is.
+const TABLE_OR_HEADING = /<h([23])\b[^>]*>([\s\S]*?)<\/h\1>|<table>/g;
+
+export const toHtml = (source: string) => {
+  let heading = "";
+  return markdown
+    .parse(source, { async: false })
+    .trim()
+    .replace(TABLE_OR_HEADING, (match, _level: string, inner: string | undefined) => {
+      if (inner !== undefined) {
+        // marked emits heading HTML, so its text is entity-encoded. One pass, so "&amp;lt;" decodes to "&lt;" and not "<".
+        heading = inner.replace(/<[^>]*>/g, "").replace(/&(amp|lt|gt|quot|#39);/g, (entity, name: string) => DECODED[name] ?? entity).replace(/\s+/g, " ").trim();
+        return match;
+      }
+      const label = heading ? `Table: ${heading}` : "Table";
+      // Escapes only ampersands that would read as a character reference: "Q&A" stays literal, "&amp;" stays "&amp;".
+      return `<div class="prose-table" role="region" aria-label="${attr(label.replace(/&(?=#?\w+;)/g, "&amp;"))}" tabindex="0"><table>`;
+    })
+    .replace(/<\/table>/g, "</table></div>");
+};
 
 export const slugify = (text: string) =>
   text

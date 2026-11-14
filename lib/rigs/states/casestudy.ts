@@ -30,6 +30,10 @@ const BEAT_VIEWS: readonly [pitch: number, dist: number, y: number][] = [
   [-9, 22.5, 3],
 ];
 
+// Phone scale of the beats whose phone fill sits under the 0.6 floor (lib/rigs/casestudy-stage-geometry.test.ts): a smaller
+// camera distance on a phone makes the machine fill more of the band. Beats not listed keep the default of 1.
+const BEAT_PHONE_SCALE: Partial<Record<number, number>> = { 14: 0.97, 21: 0.95, 28: 0.95, 35: 0.96, 42: 0.97 };
+
 const LIT_FULL = CASESTUDY_MODULES;
 const SPREAD_BEATS = 16;
 const SPREAD = 0.4;
@@ -78,6 +82,7 @@ function beat(n: number): RigState {
     glow: 1.2 + progress * 0.8 + (n % 3) * 0.15,
     light: 8 + progress * 2 + (n % 3),
     labels: [facingBay(cam[0])],
+    phoneScale: BEAT_PHONE_SCALE[n] ?? 1,
     parts: { ...modules(litModules(n)), ...rotors(progress, n), crown: { y: progress * 0.12, rotateY: Math.sin(n * 0.8) * CROWN_ROCK } },
     spin: spin(1 + Math.min(n, 20) * 0.04),
   });
@@ -123,6 +128,7 @@ export const casestudyStates: StateTable = {
     spin: spin(1.3),
   }),
   download: st("Download the PDF", [148, -14, 23.5, 2.9], {
+    phoneScale: 0.95,
     formation: casestudyFormation(CASESTUDY_SCENES.download),
     glow: 2.4,
     light: 12,
@@ -130,6 +136,7 @@ export const casestudyStates: StateTable = {
     spin: spin(1.6),
   }),
   back: st("All case studies", [184, -16, 23.5, 2.8], {
+    phoneScale: 0.94,
     formation: casestudyFormation(CASESTUDY_SCENES.back),
     glow: 1.8,
     light: 10,

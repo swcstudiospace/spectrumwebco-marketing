@@ -950,7 +950,7 @@ textarea {
 .chapter__link-index {
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--violet-600);
+  color: var(--eyebrow, var(--violet-700));
 }
 
 .chapter__link .badge {
@@ -1017,6 +1017,14 @@ textarea {
 
 .final .lede {
   max-width: 44ch;
+}
+
+/* Phone fit (MOB-04): the decorative floor's grid span is wider than the viewport by design (left/right -30%), so its raw
+   box escapes the phone viewport. Hidden here from layout and the accessibility tree; the floor is aria-hidden already. */
+@media (max-width: 899px) {
+  .final__floor > span {
+    display: none;
+  }
 }
 
 .hud {
@@ -2117,6 +2125,16 @@ textarea {
   color: var(--muted);
 }
 
+/* Copyright, email and coordinates wrap inside the viewport at large text sizes instead of overflowing the footer. */
+.site-footer__base > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.site-footer__base a {
+  overflow-wrap: anywhere;
+}
+
 .prose {
   display: grid;
   gap: 16px;
@@ -2468,6 +2486,8 @@ textarea {
     --header-h: 60px;
   }
 
+  /* The fixed HUD is hidden on phones (owner decision), so it reserves no bottom band. */
+
   .stage {
     --w: 38px;
   }
@@ -2623,7 +2643,10 @@ textarea {
 
   .home .chapter--hero {
     align-items: stretch;
-    justify-content: flex-end;
+    justify-content: flex-start;
+    /* Home hero copy starts below the engine band (66% of the stage), so the text panel never covers the object. */
+    padding-top: calc(66vh + 16px);
+    padding-top: calc(66svh + 16px);
     gap: 0;
   }
 
@@ -2660,6 +2683,7 @@ textarea {
   }
 
   .hud {
+    display: none;
     gap: 10px;
     height: 36px;
     padding: 0 14px;
@@ -2787,6 +2811,27 @@ textarea {
     height: 22px;
   }
 
+}
+
+@media (max-width: 899px), (pointer: coarse) {
+  /* Inline links in prose and body copy: inline padding grows the hit area to 44px (about 19px content + 2x14px)
+     without moving the line box. Specificity is (0,1,1), below the element-specific rules above, which keep precedence. */
+  :where(.prose, .body-copy, .lede) a:not(.btn) {
+    padding-block: 14px;
+    background-origin: content-box;
+  }
+}
+
+@media (max-width: 899px) {
+  /* A table wider than the phone column scrolls inside its focusable wrapper rather than clipping its last column. */
+  .prose .prose-table {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .prose .prose-table table {
+    display: table;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

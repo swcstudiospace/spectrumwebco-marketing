@@ -1,0 +1,178 @@
+/* Listing grid: desktop 3x3 blocks, mobile single column with per-card fade. Breakpoint matches globals.css (900px). */
+
+.listing {
+  --listing-gap: clamp(16px, 2vw, 28px);
+}
+
+.listing-grid {
+  display: grid;
+  gap: var(--listing-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.listing-grid__item {
+  min-width: 0;
+}
+
+.listing-grid__item > * {
+  height: 100%;
+}
+
+@media (min-width: 900px) {
+  .listing-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 899px) {
+  .listing-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .listing-grid__item > * {
+    height: auto;
+  }
+}
+
+/* Mobile fade-in: hidden only once JS has armed the grid, and only without reduced motion. */
+@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
+  .listing-grid__card {
+    transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
+  }
+
+  .listing.is-armed .listing-grid__card:not(.is-visible) {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
+  }
+
+  .listing-grid__card.is-visible {
+    transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
+  }
+}
+
+.listing-pager {
+  margin-top: clamp(40px, 6vw, 64px);
+}
+
+.listing-pager__list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.listing-pager__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--violet-700);
+  background: var(--white);
+  text-decoration: none;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+
+.listing-pager__link:hover {
+  border-color: var(--violet-300);
+  background: var(--lilac-50);
+}
+
+.listing-pager__link[aria-current="page"] {
+  border-color: transparent;
+  background: var(--violet-600);
+  color: var(--white);
+}
+
+/* Infinite scroll states. Skeleton cards sit in the grid, so they take the same row and column as real cards. */
+.listing-grid__skeleton {
+  min-height: clamp(200px, 26vw, 300px);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: linear-gradient(90deg, var(--lilac-50) 0%, var(--lilac-100) 50%, var(--lilac-50) 100%);
+  background-size: 200% 100%;
+  animation: listing-skeleton-shimmer 1.6s linear infinite;
+}
+
+@keyframes listing-skeleton-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .listing-grid__skeleton {
+    animation: none;
+  }
+}
+
+.listing [data-listing-status]:not(:empty) {
+  margin-top: clamp(32px, 5vw, 48px);
+  text-align: center;
+}
+
+.listing [data-listing-end] {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.listing [role="alert"] {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--violet-300);
+  border-radius: 16px;
+  background: var(--lilac-50);
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+.listing [role="alert"] p {
+  margin: 0;
+}
+
+.listing [data-listing-retry] {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--violet-600);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--violet-700);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.listing [data-listing-retry]:hover {
+  background: var(--violet-600);
+  color: var(--white);
+}
+
+/* A wide chapter caps its card at 560px for side-by-side text. A listing needs room for three columns on desktop. */
+@media (min-width: 900px) {
+  .chapter__inner:has(> .listing) {
+    max-width: 1200px;
+  }
+}

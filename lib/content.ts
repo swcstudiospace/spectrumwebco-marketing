@@ -1496,6 +1496,16 @@ export const guidesCopy = {
   },
 };
 
+export const caseStudiesCopy = {
+  title: "Product case studies",
+  description:
+    "Use cases for Spectrum Web Co products and desks, each with a downloadable PDF. Desk studies are commissioned by Omega Labs. No outcome figures are shown.",
+  intro:
+    "How Spectrum Web Co products and desks are built to work inside a team's operations. Each page has a downloadable PDF you can share with clients.",
+  disclaimer:
+    "The desk studies are commissioned by Omega Labs. The other studies name no customer. No outcome figures are shown in any study.",
+};
+
 export const blog = {
   eyebrow: "Blog",
   title: "SI (Super Intelligence) updates, trends and shipping notes",
@@ -1506,8 +1516,8 @@ export const blog = {
   },
   intro:
     "What’s changing in SI — models, agents and developer tooling — and what it means for teams that ship. Written by the Spectrum Web Co collective in Sydney.",
-  latest: "Latest post",
-  archive: "All posts",
+  latest: "Latest",
+  archive: "Archive",
   empty: "The first post is on its way. Follow @spectrumwebco on X to hear when it lands.",
   read: "Read the post",
   topics: {
@@ -1555,8 +1565,8 @@ export const news = {
   },
   intro:
     "The launches, releases and shifts that matter in SI, tech and Web3 — reported briefly, sourced properly and read through the lens of a team that ships software every week.",
-  latest: "Top story",
-  archive: "More stories",
+  latest: "Latest",
+  archive: "Archive",
   read: "Read the story",
   stage: {
     board: "The wire",

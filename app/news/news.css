@@ -538,3 +538,13 @@
 .news-draft__text {
   white-space: pre-wrap;
 }
+
+/* The wire archive chapter starts its copy below the stage label band on phones. The phone stage engine ends at 66svh,
+   and labels are clamped inside it, so copy at 66svh and below never sits under a label. Flex-start is required: the
+   default bottom alignment keeps the card pinned to the chapter bottom, so padding-top alone would not move the copy. */
+@media (max-width: 899px) {
+  .spine:has(.stage[data-rig="wire"]) .chapter[data-scene^="latest"], .spine:has(.stage[data-rig="wire"]) .chapter[data-scene="desks"], .spine:has(.stage[data-rig="wire"]) .chapter[data-scene="archive"] {
+    align-items: flex-start;
+    padding-top: 66svh;
+  }
+}

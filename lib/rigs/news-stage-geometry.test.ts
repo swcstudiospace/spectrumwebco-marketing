@@ -3,9 +3,10 @@ import { Box3, Group, Mesh, PerspectiveCamera, Vector3 } from "three";
 import { UNIT_COUNT } from "@/lib/engine/parts";
 import { buildBookRig } from "@/lib/rigs/book";
 import { buildCatalogueRig } from "@/lib/rigs/catalogue";
-import { applyPose, BODY_MOVE, ORBIT_MOVE, rad, type Formation, type Rig } from "@/lib/rigs/kit";
+import { buildEngineRig } from "@/lib/rigs/engine";
+import { applyPose, BODY_MOVE, LANDING_BODY, LANDING_ORBIT, ORBIT_MOVE, rad, type Formation, type Rig } from "@/lib/rigs/kit";
 import { buildLibraryRig } from "@/lib/rigs/library";
-import { rigMeta } from "@/lib/rigs/meta";
+import { phoneSpanOf } from "@/lib/rigs/meta";
 import { buildPaperRig } from "@/lib/rigs/paper";
 import { stateFor } from "@/lib/rigs/states/index";
 import { listingWindowScene } from "@/lib/rigs/states/listing-windows";
@@ -87,9 +88,11 @@ const rigs: Record<PageName, Rig> = {
   catalogue: buildCatalogueRig(),
 };
 for (const rig of Object.values(rigs)) rig.root.updateMatrixWorld(true);
+const landing = buildEngineRig();
 
 afterAll(() => {
   for (const rig of Object.values(rigs)) rig.dispose();
+  landing.dispose();
   vi.unstubAllGlobals();
 });
 
@@ -143,7 +146,7 @@ function intrusions(page: PageName, W: number, H: number): Map<string, number> {
   const rig = rigs[page];
   const parent = rig.swarm?.parent;
   if (!parent) throw new Error(`${page}: rig has no unit swarm`);
-  const span = (W < 900 ? rigMeta[name].phoneSpan : undefined) ?? rigMeta[name].span ?? 1;
+  const span = phoneSpanOf(name, W < 900);
   const world = new Vector3();
   const view = new Vector3();
   const ndc = new Vector3();
@@ -193,7 +196,7 @@ function machineIntrusions(page: PageName, W: number, H: number): Map<string, nu
   if (cached) return cached;
   const { rig: name, scenes } = PAGES[page];
   const rig = rigs[page];
-  const span = (W < 900 ? rigMeta[name].phoneSpan : undefined) ?? rigMeta[name].span ?? 1;
+  const span = phoneSpanOf(name, W < 900);
   const world = new Vector3();
   const view = new Vector3();
   const ndc = new Vector3();
@@ -274,6 +277,14 @@ describe("news stage states", () => {
   });
 });
 
+// The phone camera zooms with phoneSpan where a rig has one, else span, else 1 (lib/motion/spine.ts). The landing engine has
+// neither, so its phone span is 1; news and case-study rigs must resolve to that same span on a phone.
+describe("phone zoom matches the landing engine", () => {
+  it.each(["wire", "paper", "lens", "casestudy"] as const)("%s uses the landing engine's phone span", (name) => {
+    expect(phoneSpanOf(name, true)).toBe(phoneSpanOf("engine", true));
+  });
+});
+
 describe("news stage motion family", () => {
   describe.each(["wire", "paper", "catalogue"] as const)("%s", (page) => {
     const rig = rigs[page];
@@ -284,22 +295,22 @@ describe("news stage motion family", () => {
     it("orbits on the hero with the landing timing at full scale", () => {
       expect(heroFormation).toBeDefined();
       const formation = heroFormation ?? "";
-      expect(rig.moving[formation]).toEqual({ frames: 4, reach: 1 });
+      expect(rig.moving[formation], `${formation} timing`).toEqual(LANDING_ORBIT);
       const f = must(rig.formations[formation], "formation");
       expect(f).toBeDefined();
       const hero = stateFor(name, "hero");
-      for (const step of stepsFor({ frames: 4, reach: 1 })) {
+      for (const step of stepsFor(must(rig.moving[formation], `${formation} timing`))) {
         for (const u of unitsAt(f, step, hero)) expect(u.scale, `${formation} step ${step}`).toBe(1);
       }
     });
 
-    it("moves every body formation through a full landing cycle at landing cube scale", () => {
+    it("moves every body formation through a full landing cycle at full scale", () => {
       for (const { scene, state } of used) {
         if (!state.formation || state.formation === heroFormation) continue;
-        expect(rig.moving[state.formation], `${scene} → ${state.formation}`).toEqual({ frames: 16, reach: 0.96 });
         const f = must(rig.formations[state.formation], "body formation");
         expect(f, `${scene} → ${state.formation}`).toBeDefined();
-        for (const step of stepsFor({ frames: 16, reach: 0.96 })) {
+        expect(rig.moving[state.formation], `${scene} → ${state.formation}`).toEqual(LANDING_BODY);
+        for (const step of stepsFor(must(rig.moving[state.formation], `${scene} timing`))) {
           unitsAt(f, step, state).forEach((u, n) => expect(u.scale, `${scene} → ${state.formation} unit ${n} step ${step}`).toBe(1));
         }
       }
@@ -394,11 +405,9 @@ describe("rig surfaces", () => {
     rig.root.updateMatrixWorld(true);
     return new Box3().setFromObject(must(rig.parts.base, "base part")).max.y;
   };
-  it("rests news units on their decks and blog and catalogue units on the floor", () => {
+  it("rests news units on their decks and blog and catalogue units on the landing deck", () => {
     expect(rigs.wire.surface).toBeCloseTo(deckTop(rigs.wire), 6);
     expect(rigs.paper.surface).toBeCloseTo(deckTop(rigs.paper), 6);
-    expect(rigs.book.surface).toBe(0);
-    expect(rigs.library.surface).toBe(0);
-    expect(rigs.catalogue.surface).toBe(0);
+    for (const page of ["book", "library", "catalogue"] as const) expect(rigs[page].surface, page).toBeCloseTo(landing.surface, 6);
   });
 });
