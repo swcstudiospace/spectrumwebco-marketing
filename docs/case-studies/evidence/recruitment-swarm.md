@@ -1,8 +1,8 @@
-# Evidence ledger: Recruitment Desk (recruitment-swarm)
+# Evidence ledger: Recruitment Desk (recruitment-desk)
 
 ## 1. Header
 
-- Repository: `recruitment-swarm`, read at `/root/src/repos/recruitment-swarm`.
+- Repository: `recruitment-desk`, read at `/root/src/repos/recruitment-swarm`.
 - Repository status: this directory is not a git repository. It has no `.git`. Git commands resolve to the enclosing repository at `/root/src/repos`. `git ls-files -- .` under this path returns 0 files, and no commit in that history touches this path. Commit provenance for this product is therefore unavailable from git.
 - Branch (actual, enclosing repository): `main`
 - Short HEAD (enclosing repository): `cb5154b`
