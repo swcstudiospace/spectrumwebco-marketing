@@ -6,13 +6,9 @@ export type AuthMethods = {
   email: boolean;
   phone: boolean;
   wallet: boolean;
-  // The WalletConnect-style catch-all for other wallets is configured.
-  relay: boolean;
-  // A CAPTCHA site key is configured.
-  captcha: boolean;
 };
 
-export type MethodsEnv = { url: string; key: string; reownProjectId?: string; turnstileSiteKey?: string };
+export type MethodsEnv = { url: string; key: string };
 
 export type MethodsDeps = {
   fetch?: (url: string, init?: RequestInit) => Promise<Response>;
@@ -39,8 +35,6 @@ function defaultEnv(): MethodsEnv {
   return {
     url: supabaseUrl,
     key: supabaseKey,
-    reownProjectId: process.env.NEXT_PUBLIC_REOWN_PROJECT_ID,
-    turnstileSiteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
   };
 }
 
@@ -81,8 +75,7 @@ async function web3Live(ctx: Ctx) {
 
 export async function authMethods(deps: MethodsDeps = {}): Promise<AuthMethods> {
   const env = deps.env ?? defaultEnv();
-  const flags = { relay: Boolean(env.reownProjectId), captcha: Boolean(env.turnstileSiteKey) };
-  const none = { google: false, x: false, email: false, phone: false, wallet: false, ...flags };
+  const none = { google: false, x: false, email: false, phone: false, wallet: false };
   if (!env.url || !env.key) return none;
 
   const ctx: Ctx = {
@@ -103,7 +96,7 @@ export async function authMethods(deps: MethodsDeps = {}): Promise<AuthMethods> 
       "x" in ext || ext.twitter ? Boolean(ext.x || ext.twitter) : providerLive(ctx, "x"),
       web3Keys.length ? web3Keys.some((k) => ext[k]) : web3Live(ctx),
     ]);
-    return { google: Boolean(ext.google), x, email: ext.email !== false, phone: Boolean(ext.phone), wallet, ...flags };
+    return { google: Boolean(ext.google), x, email: ext.email !== false, phone: Boolean(ext.phone), wallet };
   } catch {
     // Settings unreachable or not JSON: email is the one method that works without provider config.
     return { ...none, email: true };
