@@ -93,7 +93,7 @@ Pages: `content/case-studies/business-automation-suites.md` (`published: false` 
 Ledgers: `docs/case-studies/ledger-business-automation-suites.md`, `docs/case-studies/ledger-ompos.md`.
 SEO artifacts: `docs/case-studies/seo/`.
 
-### Recruitment Desk maintainers (`swcstudiospace/recruitment-swarm`)
+### Recruitment Desk maintainers (`swcstudiospace/recruitment-desk`)
 
 1. **Dial route approval access.** The dial route (`src/recruitment_swarm/api.py:400`) accepts `operator_approved` from the request body. The swarm's dial tool signature also accepts it. Access control is not confirmed for the desk routes (AgentOS JWT coverage is unresolved). Who may send the approval flag and whether AgentOS authorization covers the desk routes is unresolved.
    - Locations: `content/case-studies/business-automation-suites.md:NC-01`; `docs/case-studies/ledger-business-automation-suites.md:NC-01`.

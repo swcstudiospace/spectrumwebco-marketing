@@ -4,7 +4,7 @@ Page: `content/case-studies/business-automation-suites.md` (unpublished, `publis
 
 Evidence keys used in the Evidence column:
 
-- `RS Rnn`, `RS Xnn`, `RS Gnn`: rows of `docs/case-studies/evidence/recruitment-swarm.md` (repository `swcstudiospace/recruitment-swarm`). `RS §3`, `RS §4`, `RS §6`: its trust boundary, maturity, and do-not-publish sections.
+- `RS Rnn`, `RS Xnn`, `RS Gnn`: rows of `docs/case-studies/evidence/recruitment-swarm.md` (repository `swcstudiospace/recruitment-desk`). `RS §3`, `RS §4`, `RS §6`: its trust boundary, maturity, and do-not-publish sections.
 - `PD Pnn`, `PD Rnn`: rows of `docs/case-studies/evidence/programming-desk.md` (repository `swcstudiospace/programming-desk`). `PD §3`, `PD §4`, `PD §5 item n`, `PD §6`: its trust boundary, maturity, gaps, and do-not-publish sections. `PD Wnn`, `PD Fnn`: section 7 rows (experimental gateway modules).
 - Paths after a colon are repo-relative to the repository named by the prefix.
 
