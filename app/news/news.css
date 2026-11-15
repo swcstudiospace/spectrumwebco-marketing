@@ -548,3 +548,12 @@
     padding-top: 66svh;
   }
 }
+
+/* On desktop the wire rig parks its engine on the right of the reading column (WIRE.engineX, listing windows). The listing
+   grid is three columns of cards, and listing.css lifts a listing card to 1200px, which covers that engine across the whole
+   archive. Capping it at 70vw keeps the right-hand 30% of the viewport on the stage, where the scroll-intent point sits. */
+@media (min-width: 900px) {
+  .spine:has(.stage[data-rig="wire"]) .chapter__inner:has(> .listing) {
+    max-width: min(1200px, 70vw);
+  }
+}
