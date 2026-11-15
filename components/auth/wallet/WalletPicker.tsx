@@ -6,6 +6,7 @@ import { detectEnvironment } from "@/lib/auth/core/environment";
 import { authMessages } from "@/lib/auth/core/catalog";
 import { failure } from "@/lib/auth/core/errors";
 import { clearPending } from "@/lib/auth/core/pending";
+import { recordMember } from "@/lib/auth/core/record-member";
 import type { AuthFlow } from "@/lib/auth/core/use-auth-flow";
 import { walletBrowserAction, watchWallets, type DetectedWallet } from "@/lib/auth/wallet/detect";
 import { normalizeWalletError, isUserCancel, WalletFlowError, type WalletStep as ErrorStep } from "@/lib/auth/wallet/errors";
@@ -195,6 +196,7 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
       case "verified":
         relayRun.current?.end();
         dispatch({ type: "verified" });
+        void recordMember();
         flow.succeed();
         window.location.assign(next);
         return;
@@ -390,6 +392,7 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
       alive();
       dispatch({ type: "verified" });
       clearPending();
+      void recordMember();
       flow.succeed();
       window.location.assign(next);
     } catch (thrown) {
