@@ -126,6 +126,21 @@ Vercel Production was last seen **without** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_T
 - **Do**: decide whether to accept what stays open once Phone is on. The Australia-only check runs in the hook, **after** GoTrue has created the unconfirmed phone user and spent the shared SMS budget (`rate_limit_sms_sent`, 30 per hour live), so a direct caller using the public key can burn that budget with foreign numbers while no text leaves. The same caller can exhaust it, and the 2 per hour email limit, for every app on the project. One text per minute per number to an Australian mobile is harassment capacity, bounded only by that budget (about 30 texts an hour, SEC-10). Controls available: lower the SMS limit (item 5), the provider's geo permissions on Australia and a usage trigger or spend alert (step 7 of the owner steps in sms-decision.md), and CAPTCHA once it is wired (item 6). Not built: per-number and per-IP caps in the hook.
 - **Confirms with**: `config.sms_rate`; the rest is manual. **Blocks**: item 4's switch-on, if the owner does not accept the residual risk.
 
+### 17. Member rows for earlier text and wallet sign-ins (backfill)
+
+- **Where**: your own shell, in a checkout of this repo, using the production Supabase project's URL and service role key (the project's API settings in the Supabase dashboard). Nothing is set in Vercel.
+- **Do**: run the dry run first, then apply. The script reads only these two variables from the command's environment (it never loads a `.env` file):
+
+  ```bash
+  BACKFILL_SUPABASE_URL=<production Supabase project URL> BACKFILL_SUPABASE_SERVICE_ROLE_KEY=<service role key> node scripts/backfill-members.mjs
+  BACKFILL_SUPABASE_URL=<production Supabase project URL> BACKFILL_SUPABASE_SERVICE_ROLE_KEY=<service role key> node scripts/backfill-members.mjs --apply
+  ```
+
+  The first command is the dry run (the default): it reads only and prints counts and user ids. Check the `missing a member row` count, then run the second command. `--apply` inserts `public.site_profiles` rows only, one per text or wallet user who has none, with `id` and `display_name`; it does not change `auth.users`. It has not been run yet, and this change writes nothing to Supabase.
+- **Shared project**: the script lists every auth user on the project, not only this site's, and inserts a row for every text or wallet user without one. Before `--apply`, check whether other apps on the project use `site_profiles` or sign users in by text or wallet (not checked here). If they do, agree the scope with their owners first.
+- **Confirms with**: the dry run's counts; after `--apply`, the line `apply: inserted N of M row(s)`, then a second dry run that reports `dry run: nothing to backfill.` unless a text or wallet sign-in happened in between (manual, from the script's own output).
+- **Blocks**: nothing in the code. Text and wallet users without a `site_profiles` row keep none until this runs.
+
 ## Per environment
 
 | | Production | Preview | Local |
@@ -136,6 +151,7 @@ Vercel Production was last seen **without** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_T
 | Wallet catch-all | `NEXT_PUBLIC_REOWN_PROJECT_ID` | same, to test | same, to test |
 | CAPTCHA | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (only once item 6 allows CAPTCHA) | same | same |
 | Doctor only | never | never | `SUPABASE_ACCESS_TOKEN`, local shell |
+| Backfill script only (item 17) | never | never | `BACKFILL_SUPABASE_URL`, `BACKFILL_SUPABASE_SERVICE_ROLE_KEY`, local shell for that run |
 
 ## Supply-chain follow-ups found during this work (outside this change)
 
