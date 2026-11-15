@@ -5,7 +5,7 @@ import { authMethods, type MethodsEnv } from "./methods";
 const ENV: MethodsEnv = { url: "https://project.example.test", key: "pk_test" };
 
 afterEach(() => vi.unstubAllEnvs());
-const OFF = { google: false, x: false, email: false, phone: false, wallet: false, relay: false, captcha: false };
+const OFF = { google: false, x: false, email: false, phone: false, wallet: false };
 const EMAIL_ONLY = { ...OFF, email: true };
 
 type Route = Response | Error | ((init?: RequestInit) => Response | Promise<Response>);
@@ -51,13 +51,6 @@ describe("authMethods", () => {
     expect(await authMethods({ fetch, env: ENV })).toEqual(OFF);
   });
 
-  it("reports relay and captcha from the public keys on every path", async () => {
-    const keyed: MethodsEnv = { ...ENV, reownProjectId: "reown_test", turnstileSiteKey: "0x4AAA" };
-    const fetch = fakeFetch({ "/auth/v1/settings": settings({ google: true, x: false, web3_solana: false }) });
-    expect(await authMethods({ fetch, env: keyed })).toEqual({ ...OFF, google: true, email: true, relay: true, captcha: true });
-    expect(await authMethods({ fetch: fakeFetch({ "/auth/v1/settings": new TypeError("fetch failed") }), env: keyed })).toEqual({ ...EMAIL_ONLY, relay: true, captcha: true });
-    expect(await authMethods({ fetch: fakeFetch({}), env: { ...keyed, url: "" } })).toEqual({ ...OFF, relay: true, captcha: true });
-  });
 
   describe("X precedence", () => {
     const live = redirect("https://x.com/i/oauth2/authorize?client_id=1");
