@@ -61,5 +61,5 @@ See aimee-58-VERIFICATION.md.
 - **Paper on phones.** Some paper beat views (camera × formation pairs) reach 0.54–0.598 phone fill, below the 0.6 floor that paper chapters keep. They are held to the landing engine's thinnest object, as the case-study hero exemption is.
 - **Lens.** Lens (news photo chapter) measures 0.936 and is not in the size gate.
 - **Desktop clearance margin.** Desktop distances sit within 0.01 of the text-clearance limit.
-- **Case-study PDF link.** The PDF link under each case-study card is not faded; a fade there would nest inside the card's own reveal.
+- **Case-study PDF link.** The PDF link under each listing card has its own reveal (`PdfDownloadLink reveal`). It is a sibling of the card's revealed link, so no reveal is nested.
 - **Narrow case-study cards.** Desktop case-study listing cards are narrow (about 210px titles wrap mid-word, e.g. "Autonogramme r"). This was already the case before the phase and is unchanged; card design is out of scope.

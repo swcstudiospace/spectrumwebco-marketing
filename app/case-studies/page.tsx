@@ -55,7 +55,7 @@ export default function CaseStudiesPage() {
           cards={items.map((study) => (
             <div key={study.slug} className="case-study-entry">
               <CaseStudyCard study={study} />
-              <PdfDownloadLink slug={study.slug} className="text-link case-study-entry__pdf">
+              <PdfDownloadLink slug={study.slug} className="text-link case-study-entry__pdf" reveal>
                 Download the {study.product} PDF
               </PdfDownloadLink>
             </div>
