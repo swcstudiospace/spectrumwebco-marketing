@@ -2,7 +2,7 @@
 
 ## About this mock
 
-Plan id: `agent-swarm`
+Plan id: `swarm`
 
 This is practice. It is not a client, not a meeting Spectrum Web Co has held, and not a case study. Ming does not quote it as a real customer.
 
@@ -34,7 +34,7 @@ Ming: Is there anything the orchestrator must not do?
 
 Visitor: It must not raise how much a specialist is allowed to do on its own.
 
-Ming: Understood. Let me look into that for you. [swc_lookup_build_plan plan=agent-swarm] As a first draft, I'd sketch Agent Swarm as one orchestrator that turns a brief into a task graph, with one specialist writing each artifact and a fail-closed gate before anything is promoted. The first slice is one brief, one specialist, one artifact and one gate that refuses to promote without a verdict. This is a draft, not agreed scope. Ove confirms the shape in writing.
+Ming: Understood. Let me look into that for you. [swc_lookup_build_plan plan=swarm] As a first draft, I'd sketch Swarm as one orchestrator that turns a brief into a task graph, with one specialist writing each artifact and a fail-closed gate before anything is promoted. The first slice is one brief, one specialist, one artifact and one gate that refuses to promote without a verdict. This is a draft, not agreed scope. Ove confirms the shape in writing.
 
 Visitor: That's the shape. What would it run me?
 
@@ -84,7 +84,7 @@ One orchestrator. One specialist for the requirements. A refused gate stays refu
 
 ### Draft (spoken)
 
-"As a first draft, I'd sketch Agent Swarm as one orchestrator that turns a brief into a task graph, with one specialist writing each artifact and a fail-closed gate before anything is promoted. This is a draft, not agreed scope. Ove confirms the shape in writing."
+"As a first draft, I'd sketch Swarm as one orchestrator that turns a brief into a task graph, with one specialist writing each artifact and a fail-closed gate before anything is promoted. This is a draft, not agreed scope. Ove confirms the shape in writing."
 
 ### First slice
 

@@ -6,14 +6,13 @@ import { site, tools } from "@/lib/content";
 //   1. A link to the tool's own page (`/tools/<slug>`, relative or on this site) always counts. The author
 //      pointed at our tool.
 //   2. Elsewhere the full product name must appear, case-sensitively and on word boundaries, in a passage
-//      that says it is ours ("our", "we", "Spectrum Web Co"). This keeps "Kimi's Agent Swarm" (a different
-//      product with the same name) and the ordinary noun "Realm" out.
+//      that says it is ours ("our", "we", "Spectrum Web Co"). This keeps another company's product that
+//      shares a name (Moonshot's Kimi ships a "Swarm" feature) and everyday capitalised words out.
 //   3. Text inside a link to another site and inside code is ignored: a link attributes the name to its
 //      target, and a command or repository name is not prose.
-//   4. Short forms ("Swarm", "Substrate") never count on their own: they are everyday nouns, and a story
-//      that really means the tool names it in full or links it, which rules 1 and 2 already catch.
 //
-// Lower-case spellings never match, so "a shared substrate" and "the realm of" are not mentions.
+// Lower-case spellings never match, so "a shared substrate", "a swarm of agents" and "the realm of" are
+// not mentions.
 
 export type ToolEntity = { slug: string; name: string };
 

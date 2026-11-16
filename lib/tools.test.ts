@@ -26,7 +26,7 @@ describe("tool pages and the repository registry", () => {
   });
 
   it("lists the tools in the published order", () => {
-    expect(tools.items.map((tool) => tool.slug)).toEqual(["agent-swarm", "agent-substrate", "realm", "omega", "ultrathink"]);
+    expect(tools.items.map((tool) => tool.slug)).toEqual(["swarm", "substrate", "realm", "omega", "ultrathink"]);
   });
 
   it("gives every tool exactly the sections its rig expects", () => {
@@ -61,10 +61,8 @@ describe("tool copy", () => {
   });
 
   it("never mentions a private repository by its GitHub path", () => {
-    // The registry holds no name for a private repository, so the guard spells out the ones that exist.
-    for (const name of ["substrate", "agent-substrate"]) {
-      for (const tool of tools.items) expect(copyOf(tool), `${tool.slug} / ${name}`).not.toContain(`${GITHUB_OWNER}/${name}`);
-    }
+    // The registry holds no name for a private repository, so the guard spells out the one that exists.
+    for (const tool of tools.items) expect(copyOf(tool), tool.slug).not.toContain(`${GITHUB_OWNER}/substrate`);
   });
 
   it("says a public repository has no licence exactly when the registry records none", () => {

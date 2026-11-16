@@ -113,10 +113,12 @@ export default function DocsPage() {
         <ul className="tick-blocks" data-reveal>
           {services.items.map((item) => (
             <li key={item.id}>
-              <Link href={`/services/${item.id}`} className="text-link">
-                {item.name}
-              </Link>
-              . {firstSentence(item.definition)}
+              <span>
+                <Link href={`/services/${item.id}`} className="text-link">
+                  {item.name}
+                </Link>
+                . {firstSentence(item.definition)}
+              </span>
             </li>
           ))}
         </ul>
@@ -134,13 +136,15 @@ export default function DocsPage() {
         <ul className="tick-blocks" data-reveal>
           {products.items.map((item) => (
             <li key={item.slug}>
-              <Link href={`/products/${item.slug}`} className="text-link">
-                {item.name}
-              </Link>
-              . {item.blurb}{" "}
-              <a href={item.url} className="text-link" target="_blank" rel="noopener noreferrer">
-                {item.url.replace(/^https:\/\//, "")}
-              </a>
+              <span>
+                <Link href={`/products/${item.slug}`} className="text-link">
+                  {item.name}
+                </Link>
+                . {item.blurb}{" "}
+                <a href={item.url} className="text-link" target="_blank" rel="noopener noreferrer">
+                  {item.url.replace(/^https:\/\//, "")}
+                </a>
+              </span>
             </li>
           ))}
         </ul>
@@ -160,18 +164,20 @@ export default function DocsPage() {
             const url = repoUrl(repoById(item.repoId));
             return (
               <li key={item.slug}>
-                <Link href={`/tools/${item.slug}`} className="text-link">
-                  {item.name}
-                </Link>
-                . {item.blurb}
-                {url ? (
-                  <>
-                    {" "}
-                    <a href={url} className="text-link" target="_blank" rel="noopener noreferrer">
-                      Repository
-                    </a>
-                  </>
-                ) : null}
+                <span>
+                  <Link href={`/tools/${item.slug}`} className="text-link">
+                    {item.name}
+                  </Link>
+                  . {item.blurb}
+                  {url ? (
+                    <>
+                      {" "}
+                      <a href={url} className="text-link" target="_blank" rel="noopener noreferrer">
+                        Repository
+                      </a>
+                    </>
+                  ) : null}
+                </span>
               </li>
             );
           })}
@@ -188,14 +194,16 @@ export default function DocsPage() {
         <ul className="tick-blocks" data-reveal>
           {knowledge.map((base) => (
             <li key={base.label}>
-              {base.label}
-              {base.paths.length > 0 ? (
-                <ul>
-                  {base.paths.map((path) => (
-                    <li key={path}>{path}</li>
-                  ))}
-                </ul>
-              ) : null}
+              <div>
+                {base.label}
+                {base.paths.length > 0 ? (
+                  <ul>
+                    {base.paths.map((path) => (
+                      <li key={path}>{path}</li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>

@@ -75,8 +75,8 @@ export const repos: readonly RepoFact[] = [
   },
   {
     id: "substrate",
-    toolSlug: "agent-substrate",
-    name: "Agent Substrate",
+    toolSlug: "substrate",
+    name: "Substrate",
     visibility: "private",
     license: null,
     version: null,
@@ -92,8 +92,8 @@ export const repos: readonly RepoFact[] = [
   },
   {
     id: "swarm",
-    toolSlug: "agent-swarm",
-    name: "Agent Swarm",
+    toolSlug: "swarm",
+    name: "Swarm",
     github: { repo: "swarm", formerNames: ["agent-swarm"] },
     visibility: "public",
     license: null,

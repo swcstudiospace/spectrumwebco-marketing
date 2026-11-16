@@ -97,7 +97,7 @@ You don't need a vendor to run a bot. These are the open-source projects we'd lo
 
 **Hermes Agent** is where we'd send a developer who wants to understand bots. Its docs describe it as "not tied to your laptop": it can run on a cheap cloud server, a GPU cluster or serverless infrastructure, hibernating when idle.
 
-Disclosure: our own open-source [Omega Prime](/tools/omega) desk treats Hermes and oh-my-pi as behaviour ports, not imported upstream runtimes. [Agent Swarm](/tools/agent-swarm)'s code is public on GitHub, and that repository does not ship a licence.
+Disclosure: our own open-source [Omega Prime](/tools/omega) desk treats Hermes and oh-my-pi as behaviour ports, not imported upstream runtimes. [Swarm](/tools/swarm)'s code is public on GitHub, and that repository does not ship a licence.
 
 ## How do the CLI coding agents rank in October 2026?
 
@@ -137,10 +137,10 @@ There's an identity gap, too. Anthropic's docs are candid that anything a Claude
 
 The controls we'd insist on:
 
-- **A sandbox per bot.** One VM or container per bot, disposable where possible. [Agent Substrate](/tools/agent-substrate) is four planes, runtime, memory, skills and a ledger. It is in build, with no public repository.
+- **A sandbox per bot.** One VM or container per bot, disposable where possible. [Substrate](/tools/substrate) is four planes, runtime, memory, skills and a ledger. It is in build, with no public repository.
 - **Least-privilege identity.** Give the bot its own accounts and short-lived tokens. Never hand it your personal session.
 - **Default-deny egress.** Open only the domains the job needs.
-- **Fail-closed gates.** In [Agent Swarm](/tools/agent-swarm), a gate opens only when a result can be proven; failed work gets at most two automatic rework loops, then goes to arbitration and, if still unresolved, to a human. Autonomy levels L0 to L4 are enforced by runtime policy, not by prompt.
+- **Fail-closed gates.** In [Swarm](/tools/swarm), a gate opens only when a result can be proven; failed work gets at most two automatic rework loops, then goes to arbitration and, if still unresolved, to a human. Autonomy levels L0 to L4 are enforced by runtime policy, not by prompt.
 - **Humans on irreversible actions**: merges, releases, payments, deletions and external emails.
 - **An audit trail outside the terminal.** Every claim, dispatch and result written to a ledger, so you can answer "which bot did this, and why?"
 - **A review rhythm.** Read transcripts. Claude Code's docs note that a green run status "does not mean the task in your prompt succeeded".

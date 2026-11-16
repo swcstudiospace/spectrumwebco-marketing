@@ -2,7 +2,7 @@
 
 ## About this mock
 
-Plan id: `agent-substrate`
+Plan id: `substrate`
 
 This is practice. It is not a client, not a meeting Spectrum Web Co has held, and not a case study. Ming does not quote it as a real customer.
 
@@ -38,7 +38,7 @@ Ming: Is there anything this must not do if the brief is missing?
 
 Visitor: It must not stop the agent from starting. A missing brief is a miss, not a lock.
 
-Ming: Understood. Let me look into that for you. [swc_lookup_build_plan plan=agent-substrate] As a first draft, I'd sketch Agent Substrate as four planes in one MCP server: runtime, memory, skills and a ledger, with Notion and Linear kept as the source of truth and a Graph ID as the task key. The first slice is one brief two agents can both read, and one event both can see, keyed by one Graph ID. This is a draft, not agreed scope. Ove confirms the shape in writing.
+Ming: Understood. Let me look into that for you. [swc_lookup_build_plan plan=substrate] As a first draft, I'd sketch Substrate as four planes in one MCP server: runtime, memory, skills and a ledger, with Notion and Linear kept as the source of truth and a Graph ID as the task key. The first slice is one brief two agents can both read, and one event both can see, keyed by one Graph ID. This is a draft, not agreed scope. Ove confirms the shape in writing.
 
 Visitor: Close. What would the build run me?
 
@@ -88,7 +88,7 @@ One MCP server. No second door into the event log. A missing brief never blocks 
 
 ### Draft (spoken)
 
-"As a first draft, I'd sketch Agent Substrate as four planes in one MCP server: runtime, memory, skills and a ledger, with Notion and Linear kept as the source of truth and a Graph ID as the task key. This is a draft, not agreed scope. Ove confirms the shape in writing."
+"As a first draft, I'd sketch Substrate as four planes in one MCP server: runtime, memory, skills and a ledger, with Notion and Linear kept as the source of truth and a Graph ID as the task key. This is a draft, not agreed scope. Ove confirms the shape in writing."
 
 ### First slice
 

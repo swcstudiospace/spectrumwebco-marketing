@@ -180,11 +180,12 @@ textarea {
   background-position: 100% 100%;
 }
 
+/* A badge is one unbreakable token: it never wraps inside, and its row wraps around it instead. */
 .badge {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 7px;
-  max-width: 100%;
   min-height: 24px;
   padding: 4px 10px;
   border-radius: 999px;
@@ -196,7 +197,7 @@ textarea {
   letter-spacing: 0.06em;
   line-height: 1.25;
   text-transform: uppercase;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .badge--live::before {
@@ -1320,8 +1321,11 @@ textarea {
   opacity: 0.72;
 }
 
+/* When the badge no longer fits beside the copy, it drops to its own line rather than squeezing the
+   copy (or itself) to a sliver. */
 .chapter__link--stacked {
   align-items: flex-start;
+  flex-wrap: wrap;
 }
 
 .chapter__link--stacked .chapter__link-index {
@@ -1330,7 +1334,9 @@ textarea {
 
 .chapter__link-body {
   display: grid;
+  flex: 1 1 11rem;
   gap: 4px;
+  min-width: 0;
 }
 
 .chapter__link-line {
@@ -1600,6 +1606,9 @@ textarea {
   transform: translateY(1px);
 }
 
+/* Each item is a two-column grid: the counter, then the copy. The copy must be ONE child (wrap mixed
+   text and links in a span), otherwise every fragment becomes its own grid cell and the copy is
+   squeezed into a one-letter column. */
 .tick-blocks {
   display: grid;
   margin-top: 26px;
@@ -2601,8 +2610,10 @@ textarea {
     gap: 0;
   }
 
+  /* Tall detail heroes outgrow the viewport; the padding keeps their top clear of the fixed header. */
   .chapter--hero {
     align-items: flex-end;
+    padding-top: calc(var(--header-h) + 16px);
     padding-bottom: 100px;
   }
 

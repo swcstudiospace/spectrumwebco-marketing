@@ -17,6 +17,14 @@ const nextConfig: NextConfig = {
     "/**": ["./assets/fonts/**"],
     "/ming/**": ["./docs/ming/**"],
   },
+  // The tools were renamed to Swarm and Substrate; the old URLs (each page and its subpaths, the OG image
+  // included) stay alive as permanent redirects so shared links and search results keep landing.
+  async redirects() {
+    return [
+      { source: "/tools/agent-swarm/:path*", destination: "/tools/swarm/:path*", permanent: true },
+      { source: "/tools/agent-substrate/:path*", destination: "/tools/substrate/:path*", permanent: true },
+    ];
+  },
   async rewrites() {
     return [
       { source: "/apple-touch-icon.png", destination: "/apple-icon.png" },

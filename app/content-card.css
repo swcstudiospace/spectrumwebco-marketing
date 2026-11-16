@@ -1,0 +1,209 @@
+/* Content card: the compact blog, guide, news and case-study card of the 3x3 listing windows (and the related lists that
+   reuse it). The large product-card was built for one card per chapter; in a third of a window it ran tall, broke titles
+   mid-word and left metadata and CTAs at different heights across a row. This card is a flex column: metadata on top,
+   a clamped title and excerpt, and a footer pinned to the bottom, so every card in a grid row (stretched to the row's
+   height by listing.css) lines its top and bottom up with its neighbours.
+
+   The surface stays the product-card's: cyber.css draws its cut-corner edge, fill, spotlight, neon bar and signal dots
+   in ::before/::after, and e2e selectors and the pointer spotlight target the class. Only layout, type and motion are
+   set here, as .product-card.content-card so they outrank the product-card rules without depending on file order. */
+
+.content-card,
+.case-study-entry {
+  --content-card-pad: clamp(18px, 1.7vw, 24px);
+}
+
+.product-card.content-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  /* The extra foot room keeps cyber.css's signal dots (12-16px above the bottom edge) clear of the CTA. */
+  padding: var(--content-card-pad) var(--content-card-pad) calc(var(--content-card-pad) + 8px);
+  /* Words never break mid-word: lines wrap only between words. Automatic hyphenation is left off on purpose, because it
+     splits ordinary words ("framew-ork") that would fit on the next line. A token with no break opportunity at all (a
+     URL, a hash, one word wider than the column) falls back to an arbitrary break instead of overflowing the card. */
+  overflow-wrap: break-word;
+  /* The scroll reveal (lib/motion/reveal.ts) scrubs this link's inline transform frame by frame. A CSS transition on
+     transform would smear every scrubbed frame, so the hover lift uses the independent translate property instead. */
+  transition:
+    filter 0.4s var(--ease-out),
+    translate 0.4s var(--ease-out),
+    --spot 0.4s var(--ease-out);
+}
+
+.product-card.content-card:hover,
+.product-card.content-card:active {
+  transform: none;
+}
+
+@media (hover: hover) {
+  .product-card.content-card:hover {
+    translate: 0 -4px;
+  }
+}
+
+/* The global ring rounds itself to 6px; a square-cut card keeps square corners and the ring sits clear of its edge. */
+.product-card.content-card:focus-visible {
+  outline: 2px solid var(--neon);
+  outline-offset: 4px;
+  border-radius: 0;
+}
+
+/* A full-bleed photo slot whose 16:9 box is reserved before the image loads, so a window never shifts as photos arrive.
+   Its clip follows the card's cut top-left corner, as the lead story's photo does. */
+.content-card__media {
+  position: relative;
+  display: block;
+  flex: none;
+  aspect-ratio: 16 / 9;
+  margin: calc(var(--content-card-pad) * -1) calc(var(--content-card-pad) * -1) 4px;
+  overflow: hidden;
+  background: var(--lilac-100);
+  clip-path: polygon(calc(var(--cut) - 0.41px) 0, 100% 0, 100% 100%, 0 100%, 0 calc(var(--cut) - 0.41px));
+}
+
+.content-card__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 0.8s var(--ease-out);
+}
+
+@media (hover: hover) {
+  .content-card:hover .content-card__media img {
+    scale: 1.04;
+  }
+}
+
+.content-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  color: var(--violet-600);
+}
+
+.content-card__meta .tag {
+  padding-block: 3px;
+  font-size: 10.5px;
+}
+
+.content-card__meta .badge {
+  min-height: 22px;
+  padding: 3px 9px;
+  font-size: 10.5px;
+}
+
+.content-card__title,
+.content-card__excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+}
+
+.content-card__title {
+  font-family: var(--font-display);
+  /* Listing columns stay at least ~240px wide (listing.css drops a narrow window to two columns), which leaves 200-330px
+     of text width at 900-1920px; this size keeps the longest single words of the archive's titles on one line there. */
+  font-size: clamp(19px, 0.9vw + 10px, 24px);
+  font-weight: 700;
+  /* Anybody's tall ascenders and descenders overlap at tighter leading, so the clamp's fourth line would peek in. */
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-wrap: balance;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.content-card__excerpt {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  text-wrap: pretty;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+/* A photo already gives a news card its height: two lines of summary and a tighter rhythm keep a nine-story window
+   within about 1.5 viewports at 1440x900. */
+.product-card.content-card:has(> .content-card__media) {
+  gap: 8px;
+}
+
+.content-card__media ~ .content-card__excerpt {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* margin-top: auto pins the footer to the card's foot, so CTAs share one baseline across a grid row. */
+.content-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.content-card__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--violet-700);
+}
+
+.content-card__more svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  transition: translate 0.3s var(--ease-out);
+}
+
+@media (hover: hover) {
+  .content-card:hover .content-card__more svg {
+    translate: 4px 0;
+  }
+}
+
+/* A case study's card shares its list item with the PDF link under it: the card takes the row's spare height so its
+   footer still lines up with the neighbouring cards, and the link sits at the card's text inset. */
+.case-study-entry {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+@media (max-width: 899px) {
+  .content-card,
+  .case-study-entry {
+    --content-card-pad: clamp(18px, 5vw, 24px);
+  }
+
+  .content-card__title {
+    font-size: 22px;
+  }
+
+  .content-card__excerpt {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-card.content-card:hover,
+  .content-card:hover .content-card__media img,
+  .content-card:hover .content-card__more svg {
+    translate: none;
+    scale: none;
+  }
+}

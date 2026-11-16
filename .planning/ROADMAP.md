@@ -580,6 +580,46 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 Plans:
 - [x] aimee-58-01: Reading beats, listing windows, spine relayout and landing-size stages
 
+### Phase 59: USSR Stack Rename: Substrate and Swarm
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 58
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 59 to break down)
+
+### Phase 60: Content Card Redesign for 3x3 Windows
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 59
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 60 to break down)
+
+### Phase 61: Cinematic Content Engine Stages
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 60
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 61 to break down)
+
+### Phase 62: Full-Site Visual Audit and Fixes
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 61
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 62 to break down)
+
 ## v2.2 Planning Decomposition (2026-11-10 internal pass)
 
 Current first decomposition of phases 34-57 per GoT: discovered via gsd-tools roadmap analyze (34 first roadmap_complete=false), read skills/workflows, discussed with enterprise quality best practices (error handling, modularity, testing, docs, security, maintainability) embedded in CONTEXT/PLAN/SUMMARY generation. Updated STATE/ROADMAP after. gsd-tools queries only for discovery. No src edits. Human deferred phases (34 refresh, 38-42 live etc) not marked. Full list in .planning/v2.2-decomposition-actions.md . Sequence repeats for archived after current complete. End-of-pass ls/head validation performed.

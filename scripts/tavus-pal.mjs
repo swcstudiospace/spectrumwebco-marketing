@@ -377,7 +377,7 @@ const objectives = [
       discover_product: "if the visitor wants to build, rescue, extend or launch a product or other software",
       discover_hiring: "if the visitor wants to hire or place engineers, operators or other staff",
       discover_social: "if the visitor is asking about Social Narratives or short-form video stories",
-      discover_catalogue: "if the visitor is asking about KanbanOS, ClippyOS, Desk Lanes, Auctioning, Agent Swarm, Agent Substrate, Omega or Ultrathink",
+      discover_catalogue: "if the visitor is asking about KanbanOS, ClippyOS, Desk Lanes, Auctioning, Swarm, Substrate, Omega or Ultrathink",
       discover_other: "for all other requests",
     },
   },

@@ -3,12 +3,12 @@
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
 endobj
 2 0 obj
-<< /Length 412 >>
+<< /Length 406 >>
 stream
 BT
 /F1 20 Tf
 72 700 Td
-(Agent Substrate) Tj
+(Substrate) Tj
 /F1 12 Tf
 0 -26 Td
 (Four planes in one MCP server.) Tj
@@ -41,11 +41,11 @@ xref
 0000000000 65535 f 
 0000000009 00000 n 
 0000000079 00000 n 
-0000000542 00000 n 
-0000000668 00000 n 
-0000000725 00000 n 
+0000000536 00000 n 
+0000000662 00000 n 
+0000000719 00000 n 
 trailer
 << /Size 6 /Root 5 0 R >>
 startxref
-774
+768
 %%EOF

@@ -10,8 +10,8 @@ export const PLAN_IDS = [
   "consented-voice",
   "member-dashboard",
   "omega-prime",
-  "agent-substrate",
-  "agent-swarm",
+  "substrate",
+  "swarm",
   "purple-team",
   "ming",
 ] as const;

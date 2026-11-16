@@ -7,7 +7,7 @@ const slugs = (...blocks: string[]) => findToolMentions(html(...blocks)).map((to
 
 describe("findToolMentions", () => {
   it("covers every tool the site has a page for", () => {
-    expect(TOOL_ENTITIES.map((tool) => tool.slug)).toEqual(expect.arrayContaining(["agent-swarm", "agent-substrate", "omega", "ultrathink"]));
+    expect(TOOL_ENTITIES.map((tool) => tool.slug)).toEqual(expect.arrayContaining(["swarm", "substrate", "omega", "ultrathink"]));
     const first = must(TOOL_ENTITIES[0], "first tool entity");
     expect(toolPath(first)).toBe(`/tools/${first.slug}`);
   });
@@ -27,26 +27,26 @@ describe("findToolMentions", () => {
 
   it("counts the full name when the passage says it is ours", () => {
     expect(slugs("<p>Our open-source Ultrathink plans work before an agent codes.</p>")).toEqual(["ultrathink"]);
-    expect(slugs("<p>Spectrum Web Co built Agent Substrate as four planes.</p>")).toEqual(["agent-substrate"]);
+    expect(slugs("<p>Spectrum Web Co built Substrate as four planes.</p>")).toEqual(["substrate"]);
+    expect(slugs("<p>Our Swarm runs the lifecycle behind fail-closed gates.</p>")).toEqual(["swarm"]);
   });
 
   it("ignores another company's product that shares a tool's name", () => {
-    expect(slugs("<p>Moonshot AI ships Agent Swarm and Kimi Work.</p>")).toEqual([]);
-    expect(slugs('<p>We checked how Kimi\'s <a href="https://www.kimi.com/agent">Agent Swarm</a> splits work.</p>')).toEqual([]);
+    expect(slugs("<p>Moonshot AI ships a Swarm mode and Kimi Work.</p>")).toEqual([]);
+    expect(slugs('<p>We checked how Kimi\'s <a href="https://www.kimi.com/agent">Swarm</a> splits work.</p>')).toEqual([]);
   });
 
-  it("never matches a short or lower-case form", () => {
+  it("never matches a lower-case or hyphenated form", () => {
     expect(slugs("<p>We run on a shared substrate and a gated swarm of agents.</p>")).toEqual([]);
-    expect(slugs("<p>Our Substrate and our Swarm are generic words here.</p>")).toEqual([]);
-    expect(slugs("<p>We repackaged claude-ultrathink and agent-swarm for Ultrathinking fans.</p>")).toEqual([]);
+    expect(slugs("<p>We repackaged claude-ultrathink and Swarm-Kit for Ultrathinking fans.</p>")).toEqual([]);
   });
 
   it("ignores names in code", () => {
-    expect(slugs("<p>We type <code>Agent Swarm</code> and</p><pre><code>Ultrathink --our-flag</code></pre>")).toEqual([]);
+    expect(slugs("<p>We type <code>Swarm</code> and</p><pre><code>Ultrathink --our-flag</code></pre>")).toEqual([]);
   });
 
   it("returns tools in registry order whatever the text order", () => {
-    const text = "<p>Our Omega Prime and our Agent Swarm and our Ultrathink.</p>";
+    const text = "<p>Our Omega Prime and our Swarm and our Ultrathink.</p>";
     const order = TOOL_ENTITIES.map((tool) => tool.slug);
     const found = slugs(text);
     expect(found).toEqual(order.filter((slug) => found.includes(slug)));

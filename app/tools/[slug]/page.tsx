@@ -25,7 +25,7 @@ function find(slug: string) {
 }
 
 const rigs: Record<string, { rig: RigName; mode: string; labels: StageLabel[] }> = {
-  "agent-swarm": {
+  swarm: {
     rig: "hive",
     mode: "Swarm hive",
     labels: [
@@ -36,11 +36,11 @@ const rigs: Record<string, { rig: RigName; mode: string; labels: StageLabel[] }>
       { key: "release", text: "Release" },
     ],
   },
-  "agent-substrate": {
+  substrate: {
     rig: "reactor",
     mode: "Substrate reactor",
     labels: [
-      { key: "core", text: "Agent Substrate" },
+      { key: "core", text: "Substrate" },
       { key: "memory", text: "Durable memory" },
       { key: "skills", text: "Synced skills" },
       { key: "sandbox", text: "Runtimes" },

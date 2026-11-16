@@ -87,3 +87,27 @@ describe.each(articles)("%s beat views", (name, rig, table) => {
     }
   });
 });
+
+// components/ArticleBeats.tsx renders a chapter with n cards as its base and views 1 to n-1, then the next chapter's
+// base. Whatever the card count, that first card must re-target the cubes away from the formation the last card held.
+// The boundaries an article can show: the intro into chapter 0, each chapter into the next (a faq takes the next
+// chapter's base), any chapter into the end card, and chapter 15 into the faq on chapter 14 (app/blog/[slug]/page.tsx).
+describe("book chapter boundaries", () => {
+  const [, rig] = must(articles[0], "book rig");
+  const boundaries: [from: string, to: string][] = [
+    ["intro", "s0"],
+    ...Array.from({ length: 15 }, (_, k): [string, string] => [`s${k}`, `s${k + 1}`]),
+    ...Array.from({ length: 16 }, (_, k): [string, string] => [`s${k}`, "end"]),
+    ["s15", "s14"],
+  ];
+
+  it("change formation and move the cubes into the next chapter for every card count from 1 to 20", () => {
+    for (const [base, next] of boundaries) {
+      for (let cards = 1; cards <= 20; cards++) {
+        const last = beatViewScene(base, cards - 1);
+        expect(stateFor("book", next).formation, `${last} → ${next}`).not.toBe(stateFor("book", last).formation);
+        expect(beatTravel("book", rig, last, next), `${last} → ${next}`).toBeGreaterThan(0.2);
+      }
+    }
+  });
+});

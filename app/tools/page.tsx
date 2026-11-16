@@ -11,8 +11,8 @@ export const metadata = pageMetadata({ ...tools.seo, path: "/tools" });
 
 const labels = [
   { key: "beacon", text: "Toolbench" },
-  { key: "orchestrator", text: "Agent Swarm" },
-  { key: "substrate", text: "Agent Substrate" },
+  { key: "orchestrator", text: "Swarm" },
+  { key: "substrate", text: "Substrate" },
   { key: "sandbox", text: "Realm" },
   { key: "harness", text: "Omega Prime" },
   { key: "spec", text: "Ultrathink" },

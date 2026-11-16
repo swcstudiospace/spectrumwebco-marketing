@@ -28,9 +28,9 @@ SEO artifacts: `docs/case-studies/seo/`.
    - Locations: `content/case-studies/autonogrammer.md:37` (FAQ frontmatter, answer 3); `content/case-studies/autonogrammer.md:182` (FAQ body); `docs/case-studies/ledger-autonogrammer.md:156` (F14); `:172` (D3).
    - Blocks: publication and metadata. The FAQPage in `seo/schema-autonogrammer.jsonld` carries the placeholder text verbatim, because the brief requires FAQ text to match frontmatter exactly. When this is resolved, update the frontmatter, the body, and the JSON-LD together.
 
-### Agent-swarm extension maintainer
+### Swarm extension maintainer
 
-3. **Swarm signing call site.** The Ed25519 signing call site lives in the external agent-swarm checkout (`SWARM_ROOT`), which the review did not read.
+3. **Swarm signing call site.** The Ed25519 signing call site lives in the external swarm checkout (`SWARM_ROOT`), which the review did not read.
    - Locations: `content/case-studies/autonogrammer.md:111` (What is signed); `docs/case-studies/ledger-autonogrammer.md:94` (I6).
    - Blocks: publication.
 

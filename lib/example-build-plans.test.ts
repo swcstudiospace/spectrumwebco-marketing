@@ -3,15 +3,15 @@ import { BANNED } from "@/convex/lib/draft";
 import { EXAMPLE_BUILD_PLANS, exampleBuildPlan, type ExampleBuildPlan } from "./example-build-plans";
 import { GITHUB_OWNER, isPublicRepo, repoForTool, repos } from "./repos";
 
-const PRIVATE_REPO_NAMES = ["substrate", "agent-substrate"];
+const PRIVATE_REPO_NAMES = ["substrate"];
 
 const IDS = [
   "kanbanos",
   "clippyos",
   "desk-lanes",
   "auctioning",
-  "agent-swarm",
-  "agent-substrate",
+  "swarm",
+  "substrate",
   "omega",
   "ultrathink",
   "ming",
@@ -45,7 +45,7 @@ describe("example build plans", () => {
   it("resolves catalogue ids and rejects unknown ids", () => {
     expect(exampleBuildPlan("omega-prime")?.id).toBe("omega");
     expect(exampleBuildPlan("omega")?.id).toBe("omega");
-    expect(exampleBuildPlan("agent-substrate")?.name).toBe("Agent Substrate");
+    expect(exampleBuildPlan("substrate")?.name).toBe("Substrate");
     expect(exampleBuildPlan("no-such-plan")).toBeNull();
   });
 
@@ -89,8 +89,8 @@ describe("example build plans", () => {
     }
   });
 
-  it("states the Agent Swarm roster size the registry holds", () => {
-    const swarm = repoForTool("agent-swarm");
+  it("states the Swarm roster size the registry holds", () => {
+    const swarm = repoForTool("swarm");
     const text = EXAMPLE_BUILD_PLANS.flatMap(visitorText).join("\n");
     const stated = [...text.matchAll(/\b(\d+)(?:-agent| specialised agents)/g)].map((match) => Number(match[1]));
     expect(stated.length).toBeGreaterThan(0);
@@ -99,6 +99,6 @@ describe("example build plans", () => {
 
   it("says a repository has no licence file only while the registry agrees", () => {
     const text = EXAMPLE_BUILD_PLANS.flatMap(visitorText).join("\n");
-    if (text.includes("no licence file")) expect(repoForTool("agent-swarm")?.license).toBeNull();
+    if (text.includes("no licence file")) expect(repoForTool("swarm")?.license).toBeNull();
   });
 });

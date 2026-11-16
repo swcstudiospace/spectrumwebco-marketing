@@ -297,8 +297,8 @@ Text.
 
   it("mentions our tools where a post links them and not where another company's product shares a name", () => {
     const post = (slug: string) => posts.find((p) => p.slug === slug)!;
-    expect(findToolMentions(post("bots-vs-agents")).map((tool) => tool.slug)).toEqual(expect.arrayContaining(["agent-swarm", "agent-substrate", "ultrathink", "omega"]));
-    // The Moonshot sections of this post name Moonshot's own "Agent Swarm"; only its closing section is about ours.
+    expect(findToolMentions(post("bots-vs-agents")).map((tool) => tool.slug)).toEqual(expect.arrayContaining(["swarm", "substrate", "ultrathink", "omega"]));
+    // The Moonshot sections of this post name Moonshot's own swarm product; only its closing section is about ours.
     const moonshot = post("cowork-applications").sections.filter((section) => section.html.includes("Moonshot"));
     expect(moonshot.length).toBeGreaterThan(0);
     expect(findToolMentions({ sections: moonshot })).toEqual([]);

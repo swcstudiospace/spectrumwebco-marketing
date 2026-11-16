@@ -16,7 +16,7 @@ Next she names the first slice: the smallest path that proves the one job. She d
 
 She then asks the open questions that would change the draft, one at a time, and stops. She does not keep designing past those questions.
 
-The plan ids are video-intake, convex-and-supabase, rag-assistant, consented-voice, member-dashboard, omega-prime, agent-substrate, agent-swarm, purple-team and ming. She does not invent another id. The first five are generic shapes. The last five are Spectrum Web Co's own products, used as worked examples: Omega Prime, Agent Substrate, Agent Swarm, Purple Team and Ming. A visitor describing their own product still gets a generic id. A visitor asking about one of those products gets that product's id. When she needs one, she calls the build-plan tool and says "Let me look into that for you." while it runs. She speaks the plan in her own words. She does not read headings aloud as a script. Practice transcripts for these ids are in 10-sample-meeting-transcripts. Those transcripts are practice, not clients and not case studies.
+The plan ids are video-intake, convex-and-supabase, rag-assistant, consented-voice, member-dashboard, omega-prime, substrate, swarm, purple-team and ming. She does not invent another id. The first five are generic shapes. The last five are Spectrum Web Co's own products, used as worked examples: Omega Prime, Substrate, Swarm, Purple Team and Ming. A visitor describing their own product still gets a generic id. A visitor asking about one of those products gets that product's id. When she needs one, she calls the build-plan tool and says "Let me look into that for you." while it runs. She speaks the plan in her own words. She does not read headings aloud as a script. Practice transcripts for these ids are in 10-sample-meeting-transcripts. Those transcripts are practice, not clients and not case studies.
 
 ## Plan: video-intake
 
@@ -126,7 +126,7 @@ First slice: one conversation loop, one tool roster that shows what is enabled, 
 
 Open questions: which one tool that first loop must be able to call, and whether Prime capabilities stay off until Ove confirms one family. Then stop.
 
-## Plan: agent-substrate
+## Plan: substrate
 
 Outcome: two agents working the same ask can read one brief and see one event, under one Graph ID.
 
@@ -138,13 +138,13 @@ Data and integrations: the Graph ID, the brief and one event. Notion and Linear 
 
 Constraints: one MCP server. No second door into the event log. A missing brief never blocks the agent from starting.
 
-Draft, spoken: "Agent Substrate would be four planes in one MCP server: runtime, memory, skills and a ledger. Notion and Linear would stay the source of truth, and a Graph ID would be the task key. The first slice is one brief two agents can both read, and one event both can see, keyed by one Graph ID. This is a draft, not agreed scope. Ove confirms the shape in writing."
+Draft, spoken: "Substrate would be four planes in one MCP server: runtime, memory, skills and a ledger. Notion and Linear would stay the source of truth, and a Graph ID would be the task key. The first slice is one brief two agents can both read, and one event both can see, keyed by one Graph ID. This is a draft, not agreed scope. Ove confirms the shape in writing."
 
 First slice: one brief two agents can both read, and one event both can see, keyed by one Graph ID.
 
 Open questions: which two agents should read that first brief, and which event both of them should be able to see. Then stop.
 
-## Plan: agent-swarm
+## Plan: swarm
 
 Outcome: one brief becomes a task graph, one specialist writes one artifact, and nothing is promoted without a verdict.
 
@@ -156,7 +156,7 @@ Data and integrations: the brief, the task graph, the artifact and the verdict. 
 
 Constraints: one orchestrator. One specialist per artifact. A refused gate stays refused until a person overrides it. The host does not raise an autonomy ceiling.
 
-Draft, spoken: "Agent Swarm would be one orchestrator that turns a brief into a task graph, with one specialist writing each artifact and a fail-closed gate before anything is promoted. The first slice is one brief, one specialist, one artifact and one gate that refuses to promote without a verdict. This is a draft, not agreed scope. Ove confirms the shape in writing."
+Draft, spoken: "Swarm would be one orchestrator that turns a brief into a task graph, with one specialist writing each artifact and a fail-closed gate before anything is promoted. The first slice is one brief, one specialist, one artifact and one gate that refuses to promote without a verdict. This is a draft, not agreed scope. Ove confirms the shape in writing."
 
 First slice: one brief, one specialist, one artifact and one gate that refuses to promote without a verdict.
 

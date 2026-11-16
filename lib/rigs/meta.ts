@@ -23,7 +23,7 @@ export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: nu
   constellation: { title: "Sydney Node", spec: ["Sydney HQ", "national reach", "Web3 + SI", `${products.items.length} products`], span: 1.35 },
   dish: { title: "Signal Dish", spec: ["1 dish", "1 inbox", "human reply", "@spectrumwebco"] },
   vault: { title: "Ledger Vault", spec: ["1 door", "6 plates", "plain terms", "on file"] },
-  library: { title: "Library Engine", spec: ["1 revolving stack", "8 bays · 5 shelves", "1 card index", "SI updates"] },
+  library: { title: "Library Engine", spec: ["2 counter-turning drums", "1 glass lantern", "1 card index", "SI updates"] },
   book: { title: "Book Engine", spec: ["8 turning pages", "2 drive gears", "1 reading lamp", "markdown in"] },
   scales: { title: "Treaty Scales", spec: ["2 pans", "1 beam", "fair terms", "NSW law"], span: 1.1 },
   cipher: { title: "Cipher Lock", spec: ["4 rings", "1 key", "Sydney region", "no ad cookies"] },
