@@ -244,6 +244,21 @@ describe("ListingGrid client feed", () => {
     expect(document.activeElement).toBe(first);
   });
 
+  it("moves focus to the status line after a retry that brings only cards already on screen", async () => {
+    fetchMock.mockRejectedValueOnce(new Error("offline"));
+    const host = mount(baseProps);
+    intersect(sentinel());
+    await settle(() => host.querySelector("[data-listing-retry]") !== null);
+
+    respondWith(["/news/alpha", "/news/bravo"]);
+    const button = host.querySelector<HTMLButtonElement>("[data-listing-retry]");
+    act(() => button?.click());
+    await settle(() => host.querySelector("[data-listing-end]") !== null);
+
+    expect(host.querySelector("li[data-listing-appended]")).toBeNull();
+    expect(document.activeElement).toBe(host.querySelector("[data-listing-status]"));
+  });
+
   it("intercepts a plain click on an appended same-origin card link", async () => {
     respondWith(["/news/charlie", "/news/delta"]);
     mount(baseProps);

@@ -100,6 +100,7 @@ function ListingFeed({ cards, basePath, page, pages, scene, chapter, intro, outr
   // React renders no children here, so the windows appended into it are never reconciled away.
   const moreRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const statusRef = useRef<HTMLDivElement>(null);
   const [feed, setFeed] = useState<FeedState>(() => createFeed(page, pages, []));
   const feedRef = useRef<FeedState>(feed);
   const controllerRef = useRef<AbortController | null>(null);
@@ -147,12 +148,14 @@ function ListingFeed({ cards, basePath, page, pages, scene, chapter, intro, outr
             fresh.push(node);
           });
           const [first] = fresh;
-          if (first) {
-            appendWindow(more, fresh, scene, chapter, next);
-            if (focusAppended) {
-              // Retry unmounted the focused button with the error block; move focus to the first new card.
-              first.tabIndex = -1;
-              first.focus({ preventScroll: false });
+          if (first) appendWindow(more, fresh, scene, chapter, next);
+          if (focusAppended) {
+            // Retry unmounted the focused button with the error block. Focus the first new card, or the status line
+            // (which announces the result) when the page held only cards already on screen.
+            const target = first ?? statusRef.current;
+            if (target) {
+              target.tabIndex = -1;
+              target.focus({ preventScroll: false });
             }
           }
           commit(receive(feedRef.current, requestId, keys));
@@ -267,7 +270,7 @@ function ListingFeed({ cards, basePath, page, pages, scene, chapter, intro, outr
 
         <div ref={sentinelRef} data-listing-sentinel aria-hidden="true" />
 
-        <div data-listing-status aria-live="polite">
+        <div ref={statusRef} data-listing-status aria-live="polite">
           {feed.status === "loading" ? <span className="visually-hidden">Loading more stories.</span> : null}
           {feed.status === "error" ? (
             <div role="alert">
