@@ -34,8 +34,10 @@ export function IntroBeats({ rig, scene, chapter, html }: { rig: RigName; scene:
 
 /**
  * Every section of an article, one beat per unit. The first beat carries the section's anchor, its `NN / NN`
- * eyebrow and its title; an empty section still gets that beat. Beat `b` takes view `b` of the section's scene,
- * so consecutive cards never share a stage state and the stage follows the scroll.
+ * eyebrow and its title; an empty section still gets that beat. Beats take successive views of the section's
+ * scene, so consecutive cards never share a stage state and the stage follows the scroll. Sections past the rig's
+ * last chapter state share that state as their base, so the views carry on from where the previous section stopped
+ * instead of starting over on the base key the previous card already used.
  */
 export function ArticleBeats({
   rig,
@@ -46,13 +48,17 @@ export function ArticleBeats({
   sections: readonly ArticleSection[];
   sceneOf: (sectionIndex: number) => string;
 }) {
+  const used = new Map<string, number>();
   return (
     <>
       {sections.flatMap((section, k) => {
         const units = beatsOf(section.html);
         const beats = units.length ? units : [""];
+        const base = sceneOf(k);
+        const start = used.get(base) ?? 0;
+        used.set(base, start + beats.length);
         return beats.map((block, b) => {
-          const view = beatViewScene(sceneOf(k), b);
+          const view = beatViewScene(base, start + b);
           return (
             <Chapter key={`${section.id}-${b}`} id={b === 0 ? section.id : undefined} scene={view} chapter={section.title} wide dark={isDark(rig, view)}>
               {b === 0 ? (

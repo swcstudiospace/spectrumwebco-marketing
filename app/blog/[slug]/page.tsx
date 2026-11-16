@@ -42,7 +42,9 @@ export default async function PostPage(props: PageProps<"/blog/[slug]">) {
   const url = new URL(`/blog/${post.slug}`, site.url).toString();
   const share = `https://x.com/intent/post?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(url)}&via=spectrumwebco`;
   const scene = (k: number) => `s${Math.min(k, BOOK.sections - 1)}`;
-  const faqScene = scene(post.sections.length);
+  // The FAQ takes the chapter state after the last section. When the sections already use every chapter state, the
+  // last ones end on the final state's views, so the FAQ steps back one state rather than repeat that key.
+  const faqScene = post.sections.length < BOOK.sections ? scene(post.sections.length) : `s${BOOK.sections - 2}`;
   const labels = [
     { key: "book", text: "Now reading" },
     ...post.sections.slice(0, BOOK.sections).map((section, k) => ({ key: `sec-${k}`, text: section.title })),
