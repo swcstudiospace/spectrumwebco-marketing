@@ -3,7 +3,7 @@ import { findMeetingByConversation } from "./lib/conversation";
 import {
   cleanBeat,
   isBeat,
-  isPlanId,
+  canonicalPlanId,
   isPreferenceChannel,
   isShapeChoice,
   TEXT_MAX,
@@ -92,10 +92,11 @@ export const setPlan = mutation({
   args: { secret: v.string(), conversationId: v.string(), planId: v.string() },
   handler: async (ctx, args) => {
     guard(args.secret);
-    if (!isPlanId(args.planId)) return { ok: false as const, reason: "plan" as const };
+    const planId = canonicalPlanId(args.planId);
+    if (!planId) return { ok: false as const, reason: "plan" as const };
     const meeting = await byConversation(ctx, args.conversationId);
     if (!meeting) return { ok: false as const, reason: "missing" as const };
-    await ctx.db.patch(meeting._id, { draft: withPlan(meeting.draft, args.planId, {}) });
+    await ctx.db.patch(meeting._id, { draft: withPlan(meeting.draft, planId, {}) });
     return { ok: true as const };
   },
 });
@@ -104,11 +105,12 @@ export const chooseShape = mutation({
   args: { secret: v.string(), conversationId: v.string(), planId: v.string(), choice: v.string() },
   handler: async (ctx, args) => {
     guard(args.secret);
-    if (!isPlanId(args.planId)) return { ok: false as const, reason: "plan" as const };
+    const planId = canonicalPlanId(args.planId);
+    if (!planId) return { ok: false as const, reason: "plan" as const };
     if (!isShapeChoice(args.choice)) return { ok: false as const, reason: "choice" as const };
     const meeting = await byConversation(ctx, args.conversationId);
     if (!meeting) return { ok: false as const, reason: "missing" as const };
-    await ctx.db.patch(meeting._id, { draft: withPlan(meeting.draft, args.planId, { shapeChoice: args.choice }) });
+    await ctx.db.patch(meeting._id, { draft: withPlan(meeting.draft, planId, { shapeChoice: args.choice }) });
     return { ok: true as const };
   },
 });

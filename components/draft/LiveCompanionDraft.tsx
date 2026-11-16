@@ -10,6 +10,7 @@ import { convexRegion } from "@/lib/convex/region";
 import { flowFor, type FlowStep } from "@/lib/ming-plan-flows";
 import { BUILD_PLANS, lookupPlan, type BuildPlan } from "@/lib/ming-plans";
 import { captureEmailKey } from "@/lib/meeting-link";
+import { canonicalPlanId } from "@/convex/lib/draft";
 
 export type CardData = {
   goal?: string;
@@ -383,7 +384,7 @@ function LiveSubscriber({ token, initialCard, emailKey }: { token: string; initi
     <LiveContent
       card={card}
       isLive={liveCard !== undefined}
-      room={<MingRoom token={token} onAsk={register} onShowChapter={registerShow} onChapter={onChapter} activePlanId={activeId} callPlanId={card.planId ?? null} shapeChoice={shapeChoice} card={card} emailKey={emailKey} />}
+      room={<MingRoom token={token} onAsk={register} onShowChapter={registerShow} onChapter={onChapter} activePlanId={activeId} callPlanId={canonicalPlanId(card.planId)} shapeChoice={shapeChoice} card={card} emailKey={emailKey} />}
       ask={ask}
       showChapter={showChapter}
       picked={picked}

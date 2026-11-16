@@ -62,6 +62,14 @@ describe("GET /meeting/[token]/plan.pdf", () => {
     expect((await get(TOKEN)).status).toBe(404);
   });
 
+  it("serves a draft stored under a pre-rename plan id", async () => {
+    call.mockReset();
+    call.mockResolvedValue({ ...card, planId: "agent-swarm", draft: { ...card.draft, planId: "agent-swarm" } });
+    const res = await get(TOKEN);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-disposition")).toContain('filename="swarm-build-plan.pdf"');
+  });
+
   it("404s blocked draft content without leaking bytes", async () => {
     call.mockReset();
     call.mockResolvedValue({ ...card, draft: { ...card.draft, goal: "The price is $40" } });

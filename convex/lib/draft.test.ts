@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardPath, cleanBeat, emailCardPath, paceLine, readbackSay, SAY, screenObserved } from "./draft";
+import { canonicalPlanId, cardPath, cleanBeat, emailCardPath, paceLine, readbackSay, SAY, screenObserved } from "./draft";
 
 describe("cleanBeat", () => {
   it("rejects an empty line and a price or a week count", () => {
@@ -151,5 +151,14 @@ describe("emailCardPath", () => {
     for (const result of [emailCardPath(token, key), emailCardPath(token, undefined)]) {
       expect(result).not.toContain("?");
     }
+  });
+});
+
+describe("canonicalPlanId", () => {
+  it("maps pre-rename stored ids, keeps current ids and rejects unknown ids", () => {
+    expect(canonicalPlanId("agent-swarm")).toBe("swarm");
+    expect(canonicalPlanId("agent-substrate")).toBe("substrate");
+    expect(canonicalPlanId("swarm")).toBe("swarm");
+    expect(canonicalPlanId("nope")).toBeNull();
   });
 });

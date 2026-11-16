@@ -1,4 +1,4 @@
-import { cardPath, isPlanId, type DraftCard } from "@/convex/lib/draft";
+import { canonicalPlanId, cardPath, type DraftCard } from "@/convex/lib/draft";
 import { renderBuildPlanPdf, renderSceneBuildPlanPdf } from "@/lib/build-plan-pdf";
 import { site } from "@/lib/content";
 import { convexCall } from "@/lib/convex/server";
@@ -34,26 +34,28 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
     console.error("plan pdf lookup failed", { hop: "convex", reason: error instanceof Error ? error.name : "unknown" });
     return failure(503, "Plan unavailable");
   }
-  if (!card || !card.planId || !isPlanId(card.planId)) return notFound();
-  // Narrowed once for the closures below: card is a let-bound query result,
-  // so property narrowing would not survive into the fallback closure.
-  const planId = card.planId;
+  // Canonical once (legacy ids map to their renamed plans) and bound for the
+  // closures below: card is a let-bound query result, so property narrowing
+  // would not survive into the fallback closure.
+  const planId = canonicalPlanId(card?.planId);
+  if (!card || !planId) return notFound();
+  const draft = card.draft ? { ...card.draft, planId } : card.draft;
   // Byte parity with the mailed PDF (D-08, T-29-19): the mailer renders with
   // the same cardUrl, built the same way, so the token download equals the
   // emailed attachment for the same draft.
   const cardUrl = `${(card.siteUrl || site.url).replace(/\/$/, "")}${cardPath(token)}`;
   // The same document the attendee email carries: the Phase 22 scene when it
   // builds, otherwise the text layout. Blocked content never leaks bytes.
-  const scene = buildPlanScene(planId, card.draft ?? undefined);
+  const scene = buildPlanScene(planId, draft ?? undefined);
   let pdf;
   try {
     pdf = scene
       ? await renderSceneBuildPlanPdf({
           name: card.name,
           scene,
-          draft: card.draft,
+          draft,
           cardUrl,
-          checklist: checklistProgress(card.draft),
+          checklist: checklistProgress(draft),
         })
       : await (async () => {
           const plan = lookupPlan(planId);
@@ -66,7 +68,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
             openQuestions: [...plan.openQuestions],
             boundaries: plan.boundaries,
             shapes: plan.shapes.map((shape) => ({ label: shape.label, spoken: shape.spoken })),
-            draft: card.draft,
+            draft,
             cardUrl,
           });
         })();
