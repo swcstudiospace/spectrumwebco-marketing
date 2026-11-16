@@ -102,6 +102,14 @@
     gap: 16px;
   }
 
+  .listing-grid__item > * {
+    width: 100%;
+    height: auto;
+  }
+}
+
+/* Phone rhythm of the listing windows (max-width 899px only): every card is one beat, as a reference chapter is. */
+@media (max-width: 899px) {
   /* The cards carry the rhythm, so the window adds no height or padding of its own above its first card. */
   .chapter.chapter--listing {
     display: block;
@@ -113,18 +121,13 @@
     gap: 0;
   }
 
-  /* Every card is one beat with the reference chapter rhythm: a phone-tall step with the card at its foot. */
+  /* A phone-tall step with the card at its foot, like the reference phone chapter. */
   .chapter--listing .listing-grid__item {
     display: flex;
     align-items: flex-end;
     min-height: 110vh;
     min-height: 110svh;
     padding: 0 12px 84px;
-  }
-
-  .listing-grid__item > * {
-    width: 100%;
-    height: auto;
   }
 
   /* One column, so one skeleton previews the next card. */
