@@ -129,6 +129,15 @@ textarea {
   animation: motion-fallback 0s linear 2.5s forwards;
 }
 
+/* reveal.ts splits headings into words, each inside an overflow:clip wrapper the words rise out of. Headings run at
+   line-height 1, so a bare wrapper is exactly 1em tall and shaves the descenders of g, p and y. The padding gives the
+   clip box room below the baseline, and the equal negative margin keeps every line where it was. */
+[data-split] span:has(> [data-word]) {
+  display: inline-block;
+  padding-bottom: 0.18em;
+  margin-bottom: -0.18em;
+}
+
 @keyframes hero-in {
   from {
     transform: translateY(0.28em);
