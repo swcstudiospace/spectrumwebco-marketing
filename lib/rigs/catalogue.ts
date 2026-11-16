@@ -171,7 +171,7 @@ export function buildCatalogueRig(): Rig {
       const u = ((n % 3) - 1) * 0.56;
       const v = (Math.floor((n % 9) / 3) - 1) * 0.56;
       const phi = TAU * (panel / 3 + step * 0.5) + Math.PI * 0.9;
-      const r = 3.0 + 0.28 * Math.sin(TAU * step + panel * 2.1);
+      const r = 2.7 + 0.2 * Math.sin(TAU * step + panel * 2.1);
       return unit([Math.sin(phi) * r + Math.cos(phi) * u, 2.55 + v, Math.cos(phi) * r - Math.sin(phi) * u], 0, deg(phi), 0, 1);
     },
     // Three columns of nine circle the vault half a turn while each runs a conveyor: up the outside, down past the rack.
@@ -179,7 +179,7 @@ export function buildCatalogueRig(): Rig {
       const column = Math.floor(n / 9);
       const phi = TAU * (column / 3 + step * 0.5) + Math.PI * 1.25;
       const p = TAU * ((n % 9) / 9 + step);
-      const r = 2.85 + 0.45 * Math.cos(p);
+      const r = 2.62 + 0.4 * Math.cos(p);
       return unit([Math.sin(phi) * r, 2.45 + 1.15 * Math.sin(p), Math.cos(phi) * r], deg(p) * 0.5, deg(phi), 0, 1);
     },
     // Three strands of nine twist round the vault from the lid to over the boom, swelling and closing as they turn.
@@ -189,7 +189,7 @@ export function buildCatalogueRig(): Rig {
       const i = n % 9;
       const a = TAU * (strand / 3 + step * 0.65) + i * 0.42 + Math.PI * 1.5;
       const pulse = TAU * step + i * 0.7;
-      const r = 2.75 + 0.3 * Math.sin(pulse);
+      const r = 2.6 + 0.25 * Math.sin(pulse);
       return unit([Math.sin(a) * r, 1.3 + i * 0.32 + 0.2 * Math.cos(pulse + strand * 2.09), Math.cos(a) * r], deg(pulse) * 0.25, deg(a), 0, 1);
     },
     // Three fans of nine records, one per tier and a third of a turn apart, sweep round the rack together; each tier leans
@@ -198,7 +198,7 @@ export function buildCatalogueRig(): Rig {
       const tier = Math.floor(n / 9);
       const i = (n % 9) - 4;
       const a = TAU * (tier / 3 + step * 0.45) + i * 0.3 + Math.PI * 0.4;
-      return unit([Math.sin(a) * 3.0, 1.6 + tier * 0.9 + Math.abs(i) * 0.06, Math.cos(a) * 3.0], 0, deg(a), i * (tier % 2 ? -8 : 8), 1);
+      return unit([Math.sin(a) * 2.8, 1.6 + tier * 0.9 + Math.abs(i) * 0.06, Math.cos(a) * 2.8], 0, deg(a), i * (tier % 2 ? -8 : 8), 1);
     },
   };
   for (const [key, f] of Object.entries(body)) {

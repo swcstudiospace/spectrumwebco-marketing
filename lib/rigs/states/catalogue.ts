@@ -34,7 +34,7 @@ const studyLabels = Array.from({ length: CATALOGUE.modules }, (_, n) => `study-$
 // Each scene poses the machine so it clears the chapter text. The engine part (plinth, vault, rack, arm) and the units part
 // (cubes) take the same offset, so the cubes stay round the vault. A camera at rotation rot has its right vector at
 // (cos rot, 0, -sin rot), so an offset of d along that vector moves the machine d units right on screen.
-const SHIFT = { hero: 1.3, catalogue: 1.25, contact: 1.2 };
+const SHIFT = { hero: 1.1, catalogue: 0.8, contact: 0.8 };
 
 function posed(rot: number, d: number): Sway {
   const a = (rot * Math.PI) / 180;
@@ -76,7 +76,7 @@ export const catalogueStates: StateTable = {
     spin: { dial: 120, plate: -90 },
   }),
   // The first study is on the reader, its cubes orbiting it.
-  catalogue: st("Seven studies", [70, -18, 21, 1.7], {
+  catalogue: st("Seven studies", [70, -18, 21.8, 1.7], {
     formation: "catalogue:atom",
     glow: 1.6,
     light: 11,
@@ -85,7 +85,7 @@ export const catalogueStates: StateTable = {
     spin: { dial: -180, plate: 120 },
   }),
   // Every study is back in the rack, the arm parks across the gap and the reader raises the contact beacon the cubes stream to.
-  contact: st("Talk to Spectrum Web Co", [110, -20, 22.5, 2.0], {
+  contact: st("Talk to Spectrum Web Co", [110, -20, 23.4, 2.0], {
     dark: true,
     formation: CATALOGUE_CONTACT,
     glow: 2.4,
