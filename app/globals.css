@@ -2144,8 +2144,19 @@ textarea {
   overflow-wrap: anywhere;
 }
 
+@media (max-width: 899px), (pointer: coarse) {
+  /* The email link sits in an 11px line: inline padding (12px content + 2x16px) makes a 44px target
+     without moving the line box or the footer layout. */
+  .site-footer__base a {
+    padding-block: 16px;
+  }
+}
+
+/* One column with a zero minimum: a grid item's automatic minimum is its min-content width, so a wide table
+   would widen the track past the article card instead of scrolling inside it. */
 .prose {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   max-width: 60ch;
   font-size: 16px;
@@ -2294,6 +2305,8 @@ textarea {
   border-top: 1px solid var(--line);
 }
 
+/* Unwrapped tables scroll as a block; blog tables scroll inside their focusable region wrapper (lib/blog.ts)
+   so the table itself keeps table layout. */
 .prose table {
   display: block;
   max-width: 100%;
@@ -2301,6 +2314,16 @@ textarea {
   border-collapse: collapse;
   font-size: 14px;
   line-height: 1.55;
+}
+
+.prose .prose-table {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.prose .prose-table table {
+  display: table;
 }
 
 .prose th,
@@ -2781,18 +2804,6 @@ textarea {
   :where(.prose, .body-copy, .lede) a:not(.btn) {
     padding-block: 14px;
     background-origin: content-box;
-  }
-}
-
-@media (max-width: 899px) {
-  /* A table wider than the phone column scrolls inside its focusable wrapper rather than clipping its last column. */
-  .prose .prose-table {
-    max-width: 100%;
-    overflow-x: auto;
-  }
-
-  .prose .prose-table table {
-    display: table;
   }
 }
 

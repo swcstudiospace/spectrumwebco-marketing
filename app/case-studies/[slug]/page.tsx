@@ -71,8 +71,9 @@ export default async function CaseStudyPage(props: PageProps<"/case-studies/[slu
   if (sections.length >= 2) {
     beat((scene) => (
       <Chapter key="toc" scene={scene} chapter="On this page" wide>
-        <nav aria-labelledby="case-study-toc-heading" className="case-study-toc">
-          <p id="case-study-toc-heading" className="eyebrow" data-reveal>
+        {/* The heading and its list reveal as one block: a reveal on the heading alone rose 42px into the still list. */}
+        <nav aria-labelledby="case-study-toc-heading" className="case-study-toc" data-reveal>
+          <p id="case-study-toc-heading" className="eyebrow">
             On this page
           </p>
           <ol>

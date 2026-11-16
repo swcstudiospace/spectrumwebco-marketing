@@ -3,6 +3,8 @@ import { clamp, qsa } from "@/lib/motion/dom";
 
 const SYNC = 0.45;
 const OPACITY_FLOOR = 0.9; // owner decision 2026-11-01: reveal and scrub text never dims below this opacity
+const IN = 0.3; // viewport share a block travels past the fold before it is fully in
+const TITLE_IN = IN * 0.8; // a title's words are all up within the first 80% of that window
 
 function fadeOut(el: HTMLElement, soft: boolean) {
   animate(el, {
@@ -18,7 +20,7 @@ function fadeOut(el: HTMLElement, soft: boolean) {
 function passThrough(el: HTMLElement, vh: number, soft: boolean) {
   const h = el.offsetHeight;
   const range = vh + h;
-  const inEnd = clamp((vh * 0.3) / range, 0.04, 0.45);
+  const inEnd = clamp((vh * IN) / range, 0.04, 0.45);
   const outStart = clamp((vh * 0.82 + h) / range, inEnd + 0.08, 0.97);
   const a = inEnd * 1000;
   const b = (outStart - inEnd) * 1000;
@@ -44,6 +46,36 @@ function passThrough(el: HTMLElement, vh: number, soft: boolean) {
       { to: -30, duration: c, ease: "in(2)" },
     ],
     autoplay: onScroll({ target: el, enter: "bottom top", leave: "top bottom", sync: SYNC }),
+  });
+}
+
+/**
+ * Title words rise from below their clip line: the recipe's 600 per word,
+ * 70 stagger and out(3), laid on a timeline that spans the title's whole
+ * pass like `passThrough` and finished once the title has travelled TITLE_IN
+ * of the viewport. Sync smoothing closes a fixed share of each animation's
+ * remaining progress per frame, so a title scrubbed over its own short range
+ * (clamped at 1 after a fast scroll) crawls home while the body below crosses
+ * its in-window in a few frames. On the same full-pass mapping the title
+ * never travels less than the blocks below it, so it is fully up first.
+ */
+function riseWords(heading: HTMLElement, words: HTMLElement[], vh: number) {
+  const range = vh + heading.offsetHeight;
+  const scale = (((vh * TITLE_IN) / range) * 1000) / (600 + 70 * (words.length - 1));
+  const rise = 600 * scale;
+  const step = 70 * scale;
+  const hold = 1000 - rise - step * (words.length - 1);
+  animate(words, {
+    y: [
+      { from: "110%", to: "0%", duration: rise, ease: "out(3)" },
+      { to: "0%", duration: hold, ease: "linear" },
+    ],
+    opacity: [
+      { from: OPACITY_FLOOR, to: 1, duration: rise, ease: "out(3)" },
+      { to: 1, duration: hold, ease: "linear" },
+    ],
+    delay: stagger(step),
+    autoplay: onScroll({ target: heading, enter: "bottom top", leave: "top bottom", sync: SYNC }),
   });
 }
 
@@ -91,14 +123,7 @@ export function createReveals(reduce: boolean) {
       const split = splitText(heading, { words: { wrap: "clip" } });
       splits.push(split);
       utils.set(heading, { opacity: 1 });
-      animate(split.words, {
-        y: ["110%", "0%"],
-        opacity: [OPACITY_FLOOR, 1],
-        duration: 600,
-        ease: "out(3)",
-        delay: stagger(70),
-        autoplay: onScroll({ target: heading, enter: "bottom top", leave: "bottom-=38% top", sync: SYNC }),
-      });
+      riseWords(heading, split.words, vh);
       fadeOut(heading, soft);
     }
 
