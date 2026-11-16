@@ -22,8 +22,9 @@ const nextConfig: NextConfig = {
   // decks and the PAL knowledge base still carry the old Ming deck and mock-meeting file names.
   async redirects() {
     return [
-      { source: "/tools/agent-swarm/:path*", destination: "/tools/swarm/:path*", permanent: true },
-      { source: "/tools/agent-substrate/:path*", destination: "/tools/substrate/:path*", permanent: true },
+      // The page and its subpaths are separate rules: an empty :path* leaves a trailing slash and costs a second hop.
+      { source: "/tools/agent-:tool(swarm|substrate)", destination: "/tools/:tool", permanent: true },
+      { source: "/tools/agent-:tool(swarm|substrate)/:path+", destination: "/tools/:tool/:path+", permanent: true },
       { source: "/ming/presentations/agent-:plan(swarm|substrate).pdf", destination: "/ming/presentations/:plan.pdf", permanent: true },
       { source: "/ming/kb/:n(33|34)-mock-meeting-agent-:plan(swarm|substrate).md", destination: "/ming/kb/:n-mock-meeting-:plan.md", permanent: true },
     ];
