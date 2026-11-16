@@ -30,7 +30,8 @@ function mergeDraft(current: DraftCard | undefined, patch: DraftCard): DraftCard
 // stale confirmation from another plan can never survive a plan change and
 // print as "What you confirmed" on the new plan's PDF and recap (T-29-18).
 function withPlan(current: DraftCard | undefined, planId: string, patch: DraftCard): DraftCard {
-  if (current?.planId && current.planId !== planId) {
+  // A draft saved before the phase 59 rename holds the legacy id of the same plan: not a plan change.
+  if (current?.planId && canonicalPlanId(current.planId) !== planId) {
     const kept: DraftCard = { ...current, planId };
     delete kept.shapeChoice;
     delete kept.confirmed;
@@ -82,6 +83,7 @@ export const readCard = query({
       const value = meeting.draft?.[key];
       if (value) draft[key] = value;
     }
+    if (draft.planId) draft.planId = canonicalPlanId(draft.planId) ?? draft.planId;
     // The voice room runs on its own clock, so pace checks from that room must not use the intro call's end.
     const endsAt = channel === "voice" ? (meeting.voiceEndsAt ?? meeting.endsAt) : meeting.endsAt;
     return { ok: true as const, endsAt, draft };
@@ -246,6 +248,8 @@ export const publicCard = query({
       const value = meeting.draft?.[key];
       if (value) card[key] = value;
     }
+    // Drafts saved before the phase 59 rename keep the legacy plan id; every reader sees the canonical one.
+    if (card.planId) card.planId = canonicalPlanId(card.planId) ?? card.planId;
     if (meeting.voiceUrl) card.voiceUrl = meeting.voiceUrl;
     return card;
   },
