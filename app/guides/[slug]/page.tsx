@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArticleBeats, IntroBeats } from "@/components/ArticleBeats";
 import { ButtonLink } from "@/components/ButtonLink";
 import { JsonLd } from "@/components/JsonLd";
 import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
 import { formatDate } from "@/lib/blog";
-import { chunkSection } from "@/lib/case-study-reading";
 import { guidesCopy, site } from "@/lib/content";
 import { getGuide } from "@/lib/guides";
 import { isDark } from "@/lib/rigs/states";
@@ -73,42 +73,10 @@ export default async function GuidePage(props: PageProps<"/guides/[slug]">) {
         </p>
       </IntroChapter>
 
-      {guide.intro ? (
-        <Chapter scene="intro" chapter="Introduction" wide dark={isDark("astrolabe", "intro")}>
-          <div className="prose prose--lead" data-prose dangerouslySetInnerHTML={{ __html: guide.intro }} />
-        </Chapter>
-      ) : null}
+      <IntroBeats rig="astrolabe" scene="intro" chapter="Introduction" html={guide.intro} />
 
       {unlocked ? (
-        guide.sections.flatMap((section, k) => {
-          // One beat per unit. A sticky block (a heading, or a paragraph ending in ":") joins the block after it,
-          // so it sits alone only when it ends the section. Splits fall only between top-level blocks, so a list,
-          // table or pre stays whole.
-          const units = chunkSection(section.html, { targetWords: 1, maxWords: 1, minTailWords: 0 });
-          const beats = units.length ? units : [""];
-          return beats.map((block, b) => (
-            <Chapter
-              key={`${section.id}-${b}`}
-              id={b === 0 ? section.id : undefined}
-              scene={scene(k)}
-              chapter={section.title}
-              wide
-              dark={isDark("astrolabe", scene(k))}
-            >
-              {b === 0 ? (
-                <>
-                  <p className="eyebrow" data-reveal>
-                    {pad(k + 1)} / {pad(guide.sections.length)}
-                  </p>
-                  <h2 className="chapter__title" data-split>
-                    {section.title}
-                  </h2>
-                </>
-              ) : null}
-              {block ? <div className="prose" data-prose dangerouslySetInnerHTML={{ __html: block }} /> : null}
-            </Chapter>
-          ));
-        })
+        <ArticleBeats rig="astrolabe" sections={guide.sections} sceneOf={scene} />
       ) : (
         <Chapter scene="locked" chapter={guidesCopy.guide.lockedEyebrow} dark={isDark("astrolabe", "locked")}>
           <p className="eyebrow" data-reveal>

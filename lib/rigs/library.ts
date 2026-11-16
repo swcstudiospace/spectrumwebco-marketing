@@ -143,12 +143,12 @@ export function buildLibraryRig(): Rig {
     const c = ((s.extra ?? {}) as { feature?: Vec }).feature ?? [0, 2.5, 2.4];
     const a = (n / 27) * Math.PI * 2 + step * Math.PI * 2;
     const r = 1.05 + (n % 3) * 0.14;
-    return unit([c[0] + Math.sin(a) * r, c[1] + Math.sin(a * 2 + n) * 0.28, c[2] + Math.cos(a) * r], 0, (a * 180) / Math.PI, 0, 0.72);
+    return unit([c[0] + Math.sin(a) * r, c[1] + Math.sin(a * 2 + n) * 0.28, c[2] + Math.cos(a) * r], 0, (a * 180) / Math.PI, 0, 1);
   };
   k.moving["library:feature"] = { ...BODY_MOVE };
   k.formations["library:spiral"] = (n, step) => {
     const a = n * 0.75 + step * Math.PI * 2;
-    return unit([Math.sin(a) * 2.0, 0.9 + n * 0.13, Math.cos(a) * 2.0], 0, (a * 180) / Math.PI, 0, 0.8);
+    return unit([Math.sin(a) * 2.0, 0.9 + n * 0.13, Math.cos(a) * 2.0], 0, (a * 180) / Math.PI, 0, 1);
   };
   k.moving["library:spiral"] = { ...BODY_MOVE };
   const from: Vec = [CATALOG[0], 1.35, CATALOG[2]];
@@ -156,7 +156,7 @@ export function buildLibraryRig(): Rig {
     const t = Math.min(1, (n / 27) * 0.6 + step * 0.55);
     const to = yaw([0, must(SHELVES[n % 5], "shelf height") + 0.34, APOTHEM + 0.55], faceAngle(n % 3) + 10);
     const lift = Math.sin(t * Math.PI) * 0.9;
-    return unit([from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t + lift, from[2] + (to[2] - from[2]) * t], 0, t * 200, 0, 0.72);
+    return unit([from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t + lift, from[2] + (to[2] - from[2]) * t], 0, t * 200, 0, 1);
   };
   k.moving["library:index"] = { frames: 8, reach: 1 };
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArticleBeats, IntroBeats } from "@/components/ArticleBeats";
 import { ButtonLink } from "@/components/ButtonLink";
 import { FaqList } from "@/components/FaqList";
 import { JsonLd } from "@/components/JsonLd";
@@ -10,7 +11,6 @@ import { RelatedLinks } from "@/components/seo/RelatedLinks";
 import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
 import { postMetadata } from "@/lib/article-seo";
 import { formatDate, getPost, getPosts } from "@/lib/blog";
-import { chunkSection } from "@/lib/case-study-reading";
 import { blog, site } from "@/lib/content";
 import { findToolMentions, toolPath } from "@/lib/entities";
 import { relatedPosts } from "@/lib/related";
@@ -32,8 +32,6 @@ export async function generateMetadata(props: PageProps<"/blog/[slug]">): Promis
   return postMetadata(post);
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
 export default async function PostPage(props: PageProps<"/blog/[slug]">) {
   const { slug } = await props.params;
   const post = getPost(slug);
@@ -44,7 +42,9 @@ export default async function PostPage(props: PageProps<"/blog/[slug]">) {
   const url = new URL(`/blog/${post.slug}`, site.url).toString();
   const share = `https://x.com/intent/post?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(url)}&via=spectrumwebco`;
   const scene = (k: number) => `s${Math.min(k, BOOK.sections - 1)}`;
-  const faqScene = scene(post.sections.length);
+  // The FAQ takes the chapter state after the last section. When the sections already use every chapter state, the
+  // last ones end on the final state's views, so the FAQ steps back one state rather than repeat that key.
+  const faqScene = post.sections.length < BOOK.sections ? scene(post.sections.length) : `s${BOOK.sections - 2}`;
   const labels = [
     { key: "book", text: "Now reading" },
     ...post.sections.slice(0, BOOK.sections).map((section, k) => ({ key: `sec-${k}`, text: section.title })),
@@ -85,39 +85,9 @@ export default async function PostPage(props: PageProps<"/blog/[slug]">) {
         <Breadcrumbs items={trailItems(articleTrail("blog", post.title, post.slug))} />
       </IntroChapter>
 
-      {post.intro ? (
-        <Chapter scene="intro" chapter="Introduction" wide dark={isDark("book", "intro")}>
-          <div className="prose prose--lead" data-prose dangerouslySetInnerHTML={{ __html: post.intro }} />
-        </Chapter>
-      ) : null}
+      <IntroBeats rig="book" scene="intro" chapter="Introduction" html={post.intro} />
 
-      {post.sections.flatMap((section, k) => {
-        // One beat per unit: a heading or lead-in stays with the block it introduces, so it never sits alone.
-        const units = chunkSection(section.html, { targetWords: 1, maxWords: 1, minTailWords: 0 });
-        const beats = units.length ? units : [""];
-        return beats.map((block, b) => (
-          <Chapter
-            key={`${section.id}-${b}`}
-            id={b === 0 ? section.id : undefined}
-            scene={scene(k)}
-            chapter={section.title}
-            wide
-            dark={isDark("book", scene(k))}
-          >
-            {b === 0 ? (
-              <>
-                <p className="eyebrow" data-reveal>
-                  {pad(k + 1)} / {pad(post.sections.length)}
-                </p>
-                <h2 className="chapter__title" data-split>
-                  {section.title}
-                </h2>
-              </>
-            ) : null}
-            {block ? <div className="prose" data-prose dangerouslySetInnerHTML={{ __html: block }} /> : null}
-          </Chapter>
-        ));
-      })}
+      <ArticleBeats rig="book" sections={post.sections} sceneOf={scene} />
 
       {post.faq.length ? (
         <Chapter id="faq" scene={faqScene} chapter={blog.post.faq} dark={isDark("book", faqScene)} faq>

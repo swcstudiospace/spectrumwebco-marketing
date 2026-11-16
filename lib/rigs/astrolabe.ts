@@ -179,7 +179,7 @@ export function buildAstrolabeRig(): Rig {
     const a = (j / 9) * Math.PI * 2 + step * Math.PI * (n % 2 ? 1 : -1) * 0.8;
     const rr = 2.72 + (n % 3) * 0.1;
     const p = tilt(roll([Math.cos(a) * rr, 0, Math.sin(a) * rr], o[2]), o[0]);
-    return unit([p[0], C + p[1] * 0.92, p[2]], 0, deg(a), 0, 0.6);
+    return unit([p[0], C + p[1] * 0.92, p[2]], 0, deg(a), 0, 1);
   };
   k.moving["astrolabe:shells"] = { frames: 8, reach: 1 };
   k.formations["astrolabe:pointer"] = (n, step, s) => {
@@ -189,33 +189,34 @@ export function buildAstrolabeRig(): Rig {
     const t = j / 8;
     const wave = Math.sin(step * Math.PI * 4 - j * 0.9) * 0.12;
     const side = roll(tilt([0.18, 0, 0], strand * 120), strand * 40);
-    const dist = TIP + 0.32 + t * 1.75 + wave;
-    const spread = 0.1 + t * 0.32;
+    const dist = TIP + 0.32 + t * 2 + wave;
+    // Wide enough apart that landing-sized cubes on neighbouring strands do not merge at the needle tip.
+    const spread = 0.72 + t * 0.4;
     return unit(
       [d[0] * dist + side[0] * spread * 3, C + d[1] * dist + side[1] * spread * 3, d[2] * dist + side[2] * spread * 3],
       0,
       n * 30,
       0,
-      0.62 - t * 0.2,
+      1,
     );
   };
   k.moving["astrolabe:pointer"] = { frames: 8, reach: 1 };
   k.formations["astrolabe:spiral"] = (n, step) => {
     const a = n * 0.7 + step * Math.PI * 2;
-    return unit([Math.sin(a) * 2.7, 0.9 + n * 0.17, Math.cos(a) * 2.7], 0, deg(a), 0, 0.66);
+    return unit([Math.sin(a) * 2.7, 0.9 + n * 0.17, Math.cos(a) * 2.7], 0, deg(a), 0, 1);
   };
   k.moving["astrolabe:spiral"] = { frames: 8, reach: 0.5 };
   k.formations["astrolabe:seal"] = (n, step) => {
     const a = rad(-150 + (n / 26) * 300 + Math.sin(step * Math.PI * 2 + n) * 1.5);
     const rr = CRADLE + 0.42 + (n % 2) * 0.14;
-    return unit([Math.sin(a) * rr, C + Math.cos(a) * rr, 0.12], 0, 0, -deg(a), 0.6);
+    return unit([Math.sin(a) * rr, C + Math.cos(a) * rr, 0.12], 0, 0, -deg(a), 1);
   };
   k.moving["astrolabe:seal"] = { frames: 6, reach: 1 };
   k.formations["astrolabe:stars"] = (n, step) => {
     const az = noise(n, 3) * Math.PI * 2 + step * 0.5;
     const el = 0.15 + noise(n, 7) * 1.2;
     const rr = 3.0 + noise(n, 11) * 0.8;
-    return unit([Math.sin(az) * Math.cos(el) * rr, C + Math.sin(el) * rr * 0.8, Math.cos(az) * Math.cos(el) * rr], n * 17, deg(az), n * 11, 0.45 + noise(n, 13) * 0.3);
+    return unit([Math.sin(az) * Math.cos(el) * rr, C + Math.sin(el) * rr * 0.8, Math.cos(az) * Math.cos(el) * rr], n * 17, deg(az), n * 11, 1);
   };
   k.moving["astrolabe:stars"] = { frames: 6, reach: 1 };
 

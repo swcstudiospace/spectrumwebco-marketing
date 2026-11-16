@@ -4,9 +4,13 @@ import { must } from "@/lib/must";
 import { BODY_MOVE, ORBIT_MOVE, type Rig } from "@/lib/rigs/kit";
 import { rigMeta } from "@/lib/rigs/meta";
 import { loadRig } from "@/lib/rigs/registry";
+import { astrolabeStates } from "@/lib/rigs/states/astrolabe";
+import { bookStates } from "@/lib/rigs/states/book";
 import { casestudyStates } from "@/lib/rigs/states/casestudy";
 import { catalogueStates } from "@/lib/rigs/states/catalogue";
 import { stateFor } from "@/lib/rigs/states/index";
+import { libraryStates } from "@/lib/rigs/states/library";
+import { lighthouseStates } from "@/lib/rigs/states/lighthouse";
 import { PAPER, paperStates } from "@/lib/rigs/states/paper";
 import type { StateTable } from "@/lib/rigs/states/util";
 import { wireStates } from "@/lib/rigs/states/wire";
@@ -29,6 +33,10 @@ const TABLES: [RigName, StateTable][] = [
   ["paper", paperStates],
   ["catalogue", catalogueStates],
   ["casestudy", casestudyStates],
+  ["library", libraryStates],
+  ["book", bookStates],
+  ["lighthouse", lighthouseStates],
+  ["astrolabe", astrolabeStates],
 ];
 
 const rigs = new Map<RigName, Rig>();

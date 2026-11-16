@@ -539,21 +539,12 @@
   white-space: pre-wrap;
 }
 
-/* The wire archive chapter starts its copy below the stage label band on phones. The phone stage engine ends at 66svh,
-   and labels are clamped inside it, so copy at 66svh and below never sits under a label. Flex-start is required: the
-   default bottom alignment keeps the card pinned to the chapter bottom, so padding-top alone would not move the copy. */
-@media (max-width: 899px) {
-  .spine:has(.stage[data-rig="wire"]) .chapter[data-scene^="latest"], .spine:has(.stage[data-rig="wire"]) .chapter[data-scene="desks"], .spine:has(.stage[data-rig="wire"]) .chapter[data-scene="archive"] {
-    align-items: flex-start;
-    padding-top: 66svh;
-  }
-}
-
-/* On desktop the wire rig parks its engine on the right of the reading column (WIRE.engineX, listing windows). The listing
-   grid is three columns of cards, and listing.css lifts a listing card to 1200px, which covers that engine across the whole
-   archive. Capping it at 70vw keeps the right-hand 30% of the viewport on the stage, where the scroll-intent point sits. */
+/* On desktop the wire rig parks its engine on the right of the reading column (WIRE.engineX, listing windows). A listing
+   window is three columns of cards, and listing.css lifts the windows and their intro and foot panels to 1200px, which
+   covers that engine across the whole archive. Capping the listing width at 70vw keeps the right-hand 30% of the
+   viewport on the stage, where the scroll-intent point sits. */
 @media (min-width: 900px) {
-  .spine:has(.stage[data-rig="wire"]) .chapter__inner:has(> .listing) {
-    max-width: min(1200px, 70vw);
+  .spine:has(.stage[data-rig="wire"]) .listing {
+    --listing-width: min(1200px, 70vw);
   }
 }

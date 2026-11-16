@@ -108,6 +108,7 @@ Owner request (2026-10-15): phase 46 adds a floating generative build-plan board
 - [ ] **Phase 55: Wallet Sign-in on Mobile** - Code: Ethereum and Solana sign-in on phones through open-in-wallet links, injected and in-wallet providers and a lazy WalletConnect catch-all, a curated accessible picker, signature-only sign-in saved in Supabase (AWL-01..08) (completed 2026-10-29; the catch-all needs the owner's Reown project id and licence decision)
 - [ ] **Phase 56: Text Sign-in Readiness** - Code: the phone and code flow, abuse controls, an OTP sender separate from the meeting-text number, honest gating while unconfigured, and a dated decision record for free and branded SMS (ASM-01..06) (completed 2026-10-29; the Phone provider stays off until the owner completes the checklist)
 - [ ] **Phase 57: Auth Integration, Identity and Documentation** - Code: one coherent login screen, idempotent member creation for every method, Convex compatibility documented, a read-only auth doctor script, AUTH-SETUP and docs/auth rewritten, and a cross-method regression sweep (AID-01..07) (completed 2026-10-29; the three older stage and case-study e2e tests that still fail also fail on origin/main)
+- [x] **Phase 58: Content Engine Reading Rhythm and Listing Windows** - Code: blog, guides, news and case studies read card, stage gap, card like Tools on every viewport, every card turns the stage, content rigs render landing-sized, and listings show 3x3 windows (one card per window on a phone) with infinite scroll appending windows (CRR-01..06) (completed 2026-11-16)
 
 ## Phase Details
 
@@ -385,6 +386,7 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 | 55. Wallet Sign-in on Mobile | v2.2 | 1/1 | Human-needed: Reown project and wallet relay checks | - |
 | 56. Text Sign-in Readiness | v2.2 | 1/1 | Human-needed: Turnstile and provider checks | - |
 | 57. Auth Integration, Identity and Documentation | v2.2 | 2/2 | Human-needed: AID-07, device and dashboard checks | - |
+| 58. Content Engine Reading Rhythm and Listing Windows | v2.2 | 1/1 | Complete | 2026-11-16 |
 
 ### Phase 47: News Stage Parity
 
@@ -560,6 +562,23 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 **Plans**: 2/2 plans complete
 - [x] aimee-57-01: Login wiring, identity hardening and bundle measurement
 - [x] aimee-57-02: Documentation, auth doctor and cross-method regression sweep
+
+### Phase 58: Content Engine Reading Rhythm and Listing Windows
+
+**Goal**: Blog, Guides, News and Case Studies, listings and articles, read like Tools, Services and Products (card, stage-only gap, card, with the reveal.ts fade), every card moves the stage like the landing page, the content objects and cubes are landing-sized, and listings show 3x3 windows on desktop and one card per window on a phone with infinite scroll
+**Type**: Code. Added 2026-11-16 from the owner's request (ultrathink graph ut-7e4829efb4-5fbd06f0, SPE-32307..SPE-32313). No Tavus, PAL, Convex or env write
+**Requirements**: CRR-01, CRR-02, CRR-03, CRR-04, CRR-05, CRR-06
+**Depends on:** Nothing (independent of 34-57)
+**Success Criteria** (what must be TRUE):
+  1. Every blog, news and guides article chapter after the hero has a scene different from its predecessor, and each resolves to a defined rig state
+  2. On a 390x844 phone every spine page uses the Tools rhythm: no reading-window mask, cards at the foot of 110vh steps, stage visible between cards
+  3. Content rigs draw cubes at scale 1 and measure at least the landing engine's footprint at 1440x900 without text intrusion (case-study article excepted at 0.85, intrusion gate wins)
+  4. Listings render 9-card windows separated by breathers with a scene per card, one fade (reveal.ts), and infinite scroll appends windows the stage follows
+  5. Tools, Services, Products and the landing page are unchanged; tsc, lint, vitest and the targeted Playwright specs pass
+**Plans:** 1/1 plans complete
+
+Plans:
+- [x] aimee-58-01: Reading beats, listing windows, spine relayout and landing-size stages
 
 ## v2.2 Planning Decomposition (2026-11-10 internal pass)
 

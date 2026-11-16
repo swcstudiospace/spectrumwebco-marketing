@@ -13,6 +13,7 @@ import { stateFor } from "@/lib/rigs/states";
 import type { RigName, RigState, RigVariant, Unit } from "@/lib/rigs/types";
 import { engineReady } from "@/lib/motion/transition";
 import { clamp, offsetWithin, pad, qs, qsa } from "@/lib/motion/dom";
+import { beatAt, collapseByOffset } from "@/lib/motion/chapters";
 import { snapToDevicePixel } from "@/lib/motion/snap";
 
 const PAPER = "#ffffff";
@@ -159,8 +160,7 @@ function readVariant(raw: string | undefined): RigVariant | undefined {
 
 export function setupSpine(spine: HTMLElement, reduce: boolean) {
   const stage = qs(spine, "[data-stage]");
-  const chapters = qsa(spine, "[data-scene]");
-  if (!stage || !chapters.length) return () => {};
+  if (!stage || !qs(spine, "[data-scene]")) return () => {};
 
   // The rig builder arrives as its own chunk; a failed load (or a
   // navigation before it lands) leaves the CSS stage untouched.
@@ -170,7 +170,7 @@ export function setupSpine(spine: HTMLElement, reduce: boolean) {
   const variant = readVariant(stage.dataset.variant);
   loadRig(rigName, variant).then(
     (loaded) => {
-      if (!cancelled) stop = startEngine(spine, stage, chapters, rigName, reduce, loaded);
+      if (!cancelled) stop = startEngine(spine, stage, rigName, reduce, loaded);
     },
     () => {
       stage.classList.add("is-fallback");
@@ -183,7 +183,41 @@ export function setupSpine(spine: HTMLElement, reduce: boolean) {
   };
 }
 
-function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLElement[], rigName: RigName, reduce: boolean, loaded: Rig) {
+type Beats = {
+  /** Every scene element under the spine, and the beat each one folds into. */
+  scenes: HTMLElement[];
+  beatOf: number[];
+  /** Scene indices that start a beat. */
+  kept: number[];
+  chapters: HTMLElement[];
+  offsets: number[];
+  states: RigState[];
+};
+
+// One beat per distinct chapter top: listing cards that share a grid row
+// fold into the row's first card, so the row moves the stage once.
+function collectBeats(spine: HTMLElement, rigName: RigName): Beats {
+  const scenes = qsa(spine, "[data-scene]");
+  const sceneOffsets = scenes.map((el) => offsetWithin(el, spine));
+  const kept = collapseByOffset(scenes, sceneOffsets);
+  const beatOf: number[] = [];
+  let beat = -1;
+  for (let i = 0; i < scenes.length; i++) {
+    if (kept[beat + 1] === i) beat++;
+    beatOf.push(beat);
+  }
+  const chapters = kept.map((i) => scenes[i]);
+  return {
+    scenes,
+    beatOf,
+    kept,
+    chapters,
+    offsets: kept.map((i) => sceneOffsets[i]),
+    states: chapters.map((el) => stateFor(rigName, el.dataset.scene ?? "hero")),
+  };
+}
+
+function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, reduce: boolean, loaded: Rig) {
   const host = qs(stage, "[data-engine]");
   const header = qs(document, "[data-header]");
   const steps = qs(stage, "[data-stage-steps]");
@@ -192,10 +226,8 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   const nameEl = qs(stage, "[data-formation-name]");
   const telemetry = qs(stage, "[data-telemetry]");
   const labels = qsa(stage, "[data-stage-label]");
-  const states = chapters.map((el) => stateFor(rigName, el.dataset.scene ?? "hero"));
-
-  if (labels.length) utils.set(labels, { opacity: 0 });
-  if (steps) utils.set(steps, { opacity: 0 });
+  let beats = collectBeats(spine, rigName);
+  let first = beats.states[0];
 
   // Reduced-motion still frame has no per-frame draw, so a density change
   // with no CSS resize must re-snap labels explicitly; the main path
@@ -218,11 +250,6 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
     spine.toggleAttribute("data-dark", next);
   };
 
-  const first = states[0];
-  if (first.dark) {
-    utils.set(stage, { backgroundColor: NIGHT, color: MOON });
-    utils.set(spine, { color: MOON });
-  }
   if (nameEl) nameEl.textContent = first.name;
 
   const anchors = labels.map((l) => (rig ? rig.anchors[l.dataset.stageLabel ?? ""] ?? null : null));
@@ -270,10 +297,9 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   // The line order supports a linear sweep for each projected label.
   const copyBoxes: { left: number; right: number; top: number; bottom: number }[] = [];
   const copyRange = document.createRange();
-  const copyInners = qsa(spine, ".chapter__inner");
+  let copyInners = qsa(spine, ".chapter__inner");
   let scrollX = window.scrollX;
   let scrollY = window.scrollY;
-  let visibleHeight = Infinity;
   const measureHostScreen = () => {
     if (disposed || !host) return;
     const r = host.getBoundingClientRect();
@@ -287,12 +313,6 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
     copyBoxes.length = 0;
     const x = window.scrollX;
     const y = window.scrollY;
-    // Match the phone reading-window mask, including the shorter case-study
-    // band on landscape screens.
-    const masked = window.matchMedia("(max-width: 899px)").matches &&
-      (rigName === "wire" || rigName === "paper" || rigName === "catalogue" || rigName === "casestudy");
-    const shortCase = rigName === "casestudy" && window.matchMedia("(max-height: 500px)").matches;
-    visibleHeight = masked && host ? Math.max(0, (shortCase ? 110 : stage.clientHeight * 0.66) - host.offsetTop) : Infinity;
     for (const inner of copyInners) {
       const walker = document.createTreeWalker(inner, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -334,18 +354,36 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   const poseTracks: { mount: Object3D; track: PoseSegment[]; pose: Record<string, number> }[] = [];
   const pop = instances.map(() => ({ s: 1 }));
 
-  if (vp && rig) {
-    utils.set(vp.orbit, { rotateY: first.cam.rot, y: first.cam.y + liftOf(first) });
-    utils.set(vp.pitch, { rotateX: first.cam.pitch });
-    utils.set(vp.camera, { z: first.cam.dist * zoomOf(first) });
-    poseSteps(rig, first).forEach(({ target, params }) => utils.set(target, params));
-    lookSteps(rig, first).forEach(([target, params]) => utils.set(target, params));
-    if (rig.light) utils.set(rig.light, { intensity: first.light ?? 7 });
-    startUnits = unitsOf(rig, first);
-    const start = startUnits;
-    if (start) instances.forEach((u, n) => Object.assign(u, start[n]));
-  }
-  labelsFor(first).forEach((l) => utils.set(l, { opacity: 1 }));
+  // Every tweened target at the first beat's values. A timeline tween
+  // without an explicit `from` starts at its target's value when it is
+  // added, so each build has to start from the same place. A rebuild also
+  // undoes a dark tone the reader scrolled into; the first build starts
+  // from the page's own light tone, so it sets only a dark first beat.
+  const showFirst = (rebuild: boolean) => {
+    if (labels.length) utils.set(labels, { opacity: 0 });
+    if (steps) utils.set(steps, { opacity: 0 });
+    if (first.dark) {
+      utils.set(stage, { backgroundColor: NIGHT, color: MOON });
+      utils.set(spine, { color: MOON });
+    } else if (rebuild) {
+      utils.set(stage, { backgroundColor: PAPER, color: INK });
+      spine.style.removeProperty("color");
+    }
+    if (rebuild) setDark(Boolean(first.dark));
+    if (vp && rig) {
+      utils.set(vp.orbit, { rotateY: first.cam.rot, y: first.cam.y + liftOf(first) });
+      utils.set(vp.pitch, { rotateX: first.cam.pitch });
+      utils.set(vp.camera, { z: first.cam.dist * zoomOf(first) });
+      poseSteps(rig, first).forEach(({ target, params }) => utils.set(target, params));
+      lookSteps(rig, first).forEach(([target, params]) => utils.set(target, params));
+      if (rig.light) utils.set(rig.light, { intensity: first.light ?? 7 });
+      startUnits = unitsOf(rig, first);
+      const start = startUnits;
+      if (start) instances.forEach((u, n) => Object.assign(u, start[n]));
+    }
+    labelsFor(first).forEach((l) => utils.set(l, { opacity: 1 }));
+  };
+  showFirst(false);
 
   let frame = 0;
   let ready = false;
@@ -375,7 +413,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
       const width = labelWidths[n];
       const height = labelHeights[n];
       const left = Math.min(Math.max(p.x - width / 2, LABEL_EDGE), Math.max(LABEL_EDGE, vp.width() - width - LABEL_EDGE));
-      const maxTop = Math.max(LABEL_EDGE, Math.min(vp.height(), visibleHeight) - height - LABEL_EDGE);
+      const maxTop = Math.max(LABEL_EDGE, vp.height() - height - LABEL_EDGE);
       const desired = Math.min(Math.max(p.y - height - 10, LABEL_EDGE), maxTop);
       let top = desired;
       let bestDistance = Infinity;
@@ -441,10 +479,20 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   // still display:none, which measureLabels ignores by never caching zeros.
   // Declared before cleanup so the order is not TDZ-fragile.
   const measureObserver = host ? new ResizeObserver(() => { measureLabels(); measureHostScreen(); measureCopy(); }) : null;
-  if (host && measureObserver) {
-    measureObserver.observe(host);
-    copyInners.forEach((inner) => measureObserver.observe(inner));
-  }
+  // Copy added under the spine joins the observed set; observing it fires
+  // the observer once, which re-measures the copy.
+  const observedCopy = new WeakSet<HTMLElement>();
+  const watchCopy = () => {
+    copyInners = qsa(spine, ".chapter__inner");
+    if (!measureObserver) return;
+    for (const inner of copyInners) {
+      if (observedCopy.has(inner)) continue;
+      observedCopy.add(inner);
+      measureObserver.observe(inner);
+    }
+  };
+  if (host && measureObserver) measureObserver.observe(host);
+  watchCopy();
   // The stage sticks while the spine scrolls but moves with the page
   // outside the stuck range; keep the cached screen origin fresh without
   // per-frame layout reads.
@@ -454,8 +502,30 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   };
   if (host) window.addEventListener("scroll", onHostScroll, { passive: true });
 
+  // Content added under the spine (listing windows, late images) moves every
+  // chapter below it. Re-measure once the height settles; nothing in the
+  // frame loop reads layout. The observer's first call sees an unchanged
+  // height and does nothing.
+  let relayout = () => {};
+  let laidOutHeight = spine.offsetHeight;
+  let growTimer = 0;
+  const growth = new ResizeObserver(() => {
+    window.clearTimeout(growTimer);
+    growTimer = window.setTimeout(() => {
+      const height = spine.offsetHeight;
+      if (disposed || Math.abs(height - laidOutHeight) <= 1) return;
+      laidOutHeight = height;
+      watchCopy();
+      relayout();
+    }, 200);
+  });
+  growth.observe(spine);
+
   const cleanup = () => {
     disposed = true;
+    window.clearTimeout(growTimer);
+    growth.disconnect();
+    timeline?.revert();
     window.removeEventListener("scroll", onHostScroll);
     copyRange.detach();
     measureObserver?.disconnect();
@@ -469,9 +539,6 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   };
 
   const vh = window.innerHeight;
-  const total = Math.max(1, spine.offsetHeight - vh);
-  const offsets = chapters.map((el) => offsetWithin(el, spine));
-  const heights = chapters.map((el) => el.offsetHeight);
   if (reduce) {
     if (!vp || !rig) engineReady();
     vp
@@ -499,13 +566,12 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
     if (host) observer.observe(host);
     setDark(Boolean(first.dark));
     // Reduced motion has no timeline, so the tone follows scroll directly: same chapter rule, no tween.
-    let offs = chapters.map((el) => offsetWithin(el, spine));
-    let vhNow = window.innerHeight;
+    let vhNow = vh;
     let lastDark: boolean | null = null;
     const syncTone = () => {
       const t = window.scrollY - (spine.getBoundingClientRect().top + window.scrollY);
-      let tone = 0;
-      for (let n = 0; n < offs.length; n++) if (offs[n] - vhNow * 0.52 <= t) tone = n;
+      const { offsets, states } = beats;
+      const tone = beatAt(offsets, t, vhNow * 0.52);
       const dark = Boolean(states[tone].dark);
       if (dark === lastDark) return;
       lastDark = dark;
@@ -514,9 +580,11 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
     };
     const onResize = () => {
       vhNow = window.innerHeight;
-      offs = chapters.map((el) => offsetWithin(el, spine));
+      const next = collectBeats(spine, rigName);
+      if (next.chapters.length) beats = next;
       syncTone();
     };
+    relayout = onResize;
     window.addEventListener("scroll", syncTone, { passive: true });
     window.addEventListener("resize", onResize);
     syncTone();
@@ -529,140 +597,166 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, chapters: HTMLEleme
   }
 
   setDark(Boolean(first.dark));
-  chapters.forEach((el, c) => utils.set(el, { color: states[Math.max(0, c - 1)].dark ? MOON : INK }));
 
   let current = 0;
   const setName = (index: number) => {
     if (index === current || !nameEl) return;
     current = index;
     animate(nameEl, {
-      textContent: scrambleText({ text: states[index].name, chars: "uppercase", cursor: true }),
+      textContent: scrambleText({ text: beats.states[index].name, chars: "uppercase", cursor: true }),
       duration: 520,
     });
   };
 
-  const tl: Timeline = createTimeline({
-    defaults: { ease: "inOut(3)" },
-    autoplay: onScroll({
-      target: spine,
-      enter: "top top",
-      leave: "bottom bottom",
-      sync: 0.6,
-      onUpdate: (self) => {
-        const t = self.progress * total;
-        let index = 0;
-        let tone = 0;
-        for (let n = 0; n < offsets.length; n++) {
-          if (offsets[n] - vh * 0.5 <= t) index = n;
-          if (offsets[n] - vh * 0.52 <= t) tone = n;
-        }
-        setName(index);
-        setDark(Boolean(states[tone].dark));
-      },
-    }),
-  });
+  // The scroll timeline for the current beats. A rebuild disposes the old
+  // timeline (and its scroll observer), returns every target to the first
+  // beat, rebuilds from fresh measurements and seeks to where the old one
+  // stood, so the stage stays where the reader is. A height change fires no
+  // scroll update, so the rebuild sets the name and tone for the reader's
+  // position itself.
+  const build = () => {
+    const rebuilt = timeline !== null;
+    const resumeAt = timeline ? timeline.currentTime : 0;
+    if (timeline) {
+      timeline.revert();
+      timeline = null;
+      for (const track of tracks) track.length = 0;
+      poseTracks.length = 0;
+      const next = collectBeats(spine, rigName);
+      if (next.chapters.length) beats = next;
+      first = beats.states[0];
+      showFirst(true);
+    }
+    const { scenes, beatOf, kept, chapters, offsets, states } = beats;
+    const total = Math.max(1, spine.offsetHeight - vh);
+    const sceneHeights = scenes.map((el) => el.offsetHeight);
+    const heights = kept.map((i) => sceneHeights[i]);
+    scenes.forEach((el, i) => utils.set(el, { color: states[Math.max(0, beatOf[i] - 1)].dark ? MOON : INK }));
+    const showBeat = (t: number) => {
+      setName(beatAt(offsets, t, vh * 0.5));
+      setDark(Boolean(states[beatAt(offsets, t, vh * 0.52)].dark));
+    };
 
-  tl.add({ duration: total }, 0);
-  timeline = tl;
-  if (rig) poseSteps(rig, first).forEach(({ target, params }) => poseTracks.push({ mount: target, track: [], pose: { ...params } }));
-  const poseCursor = poseTracks.map((p) => ({ ...p.pose }));
-  const cursor: Unit[] = instances.map((u, n) => ({ ...(startUnits?.[n] ?? u) }));
+    const tl: Timeline = createTimeline({
+      defaults: { ease: "inOut(3)" },
+      autoplay: onScroll({
+        target: spine,
+        enter: "top top",
+        leave: "bottom bottom",
+        sync: 0.6,
+        onUpdate: (self) => showBeat(self.progress * total),
+      }),
+    });
 
-  let orbitRot = first.cam.rot;
-  const spun: Record<string, number> = {};
+    tl.add({ duration: total }, 0);
+    timeline = tl;
+    if (rig) poseSteps(rig, states[0]).forEach(({ target, params }) => poseTracks.push({ mount: target, track: [], pose: { ...params } }));
+    const poseCursor = poseTracks.map((p) => ({ ...p.pose }));
+    const cursor: Unit[] = instances.map((u, n) => ({ ...(startUnits?.[n] ?? u) }));
 
-  for (let c = 1; c < states.length; c++) {
-    const next = states[c];
-    const prev = states[c - 1];
-    const o = offsets[c];
-    const start = clamp(o - vh * 0.95, 0, total - 2);
-    const end = clamp(o - vh * 0.2, start + 1, total);
-    const span = end - start;
-    const nextStart = c + 1 < states.length ? clamp(offsets[c + 1] - vh * 0.95, end + 1, total) : total;
-    const hold = nextStart - end;
+    let orbitRot = states[0].cam.rot;
+    const spun: Record<string, number> = {};
 
-    if (rig && vp) {
-      let rot = next.cam.rot;
-      while (rot - orbitRot > 180) rot -= 360;
-      while (rot - orbitRot < -180) rot += 360;
-      if (next.lap) while (rot <= orbitRot + 90) rot += 360;
-      tl.add(vp.orbit, { rotateY: rot, y: next.cam.y + liftOf(next), duration: span, ease: "inOut(2)" }, start);
-      tl.add(vp.pitch, { rotateX: next.cam.pitch, duration: span, ease: "inOut(2)" }, start);
-      tl.add(vp.camera, { z: next.cam.dist * zoomOf(next), duration: span, ease: "inOut(2)" }, start);
-      orbitRot = rot;
+    for (let c = 1; c < states.length; c++) {
+      const next = states[c];
+      const prev = states[c - 1];
+      const o = offsets[c];
+      const start = clamp(o - vh * 0.95, 0, total - 2);
+      const end = clamp(o - vh * 0.2, start + 1, total);
+      const span = end - start;
+      const nextStart = c + 1 < states.length ? clamp(offsets[c + 1] - vh * 0.95, end + 1, total) : total;
+      const hold = nextStart - end;
 
-      poseSteps(rig, next).forEach(({ params }, n) => {
-        const t0 = start + (span * 0.3 * ((n * 5) % 11)) / 10;
-        poseTracks[n].track.push({ t0, t1: t0 + span * 0.62, from: poseCursor[n], to: params });
-        poseCursor[n] = params;
-      });
-      lookSteps(rig, next).forEach(([target, params]) => {
-        tl.add(target, { ...params, duration: span * 0.55, ease: "inOut(2)" }, start + span * 0.15);
-      });
-      if (rig.light) tl.add(rig.light, { intensity: next.light ?? 7, duration: span * 0.6 }, start + span * 0.3);
+      if (rig && vp) {
+        let rot = next.cam.rot;
+        while (rot - orbitRot > 180) rot -= 360;
+        while (rot - orbitRot < -180) rot += 360;
+        if (next.lap) while (rot <= orbitRot + 90) rot += 360;
+        tl.add(vp.orbit, { rotateY: rot, y: next.cam.y + liftOf(next), duration: span, ease: "inOut(2)" }, start);
+        tl.add(vp.pitch, { rotateX: next.cam.pitch, duration: span, ease: "inOut(2)" }, start);
+        tl.add(vp.camera, { z: next.cam.dist * zoomOf(next), duration: span, ease: "inOut(2)" }, start);
+        orbitRot = rot;
 
-      const target = unitsOf(rig, next);
-      if (target) {
-        instances.forEach((_, n) => {
-          const t0 = start + span * 0.38 * (((n * 7) % UNIT_COUNT) / (UNIT_COUNT - 1));
-          const to = { ...cursor[n], ...target[n] };
-          tracks[n].push({ t0, t1: t0 + span * 0.62, points: [cursor[n], to], ease: easeUnits });
-          cursor[n] = to;
+        poseSteps(rig, next).forEach(({ params }, n) => {
+          const t0 = start + (span * 0.3 * ((n * 5) % 11)) / 10;
+          poseTracks[n].track.push({ t0, t1: t0 + span * 0.62, from: poseCursor[n], to: params });
+          poseCursor[n] = params;
         });
-      }
+        lookSteps(rig, next).forEach(([target, params]) => {
+          tl.add(target, { ...params, duration: span * 0.55, ease: "inOut(2)" }, start + span * 0.15);
+        });
+        if (rig.light) tl.add(rig.light, { intensity: next.light ?? 7, duration: span * 0.6 }, start + span * 0.3);
 
-      if (hold > 40) {
-        const held = holdPoints(rig, next, cursor);
-        if (held) {
+        const target = unitsOf(rig, next);
+        if (target) {
           instances.forEach((_, n) => {
-            tracks[n].push({ t0: end, t1: end + hold, points: held[n], ease: linear });
-            cursor[n] = held[n][held[n].length - 1];
+            const t0 = start + span * 0.38 * (((n * 7) % UNIT_COUNT) / (UNIT_COUNT - 1));
+            const to = { ...cursor[n], ...target[n] };
+            tracks[n].push({ t0, t1: t0 + span * 0.62, points: [cursor[n], to], ease: easeUnits });
+            cursor[n] = to;
           });
         }
-        for (const [name, degrees] of Object.entries(next.spin ?? {})) {
-          const spinner = rig.spinners[name];
-          if (!spinner) continue;
-          spun[name] = (spun[name] ?? 0) + degrees;
-          tl.add(spinner, { rotateY: spun[name], duration: hold, ease: "linear" }, end);
+
+        if (hold > 40) {
+          const held = holdPoints(rig, next, cursor);
+          if (held) {
+            instances.forEach((_, n) => {
+              tracks[n].push({ t0: end, t1: end + hold, points: held[n], ease: linear });
+              cursor[n] = held[n][held[n].length - 1];
+            });
+          }
+          for (const [name, degrees] of Object.entries(next.spin ?? {})) {
+            const spinner = rig.spinners[name];
+            if (!spinner) continue;
+            spun[name] = (spun[name] ?? 0) + degrees;
+            tl.add(spinner, { rotateY: spun[name], duration: hold, ease: "linear" }, end);
+          }
+          orbitRot += next.formation?.includes("cadence") || next.formation?.includes("race") ? 30 : 12;
+          tl.add(vp.orbit, { rotateY: orbitRot, duration: hold, ease: "linear" }, end);
         }
-        orbitRot += next.formation?.includes("cadence") || next.formation?.includes("race") ? 30 : 12;
-        tl.add(vp.orbit, { rotateY: orbitRot, duration: hold, ease: "linear" }, end);
       }
+
+      if (Boolean(next.dark) !== Boolean(prev.dark)) {
+        const at = clamp(o - vh * 0.62, 0, total - 2);
+        const len = vh * 0.2;
+        // Every scene recolours, including row-mates folded into another card's beat (they share its top).
+        const through = scenes.filter((_, k) => offsets[beatOf[k]] + sceneHeights[k] > at && offsets[beatOf[k]] < at + len + vh);
+        tl.add(stage, { backgroundColor: next.dark ? NIGHT : PAPER, color: next.dark ? MOON : INK, duration: len, ease: "inOut(2)" }, at);
+        if (through.length) tl.add(through, { color: next.dark ? MOON : INK, duration: len, ease: "inOut(2)" }, at);
+      }
+
+      const nextLabels = next.labels ?? [];
+      const prevLabels = prev.labels ?? [];
+      const leaving = labelsFor(prev).filter((l) => !nextLabels.includes(l.dataset.stageLabel ?? ""));
+      const arriving = labelsFor(next).filter((l) => !prevLabels.includes(l.dataset.stageLabel ?? ""));
+      if (leaving.length) tl.add(leaving, { opacity: 0, duration: vh * 0.1 }, start);
+      if (arriving.length) tl.add(arriving, { opacity: 1, duration: vh * 0.12, delay: stagger(Math.min(vh * 0.04, (vh * 0.16) / arriving.length)) }, end - vh * 0.16);
     }
 
-    if (Boolean(next.dark) !== Boolean(prev.dark)) {
-      const at = clamp(o - vh * 0.62, 0, total - 2);
-      const len = vh * 0.2;
-      const through = chapters.filter((_, k) => offsets[k] + heights[k] > at && offsets[k] < at + len + vh);
-      tl.add(stage, { backgroundColor: next.dark ? NIGHT : PAPER, color: next.dark ? MOON : INK, duration: len, ease: "inOut(2)" }, at);
-      if (through.length) tl.add(through, { color: next.dark ? MOON : INK, duration: len, ease: "inOut(2)" }, at);
+    const stepChapters = chapters.map((el, c) => ({ el, c })).filter(({ el }) => el.dataset.step !== undefined);
+    if (steps && stepChapters.length) {
+      const firstStep = stepChapters[0].c;
+      const lastStep = stepChapters[stepChapters.length - 1].c;
+      tl.add(steps, { opacity: 1, duration: vh * 0.2 }, clamp(offsets[firstStep] - vh * 0.4, 0, total - 1));
+      tl.add(steps, { opacity: 0, duration: vh * 0.15 }, clamp(offsets[lastStep] + heights[lastStep] - vh * 0.9, 0, total - 1));
+      stepChapters.forEach(({ el, c }) => {
+        const s = Number(el.dataset.step);
+        const from = clamp(offsets[c] - vh * 0.5, 0, total - 1);
+        const to = clamp(offsets[c] + heights[c] - vh * 0.5, from + 1, total);
+        if (scrubFills[s]) tl.add(scrubFills[s], { scaleX: [0, 1], duration: to - from, ease: "linear" }, from);
+        if (scrubs[s]) {
+          tl.add(scrubs[s], { opacity: [SCRUB_IDLE, 1], duration: vh * 0.1, ease: "linear" }, from);
+          if (c !== lastStep) tl.add(scrubs[s], { opacity: SCRUB_IDLE, duration: vh * 0.1, ease: "linear" }, to);
+        }
+      });
     }
 
-    const nextLabels = next.labels ?? [];
-    const prevLabels = prev.labels ?? [];
-    const leaving = labelsFor(prev).filter((l) => !nextLabels.includes(l.dataset.stageLabel ?? ""));
-    const arriving = labelsFor(next).filter((l) => !prevLabels.includes(l.dataset.stageLabel ?? ""));
-    if (leaving.length) tl.add(leaving, { opacity: 0, duration: vh * 0.1 }, start);
-    if (arriving.length) tl.add(arriving, { opacity: 1, duration: vh * 0.12, delay: stagger(Math.min(vh * 0.04, (vh * 0.16) / arriving.length)) }, end - vh * 0.16);
-  }
-
-  const stepChapters = chapters.map((el, c) => ({ el, c })).filter(({ el }) => el.dataset.step !== undefined);
-  if (steps && stepChapters.length) {
-    const firstStep = stepChapters[0].c;
-    const lastStep = stepChapters[stepChapters.length - 1].c;
-    tl.add(steps, { opacity: 1, duration: vh * 0.2 }, clamp(offsets[firstStep] - vh * 0.4, 0, total - 1));
-    tl.add(steps, { opacity: 0, duration: vh * 0.15 }, clamp(offsets[lastStep] + heights[lastStep] - vh * 0.9, 0, total - 1));
-    stepChapters.forEach(({ el, c }) => {
-      const s = Number(el.dataset.step);
-      const from = clamp(offsets[c] - vh * 0.5, 0, total - 1);
-      const to = clamp(offsets[c] + heights[c] - vh * 0.5, from + 1, total);
-      if (scrubFills[s]) tl.add(scrubFills[s], { scaleX: [0, 1], duration: to - from, ease: "linear" }, from);
-      if (scrubs[s]) {
-        tl.add(scrubs[s], { opacity: [SCRUB_IDLE, 1], duration: vh * 0.1, ease: "linear" }, from);
-        if (c !== lastStep) tl.add(scrubs[s], { opacity: SCRUB_IDLE, duration: vh * 0.1, ease: "linear" }, to);
-      }
-    });
-  }
+    if (resumeAt > 0) tl.seek(Math.min(resumeAt, tl.duration));
+    // Scroll progress through the spine, in the same pixels as `offsets`.
+    if (rebuilt) showBeat(clamp(-spine.getBoundingClientRect().top, 0, total));
+  };
+  build();
+  relayout = build;
 
   if (vp && rig) {
     const renderLoop = createTimer({ onUpdate: draw });

@@ -192,21 +192,21 @@ export function buildLighthouseRig(): Rig {
   k.formations["lighthouse:buoys"] = (n, step) => {
     const a = (n / 27) * Math.PI * 2 + step * 0.6;
     const rr = 2.35 + (n % 3) * 0.14;
-    return unit([Math.sin(a) * rr, BASE + 0.12 + Math.sin(step * 9 + n) * 0.05, Math.cos(a) * rr], 0, deg(a), 0, 0.62);
+    return unit([Math.sin(a) * rr, BASE + 0.12 + Math.sin(step * 9 + n) * 0.05, Math.cos(a) * rr], 0, deg(a), 0, 1);
   };
   k.moving["lighthouse:buoys"] = { frames: 6, reach: 1 };
   k.formations["lighthouse:spot"] = (n, step) => {
     const a = (n / 27) * Math.PI * 2 + step * Math.PI;
     const rr = 0.78 + (n % 3) * 0.12;
     const p: Vec = [Math.cos(a) * rr, Math.sin(a) * rr * 0.55 + (n % 2) * 0.1, Math.sin(a) * rr * 0.6];
-    return unit([F[0] + p[0], F[1] + 0.1 + p[1], F[2] + p[2]], 0, deg(a), 0, 0.5);
+    return unit([F[0] + p[0], F[1] + 0.1 + p[1], F[2] + p[2]], 0, deg(a), 0, 1);
   };
   k.moving["lighthouse:spot"] = { frames: 8, reach: 1 };
   k.formations["lighthouse:spiral"] = (n, step) => {
     const a = n * 0.58 + step * Math.PI;
     const y = FOOT + 0.15 + n * 0.115;
     const rr = r(y) + 0.42;
-    return unit([Math.sin(a) * rr, y, Math.cos(a) * rr], 0, deg(a), 0, 0.62);
+    return unit([Math.sin(a) * rr, y, Math.cos(a) * rr], 0, deg(a), 0, 1);
   };
   k.moving["lighthouse:spiral"] = { frames: 8, reach: 1 };
   k.formations["lighthouse:queue"] = (n, step) => {
@@ -214,14 +214,15 @@ export function buildLighthouseRig(): Rig {
     const row = Math.floor(n / 3);
     const d = 1.72 + row * 0.3 - step * 0.12;
     const hop = Math.abs(Math.sin(step * Math.PI * 3 + row * 0.9)) * 0.1;
-    return unit(onJetty(d, lane * 0.18, BASE + 0.27 + hop), 0, DOOR, 0, 0.56);
+    // Landing-sized cubes need a cube's width between lanes, so the queue hovers above the jetty rails.
+    return unit(onJetty(d, lane * 0.27, BASE + 0.62 + hop), 0, DOOR, 0, 1);
   };
   k.moving["lighthouse:queue"] = { frames: 6, reach: 1 };
   k.formations["lighthouse:rise"] = (n, step) => {
     const t = frac(n / 27 + step);
     const a = t * Math.PI * 4 + n * 0.9;
     const rr = 0.6 + t * 1.3;
-    return unit([Math.sin(a) * rr, GY + 1.3 + t * 1.7, Math.cos(a) * rr], 0, deg(a), 0, 0.62);
+    return unit([Math.sin(a) * rr, GY + 1.3 + t * 1.7, Math.cos(a) * rr], 0, deg(a), 0, 1);
   };
   k.moving["lighthouse:rise"] = { frames: 8, reach: 0.5 };
 

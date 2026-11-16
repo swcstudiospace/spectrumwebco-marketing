@@ -1,15 +1,17 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { Box3, Group, Mesh, PerspectiveCamera, Vector3 } from "three";
 import { UNIT_COUNT } from "@/lib/engine/parts";
+import { buildAstrolabeRig } from "@/lib/rigs/astrolabe";
 import { buildBookRig } from "@/lib/rigs/book";
 import { buildCatalogueRig } from "@/lib/rigs/catalogue";
 import { buildEngineRig } from "@/lib/rigs/engine";
 import { applyPose, BODY_MOVE, LANDING_BODY, LANDING_ORBIT, ORBIT_MOVE, rad, type Formation, type Rig } from "@/lib/rigs/kit";
 import { buildLibraryRig } from "@/lib/rigs/library";
+import { buildLighthouseRig } from "@/lib/rigs/lighthouse";
 import { phoneSpanOf } from "@/lib/rigs/meta";
 import { buildPaperRig } from "@/lib/rigs/paper";
 import { stateFor } from "@/lib/rigs/states/index";
-import { listingWindowScene } from "@/lib/rigs/states/listing-windows";
+import { BEAT_VIEWS, beatViewScene, listingWindowScene } from "@/lib/rigs/states/listing-windows";
 import type { Cam, RigName, RigState, Unit } from "@/lib/rigs/types";
 import { buildWireRig } from "@/lib/rigs/wire";
 import { must } from "@/lib/must";
@@ -21,12 +23,19 @@ vi.stubGlobal("document", {
 
 type Kind = "hero" | "wide" | "normal" | "faq";
 type Scene = [key: string, kind: Kind];
-type PageName = "library" | "book" | "wire" | "paper" | "catalogue";
+type PageName = "library" | "book" | "wire" | "paper" | "catalogue" | "lighthouse" | "astrolabe";
 type Move = { frames: number; reach: number };
+
+// Article pages give every card of a chapter its own beat view (components/ArticleBeats.tsx), so each chapter is checked
+// with all of its views. Faq chapters render as one card and keep their single scene.
+const withViews = (scenes: Scene[]): Scene[] =>
+  scenes.flatMap(([scene, kind]): Scene[] =>
+    kind === "hero" || kind === "faq" ? [[scene, kind]] : [[scene, kind], ...Array.from({ length: BEAT_VIEWS }, (_, b): Scene => [beatViewScene(scene, b + 1), kind])],
+  );
 
 const PAGES: Record<PageName, { rig: RigName; scenes: Scene[] }> = {
   library: { rig: "library", scenes: [["hero", "hero"], ["latest", "normal"], ["archive", "normal"], ["topics", "normal"], ["follow", "normal"]] },
-  book: { rig: "book", scenes: [["hero", "hero"], ["intro", "wide"], ...Array.from({ length: 9 }, (_, k): Scene => [`s${k}`, "wide"]), ["s9", "faq"], ["end", "normal"]] },
+  book: { rig: "book", scenes: withViews([["hero", "hero"], ["intro", "wide"], ...Array.from({ length: 9 }, (_, k): Scene => [`s${k}`, "wide"]), ["s9", "faq"], ["end", "normal"]]) },
   wire: {
     rig: "wire",
     scenes: [
@@ -46,7 +55,7 @@ const PAGES: Record<PageName, { rig: RigName; scenes: Scene[] }> = {
   },
   paper: {
     rig: "paper",
-    scenes: [
+    scenes: withViews([
       ["hero", "hero"],
       ["hero.ai", "hero"],
       ["hero.tech", "hero"],
@@ -58,15 +67,31 @@ const PAGES: Record<PageName, { rig: RigName; scenes: Scene[] }> = {
       ["sources", "normal"],
       ["faq", "faq"],
       ["end", "normal"],
-    ],
+    ]),
   },
   catalogue: {
     rig: "catalogue",
     scenes: [
       ["hero", "hero"],
       ["catalogue", "wide"],
+      ...Array.from({ length: 19 }, (_, k): Scene => [listingWindowScene("catalogue", k + 1), "wide"]),
       ["contact", "normal"],
     ],
+  },
+  lighthouse: {
+    rig: "lighthouse",
+    scenes: [
+      ["hero", "hero"],
+      ["featured", "normal"],
+      ["all", "normal"],
+      ...Array.from({ length: 19 }, (_, k): Scene => [listingWindowScene("all", k + 1), "normal"]),
+      ["access", "normal"],
+      ["join", "normal"],
+    ],
+  },
+  astrolabe: {
+    rig: "astrolabe",
+    scenes: withViews([["hero", "hero"], ["intro", "wide"], ...Array.from({ length: 12 }, (_, k): Scene => [`s${k}`, "wide"]), ["locked", "normal"], ["end", "normal"]]),
   },
 };
 
@@ -86,6 +111,8 @@ const rigs: Record<PageName, Rig> = {
   wire: buildWireRig(),
   paper: buildPaperRig(),
   catalogue: buildCatalogueRig(),
+  lighthouse: buildLighthouseRig(),
+  astrolabe: buildAstrolabeRig(),
 };
 for (const rig of Object.values(rigs)) rig.root.updateMatrixWorld(true);
 const landing = buildEngineRig();
@@ -387,7 +414,35 @@ describe("news stage text overlap", () => {
   });
 });
 
+// Blog and guide cards are opaque, but the stage between them should not hide behind the next card either. Their objects
+// grew to the landing engine's size (casestudy-stage-geometry.test.ts); on the laptop sizes from 1366 up they still keep
+// clear of the chapter text, beat views included. A faq chapter's answers span half the viewport, wider than any object
+// clears; the paper-against-book comparison above bounds it.
+describe("blog and guide stage text overlap", () => {
+  describe.each(VIEWPORTS.filter(([W]) => W >= 1366))("at %ix%i", (W, H) => {
+    it.each(["library", "book", "lighthouse", "astrolabe"] as const)("%s chapters keep clear of the text column", (page) => {
+      const cubes = intrusions(page, W, H);
+      const machine = machineIntrusions(page, W, H);
+      const offenders = PAGES[page].scenes
+        .filter(([scene, kind]) => kind !== "hero" && kind !== "faq" && ((cubes.get(scene) ?? 0) > 0 || (machine.get(scene) ?? 0) > 0))
+        .map(([scene]) => `${scene}:${cubes.get(scene)}/${machine.get(scene)}px`);
+      expect(offenders, `${page} at ${W}x${H}`).toEqual([]);
+    });
+  });
+});
+
 describe("blog motion parity", () => {
+  // The landing engine and the news rigs draw their cubes at full size; blog and guide rigs match them.
+  it.each(["library", "book", "lighthouse", "astrolabe"] as const)("draws every %s formation at the landing cube size", (page) => {
+    const rig = rigs[page];
+    for (const [formation, f] of Object.entries(rig.formations)) {
+      const state = PAGES[page].scenes.map(([scene]) => stateFor(page, scene)).find((s) => s.formation === formation) ?? stateFor(page, "hero");
+      for (const step of stepsFor(rig.moving[formation] ?? BODY_MOVE)) {
+        unitsAt(f, step, state).forEach((u, n) => expect(u.scale, `${formation} unit ${n} step ${step}`).toBe(1));
+      }
+    }
+  });
+
   it("keeps the book and library on the shared orbit and body timings", () => {
     expect(rigs.book.moving["book:orbit"]).toEqual(ORBIT_MOVE);
     expect(rigs.book.moving["book:rise"]).toEqual(BODY_MOVE);

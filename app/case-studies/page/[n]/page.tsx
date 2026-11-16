@@ -11,10 +11,8 @@ import { caseStudiesCopy } from "@/lib/content";
 import { getProductCaseStudies } from "@/lib/product-case-studies";
 import { pageSlice, parsePage } from "@/lib/listing-pages";
 import { isDark } from "@/lib/rigs/states";
-import { catalogueWindowScene } from "@/lib/rigs/states/catalogue";
 import { caseStudiesIndexSchema } from "@/lib/schema";
 import { pageMetadata, sectionTrail, trailItems } from "@/lib/seo";
-import "../../catalogue.css";
 
 const { title, description, intro, disclaimer } = caseStudiesCopy;
 
@@ -49,24 +47,26 @@ export default async function CaseStudiesListingPage(props: PageProps<"/case-stu
         <Breadcrumbs items={trailItems(sectionTrail("caseStudies"))} />
       </IntroChapter>
 
-      <Chapter scene={catalogueWindowScene(0)} chapter="Catalogue" wide>
-        <ListingGrid
-          basePath="/case-studies"
-          page={page}
-          pages={pages}
-          cards={items.map((study) => (
-            <div key={study.slug} className="case-study-entry">
-              <CaseStudyCard study={study} />
-              <PdfDownloadLink slug={study.slug} className="text-link case-study-entry__pdf">
-                Download the {study.product} PDF
-              </PdfDownloadLink>
-            </div>
-          ))}
-        />
-        <p className="body-copy" data-reveal>
-          {disclaimer}
-        </p>
-      </Chapter>
+      <ListingGrid
+        basePath="/case-studies"
+        page={page}
+        pages={pages}
+        scene="catalogue"
+        chapter="Catalogue"
+        outro={
+          <p className="body-copy" data-reveal>
+            {disclaimer}
+          </p>
+        }
+        cards={items.map((study) => (
+          <div key={study.slug} className="case-study-entry">
+            <CaseStudyCard study={study} />
+            <PdfDownloadLink slug={study.slug} className="text-link case-study-entry__pdf" reveal>
+              Download the {study.product} PDF
+            </PdfDownloadLink>
+          </div>
+        ))}
+      />
 
       <Chapter scene="contact" chapter="Talk to Spectrum Web Co" wide dark={isDark("catalogue", "contact")}>
         <p className="body-copy" data-reveal>

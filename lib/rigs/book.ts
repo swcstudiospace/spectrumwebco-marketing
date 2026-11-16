@@ -97,12 +97,12 @@ export function buildBookRig(): Rig {
     const row = Math.floor(n / 6);
     const t = frac(noise(n, 13) + step);
     const local: Vec = [side * (0.4 + col * 0.48), 0.35 + t * 2.3, -0.8 + (row % 5) * 0.4];
-    return unit(bookPoint(local), 0, n * 40 + t * 180, 0, 0.62);
+    return unit(bookPoint(local), 0, n * 40 + t * 180, 0, 1);
   };
   k.moving["book:rise"] = { ...BODY_MOVE };
   k.formations["book:spiral"] = (n, step) => {
     const a = n * 0.7 + step * Math.PI * 2;
-    return unit([Math.sin(a) * 2.35, 0.9 + n * 0.14, Math.cos(a) * 2.35], 0, (a * 180) / Math.PI, 0, 0.72);
+    return unit([Math.sin(a) * 2.35, 0.9 + n * 0.14, Math.cos(a) * 2.35], 0, (a * 180) / Math.PI, 0, 1);
   };
   k.moving["book:spiral"] = { ...BODY_MOVE };
 

@@ -47,39 +47,68 @@ function passThrough(el: HTMLElement, vh: number, soft: boolean) {
   });
 }
 
-export function setupReveals(root: HTMLElement, reduce: boolean) {
-  const splits: TextSplitter[] = [];
-  const headings = qsa(root, "[data-split]");
-  const blocks = [...qsa(root, "[data-reveal]"), ...qsa(root, "[data-prose] > *")];
-  const outs = qsa(root, '[data-fx="out"]');
+const HEADINGS = "[data-split]";
+const BLOCKS = "[data-reveal], [data-prose] > *";
+const OUTS = '[data-fx="out"]';
 
-  if (reduce) {
-    utils.set([...headings, ...blocks], { opacity: 1 });
-    return () => {};
+// Each root itself plus its descendants, minus elements an earlier call already bound.
+function unbound(roots: Element[], selector: string, bound: WeakSet<Element>) {
+  const found: HTMLElement[] = [];
+  for (const root of roots) {
+    for (const el of [...(root.matches(selector) ? [root as HTMLElement] : []), ...qsa(root, selector)]) {
+      if (bound.has(el)) continue;
+      bound.add(el);
+      found.push(el);
+    }
   }
+  return found;
+}
 
+/**
+ * Page reveals that can grow: `add` binds the reveal targets inside the given
+ * roots (and the roots themselves) and skips anything already bound, so
+ * content appended later (a listing feed's windows) fades like
+ * server-rendered content without double-binding it. `revert` undoes the
+ * text splits; the scroll animations belong to the motion scope.
+ */
+export function createReveals(reduce: boolean) {
+  const bound = new WeakSet<Element>();
+  const splits: TextSplitter[] = [];
   const vh = window.innerHeight;
   const soft = window.matchMedia("(min-width: 900px) and (pointer: fine)").matches;
 
-  for (const heading of headings) {
-    const split = splitText(heading, { words: { wrap: "clip" } });
-    splits.push(split);
-    utils.set(heading, { opacity: 1 });
-    animate(split.words, {
-      y: ["110%", "0%"],
-      opacity: [OPACITY_FLOOR, 1],
-      duration: 600,
-      ease: "out(3)",
-      delay: stagger(70),
-      autoplay: onScroll({ target: heading, enter: "bottom top", leave: "bottom-=38% top", sync: SYNC }),
-    });
-    fadeOut(heading, soft);
-  }
+  const add = (roots: Element[]) => {
+    const headings = unbound(roots, HEADINGS, bound);
+    const blocks = unbound(roots, BLOCKS, bound);
+    const outs = unbound(roots, OUTS, bound);
 
-  for (const block of blocks) passThrough(block, vh, soft);
-  for (const el of outs) fadeOut(el, soft);
+    if (reduce) {
+      if (headings.length || blocks.length) utils.set([...headings, ...blocks], { opacity: 1 });
+      return;
+    }
 
-  return () => {
+    for (const heading of headings) {
+      const split = splitText(heading, { words: { wrap: "clip" } });
+      splits.push(split);
+      utils.set(heading, { opacity: 1 });
+      animate(split.words, {
+        y: ["110%", "0%"],
+        opacity: [OPACITY_FLOOR, 1],
+        duration: 600,
+        ease: "out(3)",
+        delay: stagger(70),
+        autoplay: onScroll({ target: heading, enter: "bottom top", leave: "bottom-=38% top", sync: SYNC }),
+      });
+      fadeOut(heading, soft);
+    }
+
+    for (const block of blocks) passThrough(block, vh, soft);
+    for (const el of outs) fadeOut(el, soft);
+  };
+
+  const revert = () => {
     for (const split of splits) split.revert();
   };
+
+  return { add, revert };
 }

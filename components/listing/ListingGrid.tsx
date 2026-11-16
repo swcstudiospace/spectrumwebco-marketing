@@ -5,24 +5,36 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import "@/app/listing.css";
 import { beginRequest, canRequest, createFeed, fail, receive, retry, type FeedState } from "@/lib/listing-feed";
+import { breatherSceneIndex, cardSceneIndex } from "@/lib/listing-pages";
+import { listingWindowScene } from "@/lib/rigs/states/listing-windows";
 
 export type ListingGridProps = {
   cards: ReactNode[];
   basePath: string;
   page: number;
   pages: number;
+  /** Base scene key of the listing; every card turns the stage to its own window of it. */
+  scene: string;
+  /** HUD label of the window chapters. */
+  chapter: string;
+  /** Shown above the first window, such as the listing's eyebrow. */
+  intro?: ReactNode;
+  /** Shown after the pager, such as a disclaimer. */
+  outro?: ReactNode;
 };
 
 const SKELETON_COUNT = 3;
+const WINDOW_CLASS = "chapter chapter--wide chapter--listing";
+const GRID_ITEMS = "ul.listing-grid > li";
 
 // A card's identity is the href of its first link. It only decides whether an appended card is already on screen.
 function cardKey(card: Element): string | null {
   return card.querySelector("a[href]")?.getAttribute("href") ?? null;
 }
 
-function readKeys(grid: HTMLElement): string[] {
+function readKeys(root: HTMLElement): string[] {
   const keys: string[] = [];
-  for (const card of Array.from(grid.children)) {
+  for (const card of Array.from(root.querySelectorAll(GRID_ITEMS))) {
     const key = cardKey(card);
     if (key !== null) keys.push(key);
   }
@@ -36,11 +48,31 @@ async function fetchCards(url: string, signal: AbortSignal): Promise<HTMLLIEleme
   if (!response.ok) throw new Error(`Listing request failed with ${response.status}`);
   const doc = new DOMParser().parseFromString(await response.text(), "text/html");
   if (!doc.querySelector("ul.listing-grid")) throw new Error("Listing response has no grid");
-  return Array.from(doc.querySelectorAll<HTMLLIElement>("ul.listing-grid > li"));
+  return Array.from(doc.querySelectorAll<HTMLLIElement>(GRID_ITEMS));
+}
+
+// The same markup the server renders for a later page: a breather where only the stage shows, then the page's window.
+// The spine sees the taller page and rebuilds its timeline, and the motion layer registers the new cards' reveals.
+function appendWindow(target: HTMLElement, cards: HTMLLIElement[], scene: string, chapter: string, page: number): void {
+  const breather = document.createElement("div");
+  breather.className = "chapter chapter--breather";
+  breather.setAttribute("data-scene", listingWindowScene(scene, breatherSceneIndex(page)));
+  breather.setAttribute("aria-hidden", "true");
+  const grid = document.createElement("ul");
+  grid.className = "listing-grid";
+  grid.append(...cards);
+  const inner = document.createElement("div");
+  inner.className = "chapter__inner";
+  inner.append(grid);
+  const section = document.createElement("section");
+  section.className = WINDOW_CLASS;
+  section.setAttribute("data-chapter", chapter);
+  section.append(inner);
+  target.append(breather, section);
 }
 
 // Cards appended via DOMParser bypass React, so their links are plain anchors. Only appended cards (marked
-// data-listing-appended) get grid click handling; server-rendered cards keep their own Next Link handling.
+// data-listing-appended) get click handling here; server-rendered cards keep their own Next Link handling.
 // The handler returns the client href only when the browser should not handle the click itself.
 function clientHref(event: MouseEvent<HTMLElement>): string | null {
   if (event.defaultPrevented || event.button !== 0) return null;
@@ -57,20 +89,21 @@ function clientHref(event: MouseEvent<HTMLElement>): string | null {
 }
 
 // Server output is identical either way. The inner feed remounts whenever the route changes, so appended
-// cards from one page can never outlive it.
+// windows from one page can never outlive it.
 export function ListingGrid(props: ListingGridProps) {
   return <ListingFeed key={`${props.basePath}|${props.page}`} {...props} />;
 }
 
-function ListingFeed({ cards, basePath, page, pages }: ListingGridProps) {
+function ListingFeed({ cards, basePath, page, pages, scene, chapter, intro, outro }: ListingGridProps) {
   const router = useRouter();
-  const rootRef = useRef<HTMLDivElement>(null);
-  const gridRef = useRef<HTMLUListElement>(null);
+  const windowsRef = useRef<HTMLDivElement>(null);
+  // React renders no children here, so the windows appended into it are never reconciled away.
+  const moreRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const statusRef = useRef<HTMLDivElement>(null);
   const [feed, setFeed] = useState<FeedState>(() => createFeed(page, pages, []));
   const feedRef = useRef<FeedState>(feed);
   const controllerRef = useRef<AbortController | null>(null);
-  const fadeRef = useRef<IntersectionObserver | null>(null);
   const sentinelObserverRef = useRef<IntersectionObserver | null>(null);
   const retryFocusRef = useRef(false);
   const retryButtonRef = useRef<HTMLButtonElement>(null);
@@ -93,34 +126,37 @@ function ListingFeed({ cards, basePath, page, pages }: ListingGridProps) {
     (started: FeedState, requestId: number, focusAppended: boolean) => {
       const controller = controllerRef.current;
       if (!controller) return;
-      fetchCards(`${basePath}/page/${started.page + 1}`, controller.signal).then(
+      const next = started.page + 1;
+      fetchCards(`${basePath}/page/${next}`, controller.signal).then(
         (items) => {
-          const grid = gridRef.current;
-          if (controller.signal.aborted || !grid) return;
+          const more = moreRef.current;
+          if (controller.signal.aborted || !more) return;
           const seen = new Set(feedRef.current.keys);
           const keys: string[] = [];
-          let firstAppended: HTMLLIElement | null = null;
-          for (const item of items) {
+          const fresh: HTMLLIElement[] = [];
+          items.forEach((item, index) => {
             const key = cardKey(item);
             if (key !== null) {
-              if (seen.has(key)) continue;
+              if (seen.has(key)) return;
               seen.add(key);
               keys.push(key);
             }
-            item.setAttribute("data-listing-appended", "");
             const node = document.importNode(item, true);
-            grid.appendChild(node);
-            firstAppended ??= node;
-            if (fadeRef.current && node instanceof Element && node.classList.contains("listing-grid__card")) {
-              fadeRef.current.observe(node);
+            node.setAttribute("data-listing-appended", "");
+            // The index is the card's place on its own page, as the server numbered it, so a skipped duplicate never shifts the rest.
+            node.setAttribute("data-scene", listingWindowScene(scene, cardSceneIndex(next, index)));
+            fresh.push(node);
+          });
+          const [first] = fresh;
+          if (first) appendWindow(more, fresh, scene, chapter, next);
+          if (focusAppended) {
+            // Retry unmounted the focused button with the error block. Focus the first new card, or the status line
+            // (which announces the result) when the page held only cards already on screen.
+            const target = first ?? statusRef.current;
+            if (target) {
+              target.tabIndex = -1;
+              target.focus({ preventScroll: false });
             }
-          }
-          if (focusAppended && firstAppended !== null) {
-            // Retry unmounted the focused button with the error block; move focus to the first new card.
-            firstAppended.tabIndex = -1;
-            // Mobile cards stay faded out until the fade observer marks them, so mark this one now.
-            firstAppended.classList.add("is-visible");
-            firstAppended.focus({ preventScroll: false });
           }
           commit(receive(feedRef.current, requestId, keys));
           rearmSentinel();
@@ -129,7 +165,7 @@ function ListingFeed({ cards, basePath, page, pages }: ListingGridProps) {
         if (!controller.signal.aborted) commit(fail(feedRef.current, requestId));
       });
     },
-    [basePath, commit, rearmSentinel],
+    [basePath, scene, chapter, commit, rearmSentinel],
   );
 
   const loadNext = useCallback(() => {
@@ -149,7 +185,7 @@ function ListingFeed({ cards, basePath, page, pages }: ListingGridProps) {
     rearmSentinel();
   };
 
-  const onGridClick = (event: MouseEvent<HTMLUListElement>) => {
+  const onWindowsClick = (event: MouseEvent<HTMLDivElement>) => {
     const href = clientHref(event);
     if (href === null) return;
     event.preventDefault();
@@ -157,16 +193,14 @@ function ListingFeed({ cards, basePath, page, pages }: ListingGridProps) {
   };
 
   useEffect(() => {
-    const root = rootRef.current;
-    const grid = gridRef.current;
+    const windows = windowsRef.current;
     const sentinel = sentinelRef.current;
-    if (!root || !grid || !sentinel) return;
+    if (!windows || !sentinel) return;
 
     const controller = new AbortController();
     controllerRef.current = controller;
-    commit(createFeed(page, pages, readKeys(grid)));
+    commit(createFeed(page, pages, readKeys(windows)));
 
-    let fade: IntersectionObserver | null = null;
     let sentinelObserver: IntersectionObserver | null = null;
     if (typeof IntersectionObserver !== "undefined") {
       sentinelObserver = new IntersectionObserver(
@@ -176,31 +210,12 @@ function ListingFeed({ cards, basePath, page, pages }: ListingGridProps) {
         { rootMargin: "0px 0px 240px 0px" },
       );
       sentinelObserver.observe(sentinel);
-
-      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        const observer: IntersectionObserver = new IntersectionObserver(
-          (entries) => {
-            for (const entry of entries) {
-              if (!entry.isIntersecting) continue;
-              entry.target.classList.add("is-visible");
-              observer.unobserve(entry.target);
-            }
-          },
-          { threshold: 0.12, rootMargin: "0px 0px -8% 0px" },
-        );
-        fade = observer;
-        grid.querySelectorAll<HTMLElement>(".listing-grid__card").forEach((card) => observer.observe(card));
-        root.classList.add("is-armed");
-      }
     }
-    fadeRef.current = fade;
     sentinelObserverRef.current = sentinelObserver;
 
     return () => {
       controller.abort();
       controllerRef.current = null;
-      fade?.disconnect();
-      fadeRef.current = null;
       sentinelObserver?.disconnect();
       sentinelObserverRef.current = null;
     };
@@ -220,79 +235,97 @@ function ListingFeed({ cards, basePath, page, pages }: ListingGridProps) {
   }, [feed.status]);
 
   const pageHref = (n: number) => (n === 1 ? basePath : `${basePath}/page/${n}`);
-  const skeletons =
-    feed.status === "loading"
-      ? Array.from({ length: SKELETON_COUNT }, (_, i) => (
-          <li key={`skeleton-${i}`} className="listing-grid__skeleton" aria-hidden="true" />
-        ))
-      : null;
 
   return (
-    <div ref={rootRef} className="listing">
-      <ul ref={gridRef} className="listing-grid" onClick={onGridClick}>
-        {cards.map((card, index) => (
-          <li key={`${page}-${index}`} className="listing-grid__item listing-grid__card">
-            {card}
-          </li>
-        ))}
-        {skeletons}
-      </ul>
+    <div className="listing">
+      {intro ? <div className="listing__panel listing__intro">{intro}</div> : null}
 
-      <div ref={sentinelRef} data-listing-sentinel aria-hidden="true" />
-
-      <div data-listing-status aria-live="polite">
-        {feed.status === "loading" ? <span className="visually-hidden">Loading more stories.</span> : null}
-        {feed.status === "error" ? (
-          <div role="alert">
-            <p>Could not load more stories.</p>
-            <button type="button" data-listing-retry ref={retryButtonRef} onClick={handleRetry}>
-              Try again
-            </button>
+      <div ref={windowsRef} className="listing__windows" onClick={onWindowsClick}>
+        <section className={WINDOW_CLASS} data-chapter={chapter}>
+          <div className="chapter__inner">
+            <ul className="listing-grid">
+              {cards.map((card, index) => (
+                <li
+                  key={`${page}-${index}`}
+                  className="listing-grid__item listing-grid__card"
+                  data-scene={listingWindowScene(scene, cardSceneIndex(page, index))}
+                >
+                  {card}
+                </li>
+              ))}
+            </ul>
           </div>
-        ) : null}
-        {feed.status === "end" && pages > 1 ? <p data-listing-end>You have reached the end.</p> : null}
+        </section>
+        <div ref={moreRef} data-listing-more />
       </div>
 
-      {pages > 1 ? (
-        <nav className="listing-pager" aria-label="Pagination">
-          <ol className="listing-pager__list">
-            <li>
-              {page > 1 ? (
-                <Link className="listing-pager__link listing-pager__link--step" href={pageHref(page - 1)} rel="prev" aria-label="Previous page">
-                  Previous
-                </Link>
-              ) : (
-                <span className="listing-pager__link listing-pager__link--step">
-                  Previous <span className="visually-hidden">(no previous page)</span>
-                </span>
-              )}
-            </li>
-            {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
-              <li key={n}>
-                <Link
-                  className="listing-pager__link"
-                  href={pageHref(n)}
-                  aria-label={`Page ${n}`}
-                  aria-current={n === page ? "page" : undefined}
-                >
-                  {n}
-                </Link>
-              </li>
+      <div className="listing__panel listing__foot">
+        {feed.status === "loading" ? (
+          <div className="listing-grid listing-skeletons" aria-hidden="true">
+            {Array.from({ length: SKELETON_COUNT }, (_, i) => (
+              <div key={i} className="listing-grid__skeleton" />
             ))}
-            <li>
-              {page < pages ? (
-                <Link className="listing-pager__link listing-pager__link--step" href={pageHref(page + 1)} rel="next" aria-label="Next page">
-                  Next
-                </Link>
-              ) : (
-                <span className="listing-pager__link listing-pager__link--step">
-                  Next <span className="visually-hidden">(no next page)</span>
-                </span>
-              )}
-            </li>
-          </ol>
-        </nav>
-      ) : null}
+          </div>
+        ) : null}
+
+        <div ref={sentinelRef} data-listing-sentinel aria-hidden="true" />
+
+        <div ref={statusRef} data-listing-status aria-live="polite">
+          {feed.status === "loading" ? <span className="visually-hidden">Loading more stories.</span> : null}
+          {feed.status === "error" ? (
+            <div role="alert">
+              <p>Could not load more stories.</p>
+              <button type="button" data-listing-retry ref={retryButtonRef} onClick={handleRetry}>
+                Try again
+              </button>
+            </div>
+          ) : null}
+          {feed.status === "end" && pages > 1 ? <p data-listing-end>You have reached the end.</p> : null}
+        </div>
+
+        {pages > 1 ? (
+          <nav className="listing-pager" aria-label="Pagination">
+            <ol className="listing-pager__list">
+              <li>
+                {page > 1 ? (
+                  <Link className="listing-pager__link listing-pager__link--step" href={pageHref(page - 1)} rel="prev" aria-label="Previous page">
+                    Previous
+                  </Link>
+                ) : (
+                  <span className="listing-pager__link listing-pager__link--step">
+                    Previous <span className="visually-hidden">(no previous page)</span>
+                  </span>
+                )}
+              </li>
+              {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
+                <li key={n}>
+                  <Link
+                    className="listing-pager__link"
+                    href={pageHref(n)}
+                    aria-label={`Page ${n}`}
+                    aria-current={n === page ? "page" : undefined}
+                  >
+                    {n}
+                  </Link>
+                </li>
+              ))}
+              <li>
+                {page < pages ? (
+                  <Link className="listing-pager__link listing-pager__link--step" href={pageHref(page + 1)} rel="next" aria-label="Next page">
+                    Next
+                  </Link>
+                ) : (
+                  <span className="listing-pager__link listing-pager__link--step">
+                    Next <span className="visually-hidden">(no next page)</span>
+                  </span>
+                )}
+              </li>
+            </ol>
+          </nav>
+        ) : null}
+
+        {outro ? <div className="listing__outro">{outro}</div> : null}
+      </div>
     </div>
   );
 }

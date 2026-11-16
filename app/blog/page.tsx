@@ -50,19 +50,21 @@ export default function BlogPage() {
       )}
 
       {rest.length ? (
-        <Chapter scene="archive" chapter={blog.archive} dark={isDark("library", "archive")} wide>
-          <p className="eyebrow" data-reveal>
-            {blog.archive}
-          </p>
-          <ListingGrid
-            basePath="/blog"
-            page={1}
-            pages={pages}
-            cards={items.map((post) => (
-              <PostCard key={post.slug} post={post} compact />
-            ))}
-          />
-        </Chapter>
+        <ListingGrid
+          basePath="/blog"
+          page={1}
+          pages={pages}
+          scene="archive"
+          chapter={blog.archive}
+          intro={
+            <p className="eyebrow" data-reveal>
+              {blog.archive}
+            </p>
+          }
+          cards={items.map((post) => (
+            <PostCard key={post.slug} post={post} compact />
+          ))}
+        />
       ) : null}
 
       <Chapter scene="topics" chapter={blog.topics.eyebrow} dark={isDark("library", "topics")}>

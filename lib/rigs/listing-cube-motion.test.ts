@@ -1,11 +1,19 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { UNIT_COUNT } from "@/lib/engine/parts";
 import { must } from "@/lib/must";
+import { buildAstrolabeRig } from "@/lib/rigs/astrolabe";
+import { buildBookRig } from "@/lib/rigs/book";
 import { buildLibraryRig } from "@/lib/rigs/library";
 import { buildLighthouseRig } from "@/lib/rigs/lighthouse";
+import { buildPaperRig } from "@/lib/rigs/paper";
 import type { Rig } from "@/lib/rigs/kit";
 import { stateFor } from "@/lib/rigs/states";
-import { listingWindowScene } from "@/lib/rigs/states/listing-windows";
+import { astrolabeStates } from "@/lib/rigs/states/astrolabe";
+import { bookStates } from "@/lib/rigs/states/book";
+import { BEAT_VIEWS, beatViewScene, listingWindowScene } from "@/lib/rigs/states/listing-windows";
+import { paperStates } from "@/lib/rigs/states/paper";
+import type { StateTable } from "@/lib/rigs/states/util";
+import type { RigName } from "@/lib/rigs/types";
 
 // The kit's shadow texture draws on a canvas; a 2D stub is enough to build rigs.
 vi.stubGlobal("document", {
@@ -29,9 +37,15 @@ function travel(rig: Rig, scene: string): number {
 
 const library = buildLibraryRig();
 const lighthouse = buildLighthouseRig();
+const articles: [RigName, Rig, StateTable][] = [
+  ["book", buildBookRig(), bookStates],
+  ["paper", buildPaperRig(), paperStates],
+  ["astrolabe", buildAstrolabeRig(), astrolabeStates],
+];
 afterAll(() => {
   library.dispose();
   lighthouse.dispose();
+  for (const [, rig] of articles) rig.dispose();
   vi.unstubAllGlobals();
 });
 
@@ -42,6 +56,34 @@ describe.each([
   it("keep the cubes moving through a window's hold, not only the camera turn", () => {
     for (const n of [1, 2]) {
       expect(travel(rig, listingWindowScene(base, n)), `window ${n}`).toBeGreaterThan(0.2);
+    }
+  });
+});
+
+// Largest distance any cube moves between the rest poses of two neighbouring beats. A beat that kept its formation
+// would only turn the camera; every beat must re-target the cubes the way a landing chapter does.
+function beatTravel(name: RigName, rig: Rig, from: string, to: string): number {
+  const a = stateFor(name, from);
+  const b = stateFor(name, to);
+  const fa = must(rig.formations[must(a.formation, `${from} formation`)], `${from} formation fn`);
+  const fb = must(rig.formations[must(b.formation, `${to} formation`)], `${to} formation fn`);
+  let max = 0;
+  for (let n = 0; n < UNIT_COUNT; n++) {
+    const p = fa(n, 0, a);
+    const q = fb(n, 0, b);
+    max = Math.max(max, Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z));
+  }
+  return max;
+}
+
+describe.each(articles)("%s beat views", (name, rig, table) => {
+  it("move the cubes between every pair of neighbouring beats, the wrap from the last view included", () => {
+    for (const base of Object.keys(table).filter((key) => !key.startsWith("hero") && !key.includes("~"))) {
+      for (let b = 0; b <= BEAT_VIEWS; b++) {
+        const from = beatViewScene(base, b);
+        const to = beatViewScene(base, b + 1);
+        expect(beatTravel(name, rig, from, to), `${from} → ${to}`).toBeGreaterThan(0.2);
+      }
     }
   });
 });

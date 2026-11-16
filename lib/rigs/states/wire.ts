@@ -1,6 +1,6 @@
 import { must } from "@/lib/must";
 import { st, type StateTable } from "@/lib/rigs/states/util";
-import { addListingWindows } from "@/lib/rigs/states/listing-windows";
+import { addListingWindows, nearerOnDesktop } from "@/lib/rigs/states/listing-windows";
 
 export const WIRE = {
   boardY: 3.05,
@@ -72,7 +72,11 @@ export const wireStates: StateTable = {
   }),
 };
 
-addListingWindows(wireStates, "archive", { part: "engine", x: WIRE.engineX });
+// The faq chapter's wide column leaves no room to come closer; the hero keeps its owner-approved framing. /news opens on
+// the plain `hero` key: the desk heroes (`hero.<desk>`) belong to the paper rig of /news/[slug], and the wire's own desk
+// variants (`latest.<desk>`) copy `latest` after this call, so they take its closer camera on purpose.
+nearerOnDesktop(wireStates, 0.93, ["hero", "faq"]);
+addListingWindows(wireStates, "archive", { engine: { x: WIRE.engineX } });
 const latest = must(wireStates.latest, "latest state");
 wireStates.empty = { ...latest, name: "On the wire", formation: "wire:uplink", labels: ["uplink"] };
 

@@ -1,7 +1,11 @@
-/* Listing grid: desktop 3x3 blocks, mobile single column with per-card fade. Breakpoint matches globals.css (900px). */
+/* Listing windows. Each page of cards is a window chapter whose own card surface is see-through, so the stage shows around
+   the cards and through the breathers between windows. Desktop: a 3x3 grid per window. Phone (below 900px, as globals.css):
+   one card per beat, each with the reference chapter rhythm. Cards fade only through the reveal.ts reveals they carry. */
 
 .listing {
   --listing-gap: clamp(16px, 2vw, 28px);
+  /* The widest a window runs; the intro and foot panels match it. */
+  --listing-width: 1200px;
 }
 
 .listing-grid {
@@ -20,6 +24,72 @@
   height: 100%;
 }
 
+/* The window's card is only a frame for the grid: no surface, no padding. The transparent area between cards leaves the
+   pointer to the stage (the chapter layer is pointer-events: none), while each card keeps its own. */
+.chapter--wide.chapter--listing .chapter__inner {
+  width: 100%;
+  max-width: min(var(--listing-width), 100%);
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.chapter--listing .listing-grid__item > * {
+  pointer-events: auto;
+}
+
+/* The intro above the first window and the foot after the last carry the compact light card surface of a phone chapter. */
+.listing__panel {
+  max-width: min(var(--listing-width), calc(100% - 2 * var(--gutter)));
+  margin-inline: var(--gutter);
+  padding: 22px clamp(16px, 5vw, 28px) 24px;
+  border-radius: 22px;
+  background: rgb(255 255 255 / 0.92);
+  color: var(--ink);
+  box-shadow: 0 20px 40px -30px rgb(69 24 143 / 0.5);
+  pointer-events: auto;
+}
+
+.listing__intro {
+  width: fit-content;
+}
+
+.listing__intro > :first-child {
+  margin-top: 0;
+}
+
+.listing__intro > :last-child {
+  margin-bottom: 0;
+}
+
+/* A one-page listing without an outro leaves only the sentinel and an empty live region in the foot: no surface then. */
+.listing__foot:not(:has(.listing-skeletons, .listing-pager, .listing__outro, [data-listing-status] > *)) {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.listing__outro {
+  margin-top: clamp(24px, 4vw, 40px);
+}
+
+.listing__outro:first-child {
+  margin-top: 0;
+}
+
+.listing__outro > * {
+  margin: 0;
+}
+
+/* A case study's PDF link sits under its card, outside the card's surface, so it needs one of its own over the stage. */
+.chapter--listing .case-study-entry__pdf {
+  padding-inline: 16px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.92);
+}
+
 @media (min-width: 900px) {
   .listing-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -33,29 +103,43 @@
   }
 
   .listing-grid__item > * {
+    width: 100%;
     height: auto;
   }
 }
 
-/* Mobile fade-in: hidden only once JS has armed the grid, and only without reduced motion. */
-@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
-  .listing-grid__card {
-    transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
+/* Phone rhythm of the listing windows (max-width 899px only): every card is one beat, as a reference chapter is. */
+@media (max-width: 899px) {
+  /* The cards carry the rhythm, so the window adds no height or padding of its own above its first card. */
+  .chapter.chapter--listing {
+    display: block;
+    min-height: 0;
+    padding: 0;
   }
 
-  .listing.is-armed .listing-grid__card:not(.is-visible) {
-    opacity: 0;
-    transform: translateY(16px);
-    transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
+  .chapter--listing .listing-grid {
+    gap: 0;
   }
 
-  .listing-grid__card.is-visible {
-    transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
+  /* A phone-tall step with the card at its foot, like the reference phone chapter. */
+  .chapter--listing .listing-grid__item {
+    display: flex;
+    align-items: flex-end;
+    min-height: 110vh;
+    min-height: 110svh;
+    padding: 0 12px 84px;
   }
-}
 
-.listing-pager {
-  margin-top: clamp(40px, 6vw, 64px);
+  /* One column, so one skeleton previews the next card. */
+  .listing-skeletons > :nth-child(n + 2) {
+    display: none;
+  }
+
+  .listing__panel {
+    max-width: none;
+    margin-inline: 12px;
+    padding: 22px clamp(16px, 5vw, 20px) 24px;
+  }
 }
 
 .listing-pager__list {
@@ -96,7 +180,11 @@
   color: var(--white);
 }
 
-/* Infinite scroll states. Skeleton cards sit in the grid, so they take the same row and column as real cards. */
+/* Infinite scroll states. The skeleton row uses the grid's columns, so it previews the next window's first row. */
+.listing-skeletons {
+  margin-bottom: clamp(24px, 4vw, 40px);
+}
+
 .listing-grid__skeleton {
   min-height: clamp(200px, 26vw, 300px);
   border: 1px solid var(--line);
@@ -122,9 +210,16 @@
   }
 }
 
+/* The pager lives in the foot panel, whose padding spaces it from the windows; the old margin-top that separated it
+   from the grid is gone with it. Only a message between the skeletons and the pager needs space of its own, and the
+   skeletons always come with a non-empty status ("Loading more stories."). */
 .listing [data-listing-status]:not(:empty) {
-  margin-top: clamp(32px, 5vw, 48px);
+  margin-bottom: clamp(24px, 4vw, 40px);
   text-align: center;
+}
+
+.listing [data-listing-status]:not(:empty):last-child {
+  margin-bottom: 0;
 }
 
 .listing [data-listing-end] {
@@ -168,11 +263,4 @@
 .listing [data-listing-retry]:hover {
   background: var(--violet-600);
   color: var(--white);
-}
-
-/* A wide chapter caps its card at 560px for side-by-side text. A listing needs room for three columns on desktop. */
-@media (min-width: 900px) {
-  .chapter__inner:has(> .listing) {
-    max-width: 1200px;
-  }
 }

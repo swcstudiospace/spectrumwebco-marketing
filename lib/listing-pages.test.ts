@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pageSlice, parsePage } from "./listing-pages";
+import { breatherSceneIndex, cardSceneIndex, pageSlice, parsePage } from "./listing-pages";
 
 const items = (count: number) => Array.from({ length: count }, (_, i) => i + 1);
 
@@ -97,5 +97,19 @@ describe("pageSlice", () => {
   it("reports hasNext false on the last page and true before it", () => {
     expect(pageSlice(items(18), 1).hasNext).toBe(true);
     expect(pageSlice(items(18), 2).hasNext).toBe(false);
+  });
+});
+
+describe("listing scene numbers", () => {
+  it("numbers page 1's cards from 1, leaving 0 to the listing's base state", () => {
+    expect(Array.from({ length: 9 }, (_, j) => cardSceneIndex(1, j))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  });
+
+  it("gives each later page its breather, then its cards, continuing the count", () => {
+    expect(breatherSceneIndex(2)).toBe(10);
+    expect(cardSceneIndex(2, 0)).toBe(11);
+    expect(cardSceneIndex(2, 8)).toBe(19);
+    expect(breatherSceneIndex(3)).toBe(20);
+    expect(cardSceneIndex(3, 0)).toBe(21);
   });
 });

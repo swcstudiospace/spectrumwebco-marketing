@@ -11,7 +11,7 @@ import { setupLogo } from "@/lib/motion/logo";
 import { closeNav, setupNav } from "@/lib/motion/nav";
 import { setupPointer } from "@/lib/motion/pointer";
 import { setupSpine } from "@/lib/motion/spine";
-import { setupReveals } from "@/lib/motion/reveal";
+import { createReveals } from "@/lib/motion/reveal";
 import { enterCover, onReveal, reveal, setupTransition, takeEntry } from "@/lib/motion/transition";
 
 const INTENT = ["wheel", "touchstart", "touchmove", "keydown", "pointerdown", "mousedown"];
@@ -130,8 +130,26 @@ export function initPage(root: HTMLElement) {
   }).add((self) => {
     const reduce = Boolean(self?.matches.reduce);
     const spine = spineEl;
+    const reveals = createReveals(reduce);
+    reveals.add([root]);
+    // Content appended after load (the listing feed's windows) reveals like
+    // server-rendered content; running inside the scope lets revert and
+    // refresh dispose its scroll animations with the rest.
+    const grown = new MutationObserver((records) => {
+      const added: Element[] = [];
+      for (const record of records) {
+        for (const node of record.addedNodes) if (node instanceof Element) added.push(node);
+      }
+      if (!added.length) return;
+      if (self) self.execute(() => reveals.add(added));
+      else reveals.add(added);
+    });
+    grown.observe(qs(root, ".spine__chapters") ?? root, { childList: true, subtree: true });
     const local = [
-      setupReveals(root, reduce),
+      () => {
+        grown.disconnect();
+        reveals.revert();
+      },
       spine && self ? whenIdle(() => self.execute(() => setupSpine(spine, reduce))) : () => {},
       setupHud(root, reduce),
       setupFaq(root, reduce),
