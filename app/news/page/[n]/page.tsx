@@ -4,12 +4,11 @@ import { JsonLd } from "@/components/JsonLd";
 import { ListingGrid } from "@/components/listing/ListingGrid";
 import { NewsCard } from "@/components/news/NewsCard";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
-import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
+import { IntroChapter, Outro, SpinePage } from "@/components/Spine";
 import { news, site } from "@/lib/content";
 import { getNewsWithMedia } from "@/lib/news";
 import { newsIndexLabels } from "@/lib/news-stage";
 import { pageSlice, parsePage } from "@/lib/listing-pages";
-import { isDark } from "@/lib/rigs/states";
 import { newsIndexSchema } from "@/lib/schema";
 import { pageMetadata, sectionTrail, trailItems } from "@/lib/seo";
 import { must } from "@/lib/must";
@@ -54,19 +53,21 @@ export default async function NewsListingPage(props: PageProps<"/news/page/[n]">
         <Breadcrumbs items={trailItems(sectionTrail("news"))} />
       </IntroChapter>
 
-      <Chapter scene="archive" chapter={news.archive} dark={isDark("wire", "archive")} wide>
-        <p className="eyebrow" data-reveal>
-          {news.archive}
-        </p>
-        <ListingGrid
-          basePath="/news"
-          page={page}
-          pages={pages}
-          cards={items.map(({ item, media }) => (
-            <NewsCard key={item.slug} item={item} image={must(media, "news media").hero} compact />
-          ))}
-        />
-      </Chapter>
+      <ListingGrid
+        basePath="/news"
+        page={page}
+        pages={pages}
+        scene="archive"
+        chapter={news.archive}
+        intro={
+          <p className="eyebrow" data-reveal>
+            {news.archive}
+          </p>
+        }
+        cards={items.map(({ item, media }) => (
+          <NewsCard key={item.slug} item={item} image={must(media, "news media").hero} compact />
+        ))}
+      />
       <Outro scene="follow" />
     </SpinePage>
   );

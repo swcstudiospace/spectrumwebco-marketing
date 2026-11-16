@@ -7,9 +7,8 @@
   --case-vh: 1vh;
   --case-card: calc(125 * var(--case-vh));
   /* A window clears its neighbours from the stage when each card's text sits outside the viewport while
-     the window is centred. A card taller than its chapter ends 96px (desktop) or 84px (phone, cards sit at
-     the bottom) above the window and starts a header and 48px below it, hence the second term; the last
-     16px keep the edges from touching. */
+     the window is centred. A card taller than its chapter ends 96px above the window and starts a header
+     and 48px below it, hence the second term; the last 16px keep the edges from touching. */
   --case-breather: max(calc(70 * var(--case-vh)), calc(100 * var(--case-vh) - 2 * (var(--header-h) + 48px) + 16px));
 }
 
@@ -43,14 +42,16 @@
   }
 }
 
+/* Phones read like Tools: the stage sits under the cards and each card stands at the foot of a 110vh chapter, so the
+   empty top of the chapter is a stage-only gap before the card. */
 @media (max-width: 899px) {
   .spine:has(.stage[data-rig="casestudy"]) {
+    --case-card: calc(110 * var(--case-vh));
+    /* A breather follows a card that ends 84px above it. The card after it can start flush at its foot when it
+       outgrows its chapter, but the phone engine host stops at 66% of the viewport, which a centred window of
+       70vh already clears. The card above must end under the header, hence the second term; the last 16px keep
+       the edges from touching. */
     --case-breather: max(calc(70 * var(--case-vh)), calc(100 * var(--case-vh) - 2 * (var(--header-h) + 84px) + 16px));
-  }
-
-  /* The stage canvas fills the top of the viewport, so a card only needs the room its text takes. */
-  .spine:has(.stage[data-rig="casestudy"]) .chapter:not(.chapter--hero, .chapter--breather) {
-    min-height: 0;
   }
 
   /* The shared phone rule gives every chapter 110vh, hero included, which drops the hero card's last lines

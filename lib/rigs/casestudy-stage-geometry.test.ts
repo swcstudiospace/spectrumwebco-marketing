@@ -8,12 +8,19 @@ import { UNIT_COUNT } from "@/lib/engine/parts";
 import { must } from "@/lib/must";
 
 import { buildCasestudyRig } from "@/lib/rigs/casestudy";
+import { loadRig } from "@/lib/rigs/registry";
 import { buildEngineRig } from "@/lib/rigs/engine";
 import { applyPose, rad, type Rig } from "@/lib/rigs/kit";
 import { rigMeta } from "@/lib/rigs/meta";
 import { buildPaperRig } from "@/lib/rigs/paper";
 import { stateFor } from "@/lib/rigs/states/index";
+import { astrolabeStates } from "@/lib/rigs/states/astrolabe";
+import { bookStates } from "@/lib/rigs/states/book";
+import { catalogueStates } from "@/lib/rigs/states/catalogue";
+import { libraryStates } from "@/lib/rigs/states/library";
+import { lighthouseStates } from "@/lib/rigs/states/lighthouse";
 import { paperStates } from "@/lib/rigs/states/paper";
+import type { StateTable } from "@/lib/rigs/states/util";
 import { wireStates } from "@/lib/rigs/states/wire";
 import type { RigName, RigState } from "@/lib/rigs/types";
 import { buildWireRig } from "@/lib/rigs/wire";
@@ -67,6 +74,18 @@ const SCENES: Scene[] = [
   [CASESTUDY_SCENES.download, "wide"],
   [CASESTUDY_SCENES.back, "wide"],
 ];
+
+// The blog, news, guides and case-study listing rigs, by the state table their pages read.
+const CONTENT_TABLES = {
+  library: libraryStates,
+  book: bookStates,
+  lighthouse: lighthouseStates,
+  astrolabe: astrolabeStates,
+  wire: wireStates,
+  paper: paperStates,
+  catalogue: catalogueStates,
+} satisfies Partial<Record<RigName, StateTable>>;
+type ContentRig = keyof typeof CONTENT_TABLES;
 
 const variants = Object.values(CASE_STUDY_VARIANTS);
 const rigs = new Map<string, Rig>(variants.map((v) => [v.key, buildCasestudyRig(v)]));
@@ -197,11 +216,10 @@ const studyOf = (rig: Rig): string | undefined => [...rigs].find(([, r]) => r ==
  * angles and every keyframe of the scene's cube motion, and the on-canvas extent of both.
  * `extent` is the smallest bounding box over the turn (how much of the canvas the object always fills),
  * `bounds` the union of all of them (how far it ever reaches). A case-study hero's machine is measured on every study's rig
- * against that study's copy; the other case-study cubes are measured at the four quarter turns, and the landing, wire and
- * paper rigs in full.
+ * against that study's copy; the other case-study cubes are measured at the four quarter turns, and every other rig in full.
  */
 function profile(rig: Rig, name: RigName, scene: string, kind: Kind, W: number, H: number): Profile {
-  const full = rig === engine || rig === landing || name === "wire" || name === "paper";
+  const full = rig === engine || rig === landing || name !== "casestudy";
   // The hero is swept over its real yaw; the other kinds keep the orbit grid at zero pitch.
   const views = kind === "hero" ? heroViews(W) : (full ? TURNS : QUARTERS).map((yaw): [number, number] => [yaw, 0]);
   const key = `${rig.swarm?.uuid ?? ""}|${name}|${scene}|${W}x${H}`;
@@ -342,7 +360,8 @@ function chapterArea(rig: Rig, name: RigName, scenes: Scene[], W: number, H: num
 }
 const isCaseChapter = (scene: string, kind: Kind) => kind === "wide" && scene !== CASESTUDY_SCENES.download && scene !== CASESTUDY_SCENES.back;
 // Breather windows are views of a chapter already counted, so the chapter mean leaves them out; the phone check keeps them.
-const isNewsChapter = (scene: string, kind: Kind) => kind === "wide" && !scene.startsWith("hero") && !/^archive-\d+$/.test(scene);
+// Beat views are cards of their own (components/ArticleBeats.tsx), so they count.
+const isNewsChapter = (scene: string, kind: Kind) => kind === "wide" && !scene.startsWith("hero") && !/-\d+$/.test(scene);
 
 describe("case study stage footprint", () => {
 
@@ -378,7 +397,7 @@ describe("news stage footprint", () => {
   const newsRig = { wire: buildWireRig(), paper: buildPaperRig() };
   const newsStates = { wire: wireStates, paper: paperStates };
   // Every state the news page can show: the hero keys open it, the faq chapter is narrow, the rest are chapters.
-  const newsScenes = (name: "wire" | "paper"): Scene[] => Object.keys(newsStates[name]).map((key): Scene => [key, key === "faq" ? "faq" : "wide"]);
+  const newsScenes = (name: "wire" | "paper"): Scene[] => Object.keys(newsStates[name]).map((key): Scene => [key, key.split("~")[0] === "faq" ? "faq" : "wide"]);
 
   describe.each(["wire", "paper"] as const)("%s", (name) => {
     const rig = newsRig[name];
@@ -400,12 +419,38 @@ describe("news stage footprint", () => {
         const { bounds } = profile(rig, name, scene, kind, W, H);
         if (bounds.left < PHONE_MARGIN || bounds.right > canvas.cw - PHONE_MARGIN || bounds.top < PHONE_MARGIN || bounds.bottom > canvas.ch - PHONE_MARGIN) leaves.push(scene);
         if (kind !== "faq") {
+          // A beat view keeps its chapter's camera and moves the cubes to another formation; some of those are taller than
+          // the band allows at the chapter floor, so a view keeps the landing bar, as the case-study hero does.
           const share = phoneWidthShare(rig, name, scene, kind);
-          if (share < phoneFillBar()) thin.push(`${scene} ${share.toFixed(3)}`);
+          if (share < (scene.includes("~") ? landingPhoneFill() : phoneFillBar())) thin.push(`${scene} ${share.toFixed(3)}`);
         }
       }
       expect(leaves, "news scenes that leave the phone stage band").toEqual([]);
       expect(thin, `news scenes thinner than the phone fill bar (${phoneFillBar().toFixed(3)})`).toEqual([]);
     });
+  });
+});
+
+// Owner decision (phase 58): the blog, news, guides and case-study listing objects read at least at the landing engine's size
+// on a laptop. The mean covers every chapter and beat view a page can show; listing windows are views of a chapter already
+// counted. The case-study article keeps its own 0.85 share above: closer beats would reach further into the text than the
+// landing engine at 1280x800.
+describe("content stage footprint", () => {
+  const built = new Map<ContentRig, Rig>();
+  afterAll(() => {
+    for (const rig of built.values()) rig.dispose();
+  });
+
+  it.each(Object.keys(CONTENT_TABLES) as ContentRig[])("%s is at least as large on screen as the landing engine at 1440x900", { timeout: SLOW }, async (name) => {
+    const rig = built.get(name) ?? (await loadRig(name));
+    built.set(name, rig);
+    rig.root.updateMatrixWorld(true);
+    const keys = Object.keys(CONTENT_TABLES[name]).filter((key) => {
+      const base = key.split("~")[0] ?? key;
+      return !base.startsWith("hero") && base !== "faq" && !/-\d+$/.test(key);
+    });
+    const scenes = keys.map((key): Scene => [key, "wide"]);
+    const share = chapterArea(rig, name, scenes, 1440, 900, () => true) / chapterArea(landing, "engine", LANDING_SCENES, 1440, 900, isCaseChapter);
+    expect(share, `${name} chapter-mean footprint vs the landing engine`).toBeGreaterThanOrEqual(1);
   });
 });

@@ -1,6 +1,6 @@
 import { st, type StateTable } from "@/lib/rigs/states/util";
 import type { PartPose } from "@/lib/rigs/types";
-import { addListingWindows } from "@/lib/rigs/states/listing-windows";
+import { addListingWindows, nearerOnDesktop } from "@/lib/rigs/states/listing-windows";
 
 export const LIBRARY = {
   featureRadius: 2.45,
@@ -54,4 +54,5 @@ export const libraryStates: StateTable = {
   }),
 };
 
+nearerOnDesktop(libraryStates, 0.92);
 addListingWindows(libraryStates, "archive");

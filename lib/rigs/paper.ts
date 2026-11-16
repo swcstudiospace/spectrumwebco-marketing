@@ -9,7 +9,7 @@ export function buildPaperRig(): Rig {
   // The engine scales the deck; the ping and click plane rest on its top in world space.
   const k = createKit({ floor: 3.4, surface: PAPER.base * ENGINE });
   const { m } = k;
-  const engine = k.part("engine", { scale: ENGINE, x: 0.7 }, undefined, false);
+  const engine = k.part("engine", { scale: ENGINE, x: PAPER.engineX }, undefined, false);
 
   const base = k.part("base", {}, engine);
   base.add(k.box(3.2, 0.3, 2.4, m.body, [0, 0.15, 0]));
@@ -71,7 +71,7 @@ export function buildPaperRig(): Rig {
   k.moving["paper:rise"] = { ...LANDING_BODY };
   k.formations["paper:ring"] = (n, step) => {
     const a = n * 0.7 + step * Math.PI * 2;
-    return unit([Math.sin(a) * 2.15, 0.9 + n * 0.12, Math.cos(a) * 2.15], 0, deg(a), 0, 1);
+    return unit([Math.sin(a) * 1.6, 0.9 + n * 0.12, Math.cos(a) * 1.6], 0, deg(a), 0, 1);
   };
   k.moving["paper:ring"] = { ...LANDING_BODY };
   k.formations["paper:fan"] = (n, step, s) => {

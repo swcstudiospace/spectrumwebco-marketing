@@ -2151,10 +2151,11 @@ textarea {
   gap: clamp(72px, 12vh, 140px);
 }
 
-/* Breathers on the listings are viewport-sized windows, as on the case-study catalogue. */
+/* Breathers on the listings and the case-study catalogue are viewport-sized windows where the stage shows alone. */
 .spine:has(.stage[data-rig="library"]) .chapter--breather,
 .spine:has(.stage[data-rig="lighthouse"]) .chapter--breather,
-.spine:has(.stage[data-rig="wire"]) .chapter--breather {
+.spine:has(.stage[data-rig="wire"]) .chapter--breather,
+.spine:has(.stage[data-rig="catalogue"]) .chapter--breather {
   min-height: 0;
   height: 70vh;
   padding: 0;
@@ -2564,56 +2565,6 @@ textarea {
     color: var(--moon);
     box-shadow: none;
   }
-
-/* Reading window (phones, the four engine pages). The stage paints only its top 66% above the card layer, so its own tone
-   background is masked away in the lower third and the cards scroll there and read through it. The canvas band takes the
-   pointer so the object still clicks while cards behind it stay out of reach. The hero copy stays above the band, and the
-   flow ends with room to scroll the last card through the window. */
-@media (max-width: 899px) {
-  .spine:has(.stage[data-rig="wire"], .stage[data-rig="paper"], .stage[data-rig="catalogue"], .stage[data-rig="casestudy"]) .spine__chapters {
-    z-index: auto;
-  }
-  .spine:has(.stage[data-rig="wire"], .stage[data-rig="paper"], .stage[data-rig="catalogue"], .stage[data-rig="casestudy"]) .stage {
-    z-index: 3;
-    pointer-events: none;
-    -webkit-mask-image: linear-gradient(to bottom, #000 66%, transparent 66%);
-    mask-image: linear-gradient(to bottom, #000 66%, transparent 66%);
-  }
-  .spine:has(.stage[data-rig="wire"], .stage[data-rig="paper"], .stage[data-rig="catalogue"], .stage[data-rig="casestudy"]) .stage__engine {
-    pointer-events: auto;
-  }
-
-  .spine:has(.stage[data-rig="casestudy"]) {
-    --case-stage-band: 66svh;
-  }
-
-  .spine:has(.stage[data-rig="casestudy"]) .stage {
-    -webkit-mask-image: linear-gradient(to bottom, #000 var(--case-stage-band), transparent var(--case-stage-band));
-    mask-image: linear-gradient(to bottom, #000 var(--case-stage-band), transparent var(--case-stage-band));
-    /* A mask hides paint but not hit testing; clip the interactive engine too. */
-    clip-path: inset(0 0 calc(100% - var(--case-stage-band)) 0);
-  }
-
-  /* Keep a usable reading window in short landscape viewports. */
-  @media (max-height: 500px) {
-    .spine:has(.stage[data-rig="casestudy"]) {
-      --case-stage-band: 110px;
-    }
-  }
-
-  /* Contents links target chapters, not their headings. Place the chapter below the opaque stage band,
-     accounting for the document's existing scroll padding rather than adding it twice. */
-  .spine:has(.stage[data-rig="casestudy"]) .chapter[id] {
-    scroll-margin-top: calc(var(--case-stage-band) + 16px - (var(--header-h) + 24px));
-  }
-  .spine:has(.stage[data-rig="wire"], .stage[data-rig="paper"], .stage[data-rig="catalogue"], .stage[data-rig="casestudy"]) .chapter--hero {
-    position: relative;
-    z-index: 4;
-  }
-  .spine:has(.stage[data-rig="wire"], .stage[data-rig="paper"], .stage[data-rig="catalogue"], .stage[data-rig="casestudy"]) .spine__chapters > :last-child {
-    margin-bottom: 66svh;
-  }
-}
 
   .form--card {
     padding: 0;

@@ -1,16 +1,30 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { breatherSceneIndex, cardSceneIndex, PAGE_SIZE } from "@/lib/listing-pages";
+import { listingWindowScene } from "@/lib/rigs/states/listing-windows";
 
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
 const ENGINE_TIMEOUT = 20_000;
-const ARMED_TIMEOUT = 10_000;
+const END_TIMEOUT = 10_000;
 const FADE_TIMEOUT = 5_000;
 const CARD = ".listing-grid__card";
+// The card inside each grid item carries data-reveal; reveal.ts fades it, so its opacity is the one to read.
+const FADE = `${CARD} > [data-reveal]`;
+const WINDOW = "section.chapter--listing";
 // e2e-lead-story.md is a Tech story; the page keys its chapter with deskScene("latest", "Tech").
 const LEAD_DESK_SCENE = "latest.tech";
 
 async function opacity(card: Locator): Promise<number> {
   return card.evaluate((el) => Number(getComputedStyle(el).opacity));
+}
+
+// The engine mounts only after hydration, so once it is up the motion layer and the listing feed are live.
+async function hydrated(page: Page): Promise<void> {
+  await expect(page.locator(".stage.is-engine")).toHaveCount(1, { timeout: ENGINE_TIMEOUT });
+}
+
+async function cardScenes(scope: Locator): Promise<(string | null)[]> {
+  return scope.locator(":scope > .chapter__inner > ul.listing-grid > li").evaluateAll((items) => items.map((item) => item.getAttribute("data-scene")));
 }
 
 test.describe("desktop grid", () => {
@@ -24,18 +38,22 @@ test.describe("desktop grid", () => {
 
     const tracks = await grid.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
     expect(tracks).toBe(3);
+
+    // The window's own card is see-through, so the stage shows between and around the cards.
+    const inner = page.locator(`${WINDOW} > .chapter__inner`).first();
+    expect(await inner.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
   });
 });
 
 test.describe("phone fade-in", () => {
   test.use({ viewport: PHONE });
 
-  test("news cards start faded below the fold and reach full opacity once scrolled into view", async ({ page }) => {
+  test("news cards fade through their reveals: dimmed below the fold, full opacity once scrolled into view", async ({ page }) => {
     await page.goto("/news");
-    // ListingGrid adds is-armed after hydration; the fade rules only apply while it is present.
-    await expect(page.locator(".listing.is-armed")).toHaveCount(1, { timeout: ARMED_TIMEOUT });
+    await hydrated(page);
+    await expect(page.locator(".listing.is-armed")).toHaveCount(0);
 
-    const all = await page.locator(CARD).all();
+    const all = await page.locator(FADE).all();
     expect(all.length, "news cards").toBeGreaterThan(0);
 
     const below: Locator[] = [];
@@ -61,16 +79,36 @@ test.describe("phone fade-in", () => {
   });
 });
 
+// Measured on the server layout: with scripts on, reveal.ts translates each card (y 42 → 0 → -30), so its box would
+// report the scroll-scrubbed offset instead of the rhythm the CSS gives it.
+test.describe("phone rhythm", () => {
+  test.use({ viewport: PHONE, javaScriptEnabled: false });
+
+  test("each news card is its own phone-tall beat with the card at its foot", async ({ page }) => {
+    await page.goto("/news");
+    const items = await page.locator(CARD).all();
+    expect(items.length, "news cards").toBeGreaterThan(1);
+    for (const item of items) {
+      const box = await item.evaluate((el) => {
+        const own = el.getBoundingClientRect();
+        const card = el.firstElementChild?.getBoundingClientRect();
+        return { height: own.height, gap: card ? own.bottom - card.bottom : -1 };
+      });
+      expect(box.height, "beat height").toBeGreaterThanOrEqual(PHONE.height);
+      // The card sits at the foot, above the reference chapter's 84px bottom padding.
+      expect(box.gap, "card at the foot").toBeCloseTo(84, 0);
+    }
+  });
+});
+
 test.describe("reduced motion on phone", () => {
   test.use({ viewport: PHONE, reducedMotion: "reduce" });
 
   test("news cards are fully visible without scrolling", async ({ page }) => {
     await page.goto("/news");
-    // The engine mounts only after hydration, so this confirms the page is live before asserting no fade state.
-    await expect(page.locator(".stage.is-engine")).toHaveCount(1, { timeout: ENGINE_TIMEOUT });
-    await expect(page.locator(".listing")).not.toHaveClass(/\bis-armed\b/);
+    await hydrated(page);
 
-    const all = page.locator(CARD);
+    const all = page.locator(FADE);
     const count = await all.count();
     expect(count, "news cards").toBeGreaterThan(0);
     for (let i = 0; i < count; i++) {
@@ -85,12 +123,45 @@ test.describe("without javascript", () => {
 
   test("news cards render at full opacity from server HTML", async ({ page }) => {
     await page.goto("/news");
-    const all = page.locator(CARD);
+    const all = page.locator(FADE);
     const count = await all.count();
     expect(count, "news cards").toBeGreaterThan(0);
     for (let i = 0; i < count; i++) {
       expect(await opacity(all.nth(i)), `card ${i}`).toBe(1);
     }
+  });
+});
+
+// Server HTML renders one window per route. The window chapter has no scene of its own; each card carries
+// listingWindowScene(base, cardSceneIndex(page, j)), so the stage moves on every card (every row on desktop).
+test.describe("listing windows", () => {
+  test.use({ viewport: DESKTOP, javaScriptEnabled: false });
+
+  for (const { path, base } of [
+    { path: "/news", base: "archive" },
+    { path: "/blog", base: "archive" },
+    { path: "/guides", base: "all" },
+    { path: "/case-studies", base: "catalogue" },
+  ]) {
+    test(`${path} renders one window of scene-keyed cards`, async ({ page }) => {
+      await page.goto(path);
+      const frame = page.locator(WINDOW);
+      await expect(frame).toHaveCount(1);
+      await expect(frame).not.toHaveAttribute("data-scene", /./);
+      await expect(page.locator(".listing .chapter--breather")).toHaveCount(0);
+
+      const scenes = await cardScenes(frame);
+      expect(scenes.length, "cards").toBeGreaterThan(0);
+      expect(scenes.length, "cards").toBeLessThanOrEqual(PAGE_SIZE);
+      expect(scenes).toEqual(scenes.map((_, j) => listingWindowScene(base, cardSceneIndex(1, j))));
+    });
+  }
+
+  test("/news/page/2 keys its cards from page 2's slot", async ({ page }) => {
+    await page.goto("/news/page/2");
+    const scenes = await cardScenes(page.locator(WINDOW));
+    expect(scenes.length, "cards").toBeGreaterThan(0);
+    expect(scenes).toEqual(scenes.map((_, j) => listingWindowScene("archive", cardSceneIndex(2, j))));
   });
 });
 
@@ -125,7 +196,7 @@ async function scrollSentinelIntoView(page: Page): Promise<void> {
 // Every grid item. The news lead sits above the grid, so it is not counted. The first link's href is the identity the client dedupes appended cards by.
 async function listingItemHrefs(page: Page): Promise<string[]> {
   return page
-    .locator(".listing-grid > li:not(.listing-grid__skeleton)")
+    .locator("ul.listing-grid > li")
     .evaluateAll((items) => items.map((item) => item.querySelector("a[href]")?.getAttribute("href") ?? ""));
 }
 
@@ -135,7 +206,7 @@ test.describe("infinite scroll", () => {
 
     test("news appends page 2 when the sentinel scrolls into view, with no duplicate items", async ({ page }) => {
       await page.goto("/news");
-      await expect(page.locator(".listing.is-armed")).toHaveCount(1, { timeout: ARMED_TIMEOUT });
+      await hydrated(page);
       await expect(page.locator(SENTINEL)).toHaveCount(1);
       await expect(page.locator(CARD)).toHaveCount(NEWS_FIRST_PAGE_CARDS);
       await expect(page.locator(END)).toHaveCount(0);
@@ -150,16 +221,24 @@ test.describe("infinite scroll", () => {
         )
         .toBe(NEWS_CARDS);
 
-      await expect(page.locator(END)).toHaveCount(1, { timeout: ARMED_TIMEOUT });
+      await expect(page.locator(END)).toHaveCount(1, { timeout: END_TIMEOUT });
       const hrefs = await listingItemHrefs(page);
       expect(hrefs, "listing items").toHaveLength(NEWS_ITEMS);
       expect(new Set(hrefs).size, "distinct item hrefs").toBe(NEWS_ITEMS);
+
+      // Page 2 arrived as a breather and a window of its own, its scenes continuing page 1's count.
+      const windows = page.locator(WINDOW);
+      await expect(windows).toHaveCount(2);
+      const breather = page.locator(".listing .chapter--breather");
+      await expect(breather).toHaveCount(1);
+      await expect(breather).toHaveAttribute("data-scene", listingWindowScene("archive", breatherSceneIndex(2)));
+      expect(await cardScenes(windows.nth(1))).toEqual([listingWindowScene("archive", cardSceneIndex(2, 0))]);
     });
 
     test("a failed page 2 request shows the alert, and retry appends the page", async ({ page }) => {
       await page.route("**/news/page/2", (route) => route.abort());
       await page.goto("/news");
-      await expect(page.locator(".listing.is-armed")).toHaveCount(1, { timeout: ARMED_TIMEOUT });
+      await hydrated(page);
       await expect(page.locator(CARD)).toHaveCount(NEWS_FIRST_PAGE_CARDS);
 
       const alert = page.locator('.listing [role="alert"]');
@@ -180,7 +259,7 @@ test.describe("infinite scroll", () => {
       await retryButton.click();
       await expect(page.locator(CARD)).toHaveCount(NEWS_CARDS, { timeout: ENGINE_TIMEOUT });
       await expect(alert).toHaveCount(0);
-      await expect(page.locator(END)).toHaveCount(1, { timeout: ARMED_TIMEOUT });
+      await expect(page.locator(END)).toHaveCount(1, { timeout: END_TIMEOUT });
     });
   });
 
@@ -205,7 +284,7 @@ test.describe("infinite scroll", () => {
           if (/\/page\/\d+$/.test(new URL(request.url()).pathname)) nextPageRequests.push(request.url());
         });
         await page.goto(path);
-        await expect(page.locator(".listing.is-armed")).toHaveCount(1, { timeout: ARMED_TIMEOUT });
+        await hydrated(page);
         await scrollSentinelIntoView(page);
         await page.waitForLoadState("networkidle");
         await expect(page.locator(END)).toHaveCount(0);
@@ -257,7 +336,7 @@ test.describe("appended navigation", () => {
 
   test("an appended card navigates client-side: the URL moves to the story and window state survives", async ({ page }) => {
     await page.goto("/news");
-    await expect(page.locator(".listing.is-armed")).toHaveCount(1, { timeout: ARMED_TIMEOUT });
+    await hydrated(page);
     await expect(page.locator(CARD)).toHaveCount(NEWS_FIRST_PAGE_CARDS);
 
     await expect
@@ -274,7 +353,7 @@ test.describe("appended navigation", () => {
       Object.assign(window, { __clientNavMarker: 42 });
     });
 
-    // On phones the stage engine owns pointer events over the top two thirds of the viewport, so a card there cannot be clicked.
+    // Bring the appended card fully into view at the foot of its beat before clicking it.
     const appended = page.locator(CARD).nth(NEWS_FIRST_PAGE_CARDS);
     await appended.evaluate((el) => el.scrollIntoView({ block: "end" }));
     await appended.locator("a[href]").first().click();

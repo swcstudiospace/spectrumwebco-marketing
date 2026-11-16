@@ -1,4 +1,5 @@
 import { must } from "@/lib/must";
+import { addBeatViews, nearerOnDesktop } from "@/lib/rigs/states/listing-windows";
 import { st, type CamTuple, type StateTable } from "@/lib/rigs/states/util";
 import type { PartPose } from "@/lib/rigs/types";
 
@@ -54,3 +55,9 @@ for (let k = 0; k < BOOK.sections; k++) {
     labels: [`sec-${k}`],
   });
 }
+
+/** Formations the cubes cycle through on the beats of a chapter. */
+export const BOOK_BODY = ["book:rise", "book:spiral"] as const;
+
+nearerOnDesktop(bookStates, 0.96);
+for (const key of Object.keys(bookStates)) if (key !== "hero") addBeatViews(bookStates, key, { body: BOOK_BODY });

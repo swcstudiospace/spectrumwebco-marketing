@@ -50,7 +50,6 @@ class FakeIntersectionObserver {
 }
 
 const fetchMock = vi.fn<typeof fetch>();
-const originalMatchMedia = window.matchMedia;
 let container: HTMLDivElement | undefined;
 let root: Root | undefined;
 
@@ -154,6 +153,8 @@ const baseProps: ListingGridProps = {
   basePath: "/news",
   page: 1,
   pages: 2,
+  scene: "archive",
+  chapter: "More stories",
 };
 
 beforeEach(() => {
@@ -163,20 +164,6 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
   vi.stubGlobal("fetch", fetchMock);
-  Object.defineProperty(window, "matchMedia", {
-    configurable: true,
-    writable: true,
-    value: (query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: () => {},
-      removeListener: () => {},
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      dispatchEvent: () => false,
-    }),
-  });
 });
 
 afterEach(() => {
@@ -185,11 +172,6 @@ afterEach(() => {
   root = undefined;
   container = undefined;
   vi.unstubAllGlobals();
-  Object.defineProperty(window, "matchMedia", {
-    configurable: true,
-    writable: true,
-    value: originalMatchMedia,
-  });
 });
 
 describe("ListingGrid client feed", () => {
@@ -205,6 +187,61 @@ describe("ListingGrid client feed", () => {
     const appended = mounted().querySelectorAll("[data-listing-appended]");
     expect(appended).toHaveLength(1);
     expect(appended[0]?.querySelector("a")?.getAttribute("href")).toBe("/news/charlie");
+    // Charlie is the second card of page 2 as the server numbered it, so the skipped duplicate does not shift its scene.
+    expect(appended[0]?.getAttribute("data-scene")).toBe("archive-12");
+  });
+
+  it("appends a fetched page as a breather and a window whose scenes continue the count", async () => {
+    respondWith(["/news/charlie", "/news/delta"]);
+    const host = mount(baseProps);
+    intersect(sentinel());
+    await settle(hasAppendedCard);
+
+    const windows = host.querySelectorAll("section.chapter--listing");
+    expect(windows).toHaveLength(2);
+    const added = windows[1];
+    if (!added) throw new Error("no appended window");
+    expect(added.className).toBe("chapter chapter--wide chapter--listing");
+    expect(added.hasAttribute("data-scene")).toBe(false);
+    expect(added.getAttribute("data-chapter")).toBe("More stories");
+
+    const breather = added.previousElementSibling;
+    expect(breather?.className).toBe("chapter chapter--breather");
+    expect(breather?.getAttribute("data-scene")).toBe("archive-10");
+    expect(breather?.getAttribute("aria-hidden")).toBe("true");
+
+    const scenes = (frame: Element) =>
+      Array.from(frame.querySelectorAll("ul.listing-grid > li"), (li) => li.getAttribute("data-scene"));
+    expect(scenes(added)).toEqual(["archive-11", "archive-12"]);
+    const first = windows[0];
+    if (!first) throw new Error("no server window");
+    expect(scenes(first)).toEqual(["archive-1", "archive-2"]);
+  });
+
+  it("appends no empty window when every fetched card is already on screen", async () => {
+    respondWith(["/news/alpha", "/news/bravo"]);
+    const host = mount(baseProps);
+    intersect(sentinel());
+    await settle(() => host.querySelector("[data-listing-end]") !== null);
+
+    expect(host.querySelectorAll("section.chapter--listing")).toHaveLength(1);
+    expect(host.querySelector(".chapter--breather")).toBeNull();
+  });
+
+  it("moves focus to the first appended card after a successful retry", async () => {
+    fetchMock.mockRejectedValueOnce(new Error("offline"));
+    const host = mount(baseProps);
+    intersect(sentinel());
+    await settle(() => host.querySelector("[data-listing-retry]") !== null);
+
+    respondWith(["/news/charlie"]);
+    const button = host.querySelector<HTMLButtonElement>("[data-listing-retry]");
+    act(() => button?.click());
+    await settle(hasAppendedCard);
+
+    const first = host.querySelector("li[data-listing-appended]");
+    expect(first).not.toBeNull();
+    expect(document.activeElement).toBe(first);
   });
 
   it("intercepts a plain click on an appended same-origin card link", async () => {
@@ -245,12 +282,17 @@ describe("ListingGrid client feed", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("arms the sentinel on mount and stops requesting once the last page has loaded", async () => {
+  it("watches the sentinel on mount and stops requesting once the last page has loaded", async () => {
     respondWith(["/news/charlie"]);
     const host = mount(baseProps);
 
-    expect(host.querySelector(".listing")?.classList.contains("is-armed")).toBe(true);
     expect(FakeIntersectionObserver.instances.some((observer) => observer.observed.has(sentinel()))).toBe(true);
+    // Cards fade through their reveal.ts reveals, so no observer here watches them. (next/link's viewport-prefetch
+    // observers on the pager links are also counted in instances, so the check is on what is observed, not how many.)
+    const watched = FakeIntersectionObserver.instances.flatMap((observer) => Array.from(observer.observed));
+    expect(watched.filter((el) => el.closest(".listing-grid"))).toEqual([]);
+    expect(watched.filter((el) => el.hasAttribute("data-listing-sentinel"))).toHaveLength(1);
+    expect(host.querySelector(".is-armed, .is-visible")).toBeNull();
 
     intersect(sentinel());
     await settle(() => host.querySelector("[data-listing-end]") !== null);

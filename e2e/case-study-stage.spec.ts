@@ -214,7 +214,7 @@ for (const { slug, accent } of STUDIES) {
 }
 
 for (const { width, height } of [{ width: 390, height: 844 }, { width: 899, height: 844 }, { width: 568, height: 320 }]) {
-  test(`contents links land below the stage at ${width}x${height}`, async ({ page }) => {
+  test(`contents links land their heading in view below the header at ${width}x${height}`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width, height });
     for (const { slug } of STUDIES) {
@@ -225,8 +225,8 @@ for (const { width, height } of [{ width: 390, height: 844 }, { width: 899, heig
       for (let index = 0; index < count; index++) {
         const link = links.nth(index);
         const href = must((await link.getAttribute("href")) ?? undefined, "contents link href");
-        // In short landscape, exercise the visible band that the masked engine
-        // used to intercept even though its pixels were transparent.
+        // Click each link from part-way down the viewport, over the stage, as a reader reaching the contents card
+        // would; short landscape has only room for the middle.
         await link.evaluate((el) => {
           const position = window.innerHeight <= 500 ? 0.5 : 0.75;
           window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * position);
@@ -237,18 +237,10 @@ for (const { width, height } of [{ width: 390, height: 844 }, { width: 899, heig
         const heading = chapter.locator("h2").first();
         await expect(heading).toBeVisible();
         await expect.poll(async () => heading.evaluate((el) => {
-          const stage = document.querySelector(".stage");
-          if (!stage) return { visible: false, reason: "stage missing" };
+          const header = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h"));
           const target = el.getBoundingClientRect();
-          const stageBox = stage.getBoundingClientRect();
-          const mask = getComputedStyle(stage).maskImage;
-          const stop = mask.match(/([\d.]+)(px|%|svh|vh)/);
-          if (!stop) return { visible: false, mask };
-          const unit = stop[2];
-          const band = Number(stop[1]) * (unit === "%" || unit === "svh" ? stageBox.height / 100 : unit === "vh" ? window.innerHeight / 100 : 1);
-          const opaqueBottom = stageBox.top + band;
-          return { visible: target.top >= opaqueBottom && target.bottom <= window.innerHeight, headingTop: target.top, headingBottom: target.bottom, opaqueBottom, viewportBottom: window.innerHeight, mask };
-        }), { message: `${slug} ${href}: heading must be inside the unmasked reading window` }).toMatchObject({ visible: true });
+          return { visible: target.top >= header && target.bottom <= window.innerHeight, headingTop: target.top, headingBottom: target.bottom, header, viewportBottom: window.innerHeight };
+        }), { message: `${slug} ${href}: heading must be in view below the header` }).toMatchObject({ visible: true });
       }
     }
   });

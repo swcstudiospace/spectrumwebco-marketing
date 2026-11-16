@@ -1,7 +1,0 @@
-/* The breathers between the groups of studies: the stage shows alone while the reader scrolls past, so each one is a
-   viewport-sized window instead of the 125vh default card height. */
-.spine:has(.stage[data-rig="catalogue"]) .chapter--breather {
-  min-height: 0;
-  height: 70vh;
-  padding: 0;
-}

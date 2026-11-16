@@ -29,3 +29,19 @@ export function pageSlice<T>(
     hasNext: current < pages,
   };
 }
+
+// Each page owns PAGE_SIZE + 1 listing scenes: the breather before its window, then one per card. The count continues
+// across pages, so a window appended by infinite scroll turns the stage further instead of rewinding it to the first.
+// Numbering starts at 1: scene 0 is the listing's base state, which keeps its stage labels, and a label has no free
+// column beside a dense window of cards (lib/rigs/states/listing-windows.ts).
+const PAGE_SCENES = PAGE_SIZE + 1;
+
+/** Listing scene number of card `index` (0-based) on `page` (1-based). */
+export function cardSceneIndex(page: number, index: number): number {
+  return (page - 1) * PAGE_SCENES + index + 1;
+}
+
+/** Listing scene number of the breather before `page`'s window. Page 1 has none, so it is only meaningful from page 2. */
+export function breatherSceneIndex(page: number): number {
+  return (page - 1) * PAGE_SCENES;
+}

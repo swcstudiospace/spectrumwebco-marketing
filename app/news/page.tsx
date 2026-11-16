@@ -75,19 +75,21 @@ export default async function NewsPage() {
       )}
 
       {more.length ? (
-        <Chapter scene="archive" chapter={news.archive} dark={isDark("wire", "archive")} wide>
-          <p className="eyebrow" data-reveal>
-            {news.archive}
-          </p>
-          <ListingGrid
-            basePath="/news"
-            page={1}
-            pages={pages}
-            cards={items.map(({ item, media }) => (
-              <NewsCard key={item.slug} item={item} image={must(media, "news media").hero} compact />
-            ))}
-          />
-        </Chapter>
+        <ListingGrid
+          basePath="/news"
+          page={1}
+          pages={pages}
+          scene="archive"
+          chapter={news.archive}
+          intro={
+            <p className="eyebrow" data-reveal>
+              {news.archive}
+            </p>
+          }
+          cards={items.map(({ item, media }) => (
+            <NewsCard key={item.slug} item={item} image={must(media, "news media").hero} compact />
+          ))}
+        />
       ) : null}
 
       <Chapter scene="desks" chapter={news.desks.eyebrow} dark={isDark("wire", "desks")}>

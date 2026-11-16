@@ -3,11 +3,10 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { GuideCard } from "@/components/GuideCard";
 import { JsonLd } from "@/components/JsonLd";
 import { ListingGrid } from "@/components/listing/ListingGrid";
-import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
+import { IntroChapter, Outro, SpinePage } from "@/components/Spine";
 import { guidesCopy, site } from "@/lib/content";
 import { getGuides } from "@/lib/guides";
 import { pageSlice, parsePage } from "@/lib/listing-pages";
-import { isDark } from "@/lib/rigs/states";
 import { pageSchema } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
 import { currentUser } from "@/lib/supabase/server";
@@ -72,19 +71,21 @@ export default async function GuidesListingPage(props: PageProps<"/guides/page/[
         </p>
       </IntroChapter>
 
-      <Chapter scene="all" chapter={guidesCopy.all} dark={isDark("lighthouse", "all")} wide>
-        <p className="eyebrow" data-reveal>
-          {guidesCopy.all}
-        </p>
-        <ListingGrid
-          basePath="/guides"
-          page={page}
-          pages={pages}
-          cards={items.map((guide) => (
-            <GuideCard key={guide.slug} guide={guide} unlocked={unlocked} compact />
-          ))}
-        />
-      </Chapter>
+      <ListingGrid
+        basePath="/guides"
+        page={page}
+        pages={pages}
+        scene="all"
+        chapter={guidesCopy.all}
+        intro={
+          <p className="eyebrow" data-reveal>
+            {guidesCopy.all}
+          </p>
+        }
+        cards={items.map((guide) => (
+          <GuideCard key={guide.slug} guide={guide} unlocked={unlocked} compact />
+        ))}
+      />
       <Outro scene="join" />
     </SpinePage>
   );

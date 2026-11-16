@@ -4,9 +4,9 @@ milestone: v2.2
 milestone_name: Live Launch
 status: Awaiting next milestone
 stopped_at: "2026-11-04 autonomous run: records refreshed at 931fbcc; gates green at 6f96b72; owner-action rows in Deferred Verification"
-last_updated: "2026-11-12T23:56:52.504Z"
-last_activity: 2026-11-12
-last_activity_desc: Milestone v2.2 completed and archived
+last_updated: "2026-11-16T09:30:00.000Z"
+last_activity: 2026-11-16
+last_activity_desc: Phase 58 (Content Engine Reading Rhythm and Listing Windows) executed and verified
 state_head: a834633e5e8b94bd591afe488d6de8e1f2919383
 progress:
   total_phases: 25
@@ -35,7 +35,7 @@ See: .planning/PROJECT.md (updated 2026-10-13)
 Phase: Milestone v2.2 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-11-12 — Milestone v2.2 completed and archived
+Last activity: 2026-11-16 — Phase 58 (Content Engine Reading Rhythm and Listing Windows) added, executed and verified (aimee-58-01; SPE-32307..SPE-32313)
 
 ### Phase 34 evidence refresh — no transition
 

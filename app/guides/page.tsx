@@ -70,19 +70,21 @@ export default async function GuidesPage() {
       ) : null}
 
       {rest.length ? (
-        <Chapter scene="all" chapter={guidesCopy.all} dark={isDark("lighthouse", "all")} wide>
-          <p className="eyebrow" data-reveal>
-            {guidesCopy.all}
-          </p>
-          <ListingGrid
-            basePath="/guides"
-            page={1}
-            pages={pages}
-            cards={items.map((guide) => (
-              <GuideCard key={guide.slug} guide={guide} unlocked={unlocked} compact />
-            ))}
-          />
-        </Chapter>
+        <ListingGrid
+          basePath="/guides"
+          page={1}
+          pages={pages}
+          scene="all"
+          chapter={guidesCopy.all}
+          intro={
+            <p className="eyebrow" data-reveal>
+              {guidesCopy.all}
+            </p>
+          }
+          cards={items.map((guide) => (
+            <GuideCard key={guide.slug} guide={guide} unlocked={unlocked} compact />
+          ))}
+        />
       ) : null}
 
       <Chapter scene="access" chapter={guidesCopy.access.eyebrow} dark={isDark("lighthouse", "access")}>

@@ -4,11 +4,10 @@ import { JsonLd } from "@/components/JsonLd";
 import { ListingGrid } from "@/components/listing/ListingGrid";
 import { PostCard } from "@/components/PostCard";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
-import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
+import { IntroChapter, Outro, SpinePage } from "@/components/Spine";
 import { getPosts } from "@/lib/blog";
 import { blog } from "@/lib/content";
 import { pageSlice, parsePage } from "@/lib/listing-pages";
-import { isDark } from "@/lib/rigs/states";
 import { pageMetadata, sectionTrail, trailItems } from "@/lib/seo";
 import { blogSchema } from "@/lib/schema";
 
@@ -48,19 +47,21 @@ export default async function BlogListingPage(props: PageProps<"/blog/page/[n]">
         <Breadcrumbs items={trailItems(sectionTrail("blog"))} />
       </IntroChapter>
 
-      <Chapter scene="archive" chapter={blog.archive} dark={isDark("library", "archive")} wide>
-        <p className="eyebrow" data-reveal>
-          {blog.archive}
-        </p>
-        <ListingGrid
-          basePath="/blog"
-          page={page}
-          pages={pages}
-          cards={items.map((post) => (
-            <PostCard key={post.slug} post={post} compact />
-          ))}
-        />
-      </Chapter>
+      <ListingGrid
+        basePath="/blog"
+        page={page}
+        pages={pages}
+        scene="archive"
+        chapter={blog.archive}
+        intro={
+          <p className="eyebrow" data-reveal>
+            {blog.archive}
+          </p>
+        }
+        cards={items.map((post) => (
+          <PostCard key={post.slug} post={post} compact />
+        ))}
+      />
       <Outro scene="follow" />
     </SpinePage>
   );

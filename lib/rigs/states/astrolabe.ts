@@ -1,3 +1,4 @@
+import { addBeatViews } from "@/lib/rigs/states/listing-windows";
 import { st, type CamTuple, type StateTable } from "@/lib/rigs/states/util";
 import type { PartPose } from "@/lib/rigs/types";
 import { must } from "@/lib/must";
@@ -36,6 +37,10 @@ const cams: CamTuple[] = [
   [-8, -24, 18.5, 2.9],
   [14, -4, 20.5, 3.3],
 ];
+
+// Formations the cubes cycle through beat by beat. The pointer follows the needle, so a turned camera would swing it
+// into the text column; the views keep to the two formations that circle the gimbal.
+export const ASTROLABE_BODY = ["astrolabe:shells", "astrolabe:spiral"] as const;
 
 const flows = ["astrolabe:shells", "astrolabe:pointer", "astrolabe:spiral", "astrolabe:pointer", "astrolabe:shells"];
 
@@ -81,3 +86,5 @@ astrolabeStates.end = st("Charted", [30, -10, 22, 3.4], {
   parts: gimbal({ yoke: 45, outer: 90, middle: 90, inner: 90, rx: 0, rz: 0 }),
   labels: ["astrolabe"],
 });
+
+for (const key of Object.keys(astrolabeStates)) if (key !== "hero") addBeatViews(astrolabeStates, key, { body: ASTROLABE_BODY });

@@ -1,5 +1,6 @@
 import path from "node:path";
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
+import { must } from "@/lib/must";
 import { clickStage, frames, recordReadouts } from "./support/stage";
 
 const LEAD = "/news/e2e-lead-story";
@@ -159,6 +160,53 @@ test.describe("case study rigs", () => {
     expect(variant, "data-variant").not.toBeNull();
     expect(JSON.parse(variant ?? "{}")).toMatchObject({ key: "ompos" });
   });
+});
+
+// Every spine page reads like Tools on a phone: the stage sits unmasked under the cards, and each article card stands at
+// the foot of a chapter at least 110vh tall, so the empty top of the chapter shows the stage alone.
+test.describe("phone rhythm", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  for (const url of [LEAD, BLOG_POST, CASE_STUDY]) {
+    test(`${url} stands each card at the foot of a 110vh chapter over an unmasked stage`, async ({ page }) => {
+      await openEngine(page, url);
+      const paint = await stage(page).evaluate((el) => {
+        const style = getComputedStyle(el);
+        return { mask: style.getPropertyValue("mask-image"), webkitMask: style.getPropertyValue("-webkit-mask-image"), clip: style.getPropertyValue("clip-path") };
+      });
+      expect(paint, "stage paint").toEqual({ mask: "none", webkitMask: "none", clip: "none" });
+
+      const article = page.locator(".spine__chapters > .chapter:has([data-prose])");
+      const chapters = await article.evaluateAll((els) =>
+        els.map((el) => {
+          const box = el.getBoundingClientRect();
+          const card = el.querySelector(":scope > .chapter__inner")?.getBoundingClientRect();
+          if (!card) throw new Error(`chapter ${el.getAttribute("data-scene")} has no card`);
+          return {
+            scene: el.getAttribute("data-scene") ?? "",
+            tall: box.height >= window.innerHeight * 1.1 - 1,
+            footGap: Math.round(box.bottom - card.bottom),
+            padding: Math.round(Number.parseFloat(getComputedStyle(el).paddingBottom)),
+            topGap: card.top - box.top,
+          };
+        }),
+      );
+      expect(chapters.length, "article chapters").toBeGreaterThan(0);
+      for (const chapter of chapters) {
+        expect(chapter.tall, `${chapter.scene} is at least 110vh`).toBe(true);
+        expect(chapter.footGap, `${chapter.scene} card sits at the foot`).toBe(chapter.padding);
+      }
+
+      // Probe the stage through the widest empty top: chapters let the pointer through, so the hit lands on the stage.
+      const widest = chapters.reduce((best, chapter, index) => (chapter.topGap > must(chapters[best], "widest chapter").topGap ? index : best), 0);
+      const gap = must(chapters[widest], "widest chapter").topGap;
+      const header = await page.evaluate(() => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h")));
+      expect(gap, "stage-only gap above the card").toBeGreaterThan(header + 40);
+      await scrollToTop(page, article.nth(widest));
+      const hit = await page.evaluate((y) => Boolean(document.elementFromPoint(window.innerWidth / 2, y)?.closest(".stage")), (header + gap) / 2);
+      expect(hit, "the stage shows above the card").toBe(true);
+    });
+  }
 });
 
 type Box = { left: number; top: number; right: number; bottom: number };

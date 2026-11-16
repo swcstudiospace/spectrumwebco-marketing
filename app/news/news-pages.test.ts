@@ -65,7 +65,8 @@ describe("/news/[slug]", () => {
     const dark = chapters(html)
       .filter((c) => c.dark)
       .map((c) => c.scene);
-    expect(dark).toEqual(["post", "end"]);
+    // The draft chapter is the post scene's first beat view, so it never shares a scene with the X post chapter.
+    expect(dark).toEqual(["post~1", "end"]);
     expect(html).toContain(news.article.draftTitle);
     expect(html).toContain(news.article.draftBody);
   });

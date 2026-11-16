@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArticleBeats, IntroBeats } from "@/components/ArticleBeats";
 import { ButtonLink } from "@/components/ButtonLink";
 import { FaqList } from "@/components/FaqList";
 import { JsonLd } from "@/components/JsonLd";
@@ -12,13 +13,13 @@ import { RelatedLinks } from "@/components/seo/RelatedLinks";
 import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
 import { newsMetadata } from "@/lib/article-seo";
 import { formatDate } from "@/lib/blog";
-import { chunkSection } from "@/lib/case-study-reading";
 import { news, site } from "@/lib/content";
 import { findToolMentions, toolPath } from "@/lib/entities";
 import { getNews, getNewsItem, getNewsMedia } from "@/lib/news";
 import { deskScene, newsArticleLabels } from "@/lib/news-stage";
 import { relatedNews } from "@/lib/related";
 import { getXDraft } from "@/lib/x-draft";
+import { beatViewScene } from "@/lib/rigs/states/listing-windows";
 import { PAPER } from "@/lib/rigs/states/paper";
 import { isDark } from "@/lib/rigs/states";
 import { newsArticleSchema } from "@/lib/schema";
@@ -39,8 +40,6 @@ export async function generateMetadata(props: PageProps<"/news/[slug]">): Promis
   return newsMetadata(item);
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
 export default async function NewsArticlePage(props: PageProps<"/news/[slug]">) {
   const { slug } = await props.params;
   const item = getNewsItem(slug);
@@ -55,6 +54,8 @@ export default async function NewsArticlePage(props: PageProps<"/news/[slug]">) 
   const share = `https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(url)}&via=spectrumwebco`;
   const scene = (k: number) => `s${Math.min(k, PAPER.sections - 1)}`;
   const heroScene = deskScene("hero", item.category);
+  // The draft card stands in for the X post; it takes the next view of the post state so the two never share a key.
+  const draftScene = beatViewScene("post", 1);
   const updated = item.modified.slice(0, 10) !== item.published.slice(0, 10) ? item.modified.slice(0, 10) : null;
   const labels = newsArticleLabels({
     item,
@@ -145,41 +146,9 @@ export default async function NewsArticlePage(props: PageProps<"/news/[slug]">) 
         </Chapter>
       ) : null}
 
-      {item.intro ? (
-        <Chapter scene="story" chapter={news.article.story} wide dark={isDark("paper", "story")}>
-          <div className="prose prose--lead" data-prose dangerouslySetInnerHTML={{ __html: item.intro }} />
-        </Chapter>
-      ) : null}
+      <IntroBeats rig="paper" scene="story" chapter={news.article.story} html={item.intro} />
 
-      {item.sections.flatMap((section, k) => {
-        // One beat per unit. A sticky block (a heading, or a paragraph ending in ":") joins the block after it,
-        // so it sits alone only when it ends the section. Splits fall only between top-level blocks, so a list,
-        // table or pre stays whole.
-        const units = chunkSection(section.html, { targetWords: 1, maxWords: 1, minTailWords: 0 });
-        const beats = units.length ? units : [""];
-        return beats.map((block, b) => (
-          <Chapter
-            key={`${section.id}-${b}`}
-            id={b === 0 ? section.id : undefined}
-            scene={scene(k)}
-            chapter={section.title}
-            wide
-            dark={isDark("paper", scene(k))}
-          >
-            {b === 0 ? (
-              <>
-                <p className="eyebrow" data-reveal>
-                  {pad(k + 1)} / {pad(item.sections.length)}
-                </p>
-                <h2 className="chapter__title" data-split>
-                  {section.title}
-                </h2>
-              </>
-            ) : null}
-            {block ? <div className="prose" data-prose dangerouslySetInnerHTML={{ __html: block }} /> : null}
-          </Chapter>
-        ));
-      })}
+      <ArticleBeats rig="paper" sections={item.sections} sceneOf={scene} />
 
       {post ? (
         <Chapter scene="post" chapter={news.article.post} wide dark={isDark("paper", "post")}>
@@ -195,7 +164,7 @@ export default async function NewsArticlePage(props: PageProps<"/news/[slug]">) 
           <XPostCard post={post} alt={item.title} />
         </Chapter>
       ) : draft ? (
-        <Chapter scene="post" chapter={news.article.post} wide dark={isDark("paper", "post")}>
+        <Chapter scene={draftScene} chapter={news.article.post} wide dark={isDark("paper", draftScene)}>
           <p className="eyebrow" data-reveal>
             {news.article.post}
           </p>

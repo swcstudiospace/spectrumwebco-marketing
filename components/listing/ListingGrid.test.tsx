@@ -69,8 +69,10 @@ function last<T>(items: T[]): T {
   return item;
 }
 
-function render(props: ListingGridProps): string {
-  return renderToStaticMarkup(createElement(ListingGrid, props));
+type RenderProps = Omit<ListingGridProps, "scene" | "chapter"> & Partial<Pick<ListingGridProps, "scene" | "chapter">>;
+
+function render(props: RenderProps): string {
+  return renderToStaticMarkup(createElement(ListingGrid, { scene: "archive", chapter: "Archive", ...props }));
 }
 
 function gridItems(markup: string): Tag[] {
@@ -146,5 +148,54 @@ describe("ListingGrid", () => {
     expect(firstPage.attrs["aria-current"]).toBeUndefined();
 
     expect(pagerLink(markup, "Page 3").attrs["aria-current"]).toBeUndefined();
+  });
+});
+
+describe("ListingGrid windows", () => {
+  it("renders page 1 as one window chapter with no scene of its own and keys each card from the base scene", () => {
+    const markup = render({ cards, basePath: "/news", page: 1, pages: 3 });
+
+    const windows = tags(markup, "section").filter((section) => section.classes.includes("chapter--listing"));
+    const frame = only(windows, "listing window");
+    expect(frame.classes).toEqual(["chapter", "chapter--wide", "chapter--listing"]);
+    expect(frame.attrs["data-scene"]).toBeUndefined();
+    expect(frame.attrs["data-chapter"]).toBe("Archive");
+
+    expect(gridItems(markup).map((item) => item.attrs["data-scene"])).toEqual(["archive-1", "archive-2", "archive-3"]);
+    expect(markup).not.toContain("chapter--breather");
+  });
+
+  it("continues the scene count on a later page, past the breather slot before it", () => {
+    const markup = render({ cards, basePath: "/guides", page: 2, pages: 3, scene: "all" });
+
+    expect(gridItems(markup).map((item) => item.attrs["data-scene"])).toEqual(["all-11", "all-12", "all-13"]);
+    expect(markup).not.toContain("chapter--breather");
+  });
+
+  it("places the intro before the window and the outro after the pager", () => {
+    const markup = render({
+      cards,
+      basePath: "/news",
+      page: 1,
+      pages: 2,
+      intro: createElement("p", { className: "eyebrow" }, "More stories"),
+      outro: createElement("p", { className: "body-copy" }, "Disclaimer"),
+    });
+
+    const intro = markup.indexOf("More stories");
+    const frame = markup.indexOf("chapter--listing");
+    const nav = markup.indexOf("<nav");
+    const outro = markup.indexOf("Disclaimer");
+    expect(intro).toBeGreaterThan(-1);
+    expect(intro).toBeLessThan(frame);
+    expect(frame).toBeLessThan(nav);
+    expect(nav).toBeLessThan(outro);
+  });
+
+  it("renders no fade state of its own: cards fade only through their reveals", () => {
+    const markup = render({ cards, basePath: "/news", page: 1, pages: 2 });
+
+    expect(markup).not.toContain("is-armed");
+    expect(markup).not.toContain("is-visible");
   });
 });
