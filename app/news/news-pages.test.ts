@@ -35,7 +35,7 @@ async function article(slug: string): Promise<string> {
 }
 
 describe("/news", () => {
-  it("keeps the Newswire Tower and lights the lead story's desk", async () => {
+  it("keeps the Newswire ground station and lights the lead story's desk", async () => {
     const html = renderToStaticMarkup(await NewsPage());
     expect(html).toContain('data-rig="wire"');
     // The lead card sits in the latest chapter, which opens with the lead's desk key before its link.

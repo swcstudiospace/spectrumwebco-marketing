@@ -106,10 +106,22 @@ const cams: CamTuple[] = [
   [-72, -29, 20, 2.2],
 ];
 const SECTION_CAMS = 6;
-// The share of each camera's distance a desktop keeps: the closest that keeps every chapter and beat view clear of the text
-// column (lib/rigs/news-stage-geometry.test.ts) and inside the canvas, so the tower reads larger than the landing engine on
-// a laptop (lib/rigs/casestudy-stage-geometry.test.ts). narrowScale undoes it on any narrow canvas, where the phone fits take over.
-const DESK = [0.895, 0.934, 0.883, 0.946, 0.956, 0.861, 0.868, 1.183, 0.939];
+// The share of the camera's distance a desktop keeps, and how far it raises the look, by camera and formation: the
+// closest view that keeps every chapter and beat view of that camera and formation clear of the text column
+// (lib/rigs/news-stage-geometry.test.ts) and inside the canvas, below the readout, so the press reads larger than the
+// landing engine on a laptop (lib/rigs/casestudy-stage-geometry.test.ts). narrowScale undoes the share on any narrow
+// canvas, where the phone fits take over.
+const DESK: Readonly<Record<string, readonly [share: number, rise: number]>> = {
+  "0:paper:fan": [0.961, 0.45], "0:paper:index": [1.03, 0.375], "0:paper:rollers": [0.99, 0.225], "0:paper:stack": [1.032, 0.45], "0:paper:web": [0.952, 0],
+  "1:paper:fan": [1.015, 0.225], "1:paper:index": [1.036, 0.3], "1:paper:rollers": [0.982, 0.15], "1:paper:stack": [1.039, 0.45], "1:paper:web": [0.979, 0],
+  "2:paper:fan": [0.976, 0.45], "2:paper:index": [1.037, 0.825], "2:paper:rollers": [0.96, 0.375], "2:paper:stack": [1.008, 0.6], "2:paper:web": [0.971, 0.525],
+  "3:paper:fan": [1.023, 0.225], "3:paper:index": [1.035, 0.3], "3:paper:rollers": [1.003, 0], "3:paper:stack": [1.077, 0.45], "3:paper:web": [0.999, 0],
+  "4:paper:fan": [1.01, 0.225], "4:paper:index": [1.014, 0.3], "4:paper:rollers": [0.951, 0.375], "4:paper:stack": [1.004, 0.6], "4:paper:web": [0.981, 0.15],
+  "5:paper:fan": [0.986, 0.45], "5:paper:index": [1.035, 0.75], "5:paper:rollers": [0.953, 0.375], "5:paper:stack": [1.016, 0.6], "5:paper:web": [0.943, 0.3],
+  "6:paper:fan": [0.943, 0.225], "6:paper:index": [0.934, 0.3], "6:paper:orbit": [0.855, 0.15], "6:paper:rollers": [0.843, 0.525], "6:paper:stack": [0.935, 0.6], "6:paper:web": [0.865, 0.15],
+  "7:paper:fan": [0.944, 0.3], "7:paper:index": [1.035, 0.45], "7:paper:rollers": [0.939, 0.375], "7:paper:stack": [1.418, 0.225], "7:paper:web": [0.947, 0.075],
+  "8:paper:fan": [0.958, 0.3], "8:paper:index": [1.024, 0.225], "8:paper:rollers": [0.979, -0.075], "8:paper:stack": [1, 0.15], "8:paper:web": [0.916, 0.375],
+};
 
 // Phone fits by camera and formation, measured with the geometry tests: the scale the object takes and the look height
 // shift (world units) that fill the phone stage band at the largest size that keeps every chapter and view inside it.
