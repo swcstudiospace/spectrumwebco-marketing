@@ -23,8 +23,8 @@ export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: nu
   constellation: { title: "Sydney Node", spec: ["Sydney HQ", "national reach", "Web3 + SI", `${products.items.length} products`], span: 1.35 },
   dish: { title: "Signal Dish", spec: ["1 dish", "1 inbox", "human reply", "@spectrumwebco"] },
   vault: { title: "Ledger Vault", spec: ["1 door", "6 plates", "plain terms", "on file"] },
-  library: { title: "Library Engine", spec: ["2 counter-turning drums", "1 glass lantern", "1 card index", "SI updates"] },
-  book: { title: "Book Engine", spec: ["8 turning pages", "2 drive gears", "1 reading lamp", "markdown in"] },
+  library: { title: "Typewriter Engine", spec: ["4 key banks", "9 type bars", "2 ribbon spools", "SI updates"] },
+  book: { title: "Pop-up Book", spec: ["8 turning leaves", "6 pop-ups", "1 ribbon bookmark", "markdown in"] },
   scales: { title: "Treaty Scales", spec: ["2 pans", "1 beam", "fair terms", "NSW law"], span: 1.1 },
   cipher: { title: "Cipher Lock", spec: ["4 rings", "1 key", "Sydney region", "no ad cookies"] },
   lighthouse: { title: "Guide Lighthouse", spec: ["1 lamp", "2 beams", "members only", "markdown in"] },
@@ -39,13 +39,13 @@ export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: nu
   prism: { title: "Planning Prism", spec: ["1 prompt in", "XML spec", "graph of thought", "parallel waves"], span: 1.3 },
   realm: { title: "Realm Sandbox", spec: ["1 enclosure", `${repoCount(repoById("realm"), "tools")} tools`, "fail-closed mode", "Linux"], span: 1.15 },
   tools: { title: "Toolbench", spec: [`${tools.items.length} tools`, "1 beacon", `${repos.filter(isPublicRepo).length} public repos`, "agent-ready"], span: 1.7 },
-  wire: { title: "Newswire Tower", spec: ["3 split-flap drums", "SI · Tech · Web3", "1 uplink", "posted to X"], span: 1.15, phoneSpan: 1 },
+  wire: { title: "Newswire Ground Station", spec: ["3 tracking dishes", "SI · Tech · Web3", "1 uplink", "posted to X"], span: 1.15, phoneSpan: 1 },
   lens: { title: "Photo Desk", spec: ["1 press lens", "6 iris blades", "3 prints drying", "photos from X"], span: 1.2, phoneSpan: 1 },
-  paper: { title: "Edition Stack", spec: ["8 folded sheets", "3 desk tabs", "1 masthead", "cited stories"], span: 1.2, phoneSpan: 1 },
+  paper: { title: "Rotary Press", spec: ["3 roller pairs", "8 folded editions", "3 desk tabs", "1 masthead"], span: 1.2, phoneSpan: 1 },
   grid: { title: "Sandbox Grid", spec: ["1 control tower", "6 sandbox bays", `${products.items.length} product lanes`, "sub-90ms spawn"], span: 1.15 },
   press: { title: "Dispatch Press", spec: ["2 rollers", "1 press", "double opt-in", "monthly"], span: 1.4 },
-  catalogue: { title: "Case Study Catalogue", spec: [`${UNIT_COUNT} units`, "1 index", `${CATALOGUE_MODULES} studies`, "one object per study"] },
-  casestudy: { title: "Case Study Engine", spec: [`${UNIT_COUNT} units`, "3 rotor rings", `${CASESTUDY_MODULES} rising pylons`, `${CASESTUDY_BAYS} label bays`], span: 0.2, phoneSpan: 1 },
+  catalogue: { title: "Archive Jukebox", spec: [`${UNIT_COUNT} units`, "1 picker arm", `${CATALOGUE_MODULES} studies`, "one module per study"] },
+  casestudy: { title: "Assembly Gantry", spec: [`${UNIT_COUNT} units`, "bridge crane + hoist", `${CASESTUDY_MODULES}-block build`, `${CASESTUDY_BAYS} label posts`], span: 0.2, phoneSpan: 1 },
 };
 
 // The camera span for a rig: its phoneSpan on the phone layout where it sets one, else its span, else 1.

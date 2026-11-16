@@ -16,13 +16,13 @@ export const CASESTUDY_SCENES = {
   back: "back",
 } as const;
 
-// Pylons on the engine ring; one more rises every second beat, so the machine fills as the reader goes.
+// Product blocks the gantry assembles; one more lands every second beat, so the build grows as the reader goes.
 export const CASESTUDY_MODULES = 10;
 const BEATS_PER_MODULE = 2;
-// The hero already shows one raised pylon, so the first beat raises the next.
+// The hero already shows the base plate placed, so the first beat lands the next block.
 const HERO_MODULES = 1;
 
-// Cartridge bays carry the study's labels: one anchor `bay0` … `bay3` each.
+// Label posts round the gantry (the two side consoles, the dispatch gate and the supply rack): one anchor `bay0` … `bay3` each.
 export const CASESTUDY_BAYS = 4;
 
 /** Clamps any number to a valid beat index: NaN and negatives land on the first beat, infinity on the last. */

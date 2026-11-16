@@ -1,8 +1,8 @@
 import { animate, stagger } from "animejs";
-import { Color, CylinderGeometry, Group, Mesh, PointLight } from "three";
-import { CASESTUDY_BAYS, CASESTUDY_MAX_BEATS, CASESTUDY_MODULES, CASESTUDY_SCENES, bayKey } from "@/lib/case-study-stage";
+import { Color, Group, PointLight, type Material, type Mesh } from "three";
+import { CASESTUDY_MAX_BEATS, CASESTUDY_SCENES, bayKey } from "@/lib/case-study-stage";
 import { ink } from "@/lib/engine/palette";
-import { UNIT_COUNT, buildCartridge, buildChassis, buildCrown, buildPiston, buildRotor } from "@/lib/engine/parts";
+import { UNIT_COUNT } from "@/lib/engine/parts";
 import { must } from "@/lib/must";
 import {
   DEFAULT_MOTIF,
@@ -20,35 +20,36 @@ import {
   type PresetName,
 } from "@/lib/rigs/choreography";
 import { createKit, rad, type Rig, type UnitIdle } from "@/lib/rigs/kit";
-import { CASESTUDY, casestudyFormation } from "@/lib/rigs/states/casestudy";
+import { CASESTUDY, PRODUCT_BLOCKS, RACK, armYaw, casestudyFormation, crateSlot, type BlockFinish } from "@/lib/rigs/states/casestudy";
 import type { RigVariant } from "@/lib/rigs/types";
 
 // The landing cube idle with more sway and bob, so a still page still reads as alive.
 const CASESTUDY_IDLE: UnitIdle = { spin: 60, tilt: 16, sway: 14, hover: 0.13 };
 
-const ROTOR_PERIOD = [14000, 10000, 7500];
-const PUMP = 0.07;
 const ACCENT_MIX = 0.55;
-// Tower shell: a hexagonal glass column on six struts, banded where the rotors ride.
-const TOWER = { radius: 0.82, strut: 0.86, foot: 0.91, bands: [2.5, 4.2] } as const;
-// The crown's plate bottom in buildCrown's own frame; the crown is lifted so that plate sits on the tower.
-const CROWN_SEAT = 3.76;
-// The core crystal hangs high in the tower like a beacon, so the low glass chamber stays clear for the converge rings.
-const CRYSTAL = { y: 4.35, size: 0.5, stretch: 2.4 } as const;
-// A glowing track on the floor just outside the bays: round, so the engine reads as wide from every side.
-const TRACK = 3.15;
+// The build pad, the product on it and the dispatch turntable turn as one positioner, so the product never slips.
+const POSITIONER_PERIOD = 26000;
+// Radius of the safety line on the floor, just outside the platform's corners.
+const SAFETY_RING = 3.15;
+// The hoist hangs the hook on two cable runs: a fixed one from the trolley as long as the shortest drop, and one on the
+// hook that covers the rest of the travel, so the cable reads unbroken at any drop and never shows above the trolley.
+const CABLE_FIXED = CASESTUDY.dropMin + 0.06;
+const CABLE_HOOK = CASESTUDY.dropMax - CASESTUDY.dropMin + 0.08;
+// The robot arms' elbow bend at rest, which the idle works round.
+const ELBOW = 60;
 
-// The choreography's presets fill a field 0.9 to 5.7 high round a 5.3 tall engine. This engine is taller, so the rig
-// stretches every preset to its height: the cubes keep the study's motif, at the scale of the tower.
+// The choreography's presets fill a field 0.9 to 5.7 high round a 5.3 tall engine. The gantry's swarm works a taller
+// airspace over the platform, so the rig stretches every preset to it: the cubes keep the study's motif, hovering over
+// the crane as well as round it.
 const FIELD_BASE = 0.85;
 const FIELD_GAIN = 1.32;
-// Every beat turns its whole formation half a turn further round the tower, in the study's direction.
+// Every beat turns its whole formation half a turn further round the build pad, in the study's direction.
 const BEAT_YAW = 180;
 // Where in a hold the formation starts handing over to the next beat: turning to its heading and trading slots.
 const HANDOVER = 0.3;
-// The handover's midpoint, where the side a cube swings round the tower on is read.
+// The handover's midpoint, where the side a cube swings round the build pad on is read.
 const HANDOVER_MID = (1 + HANDOVER) / 2;
-// How far out a cube may swing: a little inside the choreography's field, so a cube bowing round the tower towards the
+// How far out a cube may swing: a little inside the choreography's field, so a cube bowing round the pad towards the
 // camera never reaches further into the chapter text than the widest preset does.
 const REACH = FIELD_RADIUS * 0.95;
 
@@ -60,8 +61,8 @@ function handover(t: number): number {
   return x * x * (3 - 2 * x);
 }
 
-// A preset-space point on the tower: stretched to its height and turned to a heading (degrees).
-function onTower(p: Point, heading: number): Point {
+// A preset-space point in the gantry's airspace: stretched to its height and turned to a heading (degrees).
+function inField(p: Point, heading: number): Point {
   const c = Math.cos(rad(heading));
   const s = Math.sin(rad(heading));
   return { x: p.x * c + p.z * s, y: FIELD_BASE + (p.y - FIELD_FLOOR) * FIELD_GAIN, z: -p.x * s + p.z * c };
@@ -102,17 +103,17 @@ function farthest(from: Point[], to: Point[]): number[] {
   return slots;
 }
 
-// One hold on the tower. `path` is the choreography's transit from this scene's preset to the next one's, played for a
-// slot; `own` is the choreography's move for the cube itself. `from` and `to` are each cube's slot at the start and the
+// One hold over the gantry. `path` is the choreography's transit from this scene's preset to the next one's, played for
+// a slot; `own` is the choreography's move for the cube itself. `from` and `to` are each cube's slot at the start and the
 // end of the hold, `headings` the field's turn at either end, and `shift` slides the field across the floor.
 type Hold = { path: Move; own: Move; from: number[]; to: number[]; headings: readonly [number, number]; shift?: readonly [number, number] };
 
 // Each cube follows its slot's path and, as the hold ends, hands over to its next slot's path, bowing out round the
-// tower on the way instead of cutting through it; the field turns to the next heading meanwhile. The cube keeps its own
-// turn and roll from `own`, so the yaw a beat leaves is the yaw the next one starts from. Units come out at full size:
-// the presets' smaller cubes read as specks against an engine this tall.
-function towerHold({ path, own, from, to, headings: [h0, h1], shift = [0, 0] }: Hold): Move {
-  // The side each cube bows to: whichever way its chord's normal points away from the tower at mid-handover.
+// build pad on the way instead of cutting through the product; the field turns to the next heading meanwhile. The cube
+// keeps its own turn and roll from `own`, so the yaw a beat leaves is the yaw the next one starts from. Units come out at
+// full size: the presets' smaller cubes read as specks against a machine this large.
+function fieldHold({ path, own, from, to, headings: [h0, h1], shift = [0, 0] }: Hold): Move {
+  // The side each cube bows to: whichever way its chord's normal points away from the pad at mid-handover.
   const side = from.map((slot, n) => {
     const p = path(slot, HANDOVER_MID);
     const q = path(must(to[n], "next slot"), HANDOVER_MID);
@@ -132,15 +133,17 @@ function towerHold({ path, own, from, to, headings: [h0, h1], shift = [0, 0] }: 
       z *= REACH / reach;
     }
     const turn = h0 + (h1 - h0) * w;
-    const at = onTower({ x, y: p.y + (q.y - p.y) * w, z }, turn);
+    const at = inField({ x, y: p.y + (q.y - p.y) * w, z }, turn);
     return { x: at.x + shift[0], y: at.y, z: at.z + shift[1], rotateX: p.rotateX + (q.rotateX - p.rotateX) * w, rotateY: o.rotateY + turn, rotateZ: o.rotateZ, scale: 1 };
   };
 }
 
-// One rig per study: the landing engine's chassis under a tall core tower, three stacked counter-rotating rotors that
-// ride up and down it, ten pylons on telescoping masts that rise as the reader goes, a crown on top and four label bays,
-// in the study's accent, with the 27 cubes on the study's choreography. The accent tints the crystal, the core light,
-// the violet trim, the glow bands and the cubes; the labels hang on the bays.
+// One rig per study: an assembly gantry. A long build platform carries two rails; a bridge crane rides them between the
+// supply rack and the dispatch turntable, its trolley shuttling across the bridge and lowering a hook on a two-run hoist.
+// Four robot arms work the build pad in the middle, where the study's product grows block by block as the crates leave
+// the rack, until the crane carries it to the turntable under the dispatch gate. The accent tints the product's crystal,
+// its light, the violet trim, the glow strips and the cubes; the labels hang on the two side consoles, the gate and the
+// rack.
 export function buildCasestudyRig(variant?: RigVariant): Rig {
   const k = createKit({ floor: 4.2, unitIdle: CASESTUDY_IDLE });
   const { m } = k;
@@ -153,77 +156,134 @@ export function buildCasestudyRig(variant?: RigVariant): Rig {
   m.unit.color.copy(new Color(ink.violet).lerp(tint, ACCENT_MIX));
   m.unit.emissive.copy(tint);
 
+  const { deck, padTop, halfLength: hx, halfDepth: hz, rail, bridge, rack, dispatch, gateX } = CASESTUDY;
+
+  // The platform: a long slab with violet trim, a panel deck, service ports along its sides, and the two rails with a
+  // glowing strip inboard of each and stops at either end.
   const chassis = k.part("chassis");
-  chassis.add(buildChassis(m), k.torus(1.62, 0.025, accent, [0, CASESTUDY.deck + 0.02, 0]), k.torus(TRACK, 0.03, halo, [0, 0.03, 0]));
-
-  // The tower: a foot collar on the deck, a glass column on six struts with two glowing bands, a cap under the crown,
-  // and the core crystal with its light high inside.
-  const core = k.part("core");
-  const span = CASESTUDY.towerTop - CASESTUDY.deck;
-  const mid = (CASESTUDY.towerTop + CASESTUDY.deck) / 2;
-  const shell = new Mesh(new CylinderGeometry(TOWER.radius, TOWER.radius, span, 6, 1, true), m.glass);
-  shell.position.y = mid;
-  core.add(shell, k.cyl(1.0, 1.1, 0.3, 6, m.panel, [0, CASESTUDY.deck + 0.15, 0]), k.cyl(TOWER.foot, TOWER.foot, 0.2, 6, m.panel, [0, CASESTUDY.towerTop - 0.1, 0]));
-  for (let n = 0; n < 6; n++) {
-    const angle = (n / 6) * Math.PI * 2;
-    core.add(k.box(0.08, span, 0.08, m.metal, [Math.sin(angle) * TOWER.strut, mid, Math.cos(angle) * TOWER.strut]));
-  }
-  for (const y of TOWER.bands) core.add(k.cyl(TOWER.foot, TOWER.foot, 0.12, 6, m.panel, [0, y, 0]), k.torus(TOWER.foot + 0.03, 0.022, accent, [0, y, 0]));
-  const crystal = k.gem(core, [0, CRYSTAL.y, 0], CRYSTAL.size, CRYSTAL.stretch);
-  const coreLight = new PointLight(new Color(ink.glow).lerp(tint, ACCENT_MIX), 8, 10, 1.6);
-  coreLight.position.y = CRYSTAL.y;
-  core.add(coreLight);
-  k.useLight(coreLight);
-
-  // Each rotor's carriage rides on the one below (see the stacks in lib/rigs/states/casestudy.ts); its rock is a leaf of
-  // the carriage, so one rotor's lean never tips the rotors above it. Only the lowest carriage drops in on the intro,
-  // carrying the rest, so the stack never falls twice.
-  let carriage = k.root;
-  const rotors = CASESTUDY.rotorBase.map((y, i) => {
-    const rotor = buildRotor(m, 0, i as 0 | 1 | 2);
-    const seat = k.part(`rotor${i}`, { y }, carriage, i === 0);
-    k.part(`rock${i}`, {}, seat, false).add(rotor.mount);
-    k.spinner(`rotor${i}`, rotor.spin);
-    carriage = seat;
-    return rotor;
-  });
-
-  // A pylon is a landing-engine piston on a telescoping mast: the sleeve slides out of the housing and the head slides
-  // out of the sleeve. Their part poses lift them and the idle pump moves a child group, so the two never fight over one
-  // transform.
-  const pylons = k.part("pylons");
-  const pumps: Group[] = [];
-  for (let j = 0; j < CASESTUDY_MODULES; j++) {
-    const piston = buildPiston(m, ((j + 0.5) / CASESTUDY_MODULES) * Math.PI * 2, CASESTUDY.pylonRadius);
-    pylons.add(piston.arm);
-    k.part(`sleeve${j}`, { y: CASESTUDY.sleeveLow }, piston.slide).add(k.cyl(0.13, 0.13, 1.9, 10, m.metal), k.torus(0.15, 0.02, accent, [0, 0.92, 0]));
-    const lift = k.part(`module${j}`, { y: CASESTUDY.headLow }, piston.slide);
-    const pump = new Group();
-    lift.add(pump);
-    piston.head.position.y = 0;
-    pump.add(piston.head, k.cyl(0.075, 0.075, 1.35, 10, m.body, [0, -0.825, 0]), k.cyl(0.13, 0.13, 0.1, 12, accent, [0, 0.5, 0]));
-    pumps.push(pump);
+  chassis.add(k.box(hx * 2, 0.36, hz * 2, m.body, [0, 0.18, 0]), k.box(hx * 2 + 0.06, 0.06, hz * 2 + 0.06, m.violet, [0, 0.36, 0]), k.box(hx * 2 - 0.2, 0.26, hz * 2 - 0.2, m.panel, [0, deck - 0.13, 0]));
+  // The work cell's safety line: a glowing ring on the floor round the platform's corners, so the cell reads as wide
+  // from every side, end-on as well as broadside.
+  chassis.add(k.torus(SAFETY_RING, 0.03, halo, [0, 0.03, 0]));
+  for (const x of [-1.6, 0, 1.6]) for (const side of [-1, 1]) chassis.add(k.box(0.9, 0.16, 0.06, m.deep, [x, 0.18, side * (hz + 0.01)]));
+  for (const side of [-1, 1]) {
+    const z = side * rail;
+    chassis.add(k.box(hx * 2 - 0.2, 0.08, 0.12, m.metal, [0, deck + 0.04, z]), k.box(hx * 2 - 0.4, 0.012, 0.03, accent, [0, deck + 0.006, z - side * 0.16]));
+    for (const end of [-1, 1]) chassis.add(k.box(0.1, 0.16, 0.24, m.deep, [end * (hx - 0.12), deck + 0.08, z]));
   }
 
-  // The crown sits on the tower top, so its open lift and finale scale grow from its base, not from the floor.
-  const crownSeat = new Group();
-  crownSeat.position.y = CASESTUDY.towerTop;
-  k.root.add(crownSeat);
-  const crown = buildCrown(m);
-  crown.crown.position.y = -CROWN_SEAT;
-  const ring = k.torus(1.5, 0.03, halo, [0, 0.12, 0]);
-  k.part("crown", {}, crownSeat).add(crown.crown, ring);
+  // The positioners: a disc on a collar with four glowing marks, so its turn reads. Each turns twice over, by the state's
+  // spin through a hold and by the idle, on nested groups so the two never fight over one transform.
+  const positioner = (name: string, x: number, radius: number) => {
+    chassis.add(k.cyl(radius + 0.08, radius + 0.12, 0.06, 24, m.metal, [x, deck + 0.03, 0]));
+    const turn = k.spinner(name, new Group());
+    turn.position.x = x;
+    const idle = new Group();
+    turn.add(idle);
+    idle.add(k.cyl(radius, radius, 0.06, 24, m.violet, [0, padTop - 0.03, 0]));
+    for (let n = 0; n < 4; n++) {
+      const a = (n / 4) * Math.PI * 2;
+      idle.add(k.box(0.14, 0.012, 0.05, accent, [Math.sin(a) * (radius - 0.1), padTop + 0.006, Math.cos(a) * (radius - 0.1)]));
+    }
+    chassis.add(turn);
+    return idle;
+  };
+  const pad = positioner("pad", CASESTUDY.build, 0.7);
+  const platter = positioner("platter", dispatch, 0.6);
+  chassis.add(k.torus(0.72, 0.015, halo, [dispatch, deck + 0.07, 0]));
 
-  const leds = Array.from({ length: CASESTUDY_BAYS }, (_, i) => {
-    const bay = buildCartridge(m);
-    bay.body.position.set(0, 0.24, CASESTUDY.bayRadius);
-    const mount = k.part(`bay${i}`, { rotateY: (i * 360) / CASESTUDY_BAYS });
-    mount.add(bay.dock);
-    k.rod(mount, [0, 0.45, CASESTUDY.bayRadius], [0, CASESTUDY.poleTop, CASESTUDY.bayRadius], 0.05, m.metal);
-    k.gem(mount, [0, CASESTUDY.poleTop + 0.1, CASESTUDY.bayRadius], 0.12, 1.4);
-    k.anchor(bayKey(i), mount, [0, CASESTUDY.poleTop + 0.4, CASESTUDY.bayRadius]);
-    return bay.led;
+  // The dispatch gate: two posts at the +x end and a bar that lifts once the product ships, with a beacon on it.
+  for (const side of [-1, 1]) chassis.add(k.box(0.12, 2.3, 0.12, m.body, [gateX, deck + 1.15, side * 0.8]), k.box(0.24, 0.1, 0.24, m.deep, [gateX, deck + 0.05, side * 0.8]));
+  const gate = k.part("gate", {}, chassis, false);
+  gate.add(k.box(0.16, 0.14, 1.78, m.violet, [gateX, 2.98, 0]), k.box(0.17, 0.04, 1.6, accent, [gateX, 2.98, 0]));
+  const beacon = k.gem(gate, [gateX, 3.22, 0], 0.1, 1.5);
+  k.anchor(bayKey(1), gate, [gateX, 3.6, 0]);
+
+  // The supply rack at the -x end: five shelves of two crates under a roof, one crate per block of the product.
+  for (const x of [-0.3, 0.3]) for (const z of [-0.48, 0.48]) chassis.add(k.box(0.07, 1.75, 0.07, m.metal, [rack + x, deck + 0.875, z]));
+  for (let s = 0; s < RACK.shelves; s++) chassis.add(k.box(0.66, 0.04, 1.04, m.panel, [rack, RACK.floor + s * RACK.gap - 0.02, 0]));
+  chassis.add(k.box(0.72, 0.05, 1.1, m.body, [rack, deck + 1.78, 0]), k.box(0.74, 0.02, 1.12, halo, [rack, deck + 1.81, 0]));
+  k.anchor(bayKey(3), chassis, [rack, 2.85, 0]);
+  PRODUCT_BLOCKS.forEach((_, j) => {
+    const slot = crateSlot(j);
+    k.part(`crate${j}`, { x: rack, y: slot.y, z: slot.z }, chassis, false).add(k.box(RACK.crate, RACK.crate, RACK.crate, j % 2 ? m.violet : m.body, [0, RACK.crate / 2, 0]));
   });
+
+  // Two side consoles carry the long sides' labels: a pedestal with a glowing screen and a lamp on a pole.
+  for (const [bay, side] of [
+    [0, 1],
+    [2, -1],
+  ] as const) {
+    const z = side * (hz + 0.22);
+    chassis.add(k.box(0.5, 0.7, 0.26, m.body, [0, 0.35, z]), k.box(0.4, 0.22, 0.02, accent, [0, 0.52, z + side * 0.14]));
+    k.rod(chassis, [0, 0.7, z], [0, 2.6, z], 0.05, m.metal);
+    k.gem(chassis, [0, 2.72, z], 0.12, 1.4);
+    k.anchor(bayKey(bay), chassis, [0, 3.05, z]);
+  }
+
+  // The robot arms: a turret that yaws to its work, a shoulder that leans in, an elbow and a glowing torch. The state
+  // poses the yaw and the lean; the idle works the shoulder and the elbow on groups of their own.
+  const shoulders: Group[] = [];
+  const elbows: Group[] = [];
+  const torches: Mesh[] = [];
+  const joint = (at: number) => {
+    const pin = k.cyl(0.08, 0.08, 0.2, 10, m.metal, [0, at, 0]);
+    pin.rotation.z = Math.PI / 2;
+    return pin;
+  };
+  CASESTUDY.arms.forEach(([x, z], i) => {
+    const arm = k.part(`arm${i}`, { x, y: deck, z, rotateY: armYaw(i) }, chassis, false);
+    arm.add(k.cyl(0.2, 0.24, 0.14, 12, m.deep, [0, 0.07, 0]), k.cyl(0.14, 0.16, 0.16, 10, m.violet, [0, 0.22, 0]));
+    const shoulder = new Group();
+    k.part(`reach${i}`, { y: 0.3 }, arm, false).add(shoulder);
+    const elbow = new Group();
+    elbow.position.y = 0.7;
+    elbow.rotation.x = rad(ELBOW);
+    shoulder.add(joint(0), k.box(0.13, 0.7, 0.13, m.body, [0, 0.35, 0]), elbow);
+    const torch = k.box(0.06, 0.12, 0.06, accent, [0, 0.51, 0]);
+    elbow.add(joint(0), k.box(0.1, 0.45, 0.1, m.panel, [0, 0.225, 0]), torch);
+    shoulders.push(shoulder);
+    elbows.push(elbow);
+    torches.push(torch);
+  });
+
+  // The bridge crane: a truck on each rail, A-frame legs up to an end carriage, twin girders across, a glow strip and the
+  // operator's cab. The trolley rides the girders and the hook hangs below it.
+  const gantry = k.part("gantry", { x: rack });
+  for (const side of [-1, 1]) {
+    const z = side * rail;
+    gantry.add(k.box(0.92, 0.18, 0.3, m.deep, [0, deck + 0.17, z]), k.box(0.5, 0.08, 0.08, m.metal, [0, 2.4, z]), k.box(0.6, 0.24, 0.34, m.violet, [0, bridge + 0.11, z]));
+    for (const end of [-1, 1]) k.rod(gantry, [end * 0.36, deck + 0.26, z], [end * 0.12, bridge, z], 0.12, m.body);
+  }
+  for (const x of [-0.2, 0.2]) gantry.add(k.box(0.12, 0.22, rail * 2 + 0.2, m.metal, [x, bridge + 0.11, 0]));
+  gantry.add(k.box(0.02, 0.05, rail * 2, accent, [0.27, bridge + 0.11, 0]), k.box(0.36, 0.34, 0.3, m.panel, [0, 2, rail]), k.box(0.28, 0.12, 0.02, accent, [0, 2.06, rail + 0.16]));
+
+  const shuttle = new Group();
+  k.part("trolley", { y: bridge }, gantry, false).add(shuttle);
+  shuttle.add(k.box(0.62, 0.18, 0.42, m.violet, [0, 0.31, 0]), k.box(0.3, 0.14, 0.3, m.panel, [0, 0.47, 0]), k.box(0.035, CABLE_FIXED + 0.22, 0.035, m.metal, [0, 0.22 - (CABLE_FIXED + 0.22) / 2, 0]));
+  const bob = new Group();
+  k.part("hook", { y: -CASESTUDY.dropMin }, shuttle, false).add(bob);
+  bob.add(k.box(0.05, CABLE_HOOK, 0.05, m.metal, [0, CABLE_HOOK / 2, 0]), k.box(0.26, 0.2, 0.26, m.body, [0, -0.1, 0]), k.box(0.27, 0.04, 0.27, accent, [0, -0.1, 0]));
+  for (const side of [-1, 1]) bob.add(k.box(0.05, 0.2, 0.05, m.metal, [side * 0.1, -0.3, 0]));
+
+  // The product: its blocks stand on a positioner group that turns with the pad, and its light rides with it to dispatch.
+  const product = k.part("product");
+  const cargo = k.spinner("cargo", new Group());
+  cargo.position.y = padTop;
+  const cargoIdle = new Group();
+  cargo.add(cargoIdle);
+  product.add(cargo);
+  const finish: Record<BlockFinish, Material> = { body: m.body, panel: m.panel, metal: m.metal, violet: m.violet, accent, crystal: m.crystal };
+  PRODUCT_BLOCKS.forEach((b, j) => {
+    const block = k.part(`module${j}`, { x: b.x, y: b.y, z: b.z }, cargoIdle, false);
+    if (b.shape === "gem") k.gem(block, [0, b.h / 2, 0], b.w / 2, b.h / b.w);
+    else if (b.shape === "cyl") block.add(k.cyl(b.w / 2, b.w / 2, b.h, 16, finish[b.finish], [0, b.h / 2, 0]));
+    else block.add(k.box(b.w, b.h, b.d, finish[b.finish], [0, b.h / 2, 0]));
+  });
+  const productLight = new PointLight(new Color(ink.glow).lerp(tint, ACCENT_MIX), 8, 10, 1.6);
+  productLight.position.y = padTop + 2.1;
+  product.add(productLight);
+  k.useLight(productLight);
 
   k.units();
   const c = choreographyFor(variant?.motif ?? DEFAULT_MOTIF, variant?.key ?? "");
@@ -234,7 +294,7 @@ export function buildCasestudyRig(variant?: RigVariant): Rig {
   // Scenes are numbered in page order: the hero is -1, the beats 0 up, and the fixed scenes run on after the last beat.
   const heading = (b: number) => c.direction * b * BEAT_YAW;
   const presetOf = (b: number) => beatPreset(c, b < 0 ? null : b);
-  const rests = (preset: PresetName, b: number) => Array.from({ length: UNIT_COUNT }, (_, m) => onTower(PRESETS[preset](m, 0), heading(b)));
+  const rests = (preset: PresetName, b: number) => Array.from({ length: UNIT_COUNT }, (_, m) => inField(PRESETS[preset](m, 0), heading(b)));
   // The slots scene b + 1 hands out to cubes resting in `slots` of scene b's preset.
   const handOut = (slots: number[], from: PresetName, to: PresetName, b: number) => {
     const here = rests(from, b);
@@ -244,7 +304,7 @@ export function buildCasestudyRig(variant?: RigVariant): Rig {
   const slots: number[][] = [Array.from({ length: UNIT_COUNT }, (_, n) => n)];
   for (let b = -1; b < CASESTUDY_MAX_BEATS; b++) slots.push(handOut(must(slots[b + 1], "slots"), presetOf(b), presetOf(b + 1), b));
   const beatHold = (b: number, shift?: readonly [number, number]) =>
-    towerHold({
+    fieldHold({
       path: transit(presetOf(b), presetOf(b + 1), c),
       own: beatMove(c, b < 0 ? null : b),
       from: must(slots[b + 1], "slots"),
@@ -264,16 +324,18 @@ export function buildCasestudyRig(variant?: RigVariant): Rig {
     const b = beats + i;
     const to = last ? held : handOut(held, preset, next, b);
     const own = fixedMove(c, scene, turnBefore(c, beats));
-    register(scene, towerHold({ path: transit(preset, next, c), own, from: held, to, headings: [heading(b), heading(last ? b : b + 1)] }));
+    register(scene, fieldHold({ path: transit(preset, next, c), own, from: held, to, headings: [heading(b), heading(last ? b : b + 1)] }));
     held = to;
   });
 
   k.idle.push(
-    () => k.loop(animate(crystal, { rotateY: 360, duration: 9000, ease: "linear", loop: true })),
-    () => rotors.forEach((r, i) => k.loop(animate(r.boost, { rotateY: i % 2 ? -360 : 360, duration: must(ROTOR_PERIOD[i], "rotor period"), ease: "linear", loop: true }))),
-    () => k.loop(animate(pumps, { y: [-PUMP, PUMP], duration: 950, ease: "inOut(2)", loop: true, alternate: true, delay: stagger(110) })),
-    () => k.loop(animate(ring.scale, { x: [1, 1.14], y: [1, 1.14], duration: 2600, ease: "inOut(2)", loop: true, alternate: true })),
-    () => leds.forEach((led, i) => k.loop(animate(led.scale, { x: [0.25, 1], duration: 700 + i * 160, ease: "inOut(2)", loop: true, alternate: true }))),
+    () => k.loop(animate([pad, platter, cargoIdle], { rotateY: 360, duration: POSITIONER_PERIOD, ease: "linear", loop: true })),
+    () => k.loop(animate(shuttle, { z: [-0.12, 0.12], duration: 3400, ease: "inOut(2)", loop: true, alternate: true })),
+    () => k.loop(animate(bob, { y: [-0.05, 0.05], duration: 1300, ease: "inOut(2)", loop: true, alternate: true })),
+    () => k.loop(animate(shoulders, { rotateX: [-6, 8], duration: 2300, ease: "inOut(2)", loop: true, alternate: true, delay: stagger(320) })),
+    () => k.loop(animate(elbows, { rotateX: [ELBOW - 8, ELBOW + 12], duration: 1700, ease: "inOut(2)", loop: true, alternate: true, delay: stagger(260) })),
+    () => k.loop(animate(torches.map((t) => t.scale), { x: [0.7, 1.3], y: [0.7, 1.3], z: [0.7, 1.3], duration: 420, ease: "inOut(2)", loop: true, alternate: true, delay: stagger(110) })),
+    () => k.loop(animate(beacon, { rotateY: 360, duration: 6000, ease: "linear", loop: true })),
   );
 
   return k.finish();

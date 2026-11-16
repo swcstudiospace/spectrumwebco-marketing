@@ -6,7 +6,7 @@ import { must } from "@/lib/must";
 import { buildCasestudyRig } from "@/lib/rigs/casestudy";
 import { FIELD_RADIUS } from "@/lib/rigs/choreography";
 import type { Rig } from "@/lib/rigs/kit";
-import { casestudyStates, CASESTUDY } from "@/lib/rigs/states/casestudy";
+import { casestudyStates, CASESTUDY, PRODUCT_BLOCKS } from "@/lib/rigs/states/casestudy";
 import { stateFor } from "@/lib/rigs/states/index";
 import type { RigState, Unit } from "@/lib/rigs/types";
 
@@ -30,7 +30,8 @@ afterAll(() => {
 
 const state = (scene: string) => stateFor("casestudy", scene);
 const beatState = (n: number) => state(beatScene(n));
-const modulesLit = (s: RigState) => Array.from({ length: CASESTUDY_MODULES }, (_, j) => s.parts?.[`module${j}`]?.y).filter((y) => y === CASESTUDY.headHigh).length;
+// A block is on the product when it stands at full size; it waits off the product at scale 0.
+const modulesLit = (s: RigState) => Array.from({ length: CASESTUDY_MODULES }, (_, j) => s.parts?.[`module${j}`]?.scale).filter((scale) => scale === 1).length;
 const unitsAt = (r: Rig, s: RigState, step: number): Unit[] => {
   const f = must(r.formations[s.formation ?? ""], "formation");
   return Array.from({ length: UNIT_COUNT }, (_, n) => f(n, step, s));
@@ -94,7 +95,7 @@ describe("scene contract", () => {
 });
 
 describe("beat progression", () => {
-  it("raises pylons cumulatively and never lowers one", () => {
+  it("places product blocks cumulatively and never takes one off", () => {
     let previous = litModules(null);
     expect(modulesLit(state(CASESTUDY_SCENES.hero))).toBe(previous);
     for (let n = 0; n < CASESTUDY_MAX_BEATS; n++) {
@@ -104,17 +105,50 @@ describe("beat progression", () => {
       expect(modulesLit(beatState(n)), `beat ${n} poses`).toBe(lit);
       previous = lit;
     }
-    expect(litModules(0), "first beat adds a pylon to the hero's").toBeGreaterThan(litModules(null));
+    expect(litModules(0), "first beat adds a block to the hero's").toBeGreaterThan(litModules(null));
     expect(litModules(CASESTUDY_MAX_BEATS - 1)).toBe(CASESTUDY_MODULES);
     for (const scene of FIXED) expect(modulesLit(state(scene)), scene).toBe(CASESTUDY_MODULES);
   });
 
-  it("raises each pylon in the same order as the ring is numbered", () => {
+  it("places each block in build order, from its own crate on the rack", () => {
     for (let n = 0; n < CASESTUDY_MAX_BEATS; n++) {
       const lit = litModules(n);
       for (let j = 0; j < CASESTUDY_MODULES; j++) {
-        expect(beatState(n).parts?.[`module${j}`]?.y, `beat ${n} module ${j}`).toBe(j < lit ? CASESTUDY.headHigh : CASESTUDY.headLow);
+        const parts = beatState(n).parts ?? {};
+        expect(parts[`module${j}`]?.scale, `beat ${n} module ${j}`).toBe(j < lit ? 1 : 0);
+        expect(parts[`module${j}`]?.y, `beat ${n} module ${j} seat`).toBe(must(PRODUCT_BLOCKS[j], "block").y + (j < lit ? 0 : CASESTUDY.blockDrop));
+        expect(parts[`crate${j}`]?.scale, `beat ${n} crate ${j}`).toBe(j < lit ? 0 : 1);
       }
+    }
+  });
+
+  it("moves the gantry along its rails or its trolley across the bridge on every beat", () => {
+    const at = (n: number) => {
+      const parts = beatState(n).parts ?? {};
+      return [parts.gantry?.x ?? Number.NaN, parts.trolley?.z ?? Number.NaN] as const;
+    };
+    for (let n = 1; n < CASESTUDY_MAX_BEATS; n++) {
+      const [x0, z0] = at(n - 1);
+      const [x1, z1] = at(n);
+      expect(Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0)), `beat ${n} crane travel`).toBeGreaterThanOrEqual(0.4);
+    }
+    for (const scene of [CASESTUDY_SCENES.hero, ...BEATS, ...FIXED]) {
+      const { gantry, hook } = state(scene).parts ?? {};
+      const x = (gantry?.x ?? Number.NaN) - (scene === CASESTUDY_SCENES.hero ? CASESTUDY.heroShift[0] : 0);
+      expect(x, `${scene} gantry`).toBeGreaterThanOrEqual(CASESTUDY.rack);
+      expect(x, `${scene} gantry`).toBeLessThanOrEqual(CASESTUDY.dispatch);
+      expect(-(hook?.y ?? Number.NaN), `${scene} hook drop`).toBeGreaterThanOrEqual(CASESTUDY.dropMin);
+      expect(-(hook?.y ?? Number.NaN), `${scene} hook drop`).toBeLessThanOrEqual(CASESTUDY.dropMax);
+    }
+  });
+
+  it("builds the product on the pad and ships it to the turntable only in the closing scenes", () => {
+    const product = (scene: string) => state(scene).parts?.product ?? {};
+    for (const scene of BEATS) expect([product(scene).x, product(scene).y], scene).toEqual([CASESTUDY.build, 0]);
+    expect(product(CASESTUDY_SCENES.faq).y, "picked up").toBe(CASESTUDY.lift);
+    for (const scene of [CASESTUDY_SCENES.related, CASESTUDY_SCENES.download, CASESTUDY_SCENES.back]) expect([product(scene).x, product(scene).y], scene).toEqual([CASESTUDY.dispatch, 0]);
+    for (const scene of [CASESTUDY_SCENES.faq, CASESTUDY_SCENES.sources, CASESTUDY_SCENES.related]) {
+      expect(state(scene).parts?.gantry?.x, `${scene} carries it`).toBe(product(scene).x);
     }
   });
 
@@ -153,14 +187,19 @@ describe("beat progression", () => {
     }
   });
 
-  it("speeds the rotors up and opens the crown only at the end", () => {
-    const speed = (scene: string) => Math.abs(state(scene).spin?.rotor2 ?? 0);
+  it("speeds the positioners up and opens the dispatch gate only at the end", () => {
+    const speed = (scene: string) => Math.abs(state(scene).spin?.platter ?? 0);
     for (let n = 1; n < CASESTUDY_MAX_BEATS; n++) expect(speed(beatScene(n)), `beat ${n}`).toBeGreaterThanOrEqual(speed(beatScene(n - 1)));
-    const crown = (scene: string) => state(scene).parts?.crown?.y ?? 0;
-    const opened = Math.max(...BEATS.map(crown));
-    expect(crown(CASESTUDY_SCENES.download)).toBe(CASESTUDY.crownOpen);
-    expect(crown(CASESTUDY_SCENES.back)).toBe(CASESTUDY.crownOpen);
-    expect(opened).toBeLessThan(CASESTUDY.crownOpen / 2);
+    // The pad, the product and the turntable turn as one, so the product never slips on whichever it stands.
+    for (const scene of EMITTED) {
+      const spin = state(scene).spin ?? {};
+      expect([spin.pad, spin.cargo], scene).toEqual([spin.platter, spin.platter]);
+    }
+    const gate = (scene: string) => state(scene).parts?.gate?.y ?? 0;
+    const opened = Math.max(...BEATS.map(gate));
+    expect(gate(CASESTUDY_SCENES.download)).toBe(CASESTUDY.gateOpen);
+    expect(gate(CASESTUDY_SCENES.back)).toBe(CASESTUDY.gateOpen);
+    expect(opened).toBeLessThan(CASESTUDY.gateOpen / 2);
     expect(state(CASESTUDY_SCENES.download).glow ?? 0).toBeGreaterThan(Math.max(...BEATS.map((scene) => state(scene).glow ?? 0)));
   });
 });
