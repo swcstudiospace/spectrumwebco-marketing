@@ -210,6 +210,9 @@
   }
 }
 
+/* The pager lives in the foot panel, whose padding spaces it from the windows; the old margin-top that separated it
+   from the grid is gone with it. Only a message between the skeletons and the pager needs space of its own, and the
+   skeletons always come with a non-empty status ("Loading more stories."). */
 .listing [data-listing-status]:not(:empty) {
   margin-bottom: clamp(24px, 4vw, 40px);
   text-align: center;
