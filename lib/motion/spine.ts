@@ -13,7 +13,7 @@ import { stateFor } from "@/lib/rigs/states";
 import type { RigName, RigState, RigVariant, Unit } from "@/lib/rigs/types";
 import { engineReady } from "@/lib/motion/transition";
 import { clamp, offsetWithin, pad, qs, qsa } from "@/lib/motion/dom";
-import { collapseByOffset } from "@/lib/motion/chapters";
+import { beatAt, collapseByOffset } from "@/lib/motion/chapters";
 import { snapToDevicePixel } from "@/lib/motion/snap";
 
 const PAPER = "#ffffff";
@@ -356,14 +356,20 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
 
   // Every tweened target at the first beat's values. A timeline tween
   // without an explicit `from` starts at its target's value when it is
-  // added, so each build has to start from the same place.
-  const showFirst = () => {
+  // added, so each build has to start from the same place. A rebuild also
+  // undoes a dark tone the reader scrolled into; the first build starts
+  // from the page's own light tone, so it sets only a dark first beat.
+  const showFirst = (rebuild: boolean) => {
     if (labels.length) utils.set(labels, { opacity: 0 });
     if (steps) utils.set(steps, { opacity: 0 });
     if (first.dark) {
       utils.set(stage, { backgroundColor: NIGHT, color: MOON });
       utils.set(spine, { color: MOON });
+    } else if (rebuild) {
+      utils.set(stage, { backgroundColor: PAPER, color: INK });
+      spine.style.removeProperty("color");
     }
+    if (rebuild) setDark(Boolean(first.dark));
     if (vp && rig) {
       utils.set(vp.orbit, { rotateY: first.cam.rot, y: first.cam.y + liftOf(first) });
       utils.set(vp.pitch, { rotateX: first.cam.pitch });
@@ -377,7 +383,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
     }
     labelsFor(first).forEach((l) => utils.set(l, { opacity: 1 }));
   };
-  showFirst();
+  showFirst(false);
 
   let frame = 0;
   let ready = false;
@@ -565,8 +571,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
     const syncTone = () => {
       const t = window.scrollY - (spine.getBoundingClientRect().top + window.scrollY);
       const { offsets, states } = beats;
-      let tone = 0;
-      for (let n = 0; n < offsets.length; n++) if (offsets[n] - vhNow * 0.52 <= t) tone = n;
+      const tone = beatAt(offsets, t, vhNow * 0.52);
       const dark = Boolean(states[tone].dark);
       if (dark === lastDark) return;
       lastDark = dark;
@@ -606,8 +611,11 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
   // The scroll timeline for the current beats. A rebuild disposes the old
   // timeline (and its scroll observer), returns every target to the first
   // beat, rebuilds from fresh measurements and seeks to where the old one
-  // stood, so the stage stays where the reader is.
+  // stood, so the stage stays where the reader is. A height change fires no
+  // scroll update, so the rebuild sets the name and tone for the reader's
+  // position itself.
   const build = () => {
+    const rebuilt = timeline !== null;
     const resumeAt = timeline ? timeline.currentTime : 0;
     if (timeline) {
       timeline.revert();
@@ -617,13 +625,17 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
       const next = collectBeats(spine, rigName);
       if (next.chapters.length) beats = next;
       first = beats.states[0];
-      showFirst();
+      showFirst(true);
     }
     const { scenes, beatOf, kept, chapters, offsets, states } = beats;
     const total = Math.max(1, spine.offsetHeight - vh);
     const sceneHeights = scenes.map((el) => el.offsetHeight);
     const heights = kept.map((i) => sceneHeights[i]);
     scenes.forEach((el, i) => utils.set(el, { color: states[Math.max(0, beatOf[i] - 1)].dark ? MOON : INK }));
+    const showBeat = (t: number) => {
+      setName(beatAt(offsets, t, vh * 0.5));
+      setDark(Boolean(states[beatAt(offsets, t, vh * 0.52)].dark));
+    };
 
     const tl: Timeline = createTimeline({
       defaults: { ease: "inOut(3)" },
@@ -632,17 +644,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
         enter: "top top",
         leave: "bottom bottom",
         sync: 0.6,
-        onUpdate: (self) => {
-          const t = self.progress * total;
-          let index = 0;
-          let tone = 0;
-          for (let n = 0; n < offsets.length; n++) {
-            if (offsets[n] - vh * 0.5 <= t) index = n;
-            if (offsets[n] - vh * 0.52 <= t) tone = n;
-          }
-          setName(index);
-          setDark(Boolean(states[tone].dark));
-        },
+        onUpdate: (self) => showBeat(self.progress * total),
       }),
     });
 
@@ -750,6 +752,8 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
     }
 
     if (resumeAt > 0) tl.seek(Math.min(resumeAt, tl.duration));
+    // Scroll progress through the spine, in the same pixels as `offsets`.
+    if (rebuilt) showBeat(clamp(-spine.getBoundingClientRect().top, 0, total));
   };
   build();
   relayout = build;

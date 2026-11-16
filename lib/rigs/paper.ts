@@ -84,6 +84,14 @@ export function buildPaperRig(): Rig {
     return unit(yaw(edge, angle), 0, angle, 0, 1);
   };
   k.moving["paper:fan"] = { ...LANDING_BODY };
+  // A flat crown above the sheets: as wide from every side, so it fills the phone band the way the ring does on the far
+  // cameras, where the fan and the rise read too thin.
+  k.formations["paper:crown"] = (n, step) => {
+    const a = (n / 27) * Math.PI * 2 + step * Math.PI * 2;
+    const radius = 1.45 + (n % 3) * 0.1;
+    return unit([Math.sin(a) * radius, PAPER.base + 2.1 + Math.sin(a * 3 + n) * 0.22, Math.cos(a) * radius], 0, deg(a), 0, 1);
+  };
+  k.moving["paper:crown"] = { ...LANDING_BODY };
 
   k.idle.push(() => animate(crystal, { rotateY: 360, duration: 10000, ease: "linear", loop: true }));
 

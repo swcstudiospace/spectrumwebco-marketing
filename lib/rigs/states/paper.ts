@@ -47,8 +47,9 @@ const SECTION_CAMS = 6;
 // column (lib/rigs/news-stage-geometry.test.ts), so the paper reads larger than the landing engine on a laptop
 // (lib/rigs/casestudy-stage-geometry.test.ts). narrowScale undoes it on any narrow canvas, where the phone fits take over.
 const DESK = [0.71, 0.75, 0.73, 0.71, 0.755, 0.74, 0.91, 1, 0.675];
-// The ring circles wider than the deck, so only the far cameras show it; beats on the others cycle the other two.
-const RING_CAMS = [2, 5, 6, 7];
+// Beat views cycle the formations that fill the phone band on their camera. The fan and the rise read too thin from the
+// far cameras, and the ring circles wider than the deck, so it only shows on those far cameras, with the crown.
+const FAR_CAMS = [2, 5, 6, 7];
 
 // Phone fits by camera and formation, measured with the geometry tests: the scale the object takes and the look height
 // shift (world units) that fill the phone stage band at the largest size that keeps every chapter and view inside it.
@@ -57,23 +58,20 @@ const FIT: Readonly<Record<string, readonly [scale: number, lift: number]>> = {
   "0:paper:rise": [1.23, -0.77],
   "1:paper:fan": [1.175, -1.47],
   "1:paper:rise": [1.259, -0.55],
-  "2:paper:fan": [1.27, -1.69],
-  "2:paper:ring": [1.285, -1.15],
-  "2:paper:rise": [1.29, -0.85],
+  "2:paper:crown": [1.27, -1.69],
+  "2:paper:ring": [1.33, -1.11],
   "3:paper:fan": [1.255, -1.52],
   "3:paper:rise": [1.24, -0.78],
   "4:paper:fan": [1.145, -1.36],
   "4:paper:rise": [1.225, -0.53],
-  "5:paper:fan": [1.265, -1.58],
-  "5:paper:ring": [1.285, -1.03],
-  "5:paper:rise": [1.29, -0.77],
+  "5:paper:crown": [1.265, -1.58],
+  "5:paper:ring": [1.335, -1],
+  "6:paper:crown": [1.545, -1.89],
   "6:paper:orbit": [1.44, -1.86],
-  "6:paper:fan": [1.485, -1.9],
-  "6:paper:ring": [1.495, -1.33],
-  "6:paper:rise": [1.51, -1.06],
+  "6:paper:ring": [1.495, -1.34],
+  "7:paper:crown": [1.32, -1.52],
   "7:paper:fan": [1.265, -1.57],
   "7:paper:ring": [1.28, -1.04],
-  "7:paper:rise": [1.29, -0.77],
   "8:paper:fan": [1.215, -1.58],
   "8:paper:rise": [1.285, -0.75],
 };
@@ -139,9 +137,10 @@ for (const [desk, name] of Object.entries(DESK_NAMES)) {
   paperStates[`hero.${desk}`] = heroState(`The ${name} desk`, { [`tab-${desk}`]: { y: MAST.tabY + 0.18, scale: 1.25 } });
 }
 
-/** Formations the cubes cycle through, section by section and beat by beat. */
+/** Formations the cubes cycle through, section by section. */
 export const PAPER_BODY = ["paper:fan", "paper:rise", "paper:ring"] as const;
 const CLOSE_BODY = ["paper:fan", "paper:rise"] as const;
+const FAR_BODY = ["paper:ring", "paper:crown"] as const;
 
 for (let k = 0; k < PAPER.sections; k++) {
   const count = Math.min(k + 1, PAPER.sheets);
@@ -162,7 +161,7 @@ const sway = { engine: { x: PAPER.engineX } };
 for (const key of Object.keys(paperStates)) {
   if (key.startsWith("hero")) continue;
   const cam = /^s\d+$/.test(key) ? Number(key.slice(1)) % SECTION_CAMS : must(CAM[key], `${key} camera`);
-  addBeatViews(paperStates, key, { body: RING_CAMS.includes(cam) ? PAPER_BODY : CLOSE_BODY, sway });
+  addBeatViews(paperStates, key, { body: FAR_CAMS.includes(cam) ? FAR_BODY : CLOSE_BODY, sway });
   const desk = must(DESK[cam], `${key} desktop distance`);
   for (let b = 0; b <= BEAT_VIEWS; b++) {
     const scene = beatViewScene(key, b);

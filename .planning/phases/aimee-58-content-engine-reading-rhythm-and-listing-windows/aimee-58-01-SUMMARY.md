@@ -58,7 +58,7 @@ See aimee-58-VERIFICATION.md.
 
 ## Known limits
 - **Case-study size.** Case-study article chapters measure 0.854 of the landing footprint. The hero stays at dist 32 because 28.8 intruded at 1280x800 for some studies.
-- **Paper on phones.** Some paper beat views (camera × formation pairs) reach 0.54–0.598 phone fill, below the 0.6 floor that paper chapters keep. They are held to the landing engine's thinnest object, as the case-study hero exemption is.
+- **Paper on phones.** Every paper chapter and beat view meets the 0.6 phone-fill floor (thinnest group 0.602). The far cameras alternate the ring and the new `paper:crown` formation, because fan and rise topped out at 0.54–0.598 there.
 - **Lens.** Lens (news photo chapter) measures 0.936 and is not in the size gate.
 - **Desktop clearance margin.** Desktop distances sit within 0.01 of the text-clearance limit.
 - **Case-study PDF link.** The PDF link under each listing card has its own reveal (`PdfDownloadLink reveal`). It is a sibling of the card's revealed link, so no reveal is nested.

@@ -419,10 +419,8 @@ describe("news stage footprint", () => {
         const { bounds } = profile(rig, name, scene, kind, W, H);
         if (bounds.left < PHONE_MARGIN || bounds.right > canvas.cw - PHONE_MARGIN || bounds.top < PHONE_MARGIN || bounds.bottom > canvas.ch - PHONE_MARGIN) leaves.push(scene);
         if (kind !== "faq") {
-          // A beat view keeps its chapter's camera and moves the cubes to another formation; some of those are taller than
-          // the band allows at the chapter floor, so a view keeps the landing bar, as the case-study hero does.
           const share = phoneWidthShare(rig, name, scene, kind);
-          if (share < (scene.includes("~") ? landingPhoneFill() : phoneFillBar())) thin.push(`${scene} ${share.toFixed(3)}`);
+          if (share < phoneFillBar()) thin.push(`${scene} ${share.toFixed(3)}`);
         }
       }
       expect(leaves, "news scenes that leave the phone stage band").toEqual([]);

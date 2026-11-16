@@ -14,3 +14,14 @@ export function collapseByOffset<T>(items: T[], offsets: number[], tolerance = 1
   }
   return kept;
 }
+
+/**
+ * The last beat whose offset, less `lead`, the scroll position `t` has
+ * reached: the beat the stage shows (or whose tone it wears) at `t`.
+ * Before the first such beat it is 0.
+ */
+export function beatAt(offsets: number[], t: number, lead: number): number {
+  let beat = 0;
+  for (let n = 0; n < offsets.length; n++) if (offsets[n] - lead <= t) beat = n;
+  return beat;
+}
