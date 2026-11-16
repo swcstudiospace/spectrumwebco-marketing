@@ -37,8 +37,8 @@ const rigs: Record<string, { rig: RigName; mode: string; labels: StageLabel[] }>
       { key: "col-2", text: "Done" },
       { key: "gate", text: "Human merge gate" },
       { key: "graph", text: "Graph ID" },
-      { key: "substrate", text: "Agent Substrate" },
-      { key: "drones", text: `${repoCount(repoById("swarm"), "agents")}-agent swarm` },
+      { key: "substrate", text: "Substrate" },
+      { key: "drones", text: `Swarm · ${repoCount(repoById("swarm"), "agents")} agents` },
     ],
   },
   clippyos: {

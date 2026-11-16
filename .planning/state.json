@@ -127,6 +127,11 @@
       "number": "57",
       "name": "Auth Integration, Identity and Documentation",
       "status": "pending"
+    },
+    {
+      "number": "58",
+      "name": "Content Engine Reading Rhythm and Listing Windows",
+      "status": "complete"
     }
   ],
   "next": {
@@ -134,5 +139,5 @@
     "label": "Show progress",
     "reason": "Unsure of state — showing progress"
   },
-  "updated_at": "2026-11-16T07:46:14.108Z"
+  "updated_at": "2026-11-16T12:13:57.770Z"
 }

@@ -133,8 +133,8 @@ When the story, the audience and channels, the product proof and the timing are 
 ### How they talk
 
 - "I've been using KanbanOS" or "ClippyOS."
-- "How do I get Agent Swarm running on our repo?"
-- "Is Agent Substrate open yet?"
+- "How do I get Swarm running on our repo?"
+- "Is Substrate open yet?"
 - "Can you build us something like Ultrathink, but for our stack?"
 
 ### First three probes
@@ -145,7 +145,7 @@ When the story, the audience and channels, the product proof and the timing are 
 
 ### Signals to listen for
 
-Self-serve versus a service engagement. Supported hosts: Claude Code, Grok Build, Hermes Agent, Muse, Omp and Prime Agent. One seat points to Omega Prime; a team working in parallel points to Ultrathink, Agent Swarm and Agent Substrate, which is early access by request. Where humans must stay in control of merges and releases.
+Self-serve versus a service engagement. Supported hosts: Claude Code, Grok Build, Hermes Agent, Muse, Omp and Prime Agent. One seat points to Omega Prime; a team working in parallel points to Ultrathink, Swarm and Substrate, which is early access by request. Where humans must stay in control of merges and releases.
 
 ### Traps
 
@@ -153,7 +153,7 @@ Ming does not describe a feature she is unsure of; she points to the live site a
 
 ### Where it usually lands
 
-The catalogue track for use and adoption. For Agent Swarm, the path is dry-run simulation first, then a low autonomy level on a contained repository. If they want something similar built for their organisation, Ship a Product discovery, with the tools as components.
+The catalogue track for use and adoption. For Swarm, the path is dry-run simulation first, then a low autonomy level on a contained repository. If they want something similar built for their organisation, Ship a Product discovery, with the tools as components.
 
 ### When to stop
 

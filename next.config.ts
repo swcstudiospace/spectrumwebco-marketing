@@ -17,6 +17,17 @@ const nextConfig: NextConfig = {
     "/**": ["./assets/fonts/**"],
     "/ming/**": ["./docs/ming/**"],
   },
+  // The tools were renamed to Swarm and Substrate; the old URLs (each page and its subpaths, the OG image
+  // included) stay alive as permanent redirects so shared links and search results keep landing. Mailed
+  // decks and the PAL knowledge base still carry the old Ming deck and mock-meeting file names.
+  async redirects() {
+    return [
+      { source: "/tools/agent-swarm/:path*", destination: "/tools/swarm/:path*", permanent: true },
+      { source: "/tools/agent-substrate/:path*", destination: "/tools/substrate/:path*", permanent: true },
+      { source: "/ming/presentations/agent-:plan(swarm|substrate).pdf", destination: "/ming/presentations/:plan.pdf", permanent: true },
+      { source: "/ming/kb/:n(33|34)-mock-meeting-agent-:plan(swarm|substrate).md", destination: "/ming/kb/:n-mock-meeting-:plan.md", permanent: true },
+    ];
+  },
   async rewrites() {
     return [
       { source: "/apple-touch-icon.png", destination: "/apple-icon.png" },

@@ -3,7 +3,7 @@ import { findMeetingByConversation } from "./lib/conversation";
 import {
   cleanBeat,
   isBeat,
-  isPlanId,
+  canonicalPlanId,
   isPreferenceChannel,
   isShapeChoice,
   TEXT_MAX,
@@ -30,7 +30,8 @@ function mergeDraft(current: DraftCard | undefined, patch: DraftCard): DraftCard
 // stale confirmation from another plan can never survive a plan change and
 // print as "What you confirmed" on the new plan's PDF and recap (T-29-18).
 function withPlan(current: DraftCard | undefined, planId: string, patch: DraftCard): DraftCard {
-  if (current?.planId && current.planId !== planId) {
+  // A draft saved before the phase 59 rename holds the legacy id of the same plan: not a plan change.
+  if (current?.planId && canonicalPlanId(current.planId) !== planId) {
     const kept: DraftCard = { ...current, planId };
     delete kept.shapeChoice;
     delete kept.confirmed;
@@ -82,6 +83,7 @@ export const readCard = query({
       const value = meeting.draft?.[key];
       if (value) draft[key] = value;
     }
+    if (draft.planId) draft.planId = canonicalPlanId(draft.planId) ?? draft.planId;
     // The voice room runs on its own clock, so pace checks from that room must not use the intro call's end.
     const endsAt = channel === "voice" ? (meeting.voiceEndsAt ?? meeting.endsAt) : meeting.endsAt;
     return { ok: true as const, endsAt, draft };
@@ -92,10 +94,11 @@ export const setPlan = mutation({
   args: { secret: v.string(), conversationId: v.string(), planId: v.string() },
   handler: async (ctx, args) => {
     guard(args.secret);
-    if (!isPlanId(args.planId)) return { ok: false as const, reason: "plan" as const };
+    const planId = canonicalPlanId(args.planId);
+    if (!planId) return { ok: false as const, reason: "plan" as const };
     const meeting = await byConversation(ctx, args.conversationId);
     if (!meeting) return { ok: false as const, reason: "missing" as const };
-    await ctx.db.patch(meeting._id, { draft: withPlan(meeting.draft, args.planId, {}) });
+    await ctx.db.patch(meeting._id, { draft: withPlan(meeting.draft, planId, {}) });
     return { ok: true as const };
   },
 });
@@ -104,11 +107,12 @@ export const chooseShape = mutation({
   args: { secret: v.string(), conversationId: v.string(), planId: v.string(), choice: v.string() },
   handler: async (ctx, args) => {
     guard(args.secret);
-    if (!isPlanId(args.planId)) return { ok: false as const, reason: "plan" as const };
+    const planId = canonicalPlanId(args.planId);
+    if (!planId) return { ok: false as const, reason: "plan" as const };
     if (!isShapeChoice(args.choice)) return { ok: false as const, reason: "choice" as const };
     const meeting = await byConversation(ctx, args.conversationId);
     if (!meeting) return { ok: false as const, reason: "missing" as const };
-    await ctx.db.patch(meeting._id, { draft: withPlan(meeting.draft, args.planId, { shapeChoice: args.choice }) });
+    await ctx.db.patch(meeting._id, { draft: withPlan(meeting.draft, planId, { shapeChoice: args.choice }) });
     return { ok: true as const };
   },
 });
@@ -244,6 +248,8 @@ export const publicCard = query({
       const value = meeting.draft?.[key];
       if (value) card[key] = value;
     }
+    // Drafts saved before the phase 59 rename keep the legacy plan id; every reader sees the canonical one.
+    if (card.planId) card.planId = canonicalPlanId(card.planId) ?? card.planId;
     if (meeting.voiceUrl) card.voiceUrl = meeting.voiceUrl;
     return card;
   },

@@ -126,7 +126,7 @@ Each page has its own rig, all built from the same CAD kit (white/lavender bodie
 | Recruiting | `sorter` | Hopper, conveyor, scorecard scanner, shortlist tray and a placement seat |
 | Social Narratives | `mast` | Planned broadcast mast with four format dishes fed by Desk Lanes and Auctioning |
 | Products | `carousel` | A turret presenting miniature versions of each product |
-| KanbanOS | `kanban` | Three-lane board, human merge gate, graph-of-thought, agent swarm, substrate |
+| KanbanOS | `kanban` | Three-lane board, human merge gate, graph-of-thought, Swarm, Substrate |
 | ClippyOS | `reels` | Film reels, cutter, command screen, four network ports, inbox, sign-off stamp, vault |
 | Desk Lanes | `stadium` | Twelve lanes on an arc, the #1 seat crown, the price ladder, a source scanner |
 | Auctioning | `circuit` | BI race circuit: grid, start lights, P1–P10 timing tower, pit fuel, telemetry lift, podium |
@@ -207,7 +207,7 @@ Members request access from `/account` with their GitHub username; requests land
 
 ## Product repository facts
 
-`lib/repos.ts` is the single source of truth for the GitHub repositories the site names (Ultrathink, Agent Substrate, Agent Swarm, Realm and Omega Prime): current repository name and former names, visibility, licence, version, latest release, agent and tool counts, platforms and status caveats. Site code builds links, versions and counts from it, so a renamed repository changes in one place. A private repository (Agent Substrate) has no URL there and must never be linked from the site. Prose that cannot import it (`content/blog/`, `docs/ming/`) is corrected by hand from the same entries.
+`lib/repos.ts` is the single source of truth for the GitHub repositories the site names (Ultrathink, Substrate, Swarm, Realm and Omega Prime): current repository name and former names, visibility, licence, version, latest release, agent and tool counts, platforms and status caveats. Site code builds links, versions and counts from it, so a renamed repository changes in one place. A private repository (Substrate) has no URL there and must never be linked from the site. Prose that cannot import it (`content/blog/`, `docs/ming/`) is corrected by hand from the same entries. The tool pages' retired `/tools/agent-*` URLs redirect permanently to `/tools/swarm` and `/tools/substrate` (`redirects()` in `next.config.ts`).
 
 To re-verify an entry before changing it, check it against GitHub and the repository's own README, then update `verifiedAt` and `sources`:
 

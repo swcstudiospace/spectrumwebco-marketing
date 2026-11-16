@@ -43,13 +43,13 @@ export const PLAN_FLOWS: Record<PlanId, readonly FlowStep[]> = {
     { step: "3. Prime", role: "Left off", desc: "Prime capabilities stay off until one family is confirmed" },
     { step: "4. Readiness", role: "Local check", desc: "One local readiness check before anyone calls it live" },
   ],
-  "agent-substrate": [
+  substrate: [
     { step: "1. Task key", role: "Graph ID", desc: "One Graph ID for the ask" },
     { step: "2. Brief", role: "MCP server", desc: "One brief two agents can both read" },
     { step: "3. Ledger", role: "Append-only events", desc: "One event both agents can see" },
     { step: "4. Source of truth", role: "Notion and Linear", desc: "The index is a cache. Notion and Linear stay the record" },
   ],
-  "agent-swarm": [
+  swarm: [
     { step: "1. Brief", role: "Orchestrator", desc: "One brief becomes a task graph" },
     { step: "2. Specialist", role: "One writer", desc: "One specialist owns one artifact" },
     { step: "3. Gate", role: "Fail closed", desc: "Nothing is promoted without a verdict" },

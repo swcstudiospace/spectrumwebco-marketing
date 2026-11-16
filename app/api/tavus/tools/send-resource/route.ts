@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { cardPath, isPlanId, SAY, type DraftCard } from "@/convex/lib/draft";
+import { canonicalPlanId, cardPath, isPlanId, SAY, type DraftCard } from "@/convex/lib/draft";
 import { site } from "@/lib/content";
 import { must } from "@/lib/must";
 import { mailBuildPlanPdf, mailCardLink, mailResource, mailResourceOverview } from "@/lib/mailers";
@@ -66,7 +66,9 @@ export async function POST(request: Request) {
   const body = await readToolRequest(request);
   if (!body.ok) return speak({ ok: false, reason: body.reason }, 413);
   const { conversationId, args } = body;
-  const plan = toolText(args.plan);
+  // The PAL may still emit pre-rename ids; unknown ids stay raw and are refused below.
+  const rawPlan = toolText(args.plan);
+  const plan = canonicalPlanId(rawPlan) ?? rawPlan;
   const rawKind = toolText(args.kind).trim();
   // An omitted kind is substituted by Tavus as the "{kind}" template. That is
   // the chapter deck, same as a plan with no kind. Any other unknown kind stays
@@ -79,7 +81,7 @@ export async function POST(request: Request) {
   if (!kind) return speak({ ok: false, reason: "kind", say: SAY.sendUnknown });
 
   if (kind === "plan-deck" || kind === "overview" || kind === "card" || kind === "plan-pdf" || kind === "pdf") {
-    return sendEmailKind(kind, toolText(args.plan), conversationId);
+    return sendEmailKind(kind, plan, conversationId);
   }
   if (SMS_KINDS[kind]) {
     return sendSmsKind(kind, conversationId);
@@ -189,7 +191,7 @@ async function sendSmsKind(kind: string, conversationId: string) {
   // draft (the PDF route 404s without draft.planId): refuse before quiet,
   // claiming or texting, telling Ming to pull up a build plan first — the
   // actionable blocker, not the hold.
-  if (!isPlanId(meeting.draft?.planId ?? "")) {
+  if (!canonicalPlanId(meeting.draft?.planId)) {
     return speak({ ok: false, reason: "plan", say: SAY.smsPlanMissing });
   }
   if (smsQuietHours()) return speak({ ok: false, reason: "quiet", say: SAY.smsQuiet });

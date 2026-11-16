@@ -50,7 +50,7 @@ Method: read the loader (`lib/product-case-studies.ts`) and the existing example
 | X3 | That process uses a remote procedure call (RPC) mode and exchanges JSON Lines (JSONL) over standard input and output. | packages/flow/lib/omp/rpc.ts:8 ("driven over JSONL stdio") | VERIFIED | ok |
 | X4 | The product adds no agent loop of its own, so each card has the tools and model providers that omp provides. | packages/flow/README.md:286-287 | VERIFIED | ok |
 | X5 | Around every card, the product adds prompt uplift, which rewrites the task into a spec before it runs. | packages/flow/README.md:14-16; packages/flow/src/server/engine.ts:1116-1118 (upliftTask) | VERIFIED | ok |
-| X6 | It also adds shared memory across cards and optional agent-swarm delegation. | packages/flow/README.md:14-16 | VERIFIED | ok |
+| X6 | It also adds shared memory across cards and optional Swarm delegation. | packages/flow/README.md:14-16 | VERIFIED | ok |
 | X7 | Three modes share the same per-card turn and differ only in scheduling. | FLOW.md:34-38 | VERIFIED | ok |
 | X8 | A pipeline runs cards in dependency layers. | packages/flow/src/server/engine.ts:2738-2754 | VERIFIED | ok |
 | X9 | A swarm runs peers in rounds, then a synthesizer decides. | FLOW.md:45-50; packages/flow/src/server/engine.ts:2756-2766 | VERIFIED | ok |
@@ -88,10 +88,10 @@ Method: read the loader (`lib/product-case-studies.ts`) and the existing example
 | E19 | Each prompt, output, and timing is written to a run log in `.openflow/runs`. | packages/flow/README.md:1096; packages/flow/lib/store.ts:422-425 | VERIFIED | ok |
 | I1 | Every operation described here is off-chain. | Search of packages/flow for chain and wallet terms: 0 matches; review of signing and ticket code | VERIFIED | ok |
 | I2 | The code does not read or write a blockchain, and it makes no on-chain guarantee. | Same search: wallet, ethers, viem, ethereum, on-chain, blockchain, signMessage: 0 matches | VERIFIED | ok |
-| I3 | The agent-swarm extension signs each assignment for a specialist with an Ed25519 key, a public-key signature scheme. | packages/flow/README.md:717-718 (documented; the signing code is in the external agent-swarm checkout, not read) | VERIFIED | ok |
+| I3 | The Swarm extension signs each assignment for a specialist with an Ed25519 key, a public-key signature scheme. | packages/flow/README.md:717-718 (documented; the signing code is in the external swarm checkout, not read) | VERIFIED | ok |
 | I4 | The swarm refuses to dispatch without that key. | packages/flow/README.md:717-718; packages/flow/lib/swarm/preflight.ts:137-143 | VERIFIED | ok |
 | I5 | The signing runs inside the card's own omp process. | packages/flow/README.md:724-726 | VERIFIED | ok |
-| I6 | [NEEDS CONFIRMATION: the signing call site lives in the external agent-swarm checkout, which this review did not read.] | Not in repository (SWARM_ROOT); packages/flow/README.md:706-715 | VERIFIED | NEEDS CONFIRMATION (owner: agent-swarm extension maintainer) |
+| I6 | [NEEDS CONFIRMATION: the signing call site lives in the external swarm checkout, which this review did not read.] | Not in repository (SWARM_ROOT); packages/flow/README.md:706-715 | VERIFIED | NEEDS CONFIRMATION (owner: Swarm extension maintainer) |
 | I7 | The terminal host issues a single-use ticket. | packages/flow/lib/terminal/policy.ts:51-53 (consumed by first attempt), 81-86 | VERIFIED | ok |
 | I8 | It is a random nonce plus a keyed hash (HMAC-SHA256) over the session id and that nonce, keyed with a per-launch secret. | packages/flow/lib/terminal/policy.ts:67-68, 74-75; packages/flow/lib/terminal/index.ts:42-43, 66 | VERIFIED | ok |
 | I9 | The host deletes a ticket before checking it, and it expires after a set time. | packages/flow/lib/terminal/policy.ts:82-87 | VERIFIED | ok |

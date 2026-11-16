@@ -200,6 +200,18 @@ describe("draft card", () => {
     });
   });
 
+  it("reads a draft saved under a pre-rename plan id as the renamed plan and keeps its shape", async () => {
+    const t = await seed();
+    await t.run(async (ctx) => {
+      const meeting = await ctx.db.query("meetings").first();
+      await ctx.db.patch(meeting!._id, { draft: { planId: "agent-swarm", shapeChoice: "b", confirmed: "Yes" } });
+    });
+    expect(await t.query(publicCard, { token: TOKEN })).toMatchObject({ planId: "swarm", shapeChoice: "b", confirmed: "Yes" });
+    expect((await t.query(readCard, { secret: SECRET, conversationId: "conv1" })).draft).toMatchObject({ planId: "swarm" });
+    expect(await t.mutation(setPlan, { secret: SECRET, conversationId: "conv1", planId: "swarm" })).toEqual({ ok: true });
+    expect(await t.query(publicCard, { token: TOKEN })).toMatchObject({ planId: "swarm", shapeChoice: "b", confirmed: "Yes" });
+  });
+
   it("drops confirmed and the old shape on a chooseShape plan change while beats survive", async () => {
     const t = await seed();
     await t.mutation(captureBeat, { secret: SECRET, conversationId: "conv1", beat: "goal", text: "Ship the intake" });

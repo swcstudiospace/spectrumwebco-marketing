@@ -13,6 +13,7 @@
     "test": "vitest run",
     "typecheck:convex": "tsc -p convex/tsconfig.json",
     "test:e2e": "playwright test",
+    "audit:visual": "playwright test -c playwright.audit.config.ts",
     "build:e2e": "node e2e/support/build.mjs",
     "e2e:fake": "node e2e/support/fake-supabase.mjs",
     "convex:env": "node scripts/convex-env.mjs",

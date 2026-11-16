@@ -55,10 +55,10 @@ function sentenceList(items: readonly string[], conjunction: "and" | "or"): stri
   return `${items.slice(0, -1).join(", ")} ${conjunction} ${items[items.length - 1]}`;
 }
 
-const SWARM = publicRepo("agent-swarm");
+const SWARM = publicRepo("swarm");
 const OMEGA = publicRepo("omega");
 const ULTRATHINK = publicRepo("ultrathink");
-const SWARM_AGENTS = required(SWARM.repo.counts.agents, "Agent Swarm agent count");
+const SWARM_AGENTS = required(SWARM.repo.counts.agents, "Swarm agent count");
 const SWARM_RUNTIMES = sentenceList(SWARM.repo.hosts, "or");
 const OMEGA_FORMER_NAMES = OMEGA.repo.github.formerNames.join(", ");
 const ULTRATHINK_FORMER_NAMES = ULTRATHINK.repo.github.formerNames.join(", ");
@@ -84,7 +84,7 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
     ],
     inScope: [
       "A graph-of-thought brief and one Graph ID that follows the work across the KanbanOS board, Linear and Notion",
-      "Shared memory, skills and a ledger through Agent Substrate, over MCP and ACP",
+      "Shared memory, skills and a ledger through Substrate, over MCP and ACP",
       `${SWARM_AGENTS} specialised agents from scoping to verification, with fail-closed gates on every handoff`,
       "A board where agents claim and move cards, and a person approves the merge and the release",
     ],
@@ -95,7 +95,7 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
     ],
     sequence: [
       { title: "Plan", detail: "A plain ask becomes a graph-of-thought brief with one Graph ID, before code is written." },
-      { title: "Share context", detail: "Agent Substrate gives every runtime the same memory, skills and ledger." },
+      { title: "Share context", detail: "Substrate gives every runtime the same memory, skills and ledger." },
       { title: "Run the swarm", detail: "Specialists work the lifecycle in parallel, and a handoff without a verdict does not advance." },
       { title: "Ship", detail: "The ship loop opens a pull request and drives review. A person approves the merge." },
     ],
@@ -293,9 +293,9 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
     sources: [SITE, NAMES],
   },
   {
-    id: "agent-swarm",
-    name: "Agent Swarm",
-    catalogueIds: ["agent-swarm"],
+    id: "swarm",
+    name: "Swarm",
+    catalogueIds: ["swarm"],
     outcome:
       `A multi-agent system, public on GitHub with no licence file, that coordinates ${SWARM_AGENTS} specialised agents, A01 to A${SWARM_AGENTS}, across planning, build, verification, release, maintenance, cloud-native and cluster operations and Web3 work, with one writer per artifact and a fail-closed gate before anything is promoted.`,
     audience:
@@ -343,7 +343,7 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
       },
     ],
     assumptions: [
-      "Agent Swarm is the SDLC swarm inside KanbanOS. Agent Substrate can hold events, memory, leases and the Graph ID. Agent Swarm can use it for them when SUBSTRATE_URL is set, and it runs without it.",
+      "Swarm is the SDLC swarm inside KanbanOS. Substrate can hold events, memory, leases and the Graph ID. Swarm can use it for them when SUBSTRATE_URL is set, and it runs without it.",
       "The repository is in active development.",
     ],
     openDecisions: [COMMERCIAL],
@@ -352,9 +352,9 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
     sources: [SITE, NAMES, CATALOGUE, FLOWS],
   },
   {
-    id: "agent-substrate",
-    name: "Agent Substrate",
-    catalogueIds: ["agent-substrate"],
+    id: "substrate",
+    name: "Substrate",
+    catalogueIds: ["substrate"],
     outcome:
       "The shared layer under the coding agents a team runs: durable memory, skills and tools synced across sessions, and a ledger for claims, dispatch and results, over MCP and ACP.",
     audience:
@@ -399,12 +399,12 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
       },
     ],
     assumptions: [
-      "Agent Substrate can hold events, memory, leases and the Graph ID. Agent Swarm can use it for them when SUBSTRATE_URL is set, and runs without it. It is the shared layer inside KanbanOS.",
+      "Substrate can hold events, memory, leases and the Graph ID. Swarm can use it for them when SUBSTRATE_URL is set, and runs without it. It is the shared layer inside KanbanOS.",
       "Spectrum Web Co is releasing it layer by layer.",
     ],
     openDecisions: ["Whether the event ledger sits in the first slice, or only the brief.", COMMERCIAL],
     definitionOfDone:
-      "In build, with early access by request. There is no public repository yet. Site path: /tools/agent-substrate.",
+      "In build, with early access by request. There is no public repository yet. Site path: /tools/substrate.",
     sources: [SITE, NAMES, CATALOGUE, FLOWS],
   },
   {

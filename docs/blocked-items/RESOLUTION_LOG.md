@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 1 | Purple Team signing claim | [X] | add verification note | Not in this repository: the signing code is in the Purple Team repo (src/server.ts, src/arsenal/approval.ts); `content/case-studies/purple-team.md:129` restates it |
 | 2 | Autonogrammer free tier conflict | [X] | add clarification | `content/case-studies/autonogrammer.md` FAQ "Do I need a paid API key to try it?" carries the free-tier caveat |
-| 3 | Swarm signing call site | [X] | document external dependency | Not in this repository: the signing call site is in the agent-swarm repo; `lib/content.ts:1584` only describes the signed protocol |
+| 3 | Swarm signing call site | [X] | document external dependency | Not in this repository: the signing call site is in the swarm repo; `lib/content.ts:1584` only describes the signed protocol |
 | 4 | Autonogrammer work after v1.4.0 | [X] | document as planned | Open: the Planned list that the resolution relies on is absent (`autonogrammer.md` has no Planned section). Recorded as NEEDS CONFIRMATION at `docs/case-studies/ledger-autonogrammer.md:133` (C17). Owner decision outstanding |
 | 5 | Autonogrammer product name | [X] | confirm Autonogrammer | `autonogrammer.md` title and product field match |
 | 6 | Stale root README reference | [X] | update reference | Not in this repository; not verified here |

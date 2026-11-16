@@ -10,7 +10,7 @@ import { GET as full } from "../llms-full.txt/route";
 import { GET as index } from "./route";
 
 // Registry no longer holds private repository identifiers, so the guard names them literally.
-const privateRepoLinks = ["substrate", "agent-substrate"].map((name) => `github.com/${GITHUB_OWNER}/${name}`);
+const privateRepoLinks = ["substrate"].map((name) => `github.com/${GITHUB_OWNER}/${name}`);
 
 describe("/llms.txt", () => {
   it("lists every published page exactly once", async () => {
@@ -48,5 +48,9 @@ describe("/llms.txt", () => {
     for (const text of [await index().text(), await full().text()]) {
       for (const link of privateRepoLinks) expect(text).not.toContain(link);
     }
+  });
+
+  it("never links a tool by its retired /tools/agent-* URL, in either file", async () => {
+    for (const text of [await index().text(), await full().text()]) expect(text).not.toContain(absUrl("/tools/agent-"));
   });
 });

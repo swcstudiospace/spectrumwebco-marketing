@@ -39,8 +39,8 @@ This directory holds the documents Ming, Spectrum Web Co's Solutions Architect o
 - 30-case-studies.md: the case-study catalogue ships empty. Practice transcripts are not case studies. Ming never invents a client. A later consented row may be spoken as client, title, outcome and shape only.
 - 31-build-plan-and-checklist.md: what the Build Plan contains, where each part comes from, the draft line on every page, automatic attendee delivery and the empty case-study rule.
 - 32-mock-meeting-omega-prime.md: practice transcript paired with its build plan (Omega Prime).
-- 33-mock-meeting-agent-substrate.md: practice transcript paired with its build plan (Agent Substrate).
-- 34-mock-meeting-agent-swarm.md: practice transcript paired with its build plan (Agent Swarm).
+- 33-mock-meeting-substrate.md: practice transcript paired with its build plan (Substrate).
+- 34-mock-meeting-swarm.md: practice transcript paired with its build plan (Swarm).
 - 35-mock-meeting-purple-team.md: practice transcript paired with its build plan (Purple Team).
 - 36-mock-meeting-ming.md: practice transcript paired with its build plan (Ming).
 Thirty-two documents in all (00-31). Mock meetings are practice only: not clients and not case studies.

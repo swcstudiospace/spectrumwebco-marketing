@@ -725,7 +725,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
       faq: [
         {
           q: "Which SI coding agents does KanbanOS work with?",
-          a: "KanbanOS works with the SI coding agents your team already runs, including Claude Code, Grok Build and Hermes Agent, rather than replacing them. Ultrathink injects planning into each agent, so every request becomes a graph-of-thought brief before code is written. Agent Substrate, which is MCP and ACP native, gives every runtime the same memory, skills and ledger, so a brief written for one agent is understood by all of them. Agents then claim and move cards on the KanbanOS board, and work is dispatched across parallel lanes without two agents claiming the same task.",
+          a: "KanbanOS works with the SI coding agents your team already runs, including Claude Code, Grok Build and Hermes Agent, rather than replacing them. Ultrathink injects planning into each agent, so every request becomes a graph-of-thought brief before code is written. Substrate, which is MCP and ACP native, gives every runtime the same memory, skills and ledger, so a brief written for one agent is understood by all of them. Agents then claim and move cards on the KanbanOS board, and work is dispatched across parallel lanes without two agents claiming the same task.",
         },
         {
           q: "How does KanbanOS keep humans in control of SI agents?",
@@ -737,7 +737,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
         },
         {
           q: "How does KanbanOS turn a request into a merged pull request?",
-          a: `KanbanOS takes a request through four layers. Planning turns a plain ask into a graph-of-thought brief with clarifying questions and a Graph ID, and it fails open, so a problem inside Ultrathink never blocks the prompt. Agent Substrate gives every agent the same context, skills and ledger. The ${swarmAgentCount}-agent SDLC swarm then works the lifecycle from scoping to verification in parallel worktrees, with fail-closed verdicts at each handoff. Finally, the ship loop opens a pull request and drives review until it passes, and a human approves the merge, with each stage visible as cards moving through dependency chains.`,
+          a: `KanbanOS takes a request through four layers. Planning turns a plain ask into a graph-of-thought brief with clarifying questions and a Graph ID, and it fails open, so a problem inside Ultrathink never blocks the prompt. Substrate gives every agent the same context, skills and ledger. The ${swarmAgentCount}-agent SDLC swarm then works the lifecycle from scoping to verification in parallel worktrees, with fail-closed verdicts at each handoff. Finally, the ship loop opens a pull request and drives review until it passes, and a human approves the merge, with each stage visible as cards moving through dependency chains.`,
         },
         {
           q: "How can my team get early access to KanbanOS?",
@@ -772,7 +772,7 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
           beat: "orbit",
           eyebrow: "One shared substrate",
           title: "Every runtime, the same context.",
-          body: "Agent Substrate gives every runtime shared memory, skills and a ledger, so a brief written for one agent is understood by all of them — and nothing important lives only in a terminal scrollback.",
+          body: "Substrate gives every runtime shared memory, skills and a ledger, so a brief written for one agent is understood by all of them — and nothing important lives only in a terminal scrollback.",
           points: ["Runtime, memory, skills and ledger", "MCP and ACP native", "Claims and dispatch across parallel lanes"],
         },
         {
@@ -1733,46 +1733,46 @@ export const tools: {
   seo: {
     title: "USSR Stack and Omega Prime: SI Agent Tooling",
     description:
-      "The GSD-Core USSR Stack (Ultrathink, Agent Substrate, Agent Swarm, Realm) and Omega Prime: tooling that plans, coordinates, sandboxes and governs SI agents.",
+      "The GSD-Core USSR Stack (Ultrathink, Substrate, Swarm, Realm) and Omega Prime: tooling that plans, coordinates, sandboxes and governs SI agents.",
   },
   intro:
-    "Spectrum Web Co builds its own agent tooling first and runs it under its products. Five tools cover agentic software engineering end to end. Four of them form the GSD-Core USSR Stack: Ultrathink plans before an agent codes, Agent Substrate holds runtime, memory, skills and a ledger across four planes, Agent Swarm runs the software lifecycle behind fail-closed gates, and Realm is the agent sandbox, still pre-release. Omega Prime gives one developer an autonomous programming bot. Four of the five tools have public code; Agent Substrate is private, with early access by request.",
+    "Spectrum Web Co builds its own agent tooling first and runs it under its products. Five tools cover agentic software engineering end to end. Four of them form the GSD-Core USSR Stack: Ultrathink plans before an agent codes, Substrate holds runtime, memory, skills and a ledger across four planes, Swarm runs the software lifecycle behind fail-closed gates, and Realm is the agent sandbox, still pre-release. Omega Prime gives one developer an autonomous programming bot. Four of the five tools have public code; Substrate is private, with early access by request.",
   closing: {
     lead: "Want the USSR Stack wired into your team’s delivery workflow?",
     link: { label: "Talk to us about agentic delivery.", href: "/contact?interest=ship" },
   },
-  stack: { name: "GSD-Core USSR Stack", members: ["ultrathink", "agent-substrate", "agent-swarm", "realm"] },
+  stack: { name: "GSD-Core USSR Stack", members: ["ultrathink", "substrate", "swarm", "realm"] },
   items: [
     {
-      slug: "agent-swarm",
-      name: "Agent Swarm",
+      slug: "swarm",
+      name: "Swarm",
       focus: "swarm",
       repoId: "swarm",
-      definition: `Agent Swarm coordinates ${swarmAgentCount} specialised SI agents, A01 to A${swarmAgentCount}, across the software development lifecycle: one orchestrator, A01, that plans and delegates to ${swarmAgentCount - 1} specialists. ${swarmCoreCount - 1} of them are core SDLC specialists for requirements, design, engineering, QA, code review, security, DevOps, release, observability, maintenance and documentation, and ${swarmAgentCount - swarmCoreCount} are cloud-native, cluster and Web3 specialists. Each artifact type has one single writer, except source code, which several coding agents write in separate paths, and gate verdicts, which the four gate owners write. Quality gates fail closed. Work still unresolved after two automatic rework loops and arbitration, or high-risk work, escalates to a human. Public code that does not ship a licence.`,
+      definition: `Swarm coordinates ${swarmAgentCount} specialised SI agents, A01 to A${swarmAgentCount}, across the software development lifecycle: one orchestrator, A01, that plans and delegates to ${swarmAgentCount - 1} specialists. ${swarmCoreCount - 1} of them are core SDLC specialists for requirements, design, engineering, QA, code review, security, DevOps, release, observability, maintenance and documentation, and ${swarmAgentCount - swarmCoreCount} are cloud-native, cluster and Web3 specialists. Each artifact type has one single writer, except source code, which several coding agents write in separate paths, and gate verdicts, which the four gate owners write. Quality gates fail closed. Work still unresolved after two automatic rework loops and arbitration, or high-risk work, escalates to a human. Public code that does not ship a licence.`,
       seo: {
-        title: `Agent Swarm: ${swarmAgentCount} SI Agents Across the SDLC`,
-        description: `Agent Swarm coordinates ${swarmAgentCount} SI coding agents across the SDLC with single-writer artifacts, fail-closed gates and human escalation. Public code, no licence file.`,
+        title: `Swarm: ${swarmAgentCount} SI Agents Across the SDLC`,
+        description: `Swarm coordinates ${swarmAgentCount} SI coding agents across the SDLC with single-writer artifacts, fail-closed gates and human escalation. Public code, no licence file.`,
       },
       faq: [
         {
-          q: "How does Agent Swarm work?",
-          a: `Agent Swarm works as a roster of ${swarmAgentCount} specialised SI agents, A01 to A${swarmAgentCount}, that take a business request through the software development lifecycle: plan, build, verify, ship and maintain. The A01 Orchestrator plans the work and delegates to specialists. The ${swarmCoreCount} core agents, A01 to A${swarmCoreCount}, cover requirements, design, backend, frontend and data engineering, QA, code review, security, DevOps, release management, observability, maintenance and documentation. Three further groups extend the roster: cloud-native specialists (A16 to A20: cloud architecture, platform engineering, supply chain, event-driven systems and FinOps), cluster specialists (A21 to A25: Kubernetes operations, GitOps, mesh networking, cluster security and resilience) and Web3 specialists (A26 to A30: smart contracts, contract audit, chain infrastructure, dApp and wallet integration, and custody compliance). Independent tasks run in parallel, delegation happens autonomously within policy, and correlation tracking links every artifact back to the original business request, so any release can be traced to the reason it was built.`,
+          q: "How does Swarm work?",
+          a: `Swarm works as a roster of ${swarmAgentCount} specialised SI agents, A01 to A${swarmAgentCount}, that take a business request through the software development lifecycle: plan, build, verify, ship and maintain. The A01 Orchestrator plans the work and delegates to specialists. The ${swarmCoreCount} core agents, A01 to A${swarmCoreCount}, cover requirements, design, backend, frontend and data engineering, QA, code review, security, DevOps, release management, observability, maintenance and documentation. Three further groups extend the roster: cloud-native specialists (A16 to A20: cloud architecture, platform engineering, supply chain, event-driven systems and FinOps), cluster specialists (A21 to A25: Kubernetes operations, GitOps, mesh networking, cluster security and resilience) and Web3 specialists (A26 to A30: smart contracts, contract audit, chain infrastructure, dApp and wallet integration, and custody compliance). Independent tasks run in parallel, delegation happens autonomously within policy, and correlation tracking links every artifact back to the original business request, so any release can be traced to the reason it was built.`,
         },
         {
-          q: "How many agents does Agent Swarm have?",
-          a: `Agent Swarm has ${swarmAgentCount} specialised agents, A01 to A${swarmAgentCount}. The ${swarmCoreCount} core agents, A01 to A${swarmCoreCount}, cover the software lifecycle. Three further groups of five extend the roster: cloud-native (A16 to A20), cluster (A21 to A25) and Web3 (A26 to A30).`,
+          q: "How many agents does Swarm have?",
+          a: `Swarm has ${swarmAgentCount} specialised agents, A01 to A${swarmAgentCount}. The ${swarmCoreCount} core agents, A01 to A${swarmCoreCount}, cover the software lifecycle. Three further groups of five extend the roster: cloud-native (A16 to A20), cluster (A21 to A25) and Web3 (A26 to A30).`,
         },
         {
-          q: "How does Agent Swarm schedule runs and record telemetry?",
+          q: "How does Swarm schedule runs and record telemetry?",
           a: "Command Center v2.2 runs a continuous scheduler, swarm_run.py. It defaults to 4 in parallel, with a ceiling of 32. Telemetry is written to .swarm/events.jsonl.",
         },
         {
-          q: "Which agent hosts does Agent Swarm run on, including Claude Code?",
-          a: `Agent Swarm runs its agents as Omp or Claude Code subagents through its run script's runtime option, which accepts auto, claude, grok or omp. The default, auto, never picks omp, so omp must be requested. Grok is accepted as a name, but its dispatch is refused until its single-prompt interface supports the runner's stdin assignment, although the agents are also generated for Grok Build and Cursor. Cursor cloud sessions are advisory and unsigned, because they have no signing key. Task assignments and gate verdicts travel as swarm.v1 envelopes, signed when a signing key is configured, and task state is held in a SQLite Task Store with a lifecycle state machine you can inspect at any point. Orchestration is driven from the command line with plan and run scripts, with dry-run simulation to preview a plan. The repository includes an in-repo ACP message fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. With SUBSTRATE_URL set, Agent Swarm can use Agent Substrate for leases, handoffs, governed memory and events, and it runs without it.`,
+          q: "Which agent hosts does Swarm run on, including Claude Code?",
+          a: `Swarm runs its agents as Omp or Claude Code subagents through its run script's runtime option, which accepts auto, claude, grok or omp. The default, auto, never picks omp, so omp must be requested. Grok is accepted as a name, but its dispatch is refused until its single-prompt interface supports the runner's stdin assignment, although the agents are also generated for Grok Build and Cursor. Cursor cloud sessions are advisory and unsigned, because they have no signing key. Task assignments and gate verdicts travel as swarm.v1 envelopes, signed when a signing key is configured, and task state is held in a SQLite Task Store with a lifecycle state machine you can inspect at any point. Orchestration is driven from the command line with plan and run scripts, with dry-run simulation to preview a plan. The repository includes an in-repo ACP message fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. With SUBSTRATE_URL set, Swarm can use Substrate for leases, handoffs, governed memory and events, and it runs without it.`,
         },
         {
-          q: "Is the Agent Swarm code public, and is it ready for production teams?",
-          a: `The Agent Swarm code is public on GitHub and in active development. The repository does not ship a licence, its manifest version is ${repoVersion(swarmRepo)} and it has no GitHub release. It does ship more than code: architecture documentation, a seven-level validation test protocol, and deployment and scalability guides, so a platform team can evaluate how it behaves before trusting it with real work. A sensible adoption path is to start with dry-run simulation, run at a low autonomy level on a contained repository, and raise autonomy only as the gates prove themselves on your codebase. Teams that want it wired into their own delivery workflow can talk to Spectrum Web Co about Ship a Product.`,
+          q: "Is the Swarm code public, and is it ready for production teams?",
+          a: `The Swarm code is public on GitHub and in active development. The repository does not ship a licence, its manifest version is ${repoVersion(swarmRepo)} and it has no GitHub release. It does ship more than code: architecture documentation, a seven-level validation test protocol, and deployment and scalability guides, so a platform team can evaluate how it behaves before trusting it with real work. A sensible adoption path is to start with dry-run simulation, run at a low autonomy level on a contained repository, and raise autonomy only as the gates prove themselves on your codebase. Teams that want it wired into their own delivery workflow can talk to Spectrum Web Co about Ship a Product.`,
         },
       ],
       status: "open",
@@ -1781,7 +1781,7 @@ export const tools: {
       pitch:
         "When a signing key is configured, task assignments and gate verdicts are signed and checked, and runtime policy caps autonomy from L0 to L4, so every step stays traceable to the request.",
       highlights: [`${swarmAgentCount} specialised agents under the A01 Orchestrator`, "Single-writer artifacts and fail-closed gates", "Autonomy levels L0–L4 enforced at runtime"],
-      aboutTitle: "What is Agent Swarm?",
+      aboutTitle: "What is Swarm?",
       about: `The code is public on GitHub, the manifest version is ${repoVersion(swarmRepo)} with no GitHub release, and the repository does not ship a licence. It covers the whole lifecycle in one governed system, from requirements and design through backend, frontend and data engineering to QA, code review, security, DevOps, release, observability, maintenance and documentation, and correlation tracking from business request to release.`,
       sections: [
         {
@@ -1799,7 +1799,7 @@ export const tools: {
         {
           eyebrow: "Run it",
           title: "Simulate first, then execute.",
-          body: "Orchestration runs from the command line with plan and run scripts, as Omp or Claude Code subagents. Dry-run simulation shows the plan before anything executes, and task state lives in an inspectable SQLite state machine. The repository includes an in-repo ACP message fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. It ships architecture docs, a seven-level validation protocol and deployment and scalability guides. With SUBSTRATE_URL set, Agent Swarm can also use Agent Substrate for leases, handoffs, governed memory and events; it runs without it.",
+          body: "Orchestration runs from the command line with plan and run scripts, as Omp or Claude Code subagents. Dry-run simulation shows the plan before anything executes, and task state lives in an inspectable SQLite state machine. The repository includes an in-repo ACP message fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. It ships architecture docs, a seven-level validation protocol and deployment and scalability guides. With SUBSTRATE_URL set, Swarm can also use Substrate for leases, handoffs, governed memory and events; it runs without it.",
           points: ["Dry-run simulation before execution", "Omp or Claude Code subagents", "Seven-level validation test protocol"],
         },
         {
@@ -1810,43 +1810,43 @@ export const tools: {
         },
       ],
       audienceTitle: "Built for engineering teams that ship with agents.",
-      audience: "Agent Swarm is for engineering organisations that want parallel SI agents across the software lifecycle without giving up code review, traceability or human control over what ships.",
+      audience: "Swarm is for engineering organisations that want parallel SI agents across the software lifecycle without giving up code review, traceability or human control over what ships.",
       audienceList: ["Teams already running SI coding agents", "Platform and developer-experience teams", "Engineering leaders who need auditable agent governance", "Studios shipping several products at once"],
       secondaryCta: { label: "Talk to us about agentic delivery", href: "/contact?interest=ship" },
       partOf: "kanbanos",
     },
     {
-      slug: "agent-substrate",
-      name: "Agent Substrate",
+      slug: "substrate",
+      name: "Substrate",
       focus: "substrate",
       repoId: "substrate",
       definition:
-        "Agent Substrate is four planes for coding agents: runtime, memory, skills and ledger. The task key is the Graph ID. Agent-to-substrate is MCP and client-to-agent is ACP. Notion and Linear stay the source of truth. It is private and in build, with no public repository. Built by Spectrum Web Co.",
+        "Substrate is four planes for coding agents: runtime, memory, skills and ledger. The task key is the Graph ID. Agent-to-substrate is MCP and client-to-agent is ACP. Notion and Linear stay the source of truth. It is private and in build, with no public repository. Built by Spectrum Web Co.",
       seo: {
-        title: "Agent Substrate: Four Planes for SI Agents",
+        title: "Substrate: Four Planes for SI Agents",
         description:
-          "Agent Substrate: four planes (runtime, memory, skills, ledger) with Graph ID as the task key, MCP and ACP. Private and in build.",
+          "Substrate: four planes (runtime, memory, skills, ledger) with Graph ID as the task key, MCP and ACP. Private and in build.",
       },
       faq: [
         {
-          q: "What does Agent Substrate do?",
-          a: "Agent Substrate holds agent work across four planes: runtime, memory, skills and ledger. Agent-to-substrate is MCP, the Model Context Protocol, and client-to-agent is ACP, the Agent Client Protocol. The task key is the Graph ID, and Notion and Linear stay the source of truth. The repository is private and the tool is in build.",
+          q: "What does Substrate do?",
+          a: "Substrate holds agent work across four planes: runtime, memory, skills and ledger. Agent-to-substrate is MCP, the Model Context Protocol, and client-to-agent is ACP, the Agent Client Protocol. The task key is the Graph ID, and Notion and Linear stay the source of truth. The repository is private and the tool is in build.",
         },
         {
-          q: "Which runtimes and protocols does Agent Substrate support?",
-          a: "Agent-to-substrate is MCP, the Model Context Protocol. Client-to-agent is ACP, the Agent Client Protocol, as the repository documents it. The task key is the Graph ID. Agent Swarm can use Agent Substrate for events, memory, leases, handoffs and the Graph ID when SUBSTRATE_URL is set, and it runs without it. There is no public repository.",
+          q: "Which runtimes and protocols does Substrate support?",
+          a: "Agent-to-substrate is MCP, the Model Context Protocol. Client-to-agent is ACP, the Agent Client Protocol, as the repository documents it. The task key is the Graph ID. Swarm can use Substrate for events, memory, leases, handoffs and the Graph ID when SUBSTRATE_URL is set, and it runs without it. There is no public repository.",
         },
         {
-          q: "Does Agent Substrate sandbox SI coding agents?",
+          q: "Does Substrate sandbox SI coding agents?",
           a: "Its source includes a sandbox host, with one sandbox per Graph ID and outbound network access denied by default. That host is not yet installed. Work is claimed through per-node leases, and the event ledger and hash-chained audit record what agents do.",
         },
         {
-          q: "What has shipped in Agent Substrate?",
+          q: "What has shipped in Substrate?",
           a: "v1.1 shipped swarm identities, graph_bind and governed swarm memory. v1.2 shipped swarm leases, where a lease reaches only its holder, signed handoffs, workspace install and a lessons bank. v1.3, build-plan completion, is closed with accepted debt.",
         },
         {
-          q: "Is Agent Substrate available, and how do I get early access?",
-          a: "Agent Substrate is private and in build. There is no public repository. Use the contact link below to ask about access. Notion and Linear stay the source of truth.",
+          q: "Is Substrate available, and how do I get early access?",
+          a: "Substrate is private and in build. There is no public repository. Use the contact link below to ask about access. Notion and Linear stay the source of truth.",
         },
       ],
       status: "build",
@@ -1855,14 +1855,14 @@ export const tools: {
       pitch:
         "One Graph ID keys a request across all four planes, while Notion and Linear stay the source of truth.",
       highlights: ["Runtime, memory, skills and ledger", "Graph ID as the task key", "MCP agent-to-substrate, ACP client-to-agent"],
-      aboutTitle: "What is Agent Substrate?",
+      aboutTitle: "What is Substrate?",
       about:
-        "Agent Substrate is four planes under coding agents: runtime, memory, skills and ledger. It is private and in build. Notion and Linear stay the source of truth, and the task key is the Graph ID.",
+        "Substrate is four planes under coding agents: runtime, memory, skills and ledger. It is private and in build. Notion and Linear stay the source of truth, and the task key is the Graph ID.",
       sections: [
         {
           eyebrow: "Four planes",
           title: "Runtime, memory, skills, ledger.",
-          body: "Agent Substrate organises agent work into four planes. Agent-to-substrate runs over MCP and client-to-agent over ACP. The task key is the Graph ID, which Ultrathink mints in the form ut-<token>-<8 hex>.",
+          body: "Substrate organises agent work into four planes. Agent-to-substrate runs over MCP and client-to-agent over ACP. The task key is the Graph ID, which Ultrathink mints in the form ut-<token>-<8 hex>.",
           points: ["Runtime, memory, skills and ledger", "MCP from agent to substrate", "ACP from client to agent"],
         },
         {
@@ -1880,11 +1880,11 @@ export const tools: {
         {
           eyebrow: "Status",
           title: "Private, in build.",
-          body: "Agent Substrate is private and in build. There is no public repository. It can hold events, memory, leases and Graph ID, and Agent Swarm can use it for them when SUBSTRATE_URL is set. Notion and Linear stay the source of truth.",
+          body: "Substrate is private and in build. There is no public repository. It can hold events, memory, leases and Graph ID, and Swarm can use it for them when SUBSTRATE_URL is set. Notion and Linear stay the source of truth.",
         },
       ],
       audienceTitle: "For teams outgrowing one terminal.",
-      audience: "Agent Substrate is for teams running several SI coding agents in parallel who need shared memory, shared skills and an audit trail of who did what.",
+      audience: "Substrate is for teams running several SI coding agents in parallel who need shared memory, shared skills and an audit trail of who did what.",
       audienceList: ["Teams on multiple agent runtimes", "Platform teams building agent workflows", "Operators who need an auditable record of agent work", "Security teams that need attributable agent actions"],
       secondaryCta: { label: "Talk to us about early access", href: "/contact?interest=ship" },
       partOf: "kanbanos",
@@ -1926,7 +1926,7 @@ export const tools: {
         },
         {
           q: "How does Realm relate to Ultrathink, Substrate and Swarm?",
-          a: "Realm is the agent sandbox component of the GSD-Core USSR Stack, alongside Ultrathink (planning), Agent Substrate (runtime, memory, skills and ledger) and Agent Swarm (the SDLC agents). Each has its own page on this site. Realm’s README does not document a runtime coupling to the other three, so treat it as a component of the same stack rather than a dependency of them.",
+          a: "Realm is the agent sandbox component of the GSD-Core USSR Stack, alongside Ultrathink (planning), Substrate (runtime, memory, skills and ledger) and Swarm (the SDLC agents). Each has its own page on this site. Realm’s README does not document a runtime coupling to the other three, so treat it as a component of the same stack rather than a dependency of them.",
         },
         {
           q: "What tools does an agent get inside Realm?",
@@ -2003,8 +2003,8 @@ export const tools: {
           a: "Omega Prime ships an MCP tool host and a Grok Bot template. That template is not proof of a connected Grok account or a published listing. It is a starting point, not evidence that an account is linked or that a listing has been published, and Cursor and Grok Bot imports are unproven until user acceptance testing. Prime capabilities still default off, and the optional Red Team pack stays off unless switched on.",
         },
         {
-          q: "Should I use Omega Prime or Agent Swarm?",
-          a: `Choose Omega Prime when one agent in one Python process should carry a programming task through one conversation loop with a tool roster, and Agent Swarm when a team needs ${swarmAgentCount} specialised agents, A01 to A${swarmAgentCount}, coordinated across the software lifecycle. Agent Swarm uses fail-closed gates and human escalation, and signs task assignments and gate verdicts when a signing key is configured. Its code is public on GitHub and the repository does not ship a licence. Omega Prime is licensed ${repoSpdx(omegaRepo)}.`,
+          q: "Should I use Omega Prime or Swarm?",
+          a: `Choose Omega Prime when one agent in one Python process should carry a programming task through one conversation loop with a tool roster, and Swarm when a team needs ${swarmAgentCount} specialised agents, A01 to A${swarmAgentCount}, coordinated across the software lifecycle. Swarm uses fail-closed gates and human escalation, and signs task assignments and gate verdicts when a signing key is configured. Its code is public on GitHub and the repository does not ship a licence. Omega Prime is licensed ${repoSpdx(omegaRepo)}.`,
         },
       ],
       status: "open",

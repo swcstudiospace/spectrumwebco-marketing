@@ -109,6 +109,11 @@ Owner request (2026-10-15): phase 46 adds a floating generative build-plan board
 - [ ] **Phase 56: Text Sign-in Readiness** - Code: the phone and code flow, abuse controls, an OTP sender separate from the meeting-text number, honest gating while unconfigured, and a dated decision record for free and branded SMS (ASM-01..06) (completed 2026-10-29; the Phone provider stays off until the owner completes the checklist)
 - [ ] **Phase 57: Auth Integration, Identity and Documentation** - Code: one coherent login screen, idempotent member creation for every method, Convex compatibility documented, a read-only auth doctor script, AUTH-SETUP and docs/auth rewritten, and a cross-method regression sweep (AID-01..07) (completed 2026-10-29; the three older stage and case-study e2e tests that still fail also fail on origin/main)
 - [x] **Phase 58: Content Engine Reading Rhythm and Listing Windows** - Code: blog, guides, news and case studies read card, stage gap, card like Tools on every viewport, every card turns the stage, content rigs render landing-sized, and listings show 3x3 windows (one card per window on a phone) with infinite scroll appending windows (CRR-01..06) (completed 2026-11-16)
+- [x] **Phase 59: USSR Stack Rename: Substrate and Swarm** - Code: Agent Swarm and Agent Substrate are Swarm and Substrate in every page, link, URL and metadata, with 308 redirects from /tools/agent-* (SPE-32674) (completed 2026-11-16)
+- [x] **Phase 60: Content Card Redesign for 3x3 Windows** - Code: compact content cards with aligned rows, clamped text and one link per card in blog, news, guides and case-study listings (SPE-32672) (completed 2026-11-16)
+- [x] **Phase 61: Cinematic Content Engine Stages** - Code: the six content rigs rebuilt taller with landing-or-better cube travel (SPE-32671) (completed 2026-11-16; owner sign-off pending, superseded by phase 63)
+- [ ] **Phase 62: Full-Site Visual Audit and Fixes** - Code: reproducible Playwright visual audit, production baseline and audit-driven fixes (SPE-32673) (in progress)
+- [ ] **Phase 63: Content Rig Redesign** - Code: the six content rigs redesigned from scratch to the landing/Tools standard (SPE-33570)
 
 ## Phase Details
 
@@ -579,6 +584,56 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 
 Plans:
 - [x] aimee-58-01: Reading beats, listing windows, spine relayout and landing-size stages
+
+### Phase 59: USSR Stack Rename: Substrate and Swarm
+
+**Goal:** Swarm and Substrate are the product names across the whole site, links and URLs included, with permanent redirects from the old slugs
+**Requirements**: SPE-32674
+**Depends on:** Phase 58
+**Plans:** 1/1 plans complete
+
+Plans:
+- [x] aimee-59-01: USSR Stack rename (Substrate and Swarm)
+
+### Phase 60: Content Card Redesign for 3x3 Windows
+
+**Goal:** Listing cards fit 3x3 windows: aligned rows, clamped title and excerpt, single link, focus ring, equal heights from 900px to 1920px
+**Requirements**: SPE-32672
+**Depends on:** Phase 59
+**Plans:** 1/1 plans complete
+
+Plans:
+- [x] aimee-60-01: Content card redesign for 3x3 windows
+
+### Phase 61: Cinematic Content Engine Stages
+
+**Goal:** The six content rigs (library, wire, catalogue, book, paper, casestudy) are as tall as the landing engine and move their cubes at least as much
+**Requirements**: SPE-32671
+**Depends on:** Phase 60
+**Plans:** 1/1 plans complete
+
+Plans:
+- [x] aimee-61-01: Cinematic content engine stages
+
+### Phase 62: Full-Site Visual Audit and Fixes
+
+**Goal:** Every route is audited at phone, tablet, laptop and large-desktop sizes in Chromium and WebKit, scrolled end to end, and every blocker and major defect is fixed at its root component
+**Requirements**: SPE-32673, SPE-33572
+**Depends on:** Phase 61
+**Plans:** 0/1 plans complete
+
+Plans:
+- [ ] aimee-62-01: Visual audit harness, baseline, fixes and re-verification
+
+### Phase 63: Content Rig Redesign
+
+**Goal:** The six content rigs are redesigned from scratch to the owner's standard set by the landing, Tools, Services and Products stages
+**Requirements**: SPE-33570, SPE-33569
+**Depends on:** Phase 62 merge
+**Plans:** 0/1 plans complete
+
+Plans:
+- [ ] aimee-63-01: Content rig redesign
 
 ## v2.2 Planning Decomposition (2026-11-10 internal pass)
 

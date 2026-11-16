@@ -15,7 +15,7 @@ export const kanbanStates: StateTable = {
     parts: { graph: { scale: 1 } },
     labels: ["graph"],
   }),
-  s2: st("Agent substrate", [40, -22, 22, 1.8], {
+  s2: st("Substrate", [40, -22, 22, 1.8], {
     formation: "kanban:substrate",
     glow: 2.8,
     light: 10,

@@ -27,6 +27,8 @@
 /* The window's card is only a frame for the grid: no surface, no padding. The transparent area between cards leaves the
    pointer to the stage (the chapter layer is pointer-events: none), while each card keeps its own. */
 .chapter--wide.chapter--listing .chapter__inner {
+  /* The window is the container its column count answers to (see the two-column fallback below). */
+  container: listing-window / inline-size;
   width: 100%;
   max-width: min(var(--listing-width), 100%);
   padding: 0;
@@ -83,8 +85,10 @@
   margin: 0;
 }
 
-/* A case study's PDF link sits under its card, outside the card's surface, so it needs one of its own over the stage. */
+/* A case study's PDF link sits under its card, outside the card's surface (one link per card), so it needs a surface of
+   its own over the stage. Its text lines up with the card's text inset (content-card.css sets the pad on the entry). */
 .chapter--listing .case-study-entry__pdf {
+  margin-left: calc(var(--content-card-pad) - 16px);
   padding-inline: 16px;
   border-radius: 999px;
   background: rgb(255 255 255 / 0.92);
@@ -93,6 +97,28 @@
 @media (min-width: 900px) {
   .listing-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* A window narrower than 780px (the news archive caps its windows at 70vw, so 900-1114px screens) would leave cards
+     under ~240px wide, too narrow for a title and a photo. Such a window lays its cards out in two columns instead. */
+  @container listing-window (max-width: 779px) {
+    .listing-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* A case study's item holds its card and the PDF link under it. The link wraps to two lines in some columns, so each
+     item spans two shared rows of the grid (a subgrid): the cards fill one row and the links the next, and every card
+     of a row keeps the same height whatever its link's length. */
+  .listing-grid__item:has(> .case-study-entry) {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: 8px;
+  }
+
+  .listing-grid__item > .case-study-entry {
+    display: contents;
   }
 }
 
@@ -185,12 +211,14 @@
   margin-bottom: clamp(24px, 4vw, 40px);
 }
 
+/* A placeholder in the content cards' size and cut-corner outline (cyber.css's compact --cut), so the loaded cards
+   replace it without a jump in shape. */
 .listing-grid__skeleton {
-  min-height: clamp(200px, 26vw, 300px);
+  min-height: clamp(240px, 22vw, 300px);
   border: 1px solid var(--line);
-  border-radius: 28px;
   background: linear-gradient(90deg, var(--lilac-50) 0%, var(--lilac-100) 50%, var(--lilac-50) 100%);
   background-size: 200% 100%;
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
   animation: listing-skeleton-shimmer 1.6s linear infinite;
 }
 

@@ -10,8 +10,8 @@ export const PLAN_IDS = [
   "consented-voice",
   "member-dashboard",
   "omega-prime",
-  "agent-substrate",
-  "agent-swarm",
+  "substrate",
+  "swarm",
   "purple-team",
   "ming",
 ] as const;
@@ -165,6 +165,15 @@ export function isBeat(value: string): value is Beat {
 
 export function isPlanId(value: string): value is PlanId {
   return (PLAN_IDS as readonly string[]).includes(value);
+}
+
+// Phase 59 renamed these plans; meetings stored before then keep the old ids.
+const LEGACY_PLAN_IDS: Readonly<Record<string, PlanId>> = { "agent-substrate": "substrate", "agent-swarm": "swarm" };
+
+export function canonicalPlanId(value: string | null | undefined): PlanId | null {
+  if (!value) return null;
+  if (isPlanId(value)) return value;
+  return Object.hasOwn(LEGACY_PLAN_IDS, value) ? (LEGACY_PLAN_IDS[value] ?? null) : null;
 }
 
 export function isPaceCue(value: string): value is PaceCue {

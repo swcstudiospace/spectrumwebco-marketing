@@ -42,13 +42,13 @@ Desk Lanes is a public pay-to-rank board where Grok Bot builders compete for the
 
 Auctioning is a play-to-rank business racing game on Solana. Communities fuel the companies they back, and race weekends decide who leads the public board. It is for businesses and communities that want a public rank decided by weekly fuel and race weekends, with paid fuel logged on-chain on Solana. Site path: /products/auctioning. Live: https://auctioning.lol.
 
-## Agent Swarm
+## Swarm
 
-Agent Swarm is public code that coordinates 30 specialised agents, A01 to A30, across the software development lifecycle, from planning and build through verification, release and maintenance, with cloud-native, cluster operations and Web3 specialists beside the 15 core agents. One orchestrator (A01) plans and delegates to the other 29. The repository does not ship a licence. The manifest version is 1.0.0, with no GitHub Release. It runs as Omp or Claude Code subagents. It is for engineering organisations that want parallel agents across the lifecycle without giving up code review, traceability or human control over what ships. It can use Agent Substrate for events, memory, leases, handoffs and Graph ID when SUBSTRATE_URL is set, and it runs without it. Site path: /tools/agent-swarm. Code: https://github.com/swcstudiospace/swarm (formerly agent-swarm).
+Swarm is public code that coordinates 30 specialised agents, A01 to A30, across the software development lifecycle, from planning and build through verification, release and maintenance, with cloud-native, cluster operations and Web3 specialists beside the 15 core agents. One orchestrator (A01) plans and delegates to the other 29. The repository does not ship a licence. The manifest version is 1.0.0, with no GitHub Release. It runs as Omp or Claude Code subagents. It is for engineering organisations that want parallel agents across the lifecycle without giving up code review, traceability or human control over what ships. It can use Substrate for events, memory, leases, handoffs and Graph ID when SUBSTRATE_URL is set, and it runs without it. Site path: /tools/swarm. Code: https://github.com/swcstudiospace/swarm.
 
-## Agent Substrate
+## Substrate
 
-Agent Substrate is private and in build: four planes, runtime, memory, skills and ledger. Agent-to-substrate is MCP. Client-to-agent is ACP. The task key is the Graph ID. Notion and Linear stay the source of truth. It is for teams running several coding agents in parallel who need shared memory, shared skills and an audit trail. Site path: /tools/agent-substrate. There is no public repository. Early access is by request.
+Substrate is private and in build: four planes, runtime, memory, skills and ledger. Agent-to-substrate is MCP. Client-to-agent is ACP. The task key is the Graph ID. Notion and Linear stay the source of truth. It is for teams running several coding agents in parallel who need shared memory, shared skills and an audit trail. Site path: /tools/substrate. There is no public repository. Early access is by request.
 
 ## Omega Prime
 

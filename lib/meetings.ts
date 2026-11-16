@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { BEATS, cardPath, isPlanId } from "@/convex/lib/draft";
+import { BEATS, canonicalPlanId, cardPath } from "@/convex/lib/draft";
 import type { Recap } from "@/convex/lib/recap";
 import { convexCall, convexReady } from "@/lib/convex/server";
 import { site } from "@/lib/content";
@@ -182,11 +182,11 @@ export const sendVoiceRecap = (meeting: Meeting) => deliverRecap(meeting, "voice
 // duplicate webhook and a sweep retry collapse to exactly one email.
 export async function sendAttendeePdf(meeting: Meeting): Promise<boolean> {
   try {
-    const planId = meeting.draft?.planId;
+    const planId = canonicalPlanId(meeting.draft?.planId);
     const hasBeat = BEATS.some(
       (beat) => typeof meeting.draft?.[beat] === "string" && (meeting.draft[beat] ?? "").length > 0,
     );
-    if (!meeting.email || !planId || !isPlanId(planId) || !(meeting.transcript?.length || hasBeat)) return true;
+    if (!meeting.email || !planId || !(meeting.transcript?.length || hasBeat)) return true;
     const claimed = await convexCall<{ claimed: boolean; duplicate: boolean; claimedAt: number }>(
       "mutation",
       "meetings:claimBuildPlanPdf",
@@ -210,7 +210,7 @@ export async function sendAttendeePdf(meeting: Meeting): Promise<boolean> {
           email: meeting.email,
           planId,
           deckUrl: `${origin}/ming/presentations/${planId}.pdf`,
-          draft: meeting.draft,
+          draft: meeting.draft ? { ...meeting.draft, planId } : meeting.draft,
           cardUrl,
           idempotencyKey: `swc-build-plan-${meeting._id}`,
         });
@@ -289,7 +289,7 @@ export async function sendPlanLinkText(meeting: Meeting): Promise<void> {
     // The plan link is dead without a stored, supported plan (the PDF route
     // 404s without draft.planId): refuse before claiming, mirroring the
     // in-call sms-plan gate.
-    if (!isPlanId(m.draft?.planId ?? "")) return;
+    if (!canonicalPlanId(m.draft?.planId)) return;
     const to = auMobile(m.phone ?? "");
     if (!to) return;
     const secret = serverSecret();

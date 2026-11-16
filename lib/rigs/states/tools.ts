@@ -12,7 +12,7 @@ const lift = (gap: number): Record<string, PartPose> => ({
 // Chapters walk the bench left to right, so the orbit turns steadily from the swarm end to the Ultrathink end.
 export const toolsStates: StateTable = {
   hero: st("Toolbench", [14, -14, 31, 2.0], { formation: "tools:bench", glow: 1.2, light: 9, labels: ["beacon"] }),
-  agents: st("Agent Swarm", [44, -12, 27, 2.1], {
+  agents: st("Swarm", [44, -12, 27, 2.1], {
     formation: "tools:swarm",
     glow: 1.8,
     light: 11,
@@ -20,7 +20,7 @@ export const toolsStates: StateTable = {
     parts: { drones: { scale: 1.2 } },
     labels: ["orchestrator"],
   }),
-  stack: st("Agent Substrate", [24, -17, 26, 2.6], {
+  stack: st("Substrate", [24, -17, 26, 2.6], {
     dark: true,
     formation: "tools:substrate",
     glow: 2.2,

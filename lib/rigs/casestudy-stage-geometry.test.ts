@@ -54,8 +54,9 @@ const QUARTERS = [0, 90, 180, 270];
 const PHONE_MARGIN = 4;
 // The least share of the phone stage band a news or case-study object may fill, whatever the landing's thinnest object measures.
 const PHONE_FILL_FLOOR = 0.6;
-// Share of the book engine's chapter footprint the case-study object keeps on a laptop.
-const FOOTPRINT_SHARE = 0.85;
+// Share of the landing engine's chapter footprint the case-study, wire and paper objects keep on a laptop: at least its
+// own size (owner decision 2026-11-16: content objects are as large as the landing engine).
+const FOOTPRINT_SHARE = 1;
 // The hero's real yaw is the orbit's hold turn (0 to 12, spine.ts:536-537), the always-on sway (±5, live.ts:68), and on a
 // hover device the pointer aim (up to ±7 yaw and ±3 pitch, live.ts:473-475 and 504-505): rot−12 to rot+24. It is sampled
 // every 4 degrees, at pitch −3, 0 and +3.

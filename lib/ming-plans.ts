@@ -162,11 +162,11 @@ export const BUILD_PLANS = {
       },
     ],
   },
-  "agent-substrate": {
-    id: "agent-substrate",
-    title: "Agent Substrate",
+  substrate: {
+    id: "substrate",
+    title: "Substrate",
     spoken:
-      "As a first draft, I'd sketch Agent Substrate as four planes in one MCP server: runtime, memory, skills and a ledger, with Notion and Linear kept as the source of truth and a Graph ID as the task key.",
+      "As a first draft, I'd sketch Substrate as four planes in one MCP server: runtime, memory, skills and a ledger, with Notion and Linear kept as the source of truth and a Graph ID as the task key.",
     firstSlice: "The first slice is one brief two agents can both read, and one event both can see, keyed by one Graph ID.",
     openQuestions: [
       "Which two agents should read that first brief?",
@@ -187,11 +187,11 @@ export const BUILD_PLANS = {
       },
     ],
   },
-  "agent-swarm": {
-    id: "agent-swarm",
-    title: "Agent Swarm",
+  swarm: {
+    id: "swarm",
+    title: "Swarm",
     spoken:
-      "As a first draft, I'd sketch Agent Swarm as one orchestrator that turns a brief into a task graph, with one specialist writing each artifact and a fail-closed gate before anything is promoted.",
+      "As a first draft, I'd sketch Swarm as one orchestrator that turns a brief into a task graph, with one specialist writing each artifact and a fail-closed gate before anything is promoted.",
     firstSlice:
       "The first slice is one brief, one specialist, one artifact and one gate that refuses to promote without a verdict.",
     openQuestions: [
