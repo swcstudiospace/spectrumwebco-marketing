@@ -1,4 +1,4 @@
-import { addListingWindows, nearerOnDesktop } from "@/lib/rigs/states/listing-windows";
+import { addListingWindows, nearerOnDesktop, type Sway } from "@/lib/rigs/states/listing-windows";
 import { st, type StateTable } from "@/lib/rigs/states/util";
 
 // Keys match the study-<n> anchors built in lib/rigs/catalogue.ts (CATALOGUE_MODULES = 7).
@@ -10,7 +10,7 @@ const studyLabels = Array.from({ length: 7 }, (_, n) => `study-${n}`);
 // differ by scene because the cameras face different ways.
 const SHIFT = { hero: 1.2, catalogue: 1, contact: 0.9 };
 
-function posed(rot: number, d: number) {
+function posed(rot: number, d: number): Sway {
   const a = (rot * Math.PI) / 180;
   const pose = { x: d * Math.cos(a), z: -d * Math.sin(a) };
   return { engine: { ...pose }, units: { ...pose } };
