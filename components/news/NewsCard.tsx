@@ -3,6 +3,7 @@ import { NewsPhoto, PlayBadge } from "@/components/news/NewsPhoto";
 import { formatDate } from "@/lib/blog";
 import { news } from "@/lib/content";
 import type { NewsImage, NewsItem } from "@/lib/news";
+import { ContentCard } from "@/components/ContentCard";
 import "@/app/content-card.css";
 
 type NewsCardProps = {
@@ -23,28 +24,26 @@ export function NewsCard({ item, image, lead, compact }: NewsCardProps) {
   const date = <time dateTime={item.published}>{formatDate(item.date)}</time>;
 
   if (compact && !lead) {
+    // The card's text names the link, so its photo is decorative; a story without one gets a cover, so every card lines up.
     return (
-      <Link href={`/news/${item.slug}`} className="product-card product-card--compact post-card news-card content-card" data-reveal>
-        {/* The card's text names the link, so its photo is decorative. A story without one gets no empty slot. */}
-        {image ? (
-          <span className="content-card__media">
-            <NewsPhoto image={{ ...image, alt: "" }} sizes="(max-width: 899px) 100vw, 400px" />
-            {image.video ? <PlayBadge /> : null}
-          </span>
-        ) : null}
-        <span className="content-card__meta">
-          <span className="tag">{item.category}</span>
-          {date}
-        </span>
-        <span className="content-card__title">{item.title}</span>
-        {item.summary ? <span className="content-card__excerpt">{item.summary}</span> : null}
-        <span className="content-card__foot">
-          <span className="content-card__more">
-            {news.read}
-            {arrow}
-          </span>
-        </span>
-      </Link>
+      <ContentCard
+        href={`/news/${item.slug}`}
+        title={item.title}
+        excerpt={item.summary || undefined}
+        meta={date}
+        tag={item.category}
+        cta={news.read}
+        extraClassName="news-card"
+        media={
+          image ? (
+            <>
+              <NewsPhoto image={{ ...image, alt: "" }} sizes="(max-width: 899px) 100vw, 400px" />
+              {image.video ? <PlayBadge /> : null}
+            </>
+          ) : undefined
+        }
+        cover={{ label: item.category, seed: item.slug }}
+      />
     );
   }
 

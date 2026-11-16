@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { blog } from "@/lib/content";
 import { formatDate, type Post } from "@/lib/blog";
+import { ContentCard } from "@/components/ContentCard";
 import "@/app/content-card.css";
 
 type PostCardProps = {
@@ -24,19 +25,16 @@ export function PostCard({ post, compact }: PostCardProps) {
 
   if (compact) {
     return (
-      <Link href={`/blog/${post.slug}`} className="product-card product-card--compact post-card content-card" data-reveal>
-        <span className="content-card__meta">
-          <span>{meta}</span>
-        </span>
-        <span className="content-card__title">{post.title}</span>
-        {post.description ? <span className="content-card__excerpt">{post.description}</span> : null}
-        <span className="content-card__foot">
-          <span className="content-card__more">
-            {blog.read}
-            {arrow}
-          </span>
-        </span>
-      </Link>
+      <ContentCard
+        href={`/blog/${post.slug}`}
+        title={post.title}
+        excerpt={post.description || undefined}
+        meta={<time dateTime={post.date}>{formatDate(post.date)}</time>}
+        readingTime={`${post.minutes} min`}
+        tags={post.tags}
+        cta={blog.read}
+        cover={{ label: post.tags[0] ?? "Blog", seed: post.slug }}
+      />
     );
   }
 
