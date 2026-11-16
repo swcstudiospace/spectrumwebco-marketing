@@ -236,11 +236,15 @@ for (const { width, height } of [{ width: 390, height: 844 }, { width: 899, heig
         const chapter = page.locator(`.spine__chapters .chapter[id=${JSON.stringify(href.slice(1))}]`);
         const heading = chapter.locator("h2").first();
         await expect(heading).toBeVisible();
+        // In view below the header, and on top: the point at the heading's centre hits the heading itself, so neither
+        // the stage nor any other layer covers the copy the link lands on.
         await expect.poll(async () => heading.evaluate((el) => {
           const header = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h"));
           const target = el.getBoundingClientRect();
-          return { visible: target.top >= header && target.bottom <= window.innerHeight, headingTop: target.top, headingBottom: target.bottom, header, viewportBottom: window.innerHeight };
-        }), { message: `${slug} ${href}: heading must be in view below the header` }).toMatchObject({ visible: true });
+          const hit = document.elementFromPoint(target.left + Math.min(target.width, 40) / 2, target.top + target.height / 2);
+          const onTop = hit !== null && el.contains(hit);
+          return { visible: target.top >= header && target.bottom <= window.innerHeight && onTop, onTop, headingTop: target.top, headingBottom: target.bottom, header, viewportBottom: window.innerHeight };
+        }), { message: `${slug} ${href}: heading must be in view below the header and not covered` }).toMatchObject({ visible: true });
       }
     }
   });
