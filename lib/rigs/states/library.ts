@@ -1,7 +1,7 @@
 import { must } from "@/lib/must";
 import { st, type StateTable } from "@/lib/rigs/states/util";
 import type { PartPose, RigState } from "@/lib/rigs/types";
-import { addListingWindows, LISTING_MAX_WINDOWS, listingWindowScene, nearerOnDesktop } from "@/lib/rigs/states/listing-windows";
+import { addListingWindows, fitOnDesktop, LISTING_MAX_WINDOWS, listingWindowScene, nearerOnDesktop } from "@/lib/rigs/states/listing-windows";
 
 /** The library's cube formations, without the "library:" prefix. */
 export type Shape = "orbit" | "feature" | "manuscript" | "index" | "mail" | "spiral" | "keys" | "reel" | "sheets";
@@ -161,3 +161,7 @@ for (let n = 1; n < LISTING_MAX_WINDOWS; n++) {
     parts: machine({ carriage: WINDOW_CARRIAGE[n % WINDOW_CARRIAGE.length] ?? 0, paper: 0.7 + Math.min(n, 5) * 0.09, bank: n % 4, lever: n % 2 ? -12 : 8 }),
   };
 }
+
+// The archive's look reaches the top-right readout band on a laptop, so on a desktop it settles a little lower, inside the
+// frame the landing engine keeps (lib/rigs/news-stage-geometry.test.ts "content stage frame").
+fitOnDesktop(libraryStates, { archive: [-0.05, 1] });

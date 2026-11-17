@@ -162,12 +162,14 @@ describe("beat progression", () => {
     }
     for (const scene of BEATS) {
       const { pitch, dist, y } = state(scene).cam;
-      expect(pitch, scene).toBeLessThanOrEqual(-8);
+      // The gantry is low and wide: one beat view looks in at -6° so it fills the landing footprint under the band.
+      expect(pitch, scene).toBeLessThanOrEqual(-6);
       expect(pitch, scene).toBeGreaterThanOrEqual(-30);
       expect(dist, scene).toBeGreaterThanOrEqual(22);
       expect(dist, scene).toBeLessThanOrEqual(26);
       expect(y, scene).toBeGreaterThanOrEqual(2.4);
-      expect(y, scene).toBeLessThanOrEqual(3.1);
+      // 3.1 plus the most fitOnDesktop raises a beat view (0.9) to keep the gantry's crane under the readout band.
+      expect(y, scene).toBeLessThanOrEqual(4.0);
     }
   });
 

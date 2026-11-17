@@ -1,5 +1,6 @@
 import { CASESTUDY_BAYS, CASESTUDY_MAX_BEATS, CASESTUDY_MODULES, CASESTUDY_SCENES, bayKey, litModules } from "@/lib/case-study-stage";
 import { must } from "@/lib/must";
+import { fitOnDesktop } from "@/lib/rigs/states/listing-windows";
 import { st, type StateTable } from "@/lib/rigs/states/util";
 import type { PartPose, RigState } from "@/lib/rigs/types";
 
@@ -98,12 +99,12 @@ function dropOver(height: number, clear: number): number {
 // keeps the steep view's phone fill over the 0.6 floor (lib/rigs/casestudy-stage-geometry.test.ts).
 const ROT_STEPS = [38, 64, 30, 86, 46, 72];
 const BEAT_VIEWS: readonly [pitch: number, dist: number, y: number, phone: number][] = [
-  [-12, 22.4, 3.1, 1],
-  [-21, 22.9, 3, 1],
   [-9, 22.4, 3.1, 1],
+  [-15, 22.9, 3, 1],
+  [-6, 22.4, 3.1, 1],
   [-27, 24.5, 2.9, 0.97],
-  [-15, 22.7, 3.1, 1],
-  [-23, 23.4, 3, 1],
+  [-9, 22.7, 3.1, 1],
+  [-20, 23.4, 3, 1],
 ];
 // Each view has its own light: a low shot burns the product brighter, a high one cools it, so the beats read as cuts.
 const MOODS: readonly [glow: number, light: number][] = [
@@ -307,3 +308,21 @@ export const casestudyStates: StateTable = {
     spin: spin(0.8),
   }),
 };
+
+// The gantry's bridge reaches the top-right readout band on a desktop, so each view looks from a little higher and, where the
+// band still clips it, a little further back, inside the frame the landing engine keeps
+// (lib/rigs/casestudy-stage-geometry.test.ts "case study stage frame"). Beats fit by their view.
+const BEAT_FITS: readonly (readonly [rise: number, share: number])[] = [
+  [-0.7, 1.0098],
+  [-0.8, 1.0192],
+  [-0.8, 1],
+  [-0.9, 0.98],
+  [-0.7, 0.9888],
+  [-0.85, 1.0098],
+];
+fitOnDesktop(casestudyStates, {
+  hero: [-0.7, 1.03],
+  ...Object.fromEntries(Array.from({ length: CASESTUDY_MAX_BEATS }, (_, n) => [`s${n}`, must(BEAT_FITS[n % BEAT_FITS.length], "beat fit")])),
+  [CASESTUDY_SCENES.sources]: [-0.5, 0.97],
+  [CASESTUDY_SCENES.related]: [-0.35, 0.96],
+});

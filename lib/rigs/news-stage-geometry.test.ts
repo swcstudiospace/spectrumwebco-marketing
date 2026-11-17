@@ -280,6 +280,102 @@ function worstOf(page: PageName, W: number, H: number, heroes: boolean): { scene
   return worst;
 }
 
+// The stage canvas frame, anchored to the landing engine: the machine and every cube keep FRAME_MARGIN px inside the canvas on
+// the left and right, stay below the top readout band (READOUT_BAND px tall over the canvas's rightmost READOUT_WIDTH px), and
+// reach no further past the canvas bottom than the landing engine's lowest scene does at that viewport. Sampled over the
+// hold-turn drift and every cube keyframe, as the text-column checks are.
+const FRAME_MARGIN = 24;
+const READOUT_BAND = 92;
+const READOUT_WIDTH = 260;
+const FRAME_VIEWPORTS: [width: number, height: number][] = [
+  [1280, 800],
+  [1440, 900],
+  [1920, 1080],
+  [2560, 1440],
+];
+// The landing engine's scenes (lib/engine/scenes.ts), the bar the frame is anchored to.
+const LANDING_SCENES = ["home-core", "home-about", "home-offers", "home-build", "home-blueprint", "home-cadence", "home-ship", "home-who", "home-shelf", "home-faq-0", "home-faq-1", "home-faq-2", "home-outro"];
+type Side = "left" | "right" | "bottom" | "top band";
+type FrameMiss = { scene: string; side: Side; margin: number };
+
+/** Each scene's least clearance (px) from every side of the canvas frame, over every drift and cube keyframe. */
+function frameClearance(rig: Rig, name: RigName, scenes: readonly string[], W: number, H: number): Map<string, Record<Side, number>> {
+  const parent = rig.swarm?.parent;
+  if (!parent) throw new Error(`${name}: rig has no unit swarm`);
+  const span = phoneSpanOf(name, W < 900);
+  const world = new Vector3();
+  const view = new Vector3();
+  const ndc = new Vector3();
+  const out = new Map<string, Record<Side, number>>();
+  for (const scene of scenes) {
+    const s = stateFor(name, scene);
+    for (const part of Object.keys(rig.parts)) applyPose(must(rig.parts[part], "rig part"), { ...rig.base[part], ...(s.parts?.[part] ?? {}) });
+    rig.root.updateMatrixWorld(true);
+    const f = s.formation ? rig.formations[s.formation] : undefined;
+    const steps = s.formation && f ? stepsFor(rig.moving[s.formation] ?? { frames: 8, reach: 1 }) : [];
+    const worst: Record<Side, number> = { left: Infinity, right: Infinity, bottom: Infinity, "top band": Infinity };
+    for (const drift of DRIFTS) {
+      const { camera, cw, ch } = cameraFor(s.cam, W, H, span, drift, s);
+      const pxPerUnit = (camera.projectionMatrix.elements[0] * cw) / 2;
+      const add = (half: number) => {
+        const depth = -view.copy(world).applyMatrix4(camera.matrixWorldInverse).z;
+        if (depth <= 0.1) return;
+        ndc.copy(world).project(camera);
+        const r = (half * pxPerUnit) / depth;
+        const sx = (ndc.x * 0.5 + 0.5) * cw;
+        const sy = (-ndc.y * 0.5 + 0.5) * ch;
+        worst.left = Math.min(worst.left, sx - r);
+        worst.right = Math.min(worst.right, cw - (sx + r));
+        worst.bottom = Math.min(worst.bottom, ch - (sy + r));
+        // Only what reaches into the readout's columns counts against the band.
+        if (sx + r > cw - READOUT_WIDTH) worst["top band"] = Math.min(worst["top band"], sy - r - READOUT_BAND);
+      };
+      rig.root.traverse((o) => {
+        if (!(o instanceof Mesh) || o === rig.swarm || o === rig.shadow) return;
+        const scale = o.getWorldScale(new Vector3());
+        if (scale.x < 1e-3 && scale.y < 1e-3 && scale.z < 1e-3) return;
+        const position = o.geometry.getAttribute("position");
+        if (!position) return;
+        for (let i = 0; i < position.count; i++) {
+          world.fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld);
+          add(0);
+        }
+      });
+      for (const step of steps) {
+        for (const u of unitsAt(must(f, "formation"), step, s)) {
+          if (u.scale < 0.05) continue;
+          world.set(u.x, u.y, u.z).applyMatrix4(parent.matrixWorld);
+          add(0.12 * Math.sqrt(3) * u.scale);
+        }
+      }
+    }
+    out.set(scene, worst);
+  }
+  return out;
+}
+
+const landingBottomCache = new Map<string, number>();
+
+/** The landing engine's lowest reach (px of clearance above the canvas bottom, negative past it) at a viewport. */
+function landingBottom(W: number, H: number): number {
+  const key = `${W}x${H}`;
+  const hit = landingBottomCache.get(key);
+  if (hit !== undefined) return hit;
+  const bottom = Math.min(...[...frameClearance(landing, "engine", LANDING_SCENES, W, H).values()].map((worst) => worst.bottom));
+  landingBottomCache.set(key, bottom);
+  return bottom;
+}
+
+/** Every side of every scene that comes closer to the canvas frame than the frame allows, with its clearance (px). */
+function frameMisses(rig: Rig, name: RigName, scenes: readonly string[], W: number, H: number): FrameMiss[] {
+  const needs: Record<Side, number> = { left: FRAME_MARGIN, right: FRAME_MARGIN, bottom: landingBottom(W, H), "top band": 0 };
+  const misses: FrameMiss[] = [];
+  for (const [scene, worst] of frameClearance(rig, name, scenes, W, H)) {
+    for (const side of Object.keys(needs) as Side[]) if (worst[side] < needs[side]) misses.push({ scene, side, margin: Math.round(worst[side]) });
+  }
+  return misses;
+}
+
 describe("news stage states", () => {
   it.each(["wire", "paper", "catalogue"] as const)("%s: every scene key has its own state instead of the hero fallback", (page) => {
     const { rig, scenes } = PAGES[page];
@@ -427,6 +523,20 @@ describe("blog and guide stage text overlap", () => {
         .filter(([scene, kind]) => kind !== "hero" && kind !== "faq" && ((cubes.get(scene) ?? 0) > 0 || (machine.get(scene) ?? 0) > 0))
         .map(([scene]) => `${scene}:${cubes.get(scene)}/${machine.get(scene)}px`);
       expect(offenders, `${page} at ${W}x${H}`).toEqual([]);
+    });
+  });
+});
+
+describe("content stage frame", () => {
+  describe.each(FRAME_VIEWPORTS)("at %ix%i", (W, H) => {
+    it("holds the landing engine, the bar the frame is anchored to", () => {
+      const misses = frameMisses(landing, "engine", LANDING_SCENES, W, H).map(({ scene, side, margin }) => `${scene} ${side} ${margin}px`);
+      expect(misses.join("\n"), `landing at ${W}x${H}`).toBe("");
+    });
+
+    it.each(["library", "wire", "catalogue", "book", "paper"] as const)("%s keeps the machine and cubes inside the frame the landing engine keeps", (page) => {
+      const misses = frameMisses(rigs[page], PAGES[page].rig, PAGES[page].scenes.map(([scene]) => scene), W, H).map(({ scene, side, margin }) => `${scene} ${side} ${margin}px`);
+      expect(misses.join("\n"), `${page} at ${W}x${H} (bottom limit ${Math.round(landingBottom(W, H))}px)`).toBe("");
     });
   });
 });

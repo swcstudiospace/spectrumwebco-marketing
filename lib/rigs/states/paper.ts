@@ -1,5 +1,5 @@
 import { must } from "@/lib/must";
-import { addBeatViews, BEAT_VIEWS, beatViewScene } from "@/lib/rigs/states/listing-windows";
+import { addBeatViews, BEAT_VIEWS, beatViewScene, fitOnDesktop } from "@/lib/rigs/states/listing-windows";
 import { st, type CamTuple, type StateTable } from "@/lib/rigs/states/util";
 import type { PartPose, RigState } from "@/lib/rigs/types";
 
@@ -266,3 +266,18 @@ for (const key of Object.keys(paperStates)) {
     };
   }
 }
+
+// Chapters whose views reach the top-right readout band or the right edge settle a little lower or further back on a desktop,
+// inside the frame the landing engine keeps (lib/rigs/news-stage-geometry.test.ts "content stage frame").
+fitOnDesktop(paperStates, {
+  photo: [-0.05, 1],
+  story: [-0.05, 1],
+  s0: [-0.05, 1],
+  s1: [-0.05, 1],
+  s3: [-0.05, 1],
+  s5: [0, 1.02],
+  s12: [0, 1.02],
+  s13: [-0.05, 1],
+  sources: [-0.05, 1.03],
+  end: [-0.05, 1.01],
+});
