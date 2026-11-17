@@ -32,10 +32,10 @@ See: .planning/PROJECT.md (updated 2026-10-13)
 
 ## Current Position
 
-Phase: Milestone v2.2 complete
-Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-11-16 — Phase 58 (Content Engine Reading Rhythm and Listing Windows) added, executed and verified (aimee-58-01; SPE-32307..SPE-32313)
+Phase: 63 (Content Rig Redesign) executing; 62 (Full-Site Visual Audit) open
+Plan: aimee-63-01
+Status: Executing — PR #260 (phases 59-62 code) merged as 7a9dde7 and live on production
+Last activity: 2026-11-16 — PR #260 squash-merged with GitHub Actions blocked by account billing (local tsc/lint/unit gates and the Vercel build stood in); legacy agent-* plan ids canonicalized; owner approved six rig directions (typewriter, ground station, archive jukebox, pop-up book, rotary press, assembly gantry) and the shared ContentCard (graph ut-c3bcb88c39-101bd6df, SPE-33567..SPE-33573)
 
 ### Phase 34 evidence refresh — no transition
 
