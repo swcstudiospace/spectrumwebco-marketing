@@ -2730,6 +2730,10 @@ textarea {
     padding-inline: clamp(18px, 5vw, 24px);
   }
 
+}
+
+/* Touch tablets get the desktop layout above 899px, so the hit areas follow the pointer, not only the width. */
+@media (max-width: 899px), (pointer: coarse) {
   /* 44px hit areas for links that stand alone in a row (footer, back links, table cells, link rows). */
   .site-footer__list {
     gap: 0;
