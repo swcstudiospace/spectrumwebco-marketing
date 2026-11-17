@@ -23,7 +23,10 @@ const STAGE_WAIT_MS = 8_000;
 const MAX_STEPS = 160;
 const MAX_EVIDENCE_SHOTS = 4;
 const MAX_APPENDED_WINDOWS = 2;
-const LEFTOVER = /agent[ _-]?(substrate|swarm)/gi;
+// Our retired product names: the capitalised names and the old slugs. Lower-case "agent swarm" in prose is a generic
+// term, and Moonshot's own "Agent Swarm" (Kimi) is another company's product, so neither is a leftover.
+const LEFTOVER = /Agent[ _]?(?:Substrate|Swarm)|agent[-_](?:substrate|swarm)/g;
+const THIRD_PARTY = /\b(?:Kimi|Moonshot)\b/;
 
 type Severity = "high" | "medium" | "low";
 type Rect = { x: number; y: number; w: number; h: number };
@@ -237,7 +240,15 @@ function inspectViewport(opts: { touch: boolean; firstStep: boolean }): { check:
           // Scroll-linked reveals are still running on copy entering at the bottom edge or leaving at the top, so only
           // copy in the reading band of the viewport counts as cut.
           const centre = line.y + line.h / 2;
-          if (cut && cut.box.w > 4 && cut.box.h > 4 && centre > vh * 0.15 && centre < vh * 0.75) {
+          // A reveal word still translating inside its mask is an animation in progress, not a layout cut: under
+          // load the scroll-synced rise can outlast the recheck. Only text at rest (no transform between it and the
+          // clip box) counts.
+          let moving = false;
+          for (let n: Element | null = el; n && n !== cut?.el; n = n.parentElement) {
+            const t = css(n).transform;
+            if (t && t !== "none" && t !== "matrix(1, 0, 0, 1, 0, 0)") moving = true;
+          }
+          if (cut && !moving && cut.box.w > 4 && cut.box.h > 4 && centre > vh * 0.15 && centre < vh * 0.75) {
             // Report the text block, not each per-word span, so one cut heading is one finding.
             const block = el.closest("h1,h2,h3,h4,h5,h6,p,li,dd,figcaption,blockquote,button,label") ?? el;
             add("text-clipped", `clip:${describe(block)}`, describe(block), `text line ${Math.round(line.w)}x${Math.round(line.h)} cut by ${cut.el === el ? "its own box" : selector(cut.el)} (${Math.round(cut.box.w)}x${Math.round(cut.box.h)})`, [visible]);
@@ -595,10 +606,12 @@ for (const route of auditRoutes()) {
       // One finding per surface, counting every occurrence and quoting the first few in context.
       const scan = (where: string, values: string[]) => {
         const contexts = values.flatMap((value) =>
-          [...value.matchAll(LEFTOVER)].map((match) => {
-            const at = match.index ?? 0;
-            return value.slice(Math.max(0, at - 30), at + match[0].length + 30).replace(/\s+/g, " ").trim();
-          }),
+          [...value.matchAll(LEFTOVER)]
+            .filter((match) => !THIRD_PARTY.test(value.slice(Math.max(0, (match.index ?? 0) - 80), match.index ?? 0)))
+            .map((match) => {
+              const at = match.index ?? 0;
+              return value.slice(Math.max(0, at - 30), at + match[0].length + 30).replace(/\s+/g, " ").trim();
+            }),
         );
         if (!contexts.length) return;
         const quoted = contexts.slice(0, 3).map((c) => `"${c}"`).join("; ");
