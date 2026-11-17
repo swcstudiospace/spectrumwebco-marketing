@@ -852,6 +852,7 @@ textarea {
 }
 
 .chapter--hero {
+  --hero-measure: 700px;
   position: relative;
   min-height: 100vh;
   min-height: 100svh;
@@ -859,7 +860,7 @@ textarea {
 }
 
 .chapter--hero .chapter__inner {
-  max-width: 700px;
+  max-width: var(--hero-measure);
 }
 
 .chapter--step {
@@ -1238,6 +1239,56 @@ textarea {
   .chapter__inner {
     background: rgb(255 255 255 / 0.92);
     color: var(--ink);
+  }
+}
+
+/* Hero and intro copy sits on the light stage beside the rig, so its card must not paint one opaque rectangle: the h1
+   box is up to 700px wide and at 900-1439px reaches well into the stage, where its hard edges sliced the rig in half.
+   Instead the h1 carries its own surface, and the rest of the card (eyebrow, lede, meta, actions) shrinks to its own
+   column, because the h1 no longer contributes to the card's width (its negative right margin cancels it). The h1
+   keeps its old measure, so its lines wrap exactly as before. Both surfaces keep the 0.92 card white under every
+   glyph and feather out at their edges instead of ending in a hard line across the rig. */
+@media (min-width: 900px) {
+  .chapter--hero .chapter__inner {
+    --feather: 40px;
+    position: relative;
+    isolation: isolate;
+    background: none;
+  }
+
+  /* The column surface paints under every child, whatever stacking context a reveal animation gives it. */
+  .chapter--hero .chapter__inner::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--feather));
+    z-index: -1;
+    background: rgb(255 255 255 / 0.92);
+    pointer-events: none;
+    -webkit-mask-image:
+      linear-gradient(to right, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent),
+      linear-gradient(to bottom, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to right, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent),
+      linear-gradient(to bottom, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent);
+    mask-composite: intersect;
+  }
+
+  /* The second, lower shadow keeps the descenders that hang below the line-height-1 box on near-solid white. */
+  .chapter--hero .hero__title {
+    width: max-content;
+    max-width: var(--hero-measure);
+    margin-right: calc(-1 * var(--hero-measure));
+    background: rgb(255 255 255 / 0.92);
+    box-shadow:
+      0 0 32px 20px rgb(255 255 255 / 0.92),
+      0 8px 16px 12px rgb(255 255 255 / 0.92);
+  }
+
+  /* The eyebrow precedes the h1, so it rises above the h1's feathered surface instead of being washed by it. */
+  .chapter--hero .eyebrow {
+    position: relative;
+    z-index: 1;
   }
 }
 
