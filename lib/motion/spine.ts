@@ -11,6 +11,7 @@ import { loadRig } from "@/lib/rigs/registry";
 import { createScanner, type Scanner } from "@/lib/rigs/scanner";
 import { stateFor } from "@/lib/rigs/states";
 import type { RigName, RigState, RigVariant, Unit } from "@/lib/rigs/types";
+import { wake } from "@/lib/motion/idle";
 import { engineReady } from "@/lib/motion/transition";
 import { clamp, offsetWithin, pad, qs, qsa } from "@/lib/motion/dom";
 import { beatAt, collapseByOffset } from "@/lib/motion/chapters";
@@ -388,6 +389,8 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
   let frame = 0;
   let ready = false;
   let disposed = false;
+  // Releases the idle hold the intro takes (see wake); a no-op until the intro starts.
+  let releaseIntro = () => {};
   // Web-font loads change label sizes without resizing the host, so neither
   // ResizeObserver fires; re-cache once when fonts settle. Guarded: a
   // disposed engine never touches labels.
@@ -523,6 +526,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
 
   const cleanup = () => {
     disposed = true;
+    releaseIntro();
     window.clearTimeout(growTimer);
     growth.disconnect();
     timeline?.revert();
@@ -788,7 +792,10 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
         measureLabels();
         measureHostScreen();
         measureCopy();
-        const intro = createTimeline({ defaults: { ease: "out(4)" } }).add(viewport.dolly, { z: 0, duration: 2200, ease: "out(3)" }, 0);
+        // The intro starts without input; a slow compile can land after the idle sleep, which would freeze its first
+        // frame, so the engine stays awake until the intro has played.
+        releaseIntro = wake();
+        const intro = createTimeline({ defaults: { ease: "out(4)" }, onComplete: () => releaseIntro() }).add(viewport.dolly, { z: 0, duration: 2200, ease: "out(3)" }, 0);
         if (built.intro.length) {
           intro.add(built.intro, { y: 0, duration: 1200, ease: "outBack(1.25)", delay: stagger(90) }, 250);
         }
