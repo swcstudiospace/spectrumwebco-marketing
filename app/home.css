@@ -10,8 +10,7 @@
 
   .home .chapter--hero .hero__title {
     font-size: min(clamp(38px, 5.2vw, 82px), 8.5vh);
-    margin-top: 12px;
-    margin-bottom: 14px;
+    margin: 12px 0 14px;
   }
 
   .home .chapter--hero .actions {

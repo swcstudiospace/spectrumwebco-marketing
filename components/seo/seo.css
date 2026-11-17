@@ -31,14 +31,18 @@
    measured on that exact block. The trail therefore rides above the copy without adding to its height: the
    hero's top padding (header + 48px) always leaves room for one line, so it stays on one line and the
    current page, whose full title is the h1 right below, truncates instead of wrapping into the header.
-   Below 900px the trail stays in the frosted card's flow. The card (positioned by the hero rules in globals.css)
-   shrinks to its body column there, so the trail keeps its own width rather than the card's. */
+   Below 900px the trail stays in the frosted card's flow. */
 @media (min-width: 900px) {
+  .chapter--hero .chapter__inner:has(> .breadcrumbs) {
+    position: relative;
+  }
+
   .chapter--hero .breadcrumbs {
     position: absolute;
     bottom: calc(100% + 12px);
     left: 0;
     width: min(560px, 50vw);
+    max-width: 100%;
     margin: 0;
   }
 

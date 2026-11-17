@@ -131,11 +131,12 @@ textarea {
 
 /* reveal.ts splits headings into words, each inside an overflow:clip wrapper the words rise out of. Headings run at
    line-height 1, so a bare wrapper is exactly 1em tall and shaves descenders (g, p, y) and tall ascenders. The padding
-   gives the clip box room above and below the glyphs, and the equal negative margin keeps every line where it was. */
+   gives the clip box room above and below the glyphs, and beside them for the desktop glyph halo, and the equal
+   negative margin keeps every word and line where it was. */
 [data-split] span:has(> [data-word]) {
   display: inline-block;
-  padding-block: 0.18em;
-  margin-block: -0.18em;
+  padding: 0.18em 0.2em;
+  margin: -0.18em -0.2em;
 }
 
 @keyframes hero-in {
@@ -852,7 +853,6 @@ textarea {
 }
 
 .chapter--hero {
-  --hero-measure: 700px;
   position: relative;
   min-height: 100vh;
   min-height: 100svh;
@@ -860,7 +860,7 @@ textarea {
 }
 
 .chapter--hero .chapter__inner {
-  max-width: var(--hero-measure);
+  max-width: 700px;
 }
 
 .chapter--step {
@@ -1234,70 +1234,58 @@ textarea {
   color: var(--violet-300);
 }
 
-/* Desktop light chapter cards get the same light surface as mobile, so card text never inherits the tweened stage colour. */
+/* Desktop chapter copy sits straight on the stage: no card surface, so no box slides over the fixed dot grid as the page
+   scrolls. The text colour stays bound to the chapter, so copy never inherits the tone spine.ts tweens on the stage.
+   That tone flips while the chapter top crosses 62-42% of the viewport, so the head of an incoming chapter and the tail
+   of an outgoing one sit on the opposite tone (up to ~300px of text), and hero copy sits over the rig from 900 to
+   1279px. Each glyph carries its chapter's tone instead and travels with it (reveals move and blur each block on its
+   own): a 2px stroke painted under the fill gives every letter a solid edge, and a soft halo fades out from it. On a
+   same-tone stage both vanish except for the dots right around the letters. Inherited text resolves the halo at
+   .chapter__inner's font size; display headings redeclare it below, so theirs scales with the heading. */
 @media (min-width: 900px) {
   .chapter__inner {
-    background: rgb(255 255 255 / 0.92);
+    --glyph-edge: #fff;
+    --glyph-halo:
+      0 0 max(0.12em, 2px) #fff,
+      0 0 max(0.25em, 4px) #fff,
+      0 0 max(0.45em, 7px) rgb(255 255 255 / 0.8);
     color: var(--ink);
-  }
-}
-
-/* Hero and intro copy sits on the light stage beside the rig, so its card must not paint one opaque rectangle: the h1
-   box is up to 700px wide and at 900-1439px reaches well into the stage, where its hard edges sliced the rig in half.
-   Instead the h1 carries its own surface, and the rest of the card (eyebrow, lede, meta, actions) shrinks to its own
-   column, because the h1 no longer contributes to the card's width (its negative right margin cancels it). The h1
-   keeps its old measure, so its lines wrap exactly as before. Both surfaces keep the 0.92 card white under every
-   glyph and feather out at their edges instead of ending in a hard line across the rig. */
-@media (min-width: 900px) {
-  .chapter--hero .chapter__inner {
-    --feather: 40px;
-    position: relative;
-    isolation: isolate;
-    background: none;
+    text-shadow: var(--glyph-halo);
+    paint-order: stroke fill;
+    -webkit-text-stroke: 2px var(--glyph-edge);
   }
 
-  /* The column surface paints under every child, whatever stacking context a reveal animation gives it. */
-  .chapter--hero .chapter__inner::before {
-    content: "";
-    position: absolute;
-    inset: calc(-1 * var(--feather));
-    z-index: -1;
-    background: rgb(255 255 255 / 0.92);
-    pointer-events: none;
-    -webkit-mask-image:
-      linear-gradient(to right, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent),
-      linear-gradient(to bottom, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent);
-    -webkit-mask-composite: source-in;
-    mask-image:
-      linear-gradient(to right, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent),
-      linear-gradient(to bottom, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent);
-    mask-composite: intersect;
-  }
-
-  /* The second, lower shadow keeps the descenders that hang below the line-height-1 box on near-solid white. */
-  .chapter--hero .hero__title {
-    width: max-content;
-    max-width: var(--hero-measure);
-    margin-right: calc(-1 * var(--hero-measure));
-    background: rgb(255 255 255 / 0.92);
-    box-shadow:
-      0 0 32px 20px rgb(255 255 255 / 0.92),
-      0 8px 16px 12px rgb(255 255 255 / 0.92);
-  }
-
-  /* The eyebrow precedes the h1, so it rises above the h1's feathered surface instead of being washed by it. */
-  .chapter--hero .eyebrow {
-    position: relative;
-    z-index: 1;
-  }
-}
-
-/* On desktop the chapter card carries its own dark surface in every motion mode, as it already does on mobile (owner decision 2026-11-01). */
-@media (min-width: 900px) {
   .chapter--step .chapter__inner,
   .chapter--dark .chapter__inner {
-    background: rgb(18 8 43 / 0.9);
+    --glyph-edge: var(--night);
+    --glyph-halo:
+      0 0 max(0.12em, 2px) var(--night),
+      0 0 max(0.25em, 4px) var(--night),
+      0 0 max(0.45em, 7px) rgb(18 8 43 / 0.8);
     color: var(--moon);
+  }
+
+  /* Controls, chips, fields and nested cards paint their own surface, gradient text clips its background to the glyphs
+     (a shadow would paint over it), and the h1's glitch copies flash in a single colour, so none of them takes either. */
+  .chapter__inner :is(.btn, .badge, .tag, code, .statement--xl, [class*="card"], .live-link, .veil, .auth-key, .contact-pref__option, input, textarea, select),
+  .chapter__inner [data-glitch]::before,
+  .chapter__inner [data-glitch]::after {
+    text-shadow: none;
+    -webkit-text-stroke: 0;
+  }
+
+  /* cyber.css gives display headings their own shadows, which replace the inherited halo, so the halo is appended here.
+     A light chapter's heading keeps it on a dark stage too (this outranks cyber's dark-stage glow); a dark chapter's
+     heading needs it only while the stage is still light, and keeps cyber's neon glow once the stage is dark. */
+  .chapter:not(.chapter--dark, .chapter--step) .chapter__inner :is(.hero__title, .chapter__title, .section-title, .offer__title) {
+    text-shadow:
+      -1.5px 0 rgb(var(--neon-rgb) / 0.3),
+      1.5px 0 rgb(69 24 143 / 0.16),
+      var(--glyph-halo);
+  }
+
+  .spine:not([data-dark]) :is(.chapter--dark, .chapter--step) .chapter__inner :is(.chapter__title, .section-title, .offer__title, .step__title, .step__num) {
+    text-shadow: var(--glyph-halo);
   }
 }
 
