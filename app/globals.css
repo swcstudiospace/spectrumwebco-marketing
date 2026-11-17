@@ -2679,11 +2679,6 @@ textarea {
     color: var(--violet-300);
   }
 
-  .site-footer__social-link {
-    width: 44px;
-    height: 44px;
-  }
-
   .home .chapter--hero {
     align-items: stretch;
     justify-content: flex-start;
@@ -2792,6 +2787,22 @@ textarea {
 
   .site-footer__item {
     min-height: 44px;
+  }
+
+  .site-footer__social-link {
+    width: 44px;
+    height: 44px;
+  }
+
+  .newsletter-form--compact .newsletter-form__input,
+  .newsletter-form--compact .btn {
+    min-height: 44px;
+  }
+
+  .auth__terms a {
+    display: inline-flex;
+    justify-content: center;
+    min-width: 44px;
   }
 
   .site-footer__list a,
