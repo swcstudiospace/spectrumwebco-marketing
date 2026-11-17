@@ -40,6 +40,11 @@ export type RigVariant = { readonly key: string; readonly accent: string; readon
 
 export type Cam = { rot: number; pitch: number; dist: number; y: number };
 
+// A rig's opt-in curved cube transit (lib/motion/spine.ts arcPoints): each cube lifts by about `lift` times its travel
+// distance at mid-transit and bows sideways by up to `bow` times it, signed per cube. `rise` (0..1) holds the horizontal
+// travel back at both ends, so a cube climbs out of its formation before it crosses and drops in after.
+export type ArcTransit = { readonly lift: number; readonly bow: number; readonly rise: number };
+
 export type PartPose = Partial<Record<"x" | "y" | "z" | "rotateX" | "rotateY" | "rotateZ" | "scale", number>>;
 
 export type Unit = { x: number; y: number; z: number; rotateX: number; rotateY: number; rotateZ: number; scale?: number };
