@@ -75,7 +75,12 @@ export function applyPose(o: Object3D, p: PartPose) {
   if (p.rotateX !== undefined) o.rotation.x = (p.rotateX * Math.PI) / 180;
   if (p.rotateY !== undefined) o.rotation.y = (p.rotateY * Math.PI) / 180;
   if (p.rotateZ !== undefined) o.rotation.z = (p.rotateZ * Math.PI) / 180;
-  if (p.scale !== undefined) o.scale.setScalar(Math.max(p.scale, 0.0001));
+  if (p.scale !== undefined) {
+    o.scale.setScalar(Math.max(p.scale, 0.0001));
+    // The anime three adapter hides an object whose scale it sets to 0 (spine.ts sets each page's first pose with
+    // utils.set). A pose sampled here must undo that, or a part folded away in the first state stays hidden for good.
+    o.visible = p.scale > 0;
+  }
 }
 
 export function createKit(options: { floor?: number; unitGeometry?: BufferGeometry; unitIdle?: UnitIdle; surface?: number } = {}) {
