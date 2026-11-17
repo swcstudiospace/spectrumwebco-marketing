@@ -227,8 +227,10 @@ function inspectViewport(opts: { touch: boolean; firstStep: boolean }): { check:
           if (!visible || visible.w < 2 || visible.h < 2) continue;
           lines.push(visible);
           // Text cut by its own box or an ancestor: a scroller is meant to clip, and so is an ellipsis or line clamp.
-          const cut = chain.find((clip) => {
-            if (clip.scroller) return false;
+          // Clip boxes outside the nearest scroller never count: a table cell scrolled out of its region is clipped
+          // by that region first, and only reads as cut by <body> because its line box runs past the page edge.
+          const scrollerAt = chain.findIndex((clip) => clip.scroller);
+          const cut = (scrollerAt < 0 ? chain : chain.slice(0, scrollerAt)).find((clip) => {
             const s = css(clip.el);
             if (s.textOverflow === "ellipsis" || (s.webkitLineClamp && s.webkitLineClamp !== "none")) return false;
             // A line box is taller than its glyphs, so a per-word reveal mask may trim its leading without cutting ink.
