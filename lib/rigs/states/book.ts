@@ -43,8 +43,11 @@ function ribbon(progress: number): PartPose {
 // One leaf turns every second chapter, so the sixteenth chapter has turned all eight.
 const pagesRead = (chapter: number) => Math.round(((chapter + 1) * BOOK.pages) / BOOK.sections);
 
-function spread(pages: number, up: Popup, progress: number): Record<string, PartPose> {
-  return { ...turned(pages), ...Object.fromEntries(POPUPS.map((name) => [name, name === up ? RAISED : FOLDED])), ribbon: ribbon(progress) };
+// Every pop-up turns to `facing`, the state camera's orbit angle, so the standing one shows the reader its broad face and
+// the outgoing one folds away along the same bearing. The cameras stay within ±90°, so no turn between states wraps.
+function spread(pages: number, up: Popup, progress: number, facing: number): Record<string, PartPose> {
+  const pops = POPUPS.map((name): [string, PartPose] => [name, { ...(name === up ? RAISED : FOLDED), rotateY: facing }]);
+  return { ...turned(pages), ...Object.fromEntries(pops), ribbon: ribbon(progress) };
 }
 
 /**
@@ -77,12 +80,12 @@ const cams: CamTuple[] = [
 const drive = { wheel: 180 };
 
 export const bookStates: StateTable = {
-  hero: st("Reading", [24, -16, 23.5, 2.9], { formation: "book:orbit", parts: spread(0, "popWheel", 0), spin: { wheel: 120 }, labels: ["book"] }),
-  intro: st("Opening", [-22, -22, 22.5, 2.7], { formation: "book:fan", parts: spread(0, "popStage", 0), spin: drive, glow: 1.4, light: 9 }),
+  hero: st("Reading", [24, -16, 23.5, 2.9], { formation: "book:orbit", parts: spread(0, "popWheel", 0, 24), spin: { wheel: 120 }, labels: ["book"] }),
+  intro: st("Opening", [-22, -22, 22.5, 2.7], { formation: "book:fan", parts: spread(0, "popStage", 0, -22), spin: drive, glow: 1.4, light: 9 }),
   end: st("Finished", [28, -14, 22.5, 2.8], {
     dark: true,
     formation: "book:bound",
-    parts: spread(BOOK.pages, "popStage", 1),
+    parts: spread(BOOK.pages, "popStage", 1, 28),
     spin: { wheel: 360 },
     glow: 2.8,
     light: 16,
@@ -93,10 +96,11 @@ for (let k = 0; k < BOOK.sections; k++) {
   // Every fourth chapter is read on a dark stage, with the spine gem and the rim glow turned up.
   const night = k % 4 === 3;
   const tone = k % 3;
-  bookStates[`s${k}`] = st(`Chapter ${String(k + 1).padStart(2, "0")}`, must(cams[k % cams.length], "chapter camera"), {
+  const cam = must(cams[k % cams.length], "chapter camera");
+  bookStates[`s${k}`] = st(`Chapter ${String(k + 1).padStart(2, "0")}`, cam, {
     dark: night,
     formation: must(bodyOf(k)[Math.floor(k / 2) % 4], "chapter formation"),
-    parts: spread(pagesRead(k), must(POPUPS[k % POPUPS.length], "chapter pop-up"), (k + 1) / BOOK.sections),
+    parts: spread(pagesRead(k), must(POPUPS[k % POPUPS.length], "chapter pop-up"), (k + 1) / BOOK.sections, cam[0]),
     spin: drive,
     glow: night ? 2.5 : 1.2 + tone * 0.35,
     light: night ? 14 : 8 + tone * 2,

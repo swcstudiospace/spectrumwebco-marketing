@@ -72,7 +72,7 @@ export function buildBookRig(): Rig {
   k.rod(book, [0, 0.2, -COVER_D / 2], [0, 0.56, -COVER_D / 2 - 0.12], 0.06, m.metal);
   const gem = k.beacon(book, [0, 0.74, -COVER_D / 2 - 0.14], 0.15, 1.5, 9);
   k.anchor("book", book, [0, 1.1, -COVER_D / 2 - 0.1]);
-  for (let s = 0; s < BOOK.sections; s++) k.anchor(`sec-${s}`, book, [0.6, 2.9, -0.4]);
+  for (let s = 0; s < BOOK.sections; s++) k.anchor(`sec-${s}`, book, [0.6, 3.3, -0.4]);
 
   // Leaves hinged at the spine. Each one's lift group breathes about the same hinge when it tops its stack.
   const lineGeo = new BoxGeometry(1.7, 0.004, 0.06);
@@ -108,92 +108,95 @@ export function buildBookRig(): Rig {
   tail.add(k.box(0.13, 0.5, 0.01, m.violet, [0, -0.25, 0]));
   k.gem(tail, [0, -0.58, 0], 0.06, 1.3);
 
-  // Pop-up 1: folded card towers, a tall stepped one at the gutter with two shorter ones up and down the spine.
+  // The pop-ups stand at the gutter, each about as tall as the hero's wheel, with their broad face toward local +z:
+  // every state turns all six to its camera (`spread` in lib/rigs/states/book.ts), so the standing one faces the reader.
+
+  // Pop-up 1: a keep of folded card towers, a tall central tower between two shorter ones, joined by a gated wall.
   const tower = popup(k, book, "popTower");
-  const keep = new Group();
-  keep.rotation.y = Math.PI / 4;
-  tower.add(keep);
-  keep.add(k.box(0.9, 1.1, 0.9, m.body, [0, 0.55, 0]), k.box(0.92, 0.07, 0.92, m.deep, [0, 0.9, 0]));
-  keep.add(k.box(0.64, 0.8, 0.64, m.panel, [0, 1.5, 0]), k.box(0.42, 0.6, 0.42, m.violet, [0, 2.2, 0]));
-  const towerGem = k.gem(tower, [0, 2.68, 0], 0.13, 1.6);
-  for (const z of [-1.05, 1.05]) {
-    const side = new Group();
-    side.position.z = z;
-    side.rotation.y = Math.PI / 4;
-    tower.add(side);
-    side.add(k.box(0.56, 0.9, 0.56, m.body, [0, 0.45, 0]), k.box(0.38, 0.5, 0.38, m.violet, [0, 1.15, 0]));
+  tower.add(k.box(0.7, 1.6, 0.7, m.body, [0, 0.8, 0]), k.box(0.72, 0.08, 0.72, m.deep, [0, 1.3, 0]));
+  tower.add(k.box(0.52, 0.8, 0.52, m.panel, [0, 2.0, 0]));
+  const roof = k.cyl(0, 0.42, 0.55, 4, m.violet, [0, 2.67, 0]);
+  roof.rotation.y = Math.PI / 4;
+  tower.add(roof);
+  tower.add(k.box(0.3, 0.08, 0.02, m.crystal, [0, 1.05, 0.36]), k.box(0.24, 0.08, 0.02, m.crystal, [0, 2.05, 0.27]));
+  for (const x of [-0.72, 0.72]) {
+    tower.add(k.box(0.42, 1.2, 0.42, m.body, [x, 0.6, 0]));
+    const cap = k.cyl(0, 0.3, 0.4, 4, m.violet, [x, 1.4, 0]);
+    cap.rotation.y = Math.PI / 4;
+    tower.add(cap);
   }
+  tower.add(k.box(1.4, 0.7, 0.2, m.panel, [0, 0.35, 0.18]), k.box(0.36, 0.5, 0.04, m.deep, [0, 0.25, 0.3]));
+  const towerGem = k.gem(tower, [0, 2.95, 0], 0.11, 1.6);
 
-  // Pop-up 2: three arches over the gutter, shrinking toward the front, tied by a ridge beam.
+  // Pop-up 2: a triumphal gate, two piers carrying an attic and a cornice, a lit arch ring on each face and a crest.
   const arch = popup(k, book, "popArch");
-  const arches: [z: number, r: number][] = [
-    [-1.0, 0.8],
-    [0, 0.7],
-    [1.0, 0.6],
-  ];
-  for (const [z, r] of arches) {
-    const legs = 1.0;
-    for (const x of [-r, r]) arch.add(k.box(0.14, legs, 0.14, m.panel, [x, legs / 2, z]));
-    arch.add(k.solid(new TorusGeometry(r, 0.07, 6, 18, Math.PI), m.violet, [0, legs, z]));
-  }
-  arch.add(k.box(0.1, 0.1, 2.3, m.metal, [0, 1.75, 0]));
-  k.gem(arch, [0, 1.95, -1.0], 0.1, 1.3);
+  for (const x of [-0.68, 0.68]) arch.add(k.box(0.45, 1.8, 0.5, m.body, [x, 0.9, 0]));
+  arch.add(k.box(1.81, 0.42, 0.55, m.panel, [0, 2.0, 0]), k.box(2.0, 0.1, 0.65, m.violet, [0, 2.26, 0]));
+  arch.add(k.box(0.5, 0.3, 0.4, m.violet, [0, 2.46, 0]));
+  for (const z of [-0.27, 0.27]) arch.add(k.solid(new TorusGeometry(0.46, 0.08, 6, 18, Math.PI), m.crystal, [0, 1.15, z]));
+  arch.add(k.box(0.5, 0.06, 0.5, m.violet, [0, 0.03, 0]));
+  k.gem(arch, [0, 2.8, 0], 0.12, 1.4);
 
-  // Pop-up 3: a skyline of card buildings along the gutter in two staggered rows.
+  // Pop-up 3: a skyline of card buildings, a row of seven with lit window bands and a moon behind.
   const skyline = popup(k, book, "popSkyline");
-  [1.2, 2.1, 0.9, 1.6, 2.4, 1.0, 1.7, 1.3].forEach((h, n) => {
-    const at: Vec = [n % 2 ? 0.26 : -0.26, h / 2, -1.26 + n * 0.36];
-    skyline.add(k.box(0.34, h, 0.32, [m.body, m.panel, m.violet][n % 3], at));
-    if (n % 2 === 0) skyline.add(k.box(0.35, 0.05, 0.12, m.crystal, [at[0], h * 0.7, at[2]]));
+  [1.4, 2.2, 1.7, 2.8, 2.0, 2.25, 1.2].forEach((h, n) => {
+    const x = -0.81 + n * 0.27;
+    skyline.add(k.box(0.25, h, n % 2 ? 0.42 : 0.52, [m.body, m.panel, m.violet][n % 3], [x, h / 2, 0]));
+    skyline.add(k.box(0.26, 0.06, 0.02, m.crystal, [x, h * 0.72, n % 2 ? 0.22 : 0.27]));
   });
-  k.gem(skyline, [0, 2.75, -0.6], 0.09, 1);
+  k.gem(skyline, [-0.55, 2.6, -0.3], 0.14, 1);
 
-  // Pop-up 4: a cable bridge running along the gutter between two pylons.
+  // Pop-up 4: a cable bridge, a deck between two pylons with fanned cables to its ends and its middle.
   const bridge = popup(k, book, "popBridge");
-  bridge.add(k.box(0.44, 0.07, 2.9, m.panel, [0, 0.75, 0]));
-  for (const z of [-1.4, 1.4]) bridge.add(k.box(0.3, 0.74, 0.1, m.body, [0, 0.37, z]));
-  for (const z of [-0.8, 0.8]) {
-    for (const x of [-0.18, 0.18]) {
-      bridge.add(k.box(0.1, 2.1, 0.1, m.metal, [x, 1.05, z]));
-      k.rod(bridge, [x, 2.0, z], [x, 0.78, z * 1.8], 0.025, m.crystal);
-      k.rod(bridge, [x, 2.0, z], [x, 0.78, 0], 0.025, m.crystal);
+  bridge.add(k.box(1.9, 0.1, 0.5, m.panel, [0, 0.9, 0]));
+  for (const x of [-0.92, 0.92]) bridge.add(k.box(0.14, 0.9, 0.42, m.body, [x, 0.45, 0]));
+  for (const x of [-0.42, 0.42]) {
+    for (const z of [-0.2, 0.2]) {
+      bridge.add(k.box(0.14, 2.5, 0.14, m.metal, [x, 1.25, z]));
+      k.rod(bridge, [x, 2.4, z], [x * 2.25, 0.95, z], 0.03, m.crystal);
+      k.rod(bridge, [x, 2.4, z], [0, 0.95, z], 0.03, m.crystal);
     }
-    bridge.add(k.box(0.46, 0.08, 0.1, m.violet, [0, 1.95, z]));
+    bridge.add(k.box(0.18, 0.12, 0.56, m.violet, [x, 2.15, 0]), k.box(0.18, 0.12, 0.56, m.violet, [x, 1.4, 0]));
+    k.gem(bridge, [x, 2.65, 0], 0.08, 1.4);
   }
 
-  // Pop-up 5: a wheel on an A-frame, turning on an axle across the gutter.
+  // Pop-up 5: a wheel on an A-frame, its axle running toward the viewer so the wheel shows its face.
   const wheel = popup(k, book, "popWheel");
-  const HUB = 1.45;
-  for (const x of [-0.32, 0.32]) for (const z of [-0.62, 0.62]) k.rod(wheel, [x, 0, z], [x * 0.7, HUB, 0], 0.06, m.metal);
-  k.rod(wheel, [-0.36, HUB, 0], [0.36, HUB, 0], 0.07, m.metal);
+  const HUB = 1.55;
+  for (const x of [-0.55, 0.55]) for (const z of [-0.32, 0.32]) k.rod(wheel, [x, 0, z], [0, HUB, z * 0.5], 0.06, m.metal);
+  k.rod(wheel, [0, HUB, -0.3], [0, HUB, 0.3], 0.07, m.metal);
+  wheel.add(k.box(1.3, 0.12, 0.8, m.panel, [0, 0.06, 0]));
   const axle = new Group();
   axle.position.y = HUB;
-  axle.rotation.z = Math.PI / 2;
+  axle.rotation.x = Math.PI / 2;
   wheel.add(axle);
   const drive = k.spinner("wheel", new Group());
   axle.add(drive);
   const rim = new Group();
   drive.add(rim);
-  rim.add(k.torus(0.95, 0.045, m.violet), k.torus(0.6, 0.03, m.crystal), k.cyl(0.16, 0.16, 0.3, 10, m.panel));
+  rim.add(k.torus(0.95, 0.05, m.violet), k.torus(0.6, 0.03, m.crystal), k.cyl(0.16, 0.16, 0.3, 10, m.panel));
   for (let s = 0; s < 8; s++) {
     const a = (s / 8) * TAU;
     k.rod(rim, [0, 0, 0], [Math.cos(a) * 0.95, 0, Math.sin(a) * 0.95], 0.035, m.metal);
-    rim.add(k.box(0.16, 0.26, 0.16, s % 2 ? m.deep : m.body, [Math.cos(a) * 0.95, 0, Math.sin(a) * 0.95]));
+    rim.add(k.box(0.18, 0.26, 0.18, s % 2 ? m.deep : m.body, [Math.cos(a) * 0.95, 0, Math.sin(a) * 0.95]));
   }
 
-  // Pop-up 6: a tunnel-book theatre, three framed flats in front of a backdrop with a lit sun.
+  // Pop-up 6: a tunnel-book theatre, a curtained proscenium and two framed flats in front of a backdrop with a lit sun.
   const stage = popup(k, book, "popStage");
   const flats: [z: number, w: number, h: number, mat: Material][] = [
-    [1.1, 0.8, 1.9, m.violet],
-    [0.35, 0.65, 1.6, m.panel],
-    [-0.4, 0.5, 1.3, m.body],
+    [0.45, 0.85, 2.2, m.violet],
+    [0.1, 0.68, 1.9, m.panel],
+    [-0.22, 0.52, 1.6, m.body],
   ];
   for (const [z, w, h, mat] of flats) {
-    for (const x of [-w, w]) stage.add(k.box(0.16, h, 0.06, mat, [x, h / 2, z]));
-    stage.add(k.box(w * 2 + 0.16, 0.18, 0.06, mat, [0, h, z]));
+    for (const x of [-w, w]) stage.add(k.box(0.18, h, 0.08, mat, [x, h / 2, z]));
+    stage.add(k.box(w * 2 + 0.18, 0.18, 0.08, mat, [0, h, z]));
   }
-  stage.add(k.box(1.2, 1.5, 0.05, m.deep, [0, 0.75, -1.15]));
-  const sun = k.gem(stage, [0, 1.1, -1.05], 0.16, 1);
+  for (const x of [-0.62, 0.62]) stage.add(k.box(0.3, 2.1, 0.04, m.deep, [x, 1.1, 0.4]));
+  stage.add(k.box(0.5, 0.45, 0.1, m.violet, [0, 2.5, 0.3]));
+  stage.add(k.box(1.4, 0.12, 0.9, m.panel, [0, 0.06, 0]), k.box(1.5, 2.25, 0.05, m.deep, [0, 1.125, -0.4]));
+  const sun = k.gem(stage, [0.25, 1.6, -0.3], 0.18, 1);
+  k.gem(stage, [0, 2.82, 0.3], 0.1, 1.4);
 
   k.units();
 
@@ -315,12 +318,12 @@ export function buildBookRig(): Rig {
   k.formations["book:letters"] = (n, step) => {
     const col = n % 3;
     const row = Math.floor(n / 3);
-    const turn = Math.PI * (0.06 + step * 1.72) - row * 0.045;
-    const d = 0.7 + col * 0.75;
+    const turn = Math.PI * (0.08 + step * 1.68) - row * 0.045 * Math.sin(step * TAU);
+    const d = 0.8 + col * 0.6;
     const hinge = step * TAU * 0.3;
     const along = -2.2 + row * 0.55;
     const out = Math.cos(turn) * d;
-    return unit([out * Math.cos(hinge) + along * Math.sin(hinge), CREST - 0.45 + Math.sin(turn) * d, along * Math.cos(hinge) - out * Math.sin(hinge)], 0, deg(hinge), deg(turn));
+    return unit([out * Math.cos(hinge) + along * Math.sin(hinge), CREST - 0.2 + Math.sin(turn) * d, along * Math.cos(hinge) - out * Math.sin(hinge)], 0, deg(hinge), deg(turn));
   };
   k.moving["book:letters"] = { ...BODY_MOVE };
 
@@ -332,7 +335,7 @@ export function buildBookRig(): Rig {
     const yawF = (fan / 3) * Math.PI + step * TAU * 0.15;
     const phi = Math.PI * (0.5 + (ray - 1) * (0.16 + step * 0.5));
     const r = 2.3 + j * 0.55;
-    return unit(radial(yawF, Math.cos(phi) * r, SPREAD + 0.6 + Math.sin(phi) * r), 0, deg(yawF), deg(phi) - 90);
+    return unit(radial(yawF, Math.cos(phi) * r, SPREAD + 0.85 + Math.sin(phi) * r), 0, deg(yawF), deg(phi) - 90);
   };
   k.moving["book:fan"] = { ...BODY_MOVE };
 
