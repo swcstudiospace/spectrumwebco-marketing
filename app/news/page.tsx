@@ -1,12 +1,12 @@
 import { ButtonLink } from "@/components/ButtonLink";
 import { FaqList } from "@/components/FaqList";
 import { JsonLd } from "@/components/JsonLd";
-import { ListingGrid } from "@/components/listing/ListingGrid";
 import { NewsCard } from "@/components/news/NewsCard";
+import { NewsFeed } from "@/components/news/NewsFeed";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { Chapter, IntroChapter, Outro, SpinePage } from "@/components/Spine";
 import { news, site } from "@/lib/content";
-import { getNewsWithMedia } from "@/lib/news";
+import { feedStory, getNewsTags, getNewsWithMedia, NEWS_CATEGORIES } from "@/lib/news";
 import { deskScene, newsIndexLabels } from "@/lib/news-stage";
 import { pageSlice } from "@/lib/listing-pages";
 import { isDark } from "@/lib/rigs/states";
@@ -21,6 +21,9 @@ export const metadata = pageMetadata({ ...news.seo, path: "/news" });
 
 const followPrimary = must(news.follow.ctas[0], "news follow cta");
 const followSecondary = must(news.follow.ctas[1], "news second follow cta");
+
+// Tag chips above the feed; every other tag is in the feed's More tags list.
+const TOP_TAGS = 12;
 
 export default async function NewsPage() {
   const stories = await getNewsWithMedia();
@@ -75,20 +78,23 @@ export default async function NewsPage() {
       )}
 
       {more.length ? (
-        <ListingGrid
+        <NewsFeed
+          src="/news/feed.json"
           basePath="/news"
-          page={1}
+          leadSlug={lead ? lead.item.slug : null}
+          first={items.map(({ item, media }) => feedStory(item, must(media, "news media").hero))}
           pages={pages}
+          total={stories.length}
+          topTags={getNewsTags().slice(0, TOP_TAGS)}
+          desks={NEWS_CATEGORIES}
           scene="archive"
           chapter={news.archive}
+          cta={news.read}
           intro={
             <p className="eyebrow" data-reveal>
               {news.archive}
             </p>
           }
-          cards={items.map(({ item, media }) => (
-            <NewsCard key={item.slug} item={item} image={must(media, "news media").hero} compact />
-          ))}
         />
       ) : null}
 
